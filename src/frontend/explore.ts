@@ -119,7 +119,7 @@ export function pickDataset(entries: DatasetEntry[], requested: string | null): 
 // ---------------------------------------------------------------------------------------------
 
 export interface SpeciesRow {
-  key: number;
+  key: any; // GBIF Backbone integer (Stages 7-10) or Catalogue of Life XR ID string (Stage 11)
   name: string;
   family: string;
   genus: string;
@@ -133,7 +133,7 @@ export interface TaxonEntry {
   kind: string; // family | genus | species | synonym | common
   label: string;
   detail: string;
-  speciesKeys: number[];
+  speciesKeys: any[];
   norm: string;
 }
 
@@ -156,9 +156,9 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   const rows: SpeciesRow[] = (index && Array.isArray(index.species) ? index.species : []).filter(
     (r: any) => r && typeof r.key === "number" && typeof r.name === "string"
   );
-  const byKey = new Map<number, SpeciesRow>();
-  const families = new Map<string, number[]>();
-  const genera = new Map<string, number[]>();
+  const byKey = new Map<any, SpeciesRow>();
+  const families = new Map<string, any[]>();
+  const genera = new Map<string, any[]>();
   for (const r of rows) {
     byKey.set(r.key, r);
     if (r.family) families.set(r.family, [...(families.get(r.family) || []), r.key]);
@@ -226,7 +226,7 @@ export function searchTaxa(entries: TaxonEntry[], query: string, limit: number):
 // ---------------------------------------------------------------------------------------------
 
 export interface KeyEntry {
-  key: number;
+  key: any;
   name: string;
   letter: string;
   color: string;
@@ -239,7 +239,7 @@ export interface KeyEntry {
  * species gets an entry (so the map filter keeps all of them); only the first MAX_KEY_SPECIES
  * get a letter and palette colour, the rest share OTHER_SPECIES_COLOR and no letter.
  */
-export function assignSpeciesKey(rows: SpeciesRow[], synonymsByKey: Map<number, string[]>): KeyEntry[] {
+export function assignSpeciesKey(rows: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
   const sorted = [...rows].sort((a, b) => (b.occurrence_count || 0) - (a.occurrence_count || 0) || a.name.localeCompare(b.name));
   return sorted.map((r, i) => ({
     key: r.key,
@@ -251,8 +251,8 @@ export function assignSpeciesKey(rows: SpeciesRow[], synonymsByKey: Map<number, 
   }));
 }
 
-export function synonymsByKey(aliases: any, index: any): Map<number, string[]> {
-  const out = new Map<number, string[]>();
+export function synonymsByKey(aliases: any, index: any): Map<any, string[]> {
+  const out = new Map<any, string[]>();
   const skip = new Set<string>(); // vernacular names and accepted names are not synonyms
   for (const r of (index && index.species) || []) {
     skip.add(normalizeAlias(r.name || ""));
@@ -275,12 +275,13 @@ function speciesMatch(entry: KeyEntry, useSpeciesKey: boolean): any[] {
   return tests.length === 1 ? tests[0] : ["any", ...tests];
 }
 
-export function selectionFilter(entries: KeyEntry[], hidden: Set<number>, useSpeciesKey: boolean): any[] | null {
+export function selectionFilter(entries: KeyEntry[], hidden: Set<any>, useSpeciesKey: boolean): any[] | null {
   const shown = entries.filter((e) => !hidden.has(e.key));
   if (!entries.length) return null;
   if (!shown.length) return ["==", 1, 0];
   if (useSpeciesKey && shown.length > 1) {
-    return ["in", ["to-number", ["get", "speciesKey"], 0], ["literal", shown.map((e) => e.key)]];
+    // Compare as strings: Backbone releases carry integer keys, COL XR releases alphanumeric IDs.
+    return ["in", ["to-string", ["get", "speciesKey"]], ["literal", shown.map((e) => String(e.key))]];
   }
   return ["any", ...shown.map((e) => speciesMatch(e, useSpeciesKey))];
 }
@@ -317,9 +318,9 @@ export function groupBySpecies(features: any[], entries: KeyEntry[]): any[] {
   const groups = new Map<string, any>();
   for (const f of features) {
     const p = (f && f.properties) || {};
-    const sk = Number(p.speciesKey || 0);
+    const sk = p.speciesKey ? String(p.speciesKey) : "";
     const sci = String(p.scientificName || "Unidentified");
-    const entry = entries.find((e) => (sk && e.key === sk) || e.names.some((n) => sci === n || sci.startsWith(`${n} `)));
+    const entry = entries.find((e) => (sk && String(e.key) === sk) || e.names.some((n) => sci === n || sci.startsWith(`${n} `)));
     const label = entry ? entry.name : sci;
     const g = groups.get(label) || { label, color: entry ? entry.color : "#0284c7", letter: entry ? entry.letter : "", count: 0 };
     g.count += Number(p.count || 1);

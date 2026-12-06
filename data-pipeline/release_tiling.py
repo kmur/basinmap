@@ -217,7 +217,7 @@ def build_occurrence_tiles(
             sscale = float(1 << sz)
             sbins: Dict[Tuple[int, int, int], List[Any]] = {}
             for (u, v), (_, _, props) in zip(world, points):
-                sk = int(props.get("speciesKey") or 0)
+                sk = props.get("speciesKey") or 0  # int (GBIF Backbone) or str (COL XR, Stage 11)
                 if not sk:
                     continue
                 cell = (sk, min(int(u * sscale), (1 << sz) - 1), min(int(v * sscale), (1 << sz) - 1))

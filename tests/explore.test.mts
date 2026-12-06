@@ -88,7 +88,11 @@ test("species key: deterministic letters/colours, most-recorded first, ties by n
 test("MapLibre expressions: speciesKey mode and name-prefix mode", () => {
   const key = assignSpeciesKey(index.species.slice(0, 2), synonymsByKey(aliases, index));
   const byKey = selectionFilter(key, new Set(), true);
-  assert.deepEqual(byKey, ["in", ["to-number", ["get", "speciesKey"], 0], ["literal", [2, 1]]]);
+  assert.deepEqual(byKey, ["in", ["to-string", ["get", "speciesKey"]], ["literal", ["2", "1"]]]);
+  // Stage 11: Catalogue of Life XR keys are alphanumeric strings.
+  const colKeys: any = selectionFilter([{ key: "D559C", name: "Apricaphanius iberus", letter: "A", color: "#000", count: 1, names: [] },
+    { key: "335", name: "x", letter: "B", color: "#111", count: 1, names: [] }], new Set(), true);
+  assert.deepEqual(colKeys, ["in", ["to-string", ["get", "speciesKey"]], ["literal", ["D559C", "335"]]]);
   const byName: any = selectionFilter(key, new Set([2]), false);
   // Aphanius fasciatus via accepted name or synonym, matched as a whole-word prefix of scientificName
   assert.equal(byName[0], "any");

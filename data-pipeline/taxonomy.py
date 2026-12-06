@@ -127,28 +127,31 @@ def build_species_outputs(
     """
     rows: List[Dict[str, Any]] = []
     seen = set()
+    col_keys = checklist.get("key_type") == "col"  # Stage 11: COL XR IDs are alphanumeric strings
     for sp in checklist.get("species", []):
-        key = int(sp["key"])
+        key = str(sp["key"]) if col_keys else int(sp["key"])
         seen.add(key)
         occ = occurrences.get(key, {})
-        cat = iucn.get(str(key), "")
+        cat = iucn.get(str(key), "") or sp.get("iucn", "")
+        extra = {k: sp[k] for k in ("environment", "provisional", "extinct", "fishbase_name", "inat_taxon_id")
+                 if sp.get(k) not in (None, "", [], False)}
         rows.append({
             "key": key, "name": sp["name"], "authorship": sp.get("authorship", ""),
             "family": sp.get("family", ""), "genus": sp.get("genus", ""),
             "vernacular": sp.get("vernacularNames", []),
-            "iucn": cat, "threatened": cat in threatened,
+            "iucn": cat, "threatened": cat in threatened, **extra,
             "occurrence_count": int(occ.get("count", 0)), "basin_count": len(occ.get("basins", ())),
             "first_year": occ.get("firstYear") or 0, "last_year": occ.get("lastYear") or 0,
             **({"bbox": [round(v, 4) for v in occ["bbox"]]} if occ.get("bbox") else {}),
             "in_checklist": True,
         })
-    for key, occ in sorted(occurrences.items()):
+    for key, occ in sorted(occurrences.items(), key=lambda kv: str(kv[0])):
         if key in seen:
             continue
         cat = iucn.get(str(key), "")
         name = occ.get("name", "")
         rows.append({
-            "key": int(key), "name": name, "authorship": "", "family": occ.get("family", ""),
+            "key": str(key) if col_keys else int(key), "name": name, "authorship": "", "family": occ.get("family", ""),
             "genus": name.split(" ", 1)[0] if name else "", "vernacular": [],
             "iucn": cat, "threatened": cat in threatened,
             "occurrence_count": int(occ.get("count", 0)), "basin_count": len(occ.get("basins", ())),
@@ -196,6 +199,8 @@ def build_species_outputs(
             "schema": "basinmap-species-index/1",
             "taxon": checklist.get("taxon", {}),
             "source": checklist.get("source", "GBIF Backbone Taxonomy"),
+            "key_type": "col" if col_keys else "gbif_backbone",
+            **({"source_doi": checklist["source_doi"]} if checklist.get("source_doi") else {}),
             "checklist_fetched_at": checklist.get("fetched_at"),
             "counts": {"species": len(rows), "with_occurrences": sum(1 for r in rows if r["occurrence_count"]),
                        "threatened": sum(1 for r in rows if r["threatened"]),

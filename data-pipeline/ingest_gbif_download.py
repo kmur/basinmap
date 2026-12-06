@@ -79,6 +79,7 @@ from release_tiling import (  # noqa: E402
 )
 
 GBIF_API = "https://api.gbif.org/v1"
+COL_XR_CHECKLIST_KEY = "7ddf754f-d193-4cc9-b351-99906754a03b"  # GBIF's primary taxonomy since 2026 (Stage 11)
 USER_AGENT = "basinmap.org-data-pipeline/0.2 (+https://basinmap.org)"
 TERMINAL_FAILURES = {"FAILED", "KILLED", "CANCELLED", "FILE_ERASED", "SUSPENDED"}
 THREATENED_IUCN = ("CR", "EN", "VU")
@@ -410,12 +411,23 @@ def _to_int(val: Optional[str]) -> Optional[int]:
         return None
 
 
+def _taxon_key(val: Optional[str], string_keys: bool) -> Any:
+    """GBIF Backbone keys are integers; COL XR keys (Stage 11) are alphanumeric strings such as ``D559C``.
+
+    With ``string_keys`` every key stays a string, including all-digit COL IDs like ``335``, so one
+    release never mixes the two types."""
+    if not string_keys:
+        return _to_int(val)
+    text = (val or "").strip()
+    return text or None
+
+
 def normalize_license(raw: str) -> str:
     raw = (raw or "").strip()
     return LICENSE_URLS.get(raw, raw)
 
 
-def normalize_row(row: Dict[str, str]) -> Optional[Dict[str, Any]]:
+def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Dict[str, Any]]:
     try:
         lat = float(row.get("decimalLatitude") or "nan")
         lon = float(row.get("decimalLongitude") or "nan")
@@ -425,12 +437,13 @@ def normalize_row(row: Dict[str, str]) -> Optional[Dict[str, Any]]:
         return None
     rank = (row.get("taxonRank") or "").upper()
     species_name = row.get("species") or (row.get("scientificName") if rank in SPECIES_RANKS else "")
-    species_key = _to_int(row.get("speciesKey")) or (_to_int(row.get("taxonKey")) if species_name else None)
+    species_key = _taxon_key(row.get("speciesKey"), string_keys) or (
+        _taxon_key(row.get("taxonKey"), string_keys) if species_name else None)
     return {
         "gbifID": _to_int(row.get("gbifID")) or 0,
         "occurrenceID": row.get("occurrenceID", ""),
         "scientificName": row.get("scientificName", ""),
-        "taxonKey": _to_int(row.get("taxonKey")) or 0,
+        "taxonKey": _taxon_key(row.get("taxonKey"), string_keys) or ("" if string_keys else 0),
         "speciesKey": species_key,
         "species": species_name or "",
         "family": row.get("family", ""),
@@ -585,6 +598,17 @@ def build_release_from_download(
     if meta.get("status") != "SUCCEEDED" or not meta.get("doi"):
         raise ValueError(f"{meta_path} is not a SUCCEEDED GBIF download with a DOI")
     key = meta["key"]
+    checklist_key_type = ""
+    if checklist_path is not None:
+        checklist_key_type = json.loads(Path(checklist_path).read_text(encoding="utf-8")).get("key_type", "")
+    download_checklist = str((meta.get("request") or {}).get("checklistKey") or "")
+    string_keys = checklist_key_type == "col" or download_checklist == COL_XR_CHECKLIST_KEY
+    if checklist_path is not None and string_keys and checklist_key_type != "col":
+        raise ValueError("The GBIF download uses COL XR taxon keys but the checklist is from the GBIF Backbone; "
+                         "build the checklist with col_taxonomy.py")
+    if checklist_key_type == "col" and download_checklist != COL_XR_CHECKLIST_KEY:
+        raise ValueError("The checklist uses COL XR keys but the GBIF download was not requested with "
+                         f"checklistKey {COL_XR_CHECKLIST_KEY}; request a new download with a COL query")
     zip_path = gbif_dir / f"{key}.zip"
     query_path = gbif_dir / "query.json"
     sums_path = gbif_dir / "SHA256SUMS"
@@ -634,7 +658,7 @@ def build_release_from_download(
 
     for raw in iter_download_rows(zip_path):
         total_rows += 1
-        rec = normalize_row(raw)
+        rec = normalize_row(raw, string_keys)
         if rec is None:
             skipped += 1
             continue
@@ -651,7 +675,7 @@ def build_release_from_download(
         add_country_record(country_stats, rec.get("countryCode", ""), rec["lon"], rec["lat"], sk,
                            rec["species"] or "", rec["family"] or "", yr)
         if extra_levels:
-            level_rows.append((rec["lon"], rec["lat"], sk or 0, rec["species"] or "", rec["family"] or "",
+            level_rows.append((rec["lon"], rec["lat"], sk or ("" if string_keys else 0), rec["species"] or "", rec["family"] or "",
                                rec["iucnRedListCategory"] or "", yr or 0))
         if sk and rec["species"]:
             tot = species_totals.get(sk)
@@ -677,7 +701,7 @@ def build_release_from_download(
             own_ids.append(rec["occurrenceID"])
         points.append((rec["lon"], rec["lat"], {
             "occurrenceID": rec["occurrenceID"], "gbifID": rec["gbifID"], "scientificName": rec["scientificName"],
-            "taxonKey": rec["taxonKey"], "speciesKey": sk or 0, "eventDate": rec["eventDate"], "year": yr or 0,
+            "taxonKey": rec["taxonKey"], "speciesKey": sk or ("" if string_keys else 0), "eventDate": rec["eventDate"], "year": yr or 0,
             "basisOfRecord": rec["basisOfRecord"], "hybas_id": hybas_id, "license": rec["license"],
             "institutionCode": rec["institutionCode"],
         }))
@@ -714,6 +738,10 @@ def build_release_from_download(
     # --- Enrichment -------------------------------------------------------------------------
     if has_iucn_column:
         iucn_source = "download column iucnRedListCategory"
+        iucn_map, titles = enrich(client, [], sorted(dataset_keys), enrichment_dir or gbif_dir / "enrichment")
+    elif string_keys:
+        # The per-species IUCN endpoint is keyed by Backbone integers; COL checklists carry IUCN themselves.
+        iucn_source = "COL taxonomy pack references (no iucnRedListCategory column in the download)"
         iucn_map, titles = enrich(client, [], sorted(dataset_keys), enrichment_dir or gbif_dir / "enrichment")
     elif client is not None or (enrichment_dir and (enrichment_dir / "iucn_by_species_key.json").exists()):
         iucn_source = "GBIF API /species/{speciesKey}/iucnRedListCategory"
@@ -861,11 +889,12 @@ def build_release_from_download(
     occ_tiles = build_occurrence_tiles(points, occurrence_zooms[0], occurrence_zooms[1], occurrence_zooms[2],
                                        max_points_per_tile=max_points_per_tile, species_bins=True)
     occ_md = _tile_layer_metadata("GBIF Occurrences", "Aggregated bins (overview) and GBIF records (detail)",
-                                  attribution, "occurrences", OCCURRENCE_POINT_FIELDS)
+                                  attribution, "occurrences",
+                                  {**OCCURRENCE_POINT_FIELDS, **({"speciesKey": "String", "taxonKey": "String"} if string_keys else {})})
     occ_md["vector_layers"].append({"id": "occurrence_bins", "description": "Record counts per grid cell",
                                     "fields": {"count": "Number", "max_year": "Number"}})
     occ_md["vector_layers"].append({"id": "species_bins", "description": "Record counts per species per grid cell",
-                                    "fields": {"speciesKey": "Number", "scientificName": "String",
+                                    "fields": {"speciesKey": "String" if string_keys else "Number", "scientificName": "String",
                                                "count": "Number", "max_year": "Number"}})
     occ_parts = write_partitioned_pmtiles(occ_tiles, staging_dir, "occurrences", url_prefix, occ_md,
                                           max_bytes=max_archive_bytes, center_zoom=occurrence_zooms[1])
@@ -1000,7 +1029,11 @@ def build_release_from_download(
             "iucn_source": iucn_source,
             **({"taxonomy": {"source": checklist.get("source"), "taxon": checklist.get("taxon"),
                              "fetched_at": checklist.get("fetched_at"),
-                             "source_dataset_key": checklist.get("source_dataset_key")}} if checklist else {}),
+                             "source_dataset_key": checklist.get("source_dataset_key"),
+                             "key_type": "col" if string_keys else "gbif_backbone",
+                             **({"source_doi": checklist["source_doi"]} if checklist.get("source_doi") else {})}}
+               if checklist else {}),
+            "taxon_keys": "col" if string_keys else "gbif_backbone",
             "sources": sources,
         },
         "temporal_coverage": temporal_coverage,

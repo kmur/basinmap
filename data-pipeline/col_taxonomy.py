@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""Catalogue of Life eXtended Release (COL XR) taxonomy pack and per-dataset checklists (Stage 11).
+
+GBIF's primary taxonomy is now COL XR (checklistKey ``7ddf754f-d193-4cc9-b351-99906754a03b``); the
+legacy GBIF Backbone used by Stages 7-10 is frozen. This module replaces the Backbone species search
+in ``taxonomy.py`` with the public COL XR release in ColDP format:
+
+``pack``
+    Streams ``NameUsage.tsv`` (and ``VernacularName.tsv`` when present) from a monthly COL XR ColDP
+    archive (about 1.4 GB, never unpacked) and keeps the freshwater-relevant chordate branches:
+    fishes (ray-finned, cartilaginous, lungfishes, coelacanths, hagfishes, lampreys) and amphibians.
+    Output ``col-pack.json``: accepted taxa with parent links, rank, authorship, provisional/extinct
+    flags and COL environment classes, same-rank synonyms and English common names. The approach
+    follows the owner's Fish Taxonomy Highlighter build tools (MIT), which index the same release.
+    Optional ``--references`` joins that extension's ``data/fish.json`` by COL ID to add IUCN
+    category, FishBase name and iNaturalist taxon ID for fishes.
+
+``checklist``
+    Writes ``checklist.json`` for one dataset root (a COL ID such as ``335`` = Cyprinodontiformes,
+    ``93G`` = Dendrobatidae) in the same shape ``taxonomy.build_species_outputs`` reads, with COL IDs
+    (alphanumeric strings) as species keys.
+
+    python3 data-pipeline/col_taxonomy.py pack --coldp 2026-10-16_xr_coldp.zip --out work/col-pack.json
+    python3 data-pipeline/col_taxonomy.py checklist --pack work/col-pack.json --root 335 --out work/checklist.json
+
+COL data are CC BY 4.0: cite the release (title, version, DOI) recorded in the pack.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+from zipfile import ZipFile
+
+COL_XR_CHECKLIST_KEY = "7ddf754f-d193-4cc9-b351-99906754a03b"
+PACK_SCHEMA = "basinmap-taxonomy-pack/1"
+CHECKLIST_SCHEMA = "basinmap-checklist/2"
+COLDP_URL = "https://download.checklistbank.org/col/monthly/{release}_xr_coldp.zip"
+
+# Freshwater-relevant chordate branches kept in the pack (accepted name, rank as in COL).
+DEFAULT_ROOTS: Tuple[Tuple[str, str], ...] = (
+    ("Actinopterygii", "gigaclass"),
+    ("Chondrichthyes", "class"),
+    ("Dipnoi", "subclass"),
+    ("Actinistia", "subclass"),
+    ("Myxini", "class"),
+    ("Petromyzonti", "class"),
+    ("Amphibia", "class"),
+)
+ACCEPTED = {"accepted", "provisionally accepted"}
+SYNONYM = {"synonym", "ambiguous synonym"}
+ENV_BITS = {"freshwater": 1, "brackish": 2, "marine": 4, "terrestrial": 8}
+SPECIES_RANKS = {"species"}
+FIELDS = ("id", "parentid", "status", "rank", "scientificname", "authorship", "extinct", "environment",
+          "kingdom", "phylum", "genericname", "specificepithet")
+
+
+def namespace_key(value: str) -> str:
+    """``col:scientificName`` -> ``scientificname`` (ColDP files may carry namespace prefixes)."""
+    return value.rsplit(":", 1)[-1].strip().lower()
+
+
+def env_bits(text: str) -> int:
+    bits = 0
+    for token in re.split(r"[,;|]", text or ""):
+        bits |= ENV_BITS.get(token.strip().lower(), 0)
+    return bits
+
+
+def env_names(bits: int) -> List[str]:
+    return [name for name, bit in ENV_BITS.items() if bits & bit]
+
+
+def _member(z: ZipFile, stem: str) -> Optional[str]:
+    return next((n for n in z.namelist() if Path(n).stem.lower() == stem.lower() and n.lower().endswith((".tsv", ".txt"))), None)
+
+
+def read_metadata(z: ZipFile) -> Dict[str, str]:
+    """A few top-level keys from metadata.yaml (no YAML dependency: flat ``key: value`` lines)."""
+    name = next((n for n in z.namelist() if Path(n).name == "metadata.yaml"), None)
+    meta: Dict[str, str] = {}
+    if not name:
+        return meta
+    for line in z.read(name).decode("utf-8-sig").splitlines():
+        m = re.match(r"^(key|title|version|issued|doi|license|alias):\s*['\"]?(.*?)['\"]?\s*$", line)
+        if m and m.group(1) not in meta:
+            meta[m.group(1)] = m.group(2)
+    return meta
+
+
+def iter_chordate_usages(z: ZipFile) -> Iterator[Dict[str, str]]:
+    """NameUsage rows for Animalia/Chordata. Cheap byte checks skip the other ~95% of the file."""
+    member = _member(z, "NameUsage")
+    if member is None:
+        raise ValueError("ColDP archive has no NameUsage table")
+    with z.open(member) as raw:
+        header = [namespace_key(v) for v in raw.readline().decode("utf-8-sig").rstrip("\r\n").split("\t")]
+        cols = {k: i for i, k in enumerate(header)}
+        for need in ("id", "parentid", "status", "rank", "scientificname"):
+            if need not in cols:
+                raise ValueError(f"NameUsage is missing column {need!r}")
+        has_class = "phylum" in cols and "kingdom" in cols
+        for line in raw:
+            if has_class and b"\tChordata" not in line:
+                continue
+            parts = line.rstrip(b"\r\n").split(b"\t")
+            row = {k: parts[cols[k]].decode("utf-8").strip() for k in FIELDS if k in cols and cols[k] < len(parts)}
+            if has_class and (row.get("phylum") != "Chordata" or row.get("kingdom") != "Animalia"):
+                continue
+            yield row
+
+
+def iter_vernacular(z: ZipFile, wanted: set, languages: Sequence[str] = ("eng", "en")) -> Iterator[Tuple[str, str]]:
+    member = _member(z, "VernacularName")
+    if member is None:
+        return
+    with z.open(member) as raw:
+        header = [namespace_key(v) for v in raw.readline().decode("utf-8-sig").rstrip("\r\n").split("\t")]
+        cols = {k: i for i, k in enumerate(header)}
+        tid = cols.get("taxonid")
+        name = cols.get("name")
+        lang = cols.get("language")
+        if tid is None or name is None:
+            return
+        for line in raw:
+            parts = line.rstrip(b"\r\n").split(b"\t")
+            if tid >= len(parts):
+                continue
+            key = parts[tid].decode("utf-8").strip()
+            if key not in wanted:
+                continue
+            language = parts[lang].decode("utf-8").strip().lower() if lang is not None and lang < len(parts) else ""
+            if language and language not in languages:
+                continue
+            text = parts[name].decode("utf-8").strip() if name < len(parts) else ""
+            if text:
+                yield key, text
+
+
+def canonical_name(row: Dict[str, str]) -> str:
+    """Scientific name without authorship (ColDP scientificName normally excludes it already)."""
+    name = row.get("scientificname", "")
+    auth = row.get("authorship", "")
+    if auth and name.endswith(auth):
+        name = name[: -len(auth)].strip()
+    return re.sub(r"\s+", " ", name)
+
+
+def build_pack(usages: Iterable[Dict[str, str]], roots: Sequence[Tuple[str, str]] = DEFAULT_ROOTS,
+               metadata: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    """Keep accepted taxa below the root names, plus synonyms of kept taxa."""
+    accepted: Dict[str, Dict[str, str]] = {}
+    synonyms: List[Dict[str, str]] = []
+    for row in usages:
+        status = row.get("status", "").lower()
+        if status in ACCEPTED:
+            accepted[row["id"]] = row
+        elif status in SYNONYM:
+            synonyms.append(row)
+    root_ids: Dict[str, str] = {}
+    for name, rank in roots:
+        hits = [i for i, r in accepted.items() if canonical_name(r) == name and r.get("rank", "").lower() == rank]
+        if not hits:  # rank spellings differ between releases; fall back to the name alone
+            hits = [i for i, r in accepted.items() if canonical_name(r) == name]
+        if len(hits) == 1:
+            root_ids[hits[0]] = name
+    memo: Dict[str, Optional[str]] = {}
+
+    def root_of(identifier: str) -> Optional[str]:
+        path = []
+        cur: Optional[str] = identifier
+        found: Optional[str] = None
+        while cur:
+            if cur in memo:
+                found = memo[cur]
+                break
+            if cur in root_ids:
+                found = cur
+                break
+            row = accepted.get(cur)
+            if row is None:
+                break
+            path.append(cur)
+            parent = row.get("parentid") or None
+            cur = parent if parent != cur else None
+        for p in path:
+            memo[p] = found
+        return found
+
+    taxa: Dict[str, List[Any]] = {}
+    for identifier, row in accepted.items():
+        if not root_of(identifier):
+            continue
+        flags = (1 if row.get("status", "").lower() == "provisionally accepted" else 0) | (2 if row.get("extinct", "").lower() == "true" else 0)
+        parent = row.get("parentid", "")
+        taxa[identifier] = [parent if parent in taxa or root_of(parent or "") else "", row.get("rank", "").lower(),
+                            canonical_name(row), row.get("authorship", ""), flags, env_bits(row.get("environment", ""))]
+    for identifier, entry in taxa.items():  # parents resolved after all kept ids are known
+        if entry[0] and entry[0] not in taxa:
+            entry[0] = ""
+    syn_rows = []
+    for row in synonyms:
+        target = row.get("parentid", "")
+        if target in taxa:
+            syn_rows.append([canonical_name(row), row.get("authorship", ""), target, row.get("rank", "").lower()])
+    syn_rows.sort()
+    meta = metadata or {}
+    return {
+        "schema": PACK_SCHEMA,
+        "source": {
+            "title": meta.get("title") or "Catalogue of Life eXtended Release",
+            "version": meta.get("version", ""), "issued": meta.get("issued", ""),
+            "doi": meta.get("doi", ""), "checklistbank_key": meta.get("key", ""),
+            "license": "CC BY 4.0", "gbif_checklist_key": COL_XR_CHECKLIST_KEY,
+        },
+        "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "roots": {name: identifier for identifier, name in root_ids.items()},
+        "taxa_fields": ["parent", "rank", "name", "authorship", "flags", "environment"],
+        "flags": {"1": "provisionally accepted", "2": "extinct"},
+        "environment_bits": ENV_BITS,
+        "taxa": taxa,
+        "synonym_fields": ["name", "authorship", "accepted", "rank"],
+        "synonyms": syn_rows,
+        "vernacular": {},
+        "references": {},
+    }
+
+
+def add_vernacular(pack: Dict[str, Any], pairs: Iterable[Tuple[str, str]], per_taxon: int = 5) -> None:
+    seen: Dict[str, List[str]] = defaultdict(list)
+    for key, text in pairs:
+        names = seen[key]
+        if text not in names and len(names) < per_taxon:
+            names.append(text)
+    pack["vernacular"] = {k: sorted(v) for k, v in sorted(seen.items()) if k in pack["taxa"]}
+
+
+def add_references(pack: Dict[str, Any], fish_index: Dict[str, Any]) -> int:
+    """Join Fish Taxonomy Highlighter ``data/fish.json`` (schema 3) references by COL ID."""
+    taxa = fish_index.get("taxa", [])
+    refs = fish_index.get("references", {})
+    fields = refs.get("fields", [])
+    by_row = {row[0]: row[1:] for row in refs.get("rows", [])}
+    joined = 0
+    out: Dict[str, Dict[str, Any]] = {}
+    for i, t in enumerate(taxa):
+        col = t.get("col_id") if isinstance(t, dict) else None
+        if not col or col not in pack["taxa"] or i not in by_row:
+            continue
+        values = dict(zip(fields, by_row[i]))
+        item = {k: values[k] for k in ("iucn_category", "fishbase_name", "inat_taxon_id") if values.get(k) not in (None, "")}
+        if item:
+            out[col] = item
+            joined += 1
+    pack["references"] = out
+    pack["source"]["references"] = {
+        "from": "Fish Taxonomy Highlighter data/fish.json",
+        "release": fish_index.get("release", ""),
+        "sources": {k: {kk: v.get(kk) for kk in ("title", "version", "doi", "license") if isinstance(v, dict)}
+                    for k, v in (fish_index.get("sources") or {}).items() if isinstance(v, dict)},
+    }
+    return joined
+
+
+def _ancestors(pack: Dict[str, Any], identifier: str) -> Iterator[Tuple[str, List[Any]]]:
+    taxa = pack["taxa"]
+    cur = identifier
+    guard = 0
+    while cur and cur in taxa and guard < 64:
+        yield cur, taxa[cur]
+        cur = taxa[cur][0]
+        guard += 1
+
+
+def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
+    """Accepted species under ``root`` plus their same-rank synonyms, in ``taxonomy.py`` checklist shape."""
+    taxa = pack["taxa"]
+    if root not in taxa:
+        raise KeyError(f"COL ID {root!r} is not in the taxonomy pack (roots: {pack.get('roots')})")
+    species = []
+    keys = set()
+    for identifier, entry in taxa.items():
+        if entry[1] not in SPECIES_RANKS:
+            continue
+        family = genus = ""
+        under = False
+        for anc, a in _ancestors(pack, identifier):
+            if a[1] == "family" and not family:
+                family = a[2]
+            if a[1] == "genus" and not genus:
+                genus = a[2]
+            if anc == root:
+                under = True
+                break
+        if not under:
+            continue
+        ref = pack.get("references", {}).get(identifier, {})
+        species.append({
+            "key": identifier, "name": entry[2], "scientificName": f"{entry[2]} {entry[3]}".strip(),
+            "authorship": entry[3], "family": family, "genus": genus or entry[2].split(" ", 1)[0],
+            "vernacularNames": pack.get("vernacular", {}).get(identifier, []),
+            "provisional": bool(entry[4] & 1), "extinct": bool(entry[4] & 2),
+            "environment": env_names(entry[5]),
+            **({"iucn": ref["iucn_category"]} if ref.get("iucn_category") else {}),
+            **({"fishbase_name": ref["fishbase_name"]} if ref.get("fishbase_name") else {}),
+            **({"inat_taxon_id": ref["inat_taxon_id"]} if ref.get("inat_taxon_id") else {}),
+        })
+        keys.add(identifier)
+    synonyms = [{"key": None, "name": s[0], "scientificName": f"{s[0]} {s[1]}".strip(), "status": "SYNONYM",
+                 "acceptedKey": s[2]} for s in pack.get("synonyms", []) if s[2] in keys and s[3] in SPECIES_RANKS]
+    species.sort(key=lambda s: (s["family"], s["genus"], s["name"]))
+    synonyms.sort(key=lambda s: (s["name"], s["acceptedKey"]))
+    entry = taxa[root]
+    src = pack.get("source", {})
+    return {
+        "schema": CHECKLIST_SCHEMA,
+        "source": f"{src.get('title', 'Catalogue of Life eXtended Release')} {src.get('version', '')}".strip(),
+        "source_dataset_key": COL_XR_CHECKLIST_KEY,
+        "source_doi": src.get("doi", ""),
+        "key_type": "col",
+        "fetched_at": pack.get("built_at"),
+        "taxon": {"key": root, "name": entry[2], "rank": entry[1].upper()},
+        "species": species,
+        "synonyms": synonyms,
+    }
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("pack", help="Build col-pack.json from a COL XR ColDP archive")
+    p.add_argument("--coldp", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--references", type=Path, default=None,
+                   help="Optional Fish Taxonomy Highlighter data/fish.json to join IUCN/FishBase/iNaturalist by COL ID")
+    c = sub.add_parser("checklist", help="Write checklist.json for one COL root ID")
+    c.add_argument("--pack", type=Path, required=True)
+    c.add_argument("--root", required=True, help="COL ID of the dataset root, e.g. 335 (Cyprinodontiformes)")
+    c.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+
+    if args.command == "pack":
+        with ZipFile(args.coldp) as z:
+            meta = read_metadata(z)
+            pack = build_pack(iter_chordate_usages(z), metadata=meta)
+            add_vernacular(pack, iter_vernacular(z, set(pack["taxa"])))
+        joined = 0
+        if args.references:
+            joined = add_references(pack, json.loads(args.references.read_text(encoding="utf-8")))
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(pack, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+        species = sum(1 for t in pack["taxa"].values() if t[1] == "species")
+        print(json.dumps({"pack": str(args.out), "source": pack["source"], "roots": pack["roots"],
+                          "taxa": len(pack["taxa"]), "species": species, "synonyms": len(pack["synonyms"]),
+                          "vernacular": len(pack["vernacular"]), "references_joined": joined}, indent=2))
+        if len(pack["roots"]) < len(DEFAULT_ROOTS):
+            missing = sorted({n for n, _ in DEFAULT_ROOTS} - set(pack["roots"]))
+            print(f"warning: roots not found: {missing}", file=sys.stderr)
+        return 0
+    pack = json.loads(args.pack.read_text(encoding="utf-8"))
+    checklist = checklist_from_pack(pack, args.root)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(checklist, indent=1, ensure_ascii=False) + "\n", "utf-8")
+    print(json.dumps({"checklist": str(args.out), "taxon": checklist["taxon"], "species": len(checklist["species"]),
+                      "synonyms": len(checklist["synonyms"])}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

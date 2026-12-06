@@ -1,0 +1,46 @@
+{
+  "description": "Stage 11: Cyprinodontiformes (killifishes, livebearers, pupfishes; Catalogue of Life XR ID 335), worldwide, interpreted with GBIF's COL XR taxonomy (checklistKey 7ddf754f-d193-4cc9-b351-99906754a03b) so taxon columns carry COL IDs. Same filters as Stage 7: georeferenced, present, no geospatial issues, no fossils or living specimens, no year filter. Occurrence-search count on 2026-12-06 with hasCoordinate=true and hasGeospatialIssue=false: 509,578 (legacy key 547: 508,859; both without the basis-of-record filter applied). Predicate count with this exact query: 509,384.",
+  "request": {
+    "format": "SIMPLE_CSV",
+    "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b",
+    "predicate": {
+      "type": "and",
+      "predicates": [
+        {
+          "type": "equals",
+          "key": "TAXON_KEY",
+          "value": "335",
+          "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b"
+        },
+        {
+          "type": "equals",
+          "key": "HAS_COORDINATE",
+          "value": "true"
+        },
+        {
+          "type": "equals",
+          "key": "HAS_GEOSPATIAL_ISSUE",
+          "value": "false"
+        },
+        {
+          "type": "equals",
+          "key": "OCCURRENCE_STATUS",
+          "value": "PRESENT"
+        },
+        {
+          "type": "in",
+          "key": "BASIS_OF_RECORD",
+          "values": [
+            "HUMAN_OBSERVATION",
+            "MACHINE_OBSERVATION",
+            "OBSERVATION",
+            "OCCURRENCE",
+            "PRESERVED_SPECIMEN",
+            "MATERIAL_SAMPLE",
+            "MATERIAL_CITATION"
+          ]
+        }
+      ]
+    }
+  }
+}

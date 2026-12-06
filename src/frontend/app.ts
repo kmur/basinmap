@@ -97,10 +97,10 @@ interface AppState {
   dataset: DatasetEntry | null;
   speciesRows: SpeciesRow[];
   taxonEntries: TaxonEntry[];
-  synonyms: Map<number, string[]>;
+  synonyms: Map<any, string[]>;
   selection: TaxonEntry | null;
   keyEntries: KeyEntry[];
-  hiddenSpecies: Set<number>;
+  hiddenSpecies: Set<any>;
   useSpeciesKey: boolean;
   // Stage 10
   levels: BasinLevel[];
@@ -135,10 +135,10 @@ const state: AppState = {
   dataset: null,
   speciesRows: [],
   taxonEntries: [],
-  synonyms: new Map<number, string[]>(),
+  synonyms: new Map<any, string[]>(),
   selection: null,
   keyEntries: [],
-  hiddenSpecies: new Set<number>(),
+  hiddenSpecies: new Set<any>(),
   useSpeciesKey: false,
   levels: [],
   levelMode: "auto",
@@ -472,7 +472,7 @@ function renderReport(): void {
     if (state.mapInstance && Array.isArray(bb)) state.mapInstance.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 48, duration: 700 });
   });
   getEl("report-show-species")?.addEventListener("click", () => {
-    const keys = (shard.species || []).map((sp: any) => Number(sp.taxonKey)).filter((k: number) => k > 0);
+    const keys = (shard.species || []).map((sp: any) => sp.taxonKey).filter((k: any) => k !== null && k !== undefined && k !== "" && k !== 0);
     applySelection({ kind: "basin", label: props.basin_name || props.hybas_id, detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: shard.bbox } as any);
   });
   getEl("report-csv")?.addEventListener("click", () => {
@@ -619,7 +619,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
     renderReport();
   });
   getEl("country-show")?.addEventListener("click", () => {
-    const keys = (c.species || []).map((sp: any) => Number(sp.key));
+    const keys = (c.species || []).map((sp: any) => sp.key);
     applySelection({ kind: "country", label: name, detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: c.bbox } as any);
   });
   getEl("country-csv")?.addEventListener("click", () => {
@@ -1609,13 +1609,13 @@ function attachSpeciesTooltip(map: any, maplibre: any, layerIds: string[]): void
 
 function selectedRows(): SpeciesRow[] {
   if (!state.selection) return [];
-  const keys = new Set<number>(state.selection.speciesKeys);
+  const keys = new Set<any>(state.selection.speciesKeys);
   return state.speciesRows.filter((r) => keys.has(r.key));
 }
 
 function applySelection(entry: TaxonEntry | null): void {
   state.selection = entry;
-  state.hiddenSpecies = new Set<number>();
+  state.hiddenSpecies = new Set<any>();
   const rows = selectedRows();
   state.keyEntries = entry ? assignSpeciesKey(rows, state.synonyms) : [];
   const input = getEl("taxon-search");
@@ -1674,7 +1674,10 @@ function renderSpeciesKey(): void {
     </div>`;
   body.querySelectorAll(".key-row").forEach((btn: any) => {
     btn.addEventListener("click", () => {
-      const key = Number(btn.getAttribute("data-key"));
+      const raw = btn.getAttribute("data-key");
+      const entry = state.keyEntries.find((k) => String(k.key) === raw);
+      if (!entry) return;
+      const key = entry.key;
       if (state.hiddenSpecies.has(key)) state.hiddenSpecies.delete(key);
       else state.hiddenSpecies.add(key);
       renderSpeciesKey();
@@ -1682,7 +1685,7 @@ function renderSpeciesKey(): void {
     });
   });
   getEl("key-show-all")?.addEventListener("click", () => {
-    state.hiddenSpecies = new Set<number>();
+    state.hiddenSpecies = new Set<any>();
     renderSpeciesKey();
     syncMapFiltersAndLayers();
   });

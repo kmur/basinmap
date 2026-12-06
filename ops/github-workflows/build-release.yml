@@ -19,14 +19,22 @@ on:
       version:
         description: "Release version (e.g. v0.4.0)"
         required: true
-        default: "v0.4.0"
+        default: "v0.7.0"
       query:
         description: "Query file in data-pipeline/queries/"
         required: true
-        default: "cyprinodontiformes_global.json"
+        default: "cyprinodontiformes_col.json"
+      taxonomy:
+        description: "Taxonomy (Stage 11): col = Catalogue of Life XR, GBIF's current taxonomy; backbone = legacy GBIF Backbone"
+        type: choice
+        options: [col, backbone]
+        default: col
       taxon_key:
-        description: "GBIF Backbone key for the species index (547 = Cyprinodontiformes; blank = none)"
-        default: "547"
+        description: "Species-index root: a Catalogue of Life ID for col (335 = Cyprinodontiformes, 93G = Dendrobatidae, KVH2T = Melanotaeniidae) or a Backbone key for backbone (547); blank = none"
+        default: "335"
+      col_release:
+        description: "Catalogue of Life XR monthly release used for the taxonomy pack (ColDP, about 1.4 GB)"
+        default: "2026-10-16"
       hydrobasins_level:
         description: "HydroBASINS level"
         default: "6"
@@ -171,8 +179,49 @@ jobs:
           rm -f "$WORK/hydroatlas/BasinATLAS_Data_v10_shp.zip"   # free disk for the build
           ls -l "$WORK/hydroatlas"
 
-      - name: Fetch GBIF Backbone checklist
-        if: inputs.taxon_key != ''
+      - name: Check that the query matches the taxonomy
+        run: |
+          python3 - "data-pipeline/queries/${{ inputs.query }}" "${{ inputs.taxonomy }}" <<'PY'
+          import json, sys
+          q = json.load(open(sys.argv[1]))["request"]
+          col = q.get("checklistKey") == "7ddf754f-d193-4cc9-b351-99906754a03b"
+          if (sys.argv[2] == "col") != col:
+              sys.exit(f"::error::taxonomy={sys.argv[2]} but the query {'has' if col else 'has no'} the COL XR checklistKey")
+          PY
+
+      - name: Cache the Catalogue of Life release (ColDP)
+        if: inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/col
+          key: col-xr-coldp-${{ inputs.col_release }}
+
+      - name: Build the Catalogue of Life taxonomy pack and checklist
+        if: inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        run: |
+          mkdir -p "$WORK/col" "$WORK/taxonomy"
+          ZIP="$WORK/col/${{ inputs.col_release }}_xr_coldp.zip"
+          if [ ! -s "$ZIP" ]; then
+            curl -fL --retry 4 --retry-delay 20 -A "basinmap-release-builder" \
+              -o "$ZIP" "https://download.checklistbank.org/col/monthly/${{ inputs.col_release }}_xr_coldp.zip"
+          fi
+          ls -l "$ZIP"
+          python3 data-pipeline/col_taxonomy.py pack --coldp "$ZIP" --out "$WORK/taxonomy/col-pack.json" | tee /tmp/col-pack.json
+          python3 data-pipeline/col_taxonomy.py checklist --pack "$WORK/taxonomy/col-pack.json" \
+            --root "${{ inputs.taxon_key }}" --out "$WORK/taxonomy/checklist.json"
+          gzip -kf "$WORK/taxonomy/col-pack.json"
+          ls -l "$WORK/taxonomy"
+
+      - name: Upload the taxonomy pack as a workflow artifact (30 days)
+        if: inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: col-taxonomy-pack-${{ inputs.col_release }}
+          path: data-pipeline/work/taxonomy/col-pack.json.gz
+          retention-days: 30
+
+      - name: Fetch GBIF Backbone checklist (legacy)
+        if: inputs.taxonomy == 'backbone' && inputs.taxon_key != ''
         run: python3 data-pipeline/taxonomy.py fetch --taxon-key "${{ inputs.taxon_key }}" --workdir "$WORK/taxonomy"
 
       - name: Build release

@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Stage 11 tests: Catalogue of Life XR taxonomy pack, COL checklists and string taxon keys."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+PIPELINE_DIR = Path(__file__).resolve().parents[1]
+TESTS_DIR = Path(__file__).resolve().parent
+for p in (PIPELINE_DIR, TESTS_DIR):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+import col_taxonomy as col  # noqa: E402
+import ingest_gbif_download as ingest  # noqa: E402
+from taxonomy import build_species_outputs  # noqa: E402
+from test_ingest_and_benchmark import TestGbifDownloadIngest  # noqa: E402
+
+HEADER = ["col:ID", "col:parentID", "col:status", "col:rank", "col:scientificName", "col:authorship",
+          "col:extinct", "col:environment", "col:kingdom", "col:phylum"]
+
+
+def usage(i, parent, status, rank, name, auth="", extinct="", env="", kingdom="Animalia", phylum="Chordata"):
+    return [i, parent, status, rank, name, auth, extinct, env, kingdom, phylum]
+
+
+ROWS = [
+    usage("CH2", "", "accepted", "phylum", "Chordata"),
+    usage("8VR36", "CH2", "accepted", "gigaclass", "Actinopterygii", "Klein, 1885"),
+    usage("335", "8VR36", "accepted", "order", "Cyprinodontiformes", "Berg, 1940"),
+    usage("D558Q", "335", "accepted", "family", "Aphaniidae", "Hoedeman, 1949"),
+    usage("D559B", "D558Q", "accepted", "genus", "Apricaphanius", "Freyhof & Yoğurtçuoğlu, 2020"),
+    usage("D559C", "D559B", "accepted", "species", "Apricaphanius iberus", "(Valenciennes, 1846)", env="brackish,freshwater"),
+    usage("FB5R", "D559C", "synonym", "species", "Aphanius iberus", "(Valenciennes, 1846)"),
+    usage("KTX98", "D558Q", "accepted", "genus", "Aphanius", "Nardo, 1827"),
+    usage("AF1", "KTX98", "provisionally accepted", "species", "Aphanius fasciatus", "(Valenciennes, 1821)", env="brackish,freshwater,marine"),
+    usage("AF2", "KTX98", "accepted", "species", "Aphanius fossilis", "Smith, 1900", extinct="true"),
+    usage("AMPH", "CH2", "accepted", "class", "Amphibia", "Gray, 1825"),
+    usage("93G", "AMPH", "accepted", "family", "Dendrobatidae", "Cope, 1865"),
+    usage("DG1", "93G", "accepted", "genus", "Dendrobates", "Wagler, 1830"),
+    usage("DT1", "DG1", "accepted", "species", "Dendrobates tinctorius", "(Cuvier, 1797)", env="freshwater,terrestrial"),
+    usage("MAM", "CH2", "accepted", "class", "Mammalia", "Linnaeus, 1758"),
+    usage("CAT", "MAM", "accepted", "species", "Felis catus", "Linnaeus, 1758"),
+    usage("PLANT", "", "accepted", "species", "Quercus robur", "L.", kingdom="Plantae", phylum="Tracheophyta"),
+]
+
+
+def make_coldp(path: Path) -> None:
+    out = io.StringIO()
+    w = csv.writer(out, delimiter="\t", lineterminator="\n")
+    w.writerow(HEADER)
+    w.writerows(ROWS)
+    vern = io.StringIO()
+    vw = csv.writer(vern, delimiter="\t", lineterminator="\n")
+    vw.writerow(["col:taxonID", "col:name", "col:language"])
+    vw.writerows([["D559C", "Spanish toothcarp", "eng"], ["D559C", "Fartet", "spa"], ["DT1", "Dyeing poison frog", "eng"],
+                  ["CAT", "Cat", "eng"]])
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("metadata.yaml", "key: 316691\ntitle: Catalogue of Life\nversion: 2026-10-16 XR\n"
+                                    "issued: 2026-10-16\ndoi: 10.48580/dgzlf\n")
+        z.writestr("NameUsage.tsv", out.getvalue())
+        z.writestr("VernacularName.tsv", vern.getvalue())
+
+
+class TestColPack(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.coldp = self.dir / "xr_coldp.zip"
+        make_coldp(self.coldp)
+        with zipfile.ZipFile(self.coldp) as z:
+            self.pack = col.build_pack(col.iter_chordate_usages(z), metadata=col.read_metadata(z))
+            col.add_vernacular(self.pack, col.iter_vernacular(z, set(self.pack["taxa"])))
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_pack_scope_and_metadata(self) -> None:
+        p = self.pack
+        self.assertEqual(p["source"]["version"], "2026-10-16 XR")
+        self.assertEqual(p["source"]["doi"], "10.48580/dgzlf")
+        self.assertEqual(p["roots"], {"Actinopterygii": "8VR36", "Amphibia": "AMPH"})
+        self.assertIn("D559C", p["taxa"])
+        self.assertIn("DT1", p["taxa"])
+        self.assertNotIn("CAT", p["taxa"])  # mammals are outside the freshwater branches
+        self.assertNotIn("PLANT", p["taxa"])
+        self.assertEqual(p["taxa"]["8VR36"][0], "")  # roots have no parent inside the pack
+        self.assertEqual(p["taxa"]["D559C"][0], "D559B")
+        self.assertEqual(p["taxa"]["D559C"][5], col.ENV_BITS["freshwater"] | col.ENV_BITS["brackish"])
+        self.assertEqual(p["taxa"]["AF1"][4] & 1, 1)  # provisionally accepted
+        self.assertEqual(p["taxa"]["AF2"][4] & 2, 2)  # extinct
+        self.assertEqual(p["synonyms"], [["Aphanius iberus", "(Valenciennes, 1846)", "D559C", "species"]])
+        self.assertEqual(p["vernacular"], {"D559C": ["Spanish toothcarp"], "DT1": ["Dyeing poison frog"]})
+
+    def test_checklists_per_root(self) -> None:
+        kill = col.checklist_from_pack(self.pack, "335")
+        self.assertEqual(kill["key_type"], "col")
+        self.assertEqual(kill["taxon"], {"key": "335", "name": "Cyprinodontiformes", "rank": "ORDER"})
+        self.assertEqual([s["key"] for s in kill["species"]], ["AF1", "AF2", "D559C"])
+        ib = next(s for s in kill["species"] if s["key"] == "D559C")
+        self.assertEqual((ib["family"], ib["genus"], ib["environment"]), ("Aphaniidae", "Apricaphanius", ["freshwater", "brackish"]))
+        self.assertEqual(ib["vernacularNames"], ["Spanish toothcarp"])
+        self.assertEqual(kill["synonyms"][0]["acceptedKey"], "D559C")
+        frogs = col.checklist_from_pack(self.pack, "93G")
+        self.assertEqual([s["name"] for s in frogs["species"]], ["Dendrobates tinctorius"])
+        self.assertEqual(frogs["species"][0]["environment"], ["freshwater", "terrestrial"])
+        with self.assertRaises(KeyError):
+            col.checklist_from_pack(self.pack, "MAM")
+
+    def test_cli_and_references(self) -> None:
+        fish = {"release": "2026-10-16 XR", "sources": {"coldp": {"title": "Catalogue of Life XR", "version": "2026-10-16 XR"}},
+                "taxa": [{"accepted_name": "Apricaphanius iberus", "col_id": "D559C"}, {"accepted_name": "Other", "col_id": "ZZZ"}],
+                "references": {"fields": ["inat_taxon_id", "iucn_category", "fishbase_name"],
+                               "rows": [[0, 99, "NT", 7], [1, 5, "CR", None]]}}
+        ref_path = self.dir / "fish.json"
+        ref_path.write_text(json.dumps(fish))
+        pack_path = self.dir / "col-pack.json"
+        self.assertEqual(col.main(["pack", "--coldp", str(self.coldp), "--out", str(pack_path), "--references", str(ref_path)]), 0)
+        pack = json.loads(pack_path.read_text())
+        self.assertEqual(pack["references"], {"D559C": {"iucn_category": "NT", "fishbase_name": 7, "inat_taxon_id": 99}})
+        out = self.dir / "checklist.json"
+        self.assertEqual(col.main(["checklist", "--pack", str(pack_path), "--root", "335", "--out", str(out)]), 0)
+        checklist = json.loads(out.read_text())
+        ib = next(s for s in checklist["species"] if s["key"] == "D559C")
+        self.assertEqual(ib["iucn"], "NT")
+
+        # Species outputs keep COL IDs as strings and resolve the old combination to the accepted species.
+        occ = {"D559C": {"count": 12, "name": "Apricaphanius iberus", "family": "Aphaniidae", "basins": {"1", "2"},
+                         "firstYear": 1990, "lastYear": 2020, "bbox": [-1, 37, 0.5, 40]},
+               "NEW1": {"count": 3, "name": "Aphanius newi", "family": "Aphaniidae", "basins": {"3"}}}
+        outputs = build_species_outputs(checklist, occ, {}, ("CR", "EN", "VU"))
+        idx = outputs["species_index"]
+        self.assertEqual(idx["key_type"], "col")
+        rows = {r["key"]: r for r in idx["species"]}
+        self.assertEqual(rows["D559C"]["iucn"], "NT")  # from the pack when the download has no category
+        self.assertEqual(rows["D559C"]["environment"], ["freshwater", "brackish"])
+        self.assertTrue(rows["AF1"]["provisional"])
+        self.assertFalse(rows["NEW1"]["in_checklist"])
+        aliases = outputs["taxonomy_aliases"]["aliases"]
+        self.assertEqual(aliases["aphanius iberus"], "D559C")
+        self.assertEqual(aliases["spanish toothcarp"], "D559C")
+
+
+class TestStringTaxonKeys(unittest.TestCase):
+    def test_normalize_row_keeps_col_ids_as_strings(self) -> None:
+        row = {"decimalLatitude": "37.7", "decimalLongitude": "-0.8", "speciesKey": "D559C", "taxonKey": "FB5R",
+               "species": "Apricaphanius iberus", "taxonRank": "SPECIES", "gbifID": "6360314340"}
+        rec = ingest.normalize_row(row, string_keys=True)
+        self.assertEqual((rec["speciesKey"], rec["taxonKey"]), ("D559C", "FB5R"))
+        numeric = ingest.normalize_row(dict(row, speciesKey="335"), string_keys=True)
+        self.assertEqual(numeric["speciesKey"], "335")  # all-digit COL IDs stay strings
+        legacy = ingest.normalize_row(dict(row, speciesKey="2348049", taxonKey="2348049"))
+        self.assertEqual(legacy["speciesKey"], 2348049)
+
+    def test_col_query_file(self) -> None:
+        q = ingest.load_query(PIPELINE_DIR / "queries" / "cyprinodontiformes_col.json")
+        self.assertEqual(q["request"]["checklistKey"], ingest.COL_XR_CHECKLIST_KEY)
+        taxon = next(p for p in q["request"]["predicate"]["predicates"] if p["key"] == "TAXON_KEY")
+        self.assertEqual((taxon["value"], taxon["checklistKey"]), ("335", ingest.COL_XR_CHECKLIST_KEY))
+
+
+def _to_col_download(gbif_dir: Path) -> dict:
+    """Rewrite a fetched fixture download as if requested with the COL XR checklistKey."""
+    meta_path = gbif_dir / "download_metadata.json"
+    meta = json.loads(meta_path.read_text())
+    meta["request"]["checklistKey"] = ingest.COL_XR_CHECKLIST_KEY
+    meta_path.write_text(json.dumps(meta))
+    zip_path = gbif_dir / f"{meta['key']}.zip"
+    with zipfile.ZipFile(zip_path) as z:
+        name = z.namelist()[0]
+        text = z.read(name).decode("utf-8")
+    rows = list(csv.DictReader(io.StringIO(text), delimiter="\t"))
+    names = {}
+    for r in rows:
+        for k in ("speciesKey", "taxonKey"):
+            if r.get(k):
+                r[k] = "C" + r[k]
+        if r.get("speciesKey") and r.get("species"):
+            names[r["speciesKey"]] = (r["species"], r.get("family", ""))
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=list(rows[0].keys()), delimiter="\t", lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    with zipfile.ZipFile(zip_path, "w") as z:
+        z.writestr(name, out.getvalue())
+    (gbif_dir / "SHA256SUMS").unlink(missing_ok=True)
+    return names
+
+
+class TestColRelease(TestGbifDownloadIngest):
+    """One full build from the shared fixture rewritten with COL-style string keys."""
+
+    def test_build_release_from_download(self) -> None:
+        gbif_dir = self._fetch()
+        names = _to_col_download(gbif_dir)
+        checklist = {"schema": col.CHECKLIST_SCHEMA, "key_type": "col", "source": "Catalogue of Life eXtended Release 2026-10-16 XR",
+                     "source_dataset_key": ingest.COL_XR_CHECKLIST_KEY, "source_doi": "10.48580/dgzlf",
+                     "taxon": {"key": "ROOT", "name": "Fixture", "rank": "ORDER"},
+                     "species": [{"key": k, "name": n, "family": f, "genus": n.split(" ")[0], "environment": ["freshwater"]}
+                                 for k, (n, f) in sorted(names.items())],
+                     "synonyms": []}
+        cpath = self.tmp_path / "checklist.json"
+        cpath.write_text(json.dumps(checklist))
+        root = self.tmp_path / "col-r2"
+        m = ingest.build_release_from_download(gbif_dir, self.hb_zip, "v0.7.0-test", root, client=None,
+                                               checklist_path=cpath, basin_zooms=(0, 8), occurrence_zooms=(0, 6, 9))
+        self.assertEqual(m["provenance"]["taxon_keys"], "col")
+        self.assertEqual(m["provenance"]["taxonomy"]["key_type"], "col")
+        idx = json.loads((root / "releases" / "v0.7.0-test" / "species_index.json").read_text())
+        self.assertTrue(all(isinstance(r["key"], str) and r["key"].startswith("C") for r in idx["species"]))
+        self.assertTrue(all(r["in_checklist"] for r in idx["species"]))
+        bins = next(l for l in m["layers"]["species_bins"]["fields"] if l == "speciesKey")
+        self.assertEqual(bins, "speciesKey")
+
+        # A Backbone download with a COL checklist is refused instead of producing an empty index.
+        meta_path = gbif_dir / "download_metadata.json"
+        meta = json.loads(meta_path.read_text())
+        meta["request"].pop("checklistKey")
+        meta_path.write_text(json.dumps(meta))
+        with self.assertRaises(ValueError):
+            ingest.build_release_from_download(gbif_dir, self.hb_zip, "v0.7.1-test", root, client=None, checklist_path=cpath)
+
+
+for _name in [n for n in dir(TestGbifDownloadIngest) if n.startswith("test_") and n != "test_build_release_from_download"]:
+    setattr(TestColRelease, _name, None)
+
+if __name__ == "__main__":
+    unittest.main()
