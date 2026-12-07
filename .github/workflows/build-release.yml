@@ -301,6 +301,6 @@ jobs:
             echo "### Data release ${VERSION} (${{ inputs.target }})"
             echo
             echo "- GBIF download: https://www.gbif.org/occurrence/download/${{ steps.request.outputs.key }}"
-            [ -f /tmp/summary.json ] && { echo; echo '```json'; cat /tmp/summary.json; echo '```'; }
-            [ -f /tmp/basinatlas.json ] && { echo; echo "BasinATLAS observed value ranges:"; echo '```json'; cat /tmp/basinatlas.json; echo '```'; }
+            if [ -s /tmp/summary.json ]; then echo; echo '```json'; cat /tmp/summary.json; echo '```'; fi
+            if [ -s /tmp/basinatlas.json ]; then echo; echo "BasinATLAS observed value ranges:"; echo '```json'; cat /tmp/basinatlas.json; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
