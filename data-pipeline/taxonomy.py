@@ -200,6 +200,7 @@ def build_species_outputs(
             "taxon": checklist.get("taxon", {}),
             "source": checklist.get("source", "GBIF Backbone Taxonomy"),
             "key_type": "col" if col_keys else "gbif_backbone",
+            **({"group": checklist["group"]} if checklist.get("group") else {}),
             **({"source_doi": checklist["source_doi"]} if checklist.get("source_doi") else {}),
             "checklist_fetched_at": checklist.get("fetched_at"),
             "counts": {"species": len(rows), "with_occurrences": sum(1 for r in rows if r["occurrence_count"]),

@@ -135,10 +135,12 @@ export interface TaxonEntry {
   detail: string;
   speciesKeys: any[];
   norm: string;
+  hint?: string; // set on fallback matches: reviewed spelling, Latin ending, spelling suggestion
 }
 
 export function normalizeAlias(name: string): string {
-  return name
+  return String(name ?? "")
+    .replace(/æ/g, "ae").replace(/Æ/g, "Ae").replace(/œ/g, "oe").replace(/Œ/g, "Oe").replace(/ß/g, "ss")
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/×/g, "x")
@@ -206,20 +208,204 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
 
 const KIND_RANK: Record<string, number> = { family: 0, genus: 1, species: 2, synonym: 3, common: 4 };
 
+// ---- Name matching ported from the owner's Fish Taxonomy Highlighter (MIT, v1.0.5 Quick Lookup) ----
+
+/**
+ * Reader-verified historical spellings and literature-confirmed combinations (from the extension's
+ * spelling-variants.mjs). Each maps a written name to the name it should be looked up as; none is a
+ * new taxonomic assertion, and a target missing from this release simply matches nothing.
+ */
+export const REVIEWED_NAMES: Record<string, string> = {
+  "aphyosemion spurelli": "Aphyosemion spurrelli",
+  "fundulopanchax spurelli": "Fundulopanchax spurrelli",
+  "aphyosemion multicolour": "Aphyosemion multicolor",
+  "fundulopanchax multicolour": "Fundulopanchax multicolor",
+  "chromaphyosemion volcanum": "Aphyosemion volcanum",
+  "chromaphyosemion bitaeniatum": "Aphyosemion bitaeniatum",
+  "chromaphyosemion bivittatum": "Aphyosemion bivittatum",
+  "chromaphyosemion loennbergii": "Aphyosemion loennbergii",
+  "chromaphyosemion poliaki": "Aphyosemion poliaki",
+  "gambusia bimaculata": "Pseudoxiphophorus bimaculatus",
+};
+
+/** Typo tolerance by word length: none under 5 letters, 1 edit under 8, else 2. */
+export function fuzzyLimit(word: string): number {
+  return word.length < 5 ? 0 : word.length < 8 ? 1 : 2;
+}
+
+/** Bounded optimal-string-alignment Damerau-Levenshtein distance (a neighbouring swap is one edit). */
+export function spellingDistance(a: string, b: string, limit: number): number {
+  if (Math.abs(a.length - b.length) > limit || (a.length >= 8 && a[0] !== b[0])) return limit + 1;
+  let older: number[] = [];
+  let prev: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row: number[] = new Array(b.length + 1).fill(limit + 1);
+    row[0] = i;
+    let min = row[0];
+    for (let j = Math.max(1, i - limit); j <= Math.min(b.length, i + limit); j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], older[j - 2] + 1);
+      min = Math.min(min, row[j]);
+    }
+    if (min > limit) return limit + 1;
+    older = prev;
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/** Latin gender-ending alternatives for an epithet (-us/-um/-a, -is/-e, -ii/-i); suggestions only. */
+export function latinEndingForms(word: string): string[] {
+  const m = word.match(/(?:us|um|a|is|e|ii|i)$/);
+  if (!m || word.length - m[0].length < 4) return [];
+  const group = [["us", "um", "a"], ["is", "e"], ["ii", "i"]].find((g) => g.includes(m[0])) || [];
+  return group.filter((e) => e !== m[0]).map((e) => word.slice(0, -m[0].length) + e);
+}
+
+/** Query forms: folded, and with expanded umlauts written as ae/oe/ue collapsed (mueller -> muller). */
+function queryForms(q: string, raw: string): string[] {
+  const out = [q];
+  // Literature writes umlauts either way: günther -> guenther as well as gunther.
+  const expanded = normalizeAlias(String(raw || "").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue"));
+  if (expanded !== q) out.push(expanded);
+  const compact = q.replace(/([aou])e/g, "$1");
+  if (compact !== q) out.push(compact);
+  // "Genus (Subgenus) epithet" and "(Genus epithet)" are looked up under both written genera.
+  const sub = q.match(/^([a-z-]+)\.?\s*\(\s*([a-z-]+)\s*\)\s+([a-z-]+)$/);
+  if (sub) out.push(`${sub[1]} ${sub[3]}`, `${sub[2]} ${sub[3]}`);
+  const outer = q.match(/^\(\s*([a-z-]+ [a-z-]+)\s*\)$/);
+  if (outer) out.push(outer[1]);
+  const repeat = q.match(/^([a-z-]+) ([a-z-]+) \2$/); // repeated nominotypical subspecies epithet
+  if (repeat) out.push(`${repeat[1]} ${repeat[2]}`);
+  const reviewed = REVIEWED_NAMES[q];
+  if (reviewed) out.push(normalizeAlias(reviewed));
+  return Array.from(new Set(out.map((x) => x.replace(/[()]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean)));
+}
+
+function matchScore(e: TaxonEntry, q: string): number {
+  if (e.norm === q) return 0;
+  if (e.norm.startsWith(q)) return 1;
+  if (e.norm.split(" ").some((w) => w.startsWith(q))) return 2;
+  if (e.norm.includes(q)) return 3;
+  return -1;
+}
+
+/**
+ * Family/genus/species/synonym/common-name search. Exact and prefix matches first; when nothing
+ * matches, Latin-ending variants, then bounded spelling suggestions (labelled via ``hint``).
+ */
 export function searchTaxa(entries: TaxonEntry[], query: string, limit: number): TaxonEntry[] {
   const q = normalizeAlias(query);
   if (q.length < 2) return [];
-  const scored: any[] = [];
+  const forms = queryForms(q, query);
+  const reviewedTarget = REVIEWED_NAMES[q] ? normalizeAlias(REVIEWED_NAMES[q]) : "";
+  const best = new Map<TaxonEntry, number>();
   for (const e of entries) {
-    let score = -1;
-    if (e.norm === q) score = 0;
-    else if (e.norm.startsWith(q)) score = 1;
-    else if (e.norm.split(" ").some((w) => w.startsWith(q))) score = 2;
-    else if (e.norm.includes(q)) score = 3;
-    if (score >= 0) scored.push([score * 10 + (KIND_RANK[e.kind] ?? 5), e]);
+    for (const f of forms) {
+      const sc = matchScore(e, f);
+      if (sc < 0) continue;
+      const total = sc * 10 + (KIND_RANK[e.kind] ?? 5);
+      if (!best.has(e) || total < (best.get(e) as number)) best.set(e, total);
+    }
   }
-  scored.sort((a, b) => a[0] - b[0] || a[1].label.localeCompare(b[1].label));
-  return scored.slice(0, limit).map((s) => s[1]);
+  const finish = (pairs: any[], hint: string) => {
+    pairs.sort((a, b) => a[0] - b[0] || a[1].label.localeCompare(b[1].label));
+    const seen = new Set<string>();
+    const out: TaxonEntry[] = [];
+    for (const [, e] of pairs) {
+      const id = `${e.kind}|${e.label}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const h = hint || (reviewedTarget && e.norm === reviewedTarget ? "reviewed spelling" : "");
+      out.push(h ? { ...e, hint: h } : e);
+      if (out.length >= limit) break;
+    }
+    return out;
+  };
+  if (best.size) return finish(Array.from(best.entries()).map(([e, sc]) => [sc, e]), "");
+
+  // Latin gender endings on the last word (binomials only), e.g. "aplocheilus lineata" finds "Aplocheilus lineatus".
+  const words = q.split(" ");
+  if (words.length <= 2) {
+    const last = words[words.length - 1];
+    const variants = latinEndingForms(last);
+    const pairs: any[] = [];
+    for (const e of entries) {
+      if (e.kind !== "species" && e.kind !== "synonym") continue;
+      const t = e.norm.split(" ");
+      if (t.length !== 2 || !variants.includes(t[1])) continue;
+      if (words.length === 2 && !t[0].startsWith(words[0])) continue;
+      pairs.push([KIND_RANK[e.kind] ?? 5, e]);
+    }
+    if (pairs.length) return finish(pairs, "Latin ending variant");
+
+    // Spelling suggestions: one mistyped word at a time, the other word must match.
+    const fuzzy: any[] = [];
+    for (let target = 0; target < words.length; target++) {
+      const word = words[target];
+      const cap = fuzzyLimit(word);
+      if (!cap) continue;
+      for (const e of entries) {
+        const t = e.norm.split(" ");
+        if (t.length !== words.length) continue;
+        if (words.length === 2 && !t[1 - target].startsWith(words[1 - target])) continue;
+        const d = spellingDistance(word, t[target], cap);
+        if (d > 0 && d <= cap) fuzzy.push([d * 10 + (KIND_RANK[e.kind] ?? 5), e]);
+      }
+    }
+    if (fuzzy.length) return finish(fuzzy, "spelling suggestion");
+  }
+  return [];
+}
+
+// ---- Reference links and environment labels (Stage 11) ----
+
+export const FISH_ROOTS = ["Actinopterygii", "Chondrichthyes", "Dipnoi", "Actinistia", "Myxini", "Petromyzonti"];
+
+/**
+ * External reference links for one species row. Catalogue of Life releases link by COL ID; Backbone
+ * releases by GBIF key. FishBase only for fishes and AmphibiaWeb only for amphibians, both by name.
+ */
+export function speciesLinks(row: any, keyType: string, group: string): any[] {
+  if (!row) return [];
+  const enc = encodeURIComponent;
+  const links: any[] = [];
+  const key = String(row.key ?? "");
+  if (keyType === "col" && /^[A-Z0-9]+$/.test(key)) {
+    links.push({ label: "Catalogue of Life", url: `https://www.catalogueoflife.org/data/taxon/${enc(key)}` });
+    links.push({ label: "GBIF", url: `https://www.gbif.org/taxon/${enc(key)}` });
+  } else if (/^[1-9][0-9]*$/.test(key)) {
+    links.push({ label: "GBIF", url: `https://www.gbif.org/species/${enc(key)}` });
+  }
+  const binomial = String(row.fishbase_name || row.name || "").match(/^([A-Z][a-z-]+) ([a-z-]+)$/);
+  const bad = ["sp", "spp", "cf", "aff"];
+  if (binomial && !bad.includes(binomial[2])) {
+    if (FISH_ROOTS.includes(group)) {
+      links.push({ label: "FishBase", url: `https://www.fishbase.se/summary/${enc(binomial[1])}-${enc(binomial[2])}.html` });
+    } else if (group === "Amphibia") {
+      links.push({ label: "AmphibiaWeb", url: `https://amphibiaweb.org/cgi/amphib_query?where-genus=${enc(binomial[1])}&where-species=${enc(binomial[2])}` });
+    }
+  }
+  if (row.inat_taxon_id && /^[1-9][0-9]*$/.test(String(row.inat_taxon_id))) {
+    links.push({ label: "iNaturalist", url: `https://www.inaturalist.org/taxa/${enc(String(row.inat_taxon_id))}` });
+  }
+  if (row.iucn && row.iucn !== "NE" && row.name) {
+    links.push({ label: "IUCN Red List", url: `https://www.iucnredlist.org/search?query=${enc(row.name)}&searchType=species` });
+  }
+  return links;
+}
+
+const ENV_LABELS: Record<string, string> = { freshwater: "Freshwater", brackish: "Brackish", marine: "Marine", terrestrial: "Terrestrial" };
+
+export function environmentLabels(env: any): string[] {
+  return (Array.isArray(env) ? env : []).map((e: string) => ENV_LABELS[e] || e).filter(Boolean);
+}
+
+/** Dataset group from the species index (Stage 11 builds record it; older killifish releases are fish). */
+export function indexGroup(index: any): string {
+  if (index && typeof index.group === "string" && index.group) return index.group;
+  const name = index && index.taxon ? String(index.taxon.name || "") : "";
+  return name === "Cyprinodontiformes" ? "Actinopterygii" : "";
 }
 
 // ---------------------------------------------------------------------------------------------

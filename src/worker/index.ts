@@ -61,7 +61,8 @@ const CONFIG_HEADERS = {
   "cache-control": "public, max-age=60, must-revalidate",
 };
 
-const ALLOWED_R2_PREFIXES = ["releases/", "overlays/", "media/", "exports/"];
+// packs/: versioned Catalogue of Life taxonomy packs shared with the Fish Taxonomy Highlighter (Stage 11).
+const ALLOWED_R2_PREFIXES = ["releases/", "overlays/", "media/", "exports/", "packs/"];
 
 function guessR2ContentType(key: string): string {
   const lower = key.toLowerCase();
@@ -79,7 +80,10 @@ function cacheControlForR2Key(key: string): string {
   if (key === "releases/manifest.json" || key.startsWith("overlays/")) {
     return "public, max-age=60, must-revalidate";
   }
-  if (key.startsWith("releases/") || key.startsWith("media/")) {
+  if (key.startsWith("packs/") && key.endsWith("/manifest.json")) {
+    return "public, max-age=300";
+  }
+  if (key.startsWith("releases/") || key.startsWith("media/") || key.startsWith("packs/")) {
     return "public, max-age=31536000, immutable";
   }
   return "public, max-age=60, must-revalidate";

@@ -36,6 +36,9 @@ import {
   selectionBounds,
   selectionFilter,
   synonymsByKey,
+  environmentLabels,
+  indexGroup,
+  speciesLinks,
 } from "./explore.js";
 import {
   BasinLevel,
@@ -102,6 +105,10 @@ interface AppState {
   keyEntries: KeyEntry[];
   hiddenSpecies: Set<any>;
   useSpeciesKey: boolean;
+  // Stage 11
+  keyType: string;
+  speciesGroup: string;
+  rowByKey: Map<string, any>;
   // Stage 10
   levels: BasinLevel[];
   levelMode: string;
@@ -140,6 +147,9 @@ const state: AppState = {
   keyEntries: [],
   hiddenSpecies: new Set<any>(),
   useSpeciesKey: false,
+  keyType: "gbif_backbone",
+  speciesGroup: "",
+  rowByKey: new Map<string, any>(),
   levels: [],
   levelMode: "auto",
   levelRanges: {},
@@ -359,7 +369,7 @@ function renderReport(): void {
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
-        <td><a href="https://www.gbif.org/species/${escapeHtml(sp.taxonKey)}" target="_blank" rel="noopener noreferrer" aria-label="GBIF species page for ${escapeHtml(sp.scientificName)}">GBIF</a></td>
+        <td>${referenceLinksHtml(sp.taxonKey, sp.scientificName, 2)}</td>
       </tr>`)
     .join("");
 
@@ -564,7 +574,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
     .map((sp: any) => `<tr><td><em>${escapeHtml(sp.name)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div></td>
       <td><span class="iucn-badge iucn-${escapeHtml(sp.iucn || "NE")}">${escapeHtml(sp.iucn || "NE")}</span></td>
       <td class="num">${escapeHtml(Number(sp.count).toLocaleString("en-US"))}</td>
-      <td><a href="https://www.gbif.org/species/${escapeHtml(sp.key)}" target="_blank" rel="noopener noreferrer" aria-label="GBIF species page for ${escapeHtml(sp.name)}">GBIF</a></td></tr>`)
+      <td>${referenceLinksHtml(sp.key, sp.name, 2)}</td></tr>`)
     .join("");
   const doi = state.manifest?.provenance?.gbif_doi || "";
   body.innerHTML = `
@@ -1637,6 +1647,45 @@ function fitToSelection(): void {
   map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
 }
 
+// --- Stage 11: species facts, reference links and environment tags ---------------------------
+
+function speciesRowFor(key: any): any {
+  return state.rowByKey.get(String(key)) || null;
+}
+
+function envChips(env: any): string {
+  const labels = environmentLabels(env);
+  return labels.length ? ` <span class="env-chips">${labels.map((l) => `<span class="env-chip env-${escapeHtml(l.toLowerCase())}">${escapeHtml(l)}</span>`).join("")}</span>` : "";
+}
+
+function envChipsFor(entry: TaxonEntry): string {
+  if (entry.kind !== "species" && entry.kind !== "synonym" && entry.kind !== "common") return "";
+  const row = entry.speciesKeys.length === 1 ? speciesRowFor(entry.speciesKeys[0]) : null;
+  return row ? envChips(row.environment) : "";
+}
+
+function referenceLinksHtml(key: any, name: string, max: number): string {
+  const row = speciesRowFor(key) || { key, name: String(name || "").split(" ").slice(0, 2).join(" ") };
+  const links = speciesLinks(row, state.keyType, state.speciesGroup).slice(0, max);
+  return links
+    .map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)} page for ${escapeHtml(row.name || name)}">${escapeHtml(l.label === "Catalogue of Life" ? "CoL" : l.label)}</a>`)
+    .join(" · ");
+}
+
+function speciesInfoHtml(row: any): string {
+  const syn = (state.synonyms.get(row.key) || []).slice(0, 6);
+  const links = speciesLinks(row, state.keyType, state.speciesGroup);
+  const flags = [row.provisional ? "provisionally accepted" : "", row.extinct ? "extinct" : ""].filter(Boolean);
+  return `<div class="species-info">
+      <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span></div>
+      <div class="muted-note">${escapeHtml(row.family || "")}${row.iucn ? ` · <span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
+      ${(row.vernacular || []).length ? `<div class="muted-note">Common names: ${escapeHtml((row.vernacular || []).slice(0, 4).join(", "))}</div>` : ""}
+      ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => `<em>${escapeHtml(n)}</em>`).join(", ")}</div>` : ""}
+      ${links.length ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}</div>` : ""}
+      <div class="muted-note species-source">${state.keyType === "col" ? `Names: Catalogue of Life XR (CC BY 4.0)` : "Names: GBIF Backbone Taxonomy"}</div>
+    </div>`;
+}
+
 function renderSpeciesKey(): void {
   const card = getEl("species-key-card");
   const body = getEl("species-key");
@@ -1662,7 +1711,9 @@ function renderSpeciesKey(): void {
       ? `<li><div class="key-row key-other"><span class="key-dot" style="background:${others[0].color}"></span>
         <span>${others.length} other species</span><span class="muted">${others.reduce((n, k) => n + k.count, 0).toLocaleString("en-US")}</span></div></li>`
       : "");
+  const single = rows.length === 1 ? rows[0] : null;
   body.innerHTML = `
+    ${single ? speciesInfoHtml(single) : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
       ${rows.length} species${truncated ? ` (letters for the ${lettered.length} most recorded; the rest in grey)` : ""}</p>
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}
@@ -1724,7 +1775,7 @@ function initTaxonSearch(): void {
       .map((r, i) => `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="${i === active ? "active" : ""}">
           <span class="kind kind-${r.kind}">${escapeHtml(r.kind)}</span>
           <span class="label">${r.kind === "family" || r.kind === "common" ? escapeHtml(r.label) : `<em>${escapeHtml(r.label)}</em>`}</span>
-          <span class="detail">${escapeHtml(r.detail)}</span></li>`)
+          <span class="detail">${escapeHtml(r.detail)}${envChipsFor(r)}${r.hint ? ` <span class="match-hint">${escapeHtml(r.hint)}</span>` : ""}</span></li>`)
       .join("");
     list.classList.remove("hidden");
     input.setAttribute("aria-expanded", "true");
@@ -1772,6 +1823,9 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   ]);
   if (!index) return;
   state.speciesRows = Array.isArray(index.species) ? index.species : [];
+  state.keyType = index.key_type === "col" ? "col" : "gbif_backbone";
+  state.speciesGroup = indexGroup(index);
+  state.rowByKey = new Map<string, any>(state.speciesRows.map((r: any) => [String(r.key), r]));
   state.synonyms = synonymsByKey(aliases, index);
   state.taxonEntries = buildTaxonEntries(index, aliases);
 }

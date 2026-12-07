@@ -275,6 +275,19 @@ jobs:
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file /tmp/datasets.new.json \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
 
+      - name: Publish the taxonomy pack (packs/col-xr)
+        if: inputs.publish && inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        run: |
+          python3 data-pipeline/col_taxonomy.py publish-files --pack "$WORK/taxonomy/col-pack.json" \
+            --out-root build-packs --release "${{ inputs.col_release }}" | tee /tmp/pack-publish.json
+          PAYLOAD=$(python3 -c 'import json;print(json.load(open("/tmp/pack-publish.json"))["payload_key"])')
+          # Payload first (immutable), then the stable manifest that points at it.
+          npx wrangler r2 object put "${BUCKET}/${PAYLOAD}" --remote --file "build-packs/${PAYLOAD}" \
+            --cache-control "public, max-age=31536000, immutable" --content-type application/json
+          npx wrangler r2 object put "${BUCKET}/packs/col-xr/manifest.json" --remote --file build-packs/packs/col-xr/manifest.json \
+            --cache-control "public, max-age=300" --content-type application/json
+          echo "Taxonomy pack: https://${{ inputs.target == 'production' && 'basinmap.org' || 'staging.basinmap.org' }}/api/r2/packs/col-xr/manifest.json" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Verify HTTP 206 range delivery
         if: inputs.publish
         run: |

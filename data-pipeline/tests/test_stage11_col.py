@@ -103,12 +103,14 @@ class TestColPack(unittest.TestCase):
         kill = col.checklist_from_pack(self.pack, "335")
         self.assertEqual(kill["key_type"], "col")
         self.assertEqual(kill["taxon"], {"key": "335", "name": "Cyprinodontiformes", "rank": "ORDER"})
+        self.assertEqual(kill["group"], "Actinopterygii")
         self.assertEqual([s["key"] for s in kill["species"]], ["AF1", "AF2", "D559C"])
         ib = next(s for s in kill["species"] if s["key"] == "D559C")
         self.assertEqual((ib["family"], ib["genus"], ib["environment"]), ("Aphaniidae", "Apricaphanius", ["freshwater", "brackish"]))
         self.assertEqual(ib["vernacularNames"], ["Spanish toothcarp"])
         self.assertEqual(kill["synonyms"][0]["acceptedKey"], "D559C")
         frogs = col.checklist_from_pack(self.pack, "93G")
+        self.assertEqual(frogs["group"], "Amphibia")
         self.assertEqual([s["name"] for s in frogs["species"]], ["Dendrobates tinctorius"])
         self.assertEqual(frogs["species"][0]["environment"], ["freshwater", "terrestrial"])
         with self.assertRaises(KeyError):
@@ -125,6 +127,17 @@ class TestColPack(unittest.TestCase):
         self.assertEqual(col.main(["pack", "--coldp", str(self.coldp), "--out", str(pack_path), "--references", str(ref_path)]), 0)
         pack = json.loads(pack_path.read_text())
         self.assertEqual(pack["references"], {"D559C": {"iucn_category": "NT", "fishbase_name": 7, "inat_taxon_id": 99}})
+        info = col.publish_files(pack_path, self.dir / "pub", "2026-10-16")
+        man = json.loads((self.dir / "pub" / "packs" / "col-xr" / "manifest.json").read_text())
+        payload = (self.dir / "pub" / info["payload_key"]).read_bytes()
+        import hashlib
+        self.assertEqual(man["sha256"], hashlib.sha256(payload).hexdigest())
+        self.assertEqual(man["byte_count"], len(payload))
+        self.assertEqual(man["download_path"], "/" + info["payload_key"])
+        self.assertEqual(man["counts"]["species"], 4)
+        self.assertIn("doi.org/10.48580/dgzlf", man["attribution"])
+        with self.assertRaises(ValueError):
+            col.publish_files(pack_path, self.dir / "pub", "latest")
         out = self.dir / "checklist.json"
         self.assertEqual(col.main(["checklist", "--pack", str(pack_path), "--root", "335", "--out", str(out)]), 0)
         checklist = json.loads(out.read_text())
@@ -138,6 +151,7 @@ class TestColPack(unittest.TestCase):
         outputs = build_species_outputs(checklist, occ, {}, ("CR", "EN", "VU"))
         idx = outputs["species_index"]
         self.assertEqual(idx["key_type"], "col")
+        self.assertEqual(idx["group"], "Actinopterygii")
         rows = {r["key"]: r for r in idx["species"]}
         self.assertEqual(rows["D559C"]["iucn"], "NT")  # from the pack when the download has no category
         self.assertEqual(rows["D559C"]["environment"], ["freshwater", "brackish"])

@@ -720,3 +720,17 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
   .checklist-controls { grid-template-columns: 1fr 1fr; }
   .checklist-controls input { grid-column: 1 / -1; }
 }
+
+/* ---- Stage 11: species facts, reference links, environment tags, match hints ---- */
+.species-info { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.55rem 0.65rem; margin-bottom: 0.6rem; background: var(--bg-muted); font-size: 0.84rem; }
+.species-info-name { font-size: 0.95rem; font-weight: 600; }
+.species-links { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; margin-top: 0.35rem; }
+.species-links a { font-size: 0.8rem; }
+.species-source { margin-top: 0.3rem; font-size: 0.7rem; }
+.env-chips { display: inline-flex; gap: 0.2rem; margin-left: 0.25rem; vertical-align: middle; }
+.env-chip { font-size: 0.64rem; padding: 0.02rem 0.35rem; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-muted); background: var(--bg-surface); }
+.env-freshwater { border-color: #93c5fd; color: #1d4ed8; }
+.env-brackish { border-color: #a7f3d0; color: #047857; }
+.env-marine { border-color: #c4b5fd; color: #5b21b6; }
+.env-terrestrial { border-color: #fcd34d; color: #92400e; }
+.match-hint { font-size: 0.68rem; color: #92400e; font-style: italic; margin-left: 0.25rem; }

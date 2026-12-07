@@ -29,6 +29,7 @@ COL data are CC BY 4.0: cite the release (title, version, DOI) recorded in the p
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -318,6 +319,8 @@ def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
     synonyms.sort(key=lambda s: (s["name"], s["acceptedKey"]))
     entry = taxa[root]
     src = pack.get("source", {})
+    root_names = {v: k for k, v in (pack.get("roots") or {}).items()}
+    group = next((root_names[a] for a, _ in _ancestors(pack, root) if a in root_names), "")
     return {
         "schema": CHECKLIST_SCHEMA,
         "source": f"{src.get('title', 'Catalogue of Life eXtended Release')} {src.get('version', '')}".strip(),
@@ -326,9 +329,59 @@ def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
         "key_type": "col",
         "fetched_at": pack.get("built_at"),
         "taxon": {"key": root, "name": entry[2], "rank": entry[1].upper()},
+        "group": group,  # pack branch the dataset belongs to, e.g. Actinopterygii or Amphibia
         "species": species,
         "synonyms": synonyms,
     }
+
+
+PACK_ID = "col-xr-freshwater"
+PACK_MANIFEST_SCHEMA = "basinmap-pack-manifest/1"
+
+
+def publish_files(pack_path: Path, out_root: Path, release: str) -> Dict[str, Any]:
+    """Lay out a published pack: an immutable, checksum-named payload and a small stable manifest.
+
+    ``packs/col-xr/<release>/col-pack-<sha12>.json`` never changes once written (long cache);
+    ``packs/col-xr/manifest.json`` points at the current one (short cache). The checksum is over the
+    exact JSON bytes, as in the Fish Taxonomy Highlighter's remote-pack contract; the payload itself
+    is this module's taxonomy pack, not the extension's declarative reference-pack schema."""
+    raw = pack_path.read_bytes()
+    pack = json.loads(raw.decode("utf-8"))
+    if pack.get("schema") != PACK_SCHEMA:
+        raise ValueError(f"{pack_path} is not a {PACK_SCHEMA} file")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", release or ""):
+        raise ValueError("release must be the COL monthly release date, e.g. 2026-10-16")
+    digest = hashlib.sha256(raw).hexdigest()
+    rel_payload = f"packs/col-xr/{release}/col-pack-{digest[:12]}.json"
+    payload = out_root / rel_payload
+    payload.parent.mkdir(parents=True, exist_ok=True)
+    payload.write_bytes(raw)
+    species = sum(1 for t in pack["taxa"].values() if t[1] == "species")
+    src = pack.get("source", {})
+    manifest = {
+        "schema": PACK_MANIFEST_SCHEMA,
+        "pack_id": PACK_ID,
+        "pack_schema": PACK_SCHEMA,
+        "version": release,
+        "title": "Catalogue of Life XR names for freshwater-relevant fishes and amphibians",
+        "publisher": {"name": "basinmap.org", "url": "https://basinmap.org"},
+        "source": {k: src.get(k) for k in ("title", "version", "issued", "doi", "license", "gbif_checklist_key")},
+        "license": "CC BY 4.0",
+        "attribution": f"{src.get('title') or 'Catalogue of Life'} {src.get('version', '')}".strip()
+                       + (f", https://doi.org/{src['doi']}" if src.get("doi") else ""),
+        "roots": pack.get("roots", {}),
+        "counts": {"taxa": len(pack["taxa"]), "species": species, "synonyms": len(pack.get("synonyms", [])),
+                   "vernacular": len(pack.get("vernacular", {})), "references": len(pack.get("references", {}))},
+        "byte_count": len(raw),
+        "sha256": digest,
+        "download_path": "/" + rel_payload,
+        "built_at": pack.get("built_at"),
+    }
+    man_path = out_root / "packs" / "col-xr" / "manifest.json"
+    man_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    return {"payload": str(payload), "payload_key": rel_payload, "manifest": str(man_path),
+            "manifest_key": "packs/col-xr/manifest.json", "sha256": digest, "bytes": len(raw)}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -343,7 +396,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     c.add_argument("--pack", type=Path, required=True)
     c.add_argument("--root", required=True, help="COL ID of the dataset root, e.g. 335 (Cyprinodontiformes)")
     c.add_argument("--out", type=Path, required=True)
+    f = sub.add_parser("publish-files", help="Write the immutable pack payload and its stable manifest for upload")
+    f.add_argument("--pack", type=Path, required=True)
+    f.add_argument("--out-root", type=Path, required=True)
+    f.add_argument("--release", required=True, help="COL monthly release date, e.g. 2026-10-16")
     args = ap.parse_args(argv)
+
+    if args.command == "publish-files":
+        print(json.dumps(publish_files(args.pack, args.out_root, args.release), indent=2))
+        return 0
 
     if args.command == "pack":
         with ZipFile(args.coldp) as z:

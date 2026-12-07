@@ -17,6 +17,12 @@ import {
   normalizeCatalog,
   pickDataset,
   searchTaxa,
+  speciesLinks,
+  environmentLabels,
+  indexGroup,
+  spellingDistance,
+  latinEndingForms,
+  fuzzyLimit,
   selectionBounds,
   selectionFilter,
   synonymsByKey,
@@ -155,4 +161,41 @@ test("basemaps: every layer has a source and exactly one is visible", () => {
   assert.deepEqual(layers.filter((l) => l.layout.visibility === "visible").map((l) => l.id), ["basemap-satellite"]);
   assert.equal(basemapLayers("none").filter((l) => l.layout.visibility === "visible").length, 0);
   for (const b of BASEMAPS) assert.ok(b.attribution.length > 20 && b.tiles[0].startsWith("https://"), b.id);
+});
+
+test("Stage 11 name matching ported from Fish Taxonomy Highlighter", () => {
+  const index = { species: [
+    { key: "A1", name: "Aphyosemion spurrelli", family: "Nothobranchiidae", genus: "Aphyosemion", iucn: "", occurrence_count: 3, vernacular: [] },
+    { key: "A2", name: "Aphyosemion bivittatum", family: "Nothobranchiidae", genus: "Aphyosemion", iucn: "LC", occurrence_count: 9, vernacular: [] },
+    { key: "A3", name: "Aplocheilus lineatus", family: "Aplocheilidae", genus: "Aplocheilus", iucn: "LC", occurrence_count: 50, vernacular: ["Striped panchax"] },
+    { key: "A4", name: "Nothobranchius guentheri", family: "Nothobranchiidae", genus: "Nothobranchius", iucn: "", occurrence_count: 7, vernacular: [] },
+  ] };
+  const entries = buildTaxonEntries(index, { aliases: { "striped panchax": "A3" } });
+  const top = (q: string) => { const r = searchTaxa(entries, q, 3)[0]; return r ? [r.label, r.hint || ""] : null; };
+  assert.deepEqual(top("Aphyosemion spurelli"), ["Aphyosemion spurrelli", "reviewed spelling"]);
+  assert.deepEqual(top("Aphyosemion (Chromaphyosemion) bivittatum"), ["Aphyosemion bivittatum", ""]);
+  assert.deepEqual(top("Nothobranchius günthéri"), ["Nothobranchius guentheri", ""]); // diacritics fold
+  assert.deepEqual(top("Aplocheilus lineata"), ["Aplocheilus lineatus", "Latin ending variant"]);
+  assert.deepEqual(top("Aplocheilus lineatsu"), ["Aplocheilus lineatus", "spelling suggestion"]);
+  assert.equal(top("zzzz qqqq"), null);
+  assert.equal(spellingDistance("lineatus", "lineatsu", 2), 1); // neighbouring swap is one edit
+  assert.equal(spellingDistance("abc", "abcdef", 2), 3);
+  assert.deepEqual(latinEndingForms("lineatus"), ["lineatum", "lineata"]);
+  assert.equal(fuzzyLimit("abcd"), 0);
+  assert.equal(normalizeAlias("Æquidens Straße"), "aequidens strasse");
+});
+
+test("Stage 11 reference links, environment labels and dataset group", () => {
+  const fish = speciesLinks({ key: "D559C", name: "Apricaphanius iberus", iucn: "NT" }, "col", "Actinopterygii");
+  assert.deepEqual(fish.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "FishBase", "IUCN Red List"]);
+  assert.equal(fish[1].url, "https://www.gbif.org/taxon/D559C");
+  assert.equal(fish[2].url, "https://www.fishbase.se/summary/Apricaphanius-iberus.html");
+  const frog = speciesLinks({ key: "49SSQ", name: "Oophaga pumilio", iucn: "LC", inat_taxon_id: 22191 }, "col", "Amphibia");
+  assert.deepEqual(frog.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "AmphibiaWeb", "iNaturalist", "IUCN Red List"]);
+  const legacy = speciesLinks({ key: 2348049, name: "Aphanius iberus", iucn: "NE" }, "gbif_backbone", "");
+  assert.deepEqual(legacy.map((l: any) => [l.label, l.url]), [["GBIF", "https://www.gbif.org/species/2348049"]]);
+  assert.deepEqual(environmentLabels(["freshwater", "brackish"]), ["Freshwater", "Brackish"]);
+  assert.equal(indexGroup({ group: "Amphibia" }), "Amphibia");
+  assert.equal(indexGroup({ taxon: { name: "Cyprinodontiformes" } }), "Actinopterygii");
+  assert.equal(indexGroup({}), "");
 });
