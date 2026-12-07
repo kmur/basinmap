@@ -89,7 +89,12 @@ test("MapLibre expressions: speciesKey mode and name-prefix mode", () => {
   const key = assignSpeciesKey(index.species.slice(0, 2), synonymsByKey(aliases, index));
   const byKey = selectionFilter(key, new Set(), true);
   assert.deepEqual(byKey, ["in", ["to-string", ["get", "speciesKey"]], ["literal", ["2", "1"]]]);
-  // Stage 11: Catalogue of Life XR keys are alphanumeric strings.
+  // Stage 11: Catalogue of Life XR keys are alphanumeric strings, including in search entries.
+  const colEntries = buildTaxonEntries(
+    { species: [{ key: "D559C", name: "Apricaphanius iberus", family: "Aphaniidae", genus: "Apricaphanius", iucn: "NT", occurrence_count: 1219, vernacular: [] }] },
+    { aliases: { "aphanius iberus": "D559C", "apricaphanius iberus": "D559C" } });
+  assert.deepEqual(searchTaxa(colEntries, "aphanius ib", 5).map((e) => [e.kind, e.label, e.speciesKeys]), [["synonym", "Aphanius iberus", ["D559C"]], ["species", "Apricaphanius iberus", ["D559C"]]]);
+  assert.deepEqual(searchTaxa(colEntries, "apricaph", 5).map((e) => e.kind), ["genus", "species"]);
   const colKeys: any = selectionFilter([{ key: "D559C", name: "Apricaphanius iberus", letter: "A", color: "#000", count: 1, names: [] },
     { key: "335", name: "x", letter: "B", color: "#111", count: 1, names: [] }], new Set(), true);
   assert.deepEqual(colKeys, ["in", ["to-string", ["get", "speciesKey"]], ["literal", ["D559C", "335"]]]);

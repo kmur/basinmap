@@ -154,7 +154,8 @@ function capitalize(s: string): string {
 
 export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   const rows: SpeciesRow[] = (index && Array.isArray(index.species) ? index.species : []).filter(
-    (r: any) => r && typeof r.key === "number" && typeof r.name === "string"
+    // Backbone releases use integer keys, Catalogue of Life XR releases (Stage 11) alphanumeric IDs.
+    (r: any) => r && (typeof r.key === "number" || (typeof r.key === "string" && r.key !== "")) && typeof r.name === "string"
   );
   const byKey = new Map<any, SpeciesRow>();
   const families = new Map<string, any[]>();

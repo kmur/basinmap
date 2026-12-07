@@ -203,6 +203,39 @@ class GbifClient:
             raise
         return str((data or {}).get("code") or "")
 
+    def col_iucn(self, usage_key: str) -> str:
+        """IUCN Red List category for a COL XR usage key (Stage 11).
+
+        The v1 ``/species/{key}/iucnRedListCategory`` endpoint only knows Backbone integers, and COL
+        downloads have no iucnRedListCategory column; the v2 name-match service returns the IUCN
+        status GBIF attaches to the COL usage (``additionalStatus`` with ``datasetAlias: IUCN``)."""
+        v2 = self.api_base[: -len("/v1")] + "/v2" if self.api_base.endswith("/v1") else self.api_base
+        query = urllib.parse.urlencode({"checklistKey": COL_XR_CHECKLIST_KEY, "usageKey": str(usage_key)})
+        for attempt in range(4):
+            try:
+                with self._open(f"{v2}/species/match?{query}") as resp:
+                    raw = resp.read().decode("utf-8").strip()
+                data = json.loads(raw) if raw else {}
+                break
+            except urllib.error.HTTPError as err:
+                if err.code in (204, 404):
+                    return ""
+                if err.code not in (429, 500, 502, 503, 504) or attempt == 3:
+                    raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                if attempt == 3:
+                    raise
+            time.sleep(min(30.0, 2.0 ** attempt))
+        else:
+            return ""
+        usage = (data or {}).get("usage") or {}
+        if str(usage.get("key") or "") != str(usage_key):
+            return ""
+        for st in (data or {}).get("additionalStatus") or []:
+            if str(st.get("datasetAlias") or "").upper() == "IUCN" and st.get("statusCode"):
+                return str(st["statusCode"])
+        return ""
+
     def dataset_title(self, dataset_key: str) -> str:
         try:
             return str(self.get_json(f"/dataset/{urllib.parse.quote(dataset_key)}").get("title") or "")
@@ -469,10 +502,10 @@ def _load_cache(path: Path) -> Dict[str, str]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def enrich(client: Optional[GbifClient], species_keys: Sequence[int], dataset_keys: Sequence[str],
-           cache_dir: Path, workers: int = 8) -> Tuple[Dict[str, str], Dict[str, str]]:
+def enrich(client: Optional[GbifClient], species_keys: Sequence[Any], dataset_keys: Sequence[str],
+           cache_dir: Path, workers: int = 8, col_keys: bool = False) -> Tuple[Dict[str, str], Dict[str, str]]:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    iucn_path = cache_dir / "iucn_by_species_key.json"
+    iucn_path = cache_dir / ("iucn_by_col_key.json" if col_keys else "iucn_by_species_key.json")
     ds_path = cache_dir / "dataset_titles.json"
     iucn = _load_cache(iucn_path)
     titles = _load_cache(ds_path)
@@ -483,7 +516,8 @@ def enrich(client: Optional[GbifClient], species_keys: Sequence[int], dataset_ke
         done = 0
         # Bounded concurrency keeps this polite to api.gbif.org while cutting wall time ~8x.
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = {pool.submit(client.species_iucn, key): key for key in todo}
+            lookup = client.col_iucn if col_keys else client.species_iucn
+            futures = {pool.submit(lookup, key): key for key in todo}
             for fut in as_completed(futures):
                 iucn[str(futures[fut])] = fut.result()
                 done += 1
@@ -740,9 +774,11 @@ def build_release_from_download(
         iucn_source = "download column iucnRedListCategory"
         iucn_map, titles = enrich(client, [], sorted(dataset_keys), enrichment_dir or gbif_dir / "enrichment")
     elif string_keys:
-        # The per-species IUCN endpoint is keyed by Backbone integers; COL checklists carry IUCN themselves.
-        iucn_source = "COL taxonomy pack references (no iucnRedListCategory column in the download)"
-        iucn_map, titles = enrich(client, [], sorted(dataset_keys), enrichment_dir or gbif_dir / "enrichment")
+        # COL downloads carry no iucnRedListCategory column; ask GBIF's v2 match service per COL usage key.
+        iucn_source = ("GBIF species match v2 (COL XR usage key -> IUCN additionalStatus)" if client is not None
+                       else "COL taxonomy pack references (no iucnRedListCategory column in the download)")
+        iucn_map, titles = enrich(client, sorted(species_keys), sorted(dataset_keys),
+                                  enrichment_dir or gbif_dir / "enrichment", col_keys=True)
     elif client is not None or (enrichment_dir and (enrichment_dir / "iucn_by_species_key.json").exists()):
         iucn_source = "GBIF API /species/{speciesKey}/iucnRedListCategory"
         iucn_map, titles = enrich(client, sorted(species_keys), sorted(dataset_keys),

@@ -159,6 +159,38 @@ class TestStringTaxonKeys(unittest.TestCase):
         legacy = ingest.normalize_row(dict(row, speciesKey="2348049", taxonKey="2348049"))
         self.assertEqual(legacy["speciesKey"], 2348049)
 
+    def test_col_iucn_uses_v2_match_by_usage_key(self) -> None:
+        seen = []
+
+        class Resp:
+            def __init__(self, body):
+                self.body = body
+
+            def read(self):
+                return self.body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def urlopen(req, timeout=0):
+            seen.append(req.full_url)
+            key = req.full_url.split("usageKey=")[1]
+            body = {"usage": {"key": key}, "additionalStatus": [{"datasetAlias": "IUCN", "statusCode": "NT"}]} if key == "D559C" \
+                else {"usage": {"key": "OTHER"}}
+            return Resp(json.dumps(body).encode())
+
+        client = ingest.GbifClient(urlopen=urlopen)
+        self.assertEqual(client.col_iucn("D559C"), "NT")
+        self.assertEqual(client.col_iucn("NOPE"), "")  # a different usage came back: no category
+        self.assertTrue(seen[0].startswith("https://api.gbif.org/v2/species/match?checklistKey=7ddf754f"))
+        with tempfile.TemporaryDirectory() as tmp:
+            iucn, _ = ingest.enrich(client, ["D559C", "NOPE"], [], Path(tmp), col_keys=True)
+            self.assertEqual(iucn, {"D559C": "NT", "NOPE": ""})
+            self.assertTrue((Path(tmp) / "iucn_by_col_key.json").exists())
+
     def test_col_query_file(self) -> None:
         q = ingest.load_query(PIPELINE_DIR / "queries" / "cyprinodontiformes_col.json")
         self.assertEqual(q["request"]["checklistKey"], ingest.COL_XR_CHECKLIST_KEY)
