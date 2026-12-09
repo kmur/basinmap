@@ -131,6 +131,20 @@ class TestBasinAtlas(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 hydroatlas.extract_level(z, 3)
 
+    def test_minus_999_is_no_data(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            z = Path(tmp) / "BasinATLAS_Data_v10_shp.zip"
+            rows = [atlas_row(7060041230, 0), atlas_row(7060041240, 1)]
+            rows[0]["slp_dg_sav"] = -999
+            raw = write_dbf(rows, [(n, t, max(l, 11), d) for n, t, l, d in atlas_fields()])
+            with zipfile.ZipFile(z, "w") as zf:
+                zf.writestr("BasinATLAS_v10_shp/BasinATLAS_v10_lev06.dbf", raw)
+            data = hydroatlas.extract_level(z, 6)
+            self.assertIsNone(data["basins"]["7060041230"]["s"]["slope_deg"])
+            self.assertEqual(data["nodata_counts"], {"slope_deg": 1})
+            self.assertEqual(data["observed_ranges"]["slope_deg"], [1, 1])
+            self.assertNotIn("env_slope_deg", hydroatlas.tile_scalars(data, "7060041230"))
+
     def test_missing_column_is_an_error(self) -> None:
         raw = write_dbf([{"HYBAS_ID": 1}], [("HYBAS_ID", "N", 11, 0)])
         with self.assertRaises(KeyError):

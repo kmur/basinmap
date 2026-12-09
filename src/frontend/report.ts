@@ -21,10 +21,13 @@ export function envDivisor(manifest: any, key: string): number {
   return 1;
 }
 
+/** BasinATLAS no-data value; releases before v0.8.1 carried it through (terrain slope). */
+export const ENV_NODATA = -999;
+
 export function envValue(manifest: any, key: string, raw: any): number | null {
   if (raw === null || raw === undefined || raw === "") return null;
   const n = Number(raw);
-  if (!Number.isFinite(n)) return null;
+  if (!Number.isFinite(n) || n <= ENV_NODATA) return null;
   return Math.round((n / envDivisor(manifest, key)) * 100) / 100;
 }
 
@@ -132,7 +135,7 @@ export function choroplethExpression(metric: MetricDef, domain: number[], diviso
     const b = metric.bands;
     const step: any[] = ["step", val, b.colors[0]];
     for (let i = 1; i < b.edges.length; i++) step.push(b.edges[i], b.colors[i]);
-    return ["case", ["has", metric.id], step, NO_DATA];
+    return ["case", ["all", ["has", metric.id], [">", raw, ENV_NODATA]], step, NO_DATA];
   }
   const r = metric.ramp;
   let ramp: any = null;
@@ -146,7 +149,7 @@ export function choroplethExpression(metric: MetricDef, domain: number[], diviso
     ramp = ["interpolate", ["linear"], val, lo, r[0], lo + step, r[1], lo + 2 * step, r[2], hi, r[3]];
   }
   if (metric.kind === "count") return ramp;
-  return ["case", ["has", metric.id], ramp, NO_DATA];
+  return ["case", ["all", ["has", metric.id], [">", raw, ENV_NODATA]], ramp, NO_DATA];
 }
 
 export function formatNumber(v: number): string {

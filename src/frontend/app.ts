@@ -670,6 +670,7 @@ function updateChoropleth(): void {
       seen.add(id);
       const raw = p[metric.id];
       if (raw === undefined || raw === null || raw === "") continue;
+      if (Number(raw) <= -999) continue; // BasinATLAS no-data
       values.push(Number(raw) / divisor);
     }
     if (!values.length) continue;

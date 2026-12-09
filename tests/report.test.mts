@@ -62,7 +62,7 @@ test("metrics: environment options only with BasinATLAS; domains and expressions
   assert.deepEqual(metricDomain([], "value"), [0, 1]);
   const lake: any = choroplethExpression(metricById("env_lake_pc"), [0, 50], 10);
   assert.equal(lake[0], "case");
-  assert.deepEqual(lake[1], ["has", "env_lake_pc"]);
+  assert.deepEqual(lake[1][1], ["has", "env_lake_pc"]); // and not the -999 no-data value
   assert.deepEqual(lake[2][2], ["/", ["to-number", ["get", "env_lake_pc"], 0], 10]);
   const counts: any = choroplethExpression(metricById("species_count"), [0, 100], 1);
   assert.equal(counts[0], "interpolate");
@@ -183,7 +183,7 @@ test("Stage 12a: fixed-band layers, legends and the new basin readings", () => {
   const karst = metricById("env_karst_pc");
   const expr = choroplethExpression(karst, [0, 1], 1);
   assert.equal(expr[0], "case");
-  assert.deepEqual(expr[1], ["has", "env_karst_pc"]);
+  assert.deepEqual(expr[1], ["all", ["has", "env_karst_pc"], [">", ["to-number", ["get", "env_karst_pc"], 0], -999]]);
   const step = expr[2];
   assert.equal(step[0], "step");
   assert.equal(step[2], karst.bands!.colors[0]); // exactly zero gets its own band
@@ -197,6 +197,8 @@ test("Stage 12a: fixed-band layers, legends and the new basin readings", () => {
     assert.equal(m.bands!.colors.length, m.bands!.edges.length, m.id);
     assert.ok(m.source && m.about, m.id);
   }
+  assert.equal(envValue(m12, "slope_deg", -999), null); // BasinATLAS no-data
+  assert.equal(contextValues(m12, { slope_deg: -999 }).length, 0);
   assert.equal(aridityClass(0.03), "hyper-arid");
   assert.equal(aridityClass(0.65), "humid");
   assert.equal(aridityClass(null), "");

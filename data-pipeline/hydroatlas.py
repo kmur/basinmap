@@ -169,19 +169,31 @@ def _level_member(names: Sequence[str], level: int) -> str:
     return hits[0]
 
 
+# BasinATLAS writes -999 where a source grid has no value (seen in v0.8.0 for slp_dg_sav). Store None.
+NODATA = -999
+
+
+def _value(v: Any, key: str, nodata: Dict[str, int]) -> Any:
+    if isinstance(v, (int, float)) and v <= NODATA:
+        nodata[key] = nodata.get(key, 0) + 1
+        return None
+    return v
+
+
 def extract_level(source: Path, level: int) -> Dict[str, Any]:
     """Read one level's attributes from the shapefile zip (or a directory holding the .dbf)."""
     cols = wanted_columns()
     rows: Dict[str, Dict[str, Any]] = {}
     ranges: Dict[str, List[float]] = {}
+    nodata: Dict[str, int] = {}
 
     def consume(stream: BinaryIO) -> None:
         for rec in iter_dbf_columns(stream, cols):
             hid = rec.get("HYBAS_ID")
             if hid is None:
                 continue
-            scalars = {k: rec[c] for k, c, _, _, _ in SCALAR_FIELDS}
-            classes = {k: rec[c] for k, c, _ in CLASS_FIELDS}
+            scalars = {k: _value(rec[c], k, nodata) for k, c, _, _, _ in SCALAR_FIELDS}
+            classes = {k: _value(rec[c], k, nodata) for k, c, _ in CLASS_FIELDS}
             monthly = {k: [rec[f"{p}{m}"] for m in MONTHS] for k, p, _, _ in MONTHLY_FIELDS}
             for k, v in scalars.items():
                 if isinstance(v, (int, float)):
@@ -201,6 +213,7 @@ def extract_level(source: Path, level: int) -> Dict[str, Any]:
                 consume(fh)
     return {"schema": "basinmap-basinatlas/1", "level": level, "fields": field_spec(),
             "observed_ranges": {k: v for k, v in sorted(ranges.items())},
+            "nodata_counts": {k: v for k, v in sorted(nodata.items())},
             "extracted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "count": len(rows), "basins": rows}
 
