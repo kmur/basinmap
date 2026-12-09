@@ -83,6 +83,7 @@ import {
 } from "./relief.js";
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
+import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
   MetricDef,
@@ -1161,6 +1162,12 @@ function openExportModal(): void {
   }
   const status = getEl("export-status");
   if (status) status.textContent = "";
+  const sizeSel = getEl("export-size");
+  if (sizeSel && !sizeSel.options.length) sizeSel.innerHTML = EXPORT_SIZES.map((s) => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("");
+  const qrNote = getEl("export-qr-note");
+  if (qrNote) qrNote.textContent = state.report && !getEl("report-drawer")?.classList.contains("hidden")
+    ? "Opens the report that is open now, on basinmap.org." : "Opens this dataset on basinmap.org (map position and layers come with shareable links later).";
+  refreshExportDescription();
   modal.classList.remove("hidden");
   titleInput?.focus();
 }
@@ -1209,6 +1216,9 @@ async function exportMap(): Promise<void> {
   const factor = Number(getEl("export-scale")?.value || 1);
   const withLegend = Boolean(getEl("export-legend")?.checked);
   const title = (getEl("export-map-title")?.value || "basinmap.org map").trim();
+  const size = exportSizeById(getEl("export-size")?.value || "screen");
+  const qrText = getEl("export-qr")?.checked ? exportLink() : "";
+  const saveDescription = Boolean(getEl("export-save-description")?.checked);
   if (go) go.disabled = true;
   if (status) status.textContent = "Rendering the map…";
   const originalRatio = typeof map.getPixelRatio === "function" ? map.getPixelRatio() : window.devicePixelRatio || 1;
@@ -1219,8 +1229,36 @@ async function exportMap(): Promise<void> {
     }
     const mapCanvas = await captureMapCanvas(map);
     const ratio = mapCanvas.width / map.getCanvas().clientWidth;
-    const out = composeExport(mapCanvas, ratio, title, withLegend, manifest);
+    let out = composeExport(mapCanvas, ratio, title, withLegend, manifest, qrText);
+    if (size.width) {
+      // Social sizes: crop the map so the finished picture has the target shape, then scale to its pixel size.
+      const extra = out.height - mapCanvas.height;
+      const c = cropForAspect(mapCanvas.width, mapCanvas.height, extra, size.width, size.height);
+      const cropped = document.createElement("canvas");
+      cropped.width = c.w;
+      cropped.height = c.h;
+      cropped.getContext("2d")?.drawImage(mapCanvas, c.sx, c.sy, c.w, c.h, 0, 0, c.w, c.h);
+      const composed = composeExport(cropped, ratio, title, withLegend, manifest, qrText);
+      const fin = document.createElement("canvas");
+      fin.width = size.width;
+      fin.height = size.height;
+      const fctx = fin.getContext("2d");
+      if (!fctx) throw new Error("canvas unavailable");
+      fctx.fillStyle = "#ffffff";
+      fctx.fillRect(0, 0, fin.width, fin.height);
+      const k = Math.min(fin.width / composed.width, fin.height / composed.height);
+      const dw = Math.round(composed.width * k);
+      const dh = Math.round(composed.height * k);
+      fctx.imageSmoothingQuality = "high";
+      fctx.drawImage(composed, Math.round((fin.width - dw) / 2), Math.round((fin.height - dh) / 2), dw, dh);
+      out = fin;
+    }
     const date = new Date();
+    const info = exportInfo(title);
+    if (saveDescription && info) {
+      const name = exportFileName(title, format === "pdf" ? "pdf" : "png", date);
+      downloadBlob(new Blob([describeExport(info) + "\n"], { type: "text/plain;charset=utf-8" }), descriptionFileName(name));
+    }
     if (format === "pdf") {
       const blob: Blob = await new Promise((res, rej) => out.toBlob((b: Blob | null) => (b ? res(b) : rej(new Error("JPEG encoding failed"))), "image/jpeg", 0.92));
       const jpeg = new Uint8Array(await blob.arrayBuffer());
@@ -1239,7 +1277,38 @@ async function exportMap(): Promise<void> {
   }
 }
 
-function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: string, withLegend: boolean, manifest: any): HTMLCanvasElement {
+/** Credit lines for exports and image descriptions (every source drawn on the map). */
+function exportCredits(manifest: any): string[] {
+  const out = [`Data: GBIF.org occurrence download doi:${manifest.provenance?.gbif_doi || ""}`, "HydroBASINS (Lehner & Grill 2013)"];
+  if (manifest.environment) out.push("BasinATLAS (Linke et al. 2019, CC BY 4.0)");
+  const mm = selectedMonthly();
+  if (mm) out.push("climate WorldClim v1.4, 1950–2000 averages");
+  const bm = state.basemap !== "none" ? BASEMAPS.find((b) => b.id === state.basemap) : null;
+  if (bm) out.push(`Background: ${plainAttribution((bm as any).attribution)}`);
+  if (state.basemap === "gibs") out.push(`${GIBS_CREDIT}, ${state.gibsDate}`);
+  if (state.hillshade || state.elevationColours || state.terrain3d) out.push(TERRAIN_CREDIT);
+  out.push(`Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`);
+  return out;
+}
+
+/** Wrap " · "-joined credit parts into lines that fit ``maxWidth`` (no squeezing at small sizes). */
+function wrapCredits(ctx: CanvasRenderingContext2D, parts: string[], maxWidth: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const p of parts) {
+    const next = line ? `${line} · ${p}` : p;
+    if (line && ctx.measureText(next).width > maxWidth) {
+      lines.push(line);
+      line = p;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: string, withLegend: boolean, manifest: any, qrText?: string): HTMLCanvasElement {
   const r = Math.max(1, ratio);
   const pad = Math.round(14 * r);
   const headerH = Math.round(46 * r);
@@ -1247,7 +1316,10 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   const keyCols = 3;
   const keyRows = Math.ceil(keyed.length / keyCols);
   const legendH = withLegend ? Math.round((54 + keyRows * 15) * r) : 0;
-  const footerH = Math.round(40 * r);
+  const measure = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+  measure.font = `400 ${Math.round(9 * r)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const creditLines = wrapCredits(measure, exportCredits(manifest), mapCanvas.width - 2 * pad);
+  const footerH = Math.round((14 + 13 * creditLines.length) * r);
   const out = document.createElement("canvas");
   out.width = mapCanvas.width;
   out.height = headerH + mapCanvas.height + legendH + footerH;
@@ -1266,6 +1338,26 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${metric.label}${state.selection ? ` · species: ${state.selection.label}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
+  if (qrText) {
+    try {
+      const q = qrWithQuietZone(qrText);
+      const cell = Math.max(2, Math.floor((Math.min(110 * r, mapCanvas.width * 0.18)) / q.length));
+      const qs = cell * q.length;
+      const qx = mapCanvas.width - qs - pad;
+      const qy = headerH + mapCanvas.height - qs - pad - Math.round(12 * r);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(qx, qy, qs, qs + Math.round(12 * r));
+      ctx.fillStyle = "#000000";
+      for (let yy = 0; yy < q.length; yy++) for (let xx = 0; xx < q.length; xx++) if (q[yy][xx]) ctx.fillRect(qx + xx * cell, qy + yy * cell, cell, cell);
+      ctx.fillStyle = "#13222e";
+      ctx.font = `600 ${Math.round(8.5 * r)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("Open this map", qx + qs / 2, qy + qs - Math.round(2 * r));
+      ctx.textAlign = "left";
+    } catch (_err) {
+      // A link too long for the QR code: export without it.
+    }
+  }
   ctx.strokeStyle = "#d3dfe8";
   ctx.lineWidth = Math.max(1, r);
   ctx.strokeRect(0, headerH, mapCanvas.width, mapCanvas.height);
@@ -1332,8 +1424,8 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     ctx.stroke();
     ctx.fillStyle = "#13222e";
     ctx.font = font(10, "400");
-    ctx.textAlign = "center";
-    ctx.fillText(`${bar.label} (at map centre)`, bx + bar.px / 2, by + Math.round(4 * r));
+    ctx.textAlign = "right";
+    ctx.fillText(`${bar.label} (at map centre)`, out.width - pad, by + Math.round(4 * r));
     ctx.textAlign = "left";
     // Species key
     let ky = y + Math.round(46 * r);
@@ -1356,19 +1448,64 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     });
     y += legendH;
   }
-  // Attribution footer
+  // Attribution footer, wrapped so it stays readable at every size
   ctx.fillStyle = "#4b6173";
   ctx.font = font(9, "400");
-  const bm = state.basemap !== "none" ? BASEMAPS.find((b) => b.id === state.basemap) : null;
-  const bmAttr = bm ? plainAttribution((bm as any).attribution) : "";
-  const line1 = `Data: GBIF.org occurrence download doi:${manifest.provenance?.gbif_doi || ""} · HydroBASINS (Lehner & Grill 2013)${manifest.environment ? " · BasinATLAS (Linke et al. 2019, CC BY 4.0)" : ""}`;
-  const extra: string[] = [];
-  if (state.basemap === "gibs") extra.push(`${GIBS_CREDIT}, ${state.gibsDate}`);
-  if (state.hillshade || state.elevationColours || state.terrain3d) extra.push(TERRAIN_CREDIT);
-  const line2 = `${bmAttr ? `Background: ${bmAttr} · ` : ""}${extra.map((x) => `${x} · `).join("")}Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`;
-  ctx.fillText(line1, pad, y, out.width - 2 * pad);
-  ctx.fillText(line2, pad, y + Math.round(13 * r), out.width - 2 * pad);
+  y = headerH + mapCanvas.height + legendH + Math.round(4 * r);
+  creditLines.forEach((line, i) => ctx.fillText(line, pad, y + Math.round(13 * i * r), out.width - 2 * pad));
   return out;
+}
+
+/** The link a QR code in an export opens: the open report, or the dataset. */
+function exportLink(): string {
+  if (state.report && !getEl("report-drawer")?.classList.contains("hidden")) return reportPageLink();
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return reportLink(base, { dataset: state.dataset ? state.dataset.id : "" });
+}
+
+function exportInfo(title: string): ExportInfo | null {
+  const manifest: any = state.manifest;
+  const map = state.mapInstance;
+  if (!manifest) return null;
+  const metric = displayMetric();
+  const domain = state.metricDomains[`${activeLevelKey()}:${metric.id}`];
+  let metricText = "";
+  if (state.showBasins) {
+    if (metric.kind === "bands" && metric.bands) metricText = `${metric.label}, in bands from ${metric.bands.labels[0]} to ${metric.bands.labels[metric.bands.labels.length - 1]}`;
+    else if (domain) metricText = `${metric.label}${metric.unit && metric.kind !== "count" ? ` (${metric.unit})` : ""}, from ${formatNumber(domain[0])} to ${formatNumber(domain[1])} in view${metric.kind === "count" ? " on a log scale" : ""}`;
+    else metricText = metric.label;
+  }
+  const layers: string[] = [];
+  const lvl = state.levels.find((l) => l.key === activeLevelKey());
+  if (state.showBasins) layers.push(`HydroBASINS ${lvl ? levelLabel(lvl.level).toLowerCase() : "basins"}`);
+  if (state.showOccurrences) layers.push("GBIF occurrence records as dots");
+  if (state.showApproved) layers.push("approved local observations as orange dots");
+  if (state.hillshade) layers.push("hillshade");
+  if (state.elevationColours) layers.push("elevation colours");
+  if (state.terrain3d) layers.push(`3D terrain (${state.exaggeration}× height)`);
+  if (state.pinned) layers.push(`a pinned reference basin, ${state.pinned.name}, outlined in purple`);
+  let bounds: number[] | null = null;
+  try {
+    const b = map ? map.getBounds() : null;
+    if (b) bounds = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+  } catch (_err) {
+    bounds = null;
+  }
+  const bm = state.basemap !== "none" ? BASEMAPS.find((x) => x.id === state.basemap) : null;
+  const background = state.basemap === "gibs" ? `NASA Terra MODIS satellite imagery, ${state.gibsDate}` : bm ? bm.label : "none";
+  const credits = exportCredits(manifest).filter((c) => !c.startsWith("Data: GBIF") && !c.startsWith("HydroBASINS") && !c.startsWith("Made with") && !c.startsWith("Background:"));
+  return {
+    title, dataset: state.dataset ? state.dataset.title : "", release: manifest.current_version, doi: manifest.provenance?.gbif_doi || "",
+    background, layers, metric: metricText, selection: state.selection ? state.selection.label : "", bounds, credits, link: exportLink(),
+  };
+}
+
+function refreshExportDescription(): void {
+  const box = getEl("export-description");
+  if (!box) return;
+  const title = (getEl("export-map-title")?.value || "basinmap.org map").trim();
+  const info = exportInfo(title);
+  box.value = info ? describeExport(info) : "";
 }
 
 // --- Stage 12c: relief, 3D terrain, satellite by date, layer opacity --------------------------------
@@ -2027,6 +2164,23 @@ function bindStage10Controls(): void {
   });
   getEl("btn-export")?.addEventListener("click", () => openExportModal());
   getEl("export-cancel")?.addEventListener("click", () => closeExportModal());
+  getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
+  getEl("export-copy-description")?.addEventListener("click", () => {
+    const box = getEl("export-description");
+    if (!box) return;
+    const status = getEl("export-status");
+    navigator.clipboard.writeText(box.value).then(
+      () => { if (status) status.textContent = "Description copied: paste it as the image's alt text."; },
+      () => { box.select(); if (status) status.textContent = "Select the description and copy it."; },
+    );
+  });
+  getEl("export-size")?.addEventListener("change", (e: any) => {
+    const pdf = document.querySelector('input[name="export-format"][value="pdf"]') as any;
+    if (pdf && e.target.value !== "screen" && pdf.checked) {
+      const png = document.querySelector('input[name="export-format"][value="png"]') as any;
+      if (png) png.checked = true;
+    }
+  });
   getEl("export-form")?.addEventListener("submit", (e: any) => {
     e.preventDefault();
     exportMap();

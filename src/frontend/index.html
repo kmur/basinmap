@@ -268,7 +268,16 @@
             <option value="1">Screen</option>
             <option value="2" selected>High (2×, for print)</option>
           </select>
+          <label for="export-size">Size</label>
+          <select id="export-size"></select>
           <label class="check"><input id="export-legend" type="checkbox" checked /> Include legend, scale bar and species key</label>
+          <label class="check"><input id="export-qr" type="checkbox" /> Add a QR code <small id="export-qr-note" class="muted-note"></small></label>
+          <label for="export-description">Image description (alt text)</label>
+          <textarea id="export-description" rows="5" readonly></textarea>
+          <div class="btn-row">
+            <button id="export-copy-description" class="btn btn-small btn-ghost" type="button">Copy description</button>
+            <label class="check"><input id="export-save-description" type="checkbox" checked /> Also save it as a .txt file</label>
+          </div>
           <p class="muted-note">The export includes the GBIF download DOI and data attributions, which must be kept when the map is shared.</p>
           <p id="export-status" class="muted-note" aria-live="polite"></p>
           <div class="btn-row">
