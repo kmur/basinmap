@@ -51,6 +51,19 @@
               <label for="select-basemap">Background map</label>
               <select id="select-basemap"></select>
             </div>
+            <div class="form-row hidden" id="imagery-row">
+              <label for="gibs-date">Imagery date</label>
+              <input type="date" id="gibs-date" min="2000-02-24" />
+              <label class="layer-toggle compact">
+                <input id="toggle-gibs-compare" type="checkbox" />
+                <span>Compare with a second date <small>Swipe the line on the map</small></span>
+              </label>
+              <div class="hidden" id="gibs-compare-row">
+                <label for="gibs-compare-date">Second date (right of the line)</label>
+                <input type="date" id="gibs-compare-date" min="2000-02-24" />
+              </div>
+              <small class="muted-note">NASA Terra MODIS true colour, about 250 m pixels, one day's pass: regional flooding, burn scars and dry-season browning, not individual pools. Clouds and gaps are part of the picture. Published a few days after capture.</small>
+            </div>
             <label class="layer-toggle">
               <input id="toggle-basins" type="checkbox" checked />
               <span>
@@ -77,6 +90,34 @@
                 <small>Pending GBIF indexing (deduplicated)</small>
               </span>
             </label>
+            <h3 class="layer-subhead">Relief</h3>
+            <label class="layer-toggle">
+              <input id="toggle-hillshade" type="checkbox" />
+              <span>Hillshade <small>Shaded relief, light from the north-west</small></span>
+            </label>
+            <label class="layer-toggle">
+              <input id="toggle-elevation" type="checkbox" />
+              <span>Elevation colours <small>Terrain model, approximate; below sea level left clear</small></span>
+            </label>
+            <div class="elevation-legend hidden" id="elevation-legend" aria-label="Elevation colours from 0 to 5000 metres">
+              <div class="elevation-bar"></div>
+              <div class="elevation-ticks"><span>0</span><span>500</span><span>1000</span><span>2000</span><span>3000</span><span>5000 m</span></div>
+            </div>
+            <label class="layer-toggle">
+              <input id="toggle-terrain3d" type="checkbox" />
+              <span>3D terrain <small>Right-drag or two fingers to tilt and rotate</small></span>
+            </label>
+            <div class="form-row hidden" id="terrain3d-controls">
+              <label for="terrain-exaggeration">Height exaggeration <strong id="terrain-exaggeration-value">1.5×</strong></label>
+              <input type="range" id="terrain-exaggeration" min="1" max="3" step="0.25" value="1.5" />
+              <button id="terrain-2d" class="btn btn-small" type="button">Back to 2D</button>
+              <small class="muted-note">Terrain model, approximate. Heights are exaggerated so valleys and floodplains show at map scale.</small>
+            </div>
+            <small class="muted-note relief-credit">Hillshade, elevation and 3D: Terrain Tiles on AWS (USGS, SRTM, GMTED2010 and others), open data.</small>
+            <details class="opacity-panel">
+              <summary>Layer transparency</summary>
+              <div id="opacity-controls"></div>
+            </details>
           </section>
 
           <section class="panel-card">

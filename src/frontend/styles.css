@@ -751,3 +751,28 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .month-table tbody th { text-align: left; color: var(--text-muted); }
 .season-line { font-size: 0.78rem; margin: 0.5rem 0 0.25rem; }
 .climate-controls select, .climate-controls input[type="number"] { width: 100%; max-width: 100%; box-sizing: border-box; }
+
+/* Stage 12c: relief, imagery by date, 3D terrain and layer transparency */
+.layer-toggle.compact { margin-top: 0.35rem; }
+#imagery-row input[type="date"], #terrain3d-controls input[type="range"] { width: 100%; box-sizing: border-box; }
+#terrain3d-controls .btn { margin-top: 0.35rem; }
+.relief-credit { display: block; margin-top: 0.25rem; }
+.elevation-legend { margin: -0.15rem 0 0.4rem 1.6rem; font-size: 0.66rem; color: var(--text-muted); }
+.elevation-bar { height: 0.5rem; border: 1px solid #9aa9b5; border-radius: 2px;
+  background: linear-gradient(to right, rgb(76,138,91) 0%, rgb(152,182,111) 4%, rgb(220,211,139) 10%, rgb(230,181,101) 20%, rgb(201,133,90) 40%, rgb(162,112,95) 60%, rgb(184,164,156) 80%, rgb(244,241,238) 100%); }
+.elevation-ticks { display: flex; justify-content: space-between; }
+.opacity-panel { margin-top: 0.6rem; border-top: 1px solid #e5edf3; padding-top: 0.5rem; }
+.opacity-panel summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+.opacity-row { margin-top: 0.4rem; font-size: 0.78rem; }
+.opacity-row label { display: flex; justify-content: space-between; }
+.opacity-inputs { display: flex; align-items: center; gap: 0.35rem; }
+.opacity-inputs input[type="range"] { flex: 1; min-width: 0; }
+.opacity-reset { padding: 0 0.4rem; }
+#compare-wrap { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#compare-map { position: absolute; inset: 0; }
+#compare-line { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #ffffff; box-shadow: 0 0 4px rgba(0,0,0,0.6); }
+#compare-swipe { position: absolute; left: 12%; width: 76%; top: 3.4rem; pointer-events: auto; }
+.compare-tag { position: absolute; top: 5.2rem; background: rgba(11,37,56,0.82); color: #fff; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 3px; }
+.compare-tag-a { left: 0.6rem; }
+.compare-tag-b { right: 3.2rem; }
+.layer-subhead { font-size: 0.8rem; margin: 0.7rem 0 0.2rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }

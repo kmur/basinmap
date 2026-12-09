@@ -59,6 +59,29 @@ import {
   seasonFromMonths,
 } from "./climate.js";
 import {
+  GIBS_ATTRIBUTION,
+  GIBS_CREDIT,
+  GIBS_MAXZOOM,
+  OPACITY_LAYERS,
+  TERRAIN_ATTRIBUTION,
+  TERRAIN_CREDIT,
+  TERRAIN_EXAGGERATION,
+  TERRAIN_MAXZOOM,
+  TERRAIN_TILES,
+  addDays,
+  candidateDates,
+  colouriseTerrarium,
+  decodeTerrarium,
+  defaultOpacity,
+  gibsTiles,
+  hillshadePaint,
+  isoDate,
+  parseOpacity,
+  terrainTileUrl,
+  tilePixel,
+  validImageryDate,
+} from "./relief.js";
+import {
   BasinLevel,
   MetricDef,
   availableMetrics,
@@ -142,6 +165,18 @@ interface AppState {
   seasonThreshold: Record<string, number>;
   seasonMeasure: string;
   playTimer: any;
+  // Stage 12c
+  hillshade: boolean;
+  elevationColours: boolean;
+  terrain3d: boolean;
+  exaggeration: number;
+  opacity: Record<string, number>;
+  gibsDate: string;
+  gibsCompare: boolean;
+  gibsCompareDate: string;
+  comparePos: number;
+  compareMap: any;
+  lastPointLngLat: number[] | null;
 }
 
 const state: AppState = {
@@ -188,6 +223,17 @@ const state: AppState = {
   seasonThreshold: { ...SEASON_DEFAULTS },
   seasonMeasure: "longest",
   playTimer: null,
+  hillshade: false,
+  elevationColours: false,
+  terrain3d: false,
+  exaggeration: TERRAIN_EXAGGERATION.def,
+  opacity: defaultOpacity(),
+  gibsDate: addDays(isoDate(new Date()), -8),
+  gibsCompare: false,
+  gibsCompareDate: addDays(isoDate(new Date()), -190),
+  comparePos: 50,
+  compareMap: null,
+  lastPointLngLat: null,
 };
 
 const OCCURRENCE_COLOR = "#0284c7";
@@ -996,8 +1042,11 @@ function closeExportModal(): void {
 }
 
 function captureMapCanvas(map: any): Promise<HTMLCanvasElement> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    // 3D terrain on a slow graphics card can take a long time per frame: give up rather than hang.
+    const t = setTimeout(() => reject(new Error("The map is still drawing. Wait for it to settle, or turn off 3D terrain, and try again.")), 30000);
     map.once("render", () => {
+      clearTimeout(t);
       const src = map.getCanvas();
       const copy = document.createElement("canvas");
       copy.width = src.width;
@@ -1184,10 +1233,376 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   const bm = state.basemap !== "none" ? BASEMAPS.find((b) => b.id === state.basemap) : null;
   const bmAttr = bm ? String((bm as any).attribution || "").replace(/<[^>]+>/g, "") : "";
   const line1 = `Data: GBIF.org occurrence download doi:${manifest.provenance?.gbif_doi || ""} · HydroBASINS (Lehner & Grill 2013)${manifest.environment ? " · BasinATLAS (Linke et al. 2019, CC BY 4.0)" : ""}`;
-  const line2 = `${bmAttr ? `Background: ${bmAttr} · ` : ""}Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`;
+  const extra: string[] = [];
+  if (state.basemap === "gibs") extra.push(`${GIBS_CREDIT}, ${state.gibsDate}`);
+  if (state.hillshade || state.elevationColours || state.terrain3d) extra.push(TERRAIN_CREDIT);
+  const line2 = `${bmAttr ? `Background: ${bmAttr} · ` : ""}${extra.map((x) => `${x} · `).join("")}Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`;
   ctx.fillText(line1, pad, y, out.width - 2 * pad);
   ctx.fillText(line2, pad, y + Math.round(13 * r), out.width - 2 * pad);
   return out;
+}
+
+// --- Stage 12c: relief, 3D terrain, satellite by date, layer opacity --------------------------------
+
+function reliefSources(): Record<string, any> {
+  return {
+    "terrain-dem": { type: "raster-dem", tiles: [TERRAIN_TILES], encoding: "terrarium", tileSize: 256, maxzoom: TERRAIN_MAXZOOM, attribution: TERRAIN_ATTRIBUTION },
+    "terrain-dem-3d": { type: "raster-dem", tiles: [TERRAIN_TILES], encoding: "terrarium", tileSize: 256, maxzoom: TERRAIN_MAXZOOM },
+    "elevation-colours": { type: "raster", tiles: ["bm-elev://{z}/{x}/{y}"], tileSize: 256, maxzoom: 12 },
+    "basemap-gibs": { type: "raster", tiles: gibsTiles(state.gibsDate), tileSize: 256, maxzoom: GIBS_MAXZOOM, attribution: GIBS_ATTRIBUTION },
+  };
+}
+
+function reliefLayers(): any[] {
+  return [
+    { id: "basemap-gibs", type: "raster", source: "basemap-gibs", layout: { visibility: state.basemap === "gibs" ? "visible" : "none" } },
+    { id: "relief-elevation", type: "raster", source: "elevation-colours", layout: { visibility: "none" }, paint: { "raster-opacity": state.opacity.elevation } },
+    { id: "relief-hillshade", type: "hillshade", source: "terrain-dem", layout: { visibility: "none" }, paint: hillshadePaint(state.opacity.hillshade) },
+  ];
+}
+
+async function decodeTile(url: string, signal?: AbortSignal): Promise<ImageData> {
+  const res = await fetch(url, { signal, mode: "cors" });
+  if (!res.ok) throw new Error(`Tile ${res.status}`);
+  const bmp = await createImageBitmap(await res.blob());
+  const canvas: any = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, 256, 256);
+  return ctx.getImageData(0, 0, 256, 256);
+}
+
+/** bm-elev://z/x/y: an AWS Terrarium tile recoloured with the elevation ramp, in the browser. */
+function registerElevationProtocol(maplibre: any): void {
+  maplibre.addProtocol("bm-elev", async (params: any, abort: AbortController) => {
+    const parts = String(params.url).replace("bm-elev://", "").split("/").map(Number);
+    const img = await decodeTile(terrainTileUrl(parts[0], parts[1], parts[2]), abort && abort.signal);
+    colouriseTerrarium(img.data);
+    const canvas: any = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
+    canvas.getContext("2d").putImageData(img, 0, 0);
+    const blob: Blob = canvas.convertToBlob ? await canvas.convertToBlob({ type: "image/png" })
+      : await new Promise((res) => canvas.toBlob((b: Blob) => res(b), "image/png"));
+    return { data: await blob.arrayBuffer() };
+  });
+}
+
+const elevationTiles: Map<string, Promise<ImageData>> = new Map();
+const ELEVATION_TILE_BUDGET = 40;
+
+function pointCoords(feature: any, e: any): number[] | null {
+  const g = feature && feature.geometry;
+  if (g && g.type === "Point" && Array.isArray(g.coordinates)) return [Number(g.coordinates[0]), Number(g.coordinates[1])];
+  return e && e.lngLat ? [e.lngLat.lng, e.lngLat.lat] : null;
+}
+
+/** Approximate ground elevation for the selected record, from the same open terrain tiles. */
+async function showPointElevation(): Promise<void> {
+  const ll = state.lastPointLngLat;
+  const el = getEl("occ-elevation");
+  if (!el || !ll) return;
+  const t = tilePixel(ll[0], ll[1], 12);
+  const url = terrainTileUrl(12, t.x, t.y);
+  if (!elevationTiles.has(url)) {
+    if (elevationTiles.size >= ELEVATION_TILE_BUDGET) {
+      el.textContent = "";
+      return;
+    }
+    elevationTiles.set(url, decodeTile(url));
+  }
+  try {
+    const img = await (elevationTiles.get(url) as Promise<ImageData>);
+    if (getEl("occ-elevation") !== el) return;
+    const i = (t.py * 256 + t.px) * 4;
+    const m = Math.round(decodeTerrarium(img.data[i], img.data[i + 1], img.data[i + 2]));
+    el.innerHTML = `<strong>Ground elevation:</strong> ≈ ${escapeHtml(m.toLocaleString())} m <span class="muted-note">(terrain model, not the recorded altitude)</span>`;
+  } catch (_err) {
+    elevationTiles.delete(url);
+    el.textContent = "";
+  }
+}
+
+function applyRelief(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map || !map.getLayer("relief-hillshade")) return;
+  map.setLayoutProperty("relief-hillshade", "visibility", state.hillshade ? "visible" : "none");
+  map.setLayoutProperty("relief-elevation", "visibility", state.elevationColours ? "visible" : "none");
+  try {
+    map.setTerrain(state.terrain3d ? { source: "terrain-dem-3d", exaggeration: state.exaggeration } : null);
+  } catch (_err) {
+    // Older engines without terrain support: leave the map flat.
+  }
+  renderReliefControls();
+}
+
+function applyOpacity(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  const o = state.opacity;
+  const set = (id: string, prop: string, v: any) => {
+    if (map.getLayer(id)) map.setPaintProperty(id, prop, v);
+  };
+  for (const key of Object.keys(state.levelLayers)) {
+    for (const id of state.levelLayers[key].fill) set(id, "fill-opacity", o.basins);
+    for (const id of state.levelLayers[key].outline) set(id, "line-opacity", o.outlines);
+  }
+  for (const b of BASEMAPS) set(`basemap-${b.id}`, "raster-opacity", (b.id === "satellite" ? 0.95 : 1) * o.background);
+  set("basemap-gibs", "raster-opacity", o.background);
+  set("relief-elevation", "raster-opacity", o.elevation);
+  if (map.getLayer("relief-hillshade")) {
+    const hp = hillshadePaint(o.hillshade);
+    for (const k of Object.keys(hp)) map.setPaintProperty("relief-hillshade", k, hp[k]);
+  }
+  const ids = state.mapLayerIds;
+  for (const id of ids.occurrences) {
+    set(id, "circle-opacity", o.records);
+    set(id, "circle-stroke-opacity", o.records);
+  }
+  for (const id of ids.bins) {
+    set(id, "circle-opacity", 0.55 * o.records);
+    set(id, "circle-stroke-opacity", o.records);
+  }
+  for (const id of ids.speciesBins) {
+    set(id, "circle-opacity", 0.85 * o.records);
+    set(id, "circle-stroke-opacity", o.records);
+  }
+  for (const id of ids.letters) set(id, "text-opacity", o.records);
+  set("approved-circle", "circle-opacity", o.approved);
+  set("approved-circle", "circle-stroke-opacity", o.approved);
+}
+
+function saveOpacity(): void {
+  try {
+    window.localStorage.setItem("bm.opacity", JSON.stringify(state.opacity));
+  } catch (_err) {
+    // Storage unavailable: the setting still applies for this visit.
+  }
+}
+
+function renderOpacityControls(): void {
+  const box = getEl("opacity-controls");
+  if (!box) return;
+  box.innerHTML = OPACITY_LAYERS.map((l) => {
+    const pct = Math.round((state.opacity[l.key] ?? l.def) * 100);
+    return `<div class="opacity-row">
+      <label for="opacity-${l.key}">${escapeHtml(l.label)} <span class="opacity-value" id="opacity-${l.key}-value">${pct}%</span></label>
+      <div class="opacity-inputs">
+        <input type="range" id="opacity-${l.key}" data-key="${l.key}" min="0" max="100" step="5" value="${pct}" />
+        <button type="button" class="btn btn-small opacity-reset" data-key="${l.key}" aria-label="Reset ${escapeHtml(l.label)} opacity">↺</button>
+      </div></div>`;
+  }).join("");
+  box.querySelectorAll("input[type=range]").forEach((inp: any) => {
+    inp.addEventListener("input", () => {
+      const key = inp.dataset.key;
+      state.opacity[key] = Number(inp.value) / 100;
+      const v = getEl(`opacity-${key}-value`);
+      if (v) v.textContent = `${inp.value}%`;
+      applyOpacity();
+      saveOpacity();
+    });
+  });
+  box.querySelectorAll(".opacity-reset").forEach((btn: any) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.key;
+      const def = OPACITY_LAYERS.find((l) => l.key === key);
+      state.opacity[key] = def ? def.def : 1;
+      renderOpacityControls();
+      applyOpacity();
+      saveOpacity();
+    });
+  });
+}
+
+function renderReliefControls(): void {
+  const hs = getEl("toggle-hillshade");
+  if (hs) hs.checked = state.hillshade;
+  const ec = getEl("toggle-elevation");
+  if (ec) ec.checked = state.elevationColours;
+  getEl("elevation-legend")?.classList.toggle("hidden", !state.elevationColours);
+  const t3 = getEl("toggle-terrain3d");
+  if (t3) t3.checked = state.terrain3d;
+  getEl("terrain3d-controls")?.classList.toggle("hidden", !state.terrain3d);
+  const ex = getEl("terrain-exaggeration");
+  if (ex) ex.value = String(state.exaggeration);
+  const exv = getEl("terrain-exaggeration-value");
+  if (exv) exv.textContent = `${state.exaggeration}×`;
+}
+
+function renderImageryControls(): void {
+  const row = getEl("imagery-row");
+  if (!row) return;
+  row.classList.toggle("hidden", state.basemap !== "gibs");
+  const today = isoDate(new Date());
+  for (const id of ["gibs-date", "gibs-compare-date"]) {
+    const inp = getEl(id);
+    if (inp) inp.max = today;
+  }
+  const a = getEl("gibs-date");
+  if (a) a.value = state.gibsDate;
+  const b = getEl("gibs-compare-date");
+  if (b) b.value = state.gibsCompareDate;
+  const cmp = getEl("toggle-gibs-compare");
+  if (cmp) cmp.checked = state.gibsCompare;
+  getEl("gibs-compare-row")?.classList.toggle("hidden", !state.gibsCompare);
+}
+
+function setGibsTiles(map: any, sourceId: string, date: string): void {
+  const src = map && map.getSource(sourceId);
+  if (src && typeof src.setTiles === "function") src.setTiles(gibsTiles(date));
+}
+
+/** Second, non-interactive map that shows the comparison date to the right of a swipe line. */
+function setCompare(on: boolean): void {
+  const map = state.mapInstance;
+  state.gibsCompare = on && state.basemap === "gibs" && Boolean(map);
+  const host = getEl("maplibre-container");
+  let wrap = getEl("compare-wrap");
+  if (!state.gibsCompare) {
+    if (state.compareMap) {
+      try {
+        state.compareMap.remove();
+      } catch (_err) {
+        // already gone
+      }
+      state.compareMap = null;
+    }
+    wrap?.remove();
+    renderImageryControls();
+    return;
+  }
+  const maplibre = (window as any).maplibregl;
+  if (!maplibre || !host) return;
+  if (state.terrain3d) {
+    state.terrain3d = false;
+    applyRelief();
+  }
+  if (map.getPitch() !== 0 || map.getBearing() !== 0) map.jumpTo({ pitch: 0, bearing: 0 });
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = "compare-wrap";
+    wrap.innerHTML = `<div id="compare-map"></div><div id="compare-line" aria-hidden="true"></div>
+      <span class="compare-tag compare-tag-a" id="compare-tag-a"></span><span class="compare-tag compare-tag-b" id="compare-tag-b"></span>
+      <input type="range" id="compare-swipe" min="0" max="100" step="1" aria-label="Swipe between the two imagery dates" />`;
+    host.appendChild(wrap);
+    state.compareMap = new maplibre.Map({
+      container: "compare-map",
+      interactive: false,
+      attributionControl: false,
+      center: map.getCenter(),
+      zoom: map.getZoom(),
+      style: {
+        version: 8,
+        sources: { b: { type: "raster", tiles: gibsTiles(state.gibsCompareDate), tileSize: 256, maxzoom: GIBS_MAXZOOM } },
+        layers: [{ id: "bg", type: "background", paint: { "background-color": "#d9e8f2" } }, { id: "b", type: "raster", source: "b" }],
+      },
+    });
+    const sync = () => state.compareMap && state.compareMap.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
+    map.on("move", sync);
+    const swipe = getEl("compare-swipe");
+    swipe?.addEventListener("input", () => {
+      state.comparePos = Number(swipe.value);
+      positionCompare();
+    });
+  }
+  setGibsTiles(state.compareMap, "b", state.gibsCompareDate);
+  positionCompare();
+  renderImageryControls();
+}
+
+function positionCompare(): void {
+  const pos = state.comparePos;
+  const m = getEl("compare-map");
+  if (m) m.style.clipPath = `inset(0 0 0 ${pos}%)`;
+  const line = getEl("compare-line");
+  if (line) line.style.left = `${pos}%`;
+  const swipe = getEl("compare-swipe");
+  if (swipe) swipe.value = String(pos);
+  const a = getEl("compare-tag-a");
+  if (a) a.textContent = `◀ ${state.gibsDate}`;
+  const b = getEl("compare-tag-b");
+  if (b) b.textContent = `${state.gibsCompareDate} ▶ (imagery only)`;
+}
+
+/** Imagery is published days after capture: start from the newest day that actually has tiles. */
+async function findLatestImageryDate(): Promise<void> {
+  const today = isoDate(new Date());
+  for (const d of candidateDates(today, 21)) {
+    try {
+      const res = await fetch(gibsTiles(d)[0].replace("{z}", "0").replace("{y}", "0").replace("{x}", "0"), { mode: "cors" });
+      if (res.ok) {
+        state.gibsDate = d;
+        if (!validImageryDate(state.gibsCompareDate, today) || state.gibsCompareDate >= d) state.gibsCompareDate = addDays(d, -182);
+        setGibsTiles(state.mapInstance, "basemap-gibs", d);
+        renderImageryControls();
+        return;
+      }
+    } catch (_err) {
+      return;
+    }
+  }
+}
+
+function bindReliefControls(): void {
+  getEl("toggle-hillshade")?.addEventListener("change", (e: any) => {
+    state.hillshade = Boolean(e.target.checked);
+    applyRelief();
+  });
+  getEl("toggle-elevation")?.addEventListener("change", (e: any) => {
+    state.elevationColours = Boolean(e.target.checked);
+    applyRelief();
+  });
+  getEl("toggle-terrain3d")?.addEventListener("change", (e: any) => {
+    state.terrain3d = Boolean(e.target.checked);
+    const map = state.mapInstance;
+    if (state.terrain3d) {
+      setCompare(false);
+      if (map && map.getPitch() < 10) map.easeTo({ pitch: 55, duration: 800 });
+    }
+    applyRelief();
+  });
+  const ex = getEl("terrain-exaggeration");
+  if (ex) {
+    ex.min = String(TERRAIN_EXAGGERATION.min);
+    ex.max = String(TERRAIN_EXAGGERATION.max);
+    ex.step = String(TERRAIN_EXAGGERATION.step);
+    ex.addEventListener("input", () => {
+      state.exaggeration = Number(ex.value);
+      applyRelief();
+    });
+  }
+  getEl("terrain-2d")?.addEventListener("click", () => {
+    const map = state.mapInstance;
+    // Flatten first, then drop the terrain: changing terrain in the middle of a camera animation can stall it.
+    state.terrain3d = false;
+    if (!map) return;
+    map.once("moveend", () => applyRelief());
+    map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+  });
+  getEl("gibs-date")?.addEventListener("change", (e: any) => {
+    const v = String(e.target.value);
+    if (!validImageryDate(v, isoDate(new Date()))) return;
+    state.gibsDate = v;
+    setGibsTiles(state.mapInstance, "basemap-gibs", v);
+    positionCompare();
+  });
+  getEl("gibs-compare-date")?.addEventListener("change", (e: any) => {
+    const v = String(e.target.value);
+    if (!validImageryDate(v, isoDate(new Date()))) return;
+    state.gibsCompareDate = v;
+    if (state.compareMap) setGibsTiles(state.compareMap, "b", v);
+    positionCompare();
+  });
+  getEl("toggle-gibs-compare")?.addEventListener("change", (e: any) => setCompare(Boolean(e.target.checked)));
+  renderOpacityControls();
+  renderReliefControls();
+  renderImageryControls();
+  if (state.basemap === "gibs") ensureLatestImageryDate();
+}
+
+let imageryDateChecked = false;
+/** Ask NASA for the newest published day only when dated imagery is actually chosen. */
+function ensureLatestImageryDate(): void {
+  if (imageryDateChecked) return;
+  imageryDateChecked = true;
+  findLatestImageryDate().catch(() => undefined);
 }
 
 function bindStage10Controls(): void {
@@ -1230,8 +1645,10 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       <div><strong>Institution:</strong> ${escapeHtml(props.institutionCode || "Community contributor")}</div>
       <div><strong>Basin ID:</strong> <code>${escapeHtml(props.hybas_id || "—")}</code></div>
       <div><strong>License:</strong> ${escapeHtml(props.license)}</div>
+      <div id="occ-elevation" aria-live="polite"></div>
     </div>
   `;
+  showPointElevation();
 }
 
 function getBasinFillColor(props: BasinScalarProperties, metric: string, maxVal: number): string {
@@ -1370,6 +1787,7 @@ function initMapLibreIfAvailable(): boolean {
   try {
     const protocol = new pmtilesLib.Protocol();
     maplibre.addProtocol("pmtiles", protocol.tile);
+    registerElevationProtocol(maplibre);
 
     const approvedUrl = resolveDataUrl(
       state.publicDataUrl,
@@ -1534,7 +1952,7 @@ function initMapLibreIfAvailable(): boolean {
       style: {
         version: 8,
         glyphs: GLYPHS_URL,
-        sources: { ...basemapSources(), ...sources },
+        sources: { ...basemapSources(), ...reliefSources(), ...sources },
         layers: [
           {
             id: "background",
@@ -1542,6 +1960,7 @@ function initMapLibreIfAvailable(): boolean {
             paint: { "background-color": "#d9e8f2" },
           },
           ...basemapLayers(state.basemap),
+          ...reliefLayers(),
           ...rasterLayers,
           ...basinLayers,
           ...occLayers,
@@ -1587,6 +2006,7 @@ function initMapLibreIfAvailable(): boolean {
         if (consumed(e)) return;
         const feature = e.features && e.features[0];
         if (feature && feature.properties) {
+          state.lastPointLngLat = pointCoords(feature, e);
           renderOccurrenceDetails(feature.properties as OccurrenceProperties, false);
         }
       });
@@ -1603,6 +2023,7 @@ function initMapLibreIfAvailable(): boolean {
       if (consumed(e)) return;
       const feature = e.features && e.features[0];
       if (feature && feature.properties) {
+        state.lastPointLngLat = pointCoords(feature, e);
         renderOccurrenceDetails(feature.properties as OccurrenceProperties, true);
       }
     });
@@ -1613,6 +2034,8 @@ function initMapLibreIfAvailable(): boolean {
     map.on("load", () => {
       mapLoaded = true;
       syncMapFiltersAndLayers();
+      applyRelief();
+      applyOpacity();
     });
     // Recolour basins to the values in view and keep the level note current.
     let choroplethTimer: any = null;
@@ -1759,6 +2182,8 @@ function syncMapFiltersAndLayers(): void {
       const id = `basemap-${b.id}`;
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", b.id === state.basemap ? "visible" : "none");
     }
+    if (map.getLayer("basemap-gibs")) map.setLayoutProperty("basemap-gibs", "visibility", state.basemap === "gibs" ? "visible" : "none");
+    applyOpacity();
   } else {
     renderSvgMapFallback();
   }
@@ -2102,6 +2527,7 @@ function renderBasemapSelector(): void {
   const select = getEl("select-basemap");
   if (!select) return;
   select.innerHTML = BASEMAPS.map((b) => `<option value="${b.id}"${b.id === state.basemap ? " selected" : ""}>${escapeHtml(b.label)}</option>`).join("")
+    + `<option value="gibs"${state.basemap === "gibs" ? " selected" : ""}>Satellite by date (NASA MODIS, ~250 m)</option>`
     + `<option value="none"${state.basemap === "none" ? " selected" : ""}>None (plain)</option>`;
   select.addEventListener("change", () => {
     state.basemap = select.value;
@@ -2111,6 +2537,9 @@ function renderBasemapSelector(): void {
       // Storage can be unavailable (private mode); the choice still applies for this visit.
     }
     syncMapFiltersAndLayers();
+    renderImageryControls();
+    if (state.basemap === "gibs") ensureLatestImageryDate();
+    else setCompare(false);
   });
 }
 
@@ -2171,11 +2600,13 @@ async function bootstrap(): Promise<void> {
 
   try {
     const saved = window.localStorage.getItem("bm.basemap");
-    if (saved && (saved === "none" || BASEMAPS.some((b) => b.id === saved))) state.basemap = saved;
+    if (saved && (saved === "none" || saved === "gibs" || BASEMAPS.some((b) => b.id === saved))) state.basemap = saved;
+    state.opacity = parseOpacity(window.localStorage.getItem("bm.opacity"));
   } catch (_err) {
     // Storage unavailable: keep the default basemap.
   }
   renderBasemapSelector();
+  bindReliefControls();
 
   // Dataset catalog (optional): several datasets can be offered side by side.
   const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
