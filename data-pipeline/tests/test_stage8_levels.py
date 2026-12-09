@@ -118,7 +118,12 @@ class TestBasinAtlas(unittest.TestCase):
             self.assertIn("ODbL", data["fields"]["source"]["excluded"])
             self.assertEqual(set(hydroatlas.tile_scalars(data, "7060041240")),
                              {"env_air_temp_c", "env_precip_mm", "env_elevation_m", "env_forest_pc", "env_lake_pc",
-                              "env_protected_pc", "env_human_footprint"})
+                              "env_protected_pc", "env_human_footprint", "env_slope_deg", "env_aridity_index",
+                              "env_karst_pc", "env_inundation_pc"})
+            self.assertEqual(env["scalars"]["aridity_index"], 0.0)
+            self.assertEqual(row["c"]["lithology_class"], 3)
+            self.assertIn("groundwater_cm", env["scalars"])
+            self.assertNotIn("env_groundwater_cm", hydroatlas.tile_scalars(data, "7060041240"))
             self.assertIsNone(hydroatlas.basin_environment(data, "999"))
             out = Path(tmp) / "out"
             self.assertEqual(hydroatlas.main(["extract", "--source", str(z), "--levels", "6", "8", "--out-dir", str(out)]), 0)

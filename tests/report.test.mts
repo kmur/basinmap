@@ -15,7 +15,9 @@ import {
   exportFileName,
   filterChecklist,
   habitatIndicators,
+  aridityClass,
   legendStops,
+  LITHOLOGY_LABELS,
   levelAtZoom,
   levelZoomRanges,
   metricById,
@@ -169,4 +171,45 @@ test("export: scale bar, PDF structure, file names", () => {
   offsets.forEach((off, i) => assert.ok(text.slice(off).startsWith(`${i + 1} 0 obj`), `object ${i + 1} offset`));
   assert.match(text, /\/Title \(Killifish worldwide\)/);
   assert.equal(exportFileName("Killifish: worldwide!", "png", new Date("2026-11-21T12:00:00Z")), "killifish-worldwide-2026-11-21.png");
+});
+
+test("Stage 12a: fixed-band layers, legends and the new basin readings", () => {
+  const m12 = { environment: { scalars: { slope_deg: { scale: 10 }, aridity_index: { scale: 100 }, karst_pc: { scale: 1 },
+    inundation_pc: { scale: 1 }, inundation_min_pc: { scale: 1 }, inundation_max_pc: { scale: 1 }, groundwater_cm: { scale: 1 },
+    forest_pc: { scale: 1 } } } };
+  const ids = availableMetrics(m12).map((m) => m.id);
+  for (const id of ["env_slope_deg", "env_aridity_index", "env_karst_pc", "env_inundation_pc"]) assert.ok(ids.includes(id), id);
+  assert.ok(!availableMetrics(newManifest).map((m) => m.id).includes("env_karst_pc"), "older releases do not offer the new layers");
+  const karst = metricById("env_karst_pc");
+  const expr = choroplethExpression(karst, [0, 1], 1);
+  assert.equal(expr[0], "case");
+  assert.deepEqual(expr[1], ["has", "env_karst_pc"]);
+  const step = expr[2];
+  assert.equal(step[0], "step");
+  assert.equal(step[2], karst.bands!.colors[0]); // exactly zero gets its own band
+  assert.equal(step[3], 0.001);
+  assert.equal(expr[3], "#e5e7eb"); // missing stays grey
+  const stops = legendStops(karst, [0, 1]);
+  assert.equal(stops.length, 5);
+  assert.equal(stops[1].label, ">0–<10%");
+  for (const m of availableMetrics(m12).filter((x) => x.kind === "bands")) {
+    assert.equal(m.bands!.colors.length, m.bands!.labels.length, m.id);
+    assert.equal(m.bands!.colors.length, m.bands!.edges.length, m.id);
+    assert.ok(m.source && m.about, m.id);
+  }
+  assert.equal(aridityClass(0.03), "hyper-arid");
+  assert.equal(aridityClass(0.65), "humid");
+  assert.equal(aridityClass(null), "");
+  assert.equal(LITHOLOGY_LABELS[6], "Carbonate sedimentary rocks");
+  assert.equal(Object.keys(LITHOLOGY_LABELS).length, 16);
+  const ctx = contextValues(m12, { slope_deg: 4.2, aridity_index: 0.42, inundation_min_pc: 2, inundation_max_pc: 18, groundwater_cm: 350 }, { lithology_class: 6 });
+  const byKey = Object.fromEntries(ctx.map((c) => [c.key, c.display]));
+  assert.equal(byKey.slope_deg, "4.2 °");
+  assert.equal(byKey.aridity_index, "0.42 (semi-arid)");
+  assert.equal(byKey.inundation_annual, "2–18%");
+  assert.equal(byKey.groundwater_cm, "3.5 m below ground");
+  assert.equal(byKey.lithology_class, "Carbonate sedimentary rocks");
+  const ind = habitatIndicators({ environment: { scalars: { forest_pc: {}, karst_pc: {}, inundation_pc: {} } } }, { forest_pc: 40, karst_pc: 0, inundation_pc: 12 });
+  assert.deepEqual(ind.map((i) => i.key), ["forest_pc", "karst_pc", "inundation_pc"]);
+  assert.equal(ind[1].display, "0%"); // zero is a value, not missing
 });

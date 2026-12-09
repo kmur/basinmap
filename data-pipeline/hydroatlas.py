@@ -8,7 +8,8 @@ spatial ``s`` = in the sub-basin, ``p`` = at the pour point, ``u`` = whole upstr
 dimension ``01``-``12`` = month, ``yr`` = annual, ``av``/``se``/``mj`` = average / spatial extent /
 spatial majority.
 
-Only CC BY 4.0 attributes are extracted (SoilGrids soil texture is ODbL 1.0 and is excluded).
+Only CC BY 4.0 attributes are extracted (SoilGrids soil carbon and texture are ODbL 1.0 and are
+excluded; see the Stage 12 potential additions in AGENTS.md).
 Values are kept exactly as stored, plus a ``scale`` divisor where the TechDoc states one
 (temperature is stored in tenths of a degree). Every extract also records the observed min/max of
 each column so other storage factors can be checked against the BasinATLAS Catalog before display.
@@ -67,12 +68,23 @@ SCALAR_FIELDS: List[Tuple[str, str, str, Optional[int], str]] = [
     ("human_footprint", "hft_ix_s09", "index 0-50 (2009)", 10, "Human Footprint v2"),
     ("population_km2", "ppd_pk_sav", "people per km2", 1, "GPW v4"),
     ("regulation_pc", "dor_pc_pva", "percent of annual flow (degree of regulation at pour point)", 10, "GRanD / HydroSHEDS"),
+    # Stage 12a (AKA Species Atlas layers). Factors from the BasinATLAS Catalog (slope in tenths of a
+    # degree, aridity x100); the percent and cm factors are confirmed from observed_ranges after the
+    # first build, as in Stage 10.
+    ("slope_deg", "slp_dg_sav", "degrees (land surface, sub-basin mean)", 10, "EarthEnv-DEM90"),
+    ("aridity_index", "ari_ix_sav", "P/PET index (higher = more humid)", 100, "Global Aridity Index v1 (Zomer et al. 2008)"),
+    ("karst_pc", "kar_pc_sse", "percent exposed carbonate rock", 1, "World Map of Carbonate Rock Outcrops v3.0 (Williams & Ford 2006)"),
+    ("inundation_pc", "inu_pc_slt", "percent of sub-basin, long-term maximum", 1, "GIEMS-D15 (1993-2004)"),
+    ("inundation_min_pc", "inu_pc_smn", "percent of sub-basin, mean annual minimum", 1, "GIEMS-D15 (1993-2004)"),
+    ("inundation_max_pc", "inu_pc_smx", "percent of sub-basin, mean annual maximum", 1, "GIEMS-D15 (1993-2004)"),
+    ("groundwater_cm", "gwt_cm_sav", "cm below ground (modeled mean water-table depth)", 1, "Global groundwater table depth (Fan et al. 2013)"),
 ]
 CLASS_FIELDS: List[Tuple[str, str, str]] = [
     ("land_cover_class", "glc_cl_smj", "GLC2000 class (spatial majority)"),
     ("climate_zone_class", "clz_cl_smj", "GEnS climate zone (spatial majority)"),
     ("biome_class", "tbi_cl_smj", "TEOW terrestrial biome (spatial majority)"),
     ("ecoregion_class", "tec_cl_smj", "TEOW terrestrial ecoregion (spatial majority)"),
+    ("lithology_class", "lit_cl_smj", "GLiM lithological class (spatial majority, 30 arc-minute grid)"),
 ]
 MONTHLY_FIELDS: List[Tuple[str, str, str, Optional[int]]] = [
     ("air_temp_c", "tmp_dc_s", "degrees C", 10),
@@ -98,7 +110,7 @@ def field_spec() -> Dict[str, Any]:
         "spatial_note": "s = whole sub-basin, p = at the sub-basin pour point (HydroATLAS TechDoc v1.0, Table 3)",
         "source": {"name": "BasinATLAS v1.0 (HydroATLAS)", "doi": BASINATLAS_DOI, "license": BASINATLAS_LICENSE,
                    "citation": BASINATLAS_CITATION,
-                   "excluded": "SoilGrids1km soil texture (ODbL 1.0) is not extracted"},
+                   "excluded": "SoilGrids1km soil organic carbon and texture (ODbL 1.0) are not extracted"},
     }
 
 
@@ -216,6 +228,11 @@ def basin_environment(attrs: Dict[str, Any], hybas_id: str) -> Optional[Dict[str
     }
 
 
+# Scalars carried as vector-tile properties (choropleth metrics). Everything else stays in shards.
+TILE_SCALARS = ("air_temp_c", "precip_mm", "elevation_m", "forest_pc", "lake_pc", "protected_pc", "human_footprint",
+                "slope_deg", "aridity_index", "karst_pc", "inundation_pc")
+
+
 def tile_scalars(attrs: Optional[Dict[str, Any]], hybas_id: str) -> Dict[str, Any]:
     """Small numeric properties for vector tiles (choropleth metrics)."""
     if not attrs:
@@ -223,7 +240,7 @@ def tile_scalars(attrs: Optional[Dict[str, Any]], hybas_id: str) -> Dict[str, An
     env = basin_environment(attrs, hybas_id)
     if not env:
         return {}
-    keep = ("air_temp_c", "precip_mm", "elevation_m", "forest_pc", "lake_pc", "protected_pc", "human_footprint")
+    keep = TILE_SCALARS
     return {f"env_{k}": env["scalars"][k] for k in keep if env["scalars"].get(k) is not None}
 
 

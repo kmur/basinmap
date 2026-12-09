@@ -37,9 +37,15 @@ export interface MetricDef {
   envKey: string; // BasinATLAS scalar key ("" for record counts)
   label: string;
   unit: string;
-  kind: string; // "count" (log ramp from 0) or "value" (linear ramp over the values in view)
+  kind: string; // "count" (log ramp from 0), "value" (linear ramp over the values in view) or "bands" (fixed classes)
   ramp: string[];
   group: string;
+  /** Fixed display bands: lower-inclusive edges (first edge = start of the first band), one colour and label each. */
+  bands?: { edges: number[]; colors: string[]; labels: string[] };
+  /** Source, period and licence shown under the legend and in exports. */
+  source?: string;
+  /** What the layer does not tell you (AKA "Meaning & sources" pattern). */
+  about?: string;
 }
 
 const GREENS = ["#d8f3dc", "#95d5b2", "#52b788", "#1b4332"];
@@ -55,8 +61,43 @@ export const METRICS: MetricDef[] = [
   { id: "env_forest_pc", envKey: "forest_pc", label: "Forest cover", unit: "%", kind: "value", ramp: GREENS, group: "BasinATLAS environment" },
   { id: "env_lake_pc", envKey: "lake_pc", label: "Lake area (limnicity)", unit: "%", kind: "value", ramp: ["#eff3ff", "#9ecae1", "#3182bd", "#08519c"], group: "BasinATLAS environment" },
   { id: "env_protected_pc", envKey: "protected_pc", label: "Protected area", unit: "%", kind: "value", ramp: ["#f2f0f7", "#bcbddc", "#807dba", "#4a1486"], group: "BasinATLAS environment" },
-  { id: "env_human_footprint", envKey: "human_footprint", label: "Human footprint (0–50)", unit: "index", kind: "value", ramp: ["#ffffcc", "#fd8d3c", "#e31a1c", "#800026"], group: "BasinATLAS environment" },
+  { id: "env_human_footprint", envKey: "human_footprint", label: "Human footprint (0–50)", unit: "index", kind: "value", ramp: ["#ffffcc", "#fd8d3c", "#e31a1c", "#800026"], group: "BasinATLAS environment",
+    source: "Human Footprint v2 (Venter et al. 2016), 2009 · CC BY 4.0", about: "Historical 2009 pressure index, not a current habitat assessment." },
+  // Stage 12a: terrain, karst and flooding (fixed display bands, not official classes unless stated)
+  { id: "env_slope_deg", envKey: "slope_deg", label: "Terrain slope, mean", unit: "°", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+    bands: { edges: [0, 1, 3, 5, 10, 20], colors: ["#f7fcf5", "#c7e9c0", "#74c476", "#31a354", "#006d2c", "#00441b"], labels: ["<1°", "1–<3°", "3–<5°", "5–<10°", "10–<20°", "≥20°"] },
+    source: "EarthEnv-DEM90 via BasinATLAS v1.0 · CC BY 4.0", about: "Average land slope of the sub-basin, not river gradient or current speed." },
+  { id: "env_aridity_index", envKey: "aridity_index", label: "Aridity index (P/PET)", unit: "index", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+    bands: { edges: [0, 0.05, 0.2, 0.5, 0.65], colors: ["#8c510a", "#d8b365", "#f6e8c3", "#c7eae5", "#35978f"], labels: ["Hyper-arid <0.05", "Arid 0.05–<0.2", "Semi-arid 0.2–<0.5", "Dry subhumid 0.5–<0.65", "Humid ≥0.65"] },
+    source: "Global Aridity Index v1 (Zomer et al. 2008), WorldClim normals, via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Annual precipitation divided by potential evapotranspiration; higher is more humid. Not a measure of pool permanence." },
+  { id: "env_karst_pc", envKey: "karst_pc", label: "Exposed carbonate rock (karst)", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+    bands: { edges: [0, 0.001, 10, 25, 50], colors: ["#f5f5f5", "#e0ecf4", "#9ebcda", "#8c96c6", "#6e016b"], labels: ["0%", ">0–<10%", "10–<25%", "25–<50%", "≥50%"] },
+    source: "World Map of Carbonate Rock Outcrops v3.0 (Williams & Ford 2006) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Upper limit of exposed limestone/dolomite; buried carbonate and gypsum are not included. It does not measure water hardness or pH, and 0% does not prove soft water." },
+  { id: "env_inundation_pc", envKey: "inundation_pc", label: "Floodplain inundation, long-term maximum", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+    bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#d0e6f5", "#92c5de", "#4393c3", "#2166ac", "#053061"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
+    source: "GIEMS-D15 (1993–2004 satellite inputs) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Largest flooded share of this sub-basin seen in the record (local, not the upstream watershed). Not a calendar of wet months, not current floods, and it does not identify individual pools." },
 ];
+
+/** GLiM lithological classes as numbered in BasinATLAS `lit_cl_smj` (HydroATLAS v1.0 legends sheet). */
+export const LITHOLOGY_LABELS: Record<number, string> = {
+  1: "Unconsolidated sediments", 2: "Basic volcanic rocks", 3: "Siliciclastic sedimentary rocks", 4: "Basic plutonic rocks",
+  5: "Mixed sedimentary rocks", 6: "Carbonate sedimentary rocks", 7: "Acid volcanic rocks", 8: "Metamorphic rocks",
+  9: "Acid plutonic rocks", 10: "Intermediate volcanic rocks", 11: "Water bodies", 12: "Pyroclastics",
+  13: "Intermediate plutonic rocks", 14: "Evaporites", 15: "No data", 16: "Ice and glaciers",
+};
+
+/** UNEP aridity class for a P/PET index value. */
+export function aridityClass(v: number | null): string {
+  if (v === null || !Number.isFinite(v)) return "";
+  if (v < 0.05) return "hyper-arid";
+  if (v < 0.2) return "arid";
+  if (v < 0.5) return "semi-arid";
+  if (v < 0.65) return "dry subhumid";
+  return "humid";
+}
 
 export function metricById(id: string): MetricDef {
   return METRICS.find((m) => m.id === id) || METRICS[0];
@@ -87,6 +128,12 @@ const NO_DATA = "#e5e7eb";
 export function choroplethExpression(metric: MetricDef, domain: number[], divisor: number): any {
   const raw: any = ["to-number", ["get", metric.id], 0];
   const val: any = divisor && divisor !== 1 ? ["/", raw, divisor] : raw;
+  if (metric.kind === "bands" && metric.bands) {
+    const b = metric.bands;
+    const step: any[] = ["step", val, b.colors[0]];
+    for (let i = 1; i < b.edges.length; i++) step.push(b.edges[i], b.colors[i]);
+    return ["case", ["has", metric.id], step, NO_DATA];
+  }
   const r = metric.ramp;
   let ramp: any = null;
   if (metric.kind === "count") {
@@ -113,6 +160,10 @@ export function formatNumber(v: number): string {
 
 /** Four legend stops matching ``choroplethExpression``. */
 export function legendStops(metric: MetricDef, domain: number[]): any[] {
+  if (metric.kind === "bands" && metric.bands) {
+    const b = metric.bands;
+    return b.colors.map((c, i) => ({ color: c, label: b.labels[i] }));
+  }
   const r = metric.ramp;
   if (metric.kind === "count") {
     const top = Math.log(1 + Math.max(1, domain[1]));
@@ -297,11 +348,15 @@ export const HABITAT_INDICATORS = [
   { key: "lake_pc", label: "Lake area (limnicity)", unit: "%", max: 100, note: "HydroLAKES" },
   { key: "protected_pc", label: "Protected area", unit: "%", max: 100, note: "WDPA, 2014" },
   { key: "human_footprint", label: "Human footprint", unit: "of 50", max: 50, note: "Human Footprint v2, 2009" },
+  { key: "karst_pc", label: "Exposed carbonate rock (karst)", unit: "%", max: 100, note: "Carbonate rock outcrops v3.0 (Williams & Ford 2006); not water hardness" },
+  { key: "inundation_pc", label: "Floodplain inundation, long-term maximum", unit: "%", max: 100, note: "GIEMS-D15, 1993–2004; local sub-basin, not current floods" },
 ];
 
 export function habitatIndicators(manifest: any, scalars: any): Indicator[] {
   const s = scalars || {};
-  return HABITAT_INDICATORS.map((d) => {
+  const known = manifest && manifest.environment && manifest.environment.scalars ? manifest.environment.scalars : null;
+  // Releases built before a field existed do not list it; leave it out rather than show "no data".
+  return HABITAT_INDICATORS.filter((d) => !known || d.key in known).map((d) => {
     const v = envValue(manifest, d.key, s[d.key]);
     const shown = v === null ? "no data" : `${formatNumber(v)}${d.unit === "%" ? "%" : ` ${d.unit}`}`;
     return { key: d.key, label: d.label, value: v, display: shown,
@@ -310,12 +365,13 @@ export function habitatIndicators(manifest: any, scalars: any): Indicator[] {
 }
 
 /** Secondary context values (not habitat): elevation, discharge, regulation, population, climate. */
-export function contextValues(manifest: any, scalars: any): any[] {
+export function contextValues(manifest: any, scalars: any, classes?: any): any[] {
   const s = scalars || {};
   const rows = [
     ["air_temp_c", "Air temperature, annual mean", "°C"],
     ["precip_mm", "Precipitation, annual", "mm"],
     ["elevation_m", "Elevation, mean", "m"],
+    ["slope_deg", "Terrain slope, mean (land, not river gradient)", "°"],
     ["discharge_m3s", "Discharge at the outlet", "m³/s"],
     ["regulation_pc", "Degree of regulation at the outlet", "%"],
     ["population_km2", "Population density", "per km²"],
@@ -325,6 +381,15 @@ export function contextValues(manifest: any, scalars: any): any[] {
     const v = envValue(manifest, r[0], s[r[0]]);
     if (v !== null) out.push({ key: r[0], label: r[1], display: `${formatNumber(v)} ${r[2]}` });
   }
+  const ari = envValue(manifest, "aridity_index", s.aridity_index);
+  if (ari !== null) out.push({ key: "aridity_index", label: "Aridity index (P/PET; higher = more humid)", display: `${formatNumber(ari)} (${aridityClass(ari)})` });
+  const lo = envValue(manifest, "inundation_min_pc", s.inundation_min_pc);
+  const hi = envValue(manifest, "inundation_max_pc", s.inundation_max_pc);
+  if (lo !== null && hi !== null) out.push({ key: "inundation_annual", label: "Inundation, mean annual minimum–maximum", display: `${formatNumber(lo)}–${formatNumber(hi)}%` });
+  const gw = envValue(manifest, "groundwater_cm", s.groundwater_cm);
+  if (gw !== null) out.push({ key: "groundwater_cm", label: "Groundwater depth, modeled mean (Fan et al. 2013)", display: `${formatNumber(gw / 100)} m below ground` });
+  const lit = classes && classes.lithology_class !== undefined && classes.lithology_class !== null ? Number(classes.lithology_class) : NaN;
+  if (Number.isFinite(lit) && LITHOLOGY_LABELS[lit]) out.push({ key: "lithology_class", label: "Dominant surface material (GLiM, 30′ grid)", display: LITHOLOGY_LABELS[lit] });
   return out;
 }
 

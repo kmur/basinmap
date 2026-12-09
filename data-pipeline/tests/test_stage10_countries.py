@@ -62,6 +62,10 @@ class TestBasinAtlasFactors(unittest.TestCase):
         self.assertEqual(spec["air_temp_c"]["scale"], 10)
         self.assertTrue(all(v["scale"] for v in spec.values()), "every scalar factor is now stated")
         self.assertEqual(hydroatlas.scaled(1000, 10), 100)
+        self.assertEqual(spec["slope_deg"]["scale"], 10)
+        self.assertEqual(spec["aridity_index"]["scale"], 100)
+        self.assertEqual(spec["inundation_pc"]["column"], "inu_pc_slt")  # local sub-basin, not upstream inu_pc_ult
+        self.assertEqual(hydroatlas.scaled(6543, 100), 65.43)
         self.assertEqual(hydroatlas.field_spec()["monthly"]["precip_mm"]["scale"], 1)
 
 

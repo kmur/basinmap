@@ -62,6 +62,11 @@ BASIN_SCALAR_FIELDS = {
     "env_lake_pc": "Number",
     "env_protected_pc": "Number",
     "env_human_footprint": "Number",
+    # Stage 12a
+    "env_slope_deg": "Number",
+    "env_aridity_index": "Number",
+    "env_karst_pc": "Number",
+    "env_inundation_pc": "Number",
 }
 
 OCCURRENCE_POINT_FIELDS = {

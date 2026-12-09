@@ -389,7 +389,7 @@ function renderReport(): void {
         <div class="ind-bar" role="img" aria-label="${escapeHtml(i.label)}: ${escapeHtml(i.display)}"><span style="width:${(i.fraction * 100).toFixed(1)}%"></span></div>
         <small class="muted-note">${escapeHtml(i.note)}</small></li>`)
       .join("")}</ul></section>`;
-    const ctx = contextValues(manifest, env.scalars || {});
+    const ctx = contextValues(manifest, env.scalars || {}, env.classes || {});
     context = ctx.length
       ? `<section class="report-section"><h3>Other basin values</h3><dl class="context-list">${ctx
           .map((c: any) => `<dt>${escapeHtml(c.label)}</dt><dd>${escapeHtml(c.display)}</dd>`).join("")}</dl></section>`
@@ -697,10 +697,20 @@ function renderChoroplethLegend(): void {
   }
   const stops = legendStops(metric, domain);
   el.classList.remove("hidden");
+  if (metric.kind === "bands") {
+    el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}</div>
+      <ul class="legend-bands">${stops.map((st: any) => `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
+        <li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li></ul>
+      ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
+      ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
+    return;
+  }
   el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}${metric.unit && metric.kind !== "count" ? ` (${escapeHtml(metric.unit)})` : ""}</div>
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
-    <div class="legend-sub">${metric.kind === "count" ? "log scale, " : ""}basins in view</div>`;
+    <div class="legend-sub">${metric.kind === "count" ? "log scale, " : ""}basins in view</div>
+    ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
+    ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
 }
 
 function renderLevelNote(): void {
@@ -877,7 +887,28 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     ctx.fillStyle = "#13222e";
     ctx.font = font(11, "600");
     ctx.fillText(`${metric.label}${metric.kind !== "count" && metric.unit ? ` (${metric.unit})` : ""}`, x0, y);
-    if (domain && state.showBasins) {
+    if (domain && state.showBasins && metric.kind === "bands") {
+      const stops = legendStops(metric, domain);
+      ctx.font = font(9.5, "400");
+      let bx = x0;
+      const sw = Math.round(9 * r);
+      for (const st of stops) {
+        const tw = ctx.measureText(st.label).width;
+        if (bx + sw + 4 * r + tw > out.width - pad - Math.round(140 * r)) break;
+        ctx.fillStyle = st.color;
+        ctx.fillRect(bx, y + Math.round(17 * r), sw, sw);
+        ctx.strokeStyle = "#9aa9b5";
+        ctx.lineWidth = Math.max(0.5, 0.5 * r);
+        ctx.strokeRect(bx, y + Math.round(17 * r), sw, sw);
+        ctx.fillStyle = "#4b6173";
+        ctx.fillText(st.label, bx + sw + 4 * r, y + Math.round(17 * r));
+        bx += sw + 4 * r + tw + 10 * r;
+      }
+      if (metric.source) {
+        ctx.font = font(8.5, "400");
+        ctx.fillText(metric.source, x0, y + Math.round(31 * r), out.width - 2 * pad - Math.round(140 * r));
+      }
+    } else if (domain && state.showBasins) {
       const stops = legendStops(metric, domain);
       const w = Math.round(180 * r);
       const h = Math.round(9 * r);
