@@ -778,3 +778,9 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .layer-subhead { font-size: 0.8rem; margin: 0.7rem 0 0.2rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .report-full-status { margin: 0 1rem; min-height: 0; word-break: break-all; }
 .report-full-status:empty { display: none; }
+
+/* Stage 12d: below 1024 px the report drawer is a full-screen sheet (top: 0); it must sit above the
+   header (z-index 50), like the contributor drawer, or the header hides its buttons. */
+@media (max-width: 1024px) {
+  .report-drawer { z-index: 60; }
+}
