@@ -462,9 +462,16 @@ function seasonSummaryHtml(monthly: any): string {
     <strong>Dry season</strong> (≤${escapeHtml(dryTh)} mm): ${escapeHtml(fmtS(dry))}. Runs wrap from December into January.</p>`;
 }
 
+/** Drawers sit directly under the header, whose height changes when it wraps (narrow windows, sign-in). */
+function placeDrawersUnderHeader(): void {
+  const header = document.querySelector(".top-bar");
+  if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`);
+}
+
 function openReportDrawer(): void {
   const drawer = getEl("report-drawer");
   if (!drawer) return;
+  placeDrawersUnderHeader();
   getEl("contrib-drawer")?.classList.add("hidden");
   drawer.classList.remove("hidden");
   renderReport();
@@ -1874,6 +1881,7 @@ async function openReportFromLink(): Promise<boolean> {
 }
 
 function bindStage10Controls(): void {
+  window.addEventListener("resize", () => placeDrawersUnderHeader());
   getEl("report-full")?.addEventListener("click", () => {
     openFullReport().catch(() => undefined);
   });
