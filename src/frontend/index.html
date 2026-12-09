@@ -243,10 +243,13 @@
         <div class="drawer-head">
           <h2 id="report-title" class="report-title">Basin report</h2>
           <div class="btn-row report-head-actions">
+            <button id="report-full" class="btn btn-small btn-primary" type="button" title="Printable report with the map, species, climate, habitat and sources">Full report</button>
+            <button id="report-copy-link" class="btn btn-small btn-ghost" type="button" title="Copy a link that opens this report">Copy link</button>
             <button id="report-print" class="btn btn-small btn-ghost" type="button">Print</button>
             <button id="report-close" class="btn btn-ghost" type="button" aria-label="Close report">&times;</button>
           </div>
         </div>
+        <p id="report-full-status" class="muted-note report-full-status" aria-live="polite"></p>
         <section id="report-body" class="drawer-panel report-body"></section>
       </aside>
 

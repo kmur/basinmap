@@ -776,3 +776,5 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .compare-tag-a { left: 0.6rem; }
 .compare-tag-b { right: 3.2rem; }
 .layer-subhead { font-size: 0.8rem; margin: 0.7rem 0 0.2rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.report-full-status { margin: 0 1rem; min-height: 0; word-break: break-all; }
+.report-full-status:empty { display: none; }

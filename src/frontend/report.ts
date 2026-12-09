@@ -382,7 +382,7 @@ export function contextValues(manifest: any, scalars: any, classes?: any): any[]
   const out: any[] = [];
   for (const r of rows) {
     const v = envValue(manifest, r[0], s[r[0]]);
-    if (v !== null) out.push({ key: r[0], label: r[1], display: `${formatNumber(v)} ${r[2]}` });
+    if (v !== null) out.push({ key: r[0], label: r[1], display: r[2] === "°" ? `${formatNumber(v)}°` : `${formatNumber(v)} ${r[2]}` });
   }
   const ari = envValue(manifest, "aridity_index", s.aridity_index);
   if (ari !== null) out.push({ key: "aridity_index", label: "Aridity index (P/PET; higher = more humid)", display: `${formatNumber(ari)} (${aridityClass(ari)})` });

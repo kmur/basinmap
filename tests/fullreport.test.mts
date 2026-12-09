@@ -1,0 +1,87 @@
+// Stage 12d unit tests for src/frontend/fullreport.ts.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { basisLabel, esc, fullReportHtml, parseReportLink, reportLink, reportSlug } from "../src/frontend/fullreport.ts";
+
+function sample(over: any = {}): any {
+  return {
+    kind: "basin", title: "Río <Tuira>", subtitle: "Level 6 · 4,820 km²", generated: "2026-12-09", release: "v0.9.0",
+    doi: "10.15468/dl.zrbh9v", link: "https://basinmap.org/?report=basin&level=06&basin=7060041230&shard=basins%2F7060041230.json",
+    mapImage: "data:image/png;base64,AAAA", mapCaption: "Basin (orange outline)",
+    metrics: [{ label: "Records", value: "12" }, { label: "Species", value: "10" }],
+    scope: ["All GBIF records inside the basin."],
+    species: [
+      { name: "Oncorhynchus mykiss", family: "Salmonidae", iucn: "LC", count: 2, years: "2020–2022", linksHtml: '<a href="https://x">CoL</a>' },
+      { name: "Actinemys marmorata", family: "Emydidae", iucn: "VU", count: 1, years: "", linksHtml: "" },
+    ],
+    climateHtml: "<svg></svg>", climateSource: "WorldClim v1.4",
+    habitat: [{ label: "Forest cover", display: "83%", note: "GLC2000" }],
+    context: [{ label: "Dominant surface material", display: "Carbonate sedimentary rocks", note: "" }],
+    appendix: { basisOfRecord: { HUMAN_OBSERVATION: 8, PRESERVED_SPECIMEN: 4 }, datasets: [{ name: "iNaturalist", count: 9 }], recordsWithoutSpecies: 3, histogram: { "2019": 1, "2026": 4 } },
+    includeAppendix: false,
+    sources: ["GBIF.org occurrence download doi:10.15468/dl.zrbh9v"],
+    notes: ["Records show where people recorded."],
+    ...over,
+  };
+}
+
+test("report document: sections, escaping, map and citation", () => {
+  const html = fullReportHtml(sample());
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /<title>Río &lt;Tuira&gt; · basinmap.org report<\/title>/);
+  assert.ok(!html.includes("<Tuira>"), "titles are escaped");
+  assert.match(html, /<img src="data:image\/png;base64,AAAA" alt="Basin \(orange outline\)"/);
+  assert.match(html, /<h2>Species \(2\)<\/h2>/);
+  assert.match(html, /<th class="num">Years<\/th>/);
+  assert.match(html, /<span class="iucn iucn-VU">VU<\/span>/);
+  assert.match(html, /<a href="https:\/\/x">CoL<\/a>/, "app-built links pass through");
+  assert.match(html, /Climate through the year/);
+  assert.match(html, /Habitat readings/);
+  assert.match(html, /Carbonate sedimentary rocks/);
+  assert.match(html, /doi:10.15468\/dl.zrbh9v/);
+  assert.match(html, /id="fr-print"/);
+  assert.match(html, /id="fr-png"/);
+  assert.match(html, /@media print/);
+  assert.match(html, /<div id="fr-appendix-body" style="display:none">/, "appendix hidden until ticked");
+  assert.match(html, /Preserved specimen/);
+  assert.match(html, /3 records were identified only above species rank/);
+  const withAppendix = fullReportHtml(sample({ includeAppendix: true }));
+  assert.match(withAppendix, /<div id="fr-appendix-body">/);
+  assert.match(withAppendix, /id="fr-appendix" checked/);
+});
+
+test("country report and missing pieces", () => {
+  const html = fullReportHtml(sample({ kind: "country", mapImage: "", climateHtml: "", habitat: [], context: [], appendix: null,
+    species: [{ name: "Fundulus heteroclitus", family: "", iucn: "", count: 5, years: "", linksHtml: "" }] }));
+  assert.match(html, /Country report/);
+  assert.ok(!html.includes("<img"), "no map picture when capture failed");
+  assert.ok(!html.includes("fr-png"));
+  assert.ok(!html.includes("Climate through the year"));
+  assert.ok(!html.includes("fr-appendix"));
+  assert.ok(!html.includes("<th class=\"num\">Years</th>"), "no years column without years");
+  assert.match(html, /iucn-NE/);
+  assert.match(fullReportHtml(sample({ species: [] })), /No species-level records/);
+});
+
+test("helpers: escaping, labels, slugs", () => {
+  assert.equal(esc(`<a href="x">'&'</a>`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+  assert.equal(esc(null), "");
+  assert.equal(basisLabel("PRESERVED_SPECIMEN"), "Preserved specimen");
+  assert.equal(basisLabel("SOMETHING_NEW"), "something new");
+  assert.equal(reportSlug("Río Tuira / Chucunaque", "2026-12-09"), "rio-tuira-chucunaque-2026-12-09");
+  assert.equal(reportSlug("!!!", "2026-12-09"), "report-2026-12-09");
+});
+
+test("report links round-trip and reject anything odd", () => {
+  const link = reportLink("https://basinmap.org/", { dataset: "", report: "basin", level: "08", basin: "7080012340", shard: "basins_l08/7060041230.json" });
+  assert.equal(link, "https://basinmap.org/?report=basin&level=08&basin=7080012340&shard=basins_l08%2F7060041230.json");
+  assert.deepEqual(parseReportLink(link.slice(link.indexOf("?"))), { kind: "basin", id: "7080012340", level: "08", shard: "basins_l08/7060041230.json" });
+  assert.deepEqual(parseReportLink("?report=country&country=mx"), { kind: "country", id: "MX", level: "", shard: "" });
+  assert.deepEqual(parseReportLink("?report=country&country=unknown"), { kind: "country", id: "unknown", level: "", shard: "" });
+  assert.equal(parseReportLink(""), null);
+  assert.equal(parseReportLink("?report=basin&basin=123&shard=basins/123.json"), null, "too-short id");
+  assert.equal(parseReportLink("?report=basin&basin=7060041230&shard=../secrets/7060041230.json"), null, "no path tricks");
+  assert.equal(parseReportLink("?report=basin&basin=7060041230&shard=https://evil.example/7060041230.json"), null);
+  assert.equal(parseReportLink("?report=country&country=Mexico"), null);
+  assert.equal(parseReportLink("?report=other"), null);
+});

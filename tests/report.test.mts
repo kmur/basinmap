@@ -206,7 +206,7 @@ test("Stage 12a: fixed-band layers, legends and the new basin readings", () => {
   assert.equal(Object.keys(LITHOLOGY_LABELS).length, 16);
   const ctx = contextValues(m12, { slope_deg: 4.2, aridity_index: 0.42, inundation_min_pc: 2, inundation_max_pc: 18, groundwater_cm: 350 }, { lithology_class: 6 });
   const byKey = Object.fromEntries(ctx.map((c) => [c.key, c.display]));
-  assert.equal(byKey.slope_deg, "4.2 °");
+  assert.equal(byKey.slope_deg, "4.2°");
   assert.equal(byKey.aridity_index, "0.42 (semi-arid)");
   assert.equal(byKey.inundation_annual, "2–18%");
   assert.equal(byKey.groundwater_cm, "3.5 m below ground");

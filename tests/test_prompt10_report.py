@@ -23,7 +23,7 @@ class TestReportModule(unittest.TestCase):
     def test_report_unit_tests_pass(self) -> None:
         proc = subprocess.run(
             [shutil.which("node") or "node", "--test", "--test-reporter=tap", "--disable-warning=ExperimentalWarning",
-             "tests/report.test.mts", "tests/climate.test.mts", "tests/relief.test.mts"],
+             "tests/report.test.mts", "tests/climate.test.mts", "tests/relief.test.mts", "tests/fullreport.test.mts"],
             cwd=ROOT_DIR, capture_output=True, text=True, timeout=300,
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stdout[-4000:] + proc.stderr[-2000:])

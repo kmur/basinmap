@@ -81,6 +81,7 @@ import {
   tilePixel,
   validImageryDate,
 } from "./relief.js";
+import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import {
   BasinLevel,
   MetricDef,
@@ -157,6 +158,7 @@ interface AppState {
   levelLayers: Record<string, any>;
   metricDomains: Record<string, number[]>;
   countries: any;
+  countriesReady: Promise<void> | null;
   report: any;
   // Stage 12b
   monthIndex: number;
@@ -216,6 +218,7 @@ const state: AppState = {
   levelLayers: {},
   metricDomains: {},
   countries: null,
+  countriesReady: null,
   report: null,
   monthIndex: currentMonthIndex(),
   monthScale: "auto",
@@ -591,7 +594,7 @@ function renderReport(): void {
         <li>Threatened means IUCN Red List categories CR, EN or VU as reported by GBIF. A basin's records reflect
           where people have sampled, not a complete inventory.</li>
         ${env ? `<li>Climate and habitat values describe the <strong>whole sub-basin</strong> (BasinATLAS v1.0, “s” attributes), not the
-          places where the fish were recorded. Temperatures and precipitation are 1970–2000 WorldClim averages; outlet values
+          places where the fish were recorded. Temperatures and precipitation are WorldClim v1.4 averages (1950–2000); outlet values
           (discharge, regulation) are at the basin's pour point.</li>` : ""}
       </ul>
       <p class="muted-note">Cite: GBIF.org occurrence download <a href="https://doi.org/${escapeHtml(doi)}" target="_blank" rel="noopener noreferrer">doi:${escapeHtml(doi)}</a>;
@@ -1231,7 +1234,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   ctx.fillStyle = "#4b6173";
   ctx.font = font(9, "400");
   const bm = state.basemap !== "none" ? BASEMAPS.find((b) => b.id === state.basemap) : null;
-  const bmAttr = bm ? String((bm as any).attribution || "").replace(/<[^>]+>/g, "") : "";
+  const bmAttr = bm ? plainAttribution((bm as any).attribution) : "";
   const line1 = `Data: GBIF.org occurrence download doi:${manifest.provenance?.gbif_doi || ""} · HydroBASINS (Lehner & Grill 2013)${manifest.environment ? " · BasinATLAS (Linke et al. 2019, CC BY 4.0)" : ""}`;
   const extra: string[] = [];
   if (state.basemap === "gibs") extra.push(`${GIBS_CREDIT}, ${state.gibsDate}`);
@@ -1605,7 +1608,285 @@ function ensureLatestImageryDate(): void {
   findLatestImageryDate().catch(() => undefined);
 }
 
+// --- Stage 12d: printable basin and country reports -------------------------------------------------
+
+/** Attribution HTML as plain text (tags removed, common entities decoded) for canvas and print. */
+function plainAttribution(html: unknown): string {
+  return String(html || "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&copy;/g, "©")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function reportPageLink(): string {
+  const r = state.report;
+  if (!r) return "";
+  const base = `${window.location.origin}${window.location.pathname}`;
+  const ds = state.dataset ? state.dataset.id : "";
+  if (r.kind === "country") return reportLink(base, { dataset: ds, report: "country", country: r.country.code });
+  const props: any = r.props;
+  const shardPath = String(props.shard_path || r.shard?.basin?.shard_path || "");
+  return reportLink(base, { dataset: ds, report: "basin", level: r.level, basin: props.hybas_id, shard: shardPath });
+}
+
+function addReportHighlight(map: any, levelKey: string, hybasId: string): string[] {
+  const added: string[] = [];
+  const entry = state.levelLayers[levelKey];
+  if (!entry) return added;
+  entry.fill.forEach((fillId: string, i: number) => {
+    const layer = map.getLayer(fillId);
+    if (!layer) return;
+    const id = `report-highlight-${i}`;
+    if (map.getLayer(id)) map.removeLayer(id);
+    map.addLayer({
+      id, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
+      filter: ["==", ["to-string", ["get", "hybas_id"]], String(hybasId)],
+      paint: { "line-color": "#f97316", "line-width": 3.5 },
+    });
+    added.push(id);
+  });
+  return added;
+}
+
+/** The map fitted to the report's basin (highlighted) or country, with key and legend, as a PNG data URL. */
+async function captureReportMap(title: string): Promise<string> {
+  const map = state.mapInstance;
+  const r = state.report;
+  const manifest: any = state.manifest;
+  if (!state.usingMapLibre || !map || !r || !manifest) return "";
+  const camera = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+  const levelMode = state.levelMode;
+  let highlights: string[] = [];
+  try {
+    if (r.kind === "basin") {
+      const bb = r.shard && r.shard.bbox;
+      state.levelMode = r.level;
+      syncMapFiltersAndLayers();
+      highlights = addReportHighlight(map, r.level, r.props.hybas_id);
+      if (Array.isArray(bb)) map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 50, duration: 0, maxZoom: 11, bearing: 0, pitch: 0 });
+    } else {
+      const c = r.country && r.country.bbox;
+      if (Array.isArray(c) && c.length >= 2) map.jumpTo({ center: [c[0], c[1]], zoom: 4, bearing: 0, pitch: 0 });
+    }
+    await waitForIdle(map, 12000);
+    updateChoropleth();
+    await waitForIdle(map, 4000);
+    const canvas = await captureMapCanvas(map);
+    const ratio = canvas.width / map.getCanvas().clientWidth;
+    return composeExport(canvas, ratio, title, true, manifest).toDataURL("image/png");
+  } catch (_err) {
+    return "";
+  } finally {
+    for (const id of highlights) if (map.getLayer(id)) map.removeLayer(id);
+    state.levelMode = levelMode;
+    syncMapFiltersAndLayers();
+    map.jumpTo(camera);
+  }
+}
+
+function reportSources(manifest: any): string[] {
+  const out: string[] = [];
+  const doi = manifest?.provenance?.gbif_doi || "";
+  out.push(`Occurrence records: GBIF.org occurrence download doi:${doi} (${manifest?.provenance?.gbif_download_created ? String(manifest.provenance.gbif_download_created).slice(0, 10) : "date in manifest"}); each record keeps its own licence (CC0, CC BY or CC BY-NC).`);
+  out.push("Basins: HydroBASINS v1c, Lehner, B. & Grill, G. (2013). Hydrological Processes 27(15): 2171-2186. www.hydrosheds.org");
+  const atlas = manifest?.environment?.source;
+  if (atlas) out.push(`Climate and habitat: ${atlas.citation || atlas.name} (${atlas.license || "CC BY 4.0"}).`);
+  const tax = manifest?.provenance?.taxonomy;
+  if (tax && tax.source) out.push(`Names: ${tax.source}${tax.source_doi ? `, doi:${tax.source_doi}` : ""} (CC BY 4.0).`);
+  out.push("IUCN Red List categories as reported by GBIF (IUCN Red List of Threatened Species).");
+  const bm = state.basemap !== "none" ? BASEMAPS.find((b) => b.id === state.basemap) : null;
+  if (bm) out.push(`Background map: ${plainAttribution((bm as any).attribution)}.`);
+  if (state.basemap === "gibs") out.push(`${GIBS_CREDIT}, ${state.gibsDate}.`);
+  if (state.hillshade || state.elevationColours || state.terrain3d) out.push(`${TERRAIN_CREDIT}.`);
+  out.push(`basinmap.org release ${manifest?.current_version || ""}, generated ${String(manifest?.generated_at || "").slice(0, 10)}.`);
+  return out;
+}
+
+function buildFullReport(mapImage: string): FullReport | null {
+  const r = state.report;
+  const manifest: any = state.manifest;
+  if (!r || !manifest) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const doi = manifest?.provenance?.gbif_doi || "";
+  const shown = displayMetric();
+  const scope: string[] = [];
+  if (state.dataset) scope.push(`Dataset: ${state.dataset.title}.`);
+  if (r.kind === "country") {
+    const c = r.country;
+    const name = countryName(c.code, navigator.language || "en");
+    scope.push(`Records whose GBIF country code is ${c.code === "unknown" ? "missing" : c.code}, in release ${manifest.current_version}.`);
+    scope.push(`Map: the map at the time of the report, centred on ${name}; basin colours show “${shown.label}”.`);
+    const species = sortChecklist(c.species || [], "count").map((sp: any) => ({
+      name: sp.name, family: sp.family || "", iucn: sp.iucn || "NE", count: Number(sp.count || 0), years: "",
+      linksHtml: referenceLinksHtml(sp.key, sp.name, 5),
+    }));
+    return {
+      kind: "country", title: name, subtitle: `${CONTINENT_NAMES[c.continent || "unknown"] || ""}${c.code !== "unknown" ? ` · ISO 3166-1 ${c.code}` : ""}`,
+      generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
+      mapCaption: `${name}: GBIF records and basins in release ${manifest.current_version}.`,
+      metrics: [
+        { label: "Records", value: Number(c.occurrence_count || 0).toLocaleString("en-US") },
+        { label: "Species", value: String(c.species_count) },
+        { label: "Threatened species", value: String(c.threatened_species) },
+        { label: "Years", value: c.min_year ? `${c.min_year}–${c.max_year}` : "undated" },
+      ],
+      scope, species, climateHtml: "", climateSource: "", habitat: [], context: [], appendix: null, includeAppendix: false,
+      sources: reportSources(manifest),
+      notes: [
+        "Countries are GBIF's interpreted country code for each record (ISO 3166-1). A record's country is where it was collected, not where the species is native.",
+        "Counts reflect where people have recorded and published data to GBIF, not a complete inventory.",
+        "Threatened means IUCN Red List categories CR, EN or VU.",
+      ],
+    };
+  }
+  const props: any = r.props;
+  const shard: any = r.shard;
+  const env = shard.environment || null;
+  const lvl = state.levels.find((l) => l.key === r.level);
+  scope.push(`${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · HYBAS_ID ${props.hybas_id} · Pfafstetter ${props.pfaf_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km².`);
+  scope.push(`All GBIF records in release ${manifest.current_version} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
+  scope.push(`Map: the basin outlined in orange; basin colours show “${shown.label}”${state.selection ? `, records highlighted for ${state.selection.label}` : ""}.`);
+  const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
+    name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
+    years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
+  }));
+  const threatened = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
+  let climateHtml = "";
+  let habitat: any[] = [];
+  let context: any[] = [];
+  if (env) {
+    const chart = climateChartSvg(env.monthly || {}, 520, 220);
+    climateHtml = chart
+      ? `${chart}<p class="legend-line"><span class="legend-swatch" style="background:#93c5fd"></span>Precipitation (mm per month)
+         <span class="legend-swatch" style="background:#dc2626;border-radius:50%"></span>Mean air temperature (°C)</p>
+         ${monthlyTableHtml(env.monthly || {}, escapeHtml)}${seasonSummaryHtml(env.monthly || {})}`
+      : "";
+    habitat = habitatIndicators(manifest, env.scalars || {}).map((i: any) => ({ label: i.label, display: i.display, note: `${i.note} · BasinATLAS v1.0, whole sub-basin, CC BY 4.0` }));
+    context = contextValues(manifest, env.scalars || {}, env.classes || {}).map((c: any) => ({ label: c.label, display: c.display, note: "" }));
+  }
+  return {
+    kind: "basin", title: props.basin_name || `Basin ${props.hybas_id}`,
+    subtitle: `${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · HYBAS_ID ${props.hybas_id}`,
+    generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
+    mapCaption: `${props.basin_name || props.hybas_id} (orange outline) with GBIF records; basin colours: ${shown.label}.`,
+    metrics: [
+      { label: "Records", value: Number(props.occurrence_count || 0).toLocaleString("en-US") },
+      { label: "Species", value: String((shard.species || []).length) },
+      { label: "Threatened species", value: String(threatened) },
+      { label: "Years", value: props.min_year ? `${props.min_year}–${props.max_year}` : "undated" },
+    ],
+    scope, species, climateHtml, climateSource: env ? `${CLIMATE_SOURCE}. ${CLIMATE_ABOUT}` : "", habitat, context,
+    appendix: {
+      basisOfRecord: shard.basis_of_record || {},
+      datasets: (shard.datasets || []).map((d: any) => ({ name: d.datasetName, count: Number(d.count || 0) })),
+      recordsWithoutSpecies: Number(shard.records_without_species_rank || 0),
+      histogram: shard.temporal_histogram || {},
+    },
+    includeAppendix: false,
+    sources: reportSources(manifest),
+    notes: [
+      "A basin's records show where people have recorded and published data to GBIF, not a complete inventory of the fish living there.",
+      "Species are GBIF species keys in the release's taxonomy; records identified only to genus or family are counted as records.",
+      "Threatened means IUCN Red List categories CR, EN or VU as reported by GBIF.",
+      "Climate and habitat values describe the whole sub-basin (BasinATLAS “s” attributes), not the exact places where species were recorded. Outlet values (discharge, regulation) are at the basin's pour point.",
+    ],
+  };
+}
+
+/** Open the printable report in a new tab: open it at once (pop-up blockers allow that), fill it after capturing the map. */
+async function openFullReport(): Promise<void> {
+  const r = state.report;
+  if (!r) return;
+  const w = window.open("", "_blank");
+  const status = getEl("report-full-status");
+  if (!w) {
+    if (status) status.textContent = "Your browser blocked the new tab. Allow pop-ups for basinmap.org and try again.";
+    return;
+  }
+  w.document.write(`<!DOCTYPE html><title>Preparing report…</title><p style="font-family:sans-serif;padding:2rem">Preparing the report: fitting the map to the ${r.kind === "country" ? "country" : "basin"}…</p>`);
+  if (status) status.textContent = "Preparing the report…";
+  const title = r.kind === "country" ? countryName(r.country.code, navigator.language || "en") : (r.props.basin_name || `Basin ${r.props.hybas_id}`);
+  const mapImage = await captureReportMap(title);
+  const report = buildFullReport(mapImage);
+  if (!report || w.closed) {
+    if (status) status.textContent = "";
+    return;
+  }
+  const html = fullReportHtml(report);
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  const slug = reportSlug(report.title, report.generated);
+  const d = w.document;
+  d.getElementById("fr-print")?.addEventListener("click", () => w.print());
+  d.getElementById("fr-png")?.addEventListener("click", () => {
+    const a = d.createElement("a");
+    a.href = report.mapImage;
+    a.download = `${slug}-map.png`;
+    d.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+  d.getElementById("fr-html")?.addEventListener("click", () => {
+    const blob = new Blob([fullReportHtml({ ...report, includeAppendix: Boolean((d.getElementById("fr-appendix") as any)?.checked) })], { type: "text/html;charset=utf-8" });
+    const a = d.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slug}.html`;
+    d.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+  d.getElementById("fr-appendix")?.addEventListener("change", (e: any) => {
+    const body = d.getElementById("fr-appendix-body");
+    if (body) body.style.display = e.target.checked ? "" : "none";
+  });
+  if (status) status.textContent = mapImage ? "" : "The report opened without a map picture (the map was not ready).";
+}
+
+/** ?report=basin&level=06&basin=<HYBAS_ID>&shard=<path> or ?report=country&country=XX opens that report. */
+async function openReportFromLink(): Promise<boolean> {
+  const link = parseReportLink(window.location.search);
+  const manifest: any = state.manifest;
+  if (!link || !manifest) return false;
+  if (link.kind === "country") {
+    await state.countriesReady;
+    if (!state.countries) return false;
+    openCountryReport(link.id);
+    return true;
+  }
+  try {
+    const url = resolveDataUrl(state.publicDataUrl, `/releases/${manifest.current_version}/${link.shard}`);
+    const doc = await fetchJsonWithTimeout(url, 8000);
+    const shard: any = shardEntry(doc, link.id);
+    if (!shard || !shard.basin) return false;
+    const level = state.levels.some((l) => l.key === link.level) ? link.level : (state.levels.find((l) => l.primary)?.key ?? "06");
+    await loadAndRenderBasinShard({ ...shard.basin, shard_path: link.shard } as any, level);
+    if (state.report) openReportDrawer();
+    const bb = shard.bbox;
+    if (state.mapInstance && Array.isArray(bb)) state.mapInstance.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 48, duration: 0 });
+    return true;
+  } catch (_err) {
+    return false;
+  }
+}
+
 function bindStage10Controls(): void {
+  getEl("report-full")?.addEventListener("click", () => {
+    openFullReport().catch(() => undefined);
+  });
+  getEl("report-copy-link")?.addEventListener("click", async () => {
+    const link = reportPageLink();
+    const status = getEl("report-full-status");
+    try {
+      await navigator.clipboard.writeText(link);
+      if (status) status.textContent = "Link copied.";
+    } catch (_err) {
+      if (status) status.textContent = link;
+    }
+  });
   getEl("report-close")?.addEventListener("click", () => closeReportDrawer());
   getEl("report-print")?.addEventListener("click", () => {
     document.body.classList.add("printing-report");
@@ -2620,7 +2901,7 @@ async function bootstrap(): Promise<void> {
   applyReleaseYearRange(manifest);
   const taxonomyReady = loadTaxonomy(manifest).then(() => initTaxonSearch()).catch(() => undefined);
   populateBasinControls(manifest);
-  loadCountries(manifest).catch(() => undefined);
+  state.countriesReady = loadCountries(manifest).catch(() => undefined);
 
   const versionBadge = getEl("badge-version");
   const doiBadge = getEl("badge-doi");
@@ -2721,7 +3002,8 @@ async function bootstrap(): Promise<void> {
     switchToSvgFallback("Interactive Vector SVG (PMTiles-backed)");
   }
 
-  // Auto-select the first basin so the inspector immediately demonstrates scalar + shard loading.
+  // A report link (?report=...) opens that report; otherwise auto-select the first basin of small demo releases.
+  if (await openReportFromLink()) return;
   if (state.basinsGeojson.length > 0) {
     loadAndRenderBasinShard(
       state.basinsGeojson[0].properties as unknown as BasinScalarProperties
