@@ -67,6 +67,8 @@ BASIN_SCALAR_FIELDS = {
     "env_aridity_index": "Number",
     "env_karst_pc": "Number",
     "env_inundation_pc": "Number",
+    # Stage 12b: monthly air temperature (degrees C) and precipitation (mm), Levels 3 and 6 only
+    **{f"env_{k}{m:02d}": "Number" for k in ("t", "p") for m in range(1, 13)},
 }
 
 OCCURRENCE_POINT_FIELDS = {

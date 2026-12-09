@@ -124,6 +124,10 @@ class TestBasinAtlas(unittest.TestCase):
             self.assertEqual(row["c"]["lithology_class"], 3)
             self.assertIn("groundwater_cm", env["scalars"])
             self.assertNotIn("env_groundwater_cm", hydroatlas.tile_scalars(data, "7060041240"))
+            monthly = hydroatlas.tile_scalars(data, "7060041240", monthly=True)
+            self.assertEqual((monthly["env_t01"], monthly["env_t12"]), (11.1, 22.1))  # (100 + m*10 + 1) / 10
+            self.assertEqual((monthly["env_p01"], monthly["env_p12"]), (20, 240))
+            self.assertEqual(len([k for k in monthly if k[:5] in ("env_t", "env_p") and k[5:].isdigit()]), 24)
             self.assertIsNone(hydroatlas.basin_environment(data, "999"))
             out = Path(tmp) / "out"
             self.assertEqual(hydroatlas.main(["extract", "--source", str(z), "--levels", "6", "8", "--out-dir", str(out)]), 0)
@@ -243,6 +247,12 @@ class TestMultiLevelRelease(unittest.TestCase):
         self.assertIn("environment", primary)
         self.assertIn("env_air_temp_c", primary["basin"])
         self.assertEqual(m["environment"]["levels"], ["03", "06", "08"])
+        # Stage 12b: monthly climate in Level 3 and 6 tiles only
+        self.assertEqual(m["environment"]["tile_monthly"]["levels"], ["03", "06"])
+        self.assertEqual(primary["basin"]["env_t01"], primary["environment"]["monthly"]["air_temp_c"][0])
+        self.assertEqual(primary["basin"]["env_p12"], primary["environment"]["monthly"]["precip_mm"][11])
+        self.assertIn("env_p06", l3_shard["basin"])
+        self.assertNotIn("env_t01", child["basin"])
         self.assertEqual(m["environment"]["scalars"]["air_temp_c"]["scale"], 10)
         self.assertIn("BasinATLAS", m["environment"]["source"]["name"])
         # Every archive (extra levels included) is checksummed and uploadable

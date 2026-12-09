@@ -41,6 +41,24 @@ import {
   speciesLinks,
 } from "./explore.js";
 import {
+  Bands,
+  CLIMATE_ABOUT,
+  CLIMATE_SOURCE,
+  MONTH_NAMES,
+  MONTHLY_METRICS,
+  SEASON_DEFAULTS,
+  bandsFromValues,
+  currentMonthIndex,
+  monthlyExpression,
+  monthlyLevels,
+  monthlyMetricById,
+  monthlyTableHtml,
+  monthlyValues,
+  seasonBands,
+  seasonExpression,
+  seasonFromMonths,
+} from "./climate.js";
+import {
   BasinLevel,
   MetricDef,
   availableMetrics,
@@ -117,6 +135,13 @@ interface AppState {
   metricDomains: Record<string, number[]>;
   countries: any;
   report: any;
+  // Stage 12b
+  monthIndex: number;
+  monthScale: string;
+  monthBands: Record<string, Bands>;
+  seasonThreshold: Record<string, number>;
+  seasonMeasure: string;
+  playTimer: any;
 }
 
 const state: AppState = {
@@ -157,12 +182,61 @@ const state: AppState = {
   metricDomains: {},
   countries: null,
   report: null,
+  monthIndex: currentMonthIndex(),
+  monthScale: "auto",
+  monthBands: {},
+  seasonThreshold: { ...SEASON_DEFAULTS },
+  seasonMeasure: "longest",
+  playTimer: null,
 };
 
 const OCCURRENCE_COLOR = "#0284c7";
 
+/** Stage 12b: the selected monthly/season metric, or null for the Stage 10 metrics. */
+function selectedMonthly(): any {
+  return monthlyMetricById(state.selectedMetric);
+}
+
+/** Levels the current metric can be drawn on (monthly values exist on Levels 3 and 6 only). */
+function metricLevels(): BasinLevel[] {
+  if (!selectedMonthly()) return state.levels;
+  const keys = monthlyLevels(state.manifest);
+  const lv = state.levels.filter((l) => keys.includes(l.key));
+  return lv.length ? lv : state.levels;
+}
+
+function metricLevelMode(): string {
+  if (!selectedMonthly()) return state.levelMode;
+  return metricLevels().some((l) => l.key === state.levelMode) ? state.levelMode : "auto";
+}
+
+function monthlyBands(mm: any): Bands {
+  return state.monthBands[mm.id] || bandsFromValues(mm.prefix === "env_t" ? [-10, 30] : [0, 300], mm.ramp, mm.unit);
+}
+
+/** A MetricDef describing what is on screen (monthly metrics get their month, threshold and bands). */
+function displayMetric(): MetricDef {
+  const mm = selectedMonthly();
+  if (!mm) return metricById(state.selectedMetric);
+  if (mm.kind === "season") {
+    const th = state.seasonThreshold[mm.season] ?? SEASON_DEFAULTS[mm.season];
+    const measure = state.seasonMeasure === "total" ? "total months" : "longest run, Dec–Jan wraps";
+    return { id: mm.id, envKey: "", label: `${mm.label}: months with ${mm.season === "dry" ? "≤" : "≥"}${th} mm (${measure})`, unit: "months",
+      kind: "bands", ramp: [], group: "Climate by month", bands: seasonBands(mm), source: CLIMATE_SOURCE,
+      about: "Counts long-term average months; it does not say when a particular pool fills or dries." };
+  }
+  return { id: mm.id, envKey: "", label: `${mm.label.replace(" by month", "")}, ${MONTH_NAMES[state.monthIndex]} (${mm.unit})${state.monthScale === "lock" ? " · locked scale" : ""}`,
+    unit: mm.unit, kind: "bands", ramp: [], group: "Climate by month", bands: monthlyBands(mm), source: CLIMATE_SOURCE, about: CLIMATE_ABOUT };
+}
+
 /** Choropleth for one HydroBASINS level: colours stretch to the basins in view (Stage 10). */
 function levelFillExpression(levelKey: string): any {
+  const mm = selectedMonthly();
+  if (mm) {
+    if (!monthlyLevels(state.manifest).includes(levelKey)) return "#e5e7eb";
+    if (mm.kind === "season") return seasonExpression(mm, state.seasonThreshold[mm.season] ?? SEASON_DEFAULTS[mm.season], state.seasonMeasure);
+    return monthlyExpression(mm.prefix, state.monthIndex, monthlyBands(mm));
+  }
   const metric = metricById(state.selectedMetric);
   const domain = state.metricDomains[`${levelKey}:${metric.id}`] || (metric.kind === "count" ? [0, 100] : [0, 1]);
   return choroplethExpression(metric, domain, metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1);
@@ -327,6 +401,18 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
 // Stage 10: Basin Report drawer, country browser, choropleth legend, map export
 // ------------------------------------------------------------------------------------------------
 
+function seasonSummaryHtml(monthly: any): string {
+  const p = monthly && monthly.precip_mm;
+  const wetTh = state.seasonThreshold.wet;
+  const dryTh = state.seasonThreshold.dry;
+  const wet = seasonFromMonths(p, wetTh, "wet");
+  const dry = seasonFromMonths(p, dryTh, "dry");
+  if (!wet || !dry) return "";
+  const fmtS = (r: any) => `${r.longest} month${r.longest === 1 ? "" : "s"} in a row, ${r.total} in total`;
+  return `<p class="season-line"><strong>Rainy season</strong> (≥${escapeHtml(wetTh)} mm): ${escapeHtml(fmtS(wet))}.
+    <strong>Dry season</strong> (≤${escapeHtml(dryTh)} mm): ${escapeHtml(fmtS(dry))}. Runs wrap from December into January.</p>`;
+}
+
 function openReportDrawer(): void {
   const drawer = getEl("report-drawer");
   if (!drawer) return;
@@ -381,7 +467,9 @@ function renderReport(): void {
     climate = chart
       ? `<section class="report-section"><h3>Climate through the year</h3>${chart}
          <p class="legend-line"><span class="legend-swatch" style="background:#93c5fd"></span>Precipitation (mm per month)
-         <span class="legend-swatch" style="background:#dc2626;border-radius:50%"></span>Mean air temperature (°C)</p></section>`
+         <span class="legend-swatch" style="background:#dc2626;border-radius:50%"></span>Mean air temperature (°C)</p>
+         ${monthlyTableHtml(env.monthly || {}, escapeHtml)}${seasonSummaryHtml(env.monthly || {})}
+         <p class="muted-note">${escapeHtml(CLIMATE_SOURCE)}. ${escapeHtml(CLIMATE_ABOUT)}</p></section>`
       : "";
     const ind = habitatIndicators(manifest, env.scalars || {});
     habitat = `<section class="report-section"><h3>Habitat indicators</h3><ul class="indicator-list">${ind
@@ -646,9 +734,49 @@ function activeLevelKey(): string {
   return levelAtZoom(state.levelRanges, zoom) || (state.levels.find((l) => l.primary)?.key ?? "");
 }
 
+function updateMonthlyChoropleth(mm: any): void {
+  const map = state.mapInstance;
+  const keys = monthlyLevels(state.manifest);
+  const feats: any[] = [];
+  for (const levelKey of Object.keys(state.levelLayers)) {
+    state.metricDomains[`${levelKey}:${mm.id}`] = [0, 1];
+    if (!keys.includes(levelKey)) continue;
+    const layers = state.levelLayers[levelKey].fill.filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    if (!layers.length) continue;
+    try {
+      feats.push(...map.queryRenderedFeatures({ layers }));
+    } catch (_err) {
+      // Style not ready yet: the next idle event retries.
+    }
+  }
+  if (mm.kind === "monthly" && (state.monthScale !== "lock" || !state.monthBands[mm.id])) {
+    const vals = monthlyValues(feats, mm.prefix);
+    if (vals.length) state.monthBands[mm.id] = bandsFromValues(vals, mm.ramp, mm.unit);
+  }
+  applyBasinPaint();
+}
+
+/** Re-apply the basin fill for every level (cheap; used by month steps and playback). */
+function applyBasinPaint(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  for (const levelKey of Object.keys(state.levelLayers)) {
+    for (const id of state.levelLayers[levelKey].fill) {
+      if (map.getLayer(id)) map.setPaintProperty(id, "fill-color", levelFillExpression(levelKey));
+    }
+  }
+  renderChoroplethLegend();
+  renderClimateControls();
+}
+
 function updateChoropleth(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  const mm = selectedMonthly();
+  if (mm) {
+    updateMonthlyChoropleth(mm);
+    return;
+  }
   const metric = metricById(state.selectedMetric);
   const divisor = metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1;
   for (const levelKey of Object.keys(state.levelLayers)) {
@@ -689,7 +817,7 @@ function renderChoroplethLegend(): void {
     el.classList.add("hidden");
     return;
   }
-  const metric = metricById(state.selectedMetric);
+  const metric = displayMetric();
   const key = activeLevelKey();
   const domain = state.metricDomains[`${key}:${metric.id}`];
   if (!domain) {
@@ -724,7 +852,88 @@ function renderLevelNote(): void {
     note.textContent = `Zoom in to see ${lvl ? levelLabel(lvl.level).toLowerCase() : "this level"} (from zoom ${range[0]}).`;
     return;
   }
-  note.textContent = lvl ? `Showing ${levelLabel(lvl.level).toLowerCase()}.` : "";
+  const monthlyNote = selectedMonthly() && state.levels.some((l) => !monthlyLevels(state.manifest).includes(l.key))
+    ? " Monthly climate is stored for levels 3 and 6, so small catchments show their level 6 sub-basin." : "";
+  note.textContent = lvl ? `Showing ${levelLabel(lvl.level).toLowerCase()}.${monthlyNote}` : "";
+}
+
+// --- Stage 12b: month slider, playback, scale lock and season controls ---------------------------
+
+function renderClimateControls(): void {
+  const box = getEl("climate-controls");
+  if (!box) return;
+  const mm = selectedMonthly();
+  box.classList.toggle("hidden", !mm);
+  if (!mm) return;
+  const monthly = mm.kind === "monthly";
+  getEl("month-controls")?.classList.toggle("hidden", !monthly);
+  getEl("season-controls")?.classList.toggle("hidden", monthly);
+  const slider = getEl("month-slider");
+  if (slider) slider.value = String(state.monthIndex + 1);
+  const label = getEl("month-label");
+  if (label) label.textContent = MONTH_NAMES[state.monthIndex];
+  const play = getEl("month-play");
+  if (play) {
+    play.textContent = state.playTimer ? "Pause" : "Play";
+    play.setAttribute("aria-pressed", state.playTimer ? "true" : "false");
+  }
+  const scale = getEl("month-scale");
+  if (scale) scale.value = state.monthScale;
+  const th = getEl("season-threshold");
+  if (th && mm.season && document.activeElement !== th) th.value = String(state.seasonThreshold[mm.season]);
+  const thLabel = getEl("season-threshold-label");
+  if (thLabel && mm.season) thLabel.textContent = mm.season === "dry" ? "Dry month: rainfall at most (mm)" : "Rainy month: rainfall at least (mm)";
+  const measure = getEl("season-measure");
+  if (measure) measure.value = state.seasonMeasure;
+}
+
+function stopPlayback(): void {
+  if (state.playTimer) clearInterval(state.playTimer);
+  state.playTimer = null;
+}
+
+function setMonth(index: number): void {
+  state.monthIndex = ((index % 12) + 12) % 12;
+  applyBasinPaint();
+}
+
+function bindClimateControls(): void {
+  getEl("month-slider")?.addEventListener("input", (e: any) => {
+    stopPlayback();
+    setMonth(Number(e.target.value) - 1);
+  });
+  getEl("month-prev")?.addEventListener("click", () => {
+    stopPlayback();
+    setMonth(state.monthIndex - 1);
+  });
+  getEl("month-next")?.addEventListener("click", () => {
+    stopPlayback();
+    setMonth(state.monthIndex + 1);
+  });
+  getEl("month-play")?.addEventListener("click", () => {
+    if (state.playTimer) {
+      stopPlayback();
+      renderClimateControls();
+      return;
+    }
+    state.playTimer = setInterval(() => setMonth(state.monthIndex + 1), 1000);
+    renderClimateControls();
+  });
+  getEl("month-scale")?.addEventListener("change", (e: any) => {
+    state.monthScale = e.target.value === "lock" ? "lock" : "auto";
+    updateChoropleth();
+  });
+  getEl("season-threshold")?.addEventListener("change", (e: any) => {
+    const mm = selectedMonthly();
+    const v = Number(e.target.value);
+    if (mm && mm.season && Number.isFinite(v) && v >= 0) state.seasonThreshold[mm.season] = Math.round(v);
+    applyBasinPaint();
+    if (state.report) renderReport();
+  });
+  getEl("season-measure")?.addEventListener("change", (e: any) => {
+    state.seasonMeasure = e.target.value === "total" ? "total" : "longest";
+    applyBasinPaint();
+  });
 }
 
 function populateBasinControls(manifest: ReleaseManifest): void {
@@ -735,10 +944,13 @@ function populateBasinControls(manifest: ReleaseManifest): void {
     metrics.forEach((m) => {
       groups[m.group] = [...(groups[m.group] || []), m];
     });
+    const monthlyOpts = monthlyLevels(manifest).length
+      ? `<optgroup label="Climate by month">${MONTHLY_METRICS.map((m) => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join("")}</optgroup>` : "";
     metricSel.innerHTML = Object.keys(groups)
       .map((g) => `<optgroup label="${escapeHtml(g)}">${groups[g].map((m) => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join("")}</optgroup>`)
-      .join("");
-    if (!metrics.some((m) => m.id === state.selectedMetric)) state.selectedMetric = metrics[0].id;
+      .join("") + monthlyOpts;
+    const monthlyOk = Boolean(monthlyOpts) && Boolean(monthlyMetricById(state.selectedMetric));
+    if (!monthlyOk && !metrics.some((m) => m.id === state.selectedMetric)) state.selectedMetric = metrics[0].id;
     metricSel.value = state.selectedMetric;
   }
   const levels = basinLevels(manifest);
@@ -872,7 +1084,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   ctx.fillText(title, pad, Math.round(9 * r), out.width - 2 * pad);
   ctx.font = font(11, "400");
   ctx.fillStyle = "#4b6173";
-  const metric = metricById(state.selectedMetric);
+  const metric = displayMetric();
   const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${metric.label}${state.selection ? ` · species: ${state.selection.label}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
@@ -1470,7 +1682,7 @@ function syncMapFiltersAndLayers(): void {
     const occVis = state.showOccurrences ? "visible" : "none";
     const appVis = state.showApproved ? "visible" : "none";
 
-    state.levelRanges = levelZoomRanges(state.levels, state.levelMode);
+    state.levelRanges = levelZoomRanges(metricLevels(), metricLevelMode());
     for (const levelKey of Object.keys(state.levelLayers)) {
       const range = state.levelRanges[levelKey] || [0, 24];
       const shown = state.showBasins && range[1] > range[0];
@@ -1582,8 +1794,10 @@ function bindControls(): void {
   if (selectMetric) {
     selectMetric.addEventListener("change", () => {
       state.selectedMetric = selectMetric.value;
+      stopPlayback();
       syncMapFiltersAndLayers();
       updateChoropleth();
+      renderClimateControls();
     });
   }
   const selectLevel = getEl("select-basin-level");
@@ -1945,6 +2159,7 @@ async function reloadApprovedOverlay(): Promise<void> {
 async function bootstrap(): Promise<void> {
   bindControls();
   bindStage10Controls();
+  bindClimateControls();
   const apiStatus = await probeApiStatus();
   state.publicDataUrl = apiStatus.publicDataUrl;
 

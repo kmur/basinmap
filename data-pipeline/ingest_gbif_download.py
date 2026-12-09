@@ -64,7 +64,8 @@ from hydrobasins import (  # noqa: E402
 from pmtiles_writer import TILE_TYPE_WEBP  # noqa: E402
 from taxonomy import build_species_outputs  # noqa: E402
 from countries import add_record as add_country_record, build_country_summary  # noqa: E402
-from hydroatlas import basin_environment, field_spec, load_attributes as load_basinatlas, tile_scalars  # noqa: E402
+from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load_attributes as load_basinatlas,
+                        tile_monthly_spec, tile_scalars)  # noqa: E402
 from basin_levels import (  # noqa: E402
     DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, write_shards as write_level_shards,
 )
@@ -865,7 +866,7 @@ def build_release_from_download(
             "min_year": (a["min_year"] or 0) if a else 0,
             "max_year": (a["max_year"] or 0) if a else 0,
             "shard_path": f"basins/{hybas_id}.json",
-            **tile_scalars(atlas_primary, hybas_id),
+            **tile_scalars(atlas_primary, hybas_id, monthly=level in MONTHLY_TILE_LEVELS),
         }
         basin_features.append({"type": "Feature", "id": hybas_id, "properties": scalar, "geometry": feat["geometry"]})
         datasets = []
@@ -1126,6 +1127,9 @@ def build_release_from_download(
         },
         **({"environment": {**field_spec(),
                             "levels": sorted(f"{l:02d}" for l in atlas_by_level),
+                            "tile_monthly": {**tile_monthly_spec(),
+                                             "levels": [f"{l:02d}" for l in sorted(atlas_by_level)
+                                                        if l in MONTHLY_TILE_LEVELS]},
                             "observed_ranges": {f"{l:02d}": a.get("observed_ranges", {})
                                                 for l, a in sorted(atlas_by_level.items())}}}
            if atlas_by_level else {}),

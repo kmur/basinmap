@@ -89,6 +89,31 @@
                 <option value="threatened_count">Threatened-species records (CR/EN/VU)</option>
               </select>
             </div>
+            <div class="form-row climate-controls hidden" id="climate-controls">
+              <div id="month-controls">
+                <label for="month-slider">Month: <strong id="month-label">January</strong></label>
+                <div class="month-row">
+                  <button id="month-prev" class="btn btn-small" type="button" aria-label="Previous month">&#9664;</button>
+                  <input type="range" id="month-slider" min="1" max="12" step="1" value="1" aria-describedby="month-label" />
+                  <button id="month-next" class="btn btn-small" type="button" aria-label="Next month">&#9654;</button>
+                  <button id="month-play" class="btn btn-small" type="button" aria-pressed="false">Play</button>
+                </div>
+                <label for="month-scale">Colour scale</label>
+                <select id="month-scale">
+                  <option value="auto">Auto to view (all 12 months)</option>
+                  <option value="lock">Lock scale</option>
+                </select>
+              </div>
+              <div id="season-controls" class="hidden">
+                <label for="season-threshold" id="season-threshold-label">Rainy month: rainfall at least (mm)</label>
+                <input type="number" id="season-threshold" min="0" step="10" inputmode="numeric" />
+                <label for="season-measure">Measure</label>
+                <select id="season-measure">
+                  <option value="longest">Longest run of months (wraps Dec–Jan)</option>
+                  <option value="total">Total months</option>
+                </select>
+              </div>
+            </div>
             <div class="form-row taxon-search hidden" id="taxon-search-row">
               <label for="taxon-search">Find family, genus, species or synonym</label>
               <input id="taxon-search" type="search" autocomplete="off" spellcheck="false"

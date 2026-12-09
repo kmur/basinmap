@@ -194,7 +194,7 @@ def extract_level(source: Path, level: int) -> Dict[str, Any]:
                 continue
             scalars = {k: _value(rec[c], k, nodata) for k, c, _, _, _ in SCALAR_FIELDS}
             classes = {k: _value(rec[c], k, nodata) for k, c, _ in CLASS_FIELDS}
-            monthly = {k: [rec[f"{p}{m}"] for m in MONTHS] for k, p, _, _ in MONTHLY_FIELDS}
+            monthly = {k: [_value(rec[f"{p}{m}"], k, nodata) for m in MONTHS] for k, p, _, _ in MONTHLY_FIELDS}
             for k, v in scalars.items():
                 if isinstance(v, (int, float)):
                     r = ranges.setdefault(k, [v, v])
@@ -246,15 +246,37 @@ TILE_SCALARS = ("air_temp_c", "precip_mm", "elevation_m", "forest_pc", "lake_pc"
                 "slope_deg", "aridity_index", "karst_pc", "inundation_pc")
 
 
-def tile_scalars(attrs: Optional[Dict[str, Any]], hybas_id: str) -> Dict[str, Any]:
-    """Small numeric properties for vector tiles (choropleth metrics)."""
+# Stage 12b: monthly climate as tile properties on the coarser levels only (measured on v0.8.0: each
+# property adds about 1.5-2% to a level's tiles, and Level 8 is already ~285 MB). Level 8 views of a
+# monthly metric show the Level 6 polygons instead.
+MONTHLY_TILE_LEVELS = (3, 6)
+MONTHLY_TILE_PREFIX = {"air_temp_c": "env_t", "precip_mm": "env_p"}
+
+
+def tile_monthly_spec() -> Dict[str, Any]:
+    return {"levels": [f"{l:02d}" for l in MONTHLY_TILE_LEVELS],
+            "properties": {k: f"{p}01..{p}12" for k, p in MONTHLY_TILE_PREFIX.items()},
+            "units": {"air_temp_c": "degrees C (1 decimal)", "precip_mm": "mm per month"},
+            "source": "WorldClim v1.4 (Hijmans et al. 2005), 1950-2000 averages, via BasinATLAS v1.0"}
+
+
+def tile_scalars(attrs: Optional[Dict[str, Any]], hybas_id: str, monthly: bool = False) -> Dict[str, Any]:
+    """Small numeric properties for vector tiles (choropleth metrics); ``monthly`` adds env_t01..env_p12."""
     if not attrs:
         return {}
     env = basin_environment(attrs, hybas_id)
     if not env:
         return {}
     keep = TILE_SCALARS
-    return {f"env_{k}": env["scalars"][k] for k in keep if env["scalars"].get(k) is not None}
+    out = {f"env_{k}": env["scalars"][k] for k in keep if env["scalars"].get(k) is not None}
+    if monthly:
+        for key, prefix in MONTHLY_TILE_PREFIX.items():
+            vals = env["monthly"].get(key) or []
+            for i, v in enumerate(vals[:12], start=1):
+                if v is None:
+                    continue
+                out[f"{prefix}{i:02d}"] = round(v, 1) if key == "air_temp_c" else int(round(v))
+    return out
 
 
 def download(url: str, dest: Path, expected_md5: Optional[str] = None, expected_bytes: Optional[int] = None,

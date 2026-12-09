@@ -16,7 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from hydroatlas import basin_environment, tile_scalars
+from hydroatlas import MONTHLY_TILE_LEVELS, basin_environment, tile_scalars
 from hydrobasins import BasinIndex, geometry_bbox, load_hydrobasins, simplify_geometry
 
 # (lon, lat, speciesKey, species, family, iucn-from-download, year)
@@ -122,7 +122,7 @@ def build_level_outputs(
             "occurrence_count": a["n"] if a else 0, "species_count": len(species),
             "threatened_count": threatened_records,
             "min_year": (a["min_year"] or 0) if a else 0, "max_year": (a["max_year"] or 0) if a else 0,
-            "shard_path": shard_rel, **tile_scalars(atlas, hybas_id),
+            "shard_path": shard_rel, **tile_scalars(atlas, hybas_id, monthly=level in MONTHLY_TILE_LEVELS),
         }
         if parent is not None:
             scalar["parent_hybas_id"] = parent
