@@ -2133,7 +2133,7 @@ function initMapLibreIfAvailable(): boolean {
             source: sid,
             "source-layer": lvl.sourceLayer || "basins",
             metadata: { level: lvl.key },
-            paint: { "fill-color": levelFillExpression(lvl.key), "fill-opacity": 0.72 },
+            paint: { "fill-color": levelFillExpression(lvl.key), "fill-opacity": state.opacity.basins },
           },
           {
             id: outlineId,

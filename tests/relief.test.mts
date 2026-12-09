@@ -60,7 +60,7 @@ test("satellite by date: tile addresses and dates", () => {
 test("layer opacity: defaults, saved values and hillshade fading", () => {
   const d = defaultOpacity();
   assert.equal(Object.keys(d).length, OPACITY_LAYERS.length);
-  assert.equal(d.basins, 0.72);
+  assert.equal(d.basins, 0.5);
   assert.deepEqual(parseOpacity(null), d);
   assert.deepEqual(parseOpacity("not json"), d);
   const p = parseOpacity(JSON.stringify({ basins: 0.3, records: 2, approved: -1, unknown: 0.5, outlines: "x" }));

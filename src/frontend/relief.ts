@@ -115,7 +115,7 @@ export function candidateDates(today: string, maxBack: number): string[] {
 // ---------------------------------------------------------------------------------------------
 
 export const OPACITY_LAYERS: { key: string; label: string; def: number }[] = [
-  { key: "basins", label: "Basin colouring", def: 0.72 },
+  { key: "basins", label: "Basin colouring", def: 0.5 },
   { key: "outlines", label: "Basin outlines", def: 1 },
   { key: "background", label: "Background map / imagery", def: 1 },
   { key: "hillshade", label: "Hillshade", def: 0.55 },
