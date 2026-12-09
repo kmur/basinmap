@@ -784,3 +784,9 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 @media (max-width: 1024px) {
   .report-drawer { z-index: 60; }
 }
+
+/* Stage 12e: pinned reference basin and comparison */
+.pin-note { margin: 0.35rem 0 0; }
+.linklike { background: none; border: 0; padding: 0; color: var(--accent-strong); text-decoration: underline; cursor: pointer; font: inherit; }
+.compare-table td.diff { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.compare-table td { vertical-align: top; }

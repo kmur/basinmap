@@ -448,7 +448,10 @@ def _strip_inline_ts(src: str) -> str:
 def compile_ts_module(src: str, known_types: Set[str]) -> str:
     step1 = _strip_top_level_interfaces(src, known_types)
     step2 = _filter_imports(step1, known_types)
-    return _strip_inline_ts(step2).lstrip("\n")
+    # Sibling modules may import each other as "./x.ts" (so Node's type stripping can run them in
+    # tests); the browser bundle serves them as "./x.js".
+    step3 = re.sub(r"""(from\s*['"]\./[A-Za-z0-9_-]+)\.ts(['"])""", r"\1.js\2", step2)
+    return _strip_inline_ts(step3).lstrip("\n")
 
 
 def verify_js_module(js_path: Path) -> None:

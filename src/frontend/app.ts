@@ -82,6 +82,7 @@ import {
   validImageryDate,
 } from "./relief.js";
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
+import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import {
   BasinLevel,
   MetricDef,
@@ -160,6 +161,7 @@ interface AppState {
   countries: any;
   countriesReady: Promise<void> | null;
   report: any;
+  pinned: BasinSnapshot | null;
   // Stage 12b
   monthIndex: number;
   monthScale: string;
@@ -220,6 +222,7 @@ const state: AppState = {
   countries: null,
   countriesReady: null,
   report: null,
+  pinned: null,
   monthIndex: currentMonthIndex(),
   monthScale: "auto",
   monthBands: {},
@@ -435,11 +438,20 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
     shardEl.innerHTML = `
       <div style="margin-top:0.75rem;">
-        <button id="btn-open-report" class="btn btn-primary btn-small" type="button">Open basin report</button>
+        <div class="btn-row">
+          <button id="btn-open-report" class="btn btn-primary btn-small" type="button">Open basin report</button>
+          <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Compare with pinned" : "Pin as reference"}</button>
+        </div>
+        ${pinnedNoteHtml(String(props.hybas_id))}
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
         ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
       </div>`;
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
+    getEl("btn-pin-basin")?.addEventListener("click", () => {
+      if (state.pinned && state.pinned.id !== String(props.hybas_id)) openBasinReport();
+      else togglePin();
+    });
+    getEl("btn-unpin-note")?.addEventListener("click", () => togglePin(true));
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -460,6 +472,96 @@ function seasonSummaryHtml(monthly: any): string {
   const fmtS = (r: any) => `${r.longest} month${r.longest === 1 ? "" : "s"} in a row, ${r.total} in total`;
   return `<p class="season-line"><strong>Rainy season</strong> (≥${escapeHtml(wetTh)} mm): ${escapeHtml(fmtS(wet))}.
     <strong>Dry season</strong> (≤${escapeHtml(dryTh)} mm): ${escapeHtml(fmtS(dry))}. Runs wrap from December into January.</p>`;
+}
+
+// --- Stage 12e: pin a reference basin, compare, copy a cited summary -------------------------------
+
+function currentSnapshot(): BasinSnapshot | null {
+  const r = state.report;
+  if (!r || r.kind !== "basin" || !state.manifest) return null;
+  return basinSnapshot(state.manifest, r.props, r.shard, r.level);
+}
+
+function pinnedNoteHtml(currentId: string): string {
+  const p = state.pinned;
+  if (!p) return "";
+  if (p.id === currentId) return `<p class="muted-note pin-note">This basin is pinned as the reference (purple dashed outline). Select another basin to compare.</p>`;
+  return `<p class="muted-note pin-note">Reference: <strong>${escapeHtml(p.name)}</strong>. Open the report to compare.
+    <button id="btn-unpin-note" class="linklike" type="button">Unpin</button></p>`;
+}
+
+function togglePin(forceOff?: boolean): void {
+  const snap = currentSnapshot();
+  if (forceOff || (state.pinned && snap && state.pinned.id === snap.id)) state.pinned = null;
+  else if (snap) state.pinned = snap;
+  setPinnedHighlight();
+  if (state.report && state.report.kind === "basin") {
+    loadAndRenderBasinShard(state.report.props, state.report.level);
+    if (!getEl("report-drawer")?.classList.contains("hidden")) renderReport();
+  }
+}
+
+/** Purple dashed outline of the pinned basin on its level's layers. */
+function setPinnedHighlight(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  for (let i = 0; i < 8; i++) if (map.getLayer(`pinned-outline-${i}`)) map.removeLayer(`pinned-outline-${i}`);
+  const p = state.pinned;
+  if (!p) return;
+  const entry = state.levelLayers[p.level];
+  if (!entry) return;
+  entry.fill.forEach((fillId: string, i: number) => {
+    const layer = map.getLayer(fillId);
+    if (!layer) return;
+    map.addLayer({
+      id: `pinned-outline-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
+      filter: ["==", ["to-string", ["get", "hybas_id"]], p.id],
+      paint: { "line-color": "#7c3aed", "line-width": 3, "line-dasharray": [2, 1.2] },
+    });
+  });
+}
+
+function comparisonSectionHtml(): string {
+  const snap = currentSnapshot();
+  const p = state.pinned;
+  if (!snap || !p || p.id === snap.id) return "";
+  const rows = compareRows(p, snap, state.monthIndex);
+  const monthOpts = MONTH_NAMES.map((m, i) => `<option value="${i}"${i === state.monthIndex ? " selected" : ""}>${m}</option>`).join("");
+  return `<section class="report-section compare-section">
+    <h3>Compared with ${escapeHtml(p.name)}</h3>
+    <div class="checklist-controls"><label for="report-compare-month" class="muted-note">Month</label>
+      <select id="report-compare-month" aria-label="Month to compare">${monthOpts}</select>
+      <button id="report-copy-compare" class="btn btn-small btn-ghost" type="button">Copy comparison</button></div>
+    <div class="table-scroll"><table class="species-table compare-table">
+      <thead><tr><th></th><th>${escapeHtml(p.name)}<div class="muted-note">reference</div></th><th>This basin</th><th>Difference</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td>${escapeHtml(r.label)}</td><td>${escapeHtml(r.a)}</td><td>${escapeHtml(r.b)}</td><td class="diff">${escapeHtml(r.diff)}</td></tr>`).join("")}</tbody>
+    </table></div>
+    <p class="muted-note">Difference = this basin minus the reference${p.level !== snap.level ? ` (note: the reference is a different basin level, ${escapeHtml(levelLabel(Number(p.level)).toLowerCase())})` : ""}. Percentages differ in percentage points (pp); rock types are not subtracted; a missing value gives no difference. Whole sub-basin, long-term values.</p>
+  </section>`;
+}
+
+async function copyText(text: string, done: string): Promise<void> {
+  const status = getEl("report-full-status");
+  try {
+    await navigator.clipboard.writeText(text);
+    if (status) status.textContent = done;
+  } catch (_err) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (_e) {
+      ok = false;
+    }
+    ta.remove();
+    if (status) status.textContent = ok ? done : "Copying is blocked in this browser; select the text in the report instead.";
+  }
 }
 
 /** Drawers sit directly under the header, whose height changes when it wraps (narrow windows, sign-in). */
@@ -565,10 +667,13 @@ function renderReport(): void {
       <button id="report-zoom" class="btn btn-small btn-ghost" type="button">Zoom to basin</button>
       <button id="report-show-species" class="btn btn-small btn-ghost" type="button" ${totalSpecies && state.speciesRows.length ? "" : "disabled"}>Show these species on the map</button>
       <button id="report-csv" class="btn btn-small btn-ghost" type="button">Download checklist (CSV)</button>
+      <button id="report-pin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Pin this instead" : "Pin as reference"}</button>
+      <button id="report-copy-summary" class="btn btn-small btn-ghost" type="button">Copy summary</button>
     </div>
     ${climate}
     ${habitat}
     ${context}
+    ${comparisonSectionHtml()}
     <section class="report-section">
       <h3>Species checklist <span class="muted">(${species.length} of ${totalSpecies})</span></h3>
       <div class="checklist-controls">
@@ -628,6 +733,20 @@ function renderReport(): void {
   getEl("report-show-species")?.addEventListener("click", () => {
     const keys = (shard.species || []).map((sp: any) => sp.taxonKey).filter((k: any) => k !== null && k !== undefined && k !== "" && k !== 0);
     applySelection({ kind: "basin", label: props.basin_name || props.hybas_id, detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: shard.bbox } as any);
+  });
+  getEl("report-pin")?.addEventListener("click", () => togglePin());
+  getEl("report-copy-summary")?.addEventListener("click", () => {
+    const snap = currentSnapshot();
+    if (snap) copyText(summaryText(snap, manifest, reportPageLink()), "Summary copied, with its sources.");
+  });
+  getEl("report-copy-compare")?.addEventListener("click", () => {
+    const snap = currentSnapshot();
+    if (snap && state.pinned) copyText(compareText(state.pinned, snap, compareRows(state.pinned, snap, state.monthIndex), manifest), "Comparison copied (tab-separated: pastes into a spreadsheet).");
+  });
+  getEl("report-compare-month")?.addEventListener("change", (e: any) => {
+    state.monthIndex = Number(e.target.value);
+    if (selectedMonthly()) applyBasinPaint();
+    renderReport();
   });
   getEl("report-csv")?.addEventListener("click", () => {
     const csv = checklistCsv(species, { title: `${props.basin_name || props.hybas_id} (HYBAS_ID ${props.hybas_id})`, version: manifest?.current_version, doi });
@@ -1793,6 +1912,11 @@ function buildFullReport(mapImage: string): FullReport | null {
       histogram: shard.temporal_histogram || {},
     },
     includeAppendix: false,
+    comparison: (() => {
+      const snap = currentSnapshot();
+      const p = state.pinned;
+      return snap && p && p.id !== snap.id ? { reference: p.name, rows: compareRows(p, snap, state.monthIndex) } : null;
+    })(),
     sources: reportSources(manifest),
     notes: [
       "A basin's records show where people have recorded and published data to GBIF, not a complete inventory of the fish living there.",

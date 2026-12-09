@@ -50,6 +50,20 @@ export interface FullReport {
   includeAppendix: boolean;
   sources: string[];
   notes: string[];
+  comparison?: ReportComparison | null;
+}
+
+export interface ReportComparison {
+  reference: string; // pinned basin name
+  rows: { label: string; a: string; b: string; diff: string }[];
+}
+
+function comparisonHtml(c: ReportComparison, title: string): string {
+  return `<section><h2>Compared with ${esc(c.reference)}</h2>
+    <table><thead><tr><th></th><th>${esc(c.reference)} (reference)</th><th>${esc(title)}</th><th>Difference</th></tr></thead><tbody>${c.rows
+      .map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.a)}</td><td>${esc(r.b)}</td><td>${esc(r.diff)}</td></tr>`)
+      .join("")}</tbody></table>
+    <p class="meta">Difference = this basin minus the reference. Percentages differ in percentage points (pp); rock types are not subtracted; a missing value gives no difference.</p></section>`;
 }
 
 export function esc(v: unknown): string {
@@ -200,6 +214,7 @@ export function fullReportHtml(r: FullReport): string {
   ${r.climateHtml ? `<section class="climate"><h2>Climate through the year</h2>${r.climateHtml}<p class="meta">${esc(r.climateSource)}</p></section>` : ""}
   ${r.habitat.length ? `<section><h2>Habitat readings</h2>${readingsList(r.habitat)}</section>` : ""}
   ${r.context.length ? `<section><h2>Other basin values</h2>${readingsList(r.context)}</section>` : ""}
+  ${r.comparison && r.comparison.rows.length ? comparisonHtml(r.comparison, r.title) : ""}
   ${r.appendix ? `<div id="fr-appendix-body"${r.includeAppendix ? "" : ` style="display:none"`}>${appendixHtml(r.appendix)}</div>` : ""}
   ${r.notes.length ? `<section><h2>How to read this report</h2><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></section>` : ""}
   <section><h2>Sources and citation</h2><ul class="sources">${r.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
