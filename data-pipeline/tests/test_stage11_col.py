@@ -115,6 +115,15 @@ class TestColPack(unittest.TestCase):
         self.assertEqual(frogs["species"][0]["environment"], ["freshwater", "terrestrial"])
         with self.assertRaises(KeyError):
             col.checklist_from_pack(self.pack, "MAM")
+        # Stage 16: several roots at any rank (a species root includes itself)
+        mixed = col.checklist_from_pack(self.pack, "93G, D559C")
+        self.assertEqual(sorted(x["key"] for x in mixed["species"]), ["D559C", "DT1"])
+        self.assertEqual(mixed["taxon"]["rank"], "MIXED")
+        self.assertEqual([t["key"] for t in mixed["taxa"]], ["93G", "D559C"])
+        self.assertEqual(set(mixed["group"].split(",")), {"Amphibia", "Actinopterygii"})
+        self.assertEqual(mixed["synonyms"][0]["acceptedKey"], "D559C")
+        with self.assertRaises(KeyError):
+            col.checklist_from_pack(self.pack, "335,MAM")
 
     def test_cli_and_references(self) -> None:
         fish = {"release": "2026-10-16 XR", "sources": {"coldp": {"title": "Catalogue of Life XR", "version": "2026-10-16 XR"}},

@@ -1,0 +1,101 @@
+"""Stage 16 part 1: dataset definitions -> GBIF query and build environment."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import datasets  # noqa: E402
+import publish_release  # noqa: E402
+
+HERE = Path(__file__).resolve().parents[1]
+
+
+class Definitions(unittest.TestCase):
+    def test_shipped_definitions(self) -> None:
+        defs = {d["id"]: d for d in datasets.all_definitions()}
+        self.assertIn("default", defs)
+        self.assertEqual(defs["default"]["taxa"][0]["key"], "335")
+        self.assertEqual(defs["dendrobatidae"]["taxa"][0]["key"], "93G")
+        self.assertEqual(defs["melanotaeniidae"]["taxa"][0]["key"], "KVH2T")
+        self.assertEqual(len(defs["invasive-watch"]["taxa"]), 4)
+
+    def test_default_query_matches_the_main_map(self) -> None:
+        generated = datasets.query(datasets.load("default"))["request"]
+        shipped = json.loads((HERE / "queries" / "cyprinodontiformes_col.json").read_text())["request"]
+        self.assertEqual(generated, shipped, "the definition reproduces the current main-map download")
+
+    def test_multi_taxon_query(self) -> None:
+        q = datasets.query(datasets.load("invasive-watch"))["request"]
+        taxon = q["predicate"]["predicates"][0]
+        self.assertEqual(taxon, {"type": "in", "key": "TAXON_KEY", "values": ["33HRJ", "KVM5V", "KV4XF", "KV9VB"],
+                                 "checklistKey": datasets.COL_XR})
+        self.assertEqual(q["checklistKey"], datasets.COL_XR)
+
+    def test_resolve_env(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env = datasets.resolve("invasive-watch", queries=Path(tmp))
+            self.assertEqual(env["TAXON_KEY"], "33HRJ,KVM5V,KV4XF,KV9VB")
+            self.assertEqual(env["MANIFEST_KEY"], publish_release.dataset_manifest_key("invasive-watch"))
+            self.assertEqual(env["DATASET_THEME"], "Invasive species")
+            self.assertTrue((Path(tmp) / env["QUERY"]).is_file())
+            self.assertEqual(datasets.resolve("default", queries=Path(tmp))["MANIFEST_KEY"], "releases/manifest.json")
+            for v in env.values():
+                self.assertNotIn("\n", v)
+
+    def test_bad_definitions(self) -> None:
+        good = {"id": "x", "title": "X", "theme": "Fishes", "taxa": [{"key": "335", "name": "A", "rank": "order"}]}
+        datasets.validate(good, "x")
+        for bad in [{**good, "theme": "Birds"}, {**good, "taxa": []}, {**good, "taxa": [{"key": "a b", "name": "A", "rank": "order"}]},
+                    {**good, "taxa": [{"key": "335", "name": "A", "rank": "clade"}]}, {**good, "title": ""},
+                    {**good, "taxa": [{"key": "335", "name": "A", "rank": "order"}] * 2}]:
+            with self.assertRaises(ValueError):
+                datasets.validate(bad, "x")
+        with self.assertRaises(ValueError):
+            datasets.validate(good, "y")
+        with self.assertRaises(ValueError):
+            datasets.load("../etc")
+
+    def test_catalog_theme(self) -> None:
+        cat = publish_release.update_dataset_catalog(None, "dendrobatidae", "Frogs", "v1", "d", theme="Amphibians")
+        self.assertEqual(cat["datasets"][0]["theme"], "Amphibians")
+        cat = publish_release.update_dataset_catalog(cat, "dendrobatidae", "", "v2")
+        self.assertEqual(cat["datasets"][0]["theme"], "Amphibians", "the theme is kept when not given")
+
+
+class ManifestKey(unittest.TestCase):
+    def test_dataset_builds_never_switch_the_main_map(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            v = root / "releases" / "v1"
+            v.mkdir(parents=True)
+            (v / "release_manifest.json").write_text(json.dumps({"current_version": "v1", "layers": {}}))
+            (root / "releases" / "manifest.json").write_text(json.dumps({"current_version": "v1", "layers": {}}))
+            plan = publish_release.build_upload_plan(root, "v1", "releases/datasets/cichlidae/manifest.json")
+            self.assertEqual(plan[-1]["key"], "releases/datasets/cichlidae/manifest.json")
+            self.assertNotIn("releases/manifest.json", [p["key"] for p in plan])
+            self.assertEqual(publish_release.build_upload_plan(root, "v1")[-1]["key"], "releases/manifest.json")
+            with self.assertRaises(ValueError):
+                publish_release.build_upload_plan(root, "v1", "media/x.json")
+
+
+class CatalogCli(unittest.TestCase):
+    def test_definition_fills_blanks(self) -> None:
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "c.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                publish_release.main(["catalog", "--dataset-id", "dendrobatidae", "--version", "v1", "--out", str(out),
+                                      "--definition", str(HERE / "datasets" / "dendrobatidae.json")])
+            e = json.loads(out.read_text())["datasets"][0]
+            self.assertEqual((e["title"], e["theme"]), ("Poison dart frogs (Dendrobatidae)", "Amphibians"))
+            self.assertTrue(e["description"].startswith("Poison dart frogs"))
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                publish_release.main(["catalog", "--dataset-id", "cichlidae", "--version", "v1", "--out", str(out),
+                                      "--definition", str(HERE / "datasets" / "dendrobatidae.json")])
+
+
+if __name__ == "__main__":
+    unittest.main()

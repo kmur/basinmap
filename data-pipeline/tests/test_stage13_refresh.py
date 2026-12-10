@@ -70,6 +70,7 @@ class RefreshPlan(unittest.TestCase):
 
     def test_bad_config_is_refused(self) -> None:
         bad = [{"id": "Default", "query": "x.json"}, {"id": "willamette", "query": "pilot_willamette.json"},
+               {"id": "nosuch", "definition": True},
                {"id": "default", "query": "../x.json"}, {"id": "default", "query": "x.json", "extra_levels": "3;8"},
                {"id": "default", "query": "x.json", "taxon_key": "335", "col_release": "latest"}]
         for entry in bad:
@@ -78,6 +79,19 @@ class RefreshPlan(unittest.TestCase):
                 p.write_text(json.dumps({"datasets": [entry]}))
                 with self.assertRaises(ValueError, msg=str(entry)):
                     rp.load_config(p)
+
+    def test_definition_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "r.json"
+            p.write_text(json.dumps({"datasets": [{"id": "dendrobatidae", "definition": True, "col_release": "2026-10-16"}]}))
+            d = rp.load_config(p)[0]
+            self.assertEqual(d["query"], "_dataset_dendrobatidae.json")
+            i = rp.plan(d, live(), 600_000, 509_384, TODAY)["inputs"]
+            self.assertEqual((i["dataset"], i["target"], i["download_key"]), ("dendrobatidae", "staging", ""))
+            self.assertNotIn("query", i)
+            wf = (ROOT / ".github" / "workflows" / "build-release.yml").read_text()
+            for name in i:
+                self.assertIn(f"\n      {name}:\n", wf)
 
     def test_cli_plan(self) -> None:
         import contextlib

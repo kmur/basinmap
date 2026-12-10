@@ -199,3 +199,18 @@ test("Stage 11 reference links, environment labels and dataset group", () => {
   assert.equal(indexGroup({ taxon: { name: "Cyprinodontiformes" } }), "Actinopterygii");
   assert.equal(indexGroup({}), "");
 });
+
+test("Stage 16: datasets grouped by theme", async () => {
+  const { groupDatasets } = await import("../src/frontend/explore.ts");
+  const entries = normalizeCatalog({ datasets: [
+    { id: "default", title: "Killifish", manifest_path: "/releases/manifest.json", theme: "Fishes" },
+    { id: "invasive-watch", title: "Watch list", manifest_path: "/releases/datasets/invasive-watch/manifest.json", theme: "Invasive species" },
+    { id: "dendrobatidae", title: "Dart frogs", manifest_path: "/releases/datasets/dendrobatidae/manifest.json", theme: "Amphibians" },
+    { id: "cichlidae", title: "Cichlids", manifest_path: "/releases/datasets/cichlidae/manifest.json", theme: "Fishes" },
+    { id: "old", title: "Old one", manifest_path: "/releases/datasets/old/manifest.json" },
+  ] });
+  const g = groupDatasets(entries);
+  assert.deepEqual(g.map(([t, l]) => [t, l.map((e) => e.id)]),
+    [["", ["old"]], ["Fishes", ["default", "cichlidae"]], ["Amphibians", ["dendrobatidae"]], ["Invasive species", ["invasive-watch"]]]);
+  assert.equal(entries.find((e) => e.id === "dendrobatidae")!.theme, "Amphibians");
+});

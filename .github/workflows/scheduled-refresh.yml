@@ -75,7 +75,7 @@ jobs:
             KEY=$(python3 data-pipeline/refresh_plan.py manifest-path --dataset "$ID")
             rm -f /tmp/live.json
             npx wrangler r2 object get "${BUCKET}/${KEY}" --remote --file /tmp/live.json >/dev/null 2>&1 || echo "no live manifest for $ID"
-            QUERY=$(python3 -c 'import json,sys;print([d for d in json.load(open(sys.argv[1]))["datasets"] if d["id"]==sys.argv[2]][0]["query"])' "$CONFIG" "$ID")
+            QUERY=$(python3 data-pipeline/refresh_plan.py query-file --config "$CONFIG" --dataset "$ID")   # Stage 16: definitions too
             NEW=$(python3 data-pipeline/ingest_gbif_download.py count --query "data-pipeline/queries/$QUERY" | python3 -c 'import json,sys;print(json.load(sys.stdin)["count"])') \
               || { echo "::warning::$ID: GBIF count failed; skipped"; echo "- **$ID**: skipped, the GBIF count failed." >> "$GITHUB_STEP_SUMMARY"; status=1; echo "::endgroup::"; continue; }
             LIVEKEY=$( [ -s /tmp/live.json ] && python3 -c 'import json;print(json.load(open("/tmp/live.json")).get("provenance",{}).get("gbif_download_key") or "")' || true)

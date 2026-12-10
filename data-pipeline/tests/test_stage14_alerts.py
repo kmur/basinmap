@@ -83,6 +83,8 @@ class Alerts(unittest.TestCase):
         self.assertEqual(c["griis_countries"], ["CO"])
         self.assertTrue(c["new_to_dataset"])
         self.assertEqual(c["link"], "https://staging.basinmap.org/?taxon=species:Xiphophorus+helleri&v=1.0,1.0,8")
+        other = alerts.find_new_pairs(PREVIOUS, "v2", 6, PAYLOADS, GRIIS, site="https://x.org", dataset="dendrobatidae")
+        self.assertTrue(other["alerts"][0]["link"].startswith("https://x.org/?dataset=dendrobatidae&taxon="))
         a = doc["alerts"][1]
         self.assertEqual((a["stated_status"], a["stated_introduced_records"]), ("introduced", 2))
         b = doc["alerts"][2]

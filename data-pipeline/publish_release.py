@@ -72,8 +72,14 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_upload_plan(root: Path, version: str) -> List[Dict[str, str]]:
-    """Return ordered list of R2 uploads (immutable versioned files first, manifest last)."""
+def build_upload_plan(root: Path, version: str, manifest_key: str = "releases/manifest.json") -> List[Dict[str, str]]:
+    """Return ordered list of R2 uploads (immutable versioned files first, manifest last).
+
+    Stage 16: ``manifest_key`` is where the root manifest goes: ``releases/manifest.json`` for the main map,
+    ``releases/datasets/<id>/manifest.json`` for any other dataset, so building one dataset never
+    switches another."""
+    if manifest_key != "releases/manifest.json" and not re.fullmatch(r"releases/datasets/[a-z0-9][a-z0-9-]{0,40}/manifest\.json", manifest_key):
+        raise ValueError(f"bad manifest key {manifest_key!r}")
     releases_dir = root / "releases"
     version_dir = releases_dir / version
     if not version_dir.is_dir():
@@ -134,7 +140,7 @@ def build_upload_plan(root: Path, version: str) -> List[Dict[str, str]]:
     # Manifest must be published LAST so browsers never read a pointer to unuploaded layers.
     uploads.append(
         {
-            "key": "releases/manifest.json",
+            "key": manifest_key,
             "local_path": str(root_manifest_path),
             "cache_control": MUTABLE_CACHE_CONTROL,
             "content_type": "application/json",
@@ -279,7 +285,7 @@ def dataset_manifest_key(dataset_id: str) -> str:
 
 
 def update_dataset_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str, title: str, version: str,
-                           description: str = "", now: Optional[str] = None) -> Dict[str, Any]:
+                           description: str = "", now: Optional[str] = None, theme: str = "") -> Dict[str, Any]:
     """Upsert one dataset in ``releases/datasets.json`` (Stage 9 dataset selector).
 
     The default dataset (``releases/manifest.json``) is always listed first; others follow by title.
@@ -291,6 +297,7 @@ def update_dataset_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str, t
         "id": did,
         "title": title or prev.get("title") or ("Live release" if did == "default" else did),
         "description": description or prev.get("description", ""),
+        "theme": theme or prev.get("theme", ""),  # Stage 16: groups the dataset selector
         "manifest_path": "/" + dataset_manifest_key(did),
         "version": version,
         "default": did == "default",
@@ -311,6 +318,7 @@ def publish_release(
     jobs: int = 1,
     retries: int = 4,
     s3_client: Any = None,
+    manifest_key: str = "releases/manifest.json",
 ) -> Dict[str, Any]:
     if not version:
         manifest_path = root / "releases" / "manifest.json"
@@ -318,7 +326,7 @@ def publish_release(
             raise FileNotFoundError(f"Cannot infer version without {manifest_path}")
         version = json.loads(manifest_path.read_text(encoding="utf-8"))["current_version"]
 
-    plan = build_upload_plan(root, version)
+    plan = build_upload_plan(root, version, manifest_key)
 
     if mode == "local":
         if dest is not None:
@@ -798,6 +806,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p_pub.add_argument("--dry-run", action="store_true")
     p_pub.add_argument("--jobs", type=int, default=1, help="Parallel uploads (manifest.json is always last)")
     p_pub.add_argument("--retries", type=int, default=4, help="Retries per object on transient failures")
+    p_pub.add_argument("--manifest-key", default="releases/manifest.json",
+                       help="Stage 16: root manifest key (releases/datasets/<id>/manifest.json for other datasets)")
 
     p_root = subparsers.add_parser("make-root", help="Write a root manifest.json that switches the live release")
     p_root.add_argument("--release-manifest", type=Path, required=True, help="releases/<version>/release_manifest.json")
@@ -810,6 +820,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p_cat.add_argument("--dataset-id", default="default")
     p_cat.add_argument("--title", default="")
     p_cat.add_argument("--description", default="")
+    p_cat.add_argument("--theme", default="", help="Stage 16: selector group, e.g. Fishes, Amphibians")
+    p_cat.add_argument("--definition", type=Path, default=None,
+                       help="Stage 16: data-pipeline/datasets/<id>.json; fills a blank title, theme and description")
     p_cat.add_argument("--version", required=True)
     p_cat.add_argument("--out", type=Path, required=True)
 
@@ -837,6 +850,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             rclone_remote=args.rclone_remote,
             jobs=args.jobs,
             retries=args.retries,
+            manifest_key=args.manifest_key,
         )
         print(json.dumps(result, indent=2))
         return 0
@@ -848,7 +862,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 current = json.loads(args.catalog.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 current = None
-        cat = update_dataset_catalog(current, args.dataset_id, args.title, args.version, args.description)
+        title, theme, description = args.title, args.theme, args.description
+        if args.definition and args.definition.is_file():
+            d = json.loads(args.definition.read_text(encoding="utf-8"))
+            if d.get("id") != (args.dataset_id or "default"):
+                raise SystemExit(f"definition {args.definition} is for dataset {d.get('id')!r}, not {args.dataset_id!r}")
+            title = title or d.get("title", "")
+            theme = theme or d.get("theme", "")
+            description = description or d.get("description", "")
+        cat = update_dataset_catalog(current, args.dataset_id, title, args.version, description, theme=theme)
         args.out.write_text(json.dumps(cat, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(cat, indent=2))
         return 0

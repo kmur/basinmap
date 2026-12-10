@@ -663,6 +663,7 @@ def build_release_from_download(
     previous_species_index: Optional[Path] = None,
     site_url: str = "https://basinmap.org",
     data_url: str = "https://data.basinmap.org",
+    dataset_id: str = "default",
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -977,7 +978,7 @@ def build_release_from_download(
     alert_counts = write_alerts(
         staging_dir, version, level, shard_payloads, previous_species_index, griis_doc,
         updated=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), site=site_url,
-        feed_url=f"{data_url.rstrip('/')}/releases/alerts.atom")
+        feed_url=f"{data_url.rstrip('/')}/releases/alerts.atom", dataset=dataset_id)
     log(f"alerts: {alert_counts}")
     (staging_dir / "species_basins.json").write_text(
         json.dumps(species_basins(version, level, shard_payloads), separators=(",", ":")) + "\n", "utf-8")
@@ -1338,6 +1339,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         s.add_argument("--previous-species-index", type=Path, default=None,
                        help="Stage 14: basin_species.json of the live release, for new-record alerts")
         s.add_argument("--site-url", default="https://basinmap.org", help="Site used in alert links")
+        s.add_argument("--dataset-id", default="default", help="Stage 16: dataset id, for links into this dataset")
         s.add_argument("--data-url", default="https://data.basinmap.org", help="Public data host (alert feed address)")
         s.add_argument("--griis", action="store_true",
                        help="Stage 14: look up each species in the GRIIS country checklists on GBIF (country-level flag)")
@@ -1397,7 +1399,7 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         level_zooms={lvl: (lo, hi) for lvl, lo, hi in args.level_zoom} if args.level_zoom else None,
         griis=args.griis,
         previous_species_index=args.previous_species_index,
-        site_url=args.site_url, data_url=args.data_url,
+        site_url=args.site_url, data_url=args.data_url, dataset_id=args.dataset_id,
     )
 
 

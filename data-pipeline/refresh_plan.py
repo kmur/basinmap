@@ -52,8 +52,15 @@ def load_config(path: Path) -> List[Dict[str, Any]]:
         d = {**DEFAULTS, **entry}
         if not DATASET_ID.match(str(d.get("id", ""))):
             raise ValueError(f"bad dataset id {d.get('id')!r}")
-        if d["id"] != "default":
-            raise ValueError(f"{d['id']}: only the main map ('default') can be refreshed until Build data release has a dataset input")
+        # Stage 16: "definition": true builds from data-pipeline/datasets/<id>.json (any dataset);
+        # without it only the main map can be refreshed (its query and species-index root are given here).
+        if not d.get("definition") and d["id"] != "default":
+            raise ValueError(f"{d['id']}: datasets other than the main map need \"definition\": true")
+        if d.get("definition"):
+            import datasets as _defs  # noqa: E402
+            _defs.load(d["id"])
+            d["query"] = f"_dataset_{d['id']}.json"
+            d["taxonomy"] = "col"
         if d["id"] in seen:
             raise ValueError(f"dataset {d['id']} listed twice")
         seen.add(d["id"])
@@ -118,6 +125,11 @@ def decide(live_total: Optional[int], new_total: int, live_created: Any, today: 
 
 def build_inputs(d: Dict[str, Any], version: str) -> Dict[str, str]:
     """Inputs for the "Build data release" workflow. Always staging, always a fresh GBIF download."""
+    if d.get("definition"):
+        return {"version": version, "dataset": d["id"], "taxonomy": "col", "col_release": str(d["col_release"]),
+                "hydrobasins_level": str(d["hydrobasins_level"]), "hydrobasins_region": str(d["hydrobasins_region"]),
+                "extra_levels": str(d["extra_levels"]), "basinatlas": "true" if d["basinatlas"] else "false",
+                "basin_max_zoom": str(d["basin_max_zoom"]), "download_key": "", "target": "staging", "publish": "true"}
     inputs = {
         "version": version,
         "query": d["query"],
@@ -185,6 +197,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--only", default="", help="Limit to this dataset id")
     s = sub.add_parser("manifest-path", help="Print a dataset's live manifest path in the bucket")
     s.add_argument("--dataset", required=True)
+    s = sub.add_parser("query-file", help="Print the dataset's query file name (writing it for a definition)")
+    s.add_argument("--config", type=Path, required=True)
+    s.add_argument("--dataset", required=True)
     s = sub.add_parser("live-total", help="Records in a GBIF download (0 if unknown)")
     s.add_argument("--key", default="")
     s = sub.add_parser("plan", help="Decide on one dataset; prints JSON with the build inputs")
@@ -206,6 +221,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(live_total(args.key))
         return 0
     datasets = load_config(args.config)
+    if args.cmd == "query-file":
+        d = next((x for x in datasets if x["id"] == args.dataset), None)
+        if d is None:
+            raise SystemExit(f"dataset {args.dataset} is not in {args.config}")
+        if d.get("definition"):
+            import datasets as _defs  # noqa: E402
+            print(_defs.resolve(d["id"])["QUERY"])
+        else:
+            print(d["query"])
+        return 0
     if args.cmd == "datasets":
         for d in datasets:
             if d["enabled"] and (not args.only or d["id"] == args.only):

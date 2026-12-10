@@ -103,8 +103,10 @@ jobs:
             --live-manifest /tmp/switch/live.json --version "$VERSION" --out /tmp/switch/manifest.json
           npx wrangler r2 object put "${BUCKET}/${MANIFEST_KEY}" --remote --file /tmp/switch/manifest.json \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
+          DEF=()
+          [ -f "data-pipeline/datasets/${DATASET:-default}.json" ] && DEF=(--definition "data-pipeline/datasets/${DATASET:-default}.json")
           python3 data-pipeline/publish_release.py catalog --catalog /tmp/switch/datasets.json \
-            --dataset-id "${DATASET:-default}" --title "$TITLE" --version "$VERSION" --out /tmp/switch/datasets.new.json
+            --dataset-id "${DATASET:-default}" --title "$TITLE" "${DEF[@]}" --version "$VERSION" --out /tmp/switch/datasets.new.json
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file /tmp/switch/datasets.new.json \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
           # Stage 14: the main map's new-record feed lives at a stable address

@@ -51,8 +51,10 @@ def _center(bbox: Any) -> Optional[List[float]]:
         return None
 
 
-def view_link(site: str, name: str, center: Optional[List[float]]) -> str:
+def view_link(site: str, name: str, center: Optional[List[float]], dataset: str = "default") -> str:
     q = {"taxon": f"species:{name}"}
+    if dataset and dataset != "default":
+        q = {"dataset": dataset, **q}
     if center:
         q["v"] = f"{center[0]},{center[1]},8"
     return f"{site.rstrip('/')}/?{urllib.parse.urlencode(q, safe=':,')}"
@@ -60,7 +62,7 @@ def view_link(site: str, name: str, center: Optional[List[float]]) -> str:
 
 def find_new_pairs(previous: Optional[Dict[str, Any]], version: str, level: int,
                    payloads: Dict[str, Dict[str, Any]], griis_doc: Optional[Dict[str, Any]] = None,
-                   site: str = "https://basinmap.org") -> Dict[str, Any]:
+                   site: str = "https://basinmap.org", dataset: str = "default") -> Dict[str, Any]:
     """The alerts document. Without a comparable previous index it is a baseline with no alerts."""
     base = {"schema": SCHEMA_ALERTS, "release_version": version, "level": level, "about": ABOUT}
     if not previous or previous.get("schema") != SCHEMA_INDEX:
@@ -98,7 +100,7 @@ def find_new_pairs(previous: Optional[Dict[str, Any]], version: str, level: int,
                 "griis_countries": griis_cc,
                 "countries": countries[:5],
                 "new_to_dataset": key not in prev_species,
-                "link": view_link(site, sp.get("scientificName", ""), _center(p.get("bbox"))),
+                "link": view_link(site, sp.get("scientificName", ""), _center(p.get("bbox")), dataset),
             })
     alerts.sort(key=lambda a: (-(a["stated_introduced_records"] > 0 or bool(a["griis_countries"])),
                                -(a["last_year"] or 0), a["scientific_name"], a["hybas_id"]))
@@ -181,14 +183,14 @@ def load_previous(path: Optional[Any]) -> Optional[Dict[str, Any]]:
 
 def write_all(out_dir: Any, version: str, level: int, payloads: Dict[str, Dict[str, Any]],
               previous_index_path: Optional[Any], griis_doc: Optional[Dict[str, Any]], updated: str,
-              site: str, feed_url: str, dataset_title: str = "") -> Dict[str, Any]:
+              site: str, feed_url: str, dataset_title: str = "", dataset: str = "default") -> Dict[str, Any]:
     """Write basin_species.json and the alert files; return the alerts counts for the manifest."""
     from pathlib import Path
 
     out = Path(out_dir)
     index = basin_species_index(version, level, payloads)
     (out / "basin_species.json").write_text(json.dumps(index, separators=(",", ":")) + "\n", "utf-8")
-    doc = find_new_pairs(load_previous(previous_index_path), version, level, payloads, griis_doc, site)
+    doc = find_new_pairs(load_previous(previous_index_path), version, level, payloads, griis_doc, site, dataset)
     doc["generated_at"] = updated
     (out / "alerts.json").write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
     (out / "alerts.csv").write_text(alerts_csv(doc), "utf-8")

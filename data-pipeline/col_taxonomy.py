@@ -280,10 +280,16 @@ def _ancestors(pack: Dict[str, Any], identifier: str) -> Iterator[Tuple[str, Lis
 
 
 def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
-    """Accepted species under ``root`` plus their same-rank synonyms, in ``taxonomy.py`` checklist shape."""
+    """Accepted species under ``root`` plus their same-rank synonyms, in ``taxonomy.py`` checklist shape.
+
+    Stage 16: ``root`` may list several COL IDs separated by commas (a dataset of several taxa at any
+    rank, e.g. a species and three genera); a species root includes itself."""
     taxa = pack["taxa"]
-    if root not in taxa:
-        raise KeyError(f"COL ID {root!r} is not in the taxonomy pack (roots: {pack.get('roots')})")
+    roots = [r.strip() for r in str(root).split(",") if r.strip()]
+    missing = [r for r in roots if r not in taxa]
+    if not roots or missing:
+        raise KeyError(f"COL ID(s) {missing or root!r} not in the taxonomy pack (roots: {pack.get('roots')})")
+    root_set = set(roots)
     species = []
     keys = set()
     for identifier, entry in taxa.items():
@@ -296,7 +302,7 @@ def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
                 family = a[2]
             if a[1] == "genus" and not genus:
                 genus = a[2]
-            if anc == root:
+            if anc in root_set:
                 under = True
                 break
         if not under:
@@ -317,10 +323,15 @@ def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
                  "acceptedKey": s[2]} for s in pack.get("synonyms", []) if s[2] in keys and s[3] in SPECIES_RANKS]
     species.sort(key=lambda s: (s["family"], s["genus"], s["name"]))
     synonyms.sort(key=lambda s: (s["name"], s["acceptedKey"]))
-    entry = taxa[root]
+    entry = taxa[roots[0]]
     src = pack.get("source", {})
     root_names = {v: k for k, v in (pack.get("roots") or {}).items()}
-    group = next((root_names[a] for a, _ in _ancestors(pack, root) if a in root_names), "")
+    groups = []
+    for r in roots:
+        g = next((root_names[a] for a, _ in _ancestors(pack, r) if a in root_names), "")
+        if g and g not in groups:
+            groups.append(g)
+    group = ",".join(groups)
     return {
         "schema": CHECKLIST_SCHEMA,
         "source": f"{src.get('title', 'Catalogue of Life eXtended Release')} {src.get('version', '')}".strip(),
@@ -328,7 +339,9 @@ def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
         "source_doi": src.get("doi", ""),
         "key_type": "col",
         "fetched_at": pack.get("built_at"),
-        "taxon": {"key": root, "name": entry[2], "rank": entry[1].upper()},
+        "taxon": ({"key": roots[0], "name": entry[2], "rank": entry[1].upper()} if len(roots) == 1 else
+                  {"key": ",".join(roots), "name": " + ".join(taxa[r][2] for r in roots), "rank": "MIXED"}),
+        **({"taxa": [{"key": r, "name": taxa[r][2], "rank": taxa[r][1].upper()} for r in roots]} if len(roots) > 1 else {}),
         "group": group,  # pack branch the dataset belongs to, e.g. Actinopterygii or Amphibia
         "species": species,
         "synonyms": synonyms,

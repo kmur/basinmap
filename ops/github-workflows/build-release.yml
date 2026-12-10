@@ -20,6 +20,9 @@ on:
         description: "Release version (e.g. v0.4.0)"
         required: true
         default: "v0.7.0"
+      dataset:
+        description: "Stage 16: dataset definition in data-pipeline/datasets/ (e.g. dendrobatidae, cichlidae, invasive-watch, default). Blank = use the query and species-index fields below for the main map."
+        default: ""
       query:
         description: "Query file in data-pipeline/queries/"
         required: true
@@ -106,10 +109,32 @@ jobs:
           npm install
           python3 -m pip install --quiet boto3
 
+      - name: Resolve the dataset (Stage 16 definitions)
+        env:
+          DATASET_IN: ${{ inputs.dataset }}
+          QUERY_IN: ${QUERY}
+          TAXON_IN: ${TAXON_KEY}
+          TITLE_IN: ${{ inputs.dataset_title }}
+        run: |
+          if [ -n "$DATASET_IN" ]; then
+            [ "${{ inputs.taxonomy }}" = "col" ] || { echo "::error::Dataset definitions use the Catalogue of Life (taxonomy col)"; exit 1; }
+            python3 data-pipeline/datasets.py resolve --id "$DATASET_IN" --github-env "$GITHUB_ENV"
+            if [ -n "$TITLE_IN" ]; then echo "DATASET_TITLE=$TITLE_IN" >> "$GITHUB_ENV"; fi
+          else
+            [[ "$QUERY_IN" =~ ^[A-Za-z0-9_.-]+\.json$ ]] || { echo "::error::Bad query file name"; exit 1; }
+            [[ -z "$TAXON_IN" || "$TAXON_IN" =~ ^[0-9A-Za-z]+$ ]] || { echo "::error::Bad taxon key"; exit 1; }
+            {
+              echo "QUERY=$QUERY_IN"; echo "TAXON_KEY=$TAXON_IN"; echo "DATASET_ID=default"
+              echo "DATASET_TITLE=$TITLE_IN"; echo "DATASET_THEME="; echo "DATASET_DESCRIPTION="
+              echo "MANIFEST_KEY=releases/manifest.json"
+            } >> "$GITHUB_ENV"
+          fi
+
       - name: Check inputs and secrets
         run: |
           [[ "$VERSION" =~ ^v[0-9A-Za-z.-]+$ ]] || { echo "::error::Bad version '$VERSION'"; exit 1; }
-          [ -f "data-pipeline/queries/${{ inputs.query }}" ] || { echo "::error::No such query file"; exit 1; }
+          [ -f "data-pipeline/queries/${QUERY}" ] || { echo "::error::No such query file"; exit 1; }
+          echo "Dataset: ${DATASET_ID} (${DATASET_TITLE:-title unchanged}); query ${QUERY}; species-index roots: ${TAXON_KEY:-none}"
           if [ -z "$GBIF_USER" ] || [ -z "$GBIF_PWD" ]; then
             echo "::error::Add the GBIF_USER and GBIF_PWD repository secrets first"; exit 1
           fi
@@ -134,12 +159,12 @@ jobs:
           fi
           # The builder records the live release as previous_version.
           mkdir -p build-r2/releases
-          npx wrangler r2 object get "${BUCKET}/releases/manifest.json" --remote --file build-r2/releases/manifest.json >/dev/null 2>&1 \
+          npx wrangler r2 object get "${BUCKET}/${MANIFEST_KEY}" --remote --file build-r2/releases/manifest.json >/dev/null 2>&1 \
             && python3 -c 'import json;print("live release:", json.load(open("build-r2/releases/manifest.json"))["current_version"])' \
             || rm -f build-r2/releases/manifest.json
 
       - name: Pre-flight record count
-        run: python3 data-pipeline/ingest_gbif_download.py count --query "data-pipeline/queries/${{ inputs.query }}"
+        run: python3 data-pipeline/ingest_gbif_download.py count --query "data-pipeline/queries/${QUERY}"
 
       - name: Request GBIF download (DOI)
         id: request
@@ -147,7 +172,7 @@ jobs:
           if [ -n "${{ inputs.download_key }}" ]; then
             echo "key=${{ inputs.download_key }}" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          python3 data-pipeline/ingest_gbif_download.py request --query "data-pipeline/queries/${{ inputs.query }}" | tee /tmp/request.json
+          python3 data-pipeline/ingest_gbif_download.py request --query "data-pipeline/queries/${QUERY}" | tee /tmp/request.json
           echo "key=$(python3 -c 'import json;print(json.load(open("/tmp/request.json"))["key"])')" >> "$GITHUB_OUTPUT"
 
       - name: Wait for GBIF and fetch the download
@@ -183,7 +208,7 @@ jobs:
 
       - name: Check that the query matches the taxonomy
         run: |
-          python3 - "data-pipeline/queries/${{ inputs.query }}" "${{ inputs.taxonomy }}" <<'PY'
+          python3 - "data-pipeline/queries/${QUERY}" "${{ inputs.taxonomy }}" <<'PY'
           import json, sys
           q = json.load(open(sys.argv[1]))["request"]
           col = q.get("checklistKey") == "7ddf754f-d193-4cc9-b351-99906754a03b"
@@ -192,14 +217,14 @@ jobs:
           PY
 
       - name: Cache the Catalogue of Life release (ColDP)
-        if: inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        if: inputs.taxonomy == 'col' && env.TAXON_KEY != ''
         uses: actions/cache@v4
         with:
           path: data-pipeline/work/col
           key: col-xr-coldp-${{ inputs.col_release }}
 
       - name: Build the Catalogue of Life taxonomy pack and checklist
-        if: inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        if: inputs.taxonomy == 'col' && env.TAXON_KEY != ''
         run: |
           mkdir -p "$WORK/col" "$WORK/taxonomy"
           ZIP="$WORK/col/${{ inputs.col_release }}_xr_coldp.zip"
@@ -210,12 +235,12 @@ jobs:
           ls -l "$ZIP"
           python3 data-pipeline/col_taxonomy.py pack --coldp "$ZIP" --out "$WORK/taxonomy/col-pack.json" | tee /tmp/col-pack.json
           python3 data-pipeline/col_taxonomy.py checklist --pack "$WORK/taxonomy/col-pack.json" \
-            --root "${{ inputs.taxon_key }}" --out "$WORK/taxonomy/checklist.json"
+            --root "${TAXON_KEY}" --out "$WORK/taxonomy/checklist.json"
           gzip -kf "$WORK/taxonomy/col-pack.json"
           ls -l "$WORK/taxonomy"
 
       - name: Upload the taxonomy pack as a workflow artifact (30 days)
-        if: inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        if: inputs.taxonomy == 'col' && env.TAXON_KEY != ''
         uses: actions/upload-artifact@v4
         with:
           name: col-taxonomy-pack-${{ inputs.col_release }}
@@ -223,13 +248,13 @@ jobs:
           retention-days: 30
 
       - name: Fetch GBIF Backbone checklist (legacy)
-        if: inputs.taxonomy == 'backbone' && inputs.taxon_key != ''
-        run: python3 data-pipeline/taxonomy.py fetch --taxon-key "${{ inputs.taxon_key }}" --workdir "$WORK/taxonomy"
+        if: inputs.taxonomy == 'backbone' && env.TAXON_KEY != ''
+        run: python3 data-pipeline/taxonomy.py fetch --taxon-key "${TAXON_KEY}" --workdir "$WORK/taxonomy"
 
       - name: Fetch the live release's species index (Stage 14 new-record alerts)
         run: |
           mkdir -p "$WORK/previous"
-          npx wrangler r2 object get "${BUCKET}/releases/manifest.json" --remote --file "$WORK/previous/manifest.json" >/dev/null 2>&1 || true
+          npx wrangler r2 object get "${BUCKET}/${MANIFEST_KEY}" --remote --file "$WORK/previous/manifest.json" >/dev/null 2>&1 || true
           P=$(python3 -c 'import json,sys
           try: print(json.load(open(sys.argv[1]))["layers"]["basin_species"]["path"])
           except Exception: print("")' "$WORK/previous/manifest.json")
@@ -245,11 +270,11 @@ jobs:
         run: |
           LEVEL=$(printf '%02d' "${{ inputs.hydrobasins_level }}")
           CHECKLIST=()
-          [ -n "${{ inputs.taxon_key }}" ] && CHECKLIST=(--checklist "$WORK/taxonomy/checklist.json")
+          [ -n "${TAXON_KEY}" ] && CHECKLIST=(--checklist "$WORK/taxonomy/checklist.json")
           PREV=()
           [ -s "$WORK/previous/basin_species.json" ] && PREV=(--previous-species-index "$WORK/previous/basin_species.json")
           GRIIS=()
-          [ -n "${{ inputs.taxon_key }}" ] && GRIIS=(--griis)   # Stage 14: GRIIS country checklists (country-level flag)
+          [ -n "${TAXON_KEY}" ] && GRIIS=(--griis)   # Stage 14: GRIIS country checklists (country-level flag)
           EXTRA=()
           for L in ${{ inputs.extra_levels }}; do
             EXTRA+=("$WORK"/hydrobasins/hybas_*_lev$(printf '%02d' "$L")_v1c.zip)
@@ -261,7 +286,7 @@ jobs:
             --gbif-dir "$WORK/gbif-${{ steps.request.outputs.key }}" \
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
             --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" \
-            --site-url "$SITE_URL" --data-url "$VERIFY_URL" \
+            --site-url "$SITE_URL" --data-url "$VERIFY_URL" --dataset-id "$DATASET_ID" \
             --version "$VERSION" --output-root build-r2 \
             --basin-zooms 0 "${{ inputs.basin_max_zoom }}" \
             --max-archive-mb 290 | tee /tmp/summary.json
@@ -280,25 +305,29 @@ jobs:
         run: |
           if [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ]; then
             echo "Uploading through the R2 S3 API (32 parallel)"
-            python3 data-pipeline/publish_release.py publish --root build-r2 --version "$VERSION" --mode s3 --bucket "$BUCKET" --jobs 32 --retries 5
+            python3 data-pipeline/publish_release.py publish --root build-r2 --version "$VERSION" --mode s3 --bucket "$BUCKET" --jobs 32 --retries 5 --manifest-key "$MANIFEST_KEY"
           else
             echo "::warning::R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY not set; falling back to slow wrangler uploads"
-            python3 data-pipeline/publish_release.py publish --root build-r2 --version "$VERSION" --mode wrangler --bucket "$BUCKET" --jobs 12 --retries 5
+            python3 data-pipeline/publish_release.py publish --root build-r2 --version "$VERSION" --mode wrangler --bucket "$BUCKET" --jobs 12 --retries 5 --manifest-key "$MANIFEST_KEY"
           fi
 
       - name: Update the dataset catalog (releases/datasets.json)
         if: inputs.publish
-        env:
-          TITLE: ${{ inputs.dataset_title }}
         run: |
+          # A new dataset is listed by Switch live release, once it has a live manifest.
+          if [ "$DATASET_ID" != "default" ] && ! npx wrangler r2 object get "${BUCKET}/${MANIFEST_KEY}" --remote --file /tmp/dsman.json >/dev/null 2>&1; then
+            echo "Dataset '$DATASET_ID' is not live yet: Switch live release will add it to the selector."; exit 0
+          fi
           npx wrangler r2 object get "${BUCKET}/releases/datasets.json" --remote --file /tmp/datasets.json >/dev/null 2>&1 || true
-          python3 data-pipeline/publish_release.py catalog --catalog /tmp/datasets.json --dataset-id default \
-            --title "$TITLE" --version "$VERSION" --out /tmp/datasets.new.json
+          DEF=()
+          [ -f "data-pipeline/datasets/${DATASET_ID}.json" ] && DEF=(--definition "data-pipeline/datasets/${DATASET_ID}.json")
+          python3 data-pipeline/publish_release.py catalog --catalog /tmp/datasets.json --dataset-id "$DATASET_ID" \
+            --title "$DATASET_TITLE" "${DEF[@]}" --version "$VERSION" --out /tmp/datasets.new.json
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file /tmp/datasets.new.json \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
 
       - name: Publish the taxonomy pack (packs/col-xr)
-        if: inputs.publish && inputs.taxonomy == 'col' && inputs.taxon_key != ''
+        if: inputs.publish && inputs.taxonomy == 'col' && env.TAXON_KEY != ''
         run: |
           python3 data-pipeline/col_taxonomy.py publish-files --pack "$WORK/taxonomy/col-pack.json" \
             --out-root build-packs --release "${{ inputs.col_release }}" | tee /tmp/pack-publish.json

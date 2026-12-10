@@ -18,6 +18,7 @@ import {
   BASEMAPS,
   DEFAULT_BASEMAP,
   DatasetEntry,
+  groupDatasets,
   GLYPHS_URL,
   KeyEntry,
   LETTER_FONT,
@@ -4065,9 +4066,12 @@ function renderDatasetSelector(): void {
     return;
   }
   row.classList.remove("hidden");
-  select.innerHTML = state.datasets
-    .map((d) => `<option value="${escapeHtml(d.id)}"${state.dataset && d.id === state.dataset.id ? " selected" : ""}>${escapeHtml(d.title)}</option>`)
-    .join("");
+  const opt = (d: DatasetEntry) => `<option value="${escapeHtml(d.id)}"${state.dataset && d.id === state.dataset.id ? " selected" : ""}>${escapeHtml(d.title)}</option>`;
+  const groups = groupDatasets(state.datasets);
+  // Stage 16: group by theme once more than one theme exists; one flat list otherwise.
+  select.innerHTML = groups.filter(([t]) => t).length > 1
+    ? groups.map(([t, list]) => (t ? `<optgroup label="${escapeHtml(t)}">${list.map(opt).join("")}</optgroup>` : list.map(opt).join(""))).join("")
+    : state.datasets.map(opt).join("");
   const desc = getEl("dataset-description");
   if (desc) desc.textContent = state.dataset ? state.dataset.description : "";
   select.addEventListener("change", () => {

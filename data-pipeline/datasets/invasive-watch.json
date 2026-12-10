@@ -1,0 +1,12 @@
+{
+  "id": "invasive-watch",
+  "title": "Invasive freshwater fishes: watch list",
+  "theme": "Invasive species",
+  "description": "Common carp, tilapias (Oreochromis), snakeheads (Channa) and mosquitofishes (Gambusia). Records include native ranges: use the native/introduced statements, GRIIS flags and downstream tracing to read them. Apple snails (Pomacea) wait until the taxonomy pack covers molluscs.",
+  "taxa": [
+    {"key": "33HRJ", "name": "Cyprinus carpio", "rank": "species"},
+    {"key": "KVM5V", "name": "Oreochromis", "rank": "genus"},
+    {"key": "KV4XF", "name": "Channa", "rank": "genus"},
+    {"key": "KV9VB", "name": "Gambusia", "rank": "genus"}
+  ]
+}

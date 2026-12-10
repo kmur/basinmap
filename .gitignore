@@ -13,3 +13,4 @@ build-r2/
 data-pipeline/work/
 bench-*.json
 bench-*.md
+data-pipeline/queries/_dataset_*.json

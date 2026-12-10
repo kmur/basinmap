@@ -82,6 +82,23 @@ export interface DatasetEntry {
   manifest_path: string;
   version: string;
   default: boolean;
+  theme: string; // Stage 16: selector group ("Fishes", "Amphibians", "Invasive species"); "" = ungrouped
+}
+
+/** Stage 16: selector groups in a fixed order; anything else after them, by name. */
+export const THEME_ORDER = ["Fishes", "Amphibians", "Invasive species", "Regional", "Other"];
+
+/** Entries grouped by theme for the dataset selector: [[theme, entries], ...]; ungrouped first. */
+export function groupDatasets(entries: DatasetEntry[]): Array<[string, DatasetEntry[]]> {
+  const groups: Map<string, DatasetEntry[]> = new Map();
+  for (const e of entries) {
+    const t = e.theme || "";
+    const list = groups.get(t);
+    if (list) list.push(e);
+    else groups.set(t, [e]);
+  }
+  const rank = (t: string) => (t === "" ? -1 : THEME_ORDER.indexOf(t) >= 0 ? THEME_ORDER.indexOf(t) : THEME_ORDER.length);
+  return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
 }
 
 /** Catalog entries with the default dataset always present and first. */
@@ -100,10 +117,11 @@ export function normalizeCatalog(catalog: any): DatasetEntry[] {
       manifest_path: e.manifest_path,
       version: String(e.version || ""),
       default: e.id === "default",
+      theme: typeof e.theme === "string" ? e.theme.slice(0, 40) : "",
     });
   }
   if (!seen.has("default")) {
-    out.unshift({ id: "default", title: "Main map", description: "", manifest_path: "/releases/manifest.json", version: "", default: true });
+    out.unshift({ id: "default", title: "Main map", description: "", manifest_path: "/releases/manifest.json", version: "", default: true, theme: "" });
   }
   out.sort((a, b) => (a.default === b.default ? a.title.localeCompare(b.title) : a.default ? -1 : 1));
   return out;
