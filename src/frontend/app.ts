@@ -2748,6 +2748,7 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       ${(props as any).establishmentMeans ? `<div><strong>Native or introduced:</strong> ${escapeHtml((props as any).establishmentMeans)} <span class="muted">(as the publisher states it)</span></div>` : ""}
       ${(props as any).recordedBy ? `<div><strong>Recorded by:</strong> ${escapeHtml((props as any).recordedBy)}</div>` : ""}
       ${(props as any).coordinateUncertaintyInMeters ? `<div><strong>Location uncertainty:</strong> ${escapeHtml(Number((props as any).coordinateUncertaintyInMeters).toLocaleString("en-US"))} m</div>` : ""}
+      ${(props as any).snap_m ? `<div><strong>Outside basin polygons:</strong> assigned to the nearest basin, ${escapeHtml(Number((props as any).snap_m).toLocaleString("en-US"))} m away</div>` : ""}
       ${(props as any).issues ? `<div><strong>GBIF data checks:</strong> ${escapeHtml(issueText((props as any).issues))}</div>` : ""}
       <div id="occ-elevation" aria-live="polite"></div>
     </div>

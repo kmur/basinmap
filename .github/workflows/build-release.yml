@@ -287,6 +287,7 @@ jobs:
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
             --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" \
             --site-url "$SITE_URL" --data-url "$VERIFY_URL" --dataset-id "$DATASET_ID" \
+            --coastal-snap-km "${COASTAL_SNAP_KM:-0}" \
             --version "$VERSION" --output-root build-r2 \
             --basin-zooms 0 "${{ inputs.basin_max_zoom }}" \
             --max-archive-mb 290 | tee /tmp/summary.json

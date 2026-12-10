@@ -92,6 +92,7 @@ OCCURRENCE_POINT_FIELDS = {
     "recordedBy": "String",
     "coordinateUncertaintyInMeters": "Number",
     "issues": "String",
+    "snap_m": "Number",  # Stage 16 part 3: metres snapped to the nearest basin (absent when inside a polygon)
 }
 
 

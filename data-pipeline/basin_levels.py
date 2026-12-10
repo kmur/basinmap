@@ -61,20 +61,21 @@ def aggregate_level(
     iucn_map: Dict[str, str],
     threatened: Sequence[str],
     progress: Callable[[str], None] = lambda m: None,
+    snap_km: float = 0.0,
 ) -> Dict[str, Any]:
-    """Assign rows to basins and build scalar properties + shard payloads for one level."""
+    """Assign rows to basins and build scalar properties + shard payloads for one level.
+
+    ``snap_km`` > 0 assigns rows outside every polygon to the nearest basin within that distance
+    (Stage 16 part 3, the same tolerance as the primary level; see ``coastal.py``)."""
     index = BasinIndex(basins, cell_deg=index_cell_for_level(level))
     agg: Dict[int, Dict[str, Any]] = {}
     assigned = 0
-    for i, (lon, lat, sk, species, family, iucn, yr, *rest) in enumerate(rows):
+    misses: List[Any] = []
+
+    def add(row: Any, bidx: int) -> None:
+        lon, lat, sk, species, family, iucn, yr, *rest = row
         est = rest[0] if rest else ""
         cc = rest[1] if len(rest) > 1 else ""
-        if i and i % 100_000 == 0:
-            progress(f"level {level}: {i:,}/{len(rows):,} records assigned")
-        bidx = index.lookup(lon, lat)
-        if bidx is None:
-            continue
-        assigned += 1
         a = agg.setdefault(bidx, {"n": 0, "species": {}, "years": defaultdict(int), "min_year": None, "max_year": None,
                                   "countries": defaultdict(int)})
         a["n"] += 1
@@ -92,7 +93,26 @@ def aggregate_level(
             sp["count"] += 1
             add_year(sp, yr)
             add_statement(sp, est)
-    return {"index": index, "agg": agg, "assigned": assigned}
+
+    for i, row in enumerate(rows):
+        if i and i % 100_000 == 0:
+            progress(f"level {level}: {i:,}/{len(rows):,} records assigned")
+        bidx = index.lookup(row[0], row[1])
+        if bidx is None:
+            if snap_km > 0:
+                misses.append(row)
+            continue
+        assigned += 1
+        add(row, bidx)
+    snapped = 0
+    if misses:
+        import coastal
+        for row, near in zip(misses, coastal.nearest_basins(basins, [(r[0], r[1]) for r in misses], radius_km=snap_km)):
+            if near is not None:
+                snapped += 1
+                assigned += 1
+                add(row, near[0])
+    return {"index": index, "agg": agg, "assigned": assigned, "snapped": snapped}
 
 
 def build_level_outputs(

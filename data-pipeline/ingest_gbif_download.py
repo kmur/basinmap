@@ -66,6 +66,7 @@ from taxonomy import build_species_outputs  # noqa: E402
 from countries import add_record as add_country_record, build_country_summary  # noqa: E402
 from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load_attributes as load_basinatlas,
                         tile_monthly_spec, tile_scalars)  # noqa: E402
+import coastal  # noqa: E402
 from basin_levels import (  # noqa: E402
     DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, write_shards as write_level_shards,
 )
@@ -664,6 +665,7 @@ def build_release_from_download(
     site_url: str = "https://basinmap.org",
     data_url: str = "https://data.basinmap.org",
     dataset_id: str = "default",
+    coastal_snap_km: float = 0.0,
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -744,20 +746,11 @@ def build_release_from_download(
     level_rows: List[Any] = []  # compact rows re-joined against extra HydroBASINS levels
     country_stats: Dict[str, Dict[str, Any]] = {}  # Stage 10 fauna browser (GBIF countryCode)
 
-    for raw in iter_download_rows(zip_path):
-        total_rows += 1
-        rec = normalize_row(raw, string_keys)
-        if rec is None:
-            skipped += 1
-            continue
-        if rec["iucnRedListCategory"]:
-            has_iucn_column = True
-        bidx = index.lookup(rec["lon"], rec["lat"])
+    deferred: List[Dict[str, Any]] = []  # Stage 16 part 3: records outside every polygon, measured after the loop
+    snapped = 0
+
+    def process(rec: Dict[str, Any], bidx: Optional[int], snap_km: Optional[float] = None) -> None:
         sk = rec["speciesKey"]
-        if bidx is None:
-            unassigned += 1
-            if not keep_unassigned:
-                continue
         hybas_id = basins[bidx]["properties"]["hybas_id"] if bidx is not None else ""
         yr = rec["year"]
         add_country_record(country_stats, rec.get("countryCode", ""), rec["lon"], rec["lat"], sk,
@@ -798,9 +791,11 @@ def build_release_from_download(
             "recordedBy": rec.get("recordedBy", ""),
             "coordinateUncertaintyInMeters": rec.get("coordinateUncertaintyInMeters") or "",
             "issues": rec.get("issues", ""),
+            # Stage 16 part 3: metres this record was snapped to its basin (blank when inside a polygon)
+            "snap_m": round(snap_km * 1000) if snap_km is not None else "",
         }))
         if bidx is None:
-            continue
+            return
         a = agg.setdefault(bidx, {"n": 0, "species": {}, "years": defaultdict(int), "basis": defaultdict(int),
                                   "datasets": defaultdict(int), "iucn_records": defaultdict(int),
                                   "no_species": 0, "min_year": None, "max_year": None, "countries": defaultdict(int)})
@@ -825,10 +820,44 @@ def build_release_from_download(
         else:
             a["no_species"] += 1
 
+    for raw in iter_download_rows(zip_path):
+        total_rows += 1
+        rec = normalize_row(raw, string_keys)
+        if rec is None:
+            skipped += 1
+            continue
+        if rec["iucnRedListCategory"]:
+            has_iucn_column = True
+        bidx = index.lookup(rec["lon"], rec["lat"])
+        if bidx is None:
+            deferred.append(rec)
+            continue
+        process(rec, bidx)
+
+    # Stage 16 part 3: measure how far the records outside every polygon lie from the nearest basin, and
+    # assign those within ``coastal_snap_km`` to it (off by default; the histogram guides the tolerance).
+    coastal_hist: Dict[str, int] = {}
+    if deferred:
+        radius = max(coastal.MEASURE_KM, coastal_snap_km)
+        near = coastal.nearest_basins(basins, [(r["lon"], r["lat"]) for r in deferred], radius_km=radius)
+        coastal_hist = coastal.histogram(n[1] if n else None for n in near)
+        for rec, n in zip(deferred, near):
+            if coastal_snap_km > 0 and n is not None and n[1] <= coastal_snap_km:
+                snapped += 1
+                process(rec, n[0], n[1])
+            else:
+                unassigned += 1
+                if keep_unassigned:
+                    process(rec, None)
+        deferred = []
+
     if not points:
         raise ValueError("No GBIF records fell inside the selected HydroBASINS polygons")
     kept = "kept in occurrence tiles" if keep_unassigned else "dropped"
-    log(f"{len(points):,} records ({unassigned:,} outside basins, {kept}; {skipped:,} without valid coordinates)")
+    log(f"{len(points):,} records ({unassigned:,} outside basins, {kept}; {snapped:,} snapped within "
+        f"{coastal_snap_km:g} km; {skipped:,} without valid coordinates)")
+    if coastal_hist:
+        log(f"distance of records outside basins to the nearest basin: {coastal_hist}")
 
     # --- Enrichment -------------------------------------------------------------------------
     if has_iucn_column:
@@ -1053,7 +1082,8 @@ def build_release_from_download(
                                            pfaf_prefixes=[str(x)[:lvl] for x in pfaf_prefixes] if pfaf_prefixes else None)
             network_layers[f"{lvl:02d}"] = write_network(staging_dir, url_prefix, lvl, lvl_basins)
             log(f"level {lvl}: {len(lvl_basins):,} basins")
-            res = aggregate_level(lvl_basins, level_rows, lvl, iucn_map, THREATENED_IUCN, progress=log)
+            res = aggregate_level(lvl_basins, level_rows, lvl, iucn_map, THREATENED_IUCN, progress=log,
+                                  snap_km=coastal_snap_km)
             out = build_level_outputs(lvl_basins, res["agg"], lvl, version, THREATENED_IUCN,
                                       atlas=atlas_by_level.get(lvl), parent_by_pfaf=parent_by_pfaf, parent_level=level)
             refs = write_level_shards(staging_dir, out["shards"], version, sha256_file)
@@ -1080,7 +1110,7 @@ def build_release_from_download(
                 "environment": lvl in atlas_by_level,
             }
             level_counts[f"basins_l{lvl:02d}"] = len(lvl_basins)
-            log(f"level {lvl}: {res['assigned']:,} records in basins, {len(refs):,} shard files")
+            log(f"level {lvl}: {res['assigned']:,} records in basins ({res.get('snapped', 0):,} snapped), {len(refs):,} shard files")
 
     rasters = []
     if raster_tiles_dir is not None:
@@ -1190,6 +1220,11 @@ def build_release_from_download(
                                        *(k for k, v in species_totals.items()
                                          if (iucn_map.get(str(k)) or v["iucn"]) in THREATENED_IUCN)}),
             "unassigned_kept": unassigned if keep_unassigned else 0,
+            # Stage 16 part 3: coastal snapping (distance bands of records outside every polygon, before snapping)
+            "coastal_snap_km": coastal_snap_km,
+            "snapped_occurrences": snapped,
+            "outside_basin_distance_km": coastal_hist,
+            "outside_basin_within_km": coastal.cumulative(coastal_hist) if coastal_hist else {},
             **({"checklist_species": species_index_counts.get("species", 0)} if species_index_counts else {}),
             **level_counts,
         },
@@ -1329,6 +1364,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
             s.add_argument("--region", default="na", choices=(*HYDROBASINS_REGIONS, "all"))
         s.add_argument("--hydrobasins", type=Path, nargs="+", required=(name == "build"),
                        help="HydroSHEDS hybas_*_levNN_v1c.zip, .shp, or GeoJSON (several regions allowed)")
+        s.add_argument("--coastal-snap-km", type=float, default=0.0,
+                       help="Stage 16: assign records outside every basin to the nearest basin within this many km "
+                            "(0 = off; the manifest reports the distance histogram either way)")
         s.add_argument("--keep-unassigned", action="store_true",
                        help="Keep records outside every basin in the occurrence tiles (global taxa, coasts)")
         s.add_argument("--extra-hydrobasins", type=Path, nargs="+", default=None,
@@ -1400,6 +1438,7 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         griis=args.griis,
         previous_species_index=args.previous_species_index,
         site_url=args.site_url, data_url=args.data_url, dataset_id=args.dataset_id,
+        coastal_snap_km=args.coastal_snap_km,
     )
 
 
