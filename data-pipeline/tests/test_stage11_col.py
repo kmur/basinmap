@@ -273,6 +273,33 @@ class TestColRelease(TestGbifDownloadIngest):
         self.assertTrue(all(r["in_checklist"] for r in idx["species"]))
         bins = next(l for l in m["layers"]["species_bins"]["fields"] if l == "speciesKey")
         self.assertEqual(bins, "speciesKey")
+        self.assertEqual(m["provenance"]["gbif_download_key"], json.loads((gbif_dir / "download_metadata.json").read_text())["key"])
+
+        # GRIIS with synonyms walks the taxonomy aliases; that loop once reused the name of the download
+        # key, so every manifest stored a species ID as its GBIF download key (fixed 2026-12-10).
+        first_key = sorted(names)[0]
+        checklist["synonyms"] = [{"name": "Fixturus oldname", "key": "S1", "acceptedKey": first_key}]
+        cpath.write_text(json.dumps(checklist))
+        orig = ingest.build_griis
+        ingest.build_griis = lambda get_json, accepted, synonyms, cache_dir, log=print: {
+            "schema": "basinmap-griis/1", "checklists": 0, "names_checked": len(accepted) + len(synonyms), "species": {}}
+
+        class NoNetwork:  # just enough client for the enrichment and GRIIS steps
+            def get_json(self, *a, **k):
+                raise OSError("offline")
+
+            def col_iucn(self, key):
+                return ""
+
+            def dataset_title(self, key):
+                return ""
+        try:
+            m2 = ingest.build_release_from_download(gbif_dir, self.hb_zip, "v0.7.2-griis", root, client=NoNetwork(),
+                                                    checklist_path=cpath, griis=True, basin_zooms=(0, 6), occurrence_zooms=(0, 6, 8))
+        finally:
+            ingest.build_griis = orig
+        key = json.loads((gbif_dir / "download_metadata.json").read_text())["key"]
+        self.assertEqual(m2["provenance"]["gbif_download_key"], key)
 
         # A Backbone download with a COL checklist is refused instead of producing an empty index.
         meta_path = gbif_dir / "download_metadata.json"

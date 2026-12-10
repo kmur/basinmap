@@ -87,7 +87,7 @@ import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } f
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
-import { initLocalities } from "./locpanel.js";
+import { connectLocalities, initLocalities, localitiesEntriesChanged } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
@@ -3097,7 +3097,7 @@ function initMapLibreIfAvailable(): boolean {
         map.on("click", layerId, (e: any) => {
           if (consumed(e)) return;
           // A click on a record dot or bin belongs to that dot, not to the basin underneath.
-          const pointLayers = [...ids.occurrences, ...ids.bins, ...ids.speciesBins, "approved-circle"]
+          const pointLayers = [...ids.occurrences, ...ids.bins, ...ids.speciesBins, "approved-circle", "user-loc-circle"]
             .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
           if (pointLayers.length && map.queryRenderedFeatures(e.point, { layers: pointLayers }).length) return;
           const feature = e.features && e.features[0];
@@ -3147,6 +3147,25 @@ function initMapLibreIfAvailable(): boolean {
     map.on("styledata", () => {
       if (map.isStyleLoaded()) markReady();
     });
+    // Stage 17 part 2: the user's own points, and basin assignment from the same basin tiles.
+    const locArchives: Record<string, any> = {};
+    connectLocalities({
+      map, maplibre,
+      levels: () => state.levels,
+      entries: () => state.taxonEntries,
+      select: (entry: any) => applySelection(entry),
+      openBasin: (props: any, levelKey: string) => loadAndRenderBasinShard(props as BasinScalarProperties, levelKey),
+      tile: async (levelKey: string, partIndex: number, z: number, x: number, y: number) => {
+        const lvl: any = state.levels.find((l) => l.key === levelKey);
+        const part = lvl && lvl.pmtiles ? lvl.pmtiles[partIndex] : null;
+        if (!part || !part.path) return null;
+        const url = resolveDataUrl(state.publicDataUrl, part.path);
+        const archive = locArchives[url] || (locArchives[url] = new pmtilesLib.PMTiles(url));
+        const res = await archive.getZxy(z, x, y);
+        return res && res.data ? new Uint8Array(res.data) : null;
+      },
+    });
+
     map.on("load", () => {
       mapLoaded = true;
       markReady();
@@ -4047,6 +4066,7 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   state.rowByKey = new Map<string, any>(state.speciesRows.map((r: any) => [String(r.key), r]));
   state.synonyms = synonymsByKey(aliases, index);
   state.taxonEntries = buildTaxonEntries(index, aliases);
+  localitiesEntriesChanged(); // Stage 17: match the user's species names against the new list
 }
 
 // --- Stage 14 part 3: new-record alerts ------------------------------------------------------

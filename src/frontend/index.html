@@ -298,7 +298,19 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <div class="btn-row">
               <button id="loc-download" class="btn btn-small" type="button" title="The accepted rows in decimal degrees (WGS84), with any warnings">Download checked list (CSV)</button>
             </div>
-            <p class="muted-note">Next update: these points on the map, each assigned to its river basin, with exports.</p>
+          </div>
+          <div id="loc-onmap" class="hidden">
+            <h3>On the map</h3>
+            <p id="loc-nomap" class="muted-note hidden">The interactive map is not available in this browser, so the points are not drawn; basins are still found.</p>
+            <p id="loc-assign" class="muted-note" aria-live="polite"></p>
+            <div class="btn-row loc-map-controls">
+              <label class="check"><input id="loc-show" type="checkbox" checked /> Show my points</label>
+              <label>Point size <select id="loc-size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
+              <button id="loc-zoom" class="btn btn-small" type="button">Zoom to my points</button>
+            </div>
+            <p class="muted-note">Numbered dots with a dark ring are yours; GBIF records keep their own colours and letters. Click a dot for its basins.</p>
+            <ol id="loc-key" class="loc-key"></ol>
+            <p class="muted-note">Basins are found from this map's own basin outlines (HydroBASINS), in this browser. Names are matched against this map's species list, including synonyms, common names and spelling suggestions; a suggestion is not a correction.</p>
           </div>
         </section>
       </aside>

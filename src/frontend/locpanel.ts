@@ -2,8 +2,10 @@
 // open a CSV/TSV/text/JSON file, choose the columns, then review every row: accepted, accepted
 // with a warning, or rejected, with swap / edit / leave-out corrections. Points stay in the
 // browser; nothing is uploaded. Parsing and checks live in localities.ts (unit-tested).
+import { assignLevel, assignmentSummary } from "./basinassign.ts";
+import { KEY_PALETTE, LETTER_FONT, searchTaxa } from "./explore.ts";
 import {
-  FIELDS, FIELD_LABELS, acceptedRows, editRow, parsePair, pickTable,
+  FIELDS, FIELD_LABELS, acceptedRows, matchName, speciesGroups, editRow, parsePair, pickTable,
   readTable, reviewRows, rowsToCsv, suggestMapping, summarize, swapRow, tableToText,
 } from "./localities.ts";
 
@@ -25,9 +27,22 @@ interface LocState {
   onlyProblems: boolean;
   editing: number;
   listeners: any[];
+  // Stage 17 part 2: map, basins and names
+  groups: any[]; // species groups of the accepted rows (number, colour, rows)
+  matches: any; // cleaned name -> NameMatch
+  assign: any; // row number -> {levelKey: basin properties or null}
+  assignGen: number;
+  assignNote: string;
+  assigning: boolean;
+  showOnMap: boolean;
+  size: string; // s | m | l
 }
 
-const st: LocState = { table: null, mapping: null, rows: [], saved: {}, fixes: {}, onlyProblems: false, editing: -1, listeners: [] };
+const st: LocState = { table: null, mapping: null, rows: [], saved: {}, fixes: {}, onlyProblems: false, editing: -1, listeners: [],
+  groups: [], matches: {}, assign: {}, assignGen: 0, assignNote: "", assigning: false, showOnMap: true, size: "m" };
+// The map and data access, given by app.ts once the map exists (connectLocalities).
+let ctx: any = null;
+const SIZES: any = { s: 4.5, m: 6.5, l: 9 };
 
 function el(id: string): any {
   return document.getElementById(id);
@@ -50,6 +65,7 @@ export function onLocalitiesChange(fn: any): void {
 }
 
 function changed(): void {
+  refreshDerived();
   const rows = acceptedRows(st.rows);
   for (const fn of st.listeners) {
     try { fn(rows); } catch (e) { console.warn("localities listener failed", e); }
@@ -116,11 +132,12 @@ function render(): void {
     return `<tr class="loc-row loc-${r.status}">
       <td>${r.n}</td><td class="loc-icon" title="${esc(r.status)}">${icon}</td>
       <td>${esc(r.species) || '<span class="muted-note">—</span>'}${r.locality ? `<br><small class="muted-note">${esc(r.locality.slice(0, 80))}</small>` : ""}</td>
-      ${coords}<td>${notes.join("; ")}</td><td class="loc-actions">${actions.join(" ")}</td></tr>`;
+      ${coords}<td>${basinCell(r)}</td><td>${notes.join("; ")}</td><td class="loc-actions">${actions.join(" ")}</td></tr>`;
   }).join("");
-  el("loc-table").innerHTML = `<thead><tr><th>Row</th><th></th><th>Species</th><th>Latitude</th><th>Longitude</th><th>Check</th><th></th></tr></thead><tbody>${rowsHtml}</tbody>`;
+  el("loc-table").innerHTML = `<thead><tr><th>Row</th><th></th><th>Species</th><th>Latitude</th><th>Longitude</th><th>Basin</th><th>Check</th><th></th></tr></thead><tbody>${rowsHtml}</tbody>`;
   el("loc-more").textContent = shown.length > MAX_ROWS_SHOWN ? `Showing the first ${MAX_ROWS_SHOWN} of ${shown.length.toLocaleString("en-US")} rows. Every row is kept.` : "";
   el("loc-download").disabled = !(s.ok + s.warn);
+  renderMapSection();
 }
 
 function review(): void {
@@ -308,5 +325,238 @@ export function initLocalities(): void {
     } else if (ev.key === "Escape" && st.editing >= 0) { st.editing = -1; render(); }
   });
   el("loc-download").addEventListener("click", download);
+  initMapControls();
   render();
+}
+
+// --- Stage 17 part 2: the points on the map, their basins and their names -------------------
+
+function primaryLevel(): any {
+  const levels = ctx && ctx.levels ? ctx.levels() || [] : [];
+  return levels.find((l: any) => l.primary) || levels[0] || null;
+}
+
+function levelName(l: any): string {
+  return l ? `level ${l.level}` : "basin";
+}
+
+function basinCell(r: any): string {
+  if (r.status !== "ok" && r.status !== "warn") return "";
+  const lvl = primaryLevel();
+  if (!lvl) return "";
+  const a = st.assign[r.n];
+  if (!a || !(lvl.key in a)) return st.assigning ? '<span class="muted-note">…</span>' : "";
+  const b = a[lvl.key];
+  if (!b) return '<span class="loc-bad" title="Outside every basin polygon of this map: at sea, on a coast or outside its area">outside</span>';
+  return `${esc(b.basin_name || "")}<br><small class="muted-note">${esc(b.hybas_id)}</small>`;
+}
+
+function refreshDerived(): void {
+  st.groups = speciesGroups(st.rows, KEY_PALETTE);
+  const entries = ctx && ctx.entries ? ctx.entries() || [] : [];
+  st.matches = {};
+  for (const g of st.groups) if (g.name) st.matches[g.name] = matchName(g.name, entries, searchTaxa);
+  updateMap();
+  scheduleAssign();
+}
+
+let assignTimer: any = null;
+function scheduleAssign(): void {
+  if (assignTimer) clearTimeout(assignTimer);
+  assignTimer = setTimeout(() => { void runAssign(); }, 300);
+}
+
+async function runAssign(): Promise<void> {
+  const gen = ++st.assignGen;
+  const rows = acceptedRows(st.rows);
+  const levels = ctx && ctx.levels ? ctx.levels() || [] : [];
+  if (!rows.length || !levels.length || !ctx.tile) {
+    st.assign = {};
+    st.assignNote = rows.length && !levels.length ? "Basins can be assigned once the map's data has loaded." : "";
+    st.assigning = false;
+    render();
+    return;
+  }
+  st.assigning = true;
+  st.assignNote = `Finding the basin of ${rows.length.toLocaleString("en-US")} point${rows.length === 1 ? "" : "s"}…`;
+  renderMapSection();
+  const pts = rows.map((r: any) => [r.lon, r.lat]);
+  const result: any = {};
+  for (const r of rows) result[r.n] = {};
+  for (const lvl of levels) {
+    const hits = await assignLevel(pts, lvl.pmtiles || [], (part: any) => Math.min(Number(part.max_zoom ?? lvl.maxZoom ?? 10), 12),
+      lvl.sourceLayer || "basins", (pi: number, z: number, x: number, y: number) => ctx.tile(lvl.key, pi, z, x, y));
+    if (gen !== st.assignGen) return; // the list changed meanwhile
+    hits.forEach((h: any, i: number) => { result[rows[i].n][lvl.key] = h; });
+  }
+  st.assign = result;
+  st.assigning = false;
+  const lvl = primaryLevel();
+  st.assignNote = assignmentSummary(rows.map((r: any) => result[r.n][lvl.key]), levelName(lvl));
+  render();
+  updateMap();
+}
+
+function featureCollection(): any {
+  const byRow: any = {};
+  for (const g of st.groups) for (const n of g.rows) byRow[n] = g;
+  const lvl = primaryLevel();
+  return {
+    type: "FeatureCollection",
+    features: acceptedRows(st.rows).map((r: any) => {
+      const g = byRow[r.n] || { num: 0, color: "#6b7280" };
+      const b = lvl && st.assign[r.n] ? st.assign[r.n][lvl.key] : null;
+      return {
+        type: "Feature", geometry: { type: "Point", coordinates: [r.lon, r.lat] },
+        properties: { n: r.n, num: String(g.num || ""), color: g.color, species: r.species, locality: r.locality, basin: b ? b.hybas_id : "" },
+      };
+    }),
+  };
+}
+
+function ensureLayers(): boolean {
+  const map = ctx && ctx.map;
+  if (!map || !map.getStyle || !map.getStyle()) return false;
+  // Labels get their own copy of the data: if the label font cannot load, the dots still draw.
+  if (!map.getSource("user-loc")) map.addSource("user-loc", { type: "geojson", data: featureCollection() });
+  if (!map.getSource("user-loc-labels")) map.addSource("user-loc-labels", { type: "geojson", data: featureCollection() });
+  if (!map.getLayer("user-loc-circle")) {
+    map.addLayer({
+      id: "user-loc-circle", type: "circle", source: "user-loc",
+      paint: { "circle-color": ["get", "color"], "circle-radius": SIZES[st.size], "circle-stroke-color": "#111827", "circle-stroke-width": 2 },
+    });
+  }
+  if (!map.getLayer("user-loc-label")) {
+    map.addLayer({
+      id: "user-loc-label", type: "symbol", source: "user-loc-labels",
+      layout: { "text-field": ["get", "num"], "text-font": LETTER_FONT, "text-size": 10, "text-allow-overlap": true, "text-ignore-placement": true },
+      paint: { "text-color": "#ffffff" },
+    });
+  }
+  return true;
+}
+
+function updateMap(): void {
+  if (!ensureLayers()) return;
+  const map = ctx.map;
+  const data = featureCollection();
+  for (const id of ["user-loc", "user-loc-labels"]) {
+    const src = map.getSource(id);
+    if (src && src.setData) src.setData(data);
+  }
+  const vis = st.showOnMap ? "visible" : "none";
+  for (const id of ["user-loc-circle", "user-loc-label"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis);
+  if (map.getLayer("user-loc-circle")) map.setPaintProperty("user-loc-circle", "circle-radius", SIZES[st.size] || SIZES.m);
+  if (map.getLayer("user-loc-label")) map.setLayoutProperty("user-loc-label", "text-size", st.size === "s" ? 0 : st.size === "l" ? 12 : 10);
+}
+
+function zoomToPoints(): void {
+  const rows = acceptedRows(st.rows);
+  if (!rows.length || !ctx || !ctx.map) return;
+  let w = 180, s = 90, e = -180, n = -90;
+  for (const r of rows) {
+    const lon = Number(r.lon);
+    const lat = Number(r.lat);
+    w = Math.min(w, lon); e = Math.max(e, lon); s = Math.min(s, lat); n = Math.max(n, lat);
+  }
+  // Keep the points clear of this panel, which covers the right of the map.
+  const drawer = el("loc-drawer");
+  const canvas = ctx.map.getCanvas().getBoundingClientRect();
+  let right = 60;
+  if (drawer && !drawer.classList.contains("hidden")) {
+    const overlap = canvas.right - drawer.getBoundingClientRect().left;
+    if (overlap > 0 && canvas.width - overlap - 40 > 160) right = Math.round(overlap) + 40;
+  }
+  const padding = { top: 60, bottom: 60, left: 60, right };
+  if (w === e && s === n) ctx.map.easeTo({ center: [w, s], zoom: 9, padding });
+  else ctx.map.fitBounds([[w, s], [e, n]], { padding, maxZoom: 9 });
+}
+
+function matchHtml(m: any): string {
+  if (!m) return '<span class="muted-note">no species name</span>';
+  const cls = m.status === "exact" || m.status === "synonym" || m.status === "common" ? "loc-match-ok" : m.status === "none" ? "loc-match-none" : "loc-match-near";
+  return `<span class="${cls}">${esc(m.note)}</span>`;
+}
+
+function renderMapSection(): void {
+  const sec = el("loc-onmap");
+  if (!sec) return;
+  const rows = acceptedRows(st.rows);
+  sec.classList.toggle("hidden", !rows.length);
+  if (!rows.length) return;
+  el("loc-assign").textContent = st.assignNote;
+  el("loc-key").innerHTML = st.groups.map((g: any) => {
+    const m = g.name ? st.matches[g.name] : null;
+    const show = m && m.entry ? `<button type="button" class="btn btn-small btn-ghost" data-show-taxon="${esc(g.name)}" title="Select ${esc(m.label)} in this map to compare with its GBIF records">Show GBIF records</button>` : "";
+    return `<li><span class="loc-num" style="background:${esc(g.color)}">${g.num}</span>
+      <span class="loc-key-name">${g.name ? `<em>${esc(g.name)}</em>` : '<span class="muted-note">no species name</span>'} <span class="muted">${g.rows.length}</span><br>${g.name ? matchHtml(m) : ""}</span> ${show}</li>`;
+  }).join("");
+  const noMap = !(ctx && ctx.map);
+  el("loc-nomap").classList.toggle("hidden", !noMap);
+}
+
+function popupHtml(n: number): string {
+  const r = st.rows.find((x: any) => x.n === n);
+  if (!r) return "";
+  const g = st.groups.find((x: any) => x.rows.indexOf(n) >= 0);
+  const levels = ctx && ctx.levels ? ctx.levels() || [] : [];
+  const a = st.assign[n] || {};
+  const basins = levels.map((l: any) => {
+    const b = a[l.key];
+    if (b === undefined) return "";
+    if (!b) return `<div>Level ${l.level}: <span class="loc-bad">outside every basin</span></div>`;
+    return `<div>Level ${l.level}: ${esc(b.basin_name || "")} <span class="muted">${esc(b.hybas_id)}</span>
+      <button type="button" class="btn btn-small btn-ghost" data-open-basin="${esc(l.key)}">Open basin</button></div>`;
+  }).join("");
+  return `<div class="loc-popup"><strong>${g ? g.num + ". " : ""}${r.species ? `<em>${esc(r.species)}</em>` : "No species name"}</strong>
+    ${r.locality ? `<div>${esc(r.locality)}</div>` : ""}
+    <div class="muted">${r.lat}, ${r.lon} · your row ${r.n}${r.date ? " · " + esc(r.date) : ""}</div>${basins}</div>`;
+}
+
+/** Called by app.ts once the map exists. */
+export function connectLocalities(c: any): void {
+  ctx = c;
+  const map = ctx.map;
+  if (map) {
+    const ready = () => { updateMap(); };
+    if (map.isStyleLoaded && map.isStyleLoaded()) ready();
+    else map.once("load", ready);
+    map.on("click", "user-loc-circle", (e: any) => {
+      if (e.originalEvent) e.originalEvent.bmConsumed = true;
+      const f = e.features && e.features[0];
+      if (!f || !ctx.maplibre) return;
+      const n = Number(f.properties.n);
+      const popup = new ctx.maplibre.Popup({ offset: 10, maxWidth: "320px" }).setLngLat(f.geometry.coordinates).setHTML(popupHtml(n)).addTo(map);
+      const node = popup.getElement();
+      if (node) node.addEventListener("click", (ev: any) => {
+        const b = ev.target && ev.target.closest ? ev.target.closest("[data-open-basin]") : null;
+        if (!b) return;
+        const props = (st.assign[n] || {})[b.dataset.openBasin];
+        if (props && ctx.openBasin) { ctx.openBasin(props, b.dataset.openBasin); popup.remove(); }
+      });
+    });
+    map.on("mouseenter", "user-loc-circle", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "user-loc-circle", () => { map.getCanvas().style.cursor = ""; });
+  }
+  refreshDerived();
+  render();
+}
+
+/** app.ts calls this when the map's species list arrives (names are matched again). */
+export function localitiesEntriesChanged(): void {
+  if (!st.rows.length) return;
+  refreshDerived();
+  renderMapSection();
+}
+
+function initMapControls(): void {
+  el("loc-show").addEventListener("change", () => { st.showOnMap = Boolean(el("loc-show").checked); updateMap(); });
+  el("loc-size").addEventListener("change", () => { st.size = String(el("loc-size").value || "m"); updateMap(); });
+  el("loc-zoom").addEventListener("click", zoomToPoints);
+  el("loc-key").addEventListener("click", (ev: any) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("[data-show-taxon]") : null;
+    if (!b) return;
+    const m = st.matches[b.dataset.showTaxon];
+    if (m && m.entry && ctx && ctx.select) ctx.select(m.entry);
+  });
 }

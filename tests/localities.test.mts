@@ -169,3 +169,43 @@ test("CSV export of the checked rows", () => {
   assert.equal(lines.length, 2, "rejected rows are left out");
   assert.equal(lines[1], 'A a,1.25,2.25'.replace("A a", "1,A a") + ',,,,"has, comma",');
 });
+
+import { cleanName, matchName, speciesGroups } from "../src/frontend/localities.ts";
+import { buildTaxonEntries, searchTaxa } from "../src/frontend/explore.ts";
+
+test("cleaned names for matching", () => {
+  assert.equal(cleanName("Gambusia holbrooki Girard, 1859"), "Gambusia holbrooki");
+  assert.equal(cleanName("Aphyosemion (Chromaphyosemion) bitaeniatum"), "Aphyosemion bitaeniatum");
+  assert.equal(cleanName("Nothobranchius cf. guentheri"), "Nothobranchius guentheri");
+  assert.equal(cleanName("Rivulus sp. 'Rio Negro'"), "Rivulus");
+  assert.equal(cleanName("Xiphophorus maculatus maculatus"), "Xiphophorus maculatus maculatus");
+  assert.equal(cleanName("aphyosemion australe"), "");
+  assert.equal(cleanName(""), "");
+});
+
+test("names matched against the map's species list", () => {
+  const entries = buildTaxonEntries({ key_type: "col", species: [
+    { key: "G1", name: "Gambusia holbrooki", family: "Poeciliidae", genus: "Gambusia", occurrence_count: 50, vernacular: ["Eastern mosquitofish"] },
+    { key: "A1", name: "Aphyosemion australe", family: "Nothobranchiidae", genus: "Aphyosemion", occurrence_count: 9 },
+  ] }, { aliases: { "heterandria holbrooki": "G1", "eastern mosquitofish": "G1" } });
+  assert.equal(matchName("Gambusia holbrooki Girard, 1859", entries, searchTaxa).status, "exact");
+  const syn = matchName("Heterandria holbrooki", entries, searchTaxa);
+  assert.equal(syn.status, "synonym");
+  assert.match(syn.note, /Gambusia holbrooki/);
+  const typo = matchName("Aphyosemion australle", entries, searchTaxa);
+  assert.equal(typo.status, "spelling");
+  assert.equal(typo.label, "Aphyosemion australe");
+  assert.equal(matchName("Gambusia affinis", entries, searchTaxa).status, "genus");
+  const cut = matchName("Gambusia holbro", entries, searchTaxa);
+  assert.deepEqual([cut.status, cut.label], ["spelling", "Gambusia holbrooki"]);
+  assert.equal(matchName("Danio rerio", entries, searchTaxa).status, "none");
+  assert.equal(matchName("", entries, searchTaxa).status, "blank");
+  assert.equal(matchName("Danio rerio", [], searchTaxa).status, "nolist");
+});
+
+test("species numbered by points, unnamed rows last", () => {
+  const t = readTable("species,lat,lon\nBeta bb,1.11,2.22\nAlpha aa Smith,1.12,2.23\nAlpha aa,1.13,2.24\n,1.14,2.25\nGamma cc,95,1\n");
+  const g = speciesGroups(reviewRows(t, suggestMapping(t)), ["#111", "#222", "#333"]);
+  assert.deepEqual(g.map((x) => [x.num, x.name, x.rows]), [[1, "Alpha aa", [2, 3]], [2, "Beta bb", [1]], [3, "", [4]]]);
+  assert.equal(g[2].color, "#6b7280");
+});

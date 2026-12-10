@@ -886,3 +886,14 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .loc-actions { white-space: nowrap; }
 .loc-actions .btn { padding: 0.1rem 0.4rem; font-size: 0.72rem; }
 .loc-edit { width: 6.5rem; font-size: 0.78rem; }
+.loc-map-controls { align-items: center; gap: 0.6rem; }
+.loc-map-controls label { font-size: 0.8rem; }
+.loc-key { list-style: none; padding: 0; margin: 0.4rem 0; display: grid; gap: 0.35rem; }
+.loc-key li { display: flex; align-items: flex-start; gap: 0.45rem; font-size: 0.82rem; }
+.loc-key-name { flex: 1; }
+.loc-num { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; border-radius: 50%; color: #fff; font-weight: 700; font-size: 0.72rem; border: 2px solid #111827; flex: none; }
+.loc-match-ok { color: #2d6a4f; font-size: 0.75rem; }
+.loc-match-near { color: #b45309; font-size: 0.75rem; }
+.loc-match-none { color: #6b7280; font-size: 0.75rem; }
+.loc-popup { font-size: 0.8rem; display: grid; gap: 0.2rem; }
+.loc-popup .btn { padding: 0.05rem 0.35rem; font-size: 0.7rem; }

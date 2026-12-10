@@ -546,3 +546,80 @@ export function rowsToCsv(rows: LocRow[]): string {
   }
   return lines.join("\n") + "\n";
 }
+
+// --- Species names (Stage 17 part 2) -------------------------------------------------------
+
+/** The name to look up: genus and epithet (and a third lower-case word), without authorship,
+ *  subgenus, cf./aff. or question marks. "sp." and "spp." leave the genus alone. */
+export function cleanName(raw: string): string {
+  const words = String(raw || "").replace(/[?]/g, " ").replace(/\([A-Z][a-z]+\)/g, " ").trim().split(/\s+/).filter((w) => w);
+  const out: string[] = [];
+  for (const w of words) {
+    const lw = w.toLowerCase().replace(/[.,;]+$/, "");
+    if (lw === "cf" || lw === "aff" || lw === "nr" || lw === "ssp" || lw === "subsp" || lw === "var") continue;
+    if (!out.length) {
+      if (!/^[A-Z][a-zA-Z-]+$/.test(w)) return "";
+      out.push(w[0] + w.slice(1).toLowerCase());
+      continue;
+    }
+    if (lw === "sp" || lw === "spp" || /^sp\d*$/.test(lw)) break;
+    if (!/^[a-z][a-z-]+$/.test(w.replace(/[.,;]+$/, ""))) break;
+    out.push(lw);
+    if (out.length === 3) break;
+  }
+  return out.join(" ");
+}
+
+export interface NameMatch {
+  name: string; // cleaned
+  status: string; // exact | synonym | common | spelling | genus | none | blank | nolist
+  label: string; // the name in this map
+  entry: any; // the taxon entry to select, or null
+  note: string; // plain words for the panel
+}
+
+/** Match a written name against this map's taxon entries with the Stage 11 search (injected). */
+export function matchName(raw: string, entries: any[], search: any): NameMatch {
+  const name = cleanName(raw);
+  const none: NameMatch = { name, status: name ? "none" : "blank", label: "", entry: null, note: name ? "not in this map's species list" : "no species name" };
+  if (!name) return none;
+  if (!entries || !entries.length) return { ...none, status: "nolist", note: "this map has no species list to match against" };
+  const norm = name.toLowerCase();
+  const hits = search(entries, name, 8) || [];
+  const exact = hits.find((e: any) => e.norm === norm && !e.hint);
+  if (exact) {
+    if (exact.kind === "species") return { name, status: "exact", label: exact.label, entry: exact, note: "in this map" };
+    if (exact.kind === "synonym") return { name, status: "synonym", label: exact.label, entry: exact, note: exact.detail };
+    if (exact.kind === "common") return { name, status: "common", label: exact.label, entry: exact, note: exact.detail };
+    return { name, status: "genus", label: exact.label, entry: exact, note: `${exact.kind} in this map` };
+  }
+  // A spelling suggestion, Latin ending or a name the written one begins (a cut-off epithet).
+  const words = name.split(" ").length;
+  const near = hits.find((e: any) => (e.kind === "species" || e.kind === "synonym") && e.norm.split(" ").length === words &&
+    (e.hint || e.norm.startsWith(norm)));
+  if (near && words >= 2) return { name, status: "spelling", label: near.label, entry: near, note: `${near.hint || "closest name"}: ${near.label}?` };
+  const genus = name.split(" ")[0];
+  if (name.includes(" ")) {
+    const g = (search(entries, genus, 4) || []).find((e: any) => e.kind === "genus" && e.norm === genus.toLowerCase());
+    if (g) return { name, status: "genus", label: g.label, entry: g, note: `genus ${g.label} is in this map, this species is not` };
+  }
+  return none;
+}
+
+export interface SpeciesGroup {
+  name: string; // cleaned name, or "" for rows without one
+  num: number; // 1-based key number
+  color: string;
+  rows: number[]; // row numbers
+}
+
+/** Number the species of the accepted rows: most points first, then by name; rows without a name last. */
+export function speciesGroups(rows: LocRow[], palette: string[]): SpeciesGroup[] {
+  const by: any = {};
+  for (const r of acceptedRows(rows)) {
+    const k = cleanName(r.species);
+    (by[k] = by[k] || []).push(r.n);
+  }
+  const names = Object.keys(by).sort((a, b) => (a === "" ? 1 : 0) - (b === "" ? 1 : 0) || by[b].length - by[a].length || a.localeCompare(b));
+  return names.map((name, i) => ({ name, num: i + 1, color: name === "" ? "#6b7280" : palette[i % palette.length], rows: by[name] }));
+}

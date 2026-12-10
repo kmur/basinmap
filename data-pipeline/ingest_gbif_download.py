@@ -911,9 +911,10 @@ def build_release_from_download(
         synonyms: Dict[str, Any] = {}
         if checklist is not None:
             have = {str(k) for k in species_totals}
-            for alias, key in (outputs["taxonomy_aliases"].get("aliases") or {}).items():
-                if str(key) in have:
-                    synonyms[alias] = key
+            # (Not "key": that name holds the GBIF download key, written to the manifest below.)
+            for alias, alias_key in (outputs["taxonomy_aliases"].get("aliases") or {}).items():
+                if str(alias_key) in have:
+                    synonyms[alias] = alias_key
         try:
             griis_doc = build_griis(client.get_json, accepted, synonyms, enrichment_dir or gbif_dir / "enrichment", log=log)
             (staging_dir / "griis.json").write_text(
