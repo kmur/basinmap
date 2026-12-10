@@ -211,6 +211,10 @@ test("Stage 16: datasets grouped by theme", async () => {
   ] });
   const g = groupDatasets(entries);
   assert.deepEqual(g.map(([t, l]) => [t, l.map((e) => e.id)]),
-    [["", ["old"]], ["Fishes", ["default", "cichlidae"]], ["Amphibians", ["dendrobatidae"]], ["Invasive species", ["invasive-watch"]]]);
+    [["Fishes", ["default", "cichlidae"]], ["Amphibians", ["dendrobatidae"]], ["Invasive species", ["invasive-watch"]], ["Other", ["old"]]]);
+  // A catalog without any themes stays one plain list.
+  const plain = groupDatasets(normalizeCatalog({ datasets: [{ id: "default", title: "A", manifest_path: "/releases/manifest.json" },
+    { id: "b", title: "B", manifest_path: "/releases/datasets/b/manifest.json" }] }));
+  assert.deepEqual(plain.map(([t, l]) => [t, l.length]), [["", 2]]);
   assert.equal(entries.find((e) => e.id === "dendrobatidae")!.theme, "Amphibians");
 });

@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""A readable summary of a built release for the GitHub run page (Build data release > Summary).
+
+    python3 data-pipeline/release_summary.py build-r2/releases/v0.1.0-x/release_manifest.json
+
+Records, species, basins, records outside every basin and how far they lie (land and sea apart when the
+build had the GSHHG land check), new-record alerts, and checks that catch known build problems
+(for example a download key that is not a GBIF download key).
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Dict, List
+
+BANDS = ["<=0.1", "<=0.25", "<=0.5", "<=1", "<=2", "<=5", "<=10", "<=25", "<=50"]
+
+
+def _n(v: Any) -> str:
+    return f"{v:,}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v if v is not None else "")
+
+
+def _share(part: Any, whole: Any) -> str:
+    try:
+        return f"{100.0 * float(part) / float(whole):.1f}%" if whole else ""
+    except (TypeError, ValueError):
+        return ""
+
+
+def summary_markdown(m: Dict[str, Any]) -> str:
+    c = m.get("counts", {}) or {}
+    p = m.get("provenance", {}) or {}
+    lines: List[str] = []
+    occ = c.get("occurrences", 0)
+    outside = c.get("unassigned_occurrences", 0)
+    lines += ["| | |", "|---|---|",
+              f"| Release | {m.get('current_version', '')} |",
+              f"| GBIF DOI | {p.get('gbif_doi', '')} |",
+              f"| Records | {_n(occ)} |",
+              f"| Species | {_n(c.get('species'))} ({_n(c.get('threatened_species'))} threatened) |",
+              f"| Basins (level {p.get('hydrobasins', {}).get('level', '')}) | {_n(c.get('basins'))} |",
+              f"| Records outside every basin | {_n(outside)} ({_share(outside, occ)}) |",
+              f"| Snapped to a basin | {_n(c.get('snapped_occurrences', 0))} (at sea within {c.get('coastal_snap_km', 0)} km, "
+              f"on land within {c.get('land_snap_km', 0)} km) |"]
+    cum = c.get("outside_basin_within_km") or {}
+    land = c.get("outside_basin_on_land_within_km")
+    sea = c.get("outside_basin_at_sea_within_km")
+    if cum:
+        lines += ["", "**Records outside every basin, by distance to the nearest basin** (how many a limit would bring in):", ""]
+        if land is not None and sea is not None:
+            lines += [f"Land check ({(p.get('landmask') or {}).get('file', 'land mask')}): "
+                      f"{_n(c.get('outside_basin_on_land'))} on land, {_n(c.get('outside_basin_at_sea'))} at sea.", "",
+                      "| Within | All | On land | At sea |", "|---|---|---|---|"]
+            lines += [f"| {b[2:]} km | {_n(cum.get(b, 0))} | {_n(land.get(b, 0))} | {_n(sea.get(b, 0))} |" for b in BANDS]
+        else:
+            lines += ["No land check in this build (GSHHG not available).", "", "| Within | Records |", "|---|---|"]
+            lines += [f"| {b[2:]} km | {_n(cum.get(b, 0))} |" for b in BANDS]
+    al = (m.get("layers", {}) or {}).get("alerts")
+    if al:
+        lines += ["", ("New-record alerts: first release of this map (the baseline)." if al.get("baseline") else
+                       f"New-record alerts against {al.get('previous_version')}: {_n(al.get('alerts'))} "
+                       f"({_n(al.get('possible_introductions', 0))} possible introductions).")]
+    checks: List[str] = []
+    key = str(p.get("gbif_download_key") or "")
+    if not re.fullmatch(r"\d{7}-\d{15}", key):
+        checks.append(f"GBIF download key `{key}` is not a download key")
+    if occ and outside / max(occ, 1) > 0.15:
+        checks.append(f"{_share(outside, occ)} of records fall outside every basin")
+    if "landmask" not in p:
+        checks.append("no land check (GSHHG download failed or not configured)")
+    lines += ["", "Checks: " + ("; ".join(checks) if checks else "all fine") + "."]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: List[str]) -> int:
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    path = Path(argv[1])
+    if not path.is_file():
+        print(f"(no manifest at {path})")
+        return 0
+    print(summary_markdown(json.loads(path.read_text("utf-8"))), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

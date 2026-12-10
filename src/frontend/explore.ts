@@ -88,11 +88,15 @@ export interface DatasetEntry {
 /** Stage 16: selector groups in a fixed order; anything else after them, by name. */
 export const THEME_ORDER = ["Fishes", "Amphibians", "Invasive species", "Regional", "Other"];
 
-/** Entries grouped by theme for the dataset selector: [[theme, entries], ...]; ungrouped first. */
+/**
+ * Entries grouped by theme for the dataset selector: [[theme, entries], ...]. A catalog without themes
+ * stays one plain list (""); once any map has a theme, maps without one go under "Other".
+ */
 export function groupDatasets(entries: DatasetEntry[]): Array<[string, DatasetEntry[]]> {
   const groups: Map<string, DatasetEntry[]> = new Map();
+  const themed = entries.some((e) => Boolean(e.theme));
   for (const e of entries) {
-    const t = e.theme || "";
+    const t = e.theme || (themed ? "Other" : "");
     const list = groups.get(t);
     if (list) list.push(e);
     else groups.set(t, [e]);
