@@ -4,6 +4,7 @@
 // browser; nothing is uploaded. Parsing and checks live in localities.ts (unit-tested).
 import { assignLevel, assignmentSummary } from "./basinassign.ts";
 import { buildDwca, zipStore } from "./dwca.ts";
+import { sensitiveBadgeHtml, sensitiveText } from "./sensitive.ts";
 import { localitiesTable, parseProject, printableHtml, projectJson, tableCsv } from "./locexport.ts";
 import { KEY_PALETTE, LETTER_FONT, searchTaxa } from "./explore.ts";
 import {
@@ -48,6 +49,7 @@ const st: LocState = { table: null, mapping: null, rows: [], saved: {}, fixes: {
 // The map and data access, given by app.ts once the map exists (connectLocalities).
 let ctx: any = null;
 const SIZES: any = { s: 4.5, m: 6.5, l: 9 };
+let dwcTouched = false; // the user chose the coordinate rounding themselves
 const NEAR_KM = 10; // "nearest basin" hint for points just off a coast or on a small island
 
 function el(id: string): any {
@@ -447,6 +449,7 @@ export function initLocalities(): void {
   el("loc-download").addEventListener("click", download);
   el("loc-save").addEventListener("click", saveProject);
   el("dwc-go").addEventListener("click", downloadDwca);
+  el("dwc-generalise").addEventListener("change", () => { dwcTouched = true; });
   el("loc-print").addEventListener("click", () => { void openPrintable(); });
   initMapControls();
   render();
@@ -607,6 +610,25 @@ function zoomToPoints(): void {
   else ctx.map.fitBounds([[w, s], [e, n]], { padding, maxZoom: 9 });
 }
 
+/** Stage 18: the sensitive entry of a species group, through its name match (not for genus-only matches). */
+function groupSensitive(g: any): any {
+  const m = g && g.name ? st.matches[g.name] : null;
+  if (!m || !m.entry || m.status === "genus" || !ctx || !ctx.sensitive) return null;
+  return ctx.sensitive((m.entry.speciesKeys || [])[0]);
+}
+
+/** Round coordinates by default in the archive when the list holds sensitive species (unless the user chose). */
+function updateDwcSensitivity(): void {
+  const note = el("dwc-sens");
+  if (!note) return;
+  const sens = st.groups.filter((g: any) => groupSensitive(g));
+  if (!sens.length) { note.textContent = ""; return; }
+  note.textContent = `${sens.length} species in your list ${sens.length === 1 ? "is" : "are"} sensitive (` +
+    sens.slice(0, 4).map((g: any) => `${g.name}: ${sensitiveText(groupSensitive(g)).replace(/^Sensitive: /, "")}`).join("; ") +
+    (sens.length > 4 ? "; …" : "") + "). Coordinates are rounded to 0.1° by default; change it above if your publisher handles sensitive locations.";
+  if (!dwcTouched) el("dwc-generalise").value = "0.1";
+}
+
 function matchHtml(m: any): string {
   if (!m) return '<span class="muted-note">no species name</span>';
   const cls = m.status === "exact" || m.status === "synonym" || m.status === "common" ? "loc-match-ok" : m.status === "none" ? "loc-match-none" : "loc-match-near";
@@ -624,8 +646,9 @@ function renderMapSection(): void {
     const m = g.name ? st.matches[g.name] : null;
     const show = m && m.entry ? `<button type="button" class="btn btn-small btn-ghost" data-show-taxon="${esc(g.name)}" title="Select ${esc(m.label)} in this map to compare with its GBIF records">Show GBIF records</button>` : "";
     return `<li><span class="loc-num" style="background:${esc(g.color)}">${g.num}</span>
-      <span class="loc-key-name">${g.name ? `<em>${esc(g.name)}</em>` : '<span class="muted-note">no species name</span>'} <span class="muted">${g.rows.length}</span><br>${g.name ? matchHtml(m) : ""}</span> ${show}</li>`;
+      <span class="loc-key-name">${g.name ? `<em>${esc(g.name)}</em>` : '<span class="muted-note">no species name</span>'} <span class="muted">${g.rows.length}</span> ${sensitiveBadgeHtml(groupSensitive(g), esc)}<br>${g.name ? matchHtml(m) : ""}</span> ${show}</li>`;
   }).join("");
+  updateDwcSensitivity();
   const noMap = !(ctx && ctx.map);
   el("loc-nomap").classList.toggle("hidden", !noMap);
 }

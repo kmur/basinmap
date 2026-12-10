@@ -1,0 +1,25 @@
+{
+  "about": "Stage 18: taxa treated as sensitive beyond IUCN CR, EN and VU (which every release flags from the species' own IUCN category). 'cites' lists CITES-listed taxa in the groups basinmap.org maps; 'trade' lists taxa targeted by collectors or the pet and aquarium trade (curated; add a short reason and a source for each). Genus entries cover every species of the genus. Sensitive species stay mapped from public GBIF records; the flag affects what basinmap.org itself publishes from user submissions and lists (Stage 18 parts 2-3). Check 'cites' against the current CITES appendices (checklist.cites.org) when CITES amends them.",
+  "sources": {
+    "cites": "CITES Appendices I, II and III (Appendix II entries for Dendrobatidae and Aromobatidae as listed since the 4 April 2017 appendices; no fishes of Cyprinodontiformes, Cichlidae, Melanotaeniidae, Poeciliidae, Channidae or Cyprinus are listed). Checked 2026-12-10 against a secondary list; confirm at checklist.cites.org."
+  },
+  "cites": [
+    {"name": "Adelphobates", "rank": "genus", "appendix": "II"},
+    {"name": "Ameerega", "rank": "genus", "appendix": "II"},
+    {"name": "Andinobates", "rank": "genus", "appendix": "II"},
+    {"name": "Dendrobates", "rank": "genus", "appendix": "II"},
+    {"name": "Epipedobates", "rank": "genus", "appendix": "II"},
+    {"name": "Excidobates", "rank": "genus", "appendix": "II"},
+    {"name": "Minyobates", "rank": "genus", "appendix": "II"},
+    {"name": "Oophaga", "rank": "genus", "appendix": "II"},
+    {"name": "Phyllobates", "rank": "genus", "appendix": "II"},
+    {"name": "Ranitomeya", "rank": "genus", "appendix": "II"},
+    {"name": "Hyloxalus azureiventris", "rank": "species", "appendix": "II"},
+    {"name": "Allobates femoralis", "rank": "species", "appendix": "II"},
+    {"name": "Allobates hodli", "rank": "species", "appendix": "II"},
+    {"name": "Allobates myersi", "rank": "species", "appendix": "II"},
+    {"name": "Allobates zaparo", "rank": "species", "appendix": "II"},
+    {"name": "Anomaloglossus rufulus", "rank": "species", "appendix": "II"}
+  ],
+  "trade": []
+}

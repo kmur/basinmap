@@ -68,6 +68,7 @@ from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load
                         tile_monthly_spec, tile_scalars)  # noqa: E402
 import coastal  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
+from sensitive import build as build_sensitive  # noqa: E402
 
 LANDMASK_CITATION = ("Wessel, P., Smith, W. H. F. (1996): A global, self-consistent, hierarchical, high-resolution "
                      "shoreline database. J. Geophys. Res. 101(B4): 8741-8743 (GSHHG, NOAA NCEI, LGPL); used only to "
@@ -933,6 +934,20 @@ def build_release_from_download(
         species_index_counts = outputs["species_index"]["counts"]
         log(f"species index: {species_index_counts}")
 
+    # --- Sensitive species (Stage 18 part 1): IUCN CR/EN/VU, CITES-listed or trade-targeted ----------
+    sens_rows = []
+    sens_synonyms: Dict[str, List[str]] = defaultdict(list)
+    if checklist is not None:
+        sens_rows = [(r["key"], r["name"], r.get("iucn", "")) for r in outputs["species_index"].get("species", [])]
+        for alias, alias_key in (outputs["taxonomy_aliases"].get("aliases") or {}).items():
+            sens_synonyms[str(alias_key)].append(alias)
+    else:
+        sens_rows = [(sk, tot["name"], iucn_map.get(str(sk)) or tot.get("iucn") or "") for sk, tot in species_totals.items() if tot.get("name")]
+    sensitive_doc = build_sensitive(sens_rows, sens_synonyms)
+    (staging_dir / "sensitive.json").write_text(
+        json.dumps({**sensitive_doc, "release_version": version}, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+    log(f"sensitive species: {sensitive_doc['counts']}")
+
     # --- GRIIS country checklists (Stage 14 part 2): a country-level flag, never a basin verdict --
     griis_path = None
     griis_doc: Optional[Dict[str, Any]] = None
@@ -1309,6 +1324,8 @@ def build_release_from_download(
                               "schema": "basinmap-basin-species/1"},
             "alerts": {"json": f"/releases/{version}/alerts.json", "csv": f"/releases/{version}/alerts.csv",
                        "atom": f"/releases/{version}/alerts.atom", **alert_counts},
+            "sensitive": {"path": f"/releases/{version}/sensitive.json", "schema": "basinmap-sensitive/1",
+                          **sensitive_doc["counts"]},
             **({"griis": {"path": griis_path, "schema": "basinmap-griis/1", **griis_counts,
                           "source": GRIIS_SOURCE}} if griis_path else {}),
             **({"basin_levels": {

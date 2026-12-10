@@ -87,6 +87,7 @@ import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } f
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
+import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
@@ -184,6 +185,7 @@ interface AppState {
   networks: Record<string, any>; // Stage 15: per level { net, loaded: Set of files }
   spread: { on: boolean; until: number; playing: any; doc: any; basins: SpreadBasin[]; level: string };
   griis: any; // Stage 14 part 2: GRIIS country checklists (griis.json), or null
+  sensitive: any; // Stage 18: sensitive species of the release (sensitive.json), or null
   rowByKey: Map<string, any>;
   // Stage 10
   levels: BasinLevel[];
@@ -254,6 +256,7 @@ const state: AppState = {
   networks: {},
   spread: { on: false, until: 0, playing: null, doc: null, basins: [], level: "" },
   griis: null,
+  sensitive: null,
   rowByKey: new Map<string, any>(),
   levels: [],
   levelMode: "auto",
@@ -490,7 +493,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "" };
     const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+      .map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
     const introList = introducedSpecies(shard.species || []);
@@ -811,7 +814,7 @@ function renderReport(): void {
   const threatenedSpecies = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const rows = species
     .map((sp: any) => `<tr>
-        <td><em>${escapeHtml(sp.scientificName)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)}</td>
+        <td><em>${escapeHtml(sp.scientificName)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)}</td>
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
@@ -1036,7 +1039,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
   if (title) title.textContent = name;
   const species = sortChecklist(filterChecklist(c.species || [], r.query, r.iucn), r.sort);
   const rows = species
-    .map((sp: any) => `<tr><td><em>${escapeHtml(sp.name)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${griisBadgeFor(sp.key, { [c.code]: 1 })}</td>
+    .map((sp: any) => `<tr><td><em>${escapeHtml(sp.name)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${griisBadgeFor(sp.key, { [c.code]: 1 })} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
       <td><span class="iucn-badge iucn-${escapeHtml(sp.iucn || "NE")}">${escapeHtml(sp.iucn || "NE")}</span></td>
       <td class="num">${escapeHtml(Number(sp.count).toLocaleString("en-US"))}</td>
       <td>${referenceLinksHtml(sp.key, sp.name, 2)}</td></tr>`)
@@ -3185,6 +3188,7 @@ function initMapLibreIfAvailable(): boolean {
       entries: () => state.taxonEntries,
       select: (entry: any) => applySelection(entry),
       openBasin: (props: any, levelKey: string) => loadAndRenderBasinShard(props as BasinScalarProperties, levelKey),
+      sensitive: (key: any) => sensitiveInfo(state.sensitive, key),
       // Stage 17 part 3: exports
       // (Block bodies, and no "f(x) : y" before an arrow: the build's type stripper reads that as a return type.)
       datasetId: () => {
@@ -3556,6 +3560,7 @@ function speciesInfoHtml(row: any): string {
   return `<div class="species-info">
       <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span></div>
       <div class="muted-note">${escapeHtml(row.family || "")}${row.iucn ? ` · <span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
+      ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. GBIF records stay mapped.</div>` : ""}
       ${(row.vernacular || []).length ? `<div class="muted-note">Common names: ${escapeHtml((row.vernacular || []).slice(0, 4).join(", "))}</div>` : ""}
       ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => `<em>${escapeHtml(n)}</em>`).join(", ")}</div>` : ""}
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
@@ -4100,6 +4105,16 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
         if (state.griis && state.selection) renderSpeciesKey();
       })
       .catch(() => { state.griis = null; });
+  }
+  state.sensitive = null;
+  if (layers.sensitive && layers.sensitive.path) {
+    fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.sensitive.path), 15000)
+      .then((doc: any) => {
+        state.sensitive = doc && doc.species ? doc : null;
+        if (state.sensitive && state.selection) renderSpeciesKey();
+        localitiesEntriesChanged();
+      })
+      .catch(() => { state.sensitive = null; });
   }
   if (!layers.species_index) return;
   const [index, aliases] = await Promise.all([

@@ -325,6 +325,10 @@ class TestGbifDownloadIngest(unittest.TestCase):
         self.assertEqual(manifest["counts"]["basins"], 6)
         self.assertTrue(manifest["provenance"]["iucn_source"].startswith("GBIF API"))
         self.assertEqual(manifest["provenance"]["hydrobasins"]["level"], 6)
+        # Stage 18: VU species of the fixture are flagged sensitive (IUCN from the GBIF API fake).
+        sens = json.loads((root / manifest["layers"]["sensitive"]["path"].lstrip("/")).read_text())
+        self.assertGreater(manifest["layers"]["sensitive"]["iucn"], 0)
+        self.assertTrue(all(v["reasons"] for v in sens["species"].values()))
 
         # Every archive sits under the CDN budget and is checksummed.
         for name in ("basins", "occurrences"):

@@ -274,6 +274,12 @@ class TestColRelease(TestGbifDownloadIngest):
         bins = next(l for l in m["layers"]["species_bins"]["fields"] if l == "speciesKey")
         self.assertEqual(bins, "speciesKey")
         self.assertEqual(m["provenance"]["gbif_download_key"], json.loads((gbif_dir / "download_metadata.json").read_text())["key"])
+        # Stage 18: every release lists its sensitive species (here: the fixture's IUCN-threatened ones).
+        sl = m["layers"]["sensitive"]
+        sdoc = json.loads((root / sl["path"].lstrip("/")).read_text())
+        self.assertEqual(sdoc["schema"], "basinmap-sensitive/1")
+        self.assertEqual(sl["sensitive"], len(sdoc["species"]))
+        self.assertTrue(all(any(r.startswith("IUCN ") for r in v["reasons"]) for v in sdoc["species"].values()))
 
         # GRIIS with synonyms walks the taxonomy aliases; that loop once reused the name of the download
         # key, so every manifest stored a species ID as its GBIF download key (fixed 2026-12-10).
