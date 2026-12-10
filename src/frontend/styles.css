@@ -813,3 +813,17 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .est-native { background: #dcfce7; color: #166534; border-color: #86efac; }
 .est-mixed { background: #fef9c3; color: #854d0e; border-color: #fde047; }
 .est-uncertain { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+.est-griis { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
+.griis-line { color: #5b21b6; }
+.alerts-links { gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.8rem; }
+.alerts-filters { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
+.alerts-filters select, .alerts-filters input { font-size: 0.78rem; min-width: 0; flex: 1; }
+.alerts-list { list-style: none; padding: 0; margin: 0; max-height: 22rem; overflow: auto; font-size: 0.82rem; }
+.alerts-list li { padding: 0.3rem 0; border-bottom: 1px solid #eef2f7; }
+/* Stage 14 part 4: spread over time */
+.spread-box { margin-top: 0.6rem; padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 6px; background: #f8fafc; }
+.spread-controls { display: flex; gap: 0.4rem; align-items: center; margin: 0.3rem 0; }
+.spread-controls input[type="range"] { flex: 1; }
+.spread-decades { display: flex; align-items: flex-end; gap: 1px; height: 42px; margin-top: 0.3rem; }
+.spread-decades span { flex: 1; min-width: 2px; border-radius: 1px 1px 0 0; }
+.spread-axis { display: flex; justify-content: space-between; font-size: 0.68rem; color: #64748b; }

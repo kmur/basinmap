@@ -88,3 +88,12 @@ test("anything malformed or unsafe is dropped", () => {
   assert.equal(v.pin, undefined);
   assert.equal(v.camera, undefined, "latitude beyond Web Mercator");
 });
+
+test("spread over time travels in links", async () => {
+  const { encodeView, parseView } = await import("../src/frontend/viewstate.ts");
+  assert.equal(encodeView({ spread: 0 }).includes("sp=all"), true);
+  assert.equal(parseView("?sp=1930").spread, 1930);
+  assert.equal(parseView("?sp=all").spread, 0);
+  assert.equal(parseView("?sp=19x0").spread, undefined);
+  assert.equal(parseView("?sp=1200").spread, undefined);
+});

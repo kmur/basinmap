@@ -68,14 +68,18 @@ def aggregate_level(
     assigned = 0
     for i, (lon, lat, sk, species, family, iucn, yr, *rest) in enumerate(rows):
         est = rest[0] if rest else ""
+        cc = rest[1] if len(rest) > 1 else ""
         if i and i % 100_000 == 0:
             progress(f"level {level}: {i:,}/{len(rows):,} records assigned")
         bidx = index.lookup(lon, lat)
         if bidx is None:
             continue
         assigned += 1
-        a = agg.setdefault(bidx, {"n": 0, "species": {}, "years": defaultdict(int), "min_year": None, "max_year": None})
+        a = agg.setdefault(bidx, {"n": 0, "species": {}, "years": defaultdict(int), "min_year": None, "max_year": None,
+                                  "countries": defaultdict(int)})
         a["n"] += 1
+        if cc:
+            a["countries"][cc] += 1
         if yr:
             a["years"][str(yr)] += 1
             a["min_year"] = yr if a["min_year"] is None else min(a["min_year"], yr)
@@ -139,6 +143,7 @@ def build_level_outputs(
             "bbox": [round(v, 5) for v in geometry_bbox(feat["geometry"])],
             "species": species,
             "temporal_histogram": dict(sorted(a["years"].items())) if a else {},
+            "countries": dict(sorted(a["countries"].items(), key=lambda kv: -kv[1])) if a else {},
             **({"environment": basin_environment(atlas, hybas_id)} if atlas else {}),
         }
         if group:

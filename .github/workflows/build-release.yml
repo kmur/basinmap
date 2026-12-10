@@ -116,9 +116,11 @@ jobs:
           if [ "${{ inputs.target }}" = "production" ]; then
             echo "BUCKET=basinmap-public-data" >> "$GITHUB_ENV"
             echo "VERIFY_URL=https://data.basinmap.org" >> "$GITHUB_ENV"
+            echo "SITE_URL=https://basinmap.org" >> "$GITHUB_ENV"
           else
             echo "BUCKET=basinmap-public-data-staging" >> "$GITHUB_ENV"
             echo "VERIFY_URL=https://staging.basinmap.org/api/r2" >> "$GITHUB_ENV"
+            echo "SITE_URL=https://staging.basinmap.org" >> "$GITHUB_ENV"
           fi
 
       - name: Pipeline unit tests
@@ -224,11 +226,30 @@ jobs:
         if: inputs.taxonomy == 'backbone' && inputs.taxon_key != ''
         run: python3 data-pipeline/taxonomy.py fetch --taxon-key "${{ inputs.taxon_key }}" --workdir "$WORK/taxonomy"
 
+      - name: Fetch the live release's species index (Stage 14 new-record alerts)
+        run: |
+          mkdir -p "$WORK/previous"
+          npx wrangler r2 object get "${BUCKET}/releases/manifest.json" --remote --file "$WORK/previous/manifest.json" >/dev/null 2>&1 || true
+          P=$(python3 -c 'import json,sys
+          try: print(json.load(open(sys.argv[1]))["layers"]["basin_species"]["path"])
+          except Exception: print("")' "$WORK/previous/manifest.json")
+          if [[ "$P" =~ ^/releases/v[0-9A-Za-z.-]+/basin_species\.json$ ]]; then
+            npx wrangler r2 object get "${BUCKET}${P}" --remote --file "$WORK/previous/basin_species.json" >/dev/null 2>&1 \
+              || rm -f "$WORK/previous/basin_species.json"
+            echo "previous species index: $P"
+          else
+            echo "No species index in the live release: this build is the baseline for alerts."
+          fi
+
       - name: Build release
         run: |
           LEVEL=$(printf '%02d' "${{ inputs.hydrobasins_level }}")
           CHECKLIST=()
           [ -n "${{ inputs.taxon_key }}" ] && CHECKLIST=(--checklist "$WORK/taxonomy/checklist.json")
+          PREV=()
+          [ -s "$WORK/previous/basin_species.json" ] && PREV=(--previous-species-index "$WORK/previous/basin_species.json")
+          GRIIS=()
+          [ -n "${{ inputs.taxon_key }}" ] && GRIIS=(--griis)   # Stage 14: GRIIS country checklists (country-level flag)
           EXTRA=()
           for L in ${{ inputs.extra_levels }}; do
             EXTRA+=("$WORK"/hydrobasins/hybas_*_lev$(printf '%02d' "$L")_v1c.zip)
@@ -239,7 +260,8 @@ jobs:
           python3 data-pipeline/ingest_gbif_download.py build \
             --gbif-dir "$WORK/gbif-${{ steps.request.outputs.key }}" \
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
-            --keep-unassigned "${CHECKLIST[@]}" "${EXTRA[@]}" "${ATLAS[@]}" \
+            --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" \
+            --site-url "$SITE_URL" --data-url "$VERIFY_URL" \
             --version "$VERSION" --output-root build-r2 \
             --basin-zooms 0 "${{ inputs.basin_max_zoom }}" \
             --max-archive-mb 290 | tee /tmp/summary.json

@@ -84,7 +84,10 @@ import {
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
-import { ESTABLISHMENT_ABOUT, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
+import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
+import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
+import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisForCountries, griisSummary, griisText } from "./griis.js";
+import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
 import {
   BASIS_OPTIONS,
   ESTABLISHMENT_OPTIONS,
@@ -168,6 +171,8 @@ interface AppState {
   // Stage 11
   keyType: string;
   speciesGroup: string;
+  spread: { on: boolean; until: number; playing: any; doc: any; basins: SpreadBasin[]; level: string };
+  griis: any; // Stage 14 part 2: GRIIS country checklists (griis.json), or null
   rowByKey: Map<string, any>;
   // Stage 10
   levels: BasinLevel[];
@@ -234,6 +239,8 @@ const state: AppState = {
   useSpeciesKey: false,
   keyType: "gbif_backbone",
   speciesGroup: "",
+  spread: { on: false, until: 0, playing: null, doc: null, basins: [], level: "" },
+  griis: null,
   rowByKey: new Map<string, any>(),
   levels: [],
   levelMode: "auto",
@@ -276,6 +283,10 @@ function selectedMonthly(): any {
 
 /** Levels the current metric can be drawn on (monthly values exist on Levels 3 and 6 only). */
 function metricLevels(): BasinLevel[] {
+  if (state.spread.on) {
+    const lv = state.levels.filter((l) => l.key === state.spread.level);
+    return lv.length ? lv : state.levels;
+  }
   if (!selectedMonthly()) return state.levels;
   const keys = monthlyLevels(state.manifest);
   const lv = state.levels.filter((l) => keys.includes(l.key));
@@ -283,6 +294,7 @@ function metricLevels(): BasinLevel[] {
 }
 
 function metricLevelMode(): string {
+  if (state.spread.on) return "auto";
   if (!selectedMonthly()) return state.levelMode;
   return metricLevels().some((l) => l.key === state.levelMode) ? state.levelMode : "auto";
 }
@@ -308,6 +320,9 @@ function displayMetric(): MetricDef {
 
 /** Choropleth for one HydroBASINS level: colours stretch to the basins in view (Stage 10). */
 function levelFillExpression(levelKey: string): any {
+  if (state.spread.on) {
+    return levelKey === state.spread.level ? spreadExpression(state.spread.basins, state.spread.until) : "rgba(0,0,0,0)";
+  }
   const mm = selectedMonthly();
   if (mm) {
     if (!monthlyLevels(state.manifest).includes(levelKey)) return "#e5e7eb";
@@ -462,7 +477,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "" };
     const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+      .map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
     const introList = introducedSpecies(shard.species || []);
@@ -652,7 +667,7 @@ function renderReport(): void {
   const threatenedSpecies = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const rows = species
     .map((sp: any) => `<tr>
-        <td><em>${escapeHtml(sp.scientificName)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)}</td>
+        <td><em>${escapeHtml(sp.scientificName)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)}</td>
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
@@ -877,7 +892,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
   if (title) title.textContent = name;
   const species = sortChecklist(filterChecklist(c.species || [], r.query, r.iucn), r.sort);
   const rows = species
-    .map((sp: any) => `<tr><td><em>${escapeHtml(sp.name)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div></td>
+    .map((sp: any) => `<tr><td><em>${escapeHtml(sp.name)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${griisBadgeFor(sp.key, { [c.code]: 1 })}</td>
       <td><span class="iucn-badge iucn-${escapeHtml(sp.iucn || "NE")}">${escapeHtml(sp.iucn || "NE")}</span></td>
       <td class="num">${escapeHtml(Number(sp.count).toLocaleString("en-US"))}</td>
       <td>${referenceLinksHtml(sp.key, sp.name, 2)}</td></tr>`)
@@ -991,6 +1006,10 @@ function applyBasinPaint(): void {
 function updateChoropleth(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  if (state.spread.on) {
+    applyBasinPaint();
+    return;
+  }
   const mm = selectedMonthly();
   if (mm) {
     updateMonthlyChoropleth(mm);
@@ -1034,6 +1053,11 @@ function renderChoroplethLegend(): void {
   if (!el) return;
   if (!state.usingMapLibre || !state.showBasins || !state.levels.length) {
     el.classList.add("hidden");
+    return;
+  }
+  if (state.spread.on) {
+    el.classList.remove("hidden");
+    el.innerHTML = spreadLegendHtml();
     return;
   }
   const metric = displayMetric();
@@ -1972,6 +1996,7 @@ function collectView(withReport: boolean): ViewState {
     opacity: opacityDiff(state.opacity),
     pin: state.pinned ? pinParam() : undefined,
     records: filtersActive(state.recordFilters) ? encodeFilters(state.recordFilters) : undefined,
+    spread: state.spread.on ? state.spread.until : undefined,
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
     v.taxon = { kind: state.selection.kind, label: state.selection.label };
@@ -2101,6 +2126,7 @@ async function applyViewLate(v: ViewState): Promise<void> {
     const entry = state.taxonEntries.find((e) => e.kind === taxon.kind && e.label.toLowerCase() === want)
       || state.taxonEntries.find((e) => e.label.toLowerCase() === want);
     if (entry) applySelection(entry);
+    if (entry && v.spread !== undefined) void startSpread(v.spread);
   }
   if (v.pin && state.manifest) {
     try {
@@ -2188,6 +2214,8 @@ function reportSources(manifest: any): string[] {
   const tax = manifest?.provenance?.taxonomy;
   if (tax && tax.source) out.push(`Names: ${tax.source}${tax.source_doi ? `, doi:${tax.source_doi}` : ""} (CC BY 4.0).`);
   out.push("IUCN Red List categories as reported by GBIF (IUCN Red List of Threatened Species).");
+  if (manifest?.layers?.griis) out.push(`Introduced-species listings: ${GRIIS_SOURCE}. ${GRIIS_ABOUT}`);
+  if (manifest?.field_definitions?.introduced_count) out.push(`Native/introduced statements: ${ESTABLISHMENT_SOURCE}.`);
   const bm = state.basemap !== "none" ? BASEMAPS.find((b) => b.id === state.basemap) : null;
   if (bm) out.push(`Background map: ${plainAttribution((bm as any).attribution)}.`);
   if (state.basemap === "gibs") out.push(`${GIBS_CREDIT}, ${state.gibsDate}.`);
@@ -2213,6 +2241,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     const species = sortChecklist(c.species || [], "count").map((sp: any) => ({
       name: sp.name, family: sp.family || "", iucn: sp.iucn || "NE", count: Number(sp.count || 0), years: "",
       linksHtml: referenceLinksHtml(sp.key, sp.name, 5),
+      status: state.griis ? griisText(griisForCountries(state.griis, sp.key, { [c.code]: 1 }), ccName) : "",
     }));
     return {
       kind: "country", title: name, subtitle: `${CONTINENT_NAMES[c.continent || "unknown"] || ""}${c.code !== "unknown" ? ` · ISO 3166-1 ${c.code}` : ""}`,
@@ -2243,7 +2272,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
-    status: statusText(sp.est),
+    status: [statusText(sp.est), state.griis ? griisText(griisForCountries(state.griis, sp.taxonKey, shard.countries), ccName) : ""].filter(Boolean).join(" · "),
   }));
   const threatened = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   let climateHtml = "";
@@ -3292,6 +3321,15 @@ function referenceLinksHtml(key: any, name: string, max: number): string {
     .join(" · ");
 }
 
+function ccName(code: string): string {
+  return countryName(code, navigator.language || "en");
+}
+
+/** GRIIS badge for a species in a basin (countries from the basin's records) or a country. */
+function griisBadgeFor(key: any, countries: any): string {
+  return state.griis ? griisBadgeHtml(griisForCountries(state.griis, key, countries), ccName, escapeHtml) : "";
+}
+
 function speciesInfoHtml(row: any): string {
   const syn = (state.synonyms.get(row.key) || []).slice(0, 6);
   const links = speciesLinks(row, state.keyType, state.speciesGroup);
@@ -3301,6 +3339,7 @@ function speciesInfoHtml(row: any): string {
       <div class="muted-note">${escapeHtml(row.family || "")}${row.iucn ? ` · <span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
       ${(row.vernacular || []).length ? `<div class="muted-note">Common names: ${escapeHtml((row.vernacular || []).slice(0, 4).join(", "))}</div>` : ""}
       ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => `<em>${escapeHtml(n)}</em>`).join(", ")}</div>` : ""}
+      ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}</div>` : ""}
       <div class="muted-note species-source">${state.keyType === "col" ? `Names: Catalogue of Life XR (CC BY 4.0)` : "Names: GBIF Backbone Taxonomy"}</div>
     </div>`;
@@ -3309,6 +3348,7 @@ function speciesInfoHtml(row: any): string {
 function renderSpeciesKey(): void {
   const card = getEl("species-key-card");
   const body = getEl("species-key");
+  if (!state.selection && state.spread.on) setSpread(false);
   if (!card || !body) return;
   if (!state.selection) {
     card.classList.add("hidden");
@@ -3342,7 +3382,8 @@ function renderSpeciesKey(): void {
       <button type="button" class="btn btn-ghost" id="key-show-all">Show all</button>
       ${selectionBounds(rows) || (state.selection as any).bbox ? `<button type="button" class="btn btn-ghost" id="key-fit">Zoom to results</button>` : ""}
       <button type="button" class="btn btn-ghost" id="key-clear">Clear</button>
-    </div>`;
+    </div>
+    <div id="spread-box"></div>`;
   body.querySelectorAll(".key-row").forEach((btn: any) => {
     btn.addEventListener("click", () => {
       const raw = btn.getAttribute("data-key");
@@ -3362,6 +3403,126 @@ function renderSpeciesKey(): void {
   });
   getEl("key-fit")?.addEventListener("click", () => fitToSelection());
   getEl("key-clear")?.addEventListener("click", () => applySelection(null));
+  renderSpreadBox();
+}
+
+// --- Stage 14 part 4: spread over time -----------------------------------------------------
+
+function spreadKeys(): any[] {
+  if (!state.selection) return [];
+  return state.selection.speciesKeys.filter((k: any) => !state.hiddenSpecies.has(k)).slice(0, 400);
+}
+
+function spreadLegendHtml(): string {
+  const st = spreadStats(state.spread.basins, state.spread.until);
+  const label = state.selection ? state.selection.label : "";
+  return `<div class="legend-title">First recorded in basin: <em>${escapeHtml(label)}</em></div>
+    <ul class="legend-bands">${SPREAD_BANDS.labels.map((l, i) => `<li><span class="legend-swatch" style="background:${SPREAD_BANDS.colors[i]}"></span>${escapeHtml(l)}</li>`).join("")}
+      ${state.spread.until ? "" : `<li><span class="legend-swatch" style="background:${SPREAD_UNDATED}"></span>Undated records only</li>`}</ul>
+    <div class="legend-sub">${state.spread.until ? `Reached by ${escapeHtml(state.spread.until)}: ` : ""}${escapeHtml(st.shown)} of ${escapeHtml(st.total)} basins · ${escapeHtml(levelLabel(Number(state.spread.level)))}</div>
+    <div class="legend-about">${escapeHtml(SPREAD_ABOUT)}</div>
+    <div class="legend-sub">GBIF occurrence download doi:${escapeHtml(state.manifest?.provenance?.gbif_doi || "")}</div>`;
+}
+
+function stopSpreadPlay(): void {
+  if (state.spread.playing) clearInterval(state.spread.playing);
+  state.spread.playing = null;
+}
+
+async function startSpread(until: number): Promise<void> {
+  const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  const box = getEl("spread-box");
+  if (!layer || !layer.path || !state.selection) return;
+  state.spread.level = String(layer.level).padStart(2, "0");
+  if (box) box.innerHTML = `<p class="muted-note">Loading first-record years…</p>`;
+  if (!state.spread.doc) {
+    try {
+      state.spread.doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000);
+    } catch (err: any) {
+      if (box) box.innerHTML = `<p class="muted-note">Could not load first-record years: ${escapeHtml(err?.message || err)}</p>`;
+      return;
+    }
+  }
+  state.spread.until = until;
+  setSpread(true);
+  scheduleUrlSync();
+}
+
+function setSpread(on: boolean): void {
+  stopSpreadPlay();
+  state.spread.on = on;
+  if (on) state.spread.basins = spreadBasins(state.spread.doc, spreadKeys());
+  syncMapFiltersAndLayers();
+  applyBasinPaint();
+  renderSpreadBox();
+}
+
+async function renderSpreadBox(): Promise<void> {
+  const box = getEl("spread-box");
+  const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!box) return;
+  if (!layer || !layer.path || !state.selection) {
+    box.innerHTML = "";
+    if (state.spread.on && !state.selection) setSpread(false);
+    return;
+  }
+  state.spread.level = String(layer.level).padStart(2, "0");
+  if (!state.spread.on) {
+    box.innerHTML = `<button type="button" class="btn btn-small" id="spread-on">Spread over time</button>
+      <span class="muted-note"> colour basins by the year this was first recorded there</span>`;
+    getEl("spread-on")?.addEventListener("click", () => void startSpread(0));
+    return;
+  }
+  state.spread.basins = spreadBasins(state.spread.doc, spreadKeys());
+  if (!state.spread.playing) applyBasinPaint();
+  const range = spreadRange(state.spread.basins);
+  const st = spreadStats(state.spread.basins, state.spread.until);
+  const decades = spreadByDecade(state.spread.basins);
+  const maxD = Math.max(1, ...decades.map((d) => d.basins));
+  const until = state.spread.until || (range ? range[1] : 0);
+  box.innerHTML = `<div class="spread-box">
+      <div class="btn-row"><strong>Spread over time</strong>
+        <button type="button" class="btn btn-small btn-ghost" id="spread-off">Back to the basin colours</button></div>
+      ${range ? `<label for="spread-year" class="muted-note">Basins reached by <strong id="spread-year-label">${escapeHtml(state.spread.until || "all years")}</strong>:
+          <span id="spread-count">${escapeHtml(st.shown)} of ${escapeHtml(st.total)}</span></label>
+        <div class="spread-controls">
+          <button type="button" class="btn btn-small" id="spread-play" aria-label="${state.spread.playing ? "Pause" : "Play"}">${state.spread.playing ? "❚❚" : "▶"}</button>
+          <input id="spread-year" type="range" min="${range[0]}" max="${range[1]}" step="1" value="${until}" />
+          <button type="button" class="btn btn-small btn-ghost" id="spread-all">All</button>
+        </div>
+        <div class="spread-decades" role="img" aria-label="Basins first reached per decade">${decades.map((d) => `<span title="${d.decade}s: ${d.basins} basin${d.basins === 1 ? "" : "s"}" style="height:${Math.max(3, Math.round((d.basins / maxD) * 100))}%;background:${spreadColor(d.decade + 5)}"></span>`).join("")}</div>
+        <div class="spread-axis"><span>${decades.length ? decades[0].decade : ""}s</span><span>${decades.length ? decades[decades.length - 1].decade : ""}s</span></div>`
+      : `<p class="muted-note">Only undated records for this selection.</p>`}
+      ${st.introduced ? `<p class="muted-note">${escapeHtml(st.introduced)} of these basins have records stated as introduced.</p>` : ""}
+      <p class="muted-note">${escapeHtml(SPREAD_ABOUT)} Shown on ${escapeHtml(levelLabel(Number(state.spread.level)).toLowerCase())}.</p>
+    </div>`;
+  getEl("spread-off")?.addEventListener("click", () => setSpread(false));
+  const slider = getEl("spread-year");
+  const setYear = (y: number) => {
+    state.spread.until = y;
+    applyBasinPaint();
+    const lab = getEl("spread-year-label");
+    if (lab) lab.textContent = String(y || "all years");
+    const cnt = getEl("spread-count");
+    const s2 = spreadStats(state.spread.basins, y);
+    if (cnt) cnt.textContent = `${s2.shown} of ${s2.total}`;
+    if (slider) slider.value = String(y || (range ? range[1] : 0));
+  };
+  slider?.addEventListener("input", () => { stopSpreadPlay(); setYear(Number(slider.value)); renderSpreadBox(); });
+  getEl("spread-all")?.addEventListener("click", () => { stopSpreadPlay(); setYear(0); renderSpreadBox(); });
+  getEl("spread-play")?.addEventListener("click", () => {
+    if (!range) return;
+    if (state.spread.playing) { stopSpreadPlay(); renderSpreadBox(); return; }
+    let y = state.spread.until && state.spread.until < range[1] ? state.spread.until : range[0];
+    const step = Math.max(1, Math.round((range[1] - range[0]) / 60));
+    setYear(y);
+    state.spread.playing = setInterval(() => {
+      y = Math.min(range[1], y + step);
+      setYear(y);
+      if (y >= range[1]) { stopSpreadPlay(); renderSpreadBox(); }
+    }, 400);
+    renderSpreadBox();
+  });
 }
 
 function initTaxonSearch(): void {
@@ -3434,6 +3595,12 @@ function initTaxonSearch(): void {
 async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   const layers: any = manifest.layers;
   state.useSpeciesKey = Array.isArray(layers.occurrence_point_fields) && layers.occurrence_point_fields.includes("speciesKey");
+  state.griis = null;
+  if (layers.griis && layers.griis.path) {
+    fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.griis.path), 15000)
+      .then((doc: any) => { state.griis = doc && doc.species ? doc : null; })
+      .catch(() => { state.griis = null; });
+  }
   if (!layers.species_index) return;
   const [index, aliases] = await Promise.all([
     fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.species_index), 15000).catch(() => null),
@@ -3448,6 +3615,72 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   state.rowByKey = new Map<string, any>(state.speciesRows.map((r: any) => [String(r.key), r]));
   state.synonyms = synonymsByKey(aliases, index);
   state.taxonEntries = buildTaxonEntries(index, aliases);
+}
+
+// --- Stage 14 part 3: new-record alerts ------------------------------------------------------
+
+let alertsDoc: any = null;
+
+function renderAlertsCard(manifest: any): void {
+  const card = getEl("alerts-card");
+  const summary = getEl("alerts-summary");
+  const body = getEl("alerts-body");
+  const layer = manifest && manifest.layers ? manifest.layers.alerts : null;
+  alertsDoc = null;
+  if (!card || !summary || !body || !layer) {
+    card?.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  summary.textContent = alertsSummary(layer);
+  const feed = state.dataset && state.dataset.id !== "default" ? "" : resolveDataUrl(state.publicDataUrl, "/releases/alerts.atom");
+  const links = [
+    layer.alerts ? `<button id="alerts-show" class="btn btn-small" type="button">Show the list</button>` : "",
+    layer.csv ? `<a href="${escapeHtml(resolveDataUrl(state.publicDataUrl, layer.csv))}" download>CSV</a>` : "",
+    layer.json ? `<a href="${escapeHtml(resolveDataUrl(state.publicDataUrl, layer.json))}" target="_blank" rel="noopener">JSON</a>` : "",
+    feed ? `<a href="${escapeHtml(feed)}" target="_blank" rel="noopener" title="Atom feed: follow it in a feed reader">Feed</a>` : "",
+  ].filter(Boolean);
+  body.innerHTML = `<div class="btn-row alerts-links">${links.join(" ")}</div><div id="alerts-list"></div>
+    <p class="muted-note">${escapeHtml(ALERTS_ABOUT)}</p>`;
+  if (feed && !document.querySelector('link[rel="alternate"][type="application/atom+xml"]')) {
+    const l = document.createElement("link");
+    l.rel = "alternate"; l.type = "application/atom+xml"; l.title = "basinmap.org new records"; l.href = feed;
+    document.head.appendChild(l);
+  }
+  getEl("alerts-show")?.addEventListener("click", () => void showAlertsList(layer));
+}
+
+async function showAlertsList(layer: any): Promise<void> {
+  const list = getEl("alerts-list");
+  if (!list) return;
+  if (!alertsDoc) {
+    list.innerHTML = `<p class="muted-note">Loading…</p>`;
+    try {
+      alertsDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.json), 20000);
+    } catch (err: any) {
+      list.innerHTML = `<p class="muted-note">Could not load the list: ${escapeHtml(err?.message || err)}</p>`;
+      return;
+    }
+  }
+  list.innerHTML = `<div class="alerts-filters">
+      <select id="alerts-kind" aria-label="Which new records">
+        <option value="all">All new records</option><option value="intro">Possible introductions</option><option value="dataset">New to the dataset</option>
+      </select>
+      <input id="alerts-q" type="search" placeholder="Filter by name or basin" aria-label="Filter new records" />
+    </div><ul class="alerts-list" id="alerts-items"></ul>`;
+  const draw = () => {
+    const kind = String((getEl("alerts-kind") as any)?.value || "all");
+    const q = String((getEl("alerts-q") as any)?.value || "");
+    const rows = filterAlerts(alertsDoc.alerts || [], kind, q);
+    const items = getEl("alerts-items");
+    if (!items) return;
+    items.innerHTML = rows.slice(0, 100).map((a: any) => alertRowHtml(a, escapeHtml, location.origin)).join("") +
+      (rows.length > 100 ? `<li class="muted-note">…and ${rows.length - 100} more in the CSV.</li>` : "") +
+      (!rows.length ? `<li class="muted-note">None.</li>` : "");
+  };
+  getEl("alerts-kind")?.addEventListener("change", draw);
+  getEl("alerts-q")?.addEventListener("input", draw);
+  draw();
 }
 
 function renderDatasetSelector(): void {
@@ -3593,6 +3826,8 @@ async function bootstrap(): Promise<void> {
       <strong>Generated:</strong> ${escapeHtml(manifest.generated_at)}
     `;
   }
+
+  renderAlertsCard(manifest);
 
   // Probe PMTiles HTTP 206 byte-range delivery directly from R2 / static layer URL.
   const rangeBadge = getEl("badge-range");

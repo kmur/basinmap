@@ -29,6 +29,7 @@ export interface ViewState {
   camera?: { lng: number; lat: number; zoom: number; bearing: number; pitch: number };
   report?: Record<string, string>; // report, level, basin, shard, country (Stage 12d parameters)
   records?: string; // record filters, encoded by recordfilters.encodeFilters
+  spread?: number; // Stage 14 spread over time: 0 = all years, else "reached by" year
 }
 
 const LAYERS = ["basins", "records", "approved"];
@@ -75,6 +76,7 @@ export function encodeView(v: ViewState): string {
   if (v.years) add("y", `${v.years[0]}-${v.years[1]}`);
   if (v.pin) add("pin", `${v.pin.level}:${v.pin.id}:${v.pin.shard}`);
   add("rf", v.records);
+  if (v.spread !== undefined) add("sp", v.spread ? String(v.spread) : "all");
   if (v.camera) {
     const c = v.camera;
     const parts = [round(c.lng, 4), round(c.lat, 4), round(c.zoom, 2)];
@@ -165,6 +167,9 @@ export function parseView(search: string, today: string): ViewState {
     const enc = encodeFilters(f);
     if (enc) v.records = enc;
   }
+  const sp = p.get("sp");
+  if (sp === "all") v.spread = 0;
+  else if (sp && /^\d{4}$/.test(sp) && Number(sp) >= 1600 && Number(sp) <= 2100) v.spread = Number(sp);
   const cam = (p.get("v") || "").split(",").map(Number);
   if ((cam.length === 3 || cam.length === 5) && cam.every((n) => Number.isFinite(n))) {
     const [lng, lat, zoom, bearing, pitch] = cam;

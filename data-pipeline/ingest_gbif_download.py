@@ -69,6 +69,9 @@ from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load
 from basin_levels import (  # noqa: E402
     DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, write_shards as write_level_shards,
 )
+from griis import SOURCE as GRIIS_SOURCE, build_griis  # noqa: E402
+from spread import species_basins  # noqa: E402
+from alerts import write_all as write_alerts  # noqa: E402
 from establishment import FIELD_DEFINITIONS as ESTABLISHMENT_FIELDS, add_statement, add_year, basin_totals  # noqa: E402
 from release_tiling import (  # noqa: E402
     BASIN_SCALAR_FIELDS,
@@ -655,6 +658,10 @@ def build_release_from_download(
     extra_levels: Optional[Dict[int, Sequence[Path]]] = None,
     basinatlas_dir: Optional[Path] = None,
     level_zooms: Optional[Dict[int, Tuple[int, int]]] = None,
+    griis: bool = False,
+    previous_species_index: Optional[Path] = None,
+    site_url: str = "https://basinmap.org",
+    data_url: str = "https://data.basinmap.org",
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -755,7 +762,8 @@ def build_release_from_download(
                            rec["species"] or "", rec["family"] or "", yr)
         if extra_levels:
             level_rows.append((rec["lon"], rec["lat"], sk or ("" if string_keys else 0), rec["species"] or "", rec["family"] or "",
-                               rec["iucnRedListCategory"] or "", yr or 0, rec.get("establishmentMeans", "")))
+                               rec["iucnRedListCategory"] or "", yr or 0, rec.get("establishmentMeans", ""),
+                               rec.get("countryCode", "")))
         if sk and rec["species"]:
             tot = species_totals.get(sk)
             if tot is None:
@@ -793,8 +801,10 @@ def build_release_from_download(
             continue
         a = agg.setdefault(bidx, {"n": 0, "species": {}, "years": defaultdict(int), "basis": defaultdict(int),
                                   "datasets": defaultdict(int), "iucn_records": defaultdict(int),
-                                  "no_species": 0, "min_year": None, "max_year": None})
+                                  "no_species": 0, "min_year": None, "max_year": None, "countries": defaultdict(int)})
         a["n"] += 1
+        if rec.get("countryCode"):
+            a["countries"][rec["countryCode"]] += 1
         if yr:
             a["years"][str(yr)] += 1
             a["min_year"] = yr if a["min_year"] is None else min(a["min_year"], yr)
@@ -860,6 +870,27 @@ def build_release_from_download(
         taxonomy_aliases_path = f"/releases/{version}/taxonomy_aliases.json"
         species_index_counts = outputs["species_index"]["counts"]
         log(f"species index: {species_index_counts}")
+
+    # --- GRIIS country checklists (Stage 14 part 2): a country-level flag, never a basin verdict --
+    griis_path = None
+    griis_doc: Optional[Dict[str, Any]] = None
+    griis_counts: Dict[str, Any] = {}
+    if griis and client is not None:
+        accepted = {tot["name"]: sk for sk, tot in species_totals.items() if tot.get("name")}
+        synonyms: Dict[str, Any] = {}
+        if checklist is not None:
+            have = {str(k) for k in species_totals}
+            for alias, key in (outputs["taxonomy_aliases"].get("aliases") or {}).items():
+                if str(key) in have:
+                    synonyms[alias] = key
+        try:
+            griis_doc = build_griis(client.get_json, accepted, synonyms, enrichment_dir or gbif_dir / "enrichment", log=log)
+            (staging_dir / "griis.json").write_text(
+                json.dumps({**griis_doc, "release_version": version}, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+            griis_path = f"/releases/{version}/griis.json"
+            griis_counts = {"species": len(griis_doc["species"]), "checklists": griis_doc["checklists"]}
+        except Exception as exc:  # GRIIS is a secondary flag; the release still builds without it
+            log(f"GRIIS skipped: {exc}")
 
     # --- Country / continent summary (Stage 10) -----------------------------------------------
     country_iucn = {str(k): v for k, v in iucn_map.items()}
@@ -935,10 +966,20 @@ def build_release_from_download(
             "records_without_species_rank": a["no_species"] if a else 0,
             "temporal_histogram": dict(sorted(a["years"].items())) if a else {},
             "basis_of_record": dict(sorted(a["basis"].items())) if a else {},
+            "countries": dict(sorted(a["countries"].items(), key=lambda kv: -kv[1])) if a else {},
             "datasets": datasets,
             "provenance": {"gbif_doi": meta["doi"], "download_key": key},
             **({"environment": basin_environment(atlas_primary, hybas_id)} if atlas_primary else {}),
         }
+
+    # --- New-record alerts (Stage 14 part 3): diff against the previous release's species index --
+    alert_counts = write_alerts(
+        staging_dir, version, level, shard_payloads, previous_species_index, griis_doc,
+        updated=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), site=site_url,
+        feed_url=f"{data_url.rstrip('/')}/releases/alerts.atom")
+    log(f"alerts: {alert_counts}")
+    (staging_dir / "species_basins.json").write_text(
+        json.dumps(species_basins(version, level, shard_payloads), separators=(",", ":")) + "\n", "utf-8")
 
     shard_refs: List[Dict[str, Any]] = []
     if use_sqlite:
@@ -1170,6 +1211,14 @@ def build_release_from_download(
                if species_index_path else {}),
             "countries": {"path": countries_path, "count": len(country_doc["countries"]),
                           "schema": country_doc["schema"]},
+            "species_basins": {"path": f"/releases/{version}/species_basins.json", "level": level,
+                               "schema": "basinmap-species-basins/1"},
+            "basin_species": {"path": f"/releases/{version}/basin_species.json", "level": level,
+                              "schema": "basinmap-basin-species/1"},
+            "alerts": {"json": f"/releases/{version}/alerts.json", "csv": f"/releases/{version}/alerts.csv",
+                       "atom": f"/releases/{version}/alerts.atom", **alert_counts},
+            **({"griis": {"path": griis_path, "schema": "basinmap-griis/1", **griis_counts,
+                          "source": GRIIS_SOURCE}} if griis_path else {}),
             **({"basin_levels": {
                 f"{level:02d}": {"level": level, "primary": True, "layer": "basins",
                                  "min_zoom": basin_zooms[0], "max_zoom": basin_zooms[1],
@@ -1271,6 +1320,12 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                             "level read from the file name")
         s.add_argument("--basinatlas-dir", type=Path, default=None,
                        help="Folder with basinatlas_levNN.json from hydroatlas.py extract")
+        s.add_argument("--previous-species-index", type=Path, default=None,
+                       help="Stage 14: basin_species.json of the live release, for new-record alerts")
+        s.add_argument("--site-url", default="https://basinmap.org", help="Site used in alert links")
+        s.add_argument("--data-url", default="https://data.basinmap.org", help="Public data host (alert feed address)")
+        s.add_argument("--griis", action="store_true",
+                       help="Stage 14: look up each species in the GRIIS country checklists on GBIF (country-level flag)")
         s.add_argument("--level-zoom", type=int, nargs=3, action="append", default=None,
                        metavar=("LEVEL", "MIN", "MAX"), help="Tile zoom range for an extra level")
         s.add_argument("--checklist", type=Path, default=None,
@@ -1325,6 +1380,9 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         extra_levels=group_hydrobasins_by_level(args.extra_hydrobasins) if args.extra_hydrobasins else None,
         basinatlas_dir=args.basinatlas_dir,
         level_zooms={lvl: (lo, hi) for lvl, lo, hi in args.level_zoom} if args.level_zoom else None,
+        griis=args.griis,
+        previous_species_index=args.previous_species_index,
+        site_url=args.site_url, data_url=args.data_url,
     )
 
 

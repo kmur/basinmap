@@ -405,6 +405,45 @@ class TestGbifDownloadIngest(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             ingest.build_release_from_download(gbif_dir, self.hb_zip, "v0.2.0-test", root, client=None)
 
+    def test_griis_file_and_basin_countries(self) -> None:
+        gbif_dir = self._fetch()
+        root = self.tmp_path / "griis-r2"
+        seen = {}
+
+        def fake_build(get_json, accepted, synonyms, cache_dir, log=print):
+            seen["accepted"] = accepted
+            return {"schema": "basinmap-griis/1", "checklists": 2, "names_checked": len(accepted),
+                    "species": {str(next(iter(accepted.values()))): {"US": {"em": "introduced", "status": "present",
+                                                                          "invasive": False, "names": ["x"]}}}}
+        orig = ingest.build_griis
+        ingest.build_griis = fake_build
+        try:
+            manifest = ingest.build_release_from_download(gbif_dir, self.hb_zip, "v0.3.0-griis", root,
+                                                          client=self.client, griis=True)
+        finally:
+            ingest.build_griis = orig
+        self.assertTrue(seen["accepted"])
+        layer = manifest["layers"]["griis"]
+        self.assertEqual((layer["species"], layer["checklists"]), (1, 2))
+        doc = json.loads((root / layer["path"].lstrip("/")).read_text())
+        self.assertEqual(doc["release_version"], "v0.3.0-griis")
+        ref = json.loads((root / "releases" / "v0.3.0-griis" / "basins" / "index.json").read_text())[0]
+        shard = json.loads((root / ref["path"].lstrip("/")).read_text())
+        self.assertEqual(list(shard["countries"]), ["US"])
+        # Without --griis there is no GRIIS layer.
+        self.assertTrue(manifest["layers"]["alerts"]["baseline"], "first release with an index has nothing to compare")
+        prev_index = root / manifest["layers"]["basin_species"]["path"].lstrip("/")
+        m2 = ingest.build_release_from_download(gbif_dir, self.hb_zip, "v0.3.1-plain", root, client=None,
+                                                previous_species_index=prev_index, site_url="https://staging.basinmap.org")
+        self.assertNotIn("griis", m2["layers"])
+        al = m2["layers"]["alerts"]
+        self.assertEqual((al["baseline"], al["alerts"], al["previous_version"]), (False, 0, "v0.3.0-griis"))
+        for k in ("json", "csv", "atom"):
+            self.assertTrue((root / al[k].lstrip("/")).exists())
+        sb = json.loads((root / m2["layers"]["species_basins"]["path"].lstrip("/")).read_text())
+        self.assertEqual(sum(len(v) for v in sb["species"].values()),
+                         sum(len(v) for v in json.loads((root / m2["layers"]["basin_species"]["path"].lstrip("/")).read_text())["basins"].values()))
+
     def test_tampered_source_is_rejected(self) -> None:
         gbif_dir = self._fetch()
         with (gbif_dir / f"{FAKE_KEY}.zip").open("ab") as f:
