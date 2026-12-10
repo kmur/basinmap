@@ -213,6 +213,7 @@
           <div class="map-tools">
             <button id="btn-export" class="btn btn-small map-tool-btn" type="button" aria-haspopup="dialog">Export map</button>
             <button id="btn-share-view" class="btn btn-small map-tool-btn" type="button" title="Copy a link that opens this exact view: position, layers, filters, selection and any open report">Share view</button>
+            <button id="btn-localities" class="btn btn-small map-tool-btn" type="button" aria-controls="loc-drawer" aria-expanded="false" title="Paste or open your own locality list and check it. Your points stay in this browser.">Your localities</button>
           </div>
           <div class="map-overlay-hud">
             <div class="hud-box" id="hud-engine">Map engine: initializing...</div>
@@ -262,6 +263,44 @@
         </div>
         <p id="report-full-status" class="muted-note report-full-status" aria-live="polite"></p>
         <section id="report-body" class="drawer-panel report-body"></section>
+      </aside>
+
+      <aside id="loc-drawer" class="drawer loc-drawer hidden" aria-labelledby="loc-title">
+        <div class="drawer-head">
+          <h2 id="loc-title" class="report-title">Your localities</h2>
+          <button id="loc-close" class="btn btn-ghost" type="button" aria-label="Close your localities">&times;</button>
+        </div>
+        <section id="loc-body" class="drawer-panel">
+          <p class="muted-note">Paste a list, a table copied from a web page, or open a file (CSV, TSV, text, GeoJSON or GBIF search results). Coordinates can be decimal degrees or degrees, minutes and seconds. <strong>Your points stay in this browser: nothing is uploaded.</strong></p>
+          <label for="loc-text" class="sr-only">Locality list</label>
+          <textarea id="loc-text" rows="7" spellcheck="false" placeholder="species, latitude, longitude, locality
+Aphyosemion australe, 0.62, 9.35, Cap Esterias
+Nothobranchius guentheri	6°48'S	39°13'E
+
+Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
+          <div class="btn-row">
+            <button id="loc-read" class="btn btn-small btn-primary" type="button">Read list</button>
+            <label class="btn btn-small btn-ghost loc-file-label">Open file<input id="loc-file" type="file" accept=".csv,.tsv,.txt,.tab,.json,.geojson,text/csv,text/plain,application/json" class="sr-only" /></label>
+            <button id="loc-clear" class="btn btn-small btn-ghost" type="button">Clear</button>
+          </div>
+          <p id="loc-status" class="muted-note" aria-live="polite"></p>
+          <div id="loc-mapping" class="hidden">
+            <h3>Columns</h3>
+            <p id="loc-format" class="muted-note"></p>
+            <div id="loc-columns" class="loc-columns"></div>
+          </div>
+          <div id="loc-review" class="hidden">
+            <h3>Check</h3>
+            <p id="loc-summary" aria-live="polite"></p>
+            <label class="check"><input id="loc-only-problems" type="checkbox" /> Show only rows with a warning or problem</label>
+            <div class="loc-table-wrap"><table id="loc-table" class="loc-table"></table></div>
+            <p id="loc-more" class="muted-note"></p>
+            <div class="btn-row">
+              <button id="loc-download" class="btn btn-small" type="button" title="The accepted rows in decimal degrees (WGS84), with any warnings">Download checked list (CSV)</button>
+            </div>
+            <p class="muted-note">Next update: these points on the map, each assigned to its river basin, with exports.</p>
+          </div>
+        </section>
       </aside>
 
       <div id="export-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">

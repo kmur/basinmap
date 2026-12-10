@@ -1,0 +1,548 @@
+// Stage 17 part 1: read a pasted or uploaded locality list and check every row before plotting.
+// Accepts delimited text (CSV, TSV, semicolon; a table copied from a web page arrives as TSV),
+// bracketed lists ("Species name [Locality, 0.62N 9.35E]"), free text lines ending in a
+// coordinate pair, and JSON (GeoJSON, GBIF occurrence search results, an array of records).
+// Coordinates may be decimal degrees, degrees and decimal minutes, or degrees-minutes-seconds,
+// with signs or N/S/E/W. A probable latitude/longitude swap is flagged, never fixed silently.
+// Everything here runs in the browser; nothing is uploaded. Unit-tested in tests/localities.test.mts.
+
+export interface LocTable {
+  headers: string[];
+  rows: string[][];
+  format: string; // "delimited" | "bracketed" | "text" | "geojson" | "gbif" | "json"
+  hasHeader: boolean;
+}
+
+export interface LocMapping {
+  lat: number;
+  lon: number;
+  coords: number;
+  species: number;
+  locality: number;
+  date: number;
+  id: number;
+  notes: number;
+}
+
+export interface CoordResult {
+  value: number | null;
+  error: string;
+  hemi: string; // N, S, E, W or ""
+  decimals: number; // decimal places of the smallest unit given
+  whole: boolean; // whole degrees only
+  parts: number; // 1 = decimal degrees, 2 = degrees and minutes, 3 = degrees, minutes, seconds
+}
+
+export interface PairResult {
+  lat: CoordResult;
+  lon: CoordResult;
+  ok: boolean;
+}
+
+export interface LocRow {
+  n: number; // 1-based data row number
+  lat: number | null;
+  lon: number | null;
+  species: string;
+  locality: string;
+  date: string;
+  id: string;
+  notes: string;
+  status: string; // "ok" | "warn" | "rejected" | "excluded"
+  problems: string[];
+  swap: boolean; // swapping latitude and longitude would make the row valid
+  edited: boolean;
+  swapped: boolean;
+}
+
+export const FIELDS = ["lat", "lon", "coords", "species", "locality", "date", "id", "notes"];
+export const FIELD_LABELS: any = {
+  lat: "Latitude", lon: "Longitude", coords: "Coordinates (both in one column)", species: "Species",
+  locality: "Locality", date: "Date", id: "Code or ID", notes: "Notes",
+};
+
+const DEG_CHARS = [0x00b0, 0x00ba, 0x02da];
+const MIN_CHARS = [0x2032, 0x2019, 0x2018, 0x00b4, 0x0060, 39];
+const SEC_CHARS = [0x2033, 0x201c, 0x201d, 34];
+
+/** Upper-case, with degree/minute/second symbols and unit words turned into the markers d, m, s. */
+function markSymbols(s: string): string {
+  let t = String(s || "").replace(/\u00a0/g, " ").replace(/\u2212/g, "-");
+  t = t.split(String.fromCharCode(39, 39)).join("\u0003");
+  let out = "";
+  for (const ch of t) {
+    const c = ch.charCodeAt(0);
+    if (DEG_CHARS.indexOf(c) >= 0) out += "\u0001";
+    else if (MIN_CHARS.indexOf(c) >= 0) out += "\u0002";
+    else if (SEC_CHARS.indexOf(c) >= 0) out += "\u0003";
+    else out += ch;
+  }
+  // Lower-case unit letters after a number (12d 30m 15s, 12 deg 30 min); capitals are hemispheres.
+  out = out.replace(/(\d)\s*(?:degrees?|deg|d)(?![a-z])/g, "$1\u0001")
+    .replace(/(\d)\s*(?:minutes?|mins?|m)(?![a-z])/g, "$1\u0002")
+    .replace(/(\d)\s*(?:seconds?|secs?|s)(?![a-z])/g, "$1\u0003");
+  // A lone "s" with no degrees or minutes is a southern latitude written in lower case.
+  if (out.indexOf("\u0003") >= 0 && out.indexOf("\u0001") < 0 && out.indexOf("\u0002") < 0) out = out.split("\u0003").join(" S");
+  return out.toUpperCase().split("\u0001").join("d").split("\u0002").join("m").split("\u0003").join("s").trim();
+}
+
+function fail(error: string): CoordResult {
+  return { value: null, error, hemi: "", decimals: 0, whole: false, parts: 0 };
+}
+
+/** One coordinate (latitude or longitude). */
+export function parseCoordinate(input: string, axis: string): CoordResult {
+  let t = markSymbols(input);
+  if (!t) return fail("empty");
+  let hemi = "";
+  let m = t.match(/^([NSEWO])\s*(.*)$/);
+  if (m && /\d/.test(m[2])) { hemi = m[1]; t = m[2]; }
+  else {
+    m = t.match(/^(.*?)\s*([NSEWO])$/);
+    if (m && /\d/.test(m[1])) { hemi = m[2]; t = m[1]; }
+  }
+  if (hemi === "O") hemi = "W"; // oeste / ouest
+  // A lone decimal comma (12,5) is a decimal point.
+  if (/^[-+]?\d+,\d+$/.test(t.trim())) t = t.replace(",", ".");
+  if (/[^0-9.\sdms:+-]/.test(t)) return fail("not a coordinate");
+  const nums: string[] = [];
+  const units: string[] = [];
+  const re = /([-+]?\d+(?:\.\d+)?)\s*([dms]?)/g;
+  let mm = re.exec(t);
+  while (mm) { nums.push(mm[1]); units.push(mm[2]); mm = re.exec(t); }
+  if (!nums.length || nums.length > 3) return fail("not a coordinate");
+  if (/\d\s*-\s*\d/.test(t.replace(/^[-+]/, ""))) return fail("not a coordinate");
+  // Each number's place: its unit mark if given, otherwise its position (degrees, minutes, seconds).
+  const order = ["d", "m", "s"];
+  const slot = units.map((u, i) => (u ? order.indexOf(u) : i));
+  for (let i = 1; i < slot.length; i++) if (slot[i] <= slot[i - 1]) return fail("not a coordinate");
+  if (slot[0] !== 0) return fail("degrees missing");
+  const vals = nums.map((x) => Number(x));
+  const neg = vals[0] < 0 || /^-/.test(nums[0]);
+  const abs = [0, 0, 0];
+  nums.forEach((x, i) => { abs[slot[i]] = Math.abs(Number(x)); });
+  for (let i = 1; i < nums.length; i++) {
+    const what = slot[i] === 1 ? "minutes" : "seconds";
+    if (nums[i].startsWith("-")) return fail(what + " cannot be negative");
+    if (Math.abs(vals[i]) >= 60) return fail(what + " must be under 60");
+    if (i < nums.length - 1 && nums[i].indexOf(".") >= 0) return fail("only the last part may have decimals");
+  }
+  if (nums.length > 1 && nums[0].indexOf(".") >= 0) return fail("degrees with decimals cannot have minutes");
+  let v = abs[0] + abs[1] / 60 + abs[2] / 3600;
+  const last = nums[nums.length - 1];
+  const decimals = last.indexOf(".") >= 0 ? last.length - last.indexOf(".") - 1 : 0;
+  if (hemi === "S" || hemi === "W" || neg) v = -v;
+  const res: CoordResult = { value: Math.round(v * 1e7) / 1e7, error: "", hemi, decimals, whole: nums.length === 1 && decimals === 0, parts: nums.length };
+  if (axis === "lat" && (hemi === "E" || hemi === "W")) res.error = "has E/W, which belongs to longitude";
+  if (axis === "lon" && (hemi === "N" || hemi === "S")) res.error = "has N/S, which belongs to latitude";
+  return res;
+}
+
+function axisOf(hemi: string): string {
+  return hemi === "N" || hemi === "S" ? "lat" : hemi === "E" || hemi === "W" ? "lon" : "";
+}
+
+function splitPair(t: string): string[] {
+  const parts = t.split(/\s*[;/|]\s*/).filter((x) => x.trim());
+  if (parts.length === 2) return parts;
+  const commas = t.split(/\s*,\s*/).filter((x) => x.trim());
+  if (commas.length === 2) return commas;
+  if (commas.length === 4 && commas.every((x) => /^[-+]?\d+$/.test(x))) return [commas[0] + "." + commas[1], commas[2] + "." + commas[3]];
+  let m = t.match(/^([NSEWO]\s*\d.*?)\s*,?\s+([NSEWO]\s*\d.*)$/);
+  if (m) return [m[1], m[2]];
+  m = t.match(/^(.*?\d\s*[dms]?\s*[NS])\s*,?\s*(.+)$/);
+  if (m) return [m[1], m[2]];
+  m = t.match(/^(.*?\d\s*[dms]?\s*[EWO])\s*,?\s*(.+)$/);
+  if (m) return [m[1], m[2]];
+  const tokens = t.split(/\s+/).filter((x) => x);
+  if (tokens.length === 2 || tokens.length === 4 || tokens.length === 6) {
+    const h = tokens.length / 2;
+    return [tokens.slice(0, h).join(" "), tokens.slice(h).join(" ")];
+  }
+  return [];
+}
+
+/** Both coordinates from one string: "0.62N 9.35E", "-12.5, 45.2", "12d30m S 45d12m E". Latitude first unless letters say otherwise. */
+export function parsePair(input: string): PairResult {
+  const t = markSymbols(input);
+  const parts = splitPair(t);
+  const none: PairResult = { lat: fail("not a coordinate pair"), lon: fail("not a coordinate pair"), ok: false };
+  if (parts.length !== 2) return none;
+  let a = parseCoordinate(parts[0], "");
+  let b = parseCoordinate(parts[1], "");
+  if (a.value === null || b.value === null) return none;
+  const ax = axisOf(a.hemi);
+  const bx = axisOf(b.hemi);
+  let lat = a;
+  let lon = b;
+  if (ax === "lon" || bx === "lat") { lat = b; lon = a; }
+  if (ax && ax === bx) {
+    lat = { ...a, error: "both parts are " + (ax === "lat" ? "latitudes (N/S)" : "longitudes (E/W)") };
+  }
+  return { lat, lon, ok: !lat.error && !lon.error };
+}
+
+// --- Reading the text into a table --------------------------------------------------------
+
+function splitDelimited(line: string, delim: string): string[] {
+  if (delim !== "," && delim !== ";") return line.split(delim).map((c) => c.trim());
+  const out: string[] = [];
+  let cur = "";
+  let q = false;
+  const QUOTE = String.fromCharCode(34);
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) {
+      if (ch === QUOTE && line[i + 1] === QUOTE) { cur += QUOTE; i++; }
+      else if (ch === QUOTE) q = false;
+      else cur += ch;
+    } else if (ch === QUOTE && !cur.trim()) { q = true; cur = ""; }
+    else if (ch === delim) { out.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function pickDelimiter(lines: string[]): string {
+  const sample = lines.slice(0, 30);
+  let best = "";
+  let bestScore = 0;
+  for (const d of ["\t", ";", "|", ","]) {
+    const counts = sample.map((l) => splitDelimited(l, d).length);
+    const n = counts[0];
+    if (n < 2) continue;
+    // Rows may be short (empty trailing cells left off), never longer than the first row.
+    const same = counts.filter((c) => c === n).length / counts.length;
+    const fits = counts.filter((c) => c >= 2 && c <= n).length / counts.length;
+    const score = fits * (d === "\t" ? 1.2 : 1) * Math.min(n, 12);
+    if (same >= 0.5 && fits >= 0.8 && score > bestScore) { bestScore = score; best = d; }
+  }
+  return best;
+}
+
+/** The longest end of a line that reads as a coordinate pair: [text before, pair text]. */
+export function trailingPair(line: string): string[] {
+  const words = line.trim().split(/\s+/);
+  for (let i = 0; i < words.length - 1; i++) {
+    const tail = words.slice(i).join(" ");
+    if (!/\d/.test(words[i])&& !/^[NSEWO]$/i.test(words[i])) continue;
+    if (parsePair(tail).ok) return [words.slice(0, i).join(" ").replace(/[\s,;:-]+$/, ""), tail];
+  }
+  return ["", ""];
+}
+
+const BRACKET = /^(.*?)\s*[[(]([^\])]*)[\])]\s*$/;
+
+function readBracketed(lines: string[]): string[][] | null {
+  const rows: string[][] = [];
+  let hits = 0;
+  for (const l of lines) {
+    const m = l.match(BRACKET);
+    if (m) {
+      const [loc, pair] = trailingPair(m[2]);
+      if (pair) { hits++; rows.push([m[1].trim(), loc.replace(/[\s,;:]+$/, ""), pair]); continue; }
+    }
+    rows.push([l.trim(), "", ""]);
+  }
+  return hits >= Math.max(1, Math.ceil(lines.length * 0.5)) ? rows : null;
+}
+
+function readFreeText(lines: string[]): string[][] | null {
+  const rows: string[][] = [];
+  let hits = 0;
+  for (const l of lines) {
+    const [before, pair] = trailingPair(l);
+    if (pair) hits++;
+    rows.push([pair ? before : l.trim(), pair]);
+  }
+  return hits >= Math.max(1, Math.ceil(lines.length * 0.5)) ? rows : null;
+}
+
+function cellText(v: any): string {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+
+function recordsTable(records: any[], format: string): LocTable {
+  const headers: string[] = [];
+  for (const r of records.slice(0, 200)) {
+    for (const k of Object.keys(r || {})) if (headers.indexOf(k) < 0 && headers.length < 60) headers.push(k);
+  }
+  return { headers, rows: records.map((r) => headers.map((h) => cellText((r || {})[h]))), format, hasHeader: true };
+}
+
+function readJson(text: string): LocTable | null {
+  let data: any = null;
+  try { data = JSON.parse(text); } catch (e) { return null; }
+  if (data && (data.type === "FeatureCollection" || data.type === "Feature")) {
+    const feats = data.type === "Feature" ? [data] : (data.features || []);
+    const recs = feats.filter((f: any) => f && f.geometry && f.geometry.type === "Point")
+      .map((f: any) => ({ ...(f.properties || {}), longitude: f.geometry.coordinates[0], latitude: f.geometry.coordinates[1] }));
+    return recordsTable(recs, "geojson");
+  }
+  if (data && Array.isArray(data.results)) return recordsTable(data.results, "gbif");
+  if (Array.isArray(data) && data.length && typeof data[0] === "object") return recordsTable(data, "json");
+  return null;
+}
+
+function looksLikeHeader(cells: string[]): boolean {
+  const coordish = cells.filter((c) => c && parseCoordinate(c, "").value !== null).length;
+  const wordy = cells.filter((c) => /[A-Za-z]{2,}/.test(c)).length;
+  return coordish === 0 && wordy >= 1;
+}
+
+/** Turn pasted or uploaded text into a table. */
+export function readTable(text: string): LocTable {
+  const src = String(text || "").replace(/^﻿/, "");
+  const trimmed = src.trim();
+  if (!trimmed) return { headers: [], rows: [], format: "text", hasHeader: false };
+  if (trimmed[0] === "{" || trimmed[0] === "[") {
+    const j = readJson(trimmed);
+    if (j) return j;
+  }
+  const lines = src.split(/\r?\n/).filter((l) => l.trim());
+  const delim = pickDelimiter(lines);
+  if (delim) {
+    let rows = lines.map((l) => splitDelimited(l, delim));
+    const width = Math.max(...rows.map((r) => r.length));
+    rows = rows.map((r) => r.concat(Array(width - r.length).fill("")));
+    const hasHeader = looksLikeHeader(rows[0]);
+    const headers = hasHeader ? rows[0].map((h, i) => h || "Column " + (i + 1)) : rows[0].map((_, i) => "Column " + (i + 1));
+    const table: LocTable = { headers, rows: hasHeader ? rows.slice(1) : rows, format: "delimited", hasHeader };
+    // A two-column "text, coordinates" paste split on commas is better read as free text.
+    if (delim !== "," || mappingFound(table)) return table;
+  }
+  const br = readBracketed(lines);
+  if (br) return { headers: ["Species", "Locality", "Coordinates"], rows: br, format: "bracketed", hasHeader: false };
+  const ft = readFreeText(lines);
+  if (ft) return { headers: ["Text", "Coordinates"], rows: ft, format: "text", hasHeader: false };
+  return { headers: ["Text"], rows: lines.map((l) => [l.trim()]), format: "text", hasHeader: false };
+}
+
+function mappingFound(t: LocTable): boolean {
+  const m = suggestMapping(t);
+  return (m.lat >= 0 && m.lon >= 0) || m.coords >= 0;
+}
+
+/** From several tables (a pasted web page), the one whose cells hold the most coordinates. */
+export function pickTable(tables: string[][][]): number {
+  let best = -1;
+  let bestN = 0;
+  tables.forEach((t, i) => {
+    let n = 0;
+    for (const row of t.slice(0, 200)) for (const c of row) if (/\d/.test(c) && (parseCoordinate(c, "").value !== null || parsePair(c).ok)) n++;
+    if (n > bestN) { bestN = n; best = i; }
+  });
+  return best;
+}
+
+/** Rows as tab-separated text (a picked web-page table goes back through readTable). */
+export function tableToText(rows: string[][]): string {
+  return rows.map((r) => r.map((c) => String(c).replace(/[\t\r\n]+/g, " ").trim()).join("\t")).join("\n");
+}
+
+// --- Column mapping ------------------------------------------------------------------------
+
+const NAME_RULES: any = {
+  lat: /^(lat|latitude|latitud|breite|decimallatitude|latdd|latdec|y|ycoord|lati)$|^lat/,
+  lon: /^(lon|lng|long|longitude|longitud|lnge|laenge|decimallongitude|londd|x|xcoord)$|^(lon|lng)/,
+  coords: /^(coordinates|coords|coordinate|latlon|latlong|latlng|position|gps|gpscoordinates|location coordinates)$/,
+  species: /^(species|art|especie|espece|scientificname|speciesname|taxon|taxonname|name|binomial|scientific|acceptedscientificname|verbatimscientificname)$/,
+  locality: /^(locality|location|site|place|sitename|localityname|verbatimlocality|collectionlocality|waterbody|river)$/,
+  date: /^(date|eventdate|year|collected|datecollected|collectiondate|observed|observedon)$/,
+  id: /^(id|code|catalognumber|catalogno|fieldnumber|fieldno|collectioncode|ref|reference|number|no|recordnumber|occurrenceid)$/,
+  notes: /^(notes|note|remarks|comment|comments|occurrenceremarks)$/,
+};
+
+function norm(h: string): string {
+  return String(h || "").toLowerCase().replace(/[^a-z]/g, "");
+}
+
+/** Suggested columns for each field (-1 = none), by header name, then by content. */
+export function suggestMapping(t: LocTable): LocMapping {
+  const m: LocMapping = { lat: -1, lon: -1, coords: -1, species: -1, locality: -1, date: -1, id: -1, notes: -1 };
+  const used: number[] = [];
+  const take = (field: string, i: number) => { (m as any)[field] = i; used.push(i); };
+  if (t.headers.length && t.format !== "bracketed" && t.format !== "text") {
+    for (const f of FIELDS) {
+      const i = t.headers.findIndex((h, k) => used.indexOf(k) < 0 && NAME_RULES[f].test(norm(h)));
+      if (i >= 0) take(f, i);
+    }
+  }
+  if (t.format === "bracketed") { take("species", 0); take("locality", 1); take("coords", 2); return m; }
+  if (t.format === "text" && t.headers.length === 2) { take("species", 0); take("coords", 1); return m; }
+  const sample = t.rows.slice(0, 100);
+  const share = (i: number, test: any) => {
+    const vals = sample.map((r) => r[i] || "").filter((v) => v.trim());
+    return vals.length ? vals.filter((v) => test(v)).length / vals.length : 0;
+  };
+  const cols = t.headers.map((_, i) => i).filter((i) => used.indexOf(i) < 0);
+  if ((m.lat < 0 || m.lon < 0) && m.coords < 0) {
+    // Two number columns first (a cell such as "48,1" is a decimal comma, not a pair), then one pair column.
+    const numeric = cols.filter((i) => share(i, (v: string) => /\d/.test(v) && parseCoordinate(v, "").value !== null) >= 0.6);
+    const latCol = m.lat >= 0 ? m.lat : numeric.find((i) => share(i, (v: string) => { const c = parseCoordinate(v, "lat"); return c.value !== null && Math.abs(c.value) <= 90 && !c.error; }) >= 0.9);
+    const lonCol = m.lon >= 0 ? m.lon : numeric.find((i) => i !== latCol);
+    if (latCol !== undefined && lonCol !== undefined) {
+      if (m.lat < 0) take("lat", latCol);
+      if (m.lon < 0) take("lon", lonCol);
+    } else {
+      const pairCol = cols.find((i) => share(i, (v: string) => parsePair(v).ok) >= 0.6);
+      if (pairCol !== undefined) { m.lat = -1; m.lon = -1; take("coords", pairCol); }
+    }
+  }
+  if (m.species < 0) {
+    const sp = t.headers.map((_, i) => i).find((i) => used.indexOf(i) < 0 && share(i, (v: string) => /^[A-Z][a-z]+\s+(\([A-Z][a-z]+\)\s+)?[a-z-]{2,}/.test(v.trim())) >= 0.5);
+    if (sp !== undefined) take("species", sp);
+  }
+  return m;
+}
+
+// --- Checking rows -------------------------------------------------------------------------
+
+function cell(row: string[], i: number): string {
+  return i >= 0 ? String(row[i] || "").trim() : "";
+}
+
+function finish(r: LocRow): LocRow {
+  if (r.status === "excluded") return r;
+  r.status = r.lat === null || r.lon === null || r.problems.some((p) => p.startsWith("Rejected:")) ? "rejected" : r.problems.length ? "warn" : "ok";
+  return r;
+}
+
+/** Check one pair of values. Problems that stop a row start with "Rejected:". */
+export function checkCoords(lat: CoordResult, lon: CoordResult, r: LocRow): LocRow {
+  r.problems = [];
+  r.swap = false;
+  r.lat = null;
+  r.lon = null;
+  if (lat.value === null && lon.value === null && lat.error === "empty" && lon.error === "empty") {
+    r.problems.push("Rejected: no coordinates");
+    return finish(r);
+  }
+  if (lat.value === null) r.problems.push("Rejected: latitude " + (lat.error || "missing"));
+  if (lon.value === null) r.problems.push("Rejected: longitude " + (lon.error || "missing"));
+  if (lat.value === null || lon.value === null) return finish(r);
+  const swapOk = Math.abs(lon.value) <= 90 && Math.abs(lat.value) <= 180 && !(axisOf(lat.hemi) === "lat" || axisOf(lon.hemi) === "lon");
+  if (lat.error || lon.error) {
+    r.problems.push("Rejected: " + [lat.error && "latitude " + lat.error, lon.error && "longitude " + lon.error].filter((x) => x).join("; ") + "; latitude and longitude may be swapped");
+    r.swap = swapOk;
+    return finish(r);
+  }
+  if (Math.abs(lat.value) > 90) {
+    r.problems.push("Rejected: latitude " + lat.value + " is beyond 90" + (swapOk ? "; latitude and longitude are probably swapped" : ""));
+    r.swap = swapOk;
+    return finish(r);
+  }
+  if (Math.abs(lon.value) > 180) {
+    r.problems.push("Rejected: longitude " + lon.value + " is beyond 180");
+    return finish(r);
+  }
+  if (lat.value === 0 && lon.value === 0) {
+    r.problems.push("Rejected: 0, 0 is usually a placeholder, not a place");
+    return finish(r);
+  }
+  r.lat = lat.value;
+  r.lon = lon.value;
+  if (lat.whole && lon.whole) r.problems.push("Whole degrees only: the place may be up to about 80 km off");
+  else if (lat.parts === 1 && lon.parts === 1 && Math.max(lat.decimals, lon.decimals) <= 1) {
+    r.problems.push("One decimal place: the place may be up to about 8 km off");
+  } else if (lat.parts === 2 && lon.parts === 2 && lat.decimals === 0 && lon.decimals === 0) {
+    r.problems.push("Whole minutes only: the place may be up to about 1.5 km off");
+  }
+  return finish(r);
+}
+
+/** Check every data row with the chosen columns. */
+export function reviewRows(t: LocTable, m: LocMapping): LocRow[] {
+  const out: LocRow[] = [];
+  const seen: any = {};
+  t.rows.forEach((row, k) => {
+    const r: LocRow = {
+      n: k + 1, lat: null, lon: null, species: cell(row, m.species), locality: cell(row, m.locality),
+      date: cell(row, m.date), id: cell(row, m.id), notes: cell(row, m.notes),
+      status: "", problems: [], swap: false, edited: false, swapped: false,
+    };
+    let lat: CoordResult = fail("empty");
+    let lon: CoordResult = fail("empty");
+    if (m.lat >= 0 || m.lon >= 0) {
+      lat = cell(row, m.lat) ? parseCoordinate(cell(row, m.lat), "lat") : fail("empty");
+      lon = cell(row, m.lon) ? parseCoordinate(cell(row, m.lon), "lon") : fail("empty");
+      if (m.lat < 0) lat = fail("column not chosen");
+      if (m.lon < 0) lon = fail("column not chosen");
+    } else if (m.coords >= 0 && cell(row, m.coords)) {
+      const p = parsePair(cell(row, m.coords));
+      lat = p.lat;
+      lon = p.lon;
+      if (p.lat.value === null) { lat = fail("could not be read from " + JSON.stringify(cell(row, m.coords))); lon = fail("could not be read"); }
+    } else {
+      lat = fail("empty");
+      lon = fail("empty");
+    }
+    checkCoords(lat, lon, r);
+    if (r.lat !== null && r.lon !== null) {
+      const key = r.species.toLowerCase() + "|" + r.lat.toFixed(5) + "|" + r.lon.toFixed(5);
+      if (seen[key]) { r.problems.push("Same species and place as row " + seen[key]); finish(r); }
+      else seen[key] = r.n;
+    }
+    out.push(r);
+  });
+  return out;
+}
+
+/** The row with latitude and longitude exchanged (the user's correction). */
+export function swapRow(r: LocRow, latText: string, lonText: string): LocRow {
+  const out: LocRow = { ...r, swapped: !r.swapped };
+  return checkCoords(parseCoordinate(lonText, "lat"), parseCoordinate(latText, "lon"), out);
+}
+
+/** The row with coordinates typed in by the user. */
+export function editRow(r: LocRow, latText: string, lonText: string): LocRow {
+  const out: LocRow = { ...r, edited: true };
+  return checkCoords(latText.trim() ? parseCoordinate(latText, "lat") : fail("empty"), lonText.trim() ? parseCoordinate(lonText, "lon") : fail("empty"), out);
+}
+
+export interface LocSummary {
+  total: number;
+  ok: number;
+  warn: number;
+  rejected: number;
+  excluded: number;
+  swaps: number;
+}
+
+export function summarize(rows: LocRow[]): LocSummary {
+  const s: LocSummary = { total: rows.length, ok: 0, warn: 0, rejected: 0, excluded: 0, swaps: 0 };
+  for (const r of rows) {
+    if (r.status === "ok") s.ok++;
+    else if (r.status === "warn") s.warn++;
+    else if (r.status === "excluded") s.excluded++;
+    else s.rejected++;
+    if (r.swap && r.status === "rejected") s.swaps++;
+  }
+  return s;
+}
+
+/** Rows that will be plotted: checked (with or without warnings) and not excluded. */
+export function acceptedRows(rows: LocRow[]): LocRow[] {
+  return rows.filter((r) => (r.status === "ok" || r.status === "warn") && r.lat !== null && r.lon !== null);
+}
+
+function csvCell(v: any): string {
+  const s = String(v === null || v === undefined ? "" : v);
+  const Q = String.fromCharCode(34);
+  return /[,\n\r]/.test(s.split(Q).join(",")) ? Q + s.split(Q).join(Q + Q) + Q : s;
+}
+
+/** The checked list as CSV (decimal degrees, WGS84), with any warnings. */
+export function rowsToCsv(rows: LocRow[]): string {
+  const head = ["row", "species", "decimalLatitude", "decimalLongitude", "locality", "date", "id", "notes", "checks"];
+  const lines = [head.join(",")];
+  for (const r of acceptedRows(rows)) {
+    lines.push([r.n, r.species, r.lat, r.lon, r.locality, r.date, r.id, r.notes,
+      r.problems.concat(r.swapped ? ["latitude and longitude swapped by hand"] : [], r.edited ? ["coordinates edited by hand"] : []).join("; ")]
+      .map(csvCell).join(","));
+  }
+  return lines.join("\n") + "\n";
+}

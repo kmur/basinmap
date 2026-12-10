@@ -860,3 +860,29 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 /* Stage 16 part 2: search across maps */
 .other-maps-head { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; padding: 0.35rem 0.5rem 0.1rem; border-top: 1px solid #e2e8f0; cursor: default; }
 .other-map .detail strong { color: #0f766e; }
+
+/* Stage 17: your localities */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.loc-drawer { width: min(640px, 100vw); overflow: hidden; }
+.loc-drawer .drawer-panel { min-height: 0; }
+.loc-drawer h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
+#loc-text { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+.loc-file-label { cursor: pointer; }
+.loc-file-label:focus-within { outline: 2px solid var(--accent, #0284c7); }
+.loc-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.4rem 0.6rem; }
+.loc-col { display: flex; flex-direction: column; font-size: 0.8rem; gap: 0.1rem; min-width: 0; }
+.loc-col small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-table-wrap { max-height: 46vh; overflow: auto; border: 1px solid var(--border-color); border-radius: 6px; margin: 0.4rem 0; }
+.loc-table { border-collapse: collapse; width: 100%; font-size: 0.78rem; }
+.loc-table th, .loc-table td { padding: 0.25rem 0.35rem; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: top; }
+.loc-table thead th { position: sticky; top: 0; background: var(--bg-surface); z-index: 1; }
+.loc-icon { font-weight: 700; text-align: center; }
+.loc-ok .loc-icon { color: #2d6a4f; }
+.loc-warn { background: rgba(217, 119, 6, 0.08); }
+.loc-warn .loc-icon { color: #b45309; }
+.loc-rejected { background: rgba(185, 28, 28, 0.08); }
+.loc-rejected .loc-icon, .loc-bad { color: #b91c1c; }
+.loc-excluded { opacity: 0.55; }
+.loc-actions { white-space: nowrap; }
+.loc-actions .btn { padding: 0.1rem 0.4rem; font-size: 0.72rem; }
+.loc-edit { width: 6.5rem; font-size: 0.78rem; }

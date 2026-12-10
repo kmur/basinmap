@@ -87,6 +87,7 @@ import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } f
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
+import { initLocalities } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
@@ -2674,6 +2675,7 @@ function bindStage10Controls(): void {
   });
   getEl("btn-export")?.addEventListener("click", () => openExportModal());
   getEl("export-cancel")?.addEventListener("click", () => closeExportModal());
+  initLocalities(); // Stage 17: "Your localities" panel
   getEl("btn-share-view")?.addEventListener("click", async () => {
     const btn = getEl("btn-share-view");
     const link = viewLink(Boolean(state.report) && !getEl("report-drawer")?.classList.contains("hidden"));

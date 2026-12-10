@@ -1,0 +1,171 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  parseCoordinate, parsePair, readTable, suggestMapping, reviewRows, swapRow, editRow, summarize,
+  acceptedRows, rowsToCsv, pickTable, tableToText, trailingPair,
+} from "../src/frontend/localities.ts";
+
+const near = (a: number | null, b: number, d = 1e-5) => assert.ok(a !== null && Math.abs(a - b) < d, `${a} != ${b}`);
+
+test("single coordinates: decimal, DDM, DMS, letters and symbols", () => {
+  near(parseCoordinate("-12.5", "lat").value, -12.5);
+  near(parseCoordinate("12.5 S", "lat").value, -12.5);
+  near(parseCoordinate("S 12.5", "lat").value, -12.5);
+  near(parseCoordinate("12°30'15\" S", "lat").value, -(12 + 30 / 60 + 15 / 3600));
+  near(parseCoordinate("12°30′15″S", "lat").value, -(12 + 30 / 60 + 15 / 3600));
+  near(parseCoordinate("12 30 15 W", "lon").value, -(12 + 30 / 60 + 15 / 3600));
+  near(parseCoordinate("9°21.5'E", "lon").value, 9 + 21.5 / 60);
+  near(parseCoordinate("12d30m", "lat").value, 12.5);
+  near(parseCoordinate("12,5", "lat").value, 12.5);
+  near(parseCoordinate("12°30''", "lat").value, 12 + 30 / 3600);
+  near(parseCoordinate("45 O", "lon").value, -45);
+  assert.equal(parseCoordinate("12°75'", "lat").error, "minutes must be under 60");
+  assert.equal(parseCoordinate("Cap Esterias", "lat").value, null);
+  assert.equal(parseCoordinate("", "lat").error, "empty");
+  assert.match(parseCoordinate("9.35E", "lat").error, /longitude/);
+  assert.equal(parseCoordinate("12", "lat").whole, true);
+  assert.equal(parseCoordinate("12.25", "lat").decimals, 2);
+});
+
+test("pairs: order from letters, latitude first otherwise", () => {
+  const a = parsePair("0.62N 9.35E");
+  assert.ok(a.ok);
+  near(a.lat.value, 0.62);
+  near(a.lon.value, 9.35);
+  const b = parsePair("9.35E, 0.62S");
+  near(b.lat.value, -0.62);
+  near(b.lon.value, 9.35);
+  const c = parsePair("-12.5, 45.2");
+  near(c.lat.value, -12.5);
+  near(c.lon.value, 45.2);
+  const d = parsePair("12°30'S 45°12'E");
+  near(d.lat.value, -12.5);
+  near(d.lon.value, 45.2);
+  const e = parsePair("N 5 30 E 10 15");
+  near(e.lat.value, 5.5);
+  near(e.lon.value, 10.25);
+  near(parsePair("-3.1 -60.02").lon.value, -60.02);
+  near(parsePair("12,5, 45,2").lat.value, 12.5);
+  assert.equal(parsePair("0.6N 9.3N").ok, false);
+  assert.equal(parsePair("Libreville").ok, false);
+});
+
+test("CSV with headers, quotes and mapping by name", () => {
+  const t = readTable('species,latitude,longitude,locality,date\n"Aphyosemion australe",0.62,9.35,"Cap Esterias, Gabon",2019-03-02\nNothobranchius guentheri,-6.81,39.22,Dar es Salaam,2020\n');
+  assert.equal(t.format, "delimited");
+  assert.ok(t.hasHeader);
+  assert.equal(t.rows.length, 2);
+  assert.equal(t.rows[0][3], "Cap Esterias, Gabon");
+  const m = suggestMapping(t);
+  assert.deepEqual([m.species, m.lat, m.lon, m.locality, m.date, m.coords], [0, 1, 2, 3, 4, -1]);
+  const rows = reviewRows(t, m);
+  assert.deepEqual(rows.map((r) => r.status), ["ok", "ok"]);
+  near(rows[1].lat, -6.81);
+});
+
+test("TSV (a web table) without headers: columns found from their content", () => {
+  const t = readTable("Fundulopanchax gardneri\t6.45\t10.2\tMamfe\nAplocheilus lineatus\t11.15\t76.95\tKerala\n");
+  assert.equal(t.hasHeader, false);
+  const m = suggestMapping(t);
+  assert.deepEqual([m.species, m.lat, m.lon], [0, 1, 2]);
+  assert.equal(summarize(reviewRows(t, m)).ok, 2);
+});
+
+test("semicolon files with decimal commas", () => {
+  const t = readTable("Art;Breite;Länge\nA b;48,1;11,5\n");
+  const m = suggestMapping(t);
+  assert.deepEqual([m.lat, m.lon], [1, 2]);
+  near(reviewRows(t, m)[0].lon, 11.5);
+});
+
+test("bracketed lists and free text", () => {
+  const t = readTable("Aphyosemion australe [Cap Esterias, 0.62N 9.35E]\nEpiplatys dageti (Accra 5.55N 0.2W)\nno place here\n");
+  assert.equal(t.format, "bracketed");
+  const m = suggestMapping(t);
+  const rows = reviewRows(t, m);
+  assert.equal(rows[0].species, "Aphyosemion australe");
+  assert.equal(rows[0].locality, "Cap Esterias");
+  near(rows[1].lon, -0.2);
+  assert.equal(rows[2].status, "rejected");
+  const f = readTable("Rivulus cylindraceus near Havana 23.05 -82.4\nRivulus sp. 22.9, -82.1\n");
+  assert.equal(f.format, "text");
+  const fr = reviewRows(f, suggestMapping(f));
+  assert.equal(fr[0].species, "Rivulus cylindraceus near Havana");
+  near(fr[1].lat, 22.9);
+  assert.deepEqual(trailingPair("nothing"), ["", ""]);
+});
+
+test("GeoJSON and GBIF search results", () => {
+  const g = readTable(JSON.stringify({ type: "FeatureCollection", features: [
+    { type: "Feature", geometry: { type: "Point", coordinates: [9.35, 0.62] }, properties: { name: "Aphyosemion australe" } },
+    { type: "Feature", geometry: { type: "LineString", coordinates: [[0, 0], [1, 1]] }, properties: {} }] }));
+  assert.equal(g.format, "geojson");
+  assert.equal(g.rows.length, 1);
+  const gm = suggestMapping(g);
+  const gr = reviewRows(g, gm);
+  near(gr[0].lat, 0.62);
+  near(gr[0].lon, 9.35);
+  assert.equal(gr[0].species, "Aphyosemion australe");
+  const s = readTable(JSON.stringify({ count: 1, results: [{ key: 1, scientificName: "Gambusia holbrooki Girard, 1859", decimalLatitude: 37.1, decimalLongitude: -8.2, eventDate: "2021-05-01", locality: "Algarve" }] }));
+  assert.equal(s.format, "gbif");
+  const sm = suggestMapping(s);
+  const sr = reviewRows(s, sm);
+  assert.equal(sr[0].species, "Gambusia holbrooki Girard, 1859");
+  assert.equal(sr[0].date, "2021-05-01");
+  near(sr[0].lon, -8.2);
+});
+
+test("problems: swaps are flagged, never fixed silently; placeholders, ranges, precision, duplicates", () => {
+  const t = readTable("species,lat,lon\nA a,120.55,45.12\nB b,10,20\nC c,0,0\nD d,45.12,200\nE e,\nF f,10.12345,20.54321\nF f,10.12345,20.54321\nG g,10.1,20.2\nH h,10°30'N,20°15'E\n");
+  const rows = reviewRows(t, suggestMapping(t));
+  assert.equal(rows[0].status, "rejected");
+  assert.equal(rows[0].swap, true);
+  assert.match(rows[0].problems[0], /swapped/);
+  assert.equal(rows[0].lat, null, "not fixed silently");
+  assert.equal(rows[1].status, "warn");
+  assert.match(rows[1].problems[0], /Whole degrees/);
+  assert.match(rows[2].problems[0], /placeholder/);
+  assert.match(rows[3].problems[0], /beyond 180/);
+  assert.match(rows[4].problems[0], /latitude missing|no coordinates|latitude empty/);
+  assert.equal(rows[5].status, "ok");
+  assert.match(rows[6].problems[0], /Same species and place as row 6/);
+  assert.match(rows[7].problems[0], /One decimal/);
+  assert.match(rows[8].problems[0], /Whole minutes/);
+  const fixed = swapRow(rows[0], "120.55", "45.12");
+  assert.equal(fixed.status, "ok");
+  near(fixed.lat, 45.12);
+  near(fixed.lon, 120.55);
+  assert.ok(fixed.swapped);
+  const e = editRow(rows[2], "0.52", "9.43");
+  assert.equal(e.status, "ok");
+  assert.ok(e.edited);
+  const s = summarize(rows);
+  assert.equal(s.total, 9);
+  assert.equal(s.swaps, 1);
+  assert.equal(acceptedRows(rows).length, 5);
+});
+
+test("letters on the wrong axis are flagged as a swap", () => {
+  const t = readTable("species\tlat\tlon\nA a\t9.35E\t0.62N\n");
+  const r = reviewRows(t, suggestMapping(t))[0];
+  assert.equal(r.status, "rejected");
+  assert.equal(r.swap, true);
+  assert.equal(swapRow(r, "9.35E", "0.62N").status, "ok");
+});
+
+test("pasted web page: the table that holds coordinates wins", () => {
+  const nav = [["Home", "About"], ["Contact", "Links"]];
+  const data = [["Species", "Lat", "Lon"], ["A a", "1.55", "2.55"], ["B b", "3.55", "4.55"]];
+  assert.equal(pickTable([nav, data]), 1);
+  assert.equal(pickTable([nav]), -1);
+  const t = readTable(tableToText(data));
+  assert.equal(summarize(reviewRows(t, suggestMapping(t))).ok, 2);
+});
+
+test("CSV export of the checked rows", () => {
+  const t = readTable('species,lat,lon,notes\nA a,1.25,2.25,"has, comma"\nB b,95,3\n');
+  const csv = rowsToCsv(reviewRows(t, suggestMapping(t)));
+  const lines = csv.trim().split("\n");
+  assert.equal(lines.length, 2, "rejected rows are left out");
+  assert.equal(lines[1], 'A a,1.25,2.25'.replace("A a", "1,A a") + ',,,,"has, comma",');
+});
