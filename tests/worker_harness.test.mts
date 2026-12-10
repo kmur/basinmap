@@ -14,6 +14,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import worker from "../src/worker/index.ts";
+import { resetSensitiveCache, binomial, sensitiveReason, publicPosition } from "../src/worker/sensitive.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ORIGIN = "https://staging.basinmap.org";
@@ -598,4 +599,77 @@ test("publication pipeline: DwC-A export, validator, crawl, reconciliation, over
   // Admin status endpoint.
   const statusRes = await (await call(env, "/api/admin/publication/status", { headers: { cookie: admin } })).json();
   assert.ok(statusRes.runs.length >= 4 && statusRes.exports.length >= 3);
+});
+
+test("Stage 18: sensitive species come from the releases' lists, old records follow new listings", async () => {
+  resetSensitiveCache();
+  const env = makeEnv();
+  const put = (k: string, v: unknown) => env.PUBLIC_BUCKET.put(k, json(v));
+  await put("releases/datasets.json", { datasets: [
+    { id: "default", manifest_path: "/releases/manifest.json" },
+    { id: "dendrobatidae", manifest_path: "/releases/datasets/dendrobatidae/manifest.json" },
+    { id: "evil", manifest_path: "https://evil.example/manifest.json" },
+  ] });
+  await put("releases/manifest.json", { current_version: "v1", layers: { sensitive: { path: "/releases/v1/sensitive.json" } } });
+  await put("releases/v1/sensitive.json", { species: { A: { name: "Aphyosemion bitaeniatum", reasons: ["IUCN EN"] } } });
+  await put("releases/datasets/dendrobatidae/manifest.json", { current_version: "v1-d", layers: { sensitive: { path: "/releases/v1-d/sensitive.json" } } });
+  await put("releases/v1-d/sensitive.json", { species: { OP: { name: "Oophaga pumilio", reasons: ["CITES II"] } } });
+
+  const cookie = await signIn(env, contributor);
+  const reviewerCookie = await signIn(env, reviewer);
+  const submit = async (name: string, key: string) => {
+    const r = await call(env, "/api/observations", {
+      method: "POST",
+      headers: { cookie, origin: ORIGIN, "content-type": "application/json", "idempotency-key": key, "x-turnstile-token": "tok" },
+      body: json({ ...baseObs, scientificName: name, decimalLatitude: 9.33127, decimalLongitude: -82.24051 }),
+    });
+    assert.equal(r.status, 201);
+    return (await r.json()).observation;
+  };
+  // Listed in another map's release (CITES), with authorship: generalised, with the reason; the browser sent nothing.
+  const frog = await submit("Oophaga pumilio (Schmidt, 1857)", "s18-1");
+  assert.equal(frog.is_sensitive_species, true);
+  assert.equal(frog.public_latitude, 9.3);
+  assert.equal(frog.public_longitude, -82.2);
+  assert.match(frog.information_withheld, /CITES II/);
+  // Not listed: exact.
+  const plain = await submit("Oncorhynchus kisutch", "s18-2");
+  assert.equal(plain.is_sensitive_species, false);
+  assert.equal(plain.public_latitude, 9.33127);
+
+  for (const o of [frog, plain]) {
+    const a = await call(env, `/api/review/${encodeURIComponent(o.occurrence_id)}/approve`, {
+      method: "POST", headers: { cookie: reviewerCookie, origin: ORIGIN, "content-type": "application/json" }, body: json({ notes: "ok" }),
+    });
+    assert.equal(a.status, 200);
+  }
+  const overlay = () => JSON.parse(new TextDecoder().decode(env.PUBLIC_BUCKET.store.get("overlays/approved.geojson").bytes));
+  const byName = (fc: any, n: string) => fc.features.find((f: any) => f.properties.scientificName.startsWith(n));
+  assert.deepEqual(byName(overlay(), "Oophaga").geometry.coordinates, [-82.2, 9.3]);
+  assert.deepEqual(byName(overlay(), "Oncorhynchus").geometry.coordinates, [-82.24051, 9.33127]);
+
+  // The species becomes sensitive later: the next overlay generalises the old record without editing it.
+  await put("releases/v1/sensitive.json", { species: { A: { name: "Aphyosemion bitaeniatum", reasons: ["IUCN EN"] }, K: { name: "Oncorhynchus kisutch", reasons: ["IUCN VU"] } } });
+  resetSensitiveCache();
+  const re = await call(env, `/api/review/${encodeURIComponent(frog.occurrence_id)}/approve`, {
+    method: "POST", headers: { cookie: reviewerCookie, origin: ORIGIN, "content-type": "application/json" }, body: json({ notes: "again" }),
+  });
+  assert.ok(re.status === 200 || re.status === 409, String(re.status));
+  const { rebuildApprovedOverlay } = await import("../src/worker/overlay.ts");
+  await rebuildApprovedOverlay(env.DB, env.PUBLIC_BUCKET);
+  const later = byName(overlay(), "Oncorhynchus");
+  assert.deepEqual(later.geometry.coordinates, [-82.2, 9.3]);
+  assert.equal(later.properties.isSensitiveSpecies, true);
+  assert.match(later.properties.informationWithheld, /IUCN VU/);
+
+  // Pure helpers
+  assert.equal(binomial("Oophaga  pumilio Schmidt"), "oophaga pumilio");
+  const names = new Map([["oophaga pumilio", "CITES II"]]);
+  assert.equal(sensitiveReason("Oophaga pumilio", null, false, names), "CITES II");
+  assert.equal(sensitiveReason("X y", "en", false, names), "IUCN EN");
+  assert.equal(sensitiveReason("X y", "LC", true, names), "");
+  assert.equal(sensitiveReason("X y", "LC", false, names), null);
+  assert.equal(publicPosition({ is_sensitive_species: 0, scientific_name: "X y", public_latitude: 1.234, public_longitude: 5.678,
+    public_coordinate_uncertainty_m: 30 }, names).publicLat, 1.234);
+  resetSensitiveCache();
 });

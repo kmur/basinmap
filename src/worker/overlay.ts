@@ -1,3 +1,4 @@
+import { publicPosition, sensitiveSpeciesNames } from "./sensitive.ts";
 /**
  * Deterministic rebuild of /overlays/approved.geojson (AGENTS.md invariant 3):
  * always a full `SELECT ... ORDER BY occurrence_id ASC`, never read-modify-write.
@@ -28,6 +29,7 @@ async function liveSnapshotIds(publicBucket: R2Bucket): Promise<Set<string>> {
 
 export async function rebuildApprovedOverlay(db: D1Database, publicBucket: R2Bucket): Promise<number> {
   const inSnapshot = await liveSnapshotIds(publicBucket);
+  const names = await sensitiveSpeciesNames(publicBucket);
   const { results } = await db
     .prepare(`SELECT * FROM observations WHERE review_status = 'approved' ORDER BY occurrence_id ASC`)
     .all<Record<string, unknown>>();
@@ -44,6 +46,7 @@ export async function rebuildApprovedOverlay(db: D1Database, publicBucket: R2Buc
       .bind(row.occurrence_id)
       .all<{ public_r2_key: string }>();
 
+    const pos = publicPosition(row, names); // Stage 18: species listed since the record was saved are generalised too
     features.push({
       type: "Feature",
       id: row.occurrence_id,
@@ -55,9 +58,9 @@ export async function rebuildApprovedOverlay(db: D1Database, publicBucket: R2Buc
         year: row.year,
         basisOfRecord: row.basis_of_record,
         hybas_id: row.hybas_id,
-        coordinateUncertaintyInMeters: row.public_coordinate_uncertainty_m,
-        informationWithheld: row.information_withheld,
-        isSensitiveSpecies: Boolean(row.is_sensitive_species),
+        coordinateUncertaintyInMeters: pos.publicUncertaintyM,
+        informationWithheld: pos.informationWithheld,
+        isSensitiveSpecies: Boolean(pos.isSensitive),
         license: row.license,
         rightsHolder: row.rights_holder,
         recordedByID: row.recorded_by_id,
@@ -70,7 +73,7 @@ export async function rebuildApprovedOverlay(db: D1Database, publicBucket: R2Buc
       },
       geometry: {
         type: "Point",
-        coordinates: [row.public_longitude, row.public_latitude],
+        coordinates: [pos.publicLon, pos.publicLat],
       },
     });
   }

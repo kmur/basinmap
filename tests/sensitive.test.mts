@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sensitiveInfo, sensitiveText, sensitiveBadgeHtml, sensitiveKeys } from "../src/frontend/sensitive.ts";
+import { sensitiveInfo, sensitiveText, sensitiveBadgeHtml, sensitiveKeys, sensitiveByName } from "../src/frontend/sensitive.ts";
 
 const doc = { schema: "basinmap-sensitive/1", species: { OP1: { name: "Oophaga pumilio", reasons: ["CITES II"], cites: "II" }, "7": { name: "X y", reasons: ["IUCN EN", "trade"] } } };
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -20,4 +20,11 @@ test("badge and text", () => {
   assert.match(b, /Sensitive: CITES II/);
   assert.match(b, /Public GBIF records stay on the map/);
   assert.equal(sensitiveBadgeHtml(null, esc), "");
+});
+
+test("lookup by written name for the submit form", () => {
+  assert.equal(sensitiveByName(doc, "Oophaga pumilio (Schmidt, 1857)").cites, "II");
+  assert.equal(sensitiveByName(doc, "oophaga  PUMILIO"), doc.species.OP1);
+  assert.equal(sensitiveByName(doc, "Oophaga"), null);
+  assert.equal(sensitiveByName(null, "Oophaga pumilio"), null);
 });

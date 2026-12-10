@@ -12,6 +12,8 @@
 export interface ContribHooks {
   getMap: () => any;
   onReviewDecision: () => void;
+  /** Stage 18: the current map's sensitive entry for a written species name, or null. */
+  sensitiveByName?: any;
 }
 
 interface ContribUser {
@@ -303,6 +305,7 @@ function renderSubmitPanel(): void {
         <label for="obs-unc">Coordinate uncertainty (metres)</label>
         <input id="obs-unc" type="number" min="1" max="100000" value="30" />
         <label class="check"><input id="obs-sensitive" type="checkbox" /> Sensitive species location: publish only a generalised (0.1°) position</label>
+        <p id="obs-sensitive-note" class="muted-note" aria-live="polite"></p>
       </fieldset>
       <div class="form-row">
         <label for="obs-locality">Locality</label>
@@ -365,7 +368,26 @@ function resetSubmitPanel(): void {
 let suggestTimer: any = null;
 let suggestions: any[] = [];
 
+/** Stage 18: a sensitive species ticks (and locks) "Sensitive location" and says why; the server decides too. */
+function updateSensitiveFromName(): void {
+  const box = el("obs-sensitive");
+  const note = el("obs-sensitive-note");
+  if (!box || !note) return;
+  const hooks = cs.hooks;
+  const info = hooks && hooks.sensitiveByName ? hooks.sensitiveByName(String(el("obs-name").value || "")) : null;
+  if (info) {
+    box.checked = true;
+    box.disabled = true;
+    note.textContent = `${info.name} is sensitive (${(info.reasons || []).join(", ")}): its public position will be generalised to about 11 km (0.1°). Reviewers see the exact place.`;
+  } else {
+    if (box.disabled) box.checked = false;
+    box.disabled = false;
+    note.textContent = "";
+  }
+}
+
 function onNameInput(): void {
+  updateSensitiveFromName();
   const q = String(el("obs-name").value || "").trim();
   const match = suggestions.find((s: any) => s.canonicalName === q || s.scientificName === q);
   el("obs-taxon-note").textContent = match

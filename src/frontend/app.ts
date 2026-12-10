@@ -87,7 +87,7 @@ import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } f
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
-import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveInfo, sensitiveText } from "./sensitive.js";
+import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
@@ -4296,7 +4296,11 @@ async function bootstrap(): Promise<void> {
 
   // Contributor/reviewer UI; independent of map data so it works even if the release fails to load.
   initContributions(
-    { getMap: () => (state.usingMapLibre ? state.mapInstance : null), onReviewDecision: reloadApprovedOverlay },
+    {
+      getMap: () => (state.usingMapLibre ? state.mapInstance : null),
+      onReviewDecision: reloadApprovedOverlay,
+      sensitiveByName: (name: string) => sensitiveByName(state.sensitive, name),
+    },
     apiStatus.online
   ).catch(() => undefined);
 

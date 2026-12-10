@@ -16,6 +16,7 @@
  * with export_dwca.validate_dwca_zip.
  */
 
+import { publicPosition, sensitiveSpeciesNames } from "./sensitive.ts";
 import { rebuildApprovedOverlay } from "./overlay.ts";
 
 export interface PublicationEnv {
@@ -368,7 +369,12 @@ export async function exportDwca(env: PublicationEnv, force = false): Promise<Ex
   const lons: number[] = [];
   const dates: string[] = [];
   let mediaCount = 0;
-  for (const row of rows) {
+  const names = await sensitiveSpeciesNames(bucket);
+  for (const row0 of rows) {
+    // Stage 18: a species listed as sensitive after the record was saved is generalised in the export too.
+    const pos = publicPosition(row0, names);
+    const row: Record<string, unknown> = { ...row0, public_latitude: pos.publicLat, public_longitude: pos.publicLon,
+      public_coordinate_uncertainty_m: pos.publicUncertaintyM, information_withheld: pos.informationWithheld };
     lats.push(Number(row.public_latitude));
     lons.push(Number(row.public_longitude));
     dates.push(String(row.event_date).slice(0, 10));

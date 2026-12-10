@@ -8,6 +8,7 @@
  * (AGENTS.md invariant 4); tests/worker_harness.test.mts executes this file under Node.
  */
 
+import { generalise, sensitiveReason, sensitiveSpeciesNames } from "./sensitive.ts";
 import type { AuthContext, AuthEnv, UserRow } from "./auth.ts";
 import {
   authenticate,
@@ -46,8 +47,7 @@ const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const MAX_MEDIA_PER_OBSERVATION = 10;
 const MAX_SUBMISSIONS_PER_HOUR = 30;
 const ALLOWED_LICENSES = new Set(["CC-BY 4.0", "CC0 1.0"]);
-const SENSITIVE_SPECIES = new Set(["Salvelinus confluentus", "Actinemys marmorata"]);
-const SENSITIVE_IUCN = new Set(["CR", "EN", "VU"]);
+// Stage 18 part 2: sensitivity comes from the live releases' sensitive.json (see sensitive.ts).
 const REVIEW_QUEUE_STATUSES = new Set(["submitted", "needs_changes", "approved"]);
 
 const NO_STORE_HEADERS = {
@@ -179,37 +179,6 @@ function jsonResponse(body: unknown, status: number, headers: Record<string, str
 
 function errorResponse(status: number, error: string, code: string): Response {
   return jsonResponse({ error, code }, status);
-}
-
-function generalizeCoordinates(
-  lat: number,
-  lon: number,
-  uncertaintyM: number | null | undefined,
-  scientificName: string,
-  iucnCategory: string | null | undefined,
-  explicitSensitive: boolean
-) {
-  const isSensitive =
-    explicitSensitive ||
-    SENSITIVE_SPECIES.has(scientificName) ||
-    SENSITIVE_IUCN.has((iucnCategory || "").toUpperCase());
-  if (isSensitive) {
-    return {
-      isSensitive: 1,
-      publicLat: Math.round(lat * 10) / 10,
-      publicLon: Math.round(lon * 10) / 10,
-      publicUncertaintyM: Math.max(Number(uncertaintyM || 0), 10000),
-      informationWithheld:
-        "Coordinates generalized to 0.1 degree grid due to species sensitivity. Exact coordinates retained privately for authorized reviewers.",
-    };
-  }
-  return {
-    isSensitive: 0,
-    publicLat: lat,
-    publicLon: lon,
-    publicUncertaintyM: Number(uncertaintyM || 30),
-    informationWithheld: null as string | null,
-  };
 }
 
 /** Same shape as backend_engine._row_to_public_dict so the frontend works against both. */
@@ -426,7 +395,8 @@ async function createObservation(request: Request, env: Env, db: D1Database): Pr
   }
 
   const iucn = body.iucnCategory ? String(body.iucnCategory).toUpperCase().slice(0, 2) : null;
-  const gen = generalizeCoordinates(v.lat, v.lon, v.uncertainty, v.scientificName, iucn, Boolean(body.isSensitiveSpecies));
+  const names = await sensitiveSpeciesNames(env.PUBLIC_BUCKET);
+  const gen = generalise(v.lat, v.lon, v.uncertainty, sensitiveReason(v.scientificName, iucn, Boolean(body.isSensitiveSpecies), names));
   const occId = `urn:basinmap:occ:${crypto.randomUUID()}`;
   const now = new Date().toISOString();
   const rightsHolder = String(body.rightsHolder || user.display_name).trim().slice(0, 200) || user.display_name;
@@ -549,7 +519,9 @@ async function updateObservation(request: Request, env: Env, db: D1Database, occ
   const v = checked.value;
 
   const iucn = (body.iucnCategory ?? row.iucn_category) as string | null;
-  const gen = generalizeCoordinates(v.lat, v.lon, v.uncertainty, v.scientificName, iucn, Boolean(body.isSensitiveSpecies ?? row.is_sensitive_species));
+  const editNames = await sensitiveSpeciesNames(env.PUBLIC_BUCKET);
+  const gen = generalise(v.lat, v.lon, v.uncertainty,
+    sensitiveReason(v.scientificName, iucn, Boolean(body.isSensitiveSpecies ?? row.is_sensitive_species), editNames));
   const newRev = Number(row.revision_number) + 1;
   const nextStatus = reviewer ? String(row.review_status) : "submitted";
   // A reviewer who changes the name becomes the identifier (Darwin Core identifiedBy/identifiedByID).

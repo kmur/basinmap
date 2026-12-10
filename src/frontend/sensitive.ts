@@ -24,3 +24,15 @@ export function sensitiveBadgeHtml(info: any, esc: any): string {
 export function sensitiveKeys(doc: any, keys: any[]): any[] {
   return (keys || []).filter((k) => sensitiveInfo(doc, k));
 }
+
+/** The entry for a written name (genus and epithet, authorship ignored), or null. */
+export function sensitiveByName(doc: any, name: string): any {
+  if (!doc || !doc.species) return null;
+  const want = String(name || "").trim().split(/\s+/).slice(0, 2).join(" ").toLowerCase();
+  if (want.indexOf(" ") < 0) return null;
+  for (const k of Object.keys(doc.species)) {
+    const v = doc.species[k];
+    if (String((v && v.name) || "").trim().split(/\s+/).slice(0, 2).join(" ").toLowerCase() === want) return v;
+  }
+  return null;
+}
