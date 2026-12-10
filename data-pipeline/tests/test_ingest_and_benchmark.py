@@ -70,6 +70,9 @@ def make_simple_csv_zip(dest: Path, extra_outside: int = 3) -> Dict[str, Any]:
         rec["occurrenceStatus"] = "PRESENT"
         rec["countryCode"] = r.get("countryCode") or "US"  # demo records are all in Oregon
         species_iucn[r["taxonKey"]] = r["iucnRedListCategory"]
+        if r is rows[0]:  # Stage 13 part 3 record fields must reach the record tiles
+            rec.update({"establishmentMeans": "Introduced", "typeStatus": "Holotype", "recordedBy": "C. W. Myers",
+                        "coordinateUncertaintyInMeters": "250", "issue": "TAXON_MATCH_FUZZY;COORDINATE_ROUNDED"})
         out.write("\t".join(rec[c] for c in SIMPLE_CSV_COLUMNS) + "\n")
     for i in range(extra_outside):  # Pacific Ocean records: outside every basin
         rec = {c: "" for c in SIMPLE_CSV_COLUMNS}
@@ -342,6 +345,15 @@ class TestGbifDownloadIngest(unittest.TestCase):
         high = [t for (z, _, _), t in occ["tiles"].items() if z >= 8]
         self.assertTrue(all("occurrence_bins" in t and "occurrences" not in t for t in low))
         self.assertTrue(all("occurrences" in t for t in high))
+        recs = [f["properties"] for t in high for f in t["occurrences"]["features"]]
+        typed = [p for p in recs if p.get("typeStatus")]
+        self.assertTrue(typed, "type status reaches the record tiles")
+        self.assertEqual({k: typed[0].get(k) for k in ("establishmentMeans", "typeStatus", "recordedBy",
+                                                      "coordinateUncertaintyInMeters", "issues")},
+                         {"establishmentMeans": "introduced", "typeStatus": "HOLOTYPE", "recordedBy": "C. W. Myers",
+                          "coordinateUncertaintyInMeters": 250, "issues": "tf"})
+        self.assertTrue(all("establishmentMeans" not in p for p in recs if not p.get("typeStatus")),
+                        "blank fields stay out of the tiles")
         self.assertEqual(sum(f["properties"]["count"] for t in low[:1] for f in t["occurrence_bins"]["features"]),
                          self.demo_rows)
 

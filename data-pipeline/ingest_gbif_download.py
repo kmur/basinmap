@@ -782,6 +782,11 @@ def build_release_from_download(
             "taxonKey": rec["taxonKey"], "speciesKey": sk or ("" if string_keys else 0), "eventDate": rec["eventDate"], "year": yr or 0,
             "basisOfRecord": rec["basisOfRecord"], "hybas_id": hybas_id, "license": rec["license"],
             "institutionCode": rec["institutionCode"],
+            # Stage 13 part 3: record filters and details (blank values are dropped when tiling)
+            "establishmentMeans": rec.get("establishmentMeans", ""), "typeStatus": rec.get("typeStatus", ""),
+            "recordedBy": rec.get("recordedBy", ""),
+            "coordinateUncertaintyInMeters": rec.get("coordinateUncertaintyInMeters") or "",
+            "issues": rec.get("issues", ""),
         }))
         if bidx is None:
             continue
