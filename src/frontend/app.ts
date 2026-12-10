@@ -87,7 +87,7 @@ import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } f
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
-import { connectLocalities, initLocalities, localitiesEntriesChanged } from "./locpanel.js";
+import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
@@ -1498,6 +1498,7 @@ function exportCredits(manifest: any): string[] {
   if (bm) out.push(`Background: ${plainAttribution((bm as any).attribution)}`);
   if (state.basemap === "gibs") out.push(`${GIBS_CREDIT}, ${state.gibsDate}`);
   if (state.hillshade || state.elevationColours || state.terrain3d) out.push(TERRAIN_CREDIT);
+  if (localitiesLegend().length) out.push("Numbered points: the user's own list, not GBIF records");
   out.push(`Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`);
   return out;
 }
@@ -1526,7 +1527,10 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   const keyed = withLegend ? state.keyEntries.filter((k) => k.letter && !state.hiddenSpecies.has(k.key)) : [];
   const keyCols = 3;
   const keyRows = Math.ceil(keyed.length / keyCols);
-  const legendH = withLegend ? Math.round((54 + keyRows * 15) * r) : 0;
+  // Stage 17: the user's own numbered points get their own key under the GBIF species.
+  const userKey = withLegend ? localitiesLegend().slice(0, 24) : [];
+  const userRows = userKey.length ? 1 + Math.ceil(userKey.length / keyCols) : 0;
+  const legendH = withLegend ? Math.round((54 + keyRows * 15 + userRows * 15) * r) : 0;
   const measure = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
   measure.font = `400 ${Math.round(9 * r)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
   const creditLines = wrapCredits(measure, exportCredits(manifest), mapCanvas.width - 2 * pad);
@@ -1658,6 +1662,32 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
       ctx.font = font(10, "italic 400");
       ctx.fillText(k.name, cx + 16 * r, cy + 1 * r, colW - 20 * r);
     });
+    if (userKey.length) {
+      let uy = ky + keyRows * Math.round(15 * r);
+      ctx.fillStyle = "#13222e";
+      ctx.font = font(10, "600");
+      ctx.fillText("Your points (numbered, dark ring; not GBIF records)", pad, uy);
+      uy += Math.round(15 * r);
+      userKey.forEach((k: any, i: number) => {
+        const cx = pad + (i % keyCols) * colW;
+        const cy = uy + Math.floor(i / keyCols) * Math.round(15 * r);
+        ctx.fillStyle = k.color;
+        ctx.beginPath();
+        ctx.arc(cx + 6 * r, cy + 6 * r, 6 * r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = Math.max(1, 1.5 * r);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = font(8, "700");
+        ctx.textAlign = "center";
+        ctx.fillText(String(k.num), cx + 6 * r, cy + 1.5 * r);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#13222e";
+        ctx.font = font(10, k.name === "no species name" ? "400" : "italic 400");
+        ctx.fillText(`${k.name} (${k.count})`, cx + 16 * r, cy + 1 * r, colW - 20 * r);
+      });
+    }
     y += legendH;
   }
   // Attribution footer, wrapped so it stays readable at every size
@@ -3155,6 +3185,25 @@ function initMapLibreIfAvailable(): boolean {
       entries: () => state.taxonEntries,
       select: (entry: any) => applySelection(entry),
       openBasin: (props: any, levelKey: string) => loadAndRenderBasinShard(props as BasinScalarProperties, levelKey),
+      // Stage 17 part 3: exports
+      // (Block bodies, and no "f(x) : y" before an arrow: the build's type stripper reads that as a return type.)
+      datasetId: () => {
+        return state.dataset ? state.dataset.id : "";
+      },
+      mapTitle: () => {
+        return state.dataset ? state.dataset.title : "this map";
+      },
+      version: () => {
+        return state.manifest ? state.manifest.current_version : "";
+      },
+      sources: () => {
+        if (!state.manifest) return [];
+        return exportCredits(state.manifest);
+      },
+      captureMap: async () => {
+        await waitForIdle(map, 8000);
+        return (await captureMapCanvas(map)).toDataURL("image/png");
+      },
       tile: async (levelKey: string, partIndex: number, z: number, x: number, y: number) => {
         const lvl: any = state.levels.find((l) => l.key === levelKey);
         const part = lvl && lvl.pmtiles ? lvl.pmtiles[partIndex] : null;

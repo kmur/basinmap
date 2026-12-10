@@ -3,10 +3,11 @@
 // with a warning, or rejected, with swap / edit / leave-out corrections. Points stay in the
 // browser; nothing is uploaded. Parsing and checks live in localities.ts (unit-tested).
 import { assignLevel, assignmentSummary } from "./basinassign.ts";
+import { localitiesTable, parseProject, printableHtml, projectJson, tableCsv } from "./locexport.ts";
 import { KEY_PALETTE, LETTER_FONT, searchTaxa } from "./explore.ts";
 import {
-  FIELDS, FIELD_LABELS, acceptedRows, matchName, speciesGroups, editRow, parsePair, pickTable,
-  readTable, reviewRows, rowsToCsv, suggestMapping, summarize, swapRow, tableToText,
+  FIELDS, FIELD_LABELS, acceptedRows, cleanName, matchName, speciesGroups, editRow, parsePair, pickTable,
+  readTable, reviewRows, suggestMapping, summarize, swapRow, tableToText,
 } from "./localities.ts";
 
 const MAX_ROWS_SHOWN = 300;
@@ -36,10 +37,11 @@ interface LocState {
   assigning: boolean;
   showOnMap: boolean;
   size: string; // s | m | l
+  text: string; // the full text last read (a large file is shortened in the text box)
 }
 
 const st: LocState = { table: null, mapping: null, rows: [], saved: {}, fixes: {}, onlyProblems: false, editing: -1, listeners: [],
-  groups: [], matches: {}, assign: {}, assignGen: 0, assignNote: "", assigning: false, showOnMap: true, size: "m" };
+  groups: [], matches: {}, assign: {}, assignGen: 0, assignNote: "", assigning: false, showOnMap: true, size: "m", text: "" };
 // The map and data access, given by app.ts once the map exists (connectLocalities).
 let ctx: any = null;
 const SIZES: any = { s: 4.5, m: 6.5, l: 9 };
@@ -137,12 +139,14 @@ function render(): void {
   el("loc-table").innerHTML = `<thead><tr><th>Row</th><th></th><th>Species</th><th>Latitude</th><th>Longitude</th><th>Basin</th><th>Check</th><th></th></tr></thead><tbody>${rowsHtml}</tbody>`;
   el("loc-more").textContent = shown.length > MAX_ROWS_SHOWN ? `Showing the first ${MAX_ROWS_SHOWN} of ${shown.length.toLocaleString("en-US")} rows. Every row is kept.` : "";
   el("loc-download").disabled = !(s.ok + s.warn);
+  el("loc-print").disabled = !(s.ok + s.warn);
+  el("loc-save").disabled = !st.table;
   renderMapSection();
 }
 
-function review(): void {
+function review(excluded?: number[]): void {
   if (!st.table || !st.mapping) { st.rows = []; render(); changed(); return; }
-  const left = new Set(st.rows.filter((r: any) => r.status === "excluded").map((r: any) => r.n));
+  const left = new Set(excluded || st.rows.filter((r: any) => r.status === "excluded").map((r: any) => r.n));
   st.saved = {};
   st.rows = reviewRows(st.table, st.mapping).map((r0: any) => {
     const fx = st.fixes[r0.n];
@@ -158,6 +162,9 @@ function review(): void {
 
 function load(text: string): void {
   const status = el("loc-status");
+  const project = parseProject(text);
+  if (project) { loadProject(project); return; }
+  st.text = text;
   st.table = readTable(text);
   st.rows = [];
   st.saved = {};
@@ -242,12 +249,84 @@ function onPaste(ev: any): void {
   if (tables.length > 1) el("loc-status").textContent = `The page had ${tables.length} tables; kept the one with coordinates (table ${i + 1}).`;
 }
 
+/** A saved project: the list, its columns, corrections and left-out rows come back as they were. */
+function loadProject(p: any): void {
+  st.text = p.text;
+  el("loc-text").value = p.text.length > 200000 ? p.text.slice(0, 200000) + "\n…" : p.text;
+  st.table = readTable(p.text);
+  st.rows = [];
+  st.saved = {};
+  st.fixes = p.fixes || {};
+  st.size = p.size;
+  st.showOnMap = p.showOnMap;
+  el("loc-size").value = p.size;
+  el("loc-show").checked = p.showOnMap;
+  const width = st.table.headers.length;
+  const m = p.mapping;
+  const valid = m && FIELDS.every((f: string) => m[f] < width) && ((m.lat >= 0 && m.lon >= 0) || m.coords >= 0);
+  st.mapping = valid ? m : suggestMapping(st.table);
+  const here = ctx && ctx.datasetId ? ctx.datasetId() : "";
+  el("loc-status").textContent = `Opened your saved list${p.saved ? " from " + p.saved.slice(0, 10) : ""}.` +
+    (p.dataset && here && p.dataset !== here ? " It was saved on another map; basins and names are now from this one." : "");
+  review(p.excluded || []);
+}
+
+function saveProject(): void {
+  const excluded = st.rows.filter((r: any) => r.status === "excluded").map((r: any) => r.n);
+  const json = projectJson({ text: st.text, mapping: st.mapping, fixes: st.fixes, excluded, size: st.size, showOnMap: st.showOnMap,
+    dataset: ctx && ctx.datasetId ? ctx.datasetId() : "", saved: new Date().toISOString() });
+  saveFile(new Blob([json], { type: "application/json" }), `basinmap-localities-${new Date().toISOString().slice(0, 10)}.json`);
+}
+
+function saveFile(blob: Blob, name: string): void {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function exportTable(): any {
+  const levels = ctx && ctx.levels ? ctx.levels() || [] : [];
+  return localitiesTable(acceptedRows(st.rows), st.groups, st.matches, st.assign, levels, cleanName);
+}
+
+/** The key of the user's points for the exported map image (empty when they are hidden). */
+export function localitiesLegend(): any[] {
+  if (!st.showOnMap) return [];
+  return st.groups.map((g: any) => ({ num: g.num, color: g.color, name: g.name || "no species name", count: g.rows.length }));
+}
+
+/** A printable page: open the tab at once (pop-up blockers allow that), fill it after capturing the map. */
+async function openPrintable(): Promise<void> {
+  const w = window.open("", "_blank");
+  if (!w) { el("loc-status").textContent = "Your browser blocked the new tab. Allow pop-ups for basinmap.org and try again."; return; }
+  w.document.write('<!DOCTYPE html><title>Preparing…</title><p style="font-family:sans-serif;padding:2rem">Preparing your list…</p>');
+  if (ctx && ctx.map && st.showOnMap) zoomToPoints();
+  let image = "";
+  try { image = ctx && ctx.captureMap ? await ctx.captureMap() : ""; } catch (e) { image = ""; }
+  if (w.closed) return;
+  const lvl = primaryLevel();
+  const html = printableHtml({
+    title: "Your localities", mapTitle: ctx && ctx.mapTitle ? ctx.mapTitle() : "this map", version: ctx && ctx.version ? ctx.version() : "",
+    generated: new Date().toISOString(), mapImage: image, groups: st.groups, matches: st.matches, table: exportTable(),
+    primaryKey: lvl ? lvl.key : "", levelLabel: levelName(lvl), summary: st.assignNote,
+    sources: ctx && ctx.sources ? ctx.sources() : [],
+  });
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  const b = w.document.getElementById("pl-print");
+  if (b) b.addEventListener("click", () => w.print());
+}
+
 function download(): void {
-  const csv = rowsToCsv(st.rows);
+  const csv = tableCsv(exportTable());
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "basinmap-localities-checked.csv";
+  a.download = `basinmap-localities-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -285,6 +364,7 @@ export function initLocalities(): void {
     st.rows = [];
     st.saved = {};
     st.fixes = {};
+    st.text = "";
     render();
     changed();
   });
@@ -325,6 +405,8 @@ export function initLocalities(): void {
     } else if (ev.key === "Escape" && st.editing >= 0) { st.editing = -1; render(); }
   });
   el("loc-download").addEventListener("click", download);
+  el("loc-save").addEventListener("click", saveProject);
+  el("loc-print").addEventListener("click", () => { void openPrintable(); });
   initMapControls();
   render();
 }

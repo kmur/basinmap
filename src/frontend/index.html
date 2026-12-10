@@ -271,7 +271,7 @@
           <button id="loc-close" class="btn btn-ghost" type="button" aria-label="Close your localities">&times;</button>
         </div>
         <section id="loc-body" class="drawer-panel">
-          <p class="muted-note">Paste a list, a table copied from a web page, or open a file (CSV, TSV, text, GeoJSON or GBIF search results). Coordinates can be decimal degrees or degrees, minutes and seconds. <strong>Your points stay in this browser: nothing is uploaded.</strong></p>
+          <p class="muted-note">Paste a list, a table copied from a web page, or open a file (CSV, TSV, text, GeoJSON, GBIF search results or a saved project). Coordinates can be decimal degrees or degrees, minutes and seconds. <strong>Your points stay in this browser: nothing is uploaded.</strong></p>
           <label for="loc-text" class="sr-only">Locality list</label>
           <textarea id="loc-text" rows="7" spellcheck="false" placeholder="species, latitude, longitude, locality
 Aphyosemion australe, 0.62, 9.35, Cap Esterias
@@ -296,7 +296,9 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <div class="loc-table-wrap"><table id="loc-table" class="loc-table"></table></div>
             <p id="loc-more" class="muted-note"></p>
             <div class="btn-row">
-              <button id="loc-download" class="btn btn-small" type="button" title="The accepted rows in decimal degrees (WGS84), with any warnings">Download checked list (CSV)</button>
+              <button id="loc-download" class="btn btn-small" type="button" title="The accepted rows in decimal degrees (WGS84) with their checks, name matches, basin at every level and the basin's climate and habitat values">Download CSV with basins</button>
+              <button id="loc-print" class="btn btn-small" type="button" title="A page with the map, the species and every point with its basin, to print or save as PDF">Printable list</button>
+              <button id="loc-save" class="btn btn-small btn-ghost" type="button" title="Save the list, your column choices and corrections as a file on this computer; open it again with Open file">Save project</button>
             </div>
           </div>
           <div id="loc-onmap" class="hidden">
