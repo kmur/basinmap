@@ -69,6 +69,7 @@ from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load
 from basin_levels import (  # noqa: E402
     DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, write_shards as write_level_shards,
 )
+from establishment import FIELD_DEFINITIONS as ESTABLISHMENT_FIELDS, add_statement, add_year, basin_totals  # noqa: E402
 from release_tiling import (  # noqa: E402
     BASIN_SCALAR_FIELDS,
     CDN_CACHE_CEILING_BYTES,
@@ -754,7 +755,7 @@ def build_release_from_download(
                            rec["species"] or "", rec["family"] or "", yr)
         if extra_levels:
             level_rows.append((rec["lon"], rec["lat"], sk or ("" if string_keys else 0), rec["species"] or "", rec["family"] or "",
-                               rec["iucnRedListCategory"] or "", yr or 0))
+                               rec["iucnRedListCategory"] or "", yr or 0, rec.get("establishmentMeans", "")))
         if sk and rec["species"]:
             tot = species_totals.get(sk)
             if tot is None:
@@ -807,9 +808,8 @@ def build_release_from_download(
                                          "iucnRedListCategory": rec["iucnRedListCategory"], "count": 0,
                                          "firstYear": yr, "lastYear": yr}
             sp["count"] += 1
-            if yr:
-                sp["firstYear"] = yr if not sp["firstYear"] else min(sp["firstYear"], yr)
-                sp["lastYear"] = yr if not sp["lastYear"] else max(sp["lastYear"], yr)
+            add_year(sp, yr)
+            add_statement(sp, rec.get("establishmentMeans", ""))
         else:
             a["no_species"] += 1
 
@@ -901,6 +901,7 @@ def build_release_from_download(
                     threatened_species_total.add(sk)
                 species_list.append(sp)
         species_list.sort(key=lambda s: (-s["count"], s["scientificName"]))
+        intro_records, intro_species = basin_totals(species_list)
         hybas_id = props["hybas_id"]
         scalar = {
             "hybas_id": hybas_id,
@@ -911,6 +912,8 @@ def build_release_from_download(
             "occurrence_count": a["n"] if a else 0,
             "species_count": len(species_list),
             "threatened_count": threatened_records,
+            "introduced_count": intro_records,
+            "introduced_species": intro_species,
             "min_year": (a["min_year"] or 0) if a else 0,
             "max_year": (a["max_year"] or 0) if a else 0,
             "shard_path": f"basins/{hybas_id}.json",
@@ -1142,6 +1145,7 @@ def build_release_from_download(
             "occurrence_count": "GBIF records whose coordinates fall inside the basin polygon",
             "species_count": "Distinct GBIF speciesKey values (records identified to species rank or below)",
             "threatened_count": f"Records of species with IUCN Red List category in {list(THREATENED_IUCN)}",
+            **ESTABLISHMENT_FIELDS,
             "min_year": "Earliest record year (0 when no dated records)",
             "max_year": "Latest record year (0 when no dated records)",
         },

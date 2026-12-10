@@ -368,6 +368,16 @@ class TestGbifDownloadIngest(unittest.TestCase):
         self.assertEqual(total, self.demo_rows)
         self.assertGreater(threatened, 0)
 
+        # Stage 14: the one record stated "Introduced" is counted in its basin and on its species.
+        shards = [json.loads((root / r["path"].lstrip("/")).read_text())
+                  for r in json.loads((rel / "basins" / "index.json").read_text())]
+        self.assertEqual(sum(sh["basin"]["introduced_count"] for sh in shards), 1)
+        self.assertEqual(sum(sh["basin"]["introduced_species"] for sh in shards), 1)
+        stated = [sp for sh in shards for sp in sh["species"] if sp.get("est")]
+        self.assertEqual([sp["est"] for sp in stated], [{"introduced": 1}])
+        self.assertTrue(all(sp["firstYear"] <= sp["lastYear"] for sh in shards for sp in sh["species"] if sp["firstYear"]))
+        self.assertIn("introduced_count", manifest["field_definitions"])
+
         # Root manifest stays small; publish plan verifies checksums and puts manifest last.
         root_manifest = json.loads((root / "releases" / "manifest.json").read_text())
         self.assertEqual(len(root_manifest["layers"]["basin_shards"]), 1)

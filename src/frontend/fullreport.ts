@@ -14,6 +14,7 @@ export interface ReportSpecies {
   count: number;
   years: string;
   linksHtml: string; // already-escaped links built by the app
+  status?: string; // Stage 14: publisher statements of native/introduced status here ("" when none)
 }
 
 export interface ReportReading {
@@ -118,6 +119,7 @@ const STYLE = `
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr { break-inside: avoid; }
   .fam { color: var(--muted); font-size: 8pt; }
+  .fam.est { color: #9a3412; }
   .iucn { display: inline-block; min-width: 22px; text-align: center; font-size: 7.5pt; font-weight: 700; border-radius: 3px; padding: 0 3px; background: #e5edf3; }
   .iucn-CR { background:#d81e05; color:#fff } .iucn-EN { background:#fc7f3f } .iucn-VU { background:#f9e814 }
   .iucn-NT { background:#cce226 } .iucn-LC { background:#60c659 } .iucn-DD { background:#d1d1c6 }
@@ -153,7 +155,7 @@ const STYLE = `
 function speciesTable(rows: ReportSpecies[], withYears: boolean): string {
   if (!rows.length) return `<p class="muted">No species-level records.</p>`;
   return `<table><thead><tr><th>#</th><th>Species</th><th>IUCN</th><th class="num">Records</th>${withYears ? `<th class="num">Years</th>` : ""}<th class="links">Links</th></tr></thead><tbody>${rows
-    .map((sp, i) => `<tr><td class="num">${i + 1}</td><td><em>${esc(sp.name)}</em>${sp.family ? `<div class="fam">${esc(sp.family)}</div>` : ""}</td>
+    .map((sp, i) => `<tr><td class="num">${i + 1}</td><td><em>${esc(sp.name)}</em>${sp.family ? `<div class="fam">${esc(sp.family)}</div>` : ""}${sp.status ? `<div class="fam est">${esc(sp.status)}</div>` : ""}</td>
       <td><span class="iucn iucn-${esc(sp.iucn || "NE")}">${esc(sp.iucn || "NE")}</span></td>
       <td class="num">${esc(Number(sp.count || 0).toLocaleString("en-US"))}</td>${withYears ? `<td class="num">${esc(sp.years || "–")}</td>` : ""}
       <td class="links">${sp.linksHtml || ""}</td></tr>`)

@@ -16,6 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from establishment import add_statement, add_year, basin_totals
 from hydroatlas import MONTHLY_TILE_LEVELS, basin_environment, tile_scalars
 from hydrobasins import BasinIndex, geometry_bbox, load_hydrobasins, simplify_geometry
 
@@ -65,7 +66,8 @@ def aggregate_level(
     index = BasinIndex(basins, cell_deg=index_cell_for_level(level))
     agg: Dict[int, Dict[str, Any]] = {}
     assigned = 0
-    for i, (lon, lat, sk, species, family, iucn, yr) in enumerate(rows):
+    for i, (lon, lat, sk, species, family, iucn, yr, *rest) in enumerate(rows):
+        est = rest[0] if rest else ""
         if i and i % 100_000 == 0:
             progress(f"level {level}: {i:,}/{len(rows):,} records assigned")
         bidx = index.lookup(lon, lat)
@@ -84,6 +86,8 @@ def aggregate_level(
                 sp = a["species"][sk] = {"scientificName": species, "taxonKey": sk, "family": family,
                                          "iucnRedListCategory": iucn or iucn_map.get(str(sk), ""), "count": 0}
             sp["count"] += 1
+            add_year(sp, yr)
+            add_statement(sp, est)
     return {"index": index, "agg": agg, "assigned": assigned}
 
 
@@ -108,6 +112,7 @@ def build_level_outputs(
         a = agg.get(bidx)
         species = sorted(a["species"].values(), key=lambda s: (-s["count"], s["scientificName"])) if a else []
         threatened_records = sum(s["count"] for s in species if s["iucnRedListCategory"] in threatened)
+        intro_records, intro_species = basin_totals(species)
         pfaf = str(props.get("pfaf_id", ""))
         if group:
             parent = parent_by_pfaf.get(pfaf[:parent_level], "unassigned")
@@ -121,6 +126,7 @@ def build_level_outputs(
             "up_area_km2": round(float(props.get("up_area_km2") or 0), 1),
             "occurrence_count": a["n"] if a else 0, "species_count": len(species),
             "threatened_count": threatened_records,
+            "introduced_count": intro_records, "introduced_species": intro_species,
             "min_year": (a["min_year"] or 0) if a else 0, "max_year": (a["max_year"] or 0) if a else 0,
             "shard_path": shard_rel, **tile_scalars(atlas, hybas_id, monthly=level in MONTHLY_TILE_LEVELS),
         }

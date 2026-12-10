@@ -50,6 +50,8 @@ BASIN_SCALAR_FIELDS = {
     "occurrence_count": "Number",
     "species_count": "Number",
     "threatened_count": "Number",
+    "introduced_count": "Number",  # Stage 14: records stated introduced (publisher's establishmentMeans)
+    "introduced_species": "Number",
     "min_year": "Number",
     "max_year": "Number",
     "shard_path": "String",

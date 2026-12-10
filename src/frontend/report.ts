@@ -1,3 +1,4 @@
+import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE } from "./establishment.ts";
 // Stage 10 pure helpers: zoom-adaptive HydroBASINS levels, choropleth metrics and legends,
 // BasinATLAS display factors, the Basin Report (climate chart, habitat indicators, checklist),
 // the country/continent fauna browser, and PNG/PDF map export. No DOM access here, so everything
@@ -49,15 +50,23 @@ export interface MetricDef {
   source?: string;
   /** What the layer does not tell you (AKA "Meaning & sources" pattern). */
   about?: string;
+  /** Offered only when the release defines this basin field (manifest.field_definitions). */
+  needs?: string;
 }
 
 const GREENS = ["#d8f3dc", "#95d5b2", "#52b788", "#1b4332"];
 const REDS = ["#fde2e4", "#f4978e", "#e5383b", "#7f1d1d"];
+const ORANGES = ["#feedde", "#fdbe85", "#fd8d3c", "#a63603"];
 
 export const METRICS: MetricDef[] = [
   { id: "occurrence_count", envKey: "", label: "Total occurrences", unit: "records", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "species_count", envKey: "", label: "Species richness", unit: "species", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "threatened_count", envKey: "", label: "Threatened-species records (CR/EN/VU)", unit: "records", kind: "count", ramp: REDS, group: "GBIF records" },
+  // Stage 14: publishers' native/introduced statements (offered once a release carries them)
+  { id: "introduced_species", envKey: "", label: "Species stated as introduced", unit: "species", kind: "count", ramp: ORANGES, group: "Native or introduced (as stated)",
+    needs: "introduced_species", source: ESTABLISHMENT_SOURCE, about: ESTABLISHMENT_ABOUT },
+  { id: "introduced_count", envKey: "", label: "Records stated as introduced", unit: "records", kind: "count", ramp: ORANGES, group: "Native or introduced (as stated)",
+    needs: "introduced_count", source: ESTABLISHMENT_SOURCE, about: ESTABLISHMENT_ABOUT },
   { id: "env_air_temp_c", envKey: "air_temp_c", label: "Air temperature, annual mean", unit: "°C", kind: "value", ramp: ["#2c7bb6", "#abd9e9", "#fdae61", "#d7191c"], group: "BasinATLAS environment" },
   { id: "env_precip_mm", envKey: "precip_mm", label: "Precipitation, annual", unit: "mm", kind: "value", ramp: ["#f7fbff", "#9ecae1", "#4292c6", "#08306b"], group: "BasinATLAS environment" },
   { id: "env_elevation_m", envKey: "elevation_m", label: "Elevation, mean", unit: "m", kind: "value", ramp: ["#e5f5e0", "#c7b98a", "#8c6d31", "#4a3311"], group: "BasinATLAS environment" },
@@ -109,7 +118,8 @@ export function metricById(id: string): MetricDef {
 /** Metrics this release can show (environment metrics need BasinATLAS values in the tiles). */
 export function availableMetrics(manifest: any): MetricDef[] {
   const hasEnv = Boolean(manifest && manifest.environment && manifest.environment.scalars);
-  return METRICS.filter((m) => !m.envKey || (hasEnv && manifest.environment.scalars[m.envKey]));
+  const fields = (manifest && manifest.field_definitions) || {};
+  return METRICS.filter((m) => (!m.envKey || (hasEnv && manifest.environment.scalars[m.envKey])) && (!m.needs || m.needs in fields));
 }
 
 /** Colour domain for the values in view: counts from 0 to the maximum, others from the 2nd to 98th percentile. */

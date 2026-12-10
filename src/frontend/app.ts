@@ -84,6 +84,7 @@ import {
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
+import { ESTABLISHMENT_ABOUT, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
 import {
   BASIS_OPTIONS,
   ESTABLISHMENT_OPTIONS,
@@ -424,6 +425,10 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
         <div class="metric-label">Threatened-species records</div>
         <div class="metric-value">${escapeHtml(Number(props.threatened_count || 0).toLocaleString("en-US"))}</div>
       </div>
+      ${p.introduced_species !== undefined ? `<div class="metric-tile" title="${escapeHtml(ESTABLISHMENT_ABOUT)}">
+        <div class="metric-label">Stated as introduced</div>
+        <div class="metric-value">${escapeHtml(Number(p.introduced_species || 0))} sp. · ${escapeHtml(Number(p.introduced_count || 0).toLocaleString("en-US"))} rec.</div>
+      </div>` : ""}
       <div class="metric-tile">
         <div class="metric-label">Year span</div>
         <div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}&ndash;${escapeHtml(props.max_year)}` : "undated"}</div>
@@ -457,9 +462,16 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "" };
     const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+      .map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
+    const introList = introducedSpecies(shard.species || []);
+    const intro = introList.length
+      ? `<h3 style="margin-top:0.75rem;">Stated as introduced here</h3>
+         <ul class="top-species">${introList.slice(0, 6).map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> ${statusBadgeHtml(sp.est, escapeHtml)} <span class="muted">${escapeHtml(introducedRecords(sp.est))} of ${escapeHtml(sp.count)} records${sp.firstYear ? ` · since ${escapeHtml(sp.firstYear)}` : ""}</span></li>`).join("")}</ul>
+         ${introList.length > 6 ? `<p class="muted-note">…and ${introList.length - 6} more in the report.</p>` : ""}
+         <p class="muted-note">${escapeHtml(ESTABLISHMENT_ABOUT)}</p>`
+      : "";
     shardEl.innerHTML = `
       <div style="margin-top:0.75rem;">
         <div class="btn-row">
@@ -469,6 +481,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
         ${pinnedNoteHtml(String(props.hybas_id))}
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
         ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
+        ${intro}
       </div>`;
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
     getEl("btn-pin-basin")?.addEventListener("click", () => {
@@ -639,7 +652,7 @@ function renderReport(): void {
   const threatenedSpecies = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const rows = species
     .map((sp: any) => `<tr>
-        <td><em>${escapeHtml(sp.scientificName)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div></td>
+        <td><em>${escapeHtml(sp.scientificName)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)}</td>
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
@@ -2230,6 +2243,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
+    status: statusText(sp.est),
   }));
   const threatened = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   let climateHtml = "";
