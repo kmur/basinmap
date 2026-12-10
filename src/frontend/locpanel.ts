@@ -3,6 +3,7 @@
 // with a warning, or rejected, with swap / edit / leave-out corrections. Points stay in the
 // browser; nothing is uploaded. Parsing and checks live in localities.ts (unit-tested).
 import { assignLevel, assignmentSummary } from "./basinassign.ts";
+import { buildDwca, zipStore } from "./dwca.ts";
 import { localitiesTable, parseProject, printableHtml, projectJson, tableCsv } from "./locexport.ts";
 import { KEY_PALETTE, LETTER_FONT, searchTaxa } from "./explore.ts";
 import {
@@ -321,6 +322,31 @@ async function openPrintable(): Promise<void> {
   if (b) b.addEventListener("click", () => w.print());
 }
 
+/** Stage 17 part 4: the Darwin Core Archive of the ready rows, made and downloaded here. */
+function downloadDwca(): void {
+  const status = el("dwc-status");
+  const creator = String(el("dwc-creator").value || "").trim();
+  if (!creator) { status.textContent = "Add your name or organisation: GBIF needs a creator for the dataset."; el("dwc-creator").focus(); return; }
+  const rows = acceptedRows(st.rows);
+  if (!rows.length) { status.textContent = "There are no ready rows to publish."; return; }
+  if (st.assigning) { status.textContent = "Still finding basins; try again in a moment."; return; }
+  const now = new Date();
+  const b = buildDwca(rows, st.assign, st.matches, cleanName, {
+    title: String(el("dwc-title").value || "").trim() || "Occurrences checked with basinmap.org",
+    creator, email: String(el("dwc-email").value || "").trim(), license: String(el("dwc-license").value || "cc-by"),
+    basisOfRecord: String(el("dwc-basis").value || "HumanObservation"), idPrefix: String(el("dwc-prefix").value || ""),
+    generalise: Number(el("dwc-generalise").value || 0), description: String(el("dwc-desc").value || "").trim(),
+    mapTitle: ctx && ctx.mapTitle ? ctx.mapTitle() : "basinmap.org", version: ctx && ctx.version ? ctx.version() : "",
+    created: now.toISOString(),
+  });
+  if (!b.included) { status.textContent = "None of the ready rows has a species name, and GBIF needs one for every record."; return; }
+  const zip = zipStore([["occurrence.txt", b.occurrence], ["meta.xml", b.meta], ["eml.xml", b.eml]], now);
+  saveFile(new Blob([zip as BlobPart], { type: "application/zip" }), `dwca-${now.toISOString().slice(0, 10)}.zip`);
+  status.textContent = `Saved ${b.included} record${b.included === 1 ? "" : "s"}` +
+    (b.skipped ? `; ${b.skipped} row${b.skipped === 1 ? "" : "s"} without a species name left out` : "") +
+    ". Check it with GBIF's data validator (gbif.org/tools/data-validator) before publishing.";
+}
+
 function download(): void {
   const csv = tableCsv(exportTable());
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -406,6 +432,7 @@ export function initLocalities(): void {
   });
   el("loc-download").addEventListener("click", download);
   el("loc-save").addEventListener("click", saveProject);
+  el("dwc-go").addEventListener("click", downloadDwca);
   el("loc-print").addEventListener("click", () => { void openPrintable(); });
   initMapControls();
   render();

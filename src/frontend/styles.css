@@ -897,3 +897,8 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .loc-match-none { color: #6b7280; font-size: 0.75rem; }
 .loc-popup { font-size: 0.8rem; display: grid; gap: 0.2rem; }
 .loc-popup .btn { padding: 0.05rem 0.35rem; font-size: 0.7rem; }
+.loc-dwca { margin: 0.6rem 0; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.4rem 0.6rem; }
+.loc-dwca summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+.loc-dwca-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.4rem 0.6rem; }
+.loc-dwca-grid label, .loc-dwca-desc { display: flex; flex-direction: column; font-size: 0.78rem; gap: 0.15rem; }
+.loc-dwca-desc textarea { width: 100%; box-sizing: border-box; }

@@ -300,6 +300,23 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
               <button id="loc-print" class="btn btn-small" type="button" title="A page with the map, the species and every point with its basin, to print or save as PDF">Printable list</button>
               <button id="loc-save" class="btn btn-small btn-ghost" type="button" title="Save the list, your column choices and corrections as a file on this computer; open it again with Open file">Save project</button>
             </div>
+            <details id="loc-dwca" class="loc-dwca">
+              <summary>Publish to GBIF: Darwin Core Archive</summary>
+              <p class="muted-note">Makes a <a href="https://www.gbif.org/darwin-core" target="_blank" rel="noopener">Darwin Core Archive</a> (occurrence.txt, meta.xml, eml.xml) of the ready rows that have a species name, for publishing through an IPT or a GBIF-registered publisher. It is made in this browser and downloaded to your computer; basinmap.org does not publish or upload it. Species names are kept as you wrote them; name checks go in identificationRemarks and basin IDs in dynamicProperties.</p>
+              <div class="loc-dwca-grid">
+                <label>Dataset title<input id="dwc-title" type="text" maxlength="200" value="Occurrences checked with basinmap.org" /></label>
+                <label>Your name or organisation (recordedBy and creator)<input id="dwc-creator" type="text" maxlength="120" /></label>
+                <label>Email for the metadata (optional)<input id="dwc-email" type="email" maxlength="120" /></label>
+                <label>Licence<select id="dwc-license"><option value="cc0">CC0 1.0 (no rights reserved)</option><option value="cc-by" selected>CC BY 4.0 (credit)</option><option value="cc-by-nc">CC BY-NC 4.0 (credit, non-commercial)</option></select></label>
+                <label>Kind of record<select id="dwc-basis"><option value="HumanObservation" selected>Human observation</option><option value="PreservedSpecimen">Preserved specimen</option><option value="MaterialSample">Material sample (tissue, eDNA)</option><option value="MachineObservation">Machine observation</option><option value="Occurrence">Occurrence (unspecified)</option></select></label>
+                <label>Record ID prefix (when your list has no unique codes)<input id="dwc-prefix" type="text" maxlength="60" value="basinmap-local" /></label>
+                <label>Coordinates<select id="dwc-generalise"><option value="0" selected>As checked</option><option value="0.01">Rounded to 0.01° (about 1 km)</option><option value="0.1">Rounded to 0.1° (about 10 km)</option></select></label>
+              </div>
+              <label class="loc-dwca-desc">Short description (optional)<textarea id="dwc-desc" rows="2" maxlength="1000"></textarea></label>
+              <p class="muted-note">Threatened or traded species: consider rounding the coordinates, and ask your publisher how they handle sensitive locations.</p>
+              <div class="btn-row"><button id="dwc-go" class="btn btn-small btn-primary" type="button">Download Darwin Core Archive (.zip)</button></div>
+              <p id="dwc-status" class="muted-note" aria-live="polite"></p>
+            </details>
           </div>
           <div id="loc-onmap" class="hidden">
             <h3>On the map</h3>
