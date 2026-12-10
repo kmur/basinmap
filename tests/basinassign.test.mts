@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   decodeMvt, featureRings, insideRings, tileFor, basinInTile, partitionFor, assignLevel, assignmentSummary,
+  nearestInTile, metresPerUnit,
 } from "../src/frontend/basinassign.ts";
 
 // --- A minimal vector-tile encoder (the inverse of what the module reads) --------------------
@@ -122,4 +123,29 @@ test("assignLevel fetches each tile once and maps every point", async () => {
   assert.deepEqual(none, [null]);
   assert.match(assignmentSummary([{ a: 1 }, null], "level 6"), /1 of 2 points in a level 6 basin; 1 outside/);
   assert.equal(assignmentSummary([], "level 6"), "");
+});
+
+test("nearest basin for a point just outside every polygon (a hint, not an assignment)", async () => {
+  const t = decodeMvt(tile([{ props: { hybas_id: "A" }, rings: [sq(0, 0, 2048)] }, { props: { hybas_id: "B" }, rings: [sq(3000, 0, 1000)] }]));
+  const pos = { z: 0, x: 0, y: 0, px: 2100 / 4096, py: 0.1 };
+  const n = nearestInTile(t, "basins", pos, 0);
+  assert.equal(n.props.hybas_id, "A");
+  assert.ok(Math.abs(n.km - (52 * metresPerUnit(0, 0, 4096)) / 1000) < 0.01);
+  assert.ok(Math.abs(metresPerUnit(60, 10, 4096) - 40075016.686 * 0.5 / 1024 / 4096) < 1e-6);
+  const world = tile([{ props: { hybas_id: "W" }, rings: [sq(0, 0, 2000).map(([x, y]) => [x, y * 2])] }]);
+  const near: any[] = [];
+  // 1 degree east of W's edge (2000/4096 of the world is about -4.2 degrees longitude) at the equator: about 111 km.
+  const lon = (2000 / 4096) * 360 - 180 + 1;
+  const hits = await assignLevel([[lon, 0], [-100, 0]], [{ max_zoom: 0 }], () => 0, "basins", async () => world, 150, near);
+  assert.equal(hits[0], null, "outside stays unassigned");
+  assert.equal(near[0].props.hybas_id, "W");
+  assert.ok(near[0].km > 100 && near[0].km < 120, String(near[0].km));
+  assert.equal(near[1], null, "inside points get no hint");
+  const none: any[] = [];
+  await assignLevel([[lon, 0]], [{ max_zoom: 0 }], () => 0, "basins", async () => world, 50, none);
+  assert.equal(none[0], null, "beyond the limit");
+  // The closing edge (last point back to the first) counts too: a triangle whose nearest edge is that one.
+  const tri = decodeMvt(tile([{ props: { hybas_id: "T" }, rings: [[[1000, 1000], [3000, 1000], [1000, 3000], [1000, 1000]]] }]));
+  const tn = nearestInTile(tri, "basins", { z: 0, x: 0, y: 0, px: 900 / 4096, py: 2000 / 4096 }, 0);
+  assert.ok(Math.abs(tn.km - (100 * metresPerUnit(0, 0, 4096)) / 1000) < 0.5, String(tn.km));
 });

@@ -142,6 +142,20 @@ class RefreshPlan(unittest.TestCase):
             self.assertIn('--day "$DAY"', wf)
             self.assertIn('[ -n "$started" ]', wf)
 
+    def test_live_key_and_total(self) -> None:
+        """Releases built before 2026-12-10 hold a species ID as gbif_download_key: use the URL, or the stored count."""
+        bad = {"gbif_download_key": "3F7X8",
+               "gbif_download_url": "https://api.gbif.org/v1/occurrence/download/request/0013285-261203113834103.zip"}
+        self.assertEqual(rp.download_key(bad), "0013285-261203113834103")
+        self.assertEqual(rp.download_key({"gbif_download_key": "0005008-261203113834103"}), "0005008-261203113834103")
+        self.assertEqual(rp.download_key({}), "")
+        self.assertEqual(rp.manifest_total({"provenance": {**bad, "gbif_total_records": 509507}}), 509507)
+        self.assertEqual(rp.manifest_total(None), 0)
+        p = rp.plan(self.d, {"current_version": "v0.13.0", "provenance": {**bad, "gbif_download_created": "2026-12-10"}}, 1, 1, TODAY)
+        self.assertEqual(p["live_download_key"], "0013285-261203113834103")
+        for rel in (".github/workflows/scheduled-refresh.yml", "ops/github-workflows/scheduled-refresh.yml"):
+            self.assertIn("live-total --manifest /tmp/live.json", (ROOT / rel).read_text())
+
     def test_cli_plan(self) -> None:
         import contextlib
         import io

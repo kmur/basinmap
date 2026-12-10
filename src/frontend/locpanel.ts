@@ -33,19 +33,22 @@ interface LocState {
   groups: any[]; // species groups of the accepted rows (number, colour, rows)
   matches: any; // cleaned name -> NameMatch
   assign: any; // row number -> {levelKey: basin properties or null}
+  near: any; // row number -> {props, km}: nearest primary-level basin of a point outside every polygon (hint only)
   assignGen: number;
   assignNote: string;
   assigning: boolean;
   showOnMap: boolean;
   size: string; // s | m | l
   text: string; // the full text last read (a large file is shortened in the text box)
+  shown: string; // what was put in the text box for it
 }
 
 const st: LocState = { table: null, mapping: null, rows: [], saved: {}, fixes: {}, onlyProblems: false, editing: -1, listeners: [],
-  groups: [], matches: {}, assign: {}, assignGen: 0, assignNote: "", assigning: false, showOnMap: true, size: "m", text: "" };
+  groups: [], matches: {}, assign: {}, near: {}, assignGen: 0, assignNote: "", assigning: false, showOnMap: true, size: "m", text: "", shown: "" };
 // The map and data access, given by app.ts once the map exists (connectLocalities).
 let ctx: any = null;
 const SIZES: any = { s: 4.5, m: 6.5, l: 9 };
+const NEAR_KM = 10; // "nearest basin" hint for points just off a coast or on a small island
 
 function el(id: string): any {
   return document.getElementById(id);
@@ -250,10 +253,16 @@ function onPaste(ev: any): void {
   if (tables.length > 1) el("loc-status").textContent = `The page had ${tables.length} tables; kept the one with coordinates (table ${i + 1}).`;
 }
 
+/** Put a text in the box, shortened when large; "Read list" then reads the full text unless it was edited. */
+function showText(text: string): void {
+  st.shown = text.length > 200000 ? text.slice(0, 200000) + "\n…" : text;
+  el("loc-text").value = st.shown;
+}
+
 /** A saved project: the list, its columns, corrections and left-out rows come back as they were. */
 function loadProject(p: any): void {
   st.text = p.text;
-  el("loc-text").value = p.text.length > 200000 ? p.text.slice(0, 200000) + "\n…" : p.text;
+  showText(p.text);
   st.table = readTable(p.text);
   st.rows = [];
   st.saved = {};
@@ -290,7 +299,7 @@ function saveFile(blob: Blob, name: string): void {
 
 function exportTable(): any {
   const levels = ctx && ctx.levels ? ctx.levels() || [] : [];
-  return localitiesTable(acceptedRows(st.rows), st.groups, st.matches, st.assign, levels, cleanName);
+  return localitiesTable(acceptedRows(st.rows), st.groups, st.matches, st.assign, levels, cleanName, st.near);
 }
 
 /** The key of the user's points for the exported map image (empty when they are hidden). */
@@ -379,7 +388,11 @@ export function initLocalities(): void {
   if (!btn || !drawer) return;
   btn.addEventListener("click", () => (drawer.classList.contains("hidden") ? open() : close()));
   el("loc-close").addEventListener("click", close);
-  el("loc-read").addEventListener("click", () => load(String(el("loc-text").value || "")));
+  el("loc-read").addEventListener("click", () => {
+    const box = String(el("loc-text").value || "");
+    // A shortened large file that was not edited: read the whole file again, not the shortened text.
+    load(st.shown && box === st.shown && st.text ? st.text : box);
+  });
   el("loc-text").addEventListener("paste", onPaste);
   el("loc-clear").addEventListener("click", () => {
     el("loc-text").value = "";
@@ -391,6 +404,7 @@ export function initLocalities(): void {
     st.saved = {};
     st.fixes = {};
     st.text = "";
+    st.shown = "";
     render();
     changed();
   });
@@ -401,7 +415,7 @@ export function initLocalities(): void {
     const r = new FileReader();
     r.onload = () => {
       const text = String(r.result || "");
-      el("loc-text").value = text.length > 200000 ? text.slice(0, 200000) + "\n…" : text;
+      showText(text);
       el("loc-status").textContent = `Opened ${f.name}.`;
       load(text);
     };
@@ -456,8 +470,16 @@ function basinCell(r: any): string {
   const a = st.assign[r.n];
   if (!a || !(lvl.key in a)) return st.assigning ? '<span class="muted-note">…</span>' : "";
   const b = a[lvl.key];
-  if (!b) return '<span class="loc-bad" title="Outside every basin polygon of this map: at sea, on a coast or outside its area">outside</span>';
+  if (!b) {
+    const nb = st.near[r.n];
+    return '<span class="loc-bad" title="Outside every basin polygon of this map: at sea, on a coast or outside its area">outside</span>' +
+      (nb ? `<br><small class="muted-note" title="Not assigned: the nearest basin edge in this map, for coastal and island points">nearest ${esc(nb.props.hybas_id)}, ${fmtKm(nb.km)}</small>` : "");
+  }
   return `${esc(b.basin_name || "")}<br><small class="muted-note">${esc(b.hybas_id)}</small>`;
+}
+
+function fmtKm(km: number): string {
+  return km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${km.toFixed(1)} km`;
 }
 
 function refreshDerived(): void {
@@ -492,13 +514,17 @@ async function runAssign(): Promise<void> {
   const pts = rows.map((r: any) => [r.lon, r.lat]);
   const result: any = {};
   for (const r of rows) result[r.n] = {};
+  const near: any[] = [];
   for (const lvl of levels) {
     const hits = await assignLevel(pts, lvl.pmtiles || [], (part: any) => Math.min(Number(part.max_zoom ?? lvl.maxZoom ?? 10), 12),
-      lvl.sourceLayer || "basins", (pi: number, z: number, x: number, y: number) => ctx.tile(lvl.key, pi, z, x, y));
+      lvl.sourceLayer || "basins", (pi: number, z: number, x: number, y: number) => ctx.tile(lvl.key, pi, z, x, y),
+      lvl.primary ? NEAR_KM : 0, lvl.primary ? near : undefined);
     if (gen !== st.assignGen) return; // the list changed meanwhile
     hits.forEach((h: any, i: number) => { result[rows[i].n][lvl.key] = h; });
   }
   st.assign = result;
+  st.near = {};
+  near.forEach((v: any, i: number) => { if (v) st.near[rows[i].n] = v; });
   st.assigning = false;
   const lvl = primaryLevel();
   st.assignNote = assignmentSummary(rows.map((r: any) => result[r.n][lvl.key]), levelName(lvl));
@@ -613,7 +639,10 @@ function popupHtml(n: number): string {
   const basins = levels.map((l: any) => {
     const b = a[l.key];
     if (b === undefined) return "";
-    if (!b) return `<div>Level ${l.level}: <span class="loc-bad">outside every basin</span></div>`;
+    if (!b) {
+      const nb = l.primary ? st.near[n] : null;
+      return `<div>Level ${l.level}: <span class="loc-bad">outside every basin</span>${nb ? ` <span class="muted">(nearest ${esc(nb.props.hybas_id)}, ${fmtKm(nb.km)})</span>` : ""}</div>`;
+    }
     return `<div>Level ${l.level}: ${esc(b.basin_name || "")} <span class="muted">${esc(b.hybas_id)}</span>
       <button type="button" class="btn btn-small btn-ghost" data-open-basin="${esc(l.key)}">Open basin</button></div>`;
   }).join("");

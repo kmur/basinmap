@@ -170,8 +170,31 @@ def plan(d: Dict[str, Any], live: Optional[Dict[str, Any]], new_count: int, live
         live_version = f"{'v0.1.0' if live_version == 'v0.0.0' else live_version}-{d['id']}"
     version = refresh_version(live_version, today)
     return {"dataset": d["id"], "live_version": (live or {}).get("current_version"),
-            "live_download_key": prov.get("gbif_download_key"), "version": version, **verdict,
+            "live_download_key": download_key(prov) or None, "version": version, **verdict,
             "inputs": build_inputs(d, version) if verdict["rebuild"] else None}
+
+
+DOWNLOAD_KEY = re.compile(r"^\d{7}-\d{15}$")
+
+
+def download_key(prov: Dict[str, Any]) -> str:
+    """The live release's GBIF download key. Releases built before 2026-12-10 stored a species ID in
+    gbif_download_key (a build bug), so fall back to the key in gbif_download_url."""
+    key = str((prov or {}).get("gbif_download_key") or "")
+    if DOWNLOAD_KEY.match(key):
+        return key
+    m = re.search(r"/(\d{7}-\d{15})\.zip", str((prov or {}).get("gbif_download_url") or ""))
+    return m.group(1) if m else ""
+
+
+def manifest_total(manifest: Optional[Dict[str, Any]]) -> int:
+    """Records in the live release's download: the manifest's own count, else asked of GBIF; 0 if unknown."""
+    prov = (manifest or {}).get("provenance") or {}
+    try:
+        n = int(prov.get("gbif_total_records") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return n if n > 0 else live_total(download_key(prov))
 
 
 def live_total(key: str) -> int:
@@ -209,6 +232,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--dataset", required=True)
     s = sub.add_parser("live-total", help="Records in a GBIF download (0 if unknown)")
     s.add_argument("--key", default="")
+    s.add_argument("--manifest", type=Path, default=None, help="Read the count (or the key) from this live manifest")
     s = sub.add_parser("plan", help="Decide on one dataset; prints JSON with the build inputs")
     s.add_argument("--config", type=Path, required=True)
     s.add_argument("--dataset", required=True)
@@ -225,7 +249,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(manifest_path(args.dataset))
         return 0
     if args.cmd == "live-total":
-        print(live_total(args.key))
+        if args.manifest is not None:
+            m = json.loads(args.manifest.read_text()) if args.manifest.is_file() and args.manifest.stat().st_size else None
+            print(manifest_total(m))
+        else:
+            print(live_total(args.key))
         return 0
     datasets = load_config(args.config)
     if args.cmd == "query-file":

@@ -24,7 +24,10 @@ function sample() {
 
 test("CSV: basins at every level, the primary level's environment values, outside points marked", () => {
   const { rows, groups, matches, assign } = sample();
-  const t = localitiesTable(rows, groups, matches, assign, levels, cleanName);
+  const t = localitiesTable(rows, groups, matches, assign, levels, cleanName, { 1: { props: { hybas_id: "7060055450" }, km: 0.734 } });
+  assert.equal(t.rows[0][t.header.indexOf("l06_nearest_hybas_id")], "7060055450");
+  assert.equal(t.rows[0][t.header.indexOf("l06_nearest_km")], 0.73);
+  assert.equal(t.rows[1][t.header.indexOf("l06_nearest_hybas_id")], "", "inside points have no hint");
   assert.deepEqual(t.header.slice(0, 5), ["row", "key_number", "species_as_written", "matched_name", "name_match"]);
   assert.ok(t.header.indexOf("l03_hybas_id") < t.header.indexOf("l06_hybas_id"), "levels coarse to fine");
   assert.ok(t.header.includes("l06_air_temp_c") && t.header.includes("l06_precip_mm") && t.header.includes("l06_elevation_m"));

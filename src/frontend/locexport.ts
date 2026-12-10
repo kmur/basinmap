@@ -29,10 +29,11 @@ function levelKeyOf(l: any): string {
 }
 
 /**
- * One row per accepted point. `assign` maps a row number to {levelKey: basin properties or null};
+ * One row per accepted point. `near` (optional) gives the nearest primary-level basin of points outside
+ * every polygon: a hint in its own columns, never an assignment. `assign` maps a row number to {levelKey: basin properties or null};
  * `groups` gives the key numbers; `matches` the name matches by cleaned name; `clean` cleans a name.
  */
-export function localitiesTable(rows: any[], groups: any[], matches: any, assign: any, levels: any[], clean: any): LocExportTable {
+export function localitiesTable(rows: any[], groups: any[], matches: any, assign: any, levels: any[], clean: any, near?: any): LocExportTable {
   const lv = [...(levels || [])].sort((a, b) => a.level - b.level);
   const primary = lv.find((l) => l.primary) || lv[0] || null;
   const pk = primary ? levelKeyOf(primary) : "";
@@ -49,6 +50,7 @@ export function localitiesTable(rows: any[], groups: any[], matches: any, assign
     header.push(p + "hybas_id", p + "basin_name", p + "pfaf_id");
   }
   if (primary) {
+    header.push(`l${pk}_nearest_hybas_id`, `l${pk}_nearest_km`);
     header.push(`l${pk}_sub_area_km2`, `l${pk}_up_area_km2`);
     for (const c of envCols) header.push(`l${pk}_${c[1]}`);
   }
@@ -66,6 +68,8 @@ export function localitiesTable(rows: any[], groups: any[], matches: any, assign
     }
     if (primary) {
       const b = a[pk];
+      const nb = !b && near ? near[r.n] : null;
+      row.push(nb ? nb.props.hybas_id : "", nb ? Math.round(nb.km * 100) / 100 : "");
       row.push(b ? b.sub_area_km2 ?? "" : "", b ? b.up_area_km2 ?? "" : "");
       for (const c of envCols) row.push(b && b[c[0]] !== undefined && b[c[0]] !== null ? b[c[0]] : "");
     }

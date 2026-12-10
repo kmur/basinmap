@@ -227,6 +227,46 @@ export function basinInTile(layers: MvtLayer[], layerName: string, pos: TilePos)
   return null;
 }
 
+/** Shortest distance from a point to a segment, in the same units. */
+function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const L = dx * dx + dy * dy;
+  const t = L === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** Metres per tile unit at this latitude (web mercator). */
+export function metresPerUnit(lat: number, z: number, extent: number): number {
+  return (40075016.686 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, z) / extent;
+}
+
+/**
+ * For a point outside every polygon: the basin whose edge is nearest within this tile (polygons are
+ * clipped to the tile plus a small buffer, so a closer basin just across a tile edge can be missed).
+ * Returns {props, km} or null.
+ */
+export function nearestInTile(layers: MvtLayer[], layerName: string, pos: TilePos, lat: number): any {
+  const layer = layers.find((l) => l.name === layerName) || layers[0];
+  if (!layer) return null;
+  const px = pos.px * layer.extent;
+  const py = pos.py * layer.extent;
+  let best: any = null;
+  for (const f of layer.features) {
+    if (f.type !== 3) continue;
+    for (const ring of featureRings(f.geometry)) {
+      // Every edge, including the closing one back to the first point (tiles leave it implicit).
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i === 0 ? ring.length - 1 : i - 1];
+        const d = segDist(px, py, a[0], a[1], ring[i][0], ring[i][1]);
+        if (!best || d < best.d) best = { d, props: f.props };
+      }
+    }
+  }
+  if (!best) return null;
+  return { props: best.props, km: (best.d * metresPerUnit(lat, pos.z, layer.extent)) / 1000 };
+}
+
 /** Which of an archive's partitions covers the point (bounds [W, S, E, N]); parts without bounds match anything. */
 export function partitionFor(parts: any[], lon: number, lat: number): number[] {
   const out: number[] = [];
@@ -239,10 +279,12 @@ export function partitionFor(parts: any[], lon: number, lat: number): number[] {
 }
 
 /**
- * Assign points to the basins of one level. `getTile(partIndex, z, x, y)` resolves to the tile's
+ * Assign points to the basins of one level. With `nearKm` and `nearOut`, points outside every polygon
+ * get the nearest basin within that distance in `nearOut` (a hint only; they stay unassigned). `getTile(partIndex, z, x, y)` resolves to the tile's
  * bytes or null; each tile is fetched once. Returns one basin's properties (or null) per point.
  */
-export async function assignLevel(points: number[][], parts: any[], zoom: any, sourceLayer: string, getTile: any): Promise<any[]> {
+export async function assignLevel(points: number[][], parts: any[], zoom: any, sourceLayer: string, getTile: any,
+  nearKm?: number, nearOut?: any[]): Promise<any[]> {
   const out: any[] = points.map(() => null);
   const cache: any = {};
   const decoded = async (part: number, pos: TilePos) => {
@@ -256,12 +298,19 @@ export async function assignLevel(points: number[][], parts: any[], zoom: any, s
   };
   // Group by tile so neighbouring points share one fetch; a few tiles at a time.
   const jobs: any[] = points.map((pt, i) => async () => {
+    let near: any = null;
     for (const part of partitionFor(parts, pt[0], pt[1])) {
       const z = Math.max(0, Math.floor(Number(zoom(parts[part]))));
       const pos = tileFor(pt[0], pt[1], z);
-      const props = basinInTile(await decoded(part, pos), sourceLayer, pos);
-      if (props) { out[i] = props; return; }
+      const layers = await decoded(part, pos);
+      const props = basinInTile(layers, sourceLayer, pos);
+      if (props) { out[i] = props; if (nearOut) nearOut[i] = null; return; }
+      if (nearOut && nearKm) {
+        const n = nearestInTile(layers, sourceLayer, pos, pt[1]);
+        if (n && n.km <= nearKm && (!near || n.km < near.km)) near = n;
+      }
     }
+    if (nearOut) nearOut[i] = near;
   });
   let next = 0;
   const worker = async () => {

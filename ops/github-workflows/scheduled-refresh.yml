@@ -82,8 +82,7 @@ jobs:
             QUERY=$(python3 data-pipeline/refresh_plan.py query-file --config "$CONFIG" --dataset "$ID")   # Stage 16: definitions too
             NEW=$(python3 data-pipeline/ingest_gbif_download.py count --query "data-pipeline/queries/$QUERY" | python3 -c 'import json,sys;print(json.load(sys.stdin)["count"])') \
               || { echo "::warning::$ID: GBIF count failed; skipped"; echo "- **$ID**: skipped, the GBIF count failed." >> "$GITHUB_STEP_SUMMARY"; status=1; echo "::endgroup::"; continue; }
-            LIVEKEY=$( [ -s /tmp/live.json ] && python3 -c 'import json;print(json.load(open("/tmp/live.json")).get("provenance",{}).get("gbif_download_key") or "")' || true)
-            LIVETOTAL=$(python3 data-pipeline/refresh_plan.py live-total --key "$LIVEKEY")
+            LIVETOTAL=$(python3 data-pipeline/refresh_plan.py live-total --manifest /tmp/live.json)
             python3 data-pipeline/refresh_plan.py plan --config "$CONFIG" --dataset "$ID" --live-manifest /tmp/live.json \
               --live-total "$LIVETOTAL" --new-count "$NEW" $FORCE | tee /tmp/plan.json
             python3 -c 'import json;print(json.load(open("/tmp/plan.json"))["summary"])' \
