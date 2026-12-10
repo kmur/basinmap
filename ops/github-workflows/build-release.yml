@@ -266,6 +266,28 @@ jobs:
             echo "No species index in the live release: this build is the baseline for alerts."
           fi
 
+      - name: Cache the GSHHG shoreline (Stage 16 coastal rule)
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/gshhg
+          key: gshhg-shp-2.3.7
+
+      - name: Fetch the GSHHG shoreline (about 150 MB; the land check is skipped if this fails)
+        continue-on-error: true
+        run: |
+          mkdir -p "$WORK/gshhg"
+          ZIP="$WORK/gshhg/gshhg-shp-2.3.7.zip"
+          if [ ! -s "$ZIP" ]; then
+            curl -fL --retry 3 --retry-delay 20 -A "basinmap-release-builder" -o "$ZIP" \
+              "https://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip" \
+            || curl -fL --retry 3 --retry-delay 20 -A "basinmap-release-builder" -o "$ZIP" \
+              "https://www.ngdc.noaa.gov/mgg/shorelines/data/gshhg/latest/gshhg-shp-2.3.7.zip" \
+            || { rm -f "$ZIP"; echo "::warning::GSHHG download failed; building without the land check"; exit 0; }
+          fi
+          ls -l "$ZIP"
+          sha256sum "$ZIP"
+          python3 -c "import sys,zipfile; print([n for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.endswith('_L1.shp')])" "$ZIP"
+
       - name: Build release
         run: |
           LEVEL=$(printf '%02d' "${{ inputs.hydrobasins_level }}")
@@ -287,7 +309,8 @@ jobs:
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
             --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" \
             --site-url "$SITE_URL" --data-url "$VERIFY_URL" --dataset-id "$DATASET_ID" \
-            --coastal-snap-km "${COASTAL_SNAP_KM:-0}" \
+            --coastal-snap-km "${COASTAL_SNAP_KM:-0}" --land-snap-km "${LAND_SNAP_KM:-0}" \
+            --landmask "$WORK/gshhg/gshhg-shp-2.3.7.zip" --landmask-member GSHHS_shp/h/GSHHS_h_L1.shp \
             --version "$VERSION" --output-root build-r2 \
             --basin-zooms 0 "${{ inputs.basin_max_zoom }}" \
             --max-archive-mb 290 | tee /tmp/summary.json

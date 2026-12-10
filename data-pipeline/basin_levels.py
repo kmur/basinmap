@@ -61,7 +61,7 @@ def aggregate_level(
     iucn_map: Dict[str, str],
     threatened: Sequence[str],
     progress: Callable[[str], None] = lambda m: None,
-    snap_km: float = 0.0,
+    snap_km: Any = 0.0,
 ) -> Dict[str, Any]:
     """Assign rows to basins and build scalar properties + shard payloads for one level.
 
@@ -71,6 +71,8 @@ def aggregate_level(
     agg: Dict[int, Dict[str, Any]] = {}
     assigned = 0
     misses: List[Any] = []
+    # snap_km: one distance for every row, or a function (lon, lat) -> km (Stage 16 part 3b: land vs sea)
+    limit_of = (lambda r: float(snap_km(r[0], r[1]))) if callable(snap_km) else (lambda r: float(snap_km))
 
     def add(row: Any, bidx: int) -> None:
         lon, lat, sk, species, family, iucn, yr, *rest = row
@@ -99,7 +101,7 @@ def aggregate_level(
             progress(f"level {level}: {i:,}/{len(rows):,} records assigned")
         bidx = index.lookup(row[0], row[1])
         if bidx is None:
-            if snap_km > 0:
+            if limit_of(row) > 0:
                 misses.append(row)
             continue
         assigned += 1
@@ -107,8 +109,9 @@ def aggregate_level(
     snapped = 0
     if misses:
         import coastal
-        for row, near in zip(misses, coastal.nearest_basins(basins, [(r[0], r[1]) for r in misses], radius_km=snap_km)):
-            if near is not None:
+        radius = max(limit_of(r) for r in misses)
+        for row, near in zip(misses, coastal.nearest_basins(basins, [(r[0], r[1]) for r in misses], radius_km=radius)):
+            if near is not None and near[1] <= limit_of(row):
                 snapped += 1
                 assigned += 1
                 add(row, near[0])

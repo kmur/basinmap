@@ -41,6 +41,7 @@ class Definitions(unittest.TestCase):
             self.assertEqual(env["MANIFEST_KEY"], publish_release.dataset_manifest_key("invasive-watch"))
             self.assertEqual(env["DATASET_THEME"], "Invasive species")
             self.assertEqual(env["COASTAL_SNAP_KM"], "0")  # Stage 16 part 3: off unless a definition sets it
+            self.assertEqual(env["LAND_SNAP_KM"], "0")
             self.assertTrue((Path(tmp) / env["QUERY"]).is_file())
             self.assertEqual(datasets.resolve("default", queries=Path(tmp))["MANIFEST_KEY"], "releases/manifest.json")
             for v in env.values():
@@ -61,7 +62,7 @@ class Definitions(unittest.TestCase):
         for bad in [{**good, "theme": "Birds"}, {**good, "taxa": []}, {**good, "taxa": [{"key": "a b", "name": "A", "rank": "order"}]},
                     {**good, "taxa": [{"key": "335", "name": "A", "rank": "clade"}]}, {**good, "title": ""},
                     {**good, "taxa": [{"key": "335", "name": "A", "rank": "order"}] * 2},
-                    {**good, "coastal_snap_km": 25}, {**good, "coastal_snap_km": "1"}, {**good, "coastal_snap_km": True}]:
+                    {**good, "coastal_snap_km": 25}, {**good, "coastal_snap_km": "1"}, {**good, "coastal_snap_km": True}, {**good, "land_snap_km": 11}]:
             with self.assertRaises(ValueError):
                 datasets.validate(bad, "x")
         with self.assertRaises(ValueError):

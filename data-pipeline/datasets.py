@@ -5,7 +5,7 @@ A dataset is a list of Catalogue of Life XR taxa (any rank) plus a title, a them
 selector, a description and defaults. `resolve` turns a definition into what Build data release
 needs: a GBIF download query (TAXON_KEY in [...] with GBIF's COL XR checklistKey and the standard
 record filters) and environment lines (QUERY, TAXON_KEY = comma-separated roots, DATASET_ID,
-DATASET_TITLE, DATASET_THEME, DATASET_DESCRIPTION, MANIFEST_KEY, COASTAL_SNAP_KM).
+DATASET_TITLE, DATASET_THEME, DATASET_DESCRIPTION, MANIFEST_KEY, COASTAL_SNAP_KM, LAND_SNAP_KM).
 
     python3 data-pipeline/datasets.py list
     python3 data-pipeline/datasets.py resolve --id dendrobatidae --github-env "$GITHUB_ENV"
@@ -51,9 +51,10 @@ def validate(d: Dict[str, Any], expected_id: Optional[str] = None) -> None:
         raise ValueError(f"{d['id']}: title is required (up to 120 characters)")
     if d.get("theme") not in THEMES:
         raise ValueError(f"{d['id']}: theme must be one of {sorted(THEMES)}")
-    snap = d.get("coastal_snap_km", 0)
-    if isinstance(snap, bool) or not isinstance(snap, (int, float)) or not 0 <= snap <= 10:
-        raise ValueError(f"{d['id']}: coastal_snap_km must be a number from 0 to 10 (km; 0 = off)")
+    for field in ("coastal_snap_km", "land_snap_km"):
+        snap = d.get(field, 0)
+        if isinstance(snap, bool) or not isinstance(snap, (int, float)) or not 0 <= snap <= 10:
+            raise ValueError(f"{d['id']}: {field} must be a number from 0 to 10 (km; 0 = off)")
     taxa = d.get("taxa")
     if not isinstance(taxa, list) or not 1 <= len(taxa) <= 50:
         raise ValueError(f"{d['id']}: taxa must list 1 to 50 Catalogue of Life taxa")
@@ -107,6 +108,7 @@ def resolve(dataset_id: str, root: Path = DEFS, queries: Path = QUERIES) -> Dict
         "DATASET_DESCRIPTION": _env_value(d.get("description", ""))[:300],
         "MANIFEST_KEY": manifest_key(d["id"]),
         "COASTAL_SNAP_KM": f"{float(d.get('coastal_snap_km', 0)):g}",
+        "LAND_SNAP_KM": f"{float(d.get('land_snap_km', 0)):g}",
     }
 
 

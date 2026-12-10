@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Stage 16 part 3b: a finer coastline for the coastal rule (land vs sea outside every basin)."""
+from __future__ import annotations
+
+import json
+import random
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PIPELINE_DIR = Path(__file__).resolve().parents[1]
+if str(PIPELINE_DIR) not in sys.path:
+    sys.path.insert(0, str(PIPELINE_DIR))
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
+
+import hydrobasins  # noqa: E402
+import ingest_gbif_download as ingest  # noqa: E402
+import landmask as lm  # noqa: E402
+from test_ingest_and_benchmark import SAMPLE, FakeGbif, make_simple_csv_zip  # noqa: E402
+
+ISLAND = [(0.0, 0.0), (2.0, 0.0), (2.0, 1.0), (0.0, 1.0), (0.0, 0.0)]
+LAKE = [(0.5, 0.25), (0.5, 0.75), (1.0, 0.75), (1.0, 0.25), (0.5, 0.25)]
+TRIANGLE = [(3.0, 0.0), (3.5, 0.9), (2.6, 0.95), (3.0, 0.0)]
+
+
+def brute(rings, x, y):
+    inside = False
+    for r in rings:
+        for (x1, y1), (x2, y2) in zip(r, r[1:]):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                inside = not inside
+    return inside
+
+
+class TestLandMask(unittest.TestCase):
+    def test_island_lake_and_neighbours(self) -> None:
+        rings = [ISLAND, LAKE, TRIANGLE]
+        pts = [(0.25, 0.5), (0.75, 0.5), (1.5, 0.5), (2.5, 0.5), (3.05, 0.5), (-1.0, 0.5), (1.999, 0.999)]
+        self.assertEqual(lm.land_flags(rings, pts), [True, False, True, False, True, False, True])
+
+    def test_agrees_with_brute_force(self) -> None:
+        rng = random.Random(7)
+        rings = [ISLAND, LAKE, TRIANGLE]
+        pts = [(rng.uniform(-0.5, 4.0), rng.uniform(-0.5, 1.5)) for _ in range(2000)]
+        slow = [brute(rings, x, y) for x, y in pts]
+        for cell in (0.1, 0.37, 0.25, 1.0):  # (counts, not lists: a long list diff is very slow to print)
+            fast = lm.land_flags(rings, pts, cell=cell)
+            self.assertEqual(sum(a != b for a, b in zip(fast, slow)), 0, f"grid {cell}")
+        self.assertEqual(lm.land_flags(rings, []), [])
+
+    def test_readers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            feats = [{"type": "Feature", "properties": {"hybas_id": 1, "next_down": 0, "main_bas": 1, "sub_area": 1, "up_area": 1, "pfaf_id": 1},
+                      "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ISLAND], [list(p) for p in LAKE]]}}]
+            zpath = Path(tmp) / "land.zip"
+            hydrobasins.write_shapefile_zip(feats, zpath, "GSHHS_h_L1")
+            rings = list(lm.rings_from_path(zpath))
+            self.assertEqual(len(rings), 2)
+            self.assertEqual(lm.land_flags(rings, [(0.25, 0.5), (0.75, 0.5)]), [True, False])
+            self.assertEqual(len(list(lm.rings_from_path(zpath, "missing/GSHHS_h_L1.shp"))), 2, "member found by file name")
+            gj = Path(tmp) / "land.geojson"
+            gj.write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
+            self.assertEqual(len(list(lm.rings_from_path(gj))), 2)
+
+
+class TestIngestLandRule(unittest.TestCase):
+    """The fixture's three Pacific records, ~185 km off the sample basins, treated as on land by a test mask."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp_path = Path(self.tmp.name)
+        zip_path = self.tmp_path / "fixture.zip"
+        info = make_simple_csv_zip(zip_path)
+        self.demo_rows = info["rows"]
+        self.client = ingest.GbifClient(urlopen=FakeGbif(zip_path.read_bytes(), info["iucn"]), user="u", password="p")
+        feats = hydrobasins.load_hydrobasins(SAMPLE / "hydrobasins_l6.geojson")
+        self.hb_zip = self.tmp_path / "hydrobasins" / "hybas_na_lev06_v1c.zip"
+        hydrobasins.write_shapefile_zip(feats, self.hb_zip, "hybas_na_lev06_v1c")
+        query = ingest.load_query(PIPELINE_DIR / "queries" / "pilot_willamette.json")
+        ingest.request_download(self.client, query, max_records=1000)
+        self.gbif_dir = ingest.fetch_download(self.client, "0099999-261119000000001", self.tmp_path / "work",
+                                              poll_seconds=0, sleep=lambda s: None)
+        self.mask = self.tmp_path / "land.geojson"
+        land = [[-127.0, 43.0], [-121.0, 43.0], [-121.0, 47.0], [-127.0, 47.0], [-127.0, 43.0]]
+        self.mask.write_text(json.dumps({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [land]}}]}))
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _build(self, version, **kw):
+        return ingest.build_release_from_download(self.gbif_dir, self.hb_zip, version, self.tmp_path / "r2", client=None,
+                                                  basin_zooms=(0, 6), occurrence_zooms=(0, 6, 8), **kw)
+
+    def test_measured_on_land(self) -> None:
+        c = self._build("v0.2.0-land", landmask=self.mask)["counts"]
+        self.assertEqual((c["outside_basin_on_land"], c["outside_basin_at_sea"]), (3, 0))
+        self.assertEqual(c["outside_basin_on_land_within_km"]["<=50"], 0)
+        self.assertEqual(c["unassigned_occurrences"], 3)
+
+    def test_land_limit_snaps_only_records_on_land(self) -> None:
+        m = self._build("v0.2.0-landsnap", landmask=self.mask, land_snap_km=200, coastal_snap_km=1)
+        self.assertEqual(m["counts"]["snapped_occurrences"], 3)
+        self.assertEqual(m["provenance"]["landmask"]["on_land"], 3)
+        self.assertIn("Wessel", m["provenance"]["landmask"]["citation"])
+        sea = self.tmp_path / "sea.geojson"
+        sea.write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+        m2 = self._build("v0.2.0-seasnap", landmask=sea, land_snap_km=200, coastal_snap_km=1)
+        self.assertEqual((m2["counts"]["snapped_occurrences"], m2["counts"]["outside_basin_at_sea"]), (0, 3),
+                         "at sea the small sea limit applies")
+
+
+if __name__ == "__main__":
+    unittest.main()
