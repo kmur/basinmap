@@ -25,7 +25,9 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 GRIIS_PUBLISHER = "cdef28b1-db4e-4c58-aa71-3c5238c2d0b5"  # Invasive Species Specialist Group ISSG
-GRIIS_TITLE = re.compile(r"^GRIIS\b", re.I)
+# Most checklists are titled "Global Register of Introduced and Invasive Species - <country>"
+# (a few say "Invasive and Introduced"); older ones start "GRIIS".
+GRIIS_TITLE = re.compile(r"^(GRIIS\b|Global Register of (Introduced and Invasive|Invasive and Introduced) Species)", re.I)
 COUNTRY = re.compile(r"^[A-Z]{2}$")
 MAX_PAGES = 20
 SOURCE = ("Global Register of Introduced and Invasive Species (GRIIS), IUCN SSC Invasive Species Specialist Group, "
@@ -102,7 +104,8 @@ def build_griis(get_json: GetJson, accepted: Dict[str, Any], synonyms: Optional[
     cache_path = cache_dir / "griis_cache.json" if cache_dir else None
     if cache_path and cache_path.exists():
         cache = json.loads(cache_path.read_text("utf-8"))
-    usages_cache: Dict[str, Any] = cache.setdefault("usages", {})
+    cache.pop("usages", None)  # v1 cache kept only usages in the checklists known then
+    usages_cache: Dict[str, Any] = cache.setdefault("usages_all", {})
     detail_cache: Dict[str, Any] = cache.setdefault("details", {})
 
     checklists = list_checklists(get_json)
@@ -129,8 +132,9 @@ def build_griis(get_json: GetJson, accepted: Dict[str, Any], synonyms: Optional[
                     log(f"GRIIS: {i}/{len(items)}")
 
     for n, res in run(lambda n: name_usages(get_json, n), todo):
-        usages_cache[n] = [u for u in res if u.get("datasetKey") in checklists]
-    hits = {str(u["key"]) for n, _ in todo_pairs for u in usages_cache.get(n, []) if u.get("key")}
+        usages_cache[n] = res
+    hits = {str(u["key"]) for n, _ in todo_pairs for u in usages_cache.get(n, [])
+            if u.get("key") and u.get("datasetKey") in checklists}
     todo_keys = [k for k in hits if k not in detail_cache]
     for k, res in run(lambda k: usage_detail(get_json, k), todo_keys):
         detail_cache[k] = res
@@ -141,6 +145,8 @@ def build_griis(get_json: GetJson, accepted: Dict[str, Any], synonyms: Optional[
     species: Dict[str, Dict[str, Any]] = {}
     for n, sk in todo_pairs:
         for u in usages_cache.get(n, []):
+            if u.get("datasetKey") not in checklists:
+                continue
             det = detail_cache.get(str(u.get("key")))
             if not det:
                 continue

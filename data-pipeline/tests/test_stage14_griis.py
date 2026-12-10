@@ -24,8 +24,9 @@ class FakeApi:
         off = int(q.get("offset", 0))
         if u.path == "/dataset/search":
             assert q["publishingOrg"] == griis.GRIIS_PUBLISHER
-            rows = [{"key": US, "title": "GRIIS Checklist of Introduced and Invasive Species - United States"},
+            rows = [{"key": US, "title": "Global Register of Introduced and Invasive Species - United States (Contiguous) (ver.2.0, 2022)"},
                     {"key": CO, "title": "GRIIS Checklist of Introduced and Invasive Species - Colombia"},
+                    {"key": "no", "title": "Global Register of Invasive and Introduced Species - Norway"},
                     {"key": "x", "title": "ISSG something else"}]
             return {"results": rows[off:off + 2], "endOfRecords": off + 2 >= len(rows)}
         if u.path == "/species":
@@ -55,7 +56,7 @@ class Griis(unittest.TestCase):
             doc = griis.build_griis(api, {"Gambusia affinis": "G1", "Rivulus hartii": "R1"},
                                     {"xiphophorus helleri": "X1", "gambusia affinis": "G1", "bad name here": "Z"},
                                     Path(tmp), workers=2, log=lambda m: None)
-            self.assertEqual(doc["checklists"], 2)
+            self.assertEqual(doc["checklists"], 3)
             self.assertEqual(doc["species"]["G1"], {"US": {"em": "introduced", "status": "present", "invasive": True,
                                                            "names": ["Gambusia affinis"]}})
             self.assertNotIn("PR", doc["species"]["G1"], "absent listings are dropped")
@@ -68,6 +69,12 @@ class Griis(unittest.TestCase):
             self.assertEqual(doc2["species"]["G1"]["US"]["invasive"], True)
             self.assertTrue(all(c.startswith("/dataset/search") for c in api2.calls), "names and details come from the cache")
             self.assertGreater(first, len(api2.calls))
+
+    def test_old_cache_is_refreshed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "griis_cache.json").write_text(json.dumps({"usages": {"Gambusia affinis": []}, "details": {}}))
+            doc = griis.build_griis(FakeApi(), {"Gambusia affinis": "G1"}, None, Path(tmp), log=lambda m: None)
+            self.assertIn("G1", doc["species"], "a v1 cache filtered with fewer checklists is not trusted")
 
     def test_failures_do_not_stop(self) -> None:
         def flaky(path):
