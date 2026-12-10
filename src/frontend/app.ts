@@ -86,7 +86,10 @@ import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } f
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import {
   BASIS_OPTIONS,
+  ESTABLISHMENT_OPTIONS,
   LICENCE_OPTIONS,
+  UNCERTAINTY_OPTIONS,
+  issueText,
   RecordFilters,
   decodeFilters,
   describeFilters,
@@ -2370,6 +2373,20 @@ function renderRecordFilters(): void {
       ${LICENCE_OPTIONS.map((l) => `<label class="rf-check"><input type="checkbox" data-licence="${l.code}"${!f.licences.length || f.licences.includes(l.code) ? " checked" : ""} /> ${escapeHtml(l.label)}</label>`).join("")}
     </fieldset>
     <label class="rf-check"><input id="rf-undated" type="checkbox"${f.hideUndated ? " checked" : ""} /> Hide undated records</label>
+    ${recordFieldsAvailable() ? `
+    <fieldset class="rf-group"><legend>Native or introduced (as the publisher states it)</legend>
+      ${ESTABLISHMENT_OPTIONS.map((o) => `<label class="rf-check"><input type="checkbox" data-est="${o.code}"${!f.establishment.length || f.establishment.includes(o.code) ? " checked" : ""} /> ${escapeHtml(o.label)}</label>`).join("")}
+    </fieldset>
+    <label class="rf-check"><input id="rf-types" type="checkbox"${f.typesOnly ? " checked" : ""} /> <span>Type specimens only <small class="muted">(drawn with a brown ring)</small></span></label>
+    <label for="rf-collector">Collector or observer (part of the name)</label>
+    <input id="rf-collector" type="text" maxlength="60" placeholder="e.g. Myers" value="${escapeHtml(f.collector)}" />
+    <fieldset class="rf-group"><legend>Data checks</legend>
+      <label class="rf-check"><input id="rf-dateflags" type="checkbox"${f.hideDateFlags ? " checked" : ""} /> Hide records with flagged dates (invalid, unlikely, or a placeholder year such as 1800)</label>
+      <label class="rf-check"><input id="rf-nameflags" type="checkbox"${f.hideNameFlags ? " checked" : ""} /> Hide fuzzy or higher-rank name matches</label>
+      <label for="rf-uncertainty">Location uncertainty</label>
+      <select id="rf-uncertainty">${UNCERTAINTY_OPTIONS.map((m) => `<option value="${m}"${f.maxUncertainty === m ? " selected" : ""}>${m === 0 ? "Any" : `At most ${m >= 1000 ? `${m / 1000} km` : `${m} m`}`}</option>`).join("")}</select>
+      <small class="muted-note">Records without a stated uncertainty are kept.</small>
+    </fieldset>` : `<p class="muted-note">Filters for native or introduced, collector, type specimens and GBIF data checks arrive with the next data release of this dataset.</p>`}
     <div class="btn-row"><button id="rf-reset" class="btn btn-small btn-ghost" type="button">Reset record filters</button></div>
     <p class="muted-note">Filters apply to individual GBIF records, which show from zoom ${escapeHtml((state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1)}. Record counts per basin, basin colours and reports still count all records. Records at one spot are drawn as one dot and filtered by that dot's record.</p>`;
   const summary = getEl("record-filter-summary");
@@ -2377,6 +2394,8 @@ function renderRecordFilters(): void {
   box.querySelectorAll("input[data-basis]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
   box.querySelectorAll("input[data-licence]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
   getEl("rf-undated")?.addEventListener("change", () => readRecordFilters());
+  box.querySelectorAll("input[data-est]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
+  for (const id of ["rf-types", "rf-dateflags", "rf-nameflags", "rf-uncertainty", "rf-collector"]) getEl(id)?.addEventListener("change", () => readRecordFilters());
   const inst = getEl("rf-institution");
   inst?.addEventListener("change", () => readRecordFilters());
   inst?.addEventListener("focus", () => suggestInstitutions());
@@ -2385,6 +2404,12 @@ function renderRecordFilters(): void {
     renderRecordFilters();
     syncMapFiltersAndLayers();
   });
+}
+
+/** True when this release's record tiles carry the part-3 fields (establishment, type status, collector, flags). */
+function recordFieldsAvailable(): boolean {
+  const f: any = state.manifest ? (state.manifest.layers as any).occurrence_point_fields : null;
+  return Array.isArray(f) && f.includes("establishmentMeans");
 }
 
 function readRecordFilters(): void {
@@ -2400,6 +2425,16 @@ function readRecordFilters(): void {
     institution: String(getEl("rf-institution")?.value || "").trim().slice(0, 60),
     licences: licOn.length === licAll.length || !licOn.length ? [] : licOn,
     hideUndated: Boolean(getEl("rf-undated")?.checked),
+    establishment: (() => {
+      const all = [...box.querySelectorAll("input[data-est]")] as any[];
+      const on = all.filter((i) => i.checked).map((i) => i.dataset.est);
+      return on.length === all.length || !on.length ? [] : on;
+    })(),
+    typesOnly: Boolean(getEl("rf-types")?.checked),
+    collector: String(getEl("rf-collector")?.value || "").trim().slice(0, 60),
+    hideDateFlags: Boolean(getEl("rf-dateflags")?.checked),
+    hideNameFlags: Boolean(getEl("rf-nameflags")?.checked),
+    maxUncertainty: Number(getEl("rf-uncertainty")?.value || 0),
   };
   const summary = getEl("record-filter-summary");
   if (summary) summary.textContent = filtersActive(state.recordFilters) ? ` (${describeFilters(state.recordFilters).replace("GBIF records: ", "")})` : "";
@@ -2518,6 +2553,11 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       <div><strong>Institution:</strong> ${escapeHtml(props.institutionCode || "Community contributor")}</div>
       <div><strong>Basin ID:</strong> <code>${escapeHtml(props.hybas_id || "—")}</code></div>
       <div><strong>License:</strong> ${escapeHtml(props.license)}</div>
+      ${(props as any).typeStatus ? `<div><strong>Type status:</strong> ${escapeHtml((props as any).typeStatus)}</div>` : ""}
+      ${(props as any).establishmentMeans ? `<div><strong>Native or introduced:</strong> ${escapeHtml((props as any).establishmentMeans)} <span class="muted">(as the publisher states it)</span></div>` : ""}
+      ${(props as any).recordedBy ? `<div><strong>Recorded by:</strong> ${escapeHtml((props as any).recordedBy)}</div>` : ""}
+      ${(props as any).coordinateUncertaintyInMeters ? `<div><strong>Location uncertainty:</strong> ${escapeHtml(Number((props as any).coordinateUncertaintyInMeters).toLocaleString("en-US"))} m</div>` : ""}
+      ${(props as any).issues ? `<div><strong>GBIF data checks:</strong> ${escapeHtml(issueText((props as any).issues))}</div>` : ""}
       <div id="occ-elevation" aria-live="polite"></div>
     </div>
   `;
@@ -3036,6 +3076,11 @@ function syncMapFiltersAndLayers(): void {
         map.setLayoutProperty(layerId, "visibility", occVis);
         map.setFilter(layerId, occFilter);
         map.setPaintProperty(layerId, "circle-color", colorExpression(state.keyEntries, state.useSpeciesKey, OCCURRENCE_COLOR));
+        if (recordFieldsAvailable()) {
+          // Type specimens get a brown ring so they stand out (Stage 13 part 3).
+          map.setPaintProperty(layerId, "circle-stroke-color", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], "#92400e", "#ffffff"]);
+          map.setPaintProperty(layerId, "circle-stroke-width", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], 2.5, 1.2]);
+        }
         map.setPaintProperty(layerId, "circle-radius", keyed
           ? ["interpolate", ["linear"], ["zoom"], 4, 3.5, 9, 6, 13, 8]
           : ["interpolate", ["linear"], ["zoom"], 8, 2.5, 13, 5]);

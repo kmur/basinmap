@@ -1,7 +1,7 @@
 // Stage 13 part 2 unit tests for src/frontend/recordfilters.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeFilters, describeFilters, emptyFilters, encodeFilters, filtersActive, licenceClass, recordFilterClauses, recordPasses } from "../src/frontend/recordfilters.ts";
+import { decodeFilters, describeFilters, emptyFilters, encodeFilters, filtersActive, issueText, licenceClass, recordFilterClauses, recordPasses } from "../src/frontend/recordfilters.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const rec = (o: any) => ({ basisOfRecord: "HUMAN_OBSERVATION", institutionCode: "iNaturalist", license: "http://creativecommons.org/licenses/by/4.0/legalcode", year: 2019, ...o });
@@ -36,18 +36,54 @@ test("filters: no filter passes everything; each filter narrows", () => {
   const dated = { ...none, hideUndated: true };
   assert.equal(recordPasses(dated, rec({ year: 0 })), false);
   assert.deepEqual(recordFilterClauses(dated), [[">", ["to-number", ["get", "year"], 0], 0]]);
-  assert.equal(describeFilters({ basis: ["PRESERVED_SPECIMEN", "HUMAN_OBSERVATION"], institution: "OS", licences: ["cc0"], hideUndated: true }),
+  assert.equal(describeFilters({ ...emptyFilters(), basis: ["PRESERVED_SPECIMEN", "HUMAN_OBSERVATION"], institution: "OS", licences: ["cc0"], hideUndated: true }),
     "GBIF records: preserved specimen or human observation; institution OS; licence CC0; dated records only");
 });
 
 test("filters in the page address round-trip and reject junk", () => {
-  const f = { basis: ["PRESERVED_SPECIMEN", "MATERIAL_SAMPLE"], institution: "AMNH", licences: ["cc0", "by"], hideUndated: true };
+  const f = { ...emptyFilters(), basis: ["PRESERVED_SPECIMEN", "MATERIAL_SAMPLE"], institution: "AMNH", licences: ["cc0", "by"], hideUndated: true };
   const enc = encodeFilters(f);
   assert.equal(enc, "b=ps,ms;i=AMNH;l=cc0,by;u=1");
   assert.deepEqual(decodeFilters(enc), f);
   const q = encodeView({ records: enc });
   assert.equal(q, "rf=b=ps,ms;i=AMNH;l=cc0,by;u=1");
   assert.equal(parseView(`?${q}`, "2026-12-09").records, enc);
-  assert.deepEqual(decodeFilters("b=zz,ps;i=<script>;l=gpl,bync;u=0"), { basis: ["PRESERVED_SPECIMEN"], institution: "", licences: ["bync"], hideUndated: false });
+  assert.deepEqual(decodeFilters("b=zz,ps;i=<script>;l=gpl,bync;u=0"), { ...emptyFilters(), basis: ["PRESERVED_SPECIMEN"], licences: ["bync"] });
   assert.equal(parseView("?rf=junk", "2026-12-09").records, undefined);
+});
+
+test("establishment, type, collector, data-check and uncertainty filters", () => {
+  const none = emptyFilters();
+  const rec = (p: any) => ({ basisOfRecord: "PRESERVED_SPECIMEN", license: "CC0_1_0", year: 1990, ...p });
+  const intro = { ...none, establishment: ["introduced", "invasive"] };
+  assert.equal(recordPasses(intro, rec({ establishmentMeans: "introduced" })), true);
+  assert.equal(recordPasses(intro, rec({ establishmentMeans: "native" })), false);
+  assert.equal(recordPasses(intro, rec({})), false, "unstated is excluded unless chosen");
+  assert.equal(recordPasses({ ...none, establishment: ["unstated"] }, rec({})), true);
+  const types = { ...none, typesOnly: true };
+  assert.equal(recordPasses(types, rec({ typeStatus: "HOLOTYPE" })), true);
+  assert.equal(recordPasses(types, rec({})), false);
+  const who = { ...none, collector: "myers" };
+  assert.equal(recordPasses(who, rec({ recordedBy: "C. W. Myers; J. W. Daly" })), true);
+  assert.equal(recordPasses(who, rec({ recordedBy: "Daly" })), false);
+  const dates = { ...none, hideDateFlags: true };
+  assert.equal(recordPasses(dates, rec({ issues: "dp" })), false);
+  assert.equal(recordPasses(dates, rec({ issues: "tf" })), true);
+  assert.equal(recordPasses({ ...none, hideNameFlags: true }, rec({ issues: "di,tf" })), false);
+  const near = { ...none, maxUncertainty: 1000 };
+  assert.equal(recordPasses(near, rec({ coordinateUncertaintyInMeters: 5000 })), false);
+  assert.equal(recordPasses(near, rec({ coordinateUncertaintyInMeters: 250 })), true);
+  assert.equal(recordPasses(near, rec({})), true, "no stated uncertainty is kept");
+  assert.equal(recordFilterClauses(none).length, 0);
+  assert.equal(recordFilterClauses({ ...none, establishment: ["native"], typesOnly: true, collector: "x", hideDateFlags: true, hideNameFlags: true, maxUncertainty: 100 }).length, 6);
+  assert.equal(issueText("dp,tf,zz"), "placeholder year (1800 or earlier); fuzzy name match; zz");
+});
+
+test("new filters round-trip through the page address", () => {
+  const f = { ...emptyFilters(), establishment: ["introduced", "unstated"], typesOnly: true, collector: "Myers", hideDateFlags: true, hideNameFlags: true, maxUncertainty: 10000 };
+  const enc = encodeFilters(f);
+  assert.equal(enc, "e=introduced,unstated;t=1;c=Myers;q=d,n;p=10000");
+  assert.deepEqual(decodeFilters(enc), f);
+  assert.deepEqual(decodeFilters("e=alien,native;c=<b>;p=7"), { ...emptyFilters(), establishment: ["native"] });
+  assert.match(describeFilters(f), /type specimens only/);
 });

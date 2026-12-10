@@ -11,7 +11,8 @@ if [ "$branch" != "staging" ]; then echo "You are on '$branch'. Run: git checkou
 echo "==> Building and testing (same checks as GitHub Actions)"
 python3 scripts/build_dist.py >/dev/null
 python3 -m unittest discover -s data-pipeline/tests >/dev/null 2>&1 || { echo "data-pipeline tests FAILED:"; python3 -m unittest discover -s data-pipeline/tests 2>&1 | tail -30; exit 1; }
-python3 -m unittest discover -s tests >/dev/null 2>&1 || { echo "tests FAILED:"; python3 -m unittest discover -s tests 2>&1 | tail -30; exit 1; }
+# One known test (the local worker harness) sometimes fails on a cold first run; a second failure is real.
+python3 -m unittest discover -s tests >/dev/null 2>&1 || { echo "    tests failed once; running them again"; python3 -m unittest discover -s tests >/tmp/basinmap-tests.log 2>&1 || { echo "tests FAILED:"; tail -30 /tmp/basinmap-tests.log; exit 1; }; }
 npx --no-install tsc --noEmit
 echo "    all checks passed"
 

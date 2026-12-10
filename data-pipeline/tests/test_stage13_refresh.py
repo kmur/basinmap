@@ -1,0 +1,99 @@
+"""Stage 13: scheduled GBIF refresh planning."""
+import datetime as dt
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import refresh_plan as rp  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+TODAY = dt.date(2027, 1, 3)
+
+
+def live(version="v0.10.0", created="2026-12-03T10:00:00Z", key="0005008-261203113834103"):
+    return {"current_version": version, "provenance": {"gbif_download_key": key, "gbif_download_created": created}}
+
+
+class RefreshPlan(unittest.TestCase):
+    def setUp(self) -> None:
+        self.d = rp.load_config(ROOT / "data-pipeline" / "refresh.json")[0]
+
+    def test_shipped_config(self) -> None:
+        self.assertEqual(self.d["id"], "default")
+        self.assertTrue((ROOT / "data-pipeline" / "queries" / self.d["query"]).is_file())
+        self.assertEqual(self.d["taxon_key"], "335")
+
+    def test_versions(self) -> None:
+        self.assertEqual(rp.refresh_version("v0.10.0", TODAY), "v0.10.0-r20270103")
+        self.assertEqual(rp.refresh_version("v0.10.0-r20261203", TODAY), "v0.10.0-r20270103")
+        with self.assertRaises(ValueError):
+            rp.refresh_version("0.10; rm -rf", TODAY)
+
+    def test_decisions(self) -> None:
+        p = rp.plan(self.d, live(), 510_000, 509_384, TODAY)
+        self.assertFalse(p["rebuild"], p["reason"])
+        self.assertIsNone(p["inputs"])
+        p = rp.plan(self.d, live(), 515_000, 509_384, TODAY)
+        self.assertTrue(p["rebuild"])
+        self.assertIn("+1.10%", p["reason"])
+        p = rp.plan(self.d, live(), 500_000, 509_384, TODAY)
+        self.assertTrue(p["rebuild"], "a drop counts too")
+        p = rp.plan(self.d, live(created="2026-09-01"), 509_400, 509_384, TODAY)
+        self.assertTrue(p["rebuild"])
+        self.assertIn("124 days old", p["reason"])
+        p = rp.plan(self.d, live(), 509_400, None, TODAY)
+        self.assertFalse(p["rebuild"], "unknown size falls back to the age rule")
+        self.assertTrue(rp.plan(self.d, live(), 509_400, 509_384, TODAY, force=True)["rebuild"])
+
+    def test_no_live_release_needs_force(self) -> None:
+        self.assertFalse(rp.plan(self.d, None, 509_400, None, TODAY)["rebuild"])
+        p = rp.plan(self.d, None, 509_400, None, TODAY, force=True)
+        self.assertTrue(p["rebuild"])
+        self.assertEqual(p["version"], "v0.0.0-r20270103")
+
+    def test_build_inputs_are_staging_and_fresh(self) -> None:
+        p = rp.plan(self.d, live(), 520_000, 509_384, TODAY)
+        i = p["inputs"]
+        self.assertEqual(i["target"], "staging")
+        self.assertEqual(i["download_key"], "")
+        self.assertEqual(i["version"], "v0.10.0-r20270103")
+        self.assertEqual(i["col_release"], "2026-10-16")
+        self.assertEqual(i["extra_levels"], "3 8")
+        self.assertEqual(i["basinatlas"], "true")
+        wf = (ROOT / ".github" / "workflows" / "build-release.yml").read_text()
+        for name in i:
+            self.assertIn(f"\n      {name}:\n", wf, f"Build data release has no input {name}")
+
+    def test_bad_config_is_refused(self) -> None:
+        bad = [{"id": "Default", "query": "x.json"}, {"id": "willamette", "query": "pilot_willamette.json"},
+               {"id": "default", "query": "../x.json"}, {"id": "default", "query": "x.json", "extra_levels": "3;8"},
+               {"id": "default", "query": "x.json", "taxon_key": "335", "col_release": "latest"}]
+        for entry in bad:
+            with tempfile.TemporaryDirectory() as tmp:
+                p = Path(tmp) / "r.json"
+                p.write_text(json.dumps({"datasets": [entry]}))
+                with self.assertRaises(ValueError, msg=str(entry)):
+                    rp.load_config(p)
+
+    def test_cli_plan(self) -> None:
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as tmp:
+            m = Path(tmp) / "live.json"
+            m.write_text(json.dumps(live()))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rp.main(["plan", "--config", str(ROOT / "data-pipeline" / "refresh.json"), "--dataset", "default",
+                         "--live-manifest", str(m), "--live-total", "509384", "--new-count", "530000", "--today", "2027-01-03"])
+            res = json.loads(out.getvalue())
+            self.assertTrue(res["rebuild"])
+            self.assertIn("building **v0.10.0-r20270103** on staging", res["summary"])
+            self.assertEqual(rp.live_total("not-a-key"), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

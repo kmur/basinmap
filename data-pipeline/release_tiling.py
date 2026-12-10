@@ -84,6 +84,12 @@ OCCURRENCE_POINT_FIELDS = {
     "license": "String",
     "institutionCode": "String",
     "count": "Number",
+    # Stage 13 part 3: record filters (empty values are left out of tiles)
+    "establishmentMeans": "String",
+    "typeStatus": "String",
+    "recordedBy": "String",
+    "coordinateUncertaintyInMeters": "Number",
+    "issues": "String",
 }
 
 

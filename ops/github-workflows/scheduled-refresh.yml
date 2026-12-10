@@ -1,0 +1,96 @@
+name: Scheduled GBIF refresh
+
+# Stage 13: once a month, checks each dataset in data-pipeline/refresh.json against GBIF and,
+# when GBIF has changed enough (or the live download is old), starts "Build data release" for
+# staging with a fresh GBIF download (new DOI) and version <live>-rYYYYMMDD.
+# It never builds production and never switches a release live: review the staging build, then
+# run "Switch live release" (and later a production build) by hand.
+#
+# Scheduled runs only happen from the default branch (main), so the schedule starts once this
+# file is promoted. "Run workflow" works from any branch. Uses the same secrets as
+# Build data release (CLOUDFLARE_*, and GBIF_USER/GBIF_PWD for the build itself).
+
+on:
+  schedule:
+    - cron: "41 10 3 * *"   # 3rd of each month, 10:41 UTC (2:41 am Pacific)
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Only this dataset id (blank = all in refresh.json)"
+        default: ""
+      force:
+        description: "Rebuild even if GBIF has not changed"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Only report what would be built"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write   # to start Build data release
+
+concurrency:
+  group: scheduled-refresh
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
+      BUCKET: basinmap-public-data-staging
+      CONFIG: data-pipeline/refresh.json
+      ONLY: ${{ inputs.dataset }}
+      FORCE: ${{ inputs.force && '--force' || '' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Node dependencies (wrangler)
+        run: npm install
+
+      - name: Check each dataset and start builds
+        run: |
+          [[ -z "$ONLY" || "$ONLY" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || { echo "::error::Bad dataset id"; exit 1; }
+          { echo "### Scheduled GBIF refresh"; echo; [ "$DRY_RUN" = "true" ] && echo "_Dry run: nothing was built._" && echo; } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          for ID in $(python3 data-pipeline/refresh_plan.py datasets --config "$CONFIG" --only "$ONLY"); do
+            echo "::group::$ID"
+            KEY=$(python3 data-pipeline/refresh_plan.py manifest-path --dataset "$ID")
+            rm -f /tmp/live.json
+            npx wrangler r2 object get "${BUCKET}/${KEY}" --remote --file /tmp/live.json >/dev/null 2>&1 || echo "no live manifest for $ID"
+            QUERY=$(python3 -c 'import json,sys;print([d for d in json.load(open(sys.argv[1]))["datasets"] if d["id"]==sys.argv[2]][0]["query"])' "$CONFIG" "$ID")
+            NEW=$(python3 data-pipeline/ingest_gbif_download.py count --query "data-pipeline/queries/$QUERY" | python3 -c 'import json,sys;print(json.load(sys.stdin)["count"])') \
+              || { echo "::warning::$ID: GBIF count failed; skipped"; echo "- **$ID**: skipped, the GBIF count failed." >> "$GITHUB_STEP_SUMMARY"; status=1; echo "::endgroup::"; continue; }
+            LIVEKEY=$( [ -s /tmp/live.json ] && python3 -c 'import json;print(json.load(open("/tmp/live.json")).get("provenance",{}).get("gbif_download_key") or "")' || true)
+            LIVETOTAL=$(python3 data-pipeline/refresh_plan.py live-total --key "$LIVEKEY")
+            python3 data-pipeline/refresh_plan.py plan --config "$CONFIG" --dataset "$ID" --live-manifest /tmp/live.json \
+              --live-total "$LIVETOTAL" --new-count "$NEW" $FORCE | tee /tmp/plan.json
+            python3 -c 'import json;print(json.load(open("/tmp/plan.json"))["summary"])' \
+              | { [ "$DRY_RUN" = "true" ] && sed 's/: building /: would build /' || cat; } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$(python3 -c 'import json;print(json.load(open("/tmp/plan.json"))["rebuild"])')" = "True" ] && [ "$DRY_RUN" != "true" ]; then
+              mapfile -t ARGS < <(python3 -c 'import json
+          for k, v in json.load(open("/tmp/plan.json"))["inputs"].items(): print(f"-f\n{k}={v}")')
+              gh workflow run build-release.yml --ref staging "${ARGS[@]}" \
+                && echo "  Started Build data release on staging." >> "$GITHUB_STEP_SUMMARY" \
+                || { echo "::error::$ID: could not start Build data release"; status=1; }
+            fi
+            echo "::endgroup::"
+          done
+          exit $status

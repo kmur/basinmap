@@ -1,0 +1,17 @@
+{
+  "about": "Stage 13 scheduled GBIF refresh (.github/workflows/scheduled-refresh.yml). Each dataset is rebuilt on staging when GBIF's record count for its query has moved by min_change_pct or more since the live release, or when the live download is max_age_days old. Refreshed releases are never switched live automatically. Only the main map ('default') can be refreshed until Build data release learns a dataset input. Update col_release when a newer Catalogue of Life XR monthly release is wanted.",
+  "datasets": [
+    {
+      "id": "default",
+      "query": "cyprinodontiformes_col.json",
+      "taxonomy": "col",
+      "taxon_key": "335",
+      "col_release": "2026-10-16",
+      "hydrobasins_level": "6",
+      "extra_levels": "3 8",
+      "basinatlas": true,
+      "min_change_pct": 0.5,
+      "max_age_days": 90
+    }
+  ]
+}

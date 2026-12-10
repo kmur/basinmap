@@ -461,6 +461,44 @@ def normalize_license(raw: str) -> str:
     return LICENSE_URLS.get(raw, raw)
 
 
+# Stage 13 part 3: record-level fields for filters. GBIF issue flags are kept as short codes, only for
+# the problems the map lets people hide (geospatial issues are already excluded by the download query).
+ISSUE_CODES = {
+    "RECORDED_DATE_INVALID": "di",
+    "RECORDED_DATE_UNLIKELY": "du",
+    "RECORDED_DATE_MISMATCH": "dm",
+    "TAXON_MATCH_FUZZY": "tf",
+    "TAXON_MATCH_HIGHERRANK": "th",
+    "TAXON_MATCH_NONE": "tn",
+    "COORDINATE_UNCERTAINTY_METERS_INVALID": "ui",
+    "COUNTRY_COORDINATE_MISMATCH": "cm",
+    "COORDINATE_PRECISION_INVALID": "pi",
+}
+# Placeholder years: some publishers write 1800 (or earlier) when the date is unknown.
+PLACEHOLDER_YEAR_MAX = 1800
+ESTABLISHMENT_VALUES = {"native", "introduced", "naturalised", "invasive", "managed", "uncertain", "vagrant"}
+
+
+def _establishment(raw: str) -> str:
+    v = (raw or "").strip().lower().replace("naturalized", "naturalised")
+    return v if v in ESTABLISHMENT_VALUES else ""
+
+
+def _issue_codes(raw: str, year: Optional[int]) -> str:
+    codes = {ISSUE_CODES[t.strip()] for t in (raw or "").replace(",", ";").split(";") if t.strip() in ISSUE_CODES}
+    if year and 0 < year <= PLACEHOLDER_YEAR_MAX:
+        codes.add("dp")
+    return ",".join(sorted(codes))
+
+
+def _uncertainty(raw: str) -> Optional[int]:
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return int(round(v)) if 0 < v < 1e7 else None
+
+
 def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Dict[str, Any]]:
     try:
         lat = float(row.get("decimalLatitude") or "nan")
@@ -492,6 +530,11 @@ def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Di
         "license": normalize_license(row.get("license", "")),
         "iucnRedListCategory": row.get("iucnRedListCategory", ""),
         "countryCode": (row.get("countryCode") or "").strip().upper(),
+        "establishmentMeans": _establishment(row.get("establishmentMeans", "")),
+        "typeStatus": (row.get("typeStatus") or "").strip().split(";")[0].strip().upper()[:40],
+        "recordedBy": " ".join((row.get("recordedBy") or "").split())[:80],
+        "coordinateUncertaintyInMeters": _uncertainty(row.get("coordinateUncertaintyInMeters", "")),
+        "issues": _issue_codes(row.get("issue", ""), _to_int(row.get("year"))),
     }
 
 

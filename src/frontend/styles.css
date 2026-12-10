@@ -803,4 +803,6 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .rf-group { border: 1px solid #e5edf3; border-radius: 6px; padding: 0.3rem 0.5rem; margin: 0.45rem 0; }
 .rf-group legend { font-size: 0.75rem; font-weight: 600; padding: 0 0.25rem; }
 .rf-check { display: flex; gap: 0.35rem; align-items: flex-start; font-size: 0.78rem; margin: 0.15rem 0; }
-#rf-institution { width: 100%; box-sizing: border-box; }
+#rf-institution, #rf-collector, #rf-uncertainty { display: block; width: 100%; box-sizing: border-box; font-size: 0.8rem; margin: 0.15rem 0 0.3rem; }
+#record-filter-body > label[for], .rf-group > label[for] { display: block; font-size: 0.78rem; font-weight: 600; margin-top: 0.35rem; }
+.rf-group .muted-note, .rf-check small { display: block; font-size: 0.72rem; }
