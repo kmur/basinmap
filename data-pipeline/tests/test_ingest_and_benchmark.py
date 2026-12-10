@@ -440,7 +440,13 @@ class TestGbifDownloadIngest(unittest.TestCase):
         self.assertEqual((al["baseline"], al["alerts"], al["previous_version"]), (False, 0, "v0.3.0-griis"))
         for k in ("json", "csv", "atom"):
             self.assertTrue((root / al[k].lstrip("/")).exists())
+        net = m2["layers"]["network"]
+        self.assertIn("06", net)
+        nd = json.loads((root / net["06"]["path"].lstrip("/")).read_text())
+        self.assertEqual(len(nd["basins"]), m2["counts"]["basins"])
         sb = json.loads((root / m2["layers"]["species_basins"]["path"].lstrip("/")).read_text())
+        co = json.loads((root / m2["layers"]["cooccurrence"]["path"].lstrip("/")).read_text())
+        self.assertEqual(set(co["species"]), set(sb["species"]), "every species with basins has a co-occurrence row")
         self.assertEqual(sum(len(v) for v in sb["species"].values()),
                          sum(len(v) for v in json.loads((root / m2["layers"]["basin_species"]["path"].lstrip("/")).read_text())["basins"].values()))
 

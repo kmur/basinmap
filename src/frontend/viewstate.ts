@@ -30,6 +30,8 @@ export interface ViewState {
   report?: Record<string, string>; // report, level, basin, shard, country (Stage 12d parameters)
   records?: string; // record filters, encoded by recordfilters.encodeFilters
   spread?: number; // Stage 14 spread over time: 0 = all years, else "reached by" year
+  trace?: { kind: string; level: string; id: string; main: string }; // Stage 15 river trace
+  risk?: string; // Stage 15 downstream at risk for the selected taxon: "intro" or "all"
 }
 
 const LAYERS = ["basins", "records", "approved"];
@@ -77,6 +79,8 @@ export function encodeView(v: ViewState): string {
   if (v.pin) add("pin", `${v.pin.level}:${v.pin.id}:${v.pin.shard}`);
   add("rf", v.records);
   if (v.spread !== undefined) add("sp", v.spread ? String(v.spread) : "all");
+  if (v.risk) add("rk", v.risk);
+  if (v.trace) add("tr", `${v.trace.kind}:${v.trace.level}:${v.trace.id}${v.trace.main ? `:${v.trace.main}` : ""}`);
   if (v.camera) {
     const c = v.camera;
     const parts = [round(c.lng, 4), round(c.lat, 4), round(c.zoom, 2)];
@@ -167,6 +171,10 @@ export function parseView(search: string, today: string): ViewState {
     const enc = encodeFilters(f);
     if (enc) v.records = enc;
   }
+  const tr = /^(down|up|system):(\d{2}):(\d{6,12})(?::(\d{6,12}))?$/.exec(p.get("tr") || "");
+  if (tr) v.trace = { kind: tr[1], level: tr[2], id: tr[3], main: tr[4] || "" };
+  const rk = p.get("rk");
+  if (rk === "intro" || rk === "all") v.risk = rk;
   const sp = p.get("sp");
   if (sp === "all") v.spread = 0;
   else if (sp && /^\d{4}$/.test(sp) && Number(sp) >= 1600 && Number(sp) <= 2100) v.spread = Number(sp);

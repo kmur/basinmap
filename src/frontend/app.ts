@@ -84,6 +84,10 @@ import {
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
+import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
+import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
+import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
+import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisForCountries, griisSummary, griisText } from "./griis.js";
@@ -118,6 +122,8 @@ import {
   exportFileName,
   filterChecklist,
   formatNumber,
+  METRICS,
+  envValue,
   habitatIndicators,
   legendStops,
   levelAtZoom,
@@ -171,6 +177,8 @@ interface AppState {
   // Stage 11
   keyType: string;
   speciesGroup: string;
+  trace: { kind: string; level: string; id: string; main: string; ids: string[]; depth: any; summary: string; color?: any; risk?: any; basis?: string };
+  networks: Record<string, any>; // Stage 15: per level { net, loaded: Set of files }
   spread: { on: boolean; until: number; playing: any; doc: any; basins: SpreadBasin[]; level: string };
   griis: any; // Stage 14 part 2: GRIIS country checklists (griis.json), or null
   rowByKey: Map<string, any>;
@@ -239,6 +247,8 @@ const state: AppState = {
   useSpeciesKey: false,
   keyType: "gbif_backbone",
   speciesGroup: "",
+  trace: { kind: "", level: "", id: "", main: "", ids: [], depth: null, summary: "" },
+  networks: {},
   spread: { on: false, until: 0, playing: null, doc: null, basins: [], level: "" },
   griis: null,
   rowByKey: new Map<string, any>(),
@@ -494,6 +504,8 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
           <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Compare with pinned" : "Pin as reference"}</button>
         </div>
         ${pinnedNoteHtml(String(props.hybas_id))}
+        ${traceButtonsHtml(level)}
+        <div id="basin-vs-species"></div>
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
         ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
         ${intro}
@@ -504,6 +516,8 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
       else togglePin();
     });
     getEl("btn-unpin-note")?.addEventListener("click", () => togglePin(true));
+    wireTraceButtons(level, String(props.hybas_id), String(shard.hydrobasins?.main_bas || ""));
+    void basinVsSpeciesHtml(props).then((html) => { const el = getEl("basin-vs-species"); if (el) el.innerHTML = html; });
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -558,6 +572,133 @@ function togglePin(forceOff?: boolean): void {
 }
 
 /** Purple dashed outline of the pinned basin on its level's layers. */
+// --- Stage 15 part 1: river network tracing --------------------------------------------------
+
+function networkEntry(level: string): any {
+  const n: any = state.manifest ? (state.manifest.layers as any).network : null;
+  return n ? n[level] : null;
+}
+
+function traceButtonsHtml(level: string): string {
+  if (!networkEntry(level)) return "";
+  const t = state.trace;
+  return `<div class="trace-row"><span class="muted-note">Trace the river:</span>
+      <button type="button" class="btn btn-small btn-ghost" data-trace="down">Downstream</button>
+      <button type="button" class="btn btn-small btn-ghost" data-trace="up">Upstream</button>
+      <button type="button" class="btn btn-small btn-ghost" data-trace="system">River system</button></div>
+    <div id="trace-status" class="trace-status">${t.kind ? traceStatusHtml() : ""}</div>`;
+}
+
+function traceStatusHtml(): string {
+  const t = state.trace;
+  if (!t.kind) return "";
+  const label = t.kind === "down" ? "Downstream" : t.kind === "up" ? "Upstream" : "River system";
+  return `<strong>${label} of basin ${escapeHtml(t.id)}</strong> (${escapeHtml(levelLabel(Number(t.level)).toLowerCase())}): ${escapeHtml(t.summary)}
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="trace-zoom">Zoom to it</button>
+    <button type="button" class="btn btn-small btn-ghost" id="trace-clear">Clear trace</button></div>`;
+}
+
+function wireTraceButtons(level: string, id: string, main: string): void {
+  document.querySelectorAll("[data-trace]").forEach((b: any) =>
+    b.addEventListener("click", () => void setTrace(String(b.dataset.trace), level, id, main)));
+  wireTraceStatus();
+}
+
+function wireTraceStatus(): void {
+  getEl("trace-clear")?.addEventListener("click", () => clearTrace());
+  getEl("trace-zoom")?.addEventListener("click", () => zoomToTrace());
+}
+
+async function loadNetwork(level: string, main: string): Promise<any> {
+  const entry = networkEntry(level);
+  if (!entry) return null;
+  const cache = state.networks[level] || (state.networks[level] = { net: null, loaded: new Set() });
+  const path = entry.path || (entry.template ? String(entry.template).replace("{bucket}", String(bucketOf(main, Number(entry.buckets) || 0))) : "");
+  if (!path) return null;
+  if (!cache.loaded.has(path)) {
+    const doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 30000);
+    cache.net = addNetwork(cache.net, doc);
+    cache.loaded.add(path);
+  }
+  return cache.net;
+}
+
+async function setTrace(kind: string, level: string, id: string, main: string): Promise<void> {
+  const status = getEl("trace-status");
+  if (status) status.innerHTML = `<span class="muted-note">Loading the river network…</span>`;
+  let net: any = null;
+  try {
+    net = await loadNetwork(level, main);
+  } catch (err: any) {
+    if (status) status.innerHTML = `<span class="muted-note">Could not load the river network: ${escapeHtml(err?.message || err)}</span>`;
+    return;
+  }
+  if (!net || !net.byId.has(id)) {
+    if (status) status.innerHTML = `<span class="muted-note">This basin is not in the river network file.</span>`;
+    return;
+  }
+  let ids: string[] = [];
+  let depth: any = null;
+  if (kind === "down") ids = traceDown(net, id);
+  else if (kind === "up") { depth = traceUp(net, id); ids = [...depth.keys()]; }
+  else ids = riverSystem(net, id);
+  state.trace = { kind, level, id, main: main || net.byId.get(id).main, ids: ids.slice(0, 30000), depth, summary: traceSummary(net, kind, ids, id) };
+  applyTraceLayers();
+  if (status) status.innerHTML = traceStatusHtml();
+  wireTraceStatus();
+  scheduleUrlSync();
+}
+
+function clearTrace(): void {
+  state.trace = { kind: "", level: "", id: "", main: "", ids: [], depth: null, summary: "" };
+  applyTraceLayers();
+  const status = getEl("trace-status");
+  if (status) status.innerHTML = "";
+  scheduleUrlSync();
+}
+
+function zoomToTrace(): void {
+  const t = state.trace;
+  const cache = state.networks[t.level];
+  const map = state.mapInstance;
+  if (!t.kind || !cache || !cache.net || !map) return;
+  const b = traceBounds(cache.net, t.ids);
+  if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, maxZoom: 9, duration: 600 });
+}
+
+function applyTraceLayers(attempt = 0): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  for (let i = 0; i < 8; i++) {
+    if (map.getLayer(`trace-line-${i}`)) map.removeLayer(`trace-line-${i}`);
+    if (map.getLayer(`trace-fill-${i}`)) map.removeLayer(`trace-fill-${i}`);
+  }
+  const t = state.trace;
+  if (!t.kind || !t.ids.length) return;
+  const entry = state.levelLayers[t.level];
+  const ready = entry && entry.fill.some((id: string) => map.getLayer(id));
+  if (!ready) {
+    // A shared link can arrive before the basin layers exist; try again shortly.
+    if (attempt < 30) setTimeout(() => applyTraceLayers(attempt + 1), 500);
+    return;
+  }
+  const color = t.color || traceExpression(t.kind, t.ids, t.depth, t.id);
+  const filter = ["in", ["to-string", ["get", "hybas_id"]], ["literal", t.ids]];
+  // Under the record dots, so tracing never hides records.
+  const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  entry.fill.forEach((fillId: string, i: number) => {
+    const layer = map.getLayer(fillId);
+    if (!layer) return;
+    const zooms: any = {};
+    if (typeof layer.minzoom === "number") zooms.minzoom = layer.minzoom;
+    if (typeof layer.maxzoom === "number") zooms.maxzoom = layer.maxzoom;
+    map.addLayer({ id: `trace-fill-${i}`, type: "fill", source: layer.source, "source-layer": layer.sourceLayer,
+      ...zooms, filter, paint: { "fill-color": color, "fill-opacity": 0.55 } }, before);
+    map.addLayer({ id: `trace-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
+      ...zooms, filter, paint: { "line-color": color, "line-width": 1.2 } }, before);
+  });
+}
+
 function setPinnedHighlight(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
@@ -1997,6 +2138,9 @@ function collectView(withReport: boolean): ViewState {
     pin: state.pinned ? pinParam() : undefined,
     records: filtersActive(state.recordFilters) ? encodeFilters(state.recordFilters) : undefined,
     spread: state.spread.on ? state.spread.until : undefined,
+    risk: state.trace.kind === "risk" ? state.trace.basis : undefined,
+    trace: state.trace.kind && state.trace.kind !== "risk" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
+      main: /^\d{6,12}$/.test(state.trace.main) ? state.trace.main : "" } : undefined,
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
     v.taxon = { kind: state.selection.kind, label: state.selection.label };
@@ -2127,7 +2271,9 @@ async function applyViewLate(v: ViewState): Promise<void> {
       || state.taxonEntries.find((e) => e.label.toLowerCase() === want);
     if (entry) applySelection(entry);
     if (entry && v.spread !== undefined) void startSpread(v.spread);
+    if (entry && v.risk) void runRisk(v.risk);
   }
+  if (v.trace) void setTrace(v.trace.kind, v.trace.level, v.trace.id, v.trace.main);
   if (v.pin && state.manifest) {
     try {
       const url = resolveDataUrl(state.publicDataUrl, `/releases/${state.manifest.current_version}/${v.pin.shard}`);
@@ -3349,6 +3495,7 @@ function renderSpeciesKey(): void {
   const card = getEl("species-key-card");
   const body = getEl("species-key");
   if (!state.selection && state.spread.on) setSpread(false);
+  if (!state.selection && state.trace.kind === "risk") clearTrace();
   if (!card || !body) return;
   if (!state.selection) {
     card.classList.add("hidden");
@@ -3383,7 +3530,9 @@ function renderSpeciesKey(): void {
       ${selectionBounds(rows) || (state.selection as any).bbox ? `<button type="button" class="btn btn-ghost" id="key-fit">Zoom to results</button>` : ""}
       <button type="button" class="btn btn-ghost" id="key-clear">Clear</button>
     </div>
-    <div id="spread-box"></div>`;
+    <div id="spread-box"></div>
+    <div id="risk-box"></div>
+    ${single ? `<div id="co-box"></div><div id="profile-box"></div>` : ""}`;
   body.querySelectorAll(".key-row").forEach((btn: any) => {
     btn.addEventListener("click", () => {
       const raw = btn.getAttribute("data-key");
@@ -3404,6 +3553,230 @@ function renderSpeciesKey(): void {
   getEl("key-fit")?.addEventListener("click", () => fitToSelection());
   getEl("key-clear")?.addEventListener("click", () => applySelection(null));
   renderSpreadBox();
+  renderRiskBox();
+  if (single) void renderCoBox(single);
+  if (single) void renderProfileBox(single);
+}
+
+// --- Stage 15 part 4: environmental profile -------------------------------------------------
+
+let profileDoc: any = null;
+
+function profileDefs(): any[] {
+  return METRICS.filter((m) => m.envKey && (m.kind === "value" || m.kind === "bands")).map((m) => ({ key: m.envKey, label: m.label, unit: m.unit }));
+}
+
+function profileConv(key: string, raw: any): any {
+  return envValue(state.manifest, key, raw);
+}
+
+async function ensureProfiles(): Promise<any> {
+  const layer: any = state.manifest ? (state.manifest.layers as any).profiles : null;
+  if (!layer) return null;
+  if (!profileDoc || profileDoc.release_version !== state.manifest?.current_version) {
+    profileDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000);
+  }
+  return profileDoc;
+}
+
+async function renderProfileBox(row: any): Promise<void> {
+  const box = getEl("profile-box");
+  if (!box || !(state.manifest?.layers as any)?.profiles) return;
+  box.innerHTML = `<p class="muted-note">Loading the environmental profile…</p>`;
+  let doc: any = null;
+  try {
+    doc = await ensureProfiles();
+  } catch (err: any) {
+    box.innerHTML = `<p class="muted-note">Could not load the profile: ${escapeHtml(err?.message || err)}</p>`;
+    return;
+  }
+  if (!getEl("profile-box")) return;
+  const rows = profileRows(doc, row.key, profileDefs(), profileConv);
+  const n = basinCount(doc, row.key);
+  if (!rows.length) { box.innerHTML = ""; return; }
+  const months = profileMonths(doc, row.key);
+  box.innerHTML = `<details class="profile-box"${n >= 3 ? " open" : ""}><summary><strong>Where it has been recorded: conditions</strong>
+      <span class="muted"> (${escapeHtml(n)} basin${n === 1 ? "" : "s"})</span></summary>
+    ${n < 5 ? `<p class="muted-note">Only ${escapeHtml(n)} basin${n === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
+    ${rows.map((r) => profileBarHtml(r, escapeHtml, null)).join("")}
+    ${months ? `<p class="muted-note" style="margin-top:0.4rem">Median of its basins, by month:</p>${monthlyTableHtml({ air_temp_c: months.t || [], precip_mm: months.p || [] }, escapeHtml)}` : ""}
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="profile-csv">Download CSV</button></div>
+    <p class="muted-note">${escapeHtml(PROFILE_ABOUT)} Source: BasinATLAS v1.0, ${escapeHtml(levelLabel(Number((state.manifest?.layers as any).profiles.level)).toLowerCase())}.</p></details>`;
+  getEl("profile-csv")?.addEventListener("click", () => {
+    const blob = new Blob([profileCsv(rows, row.name, n)], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `profile-${String(row.name).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+}
+
+/** Basin card: how this basin compares with the selected species' basins (single species only). */
+async function basinVsSpeciesHtml(props: any): Promise<string> {
+  const rows0 = selectedRows();
+  if (rows0.length !== 1 || !(state.manifest?.layers as any)?.profiles) return "";
+  const sp = rows0[0];
+  let doc: any = null;
+  try { doc = await ensureProfiles(); } catch (_e) { return ""; }
+  const rows = profileRows(doc, sp.key, profileDefs(), profileConv);
+  if (!rows.length) return "";
+  const words: Record<string, any> = { air_temp_c: { more: "warmer", less: "colder" }, precip_mm: { more: "wetter", less: "drier" },
+    elevation_m: { more: "higher", less: "lower" }, aridity_index: { more: "more humid", less: "more arid" } };
+  const notes: string[] = [];
+  const bars: string[] = [];
+  for (const r of rows) {
+    const v = profileConv(r.key, props[`env_${r.key}`]);
+    if (v === null || v === undefined) continue;
+    const t = profileCompare(r, v, words[r.key]);
+    if (t) notes.push(`<li>${escapeHtml(r.label)}: ${escapeHtml(fmt(v))} ${escapeHtml(r.unit)}, ${escapeHtml(t)}</li>`);
+    if (["air_temp_c", "precip_mm", "elevation_m"].includes(r.key)) bars.push(profileBarHtml(r, escapeHtml, v));
+  }
+  return `<div class="profile-compare"><h3>Compared with the basins of <em>${escapeHtml(sp.name)}</em></h3>
+    ${bars.join("")}
+    ${notes.length ? `<ul class="prof-notes">${notes.join("")}</ul>` : `<p class="muted-note">Within the usual range of its basins for every value.</p>`}
+    <p class="muted-note">The dot is this basin. Ranges are where it has been recorded, not what it tolerates.</p></div>`;
+}
+
+// --- Stage 15 part 3: other species recorded in the same basins ------------------------------
+
+let cooccurDoc: any = null;
+
+async function renderCoBox(row: any): Promise<void> {
+  const box = getEl("co-box");
+  const layer: any = state.manifest ? (state.manifest.layers as any).cooccurrence : null;
+  if (!box || !layer) return;
+  if (!cooccurDoc || cooccurDoc.release_version !== state.manifest?.current_version) {
+    box.innerHTML = `<p class="muted-note">Loading species recorded in the same basins…</p>`;
+    try {
+      cooccurDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000);
+    } catch (err: any) {
+      box.innerHTML = `<p class="muted-note">Could not load: ${escapeHtml(err?.message || err)}</p>`;
+      return;
+    }
+  }
+  if (!getEl("co-box")) return;
+  const own = basinsOf(cooccurDoc, row.key);
+  const rows = coRecorded(cooccurDoc, row.key, state.speciesRows, 12);
+  if (!rows.length) {
+    box.innerHTML = own ? `<p class="muted-note">No other species recorded in its ${own} basin${own === 1 ? "" : "s"}.</p>` : "";
+    return;
+  }
+  box.innerHTML = `<div class="co-box"><h3>Recorded in the same basins</h3>
+    <ol class="co-list">${rows.map((r) => `<li><button type="button" class="link-button" data-co-key="${escapeHtml(r.key)}"><em>${escapeHtml(r.name)}</em></button>
+      ${r.iucn ? `<span class="iucn-badge iucn-${escapeHtml(r.iucn)}">${escapeHtml(r.iucn)}</span>` : ""}
+      <div class="muted-note">${escapeHtml(shareText(r, own))}${r.family && r.family !== row.family ? ` · ${escapeHtml(r.family)}` : ""}</div></li>`).join("")}</ol>
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="co-show">Show with the top 5 on the map</button></div>
+    <p class="muted-note">${escapeHtml(COOCCUR_ABOUT)} Counted on ${escapeHtml(levelLabel(Number(layer.level)).toLowerCase())}.</p></div>`;
+  box.querySelectorAll("[data-co-key]").forEach((el: any) => el.addEventListener("click", () => {
+    const entry = state.taxonEntries.find((e) => e.kind === "species" && String(e.speciesKeys[0]) === String(el.dataset.coKey));
+    if (entry) applySelection(entry);
+  }));
+  getEl("co-show")?.addEventListener("click", () => {
+    // Keys in the file are strings; species rows keep the release's own key type (numbers for the Backbone).
+    const want = new Set(groupKeys(row.key, rows, 5).map(String));
+    const keys = state.speciesRows.filter((r) => want.has(String(r.key))).map((r) => r.key);
+    applySelection({ kind: "group", label: `${row.name} and 5 species recorded in the same basins`, detail: "", speciesKeys: keys,
+      norm: "" } as any);
+  });
+}
+
+// --- Stage 15 part 2: downstream basins at risk ----------------------------------------------
+
+function riskAvailable(): any {
+  const layers: any = state.manifest ? state.manifest.layers : null;
+  const sb = layers ? layers.species_basins : null;
+  if (!sb || !layers.network) return null;
+  const level = String(sb.level).padStart(2, "0");
+  return layers.network[level] ? { sb, level } : null;
+}
+
+function renderRiskBox(): void {
+  const box = getEl("risk-box");
+  if (!box) return;
+  const av = riskAvailable();
+  if (!av || !state.selection) { box.innerHTML = ""; return; }
+  const t = state.trace;
+  const on = t.kind === "risk";
+  box.innerHTML = `<div class="risk-box">
+      <div class="btn-row"><button type="button" class="btn btn-small" id="risk-run">${on ? "Update" : "Downstream basins at risk"}</button>
+        <select id="risk-basis" aria-label="Start from">
+          <option value="intro"${t.basis !== "all" ? " selected" : ""}>from records stated as introduced</option>
+          <option value="all"${t.basis === "all" ? " selected" : ""}>from every basin with records</option>
+        </select></div>
+      ${on ? riskResultHtml() : `<p class="muted-note">Follows the river network downstream and lists connected basins with no record yet.</p>`}
+    </div>`;
+  getEl("risk-run")?.addEventListener("click", () => void runRisk(String((getEl("risk-basis") as any)?.value || "intro")));
+  getEl("risk-clear")?.addEventListener("click", () => { clearTrace(); renderRiskBox(); });
+  getEl("risk-zoom")?.addEventListener("click", () => zoomToTrace());
+  getEl("risk-csv")?.addEventListener("click", () => downloadRiskCsv());
+  box.querySelectorAll("[data-risk-basin]").forEach((el: any) => el.addEventListener("click", () => {
+    const cache = state.networks[state.trace.level];
+    const b = cache && cache.net ? cache.net.byId.get(String(el.dataset.riskBasin)) : null;
+    if (b && state.mapInstance) state.mapInstance.flyTo({ center: [b.lon, b.lat], zoom: Math.max(state.mapInstance.getZoom(), 7) });
+  }));
+}
+
+function riskResultHtml(): string {
+  const res = state.trace.risk;
+  if (!res) return "";
+  const rows = res.atRisk.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-risk-basin="${escapeHtml(r.id)}">Basin ${escapeHtml(r.id)}</button>
+      <span class="muted">${escapeHtml(r.steps)} step${r.steps === 1 ? "" : "s"} downstream</span></li>`).join("");
+  return `<p class="muted-note risk-summary">${escapeHtml(state.trace.summary)}</p>
+    ${rows ? `<ol class="risk-list">${rows}</ol>${res.atRisk.length > 12 ? `<p class="muted-note">…and ${res.atRisk.length - 12} more in the CSV.</p>` : ""}` : ""}
+    <div class="legend-bands risk-legend"><span><i style="background:${RISK_SOURCE}"></i>source</span><span><i style="background:${RISK_COLORS[0]}"></i>next downstream</span>
+      <span><i style="background:${RISK_COLORS[4]}"></i>far downstream</span><span><i style="background:${RISK_RECORDED}"></i>already recorded</span></div>
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="risk-zoom">Zoom to it</button>
+      <button type="button" class="btn btn-small btn-ghost" id="risk-csv">Download CSV</button>
+      <button type="button" class="btn btn-small btn-ghost" id="risk-clear">Clear</button></div>
+    <p class="muted-note">${escapeHtml(RISK_ABOUT)} Shown on ${escapeHtml(levelLabel(Number(state.trace.level)).toLowerCase())}.</p>`;
+}
+
+async function ensureSpeciesBasins(): Promise<any> {
+  const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!layer) return null;
+  if (!state.spread.doc) state.spread.doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000);
+  return state.spread.doc;
+}
+
+async function runRisk(basis: string): Promise<void> {
+  const av = riskAvailable();
+  const box = getEl("risk-box");
+  if (!av || !state.selection) return;
+  if (box) box.innerHTML = `<p class="muted-note">Loading first-record years and the river network…</p>`;
+  let net: any = null;
+  try {
+    const doc = await ensureSpeciesBasins();
+    net = await loadNetwork(av.level, "");
+    const basins = spreadBasins(doc, spreadKeys());
+    const recorded = new Set(basins.map((b) => b.id));
+    const sources = (basis === "all" ? basins : basins.filter((b) => b.introduced > 0)).map((b) => b.id);
+    const res = downstreamAtRisk(net, recorded, sources);
+    const layer = riskLayer(res);
+    state.trace = { kind: "risk", level: av.level, id: "", main: "", ids: layer.ids, depth: null,
+      summary: riskSummary(res, basis), color: layer.color, risk: res, basis };
+  } catch (err: any) {
+    if (box) box.innerHTML = `<p class="muted-note">Could not work this out: ${escapeHtml(err?.message || err)}</p>`;
+    return;
+  }
+  applyTraceLayers();
+  renderRiskBox();
+  scheduleUrlSync();
+}
+
+function downloadRiskCsv(): void {
+  const t = state.trace;
+  const cache = state.networks[t.level];
+  if (t.kind !== "risk" || !t.risk || !cache) return;
+  const label = state.selection ? state.selection.label : "";
+  const blob = new Blob([riskCsv(t.risk, cache.net, label)], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `downstream-at-risk-${label.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() || "selection"}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
 // --- Stage 14 part 4: spread over time -----------------------------------------------------

@@ -70,7 +70,8 @@ from basin_levels import (  # noqa: E402
     DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, write_shards as write_level_shards,
 )
 from griis import SOURCE as GRIIS_SOURCE, build_griis  # noqa: E402
-from spread import species_basins  # noqa: E402
+from network import write_network  # noqa: E402
+from spread import cooccurrence, profiles, species_basins  # noqa: E402
 from alerts import write_all as write_alerts  # noqa: E402
 from establishment import FIELD_DEFINITIONS as ESTABLISHMENT_FIELDS, add_statement, add_year, basin_totals  # noqa: E402
 from release_tiling import (  # noqa: E402
@@ -980,6 +981,11 @@ def build_release_from_download(
     log(f"alerts: {alert_counts}")
     (staging_dir / "species_basins.json").write_text(
         json.dumps(species_basins(version, level, shard_payloads), separators=(",", ":")) + "\n", "utf-8")
+    profile_doc = profiles(version, level, shard_payloads)
+    if profile_doc["species"]:
+        (staging_dir / "profiles.json").write_text(json.dumps(profile_doc, separators=(",", ":")) + "\n", "utf-8")
+    (staging_dir / "cooccurrence.json").write_text(
+        json.dumps(cooccurrence(version, level, shard_payloads), separators=(",", ":")) + "\n", "utf-8")
 
     shard_refs: List[Dict[str, Any]] = []
     if use_sqlite:
@@ -1029,6 +1035,9 @@ def build_release_from_download(
                                           max_bytes=max_archive_bytes, center_zoom=occurrence_zooms[1])
     del occ_tiles
 
+    # --- River network (Stage 15): NEXT_DOWN tables for upstream/downstream tracing -----------
+    network_layers: Dict[str, Any] = {f"{level:02d}": write_network(staging_dir, url_prefix, level, basins)}
+
     # --- Extra HydroBASINS levels (Stage 8) --------------------------------------------------
     level_layers: Dict[str, Any] = {}
     level_counts: Dict[str, Any] = {}
@@ -1041,6 +1050,7 @@ def build_release_from_download(
             if scope_bbox is not None or pfaf_prefixes:
                 lvl_basins = filter_basins(lvl_basins, bbox=scope_bbox,
                                            pfaf_prefixes=[str(x)[:lvl] for x in pfaf_prefixes] if pfaf_prefixes else None)
+            network_layers[f"{lvl:02d}"] = write_network(staging_dir, url_prefix, lvl, lvl_basins)
             log(f"level {lvl}: {len(lvl_basins):,} basins")
             res = aggregate_level(lvl_basins, level_rows, lvl, iucn_map, THREATENED_IUCN, progress=log)
             out = build_level_outputs(lvl_basins, res["agg"], lvl, version, THREATENED_IUCN,
@@ -1211,6 +1221,11 @@ def build_release_from_download(
                if species_index_path else {}),
             "countries": {"path": countries_path, "count": len(country_doc["countries"]),
                           "schema": country_doc["schema"]},
+            "network": network_layers,
+            "cooccurrence": {"path": f"/releases/{version}/cooccurrence.json", "level": level,
+                             "schema": "basinmap-cooccurrence/1"},
+            **({"profiles": {"path": f"/releases/{version}/profiles.json", "level": level,
+                             "schema": "basinmap-profiles/1"}} if profile_doc["species"] else {}),
             "species_basins": {"path": f"/releases/{version}/species_basins.json", "level": level,
                                "schema": "basinmap-species-basins/1"},
             "basin_species": {"path": f"/releases/{version}/basin_species.json", "level": level,

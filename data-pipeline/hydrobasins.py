@@ -188,7 +188,20 @@ def _normalize_properties(props: Dict[str, Any]) -> Dict[str, Any]:
         "sub_area_km2": float(sub_area),
         "up_area_km2": float(up_area),
         "basin_name": str(lower.get("basin_name") or f"HydroBASINS {pfaf_id or hybas_id}"),
+        # Stage 15 network attributes (HydroBASINS technical documentation): ENDO 0 = drains to the ocean,
+        # 1 = part of an endorheic (inland) system, 2 = the sink of one; COAST 1 = coastal basin without a
+        # river; DIST_MAIN = km along the network to the outlet of the main basin.
+        "endo": _int_or_zero(lower.get("endo")),
+        "coast": _int_or_zero(lower.get("coast")),
+        "dist_main_km": float(lower.get("dist_main") or 0.0),
     }
+
+
+def _int_or_zero(v: Any) -> int:
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def load_hydrobasins(path: Path) -> List[Dict[str, Any]]:

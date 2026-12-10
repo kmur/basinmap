@@ -46,6 +46,29 @@ class Alerts(unittest.TestCase):
         self.assertEqual(doc["species"]["A"], [["100", 1990, 3, 2]])
         self.assertEqual(doc["columns"][1], "first_year")
 
+    def test_cooccurrence(self) -> None:
+        doc = spread.cooccurrence("v2", 6, {**PAYLOADS, "300": payload("Third", [sp("A", "x"), sp("B", "y")])})
+        self.assertEqual(doc["species"]["B"], {"basins": 3, "with": [["A", 2], ["C", 1]]})
+        self.assertEqual(doc["species"]["C"], {"basins": 1, "with": [["B", 1]]})
+        self.assertEqual(len(spread.cooccurrence("v", 6, PAYLOADS, top=1)["species"]["B"]["with"]), 1)
+
+    def test_profiles(self) -> None:
+        pl = {
+            "1": {"basin": {"env_air_temp_c": 10.0, "env_t01": 1.0, "env_p01": 50}, "species": [sp("A", "a", 1), sp("B", "b", 9)]},
+            "2": {"basin": {"env_air_temp_c": 20.0, "env_t01": 3.0, "env_p01": 70}, "species": [sp("A", "a", 3)]},
+            "3": {"basin": {"env_air_temp_c": 30.0}, "species": [sp("A", "a", 1)]},
+            "4": {"basin": {}, "species": [sp("C", "c")]},
+        }
+        doc = spread.profiles("v", 6, pl)
+        a = doc["species"]["A"]
+        self.assertEqual(a["n"], 3)
+        self.assertEqual(a["v"]["air_temp_c"], [10.0, 12.0, 15.0, 20.0, 25.0, 28.0, 30.0, 20.0])
+        self.assertEqual(a["m"]["t"][0], 2.0)
+        self.assertEqual(a["m"]["p"][:2], [60.0, None])
+        self.assertNotIn("t01", a["v"], "monthly values are not scalar rows")
+        self.assertNotIn("C", doc["species"], "basins without BasinATLAS values give no profile")
+        self.assertEqual(doc["columns"][-1], "record_weighted_median")
+
     def test_baselines(self) -> None:
         self.assertTrue(alerts.find_new_pairs(None, "v2", 6, PAYLOADS)["baseline"])
         other = alerts.find_new_pairs({**PREVIOUS, "level": 8}, "v2", 6, PAYLOADS)
