@@ -37,6 +37,7 @@ DEFAULTS: Dict[str, Any] = {
     "title": "",
     "min_change_pct": 0.5,
     "max_age_days": 90,
+    "refresh_day": 3,  # day of the month the daily schedule checks this dataset (Stage 16 part 4)
 }
 DATASET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 VERSION = re.compile(r"^v[0-9A-Za-z.-]+$")
@@ -74,6 +75,8 @@ def load_config(path: Path) -> List[Dict[str, Any]]:
             raise ValueError(f"{d['id']}: bad taxon_key")
         if not re.fullmatch(r"[0-9 ]*", str(d["extra_levels"])):
             raise ValueError(f"{d['id']}: extra_levels must be numbers separated by spaces")
+        if isinstance(d["refresh_day"], bool) or not isinstance(d["refresh_day"], int) or not 1 <= d["refresh_day"] <= 28:
+            raise ValueError(f"{d['id']}: refresh_day must be a day of the month from 1 to 28")
         if float(d["min_change_pct"]) < 0 or int(d["max_age_days"]) < 1:
             raise ValueError(f"{d['id']}: min_change_pct must be >= 0 and max_age_days >= 1")
         out.append(d)
@@ -162,6 +165,9 @@ def plan(d: Dict[str, Any], live: Optional[Dict[str, Any]], new_count: int, live
     else:
         verdict = decide(live_total, new_count, prov.get("gbif_download_created"), today,
                          float(d["min_change_pct"]), int(d["max_age_days"]), force)
+    if d["id"] != "default" and not REFRESH_SUFFIX.sub("", live_version).endswith(f"-{d['id']}"):
+        # Release versions share one namespace per bucket: a group's versions always carry its id.
+        live_version = f"{'v0.1.0' if live_version == 'v0.0.0' else live_version}-{d['id']}"
     version = refresh_version(live_version, today)
     return {"dataset": d["id"], "live_version": (live or {}).get("current_version"),
             "live_download_key": prov.get("gbif_download_key"), "version": version, **verdict,
@@ -195,6 +201,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s = sub.add_parser("datasets", help="Print the enabled dataset ids, one per line")
     s.add_argument("--config", type=Path, required=True)
     s.add_argument("--only", default="", help="Limit to this dataset id")
+    s.add_argument("--day", type=int, default=0, help="Only datasets whose refresh_day is this day (0 = any)")
     s = sub.add_parser("manifest-path", help="Print a dataset's live manifest path in the bucket")
     s.add_argument("--dataset", required=True)
     s = sub.add_parser("query-file", help="Print the dataset's query file name (writing it for a definition)")
@@ -233,7 +240,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
     if args.cmd == "datasets":
         for d in datasets:
-            if d["enabled"] and (not args.only or d["id"] == args.only):
+            if d["enabled"] and (not args.only or d["id"] == args.only) and (not args.day or d["refresh_day"] == args.day):
                 print(d["id"])
         return 0
     d = next((x for x in datasets if x["id"] == args.dataset), None)

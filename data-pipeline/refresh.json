@@ -1,5 +1,5 @@
 {
-  "about": "Stage 13 scheduled GBIF refresh (.github/workflows/scheduled-refresh.yml). Each dataset is rebuilt on staging when GBIF's record count for its query has moved by min_change_pct or more since the live release, or when the live download is max_age_days old. Refreshed releases are never switched live automatically. Only the main map ('default') can be refreshed until Build data release learns a dataset input. Update col_release when a newer Catalogue of Life XR monthly release is wanted.",
+  "about": "Stage 13 scheduled GBIF refresh (.github/workflows/scheduled-refresh.yml). The workflow runs daily and checks each dataset on its refresh_day (day of the month, 1-28; default 3), so builds of different maps never queue together (a newer queued build cancels an older one). A dataset is rebuilt on staging when GBIF's record count for its query has moved by min_change_pct or more since the live release, or when the live download is max_age_days old. A run starts at most one build. Refreshed releases are never switched live automatically. \"definition\": true builds from data-pipeline/datasets/<id>.json (Stage 16); the main map ('default') keeps its own query and taxon key here. A dataset with no live release yet is reported, not built: make its first build by hand. Update col_release when a newer Catalogue of Life XR monthly release is wanted.",
   "datasets": [
     {
       "id": "default",
@@ -11,6 +11,59 @@
       "extra_levels": "3 8",
       "basinatlas": true,
       "min_change_pct": 0.5,
+      "max_age_days": 90,
+      "refresh_day": 3
+    },
+    {
+      "id": "dendrobatidae",
+      "definition": true,
+      "col_release": "2026-10-16",
+      "hydrobasins_level": "6",
+      "hydrobasins_region": "all",
+      "extra_levels": "3 8",
+      "basinatlas": true,
+      "basin_max_zoom": "7",
+      "min_change_pct": 0.5,
+      "refresh_day": 7,
+      "max_age_days": 120
+    },
+    {
+      "id": "melanotaeniidae",
+      "definition": true,
+      "col_release": "2026-10-16",
+      "hydrobasins_level": "6",
+      "hydrobasins_region": "all",
+      "extra_levels": "3 8",
+      "basinatlas": true,
+      "basin_max_zoom": "7",
+      "min_change_pct": 0.5,
+      "refresh_day": 11,
+      "max_age_days": 120
+    },
+    {
+      "id": "invasive-watch",
+      "definition": true,
+      "col_release": "2026-10-16",
+      "hydrobasins_level": "6",
+      "hydrobasins_region": "all",
+      "extra_levels": "3 8",
+      "basinatlas": true,
+      "basin_max_zoom": "7",
+      "min_change_pct": 0.5,
+      "refresh_day": 15,
+      "max_age_days": 90
+    },
+    {
+      "id": "cichlidae",
+      "definition": true,
+      "col_release": "2026-10-16",
+      "hydrobasins_level": "6",
+      "hydrobasins_region": "all",
+      "extra_levels": "3 8",
+      "basinatlas": true,
+      "basin_max_zoom": "7",
+      "min_change_pct": 0.5,
+      "refresh_day": 19,
       "max_age_days": 90
     }
   ]

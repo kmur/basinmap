@@ -12,7 +12,7 @@ name: Scheduled GBIF refresh
 
 on:
   schedule:
-    - cron: "41 10 3 * *"   # 3rd of each month, 10:41 UTC (2:41 am Pacific)
+    - cron: "41 10 * * *"   # daily, 10:41 UTC (2:41 am Pacific); each dataset is checked on its refresh_day
   workflow_dispatch:
     inputs:
       dataset:
@@ -48,6 +48,7 @@ jobs:
       ONLY: ${{ inputs.dataset }}
       FORCE: ${{ inputs.force && '--force' || '' }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      SCHEDULED: ${{ github.event_name == 'schedule' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -70,7 +71,10 @@ jobs:
           [[ -z "$ONLY" || "$ONLY" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || { echo "::error::Bad dataset id"; exit 1; }
           { echo "### Scheduled GBIF refresh"; echo; [ "$DRY_RUN" = "true" ] && echo "_Dry run: nothing was built._" && echo; } >> "$GITHUB_STEP_SUMMARY"
           status=0
-          for ID in $(python3 data-pipeline/refresh_plan.py datasets --config "$CONFIG" --only "$ONLY"); do
+          started=""
+          DAY=0
+          [ "$SCHEDULED" = "true" ] && DAY=$(date -u +%-d)   # scheduled runs check only the datasets due today
+          for ID in $(python3 data-pipeline/refresh_plan.py datasets --config "$CONFIG" --only "$ONLY" --day "$DAY"); do
             echo "::group::$ID"
             KEY=$(python3 data-pipeline/refresh_plan.py manifest-path --dataset "$ID")
             rm -f /tmp/live.json
@@ -84,7 +88,12 @@ jobs:
               --live-total "$LIVETOTAL" --new-count "$NEW" $FORCE | tee /tmp/plan.json
             python3 -c 'import json;print(json.load(open("/tmp/plan.json"))["summary"])' \
               | { [ "$DRY_RUN" = "true" ] && sed 's/: building /: would build /' || cat; } >> "$GITHUB_STEP_SUMMARY"
-            if [ "$(python3 -c 'import json;print(json.load(open("/tmp/plan.json"))["rebuild"])')" = "True" ] && [ "$DRY_RUN" != "true" ]; then
+            REBUILD=$(python3 -c 'import json;print(json.load(open("/tmp/plan.json"))["rebuild"])')
+            if [ "$REBUILD" = "True" ] && [ "$DRY_RUN" != "true" ] && [ -n "$started" ]; then
+              # A newer queued build cancels an older queued one, so one run starts at most one build.
+              echo "  Not started: this run already started $started. Run this workflow again for $ID once that build has finished." >> "$GITHUB_STEP_SUMMARY"
+            elif [ "$REBUILD" = "True" ] && [ "$DRY_RUN" != "true" ]; then
+              started="$ID"
               mapfile -t ARGS < <(python3 -c 'import json
           for k, v in json.load(open("/tmp/plan.json"))["inputs"].items(): print(f"-f\n{k}={v}")')
               gh workflow run build-release.yml --ref staging "${ARGS[@]}" \

@@ -93,6 +93,55 @@ class RefreshPlan(unittest.TestCase):
             for name in i:
                 self.assertIn(f"\n      {name}:\n", wf)
 
+    def test_starter_groups_and_days(self) -> None:
+        """Stage 16 part 4: every starter map is refreshed, each on its own day, with versions carrying its id."""
+        ds = rp.load_config(ROOT / "data-pipeline" / "refresh.json")
+        ids = [d["id"] for d in ds]
+        self.assertEqual(ids, ["default", "dendrobatidae", "melanotaeniidae", "invasive-watch", "cichlidae"])
+        days = [d["refresh_day"] for d in ds]
+        self.assertEqual(len(set(days)), len(days), "two maps on one day would queue builds together")
+        for d in ds[1:]:
+            self.assertTrue(d["definition"])
+            p = rp.plan(d, live(version=f"v0.1.0-{d['id']}"), 999_999, 1, TODAY)
+            self.assertEqual(p["version"], f"v0.1.0-{d['id']}-r20270103")
+            self.assertEqual(p["inputs"]["dataset"], d["id"])
+        frog = ds[1]
+        self.assertFalse(rp.plan(frog, None, 80_000, None, TODAY)["rebuild"], "a first build is made by hand")
+        self.assertEqual(rp.plan(frog, None, 80_000, None, TODAY, force=True)["version"], "v0.1.0-dendrobatidae-r20270103")
+        self.assertEqual(rp.plan(frog, live(version="v0.1.0-dendrobatidae-r20261207"), 1, 1, TODAY, force=True)["version"],
+                         "v0.1.0-dendrobatidae-r20270103")
+        self.assertEqual(rp.plan(frog, live(version="v0.2.0"), 1, 1, TODAY, force=True)["version"],
+                         "v0.2.0-dendrobatidae-r20270103")
+
+    def test_day_filter(self) -> None:
+        import contextlib
+        import io
+        cfg = str(ROOT / "data-pipeline" / "refresh.json")
+
+        def run(*extra):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rp.main(["datasets", "--config", cfg, *extra])
+            return out.getvalue().split()
+        self.assertEqual(len(run()), 5)
+        self.assertEqual(run("--day", "3"), ["default"])
+        self.assertEqual(run("--day", "19"), ["cichlidae"])
+        self.assertEqual(run("--day", "4"), [])
+        self.assertEqual(run("--only", "cichlidae"), ["cichlidae"])
+        with tempfile.TemporaryDirectory() as tmp:
+            for bad in (0, 29, "3", True):
+                p = Path(tmp) / "r.json"
+                p.write_text(json.dumps({"datasets": [{"id": "default", "query": "x.json", "refresh_day": bad}]}))
+                with self.assertRaises(ValueError, msg=str(bad)):
+                    rp.load_config(p)
+
+    def test_workflow_starts_one_build_per_run(self) -> None:
+        for rel in (".github/workflows/scheduled-refresh.yml", "ops/github-workflows/scheduled-refresh.yml"):
+            wf = (ROOT / rel).read_text()
+            self.assertIn('cron: "41 10 * * *"', wf)
+            self.assertIn('--day "$DAY"', wf)
+            self.assertIn('[ -n "$started" ]', wf)
+
     def test_cli_plan(self) -> None:
         import contextlib
         import io
