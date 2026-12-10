@@ -46,6 +46,14 @@ class Definitions(unittest.TestCase):
             for v in env.values():
                 self.assertNotIn("\n", v)
 
+    def test_resolve_step_reads_the_inputs(self) -> None:
+        """The main-map path (dataset box blank) must read the query and taxon-key inputs, not literal text."""
+        root = Path(__file__).resolve().parents[2]
+        for rel in (".github/workflows/build-release.yml", "ops/github-workflows/build-release.yml"):
+            wf = (root / rel).read_text()
+            self.assertIn("QUERY_IN: ${{ inputs.query }}", wf, rel)
+            self.assertIn("TAXON_IN: ${{ inputs.taxon_key }}", wf, rel)
+
     def test_bad_definitions(self) -> None:
         good = {"id": "x", "title": "X", "theme": "Fishes", "taxa": [{"key": "335", "name": "A", "rank": "order"}]}
         datasets.validate(good, "x")

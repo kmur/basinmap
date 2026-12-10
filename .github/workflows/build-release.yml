@@ -112,8 +112,8 @@ jobs:
       - name: Resolve the dataset (Stage 16 definitions)
         env:
           DATASET_IN: ${{ inputs.dataset }}
-          QUERY_IN: ${QUERY}
-          TAXON_IN: ${TAXON_KEY}
+          QUERY_IN: ${{ inputs.query }}
+          TAXON_IN: ${{ inputs.taxon_key }}
           TITLE_IN: ${{ inputs.dataset_title }}
         run: |
           if [ -n "$DATASET_IN" ]; then
