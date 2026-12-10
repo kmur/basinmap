@@ -86,6 +86,7 @@ import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } f
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
+import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
@@ -3899,18 +3900,48 @@ async function renderSpreadBox(): Promise<void> {
   });
 }
 
+// --- Stage 16 part 2: search across datasets ------------------------------------------------
+
+let otherIndexes: any[] | null = null;
+let otherIndexesLoading: Promise<any[]> | null = null;
+
+/** Species indexes of the other maps in the catalog, loaded once on first use (failures skipped). */
+function loadOtherIndexes(): Promise<any[]> {
+  if (otherIndexes) return Promise.resolve(otherIndexes);
+  if (otherIndexesLoading) return otherIndexesLoading;
+  const others = state.datasets.filter((d) => !state.dataset || d.id !== state.dataset.id).slice(0, 12);
+  otherIndexesLoading = Promise.all(others.map(async (d) => {
+    try {
+      const man: any = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, d.manifest_path), 10000);
+      const layers = man && man.layers ? man.layers : {};
+      if (!layers.species_index) return null;
+      const [index, aliases] = await Promise.all([
+        fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.species_index), 15000),
+        layers.taxonomy_aliases ? fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.taxonomy_aliases), 15000).catch(() => null) : null,
+      ]);
+      return { id: d.id, title: d.title, entries: buildTaxonEntries(index, aliases) };
+    } catch (_err) {
+      return null;
+    }
+  })).then((list) => (otherIndexes = list.filter(Boolean)));
+  return otherIndexesLoading;
+}
+
 function initTaxonSearch(): void {
   const input = getEl("taxon-search");
   const list = getEl("taxon-results");
   const row = getEl("taxon-search-row");
   if (!input || !list) return;
-  if (!state.taxonEntries.length) {
+  const othersExist = state.datasets.length > 1;
+  if (!state.taxonEntries.length && !othersExist) {
     if (row) row.classList.add("hidden");
     return;
   }
   if (row) row.classList.remove("hidden");
   let results: TaxonEntry[] = [];
+  let others: any[] = [];
   let active = -1;
+  let seq = 0;
   const close = () => {
     list.classList.add("hidden");
     list.innerHTML = "";
@@ -3919,10 +3950,11 @@ function initTaxonSearch(): void {
   };
   const choose = (i: number) => {
     if (results[i]) applySelection(results[i]);
+    else if (others[i - results.length]) window.location.assign(otherLink(others[i - results.length], window.location.href));
     close();
   };
   const render = () => {
-    if (!results.length) {
+    if (!results.length && !others.length) {
       close();
       return;
     }
@@ -3931,10 +3963,17 @@ function initTaxonSearch(): void {
           <span class="kind kind-${r.kind}">${escapeHtml(r.kind)}</span>
           <span class="label">${r.kind === "family" || r.kind === "common" ? escapeHtml(r.label) : `<em>${escapeHtml(r.label)}</em>`}</span>
           <span class="detail">${escapeHtml(r.detail)}${envChipsFor(r)}${r.hint ? ` <span class="match-hint">${escapeHtml(r.hint)}</span>` : ""}</span></li>`)
-      .join("");
+      .join("") + (others.length ? `<li class="other-maps-head" role="presentation">In other maps</li>` + others
+      .map((h: any, j: number) => {
+        const i = results.length + j;
+        return `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="other-map${i === active ? " active" : ""}">
+          <span class="kind kind-${escapeHtml(h.kind)}">${escapeHtml(h.kind)}</span>
+          <span class="label">${h.kind === "family" || h.kind === "common" ? escapeHtml(h.label) : `<em>${escapeHtml(h.label)}</em>`}</span>
+          <span class="detail">Open in <strong>${escapeHtml(h.datasetTitle)}</strong> · ${escapeHtml(h.detail)}</span></li>`;
+      }).join("") : "");
     list.classList.remove("hidden");
     input.setAttribute("aria-expanded", "true");
-    list.querySelectorAll("li").forEach((li: any) => {
+    list.querySelectorAll("li[data-i]").forEach((li: any) => {
       li.addEventListener("mousedown", (ev: any) => {
         ev.preventDefault();
         choose(Number(li.getAttribute("data-i")));
@@ -3942,18 +3981,30 @@ function initTaxonSearch(): void {
     });
   };
   input.addEventListener("input", () => {
-    results = searchTaxa(state.taxonEntries, input.value, 12);
+    const q = input.value;
+    const mine = ++seq;
+    results = searchTaxa(state.taxonEntries, q, 12);
+    others = [];
     active = results.length ? 0 : -1;
     render();
-    if (!input.value.trim() && state.selection) applySelection(null);
+    if (!q.trim() && state.selection) applySelection(null);
+    if (shouldSearchOthers(q, results.length, state.datasets.length - 1)) {
+      void loadOtherIndexes().then((groups) => {
+        if (mine !== seq) return; // typed on meanwhile
+        others = otherHits(groups, searchTaxa, q, 3, 6);
+        if (active < 0 && others.length) active = 0;
+        render();
+      });
+    }
   });
   input.addEventListener("keydown", (ev: any) => {
-    if (ev.key === "ArrowDown" && results.length) {
-      active = (active + 1) % results.length;
+    const n = results.length + others.length;
+    if (ev.key === "ArrowDown" && n) {
+      active = (active + 1) % n;
       render();
       ev.preventDefault();
-    } else if (ev.key === "ArrowUp" && results.length) {
-      active = (active - 1 + results.length) % results.length;
+    } else if (ev.key === "ArrowUp" && n) {
+      active = (active - 1 + n) % n;
       render();
       ev.preventDefault();
     } else if (ev.key === "Enter" && active >= 0) {

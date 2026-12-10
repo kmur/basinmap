@@ -857,3 +857,6 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .profile-compare { margin-top: 0.6rem; padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 6px; }
 .profile-compare h3 { font-size: 0.82rem; margin: 0 0 0.2rem; }
 .prof-notes { margin: 0.3rem 0 0.2rem 1rem; padding: 0; font-size: 0.78rem; }
+/* Stage 16 part 2: search across maps */
+.other-maps-head { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; padding: 0.35rem 0.5rem 0.1rem; border-top: 1px solid #e2e8f0; cursor: default; }
+.other-map .detail strong { color: #0f766e; }
