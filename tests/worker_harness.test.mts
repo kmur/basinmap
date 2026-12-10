@@ -673,3 +673,75 @@ test("Stage 18: sensitive species come from the releases' lists, old records fol
     public_coordinate_uncertainty_m: 30 }, names).publicLat, 1.234);
   resetSensitiveCache();
 });
+
+test("Stage 18 part 4: establishmentMeans and range check are stored, editable and exported; sensitive locality withheld", async () => {
+  resetSensitiveCache();
+  const env = makeEnv();
+  await env.PUBLIC_BUCKET.put("releases/datasets.json", json({ datasets: [{ id: "default", manifest_path: "/releases/manifest.json" }] }));
+  await env.PUBLIC_BUCKET.put("releases/manifest.json", json({ current_version: "v1", layers: { sensitive: { path: "/releases/v1/sensitive.json" } } }));
+  await env.PUBLIC_BUCKET.put("releases/v1/sensitive.json", json({ species: { OP: { name: "Oophaga pumilio", reasons: ["CITES II"] } } }));
+  const cookie = await signIn(env, contributor);
+  const reviewerCookie = await signIn(env, reviewer);
+  const post = (key: string, extra: Record<string, unknown>) => call(env, "/api/observations", {
+    method: "POST",
+    headers: { cookie, origin: ORIGIN, "content-type": "application/json", "idempotency-key": key, "x-turnstile-token": "tok" },
+    body: json({ ...baseObs, ...extra }),
+  });
+
+  const bad = await post("s18d-0", { establishmentMeans: "escaped" });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).code, "invalid_establishment_means");
+  assert.equal((await post("s18d-00", { rangeCheck: "anything" })).status, 400);
+
+  const r1 = await post("s18d-1", { establishmentMeans: "introduced", rangeCheck: "new_basin", hybas_id: 7080012345, locality: "Lake Pond" });
+  assert.equal(r1.status, 201);
+  const intro = (await r1.json()).observation;
+  assert.equal(intro.establishment_means, "introduced");
+  assert.equal(intro.range_check, "new_basin");
+  assert.equal(intro.hybas_id, "7080012345");
+  const r2 = await post("s18d-2", { scientificName: "Oophaga pumilio", locality: "Exact frog stream behind the school" });
+  const frog = (await r2.json()).observation;
+  assert.equal(frog.establishment_means, null);
+
+  // A reviewer corrects the answer; "" clears it back to not stated.
+  const patch = (id: string, body: Record<string, unknown>) => call(env, `/api/observations/${encodeURIComponent(id)}`, {
+    method: "PATCH", headers: { cookie: reviewerCookie, origin: ORIGIN, "content-type": "application/json" }, body: json(body),
+  });
+  const p1 = await patch(intro.occurrence_id, { establishmentMeans: "uncertain", notes: "photo unclear" });
+  assert.equal(p1.status, 200);
+  assert.equal((await p1.json()).observation.establishment_means, "uncertain");
+  const p2 = await patch(intro.occurrence_id, { locality: "Lake Pond north" });
+  assert.equal((await p2.json()).observation.establishment_means, "uncertain", "a PATCH without the field keeps it");
+  const p3 = await patch(intro.occurrence_id, { establishmentMeans: "" });
+  assert.equal((await p3.json()).observation.establishment_means, null);
+  await patch(intro.occurrence_id, { establishmentMeans: "introduced" });
+
+  for (const o of [intro, frog]) {
+    const a = await call(env, `/api/review/${encodeURIComponent(o.occurrence_id)}/approve`, {
+      method: "POST", headers: { cookie: reviewerCookie, origin: ORIGIN, "content-type": "application/json" }, body: json({ notes: "ok" }),
+    });
+    assert.equal(a.status, 200);
+  }
+  const fc = JSON.parse(new TextDecoder().decode(env.PUBLIC_BUCKET.store.get("overlays/approved.geojson").bytes));
+  const introF = fc.features.find((f: any) => f.properties.scientificName === "Oncorhynchus kisutch");
+  assert.equal(introF.properties.establishmentMeans, "introduced");
+
+  const { exportDwca } = await import("../src/worker/publication.ts");
+  await exportDwca(env as any, true);
+  const zipPath = `${ROOT}/.s18d-test.zip`;
+  writeFileSync(zipPath, env.PUBLIC_BUCKET.store.get("exports/dwca-latest.zip").bytes);
+  const { execFileSync } = await import("node:child_process");
+  const occ = execFileSync("python3", ["-c", "import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read('occurrence.txt').decode())", zipPath]).toString();
+  const meta = execFileSync("python3", ["-c", "import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read('meta.xml').decode())", zipPath]).toString();
+  (await import("node:fs")).unlinkSync(zipPath);
+  const lines = occ.trim().split("\n").map((l) => l.split("\t"));
+  const col = (n: string) => lines[0].indexOf(n);
+  assert.ok(col("establishmentMeans") > 0);
+  assert.ok(meta.includes("http://rs.tdwg.org/dwc/terms/establishmentMeans"));
+  const rowOf = (n: string) => lines.find((l) => l[col("scientificName")] === n);
+  assert.equal(rowOf("Oncorhynchus kisutch")[col("establishmentMeans")], "introduced");
+  assert.equal(rowOf("Oncorhynchus kisutch")[col("locality")], "Lake Pond north");
+  assert.equal(rowOf("Oophaga pumilio")[col("locality")], "", "a sensitive record's locality is not published");
+  assert.ok(!occ.includes("behind the school"));
+  resetSensitiveCache();
+});

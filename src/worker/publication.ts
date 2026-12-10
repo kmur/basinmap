@@ -72,6 +72,7 @@ const OCCURRENCE_FIELDS: Array<[string, string]> = [
   ["coordinateUncertaintyInMeters", "http://rs.tdwg.org/dwc/terms/coordinateUncertaintyInMeters"],
   ["informationWithheld", "http://rs.tdwg.org/dwc/terms/informationWithheld"],
   ["locality", "http://rs.tdwg.org/dwc/terms/locality"],
+  ["establishmentMeans", "http://rs.tdwg.org/dwc/terms/establishmentMeans"],
   ["recordedBy", "http://rs.tdwg.org/dwc/terms/recordedBy"],
   ["recordedByID", "http://rs.tdwg.org/dwc/terms/recordedByID"],
   ["identifiedBy", "http://rs.tdwg.org/dwc/terms/identifiedBy"],
@@ -392,7 +393,9 @@ export async function exportDwca(env: PublicationEnv, force = false): Promise<Ex
         row.geodetic_datum,
         row.public_coordinate_uncertainty_m,
         row.information_withheld,
-        row.locality,
+        // Stage 18: a sensitive record's locality text can name the exact place, so it is withheld too.
+        pos.isSensitive ? null : row.locality,
+        row.establishment_means ?? null,
         row.recorded_by,
         row.recorded_by_id,
         row.identified_by,

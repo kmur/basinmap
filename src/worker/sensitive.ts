@@ -74,7 +74,7 @@ export function generalise(lat: number, lon: number, uncertaintyM: number | null
       publicUncertaintyM: Math.max(Number(uncertaintyM || 0), 10000),
       informationWithheld:
         `Coordinates generalized to a 0.1 degree grid (about 11 km, the scale of a small river basin) because the species is sensitive` +
-        `${sensitiveReason ? ` (${sensitiveReason})` : ""}. Exact coordinates retained privately for authorized reviewers.`,
+        `${sensitiveReason ? ` (${sensitiveReason})` : ""}. Exact coordinates and locality retained privately for authorized reviewers.`,
     };
   }
   return { isSensitive: 0, publicLat: lat, publicLon: lon, publicUncertaintyM: Number(uncertaintyM || 30), informationWithheld: null };

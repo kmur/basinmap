@@ -203,6 +203,8 @@ function serializeObservation(row: Record<string, unknown>, includeVerbatim: boo
     year: row.year,
     basis_of_record: row.basis_of_record,
     hybas_id: row.hybas_id,
+    establishment_means: row.establishment_means ?? null,
+    range_check: row.range_check ?? null,
     locality: row.locality,
     recorded_by: row.recorded_by,
     recorded_by_id: row.recorded_by_id,
@@ -239,7 +241,13 @@ interface ObservationInput {
   uncertainty: number;
   locality: string | null;
   notes: string | null;
+  establishmentMeans: string | null;
+  rangeCheck: string | null;
 }
+
+/** Stage 18 part 4: Darwin Core establishmentMeans values offered to contributors, and range-check outcomes. */
+const ESTABLISHMENT_MEANS = new Set(["native", "introduced", "uncertain"]);
+const RANGE_CHECKS = new Set(["new_basin", "introduced_only", "known_basin", "no_basin", "not_in_map"]);
 
 /** Shared validation for POST and PATCH. `base` supplies existing values for partial PATCH bodies. */
 function validateObservationInput(
@@ -254,6 +262,10 @@ function validateObservationInput(
   const unc = Number(pick("coordinateUncertaintyInMeters", base?.verbatim_coordinate_uncertainty_m ?? 30));
   const locality = pick("locality", base?.locality ?? null);
   const notes = body.notes !== undefined && body.notes !== null ? String(body.notes) : null;
+  const estRaw = pick("establishmentMeans", base?.establishment_means ?? null);
+  const est = estRaw === null || String(estRaw).trim() === "" ? null : String(estRaw).trim();
+  const rcRaw = pick("rangeCheck", base?.range_check ?? null);
+  const rc = rcRaw === null || String(rcRaw).trim() === "" ? null : String(rcRaw).trim();
   const bad = (msg: string, code: string) => ({ ok: false as const, response: errorResponse(400, msg, code) });
 
   if (!sci || sci.length > 200) return bad("scientificName is required (max 200 characters)", "invalid_scientific_name");
@@ -272,6 +284,10 @@ function validateObservationInput(
   }
   if (locality !== null && String(locality).length > 1000) return bad("locality is limited to 1000 characters", "invalid_locality");
   if (notes !== null && notes.length > 4000) return bad("notes are limited to 4000 characters", "invalid_notes");
+  if (est !== null && !ESTABLISHMENT_MEANS.has(est)) {
+    return bad("establishmentMeans must be native, introduced or uncertain", "invalid_establishment_means");
+  }
+  if (rc !== null && !RANGE_CHECKS.has(rc)) return bad("rangeCheck is not a known value", "invalid_range_check");
   return {
     ok: true,
     value: {
@@ -283,6 +299,8 @@ function validateObservationInput(
       uncertainty: Math.round(unc),
       locality: locality === null ? null : String(locality).trim() || null,
       notes,
+      establishmentMeans: est,
+      rangeCheck: rc,
     },
   };
 }
@@ -412,8 +430,9 @@ async function createObservation(request: Request, env: Env, db: D1Database): Pr
         is_sensitive_species, public_latitude, public_longitude,
         public_coordinate_uncertainty_m, information_withheld,
         event_date, year, basis_of_record, hybas_id, locality,
-        recorded_by, recorded_by_id, license, license_accepted_at, rights_holder, created_at, updated_at
-      ) VALUES (?, ?, ?, 1, 'submitted', 'not_exported', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        recorded_by, recorded_by_id, license, license_accepted_at, rights_holder, created_at, updated_at,
+        establishment_means, range_check
+      ) VALUES (?, ?, ?, 1, 'submitted', 'not_exported', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       occId,
@@ -438,7 +457,7 @@ async function createObservation(request: Request, env: Env, db: D1Database): Pr
       v.eventDate,
       v.year,
       "HUMAN_OBSERVATION",
-      body.hybas_id ?? null,
+      body.hybas_id === undefined || body.hybas_id === null ? null : String(body.hybas_id).slice(0, 20),
       v.locality,
       user.display_name,
       user.orcid_id, // Darwin Core recordedByID = authenticated ORCID iD, never client-supplied
@@ -446,7 +465,9 @@ async function createObservation(request: Request, env: Env, db: D1Database): Pr
       now,
       rightsHolder,
       now,
-      now
+      now,
+      v.establishmentMeans,
+      v.rangeCheck
     )
     .run();
   await recordRevision(db, occId, 1, user.id, "created", `Initial contributor submission; ${license} accepted`, now);
@@ -538,7 +559,8 @@ async function updateObservation(request: Request, env: Env, db: D1Database, occ
            verbatim_event_date = ?, verbatim_latitude = ?, verbatim_longitude = ?,
            verbatim_coordinate_uncertainty_m = ?, event_date = ?, year = ?,
            locality = ?, verbatim_locality = ?,
-           identified_by = ?, identified_by_id = ?, updated_at = ?
+           identified_by = ?, identified_by_id = ?, updated_at = ?,
+           establishment_means = ?, range_check = ?
        WHERE occurrence_id = ?`
     )
     .bind(
@@ -563,6 +585,8 @@ async function updateObservation(request: Request, env: Env, db: D1Database, occ
       reidentified ? user.display_name : row.identified_by ?? null,
       reidentified ? user.orcid_id : row.identified_by_id ?? null,
       now,
+      v.establishmentMeans,
+      v.rangeCheck,
       occId
     )
     .run();

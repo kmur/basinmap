@@ -58,6 +58,7 @@ export async function rebuildApprovedOverlay(db: D1Database, publicBucket: R2Buc
         year: row.year,
         basisOfRecord: row.basis_of_record,
         hybas_id: row.hybas_id,
+        establishmentMeans: row.establishment_means ?? null,
         coordinateUncertaintyInMeters: pos.publicUncertaintyM,
         informationWithheld: pos.informationWithheld,
         isSensitiveSpecies: Boolean(pos.isSensitive),

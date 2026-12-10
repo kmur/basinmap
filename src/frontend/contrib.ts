@@ -9,11 +9,15 @@
  *     Approve / Request changes
  */
 
+import { ESTABLISHMENT_CHOICES, rangeReviewText } from "./rangecheck.ts";
+
 export interface ContribHooks {
   getMap: () => any;
   onReviewDecision: () => void;
   /** Stage 18: the current map's sensitive entry for a written species name, or null. */
   sensitiveByName?: any;
+  /** Stage 18 part 4: async (name, lat, lon) => { status, basinId, question } or null (no check possible). */
+  rangeCheck?: any;
 }
 
 interface ContribUser {
@@ -307,6 +311,12 @@ function renderSubmitPanel(): void {
         <label class="check"><input id="obs-sensitive" type="checkbox" /> Sensitive species location: publish only a generalised (0.1°) position</label>
         <p id="obs-sensitive-note" class="muted-note" aria-live="polite"></p>
       </fieldset>
+      <fieldset id="obs-range" class="form-row range-box hidden" aria-live="polite">
+        <legend>Introduced?</legend>
+        <p id="obs-range-q"></p>
+        <div class="radio-row">${ESTABLISHMENT_CHOICES.map((c) => `<label class="radio"><input type="radio" name="obs-establishment" value="${esc(c[0])}"/> ${esc(c[1])}</label>`).join("")}</div>
+        <small class="muted-note">Saved as Darwin Core establishmentMeans; reviewers see it with the record.</small>
+      </fieldset>
       <div class="form-row">
         <label for="obs-locality">Locality</label>
         <input id="obs-locality" maxlength="1000" placeholder="e.g. McKenzie River at Hendricks Bridge" />
@@ -348,6 +358,9 @@ function renderSubmitPanel(): void {
   el("obs-name").addEventListener("input", onNameInput);
   el("obs-lat").addEventListener("change", updatePickMarker);
   el("obs-lon").addEventListener("change", updatePickMarker);
+  el("obs-lat").addEventListener("change", scheduleRangeCheck);
+  el("obs-lon").addEventListener("change", scheduleRangeCheck);
+  cs.range = null;
   mountTurnstile();
 }
 
@@ -386,8 +399,42 @@ function updateSensitiveFromName(): void {
   }
 }
 
+// ---- Stage 18 part 4: "introduced?" outside the species' known basins
+let rangeTimer: any = null;
+let rangeGen = 0;
+
+function scheduleRangeCheck(): void {
+  if (rangeTimer) clearTimeout(rangeTimer);
+  rangeTimer = setTimeout(() => { void runRangeCheck(); }, 400);
+}
+
+async function runRangeCheck(): Promise<void> {
+  const box = el("obs-range");
+  if (!box) return;
+  const gen = ++rangeGen;
+  const name = String(el("obs-name").value || "").trim();
+  const latRaw = String(el("obs-lat").value || "");
+  const lonRaw = String(el("obs-lon").value || "");
+  const hooks = cs.hooks;
+  let res: any = null;
+  if (name && latRaw && lonRaw && hooks && hooks.rangeCheck) {
+    try {
+      res = await hooks.rangeCheck(name, Number(latRaw), Number(lonRaw));
+    } catch (_err) {
+      res = null; // the check is a help; the submission works without it
+    }
+  }
+  if (gen !== rangeGen) return; // the name or the point changed meanwhile
+  cs.range = res;
+  const ask = Boolean(res && res.question);
+  box.classList.toggle("hidden", !ask);
+  el("obs-range-q").textContent = ask ? res.question : "";
+  if (!ask) document.querySelectorAll('input[name="obs-establishment"]').forEach((r: any) => { r.checked = false; });
+}
+
 function onNameInput(): void {
   updateSensitiveFromName();
+  scheduleRangeCheck();
   const q = String(el("obs-name").value || "").trim();
   const match = suggestions.find((s: any) => s.canonicalName === q || s.scientificName === q);
   el("obs-taxon-note").textContent = match
@@ -454,6 +501,7 @@ function onMapPick(e: any): void {
   el("obs-lon").value = e.lngLat.lng.toFixed(5);
   stopPicking();
   updatePickMarker();
+  scheduleRangeCheck();
 }
 
 function pointFc(lon: number, lat: number): any {
@@ -495,6 +543,7 @@ function useGeolocation(): void {
       el("obs-lon").value = pos.coords.longitude.toFixed(5);
       el("obs-unc").value = String(Math.max(1, Math.round(pos.coords.accuracy || 30)));
       updatePickMarker();
+      scheduleRangeCheck();
     },
     () => {
       el("obs-error").textContent = "Location permission was denied; pick the point on the map or type it.";
@@ -586,6 +635,9 @@ async function submitObservation(): Promise<void> {
   if (!name) return formError("Enter a scientific name.");
   if (!date) return formError("Enter the date of the observation.");
   if (!latRaw || !lonRaw) return formError("Pick the location on the map or enter latitude and longitude.");
+  const estBox: any = document.querySelector('input[name="obs-establishment"]:checked');
+  const range = cs.range;
+  if (range && range.question && !estBox) return formError("Answer whether it was introduced here (or choose Not sure).");
   if (!el("obs-accept").checked) return formError("Accept the dataset licence to submit.");
   if (!cs.turnstileToken && !cs.savedOccurrenceId) return formError("Please complete the spam check.");
 
@@ -604,6 +656,9 @@ async function submitObservation(): Promise<void> {
     licenseAccepted: true,
     rightsHolder: String(el("obs-rights").value || "").trim(),
   };
+  if (range && range.status) payload.rangeCheck = range.status;
+  if (range && range.basinId) payload.hybas_id = String(range.basinId);
+  if (range && range.question && estBox) payload.establishmentMeans = estBox.value;
   if (taxon) {
     payload.taxonKey = taxon.key;
     payload.family = taxon.family || null;
@@ -805,6 +860,7 @@ function renderEditForm(slot: any, obs: any, asReviewer: boolean, onSaved: any):
       <label>Uncertainty (m)<input name="coordinateUncertaintyInMeters" type="number" min="1" max="100000" value="${esc(v.coordinate_uncertainty_m || 30)}" /></label>
       <label>Locality<input name="locality" maxlength="1000" value="${esc(obs.locality || "")}" /></label>
       <label class="check"><input name="isSensitiveSpecies" type="checkbox" ${obs.is_sensitive_species ? "checked" : ""}/> Sensitive location (generalise public coordinates)</label>
+      <label>Introduced?<select name="establishmentMeans"><option value="">not stated</option>${ESTABLISHMENT_CHOICES.map((c) => `<option value="${esc(c[0])}" ${obs.establishment_means === c[0] ? "selected" : ""}>${esc(c[1])}</option>`).join("")}</select></label>
       <label>Reason for change<input name="notes" maxlength="4000" placeholder="${asReviewer ? "e.g. Re-identified from photo 2" : "e.g. Corrected location"}" /></label>
       <div class="error edit-error" role="alert"></div>
       <button class="btn btn-primary btn-small" type="submit">${asReviewer ? "Save correction" : "Save and resubmit"}</button>
@@ -821,6 +877,7 @@ function renderEditForm(slot: any, obs: any, asReviewer: boolean, onSaved: any):
       coordinateUncertaintyInMeters: Number(fd.get("coordinateUncertaintyInMeters") || 30),
       locality: String(fd.get("locality") || "").trim() || null,
       isSensitiveSpecies: fd.get("isSensitiveSpecies") === "on",
+      establishmentMeans: String(fd.get("establishmentMeans") || "") || "",
     };
     const notes = String(fd.get("notes") || "").trim();
     if (notes) body.notes = notes;
@@ -966,6 +1023,7 @@ function renderReviewDetail(o: any): void {
       <div><span class="k">Verbatim position</span>${fmtCoord(v.latitude)}, ${fmtCoord(v.longitude)} ± ${esc(v.coordinate_uncertainty_m)} m</div>
       <div><span class="k">Public position</span>${fmtCoord(o.public_latitude)}, ${fmtCoord(o.public_longitude)}${o.is_sensitive_species ? " (generalised)" : ""}</div>
       <div><span class="k">Date</span>${esc(o.event_date)}</div>
+      ${o.range_check || o.establishment_means ? `<div><span class="k">Introduced?</span>${esc(rangeReviewText(o.range_check, o.establishment_means) || "—")}${o.hybas_id ? ` · basin ${esc(o.hybas_id)}` : ""}</div>` : ""}
       <div><span class="k">Locality</span>${esc(v.locality || "—")}</div>
       <div><span class="k">Notes</span>${esc(v.notes || "—")}</div>
       <div><span class="k">Licence</span>${esc(o.license)} · ${esc(o.rights_holder)}</div>

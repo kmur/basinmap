@@ -58,6 +58,7 @@ OCCURRENCE_FIELDS = [
     ("coordinateUncertaintyInMeters", "http://rs.tdwg.org/dwc/terms/coordinateUncertaintyInMeters"),
     ("informationWithheld", "http://rs.tdwg.org/dwc/terms/informationWithheld"),
     ("locality", "http://rs.tdwg.org/dwc/terms/locality"),
+    ("establishmentMeans", "http://rs.tdwg.org/dwc/terms/establishmentMeans"),
     ("recordedBy", "http://rs.tdwg.org/dwc/terms/recordedBy"),
     ("recordedByID", "http://rs.tdwg.org/dwc/terms/recordedByID"),
     ("identifiedBy", "http://rs.tdwg.org/dwc/terms/identifiedBy"),
@@ -267,7 +268,10 @@ def export_dwca(
         occ_row = [
             row["occurrence_id"], row["basis_of_record"], row["scientific_name"], row["taxon_key"], row["kingdom"],
             row["family"], row["event_date"], row["public_latitude"], row["public_longitude"], row["geodetic_datum"],
-            row["public_coordinate_uncertainty_m"], row["information_withheld"], row["locality"], row["recorded_by"],
+            row["public_coordinate_uncertainty_m"], row["information_withheld"],
+            # Stage 18: a sensitive record's locality text can name the exact place, so it is withheld too.
+            None if row["is_sensitive_species"] else row["locality"],
+            row["establishment_means"] if "establishment_means" in row.keys() else None, row["recorded_by"],
             row["recorded_by_id"], row["identified_by"], row["identified_by_id"], license_uri, row["rights_holder"],
             row["updated_at"],
         ]

@@ -88,6 +88,8 @@ import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewst
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
+import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
+import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
@@ -3209,15 +3211,18 @@ function initMapLibreIfAvailable(): boolean {
         return (await captureMapCanvas(map)).toDataURL("image/png");
       },
       tile: async (levelKey: string, partIndex: number, z: number, x: number, y: number) => {
-        const lvl: any = state.levels.find((l) => l.key === levelKey);
-        const part = lvl && lvl.pmtiles ? lvl.pmtiles[partIndex] : null;
-        if (!part || !part.path) return null;
-        const url = resolveDataUrl(state.publicDataUrl, part.path);
-        const archive = locArchives[url] || (locArchives[url] = new pmtilesLib.PMTiles(url));
-        const res = await archive.getZxy(z, x, y);
-        return res && res.data ? new Uint8Array(res.data) : null;
+        return basinTile(levelKey, partIndex, z, x, y);
       },
     });
+    basinTile = async (levelKey: string, partIndex: number, z: number, x: number, y: number) => {
+      const lvl: any = state.levels.find((l) => l.key === levelKey);
+      const part = lvl && lvl.pmtiles ? lvl.pmtiles[partIndex] : null;
+      if (!part || !part.path) return null;
+      const url = resolveDataUrl(state.publicDataUrl, part.path);
+      const archive = locArchives[url] || (locArchives[url] = new pmtilesLib.PMTiles(url));
+      const res = await archive.getZxy(z, x, y);
+      return res && res.data ? new Uint8Array(res.data) : null;
+    };
 
     map.on("load", () => {
       mapLoaded = true;
@@ -3811,6 +3816,25 @@ function riskResultHtml(): string {
     <p class="muted-note">${escapeHtml(RISK_ABOUT)} Shown on ${escapeHtml(levelLabel(Number(state.trace.level)).toLowerCase())}.</p>`;
 }
 
+// --- Stage 18 part 4: "introduced?" for submissions outside a species' known basins -------------
+
+let basinTile: any = null; // basin vector tiles by (level key, part, z, x, y), set once the map exists
+
+async function submissionRangeCheck(name: string, lat: number, lon: number): Promise<any> {
+  const keys = keysForName(state.taxonEntries, name);
+  const lvl: any = state.levels.find((l) => l.primary) || null;
+  if (!keys.length || !lvl || !basinTile || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const doc = await ensureSpeciesBasins();
+  if (!doc || Number(doc.level) !== Number(lvl.level)) return null;
+  const hits = await assignLevel([[lon, lat]], lvl.pmtiles || [], (part: any) => Math.min(Number(part.max_zoom ?? lvl.maxZoom ?? 10), 12),
+    lvl.sourceLayer || "basins", (pi: number, z: number, x: number, y: number) => basinTile(lvl.key, pi, z, x, y), 0, undefined);
+  const basinId = hits && hits[0] ? String(hits[0].hybas_id) : null;
+  const res = rangeStatus(doc, keys, basinId);
+  const row = state.speciesRows.find((r) => String(r.key) === String(keys[0]));
+  const label = row ? row.name : name;
+  return { status: res.status, basinId, question: rangeQuestion(res, label, basinId, `level ${lvl.level}`) };
+}
+
 async function ensureSpeciesBasins(): Promise<any> {
   const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
   if (!layer) return null;
@@ -4300,6 +4324,7 @@ async function bootstrap(): Promise<void> {
       getMap: () => (state.usingMapLibre ? state.mapInstance : null),
       onReviewDecision: reloadApprovedOverlay,
       sensitiveByName: (name: string) => sensitiveByName(state.sensitive, name),
+      rangeCheck: (name: string, lat: number, lon: number) => submissionRangeCheck(name, lat, lon),
     },
     apiStatus.online
   ).catch(() => undefined);

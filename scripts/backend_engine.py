@@ -294,7 +294,7 @@ def generalize_coordinates(
         pub_unc = max(int(uncertainty_m or 0), 10000)
         withheld = (
             "Coordinates generalized to 0.1 degree grid due to species sensitivity. "
-            "Exact coordinates retained privately for authorized reviewers."
+            "Exact coordinates and locality retained privately for authorized reviewers."
         )
         return True, pub_lat, pub_lon, pub_unc, withheld
     return False, lat, lon, int(uncertainty_m or 30), None
@@ -309,6 +309,12 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$")
+
+
+# Stage 18 part 4 (mirrors src/worker/index.ts): Darwin Core establishmentMeans offered to contributors,
+# and where the point fell against the species' known basins in the map it was submitted from.
+ESTABLISHMENT_MEANS = {"native", "introduced", "uncertain"}
+RANGE_CHECKS = {"new_basin", "introduced_only", "known_basin", "no_basin", "not_in_map"}
 
 
 def validate_observation_input(body: Dict[str, Any], base: Optional[sqlite3.Row]) -> Dict[str, Any]:
@@ -327,6 +333,10 @@ def validate_observation_input(body: Dict[str, Any], base: Optional[sqlite3.Row]
         raise HttpError(400, "Valid decimalLatitude and decimalLongitude are required", "invalid_coordinates") from exc
     locality = pick("locality", base["locality"] if base else None)
     notes = body.get("notes")
+    est_raw = pick("establishmentMeans", base["establishment_means"] if base else None)
+    est = str(est_raw).strip() or None if est_raw is not None else None
+    rc_raw = pick("rangeCheck", base["range_check"] if base else None)
+    rc = str(rc_raw).strip() or None if rc_raw is not None else None
 
     if not sci or len(sci) > 200:
         raise HttpError(400, "scientificName is required (max 200 characters)", "invalid_scientific_name")
@@ -346,6 +356,10 @@ def validate_observation_input(body: Dict[str, Any], base: Optional[sqlite3.Row]
         raise HttpError(400, "locality is limited to 1000 characters", "invalid_locality")
     if notes is not None and len(str(notes)) > 4000:
         raise HttpError(400, "notes are limited to 4000 characters", "invalid_notes")
+    if est is not None and est not in ESTABLISHMENT_MEANS:
+        raise HttpError(400, "establishmentMeans must be native, introduced or uncertain", "invalid_establishment_means")
+    if rc is not None and rc not in RANGE_CHECKS:
+        raise HttpError(400, "rangeCheck is not a known value", "invalid_range_check")
     return {
         "scientificName": sci,
         "eventDate": date,
@@ -355,6 +369,8 @@ def validate_observation_input(body: Dict[str, Any], base: Optional[sqlite3.Row]
         "uncertainty": int(round(unc)),
         "locality": (str(locality).strip() or None) if locality is not None else None,
         "notes": str(notes) if notes is not None else None,
+        "establishmentMeans": est,
+        "rangeCheck": rc,
     }
 
 
@@ -379,6 +395,8 @@ def _row_to_public_dict(row: sqlite3.Row, include_verbatim: bool = False) -> Dic
         "year": row["year"],
         "basis_of_record": row["basis_of_record"],
         "hybas_id": row["hybas_id"],
+        "establishment_means": row["establishment_means"] if "establishment_means" in row.keys() else None,
+        "range_check": row["range_check"] if "range_check" in row.keys() else None,
         "locality": row["locality"],
         "recorded_by": row["recorded_by"],
         "recorded_by_id": row["recorded_by_id"],
@@ -550,7 +568,7 @@ class BasinmapBackend:
                   public_coordinate_uncertainty_m, information_withheld, geodetic_datum,
                   event_date, year, basis_of_record, hybas_id, locality,
                   recorded_by, recorded_by_id, license, license_accepted_at, rights_holder,
-                  created_at, updated_at
+                  created_at, updated_at, establishment_means, range_check
                 ) VALUES (
                   ?, ?, ?, 1,
                   'submitted', 'not_exported',
@@ -562,7 +580,7 @@ class BasinmapBackend:
                   ?, ?, 'EPSG:4326',
                   ?, ?, 'HUMAN_OBSERVATION', ?, ?,
                   ?, ?, ?, ?, ?,
-                  ?, ?
+                  ?, ?, ?, ?
                 )
                 """,
                 (
@@ -588,7 +606,7 @@ class BasinmapBackend:
                     withheld,
                     v["eventDate"],
                     v["year"],
-                    body.get("hybas_id"),
+                    str(body.get("hybas_id"))[:20] if body.get("hybas_id") is not None else None,
                     v["locality"],
                     user["display_name"],
                     user["orcid_id"],  # Darwin Core recordedByID = authenticated ORCID iD
@@ -597,6 +615,8 @@ class BasinmapBackend:
                     rights_holder,
                     now,
                     now,
+                    v["establishmentMeans"],
+                    v["rangeCheck"],
                 ),
             )
             self._record_revision(
@@ -799,7 +819,9 @@ class BasinmapBackend:
                     verbatim_locality = ?,
                     identified_by = ?,
                     identified_by_id = ?,
-                    updated_at = ?
+                    updated_at = ?,
+                    establishment_means = ?,
+                    range_check = ?
                 WHERE occurrence_id = ?
                 """,
                 (
@@ -824,6 +846,8 @@ class BasinmapBackend:
                     identified_by,
                     identified_by_id,
                     now,
+                    v["establishmentMeans"],
+                    v["rangeCheck"],
                     occurrence_id,
                 ),
             )
@@ -1065,6 +1089,7 @@ class BasinmapBackend:
                         "year": row["year"],
                         "basisOfRecord": row["basis_of_record"],
                         "hybas_id": row["hybas_id"],
+                        "establishmentMeans": row["establishment_means"] if "establishment_means" in row.keys() else None,
                         "coordinateUncertaintyInMeters": row["public_coordinate_uncertainty_m"],
                         "informationWithheld": row["information_withheld"],
                         "isSensitiveSpecies": bool(row["is_sensitive_species"]),
