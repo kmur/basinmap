@@ -3,6 +3,7 @@
 // Defaults are left out so links stay short. Unknown or malformed values are ignored, never trusted.
 
 import { OPACITY_LAYERS, validImageryDate } from "./relief.ts";
+import { decodeFilters, encodeFilters } from "./recordfilters.ts";
 
 export interface ViewState {
   dataset?: string;
@@ -27,6 +28,7 @@ export interface ViewState {
   pin?: { level: string; id: string; shard: string };
   camera?: { lng: number; lat: number; zoom: number; bearing: number; pitch: number };
   report?: Record<string, string>; // report, level, basin, shard, country (Stage 12d parameters)
+  records?: string; // record filters, encoded by recordfilters.encodeFilters
 }
 
 const LAYERS = ["basins", "records", "approved"];
@@ -72,13 +74,14 @@ export function encodeView(v: ViewState): string {
   }
   if (v.years) add("y", `${v.years[0]}-${v.years[1]}`);
   if (v.pin) add("pin", `${v.pin.level}:${v.pin.id}:${v.pin.shard}`);
+  add("rf", v.records);
   if (v.camera) {
     const c = v.camera;
     const parts = [round(c.lng, 4), round(c.lat, 4), round(c.zoom, 2)];
     if (Math.abs(c.bearing) > 0.5 || c.pitch > 0.5) parts.push(round(c.bearing, 1), round(c.pitch, 1));
     add("v", parts.join(","));
   }
-  return p.map(([k, val]) => `${encodeURIComponent(k)}=${encodeURIComponent(val).replace(/%2C/g, ",").replace(/%3A/g, ":").replace(/%2F/g, "/")}`).join("&");
+  return p.map(([k, val]) => `${encodeURIComponent(k)}=${encodeURIComponent(val).replace(/%2C/g, ",").replace(/%3A/g, ":").replace(/%2F/g, "/").replace(/%3B/g, ";").replace(/%3D/g, "=")}`).join("&");
 }
 
 function bool(v: string | null): boolean {
@@ -156,6 +159,12 @@ export function parseView(search: string, today: string): ViewState {
   }
   const pin = /^(\d{2}):(\d{6,12}):(.+)$/.exec(p.get("pin") || "");
   if (pin && SHARD.test(pin[3])) v.pin = { level: pin[1], id: pin[2], shard: pin[3] };
+  const rf = p.get("rf");
+  if (rf) {
+    const f = decodeFilters(rf);
+    const enc = encodeFilters(f);
+    if (enc) v.records = enc;
+  }
   const cam = (p.get("v") || "").split(",").map(Number);
   if ((cam.length === 3 || cam.length === 5) && cam.every((n) => Number.isFinite(n))) {
     const [lng, lat, zoom, bearing, pitch] = cam;

@@ -84,6 +84,17 @@ import {
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
+import {
+  BASIS_OPTIONS,
+  LICENCE_OPTIONS,
+  RecordFilters,
+  decodeFilters,
+  describeFilters,
+  emptyFilters,
+  encodeFilters,
+  filtersActive,
+  recordFilterClauses,
+} from "./recordfilters.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
@@ -165,6 +176,7 @@ interface AppState {
   report: any;
   pinned: BasinSnapshot | null;
   initialView: ViewState;
+  recordFilters: RecordFilters;
   viewReady: boolean;
   gibsDateFromLink: boolean;
   // Stage 12b
@@ -229,6 +241,7 @@ const state: AppState = {
   report: null,
   pinned: null,
   initialView: {},
+  recordFilters: emptyFilters(),
   viewReady: false,
   gibsDateFromLink: false,
   monthIndex: currentMonthIndex(),
@@ -1349,7 +1362,8 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   ctx.font = font(11, "400");
   ctx.fillStyle = "#4b6173";
   const metric = displayMetric();
-  const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${metric.label}${state.selection ? ` · species: ${state.selection.label}` : ""}`;
+  const rf = describeFilters(state.recordFilters);
+  const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${metric.label}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
   if (qrText) {
@@ -1496,6 +1510,8 @@ function exportInfo(title: string): ExportInfo | null {
   if (state.elevationColours) layers.push("elevation colours");
   if (state.terrain3d) layers.push(`3D terrain (${state.exaggeration}× height)`);
   if (state.pinned) layers.push(`a pinned reference basin, ${state.pinned.name}, outlined in purple`);
+  const rf = describeFilters(state.recordFilters);
+  if (rf) layers.push(`${rf.replace("GBIF records:", "GBIF records filtered to")}`);
   let bounds: number[] | null = null;
   try {
     const b = map ? map.getBounds() : null;
@@ -1939,6 +1955,7 @@ function collectView(withReport: boolean): ViewState {
     terrain: state.terrain3d ? state.exaggeration : undefined,
     opacity: opacityDiff(state.opacity),
     pin: state.pinned ? pinParam() : undefined,
+    records: filtersActive(state.recordFilters) ? encodeFilters(state.recordFilters) : undefined,
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
     v.taxon = { kind: state.selection.kind, label: state.selection.label };
@@ -2010,6 +2027,8 @@ function applyViewEarly(v: ViewState): void {
     state.exaggeration = v.terrain;
   }
   if (v.opacity) state.opacity = { ...state.opacity, ...v.opacity };
+  if (v.records) state.recordFilters = decodeFilters(v.records);
+  renderRecordFilters();
   if (v.hide) {
     state.showBasins = !v.hide.includes("basins");
     state.showOccurrences = !v.hide.includes("records");
@@ -2332,6 +2351,78 @@ async function openReportFromLink(): Promise<boolean> {
   } catch (_err) {
     return false;
   }
+}
+
+// --- Stage 13 part 2: record filters ------------------------------------------------------------------
+
+function renderRecordFilters(): void {
+  const f = state.recordFilters;
+  const box = getEl("record-filter-body");
+  if (!box) return;
+  box.innerHTML = `
+    <fieldset class="rf-group"><legend>Kind of record</legend>
+      ${BASIS_OPTIONS.map((b) => `<label class="rf-check"><input type="checkbox" data-basis="${b.code}"${!f.basis.length || f.basis.includes(b.code) ? " checked" : ""} /> ${escapeHtml(b.label)}</label>`).join("")}
+    </fieldset>
+    <label for="rf-institution">Institution code</label>
+    <input id="rf-institution" type="text" list="rf-institutions" maxlength="60" placeholder="e.g. AMNH, iNaturalist" value="${escapeHtml(f.institution)}" />
+    <datalist id="rf-institutions"></datalist>
+    <fieldset class="rf-group"><legend>Licence</legend>
+      ${LICENCE_OPTIONS.map((l) => `<label class="rf-check"><input type="checkbox" data-licence="${l.code}"${!f.licences.length || f.licences.includes(l.code) ? " checked" : ""} /> ${escapeHtml(l.label)}</label>`).join("")}
+    </fieldset>
+    <label class="rf-check"><input id="rf-undated" type="checkbox"${f.hideUndated ? " checked" : ""} /> Hide undated records</label>
+    <div class="btn-row"><button id="rf-reset" class="btn btn-small btn-ghost" type="button">Reset record filters</button></div>
+    <p class="muted-note">Filters apply to individual GBIF records, which show from zoom ${escapeHtml((state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1)}. Record counts per basin, basin colours and reports still count all records. Records at one spot are drawn as one dot and filtered by that dot's record.</p>`;
+  const summary = getEl("record-filter-summary");
+  if (summary) summary.textContent = filtersActive(f) ? ` (${describeFilters(f).replace("GBIF records: ", "")})` : "";
+  box.querySelectorAll("input[data-basis]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
+  box.querySelectorAll("input[data-licence]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
+  getEl("rf-undated")?.addEventListener("change", () => readRecordFilters());
+  const inst = getEl("rf-institution");
+  inst?.addEventListener("change", () => readRecordFilters());
+  inst?.addEventListener("focus", () => suggestInstitutions());
+  getEl("rf-reset")?.addEventListener("click", () => {
+    state.recordFilters = emptyFilters();
+    renderRecordFilters();
+    syncMapFiltersAndLayers();
+  });
+}
+
+function readRecordFilters(): void {
+  const box = getEl("record-filter-body");
+  if (!box) return;
+  const basisAll = [...box.querySelectorAll("input[data-basis]")] as any[];
+  const basisOn = basisAll.filter((i) => i.checked).map((i) => i.dataset.basis);
+  const licAll = [...box.querySelectorAll("input[data-licence]")] as any[];
+  const licOn = licAll.filter((i) => i.checked).map((i) => i.dataset.licence);
+  state.recordFilters = {
+    // All ticked means no filter; none ticked would hide everything, so it also means no filter.
+    basis: basisOn.length === basisAll.length || !basisOn.length ? [] : basisOn,
+    institution: String(getEl("rf-institution")?.value || "").trim().slice(0, 60),
+    licences: licOn.length === licAll.length || !licOn.length ? [] : licOn,
+    hideUndated: Boolean(getEl("rf-undated")?.checked),
+  };
+  const summary = getEl("record-filter-summary");
+  if (summary) summary.textContent = filtersActive(state.recordFilters) ? ` (${describeFilters(state.recordFilters).replace("GBIF records: ", "")})` : "";
+  syncMapFiltersAndLayers();
+}
+
+/** Institution codes of the records drawn in the current view, as suggestions. */
+function suggestInstitutions(): void {
+  const map = state.mapInstance;
+  const list = getEl("rf-institutions");
+  if (!state.usingMapLibre || !map || !list) return;
+  const seen = new Map<string, number>();
+  try {
+    const layers = state.mapLayerIds.occurrences.filter((id: string) => map.getLayer(id));
+    for (const f of map.queryRenderedFeatures({ layers })) {
+      const c = String((f.properties || {}).institutionCode || "").trim();
+      if (c) seen.set(c, (seen.get(c) || 0) + 1);
+    }
+  } catch (_err) {
+    return;
+  }
+  list.innerHTML = [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60)
+    .map(([c]) => `<option value="${escapeHtml(c)}"></option>`).join("");
 }
 
 function bindStage10Controls(): void {
@@ -2932,7 +3023,11 @@ function syncMapFiltersAndLayers(): void {
     // Approved overlay points carry scientificName only, so they always use name matching.
     const approvedTaxonFilter = selectionFilter(state.keyEntries, state.hiddenSpecies, false);
     const filtering = Boolean(state.selectedSpecies || taxonFilter);
-    const occFilter = taxonFilter ? [...filterExpr, taxonFilter] : filterExpr;
+    // Stage 13: record filters apply to GBIF record points only (bins and basin colours count all records).
+    const recordClauses = recordFilterClauses(state.recordFilters);
+    const recordFiltering = recordClauses.length > 0;
+    const occBase = recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr;
+    const occFilter = taxonFilter ? [...occBase, taxonFilter] : occBase;
     const approvedFilter = approvedTaxonFilter ? [...filterExpr, approvedTaxonFilter] : filterExpr;
     const keyed = state.keyEntries.length > 0;
 
@@ -2956,7 +3051,8 @@ function syncMapFiltersAndLayers(): void {
     const speciesBinFilter = selectionFilter(state.keyEntries, state.hiddenSpecies, true);
     for (const layerId of state.mapLayerIds.speciesBins) {
       if (map.getLayer(layerId)) {
-        map.setLayoutProperty(layerId, "visibility", keyed && state.showOccurrences ? "visible" : "none");
+        // Per-species overview dots summarise all records, so they step aside while record filters are on.
+        map.setLayoutProperty(layerId, "visibility", keyed && state.showOccurrences && !recordFiltering ? "visible" : "none");
         if (speciesBinFilter) map.setFilter(layerId, speciesBinFilter);
         map.setPaintProperty(layerId, "circle-color", colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
       }
@@ -2964,7 +3060,7 @@ function syncMapFiltersAndLayers(): void {
     // Aggregated bins carry counts only; hide them while a species/taxon filter is active.
     for (const layerId of state.mapLayerIds.bins) {
       if (map.getLayer(layerId)) {
-        map.setLayoutProperty(layerId, "visibility", filtering ? "none" : occVis);
+        map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering ? "none" : occVis);
       }
     }
     if (map.getLayer("approved-circle")) {
@@ -3383,6 +3479,7 @@ async function bootstrap(): Promise<void> {
   bindControls();
   bindStage10Controls();
   bindClimateControls();
+  renderRecordFilters();
   const apiStatus = await probeApiStatus();
   state.publicDataUrl = apiStatus.publicDataUrl;
 
