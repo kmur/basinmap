@@ -4026,7 +4026,11 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   state.griis = null;
   if (layers.griis && layers.griis.path) {
     fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.griis.path), 15000)
-      .then((doc: any) => { state.griis = doc && doc.species ? doc : null; })
+      .then((doc: any) => {
+        state.griis = doc && doc.species ? doc : null;
+        // A species opened from a link is drawn before this file arrives: draw its card again.
+        if (state.griis && state.selection) renderSpeciesKey();
+      })
       .catch(() => { state.griis = null; });
   }
   if (!layers.species_index) return;
