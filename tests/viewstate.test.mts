@@ -1,0 +1,90 @@
+// Stage 13 unit tests for src/frontend/viewstate.ts.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { encodeView, hasView, opacityDiff, parseView } from "../src/frontend/viewstate.ts";
+
+const TODAY = "2026-12-09";
+
+test("a full view survives the round trip", () => {
+  const v = {
+    dataset: "killifish",
+    report: { report: "basin", level: "06", basin: "7060073990", shard: "basins/7060073990.json" },
+    taxon: { kind: "genus", label: "Nothobranchius" },
+    hide: ["approved"],
+    level: "08",
+    metric: "month_precip",
+    month: 2,
+    lockScale: true,
+    background: "gibs",
+    date: "2026-12-01",
+    compare: true,
+    date2: "2026-06-02",
+    comparePos: 30,
+    hillshade: true,
+    elevation: true,
+    terrain: 1.5,
+    opacity: { basins: 0.3, records: 0.8 },
+    years: [1950, 2020],
+    pin: { level: "06", id: "7060041230", shard: "basins/7060041230.json" },
+    camera: { lng: -121.123456, lat: 44.98765, zoom: 6.789, bearing: 12.34, pitch: 45.6 },
+  };
+  const q = encodeView(v);
+  assert.match(q, /^dataset=killifish&report=basin&level=06&basin=7060073990&shard=basins\/7060073990.json&taxon=genus:Nothobranchius/);
+  assert.match(q, /&v=-121.1235,44.9877,6.79,12.3,45.6$/);
+  assert.ok(!q.includes(" "), q);
+  const back = parseView(`?${q}`, TODAY);
+  assert.deepEqual(back.taxon, v.taxon);
+  assert.deepEqual(back.report, v.report);
+  assert.deepEqual(back.hide, ["approved"]);
+  assert.equal(back.level, "08");
+  assert.equal(back.metric, "month_precip");
+  assert.equal(back.month, 2);
+  assert.equal(back.lockScale, true);
+  assert.equal(back.background, "gibs");
+  assert.equal(back.date, "2026-12-01");
+  assert.equal(back.compare, true);
+  assert.equal(back.date2, "2026-06-02");
+  assert.equal(back.comparePos, 30);
+  assert.equal(back.hillshade, true);
+  assert.equal(back.elevation, true);
+  assert.equal(back.terrain, 1.5);
+  assert.deepEqual(back.opacity, { basins: 0.3, records: 0.8 });
+  assert.deepEqual(back.years, [1950, 2020]);
+  assert.deepEqual(back.pin, v.pin);
+  assert.deepEqual(back.camera, { lng: -121.1235, lat: 44.9877, zoom: 6.79, bearing: 12.3, pitch: 45.6 });
+  assert.ok(hasView(back));
+});
+
+test("defaults stay out of the link; a flat camera has three numbers", () => {
+  assert.equal(encodeView({ dataset: "killifish" }), "dataset=killifish");
+  assert.equal(encodeView({ level: "auto", hide: [], camera: { lng: 1, lat: 2, zoom: 3, bearing: 0, pitch: 0 } }), "v=1,2,3");
+  assert.equal(encodeView({ compare: false, date2: "2026-01-01", comparePos: 50 }), "");
+  assert.equal(opacityDiff({ basins: 0.5, outlines: 1, background: 1, hillshade: 0.55, elevation: 0.6, records: 1, approved: 1 }), undefined);
+  assert.deepEqual(opacityDiff({ basins: 0.2, outlines: 1 }), { basins: 0.2 });
+  assert.ok(!hasView(parseView("?dataset=killifish", TODAY)));
+  assert.equal(encodeView({ taxon: { kind: "species", label: "Aphanius iberus" } }), "taxon=species:Aphanius%20iberus");
+  assert.deepEqual(parseView("?taxon=species:Aphanius%20iberus", TODAY).taxon, { kind: "species", label: "Aphanius iberus" });
+});
+
+test("anything malformed or unsafe is dropped", () => {
+  const v = parseView("?dataset=../x&taxon=evil:x&hide=basins,nope&lvl=99x&m=<script>&mo=13&th=-5&bg=http://x&d=2027-01-01&cmp=1&d2=nope&cp=500"
+    + "&relief=zz&t3=9&op=basins:150,unknown:20,records:abc&y=2020-1990&pin=06:123:../../x.json&v=200,95,3", TODAY);
+  assert.equal(v.dataset, undefined);
+  assert.equal(v.taxon, undefined);
+  assert.deepEqual(v.hide, ["basins"]);
+  assert.equal(v.level, undefined);
+  assert.equal(v.metric, undefined);
+  assert.equal(v.month, undefined);
+  assert.equal(v.threshold, undefined);
+  assert.equal(v.background, undefined);
+  assert.equal(v.date, undefined, "future imagery date");
+  assert.equal(v.compare, true);
+  assert.equal(v.date2, undefined);
+  assert.equal(v.comparePos, undefined);
+  assert.equal(v.hillshade, undefined);
+  assert.equal(v.terrain, undefined);
+  assert.equal(v.opacity, undefined);
+  assert.equal(v.years, undefined);
+  assert.equal(v.pin, undefined);
+  assert.equal(v.camera, undefined, "latitude beyond Web Mercator");
+});

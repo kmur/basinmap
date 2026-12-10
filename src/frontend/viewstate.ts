@@ -1,0 +1,182 @@
+// Stage 13: the whole map view in the page address, so a link (or a QR code in an export) opens
+// exactly what was shared. Pure encode/parse with validation; app.ts reads and applies the state.
+// Defaults are left out so links stay short. Unknown or malformed values are ignored, never trusted.
+
+import { OPACITY_LAYERS, validImageryDate } from "./relief.ts";
+
+export interface ViewState {
+  dataset?: string;
+  taxon?: { kind: string; label: string };
+  hide?: string[]; // basins, records, approved
+  level?: string; // auto, 03, 06, 08
+  metric?: string;
+  month?: number; // 0-11
+  lockScale?: boolean;
+  threshold?: number;
+  seasonTotal?: boolean;
+  background?: string;
+  date?: string;
+  date2?: string;
+  compare?: boolean;
+  comparePos?: number;
+  hillshade?: boolean;
+  elevation?: boolean;
+  terrain?: number; // exaggeration; present = 3D on
+  opacity?: Record<string, number>; // 0-1, only values that differ from the defaults
+  years?: number[]; // [min, max]
+  pin?: { level: string; id: string; shard: string };
+  camera?: { lng: number; lat: number; zoom: number; bearing: number; pitch: number };
+  report?: Record<string, string>; // report, level, basin, shard, country (Stage 12d parameters)
+}
+
+const LAYERS = ["basins", "records", "approved"];
+const TAXON_KINDS = ["family", "genus", "species", "synonym", "common", "subspecies"];
+const ID = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
+const SHARD = /^[a-z0-9_]+\/[0-9]{6,12}\.json$/;
+
+function round(v: number, d: number): number {
+  const f = Math.pow(10, d);
+  return Math.round(v * f) / f;
+}
+
+/** Query string (without "?") for a view; empty values and defaults are left out. */
+export function encodeView(v: ViewState): string {
+  const p: [string, string][] = [];
+  const add = (k: string, val: unknown) => {
+    if (val !== undefined && val !== null && val !== "") p.push([k, String(val)]);
+  };
+  add("dataset", v.dataset);
+  if (v.report) for (const k of ["report", "level", "basin", "shard", "country"]) add(k, v.report[k]);
+  if (v.taxon && v.taxon.label) add("taxon", `${v.taxon.kind}:${v.taxon.label}`);
+  if (v.hide && v.hide.length) add("hide", v.hide.join(","));
+  if (v.level && v.level !== "auto") add("lvl", v.level);
+  add("m", v.metric);
+  if (v.month !== undefined) add("mo", v.month + 1);
+  if (v.lockScale) add("ms", "lock");
+  add("th", v.threshold);
+  if (v.seasonTotal) add("sm", "total");
+  add("bg", v.background);
+  add("d", v.date);
+  if (v.compare) {
+    add("cmp", "1");
+    add("d2", v.date2);
+    if (v.comparePos !== undefined && v.comparePos !== 50) add("cp", v.comparePos);
+  }
+  const relief = [v.hillshade ? "hs" : "", v.elevation ? "el" : ""].filter(Boolean);
+  if (relief.length) add("relief", relief.join(","));
+  if (v.terrain) add("t3", v.terrain);
+  const opac = v.opacity;
+  if (opac) {
+    const parts = Object.keys(opac).map((k) => `${k}:${Math.round(opac[k] * 100)}`);
+    if (parts.length) add("op", parts.join(","));
+  }
+  if (v.years) add("y", `${v.years[0]}-${v.years[1]}`);
+  if (v.pin) add("pin", `${v.pin.level}:${v.pin.id}:${v.pin.shard}`);
+  if (v.camera) {
+    const c = v.camera;
+    const parts = [round(c.lng, 4), round(c.lat, 4), round(c.zoom, 2)];
+    if (Math.abs(c.bearing) > 0.5 || c.pitch > 0.5) parts.push(round(c.bearing, 1), round(c.pitch, 1));
+    add("v", parts.join(","));
+  }
+  return p.map(([k, val]) => `${encodeURIComponent(k)}=${encodeURIComponent(val).replace(/%2C/g, ",").replace(/%3A/g, ":").replace(/%2F/g, "/")}`).join("&");
+}
+
+function bool(v: string | null): boolean {
+  return v === "1" || v === "true" || v === "lock" || v === "total";
+}
+
+/** Parse and validate a page address's query string into a view; invalid pieces are dropped. */
+export function parseView(search: string, today: string): ViewState {
+  const p = new URLSearchParams(search);
+  const v: ViewState = {};
+  const dataset = p.get("dataset");
+  if (dataset && ID.test(dataset)) v.dataset = dataset;
+  const report = p.get("report");
+  if (report === "basin" || report === "country") {
+    const r: Record<string, string> = { report };
+    for (const k of ["level", "basin", "shard", "country"]) {
+      const val = p.get(k);
+      if (val) r[k] = val;
+    }
+    v.report = r;
+  }
+  const taxon = p.get("taxon");
+  if (taxon && taxon.includes(":")) {
+    const i = taxon.indexOf(":");
+    const kind = taxon.slice(0, i);
+    const label = taxon.slice(i + 1).trim();
+    if (TAXON_KINDS.includes(kind) && label.length > 0 && label.length <= 120) v.taxon = { kind, label };
+  }
+  const hide = p.get("hide");
+  if (hide) {
+    const h = hide.split(",").filter((x) => LAYERS.includes(x));
+    if (h.length) v.hide = h;
+  }
+  const lvl = p.get("lvl");
+  if (lvl && /^(auto|\d{2})$/.test(lvl)) v.level = lvl;
+  const m = p.get("m");
+  if (m && /^[a-z0-9_]{1,40}$/.test(m)) v.metric = m;
+  const mo = Number(p.get("mo"));
+  if (Number.isInteger(mo) && mo >= 1 && mo <= 12) v.month = mo - 1;
+  if (bool(p.get("ms"))) v.lockScale = true;
+  const th = Number(p.get("th"));
+  if (p.get("th") !== null && Number.isFinite(th) && th >= 0 && th <= 5000) v.threshold = Math.round(th);
+  if (bool(p.get("sm"))) v.seasonTotal = true;
+  const bg = p.get("bg");
+  if (bg && /^[a-z0-9-]{1,30}$/.test(bg)) v.background = bg;
+  const d = p.get("d");
+  if (d && validImageryDate(d, today)) v.date = d;
+  if (bool(p.get("cmp"))) {
+    v.compare = true;
+    const d2 = p.get("d2");
+    if (d2 && validImageryDate(d2, today)) v.date2 = d2;
+    const cp = Number(p.get("cp"));
+    if (p.get("cp") !== null && Number.isFinite(cp) && cp >= 0 && cp <= 100) v.comparePos = Math.round(cp);
+  }
+  const relief = (p.get("relief") || "").split(",");
+  if (relief.includes("hs")) v.hillshade = true;
+  if (relief.includes("el")) v.elevation = true;
+  const t3 = Number(p.get("t3"));
+  if (p.get("t3") !== null && Number.isFinite(t3) && t3 >= 1 && t3 <= 3) v.terrain = t3;
+  const op = p.get("op");
+  if (op) {
+    const out: Record<string, number> = {};
+    for (const part of op.split(",")) {
+      const [k, val] = part.split(":");
+      const n = Number(val);
+      if (OPACITY_LAYERS.some((l) => l.key === k) && Number.isFinite(n) && n >= 0 && n <= 100) out[k] = n / 100;
+    }
+    if (Object.keys(out).length) v.opacity = out;
+  }
+  const y = /^(\d{4})-(\d{4})$/.exec(p.get("y") || "");
+  if (y) {
+    const a = Number(y[1]);
+    const b = Number(y[2]);
+    if (a >= 1600 && b <= 2100 && a <= b) v.years = [a, b];
+  }
+  const pin = /^(\d{2}):(\d{6,12}):(.+)$/.exec(p.get("pin") || "");
+  if (pin && SHARD.test(pin[3])) v.pin = { level: pin[1], id: pin[2], shard: pin[3] };
+  const cam = (p.get("v") || "").split(",").map(Number);
+  if ((cam.length === 3 || cam.length === 5) && cam.every((n) => Number.isFinite(n))) {
+    const [lng, lat, zoom, bearing, pitch] = cam;
+    if (lng >= -360 && lng <= 360 && lat >= -85.06 && lat <= 85.06 && zoom >= 0 && zoom <= 22) {
+      v.camera = { lng, lat, zoom, bearing: bearing || 0, pitch: Math.max(0, Math.min(85, pitch || 0)) };
+    }
+  }
+  return v;
+}
+
+/** Opacity values that differ from the defaults (for the link). */
+export function opacityDiff(current: Record<string, number>): Record<string, number> | undefined {
+  const out: Record<string, number> = {};
+  for (const l of OPACITY_LAYERS) {
+    const v = current[l.key];
+    if (v !== undefined && Math.abs(v - l.def) > 0.004) out[l.key] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** True when the address carries any view setting (so the app should not reset it at start-up). */
+export function hasView(v: ViewState): boolean {
+  return Object.keys(v).some((k) => k !== "dataset");
+}

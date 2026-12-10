@@ -83,6 +83,7 @@ import {
 } from "./relief.js";
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
+import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
@@ -163,6 +164,9 @@ interface AppState {
   countriesReady: Promise<void> | null;
   report: any;
   pinned: BasinSnapshot | null;
+  initialView: ViewState;
+  viewReady: boolean;
+  gibsDateFromLink: boolean;
   // Stage 12b
   monthIndex: number;
   monthScale: string;
@@ -224,6 +228,9 @@ const state: AppState = {
   countriesReady: null,
   report: null,
   pinned: null,
+  initialView: {},
+  viewReady: false,
+  gibsDateFromLink: false,
   monthIndex: currentMonthIndex(),
   monthScale: "auto",
   monthBands: {},
@@ -494,8 +501,12 @@ function pinnedNoteHtml(currentId: string): string {
 function togglePin(forceOff?: boolean): void {
   const snap = currentSnapshot();
   if (forceOff || (state.pinned && snap && state.pinned.id === snap.id)) state.pinned = null;
-  else if (snap) state.pinned = snap;
+  else if (snap) {
+    state.pinned = snap;
+    pinnedShard = (reportParams() || {}).shard || "";
+  }
   setPinnedHighlight();
+  scheduleUrlSync();
   if (state.report && state.report.kind === "basin") {
     loadAndRenderBasinShard(state.report.props, state.report.level);
     if (!getEl("report-drawer")?.classList.contains("hidden")) renderReport();
@@ -575,6 +586,7 @@ function openReportDrawer(): void {
   const drawer = getEl("report-drawer");
   if (!drawer) return;
   placeDrawersUnderHeader();
+  scheduleUrlSync();
   getEl("contrib-drawer")?.classList.add("hidden");
   drawer.classList.remove("hidden");
   renderReport();
@@ -583,6 +595,7 @@ function openReportDrawer(): void {
 
 function closeReportDrawer(): void {
   getEl("report-drawer")?.classList.add("hidden");
+  scheduleUrlSync();
 }
 
 function openBasinReport(): void {
@@ -943,6 +956,7 @@ function applyBasinPaint(): void {
   }
   renderChoroplethLegend();
   renderClimateControls();
+  scheduleUrlSync();
 }
 
 function updateChoropleth(): void {
@@ -1166,7 +1180,7 @@ function openExportModal(): void {
   if (sizeSel && !sizeSel.options.length) sizeSel.innerHTML = EXPORT_SIZES.map((s) => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("");
   const qrNote = getEl("export-qr-note");
   if (qrNote) qrNote.textContent = state.report && !getEl("report-drawer")?.classList.contains("hidden")
-    ? "Opens the report that is open now, on basinmap.org." : "Opens this dataset on basinmap.org (map position and layers come with shareable links later).";
+    ? "Opens this view on basinmap.org, with the report open." : "Opens this exact view on basinmap.org (position, layers and filters).";
   refreshExportDescription();
   modal.classList.remove("hidden");
   titleInput?.focus();
@@ -1458,9 +1472,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
 
 /** The link a QR code in an export opens: the open report, or the dataset. */
 function exportLink(): string {
-  if (state.report && !getEl("report-drawer")?.classList.contains("hidden")) return reportPageLink();
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return reportLink(base, { dataset: state.dataset ? state.dataset.id : "" });
+  return viewLink(Boolean(state.report) && !getEl("report-drawer")?.classList.contains("hidden"));
 }
 
 function exportInfo(title: string): ExportInfo | null {
@@ -1597,6 +1609,7 @@ function applyRelief(): void {
     // Older engines without terrain support: leave the map flat.
   }
   renderReliefControls();
+  scheduleUrlSync();
 }
 
 function applyOpacity(): void {
@@ -1633,6 +1646,7 @@ function applyOpacity(): void {
   for (const id of ids.letters) set(id, "text-opacity", o.records);
   set("approved-circle", "circle-opacity", o.approved);
   set("approved-circle", "circle-stroke-opacity", o.approved);
+  scheduleUrlSync();
 }
 
 function saveOpacity(): void {
@@ -1774,6 +1788,7 @@ function setCompare(on: boolean): void {
 }
 
 function positionCompare(): void {
+  scheduleUrlSync();
   const pos = state.comparePos;
   const m = getEl("compare-map");
   if (m) m.style.clipPath = `inset(0 0 0 ${pos}%)`;
@@ -1794,6 +1809,7 @@ async function findLatestImageryDate(): Promise<void> {
     try {
       const res = await fetch(gibsTiles(d)[0].replace("{z}", "0").replace("{y}", "0").replace("{x}", "0"), { mode: "cors" });
       if (res.ok) {
+        if (state.gibsDateFromLink) return;
         state.gibsDate = d;
         if (!validImageryDate(state.gibsCompareDate, today) || state.gibsCompareDate >= d) state.gibsCompareDate = addDays(d, -182);
         setGibsTiles(state.mapInstance, "basemap-gibs", d);
@@ -1884,15 +1900,192 @@ function plainAttribution(html: unknown): string {
     .trim();
 }
 
-function reportPageLink(): string {
+function reportParams(): Record<string, string> | undefined {
   const r = state.report;
-  if (!r) return "";
-  const base = `${window.location.origin}${window.location.pathname}`;
-  const ds = state.dataset ? state.dataset.id : "";
-  if (r.kind === "country") return reportLink(base, { dataset: ds, report: "country", country: r.country.code });
+  if (!r) return undefined;
+  if (r.kind === "country") return { report: "country", country: r.country.code };
   const props: any = r.props;
   const shardPath = String(props.shard_path || r.shard?.basin?.shard_path || "");
-  return reportLink(base, { dataset: ds, report: "basin", level: r.level, basin: props.hybas_id, shard: shardPath });
+  return { report: "basin", level: r.level, basin: String(props.hybas_id), shard: shardPath };
+}
+
+/** Link that opens the current view with the current report open. */
+function reportPageLink(): string {
+  return state.report ? viewLink(true) : "";
+}
+
+// --- Stage 13: the whole view in the page address -----------------------------------------------------
+
+function collectView(withReport: boolean): ViewState {
+  const map = state.mapInstance;
+  const mm = selectedMonthly();
+  const v: ViewState = {
+    dataset: state.dataset ? state.dataset.id : undefined,
+    report: withReport ? reportParams() : undefined,
+    hide: [!state.showBasins ? "basins" : "", !state.showOccurrences ? "records" : "", !state.showApproved ? "approved" : ""].filter(Boolean),
+    level: state.levelMode,
+    metric: state.selectedMetric !== "occurrence_count" ? state.selectedMetric : undefined,
+    month: mm && mm.kind === "monthly" ? state.monthIndex : undefined,
+    lockScale: mm && mm.kind === "monthly" && state.monthScale === "lock" ? true : undefined,
+    threshold: mm && mm.season && state.seasonThreshold[mm.season] !== SEASON_DEFAULTS[mm.season] ? state.seasonThreshold[mm.season] : undefined,
+    seasonTotal: mm && mm.season && state.seasonMeasure === "total" ? true : undefined,
+    background: state.basemap !== DEFAULT_BASEMAP ? state.basemap : undefined,
+    date: state.basemap === "gibs" ? state.gibsDate : undefined,
+    compare: state.gibsCompare || undefined,
+    date2: state.gibsCompare ? state.gibsCompareDate : undefined,
+    comparePos: state.gibsCompare ? state.comparePos : undefined,
+    hillshade: state.hillshade || undefined,
+    elevation: state.elevationColours || undefined,
+    terrain: state.terrain3d ? state.exaggeration : undefined,
+    opacity: opacityDiff(state.opacity),
+    pin: state.pinned ? pinParam() : undefined,
+  };
+  if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
+    v.taxon = { kind: state.selection.kind, label: state.selection.label };
+  }
+  const span = state.manifest ? (state.manifest as any).temporal_coverage : null;
+  const y0 = span && span.min_year > 0 ? span.min_year : 1900;
+  const y1 = span && span.max_year > 0 ? span.max_year : new Date().getFullYear();
+  if (state.minYear !== y0 || state.maxYear !== y1) v.years = [state.minYear, state.maxYear];
+  if (state.usingMapLibre && map) {
+    const c = map.getCenter();
+    v.camera = { lng: c.lng, lat: c.lat, zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+  }
+  return v;
+}
+
+let pinnedShard = "";
+function pinParam(): { level: string; id: string; shard: string } | undefined {
+  const p = state.pinned;
+  return p && pinnedShard ? { level: p.level, id: p.id, shard: pinnedShard } : undefined;
+}
+
+function viewLink(withReport: boolean): string {
+  const q = encodeView(collectView(withReport));
+  return `${window.location.origin}${window.location.pathname}${q ? `?${q}` : ""}`;
+}
+
+let urlTimer: any = null;
+/** Keep the address bar on the current view, so copying it from the browser shares the view too. */
+function scheduleUrlSync(): void {
+  if (!state.viewReady) return;
+  if (urlTimer) clearTimeout(urlTimer);
+  urlTimer = setTimeout(() => {
+    try {
+      const drawerOpen = !getEl("report-drawer")?.classList.contains("hidden");
+      window.history.replaceState(null, "", viewLink(drawerOpen));
+    } catch (_err) {
+      // Some embedded contexts refuse history changes; the Share view button still works.
+    }
+  }, 500);
+}
+
+/** Settings that must be in place before the map is built (background, layer, relief, opacity, years, level). */
+function applyViewEarly(v: ViewState): void {
+  if (v.background && (v.background === "none" || v.background === "gibs" || BASEMAPS.some((b) => b.id === v.background))) {
+    state.basemap = v.background;
+    const sel = getEl("select-basemap");
+    if (sel) sel.value = state.basemap;
+  }
+  if (v.date) {
+    state.gibsDate = v.date;
+    state.gibsDateFromLink = true;
+  }
+  if (v.date2) state.gibsCompareDate = v.date2;
+  if (v.comparePos !== undefined) state.comparePos = v.comparePos;
+  const metricSel = getEl("select-metric");
+  if (v.metric && metricSel && [...metricSel.options].some((o: any) => o.value === v.metric)) {
+    state.selectedMetric = v.metric;
+    metricSel.value = v.metric;
+  }
+  if (v.month !== undefined) state.monthIndex = v.month;
+  if (v.lockScale) state.monthScale = "lock";
+  const mm = selectedMonthly();
+  if (v.threshold !== undefined && mm && mm.season) state.seasonThreshold[mm.season] = v.threshold;
+  if (v.seasonTotal) state.seasonMeasure = "total";
+  if (v.hillshade) state.hillshade = true;
+  if (v.elevation) state.elevationColours = true;
+  if (v.terrain) {
+    state.terrain3d = true;
+    state.exaggeration = v.terrain;
+  }
+  if (v.opacity) state.opacity = { ...state.opacity, ...v.opacity };
+  if (v.hide) {
+    state.showBasins = !v.hide.includes("basins");
+    state.showOccurrences = !v.hide.includes("records");
+    state.showApproved = !v.hide.includes("approved");
+    const set = (id: string, on: boolean) => {
+      const el = getEl(id);
+      if (el) el.checked = on;
+    };
+    set("toggle-basins", state.showBasins);
+    set("toggle-occurrences", state.showOccurrences);
+    set("toggle-approved", state.showApproved);
+  }
+  if (v.years) {
+    state.minYear = v.years[0];
+    state.maxYear = v.years[1];
+    const a = getEl("filter-year-min");
+    const b = getEl("filter-year-max");
+    if (a) a.value = String(state.minYear);
+    if (b) b.value = String(state.maxYear);
+  }
+  const levelSel = getEl("select-basin-level");
+  if (v.level && (v.level === "auto" || state.levels.some((l) => l.key === v.level))) {
+    state.levelMode = v.level;
+    if (levelSel) levelSel.value = v.level;
+  }
+  renderReliefControls();
+  renderImageryControls();
+  renderOpacityControls();
+  renderClimateControls();
+}
+
+let resolveMapLoaded: any = null;
+const mapLoadedPromise: Promise<void> = new Promise((res) => {
+  resolveMapLoaded = res;
+});
+
+/** Settings that need the map, the names or a basin file: selection, pinned basin, comparison, camera. */
+async function applyViewLate(v: ViewState): Promise<void> {
+  if (!state.usingMapLibre || !state.mapInstance) return;
+  const map = state.mapInstance;
+  // Wait until the style itself is parsed (layers can be added), not for every tile.
+  const styleReady = new Promise<void>((res) => {
+    const t0 = Date.now();
+    const check = () => {
+      if ((map.style && map.style._loaded) || Date.now() - t0 > 15000) res();
+      else setTimeout(check, 150);
+    };
+    check();
+  });
+  await Promise.race([mapLoadedPromise, styleReady]);
+  const taxon = v.taxon;
+  if (taxon) {
+    const want = taxon.label.toLowerCase();
+    const entry = state.taxonEntries.find((e) => e.kind === taxon.kind && e.label.toLowerCase() === want)
+      || state.taxonEntries.find((e) => e.label.toLowerCase() === want);
+    if (entry) applySelection(entry);
+  }
+  if (v.pin && state.manifest) {
+    try {
+      const url = resolveDataUrl(state.publicDataUrl, `/releases/${state.manifest.current_version}/${v.pin.shard}`);
+      const doc = await fetchJsonWithTimeout(url, 8000);
+      const shard: any = shardEntry(doc, v.pin.id);
+      if (shard && shard.basin) {
+        state.pinned = basinSnapshot(state.manifest, shard.basin, shard, v.pin.level);
+        pinnedShard = v.pin.shard;
+        setPinnedHighlight();
+      }
+    } catch (_err) {
+      // The pinned basin could not be loaded: open the view without it.
+    }
+  }
+  if (v.compare && state.basemap === "gibs") setCompare(true);
+  if (v.camera) {
+    const c = v.camera;
+    map.jumpTo({ center: [c.lng, c.lat], zoom: c.zoom, bearing: c.bearing, pitch: c.pitch });
+  }
 }
 
 function addReportHighlight(map: any, levelKey: string, hybasId: string): string[] {
@@ -2134,7 +2327,7 @@ async function openReportFromLink(): Promise<boolean> {
     await loadAndRenderBasinShard({ ...shard.basin, shard_path: link.shard } as any, level);
     if (state.report) openReportDrawer();
     const bb = shard.bbox;
-    if (state.mapInstance && Array.isArray(bb)) state.mapInstance.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 48, duration: 0 });
+    if (!state.initialView.camera && state.mapInstance && Array.isArray(bb)) state.mapInstance.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 48, duration: 0 });
     return true;
   } catch (_err) {
     return false;
@@ -2164,6 +2357,28 @@ function bindStage10Controls(): void {
   });
   getEl("btn-export")?.addEventListener("click", () => openExportModal());
   getEl("export-cancel")?.addEventListener("click", () => closeExportModal());
+  getEl("btn-share-view")?.addEventListener("click", async () => {
+    const btn = getEl("btn-share-view");
+    const link = viewLink(Boolean(state.report) && !getEl("report-drawer")?.classList.contains("hidden"));
+    try {
+      window.history.replaceState(null, "", link);
+    } catch (_err) {
+      // ignore
+    }
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(link);
+      ok = true;
+    } catch (_err) {
+      ok = false;
+    }
+    if (btn) {
+      btn.textContent = ok ? "Link copied" : "Link is in the address bar";
+      setTimeout(() => {
+        btn.textContent = "Share view";
+      }, 2200);
+    }
+  });
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
   getEl("export-copy-description")?.addEventListener("click", () => {
     const box = getEl("export-description");
@@ -2598,8 +2813,18 @@ function initMapLibreIfAvailable(): boolean {
     // Only a failure before the first render (e.g. no WebGL) switches to the SVG fallback. Tile and
     // glyph errors (a basemap provider being slow or offline) must not tear down a working map.
     let mapLoaded = false;
+    // A shared view only needs the style and sources, not every background tile: resolve on whichever
+    // comes first (a slow or blocked tile host can hold back "load" for a long time).
+    const markReady = () => {
+      if (resolveMapLoaded) resolveMapLoaded();
+    };
+    map.once("idle", markReady);
+    map.on("styledata", () => {
+      if (map.isStyleLoaded()) markReady();
+    });
     map.on("load", () => {
       mapLoaded = true;
+      markReady();
       syncMapFiltersAndLayers();
       applyRelief();
       applyOpacity();
@@ -2611,6 +2836,7 @@ function initMapLibreIfAvailable(): boolean {
       choroplethTimer = setTimeout(() => updateChoropleth(), 250);
     };
     map.on("moveend", scheduleChoropleth);
+    map.on("moveend", () => scheduleUrlSync());
     let idleCount = 0;
     map.on("idle", () => {
       // The first idle events come once tiles have loaded: compute the initial colour domain then.
@@ -2751,6 +2977,7 @@ function syncMapFiltersAndLayers(): void {
     }
     if (map.getLayer("basemap-gibs")) map.setLayoutProperty("basemap-gibs", "visibility", state.basemap === "gibs" ? "visible" : "none");
     applyOpacity();
+    scheduleUrlSync();
   } else {
     renderSvgMapFallback();
   }
@@ -3187,6 +3414,8 @@ async function bootstrap(): Promise<void> {
   applyReleaseYearRange(manifest);
   const taxonomyReady = loadTaxonomy(manifest).then(() => initTaxonSearch()).catch(() => undefined);
   populateBasinControls(manifest);
+  state.initialView = parseView(window.location.search, isoDate(new Date()));
+  applyViewEarly(state.initialView);
   state.countriesReady = loadCountries(manifest).catch(() => undefined);
 
   const versionBadge = getEl("badge-version");
@@ -3288,8 +3517,13 @@ async function bootstrap(): Promise<void> {
     switchToSvgFallback("Interactive Vector SVG (PMTiles-backed)");
   }
 
-  // A report link (?report=...) opens that report; otherwise auto-select the first basin of small demo releases.
-  if (await openReportFromLink()) return;
+  // A shared link restores its view (Stage 13) and opens its report (?report=...); otherwise auto-select
+  // the first basin of small demo releases.
+  const openedReport = await openReportFromLink();
+  await applyViewLate(state.initialView);
+  state.viewReady = true;
+  scheduleUrlSync();
+  if (openedReport || hasView(state.initialView)) return;
   if (state.basinsGeojson.length > 0) {
     loadAndRenderBasinShard(
       state.basinsGeojson[0].properties as unknown as BasinScalarProperties
