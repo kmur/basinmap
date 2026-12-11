@@ -198,21 +198,36 @@ def _signed_area(ring: Sequence[Tuple[int, int]]) -> int:
     return area
 
 
-def _encode_polygon_geometry(rings: Sequence[Sequence[Tuple[int, int]]]) -> List[int]:
+def _encode_polygon_geometry(rings: Sequence[Sequence[Tuple[int, int]]],
+                             exterior: Optional[Sequence[bool]] = None) -> List[int]:
+    """Encode polygon rings. ``exterior`` marks which rings are outer rings (a multipolygon has one
+    per part); without it only the first ring is outer and the rest are holes (a single polygon).
+
+    2026-12-11: multipolygon basins (deltas, island groups) used to be passed as one ring list, so
+    every part after the first was written as a hole and drawn unfilled.
+    """
     cmds: List[int] = []
     cx, cy = 0, 0
+    have_outer = False
     for idx, raw_ring in enumerate(rings):
+        is_outer = bool(exterior[idx]) if exterior is not None else idx == 0
+        if is_outer:
+            have_outer = False
         if len(raw_ring) < 3:
             continue
         ring = list(raw_ring)
         area = _signed_area(ring)
         if area == 0:
             continue
-        # MVT spec: exterior ring (idx == 0) clockwise in screen coords (area > 0)
-        if idx == 0 and area < 0:
+        if not is_outer and not have_outer:
+            continue  # a hole whose outer ring was dropped would be read as a new outer ring
+        # MVT spec: exterior rings clockwise in screen coords (area > 0), holes anticlockwise
+        if is_outer and area < 0:
             ring.reverse()
-        elif idx > 0 and area > 0:
+        elif not is_outer and area > 0:
             ring.reverse()
+        if is_outer:
+            have_outer = True
 
         x0, y0 = ring[0]
         cmds.append((CMD_MOVETO & 0x7) | (1 << 3))
@@ -256,7 +271,7 @@ def encode_mvt_tile(
             if geom_type == GEOM_POINT:
                 geom_cmds = _encode_point_geometry(feat["geometry"])
             elif geom_type == GEOM_POLYGON:
-                geom_cmds = _encode_polygon_geometry(feat["geometry"])
+                geom_cmds = _encode_polygon_geometry(feat["geometry"], feat.get("exterior"))
             else:
                 raise ValueError(f"Unsupported MVT geom_type: {geom_type}")
 

@@ -109,7 +109,9 @@ def _polygon_rings_for_tile(
     zoom: int,
     tx: int,
     ty: int,
+    exterior: Optional[List[bool]] = None,
 ) -> List[List[Tuple[int, int]]]:
+    """Rings of one feature in one tile; ``exterior`` (if given) is filled with True for each outer ring."""
     gtype = geometry.get("type")
     coords = geometry.get("coordinates", [])
     polygons = [coords] if gtype == "Polygon" else (coords if gtype == "MultiPolygon" else [])
@@ -120,10 +122,14 @@ def _polygon_rings_for_tile(
         clipped_ext = project_polygon_to_tile(poly[0], zoom, tx, ty, DEFAULT_EXTENT)
         if clipped_ext is not None:
             rings_out.append(clipped_ext)
+            if exterior is not None:
+                exterior.append(True)
             for hole in poly[1:]:
                 clipped_hole = project_polygon_to_tile(hole, zoom, tx, ty, DEFAULT_EXTENT)
                 if clipped_hole is not None:
                     rings_out.append(clipped_hole)
+                    if exterior is not None:
+                        exterior.append(False)
     return rings_out
 
 
@@ -151,13 +157,15 @@ def build_basins_pmtiles(
             for ty in range(y_start, y_end + 1):
                 tile_features: List[Dict[str, Any]] = []
                 for idx, feat in enumerate(basin_features, start=1):
-                    rings = _polygon_rings_for_tile(feat["geometry"], z, tx, ty)
+                    exterior: List[bool] = []
+                    rings = _polygon_rings_for_tile(feat["geometry"], z, tx, ty, exterior)
                     if not rings:
                         continue
                     tile_features.append(
                         {
                             "id": idx,
                             "geom_type": GEOM_POLYGON,
+                            "exterior": exterior,
                             "geometry": rings,
                             "properties": dict(feat["properties"]),
                         }

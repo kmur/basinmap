@@ -412,3 +412,58 @@ class TestS3Publish(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMultiPolygonBasins(unittest.TestCase):
+    """2026-12-11: every part of a multipolygon basin (delta, island group) must be filled, not a hole."""
+
+    @staticmethod
+    def _ring_areas(cmds):
+        rings, cur, x, y, i = [], [], 0, 0, 0
+        while i < len(cmds):
+            op, cnt = cmds[i] & 7, cmds[i] >> 3
+            i += 1
+            if op == 7:
+                rings.append(cur)
+                cur = []
+                continue
+            for _ in range(cnt):
+                x += (cmds[i] >> 1) ^ -(cmds[i] & 1)
+                y += (cmds[i + 1] >> 1) ^ -(cmds[i + 1] & 1)
+                i += 2
+                if op == 1:
+                    cur = [(x, y)]
+                else:
+                    cur.append((x, y))
+        def area(r):
+            return sum(r[k][0] * r[(k + 1) % len(r)][1] - r[(k + 1) % len(r)][0] * r[k][1] for k in range(len(r)))
+        return [area(r) for r in rings]
+
+    def test_parts_are_outer_rings_and_holes_stay_holes(self) -> None:
+        import gzip
+        import release_tiling
+        from pmtiles_writer import decode_mvt_tile  # type: ignore
+
+        def sq(x, y, d):
+            return [[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]
+        geom = {"type": "MultiPolygon", "coordinates": [
+            [sq(6.0, 4.0, 1.0)],                     # main part
+            [sq(8.4, 3.2, 0.5)],                     # an island (Bioko-like)
+            [sq(9.0, 1.0, 1.0), sq(9.3, 1.3, 0.3)],  # a part with a lake
+        ]}
+        feats = [{"geometry": geom, "properties": {"hybas_id": "1", "occurrence_count": 5}}]
+        tiles = release_tiling.build_basin_tiles(feats, 3, 3)
+        (blob,) = tiles.values()
+        (f,) = decode_mvt_tile(gzip.decompress(blob))["basins"]["features"]
+        signs = [a > 0 for a in self._ring_areas(f["geometry"])]
+        self.assertEqual(signs, [True, True, True, False], "outer, outer, outer, hole")
+
+    def test_single_polygon_unchanged(self) -> None:
+        from pmtiles_writer import _encode_polygon_geometry  # type: ignore
+        outer = [(0, 0), (0, 100), (100, 100), (100, 0)]
+        hole = [(10, 10), (20, 10), (20, 20), (10, 20)]
+        signs = [a > 0 for a in self._ring_areas(_encode_polygon_geometry([outer, hole]))]
+        self.assertEqual(signs, [True, False])
+        # A hole whose outer ring was dropped (degenerate after clipping) is left out, not drawn as a part.
+        flat = [(0, 0), (5, 0), (10, 0)]
+        self.assertEqual(self._ring_areas(_encode_polygon_geometry([flat, hole], [True, False])), [])

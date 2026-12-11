@@ -148,6 +148,7 @@ def build_basin_tiles(
             for tx in range(x0, x1 + 1):
                 for ty in range(y0, y1 + 1):
                     rings: List[List[Tuple[int, int]]] = []
+                    exterior: List[bool] = []
                     for poly in iter_polygons(geom):
                         if not poly:
                             continue
@@ -155,15 +156,18 @@ def build_basin_tiles(
                         if outer is None:
                             continue
                         rings.append(outer)
+                        exterior.append(True)  # every part of a multipolygon is filled
                         for hole in poly[1:]:
                             ph = project_polygon_to_tile(hole, z, tx, ty, DEFAULT_EXTENT)
                             if ph is not None:
                                 rings.append(ph)
+                                exterior.append(False)
                     if rings:
                         per_tile[(tx, ty)].append(
                             {
                                 "id": idx + 1,
                                 "geom_type": GEOM_POLYGON,
+                                "exterior": exterior,
                                 "geometry": rings,
                                 "properties": dict(feat["properties"]),
                             }
