@@ -277,16 +277,30 @@ jobs:
         run: |
           mkdir -p "$WORK/gshhg"
           ZIP="$WORK/gshhg/gshhg-shp-2.3.7.zip"
-          if [ ! -s "$ZIP" ]; then
-            curl -fL --retry 3 --retry-delay 20 -A "basinmap-release-builder" -o "$ZIP" \
-              "https://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip" \
-            || curl -fL --retry 3 --retry-delay 20 -A "basinmap-release-builder" -o "$ZIP" \
-              "https://www.ngdc.noaa.gov/mgg/shorelines/data/gshhg/latest/gshhg-shp-2.3.7.zip" \
-            || { rm -f "$ZIP"; echo "::warning::GSHHG download failed; building without the land check"; exit 0; }
+          MIRROR="basinmap-public-data-staging/vendor/gshhg/gshhg-shp-2.3.7.zip"
+          ok() { python3 -c "import sys,zipfile; sys.exit(0 if 'GSHHS_shp/h/GSHHS_h_L1.shp' in zipfile.ZipFile(sys.argv[1]).namelist() else 1)" "$1" 2>/dev/null; }
+          if [ -s "$ZIP" ] && ok "$ZIP"; then
+            echo "GSHHG from the Actions cache"
+          else
+            rm -f "$ZIP"
+            if npx wrangler r2 object get "$MIRROR" --remote --file "$ZIP" >/dev/null 2>&1 && ok "$ZIP"; then
+              echo "GSHHG from our R2 copy ($MIRROR)"
+            else
+              rm -f "$ZIP"
+              echo "No R2 copy; trying SOEST (GitHub runners often cannot connect)"
+              if curl -fL --connect-timeout 30 --max-time 900 --retry 1 -o "$ZIP" \
+                   "https://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip" && ok "$ZIP"; then
+                npx wrangler r2 object put "$MIRROR" --remote --file "$ZIP" --content-type application/zip >/dev/null 2>&1 \
+                  && echo "Stored a copy at $MIRROR for later builds" || echo "::notice::could not store the GSHHG copy in R2"
+              else
+                rm -f "$ZIP"
+                echo "::warning::GSHHG not available (no R2 copy at $MIRROR, SOEST unreachable); building without the land check"
+                exit 0
+              fi
+            fi
           fi
           ls -l "$ZIP"
           sha256sum "$ZIP"
-          python3 -c "import sys,zipfile; print([n for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.endswith('_L1.shp')])" "$ZIP"
 
       - name: Build release
         run: |
