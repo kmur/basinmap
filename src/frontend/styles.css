@@ -944,3 +944,18 @@ body.embed .drawer { top: 0; }
 .featured-link span { color: var(--text-muted); }
 .featured-link small { color: var(--accent-strong); font-size: 0.7rem; }
 
+/* Stage 19 part 4: guided tour */
+.tour-ring { position: fixed; z-index: 90; border: 3px solid #f59e0b; border-radius: 8px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(11, 37, 56, 0.38); transition: all 0.2s ease; }
+.tour-pop { position: fixed; z-index: 91; width: min(320px, calc(100vw - 16px)); background: var(--bg-surface); border-radius: 10px;
+  padding: 0.8rem 0.9rem; box-shadow: 0 12px 40px rgba(11, 37, 56, 0.35); font-size: 0.85rem; line-height: 1.45; }
+.tour-pop h2 { font-size: 1rem; margin: 0.1rem 0 0.35rem; }
+.tour-pop p { margin: 0 0 0.6rem; }
+.tour-pop .btn-row { display: flex; gap: 0.4rem; align-items: center; }
+.tour-pop .tour-close { margin-left: auto; }
+.tour-count { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.tour-offer { position: absolute; left: 50%; bottom: 3.2rem; transform: translateX(-50%); z-index: 20; display: flex; gap: 0.5rem; align-items: center;
+  flex-wrap: wrap; justify-content: center; max-width: calc(100% - 1.5rem); background: rgba(255, 255, 255, 0.97); border: 1px solid var(--border-color);
+  border-radius: 8px; padding: 0.45rem 0.7rem; font-size: 0.82rem; box-shadow: 0 6px 20px rgba(11, 37, 56, 0.2); }
+@media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }
+

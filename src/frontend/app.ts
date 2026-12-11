@@ -91,6 +91,7 @@ import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, se
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, embedSnippet, embedUrl, fullMapUrl } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
+import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
@@ -2843,6 +2844,7 @@ function bindStage10Controls(): void {
     void copyFrom("share-embed-code", "Embed code copied: paste it into your page's HTML.");
   });
   getEl("share-embed-height")?.addEventListener("change", () => refreshEmbedCode());
+  getEl("btn-tour")?.addEventListener("click", () => startTour());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
   getEl("export-copy-description")?.addEventListener("click", () => {
     const box = getEl("export-description");
@@ -4367,6 +4369,152 @@ function renderDatasetSelector(): void {
   });
 }
 
+// --- Stage 19 part 4: guided tour ----------------------------------------------------------------------
+
+const tour: any = { steps: [], i: 0, ring: null, pop: null, onKey: null, onMove: null };
+
+function tourSeen(): boolean {
+  try {
+    return window.localStorage.getItem(TOUR_SEEN_KEY) === "1";
+  } catch (_err) {
+    return false;
+  }
+}
+
+function markTourSeen(): void {
+  try {
+    window.localStorage.setItem(TOUR_SEEN_KEY, "1");
+  } catch (_err) {
+    // Storage unavailable: the offer may come back next visit.
+  }
+}
+
+function tourTargetVisible(selector: string): boolean {
+  const el: any = document.querySelector(selector);
+  if (!el || el.closest(".hidden")) return false;
+  return el.getClientRects().length > 0;
+}
+
+/** Offer the tour once on a first visit (a small note over the map); never in an embedded map. */
+function offerTour(openedSearch: string): void {
+  // The address as the page was opened: the URL sync adds the camera (v=) moments later.
+  if (embedMode || !shouldOfferTour(openedSearch, tourSeen())) return;
+  const viewport = document.querySelector(".map-viewport");
+  if (!viewport || getEl("tour-offer")) return;
+  const box = document.createElement("div");
+  box.id = "tour-offer";
+  box.className = "tour-offer";
+  box.setAttribute("role", "status");
+  box.innerHTML = `<span>New here? A one-minute tour shows what the map can do.</span>
+    <button id="tour-offer-start" class="btn btn-small btn-primary" type="button">Take the tour</button>
+    <button id="tour-offer-no" class="btn btn-small btn-ghost" type="button">No thanks</button>`;
+  viewport.appendChild(box);
+  getEl("tour-offer-start")?.addEventListener("click", () => {
+    box.remove();
+    startTour();
+  });
+  getEl("tour-offer-no")?.addEventListener("click", () => {
+    box.remove();
+    markTourSeen();
+  });
+}
+
+function startTour(): void {
+  getEl("tour-offer")?.remove();
+  endTour(false);
+  tour.steps = activeSteps(TOUR_STEPS, tourTargetVisible);
+  if (!tour.steps.length) return;
+  tour.i = 0;
+  tour.ring = document.createElement("div");
+  tour.ring.className = "tour-ring";
+  tour.ring.setAttribute("aria-hidden", "true");
+  tour.pop = document.createElement("div");
+  tour.pop.className = "tour-pop";
+  tour.pop.setAttribute("role", "dialog");
+  tour.pop.setAttribute("aria-modal", "false");
+  tour.pop.setAttribute("aria-labelledby", "tour-title");
+  document.body.appendChild(tour.ring);
+  document.body.appendChild(tour.pop);
+  tour.onKey = (e: any) => {
+    if (e.key === "Escape") endTour(true);
+    else if (e.key === "ArrowRight") showTourStep(tour.i + 1);
+    else if (e.key === "ArrowLeft") showTourStep(tour.i - 1);
+  };
+  tour.onMove = () => placeTour();
+  document.addEventListener("keydown", tour.onKey);
+  window.addEventListener("resize", tour.onMove);
+  document.addEventListener("scroll", tour.onMove, true);
+  showTourStep(0);
+}
+
+function showTourStep(i: number): void {
+  if (!tour.pop) return;
+  if (i >= tour.steps.length) {
+    endTour(true);
+    return;
+  }
+  tour.i = Math.max(0, i);
+  const step = tour.steps[tour.i];
+  const n = tour.steps.length;
+  tour.pop.innerHTML = `<div class="tour-count">${tour.i + 1} of ${n}</div>
+    <h2 id="tour-title">${escapeHtml(step.title)}</h2>
+    <p>${escapeHtml(step.text)}</p>
+    <div class="btn-row">
+      ${tour.i > 0 ? '<button type="button" class="btn btn-small btn-ghost" data-tour="back">Back</button>' : ""}
+      <button type="button" class="btn btn-small btn-primary" data-tour="next">${tour.i + 1 === n ? "Done" : "Next"}</button>
+      <button type="button" class="btn btn-small btn-ghost tour-close" data-tour="close" aria-label="Close the tour">Close</button>
+    </div>`;
+  tour.pop.querySelectorAll("[data-tour]").forEach((b: any) => b.addEventListener("click", () => {
+    const what = b.getAttribute("data-tour");
+    if (what === "next") showTourStep(tour.i + 1);
+    else if (what === "back") showTourStep(tour.i - 1);
+    else endTour(true);
+  }));
+  const el: any = document.querySelector(step.target);
+  // On a phone the popover is a sheet at the bottom: bring the target to the middle so it stays visible.
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: window.innerWidth < 560 ? "center" : "nearest", inline: "nearest" });
+  placeTour();
+  const next = tour.pop.querySelector('[data-tour="next"]');
+  if (next) next.focus();
+}
+
+function placeTour(): void {
+  if (!tour.pop || !tour.ring) return;
+  const step = tour.steps[tour.i];
+  const el: any = step ? document.querySelector(step.target) : null;
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const pad = 4;
+  // A large target (the map) gets its ring inside the screen.
+  const box = { left: Math.max(2, r.left - pad), top: Math.max(2, r.top - pad), width: 0, height: 0 };
+  box.width = Math.min(window.innerWidth - 2, r.right + pad) - box.left;
+  box.height = Math.min(window.innerHeight - 2, r.bottom + pad) - box.top;
+  Object.assign(tour.ring.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+  const big = box.width > window.innerWidth * 0.5 && box.height > window.innerHeight * 0.5;
+  const target = big ? { left: box.left + box.width / 2 - 1, top: box.top + 24, width: 2, height: 2 } : box;
+  const p = placePopover(target, { width: tour.pop.offsetWidth, height: tour.pop.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
+  Object.assign(tour.pop.style, { left: `${Math.round(p.left)}px`, top: `${Math.round(p.top)}px` });
+  tour.pop.setAttribute("data-side", big ? "over" : p.side);
+}
+
+function endTour(seen: boolean): void {
+  if (tour.onKey) document.removeEventListener("keydown", tour.onKey);
+  if (tour.onMove) {
+    window.removeEventListener("resize", tour.onMove);
+    document.removeEventListener("scroll", tour.onMove, true);
+  }
+  tour.ring?.remove();
+  tour.pop?.remove();
+  tour.ring = null;
+  tour.pop = null;
+  tour.onKey = null;
+  tour.onMove = null;
+  if (seen) {
+    markTourSeen();
+    getEl("btn-tour")?.focus();
+  }
+}
+
 /** Stage 19 part 2: featured views, one click each (open on a first visit and on the view itself). */
 function renderFeatured(): void {
   const card = getEl("featured-card");
@@ -4601,9 +4749,15 @@ async function bootstrap(): Promise<void> {
   // A shared link restores its view (Stage 13) and opens its report (?report=...); otherwise auto-select
   // the first basin of small demo releases.
   const openedReport = await openReportFromLink();
+  const openedSearch = window.location.search;
   await applyViewLate(state.initialView);
   state.viewReady = true;
   scheduleUrlSync();
+  // Stage 19 part 4: ?tour=1 starts the tour (a link for challenge judges); a first visit is offered it.
+  if (!embedMode) {
+    if (new URLSearchParams(openedSearch).get("tour") === "1") setTimeout(() => startTour(), 600);
+    else setTimeout(() => offerTour(openedSearch), 1500);
+  }
   if (openedReport || hasView(state.initialView)) return;
   if (state.basinsGeojson.length > 0) {
     loadAndRenderBasinShard(
