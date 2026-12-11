@@ -209,3 +209,19 @@ test("species numbered by points, unnamed rows last", () => {
   assert.deepEqual(g.map((x) => [x.num, x.name, x.rows]), [[1, "Alpha aa", [2, 3]], [2, "Beta bb", [1]], [3, "", [4]]]);
   assert.equal(g[2].color, "#6b7280");
 });
+
+test("a column headed 'name' is the species only when its values look like scientific names", () => {
+  const places = readTable("name,latitude,longitude\nMonkey Bay,-14.08,34.92\nKigoma,-4.88,29.63\nlake shore 3,-13.5,34.5");
+  const m1 = suggestMapping(places);
+  assert.equal(m1.species, -1);
+  assert.equal(m1.locality, 0);
+  assert.equal(m1.lat, 1);
+  const species = readTable("name,latitude,longitude\nMaylandia zebra,-14.08,34.92\nTropheus moorii,-4.88,29.63");
+  const m2 = suggestMapping(species);
+  assert.equal(m2.species, 0);
+  assert.equal(m2.locality, -1);
+  const both = readTable("name,site,lat,lon\nMonkey Bay,Cape Maclear,-14.08,34.92");
+  const m3 = suggestMapping(both);
+  assert.equal(m3.species, -1);
+  assert.equal(m3.locality, 1, "an explicit locality column keeps its place");
+});

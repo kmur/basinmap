@@ -4371,7 +4371,7 @@ function renderDatasetSelector(): void {
 
 // --- Stage 19 part 4: guided tour ----------------------------------------------------------------------
 
-const tour: any = { steps: [], i: 0, ring: null, pop: null, onKey: null, onMove: null };
+const tour: any = { steps: [], i: 0, ring: null, pop: null, onKey: null, onMove: null, started: false };
 
 function tourSeen(): boolean {
   try {
@@ -4398,7 +4398,7 @@ function tourTargetVisible(selector: string): boolean {
 /** Offer the tour once on a first visit (a small note over the map); never in an embedded map. */
 function offerTour(openedSearch: string): void {
   // The address as the page was opened: the URL sync adds the camera (v=) moments later.
-  if (embedMode || !shouldOfferTour(openedSearch, tourSeen())) return;
+  if (embedMode || tour.started || !shouldOfferTour(openedSearch, tourSeen())) return;
   const viewport = document.querySelector(".map-viewport");
   if (!viewport || getEl("tour-offer")) return;
   const box = document.createElement("div");
@@ -4420,6 +4420,7 @@ function offerTour(openedSearch: string): void {
 }
 
 function startTour(): void {
+  tour.started = true; // no first-visit offer once a tour has begun in this page
   getEl("tour-offer")?.remove();
   endTour(false);
   tour.steps = activeSteps(TOUR_STEPS, tourTargetVisible);

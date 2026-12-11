@@ -356,6 +356,8 @@ const NAME_RULES: any = {
   notes: /^(notes|note|remarks|comment|comments|occurrenceremarks)$/,
 };
 
+const BINOMIAL = /^[A-Z][a-z]+\s+(\([A-Z][a-z]+\)\s+)?[a-z-]{2,}/;
+
 function norm(h: string): string {
   return String(h || "").toLowerCase().replace(/[^a-z]/g, "");
 }
@@ -369,6 +371,16 @@ export function suggestMapping(t: LocTable): LocMapping {
     for (const f of FIELDS) {
       const i = t.headers.findIndex((h, k) => used.indexOf(k) < 0 && NAME_RULES[f].test(norm(h)));
       if (i >= 0) take(f, i);
+    }
+  }
+  // A column headed just "name" holds species in some lists and places in others: decide by its values.
+  if (m.species >= 0 && norm(t.headers[m.species]) === "name") {
+    const vals = t.rows.slice(0, 100).map((r) => String(r[m.species] || "").trim()).filter((v) => v);
+    const binomials = vals.filter((v) => BINOMIAL.test(v)).length;
+    if (vals.length && binomials / vals.length < 0.5) {
+      const i = m.species;
+      m.species = -1;
+      if (m.locality < 0) m.locality = i;
     }
   }
   if (t.format === "bracketed") { take("species", 0); take("locality", 1); take("coords", 2); return m; }
@@ -393,7 +405,7 @@ export function suggestMapping(t: LocTable): LocMapping {
     }
   }
   if (m.species < 0) {
-    const sp = t.headers.map((_, i) => i).find((i) => used.indexOf(i) < 0 && share(i, (v: string) => /^[A-Z][a-z]+\s+(\([A-Z][a-z]+\)\s+)?[a-z-]{2,}/.test(v.trim())) >= 0.5);
+    const sp = t.headers.map((_, i) => i).find((i) => used.indexOf(i) < 0 && share(i, (v: string) => BINOMIAL.test(v.trim())) >= 0.5);
     if (sp !== undefined) take("species", sp);
   }
   return m;

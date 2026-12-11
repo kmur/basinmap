@@ -377,11 +377,16 @@ body {
 }
 
 @media (max-width: 1024px) {
+  /* Narrow screens: the map first, then the details of what was clicked, then the controls (2026-12-11:
+     the controls used to come first, so on a phone the map started about three screens down). */
   .workspace {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 55vh auto;
+    grid-template-rows: 55vh auto auto;
     overflow-y: auto;
   }
+  .workspace > .map-viewport { order: 1; }
+  .workspace > .inspector { order: 2; }
+  .workspace > .sidebar { order: 3; }
   .app-shell {
     height: auto;
     overflow: visible;
@@ -954,8 +959,15 @@ body.embed .drawer { top: 0; }
 .tour-pop .btn-row { display: flex; gap: 0.4rem; align-items: center; }
 .tour-pop .tour-close { margin-left: auto; }
 .tour-count { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.tour-offer { position: absolute; left: 50%; bottom: 3.2rem; transform: translateX(-50%); z-index: 20; display: flex; gap: 0.5rem; align-items: center;
+.tour-offer { position: absolute; left: 50%; top: 3.1rem; transform: translateX(-50%); z-index: 20; display: flex; gap: 0.5rem; align-items: center;
   flex-wrap: wrap; justify-content: center; max-width: calc(100% - 1.5rem); background: rgba(255, 255, 255, 0.97); border: 1px solid var(--border-color);
   border-radius: 8px; padding: 0.45rem 0.7rem; font-size: 0.82rem; box-shadow: 0 6px 20px rgba(11, 37, 56, 0.2); }
 @media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }
+
+/* Phones (2026-12-11): the map tools wrap instead of running under the zoom buttons, and the engine box and
+   fixed layer key give way to the map credits; the colour legend stays. */
+.map-tools { flex-wrap: wrap; max-width: calc(100% - 4rem); }
+@media (max-width: 560px) {
+  #hud-engine, .map-overlay-hud .hud-box:not(#hud-legend) { display: none; }
+}
 
