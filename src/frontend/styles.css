@@ -904,3 +904,27 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .loc-dwca-desc textarea { width: 100%; box-sizing: border-box; }
 .sens-badge { display: inline-block; font-size: 0.68rem; font-weight: 600; padding: 0 0.35rem; border-radius: 3px; background: #fde68a; color: #7c2d12; border: 1px solid #f59e0b; vertical-align: 1px; cursor: help; }
 .sens-line { margin: 0.15rem 0; }
+
+/* ------------------------------------------------------------------ */
+/* Stage 19 part 1: share dialog and embedded maps (?embed=1)          */
+/* ------------------------------------------------------------------ */
+.share-sub { font-size: 0.92rem; margin: 1rem 0 0.2rem; }
+#share-modal .modal-card { width: min(520px, 100%); }
+#share-embed-code { width: 100%; font: 0.75rem/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.4rem; resize: vertical; }
+.embed-bar, .embed-close { display: none; }
+body.embed .top-bar, body.embed .sidebar, body.embed .map-tools, body.embed #hud-engine { display: none !important; }
+body.embed .map-overlay-hud .hud-box:not(#hud-legend) { display: none; } /* the fixed layer key; the metric legend stays */
+body.embed .app-shell { height: 100vh; overflow: hidden; }
+body.embed .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr; overflow: hidden; position: relative; }
+body.embed .map-viewport { min-height: 0; height: 100vh; }
+body.embed .inspector { display: none; position: absolute; top: 2.6rem; left: 0.5rem; bottom: 2.5rem; width: min(340px, calc(100% - 3.6rem)); z-index: 30;
+  border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 28px rgba(11, 37, 56, 0.28); }
+body.embed.embed-details .inspector { display: flex; }
+body.embed .embed-close { display: block; align-self: flex-end; margin: -0.3rem -0.3rem -0.6rem 0; }
+body.embed .embed-bar { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; align-items: center; position: absolute; top: 0.5rem; left: 0.5rem; z-index: 25;
+  max-width: calc(100% - 4rem); background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border-color); border-radius: 6px;
+  padding: 0.25rem 0.55rem; font-size: 0.74rem; line-height: 1.35; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12); }
+body.embed .embed-bar strong { font-weight: 600; }
+body.embed .embed-bar a { color: var(--accent, #0b5f8a); }
+body.embed .drawer { top: 0; }
+

@@ -212,7 +212,7 @@
           <div id="svg-map-container" class="hidden"></div>
           <div class="map-tools">
             <button id="btn-export" class="btn btn-small map-tool-btn" type="button" aria-haspopup="dialog">Export map</button>
-            <button id="btn-share-view" class="btn btn-small map-tool-btn" type="button" title="Copy a link that opens this exact view: position, layers, filters, selection and any open report">Share view</button>
+            <button id="btn-share-view" class="btn btn-small map-tool-btn" type="button" title="A link, or code for another website, that opens this exact view: position, layers, filters, selection and any open report" aria-haspopup="dialog">Share view</button>
             <button id="btn-localities" class="btn btn-small map-tool-btn" type="button" aria-controls="loc-drawer" aria-expanded="false" title="Paste or open your own locality list and check it. Your points stay in this browser.">Your localities</button>
           </div>
           <div class="map-overlay-hud">
@@ -367,6 +367,31 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <button id="export-cancel" class="btn btn-ghost" type="button">Cancel</button>
           </div>
         </form>
+      </div>
+
+      <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-title">
+        <div class="modal-card">
+          <h2 id="share-title">Share this view</h2>
+          <label for="share-link">Link to this exact view</label>
+          <input id="share-link" type="text" readonly />
+          <div class="btn-row">
+            <button id="share-copy-link" class="btn btn-small btn-primary" type="button">Copy link</button>
+          </div>
+          <h3 class="share-sub">Embed on a website</h3>
+          <p class="muted-note">For a society, club or programme page: the map alone, at this view, with the details panel opening over it. The dataset, the GBIF download DOI and a link to the full map stay visible in the frame.</p>
+          <label for="share-embed-height">Height</label>
+          <select id="share-embed-height"></select>
+          <label for="share-embed-code">Code to paste into the page</label>
+          <textarea id="share-embed-code" rows="5" readonly></textarea>
+          <div class="btn-row">
+            <button id="share-copy-embed" class="btn btn-small btn-primary" type="button">Copy embed code</button>
+            <a id="share-embed-preview" class="btn btn-small btn-ghost" href="#" target="_blank" rel="noopener">Preview</a>
+          </div>
+          <p id="share-status" class="muted-note" aria-live="polite"></p>
+          <div class="btn-row">
+            <button id="share-close" class="btn btn-ghost" type="button">Close</button>
+          </div>
+        </div>
       </div>
 
       <aside id="contrib-drawer" class="drawer hidden" aria-label="Contribute and review observations">

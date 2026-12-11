@@ -89,6 +89,7 @@ import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpress
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
+import { EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, embedSnippet, embedUrl, fullMapUrl } from "./embed.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
@@ -2203,9 +2204,123 @@ function pinParam(): { level: string; id: string; shard: string } | undefined {
   return p && pinnedShard ? { level: p.level, id: p.id, shard: pinnedShard } : undefined;
 }
 
-function viewLink(withReport: boolean): string {
-  const q = encodeView(collectView(withReport));
+function viewLink(withReport: boolean, embed?: boolean): string {
+  const v = collectView(withReport);
+  if (embed) v.embed = true;
+  const q = encodeView(v);
   return `${window.location.origin}${window.location.pathname}${q ? `?${q}` : ""}`;
+}
+
+// --- Stage 19 part 1: share dialog and embedded maps ------------------------------------------------
+
+let embedMode = false;
+
+/** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
+function setupEmbed(): void {
+  embedMode = true;
+  document.body.classList.add("embed");
+  const viewport = document.querySelector(".map-viewport");
+  if (viewport && !getEl("embed-bar")) {
+    const bar = document.createElement("div");
+    bar.id = "embed-bar";
+    bar.className = "embed-bar";
+    bar.innerHTML = `<strong id="embed-title">basinmap.org</strong><a id="embed-doi" class="hidden" target="_blank" rel="noopener noreferrer"></a>`
+      + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener">Open full map ↗</a>`;
+    viewport.appendChild(bar);
+  }
+  const inspector = document.querySelector(".inspector");
+  if (inspector && !inspector.querySelector(".embed-close")) {
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn btn-small btn-ghost embed-close";
+    close.textContent = "Close ✕";
+    close.setAttribute("aria-label", "Close the details panel");
+    close.addEventListener("click", () => document.body.classList.remove("embed-details"));
+    inspector.insertBefore(close, inspector.firstChild);
+    // The details panel opens over the map whenever a basin or a record is shown in it.
+    const watch = new MutationObserver(() => {
+      if (state.viewReady) document.body.classList.add("embed-details");
+    });
+    for (const id of ["basin-scalars", "occurrence-details"]) {
+      const el = getEl(id);
+      if (el) watch.observe(el, { childList: true, subtree: true });
+    }
+  }
+}
+
+function updateEmbedBar(): void {
+  if (!embedMode) return;
+  const m: any = state.manifest;
+  const title = getEl("embed-title");
+  if (title) title.textContent = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}`;
+  const doi = getEl("embed-doi");
+  const d = m && m.provenance ? m.provenance.gbif_doi : "";
+  if (doi && d) {
+    doi.textContent = `GBIF.org DOI ${d}`;
+    doi.setAttribute("href", `https://doi.org/${d}`);
+    doi.classList.remove("hidden");
+  }
+  const open = getEl("embed-open");
+  if (open) open.setAttribute("href", fullMapUrl(viewLink(!getEl("report-drawer")?.classList.contains("hidden"))));
+}
+
+function shareTitle(): string {
+  const ds = state.dataset ? state.dataset.title : "basinmap.org";
+  return state.selection ? `${state.selection.label}: ${ds}` : ds;
+}
+
+function refreshEmbedCode(): void {
+  const link = String(getEl("share-link")?.value || "");
+  const height = getEl("share-embed-height")?.value || EMBED_DEFAULT_HEIGHT;
+  const m: any = state.manifest;
+  const code = getEl("share-embed-code");
+  if (code && link) code.value = embedSnippet(link, shareTitle(), height, m && m.provenance ? m.provenance.gbif_doi : "");
+  const preview = getEl("share-embed-preview");
+  if (preview && link) preview.setAttribute("href", embedUrl(link));
+}
+
+function openShareModal(): void {
+  const modal = getEl("share-modal");
+  if (!modal) return;
+  const link = viewLink(Boolean(state.report) && !getEl("report-drawer")?.classList.contains("hidden"));
+  try {
+    window.history.replaceState(null, "", link);
+  } catch (_err) {
+    // Some embedded contexts refuse history changes; the link field still has it.
+  }
+  const input = getEl("share-link");
+  if (input) input.value = link;
+  const sel = getEl("share-embed-height");
+  if (sel && !sel.options.length) {
+    sel.innerHTML = EMBED_HEIGHTS.map((h) => `<option value="${h}" ${h === EMBED_DEFAULT_HEIGHT ? "selected" : ""}>${h} px</option>`).join("");
+  }
+  refreshEmbedCode();
+  const status = getEl("share-status");
+  if (status) status.textContent = "";
+  modal.classList.remove("hidden");
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function closeShareModal(): void {
+  getEl("share-modal")?.classList.add("hidden");
+  getEl("btn-share-view")?.focus();
+}
+
+async function copyFrom(id: string, done: string): Promise<void> {
+  const box = getEl(id);
+  const status = getEl("share-status");
+  if (!box) return;
+  try {
+    await navigator.clipboard.writeText(box.value);
+    if (status) status.textContent = done;
+  } catch (_err) {
+    box.focus();
+    box.select();
+    if (status) status.textContent = "Selected: press Ctrl+C (⌘C on a Mac) to copy.";
+  }
 }
 
 let urlTimer: any = null;
@@ -2216,7 +2331,8 @@ function scheduleUrlSync(): void {
   urlTimer = setTimeout(() => {
     try {
       const drawerOpen = !getEl("report-drawer")?.classList.contains("hidden");
-      window.history.replaceState(null, "", viewLink(drawerOpen));
+      window.history.replaceState(null, "", viewLink(drawerOpen, embedMode));
+      updateEmbedBar();
     } catch (_err) {
       // Some embedded contexts refuse history changes; the Share view button still works.
     }
@@ -2714,28 +2830,18 @@ function bindStage10Controls(): void {
   getEl("btn-export")?.addEventListener("click", () => openExportModal());
   getEl("export-cancel")?.addEventListener("click", () => closeExportModal());
   initLocalities(); // Stage 17: "Your localities" panel
-  getEl("btn-share-view")?.addEventListener("click", async () => {
-    const btn = getEl("btn-share-view");
-    const link = viewLink(Boolean(state.report) && !getEl("report-drawer")?.classList.contains("hidden"));
-    try {
-      window.history.replaceState(null, "", link);
-    } catch (_err) {
-      // ignore
-    }
-    let ok = false;
-    try {
-      await navigator.clipboard.writeText(link);
-      ok = true;
-    } catch (_err) {
-      ok = false;
-    }
-    if (btn) {
-      btn.textContent = ok ? "Link copied" : "Link is in the address bar";
-      setTimeout(() => {
-        btn.textContent = "Share view";
-      }, 2200);
-    }
+  getEl("btn-share-view")?.addEventListener("click", () => openShareModal());
+  getEl("share-close")?.addEventListener("click", () => closeShareModal());
+  getEl("share-modal")?.addEventListener("click", (e: any) => {
+    if (e.target && e.target.id === "share-modal") closeShareModal();
   });
+  getEl("share-copy-link")?.addEventListener("click", () => {
+    void copyFrom("share-link", "Link copied.");
+  });
+  getEl("share-copy-embed")?.addEventListener("click", () => {
+    void copyFrom("share-embed-code", "Embed code copied: paste it into your page's HTML.");
+  });
+  getEl("share-embed-height")?.addEventListener("change", () => refreshEmbedCode());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
   getEl("export-copy-description")?.addEventListener("click", () => {
     const box = getEl("export-description");
@@ -2760,6 +2866,7 @@ function bindStage10Controls(): void {
   document.addEventListener("keydown", (e: any) => {
     if (e.key !== "Escape") return;
     if (!getEl("export-modal")?.classList.contains("hidden")) closeExportModal();
+    else if (!getEl("share-modal")?.classList.contains("hidden")) closeShareModal();
     else if (!getEl("report-drawer")?.classList.contains("hidden")) closeReportDrawer();
   });
 }
@@ -3092,6 +3199,7 @@ function initMapLibreIfAvailable(): boolean {
 
     const map = new maplibre.Map({
       container: "maplibre-container",
+      cooperativeGestures: embedMode, // Stage 19: in a partner's page, scroll the page; Ctrl/⌘ + scroll zooms
       bounds: manifest.spatial_coverage.bbox,
       fitBoundsOptions: { padding: 36 },
       style: {
@@ -4314,6 +4422,7 @@ async function reloadApprovedOverlay(): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
+  if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
   bindControls();
   bindStage10Controls();
   bindClimateControls();
@@ -4369,6 +4478,7 @@ async function bootstrap(): Promise<void> {
     doiBadge.textContent = `GBIF DOI: ${manifest.provenance.gbif_doi}`;
     doiBadge.href = `https://doi.org/${manifest.provenance.gbif_doi}`;
   }
+  updateEmbedBar();
   if (provText) {
     provText.innerHTML = `
       <strong>Snapshot:</strong> ${escapeHtml(manifest.current_version)} (${escapeHtml(manifest.counts.occurrences)} records,

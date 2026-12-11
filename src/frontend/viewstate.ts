@@ -32,6 +32,7 @@ export interface ViewState {
   spread?: number; // Stage 14 spread over time: 0 = all years, else "reached by" year
   trace?: { kind: string; level: string; id: string; main: string }; // Stage 15 river trace
   risk?: string; // Stage 15 downstream at risk for the selected taxon: "intro" or "all"
+  embed?: boolean; // Stage 19: the map alone, for an iframe on a partner's site
 }
 
 const LAYERS = ["basins", "records", "approved"];
@@ -81,6 +82,7 @@ export function encodeView(v: ViewState): string {
   if (v.spread !== undefined) add("sp", v.spread ? String(v.spread) : "all");
   if (v.risk) add("rk", v.risk);
   if (v.trace) add("tr", `${v.trace.kind}:${v.trace.level}:${v.trace.id}${v.trace.main ? `:${v.trace.main}` : ""}`);
+  if (v.embed) add("embed", "1");
   if (v.camera) {
     const c = v.camera;
     const parts = [round(c.lng, 4), round(c.lat, 4), round(c.zoom, 2)];
@@ -100,6 +102,7 @@ export function parseView(search: string, today: string): ViewState {
   const v: ViewState = {};
   const dataset = p.get("dataset");
   if (dataset && ID.test(dataset)) v.dataset = dataset;
+  if (bool(p.get("embed"))) v.embed = true;
   const report = p.get("report");
   if (report === "basin" || report === "country") {
     const r: Record<string, string> = { report };
