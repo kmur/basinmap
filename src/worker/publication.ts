@@ -34,12 +34,14 @@ export interface PublicationEnv {
   DATASET_CONTACT_GIVEN_NAME?: string;
   DATASET_CONTACT_SURNAME?: string;
   DATASET_CONTACT_EMAIL?: string;
+  DATASET_CONTACT_ORCID?: string;
 }
 
 export interface DatasetContact {
   givenName: string;
   surName: string;
   email: string;
+  orcid?: string; // bare iD (0000-0002-1825-0097) or https://orcid.org/... ; written as EML userId
 }
 
 export const DEFAULT_CONTACT: DatasetContact = { givenName: "", surName: "", email: "stewardship@basinmap.org" };
@@ -50,6 +52,7 @@ export function datasetContact(env: PublicationEnv): DatasetContact {
     givenName: env.DATASET_CONTACT_GIVEN_NAME || "",
     surName: env.DATASET_CONTACT_SURNAME || "",
     email: env.DATASET_CONTACT_EMAIL || DEFAULT_CONTACT.email,
+    orcid: env.DATASET_CONTACT_ORCID || "",
   };
 }
 
@@ -61,6 +64,7 @@ export const LICENSE_URI_MAP: Record<string, string> = {
 const OCCURRENCE_FIELDS: Array<[string, string]> = [
   ["occurrenceID", "http://rs.tdwg.org/dwc/terms/occurrenceID"],
   ["basisOfRecord", "http://rs.tdwg.org/dwc/terms/basisOfRecord"],
+  ["occurrenceStatus", "http://rs.tdwg.org/dwc/terms/occurrenceStatus"],
   ["scientificName", "http://rs.tdwg.org/dwc/terms/scientificName"],
   ["taxonKey", "http://rs.gbif.org/terms/1.0/taxonKey"],
   ["kingdom", "http://rs.tdwg.org/dwc/terms/kingdom"],
@@ -242,6 +246,33 @@ export function buildMetaXml(): string {
   );
 }
 
+// Stage 19 part 3: the dataset description GBIF's metadata checks and the endorsing node read. Same text in
+// scripts/export_dwca.py (tests/test_stage19_eml.py keeps the two in step).
+export const EML_ABSTRACT =
+  "Reviewed observations of freshwater fishes, amphibians and other aquatic organisms contributed through basinmap.org, " +
+  "an open map of species records by hydrological basin (HydroBASINS). Each record was made by a contributor signed in with " +
+  "ORCID and approved by a reviewer before publication. Coordinates of sensitive species are generalised.";
+export const EML_PURPOSE =
+  "To make field observations by aquarists, anglers, naturalists and researchers available to GBIF alongside the GBIF records " +
+  "the basinmap.org maps already show, with the river basin of each record, so that new and introduced occurrences can be " +
+  "found, checked and cited.";
+export const EML_METHOD_STEPS = [
+  "Contributors sign in with ORCID and submit a record with a scientific name, date, coordinates (from a map, GPS or typed), " +
+    "uncertainty, locality and optional photographs; the ORCID iD is recorded as recordedByID.",
+  "Where the point lies outside the basins in which the map has records of the species, the contributor is asked whether the " +
+    "organism is native or introduced there; the answer is recorded as establishmentMeans.",
+  "A reviewer checks each record (name, place, date, photographs) and approves, corrects or rejects it; only approved records " +
+    "are published. Corrections are kept as revisions.",
+  "Species on the release sensitive lists (IUCN Critically Endangered, Endangered or Vulnerable, CITES-listed or targeted by " +
+    "trade) are published with coordinates generalised to a 0.1 degree grid, an uncertainty of at least 10 km, and the locality " +
+    "withheld; informationWithheld says so. Exact coordinates are kept for reviewers only.",
+];
+export const EML_QUALITY_CONTROL =
+  "Each nightly archive is checked by the GBIF data validator before it is offered to GBIF. Photographs are published only " +
+  "after their embedded metadata (including GPS position) has been removed.";
+export const EML_MAINTENANCE =
+  "Rebuilt nightly when records are approved, corrected or withdrawn; unchanged content does not produce a new version.";
+
 export function buildEmlXml(
   exportId: string,
   datasetLicense: string,
@@ -249,7 +280,8 @@ export function buildEmlXml(
   minDate: string,
   maxDate: string,
   pubDate: string,
-  contact: DatasetContact = DEFAULT_CONTACT
+  contact: DatasetContact = DEFAULT_CONTACT,
+  families: string[] = []
 ): string {
   const licenseUri = LICENSE_URI_MAP[datasetLicense];
   const [west, south, east, north] = bbox;
@@ -258,6 +290,14 @@ export function buildEmlXml(
     contact.givenName || contact.surName
       ? `      <individualName><givenName>${e(contact.givenName)}</givenName><surName>${e(contact.surName)}</surName></individualName>\n`
       : "";
+  const orcidMatch = String(contact.orcid || "").match(/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$/);
+  const userId = orcidMatch ? `      <userId directory="https://orcid.org/">${orcidMatch[1]}</userId>\n` : "";
+  const fams = [...new Set(families.map((f) => String(f || "").trim()).filter(Boolean))].sort();
+  const taxonomic = !fams.length ? "" : `      <taxonomicCoverage>
+        <generalTaxonomicCoverage>Freshwater and brackish-water organisms recorded by contributors, mainly fishes and amphibians.</generalTaxonomicCoverage>
+${fams.map((f) => `        <taxonomicClassification><taxonRankName>family</taxonRankName><taxonRankValue>${e(f)}</taxonRankValue></taxonomicClassification>`).join("\n")}
+      </taxonomicCoverage>
+`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <eml:eml xmlns:eml="eml://ecoinformatics.org/eml-2.1.1"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -274,21 +314,40 @@ ${person}      <organizationName>basinmap.org Open Web-GIS Project</organization
       <positionName>Data Steward</positionName>
       <electronicMailAddress>${e(contact.email)}</electronicMailAddress>
       <onlineUrl>https://basinmap.org</onlineUrl>
-    </creator>
+${userId}    </creator>
     <metadataProvider>
 ${person}      <organizationName>basinmap.org Open Web-GIS Project</organizationName>
       <positionName>Data Steward</positionName>
       <electronicMailAddress>${e(contact.email)}</electronicMailAddress>
       <onlineUrl>https://basinmap.org</onlineUrl>
-    </metadataProvider>
+${userId}    </metadataProvider>
     <pubDate>${e(pubDate)}</pubDate>
     <language>eng</language>
     <abstract>
-      <para>Reviewed biodiversity observations contributed via basinmap.org with hydrological basin context, preserved verbatim metadata, and coordinate generalization for sensitive taxa.</para>
+      <para>${e(EML_ABSTRACT)}</para>
     </abstract>
+    <keywordSet>
+      <keyword>Occurrence</keyword>
+      <keywordThesaurus>GBIF Dataset Type Vocabulary: http://rs.gbif.org/vocabulary/gbif/dataset_type_2015-07-10.xml</keywordThesaurus>
+    </keywordSet>
+    <keywordSet>
+      <keyword>Observation</keyword>
+      <keywordThesaurus>GBIF Dataset Subtype Vocabulary: http://rs.gbif.org/vocabulary/gbif/dataset_subtype.xml</keywordThesaurus>
+    </keywordSet>
+    <keywordSet>
+      <keyword>freshwater</keyword>
+      <keyword>hydrological basins</keyword>
+      <keyword>HydroBASINS</keyword>
+      <keyword>introduced species</keyword>
+      <keyword>citizen science</keyword>
+      <keywordThesaurus>N/A</keywordThesaurus>
+    </keywordSet>
     <intellectualRights>
       <para>This work is licensed under <ulink url="${e(licenseUri)}"><citetitle>${e(datasetLicense)}</citetitle></ulink>.</para>
     </intellectualRights>
+    <distribution scope="document">
+      <online><url function="information">https://basinmap.org</url></online>
+    </distribution>
     <coverage>
       <geographicCoverage>
         <geographicDescription>Hydrological basins mapped by basinmap.org</geographicDescription>
@@ -305,13 +364,24 @@ ${person}      <organizationName>basinmap.org Open Web-GIS Project</organization
           <endDate><calendarDate>${e(maxDate)}</calendarDate></endDate>
         </rangeOfDates>
       </temporalCoverage>
-    </coverage>
+${taxonomic}    </coverage>
+    <purpose>
+      <para>${e(EML_PURPOSE)}</para>
+    </purpose>
+    <maintenance>
+      <description><para>${e(EML_MAINTENANCE)}</para></description>
+      <maintenanceUpdateFrequency>daily</maintenanceUpdateFrequency>
+    </maintenance>
     <contact>
 ${person}      <organizationName>basinmap.org Data Stewardship</organizationName>
       <positionName>Data Steward</positionName>
       <electronicMailAddress>${e(contact.email)}</electronicMailAddress>
       <onlineUrl>https://basinmap.org</onlineUrl>
-    </contact>
+${userId}    </contact>
+    <methods>
+${EML_METHOD_STEPS.map((m) => `      <methodStep><description><para>${e(m)}</para></description></methodStep>`).join("\n")}
+      <qualityControl><description><para>${e(EML_QUALITY_CONTROL)}</para></description></qualityControl>
+    </methods>
   </dataset>
 </eml:eml>
 `;
@@ -383,6 +453,7 @@ export async function exportDwca(env: PublicationEnv, force = false): Promise<Ex
       [
         row.occurrence_id,
         row.basis_of_record,
+        "present", // only records of organisms seen or collected are accepted
         row.scientific_name,
         row.taxon_key,
         row.kingdom,
@@ -470,7 +541,8 @@ export async function exportDwca(env: PublicationEnv, force = false): Promise<Ex
     ? [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)]
     : [-123.8, 43.5, -121.5, 46.2];
   const sorted = [...dates].sort();
-  const eml = buildEmlXml(exportId, datasetLicense, bbox, sorted[0] || today, sorted[sorted.length - 1] || today, today, datasetContact(env));
+  const families = rows.map((r: any) => String(r.family || "")).filter(Boolean);
+  const eml = buildEmlXml(exportId, datasetLicense, bbox, sorted[0] || today, sorted[sorted.length - 1] || today, today, datasetContact(env), families);
   const enc = new TextEncoder();
   const zip = await buildZip(
     [

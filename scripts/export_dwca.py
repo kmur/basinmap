@@ -19,6 +19,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -47,6 +48,7 @@ LICENSE_URI_MAP = {
 OCCURRENCE_FIELDS = [
     ("occurrenceID", "http://rs.tdwg.org/dwc/terms/occurrenceID"),
     ("basisOfRecord", "http://rs.tdwg.org/dwc/terms/basisOfRecord"),
+    ("occurrenceStatus", "http://rs.tdwg.org/dwc/terms/occurrenceStatus"),
     ("scientificName", "http://rs.tdwg.org/dwc/terms/scientificName"),
     ("taxonKey", "http://rs.gbif.org/terms/1.0/taxonKey"),
     ("kingdom", "http://rs.tdwg.org/dwc/terms/kingdom"),
@@ -119,6 +121,32 @@ def _build_meta_xml() -> str:
     )
 
 
+# Stage 19 part 3: same text as src/worker/publication.ts (tests/test_stage19_eml.py keeps them in step).
+EML_ABSTRACT = (
+    "Reviewed observations of freshwater fishes, amphibians and other aquatic organisms contributed through basinmap.org, "
+    "an open map of species records by hydrological basin (HydroBASINS). Each record was made by a contributor signed in with "
+    "ORCID and approved by a reviewer before publication. Coordinates of sensitive species are generalised.")
+EML_PURPOSE = (
+    "To make field observations by aquarists, anglers, naturalists and researchers available to GBIF alongside the GBIF records "
+    "the basinmap.org maps already show, with the river basin of each record, so that new and introduced occurrences can be "
+    "found, checked and cited.")
+EML_METHOD_STEPS = [
+    "Contributors sign in with ORCID and submit a record with a scientific name, date, coordinates (from a map, GPS or typed), "
+    "uncertainty, locality and optional photographs; the ORCID iD is recorded as recordedByID.",
+    "Where the point lies outside the basins in which the map has records of the species, the contributor is asked whether the "
+    "organism is native or introduced there; the answer is recorded as establishmentMeans.",
+    "A reviewer checks each record (name, place, date, photographs) and approves, corrects or rejects it; only approved records "
+    "are published. Corrections are kept as revisions.",
+    "Species on the release sensitive lists (IUCN Critically Endangered, Endangered or Vulnerable, CITES-listed or targeted by "
+    "trade) are published with coordinates generalised to a 0.1 degree grid, an uncertainty of at least 10 km, and the locality "
+    "withheld; informationWithheld says so. Exact coordinates are kept for reviewers only.",
+]
+EML_QUALITY_CONTROL = (
+    "Each nightly archive is checked by the GBIF data validator before it is offered to GBIF. Photographs are published only "
+    "after their embedded metadata (including GPS position) has been removed.")
+EML_MAINTENANCE = "Rebuilt nightly when records are approved, corrected or withdrawn; unchanged content does not produce a new version."
+
+
 def _build_eml_xml(
     export_id: str,
     dataset_license: str,
@@ -126,6 +154,7 @@ def _build_eml_xml(
     min_date: str,
     max_date: str,
     pub_date: str,
+    families: Sequence[str] = (),
 ) -> str:
     license_uri = LICENSE_URI_MAP[dataset_license]
     west, south, east, north = bbox
@@ -137,6 +166,15 @@ def _build_eml_xml(
         f"      <individualName><givenName>{escape(given)}</givenName><surName>{escape(surname)}</surName></individualName>\n"
         if given or surname else ""
     )
+    orcid = re.search(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$", os.environ.get("DATASET_CONTACT_ORCID", ""))
+    user_id = f'      <userId directory="https://orcid.org/">{orcid.group(1)}</userId>\n' if orcid else ""
+    fams = sorted({str(f or "").strip() for f in families} - {""})
+    taxonomic = "" if not fams else (
+        "      <taxonomicCoverage>\n"
+        "        <generalTaxonomicCoverage>Freshwater and brackish-water organisms recorded by contributors, mainly fishes and amphibians.</generalTaxonomicCoverage>\n"
+        + "".join(f"        <taxonomicClassification><taxonRankName>family</taxonRankName><taxonRankValue>{escape(f)}</taxonRankValue></taxonomicClassification>\n" for f in fams)
+        + "      </taxonomicCoverage>\n")
+    steps = "\n".join(f"      <methodStep><description><para>{escape(m)}</para></description></methodStep>" for m in EML_METHOD_STEPS)
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <eml:eml xmlns:eml="eml://ecoinformatics.org/eml-2.1.1"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -153,21 +191,40 @@ def _build_eml_xml(
       <positionName>Data Steward</positionName>
       <electronicMailAddress>{escape(contact_email)}</electronicMailAddress>
       <onlineUrl>https://basinmap.org</onlineUrl>
-    </creator>
+{user_id}    </creator>
     <metadataProvider>
 {person}      <organizationName>basinmap.org Open Web-GIS Project</organizationName>
       <positionName>Data Steward</positionName>
       <electronicMailAddress>{escape(contact_email)}</electronicMailAddress>
       <onlineUrl>https://basinmap.org</onlineUrl>
-    </metadataProvider>
+{user_id}    </metadataProvider>
     <pubDate>{escape(pub_date)}</pubDate>
     <language>eng</language>
     <abstract>
-      <para>Reviewed biodiversity observations contributed via basinmap.org with hydrological basin context, preserved verbatim metadata, and coordinate generalization for sensitive taxa.</para>
+      <para>{escape(EML_ABSTRACT)}</para>
     </abstract>
+    <keywordSet>
+      <keyword>Occurrence</keyword>
+      <keywordThesaurus>GBIF Dataset Type Vocabulary: http://rs.gbif.org/vocabulary/gbif/dataset_type_2015-07-10.xml</keywordThesaurus>
+    </keywordSet>
+    <keywordSet>
+      <keyword>Observation</keyword>
+      <keywordThesaurus>GBIF Dataset Subtype Vocabulary: http://rs.gbif.org/vocabulary/gbif/dataset_subtype.xml</keywordThesaurus>
+    </keywordSet>
+    <keywordSet>
+      <keyword>freshwater</keyword>
+      <keyword>hydrological basins</keyword>
+      <keyword>HydroBASINS</keyword>
+      <keyword>introduced species</keyword>
+      <keyword>citizen science</keyword>
+      <keywordThesaurus>N/A</keywordThesaurus>
+    </keywordSet>
     <intellectualRights>
       <para>This work is licensed under <ulink url="{escape(license_uri)}"><citetitle>{escape(dataset_license)}</citetitle></ulink>.</para>
     </intellectualRights>
+    <distribution scope="document">
+      <online><url function="information">https://basinmap.org</url></online>
+    </distribution>
     <coverage>
       <geographicCoverage>
         <geographicDescription>Hydrological basins mapped by basinmap.org</geographicDescription>
@@ -184,13 +241,24 @@ def _build_eml_xml(
           <endDate><calendarDate>{escape(max_date)}</calendarDate></endDate>
         </rangeOfDates>
       </temporalCoverage>
-    </coverage>
+{taxonomic}    </coverage>
+    <purpose>
+      <para>{escape(EML_PURPOSE)}</para>
+    </purpose>
+    <maintenance>
+      <description><para>{escape(EML_MAINTENANCE)}</para></description>
+      <maintenanceUpdateFrequency>daily</maintenanceUpdateFrequency>
+    </maintenance>
     <contact>
 {person}      <organizationName>basinmap.org Data Stewardship</organizationName>
       <positionName>Data Steward</positionName>
       <electronicMailAddress>{escape(contact_email)}</electronicMailAddress>
       <onlineUrl>https://basinmap.org</onlineUrl>
-    </contact>
+{user_id}    </contact>
+    <methods>
+{steps}
+      <qualityControl><description><para>{escape(EML_QUALITY_CONTROL)}</para></description></qualityControl>
+    </methods>
   </dataset>
 </eml:eml>
 """
@@ -266,7 +334,7 @@ def export_dwca(
         lons.append(float(row["public_longitude"]))
         dates.append(str(row["event_date"])[:10])
         occ_row = [
-            row["occurrence_id"], row["basis_of_record"], row["scientific_name"], row["taxon_key"], row["kingdom"],
+            row["occurrence_id"], row["basis_of_record"], "present", row["scientific_name"], row["taxon_key"], row["kingdom"],
             row["family"], row["event_date"], row["public_latitude"], row["public_longitude"], row["geodetic_datum"],
             row["public_coordinate_uncertainty_m"], row["information_withheld"],
             # Stage 18: a sensitive record's locality text can name the exact place, so it is withheld too.
@@ -327,7 +395,7 @@ def export_dwca(
     export_id = f"basinmap-dwca-{now_dt.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
     bbox = [min(lons), min(lats), max(lons), max(lats)] if lons else [-123.8, 43.5, -121.5, 46.2]
     eml_xml = _build_eml_xml(export_id, dataset_license, bbox, min(dates) if dates else today,
-                             max(dates) if dates else today, today)
+                             max(dates) if dates else today, today, [r["family"] for r in rows])
 
     exports_dir = public_r2_dir / "exports"
     (exports_dir / "archive").mkdir(parents=True, exist_ok=True)
