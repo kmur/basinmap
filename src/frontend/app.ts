@@ -93,6 +93,7 @@ import { BIN_RADIUS, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL
 import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
+import { revealPanel, setupPanels } from "./panels.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -450,6 +451,7 @@ async function verifyRangeProbe(url: string): Promise<{ status: number; tiles: n
 function renderBasinScalars(props: BasinScalarProperties, levelKey: string): void {
   const container = getEl("basin-scalars");
   if (!container) return;
+  if (!embedMode) revealPanel("right");
   if (embedMode) postToHost(basinMessage(props, levelKey));
   const lvl = state.levels.find((l) => l.key === levelKey);
   const p: any = props;
@@ -3148,6 +3150,7 @@ function bindStage10Controls(): void {
 function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boolean): void {
   const el = getEl("occurrence-details");
   if (!el) return;
+  if (!embedMode) revealPanel("right");
 
   const badge = isProvisional
     ? `<span class="provisional-badge">Approved Local Observation (Pending GBIF Indexing)</span>`
@@ -5326,6 +5329,8 @@ async function reloadApprovedOverlay(): Promise<void> {
 
 async function bootstrap(): Promise<void> {
   if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
+  // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.
+  if (!embedMode) setupPanels(() => { if (state.mapInstance && state.usingMapLibre) state.mapInstance.resize(); });
   bindControls();
   bindStage10Controls();
   bindClimateControls();

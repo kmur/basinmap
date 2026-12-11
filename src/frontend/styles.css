@@ -118,9 +118,10 @@ body {
 
 .workspace {
   display: grid;
-  grid-template-columns: 280px 1fr 360px;
+  grid-template-columns: var(--left-w, 280px) 1fr var(--right-w, 360px);
   flex: 1;
   min-height: 0;
+  position: relative;
 }
 
 .sidebar,
@@ -1046,3 +1047,31 @@ body.embed .drawer { top: 0; }
 .key-page { font-size: 0.75rem; }
 
 .search-card:not(:has(.form-row:not(.hidden))) { display: none; }
+
+/* 2026-12-11: resizable and hideable panels (wide screens; panels.ts) */
+.panel-resizer { display: none; }
+.panel-tab { display: none; }
+@media (min-width: 1025px) {
+  body:not(.embed) .workspace > .sidebar { grid-column: 1; grid-row: 1; }
+  body:not(.embed) .workspace > .map-viewport { grid-column: 2; grid-row: 1; }
+  body:not(.embed) .workspace > .inspector { grid-column: 3; grid-row: 1; }
+  body.hide-left .workspace > .sidebar { display: none; }
+  body.hide-right .workspace > .inspector { display: none; }
+  .panel-resizer { display: block; position: absolute; top: 0; bottom: 0; width: 10px; z-index: 6; cursor: col-resize; touch-action: none; }
+  .panel-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background 0.15s; }
+  .panel-resizer:hover::after, .panel-resizer:focus-visible::after, body.panel-resizing .panel-resizer::after { background: var(--accent); }
+  .panel-resizer:focus-visible { outline: none; }
+  .panel-resizer-left { left: calc(var(--left-w, 280px) - 5px); }
+  .panel-resizer-right { right: calc(var(--right-w, 360px) - 5px); }
+  .drawer-resizer { left: -5px; }
+  .panel-tab { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; transform: translateY(-50%);
+    z-index: 12; width: 18px; height: 52px; padding: 0; border: 1px solid var(--border-color); background: var(--bg-surface);
+    color: var(--text-muted); font-size: 1rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(11, 37, 56, 0.15); }
+  .panel-tab:hover, .panel-tab:focus-visible { color: var(--accent); border-color: var(--accent); }
+  .panel-tab-left { left: 0; border-left: none; border-radius: 0 6px 6px 0; }
+  .panel-tab-right { right: 0; border-right: none; border-radius: 6px 0 0 6px; }
+  body.panel-resizing { cursor: col-resize; user-select: none; }
+  body.panel-resizing .map-viewport, body.panel-resizing iframe { pointer-events: none; }
+}
+body.embed .panel-resizer, body.embed .panel-tab { display: none !important; }
+
