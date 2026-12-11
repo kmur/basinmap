@@ -177,6 +177,45 @@ def _thin_key(gbif_id: int) -> int:
     return (gbif_id * 2654435761) & 0xFFFFFFFF
 
 
+def _representative_points(world, cells, z: int) -> Dict[Any, Tuple[int, int, int, int]]:
+    """For each overview cell, the record nearest the mean of its records, as (tile x, tile y, px, py).
+
+    Overview markers used to sit at the cell centre, which for a coastal or edge-of-range cell can be
+    out at sea or in the wrong country; a real record keeps the marker on a place the species was seen.
+    ``cells`` is a list (one entry per point) of cell keys, or None for points left out.
+    """
+    sums: Dict[Any, List[float]] = {}
+    for (u, v), cell in zip(world, cells):
+        if cell is None:
+            continue
+        acc = sums.get(cell)
+        if acc is None:
+            sums[cell] = [u, v, 1.0]
+        else:
+            acc[0] += u
+            acc[1] += v
+            acc[2] += 1.0
+    best: Dict[Any, Tuple[float, float, float]] = {}
+    for (u, v), cell in zip(world, cells):
+        if cell is None:
+            continue
+        acc = sums[cell]
+        d = (u - acc[0] / acc[2]) ** 2 + (v - acc[1] / acc[2]) ** 2
+        cur = best.get(cell)
+        if cur is None or d < cur[0]:
+            best[cell] = (d, u, v)
+    n = float(1 << z)
+    out: Dict[Any, Tuple[int, int, int, int]] = {}
+    last = DEFAULT_EXTENT - 1
+    for cell, (_, u, v) in best.items():
+        fx, fy = u * n, v * n
+        tx, ty = min(int(fx), (1 << z) - 1), min(int(fy), (1 << z) - 1)
+        px = max(0, min(last, int((fx - tx) * DEFAULT_EXTENT)))
+        py = max(0, min(last, int((fy - ty) * DEFAULT_EXTENT)))
+        out[cell] = (tx, ty, px, py)
+    return out
+
+
 def build_occurrence_tiles(
     points: Sequence[Tuple[float, float, Dict[str, Any]]],
     min_zoom: int,
@@ -207,17 +246,15 @@ def build_occurrence_tiles(
         cz = z + bin_shift
         scale = float(1 << cz)
         bins: Dict[Tuple[int, int], List[int]] = defaultdict(lambda: [0, 0])
-        for (u, v), (_, _, props) in zip(world, points):
-            key = (min(int(u * scale), (1 << cz) - 1), min(int(v * scale), (1 << cz) - 1))
+        cells = [(min(int(u * scale), (1 << cz) - 1), min(int(v * scale), (1 << cz) - 1)) for u, v in world]
+        for key, (_, _, props) in zip(cells, points):
             b = bins[key]
             b[0] += 1
             b[1] = max(b[1], int(props.get("year") or 0))
         per_tile: Dict[Tuple[int, int], List[Dict[str, Any]]] = defaultdict(list)
-        cell_px = DEFAULT_EXTENT >> bin_shift
+        reps = _representative_points(world, cells, z)
         for (cx, cy), (count, max_year) in bins.items():
-            tx, ty = cx >> bin_shift, cy >> bin_shift
-            lx = (cx - (tx << bin_shift)) * cell_px + cell_px // 2
-            ly = (cy - (ty << bin_shift)) * cell_px + cell_px // 2
+            tx, ty, lx, ly = reps[(cx, cy)]
             per_tile[(tx, ty)].append(
                 {
                     "id": cx * (1 << cz) + cy + 1,
@@ -233,23 +270,24 @@ def build_occurrence_tiles(
             sz = z + species_bin_shift
             sscale = float(1 << sz)
             sbins: Dict[Tuple[int, int, int], List[Any]] = {}
+            scells: List[Any] = []
             for (u, v), (_, _, props) in zip(world, points):
                 sk = props.get("speciesKey") or 0  # int (GBIF Backbone) or str (COL XR, Stage 11)
                 if not sk:
+                    scells.append(None)
                     continue
                 cell = (sk, min(int(u * sscale), (1 << sz) - 1), min(int(v * sscale), (1 << sz) - 1))
+                scells.append(cell)
                 b = sbins.get(cell)
                 if b is None:
                     sbins[cell] = [1, int(props.get("year") or 0), props.get("scientificName", "")]
                 else:
                     b[0] += 1
                     b[1] = max(b[1], int(props.get("year") or 0))
-            scell_px = DEFAULT_EXTENT >> species_bin_shift
             sper_tile: Dict[Tuple[int, int], List[Dict[str, Any]]] = defaultdict(list)
+            sreps = _representative_points(world, scells, z)
             for (sk, cx, cy), (count, max_year, name) in sbins.items():
-                tx, ty = cx >> species_bin_shift, cy >> species_bin_shift
-                lx = (cx - (tx << species_bin_shift)) * scell_px + scell_px // 2
-                ly = (cy - (ty << species_bin_shift)) * scell_px + scell_px // 2
+                tx, ty, lx, ly = sreps[(sk, cx, cy)]
                 sper_tile[(tx, ty)].append({
                     "id": len(sper_tile[(tx, ty)]) + 1,
                     "geom_type": GEOM_POINT,

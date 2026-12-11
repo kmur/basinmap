@@ -314,6 +314,35 @@ class TestSpeciesBins(unittest.TestCase):
         plain = release_tiling.build_occurrence_tiles(pts, 0, 3, 4)
         self.assertNotIn("species_bins", decode_mvt_tile(gzip.decompress(plain[(0, 0, 0)])))
 
+    def test_overview_markers_sit_on_real_records(self) -> None:
+        # Records along the Ghana coast: the marker used to be the grid cell's centre (often at sea);
+        # now it is the record nearest the middle of the cell's records.
+        import gzip
+        import release_tiling
+        from pmtiles_writer import decode_mvt_tile  # type: ignore
+        coast = [(-1.6, 6.9), (-1.2, 6.6), (-0.9, 6.3), (-0.4, 6.0)]
+        pts = [(lon, lat, {"gbifID": i + 1, "speciesKey": 5, "scientificName": "Fundulopanchax walkeri", "year": 2001})
+               for i, (lon, lat) in enumerate(coast)]
+        z = 2
+        tiles = release_tiling.build_occurrence_tiles(pts, z, 4, 5, species_bins=True)
+        n = 1 << z
+        ext = release_tiling.DEFAULT_EXTENT
+        for layer in ("species_bins", "occurrence_bins"):
+            found = []
+            for (tz, tx, ty), blob in tiles.items():
+                if tz != z:
+                    continue
+                for f in decode_mvt_tile(gzip.decompress(blob)).get(layer, {"features": []})["features"]:
+                    g = f["geometry"]  # raw MVT commands: MoveTo(1), zigzag x, zigzag y
+                    px, py = ((g[1] >> 1) ^ -(g[1] & 1)), ((g[2] >> 1) ^ -(g[2] & 1))
+                    found.append(((tx + px / ext) / n, (ty + py / ext) / n))
+            # species_bins: one 5.6-degree cell; occurrence_bins: finer cells, so possibly more than one.
+            self.assertEqual(len(found), 1, layer) if layer == "species_bins" else self.assertGreaterEqual(len(found), 1)
+            for u, v in found:
+                # Each marker is on one of the records (to within a tile pixel), not at a cell centre.
+                d = min(abs(u - release_tiling.lon_to_tile_x(lon, 0)) + abs(v - release_tiling.lat_to_tile_y(lat, 0)) for lon, lat in coast)
+                self.assertLess(d, 2.0 / (n * ext), layer)
+
 
 class TestDatasetCatalog(unittest.TestCase):
     def test_catalog_upsert_keeps_default_first(self) -> None:
