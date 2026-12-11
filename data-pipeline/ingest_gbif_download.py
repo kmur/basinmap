@@ -70,6 +70,7 @@ import coastal  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
 from exclusions import is_paleontology  # noqa: E402
 from sensitive import build as build_sensitive  # noqa: E402
+import locality_index  # noqa: E402
 
 # 2026-12-11: stand-in basins for islands HydroBASINS leaves out. IDs no HydroBASINS basin can have: region 1,
 # "level 99", then the level and the island number (1990600001); Pfafstetter codes start with 0 (real ones never
@@ -575,6 +576,8 @@ def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Di
         "issues": _issue_codes(row.get("issue", ""), _to_int(row.get("year"))),
         # 2026-12-11: the record has a photo on GBIF (the map fetches it, with its own licence, when opened)
         "photo": 1 if "stillimage" in (row.get("mediaType") or "").lower() else "",
+        # 2026-12-11: the publisher's locality text, for the locality-name index (not put in tiles)
+        "locality": locality_index.clean_text(row.get("locality", "")),
     }
 
 
@@ -773,6 +776,7 @@ def build_release_from_download(
     # --- Spatial join & aggregation --------------------------------------------------------
     agg: Dict[int, Dict[str, Any]] = {}
     points: List[Tuple[float, float, Dict[str, Any]]] = []
+    locality_rows: List[Tuple[float, float, str, Any, str, Any, str]] = []  # 2026-12-11: locality-name index
     unassigned = 0
     skipped = 0
     total_rows = 0
@@ -838,6 +842,8 @@ def build_release_from_download(
             # Stage 16 part 3: metres this record was snapped to its basin (blank when inside a polygon)
             "snap_m": round(snap_km * 1000) if snap_km is not None else "",
         }))
+        if rec.get("locality"):
+            locality_rows.append((rec["lon"], rec["lat"], rec["locality"], sk or "", rec.get("countryCode", ""), rec["gbifID"], hybas_id or ""))
         if bidx is None:
             return
         a = agg.setdefault(bidx, {"n": 0, "species": {}, "years": defaultdict(int), "basis": defaultdict(int),
@@ -1208,6 +1214,14 @@ def build_release_from_download(
                                           max_bytes=max_archive_bytes, center_zoom=occurrence_zooms[1])
     del occ_tiles
 
+    # --- Locality-name index (2026-12-11) -----------------------------------------------------
+    log("indexing locality names")
+    localities_spec = locality_index.write_index(staging_dir, url_prefix, locality_index.group_places(locality_rows))
+    del locality_rows
+    if localities_spec:
+        log(f"locality index: {localities_spec['places']:,} places, {localities_spec['records']:,} records, "
+            f"{len(localities_spec['prefixes'])} shards, {localities_spec['bytes']:,} bytes")
+
     # --- River network (Stage 15): NEXT_DOWN tables for upstream/downstream tracing -----------
     network_layers: Dict[str, Any] = {f"{level:02d}": write_network(staging_dir, url_prefix, level, basins)}
 
@@ -1404,6 +1418,7 @@ def build_release_from_download(
                              "fields": ["speciesKey", "scientificName", "count", "max_year"]},
             "group_bins": {"source_layer": "group_bins", "max_zoom": occurrence_zooms[1] - 1,
                            "fields": ["family", "genus", "count", "max_year"]},
+            **({"localities": localities_spec} if localities_spec else {}),
             "basin_shards_format": "sqlite" if use_sqlite else "json",
             "basin_shards_template": shard_template,
             "basin_shards_index": f"{url_prefix}/basins/index.json",
