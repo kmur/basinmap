@@ -156,6 +156,7 @@ def build_level_outputs(
             "introduced_count": intro_records, "introduced_species": intro_species,
             "min_year": (a["min_year"] or 0) if a else 0, "max_year": (a["max_year"] or 0) if a else 0,
             "shard_path": shard_rel, **tile_scalars(atlas, hybas_id, monthly=level in MONTHLY_TILE_LEVELS),
+            **({"stand_in": props["stand_in"]} if props.get("stand_in") else {}),
         }
         if parent is not None:
             scalar["parent_hybas_id"] = parent

@@ -209,6 +209,32 @@ class TestMultiLevelRelease(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
+    def test_island_basins_at_every_level(self) -> None:
+        # 2026-12-11: a GSHHG island around the fixture's three Pacific records becomes a stand-in basin at 3, 6 and 8.
+        root = Path(self.tmp.name) / "build-r2-isle"
+        isle = Path(self.tmp.name) / "isle.geojson"
+        ring = [[-125.95, 44.45], [-125.85, 44.45], [-125.85, 44.55], [-125.95, 44.55], [-125.95, 44.45]]
+        isle.write_text(json.dumps({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [ring]}}]}))
+        extra = ingest.group_hydrobasins_by_level([self.hb / "hybas_na_lev03_v1c.zip", self.hb / "hybas_na_lev08_v1c.zip"])
+        m = ingest.build_release_from_download(
+            self.gbif_dir, self.hb / "hybas_na_lev06_v1c.zip", "v0.4.1-isle", root, client=self.client,
+            basin_zooms=(0, 8), occurrence_zooms=(0, 6, 9), extra_levels=extra, basinatlas_dir=self.atlas_dir,
+            level_zooms={8: (4, 8)}, keep_unassigned=True, landmask=isle, land_snap_km=2)
+        rel = root / "releases" / "v0.4.1-isle"
+        self.assertEqual((m["counts"]["island_basins"], m["counts"]["island_records"]), (1, 3))
+        self.assertEqual((m["counts"]["basins_l03"], m["counts"]["basins_l08"]), (2, len(self.l8) + 1))
+        l6 = json.loads((rel / "basins" / "1990600001.json").read_text())
+        self.assertEqual((l6["basin"]["stand_in"], l6["basin"]["occurrence_count"]), ("island", 3))
+        self.assertIsNone(l6.get("environment"), "no BasinATLAS values for an island HydroBASINS leaves out")
+        l3 = json.loads((rel / "basins_l03" / "1990300001.json").read_text())
+        self.assertEqual((l3["basin"]["stand_in"], l3["basin"]["occurrence_count"]), ("island", 3))
+        l8 = json.loads((rel / "basins_l08" / "1990600001.json").read_text())
+        self.assertEqual(l8["parent_hybas_id"], "1990600001", "level-8 island grouped under the level-6 island")
+        self.assertEqual(l8["basins"]["1990800001"]["basin"]["occurrence_count"], 3)
+        self.assertEqual(m["layers"]["basin_levels"]["08"]["assigned_occurrences"],
+                         m["layers"]["basin_levels"]["03"]["assigned_occurrences"])
+
     def test_levels_3_6_8_with_environment(self) -> None:
         root = Path(self.tmp.name) / "build-r2"
         extra = ingest.group_hydrobasins_by_level([self.hb / "hybas_na_lev03_v1c.zip", self.hb / "hybas_na_lev08_v1c.zip"])

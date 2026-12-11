@@ -45,6 +45,7 @@ BASIN_SCALAR_FIELDS = {
     "hybas_id": "String",
     "pfaf_id": "String",
     "basin_name": "String",
+    "stand_in": "String",  # 2026-12-11: "island" for a GSHHG island HydroBASINS leaves out
     "sub_area_km2": "Number",
     "up_area_km2": "Number",
     "occurrence_count": "Number",

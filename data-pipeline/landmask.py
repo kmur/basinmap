@@ -200,6 +200,75 @@ def land_and_shore(rings: Iterable[Ring], points: Sequence[Tuple[float, float]],
     return flags, dist
 
 
+def ring_area_km2(ring: Ring) -> float:
+    """Area of a lon/lat ring in km² (shoelace on a local equirectangular projection; fine for islands)."""
+    if len(ring) < 4:
+        return 0.0
+    lat0 = sum(p[1] for p in ring) / len(ring)
+    kx = 111.320 * math.cos(math.radians(lat0))
+    ky = 110.574
+    s = 0.0
+    for (ax, ay), (bx, by) in zip(ring, ring[1:]):
+        s += (ax * kx) * (by * ky) - (bx * kx) * (ay * ky)
+    return abs(s) / 2.0
+
+
+def _in_ring(x: float, y: float, ring: Ring) -> bool:
+    inside = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            inside = not inside
+    return inside
+
+
+def containing_islands(rings: Iterable[Ring], points: Sequence[Tuple[float, float]], max_area_km2: float = 100_000.0,
+                       covered: Any = None) -> Tuple[List[Optional[int]], Dict[int, Dict[str, Any]]]:
+    """For points on land outside every basin: the land ring (island) holding each, when it is an island.
+
+    One pass over the rings. A ring counts when it holds at least one point, its area is at most
+    ``max_area_km2`` (continents and large islands are left out) and, when ``covered(lon, lat)`` is given, none
+    of up to 60 of its vertices lies in an existing basin (an island HydroBASINS already maps is left alone).
+    Returns, per point, an island number (0, 1, ... in order of first use) or None, and the islands
+    {number: {"ring": [...], "area_km2": float}}.
+    """
+    out: List[Optional[int]] = [None] * len(points)
+    if not points:
+        return out, {}
+    grid: Dict[Tuple[int, int], List[int]] = defaultdict(list)
+    for i, (lon, lat) in enumerate(points):
+        grid[(math.floor(lon), math.floor(lat))].append(i)
+    islands: Dict[int, Dict[str, Any]] = {}
+    for ring in rings:
+        if len(ring) < 4:
+            continue
+        xs = [p[0] for p in ring]
+        ys = [p[1] for p in ring]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        cand: List[int] = []
+        for gx in range(math.floor(x0), math.floor(x1) + 1):
+            for gy in range(math.floor(y0), math.floor(y1) + 1):
+                for i in grid.get((gx, gy), ()):
+                    if out[i] is None and x0 <= points[i][0] <= x1 and y0 <= points[i][1] <= y1:
+                        cand.append(i)
+        if not cand:
+            continue
+        inside = [i for i in cand if _in_ring(points[i][0], points[i][1], ring)]
+        if not inside:
+            continue
+        area = ring_area_km2(ring)
+        if area <= 0 or area > max_area_km2:
+            continue
+        if covered is not None:
+            step = max(1, len(ring) // 60)
+            if any(covered(ring[k][0], ring[k][1]) for k in range(0, len(ring), step)):
+                continue
+        n = len(islands)
+        islands[n] = {"ring": [(float(x), float(y)) for x, y in ring], "area_km2": area}
+        for i in inside:
+            out[i] = n
+    return out, islands
+
+
 def land_flags(rings: Iterable[Ring], points: Sequence[Tuple[float, float]], cell: float = 0.1) -> List[bool]:
     if not points:
         return []

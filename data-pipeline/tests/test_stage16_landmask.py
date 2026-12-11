@@ -205,5 +205,59 @@ class TestIngestOffshoreAndFossils(TestIngestLandRule):
         self.assertFalse(exclusions.is_paleontology({"datasetKey": key, "basisOfRecord": "HUMAN_OBSERVATION"}))
 
 
+
+    def test_island_basin(self) -> None:
+        # A 0.1 x 0.1 degree island around the fixture's three Pacific records (-125.9, 44.5), ~185 km off the basins.
+        isle = self.tmp_path / "isle.geojson"
+        ring = [[-125.95, 44.45], [-125.85, 44.45], [-125.85, 44.55], [-125.95, 44.55], [-125.95, 44.45]]
+        isle.write_text(json.dumps({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [ring]}}]}))
+        base = self._build("v0.4.0-base")
+        m = self._build("v0.4.0-isle", landmask=isle, land_snap_km=2)
+        c = m["counts"]
+        self.assertEqual((c["island_basins"], c["island_records"], c["unassigned_occurrences"]), (1, 3, 0))
+        self.assertEqual(c["occurrences"], base["counts"]["occurrences"])
+        self.assertEqual(c["basins"], base["counts"]["basins"] + 1)
+        shard = json.loads((self.tmp_path / "r2" / "releases" / "v0.4.0-isle" / "basins" / "1990600001.json").read_text())
+        self.assertEqual(shard["basin"]["stand_in"], "island")
+        self.assertEqual(shard["basin"]["occurrence_count"], 3)
+        self.assertTrue(shard["basin"]["basin_name"].startswith("Island 1"))
+        self.assertEqual(m["provenance"]["landmask"]["island_basins"], 1)
+        off = self._build("v0.4.0-noisle", landmask=isle, land_snap_km=2, island_basins=False)["counts"]
+        self.assertEqual((off["island_basins"], off["unassigned_occurrences"]), (0, 3))
+
+
+class TestIslands(unittest.TestCase):
+    """2026-12-11: stand-in basins for islands HydroBASINS leaves out."""
+
+    def test_containing_islands(self) -> None:
+        small = [(10.0, 10.0), (10.2, 10.0), (10.2, 10.2), (10.0, 10.2), (10.0, 10.0)]  # ~480 km²
+        big = [(0.0, 0.0), (5.0, 0.0), (5.0, 5.0), (0.0, 5.0), (0.0, 0.0)]  # ~300,000 km²
+        mapped = [(20.0, 20.0), (20.2, 20.0), (20.2, 20.2), (20.0, 20.2), (20.0, 20.0)]
+        pts = [(10.1, 10.1), (10.15, 10.05), (2.0, 2.0), (20.1, 20.1), (30.0, 30.0)]
+        which, isl = lm.containing_islands([big, small, mapped], pts, covered=lambda x, y: 19.9 < x < 20.1)
+        self.assertEqual(which, [0, 0, None, None, None], "continent too large; mapped island left alone; open sea")
+        self.assertEqual(len(isl), 1)
+        self.assertAlmostEqual(isl[0]["area_km2"], lm.ring_area_km2(small), places=6)
+        self.assertGreater(isl[0]["area_km2"], 400)
+        self.assertLess(isl[0]["area_km2"], 600)
+        self.assertEqual(lm.containing_islands([small], []), ([], {}))
+        _, isl2 = lm.containing_islands([big], [(2.0, 2.0)], max_area_km2=1e9)
+        self.assertEqual(len(isl2), 1, "the area limit decides")
+
+    def test_ids(self) -> None:
+        self.assertEqual(ingest.island_ids(1, 6), ("1990600001", "000001"))
+        self.assertEqual(ingest.island_ids(1, 8), ("1990800001", "00000100"))
+        self.assertEqual(ingest.island_ids(12, 3), ("1990300012", "000"))
+        h6, p6 = ingest.island_ids(37, 6)
+        h8, p8 = ingest.island_ids(37, 8)
+        self.assertTrue(p8.startswith(p6), "level-8 island grouped under its level-6 island")
+        f = ingest.island_feature(2, 6, {"ring": [(0, 0), (0.1, 0), (0.1, 0.1), (0, 0.1), (0, 0)], "area_km2": 123.44}, "US")
+        self.assertEqual(f["properties"]["stand_in"], "island")
+        self.assertEqual(f["properties"]["basin_name"], "Island 2 (US), not in HydroBASINS")
+        self.assertEqual(f["properties"]["sub_area_km2"], 123.4)
+
+
+
 if __name__ == "__main__":
     unittest.main()

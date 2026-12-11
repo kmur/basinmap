@@ -355,6 +355,17 @@ function levelFillExpression(levelKey: string): any {
   return choroplethExpression(metric, domain, metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1);
 }
 
+// 2026-12-11: islands HydroBASINS leaves out are counted in stand-in basins drawn from the GSHHG coastline.
+const STAND_IN_NOTE = "An island HydroBASINS does not map: this stand-in basin is its GSHHG coastline, so it has no river network or BasinATLAS values.";
+
+function isStandIn(props: any): boolean {
+  return Boolean(props && props.stand_in === "island");
+}
+
+function standInIdHtml(props: any, lvl: any): string {
+  return `${lvl ? `${escapeHtml(levelLabel(lvl.level))} &middot; ` : ""}stand-in island basin <code>${escapeHtml(props.hybas_id)}</code>`;
+}
+
 function getEl(id: string): any {
   return document.getElementById(id);
 }
@@ -445,8 +456,9 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
     <div style="margin-bottom: 0.6rem;">
       <strong style="font-size: 1rem;">${escapeHtml(props.basin_name)}</strong>
       <div class="muted-note">
-        ${lvl ? `${escapeHtml(levelLabel(lvl.level))} &middot; ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> &middot; Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>
+        ${isStandIn(props) ? standInIdHtml(props, lvl) : `${lvl ? `${escapeHtml(levelLabel(lvl.level))} &middot; ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> &middot; Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>`}
       </div>
+      ${isStandIn(props) ? `<p class="muted-note stand-in-note">${escapeHtml(STAND_IN_NOTE)}</p>` : ""}
     </div>
     <div class="metric-grid">
       <div class="metric-tile">
@@ -868,8 +880,9 @@ function renderReport(): void {
   const atlasSource = manifest?.environment?.source;
 
   body.innerHTML = `
-    <p class="muted-note">${lvl ? `${escapeHtml(levelLabel(lvl.level))} · ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> ·
-      Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code> · ${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km²</p>
+    ${isStandIn(props) ? `<p class="muted-note">${standInIdHtml(props, lvl)} · ${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km²</p>
+      <p class="muted-note stand-in-note">${escapeHtml(STAND_IN_NOTE)}</p>` : `<p class="muted-note">${lvl ? `${escapeHtml(levelLabel(lvl.level))} · ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> ·
+      Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code> · ${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km²</p>`}
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(props.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Species</div><div class="metric-value">${escapeHtml(totalSpecies)}</div></div>
@@ -2571,7 +2584,11 @@ function buildFullReport(mapImage: string): FullReport | null {
   const shard: any = r.shard;
   const env = shard.environment || null;
   const lvl = state.levels.find((l) => l.key === r.level);
-  scope.push(`${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · HYBAS_ID ${props.hybas_id} · Pfafstetter ${props.pfaf_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km².`);
+  if (isStandIn(props)) {
+    scope.push(`Stand-in basin ${props.hybas_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km². ${STAND_IN_NOTE}`);
+  } else {
+    scope.push(`${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · HYBAS_ID ${props.hybas_id} · Pfafstetter ${props.pfaf_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km².`);
+  }
   scope.push(`All GBIF records in release ${manifest.current_version} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
   scope.push(`Map: the basin outlined in orange; basin colours show “${shown.label}”${state.selection ? `, records highlighted for ${state.selection.label}` : ""}.`);
   const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
@@ -2595,7 +2612,9 @@ function buildFullReport(mapImage: string): FullReport | null {
   }
   return {
     kind: "basin", title: props.basin_name || `Basin ${props.hybas_id}`,
-    subtitle: `${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · HYBAS_ID ${props.hybas_id}`,
+    subtitle: isStandIn(props)
+      ? `Stand-in island basin (not in HydroBASINS) · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · ${props.hybas_id}`
+      : `${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · HYBAS_ID ${props.hybas_id}`,
     generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
     mapCaption: `${props.basin_name || props.hybas_id} (orange outline) with GBIF records; basin colours: ${shown.label}.`,
     metrics: [

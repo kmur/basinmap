@@ -71,6 +71,31 @@ import landmask as landmask_mod  # noqa: E402
 from exclusions import is_paleontology  # noqa: E402
 from sensitive import build as build_sensitive  # noqa: E402
 
+# 2026-12-11: stand-in basins for islands HydroBASINS leaves out. IDs no HydroBASINS basin can have: region 1,
+# "level 99", then the level and the island number (1990600001); Pfafstetter codes start with 0 (real ones never
+# do) and share their first digits across levels, so level-8 shards group under the level-6 island.
+ISLAND_ID_PREFIX = "199"
+
+
+def island_ids(num: int, lvl: int) -> Tuple[str, str]:
+    return f"{ISLAND_ID_PREFIX}{lvl:02d}{num:05d}", ("0" + str(num).zfill(5) + "0" * 12)[:lvl]
+
+
+def island_feature(num: int, lvl: int, info: Dict[str, Any], country: str = "") -> Dict[str, Any]:
+    from basin_levels import simplify_tolerance_for_level
+    from hydrobasins import simplify_geometry
+    hybas_id, pfaf = island_ids(num, lvl)
+    geom: Dict[str, Any] = {"type": "Polygon", "coordinates": [[[x, y] for x, y in info["ring"]]]}
+    tol = simplify_tolerance_for_level(lvl) or 0.0005
+    geom = simplify_geometry(geom, tol)
+    area = round(float(info["area_km2"]), 1)
+    name = f"Island {num}" + (f" ({country})" if country else "") + ", not in HydroBASINS"
+    return {"type": "Feature", "geometry": geom, "properties": {
+        "hybas_id": hybas_id, "pfaf_id": pfaf, "next_down": "0", "main_bas": hybas_id,
+        "sub_area_km2": area, "up_area_km2": area, "basin_name": name,
+        "endo": 0, "coast": 1, "dist_main_km": 0.0, "stand_in": "island"}}
+
+
 LANDMASK_CITATION = ("Wessel, P., Smith, W. H. F. (1996): A global, self-consistent, hierarchical, high-resolution "
                      "shoreline database. J. Geophys. Res. 101(B4): 8741-8743 (GSHHG, NOAA NCEI, LGPL); used only to "
                      "tell whether a record outside every basin polygon is on land, and how far from the shore one at sea is")
@@ -677,6 +702,7 @@ def build_release_from_download(
     landmask: Optional[Path] = None,
     landmask_member: str = "",
     offshore_max_km: float = 1.0,
+    island_basins: bool = True,
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -761,6 +787,8 @@ def build_release_from_download(
     snapped = 0
     excluded_fossil = 0  # 2026-12-11: paleontology left out (exclusions.py)
     dropped_offshore = 0  # 2026-12-11: at sea, more than offshore_max_km from the GSHHG shoreline
+    islands_made: List[Tuple[int, Dict[str, Any], str]] = []  # 2026-12-11: (number, GSHHG island, country) stand-in basins
+    island_records = 0
 
     def process(rec: Dict[str, Any], bidx: Optional[int], snap_km: Optional[float] = None) -> None:
         sk = rec["speciesKey"]
@@ -881,6 +909,7 @@ def build_release_from_download(
             land_of = {p: bool(f) for p, f in zip(pts_out, flags)}
             log(f"land check ({Path(landmask).name}): {landmask_info['on_land']:,} of {len(deferred):,} records outside "
                 f"basins are on land ({time.time() - t0:.0f} s)")
+        island_cands: List[Dict[str, Any]] = []
         for rec, n, on_land, shore_d in zip(deferred, near, flags, shore):
             # 2026-12-11: records at sea far from any shore are left out; near the shore they stay (estuaries,
             # lagoons: salt-tolerant species). Only decided with the land mask; without it every record stays.
@@ -891,12 +920,43 @@ def build_release_from_download(
             if limit > 0 and n is not None and n[1] <= limit:
                 snapped += 1
                 process(rec, n[0], n[1])
+            elif landmask is not None and island_basins and on_land:
+                island_cands.append(rec)  # decided below: in an island HydroBASINS leaves out, or unassigned
             else:
                 unassigned += 1
                 if keep_unassigned:
                     process(rec, None)
+        if island_cands:
+            # 2026-12-11: records on land beyond the land limit, on islands HydroBASINS does not map (Hawaii,
+            # Reunion, ...), are counted in a stand-in basin drawn from the GSHHG island outline.
+            t0 = time.time()
+            which, found = landmask_mod.containing_islands(
+                landmask_mod.rings_from_path(Path(landmask), landmask_member), [(r["lon"], r["lat"]) for r in island_cands],
+                covered=lambda x, y: index.lookup(x, y) is not None)
+            countries: Dict[int, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
+            for rec, w in zip(island_cands, which):
+                if w is not None and rec.get("countryCode"):
+                    countries[w][rec["countryCode"]] += 1
+            island_bidx: Dict[int, int] = {}
+            for w in sorted(found):
+                cc = max(countries[w].items(), key=lambda kv: kv[1])[0] if countries.get(w) else ""
+                islands_made.append((w + 1, found[w], cc))
+                basins.append(island_feature(w + 1, level, found[w], cc))
+                island_bidx[w] = len(basins) - 1
+            for rec, w in zip(island_cands, which):
+                if w is None:
+                    unassigned += 1
+                    if keep_unassigned:
+                        process(rec, None)
+                else:
+                    island_records += 1
+                    process(rec, island_bidx[w])
+            log(f"islands outside HydroBASINS: {len(found):,} stand-in basins hold {island_records:,} of "
+                f"{len(island_cands):,} records on land beyond {land_snap_km:g} km ({time.time() - t0:.0f} s)")
         if landmask_info:
             landmask_info["dropped_offshore"] = dropped_offshore
+            landmask_info["island_basins"] = len(islands_made)
+            landmask_info["island_records"] = island_records
         deferred = []
 
     if not points:
@@ -1048,6 +1108,7 @@ def build_release_from_download(
             "max_year": (a["max_year"] or 0) if a else 0,
             "shard_path": f"basins/{hybas_id}.json",
             **tile_scalars(atlas_primary, hybas_id, monthly=level in MONTHLY_TILE_LEVELS),
+            **({"stand_in": props["stand_in"]} if props.get("stand_in") else {}),
         }
         basin_features.append({"type": "Feature", "id": hybas_id, "properties": scalar, "geometry": feat["geometry"]})
         datasets = []
@@ -1149,7 +1210,8 @@ def build_release_from_download(
                 lvl_basins = filter_basins(lvl_basins, bbox=scope_bbox,
                                            pfaf_prefixes=[str(x)[:lvl] for x in pfaf_prefixes] if pfaf_prefixes else None)
             network_layers[f"{lvl:02d}"] = write_network(staging_dir, url_prefix, lvl, lvl_basins)
-            log(f"level {lvl}: {len(lvl_basins):,} basins")
+            lvl_basins.extend(island_feature(num, lvl, info, cc) for num, info, cc in islands_made)
+            log(f"level {lvl}: {len(lvl_basins):,} basins" + (f" ({len(islands_made)} islands)" if islands_made else ""))
             # Same rule as the primary level: the land limit for records on land, the sea limit otherwise.
             snap_rule = (lambda lon, lat: land_snap_km if land_of.get((lon, lat)) else coastal_snap_km) \
                 if land_of and land_snap_km > 0 else coastal_snap_km
@@ -1293,7 +1355,8 @@ def build_release_from_download(
                                          if (iucn_map.get(str(k)) or v["iucn"]) in THREATENED_IUCN)}),
             "unassigned_kept": unassigned if keep_unassigned else 0,
             "excluded_fossil": excluded_fossil,
-            **({"offshore_max_km": offshore_max_km, "dropped_offshore": dropped_offshore} if landmask_info else {}),
+            **({"offshore_max_km": offshore_max_km, "dropped_offshore": dropped_offshore,
+                "island_basins": len(islands_made), "island_records": island_records} if landmask_info else {}),
             # Stage 16 part 3: coastal snapping (distance bands of records outside every polygon, before snapping)
             "coastal_snap_km": coastal_snap_km,
             "snapped_occurrences": snapped,
@@ -1458,6 +1521,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         s.add_argument("--offshore-max-km", type=float, default=1.0,
                        help="With --landmask, leave out records at sea more than this many km from the shoreline "
                             "(0 = keep them all)")
+        s.add_argument("--no-island-basins", dest="island_basins", action="store_false",
+                       help="Do not count records on islands HydroBASINS leaves out in stand-in island basins (GSHHG)")
         s.add_argument("--keep-unassigned", action="store_true",
                        help="Keep records outside every basin in the occurrence tiles (global taxa, coasts)")
         s.add_argument("--extra-hydrobasins", type=Path, nargs="+", default=None,
@@ -1534,6 +1599,7 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         landmask=args.landmask if args.landmask and Path(args.landmask).is_file() else None,
         landmask_member=args.landmask_member,
         offshore_max_km=args.offshore_max_km,
+        island_basins=args.island_basins,
     )
 
 

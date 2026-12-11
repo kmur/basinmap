@@ -971,3 +971,6 @@ body.embed .drawer { top: 0; }
   #hud-engine, .map-overlay-hud .hud-box:not(#hud-legend) { display: none; }
 }
 
+/* 2026-12-11: stand-in island basins */
+.stand-in-note { margin: 0.35rem 0 0; padding: 0.3rem 0.45rem; border-left: 3px solid #f59e0b; background: rgba(245, 158, 11, 0.08); }
+
