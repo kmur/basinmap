@@ -4,7 +4,7 @@ Tags: map, biodiversity, fish, gbif, embed
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.2
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,7 +19,7 @@ Three ways to add a map:
 
 * **Block.** Add the *basinmap.org map* block and paste a map link.
 * **Paste a link.** Paste a basinmap.org link on a line of its own; it becomes the map.
-* **Shortcode.** `[basinmap view="https://basinmap.org/?d=cichlidae" layout="responsive" title="Cichlids"]`
+* **Shortcode.** `[basinmap view="https://basinmap.org/?d=cichlidae" layout="responsive" title="Cichlids"]`, or simply `[basinmap genus="Fundulopanchax"]` on a genus page.
 
 To get a link, open the map on basinmap.org, choose the dataset, basin and view, then press **Share → Copy link**.
 The share dialog's WordPress tab writes the shortcode for you.
@@ -30,6 +30,8 @@ Shortcode options:
 * `layout` – `responsive` (fills the width and keeps its shape on phones; the default) or `fixed`.
 * `height` – height in pixels for the fixed layout, 300 to 1200 (500 if left out).
 * `title` – a title for the credit line and for screen readers.
+* `species`, `genus` or `family` – show only that group, as the map's own search does, for example `genus="Fundulopanchax"` or `species="Aphyosemion australe"`. The map zooms to where it was recorded unless the `view` link sets a position.
+* `dataset` – which map, by its id: `default` (killifishes), `cichlidae`, `invasive-watch`, `dendrobatidae`, `melanotaeniidae`.
 * `colour` – how record dots are coloured: `family`, `genus` (the 10 most recorded genera in view) or `one`. Left out, the map's own default is used.
 
 Every map keeps a credit line under it that links to the full map and to GBIF.org, and the frame shows the dataset and its GBIF download DOI.
@@ -57,6 +59,9 @@ The plugin writes frames for basinmap.org links only, so it cannot be used to pu
 Yes. Unlike a Custom HTML block, the block and the shortcode need no permission to post HTML.
 
 == Changelog ==
+
+= 1.2.0 =
+* `species`, `genus`, `family` and `dataset` options (shortcode and block): put a map of one group on its own page without building a link.
 
 = 1.1.0 =
 * `colour` option (shortcode and block): colour record dots by family or genus.

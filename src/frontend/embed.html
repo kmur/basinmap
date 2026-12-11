@@ -74,6 +74,8 @@
           <tr><th><code>layout</code></th><td><code>responsive</code> (fills the width, the default) or <code>fixed</code>.</td></tr>
           <tr><th><code>height</code></th><td>Height in pixels for the fixed layout, 300 to 1200.</td></tr>
           <tr><th><code>title</code></th><td>A title for the credit line and for screen readers.</td></tr>
+          <tr><th><code>species</code>, <code>genus</code>, <code>family</code></th><td>Show only that group, for example <code>[basinmap genus="Fundulopanchax"]</code> or <code>[basinmap species="Aphyosemion australe"]</code>. The map zooms to its records unless <code>view</code> sets a position.</td></tr>
+          <tr><th><code>dataset</code></th><td>Which map: <code>default</code> (killifishes), <code>cichlidae</code>, <code>invasive-watch</code>, <code>dendrobatidae</code> or <code>melanotaeniidae</code>.</td></tr>
           <tr><th><code>colour</code></th><td>How record dots are coloured: <code>family</code>, <code>genus</code> (the 10 most recorded genera in view) or <code>one</code>. Left out, the map's own default is used.</td></tr>
         </tbody>
       </table>
@@ -84,6 +86,10 @@
       <pre>&lt;div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px"&gt;&lt;iframe src="https://basinmap.org/?d=cichlidae&amp;amp;embed=1" title="Cichlids (basinmap.org)" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"&gt;&lt;/iframe&gt;&lt;/div&gt;
 &lt;p style="font-size:12px;margin:4px 0 0"&gt;Map: &lt;a href="https://basinmap.org/?d=cichlidae"&gt;Cichlids on basinmap.org&lt;/a&gt; · Occurrence data: &lt;a href="https://doi.org/…"&gt;GBIF.org, DOI …&lt;/a&gt;&lt;/p&gt;</pre>
       <p>Adding <code>embed=1</code> to any basinmap.org link gives the map without the side panels. Please keep the credit line: the records come from many institutions through GBIF, and the line links back to the data and its DOI.</p>
+
+      <h2 id="oembed">Other platforms (oEmbed)</h2>
+      <p>Editors that read <a href="https://oembed.com/">oEmbed</a> can turn a basinmap.org link into a map by themselves. The endpoint is
+        <code>https://basinmap.org/api/oembed?url=&lt;map link&gt;</code> (JSON; optional <code>maxwidth</code> and <code>maxheight</code>).</p>
 
       <h2 id="api">For developers: talking to the map</h2>
       <p>An embedded map sends messages to the page around it with <code>window.postMessage</code>, so a page can react, for example by showing its own text about the basin a visitor clicked. Messages carry public map data only.</p>

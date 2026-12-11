@@ -52,6 +52,18 @@ export interface FullReport {
   sources: string[];
   notes: string[];
   comparison?: ReportComparison | null;
+  tables?: ReportTable[]; // 2026-12-11: species reports (basins, countries)
+}
+export interface ReportTable {
+  title: string;
+  columns: string[]; // the first is text, the rest are right-aligned numbers
+  rows: string[][]; // plain text (escaped when written)
+  note?: string;
+}
+function tableHtml(t: ReportTable): string {
+  return `<section><h2>${esc(t.title)}</h2>${t.rows.length ? `<table><thead><tr>${t.columns.map((c, i) => `<th${i ? ` class="num"` : ""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows
+    .map((r) => `<tr>${r.map((v, i) => `<td${i ? ` class="num"` : ""}>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`}
+    ${t.note ? `<p class="meta">${esc(t.note)}</p>` : ""}</section>`;
 }
 
 export interface ReportComparison {
@@ -205,14 +217,15 @@ export function fullReportHtml(r: FullReport): string {
 </div>
 <main class="page">
   <header>
-    <div class="meta">basinmap.org · ${esc(r.kind === "country" ? "Country report" : "Basin report")} · release ${esc(r.release)} · ${esc(r.generated)}</div>
+    <div class="meta">basinmap.org · ${esc(r.kind === "country" ? "Country report" : r.kind === "species" ? "Species report" : "Basin report")} · release ${esc(r.release)} · ${esc(r.generated)}</div>
     <h1>${esc(r.title)}</h1>
     <p class="sub">${esc(r.subtitle)}</p>
   </header>
   <div class="metrics">${r.metrics.map((m) => `<div class="metric"><div class="l">${esc(m.label)}</div><div class="v">${esc(m.value)}</div></div>`).join("")}</div>
   ${r.mapImage ? `<figure><img src="${esc(r.mapImage)}" alt="${esc(r.mapCaption)}" /><figcaption>${esc(r.mapCaption)}</figcaption></figure>` : ""}
   ${r.scope.length ? `<section><h2>What this report covers</h2><ul class="scope">${r.scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></section>` : ""}
-  <section><h2>Species (${esc(r.species.length)})</h2>${speciesTable(r.species, withYears)}</section>
+  ${r.kind === "species" ? "" : `<section><h2>Species (${esc(r.species.length)})</h2>${speciesTable(r.species, withYears)}</section>`}
+  ${(r.tables || []).map((t) => tableHtml(t)).join("")}
   ${r.climateHtml ? `<section class="climate"><h2>Climate through the year</h2>${r.climateHtml}<p class="meta">${esc(r.climateSource)}</p></section>` : ""}
   ${r.habitat.length ? `<section><h2>Habitat readings</h2>${readingsList(r.habitat)}</section>` : ""}
   ${r.context.length ? `<section><h2>Other basin values</h2>${readingsList(r.context)}</section>` : ""}

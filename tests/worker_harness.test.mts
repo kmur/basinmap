@@ -753,3 +753,25 @@ test("Stage 18 part 4: establishmentMeans and range check are stored, editable a
   assert.ok(!occ.includes("behind the school"));
   resetSensitiveCache();
 });
+
+test("oEmbed for basinmap.org map links (2026-12-11)", async () => {
+  const env = makeEnv();
+  const link = encodeURIComponent("https://basinmap.org/?dataset=cichlidae&taxon=genus:Tropheus&embed=1&tour=1&v=29.8,-6.4,6.3");
+  const r = await call(env, `/api/oembed?url=${link}&maxwidth=640`);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("access-control-allow-origin"), "*");
+  const o = await r.json();
+  assert.equal(o.type, "rich");
+  assert.equal(o.version, "1.0");
+  assert.equal(o.width, 640);
+  assert.equal(o.height, 400);
+  assert.equal(o.title, "Tropheus on basinmap.org");
+  assert.match(o.html, /<iframe src="https:\/\/basinmap\.org\/\?dataset=cichlidae&amp;taxon=genus%3ATropheus&amp;v=29\.8%2C-6\.4%2C6\.3&amp;embed=1"/);
+  assert.doesNotMatch(o.html, /tour=1/);
+  for (const bad of ["https://evil.example/?x=1", "http://basinmap.org/", "https://basinmap.org.evil.example/", "https://basinmap.org/api/admin/x", "javascript:alert(1)"]) {
+    assert.equal((await call(env, `/api/oembed?url=${encodeURIComponent(bad)}`)).status, 404, bad);
+  }
+  assert.equal((await call(env, `/api/oembed?url=${link}&format=xml`)).status, 501);
+  const tall = await (await call(env, `/api/oembed?url=${encodeURIComponent("https://staging.basinmap.org/")}&maxwidth=99999&maxheight=50`)).json();
+  assert.deepEqual([tall.width, tall.height], [1200, 300]);
+});

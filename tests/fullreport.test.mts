@@ -92,3 +92,17 @@ test("species page links (2026-12-11)", () => {
   assert.equal(parseReportLink("?report=species&species=%3Cx%3E"), null);
   assert.equal(parseReportLink("?report=species"), null);
 });
+
+test("species report: tables instead of the species list (2026-12-11)", () => {
+  const html = fullReportHtml({
+    kind: "species", title: "Aphyosemion australe", subtitle: "Nothobranchiidae", generated: "2026-12-11", release: "v0.14.0", doi: "10.15468/dl.x",
+    link: "https://basinmap.org/?report=species&species=1", mapImage: "", mapCaption: "", metrics: [{ label: "Records", value: "40" }], scope: [],
+    species: [], climateHtml: "", climateSource: "", habitat: [], context: [], appendix: null, includeAppendix: false, sources: ["GBIF"], notes: [],
+    tables: [{ title: "Basins with records (1)", columns: ["Basin", "HYBAS_ID", "Records"], rows: [["HydroBASINS 1 · Gabon <b>", "1060000010", "40"]], note: "Level 6" }],
+  } as any);
+  assert.match(html, /Species report/);
+  assert.doesNotMatch(html, /<h2>Species \(/);
+  assert.match(html, /<h2>Basins with records \(1\)<\/h2>/);
+  assert.match(html, /HydroBASINS 1 · Gabon &lt;b&gt;/);
+  assert.match(html, /<td class="num">40<\/td>/);
+});

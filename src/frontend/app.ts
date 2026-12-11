@@ -827,7 +827,7 @@ function renderReport(): void {
   // The address names the report's basin or country: keep it in step when a click switches the open
   // report, not only when the map moves (else a reload or a copied address showed the earlier report).
   scheduleUrlSync();
-  getEl("report-full")?.classList.toggle("hidden", r.kind === "species");
+  getEl("report-full")?.classList.remove("hidden");
   if (r.kind === "country") {
     renderCountryReport(body, title, r);
     return;
@@ -1061,6 +1061,59 @@ function renderCountryList(): void {
 }
 
 // --- 2026-12-11: species page ------------------------------------------------------------------------
+
+/** The printable "Full report" of a species page. */
+function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: string, mapImage: string, scope: string[]): FullReport {
+  const row = r.row;
+  const countries = speciesCountries(row.key);
+  scope.push(`All GBIF records of ${row.name} (accepted name and synonyms, as matched by ${state.keyType === "col" ? "the Catalogue of Life" : "the GBIF Backbone"}) in release ${manifest.current_version}.`);
+  scope.push("Map: the species' records, fitted to where they were made; basin colours show the map's current choice.");
+  const doc = r.basinsDoc;
+  const brows: any[] = doc && doc.species ? doc.species[String(row.key)] || [] : [];
+  const info: any = doc && doc.basin_info ? doc.basin_info : {};
+  const lvl = Number(doc && doc.level ? doc.level : 6);
+  const basins = [...brows].sort((a, b) => b[2] - a[2] || String(a[0]).localeCompare(String(b[0])));
+  const label = (hid: string) => {
+    const inf = info[hid];
+    const country = inf && inf[1] && inf[1] !== "unknown" ? countryName(String(inf[1]), "en") : "";
+    return [inf && inf[0] ? inf[0] : `Basin ${hid}`, country].filter(Boolean).join(" · ");
+  };
+  const habitat: any[] = [];
+  const pdoc = r.profileDoc;
+  if (pdoc) {
+    for (const p of profileRows(pdoc, row.key, profileDefs(), profileConv)) {
+      const tight = ["°C", "°", "%"].includes(String(p.unit || ""));
+      const f = (v: number) => `${(Math.round(v * 10) / 10).toLocaleString("en-US")}${p.unit ? `${tight ? "" : " "}${p.unit}` : ""}`;
+      habitat.push({ label: p.label, display: `median ${f(p.q[3])}`, note: `middle half of its basins ${f(p.q[2])} to ${f(p.q[4])}; range ${f(p.q[0])} to ${f(p.q[6])}` });
+    }
+  }
+  const links = speciesLinks(row, state.keyType, state.speciesGroup).map((l: any) => `${l.label}: ${l.url}`);
+  return {
+    kind: "species", title: row.name, subtitle: [row.authorship || "", row.family || "", row.iucn ? `IUCN ${row.iucn}` : ""].filter(Boolean).join(" · "),
+    generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
+    mapCaption: `${row.name}: GBIF records in release ${manifest.current_version}.`,
+    metrics: [
+      { label: "Records", value: Number(row.occurrence_count || 0).toLocaleString("en-US") },
+      { label: "Basins", value: Number(row.basin_count || brows.length || 0).toLocaleString("en-US") },
+      { label: "Countries", value: String(countries.length || "–") },
+      { label: "Years", value: row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated" },
+    ],
+    scope, species: [], climateHtml: "", climateSource: "",
+    habitat, context: [], appendix: null, includeAppendix: false,
+    tables: [
+      { title: `Countries (${countries.length})`, columns: ["Country", "Records"], rows: countries.map((c) => [c.name, c.count.toLocaleString("en-US")]) },
+      { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", "Records", "First year"],
+        rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–"]),
+        note: `${levelLabel(lvl)}.${basins.length > 300 ? ` The ${basins.length - 300} basins with fewest records are left out here; the species page's CSV lists all.` : ""}` },
+    ],
+    sources: reportSources(manifest).concat(links.length ? [`Reference pages: ${links.join("; ")}`] : []),
+    notes: [
+      "Records show where people have recorded and published data to GBIF, not the species' full range; absence of records is not absence of the species.",
+      "Habitat readings are BasinATLAS values of the basins with records (medians and spread across basins), not measurements at the record sites.",
+      "Basin names: HydroBASINS names few basins, so most are labelled by their Pfafstetter code, with the country holding most of their records.",
+    ],
+  };
+}
 
 /** A species name that opens its species page (plain italics when the map has no row for it). */
 function speciesNameLink(key: any, name: string): string {
@@ -2572,6 +2625,8 @@ function scheduleUrlSync(): void {
     try {
       const drawerOpen = !getEl("report-drawer")?.classList.contains("hidden");
       window.history.replaceState(null, "", viewLink(drawerOpen, embedMode));
+      const oe = getEl("oembed-link"); // 2026-12-11: oEmbed discovery for the view on screen
+      if (oe) oe.setAttribute("href", `/api/oembed?url=${encodeURIComponent(viewLink(false, false))}&format=json`);
       updateEmbedBar();
     } catch (_err) {
       // Some embedded contexts refuse history changes; the Share view button still works.
@@ -2732,6 +2787,11 @@ async function captureReportMap(title: string): Promise<string> {
       syncMapFiltersAndLayers();
       highlights = addReportHighlight(map, r.level, r.props.hybas_id);
       if (Array.isArray(bb)) map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 50, duration: 0, maxZoom: 11, bearing: 0, pitch: 0 });
+    } else if (r.kind === "species") {
+      const bb = r.row && r.row.bbox;
+      if (Array.isArray(bb) && bb.length === 4) {
+        map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 50, duration: 0, maxZoom: 9, bearing: 0, pitch: 0 });
+      }
     } else {
       const c = r.country && r.country.bbox;
       if (Array.isArray(c) && c.length >= 2) map.jumpTo({ center: [c[0], c[1]], zoom: 4, bearing: 0, pitch: 0 });
@@ -2810,6 +2870,7 @@ function buildFullReport(mapImage: string): FullReport | null {
       ],
     };
   }
+  if (r.kind === "species") return buildSpeciesFullReport(r, manifest, today, doi, mapImage, scope);
   const props: any = r.props;
   const shard: any = r.shard;
   const env = shard.environment || null;
@@ -2886,9 +2947,15 @@ async function openFullReport(): Promise<void> {
     if (status) status.textContent = "Your browser blocked the new tab. Allow pop-ups for basinmap.org and try again.";
     return;
   }
-  w.document.write(`<!DOCTYPE html><title>Preparing report…</title><p style="font-family:sans-serif;padding:2rem">Preparing the report: fitting the map to the ${r.kind === "country" ? "country" : "basin"}…</p>`);
+  w.document.write(`<!DOCTYPE html><title>Preparing report…</title><p style="font-family:sans-serif;padding:2rem">Preparing the report: fitting the map to the ${r.kind === "country" ? "country" : r.kind === "species" ? "species' records" : "basin"}…</p>`);
   if (status) status.textContent = "Preparing the report…";
-  const title = r.kind === "country" ? countryName(r.country.code, navigator.language || "en") : (r.props.basin_name || `Basin ${r.props.hybas_id}`);
+  if (r.kind === "species") {
+    // The species report reads the habitat profile and the basin table: load them first.
+    try { r.profileDoc = await ensureProfiles(); } catch (_err) { r.profileDoc = null; }
+    try { r.basinsDoc = await ensureSpeciesBasins(); } catch (_err) { r.basinsDoc = null; }
+  }
+  const title = r.kind === "country" ? countryName(r.country.code, navigator.language || "en")
+    : r.kind === "species" ? r.row.name : (r.props.basin_name || `Basin ${r.props.hybas_id}`);
   const mapImage = await captureReportMap(title);
   const report = buildFullReport(mapImage);
   if (!report || w.closed) {

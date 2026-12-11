@@ -122,3 +122,34 @@ class PluginColourTest(unittest.TestCase):
         self.assertNotIn("dc=one", gen_over_link)
         self.assertNotIn("dc=", bad)
         self.assertEqual(frag, "https://basinmap.org/?d=a&dc=family#x")
+
+
+@unittest.skipUnless(PHP, "php is not installed here")
+class PluginTaxonTest(unittest.TestCase):
+    def test_species_genus_family_dataset(self):
+        genus, species, both, bad, ds, badds = run_php([
+            {"fn": "basinmap_embed_render", "args": [{"genus": "Fundulopanchax"}]},
+            {"fn": "basinmap_embed_render", "args": [{"species": "Aphyosemion  australe", "dataset": "default"}]},
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?taxon=genus:Old&v=1,2,3", "family": "Nothobranchiidae"}]},
+            {"fn": "basinmap_embed_render", "args": [{"genus": "<script>alert(1)</script>"}]},
+            {"fn": "basinmap_embed_render", "args": [{"dataset": "cichlidae", "genus": "Tropheus", "colour": "genus"}]},
+            {"fn": "basinmap_embed_render", "args": [{"dataset": "../../x"}]},
+        ])
+        self.assertIn('src="https://basinmap.org/?taxon=genus%3AFundulopanchax&amp;embed=1"', genus)
+        self.assertIn("dataset=default", species)
+        self.assertIn("taxon=species%3AAphyosemion%20australe", species)
+        self.assertIn("taxon=family%3ANothobranchiidae", both)
+        self.assertNotIn("genus:Old", both)
+        self.assertIn("v=1,2,3", both, "the link's position is kept")
+        self.assertNotIn("taxon=", bad)
+        self.assertNotIn("script", bad)
+        self.assertIn("dataset=cichlidae&amp;taxon=genus%3ATropheus&amp;dc=genus&amp;embed=1", ds)
+        self.assertNotIn("dataset=", badds)
+
+    def test_block_attributes(self):
+        (out,) = run_php([{"fn": "basinmap_embed_block_render", "args": [{"view": "https://basinmap.org/", "taxonKind": "species", "taxonName": "Aphyosemion australe"}]}])
+        self.assertIn("taxon=species%3AAphyosemion%20australe", out)
+
+    def test_block_with_only_a_name(self):
+        (out,) = run_php([{"fn": "basinmap_embed_block_render", "args": [{"view": "", "taxonKind": "genus", "taxonName": "Nothobranchius"}]}])
+        self.assertIn('src="https://basinmap.org/?taxon=genus%3ANothobranchius&amp;embed=1"', out)

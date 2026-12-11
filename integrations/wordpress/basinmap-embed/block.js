@@ -22,13 +22,15 @@
 			height: { type: 'number', default: 500 },
 			title: { type: 'string', default: '' },
 			align: { type: 'string', default: '' },
-			colour: { type: 'string', default: '' }
+			colour: { type: 'string', default: '' },
+			taxonKind: { type: 'string', default: 'genus' },
+			taxonName: { type: 'string', default: '' }
 		},
 		edit: function ( props ) {
 			var a = props.attributes;
 			var set = props.setAttributes;
 			var blockProps = useBlockProps();
-			var ok = LINK.test( a.view || '' );
+			var ok = LINK.test( a.view || '' ) || Boolean( ( a.taxonName || '' ).trim() );
 			var linkField = el( c.TextControl, {
 				label: __( 'Map link', 'basinmap-embed' ),
 				help: __( 'Paste a link from Share → Copy link on basinmap.org.', 'basinmap-embed' ),
@@ -52,6 +54,22 @@
 							{ label: __( 'Fixed height', 'basinmap-embed' ), value: 'fixed' }
 						],
 						onChange: function ( v ) { set( { layout: v } ); }
+					} ),
+					el( c.SelectControl, {
+						label: __( 'Show only', 'basinmap-embed' ),
+						value: a.taxonKind,
+						options: [
+							{ label: __( 'Genus', 'basinmap-embed' ), value: 'genus' },
+							{ label: __( 'Species', 'basinmap-embed' ), value: 'species' },
+							{ label: __( 'Family', 'basinmap-embed' ), value: 'family' }
+						],
+						onChange: function ( v ) { set( { taxonKind: v } ); }
+					} ),
+					el( c.TextControl, {
+						label: __( 'Name (leave empty for every species)', 'basinmap-embed' ),
+						help: __( 'For example Fundulopanchax, or Aphyosemion australe.', 'basinmap-embed' ),
+						value: a.taxonName,
+						onChange: function ( v ) { set( { taxonName: v } ); }
 					} ),
 					el( c.SelectControl, {
 						label: __( 'Colour dots by', 'basinmap-embed' ),

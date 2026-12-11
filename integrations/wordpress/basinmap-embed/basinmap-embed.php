@@ -3,7 +3,7 @@
  * Plugin Name:       basinmap.org map embeds
  * Plugin URI:        https://basinmap.org/embed.html
  * Description:       Puts basinmap.org freshwater fish maps on your pages: a block, the [basinmap] shortcode, and maps from pasted basinmap.org links.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 5.8
  * Requires PHP:      7.2
  * Author:            basinmap.org
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BASINMAP_EMBED_VERSION', '1.1.0' );
+define( 'BASINMAP_EMBED_VERSION', '1.2.0' );
 
 /** The only hosts a map may come from. */
 function basinmap_embed_hosts() {
@@ -58,6 +58,15 @@ function basinmap_embed_clean_view( $view ) {
 		$url .= '#' . $parts['fragment'];
 	}
 	return $url;
+}
+
+/** A scientific or common name for species=, genus= or family=: letters, spaces, hyphens, dots; '' otherwise. */
+function basinmap_embed_taxon_name( $raw ) {
+	$name = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $raw ) ) );
+	if ( '' === $name || strlen( $name ) > 80 || ! preg_match( "/^[\\p{L}][\\p{L} .'-]*$/u", $name ) ) {
+		return '';
+	}
+	return $name;
 }
 
 /** Set one query parameter (replacing it if present), keeping any #fragment. */
@@ -115,8 +124,12 @@ function basinmap_embed_render( $atts ) {
 			'height' => '',
 			'title'  => '',
 			'align'  => '',
-			'colour' => '',
-			'color'  => '',
+			'colour'  => '',
+			'color'   => '',
+			'dataset' => '',
+			'species' => '',
+			'genus'   => '',
+			'family'  => '',
 		),
 		is_array( $atts ) ? $atts : array(),
 		'basinmap'
@@ -128,6 +141,20 @@ function basinmap_embed_render( $atts ) {
 			return '<p class="basinmap-embed-error">' . esc_html__( 'basinmap.org map: the link must start with https://basinmap.org/', 'basinmap-embed' ) . '</p>';
 		}
 		return '';
+	}
+
+	// dataset="cichlidae": which map (an id from the map's dataset menu).
+	$dataset = strtolower( trim( (string) $atts['dataset'] ) );
+	if ( '' !== $dataset && preg_match( '/^[a-z0-9][a-z0-9_-]{0,47}$/', $dataset ) ) {
+		$full = basinmap_embed_with_param( $full, 'dataset', $dataset );
+	}
+	// species / genus / family="Name": show only that group (as the map's own search does).
+	foreach ( array( 'species', 'genus', 'family' ) as $kind ) {
+		$name = basinmap_embed_taxon_name( $atts[ $kind ] );
+		if ( '' !== $name ) {
+			$full = basinmap_embed_with_param( $full, 'taxon', $kind . ':' . $name );
+			break;
+		}
 	}
 
 	// colour="family|genus|one": how record dots are coloured (overrides any dc= in the link).
@@ -213,6 +240,8 @@ function basinmap_embed_register() {
 				'title'  => array( 'type' => 'string', 'default' => '' ),
 				'align'  => array( 'type' => 'string', 'default' => '' ),
 				'colour' => array( 'type' => 'string', 'default' => '' ),
+				'taxonKind' => array( 'type' => 'string', 'default' => 'genus' ),
+				'taxonName' => array( 'type' => 'string', 'default' => '' ),
 			),
 		)
 	);
@@ -221,7 +250,7 @@ add_action( 'init', 'basinmap_embed_register' );
 
 function basinmap_embed_block_render( $attributes ) {
 	$a = is_array( $attributes ) ? $attributes : array();
-	if ( empty( $a['view'] ) ) {
+	if ( empty( $a['view'] ) && empty( $a['taxonName'] ) ) {
 		return '';
 	}
 	return basinmap_embed_render(
@@ -232,6 +261,8 @@ function basinmap_embed_block_render( $attributes ) {
 			'title'  => isset( $a['title'] ) ? $a['title'] : '',
 			'align'  => isset( $a['align'] ) ? $a['align'] : '',
 			'colour' => isset( $a['colour'] ) ? $a['colour'] : '',
+			( isset( $a['taxonKind'] ) && in_array( $a['taxonKind'], array( 'species', 'genus', 'family' ), true ) ? $a['taxonKind'] : 'genus' )
+				=> isset( $a['taxonName'] ) ? $a['taxonName'] : '',
 		)
 	);
 }

@@ -8,6 +8,7 @@
  * (AGENTS.md invariant 4); tests/worker_harness.test.mts executes this file under Node.
  */
 
+import { oembedResponse } from "./oembed.ts";
 import { generalise, sensitiveReason, sensitiveSpeciesNames } from "./sensitive.ts";
 import type { AuthContext, AuthEnv, UserRow } from "./auth.ts";
 import {
@@ -976,6 +977,10 @@ export default {
         200,
         CONFIG_HEADERS
       );
+    }
+
+    if (pathname === "/api/oembed" && (request.method === "GET" || request.method === "HEAD")) {
+      return oembedResponse(url.searchParams, url.hostname); // 2026-12-11
     }
 
     if (pathname.startsWith("/api/r2/")) {
