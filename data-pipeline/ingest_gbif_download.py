@@ -573,6 +573,8 @@ def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Di
         "recordedBy": " ".join((row.get("recordedBy") or "").split())[:80],
         "coordinateUncertaintyInMeters": _uncertainty(row.get("coordinateUncertaintyInMeters", "")),
         "issues": _issue_codes(row.get("issue", ""), _to_int(row.get("year"))),
+        # 2026-12-11: the record has a photo on GBIF (the map fetches it, with its own licence, when opened)
+        "photo": 1 if "stillimage" in (row.get("mediaType") or "").lower() else "",
     }
 
 
@@ -832,6 +834,7 @@ def build_release_from_download(
             "recordedBy": rec.get("recordedBy", ""),
             "coordinateUncertaintyInMeters": rec.get("coordinateUncertaintyInMeters") or "",
             "issues": rec.get("issues", ""),
+            "photo": rec.get("photo", ""),
             # Stage 16 part 3: metres this record was snapped to its basin (blank when inside a polygon)
             "snap_m": round(snap_km * 1000) if snap_km is not None else "",
         }))

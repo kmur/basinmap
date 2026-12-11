@@ -93,6 +93,7 @@ OCCURRENCE_POINT_FIELDS = {
     "recordedBy": "String",
     "coordinateUncertaintyInMeters": "Number",
     "issues": "String",
+    "photo": "Number",  # 2026-12-11: 1 when the record has a photo on GBIF (absent otherwise)
     "snap_m": "Number",  # Stage 16 part 3: metres snapped to the nearest basin (absent when inside a polygon)
 }
 

@@ -90,6 +90,7 @@ import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { BIN_RADIUS, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
+import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -2811,6 +2812,7 @@ function renderRecordFilters(): void {
       ${LICENCE_OPTIONS.map((l) => `<label class="rf-check"><input type="checkbox" data-licence="${l.code}"${!f.licences.length || f.licences.includes(l.code) ? " checked" : ""} /> ${escapeHtml(l.label)}</label>`).join("")}
     </fieldset>
     <label class="rf-check"><input id="rf-undated" type="checkbox"${f.hideUndated ? " checked" : ""} /> Hide undated records</label>
+    ${photoFieldAvailable() ? `<label class="rf-check"><input id="rf-photos" type="checkbox"${f.photosOnly ? " checked" : ""} /> <span>Only records with photos <small class="muted">(photos open with each record, under their own licence)</small></span></label>` : ""}
     ${recordFieldsAvailable() ? `
     <fieldset class="rf-group"><legend>Native or introduced (as the publisher states it)</legend>
       ${ESTABLISHMENT_OPTIONS.map((o) => `<label class="rf-check"><input type="checkbox" data-est="${o.code}"${!f.establishment.length || f.establishment.includes(o.code) ? " checked" : ""} /> ${escapeHtml(o.label)}</label>`).join("")}
@@ -2833,7 +2835,7 @@ function renderRecordFilters(): void {
   box.querySelectorAll("input[data-licence]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
   getEl("rf-undated")?.addEventListener("change", () => readRecordFilters());
   box.querySelectorAll("input[data-est]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
-  for (const id of ["rf-types", "rf-dateflags", "rf-nameflags", "rf-uncertainty", "rf-collector"]) getEl(id)?.addEventListener("change", () => readRecordFilters());
+  for (const id of ["rf-types", "rf-dateflags", "rf-nameflags", "rf-uncertainty", "rf-collector", "rf-photos"]) getEl(id)?.addEventListener("change", () => readRecordFilters());
   const inst = getEl("rf-institution");
   inst?.addEventListener("change", () => readRecordFilters());
   inst?.addEventListener("focus", () => suggestInstitutions());
@@ -2842,6 +2844,12 @@ function renderRecordFilters(): void {
     renderRecordFilters();
     syncMapFiltersAndLayers();
   });
+}
+
+/** True when this release's record tiles say which records have photos (builds from 2026-12-11). */
+function photoFieldAvailable(): boolean {
+  const f: any = state.manifest ? (state.manifest.layers as any).occurrence_point_fields : null;
+  return Array.isArray(f) && f.includes("photo");
 }
 
 /** True when this release's record tiles carry the part-3 fields (establishment, type status, collector, flags). */
@@ -2873,6 +2881,7 @@ function readRecordFilters(): void {
     hideDateFlags: Boolean(getEl("rf-dateflags")?.checked),
     hideNameFlags: Boolean(getEl("rf-nameflags")?.checked),
     maxUncertainty: Number(getEl("rf-uncertainty")?.value || 0),
+    photosOnly: Boolean(getEl("rf-photos")?.checked),
   };
   const summary = getEl("record-filter-summary");
   if (summary) summary.textContent = filtersActive(state.recordFilters) ? ` (${describeFilters(state.recordFilters).replace("GBIF records: ", "")})` : "";
@@ -3000,8 +3009,89 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       ${(props as any).issues ? `<div><strong>GBIF data checks:</strong> ${escapeHtml(issueText((props as any).issues))}</div>` : ""}
       <div id="occ-elevation" aria-live="polite"></div>
     </div>
+    ${!isProvisional && props.gbifID ? `<div id="occ-photos" class="photo-block" aria-live="polite"></div>` : ""}
   `;
   showPointElevation();
+  if (!isProvisional && props.gbifID) void loadRecordPhotos(String(props.gbifID));
+}
+
+// --- 2026-12-11: photos from GBIF records, each with its own licence and credit --------------------
+
+const photoCache = new Map<string, any>();
+
+async function gbifJson(url: string): Promise<any> {
+  if (photoCache.has(url)) return photoCache.get(url);
+  const res = await fetch(url, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`GBIF ${res.status}`);
+  const json = await res.json();
+  if (photoCache.size > 200) photoCache.clear();
+  photoCache.set(url, json);
+  return json;
+}
+
+const PHOTO_NOTE = `Photos belong to their creators and publishers and are shown under each photo's own licence, through GBIF.
+  Photos whose licence does not allow showing them here are linked instead.`;
+
+function photoListHtml(items: any[]): string {
+  return `<ul class="photo-grid">${items.map((p) => photoHtml(p)).join("")}</ul>`;
+}
+
+/** A thumbnail GBIF cannot serve becomes a plain link to the photo's source. */
+function guardPhotoImages(box: any): void {
+  box.querySelectorAll(".photo-item img").forEach((img: any) => {
+    img.addEventListener("error", () => {
+      const a = img.parentElement;
+      if (!a) return;
+      a.textContent = "Photo (preview unavailable): open at its source";
+      a.classList.add("photo-fallback");
+    }, { once: true });
+  });
+}
+
+async function loadRecordPhotos(gbifID: string): Promise<void> {
+  const box = getEl("occ-photos");
+  if (!box || !/^\d{1,12}$/.test(gbifID)) return;
+  try {
+    const occ = await gbifJson(`https://api.gbif.org/v1/occurrence/${gbifID}`);
+    if (getEl("occ-photos") !== box) return; // another record was opened meanwhile
+    const photos = photosFromOccurrence(occ, embedMode);
+    if (!photos.length) {
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = `<h3 class="photo-head">Photos with this record</h3>${photoListHtml(photos.slice(0, 6))}
+      ${photos.length > 6 ? `<p class="muted-note"><a href="https://www.gbif.org/occurrence/${escapeHtml(gbifID)}" target="_blank" rel="noopener noreferrer">${photos.length - 6} more on GBIF</a></p>` : ""}
+      <p class="muted-note photo-note">${PHOTO_NOTE}</p>`;
+    guardPhotoImages(box);
+  } catch (_err) {
+    box.innerHTML = "";
+  }
+}
+
+/** Recent photos of one species on GBIF (live, not limited to this map's snapshot). */
+async function loadSpeciesPhotos(row: any): Promise<void> {
+  const box = getEl("species-photos");
+  if (!box || !row || !row.name) return;
+  const byKey = state.keyType !== "col" && /^\d{1,10}$/.test(String(row.key));
+  const q = byKey ? `taxonKey=${encodeURIComponent(String(row.key))}` : `scientificName=${encodeURIComponent(String(row.name))}`;
+  try {
+    const json = await gbifJson(`https://api.gbif.org/v1/occurrence/search?mediaType=StillImage&limit=24&${q}`);
+    if (getEl("species-photos") !== box) return;
+    const photos = photosFromSearch(json, embedMode, 6);
+    const total = Number(json && json.count) || 0;
+    const gallery = byKey ? `https://www.gbif.org/occurrence/gallery?taxon_key=${encodeURIComponent(String(row.key))}` : "";
+    if (!photos.length) {
+      box.innerHTML = total ? `<p class="muted-note">${total.toLocaleString("en-US")} records of this species on GBIF have photos, but none of the first ones has a licence that allows showing it here.
+        ${gallery ? `<a href="${gallery}" target="_blank" rel="noopener noreferrer">See them on GBIF</a>` : ""}</p>` : "";
+      return;
+    }
+    box.innerHTML = `<h3 class="photo-head">Photos on GBIF</h3>${photoListHtml(photos)}
+      <p class="muted-note photo-note">From the ${total.toLocaleString("en-US")} records of this species with photos on GBIF today (not only those in this map's snapshot).
+      ${gallery ? `<a href="${gallery}" target="_blank" rel="noopener noreferrer">All photos on GBIF</a>.` : ""} ${PHOTO_NOTE}</p>`;
+    guardPhotoImages(box);
+  } catch (_err) {
+    box.innerHTML = "";
+  }
 }
 
 function getBasinFillColor(props: BasinScalarProperties, metric: string, maxVal: number): string {
@@ -4018,6 +4108,7 @@ function renderSpeciesKey(): void {
   const single = rows.length === 1 ? rows[0] : null;
   body.innerHTML = `
     ${single ? speciesInfoHtml(single) : ""}
+    ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
       ${rows.length} species${truncated ? ` (letters for the ${lettered.length} most recorded; the rest in grey)` : ""}</p>
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}
@@ -4053,6 +4144,7 @@ function renderSpeciesKey(): void {
   renderRiskBox();
   if (single) void renderCoBox(single);
   if (single) void renderProfileBox(single);
+  if (single) void loadSpeciesPhotos(single);
 }
 
 // --- Stage 15 part 4: environmental profile -------------------------------------------------

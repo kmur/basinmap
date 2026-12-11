@@ -87,3 +87,14 @@ test("new filters round-trip through the page address", () => {
   assert.deepEqual(decodeFilters("e=alien,native;c=<b>;p=7"), { ...emptyFilters(), establishment: ["native"] });
   assert.match(describeFilters(f), /type specimens only/);
 });
+
+test("photos only (2026-12-11)", () => {
+  const f = { ...emptyFilters(), photosOnly: true };
+  assert.ok(filtersActive(f));
+  assert.deepEqual(recordFilterClauses(f), [["==", ["to-number", ["get", "photo"], 0], 1]]);
+  assert.equal(recordPasses(f, { photo: 1 }), true);
+  assert.equal(recordPasses(f, {}), false);
+  assert.equal(encodeFilters(f), "ph=1");
+  assert.equal(decodeFilters("ph=1;u=1").photosOnly, true);
+  assert.match(describeFilters(f), /with photos/);
+});

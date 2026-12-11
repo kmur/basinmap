@@ -14,6 +14,7 @@ export interface RecordFilters {
   hideDateFlags: boolean; // GBIF date issues and placeholder years (1800 or earlier)
   hideNameFlags: boolean; // fuzzy or higher-rank name matches
   maxUncertainty: number; // metres; 0 = any (records without a stated uncertainty are kept)
+  photosOnly?: boolean; // 2026-12-11: records with a photo on GBIF (releases whose tiles carry "photo")
 }
 
 export const ESTABLISHMENT_OPTIONS: { code: string; label: string }[] = [
@@ -54,7 +55,7 @@ export function emptyFilters(): RecordFilters {
 
 export function filtersActive(f: RecordFilters): boolean {
   return f.basis.length > 0 || f.institution.trim() !== "" || f.licences.length > 0 || f.hideUndated || f.establishment.length > 0
-    || f.typesOnly || f.collector.trim() !== "" || f.hideDateFlags || f.hideNameFlags || f.maxUncertainty > 0;
+    || f.typesOnly || f.collector.trim() !== "" || f.hideDateFlags || f.hideNameFlags || f.maxUncertainty > 0 || Boolean(f.photosOnly);
 }
 
 function flagTest(codes: string[]): any {
@@ -97,6 +98,7 @@ export function recordFilterClauses(f: RecordFilters): any[] {
   if (f.hideDateFlags) out.push(["!", flagTest(DATE_FLAGS)]);
   if (f.hideNameFlags) out.push(["!", flagTest(NAME_FLAGS)]);
   if (f.maxUncertainty > 0) out.push(["<=", ["to-number", ["get", "coordinateUncertaintyInMeters"], 0], f.maxUncertainty]);
+  if (f.photosOnly) out.push(["==", ["to-number", ["get", "photo"], 0], 1]);
   return out;
 }
 
@@ -115,6 +117,7 @@ export function recordPasses(f: RecordFilters, p: any): boolean {
   if (f.hideDateFlags && DATE_FLAGS.some((c) => issues.includes(c))) return false;
   if (f.hideNameFlags && NAME_FLAGS.some((c) => issues.includes(c))) return false;
   if (f.maxUncertainty > 0 && Number(p.coordinateUncertaintyInMeters || 0) > f.maxUncertainty) return false;
+  if (f.photosOnly && Number(p.photo || 0) !== 1) return false;
   return true;
 }
 
@@ -141,6 +144,7 @@ export function describeFilters(f: RecordFilters): string {
   if (f.collector.trim()) parts.push(`collector “${f.collector.trim()}”`);
   if (f.hideDateFlags) parts.push("no flagged dates");
   if (f.hideNameFlags) parts.push("no uncertain name matches");
+  if (f.photosOnly) parts.push("with photos");
   if (f.maxUncertainty > 0) parts.push(`location uncertainty at most ${f.maxUncertainty >= 1000 ? `${f.maxUncertainty / 1000} km` : `${f.maxUncertainty} m`}`);
   return parts.length ? `GBIF records: ${parts.join("; ")}` : "";
 }
@@ -158,6 +162,7 @@ export function encodeFilters(f: RecordFilters): string {
   const q = [f.hideDateFlags ? "d" : "", f.hideNameFlags ? "n" : ""].filter(Boolean);
   if (q.length) parts.push(`q=${q.join(",")}`);
   if (f.maxUncertainty > 0) parts.push(`p=${f.maxUncertainty}`);
+  if (f.photosOnly) parts.push("ph=1");
   return parts.join(";");
 }
 
@@ -181,6 +186,7 @@ export function decodeFilters(s: string): RecordFilters {
       f.hideNameFlags = q.includes("n");
     }
     if (k === "p" && UNCERTAINTY_OPTIONS.includes(Number(v))) f.maxUncertainty = Number(v);
+    if (k === "ph") f.photosOnly = v === "1";
   }
   return f;
 }

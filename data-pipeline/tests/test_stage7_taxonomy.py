@@ -492,3 +492,16 @@ class TestGroupBins(unittest.TestCase):
         # Without the lookup there is no such layer (older builds).
         plain = release_tiling.build_occurrence_tiles(pts, 0, 3, 4)
         self.assertNotIn("group_bins", decode_mvt_tile(gzip.decompress(plain[(0, 0, 0)])))
+
+
+class TestPhotoFlag(unittest.TestCase):
+    def test_still_image_records_are_flagged(self) -> None:
+        import ingest_gbif_download as ingest
+        base = {"gbifID": "1", "decimalLatitude": "1.0", "decimalLongitude": "10.0", "species": "Aphyosemion australe",
+                "taxonRank": "SPECIES", "speciesKey": "5", "taxonKey": "5", "scientificName": "Aphyosemion australe"}
+        with_photo = ingest.normalize_row({**base, "mediaType": "StillImage;Sound"})
+        without = ingest.normalize_row({**base, "mediaType": ""})
+        self.assertEqual(with_photo["photo"], 1)
+        self.assertEqual(without["photo"], "")
+        import release_tiling
+        self.assertIn("photo", release_tiling.OCCURRENCE_POINT_FIELDS)
