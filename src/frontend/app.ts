@@ -92,6 +92,7 @@ import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { BIN_RADIUS, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
+import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -2950,6 +2951,13 @@ function renderRecordFilters(): void {
     <label class="rf-check"><input id="rf-types" type="checkbox"${f.typesOnly ? " checked" : ""} /> <span>Type specimens only <small class="muted">(drawn with a brown ring)</small></span></label>
     <label for="rf-collector">Collector or observer (part of the name)</label>
     <input id="rf-collector" type="text" maxlength="60" placeholder="e.g. Myers" value="${escapeHtml(f.collector)}" />
+    <label for="rf-confidence">Confidence <button type="button" class="link-btn" id="rf-conf-about" aria-expanded="false">what is this?</button></label>
+    <select id="rf-confidence">
+      <option value=""${!f.minConfidence ? " selected" : ""}>Any</option>
+      <option value="medium"${f.minConfidence === "medium" ? " selected" : ""}>Medium or high</option>
+      <option value="high"${f.minConfidence === "high" ? " selected" : ""}>High only</option>
+    </select>
+    <p id="rf-conf-text" class="muted-note hidden">${escapeHtml(CONFIDENCE_ABOUT)}</p>
     <fieldset class="rf-group"><legend>Data checks</legend>
       <label class="rf-check"><input id="rf-dateflags" type="checkbox"${f.hideDateFlags ? " checked" : ""} /> Hide records with flagged dates (invalid, unlikely, or a placeholder year such as 1800)</label>
       <label class="rf-check"><input id="rf-nameflags" type="checkbox"${f.hideNameFlags ? " checked" : ""} /> Hide fuzzy or higher-rank name matches</label>
@@ -2965,7 +2973,12 @@ function renderRecordFilters(): void {
   box.querySelectorAll("input[data-licence]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
   getEl("rf-undated")?.addEventListener("change", () => readRecordFilters());
   box.querySelectorAll("input[data-est]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
-  for (const id of ["rf-types", "rf-dateflags", "rf-nameflags", "rf-uncertainty", "rf-collector", "rf-photos"]) getEl(id)?.addEventListener("change", () => readRecordFilters());
+  for (const id of ["rf-types", "rf-dateflags", "rf-nameflags", "rf-uncertainty", "rf-collector", "rf-photos", "rf-confidence"]) getEl(id)?.addEventListener("change", () => readRecordFilters());
+  getEl("rf-conf-about")?.addEventListener("click", (e: any) => {
+    const t = getEl("rf-conf-text");
+    const open = Boolean(t && t.classList.toggle("hidden") === false);
+    e.target.setAttribute("aria-expanded", String(open));
+  });
   const inst = getEl("rf-institution");
   inst?.addEventListener("change", () => readRecordFilters());
   inst?.addEventListener("focus", () => suggestInstitutions());
@@ -3012,6 +3025,7 @@ function readRecordFilters(): void {
     hideNameFlags: Boolean(getEl("rf-nameflags")?.checked),
     maxUncertainty: Number(getEl("rf-uncertainty")?.value || 0),
     photosOnly: Boolean(getEl("rf-photos")?.checked),
+    minConfidence: String(getEl("rf-confidence")?.value || ""),
   };
   const summary = getEl("record-filter-summary");
   if (summary) summary.textContent = filtersActive(state.recordFilters) ? ` (${describeFilters(state.recordFilters).replace("GBIF records: ", "")})` : "";
@@ -3137,12 +3151,49 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       ${(props as any).coordinateUncertaintyInMeters ? `<div><strong>Location uncertainty:</strong> ${escapeHtml(Number((props as any).coordinateUncertaintyInMeters).toLocaleString("en-US"))} m</div>` : ""}
       ${(props as any).snap_m ? `<div><strong>Outside basin polygons:</strong> assigned to the nearest basin, ${escapeHtml(Number((props as any).snap_m).toLocaleString("en-US"))} m away</div>` : ""}
       ${(props as any).issues ? `<div><strong>GBIF data checks:</strong> ${escapeHtml(issueText((props as any).issues))}</div>` : ""}
+      ${!isProvisional && recordFieldsAvailable() ? confidenceLineHtml(props) : ""}
+      ${!isProvisional && (props as any).hybas_id && (state.manifest?.layers as any)?.species_basins ? `<div id="occ-range"><button type="button" class="link-btn" id="occ-range-check">How often is this species recorded in this basin?</button></div>` : ""}
       <div id="occ-elevation" aria-live="polite"></div>
     </div>
     ${!isProvisional && props.gbifID ? `<div id="occ-photos" class="photo-block" aria-live="polite"></div>` : ""}
   `;
   showPointElevation();
   if (!isProvisional && props.gbifID) void loadRecordPhotos(String(props.gbifID));
+  getEl("occ-range-check")?.addEventListener("click", () => void showRecordRange(props));
+}
+
+function confidenceLineHtml(props: any): string {
+  const c = confidenceOf(props);
+  return `<div class="conf-line"><strong>Confidence:</strong> ${confidenceBadgeHtml(c, escapeHtml)}
+    <span class="muted">${escapeHtml(c.reasons.length ? c.reasons.join("; ") : "no issues in its location, name or date fields")}</span>
+    <span class="muted" title="${escapeHtml(CONFIDENCE_ABOUT)}">ⓘ</span></div>`;
+}
+
+/** How this record's basin compares with the species' other basins (a hint for odd records, not a verdict). */
+async function showRecordRange(props: any): Promise<void> {
+  const box = getEl("occ-range");
+  if (!box) return;
+  box.innerHTML = `<span class="muted-note">Loading this map's species-by-basin table…</span>`;
+  let doc: any = null;
+  try {
+    doc = await ensureSpeciesBasins();
+  } catch (_err) {
+    doc = null;
+  }
+  if (getEl("occ-range") !== box) return;
+  const rows: any[] = doc && doc.species && props.speciesKey !== undefined ? doc.species[String(props.speciesKey)] || [] : [];
+  const lvl = String(doc && doc.level ? doc.level : 6).padStart(2, "0");
+  // Record tiles carry the primary-level basin; species_basins is at the same (primary) level.
+  const here = rows.find((b) => String(b[0]) === String(props.hybas_id));
+  if (!rows.length || !here) {
+    box.innerHTML = `<span class="muted-note">No basin table entry for this species and basin.</span>`;
+    return;
+  }
+  const total = rows.reduce((s, b) => s + (Number(b[2]) || 0), 0);
+  const few = Number(here[2]) <= 2 && rows.length >= 5;
+  box.innerHTML = `<span class="muted-note">${escapeHtml(Number(here[2]).toLocaleString("en-US"))} of the species' ${escapeHtml(total.toLocaleString("en-US"))} records in this map are in this basin
+    (one of ${escapeHtml(rows.length.toLocaleString("en-US"))} basins at ${escapeHtml(levelLabel(Number(lvl)).toLowerCase())}); first recorded here in ${escapeHtml(here[1] || "an unknown year")}.
+    ${few ? "<strong>Few records here compared with its other basins:</strong> worth a check (it may be a stray record, an introduction, or simply little survey work)." : ""}</span>`;
 }
 
 // --- 2026-12-11: photos from GBIF records, each with its own licence and credit --------------------

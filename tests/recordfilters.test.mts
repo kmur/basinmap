@@ -98,3 +98,17 @@ test("photos only (2026-12-11)", () => {
   assert.equal(decodeFilters("ph=1;u=1").photosOnly, true);
   assert.match(describeFilters(f), /with photos/);
 });
+
+test("confidence filter (2026-12-11)", () => {
+  const f = { ...emptyFilters(), minConfidence: "high" };
+  assert.ok(filtersActive(f));
+  assert.equal(recordFilterClauses(f).length, 1);
+  assert.equal(recordPasses(f, { year: 2020 }), true);
+  assert.equal(recordPasses(f, { year: 2020, coordinateUncertaintyInMeters: 3000 }), false);
+  assert.equal(recordPasses({ ...f, minConfidence: "medium" }, { year: 2020, coordinateUncertaintyInMeters: 3000 }), true);
+  assert.equal(encodeFilters(f), "cf=h");
+  assert.equal(decodeFilters("cf=m").minConfidence, "medium");
+  assert.equal(decodeFilters("cf=x").minConfidence, "");
+  assert.match(describeFilters(f), /high confidence only/);
+  assert.equal(filtersActive({ ...emptyFilters(), minConfidence: "low" }), false);
+});

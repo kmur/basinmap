@@ -1,3 +1,4 @@
+import { confidenceClause, confidenceOf, CONFIDENCE_LEVELS } from "./confidence.ts";
 // Stage 13 part 2: filters for individual GBIF records, using fields the record tiles already carry
 // (basisOfRecord, institutionCode, license, year). Pure helpers, unit-tested in tests/recordfilters.test.mts.
 // Filters need record-level points: aggregated count dots (low zoom) and basin colours count all records.
@@ -15,6 +16,7 @@ export interface RecordFilters {
   hideNameFlags: boolean; // fuzzy or higher-rank name matches
   maxUncertainty: number; // metres; 0 = any (records without a stated uncertainty are kept)
   photosOnly?: boolean; // 2026-12-11: records with a photo on GBIF (releases whose tiles carry "photo")
+  minConfidence?: string; // 2026-12-11: "", "medium" or "high" (confidence.ts)
 }
 
 export const ESTABLISHMENT_OPTIONS: { code: string; label: string }[] = [
@@ -55,7 +57,8 @@ export function emptyFilters(): RecordFilters {
 
 export function filtersActive(f: RecordFilters): boolean {
   return f.basis.length > 0 || f.institution.trim() !== "" || f.licences.length > 0 || f.hideUndated || f.establishment.length > 0
-    || f.typesOnly || f.collector.trim() !== "" || f.hideDateFlags || f.hideNameFlags || f.maxUncertainty > 0 || Boolean(f.photosOnly);
+    || f.typesOnly || f.collector.trim() !== "" || f.hideDateFlags || f.hideNameFlags || f.maxUncertainty > 0 || Boolean(f.photosOnly)
+    || (f.minConfidence === "medium" || f.minConfidence === "high");
 }
 
 function flagTest(codes: string[]): any {
@@ -99,6 +102,8 @@ export function recordFilterClauses(f: RecordFilters): any[] {
   if (f.hideNameFlags) out.push(["!", flagTest(NAME_FLAGS)]);
   if (f.maxUncertainty > 0) out.push(["<=", ["to-number", ["get", "coordinateUncertaintyInMeters"], 0], f.maxUncertainty]);
   if (f.photosOnly) out.push(["==", ["to-number", ["get", "photo"], 0], 1]);
+  const conf = confidenceClause(f.minConfidence || "");
+  if (conf) out.push(conf);
   return out;
 }
 
@@ -118,6 +123,8 @@ export function recordPasses(f: RecordFilters, p: any): boolean {
   if (f.hideNameFlags && NAME_FLAGS.some((c) => issues.includes(c))) return false;
   if (f.maxUncertainty > 0 && Number(p.coordinateUncertaintyInMeters || 0) > f.maxUncertainty) return false;
   if (f.photosOnly && Number(p.photo || 0) !== 1) return false;
+  const min = CONFIDENCE_LEVELS.indexOf(f.minConfidence || "");
+  if (min > 0 && CONFIDENCE_LEVELS.indexOf(confidenceOf(p).level) < min) return false;
   return true;
 }
 
@@ -145,6 +152,8 @@ export function describeFilters(f: RecordFilters): string {
   if (f.hideDateFlags) parts.push("no flagged dates");
   if (f.hideNameFlags) parts.push("no uncertain name matches");
   if (f.photosOnly) parts.push("with photos");
+  if (f.minConfidence === "high") parts.push("high confidence only");
+  else if (f.minConfidence === "medium") parts.push("medium or high confidence");
   if (f.maxUncertainty > 0) parts.push(`location uncertainty at most ${f.maxUncertainty >= 1000 ? `${f.maxUncertainty / 1000} km` : `${f.maxUncertainty} m`}`);
   return parts.length ? `GBIF records: ${parts.join("; ")}` : "";
 }
@@ -163,6 +172,7 @@ export function encodeFilters(f: RecordFilters): string {
   if (q.length) parts.push(`q=${q.join(",")}`);
   if (f.maxUncertainty > 0) parts.push(`p=${f.maxUncertainty}`);
   if (f.photosOnly) parts.push("ph=1");
+  if (f.minConfidence === "medium" || f.minConfidence === "high") parts.push(`cf=${f.minConfidence[0]}`);
   return parts.join(";");
 }
 
@@ -187,6 +197,7 @@ export function decodeFilters(s: string): RecordFilters {
     }
     if (k === "p" && UNCERTAINTY_OPTIONS.includes(Number(v))) f.maxUncertainty = Number(v);
     if (k === "ph") f.photosOnly = v === "1";
+    if (k === "cf") f.minConfidence = v === "h" ? "high" : v === "m" ? "medium" : "";
   }
   return f;
 }
