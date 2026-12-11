@@ -90,6 +90,7 @@ import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, embedSnippet, embedUrl, fullMapUrl } from "./embed.js";
+import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
@@ -3351,9 +3352,16 @@ function initMapLibreIfAvailable(): boolean {
     map.on("moveend", scheduleChoropleth);
     map.on("moveend", () => scheduleUrlSync());
     let idleCount = 0;
+    let domainRetries = 0;
     map.on("idle", () => {
-      // The first idle events come once tiles have loaded: compute the initial colour domain then.
-      if (idleCount < 2) scheduleChoropleth();
+      // The first idle events come once tiles have loaded: compute the initial colour domain then. A view
+      // opened from a link can settle before the basin tiles are drawn, which left the basins on a fallback
+      // scale with no legend until the map moved: retry (a few times) until the level in view has a domain.
+      const missing = !state.spread.on && !selectedMonthly() && !state.metricDomains[`${activeLevelKey()}:${state.selectedMetric}`];
+      if (idleCount < 2 || (missing && domainRetries < 12)) {
+        if (idleCount >= 2) domainRetries += 1;
+        scheduleChoropleth();
+      }
       idleCount += 1;
     });
     map.on("zoomend", () => renderLevelNote());
@@ -4359,6 +4367,26 @@ function renderDatasetSelector(): void {
   });
 }
 
+/** Stage 19 part 2: featured views, one click each (open on a first visit and on the view itself). */
+function renderFeatured(): void {
+  const card = getEl("featured-card");
+  const list = getEl("featured-list");
+  if (!card || !list) return;
+  const ids = state.datasets.map((d) => d.id);
+  const views = availableFeatured(ids);
+  if (!views.length) {
+    card.classList.add("hidden");
+    return;
+  }
+  const titleOf = (id: string) => (state.datasets.find((d) => d.id === id) || { title: "" }).title;
+  const current = currentFeatured(window.location.search, views);
+  list.innerHTML = views.map((f) => `<li><a class="featured-link${f.id === current ? " current" : ""}" href="?${escapeHtml(featuredQuery(f))}"${f.id === current ? ' aria-current="page"' : ""}>
+      <strong>${escapeHtml(f.title)}</strong><span>${escapeHtml(f.caption)}</span>${titleOf(f.dataset) ? `<small>${escapeHtml(titleOf(f.dataset))}</small>` : ""}</a></li>`).join("");
+  card.classList.remove("hidden");
+  const details = getEl("featured-details");
+  if (details && (!window.location.search || current)) details.open = true;
+}
+
 function renderBasemapSelector(): void {
   const select = getEl("select-basemap");
   if (!select) return;
@@ -4456,6 +4484,7 @@ async function bootstrap(): Promise<void> {
   state.datasets = normalizeCatalog(catalog);
   state.dataset = pickDataset(state.datasets, new URLSearchParams(window.location.search).get("dataset"));
   renderDatasetSelector();
+  renderFeatured();
 
   const manifestUrl = resolveDataUrl(state.publicDataUrl, state.dataset ? state.dataset.manifest_path : "/releases/manifest.json");
   const manifest: ReleaseManifest = await fetchJsonWithTimeout(manifestUrl, 5000);
