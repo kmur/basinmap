@@ -54,7 +54,7 @@ export function encodeView(v: ViewState): string {
     if (val !== undefined && val !== null && val !== "") p.push([k, String(val)]);
   };
   add("dataset", v.dataset);
-  if (v.report) for (const k of ["report", "level", "basin", "shard", "country"]) add(k, v.report[k]);
+  if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "species"]) add(k, v.report[k]);
   if (v.taxon && v.taxon.label) add("taxon", `${v.taxon.kind}:${v.taxon.label}`);
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
   if (v.level && v.level !== "auto") add("lvl", v.level);
@@ -108,9 +108,9 @@ export function parseView(search: string, today: string): ViewState {
   if (dataset && ID.test(dataset)) v.dataset = dataset;
   if (bool(p.get("embed"))) v.embed = true;
   const report = p.get("report");
-  if (report === "basin" || report === "country") {
+  if (report === "basin" || report === "country" || report === "species") {
     const r: Record<string, string> = { report };
-    for (const k of ["level", "basin", "shard", "country"]) {
+    for (const k of ["level", "basin", "shard", "country", "species"]) {
       const val = p.get(k);
       if (val) r[k] = val;
     }

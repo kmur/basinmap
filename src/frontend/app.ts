@@ -824,8 +824,13 @@ function renderReport(): void {
   // The address names the report's basin or country: keep it in step when a click switches the open
   // report, not only when the map moves (else a reload or a copied address showed the earlier report).
   scheduleUrlSync();
+  getEl("report-full")?.classList.toggle("hidden", r.kind === "species");
   if (r.kind === "country") {
     renderCountryReport(body, title, r);
+    return;
+  }
+  if (r.kind === "species") {
+    renderSpeciesReport(body, title, r);
     return;
   }
   const props: any = r.props;
@@ -1050,6 +1055,121 @@ function renderCountryList(): void {
   list.querySelectorAll(".country-row").forEach((btn: any) => {
     btn.addEventListener("click", () => openCountryReport(btn.getAttribute("data-code")));
   });
+}
+
+// --- 2026-12-11: species page ------------------------------------------------------------------------
+
+function openSpeciesReport(row: any, keepCamera = false): void {
+  if (!row) return;
+  const sel: any = state.selection;
+  if (!sel || sel.kind !== "species" || sel.label !== row.name) {
+    const entry = state.taxonEntries.find((e) => e.kind === "species" && String(e.speciesKeys[0]) === String(row.key));
+    if (entry) {
+      if (keepCamera) {
+        const cam = state.mapInstance ? { c: state.mapInstance.getCenter(), z: state.mapInstance.getZoom() } : null;
+        applySelection(entry);
+        if (cam && state.mapInstance) state.mapInstance.jumpTo({ center: cam.c, zoom: cam.z });
+      } else applySelection(entry);
+    }
+  }
+  state.report = { kind: "species", row, basinSort: "records" } as any;
+  openReportDrawer();
+}
+
+function speciesCountries(key: any): any[] {
+  const out: any[] = [];
+  for (const c of (state.countries && state.countries.countries) || []) {
+    const sp = (c.species || []).find((x: any) => String(x.key) === String(key));
+    if (sp) out.push({ code: c.code, name: countryName(c.code, navigator.language || "en"), count: Number(sp.count) || 0 });
+  }
+  return out.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+function renderSpeciesReport(body: any, title: any, r: any): void {
+  const row = r.row;
+  if (title) title.textContent = row.name;
+  const doi = state.manifest?.provenance?.gbif_doi || "";
+  const countries = speciesCountries(row.key);
+  const years = row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated";
+  body.innerHTML = `
+    ${speciesInfoHtml(row, false)}
+    <div class="metric-grid">
+      <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile"><div class="metric-label">Countries</div><div class="metric-value">${countries.length || "–"}</div></div>
+      <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${escapeHtml(years)}</div></div>
+    </div>
+    <div class="btn-row">
+      <button id="sr-fit" class="btn btn-small btn-primary" type="button">Zoom to its records</button>
+      <button id="sr-basins-csv" class="btn btn-small btn-ghost" type="button" disabled>Download basins (CSV)</button>
+    </div>
+    <div id="sr-photos" class="photo-block" aria-live="polite"></div>
+    <section class="report-section"><div id="sr-profile"></div></section>
+    <section class="report-section">
+      <h3>Countries <span class="muted">(${countries.length})</span></h3>
+      ${countries.length ? `<ul class="sr-countries">${countries.map((c) => `<li><button type="button" class="link-btn" data-sr-country="${escapeHtml(c.code)}">${escapeHtml(c.name)}</button> <span class="muted">${c.count.toLocaleString("en-US")}</span></li>`).join("")}</ul>`
+        : `<p class="muted-note">No country information in this release.</p>`}
+    </section>
+    <section class="report-section">
+      <h3>Basins with records</h3>
+      <div id="sr-basins"><p class="muted-note">Loading…</p></div>
+    </section>
+    <section class="report-section method-notes">
+      <h3>About this page</h3>
+      <p class="muted-note">Records and basins count this map's GBIF snapshot (${escapeHtml(state.manifest?.current_version || "")}); photos come live from GBIF.
+        Basins are ${escapeHtml(levelLabel(Number((state.manifest?.layers as any)?.species_basins?.level || 6)).toLowerCase())}; countries are GBIF's interpreted country codes.
+        Cite: GBIF.org occurrence download <a href="https://doi.org/${escapeHtml(doi)}" target="_blank" rel="noopener noreferrer">doi:${escapeHtml(doi)}</a>.</p>
+    </section>`;
+  getEl("sr-fit")?.addEventListener("click", () => fitToSelection());
+  body.querySelectorAll("[data-sr-country]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-country"))));
+  void loadSpeciesPhotos(row, "sr-photos");
+  void renderProfileBox(row, "sr-profile");
+  void renderSpeciesBasins(row, r);
+}
+
+async function renderSpeciesBasins(row: any, r: any): Promise<void> {
+  const box = getEl("sr-basins");
+  if (!box) return;
+  let doc: any = null;
+  try {
+    doc = await ensureSpeciesBasins();
+  } catch (_err) {
+    doc = null;
+  }
+  if (getEl("sr-basins") !== box || state.report !== r) return;
+  const rows: any[] = doc && doc.species ? doc.species[String(row.key)] || [] : [];
+  if (!rows.length) {
+    box.innerHTML = `<p class="muted-note">No basin list in this release.</p>`;
+    return;
+  }
+  const level = String(doc.level || 6).padStart(2, "0");
+  const sorted = [...rows].sort((a, b) => (r.basinSort === "first" ? (a[1] || 9999) - (b[1] || 9999) : b[2] - a[2]) || String(a[0]).localeCompare(String(b[0])));
+  const shown = sorted.slice(0, 100);
+  box.innerHTML = `<div class="checklist-controls"><select id="sr-basin-sort" aria-label="Sort basins">
+      <option value="records"${r.basinSort !== "first" ? " selected" : ""}>Most records</option>
+      <option value="first"${r.basinSort === "first" ? " selected" : ""}>First recorded</option></select>
+      <span class="muted-note">${rows.length.toLocaleString("en-US")} basin${rows.length === 1 ? "" : "s"}${rows.length > shown.length ? `, first ${shown.length} shown` : ""}</span></div>
+    <div class="table-scroll"><table class="species-table"><thead><tr><th>Basin (HYBAS_ID)</th><th class="num">Records</th><th class="num">First year</th><th class="num">Stated introduced</th></tr></thead>
+    <tbody>${shown.map((b) => `<tr><td><button type="button" class="link-btn" data-sr-basin="${escapeHtml(b[0])}">${escapeHtml(b[0])}</button></td>
+      <td class="num">${escapeHtml(Number(b[2]).toLocaleString("en-US"))}</td><td class="num">${b[1] ? escapeHtml(b[1]) : "–"}</td><td class="num">${b[3] ? escapeHtml(b[3]) : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  getEl("sr-basin-sort")?.addEventListener("change", (e: any) => {
+    r.basinSort = e.target.value;
+    void renderSpeciesBasins(row, r);
+  });
+  box.querySelectorAll("[data-sr-basin]").forEach((b: any) => b.addEventListener("click", async () => {
+    await loadAndRenderBasinShard({ hybas_id: b.getAttribute("data-sr-basin") } as any, level);
+    if (state.report && state.report.kind === "basin") openReportDrawer();
+  }));
+  const csvBtn = getEl("sr-basins-csv");
+  if (csvBtn) {
+    csvBtn.disabled = false;
+    csvBtn.onclick = () => {
+      const lines = [["hybas_id", "level", "records", "first_year", "stated_introduced_records"].join(","),
+        ...sorted.map((b) => [b[0], Number(level), b[2], b[1] || "", b[3] || 0].join(","))];
+      const head = `# ${row.name}: basins with records in basinmap.org release ${state.manifest?.current_version || ""}; GBIF.org doi:${state.manifest?.provenance?.gbif_doi || ""}`;
+      downloadBlob(new Blob([`${head}\n${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" }), exportFileName(`basins ${row.name}`, "csv", new Date()));
+    };
+  }
 }
 
 function openCountryReport(code: string): void {
@@ -2168,6 +2288,7 @@ function reportParams(): Record<string, string> | undefined {
   const r = state.report;
   if (!r) return undefined;
   if (r.kind === "country") return { report: "country", country: r.country.code };
+  if (r.kind === "species") return { report: "species", species: String(r.row.key) };
   const props: any = r.props;
   const shardPath = String(props.shard_path || r.shard?.basin?.shard_path || "");
   return { report: "basin", level: r.level, basin: String(props.hybas_id), shard: shardPath };
@@ -2780,6 +2901,14 @@ async function openReportFromLink(): Promise<boolean> {
     openCountryReport(link.id);
     return true;
   }
+  if (link.kind === "species") {
+    // The species list arrives after the map: wait for it (up to 15 s).
+    for (let i = 0; i < 60 && !state.rowByKey.has(link.id); i++) await new Promise((res) => setTimeout(res, 250));
+    const row = state.rowByKey.get(link.id);
+    if (!row) return false;
+    openSpeciesReport(row, Boolean(state.initialView.camera));
+    return true;
+  }
   try {
     const url = resolveDataUrl(state.publicDataUrl, `/releases/${manifest.current_version}/${link.shard}`);
     const doc = await fetchJsonWithTimeout(url, 8000);
@@ -3070,14 +3199,14 @@ async function loadRecordPhotos(gbifID: string): Promise<void> {
 }
 
 /** Recent photos of one species on GBIF (live, not limited to this map's snapshot). */
-async function loadSpeciesPhotos(row: any): Promise<void> {
-  const box = getEl("species-photos");
+async function loadSpeciesPhotos(row: any, boxId = "species-photos"): Promise<void> {
+  const box = getEl(boxId);
   if (!box || !row || !row.name) return;
   const byKey = state.keyType !== "col" && /^\d{1,10}$/.test(String(row.key));
   const q = byKey ? `taxonKey=${encodeURIComponent(String(row.key))}` : `scientificName=${encodeURIComponent(String(row.name))}`;
   try {
     const json = await gbifJson(`https://api.gbif.org/v1/occurrence/search?mediaType=StillImage&limit=24&${q}`);
-    if (getEl("species-photos") !== box) return;
+    if (getEl(boxId) !== box) return;
     const photos = photosFromSearch(json, embedMode, 6);
     const total = Number(json && json.count) || 0;
     const gallery = byKey ? `https://www.gbif.org/occurrence/gallery?taxon_key=${encodeURIComponent(String(row.key))}` : "";
@@ -4197,8 +4326,9 @@ function griisBadgeFor(key: any, countries: any): string {
   return state.griis ? griisBadgeHtml(griisForCountries(state.griis, key, countries), ccName, escapeHtml) : "";
 }
 
-function speciesInfoHtml(row: any): string {
+function speciesInfoHtml(row: any, withPageButton = true): string {
   const syn = (state.synonyms.get(row.key) || []).slice(0, 6);
+  const pageBtn = `<button type="button" class="btn btn-small btn-primary species-page-btn" data-species-page="${escapeHtml(String(row.key))}">Species page</button>`;
   const links = speciesLinks(row, state.keyType, state.speciesGroup);
   const flags = [row.provisional ? "provisionally accepted" : "", row.extinct ? "extinct" : ""].filter(Boolean);
   return `<div class="species-info">
@@ -4210,6 +4340,7 @@ function speciesInfoHtml(row: any): string {
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}</div>` : ""}
       <div class="muted-note species-source">${state.keyType === "col" ? `Names: Catalogue of Life XR (CC BY 4.0)` : "Names: GBIF Backbone Taxonomy"}</div>
+      ${withPageButton ? `<div class="btn-row">${pageBtn}</div>` : ""}
     </div>`;
 }
 
@@ -4280,6 +4411,7 @@ function renderSpeciesKey(): void {
   if (single) void renderCoBox(single);
   if (single) void renderProfileBox(single);
   if (single) void loadSpeciesPhotos(single);
+  if (single) body.querySelector("[data-species-page]")?.addEventListener("click", () => openSpeciesReport(single));
 }
 
 // --- Stage 15 part 4: environmental profile -------------------------------------------------
@@ -4303,8 +4435,8 @@ async function ensureProfiles(): Promise<any> {
   return profileDoc;
 }
 
-async function renderProfileBox(row: any): Promise<void> {
-  const box = getEl("profile-box");
+async function renderProfileBox(row: any, boxId = "profile-box"): Promise<void> {
+  const box = getEl(boxId);
   if (!box || !(state.manifest?.layers as any)?.profiles) return;
   box.innerHTML = `<p class="muted-note">Loading the environmental profile…</p>`;
   let doc: any = null;
@@ -4314,7 +4446,7 @@ async function renderProfileBox(row: any): Promise<void> {
     box.innerHTML = `<p class="muted-note">Could not load the profile: ${escapeHtml(err?.message || err)}</p>`;
     return;
   }
-  if (!getEl("profile-box")) return;
+  if (getEl(boxId) !== box) return;
   const rows = profileRows(doc, row.key, profileDefs(), profileConv);
   const n = basinCount(doc, row.key);
   if (!rows.length) { box.innerHTML = ""; return; }
@@ -4324,9 +4456,9 @@ async function renderProfileBox(row: any): Promise<void> {
     ${n < 5 ? `<p class="muted-note">Only ${escapeHtml(n)} basin${n === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
     ${rows.map((r) => profileBarHtml(r, escapeHtml, null)).join("")}
     ${months ? `<p class="muted-note" style="margin-top:0.4rem">Median of its basins, by month:</p>${monthlyTableHtml({ air_temp_c: months.t || [], precip_mm: months.p || [] }, escapeHtml)}` : ""}
-    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="profile-csv">Download CSV</button></div>
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="${boxId}-csv">Download CSV</button></div>
     <p class="muted-note">${escapeHtml(PROFILE_ABOUT)} Source: BasinATLAS v1.0, ${escapeHtml(levelLabel(Number((state.manifest?.layers as any).profiles.level)).toLowerCase())}.</p></details>`;
-  getEl("profile-csv")?.addEventListener("click", () => {
+  getEl(`${boxId}-csv`)?.addEventListener("click", () => {
     const blob = new Blob([profileCsv(rows, row.name, n)], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -5303,3 +5435,4 @@ if (typeof document !== "undefined") {
     }
   });
 }
+

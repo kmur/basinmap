@@ -245,6 +245,11 @@ export function parseReportLink(search: string): { kind: string; id: string; lev
     if (!/^\d{6,12}$/.test(id) || !/^[a-z0-9_]+\/[0-9]{6,12}\.json$/.test(shard)) return null;
     return { kind, id, level: (p.get("level") || "").replace(/[^0-9]/g, "").slice(0, 2), shard };
   }
+  if (kind === "species") {
+    const key = p.get("species") || "";
+    if (!/^[A-Za-z0-9]{1,24}$/.test(key)) return null;
+    return { kind, id: key, level: "", shard: "" };
+  }
   if (kind === "country") {
     const code = (p.get("country") || "").toUpperCase();
     if (!/^([A-Z]{2}|UNKNOWN)$/.test(code)) return null;

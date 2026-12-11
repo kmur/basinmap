@@ -85,3 +85,10 @@ test("report links round-trip and reject anything odd", () => {
   assert.equal(parseReportLink("?report=country&country=Mexico"), null);
   assert.equal(parseReportLink("?report=other"), null);
 });
+
+test("species page links (2026-12-11)", () => {
+  assert.deepEqual(parseReportLink("?report=species&species=5000051"), { kind: "species", id: "5000051", level: "", shard: "" });
+  assert.deepEqual(parseReportLink("?report=species&species=D559C"), { kind: "species", id: "D559C", level: "", shard: "" });
+  assert.equal(parseReportLink("?report=species&species=%3Cx%3E"), null);
+  assert.equal(parseReportLink("?report=species"), null);
+});

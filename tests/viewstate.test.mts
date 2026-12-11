@@ -107,3 +107,9 @@ test("dot colours: dc and dg round-trip; bad values dropped", () => {
   assert.equal(bad.dots, undefined);
   assert.equal(bad.dotsOnly, undefined);
 });
+
+test("species page in the address (2026-12-11)", () => {
+  const v = parseView("?report=species&species=5000051&taxon=species:Aphyosemion%20australe", "2026-12-11");
+  assert.deepEqual(v.report, { report: "species", species: "5000051" });
+  assert.match(encodeView(v), /^report=species&species=5000051&taxon=species:Aphyosemion%20australe$/);
+});
