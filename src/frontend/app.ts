@@ -516,7 +516,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "" };
     const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
     const introList = introducedSpecies(shard.species || []);
@@ -845,7 +845,7 @@ function renderReport(): void {
   const threatenedSpecies = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const rows = species
     .map((sp: any) => `<tr>
-        <td><em>${escapeHtml(sp.scientificName)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)}</td>
+        <td>${speciesNameLink(sp.taxonKey, sp.scientificName)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)}</td>
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
@@ -1060,6 +1060,26 @@ function renderCountryList(): void {
 
 // --- 2026-12-11: species page ------------------------------------------------------------------------
 
+/** A species name that opens its species page (plain italics when the map has no row for it). */
+function speciesNameLink(key: any, name: string): string {
+  if (key !== undefined && key !== null && state.rowByKey.has(String(key))) {
+    return `<button type="button" class="link-btn sp-link" data-sp-page="${escapeHtml(String(key))}" title="Species page"><em>${escapeHtml(name)}</em></button>`;
+  }
+  return `<em>${escapeHtml(name)}</em>`;
+}
+
+/** Any [data-sp-page] button on the page opens that species page. */
+function bindSpeciesPageLinks(): void {
+  document.addEventListener("click", (e: any) => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-sp-page]") : null;
+    if (!b) return;
+    const row = state.rowByKey.get(String(b.getAttribute("data-sp-page")));
+    if (!row) return;
+    e.preventDefault();
+    openSpeciesReport(row);
+  });
+}
+
 function openSpeciesReport(row: any, keepCamera = false): void {
   if (!row) return;
   const sel: any = state.selection;
@@ -1186,7 +1206,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
   if (title) title.textContent = name;
   const species = sortChecklist(filterChecklist(c.species || [], r.query, r.iucn), r.sort);
   const rows = species
-    .map((sp: any) => `<tr><td><em>${escapeHtml(sp.name)}</em><div class="muted-note">${escapeHtml(sp.family || "")}</div>${griisBadgeFor(sp.key, { [c.code]: 1 })} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
+    .map((sp: any) => `<tr><td>${speciesNameLink(sp.key, sp.name)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${griisBadgeFor(sp.key, { [c.code]: 1 })} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
       <td><span class="iucn-badge iucn-${escapeHtml(sp.iucn || "NE")}">${escapeHtml(sp.iucn || "NE")}</span></td>
       <td class="num">${escapeHtml(Number(sp.count).toLocaleString("en-US"))}</td>
       <td>${referenceLinksHtml(sp.key, sp.name, 2)}</td></tr>`)
@@ -4201,6 +4221,7 @@ function renderDotKey(): void {
 
 function bindControls(): void {
   bindLocalitySearch();
+  bindSpeciesPageLinks();
   getEl("dot-mode")?.addEventListener("change", (e: any) => {
     dots.mode = String(e.target.value || "one");
     dots.chosen = true;
@@ -4379,7 +4400,7 @@ function griisBadgeFor(key: any, countries: any): string {
 
 function speciesInfoHtml(row: any, withPageButton = true): string {
   const syn = (state.synonyms.get(row.key) || []).slice(0, 6);
-  const pageBtn = `<button type="button" class="btn btn-small btn-primary species-page-btn" data-species-page="${escapeHtml(String(row.key))}">Species page</button>`;
+  const pageBtn = `<button type="button" class="btn btn-small btn-primary species-page-btn" data-sp-page="${escapeHtml(String(row.key))}">Species page</button>`;
   const links = speciesLinks(row, state.keyType, state.speciesGroup);
   const flags = [row.provisional ? "provisionally accepted" : "", row.extinct ? "extinct" : ""].filter(Boolean);
   return `<div class="species-info">
@@ -4414,9 +4435,9 @@ function renderSpeciesKey(): void {
   const items = lettered
     .map((k) => {
       const off = state.hiddenSpecies.has(k.key);
-      return `<li><button type="button" class="key-row${off ? " off" : ""}" data-key="${k.key}" aria-pressed="${!off}">
+      return `<li class="key-li"><button type="button" class="key-row${off ? " off" : ""}" data-key="${k.key}" aria-pressed="${!off}">
         <span class="key-dot" style="background:${k.color}">${k.letter}</span>
-        <em>${escapeHtml(k.name)}</em><span class="muted">${k.count.toLocaleString("en-US")}</span></button></li>`;
+        <em>${escapeHtml(k.name)}</em><span class="muted">${k.count.toLocaleString("en-US")}</span></button>${state.rowByKey.has(String(k.key)) ? `<button type="button" class="link-btn key-page" data-sp-page="${escapeHtml(String(k.key))}" title="Species page for ${escapeHtml(k.name)}" aria-label="Species page for ${escapeHtml(k.name)}">page</button>` : ""}</li>`;
     })
     .join("") + (others.length
       ? `<li><div class="key-row key-other"><span class="key-dot" style="background:${others[0].color}"></span>
@@ -4462,7 +4483,6 @@ function renderSpeciesKey(): void {
   if (single) void renderCoBox(single);
   if (single) void renderProfileBox(single);
   if (single) void loadSpeciesPhotos(single);
-  if (single) body.querySelector("[data-species-page]")?.addEventListener("click", () => openSpeciesReport(single));
 }
 
 // --- Stage 15 part 4: environmental profile -------------------------------------------------

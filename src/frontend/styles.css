@@ -1036,3 +1036,13 @@ body.embed .drawer { top: 0; }
 .conf-low { color: #7f1d1d; background: #fee2e2; border-color: #fca5a5; }
 .conf-line { margin: 0.15rem 0; }
 
+/* 2026-12-11: search at the top; species names open species pages */
+.search-card h2 { margin-bottom: 0.4rem; }
+.search-card .form-row { margin-bottom: 0.6rem; }
+.sp-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; text-align: left; }
+.sp-link:hover { color: var(--accent); }
+.key-li { display: flex; align-items: center; gap: 0.3rem; }
+.key-li .key-row { flex: 1; }
+.key-page { font-size: 0.75rem; }
+
+.search-card:not(:has(.form-row:not(.hidden))) { display: none; }

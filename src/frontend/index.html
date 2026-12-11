@@ -40,6 +40,23 @@
 
       <div class="workspace">
         <aside class="sidebar" aria-label="Map Layers and Filters">
+          <section class="panel-card search-card" id="search-card">
+            <h2>Search</h2>
+            <div class="form-row taxon-search hidden" id="taxon-search-row">
+              <label for="taxon-search">Find a species, genus or family</label>
+              <input id="taxon-search" type="search" autocomplete="off" spellcheck="false"
+                     placeholder="e.g. Aphanius, Goodeidae, mosquitofish"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-results" />
+              <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
+            </div>
+            <div class="form-row loc-search hidden" id="loc-search-row">
+              <label for="loc-search">Find a locality</label>
+              <input id="loc-search" type="search" autocomplete="off" spellcheck="false"
+                     placeholder="e.g. Cap Esterias, GHP 98/5" aria-describedby="loc-search-note" />
+              <small id="loc-search-note" class="muted-note">Searches the locality text that publishers wrote on this map's GBIF records.</small>
+              <div id="loc-search-results" class="loc-search-results" aria-live="polite"></div>
+            </div>
+          </section>
           <section class="panel-card featured-card hidden" id="featured-card">
             <details id="featured-details">
               <summary><h2>Featured views</h2><small class="muted-note">One click to a map worth seeing</small></summary>
@@ -169,20 +186,6 @@
                   <option value="total">Total months</option>
                 </select>
               </div>
-            </div>
-            <div class="form-row taxon-search hidden" id="taxon-search-row">
-              <label for="taxon-search">Find family, genus, species or synonym</label>
-              <input id="taxon-search" type="search" autocomplete="off" spellcheck="false"
-                     placeholder="e.g. Aphanius, Goodeidae, mosquitofish"
-                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-results" />
-              <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
-            </div>
-            <div class="form-row loc-search hidden" id="loc-search-row">
-              <label for="loc-search">Find a locality</label>
-              <input id="loc-search" type="search" autocomplete="off" spellcheck="false"
-                     placeholder="e.g. Cap Esterias, GHP 98/5" aria-describedby="loc-search-note" />
-              <small id="loc-search-note" class="muted-note">Searches the locality text that publishers wrote on this map's GBIF records.</small>
-              <div id="loc-search-results" class="loc-search-results" aria-live="polite"></div>
             </div>
             <div class="form-row" id="filter-species-row">
               <label for="filter-species">Filter Species</label>

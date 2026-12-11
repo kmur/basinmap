@@ -18,7 +18,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: "dataset", target: "#dataset-row", title: "Several maps",
     text: "Killifishes, cichlids, rainbowfishes, poison dart frogs and an invasive-species watch list. Each is built from its own GBIF download, cited by DOI." },
   { id: "search", target: "#taxon-search-row", title: "Find a family, genus or species",
-    text: "Type a scientific or common name, or an old synonym. The map then shows only that group, and its basins and records." },
+    text: "Type a scientific or common name, or an old synonym. The map then shows only that group, and its basins and records. Any species name you see can open its own species page." },
   { id: "metric", target: "#select-metric", title: "Colour the basins",
     text: "By records, species or threatened species, records stated as introduced, or the basin's climate, forest, lakes and human footprint." },
   { id: "details", target: ".inspector", title: "Basin details",
