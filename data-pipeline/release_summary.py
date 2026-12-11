@@ -44,6 +44,11 @@ def summary_markdown(m: Dict[str, Any]) -> str:
               f"| Records outside every basin | {_n(outside)} ({_share(outside, occ)}) |",
               f"| Snapped to a basin | {_n(c.get('snapped_occurrences', 0))} (at sea within {c.get('coastal_snap_km', 0)} km, "
               f"on land within {c.get('land_snap_km', 0)} km) |"]
+    if "excluded_fossil" in c:
+        lines.append(f"| Left out: paleontology | {_n(c.get('excluded_fossil', 0))} |")
+    if "dropped_offshore" in c:
+        lines.append(f"| Left out: at sea, more than {c.get('offshore_max_km', 1)} km from the shore | "
+                     f"{_n(c.get('dropped_offshore', 0))} |")
     cum = c.get("outside_basin_within_km") or {}
     land = c.get("outside_basin_on_land_within_km")
     sea = c.get("outside_basin_at_sea_within_km")

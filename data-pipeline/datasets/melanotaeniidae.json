@@ -3,5 +3,7 @@
   "title": "Rainbowfishes (Melanotaeniidae)",
   "theme": "Fishes",
   "description": "Rainbowfishes of Australia and New Guinea.",
-  "taxa": [{"key": "KVH2T", "name": "Melanotaeniidae", "rank": "family"}]
+  "taxa": [{"key": "KVH2T", "name": "Melanotaeniidae", "rank": "family"}],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2
 }

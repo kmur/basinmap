@@ -11,6 +11,12 @@ A point's status: the reference point at the west edge of its cell, on the row's
 is land or sea by the crossings east of it (sorted list, bisect); the point differs from it by the
 parity of crossings of the short segment between them, which lies inside the cell, against the cell's
 edges. Each test is therefore local and fast, whatever the size of the continents.
+
+Distance to the shore (2026-12-11): records at sea more than ``shore_km`` (1 km) from land are left out of
+the builds, while records at sea near the shore stay, unassigned (salt-tolerant species such as tilapias
+and Fundulus live in estuaries and lagoons). For that the edges of the 3 x 3 cells around each point are
+kept, and the distance is the shortest to any of them (local equirectangular km; a 0.1 degree cell is at
+least 1.1 km wide up to 84 degrees latitude, so the neighbouring cells hold every edge within 1 km).
 """
 from __future__ import annotations
 
@@ -103,10 +109,18 @@ def rings_from_geojson_bytes(data: bytes) -> Iterator[Ring]:
 class LandMask:
     """Land or sea for a fixed set of points, from land polygons (outer rings and lake holes alike)."""
 
-    def __init__(self, rings: Iterable[Ring], points: Sequence[Tuple[float, float]], cell: float = 0.1):
+    def __init__(self, rings: Iterable[Ring], points: Sequence[Tuple[float, float]], cell: float = 0.1,
+                 shore_km: float = 0.0):
         self.cell = cell
-        self.wanted_cells = {self._cell(lon, lat) for lon, lat in points}
-        self.wanted_rows = {cy for _, cy in self.wanted_cells}
+        own = {self._cell(lon, lat) for lon, lat in points}
+        self.wanted_cells = set(own)
+        if shore_km > 0:  # keep the neighbouring cells' edges too, for the distance to the shore
+            for cx, cy in own:
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        self.wanted_cells.add((cx + dx, cy + dy))
+        self.wanted_rows = {cy for _, cy in own}  # rows whose reference latitude the land test needs
+        self.edge_rows = {cy for _, cy in self.wanted_cells}
         self.cell_edges: Dict[Tuple[int, int], List[Tuple[float, float, float, float]]] = defaultdict(list)
         self.row_x: Dict[int, List[float]] = defaultdict(list)
         self.vertices = 0
@@ -130,10 +144,10 @@ class LandMask:
             lo, hi = (ay, by) if ay <= by else (by, ay)
             r0, r1 = math.floor(lo / c), math.floor(hi / c)
             for cy in range(r0, r1 + 1):
-                if cy not in self.wanted_rows:
+                if cy not in self.edge_rows:
                     continue
                 y0 = self._ref_lat(cy)
-                if (ay > y0) != (by > y0):  # the edge crosses this row's reference latitude
+                if cy in self.wanted_rows and (ay > y0) != (by > y0):  # the edge crosses this row's reference latitude
                     self.row_x[cy].append(ax + (bx - ax) * (y0 - ay) / (by - ay))
                 x0, x1 = (ax, bx) if ax <= bx else (bx, ax)
                 for cx in range(math.floor(x0 / c), math.floor(x1 / c) + 1):
@@ -149,6 +163,41 @@ class LandMask:
             if _cross(rx, ry, lon, lat, ax, ay, bx, by):
                 inside = not inside
         return inside
+
+
+    def shore_km(self, lon: float, lat: float, limit_km: float) -> Optional[float]:
+        """Distance in km to the nearest coastline edge, or None when none is within ``limit_km``."""
+        cx, cy = self._cell(lon, lat)
+        kx = 111.320 * math.cos(math.radians(lat))
+        ky = 110.574
+        best: Optional[float] = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for ax, ay, bx, by in self.cell_edges.get((cx + dx, cy + dy), ()):
+                    d = _segment_km(lon, lat, ax, ay, bx, by, kx, ky)
+                    if best is None or d < best:
+                        best = d
+        return best if best is not None and best <= limit_km else None
+
+
+def _segment_km(px: float, py: float, ax: float, ay: float, bx: float, by: float, kx: float, ky: float) -> float:
+    """Distance from P to segment AB, in km, with degrees scaled locally (kx, ky km per degree)."""
+    ux, uy = (bx - ax) * kx, (by - ay) * ky
+    vx, vy = (px - ax) * kx, (py - ay) * ky
+    den = ux * ux + uy * uy
+    t = 0.0 if den == 0 else max(0.0, min(1.0, (vx * ux + vy * uy) / den))
+    return math.hypot(vx - t * ux, vy - t * uy)
+
+
+def land_and_shore(rings: Iterable[Ring], points: Sequence[Tuple[float, float]], shore_km: float,
+                   cell: float = 0.1) -> Tuple[List[bool], List[Optional[float]]]:
+    """Land flags, and for points at sea the distance to the shore when within ``shore_km`` (else None)."""
+    if not points:
+        return [], []
+    mask = LandMask(rings, points, cell, shore_km)
+    flags = [mask.on_land(lon, lat) for lon, lat in points]
+    dist = [None if f or shore_km <= 0 else mask.shore_km(lon, lat, shore_km) for (lon, lat), f in zip(points, flags)]
+    return flags, dist
 
 
 def land_flags(rings: Iterable[Ring], points: Sequence[Tuple[float, float]], cell: float = 0.1) -> List[bool]:

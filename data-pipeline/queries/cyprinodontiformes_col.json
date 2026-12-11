@@ -1,5 +1,5 @@
 {
-  "description": "Stage 11: Cyprinodontiformes (killifishes, livebearers, pupfishes; Catalogue of Life XR ID 335), worldwide, interpreted with GBIF's COL XR taxonomy (checklistKey 7ddf754f-d193-4cc9-b351-99906754a03b) so taxon columns carry COL IDs. Same filters as Stage 7: georeferenced, present, no geospatial issues, no fossils or living specimens, no year filter. Occurrence-search count on 2026-12-06 with hasCoordinate=true and hasGeospatialIssue=false: 509,578 (legacy key 547: 508,859; both without the basis-of-record filter applied). Predicate count with this exact query: 509,384.",
+  "description": "Stage 11: Cyprinodontiformes (killifishes, livebearers, pupfishes; Catalogue of Life XR ID 335), worldwide, interpreted with GBIF's COL XR taxonomy (checklistKey 7ddf754f-d193-4cc9-b351-99906754a03b) so taxon columns carry COL IDs. Same filters as Stage 7: georeferenced, present, no geospatial issues, no fossils or living specimens, no year filter. Occurrence-search count on 2026-12-06 with hasCoordinate=true and hasGeospatialIssue=false: 509,578 (legacy key 547: 508,859; both without the basis-of-record filter applied). Predicate count with this exact query: 509,384; no paleontology datasets (exclusions.py).",
   "request": {
     "format": "SIMPLE_CSV",
     "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b",
@@ -39,6 +39,24 @@
             "MATERIAL_SAMPLE",
             "MATERIAL_CITATION"
           ]
+        },
+        {
+          "type": "not",
+          "predicate": {
+            "type": "in",
+            "key": "DATASET_KEY",
+            "values": [
+              "083a4342-39f7-4fe0-a03c-d14ab3b9c5e2",
+              "210babc8-5723-41ac-bb13-c834590dbb15",
+              "43fb301d-0354-45bc-94d2-dd50f3142a50",
+              "562c507f-dd6c-43a9-9419-c9d9ec794c80",
+              "5b0cfab4-9145-4fe2-89e3-fcbc294aa5b2",
+              "8ec78bf5-95c6-4848-8547-3ffbe087abde",
+              "bb5b30b4-827e-4d5e-a86a-825d65cb6583",
+              "c8681cc2-9d0a-4c5f-b620-5c753abfe2bc",
+              "ea233ece-c4fb-4fb8-bf98-f16235c4144c"
+            ]
+          }
         }
       ]
     }

@@ -8,5 +8,7 @@
     {"key": "KVM5V", "name": "Oreochromis", "rank": "genus"},
     {"key": "KV4XF", "name": "Channa", "rank": "genus"},
     {"key": "KV9VB", "name": "Gambusia", "rank": "genus"}
-  ]
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2
 }

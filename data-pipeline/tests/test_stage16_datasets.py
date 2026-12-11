@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import datasets  # noqa: E402
+import exclusions  # noqa: E402
 import publish_release  # noqa: E402
 
 HERE = Path(__file__).resolve().parents[1]
@@ -27,6 +28,14 @@ class Definitions(unittest.TestCase):
         shipped = json.loads((HERE / "queries" / "cyprinodontiformes_col.json").read_text())["request"]
         self.assertEqual(generated, shipped, "the definition reproduces the current main-map download")
 
+    def test_every_definition_keeps_sea_records_and_drops_fossils(self) -> None:
+        for d in datasets.all_definitions():
+            self.assertEqual((d.get("coastal_snap_km"), d.get("land_snap_km")), (0, 2), d["id"])
+            preds = datasets.query(d)["request"]["predicate"]["predicates"]
+            self.assertIn({"type": "not", "predicate": {"type": "in", "key": "DATASET_KEY",
+                                                        "values": sorted(exclusions.PALEO_DATASETS)}}, preds, d["id"])
+        self.assertIn("bb5b30b4-827e-4d5e-a86a-825d65cb6583", exclusions.PALEO_DATASETS, "Paleobiology Database")
+
     def test_multi_taxon_query(self) -> None:
         q = datasets.query(datasets.load("invasive-watch"))["request"]
         taxon = q["predicate"]["predicates"][0]
@@ -40,8 +49,8 @@ class Definitions(unittest.TestCase):
             self.assertEqual(env["TAXON_KEY"], "33HRJ,KVM5V,KV4XF,KV9VB")
             self.assertEqual(env["MANIFEST_KEY"], publish_release.dataset_manifest_key("invasive-watch"))
             self.assertEqual(env["DATASET_THEME"], "Invasive species")
-            self.assertEqual(env["COASTAL_SNAP_KM"], "0")  # Stage 16 part 3: off unless a definition sets it
-            self.assertEqual(env["LAND_SNAP_KM"], "0")
+            self.assertEqual(env["COASTAL_SNAP_KM"], "0")  # 2026-12-11: records at sea are never moved into a basin
+            self.assertEqual(env["LAND_SNAP_KM"], "2")  # records on land within 2 km of a basin are counted in it
             self.assertTrue((Path(tmp) / env["QUERY"]).is_file())
             self.assertEqual(datasets.resolve("default", queries=Path(tmp))["MANIFEST_KEY"], "releases/manifest.json")
             for v in env.values():

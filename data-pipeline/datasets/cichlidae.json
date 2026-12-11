@@ -3,5 +3,7 @@
   "title": "Cichlids (Cichlidae)",
   "theme": "Fishes",
   "description": "Cichlids worldwide. The largest group so far: the scaling test for per-group builds.",
-  "taxa": [{"key": "KV2FP", "name": "Cichlidae", "rank": "family"}]
+  "taxa": [{"key": "KV2FP", "name": "Cichlidae", "rank": "family"}],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2
 }

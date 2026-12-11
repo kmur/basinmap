@@ -113,5 +113,97 @@ class TestIngestLandRule(unittest.TestCase):
                          "at sea the small sea limit applies")
 
 
+
+class TestShoreDistance(unittest.TestCase):
+    """2026-12-11: distance to the shore for records at sea (those beyond 1 km are left out)."""
+
+    def test_near_and_far(self) -> None:
+        rings = [ISLAND]
+        km_per_deg = 110.574
+        pts = [(1.0, -0.005), (1.0, -0.02), (2.004, 0.5), (0.5, 0.5)]
+        flags, dist = lm.land_and_shore(rings, pts, shore_km=1.0)
+        self.assertEqual(flags, [False, False, False, True])
+        self.assertAlmostEqual(dist[0], 0.005 * km_per_deg, places=3)
+        self.assertIsNone(dist[1], "2.2 km out: beyond the limit")
+        self.assertAlmostEqual(dist[2], 0.004 * 111.320, places=3)
+        self.assertIsNone(dist[3], "on land: no shore distance")
+        self.assertEqual(lm.land_and_shore(rings, [], shore_km=1.0), ([], []))
+
+    def test_edge_in_the_neighbouring_cell(self) -> None:
+        # The point's 0.1 degree cell holds no coastline; the island edge lies 0.55 km away in the next cell.
+        flags, dist = lm.land_and_shore([ISLAND], [(1.05, -0.005)], shore_km=1.0, cell=0.1)
+        self.assertEqual(flags, [False])
+        self.assertIsNotNone(dist[0])
+        flags, dist = lm.land_and_shore([ISLAND], [(0.95, 1.004)], shore_km=1.0, cell=0.1)
+        self.assertAlmostEqual(dist[0], 0.004 * 110.574, places=3)
+
+    def test_agrees_with_brute_force(self) -> None:
+        rng = random.Random(11)
+        rings = [ISLAND, LAKE, TRIANGLE]
+        pts = [(rng.uniform(-0.05, 3.6), rng.uniform(-0.05, 1.05)) for _ in range(3000)]
+        flags, dist = lm.land_and_shore(rings, pts, shore_km=1.0)
+        bad = 0
+        for (x, y), f, d in zip(pts, flags, dist):
+            if f:
+                continue
+            kx = 111.320 * __import__("math").cos(__import__("math").radians(y))
+            best = min(lm._segment_km(x, y, ax, ay, bx, by, kx, 110.574)
+                       for r in rings for (ax, ay), (bx, by) in zip(r, r[1:]))
+            want = best if best <= 1.0 else None
+            if (d is None) != (want is None) or (d is not None and abs(d - want) > 1e-9):
+                bad += 1
+        self.assertEqual(bad, 0)
+        self.assertGreater(sum(1 for f, d in zip(flags, dist) if not f and d is not None), 50, "some near-shore points")
+
+
+class TestIngestOffshoreAndFossils(TestIngestLandRule):
+    """The fixture's three records at -125.9, 44.5 (Pacific) with test shorelines near and far."""
+
+    def _build(self, version, **kw):  # as the release builds run: records outside basins kept in the tiles
+        return super()._build(version, keep_unassigned=True, **kw)
+
+    def _shore(self, name, west_edge):
+        path = self.tmp_path / name
+        land = [[west_edge, 43.0], [-121.0, 43.0], [-121.0, 47.0], [west_edge, 47.0], [west_edge, 43.0]]
+        path.write_text(json.dumps({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [land]}}]}))
+        return path
+
+    def test_offshore_records_left_out(self) -> None:
+        sea = self.tmp_path / "sea.geojson"
+        sea.write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+        base = self._build("v0.3.0-base")["counts"]
+        far = self._build("v0.3.0-far", landmask=sea)
+        c = far["counts"]
+        self.assertEqual((c["dropped_offshore"], c["offshore_max_km"]), (3, 1.0))
+        self.assertEqual(c["occurrences"], base["occurrences"] - 3)
+        self.assertEqual(c["unassigned_occurrences"], 0)
+        self.assertEqual(far["provenance"]["landmask"]["dropped_offshore"], 3)
+        # The shore 0.5 km east of the records (0.0063 degrees at 44.5 N): they stay, unassigned, not moved.
+        near = self._build("v0.3.0-near", landmask=self._shore("near.geojson", -125.9 + 0.0063),
+                           coastal_snap_km=0, land_snap_km=2)["counts"]
+        self.assertEqual((near["dropped_offshore"], near["unassigned_occurrences"], near["snapped_occurrences"]), (0, 3, 0))
+        self.assertEqual(near["occurrences"], base["occurrences"])
+        # 0 turns the rule off; without a land mask nothing is left out.
+        self.assertEqual(self._build("v0.3.0-off", landmask=sea, offshore_max_km=0)["counts"]["dropped_offshore"], 0)
+        self.assertNotIn("dropped_offshore", base)
+
+    def test_paleontology_left_out(self) -> None:
+        import exclusions
+        key = "82b1d700-f762-11e1-a439-00145eb45e9a"  # a fixture dataset with 24 records, made a fossil collection
+        base = self._build("v0.3.0-nofossil")["counts"]
+        self.assertEqual(base["excluded_fossil"], 0)
+        exclusions.PALEO_DATASETS[key] = "test fossils"
+        try:
+            c = self._build("v0.3.0-fossil")["counts"]
+        finally:
+            del exclusions.PALEO_DATASETS[key]
+        self.assertEqual(c["excluded_fossil"], 24)
+        self.assertEqual(c["occurrences"], base["occurrences"] - 24)
+        self.assertTrue(exclusions.is_paleontology({"basisOfRecord": "FOSSIL_SPECIMEN"}))
+        self.assertTrue(exclusions.is_paleontology({"datasetKey": "bb5b30b4-827e-4d5e-a86a-825d65cb6583"}))
+        self.assertFalse(exclusions.is_paleontology({"datasetKey": key, "basisOfRecord": "HUMAN_OBSERVATION"}))
+
+
 if __name__ == "__main__":
     unittest.main()

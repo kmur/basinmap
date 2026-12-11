@@ -4,5 +4,7 @@
   "theme": "Amphibians",
   "description": "Poison dart frogs of Central and South America. Many species are traded and some are critically endangered: Stage 18 adds basin-only public views for sensitive species.",
   "sensitive_default": true,
-  "taxa": [{"key": "93G", "name": "Dendrobatidae", "rank": "family"}]
+  "taxa": [{"key": "93G", "name": "Dendrobatidae", "rank": "family"}],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2
 }

@@ -68,11 +68,12 @@ from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load
                         tile_monthly_spec, tile_scalars)  # noqa: E402
 import coastal  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
+from exclusions import is_paleontology  # noqa: E402
 from sensitive import build as build_sensitive  # noqa: E402
 
 LANDMASK_CITATION = ("Wessel, P., Smith, W. H. F. (1996): A global, self-consistent, hierarchical, high-resolution "
                      "shoreline database. J. Geophys. Res. 101(B4): 8741-8743 (GSHHG, NOAA NCEI, LGPL); used only to "
-                     "tell whether a record outside every basin polygon is on land")
+                     "tell whether a record outside every basin polygon is on land, and how far from the shore one at sea is")
 from basin_levels import (  # noqa: E402
     DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, write_shards as write_level_shards,
 )
@@ -675,6 +676,7 @@ def build_release_from_download(
     land_snap_km: float = 0.0,
     landmask: Optional[Path] = None,
     landmask_member: str = "",
+    offshore_max_km: float = 1.0,
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -757,6 +759,8 @@ def build_release_from_download(
 
     deferred: List[Dict[str, Any]] = []  # Stage 16 part 3: records outside every polygon, measured after the loop
     snapped = 0
+    excluded_fossil = 0  # 2026-12-11: paleontology left out (exclusions.py)
+    dropped_offshore = 0  # 2026-12-11: at sea, more than offshore_max_km from the GSHHG shoreline
 
     def process(rec: Dict[str, Any], bidx: Optional[int], snap_km: Optional[float] = None) -> None:
         sk = rec["speciesKey"]
@@ -835,6 +839,9 @@ def build_release_from_download(
         if rec is None:
             skipped += 1
             continue
+        if is_paleontology(rec):
+            excluded_fossil += 1
+            continue
         if rec["iucnRedListCategory"]:
             has_iucn_column = True
         bidx = index.lookup(rec["lon"], rec["lat"])
@@ -859,17 +866,27 @@ def build_release_from_download(
         near = coastal.nearest_basins(basins, pts_out, radius_km=radius)
         coastal_hist = coastal.histogram(n[1] if n else None for n in near)
         flags: List[Optional[bool]] = [None] * len(deferred)
+        shore: List[Optional[float]] = [None] * len(deferred)
         if landmask is not None:
             t0 = time.time()
-            flags = list(landmask_mod.land_flags(landmask_mod.rings_from_path(Path(landmask), landmask_member), pts_out))
+            fl, shore = landmask_mod.land_and_shore(landmask_mod.rings_from_path(Path(landmask), landmask_member), pts_out,
+                                                    shore_km=offshore_max_km)
+            flags = list(fl)
             landmask_info = {"file": Path(landmask).name, "member": landmask_member, "sha256": sha256_file(Path(landmask)),
-                             "on_land": sum(1 for f in flags if f), "at_sea": sum(1 for f in flags if not f)}
+                             "on_land": sum(1 for f in flags if f), "at_sea": sum(1 for f in flags if not f),
+                             "offshore_max_km": offshore_max_km,
+                             "at_sea_near_shore": sum(1 for f, d in zip(flags, shore) if not f and d is not None)}
             land_hist = coastal.histogram(n[1] if n else None for n, f in zip(near, flags) if f)
             sea_hist = coastal.histogram(n[1] if n else None for n, f in zip(near, flags) if not f)
             land_of = {p: bool(f) for p, f in zip(pts_out, flags)}
             log(f"land check ({Path(landmask).name}): {landmask_info['on_land']:,} of {len(deferred):,} records outside "
                 f"basins are on land ({time.time() - t0:.0f} s)")
-        for rec, n, on_land in zip(deferred, near, flags):
+        for rec, n, on_land, shore_d in zip(deferred, near, flags, shore):
+            # 2026-12-11: records at sea far from any shore are left out; near the shore they stay (estuaries,
+            # lagoons: salt-tolerant species). Only decided with the land mask; without it every record stays.
+            if landmask is not None and offshore_max_km > 0 and on_land is False and shore_d is None:
+                dropped_offshore += 1
+                continue
             limit = land_snap_km if on_land else coastal_snap_km
             if limit > 0 and n is not None and n[1] <= limit:
                 snapped += 1
@@ -878,6 +895,8 @@ def build_release_from_download(
                 unassigned += 1
                 if keep_unassigned:
                     process(rec, None)
+        if landmask_info:
+            landmask_info["dropped_offshore"] = dropped_offshore
         deferred = []
 
     if not points:
@@ -885,6 +904,8 @@ def build_release_from_download(
     kept = "kept in occurrence tiles" if keep_unassigned else "dropped"
     log(f"{len(points):,} records ({unassigned:,} outside basins, {kept}; {snapped:,} snapped (at sea within "
         f"{coastal_snap_km:g} km, on land within {land_snap_km:g} km); {skipped:,} without valid coordinates)")
+    log(f"left out: {excluded_fossil:,} paleontology records; {dropped_offshore:,} records at sea more than "
+        f"{offshore_max_km:g} km from the shore" + ("" if landmask_info else " (no land mask: offshore check skipped)"))
     if coastal_hist:
         log(f"distance of records outside basins to the nearest basin: {coastal_hist}")
     if landmask_info:
@@ -1271,6 +1292,8 @@ def build_release_from_download(
                                        *(k for k, v in species_totals.items()
                                          if (iucn_map.get(str(k)) or v["iucn"]) in THREATENED_IUCN)}),
             "unassigned_kept": unassigned if keep_unassigned else 0,
+            "excluded_fossil": excluded_fossil,
+            **({"offshore_max_km": offshore_max_km, "dropped_offshore": dropped_offshore} if landmask_info else {}),
             # Stage 16 part 3: coastal snapping (distance bands of records outside every polygon, before snapping)
             "coastal_snap_km": coastal_snap_km,
             "snapped_occurrences": snapped,
@@ -1432,6 +1455,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                        help="Finer land polygons (GSHHG shapefile zip, .shp or GeoJSON) for the coastal rule; "
                             "a missing file is skipped")
         s.add_argument("--landmask-member", default="", help="Shapefile inside the zip, e.g. GSHHS_shp/h/GSHHS_h_L1.shp")
+        s.add_argument("--offshore-max-km", type=float, default=1.0,
+                       help="With --landmask, leave out records at sea more than this many km from the shoreline "
+                            "(0 = keep them all)")
         s.add_argument("--keep-unassigned", action="store_true",
                        help="Keep records outside every basin in the occurrence tiles (global taxa, coasts)")
         s.add_argument("--extra-hydrobasins", type=Path, nargs="+", default=None,
@@ -1507,6 +1533,7 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         land_snap_km=args.land_snap_km,
         landmask=args.landmask if args.landmask and Path(args.landmask).is_file() else None,
         landmask_member=args.landmask_member,
+        offshore_max_km=args.offshore_max_km,
     )
 
 

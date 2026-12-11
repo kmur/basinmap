@@ -19,6 +19,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from exclusions import query_predicate as paleo_predicate  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 DEFS = HERE / "datasets"
 QUERIES = HERE / "queries"
@@ -76,13 +79,15 @@ def query(d: Dict[str, Any]) -> Dict[str, Any]:
     names = ", ".join(t["name"] for t in d["taxa"])
     return {
         "description": f"Stage 16 dataset '{d['id']}' ({d['title']}): {names}. Generated from data-pipeline/datasets/{d['id']}.json; "
-                       "same filters as the main map (georeferenced, present, no geospatial issues, no fossils or living specimens).",
+                       "same filters as the main map (georeferenced, present, no geospatial issues, no fossils or living specimens, "
+                       "no paleontology datasets).",
         "request": {"format": "SIMPLE_CSV", "checklistKey": COL_XR, "predicate": {"type": "and", "predicates": [
             taxon,
             {"type": "equals", "key": "HAS_COORDINATE", "value": "true"},
             {"type": "equals", "key": "HAS_GEOSPATIAL_ISSUE", "value": "false"},
             {"type": "equals", "key": "OCCURRENCE_STATUS", "value": "PRESENT"},
             {"type": "in", "key": "BASIS_OF_RECORD", "values": BASIS},
+            paleo_predicate(),
         ]}},
     }
 
