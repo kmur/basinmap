@@ -285,9 +285,17 @@ test("ORCID OAuth login sets hardened session cookie and maps ORCID iD", async (
   assert.equal(rows.length, 1);
   assert.ok(!raw.includes(rows[0].token_hash as string));
 
-  // Forged cookie signature is rejected.
-  const forged = session.split(";")[0].replace(/.$/, (c: string) => (c === "A" ? "B" : "A"));
+  // Forged cookie signature is rejected. Change a character in the middle of the signature: the last
+  // character carries spare bits, so changing it alone could leave the signature bytes unchanged.
+  const sessionValue = session.split(";")[0];
+  const mid = sessionValue.length - 10;
+  const forged = sessionValue.slice(0, mid) + (sessionValue[mid] === "A" ? "B" : "A") + sessionValue.slice(mid + 1);
   assert.equal((await call(env, "/api/auth/me", { headers: { cookie: forged } })).status, 401);
+  // Another spelling of the same signature (last character's spare bits changed) is not accepted either.
+  const last = sessionValue.slice(-1);
+  const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const alt = ALPHA[(ALPHA.indexOf(last) & ~3) | ((ALPHA.indexOf(last) + 1) & 3)];
+  assert.equal((await call(env, "/api/auth/me", { headers: { cookie: sessionValue.slice(0, -1) + alt } })).status, 401);
 
   // Admin allow-list gets a short privileged session.
   const adminCookie = await signIn(env, reviewer);

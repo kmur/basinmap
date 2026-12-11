@@ -107,7 +107,9 @@ export async function verifySignedValue(secret: string, signed: string): Promise
       return null;
     }
   })();
-  if (!sig) return null;
+  // Only the exact text we issued: base64url's last character has spare bits that decoding ignores,
+  // so several spellings would otherwise decode to the same signature.
+  if (!sig || b64url(sig) !== signed.slice(dot + 1)) return null;
   const ok = await crypto.subtle.verify("HMAC", await hmacKey(secret), sig, enc.encode(value));
   return ok ? value : null;
 }
