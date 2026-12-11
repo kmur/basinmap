@@ -91,6 +91,7 @@ import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, se
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { BIN_RADIUS, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
+import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -3505,6 +3506,18 @@ function initMapLibreIfAvailable(): boolean {
     const locArchives: Record<string, any> = {};
     connectLocalities({
       map, maplibre,
+      // 2026-12-11: suggested places for localities without coordinates (GBIF locality-name index)
+      hasLocalityIndex: () => {
+        return Boolean(localitySpec());
+      },
+      suggestPlaces: async (text: string, speciesKey: any, genusKeys: any) => {
+        const shards = await localityShards(text);
+        return suggestPlaces(shards.filter(Boolean), text, speciesKey, genusKeys, 5);
+      },
+      speciesName: (key: any) => {
+        const r = state.rowByKey.get(String(key));
+        return r ? r.name : "";
+      },
       levels: () => state.levels,
       entries: () => state.taxonEntries,
       select: (entry: any) => applySelection(entry),
@@ -3751,6 +3764,127 @@ function syncMapFiltersAndLayers(): void {
   }
 }
 
+// --- 2026-12-11: find GBIF records by locality name ---------------------------------------------------
+
+const locShardCache = new Map<string, any>();
+
+function localitySpec(): any {
+  const l: any = state.manifest ? (state.manifest.layers as any).localities : null;
+  return l && l.template && Array.isArray(l.prefixes) ? l : null;
+}
+
+async function localityShards(text: string): Promise<any[]> {
+  const spec = localitySpec();
+  if (!spec) return [];
+  const keys = pickShards(locWords(text), spec);
+  return Promise.all(keys.slice(0, 40).map(async (k) => {
+    const url = resolveDataUrl(state.publicDataUrl, shardUrl(spec, k));
+    if (locShardCache.has(url)) return locShardCache.get(url);
+    const doc = await fetchJsonWithTimeout(url, 15000).catch(() => null);
+    if (locShardCache.size > 60) locShardCache.clear();
+    locShardCache.set(url, doc);
+    return doc;
+  }));
+}
+
+function speciesNamesHtml(keys: any[]): string {
+  const names = keys.slice(0, 4).map((k: any) => {
+    const r = state.rowByKey.get(String(k));
+    const sens = r ? sensitiveBadgeHtml(sensitiveInfo(state.sensitive, r.key), escapeHtml) : "";
+    return r ? `<em>${escapeHtml(r.name)}</em>${sens ? ` ${sens}` : ""}` : "";
+  }).filter(Boolean);
+  const more = keys.length > 4 ? ` +${keys.length - 4}` : "";
+  return names.length ? names.join(", ") + more : "";
+}
+
+let locSearchGen = 0;
+let locResults: any[] = [];
+
+function placeMarkers(places: any[]): void {
+  const map = state.mapInstance;
+  if (!map || !state.usingMapLibre) return;
+  const data = { type: "FeatureCollection", features: places.map((p, i) => ({ type: "Feature", properties: { i },
+    geometry: { type: "Point", coordinates: [p.lon, p.lat] } })) };
+  const src = map.getSource("loc-search");
+  if (src) src.setData(data);
+  else {
+    map.addSource("loc-search", { type: "geojson", data });
+    map.addLayer({ id: "loc-search-ring", type: "circle", source: "loc-search",
+      paint: { "circle-radius": 9, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#b45309", "circle-stroke-width": 2.5 } });
+  }
+}
+
+function renderLocResults(query: string, places: any[], note: string): void {
+  const box = getEl("loc-search-results");
+  if (!box) return;
+  if (!query.trim()) {
+    box.innerHTML = "";
+    placeMarkers([]);
+    return;
+  }
+  if (!places.length) {
+    box.innerHTML = `<p class="muted-note">${escapeHtml(note || "No GBIF record on this map has that locality text.")}</p>`;
+    placeMarkers([]);
+    return;
+  }
+  const total = places.reduce((s, p) => s + p.records, 0);
+  box.innerHTML = `<p class="muted-note">${places.length === 50 ? "First 50 places" : `${places.length} place${places.length === 1 ? "" : "s"}`}, ${total.toLocaleString("en-US")} record${total === 1 ? "" : "s"}. Rings on the map; click one here to go there.</p>
+    <ul class="loc-place-list">${places.map((p, i) => `<li><button type="button" class="loc-place" data-place="${i}">
+      <span class="loc-place-text">${escapeHtml(p.text)}</span>
+      <span class="muted-note">${escapeHtml(p.country || "")}${p.country ? " · " : ""}${p.records.toLocaleString("en-US")} record${p.records === 1 ? "" : "s"}${p.species.length ? ` · ${speciesNamesHtml(p.species)}` : ""}</span>
+    </button>${p.gbifID ? ` <a class="muted-note" href="https://www.gbif.org/occurrence/${escapeHtml(p.gbifID)}" target="_blank" rel="noopener noreferrer">record</a>` : ""}</li>`).join("")}</ul>
+    <button type="button" class="btn btn-small btn-ghost" id="loc-fit">Zoom to all</button>`;
+  placeMarkers(places);
+}
+
+async function runLocalitySearch(query: string): Promise<void> {
+  const gen = ++locSearchGen;
+  const words = locWords(query);
+  if (!words.length) {
+    locResults = [];
+    renderLocResults(query, [], query.trim() ? "Type a place name or code (words such as “de”, “the” or “km” are not searched)." : "");
+    return;
+  }
+  const shards = await localityShards(query);
+  if (gen !== locSearchGen) return;
+  locResults = matchPlaces(shards.filter(Boolean), query, 50);
+  renderLocResults(query, locResults, "");
+}
+
+function bindLocalitySearch(): void {
+  const input = getEl("loc-search");
+  const box = getEl("loc-search-results");
+  if (!input || !box) return;
+  let timer: any = null;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void runLocalitySearch(String(input.value || "")), 250);
+  });
+  box.addEventListener("click", (e: any) => {
+    const map = state.mapInstance;
+    const b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!b || !map) return;
+    if (b.id === "loc-fit" && locResults.length) {
+      const xs = locResults.map((p) => p.lon);
+      const ys = locResults.map((p) => p.lat);
+      map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, maxZoom: 11 });
+      return;
+    }
+    const p = locResults[Number(b.getAttribute("data-place"))];
+    if (p) map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 11) });
+  });
+}
+
+/** Show the locality search when the release has an index (builds from 2026-12-11). */
+function updateLocalitySearchVisibility(): void {
+  const row = getEl("loc-search-row");
+  if (row) row.classList.toggle("hidden", !localitySpec());
+  locShardCache.clear();
+  locResults = [];
+  const input = getEl("loc-search");
+  if (input && input.value) void runLocalitySearch(String(input.value));
+}
+
 // --- 2026-12-11: colour record dots by family or genus -------------------------------------------
 
 const dots = {
@@ -3886,6 +4020,7 @@ function renderDotKey(): void {
 }
 
 function bindControls(): void {
+  bindLocalitySearch();
   getEl("dot-mode")?.addEventListener("change", (e: any) => {
     dots.mode = String(e.target.value || "one");
     dots.chosen = true;
@@ -4637,6 +4772,7 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
       .catch(() => { state.griis = null; });
   }
   state.sensitive = null;
+  updateLocalitySearchVisibility();
   if (layers.sensitive && layers.sensitive.path) {
     fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.sensitive.path), 15000)
       .then((doc: any) => {
@@ -4662,6 +4798,7 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   state.taxonEntries = buildTaxonEntries(index, aliases);
   localitiesEntriesChanged(); // Stage 17: match the user's species names against the new list
   setupDotGroups();
+  updateLocalitySearchVisibility();
 }
 
 // --- Stage 14 part 3: new-record alerts ------------------------------------------------------

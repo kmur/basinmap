@@ -88,7 +88,9 @@ export function buildDwca(rows: any[], assign: any, matches: any, clean: any, o:
     bbox = bbox ? [Math.min(bbox[0], lon), Math.min(bbox[1], lat), Math.max(bbox[2], lon), Math.max(bbox[3], lat)] : [lon, lat, lon, lat];
     const georef: string[] = [];
     if (r.swapped) georef.push("latitude and longitude swapped by the compiler after checking");
-    if (r.edited) georef.push("coordinates corrected by the compiler after checking");
+    if (r.placed) {
+      georef.push(`coordinates of the place with the same locality text on GBIF record ${r.placed.gbifID || "(unknown)"} (“${String(r.placed.text).slice(0, 160)}”), chosen by the compiler with basinmap.org's locality search; approximate`);
+    } else if (r.edited) georef.push("coordinates corrected by the compiler after checking");
     const warn = (r.problems || []).filter((p: string) => !/^Same species/.test(p));
     if (warn.length) georef.push(warn.join("; "));
     const basins: any = {};

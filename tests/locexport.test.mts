@@ -80,3 +80,14 @@ test("printable list escapes everything it shows", () => {
   assert.ok(html.includes("possible spelling: Dendrobates auratus?"));
   assert.ok(html.includes('id="pl-print"'));
 });
+
+test("a GBIF-chosen place survives saving and opening a project, and shows in the table (2026-12-11)", () => {
+  const text = projectJson({ text: "species,locality\nAphyosemion australe,Cap Esterias\n", mapping: null, excluded: [], options: {},
+    fixes: { 1: { lat: "0.62", lon: "9.35", edited: false, swapped: false, placed: { text: "Cap Esterias<script>", gbifID: "12", country: "GAB" } } } } as any);
+  const p: any = parseProject(text);
+  assert.deepEqual(p.fixes["1"].placed, { text: "Cap Esterias<script>", gbifID: 12, country: "GA" });
+  const rs = acceptedRows(reviewRows(readTable("species,lat,lon,locality\nAphyosemion australe,0.62,9.35,Cap Esterias\n"),
+    suggestMapping(readTable("species,lat,lon,locality\nAphyosemion australe,0.62,9.35,Cap Esterias\n")))).map((r: any) => ({ ...r, placed: { text: "Cap Esterias", gbifID: 12 } }));
+  const t = localitiesTable(rs, speciesGroups(rs, ["#d55e00"]), {}, {}, levels, cleanName);
+  assert.ok(JSON.stringify(t).includes("place from the GBIF locality “Cap Esterias” (GBIF record 12), chosen by hand; approximate"));
+});

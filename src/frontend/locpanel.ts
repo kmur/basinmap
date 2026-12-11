@@ -42,10 +42,11 @@ interface LocState {
   size: string; // s | m | l
   text: string; // the full text last read (a large file is shortened in the text box)
   shown: string; // what was put in the text box for it
+  suggest: any; // 2026-12-11: row number -> {loading, list, error} places suggested from GBIF locality text
 }
 
 const st: LocState = { table: null, mapping: null, rows: [], saved: {}, fixes: {}, onlyProblems: false, editing: -1, listeners: [],
-  groups: [], matches: {}, assign: {}, near: {}, assignGen: 0, assignNote: "", assigning: false, showOnMap: true, size: "m", text: "", shown: "" };
+  groups: [], matches: {}, assign: {}, near: {}, assignGen: 0, assignNote: "", assigning: false, showOnMap: true, size: "m", text: "", shown: "", suggest: {} };
 // The map and data access, given by app.ts once the map exists (connectLocalities).
 let ctx: any = null;
 const SIZES: any = { s: 4.5, m: 6.5, l: 9 };
@@ -90,6 +91,85 @@ function rawTexts(n: number): string[] {
   return [p.lat.value === null ? "" : String(p.lat.value), p.lon.value === null ? "" : String(p.lon.value)];
 }
 
+/** A row that has locality text but no usable coordinates (a GBIF place can be suggested for it). */
+function needsPlace(r: any): boolean {
+  return r.status === "rejected" && Boolean(r.locality && String(r.locality).trim()) && (r.lat === null || r.lon === null)
+    && Boolean(ctx && ctx.hasLocalityIndex && ctx.hasLocalityIndex());
+}
+
+function placeNote(r: any): string {
+  const p = r.placed;
+  return p ? `place from the GBIF locality “${p.text}”${p.gbifID ? ` (GBIF record ${p.gbifID})` : ""}, chosen by you; approximate` : "";
+}
+
+/** Greatest distance between any two places, in km (haversine). */
+function spreadKm(places: any[]): number {
+  let max = 0;
+  const rad = Math.PI / 180;
+  for (let i = 0; i < places.length; i++) {
+    for (let j = i + 1; j < places.length; j++) {
+      const a = places[i];
+      const b = places[j];
+      const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+      max = Math.max(max, 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h))));
+    }
+  }
+  return max;
+}
+
+function suggestionRow(r: any): string {
+  const s = st.suggest[r.n];
+  if (!s) return "";
+  let inner = "";
+  if (s.loading) inner = `<p class="muted-note">Looking for “${esc(String(r.locality).slice(0, 80))}” in the locality text of this map's GBIF records…</p>`;
+  else if (s.error) inner = `<p class="muted-note">The locality index could not be read. Try again.</p>`;
+  else if (!s.list.length) inner = `<p class="muted-note">No GBIF record on this map has locality text like “${esc(String(r.locality).slice(0, 80))}”. Enter coordinates with Edit, or leave the row out.</p>`;
+  else {
+    const spread = spreadKm(s.list.map((x: any) => x.place));
+    inner = `<p class="muted-note">Places from GBIF records with similar locality text. Nothing is placed until you choose one; the choice is noted in exports as approximate.</p>
+      ${spread > 25 ? `<p class="loc-bad">These places are up to ${Math.round(spread).toLocaleString("en-US")} km apart: the same name is used in more than one place. Check which one your record means.</p>` : ""}
+      <ul class="loc-suggest-list">${s.list.map((x: any, i: number) => {
+        const p = x.place;
+        const tags = [x.sameSpecies ? "same species recorded here" : x.sameGenus ? "same genus recorded here" : "", x.all ? "" : "not every word matches"].filter(Boolean);
+        const names = p.species.slice(0, 3).map((k: any) => (ctx.speciesName ? ctx.speciesName(k) : "")).filter(Boolean);
+        return `<li><button type="button" class="btn btn-small" data-use="${r.n}:${i}">Use</button>
+          <span><strong>${esc(p.text)}</strong> <span class="muted-note">${esc(p.country)} · ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${p.records} record${p.records === 1 ? "" : "s"}${names.length ? ` · <em>${esc(names.join(", "))}</em>` : ""}${tags.length ? ` · ${esc(tags.join("; "))}` : ""}</span>
+          ${p.gbifID ? `<a class="muted-note" href="https://www.gbif.org/occurrence/${esc(p.gbifID)}" target="_blank" rel="noopener noreferrer">record</a>` : ""}</span></li>`;
+      }).join("")}</ul>`;
+  }
+  return `<tr class="loc-suggest"><td></td><td colspan="7">${inner}<button type="button" class="btn btn-small btn-ghost" data-unsuggest="${r.n}">Close</button></td></tr>`;
+}
+
+function speciesKeysFor(r: any): any {
+  const entries = ctx && ctx.entries ? ctx.entries() : [];
+  const m = r.species ? matchName(r.species, entries, searchTaxa) : null;
+  const e = m && m.entry ? m.entry : null;
+  const key = e && e.kind !== "genus" && e.kind !== "family" && Array.isArray(e.speciesKeys) && e.speciesKeys.length ? e.speciesKeys[0] : null;
+  const genus = e ? String(e.label || "").split(" ")[0] : String(r.species || "").split(" ")[0];
+  const g = genus ? entries.find((x: any) => x.kind === "genus" && x.label === genus) : null;
+  return { key, genusKeys: g ? new Set((g.speciesKeys || []).map((k: any) => String(k))) : null };
+}
+
+async function findPlace(n: number): Promise<void> {
+  const r = st.rows.find((x: any) => x.n === n);
+  if (!r || !ctx || !ctx.suggestPlaces) return;
+  st.suggest[n] = { loading: true, list: [] };
+  render();
+  const { key, genusKeys } = speciesKeysFor(r);
+  try {
+    const list = await ctx.suggestPlaces(String(r.locality), key, genusKeys);
+    st.suggest[n] = { loading: false, list: list || [] };
+  } catch (_e) {
+    st.suggest[n] = { loading: false, list: [], error: true };
+  }
+  render();
+}
+
+async function findAllPlaces(): Promise<void> {
+  const todo = st.rows.filter((r: any) => needsPlace(r)).slice(0, 200);
+  for (const r of todo) await findPlace(r.n);
+}
+
 function render(): void {
   const body = el("loc-body");
   if (!body) return;
@@ -118,8 +198,10 @@ function render(): void {
   if (s.warn) parts.push(`${s.warn} with a warning`);
   if (s.rejected) parts.push(`<span class="loc-bad">${s.rejected} rejected</span>`);
   if (s.excluded) parts.push(`${s.excluded} left out`);
+  const placeless = st.rows.filter((r: any) => needsPlace(r)).length;
   el("loc-summary").innerHTML = parts.join(" · ") +
-    (s.swaps ? `<br><span class="loc-bad">${s.swaps} row${s.swaps === 1 ? " looks" : "s look"} as if latitude and longitude were swapped.</span> Check them and use Swap: nothing is changed without you.` : "");
+    (s.swaps ? `<br><span class="loc-bad">${s.swaps} row${s.swaps === 1 ? " looks" : "s look"} as if latitude and longitude were swapped.</span> Check them and use Swap: nothing is changed without you.` : "") +
+    (placeless ? `<br>${placeless} row${placeless === 1 ? " has" : "s have"} a locality but no coordinates. <button type="button" class="btn btn-small btn-ghost" id="loc-find-all">Suggest places from GBIF records</button>` : "");
   const shown = st.rows.filter((r: any) => !st.onlyProblems || r.status !== "ok");
   const rowsHtml = shown.slice(0, MAX_ROWS_SHOWN).map((r: any) => {
     const icon = r.status === "ok" ? "✓" : r.status === "warn" ? "!" : r.status === "excluded" ? "–" : "✗";
@@ -132,15 +214,17 @@ function render(): void {
     const actions: string[] = [];
     if (editing) actions.push(`<button type="button" class="btn btn-small" data-save="${r.n}">Save</button>`, `<button type="button" class="btn btn-small btn-ghost" data-cancel="${r.n}">Cancel</button>`);
     else {
+      if (needsPlace(r)) actions.push(`<button type="button" class="btn btn-small btn-primary" data-find="${r.n}">Find place</button>`);
       if (r.swap || r.swapped) actions.push(`<button type="button" class="btn btn-small${r.swap ? " btn-primary" : " btn-ghost"}" data-swap="${r.n}">${r.swapped ? "Undo swap" : "Swap"}</button>`);
       actions.push(`<button type="button" class="btn btn-small btn-ghost" data-edit="${r.n}">Edit</button>`);
       actions.push(`<button type="button" class="btn btn-small btn-ghost" data-toggle="${r.n}">${r.status === "excluded" ? "Include" : "Leave out"}</button>`);
     }
-    const notes = r.problems.map((p: string) => esc(p.replace(/^Rejected: /, ""))).concat(r.swapped ? ["swapped by you"] : [], r.edited ? ["edited by you"] : []);
+    const notes = r.problems.map((p: string) => esc(p.replace(/^Rejected: /, ""))).concat(r.swapped ? ["swapped by you"] : [],
+      r.placed ? [esc(placeNote(r))] : r.edited ? ["edited by you"] : []);
     return `<tr class="loc-row loc-${r.status}">
       <td>${r.n}</td><td class="loc-icon" title="${esc(r.status)}">${icon}</td>
       <td>${esc(r.species) || '<span class="muted-note">—</span>'}${r.locality ? `<br><small class="muted-note">${esc(r.locality.slice(0, 80))}</small>` : ""}</td>
-      ${coords}<td>${basinCell(r)}</td><td>${notes.join("; ")}</td><td class="loc-actions">${actions.join(" ")}</td></tr>`;
+      ${coords}<td>${basinCell(r)}</td><td>${notes.join("; ")}</td><td class="loc-actions">${actions.join(" ")}</td></tr>${suggestionRow(r)}`;
   }).join("");
   el("loc-table").innerHTML = `<thead><tr><th>Row</th><th></th><th>Species</th><th>Latitude</th><th>Longitude</th><th>Basin</th><th>Check</th><th></th></tr></thead><tbody>${rowsHtml}</tbody>`;
   el("loc-more").textContent = shown.length > MAX_ROWS_SHOWN ? `Showing the first ${MAX_ROWS_SHOWN} of ${shown.length.toLocaleString("en-US")} rows. Every row is kept.` : "";
@@ -156,7 +240,7 @@ function review(excluded?: number[]): void {
   st.saved = {};
   st.rows = reviewRows(st.table, st.mapping).map((r0: any) => {
     const fx = st.fixes[r0.n];
-    const r = fx ? { ...editRow(r0, fx.lat, fx.lon), edited: fx.edited, swapped: fx.swapped } : r0;
+    const r = fx ? { ...editRow(r0, fx.lat, fx.lon), edited: fx.edited, swapped: fx.swapped, ...(fx.placed ? { placed: fx.placed } : {}) } : r0;
     if (!left.has(r.n)) return r;
     st.saved[r.n] = r;
     return { ...r, status: "excluded" };
@@ -191,7 +275,8 @@ function load(text: string): void {
 }
 
 function setRow(n: number, r: any): void {
-  if (r.edited || r.swapped) st.fixes[n] = { lat: String(r.lat === null ? "" : r.lat), lon: String(r.lon === null ? "" : r.lon), edited: r.edited, swapped: r.swapped };
+  if (r.edited || r.swapped || r.placed) st.fixes[n] = { lat: String(r.lat === null ? "" : r.lat), lon: String(r.lon === null ? "" : r.lon), edited: r.edited, swapped: r.swapped,
+    ...(r.placed ? { placed: r.placed } : {}) };
   else delete st.fixes[n];
   st.rows = st.rows.map((x: any) => (x.n === n ? r : x));
   st.editing = -1;
@@ -204,6 +289,31 @@ function onTableClick(ev: any): void {
   if (!b) return;
   const d = b.dataset;
   const find = (v: string) => st.rows.find((r: any) => r.n === Number(v));
+  if (b.id === "loc-find-all") {
+    void findAllPlaces();
+    return;
+  }
+  if (d.find) {
+    void findPlace(Number(d.find));
+    return;
+  }
+  if (d.unsuggest) {
+    delete st.suggest[Number(d.unsuggest)];
+    render();
+    return;
+  }
+  if (d.use) {
+    const [nText, iText] = String(d.use).split(":");
+    const r = find(nText);
+    const s = st.suggest[Number(nText)];
+    const x = s && s.list ? s.list[Number(iText)] : null;
+    if (!r || !x) return;
+    const p = x.place;
+    const placed = { text: String(p.text).slice(0, 160), gbifID: Number(p.gbifID) || 0, country: String(p.country || "").slice(0, 2) };
+    delete st.suggest[r.n];
+    setRow(r.n, { ...editRow({ ...r, swapped: false }, String(p.lat), String(p.lon)), edited: false, placed });
+    return;
+  }
   if (d.swap) {
     const r = find(d.swap);
     if (!r) return;
@@ -222,7 +332,7 @@ function onTableClick(ev: any): void {
     const r = find(d.save);
     const lat = document.querySelector(`[data-edit-lat="${d.save}"]`) as any;
     const lon = document.querySelector(`[data-edit-lon="${d.save}"]`) as any;
-    if (r && lat && lon) setRow(r.n, editRow({ ...r, swapped: false }, String(lat.value), String(lon.value)));
+    if (r && lat && lon) setRow(r.n, editRow({ ...r, swapped: false, placed: undefined }, String(lat.value), String(lon.value)));
   } else if (d.toggle) {
     const r = find(d.toggle);
     if (!r) return;
@@ -438,6 +548,7 @@ export function initLocalities(): void {
   });
   el("loc-only-problems").addEventListener("change", () => { st.onlyProblems = Boolean(el("loc-only-problems").checked); render(); });
   el("loc-table").addEventListener("click", onTableClick);
+  el("loc-summary").addEventListener("click", onTableClick); // 2026-12-11: "Suggest places" sits in the summary
   el("loc-table").addEventListener("keydown", (ev: any) => {
     if (ev.key === "Enter" && ev.target && ev.target.classList && ev.target.classList.contains("loc-edit")) {
       ev.preventDefault();

@@ -96,3 +96,13 @@ test("the zip opens with a standard reader and its checksums are right", () => {
   assert.ok(out.includes("['occurrence.txt', 'meta.xml', 'eml.xml']"));
   assert.ok(out.includes("ü\t1"));
 });
+
+test("a place chosen from a GBIF locality is documented as approximate (2026-12-11)", () => {
+  const rs = rows("species,lat,lon,locality\nAphyosemion australe,0.62,9.35,Cap Esterias\n").map((r: any) => ({ ...r, placed: { text: "Cap Esterias", gbifID: 6178619894, country: "GA" } }));
+  const b = buildDwca(rs, {}, {}, cleanName, opts);
+  const lines = b.occurrence.trim().split("\n").map((l) => l.split("\t"));
+  const remarks = lines[1][lines[0].indexOf("georeferenceRemarks")];
+  assert.match(remarks, /GBIF record 6178619894/);
+  assert.match(remarks, /Cap Esterias/);
+  assert.match(remarks, /approximate/);
+});

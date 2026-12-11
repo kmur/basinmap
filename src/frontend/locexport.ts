@@ -58,7 +58,8 @@ export function localitiesTable(rows: any[], groups: any[], matches: any, assign
   for (const r of rows) {
     const name = clean(r.species);
     const m = name ? matches[name] : null;
-    const checks = (r.problems || []).concat(r.swapped ? ["latitude and longitude swapped by hand"] : [], r.edited ? ["coordinates edited by hand"] : []);
+    const checks = (r.problems || []).concat(r.swapped ? ["latitude and longitude swapped by hand"] : [],
+      r.placed ? [`place from the GBIF locality “${r.placed.text}”${r.placed.gbifID ? ` (GBIF record ${r.placed.gbifID})` : ""}, chosen by hand; approximate`] : r.edited ? ["coordinates edited by hand"] : []);
     const row: any[] = [r.n, numOf[r.n] || "", r.species, m && m.label ? m.label : "", m ? m.status : (name ? "" : "blank"),
       r.lat, r.lon, r.locality, r.date, r.id, r.notes, checks.join("; ")];
     const a = assign[r.n] || {};
@@ -122,6 +123,9 @@ export function parseProject(text: string): LocProject | null {
     const f = d.fixes[k];
     if (!/^\d+$/.test(k) || !f) continue;
     fixes[k] = { lat: String(f.lat ?? ""), lon: String(f.lon ?? ""), edited: Boolean(f.edited), swapped: Boolean(f.swapped) };
+    if (f.placed && typeof f.placed === "object") {
+      fixes[k].placed = { text: String(f.placed.text ?? "").slice(0, 160), gbifID: Number(f.placed.gbifID) || 0, country: String(f.placed.country ?? "").slice(0, 2) };
+    }
   }
   return {
     text: d.text.slice(0, 20 * 1024 * 1024),

@@ -177,6 +177,13 @@
                      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-results" />
               <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
             </div>
+            <div class="form-row loc-search hidden" id="loc-search-row">
+              <label for="loc-search">Find a locality</label>
+              <input id="loc-search" type="search" autocomplete="off" spellcheck="false"
+                     placeholder="e.g. Cap Esterias, GHP 98/5" aria-describedby="loc-search-note" />
+              <small id="loc-search-note" class="muted-note">Searches the locality text that publishers wrote on this map's GBIF records.</small>
+              <div id="loc-search-results" class="loc-search-results" aria-live="polite"></div>
+            </div>
             <div class="form-row" id="filter-species-row">
               <label for="filter-species">Filter Species</label>
               <select id="filter-species">
