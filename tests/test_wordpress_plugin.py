@@ -106,3 +106,19 @@ class PluginOutputTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(PHP, "php is not installed here")
+class PluginColourTest(unittest.TestCase):
+    def test_colour_option(self):
+        fam, gen_over_link, bad, frag = run_php([
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a", "colour": "family"}]},
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a&dc=one", "color": "genus"}]},
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a", "colour": "rainbow"}]},
+            {"fn": "basinmap_embed_with_param", "args": ["https://basinmap.org/?d=a&dc=one#x", "dc", "family"]},
+        ])
+        self.assertIn('src="https://basinmap.org/?d=a&amp;dc=family&amp;embed=1"', fam)
+        self.assertIn("dc=genus", gen_over_link)
+        self.assertNotIn("dc=one", gen_over_link)
+        self.assertNotIn("dc=", bad)
+        self.assertEqual(frag, "https://basinmap.org/?d=a&dc=family#x")

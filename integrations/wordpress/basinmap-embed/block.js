@@ -21,7 +21,8 @@
 			layout: { type: 'string', default: 'responsive' },
 			height: { type: 'number', default: 500 },
 			title: { type: 'string', default: '' },
-			align: { type: 'string', default: '' }
+			align: { type: 'string', default: '' },
+			colour: { type: 'string', default: '' }
 		},
 		edit: function ( props ) {
 			var a = props.attributes;
@@ -51,6 +52,17 @@
 							{ label: __( 'Fixed height', 'basinmap-embed' ), value: 'fixed' }
 						],
 						onChange: function ( v ) { set( { layout: v } ); }
+					} ),
+					el( c.SelectControl, {
+						label: __( 'Colour dots by', 'basinmap-embed' ),
+						value: a.colour,
+						options: [
+							{ label: __( 'As in the link (the map\'s default)', 'basinmap-embed' ), value: '' },
+							{ label: __( 'Family', 'basinmap-embed' ), value: 'family' },
+							{ label: __( 'Genus', 'basinmap-embed' ), value: 'genus' },
+							{ label: __( 'One colour', 'basinmap-embed' ), value: 'one' }
+						],
+						onChange: function ( v ) { set( { colour: v } ); }
 					} ),
 					a.layout === 'fixed' ? el( c.RangeControl, {
 						label: __( 'Height (pixels)', 'basinmap-embed' ),

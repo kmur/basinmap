@@ -89,6 +89,7 @@ import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpress
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
+import { BIN_RADIUS, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -171,6 +172,7 @@ interface AppState {
     bins: string[];
     letters: string[];
     speciesBins: string[];
+    groupBins?: string[];
   };
   snapshotOwnIds: Set<string>;
   basemap: string;
@@ -1891,12 +1893,17 @@ function applyOpacity(): void {
     set(id, "circle-stroke-opacity", o.records);
   }
   for (const id of ids.bins) {
-    set(id, "circle-opacity", 0.55 * o.records);
-    set(id, "circle-stroke-opacity", o.records);
+    set(id, "circle-opacity", 0.4 * o.records);
+    set(id, "circle-stroke-opacity", 0.7 * o.records);
+  }
+  const keyedNow = state.keyEntries.length > 0;
+  for (const id of ids.groupBins || []) {
+    set(id, "circle-opacity", 0.6 * o.records);
+    set(id, "circle-stroke-opacity", 0.9 * o.records);
   }
   for (const id of ids.speciesBins) {
-    set(id, "circle-opacity", 0.85 * o.records);
-    set(id, "circle-stroke-opacity", o.records);
+    set(id, "circle-opacity", (keyedNow ? 0.85 : 0.6) * o.records);
+    set(id, "circle-stroke-opacity", (keyedNow ? 1 : 0.9) * o.records);
   }
   for (const id of ids.letters) set(id, "text-opacity", o.records);
   set("approved-circle", "circle-opacity", o.approved);
@@ -2197,6 +2204,8 @@ function collectView(withReport: boolean): ViewState {
     records: filtersActive(state.recordFilters) ? encodeFilters(state.recordFilters) : undefined,
     spread: state.spread.on ? state.spread.until : undefined,
     risk: state.trace.kind === "risk" ? state.trace.basis : undefined,
+    dots: dots.mode && dots.mode !== dots.def ? dots.mode : undefined,
+    dotsOnly: dotsGrouping() && dots.only ? dots.only : undefined,
     trace: state.trace.kind && state.trace.kind !== "risk" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
       main: /^\d{6,12}$/.test(state.trace.main) ? state.trace.main : "" } : undefined,
   };
@@ -2413,6 +2422,11 @@ function scheduleUrlSync(): void {
 
 /** Settings that must be in place before the map is built (background, layer, relief, opacity, years, level). */
 function applyViewEarly(v: ViewState): void {
+  if (v.dots) {
+    dots.mode = v.dots;
+    dots.chosen = true;
+  }
+  if (v.dotsOnly) dots.only = v.dotsOnly;
   if (v.background && (v.background === "none" || v.background === "gibs" || BASEMAPS.some((b) => b.id === v.background))) {
     state.basemap = v.background;
     const sel = getEl("select-basemap");
@@ -3138,8 +3152,9 @@ function initMapLibreIfAvailable(): boolean {
     const rasterLayers: any[] = [];
     const basinLayers: any[] = [];
     const occLayers: any[] = [];
-    const ids = { basinsFill: [] as string[], basinsOutline: [] as string[], occurrences: [] as string[], bins: [] as string[], letters: [] as string[], speciesBins: [] as string[] };
+    const ids = { basinsFill: [] as string[], basinsOutline: [] as string[], occurrences: [] as string[], bins: [] as string[], letters: [] as string[], speciesBins: [] as string[], groupBins: [] as string[] };
     const speciesBinsSpec: any = (manifest.layers as any).species_bins;
+    const groupBinsSpec: any = (manifest.layers as any).group_bins;
     const sourceSpec = (path: string, part: { min_zoom: number; max_zoom: number; bounds?: number[] }) => {
       const spec: any = {
         url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`,
@@ -3219,7 +3234,7 @@ function initMapLibreIfAvailable(): boolean {
           source: sid,
           "source-layer": speciesBinsSpec.source_layer || "species_bins",
           maxzoom: (speciesBinsSpec.max_zoom ?? 8) + 1,
-          layout: { visibility: "none" },
+          layout: { visibility: "none", "circle-sort-key": SMALL_ON_TOP },
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11],
             "circle-color": OCCURRENCE_COLOR,
@@ -3229,6 +3244,20 @@ function initMapLibreIfAvailable(): boolean {
           },
         });
       }
+      if (groupBinsSpec) {
+        // 2026-12-11: overview dots per family and genus (builds from 2026-12-11), coloured by family or genus.
+        const gbId = `group-bins-${i}`;
+        ids.groupBins.push(gbId);
+        occLayers.push({
+          id: gbId,
+          type: "circle",
+          source: sid,
+          "source-layer": groupBinsSpec.source_layer || "group_bins",
+          maxzoom: (groupBinsSpec.max_zoom ?? 8) + 1,
+          layout: { visibility: "none", "circle-sort-key": SMALL_ON_TOP },
+          paint: { "circle-radius": GROUP_BIN_RADIUS, "circle-color": OTHER_GROUP_COLOUR, "circle-opacity": 0.6, "circle-stroke-width": 0.6 },
+        });
+      }
       occLayers.push(
         {
           id: binId,
@@ -3236,11 +3265,13 @@ function initMapLibreIfAvailable(): boolean {
           source: sid,
           "source-layer": "occurrence_bins",
           paint: {
-            "circle-radius": ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 2.5, 10, 14],
-            "circle-color": "#0284c7",
-            "circle-opacity": 0.55,
-            "circle-stroke-color": "#ffffff",
-            "circle-stroke-width": 0.6,
+            // 2026-12-11: small, see-through dots when zoomed out, so dense regions do not hide the basins.
+            "circle-radius": BIN_RADIUS,
+            "circle-color": ONE_DOT_COLOUR,
+            "circle-opacity": 0.4,
+            "circle-stroke-color": "#075985",
+            "circle-stroke-width": 0.5,
+            "circle-stroke-opacity": 0.7,
           },
         },
         {
@@ -3330,7 +3361,7 @@ function initMapLibreIfAvailable(): boolean {
         map.on("click", layerId, (e: any) => {
           if (consumed(e)) return;
           // A click on a record dot or bin belongs to that dot, not to the basin underneath.
-          const pointLayers = [...ids.occurrences, ...ids.bins, ...ids.speciesBins, "approved-circle", "user-loc-circle"]
+          const pointLayers = [...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins, "approved-circle", "user-loc-circle"]
             .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
           if (pointLayers.length && map.queryRenderedFeatures(e.point, { layers: pointLayers }).length) return;
           const feature = e.features && e.features[0];
@@ -3352,7 +3383,7 @@ function initMapLibreIfAvailable(): boolean {
       });
     });
 
-    ids.bins.forEach((layerId) => {
+    [...ids.bins, ...ids.groupBins].forEach((layerId) => {
       map.on("click", layerId, (e: any) => {
         if (consumed(e)) return;
         map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, (manifest.layers.occurrence_bins_max_zoom ?? 8) + 1) });
@@ -3460,6 +3491,13 @@ function initMapLibreIfAvailable(): boolean {
     map.addControl(new maplibre.FullscreenControl(), "top-right");
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
+    map.on("moveend", () => { dots.dirty = true; });
+    map.on("idle", () => {
+      if (dots.dirty) {
+        dots.dirty = false;
+        recountDots();
+      }
+    });
 
     state.mapInstance = map;
     state.usingMapLibre = true;
@@ -3547,11 +3585,27 @@ function syncMapFiltersAndLayers(): void {
     const approvedFilter = approvedTaxonFilter ? [...filterExpr, approvedTaxonFilter] : filterExpr;
     const keyed = state.keyEntries.length > 0;
 
+    // 2026-12-11: colour dots by family or genus when no search is active.
+    const grouping = dotsGrouping();
+    const onlyFilter = grouping ? groupFilter(dots.groups.find((g: any) => g.label === dots.only)) : null;
+    const groupColour = grouping ? groupColourExpression(dots.view) : null;
+    const groupBinIds = state.mapLayerIds.groupBins || [];
+    const hasGroupBins = groupBinIds.length > 0;
+    for (const layerId of groupBinIds) {
+      if (!map.getLayer(layerId)) continue;
+      map.setLayoutProperty(layerId, "visibility", grouping && state.showOccurrences && !recordFiltering ? "visible" : "none");
+      if (grouping) {
+        const lc = labelColourExpression(dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view, dots.mode);
+        map.setPaintProperty(layerId, "circle-color", lc);
+        map.setPaintProperty(layerId, "circle-stroke-color", lc);
+        map.setFilter(layerId, labelFilter(dots.only, dots.mode));
+      }
+    }
     for (const layerId of state.mapLayerIds.occurrences) {
       if (map.getLayer(layerId)) {
         map.setLayoutProperty(layerId, "visibility", occVis);
-        map.setFilter(layerId, occFilter);
-        map.setPaintProperty(layerId, "circle-color", colorExpression(state.keyEntries, state.useSpeciesKey, OCCURRENCE_COLOR));
+        map.setFilter(layerId, onlyFilter ? [...occFilter, onlyFilter] : occFilter);
+        map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, state.useSpeciesKey, OCCURRENCE_COLOR));
         if (recordFieldsAvailable()) {
           // Type specimens get a brown ring so they stand out (Stage 13 part 3).
           map.setPaintProperty(layerId, "circle-stroke-color", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], "#92400e", "#ffffff"]);
@@ -3573,15 +3627,20 @@ function syncMapFiltersAndLayers(): void {
     for (const layerId of state.mapLayerIds.speciesBins) {
       if (map.getLayer(layerId)) {
         // Per-species overview dots summarise all records, so they step aside while record filters are on.
+        // Overview colours by family/genus come from group_bins; per-species dots are for searches.
         map.setLayoutProperty(layerId, "visibility", keyed && state.showOccurrences && !recordFiltering ? "visible" : "none");
-        if (speciesBinFilter) map.setFilter(layerId, speciesBinFilter);
-        map.setPaintProperty(layerId, "circle-color", colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
+        map.setFilter(layerId, keyed ? speciesBinFilter : onlyFilter);
+        map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
+        map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
+          : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
+        map.setPaintProperty(layerId, "circle-stroke-color", groupColour || "#ffffff");
+        map.setPaintProperty(layerId, "circle-stroke-width", grouping ? 0.6 : 0.8);
       }
     }
     // Aggregated bins carry counts only; hide them while a species/taxon filter is active.
     for (const layerId of state.mapLayerIds.bins) {
       if (map.getLayer(layerId)) {
-        map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering ? "none" : occVis);
+        map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering || (grouping && hasGroupBins) ? "none" : occVis);
       }
     }
     if (map.getLayer("approved-circle")) {
@@ -3594,13 +3653,163 @@ function syncMapFiltersAndLayers(): void {
     }
     if (map.getLayer("basemap-gibs")) map.setLayoutProperty("basemap-gibs", "visibility", state.basemap === "gibs" ? "visible" : "none");
     applyOpacity();
+    dots.dirty = true;
+    renderDotKey();
     scheduleUrlSync();
   } else {
     renderSvgMapFallback();
   }
 }
 
+// --- 2026-12-11: colour record dots by family or genus -------------------------------------------
+
+const dots = {
+  mode: "", // "one" | "family" | "genus"; "" until the species index has loaded
+  def: "one", // this map's default
+  chosen: false, // set by the reader (the menu) or by a link
+  only: "", // show only this family or genus
+  groups: [] as any[], // every family/genus of the release
+  view: [] as any[], // coloured groups (genus: by records in view)
+  counts: null as Map<string, number> | null,
+  sig: "",
+  dirty: false,
+  retries: 0,
+};
+
+function dotsGrouping(): boolean {
+  return (dots.mode === "family" || dots.mode === "genus") && state.useSpeciesKey && dots.groups.length > 0
+    && state.keyEntries.length === 0;
+}
+
+function rebuildDotGroups(): void {
+  dots.groups = dots.mode === "family" || dots.mode === "genus" ? speciesGroups(state.speciesRows, dots.mode) : [];
+  // Families keep one colour each everywhere; genera start from the release's 10 most recorded.
+  dots.view = colourGroups(dots.groups, dots.mode, null);
+  dots.sig = colourSignature(dots.view);
+  dots.counts = null;
+  if (dots.only && !dots.groups.some((g: any) => g.label === dots.only)) dots.only = "";
+  const sel = getEl("dot-mode");
+  if (sel) {
+    sel.value = dots.mode || "one";
+    for (const opt of [...sel.options] as any[]) if (opt.value !== "one") opt.disabled = !state.useSpeciesKey;
+  }
+}
+
+/** Called when a release's species index has loaded (start-up and dataset switches). */
+function setupDotGroups(): void {
+  dots.def = state.useSpeciesKey ? defaultDotMode(state.speciesRows) : "one";
+  if (!dots.chosen || !dots.mode) dots.mode = dots.def;
+  rebuildDotGroups();
+  syncMapFiltersAndLayers();
+}
+
+/** Count records per group in view; for genera, re-colour the 10 most recorded here. */
+function recountDots(): void {
+  const map = state.mapInstance;
+  if (!map || !state.usingMapLibre || !dotsGrouping()) return;
+  const layers = [...(state.mapLayerIds.groupBins || []), ...state.mapLayerIds.occurrences].filter((id) => map.getLayer(id)
+    && map.getLayoutProperty(id, "visibility") !== "none");
+  let feats: any[] = [];
+  try {
+    feats = layers.length ? map.queryRenderedFeatures({ layers }) : [];
+  } catch (_err) {
+    feats = [];
+  }
+  if (!feats.length && layers.length && dots.retries < 20) {
+    dots.retries += 1;
+    dots.dirty = true; // tiles not drawn yet: count again at the next idle
+    return;
+  }
+  dots.retries = 0;
+  dots.counts = countFeatures(feats, keyIndex(dots.groups), dots.mode);
+  if (dots.mode === "genus" && !dots.only) {
+    const view = colourGroups(dots.groups, "genus", dots.counts);
+    const sig = colourSignature(view);
+    if (view.length && sig !== dots.sig) {
+      dots.view = view;
+      dots.sig = sig;
+      const expr = groupColourExpression(view);
+      for (const id of state.mapLayerIds.occurrences) if (map.getLayer(id)) map.setPaintProperty(id, "circle-color", expr);
+      const lexpr = labelColourExpression(view, "genus");
+      for (const id of state.mapLayerIds.groupBins || []) {
+        if (!map.getLayer(id)) continue;
+        map.setPaintProperty(id, "circle-color", lexpr);
+        map.setPaintProperty(id, "circle-stroke-color", lexpr);
+      }
+    }
+  }
+  renderDotKey();
+}
+
+function renderDotKey(): void {
+  const box = getEl("dot-key");
+  if (!box) return;
+  const sel = getEl("dot-mode");
+  if (sel && dots.mode && sel.value !== dots.mode) sel.value = dots.mode;
+  if (!(dots.mode === "family" || dots.mode === "genus")) {
+    box.innerHTML = "";
+    return;
+  }
+  if (!state.useSpeciesKey) {
+    box.innerHTML = `<p class="muted-note">This release's records do not carry species keys, so dots use one colour.</p>`;
+    return;
+  }
+  if (state.keyEntries.length) {
+    box.innerHTML = `<p class="muted-note">While a search is shown, dots use the species key.</p>`;
+    return;
+  }
+  const colourOf = new Map<string, string>();
+  const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
+  for (const g of colouring) colourOf.set(g.label, g.colour);
+  const counted = dots.counts && dots.counts.size > 0;
+  const rows = counted
+    ? colourGroups(dots.groups, dots.mode, dots.counts).map((g: any) => ({ ...g, colour: colourOf.get(g.label) || OTHER_GROUP_COLOUR }))
+    : colouring.filter((g: any) => g.total > 0);
+  const top = rows.filter((g: any) => g.colour !== OTHER_GROUP_COLOUR);
+  const rest = rows.filter((g: any) => g.colour === OTHER_GROUP_COLOUR);
+  const noun = dots.mode === "family" ? "families" : "genera";
+  const num = (n: number) => n.toLocaleString("en-US");
+  const item = (g: any) => {
+    const n = counted ? g.inView : g.total;
+    const name = dots.mode === "genus" ? `<em>${escapeHtml(g.label)}</em>` : escapeHtml(g.label);
+    const on = dots.only === g.label;
+    return `<li><button type="button" class="dot-key-item${on ? " active" : ""}" data-dot-group="${escapeHtml(g.label)}" aria-pressed="${on}"
+      title="${on ? "Show all again" : `Show only ${escapeHtml(g.label)}`}"><span class="dot-swatch" style="background:${g.colour}"></span>${name}<span class="dot-count">${num(n)}</span></button></li>`;
+  };
+  const restRecords = rest.reduce((s: number, g: any) => s + (counted ? g.inView : g.total), 0);
+  const restLine = rest.length
+    ? `<li class="dot-key-rest"><span class="dot-swatch" style="background:${OTHER_GROUP_COLOUR}"></span>${num(rest.length)} other ${noun}<span class="dot-count">${num(restRecords)}</span></li>`
+    : "";
+  const onlyRow = dots.only && !rows.some((g: any) => g.label === dots.only)
+    ? item({ label: dots.only, colour: colourOf.get(dots.only) || OTHER_GROUP_COLOUR, inView: 0, total: 0 }) : "";
+  const oldBuild = !(state.mapLayerIds.groupBins || []).length;
+  const fromZoom = (state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1;
+  const zoomNote = oldBuild && state.mapInstance && state.mapInstance.getZoom() < fromZoom
+    ? ` This map was built before colours were added for zoomed-out views: dots take their colours from zoom ${fromZoom}.` : "";
+  const where = counted ? "in view" : "in this map";
+  const caption = dots.mode === "genus"
+    ? `The 10 most recorded genera ${where} have colours; numbers are records ${where}.`
+    : `Numbers are records ${where}.`;
+  box.innerHTML = `<p class="muted-note dot-key-caption">${caption} Click one to show only it.${zoomNote}</p>
+    <ul class="dot-key-list">${onlyRow}${top.map(item).join("")}${restLine}</ul>
+    ${dots.only ? `<button type="button" class="btn btn-small btn-ghost" data-dot-group="*">Show all</button>` : ""}`;
+}
+
 function bindControls(): void {
+  getEl("dot-mode")?.addEventListener("change", (e: any) => {
+    dots.mode = String(e.target.value || "one");
+    dots.chosen = true;
+    dots.only = "";
+    rebuildDotGroups();
+    syncMapFiltersAndLayers();
+  });
+  getEl("dot-key")?.addEventListener("click", (e: any) => {
+    const btn = e.target && e.target.closest ? e.target.closest("[data-dot-group]") : null;
+    if (!btn) return;
+    const label = btn.getAttribute("data-dot-group") || "";
+    dots.only = label === "*" || label === dots.only ? "" : label;
+    syncMapFiltersAndLayers();
+  });
   const toggleBasins = getEl("toggle-basins");
   const toggleOcc = getEl("toggle-occurrences");
   const toggleApp = getEl("toggle-approved");
@@ -4360,6 +4569,7 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   state.synonyms = synonymsByKey(aliases, index);
   state.taxonEntries = buildTaxonEntries(index, aliases);
   localitiesEntriesChanged(); // Stage 17: match the user's species names against the new list
+  setupDotGroups();
 }
 
 // --- Stage 14 part 3: new-record alerts ------------------------------------------------------

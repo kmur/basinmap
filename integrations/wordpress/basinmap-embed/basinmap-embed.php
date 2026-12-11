@@ -3,7 +3,7 @@
  * Plugin Name:       basinmap.org map embeds
  * Plugin URI:        https://basinmap.org/embed.html
  * Description:       Puts basinmap.org freshwater fish maps on your pages: a block, the [basinmap] shortcode, and maps from pasted basinmap.org links.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.2
  * Author:            basinmap.org
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BASINMAP_EMBED_VERSION', '1.0.0' );
+define( 'BASINMAP_EMBED_VERSION', '1.1.0' );
 
 /** The only hosts a map may come from. */
 function basinmap_embed_hosts() {
@@ -60,6 +60,28 @@ function basinmap_embed_clean_view( $view ) {
 	return $url;
 }
 
+/** Set one query parameter (replacing it if present), keeping any #fragment. */
+function basinmap_embed_with_param( $url, $key, $value ) {
+	$hash = '';
+	$pos  = strpos( $url, '#' );
+	if ( false !== $pos ) {
+		$hash = substr( $url, $pos );
+		$url  = substr( $url, 0, $pos );
+	}
+	$q    = strpos( $url, '?' );
+	$base = false === $q ? $url : substr( $url, 0, $q );
+	$kept = array();
+	if ( false !== $q ) {
+		foreach ( explode( '&', substr( $url, $q + 1 ) ) as $pair ) {
+			if ( '' !== $pair && 0 !== strpos( $pair, $key . '=' ) ) {
+				$kept[] = $pair;
+			}
+		}
+	}
+	$kept[] = rawurlencode( $key ) . '=' . rawurlencode( $value );
+	return $base . '?' . implode( '&', $kept ) . $hash;
+}
+
 /** The address the frame loads: the full-map address with embed=1 before any #fragment. */
 function basinmap_embed_frame_url( $full ) {
 	$hash = '';
@@ -93,6 +115,8 @@ function basinmap_embed_render( $atts ) {
 			'height' => '',
 			'title'  => '',
 			'align'  => '',
+			'colour' => '',
+			'color'  => '',
 		),
 		is_array( $atts ) ? $atts : array(),
 		'basinmap'
@@ -104,6 +128,12 @@ function basinmap_embed_render( $atts ) {
 			return '<p class="basinmap-embed-error">' . esc_html__( 'basinmap.org map: the link must start with https://basinmap.org/', 'basinmap-embed' ) . '</p>';
 		}
 		return '';
+	}
+
+	// colour="family|genus|one": how record dots are coloured (overrides any dc= in the link).
+	$colour = strtolower( trim( (string) ( '' !== (string) $atts['colour'] ? $atts['colour'] : $atts['color'] ) ) );
+	if ( in_array( $colour, array( 'one', 'family', 'genus' ), true ) ) {
+		$full = basinmap_embed_with_param( $full, 'dc', $colour );
 	}
 
 	// A height without a layout means fixed (the shortcode the share dialog writes); otherwise responsive.
@@ -182,6 +212,7 @@ function basinmap_embed_register() {
 				'height' => array( 'type' => 'number', 'default' => 500 ),
 				'title'  => array( 'type' => 'string', 'default' => '' ),
 				'align'  => array( 'type' => 'string', 'default' => '' ),
+				'colour' => array( 'type' => 'string', 'default' => '' ),
 			),
 		)
 	);
@@ -200,6 +231,7 @@ function basinmap_embed_block_render( $attributes ) {
 			'height' => isset( $a['height'] ) ? $a['height'] : 500,
 			'title'  => isset( $a['title'] ) ? $a['title'] : '',
 			'align'  => isset( $a['align'] ) ? $a['align'] : '',
+			'colour' => isset( $a['colour'] ) ? $a['colour'] : '',
 		)
 	);
 }

@@ -4,7 +4,7 @@ Tags: map, biodiversity, fish, gbif, embed
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.2
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,7 @@ Shortcode options:
 * `layout` – `responsive` (fills the width and keeps its shape on phones; the default) or `fixed`.
 * `height` – height in pixels for the fixed layout, 300 to 1200 (500 if left out).
 * `title` – a title for the credit line and for screen readers.
+* `colour` – how record dots are coloured: `family`, `genus` (the 10 most recorded genera in view) or `one`. Left out, the map's own default is used.
 
 Every map keeps a credit line under it that links to the full map and to GBIF.org, and the frame shows the dataset and its GBIF download DOI.
 
@@ -56,6 +57,9 @@ The plugin writes frames for basinmap.org links only, so it cannot be used to pu
 Yes. Unlike a Custom HTML block, the block and the shortcode need no permission to post HTML.
 
 == Changelog ==
+
+= 1.1.0 =
+* `colour` option (shortcode and block): colour record dots by family or genus.
 
 = 1.0.0 =
 * First release: block, shortcode and pasted links; responsive or fixed size; credit line.

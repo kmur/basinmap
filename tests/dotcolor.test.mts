@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  GROUP_PALETTE, MAX_GROUP_COLOURS, OTHER_GROUP_COLOUR, colourGroups, colourSignature, countFeatures, defaultDotMode,
+  groupColourExpression, groupFilter, keyIndex, speciesGroups,
+} from "../src/frontend/dotcolor.ts";
+
+const ROWS = [
+  { key: "A1", name: "Aphyosemion australe", family: "Nothobranchiidae", genus: "Aphyosemion", occurrence_count: 50 },
+  { key: "A2", name: "Aphyosemion striatum", family: "Nothobranchiidae", genus: "Aphyosemion", occurrence_count: 30 },
+  { key: "F1", name: "Fundulopanchax walkeri", family: "Nothobranchiidae", occurrence_count: 69 }, // genus from the name
+  { key: "R1", name: "Kryptolebias marmoratus", family: "Rivulidae", genus: "Kryptolebias", occurrence_count: 400 },
+  { key: "G1", name: "Gambusia affinis", family: "Poeciliidae", genus: "Gambusia", occurrence_count: 5000 },
+  { key: "X1", name: "Nothing recorded", family: "Aplocheilidae", genus: "Nothing", occurrence_count: 0 },
+  { key: "", name: "No key", family: "Fundulidae", occurrence_count: 3 },
+];
+
+test("groups from the species index, most recorded first", () => {
+  const fam = speciesGroups(ROWS, "family");
+  assert.deepEqual(fam.map((g) => [g.label, g.total, g.keys]), [
+    ["Poeciliidae", 5000, ["G1"]], ["Rivulidae", 400, ["R1"]], ["Nothobranchiidae", 149, ["A1", "A2", "F1"]], ["Aplocheilidae", 0, ["X1"]],
+  ]);
+  const gen = speciesGroups(ROWS, "genus");
+  assert.deepEqual(gen.map((g) => g.label), ["Gambusia", "Kryptolebias", "Aphyosemion", "Fundulopanchax", "Nothing"]);
+  assert.equal(speciesGroups(ROWS, "one").length, 0);
+});
+
+test("default: family for several families, genus for one family, else one colour", () => {
+  assert.equal(defaultDotMode(ROWS), "family");
+  const cichlids = [
+    { key: 1, name: "Oreochromis niloticus", family: "Cichlidae", occurrence_count: 9 },
+    { key: 2, name: "Tilapia zillii", family: "Cichlidae", occurrence_count: 4 },
+  ];
+  assert.equal(defaultDotMode(cichlids), "genus");
+  assert.equal(defaultDotMode([cichlids[0]]), "one");
+  // A family with no records does not count.
+  assert.equal(defaultDotMode([...cichlids, { key: 3, name: "Ghost fish", family: "Other", occurrence_count: 0 }]), "genus");
+  assert.equal(defaultDotMode([]), "one");
+});
+
+test("families keep their colour wherever you look; genera are coloured by the view", () => {
+  const fam = speciesGroups(ROWS, "family");
+  const all = colourGroups(fam, "family", null);
+  assert.deepEqual(all.map((g) => [g.label, g.colour]), fam.map((g, i) => [g.label, GROUP_PALETTE[i]]));
+  // In a view with only Nothobranchiidae and Rivulidae, each keeps its release-wide colour.
+  const idx = keyIndex(fam);
+  const counts = countFeatures([{ properties: { speciesKey: "A1", count: 7 } }, { properties: { speciesKey: "F1" } },
+    { properties: { speciesKey: "R1", count: 2 } }, { properties: { speciesKey: "ZZ", count: 4 } }, { properties: {} }], idx);
+  assert.deepEqual([...counts], [["Nothobranchiidae", 8], ["Rivulidae", 2]]);
+  const view = colourGroups(fam, "family", counts);
+  assert.deepEqual(view.map((g) => [g.label, g.inView, g.colour]), [["Nothobranchiidae", 8, GROUP_PALETTE[2]], ["Rivulidae", 2, GROUP_PALETTE[1]]]);
+  // Genera: the most recorded in view get the first colours.
+  const gen = speciesGroups(ROWS, "genus");
+  const gview = colourGroups(gen, "genus", countFeatures([{ properties: { speciesKey: "F1", count: 9 } }, { properties: { speciesKey: "A2", count: 3 } }], keyIndex(gen)));
+  assert.deepEqual(gview.map((g) => [g.label, g.colour]), [["Fundulopanchax", GROUP_PALETTE[0]], ["Aphyosemion", GROUP_PALETTE[1]]]);
+});
+
+test("only the 10 most recorded get colours; the rest are grey", () => {
+  const rows = Array.from({ length: 14 }, (_, i) => ({ key: i + 1, name: `Genus${String.fromCharCode(97 + i)} x`, family: `Fam${i}`, occurrence_count: 100 - i }));
+  const g = colourGroups(speciesGroups(rows, "family"), "family", null);
+  assert.equal(g.filter((x) => x.colour !== OTHER_GROUP_COLOUR).length, MAX_GROUP_COLOURS);
+  assert.ok(g.slice(MAX_GROUP_COLOURS).every((x) => x.colour === OTHER_GROUP_COLOUR));
+  assert.equal(new Set(GROUP_PALETTE).size, MAX_GROUP_COLOURS);
+});
+
+test("MapLibre expressions", () => {
+  const fam = colourGroups(speciesGroups(ROWS, "family"), "family", null);
+  assert.deepEqual(groupColourExpression(fam), ["match", ["to-string", ["get", "speciesKey"]],
+    ["G1"], GROUP_PALETTE[0], ["R1"], GROUP_PALETTE[1], ["A1", "A2", "F1"], GROUP_PALETTE[2], ["X1"], GROUP_PALETTE[3], OTHER_GROUP_COLOUR]);
+  assert.equal(groupColourExpression([]), OTHER_GROUP_COLOUR);
+  assert.deepEqual(groupFilter(fam[2]), ["in", ["to-string", ["get", "speciesKey"]], ["literal", ["A1", "A2", "F1"]]]);
+  assert.equal(groupFilter(null), null);
+  assert.equal(colourSignature(fam.slice(0, 2)), `Poeciliidae=${GROUP_PALETTE[0]}|Rivulidae=${GROUP_PALETTE[1]}`);
+});

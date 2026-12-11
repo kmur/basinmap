@@ -467,3 +467,28 @@ class TestMultiPolygonBasins(unittest.TestCase):
         # A hole whose outer ring was dropped (degenerate after clipping) is left out, not drawn as a part.
         flat = [(0, 0), (5, 0), (10, 0)]
         self.assertEqual(self._ring_areas(_encode_polygon_geometry([flat, hole], [True, False])), [])
+
+
+class TestGroupBins(unittest.TestCase):
+    """2026-12-11: overview dots per family and genus, for colouring dots by family or genus."""
+
+    def test_one_point_per_genus_per_cell_with_family(self) -> None:
+        import gzip
+        import release_tiling
+        from pmtiles_writer import decode_mvt_tile  # type: ignore
+        pts = []
+        for i in range(6):  # two genera of one family and one of another, all in one small area
+            pts.append((10.0 + i * 0.01, 0.5, {"gbifID": i + 1, "speciesKey": 1 if i < 3 else 2, "year": 2000 + i}))
+        pts.append((10.02, 0.52, {"gbifID": 50, "speciesKey": 3, "year": 1990}))
+        pts.append((10.02, 0.52, {"gbifID": 51, "speciesKey": 99, "year": 1991}))  # not in the lookup: left out
+        groups = {"1": ("Nothobranchiidae", "Aphyosemion"), "2": ("Nothobranchiidae", "Fundulopanchax"), "3": ("Poeciliidae", "Gambusia")}
+        tiles = release_tiling.build_occurrence_tiles(pts, 0, 3, 4, taxon_groups=groups)
+        layers = decode_mvt_tile(gzip.decompress(tiles[(0, 0, 0)]))
+        feats = layers["group_bins"]["features"]
+        got = sorted((f["properties"]["family"], f["properties"]["genus"], f["properties"]["count"], f["properties"]["max_year"]) for f in feats)
+        self.assertEqual(got, [("Nothobranchiidae", "Aphyosemion", 3, 2002), ("Nothobranchiidae", "Fundulopanchax", 3, 2005),
+                               ("Poeciliidae", "Gambusia", 1, 1990)])
+        self.assertIn("occurrence_bins", layers)
+        # Without the lookup there is no such layer (older builds).
+        plain = release_tiling.build_occurrence_tiles(pts, 0, 3, 4)
+        self.assertNotIn("group_bins", decode_mvt_tile(gzip.decompress(plain[(0, 0, 0)])))

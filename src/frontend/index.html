@@ -89,6 +89,15 @@
                 <small>Versioned immutable PMTiles layer</small>
               </span>
             </label>
+            <div class="dot-colour">
+              <label for="dot-mode">Colour dots by</label>
+              <select id="dot-mode">
+                <option value="one">One colour</option>
+                <option value="family">Family</option>
+                <option value="genus">Genus (10 most recorded in view)</option>
+              </select>
+              <div id="dot-key" class="dot-key" aria-live="polite"></div>
+            </div>
             <label class="layer-toggle">
               <input id="toggle-approved" type="checkbox" checked />
               <span>

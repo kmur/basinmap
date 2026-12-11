@@ -1180,8 +1180,17 @@ def build_release_from_download(
     )
     del basin_tiles
     log("tiling occurrences")
+    # 2026-12-11: family and genus per species (the species index when there is one, so the map's
+    # colours match its own taxonomy), for the overview layer that colours dots by family or genus.
+    taxon_groups: Dict[str, Tuple[str, str]] = {}
+    index_rows = outputs["species_index"].get("species", []) if checklist is not None else []
+    for r in index_rows:
+        taxon_groups[str(r.get("key"))] = (str(r.get("family") or ""), str(r.get("genus") or "") or str(r.get("name") or "").split(" ")[0])
+    for sk, tot in species_totals.items():
+        if str(sk) not in taxon_groups:
+            taxon_groups[str(sk)] = (str(tot.get("family") or ""), str(tot.get("name") or "").split(" ")[0])
     occ_tiles = build_occurrence_tiles(points, occurrence_zooms[0], occurrence_zooms[1], occurrence_zooms[2],
-                                       max_points_per_tile=max_points_per_tile, species_bins=True)
+                                       max_points_per_tile=max_points_per_tile, species_bins=True, taxon_groups=taxon_groups)
     occ_md = _tile_layer_metadata("GBIF Occurrences", "Aggregated bins (overview) and GBIF records (detail)",
                                   attribution, "occurrences",
                                   {**OCCURRENCE_POINT_FIELDS, **({"speciesKey": "String", "taxonKey": "String"} if string_keys else {})})
@@ -1190,6 +1199,8 @@ def build_release_from_download(
     occ_md["vector_layers"].append({"id": "species_bins", "description": "Record counts per species per grid cell",
                                     "fields": {"speciesKey": "String" if string_keys else "Number", "scientificName": "String",
                                                "count": "Number", "max_year": "Number"}})
+    occ_md["vector_layers"].append({"id": "group_bins", "description": "Record counts per family and genus per grid cell",
+                                    "fields": {"family": "String", "genus": "String", "count": "Number", "max_year": "Number"}})
     occ_parts = write_partitioned_pmtiles(occ_tiles, staging_dir, "occurrences", url_prefix, occ_md,
                                           max_bytes=max_archive_bytes, center_zoom=occurrence_zooms[1])
     del occ_tiles
@@ -1388,6 +1399,8 @@ def build_release_from_download(
             "occurrence_point_fields": sorted(OCCURRENCE_POINT_FIELDS),
             "species_bins": {"source_layer": "species_bins", "max_zoom": occurrence_zooms[1] - 1,
                              "fields": ["speciesKey", "scientificName", "count", "max_year"]},
+            "group_bins": {"source_layer": "group_bins", "max_zoom": occurrence_zooms[1] - 1,
+                           "fields": ["family", "genus", "count", "max_year"]},
             "basin_shards_format": "sqlite" if use_sqlite else "json",
             "basin_shards_template": shard_template,
             "basin_shards_index": f"{url_prefix}/basins/index.json",

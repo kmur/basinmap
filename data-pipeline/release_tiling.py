@@ -229,6 +229,8 @@ def build_occurrence_tiles(
     bin_shift: int = 6,
     species_bins: bool = False,
     species_bin_shift: int = 4,
+    taxon_groups: Optional[Dict[str, Tuple[str, str]]] = None,
+    group_bin_shift: int = 5,
 ) -> Dict[Tuple[int, int, int], bytes]:
     """Aggregated ``occurrence_bins`` below ``point_min_zoom``; record-level ``occurrences`` above.
 
@@ -242,6 +244,11 @@ def build_occurrence_tiles(
     (speciesKey, 1/(2**species_bin_shift) tile cell) with ``speciesKey``, ``scientificName``,
     ``count`` and ``max_year``, so a species search can show every species' footprint at world
     scale (Stage 9). Records not identified to species are left out of this layer.
+
+    With ``taxon_groups`` (speciesKey as text -> (family, genus)) the overview zooms also carry a
+    ``group_bins`` layer (2026-12-11): one point per (family, genus, 1/(2**group_bin_shift) tile cell)
+    with ``family``, ``genus``, ``count`` and ``max_year``, placed on a real record, so the map can
+    colour dots by family or genus at world scale without one dot per species.
     """
     tiles: Dict[Tuple[int, int, int], bytes] = {}
     world = [(lon_to_tile_x(lon, 0), lat_to_tile_y(lat, 0)) for lon, lat, _ in points]
@@ -300,6 +307,36 @@ def build_occurrence_tiles(
                 })
             for key, feats in sper_tile.items():
                 layers_by_tile[key]["species_bins"] = feats
+        if taxon_groups:
+            gz = z + group_bin_shift
+            gscale = float(1 << gz)
+            gbins: Dict[Tuple[str, str, int, int], List[int]] = {}
+            gcells: List[Any] = []
+            for (u, v), (_, _, props) in zip(world, points):
+                grp = taxon_groups.get(str(props.get("speciesKey") or ""))
+                if not grp or not (grp[0] or grp[1]):
+                    gcells.append(None)
+                    continue
+                cell = (grp[0], grp[1], min(int(u * gscale), (1 << gz) - 1), min(int(v * gscale), (1 << gz) - 1))
+                gcells.append(cell)
+                b = gbins.get(cell)
+                if b is None:
+                    gbins[cell] = [1, int(props.get("year") or 0)]
+                else:
+                    b[0] += 1
+                    b[1] = max(b[1], int(props.get("year") or 0))
+            greps = _representative_points(world, gcells, z)
+            gper_tile: Dict[Tuple[int, int], List[Dict[str, Any]]] = defaultdict(list)
+            for cell, (count, max_year) in sorted(gbins.items(), key=lambda kv: (kv[0][2], kv[0][3], kv[0][0], kv[0][1])):
+                tx, ty, lx, ly = greps[cell]
+                gper_tile[(tx, ty)].append({
+                    "id": len(gper_tile[(tx, ty)]) + 1,
+                    "geom_type": GEOM_POINT,
+                    "geometry": [(lx, ly)],
+                    "properties": {"family": cell[0], "genus": cell[1], "count": count, "max_year": max_year},
+                })
+            for key, feats in gper_tile.items():
+                layers_by_tile[key]["group_bins"] = feats
         for (tx, ty), layers in layers_by_tile.items():
             tiles[(z, tx, ty)] = gzip.compress(encode_mvt_tile(layers), mtime=0)
 

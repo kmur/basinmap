@@ -97,3 +97,13 @@ test("spread over time travels in links", async () => {
   assert.equal(parseView("?sp=19x0").spread, undefined);
   assert.equal(parseView("?sp=1200").spread, undefined);
 });
+
+test("dot colours: dc and dg round-trip; bad values dropped", () => {
+  const v = parseView("?dc=genus&dg=Fundulopanchax", "2026-12-11");
+  assert.equal(v.dots, "genus");
+  assert.equal(v.dotsOnly, "Fundulopanchax");
+  assert.equal(encodeView(v), "dc=genus&dg=Fundulopanchax");
+  const bad = parseView("?dc=rainbow&dg=%3Cscript%3E", "2026-12-11");
+  assert.equal(bad.dots, undefined);
+  assert.equal(bad.dotsOnly, undefined);
+});

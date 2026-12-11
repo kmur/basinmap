@@ -33,6 +33,8 @@ export interface ViewState {
   trace?: { kind: string; level: string; id: string; main: string }; // Stage 15 river trace
   risk?: string; // Stage 15 downstream at risk for the selected taxon: "intro" or "all"
   embed?: boolean; // Stage 19: the map alone, for an iframe on a partner's site
+  dots?: string; // 2026-12-11: colour record dots by "one", "family" or "genus" (left out when it is the map's default)
+  dotsOnly?: string; // only this family or genus
 }
 
 const LAYERS = ["basins", "records", "approved"];
@@ -81,6 +83,8 @@ export function encodeView(v: ViewState): string {
   add("rf", v.records);
   if (v.spread !== undefined) add("sp", v.spread ? String(v.spread) : "all");
   if (v.risk) add("rk", v.risk);
+  add("dc", v.dots);
+  add("dg", v.dotsOnly);
   if (v.trace) add("tr", `${v.trace.kind}:${v.trace.level}:${v.trace.id}${v.trace.main ? `:${v.trace.main}` : ""}`);
   if (v.embed) add("embed", "1");
   if (v.camera) {
@@ -181,6 +185,10 @@ export function parseView(search: string, today: string): ViewState {
   const sp = p.get("sp");
   if (sp === "all") v.spread = 0;
   else if (sp && /^\d{4}$/.test(sp) && Number(sp) >= 1600 && Number(sp) <= 2100) v.spread = Number(sp);
+  const dc = p.get("dc");
+  if (dc === "one" || dc === "family" || dc === "genus") v.dots = dc;
+  const dg = (p.get("dg") || "").trim();
+  if (dg && dg.length <= 80 && /^[A-Za-z][A-Za-z .-]*$/.test(dg)) v.dotsOnly = dg;
   const cam = (p.get("v") || "").split(",").map(Number);
   if ((cam.length === 3 || cam.length === 5) && cam.every((n) => Number.isFinite(n))) {
     const [lng, lat, zoom, bearing, pitch] = cam;
