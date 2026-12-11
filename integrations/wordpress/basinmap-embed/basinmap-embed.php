@@ -1,0 +1,205 @@
+<?php
+/**
+ * Plugin Name:       basinmap.org map embeds
+ * Plugin URI:        https://basinmap.org/embed.html
+ * Description:       Puts basinmap.org freshwater fish maps on your pages: a block, the [basinmap] shortcode, and maps from pasted basinmap.org links.
+ * Version:           1.0.0
+ * Requires at least: 5.8
+ * Requires PHP:      7.2
+ * Author:            basinmap.org
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       basinmap-embed
+ *
+ * The map runs on basinmap.org inside an iframe; this plugin only writes that iframe and a credit line.
+ * It stores nothing, sets no cookies and sends nothing anywhere.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'BASINMAP_EMBED_VERSION', '1.0.0' );
+
+/** The only hosts a map may come from. */
+function basinmap_embed_hosts() {
+	return array( 'basinmap.org', 'www.basinmap.org', 'staging.basinmap.org' );
+}
+
+/**
+ * Check a basinmap.org link and return it as the full-map address (https, no embed=1), or '' if it is not one.
+ */
+function basinmap_embed_clean_view( $view ) {
+	$view = trim( (string) $view );
+	if ( '' === $view ) {
+		return 'https://basinmap.org/';
+	}
+	$parts = wp_parse_url( $view );
+	if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
+		return '';
+	}
+	$scheme = isset( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : '';
+	$host   = strtolower( $parts['host'] );
+	if ( 'https' !== $scheme || ! in_array( $host, basinmap_embed_hosts(), true ) || isset( $parts['port'] ) || isset( $parts['user'] ) ) {
+		return '';
+	}
+	$path  = isset( $parts['path'] ) && '' !== $parts['path'] ? $parts['path'] : '/';
+	$query = isset( $parts['query'] ) ? $parts['query'] : '';
+	// Drop embed=1 (added back for the frame) and tour=1 (a tour does not belong in a small frame).
+	$kept = array();
+	foreach ( explode( '&', $query ) as $pair ) {
+		if ( '' === $pair || 0 === strpos( $pair, 'embed=' ) || 'embed' === $pair || 0 === strpos( $pair, 'tour=' ) ) {
+			continue;
+		}
+		$kept[] = $pair;
+	}
+	$url = 'https://' . $host . $path . ( $kept ? '?' . implode( '&', $kept ) : '' );
+	if ( isset( $parts['fragment'] ) && '' !== $parts['fragment'] ) {
+		$url .= '#' . $parts['fragment'];
+	}
+	return $url;
+}
+
+/** The address the frame loads: the full-map address with embed=1 before any #fragment. */
+function basinmap_embed_frame_url( $full ) {
+	$hash = '';
+	$pos  = strpos( $full, '#' );
+	if ( false !== $pos ) {
+		$hash = substr( $full, $pos );
+		$full = substr( $full, 0, $pos );
+	}
+	return $full . ( false === strpos( $full, '?' ) ? '?' : '&' ) . 'embed=1' . $hash;
+}
+
+/** Heights the map site offers; anything else is clamped into 300–1200. */
+function basinmap_embed_height( $height ) {
+	$h = absint( $height );
+	if ( $h < 1 ) {
+		return 500;
+	}
+	return max( 300, min( 1200, $h ) );
+}
+
+/**
+ * Write the map: a frame (responsive or fixed) and a credit line linking to the full map.
+ *
+ * @param array $atts view, layout (responsive|fixed), height, title, align.
+ */
+function basinmap_embed_render( $atts ) {
+	$atts = shortcode_atts(
+		array(
+			'view'   => '',
+			'layout' => '',
+			'height' => '',
+			'title'  => '',
+			'align'  => '',
+		),
+		is_array( $atts ) ? $atts : array(),
+		'basinmap'
+	);
+
+	$full = basinmap_embed_clean_view( $atts['view'] );
+	if ( '' === $full ) {
+		if ( current_user_can( 'edit_posts' ) ) {
+			return '<p class="basinmap-embed-error">' . esc_html__( 'basinmap.org map: the link must start with https://basinmap.org/', 'basinmap-embed' ) . '</p>';
+		}
+		return '';
+	}
+
+	// A height without a layout means fixed (the shortcode the share dialog writes); otherwise responsive.
+	$layout = strtolower( (string) $atts['layout'] );
+	if ( 'fixed' !== $layout && 'responsive' !== $layout ) {
+		$layout = '' !== (string) $atts['height'] ? 'fixed' : 'responsive';
+	}
+	$title = trim( wp_strip_all_tags( (string) $atts['title'] ) );
+	if ( '' === $title ) {
+		$title = __( 'Freshwater fish map', 'basinmap-embed' );
+	}
+	$frame_title = sprintf( /* translators: %s: map title */ __( '%s, basinmap.org', 'basinmap-embed' ), $title );
+	$src         = basinmap_embed_frame_url( $full );
+
+	$frame_attrs = 'src="' . esc_url( $src ) . '" title="' . esc_attr( $frame_title ) . '" loading="lazy"'
+		. ' referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; clipboard-write" allowfullscreen';
+
+	if ( 'fixed' === $layout ) {
+		$frame = '<iframe ' . $frame_attrs . ' width="100%" height="' . basinmap_embed_height( $atts['height'] ) . '"'
+			. ' style="display:block;border:0;width:100%;max-width:100%"></iframe>';
+	} else {
+		$frame = '<div class="basinmap-embed-box" style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">'
+			. '<iframe ' . $frame_attrs . ' style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
+	}
+
+	$align = in_array( $atts['align'], array( 'wide', 'full' ), true ) ? ' align' . $atts['align'] : '';
+	$credit = sprintf(
+		/* translators: 1: link to the full map, 2: link to GBIF */
+		__( '%1$s on basinmap.org. Occurrence data from %2$s.', 'basinmap-embed' ),
+		'<a href="' . esc_url( $full ) . '" target="_blank" rel="noopener">' . esc_html( $title ) . '</a>',
+		'<a href="https://www.gbif.org/" target="_blank" rel="noopener">GBIF.org</a>'
+	);
+
+	return '<figure class="basinmap-embed wp-block-basinmap-map' . esc_attr( $align ) . '" style="margin:1.5em 0">'
+		. $frame
+		. '<figcaption style="font-size:0.85em;margin-top:0.4em">' . $credit . '</figcaption></figure>';
+}
+
+/** [basinmap view="https://basinmap.org/?..." layout="responsive" height="500" title="..."] */
+function basinmap_embed_shortcode( $atts ) {
+	return basinmap_embed_render( $atts );
+}
+add_shortcode( 'basinmap', 'basinmap_embed_shortcode' );
+
+/** A basinmap.org link pasted on a line of its own becomes a map (as YouTube links become videos). */
+function basinmap_embed_handler( $matches, $attr, $url, $rawattr ) {
+	unset( $matches, $attr, $rawattr );
+	return basinmap_embed_render( array( 'view' => $url ) );
+}
+
+function basinmap_embed_register() {
+	wp_embed_register_handler(
+		'basinmap',
+		'#^https://(www\.|staging\.)?basinmap\.org/[^\s]*$#i',
+		'basinmap_embed_handler'
+	);
+
+	wp_register_script(
+		'basinmap-embed-block',
+		plugins_url( 'block.js', __FILE__ ),
+		array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-i18n', 'wp-server-side-render' ),
+		BASINMAP_EMBED_VERSION,
+		true
+	);
+
+	register_block_type(
+		'basinmap/map',
+		array(
+			'api_version'     => 2,
+			'editor_script'   => 'basinmap-embed-block',
+			'render_callback' => 'basinmap_embed_block_render',
+			'supports'        => array( 'align' => array( 'wide', 'full' ) ),
+			'attributes'      => array(
+				'view'   => array( 'type' => 'string', 'default' => '' ),
+				'layout' => array( 'type' => 'string', 'default' => 'responsive' ),
+				'height' => array( 'type' => 'number', 'default' => 500 ),
+				'title'  => array( 'type' => 'string', 'default' => '' ),
+				'align'  => array( 'type' => 'string', 'default' => '' ),
+			),
+		)
+	);
+}
+add_action( 'init', 'basinmap_embed_register' );
+
+function basinmap_embed_block_render( $attributes ) {
+	$a = is_array( $attributes ) ? $attributes : array();
+	if ( empty( $a['view'] ) ) {
+		return '';
+	}
+	return basinmap_embed_render(
+		array(
+			'view'   => isset( $a['view'] ) ? $a['view'] : '',
+			'layout' => isset( $a['layout'] ) ? $a['layout'] : 'responsive',
+			'height' => isset( $a['height'] ) ? $a['height'] : 500,
+			'title'  => isset( $a['title'] ) ? $a['title'] : '',
+			'align'  => isset( $a['align'] ) ? $a['align'] : '',
+		)
+	);
+}

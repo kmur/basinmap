@@ -974,3 +974,13 @@ body.embed .drawer { top: 0; }
 /* 2026-12-11: stand-in island basins */
 .stand-in-note { margin: 0.35rem 0 0; padding: 0.3rem 0.45rem; border-left: 3px solid #f59e0b; background: rgba(245, 158, 11, 0.08); }
 
+/* 2026-12-11: share dialog platforms and size */
+.share-platforms { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0.2rem; }
+.share-platforms [aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.share-layout { margin-top: 0.5rem; }
+#share-platform-help { margin: 0.35rem 0 0; }
+/* A short frame (a phone, or a small fixed height): the basin details sit in the lower part, the map stays visible above. */
+@media (max-height: 520px) {
+  body.embed .inspector { top: auto; height: 58%; min-height: 200px; }
+}
+

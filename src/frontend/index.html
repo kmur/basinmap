@@ -385,13 +385,26 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <button id="share-copy-link" class="btn btn-small btn-primary" type="button">Copy link</button>
           </div>
           <h3 class="share-sub">Embed on a website</h3>
-          <p class="muted-note">For a society, club or programme page: the map alone, at this view, with the details panel opening over it. The dataset, the GBIF download DOI and a link to the full map stay visible in the frame.</p>
-          <label for="share-embed-height">Height</label>
-          <select id="share-embed-height"></select>
-          <label for="share-embed-code">Code to paste into the page</label>
+          <p class="muted-note">The map alone, at this view, for a society, club or programme page. The dataset, the GBIF download DOI and a link to the full map stay visible in the frame.</p>
+          <div class="share-platforms" role="group" aria-label="Where the map goes">
+            <button type="button" class="btn btn-small btn-ghost" data-platform="html" aria-pressed="true">Any website (HTML)</button>
+            <button type="button" class="btn btn-small btn-ghost" data-platform="wordpress" aria-pressed="false">WordPress</button>
+            <button type="button" class="btn btn-small btn-ghost" data-platform="site" aria-pressed="false">Wix, Google Sites</button>
+          </div>
+          <fieldset id="share-layout-row" class="share-layout">
+            <legend>Size</legend>
+            <label class="radio"><input type="radio" name="share-layout" value="responsive" checked /> Fill the width (adjusts to phones)</label>
+            <label class="radio"><input type="radio" name="share-layout" value="fixed" /> Fixed height</label>
+          </fieldset>
+          <div id="share-height-row" class="hidden">
+            <label for="share-embed-height">Height</label>
+            <select id="share-embed-height"></select>
+          </div>
+          <label id="share-code-label" for="share-embed-code">Code to paste into the page</label>
           <textarea id="share-embed-code" rows="5" readonly></textarea>
+          <p id="share-platform-help" class="muted-note"></p>
           <div class="btn-row">
-            <button id="share-copy-embed" class="btn btn-small btn-primary" type="button">Copy embed code</button>
+            <button id="share-copy-embed" class="btn btn-small btn-primary" type="button">Copy</button>
             <a id="share-embed-preview" class="btn btn-small btn-ghost" href="#" target="_blank" rel="noopener">Preview</a>
           </div>
           <p id="share-status" class="muted-note" aria-live="polite"></p>

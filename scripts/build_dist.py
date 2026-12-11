@@ -19,6 +19,22 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = ROOT_DIR / "src" / "frontend"
 PUBLIC_R2_DIR = ROOT_DIR / "public-r2"
 DIST_DIR = ROOT_DIR / "dist"
+WORDPRESS_PLUGIN_DIR = ROOT_DIR / "integrations" / "wordpress" / "basinmap-embed"
+
+
+def build_wordpress_zip(plugin_dir: Path, out: Path) -> Path:
+    """Zip the plugin folder (as basinmap-embed/...) with fixed timestamps, so the same files give the same zip."""
+    import zipfile
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    files = sorted(p for p in plugin_dir.rglob("*") if p.is_file() and not p.name.startswith("."))
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for path in files:
+            info = zipfile.ZipInfo(f"{plugin_dir.name}/{path.relative_to(plugin_dir).as_posix()}", date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, path.read_bytes())
+    return out
 JSC_BIN = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc")
 
 
@@ -503,6 +519,12 @@ def build_dist() -> Dict[str, Path]:
     shutil.copy2(FRONTEND_DIR / "index.html", index_out)
     styles_out = assets_dir / "styles.css"
     shutil.copy2(FRONTEND_DIR / "styles.css", styles_out)
+
+    # 2026-12-11: the embedding help page, and the WordPress plugin as a download.
+    if (FRONTEND_DIR / "embed.html").exists():
+        shutil.copy2(FRONTEND_DIR / "embed.html", DIST_DIR / "embed.html")
+    if WORDPRESS_PLUGIN_DIR.exists():
+        build_wordpress_zip(WORDPRESS_PLUGIN_DIR, DIST_DIR / "downloads" / "basinmap-embed.zip")
 
     # Stage public-r2 releases and overlays into ./dist for local static preview & wrangler dev.
     for sub in ("releases", "overlays"):

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMBED_DEFAULT_HEIGHT, embedHeight, embedSnippet, embedUrl, fullMapUrl } from "../src/frontend/embed.ts";
+import { EMBED_DEFAULT_HEIGHT, basinMessage, embedCode, embedHeight, embedSnippet, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "../src/frontend/embed.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const VIEW = "https://basinmap.org/?dataset=cichlidae&taxon=genus:Oreochromis&v=-155.5,19.6,7";
@@ -43,4 +43,38 @@ test("view state keeps embed", () => {
   assert.match(encodeView(v), /embed=1/);
   assert.equal(parseView("?dataset=cichlidae", "2026-12-11").embed, undefined);
   assert.ok(!encodeView({ dataset: "x" }).includes("embed"));
+});
+
+test("responsive and fixed code", () => {
+  const r = embedCode(VIEW, "Tilapias", "responsive", 500, "10.15468/dl.fk8gth");
+  assert.match(r, /^<div style="position:relative;width:100%;aspect-ratio:16\/10;min-height:400px"><iframe /);
+  assert.match(r, /style="position:absolute;inset:0;width:100%;height:100%;border:0"/);
+  assert.ok(!/ height="/.test(r.split("</div>")[0]), "no fixed height inside the responsive box");
+  assert.match(r, /<\/iframe><\/div>\n<p /);
+  assert.match(r, /GBIF\.org, DOI 10\.15468\/dl\.fk8gth/);
+  const f = embedCode(VIEW, "Tilapias", "fixed", 650);
+  assert.match(f, /width="100%" height="650"/);
+  assert.equal(embedCode(VIEW, "T", "fixed", 500, "10.15468/dl.x"), embedSnippet(VIEW, "T", 500, "10.15468/dl.x"), "fixed = the earlier snippet");
+});
+
+test("WordPress shortcode", () => {
+  assert.equal(wordpressShortcode(`${VIEW}&embed=1`, 'Tilapias "watch" [list]', "fixed", 500),
+    `[basinmap view="${VIEW}" height="500" title="Tilapias 'watch' list"]`);
+  assert.equal(wordpressShortcode(VIEW, "", "responsive", 500), `[basinmap view="${VIEW}" layout="responsive"]`);
+});
+
+test("commands from the host page", () => {
+  assert.deepEqual(parseEmbedCommand({ type: "basinmap:setView", lng: 34.6, lat: -12.2, zoom: 7 }), { kind: "setView", lng: 34.6, lat: -12.2, zoom: 7 });
+  assert.deepEqual(parseEmbedCommand({ type: "basinmap:setView", lng: "10", lat: "5" }), { kind: "setView", lng: 10, lat: 5, zoom: null });
+  for (const bad of [null, "x", {}, { type: "other" }, { type: "basinmap:setView", lng: 200, lat: 0 },
+    { type: "basinmap:setView", lng: 0, lat: 90 }, { type: "basinmap:setView", lng: 0, lat: 0, zoom: 40 },
+    { type: "basinmap:setView", lng: "a", lat: 0 }]) assert.equal(parseEmbedCommand(bad), null, JSON.stringify(bad));
+});
+
+test("basin message: public identifiers and counts only", () => {
+  const m = basinMessage({ hybas_id: "7060041230", basin_name: "Upper Willamette", occurrence_count: 12, species_count: 10,
+    threatened_count: 4, shard_path: "basins/x.json", env_air_temp_c: 9.1 }, "06");
+  assert.deepEqual(m, { type: "basinmap:basin", version: 1, level: "06", hybas_id: "7060041230", name: "Upper Willamette",
+    records: 12, species: 10, threatened_records: 4, stand_in: "" });
+  assert.equal(basinMessage({ hybas_id: "1990600001", stand_in: "island" }, "06").stand_in, "island");
 });

@@ -89,7 +89,7 @@ import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpress
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
-import { EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, embedSnippet, embedUrl, fullMapUrl } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
@@ -445,6 +445,7 @@ async function verifyRangeProbe(url: string): Promise<{ status: number; tiles: n
 function renderBasinScalars(props: BasinScalarProperties, levelKey: string): void {
   const container = getEl("basin-scalars");
   if (!container) return;
+  if (embedMode) postToHost(basinMessage(props, levelKey));
   const lvl = state.levels.find((l) => l.key === levelKey);
   const p: any = props;
   const temp = p.env_air_temp_c;
@@ -2234,6 +2235,7 @@ let embedMode = false;
 function setupEmbed(): void {
   embedMode = true;
   document.body.classList.add("embed");
+  listenToHost();
   const viewport = document.querySelector(".map-viewport");
   if (viewport && !getEl("embed-bar")) {
     const bar = document.createElement("div");
@@ -2263,8 +2265,40 @@ function setupEmbed(): void {
   }
 }
 
+/** Send a message to the page holding an embedded map (Stage 19: custom sites can react to the map). */
+function postToHost(msg: any): void {
+  try {
+    if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); // public map data only
+  } catch (_err) {
+    // A host that refuses messages just misses them.
+  }
+}
+
+let lastViewMessage = "";
+
+function listenToHost(): void {
+  window.addEventListener("message", (e: any) => {
+    if (!window.parent || e.source !== window.parent) return; // only the page that holds the frame
+    const cmd = parseEmbedCommand(e.data);
+    const map = state.mapInstance;
+    if (!cmd || !map || !state.usingMapLibre) return;
+    map.jumpTo({ center: [cmd.lng, cmd.lat], ...(cmd.zoom !== null ? { zoom: cmd.zoom } : {}) });
+  });
+}
+
 function updateEmbedBar(): void {
   if (!embedMode) return;
+  const mapNow = state.mapInstance;
+  if (mapNow && state.usingMapLibre) {
+    const c = mapNow.getCenter();
+    const msg = { type: "basinmap:view", version: EMBED_API_VERSION, lng: Math.round(c.lng * 1e4) / 1e4,
+      lat: Math.round(c.lat * 1e4) / 1e4, zoom: Math.round(mapNow.getZoom() * 100) / 100 };
+    const key = JSON.stringify(msg);
+    if (key !== lastViewMessage) {
+      lastViewMessage = key;
+      postToHost(msg);
+    }
+  }
   const m: any = state.manifest;
   const title = getEl("embed-title");
   if (title) title.textContent = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}`;
@@ -2284,12 +2318,35 @@ function shareTitle(): string {
   return state.selection ? `${state.selection.label}: ${ds}` : ds;
 }
 
+let sharePlatform = "html";
+
 function refreshEmbedCode(): void {
   const link = String(getEl("share-link")?.value || "");
   const height = getEl("share-embed-height")?.value || EMBED_DEFAULT_HEIGHT;
+  const layoutEl: any = document.querySelector('input[name="share-layout"]:checked');
+  const layout = layoutEl ? layoutEl.value : "responsive";
   const m: any = state.manifest;
+  const doi = m && m.provenance ? m.provenance.gbif_doi : "";
   const code = getEl("share-embed-code");
-  if (code && link) code.value = embedSnippet(link, shareTitle(), height, m && m.provenance ? m.provenance.gbif_doi : "");
+  const label = getEl("share-code-label");
+  const help = getEl("share-platform-help");
+  getEl("share-height-row")?.classList.toggle("hidden", layout === "responsive" || sharePlatform === "site");
+  getEl("share-layout-row")?.classList.toggle("hidden", sharePlatform === "site");
+  document.querySelectorAll("[data-platform]").forEach((b: any) => b.setAttribute("aria-pressed", String(b.getAttribute("data-platform") === sharePlatform)));
+  if (code && link) {
+    if (sharePlatform === "wordpress") code.value = wordpressShortcode(link, shareTitle(), layout, height);
+    else if (sharePlatform === "site") code.value = embedUrl(link);
+    else code.value = embedCode(link, shareTitle(), layout, height, doi);
+  }
+  if (label) label.textContent = sharePlatform === "wordpress" ? "Shortcode for the basinmap.org plugin"
+    : sharePlatform === "site" ? "Address to paste into the site builder" : "Code to paste into the page";
+  if (help) {
+    help.innerHTML = sharePlatform === "wordpress"
+      ? 'Install the <a href="/downloads/basinmap-embed.zip">basinmap.org plugin</a> (Plugins → Add New → Upload), then paste the shortcode, or add the <em>basinmap.org map</em> block and paste the link. Administrators can also paste the HTML code into a Custom HTML block.'
+      : sharePlatform === "site"
+        ? '<strong>Wix:</strong> Add → Embed code → Embed a site, then paste the address. <strong>Google Sites:</strong> Insert → Embed → By URL, then choose Whole page. <strong>Squarespace:</strong> use the HTML code in a Code block (Business plan or higher).'
+        : 'For any site that accepts HTML: a custom page, Drupal, Ghost, or WordPress (Custom HTML block). <a href="/embed.html" target="_blank" rel="noopener">More about embedding</a>';
+  }
   const preview = getEl("share-embed-preview");
   if (preview && link) preview.setAttribute("href", embedUrl(link));
 }
@@ -2860,9 +2917,17 @@ function bindStage10Controls(): void {
     void copyFrom("share-link", "Link copied.");
   });
   getEl("share-copy-embed")?.addEventListener("click", () => {
-    void copyFrom("share-embed-code", "Embed code copied: paste it into your page's HTML.");
+    void copyFrom("share-embed-code", sharePlatform === "wordpress" ? "Shortcode copied: paste it into a WordPress page or post."
+      : sharePlatform === "site" ? "Address copied: paste it into your site builder's embed element." : "Embed code copied: paste it into your page's HTML.");
   });
   getEl("share-embed-height")?.addEventListener("change", () => refreshEmbedCode());
+  document.querySelectorAll('input[name="share-layout"]').forEach((r: any) => r.addEventListener("change", () => refreshEmbedCode()));
+  document.querySelectorAll("[data-platform]").forEach((b: any) => b.addEventListener("click", () => {
+    sharePlatform = b.getAttribute("data-platform") || "html";
+    const status = getEl("share-status");
+    if (status) status.textContent = "";
+    refreshEmbedCode();
+  }));
   getEl("btn-tour")?.addEventListener("click", () => startTour());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
   getEl("export-copy-description")?.addEventListener("click", () => {
@@ -4773,6 +4838,11 @@ async function bootstrap(): Promise<void> {
   await applyViewLate(state.initialView);
   state.viewReady = true;
   scheduleUrlSync();
+  if (embedMode) {
+    const m: any = state.manifest;
+    postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, dataset: state.dataset ? state.dataset.id : "default",
+      release: m ? m.current_version : "", doi: m && m.provenance ? m.provenance.gbif_doi : "" });
+  }
   // Stage 19 part 4: ?tour=1 starts the tour (a link for challenge judges); a first visit is offered it.
   if (!embedMode) {
     if (new URLSearchParams(openedSearch).get("tour") === "1") setTimeout(() => startTour(), 600);

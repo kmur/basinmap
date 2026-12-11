@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Put a basinmap.org map on your website</title>
+    <meta name="description" content="How to embed basinmap.org freshwater fish maps in WordPress, Wix, Squarespace, Google Sites or any web page." />
+    <style>
+      :root { --bg: #f4f7f9; --surface: #fff; --head: #0b2538; --text: #13222e; --muted: #4b6173; --border: #d3dfe8; --accent: #0f766e; --code: #ebf1f5; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); }
+      header { background: var(--head); color: #fff; padding: 1rem 1.25rem; }
+      header a { color: #fff; text-decoration: none; font-weight: 700; }
+      main { max-width: 760px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+      h1 { font-size: 1.7rem; line-height: 1.25; margin: 0.5rem 0 0.75rem; }
+      h2 { font-size: 1.25rem; margin: 2.2rem 0 0.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+      h3 { font-size: 1.05rem; margin: 1.4rem 0 0.3rem; }
+      a { color: var(--accent); }
+      code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--code); border-radius: 4px; }
+      code { padding: 0.1em 0.3em; }
+      pre { padding: 0.75rem 0.9rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+      .lead { font-size: 1.08rem; color: var(--muted); }
+      .note { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); padding: 0.6rem 0.9rem; border-radius: 4px; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.92rem; background: var(--surface); }
+      th, td { border: 1px solid var(--border); padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
+      th { background: var(--code); }
+      ol li, ul li { margin: 0.2rem 0; }
+      .btn { display: inline-block; background: var(--accent); color: #fff; padding: 0.5rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <header><a href="/">basinmap.org</a></header>
+    <main>
+      <h1>Put a basinmap.org map on your website</h1>
+      <p class="lead">Any map view on basinmap.org can go on another site: a society or club page, a museum exhibit, a course page or a project blog. The map stays live, so it shows the latest release of the dataset.</p>
+
+      <h2 id="start">1. Get the map</h2>
+      <ol>
+        <li>Open <a href="/">basinmap.org</a> and choose the dataset, basin and view you want people to see first.</li>
+        <li>Press <strong>Share</strong>.</li>
+        <li>Under <em>Embed on a website</em>, choose where the map goes: <strong>Any website (HTML)</strong>, <strong>WordPress</strong>, or <strong>Wix, Google Sites</strong>. Copy what the dialog shows.</li>
+      </ol>
+      <p>Choose <strong>Fill the width</strong> for a map that keeps its shape on phones, or <strong>Fixed height</strong> to set the height yourself.</p>
+
+      <h2 id="platforms">2. Paste it into your site</h2>
+      <table>
+        <thead><tr><th>Site</th><th>What to use</th><th>Where to paste it</th></tr></thead>
+        <tbody>
+          <tr><td>WordPress (your own install)</td><td>The plugin, or the HTML code</td><td>See <a href="#wordpress">WordPress</a> below.</td></tr>
+          <tr><td>WordPress.com</td><td>The plugin on plans that allow plugins; otherwise the HTML code</td><td>Plans that do not allow plugins may remove iframes from pages.</td></tr>
+          <tr><td>Wix</td><td>The embed address</td><td>Add → Embed code → <em>Embed a site</em>, paste the address, then size the box on the page.</td></tr>
+          <tr><td>Google Sites</td><td>The embed address</td><td>Insert → Embed → <em>By URL</em>, paste the address, choose <em>Whole page</em>.</td></tr>
+          <tr><td>Squarespace</td><td>The HTML code</td><td>Add a <em>Code</em> block and paste. Squarespace allows iframes in Code blocks on Business plans and higher.</td></tr>
+          <tr><td>Drupal, Ghost, Joomla, custom pages</td><td>The HTML code</td><td>Any place that accepts HTML (for example a Full HTML text format or an HTML card).</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="wordpress">WordPress plugin</h2>
+      <p><a class="btn" href="/downloads/basinmap-embed.zip">Download the plugin (.zip)</a></p>
+      <ol>
+        <li>In WordPress, go to <strong>Plugins → Add New → Upload Plugin</strong>, choose the zip, then <strong>Activate</strong>.</li>
+        <li>Add a map in any of three ways:
+          <ul>
+            <li>the <strong>basinmap.org map</strong> block (search the block list for “basinmap”), then paste the link;</li>
+            <li>a basinmap.org link pasted on a line of its own, as you would a YouTube link;</li>
+            <li>the shortcode from the share dialog, for example<br /><code>[basinmap view="https://basinmap.org/?d=cichlidae" layout="responsive" title="Cichlids"]</code></li>
+          </ul>
+        </li>
+      </ol>
+      <h3>Shortcode options</h3>
+      <table>
+        <tbody>
+          <tr><th><code>view</code></th><td>The link from <strong>Share → Copy link</strong>. Only basinmap.org links are accepted.</td></tr>
+          <tr><th><code>layout</code></th><td><code>responsive</code> (fills the width, the default) or <code>fixed</code>.</td></tr>
+          <tr><th><code>height</code></th><td>Height in pixels for the fixed layout, 300 to 1200.</td></tr>
+          <tr><th><code>title</code></th><td>A title for the credit line and for screen readers.</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Why use the plugin rather than pasting HTML? Authors and contributors can add maps without permission to post HTML, the map is checked to come from basinmap.org, and pasted links just work.</p>
+
+      <h2 id="html">The HTML code</h2>
+      <p>The share dialog writes this for you. A map that fills the width looks like this:</p>
+      <pre>&lt;div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px"&gt;&lt;iframe src="https://basinmap.org/?d=cichlidae&amp;amp;embed=1" title="Cichlids (basinmap.org)" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"&gt;&lt;/iframe&gt;&lt;/div&gt;
+&lt;p style="font-size:12px;margin:4px 0 0"&gt;Map: &lt;a href="https://basinmap.org/?d=cichlidae"&gt;Cichlids on basinmap.org&lt;/a&gt; · Occurrence data: &lt;a href="https://doi.org/…"&gt;GBIF.org, DOI …&lt;/a&gt;&lt;/p&gt;</pre>
+      <p>Adding <code>embed=1</code> to any basinmap.org link gives the map without the side panels. Please keep the credit line: the records come from many institutions through GBIF, and the line links back to the data and its DOI.</p>
+
+      <h2 id="api">For developers: talking to the map</h2>
+      <p>An embedded map sends messages to the page around it with <code>window.postMessage</code>, so a page can react, for example by showing its own text about the basin a visitor clicked. Messages carry public map data only.</p>
+      <table>
+        <thead><tr><th>Message <code>type</code></th><th>When</th><th>Fields</th></tr></thead>
+        <tbody>
+          <tr><td><code>basinmap:ready</code></td><td>The map has loaded</td><td><code>version</code>, <code>dataset</code>, <code>release</code>, <code>doi</code></td></tr>
+          <tr><td><code>basinmap:basin</code></td><td>A visitor opens a basin</td><td><code>level</code>, <code>hybas_id</code>, <code>name</code>, <code>records</code>, <code>species</code>, <code>threatened_records</code>, <code>stand_in</code></td></tr>
+          <tr><td><code>basinmap:view</code></td><td>The map is moved or zoomed</td><td><code>lng</code>, <code>lat</code>, <code>zoom</code></td></tr>
+        </tbody>
+      </table>
+      <p>The page can move the map with <code>basinmap:setView</code>. The map accepts it only from the page that holds the frame.</p>
+      <pre>const frame = document.querySelector("iframe[src*='basinmap.org']");
+window.addEventListener("message", (e) =&gt; {
+  if (e.origin !== "https://basinmap.org" || !e.data || !e.data.type) return;
+  if (e.data.type === "basinmap:basin") {
+    document.querySelector("#basin-name").textContent = e.data.name + ": " + e.data.species + " species";
+  }
+});
+// Fly to Lake Malawi
+frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.2, zoom: 7 }, "https://basinmap.org");</pre>
+
+      <h2 id="privacy">Privacy</h2>
+      <p>The embedded map loads from basinmap.org when a visitor views the page. It sets no advertising or tracking cookies. A visitor who signs in to suggest a record does so on basinmap.org, not on your site.</p>
+    </main>
+  </body>
+</html>

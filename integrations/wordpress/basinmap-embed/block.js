@@ -1,0 +1,76 @@
+/* basinmap.org map block. Plain script, no build step: the editor shows the map as the site will. */
+( function ( wp ) {
+	var el = wp.element.createElement;
+	var __ = wp.i18n.__;
+	var InspectorControls = wp.blockEditor.InspectorControls;
+	var useBlockProps = wp.blockEditor.useBlockProps;
+	var c = wp.components;
+	var ServerSideRender = wp.serverSideRender;
+	var LINK = /^https:\/\/(www\.|staging\.)?basinmap\.org\//i;
+
+	wp.blocks.registerBlockType( 'basinmap/map', {
+		apiVersion: 2,
+		title: __( 'basinmap.org map', 'basinmap-embed' ),
+		description: __( 'A freshwater fish map from basinmap.org. Open the map, choose the view, then use Share → Copy link.', 'basinmap-embed' ),
+		icon: 'location-alt',
+		category: 'embed',
+		keywords: [ 'map', 'fish', 'gbif', 'basin' ],
+		supports: { align: [ 'wide', 'full' ] },
+		attributes: {
+			view: { type: 'string', default: '' },
+			layout: { type: 'string', default: 'responsive' },
+			height: { type: 'number', default: 500 },
+			title: { type: 'string', default: '' },
+			align: { type: 'string', default: '' }
+		},
+		edit: function ( props ) {
+			var a = props.attributes;
+			var set = props.setAttributes;
+			var blockProps = useBlockProps();
+			var ok = LINK.test( a.view || '' );
+			var linkField = el( c.TextControl, {
+				label: __( 'Map link', 'basinmap-embed' ),
+				help: __( 'Paste a link from Share → Copy link on basinmap.org.', 'basinmap-embed' ),
+				value: a.view,
+				placeholder: 'https://basinmap.org/?d=…',
+				onChange: function ( v ) { set( { view: ( v || '' ).trim() } ); }
+			} );
+			var settings = el( InspectorControls, {},
+				el( c.PanelBody, { title: __( 'Map', 'basinmap-embed' ), initialOpen: true },
+					linkField,
+					el( c.TextControl, {
+						label: __( 'Title (for the credit line and screen readers)', 'basinmap-embed' ),
+						value: a.title,
+						onChange: function ( v ) { set( { title: v } ); }
+					} ),
+					el( c.SelectControl, {
+						label: __( 'Size', 'basinmap-embed' ),
+						value: a.layout,
+						options: [
+							{ label: __( 'Fill the width (adjusts to phones)', 'basinmap-embed' ), value: 'responsive' },
+							{ label: __( 'Fixed height', 'basinmap-embed' ), value: 'fixed' }
+						],
+						onChange: function ( v ) { set( { layout: v } ); }
+					} ),
+					a.layout === 'fixed' ? el( c.RangeControl, {
+						label: __( 'Height (pixels)', 'basinmap-embed' ),
+						value: a.height, min: 300, max: 1200, step: 50,
+						onChange: function ( v ) { set( { height: v || 500 } ); }
+					} ) : null
+				)
+			);
+			if ( ! ok ) {
+				return el( 'div', blockProps, settings,
+					el( c.Placeholder, {
+						icon: 'location-alt',
+						label: __( 'basinmap.org map', 'basinmap-embed' ),
+						instructions: __( 'Open basinmap.org, choose the map and view, press Share → Copy link, and paste it here.', 'basinmap-embed' )
+					}, linkField )
+				);
+			}
+			return el( 'div', blockProps, settings,
+				el( ServerSideRender, { block: 'basinmap/map', attributes: a } ) );
+		},
+		save: function () { return null; }
+	} );
+} )( window.wp );
