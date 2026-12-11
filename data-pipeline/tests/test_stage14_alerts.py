@@ -45,6 +45,8 @@ class Alerts(unittest.TestCase):
         self.assertEqual(doc["species"]["B"], [["200", 1880, 5, 0], ["100", 2001, 1, 0]], "earliest first")
         self.assertEqual(doc["species"]["A"], [["100", 1990, 3, 2]])
         self.assertEqual(doc["columns"][1], "first_year")
+        self.assertEqual(doc["basin_info"]["200"], ["Lower", "CO"], "name and main country, once per basin (2026-12-11)")
+        self.assertEqual(doc["basin_info"]["100"][0], "Upper")
 
     def test_cooccurrence(self) -> None:
         doc = spread.cooccurrence("v2", 6, {**PAYLOADS, "300": payload("Third", [sp("A", "x"), sp("B", "y")])})

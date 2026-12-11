@@ -1166,29 +1166,42 @@ async function renderSpeciesBasins(row: any, r: any): Promise<void> {
     return;
   }
   const level = String(doc.level || 6).padStart(2, "0");
+  // Builds from 2026-12-11: [name, main country] per basin.
+  const names: any = {};
+  for (const [hid, inf] of Object.entries(doc.basin_info || {}) as any[]) {
+    const country = inf && inf[1] && inf[1] !== "unknown" ? countryName(String(inf[1]), navigator.language || "en") : "";
+    names[hid] = [inf && inf[0] ? inf[0] : "", country].filter(Boolean).join(" · ");
+  }
   const sorted = [...rows].sort((a, b) => (r.basinSort === "first" ? (a[1] || 9999) - (b[1] || 9999) : b[2] - a[2]) || String(a[0]).localeCompare(String(b[0])));
   const shown = sorted.slice(0, 100);
   box.innerHTML = `<div class="checklist-controls"><select id="sr-basin-sort" aria-label="Sort basins">
       <option value="records"${r.basinSort !== "first" ? " selected" : ""}>Most records</option>
       <option value="first"${r.basinSort === "first" ? " selected" : ""}>First recorded</option></select>
       <span class="muted-note">${rows.length.toLocaleString("en-US")} basin${rows.length === 1 ? "" : "s"}${rows.length > shown.length ? `, first ${shown.length} shown` : ""}</span></div>
-    <div class="table-scroll"><table class="species-table"><thead><tr><th>Basin (HYBAS_ID)</th><th class="num">Records</th><th class="num">First year</th><th class="num">Stated introduced</th></tr></thead>
-    <tbody>${shown.map((b) => `<tr><td><button type="button" class="link-btn" data-sr-basin="${escapeHtml(b[0])}">${escapeHtml(b[0])}</button></td>
+    <div class="table-scroll"><table class="species-table"><thead><tr><th>Basin</th><th class="num">Records</th><th class="num">First year</th><th class="num">Stated introduced</th></tr></thead>
+    <tbody>${shown.map((b) => `<tr><td><button type="button" class="link-btn" data-sr-basin="${escapeHtml(b[0])}">${escapeHtml(names[String(b[0])] || `Basin ${b[0]}`)}</button>${names[String(b[0])] ? `<div class="muted-note">${escapeHtml(b[0])}</div>` : ""}</td>
       <td class="num">${escapeHtml(Number(b[2]).toLocaleString("en-US"))}</td><td class="num">${b[1] ? escapeHtml(b[1]) : "–"}</td><td class="num">${b[3] ? escapeHtml(b[3]) : ""}</td></tr>`).join("")}</tbody></table></div>`;
   getEl("sr-basin-sort")?.addEventListener("change", (e: any) => {
     r.basinSort = e.target.value;
     void renderSpeciesBasins(row, r);
   });
   box.querySelectorAll("[data-sr-basin]").forEach((b: any) => b.addEventListener("click", async () => {
-    await loadAndRenderBasinShard({ hybas_id: b.getAttribute("data-sr-basin") } as any, level);
+    const hid = String(b.getAttribute("data-sr-basin"));
+    const inf = doc.basin_info ? doc.basin_info[hid] : null;
+    await loadAndRenderBasinShard({ hybas_id: hid, ...(inf && inf[0] ? { basin_name: inf[0] } : {}) } as any, level);
     if (state.report && state.report.kind === "basin") openReportDrawer();
   }));
   const csvBtn = getEl("sr-basins-csv");
   if (csvBtn) {
     csvBtn.disabled = false;
     csvBtn.onclick = () => {
-      const lines = [["hybas_id", "level", "records", "first_year", "stated_introduced_records"].join(","),
-        ...sorted.map((b) => [b[0], Number(level), b[2], b[1] || "", b[3] || 0].join(","))];
+      const q = (v: any) => {
+        const t = String(v ?? "");
+        const dq = String.fromCharCode(34);
+        return t.includes(dq) || t.includes(",") || t.includes("\n") ? `${dq}${t.split(dq).join(dq + dq)}${dq}` : t;
+      };
+      const lines = [["hybas_id", "basin_name", "level", "records", "first_year", "stated_introduced_records"].join(","),
+        ...sorted.map((b) => [b[0], q(names[String(b[0])] || ""), Number(level), b[2], b[1] || "", b[3] || 0].join(","))];
       const head = `# ${row.name}: basins with records in basinmap.org release ${state.manifest?.current_version || ""}; GBIF.org doi:${state.manifest?.provenance?.gbif_doi || ""}`;
       downloadBlob(new Blob([`${head}\n${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" }), exportFileName(`basins ${row.name}`, "csv", new Date()));
     };

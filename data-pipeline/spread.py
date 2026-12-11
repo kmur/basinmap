@@ -26,9 +26,20 @@ def species_basins(version: str, level: int, payloads: Dict[str, Dict[str, Any]]
                                                  introduced_records(sp.get("est") or {})])
     for rows in out.values():
         rows.sort(key=lambda r: (r[1] or 9999, r[0]))
+    # 2026-12-11: a label for each basin, once: its name (HydroBASINS names few basins, so this is often
+    # "HydroBASINS <Pfafstetter code>", as on the basin panel) and the country with most of its records.
+    info: Dict[str, List[str]] = {}
+    for hid, p in payloads.items():
+        if not p.get("species"):
+            continue
+        name = str((p.get("basin") or {}).get("basin_name") or "").strip()[:120]
+        countries = p.get("countries") or {}
+        top = max(countries.items(), key=lambda kv: (kv[1], kv[0]))[0] if countries else ""
+        info[str(hid)] = [name, str(top)[:8]]
     return {"schema": SCHEMA, "release_version": version, "level": level,
             "columns": ["hybas_id", "first_year", "records", "stated_introduced_records"],
-            "species": dict(sorted(out.items()))}
+            "species": dict(sorted(out.items())),
+            "basin_info": dict(sorted(info.items())), "basin_info_columns": ["name", "main_country"]}
 
 
 COOCCURRENCE_SCHEMA = "basinmap-cooccurrence/1"
