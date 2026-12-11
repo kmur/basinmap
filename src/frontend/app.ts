@@ -801,6 +801,9 @@ function renderReport(): void {
   const title = getEl("report-title");
   const r = state.report;
   if (!body || !r) return;
+  // The address names the report's basin or country: keep it in step when a click switches the open
+  // report, not only when the map moves (else a reload or a copied address showed the earlier report).
+  scheduleUrlSync();
   if (r.kind === "country") {
     renderCountryReport(body, title, r);
     return;
