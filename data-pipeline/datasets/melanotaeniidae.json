@@ -5,5 +5,7 @@
   "description": "Rainbowfishes of Australia and New Guinea.",
   "taxa": [{"key": "KVH2T", "name": "Melanotaeniidae", "rank": "family"}],
   "coastal_snap_km": 0,
-  "land_snap_km": 2
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Some rainbowfishes live in coastal swamps and rough coastal coordinates are common; 1 km left out 119 records (2026-12-12)."
 }

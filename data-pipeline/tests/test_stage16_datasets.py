@@ -37,14 +37,15 @@ class Definitions(unittest.TestCase):
         self.assertIn("bb5b30b4-827e-4d5e-a86a-825d65cb6583", exclusions.PALEO_DATASETS, "Paleobiology Database")
 
     def test_offshore_limit_per_dataset(self) -> None:
-        """2026-12-11: killifish keep bay and lagoon records up to 10 km out; every other map stays at 1 km."""
+        """2026-12-11: killifish keep bay and lagoon records up to 10 km out. 2026-12-12: frogs, cichlids and rainbowfishes
+        10 km too; invasive fishes 25 km (carp in the IJsselmeer, which the coastline draws as sea)."""
         limits = {d["id"]: d.get("offshore_max_km", 1) for d in datasets.all_definitions()}
-        self.assertEqual(limits.pop("default"), 10)
-        self.assertTrue(all(v == 1 for v in limits.values()), limits)
+        self.assertEqual(limits, {"default": 10, "dendrobatidae": 10, "cichlidae": 10, "melanotaeniidae": 10, "invasive-watch": 25})
         with tempfile.TemporaryDirectory() as tmp:
             env = datasets.resolve("default", queries=Path(tmp))
             self.assertEqual(env["OFFSHORE_MAX_KM"], "10")
-            self.assertEqual(datasets.resolve("cichlidae", queries=Path(tmp))["OFFSHORE_MAX_KM"], "1")
+            self.assertEqual(datasets.resolve("cichlidae", queries=Path(tmp))["OFFSHORE_MAX_KM"], "10")
+            self.assertEqual(datasets.resolve("invasive-watch", queries=Path(tmp))["OFFSHORE_MAX_KM"], "25")
         root = Path(__file__).resolve().parents[2]
         for rel in (".github/workflows/build-release.yml", "ops/github-workflows/build-release.yml"):
             self.assertIn('--offshore-max-km "${OFFSHORE_MAX_KM:-1}"', (root / rel).read_text(), rel)

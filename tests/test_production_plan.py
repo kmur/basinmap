@@ -30,7 +30,7 @@ FILES = {
         {"id": "cichlidae", "title": "Cichlids", "manifest_path": "/releases/datasets/cichlidae/manifest.json"},
         {"id": "willamette", "title": "Willamette", "manifest_path": "/releases/datasets/willamette/manifest.json"}]},
     "/api/r2/releases/manifest.json": manifest("v0.14.1", "0015596-261203113834103", offshore=10),
-    "/api/r2/releases/datasets/cichlidae/manifest.json": manifest("v0.1.2-cichlidae", "0015663-261203113834103"),
+    "/api/r2/releases/datasets/cichlidae/manifest.json": manifest("v0.1.2-cichlidae", "0015663-261203113834103", offshore=10),
     "/api/r2/releases/datasets/willamette/manifest.json": {"current_version": "v0.2.0", "provenance": {}, "counts": {}, "layers": {}},
 }
 
@@ -47,7 +47,7 @@ class TestProductionPlan(unittest.TestCase):
             "version": "v0.1.2-cichlidae", "dataset": "cichlidae", "taxonomy": "col", "col_release": "2026-10-16",
             "hydrobasins_level": "6", "hydrobasins_region": "all", "extra_levels": "3 8", "basinatlas": "true",
             "basin_max_zoom": "7", "download_key": "0015663-261203113834103", "target": "production", "publish": "true"})
-        self.assertEqual([r["problems"] for r in rows], [[], []], "killifish built at 10 km matches its definition")
+        self.assertEqual([r["problems"] for r in rows], [[], []], "built at 10 km, matching both definitions")
         cmd = pp.gh_command(rows[1]["inputs"])
         self.assertTrue(cmd.startswith("gh workflow run build-release.yml --ref main -f version=v0.1.2-cichlidae"))
         self.assertIn("'extra_levels=3 8'", cmd)
@@ -61,7 +61,7 @@ class TestProductionPlan(unittest.TestCase):
         finally:
             FILES.clear(); FILES.update(old)
         self.assertIn("offshore_max_km is 10 in the definition but the staging release used 1", rows["default"][0])
-        self.assertEqual(len(rows["cichlidae"]), 2, "no download key, and an old build")
+        self.assertEqual(len(rows["cichlidae"]), 3, "no download key, an old build, and built at 1 km (now 10 km)")
         self.assertTrue(any("before the current build system" in p for p in rows["willamette"]))
         self.assertEqual([r["dataset"] for r in pp.plan(SITE, ["cichlidae"], [], get)], ["cichlidae"])
 

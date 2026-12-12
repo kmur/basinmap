@@ -101,7 +101,7 @@ Provenance card ("What this map leaves out"):
 | Records in a basin | A record counts in the basin its coordinates fall in. Rivers, lakes, lagoons and estuaries are all inside basins. |
 | On land, just outside | Records on land within 2 km of a basin are counted in it. Farther ones stay on the map as dots outside every basin. |
 | Islands | Records on islands HydroBASINS does not cover (Hawaii, Réunion and others) are counted in stand-in basins drawn from the coastline. |
-| At sea | Records at sea are never moved into a basin. Those farther from shore than the map's limit are left out: 1 km by default, 10 km for killifish, whose brackish species live in bays and lagoons. |
+| At sea | Records at sea are never moved into a basin. Those farther from shore than the map's limit are left out: 10 km for killifish, cichlids and rainbowfishes (brackish and coastal species) and for poison dart frogs (land frogs with rough coastal coordinates), 25 km for invasive fishes (carp in the IJsselmeer, which the coastline data draws as sea); 1 km for a map that sets no limit. |
 | Fossils | Records from paleontology collections are left out (`data-pipeline/exclusions.py`). |
 | Sensitive species | Threatened and traded species are shown at basin level only. Observations submitted for them are published with coordinates generalised to 0.1°. |
 | Record drops | A build warns when a species lost more than 10% (and more than 100) of its records since the live release. |

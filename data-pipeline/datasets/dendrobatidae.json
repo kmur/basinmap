@@ -6,5 +6,7 @@
   "sensitive_default": true,
   "taxa": [{"key": "93G", "name": "Dendrobatidae", "rank": "family"}],
   "coastal_snap_km": 0,
-  "land_snap_km": 2
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Poison dart frogs live on land: records a few km out at sea are coastal sites with rough coordinates (Osa, Golfo Dulce, Bocas del Toro); 1 km left out 544 records (2026-12-12)."
 }
