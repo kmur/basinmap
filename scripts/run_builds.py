@@ -16,8 +16,9 @@ New maps (--new) are built from their definitions in data-pipeline/datasets/ (a 
 v0.1.0-<id>) on staging, and each is then made live there with "Switch live release", which adds it to the menu.
 The definitions must already be on the staging branch (ship first).
 
-The script waits while another run_builds.py is running on this Mac, so a second queue can be started at any time
-and begins when the first one has finished.
+The script waits while another run_builds.py for the same site (staging or production) is running on this Mac, so a
+second queue can be started at any time and begins when that one has finished. Queues for different sites run side by
+side, as GitHub runs staging and production builds side by side (each site has its own queue there).
 
 Needs the GitHub CLI (`gh`), signed in. Keep the Mac awake and online while it runs (`caffeinate -i` does
 that while the lid is open); the builds themselves run on GitHub, so if the script stops, running builds
@@ -28,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -68,13 +70,21 @@ def dispatch_args(inputs: Dict[str, str]) -> List[str]:
 ACTIVE = ("queued", "in_progress", "waiting", "pending", "requested")
 
 
-def active_builds(run: Runner) -> List[Dict[str, Any]]:
-    """Builds and switches still running or waiting (both use the same per-target queue on GitHub)."""
+def run_target(title: str) -> str:
+    """The site a run is for, from its name ("... to staging", "switch ... on production"); "" when unknown."""
+    m = re.search(r"\b(?:to|on) (staging|production)\b", str(title or ""))
+    return m.group(1) if m else ""
+
+
+def active_builds(run: Runner, target: str = "") -> List[Dict[str, Any]]:
+    """Builds and switches still running or waiting for ``target`` (both share that site's queue on GitHub).
+    Runs whose site cannot be told from their name count as busy for every site."""
     out: List[Dict[str, Any]] = []
     for wf in (WORKFLOW, SWITCH):
         runs = json.loads(run(["run", "list", "--workflow", wf, "--limit", "20",
                                "--json", "databaseId,status,displayTitle"]) or "[]")
-        out += [r for r in runs if r.get("status") in ACTIVE]
+        out += [r for r in runs if r.get("status") in ACTIVE
+                and (not target or run_target(r.get("displayTitle", "")) in (target, ""))]
     return out
 
 
@@ -120,12 +130,23 @@ def order(rows: List[Dict[str, Any]], wanted: Optional[List[str]]) -> List[Dict[
     return sorted(rows, key=lambda r: int(r.get("records") or 0))
 
 
-def other_queues(own: Sequence[int], run_cmd: Callable[[List[str]], str] = lambda a: subprocess.run(a, capture_output=True, text=True).stdout) -> List[int]:
-    """Process ids of other run_builds.py queues on this Mac (``own``: this process and its caffeinate parent)."""
+def queue_target(args: str) -> str:
+    """The site a run_builds.py command line builds for: --rebuild and --new are staging, otherwise production."""
+    return "staging" if re.search(r"(^|\s)--(rebuild|new)\b", args) else "production"
+
+
+def other_queues(own: Sequence[int], target: str = "",
+                 run_cmd: Callable[[List[str]], str] = lambda a: subprocess.run(a, capture_output=True, text=True).stdout) -> List[int]:
+    """Process ids of other run_builds.py queues on this Mac for the same site (``own``: this process and its
+    caffeinate parent). `pgrep -lf` prints each process id with its full command line on macOS."""
     pids = []
-    for line in run_cmd(["pgrep", "-f", "scripts/run_builds.py"]).split():
-        if line.isdigit() and int(line) not in own:
-            pids.append(int(line))
+    for line in run_cmd(["pgrep", "-lf", "scripts/run_builds.py"]).splitlines():
+        parts = line.strip().split(None, 1)
+        if not parts or not parts[0].isdigit() or int(parts[0]) in own:
+            continue
+        if target and len(parts) > 1 and queue_target(parts[1]) != target:
+            continue  # a queue for the other site
+        pids.append(int(parts[0]))
     return pids
 
 
@@ -147,7 +168,12 @@ def switch_live(run: Runner, i: Dict[str, str], poll: float, wait: Callable[[flo
     ref = "staging" if i["target"] == "staging" else "main"
     run(["workflow", "run", SWITCH, "--ref", ref, "-f", f"target={i['target']}", "-f", f"version={i['version']}",
          "-f", f"dataset={i['dataset']}"])
-    run_id = find_run(run, None, before, wait=wait, workflow=SWITCH)
+    # Named "switch <dataset> <version> on <target>" (switch-release.yml run-name); any new run before that existed.
+    title = f"switch {i['dataset']} {i['version']} on {i['target']}"
+    try:
+        run_id = find_run(run, title, before, tries=12, wait=wait, workflow=SWITCH)
+    except RuntimeError:
+        run_id = find_run(run, None, before, wait=wait, workflow=SWITCH)
     say(f"      switching live: run {run_id}")
     return wait_for(run, run_id, poll, wait, say)
 
@@ -170,16 +196,17 @@ def site_map_ids(site: str, get: Callable[[str], Any] = pp.fetch_json) -> set:
 
 def run_all(rows: List[Dict[str, Any]], run: Runner = gh, poll: float = 60, wait: Callable[[float], None] = time.sleep,
             say: Callable[[str], None] = print, queues: Callable[[], List[int]] = lambda: []) -> int:
+    target = rows[0]["inputs"]["target"] if rows else ""
     others = queues()
     if others:
-        say(f"  waiting for the other build queue on this Mac to finish (process {', '.join(map(str, others))})")
+        say(f"  waiting for the other {target} build queue on this Mac to finish (process {', '.join(map(str, others))})")
         while queues():
             wait(poll)
-    busy = active_builds(run)
+    busy = active_builds(run, target)
     while busy:
         say("  waiting for builds already running: " + ", ".join(str(b.get("displayTitle")) for b in busy))
         wait(poll)
-        busy = active_builds(run)
+        busy = active_builds(run, target)
     for n, r in enumerate(rows, 1):
         i = r["inputs"]
         title = run_title(i)
@@ -237,7 +264,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     if args.dry_run:
         return 0
-    return run_all(rows, poll=args.poll, queues=lambda: other_queues((os.getpid(), os.getppid())))
+    target = rows[0]["inputs"]["target"]
+    return run_all(rows, poll=args.poll, queues=lambda: other_queues((os.getpid(), os.getppid()), target))
 
 
 if __name__ == "__main__":

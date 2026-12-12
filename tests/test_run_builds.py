@@ -123,7 +123,32 @@ class TestRunBuilds(unittest.TestCase):
         calls = iter([[42], [42], []])
         said = []
         rb.run_all(self.rows[:1], run=FakeGh({}), poll=0, wait=lambda s: None, say=said.append, queues=lambda: next(calls))
-        self.assertIn("other build queue", said[0])
+        self.assertIn("other staging build queue", said[0])
+
+    def test_staging_and_production_queues_run_side_by_side(self) -> None:
+        self.assertEqual(rb.queue_target("caffeinate -i python3 scripts/run_builds.py --rebuild"), "staging")
+        self.assertEqual(rb.queue_target("python3 scripts/run_builds.py --new siluriformes,crayfish"), "staging")
+        self.assertEqual(rb.queue_target("python3 scripts/run_builds.py --dataset default"), "production")
+        ps = ("101 caffeinate -i python3 scripts/run_builds.py --new siluriformes\n"
+              "102 python3 scripts/run_builds.py --new siluriformes\n"
+              "201 caffeinate -i python3 scripts/run_builds.py\n"
+              "202 python3 scripts/run_builds.py\n")
+        self.assertEqual(rb.other_queues((201, 202), "production", run_cmd=lambda a: ps), [], "the staging queue does not hold up production")
+        self.assertEqual(rb.other_queues((901,), "staging", run_cmd=lambda a: ps), [101, 102])
+        self.assertEqual(rb.run_target("cichlidae v0.1.3-cichlidae to production"), "production")
+        self.assertEqual(rb.run_target("switch cichlidae v0.1.3-cichlidae on staging"), "staging")
+        self.assertEqual(rb.run_target("Switch live release"), "")
+
+        def busy(args):
+            return json.dumps([{"databaseId": 1, "status": "in_progress", "displayTitle": "siluriformes v0.1.0-siluriformes to staging"},
+                               {"databaseId": 2, "status": "queued", "displayTitle": "Switch live release"}])
+        self.assertEqual([r["databaseId"] for r in rb.active_builds(busy, "production")], [2, 2], "an unnamed run counts for both sites")
+        self.assertEqual([r["databaseId"] for r in rb.active_builds(busy, "staging")], [1, 2, 1, 2])
+
+    def test_switch_runs_are_named(self) -> None:
+        want = "run-name: \"switch ${{ inputs.dataset || 'default' }} ${{ inputs.version }} on ${{ inputs.target }}\""
+        for rel in ("ops/github-workflows/switch-release.yml", ".github/workflows/switch-release.yml"):
+            self.assertIn(want, (ROOT / rel).read_text(), rel)
 
     def test_run_name_matches_the_workflow(self) -> None:
         wf = (ROOT / "ops" / "github-workflows" / "build-release.yml").read_text()

@@ -1,4 +1,7 @@
 name: Switch live release
+# 2026-12-12: each run is listed by what it does, e.g. "switch cichlidae v0.1.3-cichlidae on production"
+# (scripts/run_builds.py finds its runs and tells staging from production by this name).
+run-name: "switch ${{ inputs.dataset || 'default' }} ${{ inputs.version }} on ${{ inputs.target }}"
 
 # Point a dataset at a release that is already in the bucket (no rebuild). Takes effect for
 # visitors within about a minute (manifests are cached for 60 s). Undo by running it again with the
