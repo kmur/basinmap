@@ -1,124 +1,291 @@
-# basinmap.org — Open Hydrological Basin Web-GIS & GBIF Portal
+# basinmap.org: freshwater species mapped by river basin
 
-Open-source Web-GIS application and community biodiversity observation publishing platform built for the **GBIF Ebbe Nielsen Challenge**.
+basinmap.org maps where freshwater species have been recorded, river basin by river basin. It joins public GBIF
+occurrence records to HydroSHEDS river basins and lets people explore them, compare basins, export maps and data, embed
+maps in their own sites, and submit their own observations for publication to GBIF. Built for the **GBIF Ebbe Nielsen
+Challenge**.
 
-- **Live Production:** https://basinmap.org (Spatial R2 endpoint: https://data.basinmap.org)
-- **Live Staging:** https://staging.basinmap.org
-- **Source Repository:** https://github.com/kmur/basinmap
-- **Architecture & Cost Specification:** [hosting-and-gbif-publishing-plan.md](hosting-and-gbif-publishing-plan.md)
-- **AI Agent Handoff Guide:** [AGENTS.md](AGENTS.md)
-
----
-
-## Public Data Policy (GBIF & HydroSHEDS)
-
-`basinmap.org` is an independent open-source project built exclusively on **public scientific datasets** (no proprietary or external association databases):
-
-- **Biodiversity & Taxonomy (GBIF Preferred):** Species checklists, accepted names, synonyms, IUCN Red List categories, and scoped occurrence records are sourced directly from the **GBIF Backbone Taxonomy** and **GBIF Occurrence Downloads** (with preserved download DOIs, query JSON, and SHA-256 checksums).
-- **Hydrological Boundaries & Environment:** Watershed polygons, monthly climate averages, and sub-basin habitat attributes are sourced directly from public **HydroSHEDS / HydroBASINS v1c** and **BasinATLAS v1.0** releases under their original CC BY 4.0 and ODbL 1.0 licenses.
+- **Production:** https://basinmap.org (public data: https://data.basinmap.org)
+- **Staging:** https://staging.basinmap.org
+- **Source:** https://github.com/kmur/basinmap (code under the MIT licence)
+- **For coding agents and maintainers:** [AGENTS.md](AGENTS.md) holds every rule, decision and detail. This README is
+  the overview.
+- **Hosting and cost plan:** [hosting-and-gbif-publishing-plan.md](hosting-and-gbif-publishing-plan.md)
+- **Data pipeline in depth:** [data-pipeline/README.md](data-pipeline/README.md)
 
 ---
 
-## Architecture Overview
+## What the site does
 
-`basinmap.org` separates read-heavy spatial delivery from transactional observation workflows to keep infrastructure open, portable, and low cost:
+**Maps.** Several maps share one site, chosen from the dataset menu (see [Maps](#maps)). Each is a versioned release
+built from one GBIF download with its own DOI.
 
-1. **Static Frontend (`https://basinmap.org`):** TypeScript + MapLibre GL JS + `pmtiles` served from Cloudflare Workers Static Assets at zero Worker invocation cost.
-2. **Same-Origin Worker API (`https://basinmap.org/api/*`):** Routed via `run_worker_first = ["/api/*"]` in `wrangler.jsonc`, backed by Cloudflare D1 (`basinmap-db`), private media intake R2 (`basinmap-intake-media`), and public R2 (`basinmap-public-data`).
-3. **Public Spatial & Publication Object Store (`https://data.basinmap.org`):**
-   - `/releases/<version>/` — immutable PMTiles v3 archives and pre-aggregated hydrological basin JSON shards (`Cache-Control: public, max-age=31536000, immutable`).
-   - `/releases/manifest.json` — release pointer with GBIF download DOI provenance (`Cache-Control: public, max-age=60, must-revalidate`).
-   - `/overlays/approved.geojson` — deterministically rebuilt GeoJSON overlay of approved local observations awaiting GBIF snapshot reconciliation (`Cache-Control: public, max-age=60, must-revalidate`).
-   - `/media/<uuid>.jpg` — permanent EXIF-stripped public observation images (never deleted by map-release cleanup).
-   - `/exports/` — Darwin Core Archive (`dwca-latest.zip`, `eml.xml`) endpoints for GBIF ingestion.
-4. **Isolated Staging (`https://staging.basinmap.org`):** Triggered by pushes to the `staging` branch using isolated `basinmap-db-staging`, `basinmap-public-data-staging` (served via `/api/r2/*` with HTTP `206` ranges), and `basinmap-intake-media-staging`.
+**Basins.** HydroBASINS polygons at three levels (3, 6 and 8) switch automatically as you zoom. They are shaded by
+record or species counts, or by BasinATLAS environment values (climate, forest cover, elevation and others). Clicking a
+basin opens its species list, climate profile, nearby basins and a printable basin report.
+
+**Records.** Record dots are coloured by family (the default when a map has several), by genus or in one colour, with a
+clickable key that shows one group at a time. Zoomed out, dots sit on a real record, not on a grid centre. Each record
+shows its GBIF details, a **confidence label** (high, medium or low, with the reasons: location uncertainty, distance
+moved into a basin, GBIF quality flags, date) and, when the record has one, a **photo** with its credit and licence.
+
+**Search.** One box finds a species, genus or family, and species names open **species pages**: basins (with names and
+countries), countries, photos, a range check and a full printable report. A second box searches the **locality text**
+publishers wrote on records (for example "Cap Esterias" or a collector's field number), including records without
+coordinates that can then be placed.
+
+**Your localities.** People can upload their own locality lists to see which basin each falls in, fix positions, and
+export the result as CSV or a Darwin Core Archive.
+
+**Observations.** Signed-in contributors (ORCID) submit observations with photos. Reviewers approve them, and approved
+records are published to GBIF as a Darwin Core Archive (see [Accounts](#accounts-and-spam-protection) and
+[Publishing to GBIF](#publishing-to-gbif-and-backups)).
+
+**Alerts.** Each build lists species recorded in a basin for the first time since the previous release, as JSON, CSV
+and an Atom feed, with possible introductions first.
+
+**Sharing and embedding.** Every view has a link. Maps embed in any site with an iframe, in WordPress with the plugin,
+and anywhere that reads oEmbed (see [Embedding](#embedding-maps-in-other-sites)).
+
+**Layout.** On wide screens the side panels can be resized by dragging their edge or hidden. A one-minute tour
+introduces the map.
 
 ---
 
-## Repository Structure
+## Data sources and rules
+
+basinmap.org uses **public scientific data only**:
+
+- **Records:** GBIF occurrence downloads, one DOI per release, with the query, the download's SHA-256 and the
+  publishers' own licences kept in the release information.
+- **Names:** the **Catalogue of Life (via GBIF, COL XR)**, GBIF's current taxonomy, for species lists, synonyms,
+  families and genera. The older GBIF Backbone is still supported for legacy builds.
+- **Basins and environment:** HydroSHEDS **HydroBASINS v1c** (CC BY 4.0) and **BasinATLAS v1.0** (CC BY 4.0).
+- **Coastline:** **GSHHG 2.3.7** full-resolution shoreline, for the at-sea rule below.
+- **Photos:** images attached to GBIF records, shown through GBIF's image cache, each under its own licence.
+
+Each build applies the same rules, and every count they produce is in the release information and on the map's
+Provenance card ("What this map leaves out"):
+
+| Rule | What it does |
+|---|---|
+| Records in a basin | A record counts in the basin its coordinates fall in. Rivers, lakes, lagoons and estuaries are all inside basins. |
+| On land, just outside | Records on land within 2 km of a basin are counted in it. Farther ones stay on the map as dots outside every basin. |
+| Islands | Records on islands HydroBASINS does not cover (Hawaii, Réunion and others) are counted in stand-in basins drawn from the coastline. |
+| At sea | Records at sea are never moved into a basin. Those farther from shore than the map's limit are left out: 1 km by default, 10 km for killifish, whose brackish species live in bays and lagoons. |
+| Fossils | Records from paleontology collections are left out (`data-pipeline/exclusions.py`). |
+| Sensitive species | Threatened and traded species can be shown at basin level only (Stage 18). |
+| Record drops | A build warns when a species lost more than 10% (and more than 100) of its records since the live release. |
+
+**Photos and licences.** Photos licensed CC0, public domain, CC BY, CC BY-SA, CC BY-NC or CC BY-NC-SA are shown with
+their credit and licence. No-derivatives and unknown licences are only linked. Non-commercial (NC) photos are shown
+because basinmap.org is non-commercial. Embedded maps link to NC photos instead of showing them.
+
+---
+
+## Maps
+
+Each map is a definition file in [`data-pipeline/datasets/`](data-pipeline/datasets): the Catalogue of Life taxa to
+download, a title, a theme, and its limits.
+
+| Id | Map | Taxa |
+|---|---|---|
+| `default` | Killifish (Cyprinodontiformes), worldwide | order Cyprinodontiformes |
+| `cichlidae` | Cichlids | family Cichlidae |
+| `invasive-watch` | Invasive freshwater fishes: watch list | carp, tilapias, snakeheads, mosquitofishes |
+| `dendrobatidae` | Poison dart frogs | family Dendrobatidae |
+| `melanotaeniidae` | Rainbowfishes | family Melanotaeniidae |
+| `willamette` | Willamette Basin, all species (the early pilot) | everything in one US basin |
+
+A definition looks like this (fields: `id`, `title`, `theme`, `description`, `taxa`, and optionally `coastal_snap_km`,
+`land_snap_km` and `offshore_max_km`):
+
+```json
+{
+  "id": "cichlidae",
+  "title": "Cichlids (Cichlidae)",
+  "theme": "Fishes",
+  "description": "Cichlids worldwide.",
+  "taxa": [{"key": "KV2FP", "name": "Cichlidae", "rank": "family"}],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2
+}
+```
+
+`python3 data-pipeline/datasets.py list` checks and lists every definition.
+
+---
+
+## Building and publishing a map
+
+Map data is built by GitHub Actions, not on your computer.
+
+1. **Build:** Actions → **Build data release** → Run workflow. Usual settings: use workflow from `staging`; a new
+   version (e.g. `v0.1.1-cichlidae`); the map's id in **dataset**; taxonomy `col`; HydroBASINS level `6`, region `all`,
+   extra levels `3 8`; BasinATLAS ticked; basin max zoom `7`; target `staging`; publish ticked. A global build takes a
+   few hours (GBIF download, then tiling). The run summary shows the counts, what was left out and any record-drop
+   warnings.
+2. **Check:** `python3 scripts/check_release.py` reads every map on staging the way the site does: tiles, basin files
+   against their checksums, species index, locality search, alerts and embedding. It also flags what to look at (too
+   many records left out at sea, record drops, features missing until a rebuild) and exits with an error if anything
+   failed. Add `--dataset cichlidae` for one map or `--site https://basinmap.org` for production.
+3. **Production:** run the same build with use workflow from `main` and target `production`.
+
+Other workflows:
+
+- **Switch live release:** points a map at a release already in the bucket, without rebuilding (also how to roll back).
+- **Scheduled GBIF refresh:** checks each map in `data-pipeline/refresh.json` against GBIF monthly and starts a staging
+  build when GBIF has changed enough. It never builds or switches production.
+- **Nightly D1 backup:** see [Backups](#nightly-d1-backups).
+
+---
+
+## Shipping code changes
+
+Work on the `staging` branch. Two scripts do the git steps:
+
+```bash
+bash scripts/ship.sh "Describe the change"   # build, run every test, commit everything, push to staging
+python3 scripts/check_release.py             # optional: check staging's maps
+bash scripts/promote.sh                      # show what will go live, ask, merge staging into main and push
+```
+
+`ship.sh` stages everything (`git add -A`), so check `git status` for stray files first. Pushing to `staging` or `main`
+runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml): tests, `tsc`, the front-end build, D1 migrations
+and `wrangler deploy`.
+
+Workflow files live in `.github/workflows/`, with copies in `ops/github-workflows/`: keep both the same. Coding tools
+may only be able to edit the `ops/` copy, so after such a change copy it across before shipping:
+`cp ops/github-workflows/build-release.yml .github/workflows/build-release.yml`.
+
+---
+
+## Embedding maps in other sites
+
+The **Share view** button gives a link and ready-made code for each platform:
+
+- **Any site** (HTML, Wix, Squarespace and others): an iframe, responsive (16:10, at least 400 px high) or a fixed
+  height. In the iframe the map runs in a compact mode with a credit line.
+- **WordPress:** the **basinmap.org map embeds** plugin (download it from the site's `/downloads/basinmap-embed.zip`;
+  source in [`integrations/wordpress/basinmap-embed/`](integrations/wordpress/basinmap-embed)). It offers a
+  shortcode, a block, and pasted links that turn into maps:
+
+  ```text
+  [basinmap view="https://basinmap.org/?dataset=cichlidae" genus="Tropheus" colour="genus" height="500"]
+  ```
+
+  Shortcode options: `view`, `dataset`, `species` / `genus` / `family`, `colour` (`family`, `genus` or `one`),
+  `layout` (`responsive` or `fixed`), `height`, `title` and `align`. Test steps in WordPress Playground:
+  [integrations/wordpress/TESTING.md](integrations/wordpress/TESTING.md).
+- **oEmbed:** `https://basinmap.org/api/oembed?url=<map link>` returns a rich embed, so platforms that read oEmbed
+  can turn a pasted link into a map.
+- **Talking to the map:** an embedded map posts `basinmap:ready`, `basinmap:basin` and `basinmap:view` messages to
+  its host page, and accepts `basinmap:setView` (longitude, latitude, zoom) from it.
+
+The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the details and privacy notes.
+
+---
+
+## Architecture
+
+1. **Front end:** TypeScript, MapLibre GL JS and PMTiles, served as static files by Cloudflare Workers.
+   `scripts/build_dist.py` strips the TypeScript types into plain ES modules in `dist/`, so there is no bundler.
+2. **Worker API** (`/api/*` on the same domain): ORCID sign-in, submissions, review, media, oEmbed, configuration and
+   health. It uses Cloudflare D1 (`basinmap-db`), private R2 for uploaded media (`basinmap-intake-media`) and public R2
+   for releases (`basinmap-public-data`).
+3. **Public data** (`https://data.basinmap.org`, staging through `/api/r2/`):
+   - `/releases/<version>/`: immutable PMTiles archives, basin files, species index, locality index, alerts and the
+     release information (`release_manifest.json`), cached for a year.
+   - `/releases/manifest.json`, `/releases/datasets.json` and `/releases/datasets/<id>/manifest.json`: which release
+     each map uses, cached for 60 seconds.
+   - `/overlays/approved.geojson`: approved observations waiting for GBIF.
+   - `/media/`: published observation photos, with location data (EXIF) removed.
+   - `/exports/`: the Darwin Core Archive (`dwca-latest.zip`, `eml.xml`, `status.json`) for GBIF.
+4. **Staging** (`staging.basinmap.org`) has its own database and buckets (`-staging`), deployed from the `staging`
+   branch.
+
+---
+
+## Repository layout
 
 ```text
 .
-├── .github/workflows/deploy.yml    # Automated tests, resource provisioning, migrations & deploy (main + staging)
-├── AGENTS.md                       # Architectural invariants & handoff instructions for coding agents
-├── hosting-and-gbif-publishing-plan.md
-├── migrations/
-│   ├── 0001_init.sql               # D1 SQLite schema & pilot ORCID users
-│   ├── 0002_auth_sessions.sql      # Server-side sessions, last login, licence acceptance
-│   └── 0003_publication_pipeline.sql  # Export hashes/snapshots, validator verdicts, publication_runs
-├── ops/github-workflows/d1-backup.yml  # Nightly encrypted D1 backup (copy into .github/workflows/)
-├── data-pipeline/                  # Reproducible pure-Python spatial release pipeline
-│   ├── pmtiles_writer.py           # PMTiles v3 (leaf dirs, MVT + WebP raster) writer/inspector/range reader
-│   ├── build_release.py            # Demo release builder (synthetic v0.1.0-demo)
-│   ├── ingest_gbif_download.py     # Real GBIF async download + HydroBASINS join -> v0.2.0 release
-│   ├── hydrobasins.py              # Stdlib HydroSHEDS shapefile reader, filter, simplifier, basin index
-│   ├── release_tiling.py           # Scalar basin tiles, binned/record occurrence tiles, < 500 MB partitioning
-│   ├── benchmark_range_pilot.py    # Cold/warm HTTP 206 + CF-Cache-Status benchmark & R2 cost projection
-│   ├── publish_release.py          # R2 publisher (wrangler/rclone), HTTP 206 verifier & manifest-aware cleanup
-│   ├── queries/pilot_willamette.json  # Scoped GBIF download predicate for the Stage 4 pilot
-│   ├── sample_data/                # Deterministic Willamette Basin demo GBIF + HydroBASINS sources
-│   └── tests/                      # test_pipeline.py, test_ingest_and_benchmark.py
-├── public-r2/                      # Sample v0.1.0-demo R2 release & overlays/approved.geojson
+├── .github/workflows/          # deploy, build-release, switch-release, scheduled-refresh, d1-backup
+├── ops/github-workflows/       # copies of the workflows (keep them the same)
+├── AGENTS.md                   # the maintainer and agent handbook: rules, decisions, details
+├── data-pipeline/              # Python release builder (standard library only; README.md inside)
+│   ├── datasets/               # one definition per map
+│   ├── queries/                # GBIF download queries
+│   ├── ingest_gbif_download.py # GBIF download → basins, tiles, indexes, release information
+│   ├── release_tiling.py, pmtiles_writer.py   # vector tiles and PMTiles archives
+│   ├── hydrobasins.py, hydroatlas.py, basin_levels.py, landmask.py, coastal.py
+│   ├── taxonomy.py, col_taxonomy.py           # species index from the Catalogue of Life
+│   ├── locality_index.py, alerts.py, spread.py, network.py, countries.py, sensitive.py, griis.py
+│   ├── exclusions.py, record_drops.py, release_summary.py, publish_release.py, refresh_plan.py
+│   └── tests/
+├── integrations/wordpress/     # the WordPress plugin and its test checklist
+├── migrations/                 # D1 schema (0001 to 0004)
+├── public-r2/                  # small demo release for local development
 ├── scripts/
-│   ├── build_dist.py               # Compiles src/frontend/*.ts to ES2022 JS in ./dist
-│   ├── backend_engine.py           # Local SQLite + R2 backend mirroring src/worker/index.ts
-│   ├── dev_server.py               # Local HTTP dev server with 206 ranges & API outage simulation
-│   ├── export_dwca.py              # DwC-A exporter + publication run (validator, crawl, reconcile, UAT CLI)
-│   └── backup_restore_check.py     # Restore drill for `wrangler d1 export` dumps
+│   ├── ship.sh, promote.sh     # ship to staging; promote to production
+│   ├── check_release.py        # check a site's live maps
+│   ├── build_dist.py           # front-end build (also zips the WordPress plugin)
+│   ├── dev_server.py           # local server with the demo release and a local API
+│   ├── backend_engine.py, export_dwca.py, backup_restore_check.py, d1.sh
 ├── src/
-│   ├── frontend/                   # MapLibre GL JS + PMTiles SPA (index.html, styles.css, types.ts, app.ts,
-│   │                               #   contrib.ts = submission drawer, uploads, My submissions, reviewer queue)
-│   └── worker/                     # index.ts (API, Static Assets, cron), auth.ts (ORCID OAuth + sessions), media.ts (EXIF),
-│                                   #   publication.ts (DwC-A + GBIF), overlay.ts (approved.geojson)
-├── tests/                          # Frontend, backend, media, DwC-A, Worker harness (worker_harness.test.mts) & browser E2E
-├── package.json
-├── r2-cors.json
-├── tsconfig.json
-└── wrangler.jsonc
+│   ├── frontend/               # app.ts plus one module per feature (dotcolor, photos, locsearch, confidence,
+│   │                           #   panels, leftout, embed, fullreport, tour, …), index.html, embed.html, styles.css
+│   └── worker/                 # index.ts, auth.ts, media.ts, oembed.ts, publication.ts, overlay.ts, sensitive.ts
+├── tests/                      # front-end (*.test.mts), back end, Worker harness, release check, browser tests
+├── package.json, tsconfig.json, wrangler.jsonc, r2-cors.json
 ```
 
 ---
 
-## Local Development & Testing
+## Local development and tests
 
-All local builds, spatial releases, and unit/integration tests run with Python 3.9+ standard library only (no external GIS binaries required for the demo dataset):
+Python 3.9 or later runs the build, the tests and a local server with the demo release. Node.js is needed for the
+TypeScript check and the front-end tests.
 
 ```bash
-# 1. Build ./dist frontend bundle
-python3 scripts/build_dist.py
-
-# 2. Run all automated tests (spatial pipeline + frontend + backend + DwC-A)
-python3 -m unittest discover -s data-pipeline/tests -v
-python3 -m unittest discover -s tests -v
-
-# 3. Verify HTTP 206 range delivery, ETag, Cache-Control, and CORS headers
-python3 data-pipeline/publish_release.py verify-http --root public-r2
-
-# 4. Run local dev server (http://127.0.0.1:8787)
-python3 scripts/dev_server.py --port 8787
+npm install                                   # once
+python3 scripts/build_dist.py                 # build dist/
+python3 scripts/dev_server.py --port 8787     # http://127.0.0.1:8787
+python3 -m unittest discover -s data-pipeline/tests
+python3 -m unittest discover -s tests         # includes the node tests and the Worker harness
+npx tsc --noEmit
 ```
 
-When Node.js is installed, you can also run `npm install`, `npx tsc --noEmit`, `npm run test:worker` (executes the real Worker against an in-memory D1/R2), and `npm run dev`.
+Locally there is no ORCID: use the **Dev sign-in** menu in the header (pilot contributor or pilot reviewer) to try
+submission and review. Turnstile is bypassed in development only.
 
-Locally (`scripts/dev_server.py`, `ENVIRONMENT=development`) there is no ORCID client: use the **Dev sign-in** menu in the header (pilot contributor / pilot reviewer) to exercise submission and review. Turnstile is bypassed in development only.
+The front-end build strips types without a compiler, so some TypeScript is not allowed in `src/frontend/`. AGENTS.md
+lists the restrictions (for example: no `!` non-null assertions, no classes, no function-typed parameters).
 
 ---
 
-## Accounts & Spam Protection (Stage 5)
+## Accounts and spam protection
 
-Contributors and reviewers sign in with **ORCID**; their ORCID iD URI becomes Darwin Core `recordedByID` (and `identifiedByID` when a reviewer re-identifies a record). Sessions are stored in D1 and carried in an `HttpOnly; Secure; SameSite=Lax` cookie. Submissions are protected by **Cloudflare Turnstile**, idempotency keys, a 30-per-hour limit, and a 10-photo / 15 MiB-per-photo cap.
+Contributors and reviewers sign in with **ORCID**; their ORCID iD becomes Darwin Core `recordedByID` (and
+`identifiedByID` when a reviewer re-identifies a record). Sessions are stored in D1 and carried in an
+`HttpOnly; Secure; SameSite=Lax` cookie. Submissions are protected by **Cloudflare Turnstile**, idempotency keys, a
+30-per-hour limit and a cap of 10 photos of 15 MiB each.
 
-One-time setup per environment (values are secrets; never commit them):
+One-time setup per environment (these are secrets: never commit them, never paste them into chats):
 
-1. **ORCID client.** Staging uses the ORCID sandbox (<https://sandbox.orcid.org/developer-tools>, test accounts only); production uses <https://orcid.org/developer-tools>. Register the redirect URI `https://staging.basinmap.org/api/auth/callback` (staging) or `https://basinmap.org/api/auth/callback` (production).
-2. **Turnstile.** Staging ships with Cloudflare's always-pass test site key (`1x00000000000000000000AA` in `wrangler.jsonc`); pair it with the matching test secret `1x0000000000000000000000000000000AA`, or create a real widget for `staging.basinmap.org`. Production: create a widget for `basinmap.org`, put its site key in `wrangler.jsonc` → `vars.TURNSTILE_SITE_KEY`, and its secret below.
+1. **ORCID client.** Staging uses the ORCID sandbox (<https://sandbox.orcid.org/developer-tools>); production uses
+   <https://orcid.org/developer-tools>. Redirect URI: `https://staging.basinmap.org/api/auth/callback` or
+   `https://basinmap.org/api/auth/callback`.
+2. **Turnstile.** Staging uses Cloudflare's always-pass test key. Production uses a widget for `basinmap.org`, with
+   its site key in `wrangler.jsonc` → `vars.TURNSTILE_SITE_KEY` and its secret below.
 3. **Secrets** (drop `--env staging` for production):
    ```bash
    npx wrangler secret put ORCID_CLIENT_ID --env staging
    npx wrangler secret put ORCID_CLIENT_SECRET --env staging
    openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET --env staging
    npx wrangler secret put TURNSTILE_SECRET --env staging
-   npx wrangler secret put ADMIN_ORCID_IDS --env staging   # comma-separated bare iDs, e.g. 0000-0002-1825-0097
+   npx wrangler secret put ADMIN_ORCID_IDS --env staging          # comma-separated bare iDs
+   npx wrangler secret put DATASET_CONTACT_ORCID --env staging    # dataset contact in the published EML
    ```
 4. **Reviewers.** IDs in `ADMIN_ORCID_IDS` become admins at sign-in. Promote others after their first sign-in:
    ```bash
@@ -126,68 +293,48 @@ One-time setup per environment (values are secrets; never commit them):
      "UPDATE users SET role = 'reviewer' WHERE orcid_id = 'https://sandbox.orcid.org/0000-0000-0000-0000'"
    ```
 
-Until these are set, the API fails closed: `/api/auth/login` returns `503 orcid_not_configured`, submissions are disabled (`/api/config` → `submissions_enabled: false`), and the map stays fully usable.
+Until these are set, the API fails closed: sign-in returns `503 orcid_not_configured`, submissions are off, and the map
+works as usual.
 
 ---
 
-## Publishing to GBIF & Backups (Stage 6)
+## Publishing to GBIF and backups
 
-The Worker publishes the community dataset on its own schedule. A cron trigger (`17 10 * * *` UTC, quiet hours in the Americas) runs `src/worker/publication.ts`:
+A daily cron (`17 10 * * *` UTC) runs `src/worker/publication.ts`:
 
-1. Polls any pending GBIF Data Validator jobs and stores the verdict on the export row.
-2. Reconciles records GBIF has indexed from our dataset (`GBIF_DATASET_KEY`) into D1: `publication_status = 'indexed_by_gbif'` plus `gbif_occurrence_key`.
-3. Rebuilds the Darwin Core Archive from approved records whose licence is compatible with the dataset licence (`CC-BY 4.0` dataset → `CC-BY 4.0` and `CC0 1.0` records). When the record content hash is unchanged it skips the rebuild; otherwise it writes `/exports/archive/<export_id>.zip` (immutable), `/exports/dwca-latest.zip` and `/exports/eml.xml`. Records that are no longer approved are withdrawn and logged in the revision trail.
-4. Submits the new archive to the GBIF Data Validator and asks the GBIF registry to crawl the dataset.
-5. Writes `/exports/status.json` (public; latest export, validator verdict, counts by publication status) and logs the run in `publication_runs`.
+1. Polls pending GBIF Data Validator jobs and stores the verdict.
+2. Marks records GBIF has indexed from our dataset (`GBIF_DATASET_KEY`) as `indexed_by_gbif`.
+3. Rebuilds the Darwin Core Archive from approved records with a compatible licence (CC BY 4.0 dataset: CC BY 4.0 and
+   CC0 records), only when the content changed: `/exports/archive/<export_id>.zip`, `/exports/dwca-latest.zip` and
+   `/exports/eml.xml`. Records no longer approved are withdrawn and logged.
+4. Sends the new archive to the GBIF Data Validator and asks GBIF to crawl the dataset.
+5. Writes `/exports/status.json` and logs the run in `publication_runs`.
 
-Status changes never touch `observations.updated_at`, so Darwin Core `modified` only moves when a record really changes. Staging targets `api.gbif-uat.org`; production targets `api.gbif.org`.
+Staging targets `api.gbif-uat.org`, production `api.gbif.org`. Admins can start a run (`POST
+/api/admin/publication/run`, `{"force": true}` to rebuild anyway). Run history is at `GET
+/api/admin/publication/status`.
 
-**One-time Cloudflare requirement.** Cron triggers need the account to have a `workers.dev` subdomain, even though this Worker keeps `"workers_dev": false`. Without one, `wrangler deploy` fails with `code: 10063`. To create it, open **Workers & Pages** in the Cloudflare dashboard once.
+The GBIF bot account (`GBIF_USER`, `GBIF_PWD`, set with `wrangler secret put`) should be a dedicated account. Without
+it, the archive is still built and served, and the validator and crawl steps are skipped. After GBIF registers the
+dataset, set `GBIF_DATASET_KEY` in `wrangler.jsonc`. `python3 scripts/export_dwca.py` runs the same steps locally
+(`run`, `export`, `validate-gbif --wait`, `reconcile`, `register-uat`).
 
-Admins can trigger a run (`POST /api/admin/publication/run`, body `{"force": true}` to rebuild regardless of the hash). Reviewers and admins can read run history at `GET /api/admin/publication/status`.
-
-**Secrets** (drop `--env staging` for production). Use a dedicated GBIF account for the bot, not a personal one:
-
-```bash
-npx wrangler secret put GBIF_USER --env staging
-npx wrangler secret put GBIF_PWD --env staging
-```
-
-Without them the archive is still built and served, and the validator and crawl steps are skipped. After registering the dataset, set `GBIF_DATASET_KEY` in `wrangler.jsonc` (`env.staging.vars` for UAT). To register on UAT, your GBIF UAT account must be an editor for a publishing organisation and installation:
-
-```bash
-python3 scripts/export_dwca.py register-uat --org-key <ORG_UUID> --installation-key <INSTALLATION_UUID> \
-  --dwca-url https://staging.basinmap.org/api/r2/exports/dwca-latest.zip --dry-run   # drop --dry-run to register
-```
-
-The same pipeline runs locally against the emulator database: `python3 scripts/export_dwca.py run` (or `export`, `validate-gbif --wait`, `reconcile`).
-
-**Workers Free CPU note.** The archive is zipped with the streaming `CompressionStream` API, and reconciliation is capped at 40 pages × 300 records per run. That fits comfortably for thousands of records. If cron runs start failing with CPU-limit errors as the dataset grows, move to Workers Paid (cron CPU up to 15 min) or run `scripts/export_dwca.py` from a scheduled GitHub Action.
+Cron triggers need the Cloudflare account to have a `workers.dev` subdomain (open **Workers & Pages** once), even
+though this Worker keeps `"workers_dev": false`.
 
 ### Nightly D1 backups
 
-`ops/github-workflows/d1-backup.yml` is a GitHub Action. Copy it to `.github/workflows/` to enable it. At 11:47 UTC it does the following:
-
-1. Runs `wrangler d1 export basinmap-db --remote`.
-2. Restores the dump into scratch SQLite and checks integrity and the core tables (`scripts/backup_restore_check.py`).
-3. Compresses and encrypts the dump with [age](https://age-encryption.org).
-4. Keeps it as a workflow artifact:
-
-| Backup | Kept for |
-|---|---|
-| Daily | 7 days |
-| Weekly (Sunday) | 28 days |
-| Monthly (1st) | 90 days |
-
-Optionally, it also copies the backup to S3-compatible storage outside Cloudflare.
+`.github/workflows/d1-backup.yml` runs at 11:47 UTC. It exports the database, test-restores it
+(`scripts/backup_restore_check.py`), compresses and encrypts it with [age](https://age-encryption.org), and keeps it
+as a workflow artifact: daily for 7 days, weekly for 28, monthly for 90. It can also copy it to S3-compatible storage.
 
 ```bash
-age-keygen -o basinmap-backup.key          # keep this private key OFFLINE (password manager / hardware)
-gh secret set BACKUP_AGE_RECIPIENT --body "age1..."   # the public key printed by age-keygen
+age-keygen -o basinmap-backup.key                      # keep the private key offline
+gh secret set BACKUP_AGE_RECIPIENT --body "age1..."    # the public key age-keygen printed
 # optional off-site copy: BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY
 ```
 
-The workflow refuses to run without `BACKUP_AGE_RECIPIENT`. The `CLOUDFLARE_API_TOKEN` secret needs D1 edit permission. To restore:
+To restore:
 
 ```bash
 age -d -i basinmap-backup.key basinmap-db-<stamp>.sql.gz.age | gunzip > restore.sql
@@ -197,39 +344,11 @@ npx wrangler d1 execute basinmap-db-restore --remote --file restore.sql   # into
 
 ---
 
-## Deployment Workflow (`staging` -> `main`)
+## Status (December 2026)
 
-Saving files locally does not alter live sites until committed and pushed to GitHub:
-
-1. **Test changes on Staging (`https://staging.basinmap.org`):**
-   ```bash
-   git checkout staging
-   git add -A
-   git commit -m "Describe your change"
-   git push origin staging
-   ```
-2. **Promote verified changes to Production (`https://basinmap.org`):**
-   ```bash
-   git checkout main
-   git merge staging
-   git push origin main
-   ```
-
-GitHub Actions ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) automatically runs all unit tests, `npx tsc --noEmit`, `scripts/build_dist.py`, D1 migrations, R2 release sync, and `wrangler deploy`.
-
----
-
-## Project Roadmap
-
-| Stage | Status | Scope |
-|---|---|---|
-| **Stage 1** | Complete & Live | Reproducible spatial pipeline, `v0.1.0-demo` PMTiles & HydroBASINS shards, HTTP `206` check, manifest cleanup |
-| **Stage 2** | Complete & Live | Cloudflare Workers Static Assets scaffold, MapLibre GL JS + PMTiles SPA, basin shard inspector, outage resilience |
-| **Stage 3** | Complete & Live | D1 observation/revision/media schema, streaming uploads, EXIF stripping, review workflow, DwC-A `.zip` exporter |
-| **Stage 4** | Live on staging (`v0.2.0`, DOI 10.15468/dl.84n75r) | `ingest_gbif_download.py` (real GBIF DOI download + HydroBASINS), `< 500 MB` partitioning, WebP raster PMTiles, `benchmark_range_pilot.py`; operator steps in [data-pipeline/README.md](data-pipeline/README.md#stage-4-real-gbif--hydrobasins-pilot-release-v020) |
-| **Stage 5** | Code complete; secrets pending | ORCID OAuth + D1 sessions, Turnstile, submission drawer with map picking & photo upload progress, My submissions, reviewer queue with EXIF GPS checks (see [Accounts & spam protection](#accounts--spam-protection-stage-5)) |
-| **Stage 6** | Code complete; GBIF secrets & backup workflow install pending | Cron-driven DwC-A export in the Worker, GBIF Validator + crawl + `indexed_by_gbif` reconciliation, `/exports/status.json`, encrypted nightly D1 backups with restore drill (see [Publishing to GBIF & backups](#publishing-to-gbif--backups-stage-6)) |
-| **Stage 7** | Planned | Public GBIF *Cyprinodontiformes* (Killifish) Backbone Taxonomy, IUCN status & GBIF Occurrence Download pipeline |
-| **Stage 8** | Planned | Public HydroBASINS v1c (L3/L6/L8) & BasinATLAS v1.0 climate/habitat ingestion + spatial join into `< 500 MB` PMTiles & shards |
-| **Stage 9** | Planned | Real OSM/satellite basemaps, genus/synonym/date search, color-coded lettered Species Key & grouped-species tooltips |
-| **Stage 10** | Planned | Zoom-adaptive L3→L6→L8 basins, Basin Report (climate seasonality + habitat metrics), Country Browser & static PNG/PDF map export |
+- **Live on staging:** all features above and six maps. Killifish, cichlids and the invasive watch list are on the
+  current build system. Frogs and rainbowfishes are being rebuilt for the newest features. Willamette still uses the
+  pilot build.
+- **Production:** waiting for promotion from staging, then a production build of each map.
+- **Waiting on account steps:** GBIF publisher endorsement and the bot account, registering the Darwin Core Archive
+  with GBIF (then `GBIF_DATASET_KEY`), the `DATASET_CONTACT_ORCID` secret, and the backup key.

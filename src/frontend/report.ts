@@ -1,4 +1,5 @@
 import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE } from "./establishment.ts";
+import { liftPale } from "./ramps.ts";
 // Stage 10 pure helpers: zoom-adaptive HydroBASINS levels, choropleth metrics and legends,
 // BasinATLAS display factors, the Basin Report (climate chart, habitat indicators, checklist),
 // the country/continent fauna browser, and PNG/PDF map export. No DOM access here, so everything
@@ -68,10 +69,10 @@ export const METRICS: MetricDef[] = [
   { id: "introduced_count", envKey: "", label: "Records stated as introduced", unit: "records", kind: "count", ramp: ORANGES, group: "Native or introduced (as stated)",
     needs: "introduced_count", source: ESTABLISHMENT_SOURCE, about: ESTABLISHMENT_ABOUT },
   { id: "env_air_temp_c", envKey: "air_temp_c", label: "Air temperature, annual mean", unit: "°C", kind: "value", ramp: ["#2c7bb6", "#abd9e9", "#fdae61", "#d7191c"], group: "BasinATLAS environment" },
-  { id: "env_precip_mm", envKey: "precip_mm", label: "Precipitation, annual", unit: "mm", kind: "value", ramp: ["#f7fbff", "#9ecae1", "#4292c6", "#08306b"], group: "BasinATLAS environment" },
+  { id: "env_precip_mm", envKey: "precip_mm", label: "Precipitation, annual", unit: "mm", kind: "value", ramp: ["#c6dbef", "#6baed6", "#2171b5", "#08306b"], group: "BasinATLAS environment" },
   { id: "env_elevation_m", envKey: "elevation_m", label: "Elevation, mean", unit: "m", kind: "value", ramp: ["#e5f5e0", "#c7b98a", "#8c6d31", "#4a3311"], group: "BasinATLAS environment" },
   { id: "env_forest_pc", envKey: "forest_pc", label: "Forest cover", unit: "%", kind: "value", ramp: GREENS, group: "BasinATLAS environment" },
-  { id: "env_lake_pc", envKey: "lake_pc", label: "Lake area (limnicity)", unit: "%", kind: "value", ramp: ["#eff3ff", "#9ecae1", "#3182bd", "#08519c"], group: "BasinATLAS environment" },
+  { id: "env_lake_pc", envKey: "lake_pc", label: "Lake area (limnicity)", unit: "%", kind: "value", ramp: ["#c6dbef", "#6baed6", "#3182bd", "#08519c"], group: "BasinATLAS environment" },
   { id: "env_protected_pc", envKey: "protected_pc", label: "Protected area", unit: "%", kind: "value", ramp: ["#f2f0f7", "#bcbddc", "#807dba", "#4a1486"], group: "BasinATLAS environment" },
   { id: "env_human_footprint", envKey: "human_footprint", label: "Human footprint (0–50)", unit: "index", kind: "value", ramp: ["#ffffcc", "#fd8d3c", "#e31a1c", "#800026"], group: "BasinATLAS environment",
     source: "Human Footprint v2 (Venter et al. 2016), 2009 · CC BY 4.0", about: "Historical 2009 pressure index, not a current habitat assessment." },
@@ -92,6 +93,12 @@ export const METRICS: MetricDef[] = [
     source: "GIEMS-D15 (1993–2004 satellite inputs) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Largest flooded share of this sub-basin seen in the record (local, not the upstream watershed). Not a calendar of wet months, not current floods, and it does not identify individual pools." },
 ];
+
+// No basin with a value may look unshaded: pale first steps get a visible tint (ramps.ts).
+for (const m of METRICS) {
+  m.ramp = liftPale(m.ramp);
+  if (m.bands) m.bands.colors = liftPale(m.bands.colors);
+}
 
 /** GLiM lithological classes as numbered in BasinATLAS `lit_cl_smj` (HydroATLAS v1.0 legends sheet). */
 export const LITHOLOGY_LABELS: Record<number, string> = {

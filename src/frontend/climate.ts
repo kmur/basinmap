@@ -5,6 +5,7 @@
 // (precipitation, mm) on Level 3 and Level 6 basin tiles. Values are WorldClim v1.4 1950-2000
 // averages via BasinATLAS v1.0: long-term normals, not the weather of a given year.
 
+import { liftPale } from "./ramps.ts";
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
   "October", "November", "December"];
 export const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -28,12 +29,15 @@ export const MONTHLY_METRICS: MonthlyMetric[] = [
   { id: "month_air_temp", kind: "monthly", prefix: "env_t", label: "Air temperature by month", unit: "°C",
     ramp: ["#313695", "#4575b4", "#abd9e9", "#ffffbf", "#fdae61", "#d73027", "#a50026"] },
   { id: "month_precip", kind: "monthly", prefix: "env_p", label: "Rainfall by month", unit: "mm",
-    ramp: ["#fff7ec", "#fdd49e", "#c6dbef", "#6baed6", "#2171b5", "#08306b"] },
+    ramp: ["#fdae6b", "#fdd49e", "#c6dbef", "#6baed6", "#2171b5", "#08306b"] },  // dry orange to wet blue
   { id: "season_wet", kind: "season", prefix: "env_p", label: "Rainy season", unit: "months", season: "wet",
     ramp: ["#f7f7f7", "#c6dbef", "#6baed6", "#3182bd", "#08519c", "#08306b"] },
   { id: "season_dry", kind: "season", prefix: "env_p", label: "Dry season", unit: "months", season: "dry",
     ramp: ["#f7f7f7", "#fee6ce", "#fdae6b", "#e6550d", "#a63603", "#7f2704"] },
 ];
+
+// No basin with a value may look unshaded: pale first steps get a visible tint (ramps.ts).
+for (const m of MONTHLY_METRICS) m.ramp = liftPale(m.ramp);
 
 export function monthlyMetricById(id: string): MonthlyMetric | null {
   return MONTHLY_METRICS.find((m) => m.id === id) || null;

@@ -59,7 +59,7 @@ test("defaults stay out of the link; a flat camera has three numbers", () => {
   assert.equal(encodeView({ dataset: "killifish" }), "dataset=killifish");
   assert.equal(encodeView({ level: "auto", hide: [], camera: { lng: 1, lat: 2, zoom: 3, bearing: 0, pitch: 0 } }), "v=1,2,3");
   assert.equal(encodeView({ compare: false, date2: "2026-01-01", comparePos: 50 }), "");
-  assert.equal(opacityDiff({ basins: 0.5, outlines: 1, background: 1, hillshade: 0.55, elevation: 0.6, records: 1, approved: 1 }), undefined);
+  assert.equal(opacityDiff({ basins: 0.65, outlines: 1, background: 1, hillshade: 0.55, elevation: 0.6, records: 1, approved: 1 }), undefined);
   assert.deepEqual(opacityDiff({ basins: 0.2, outlines: 1 }), { basins: 0.2 });
   assert.ok(!hasView(parseView("?dataset=killifish", TODAY)));
   assert.equal(encodeView({ taxon: { kind: "species", label: "Aphanius iberus" } }), "taxon=species:Aphanius%20iberus");
