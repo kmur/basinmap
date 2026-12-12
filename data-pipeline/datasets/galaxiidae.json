@@ -1,0 +1,17 @@
+{
+  "id": "galaxiidae",
+  "title": "Galaxiids (Galaxiidae)",
+  "theme": "Fishes",
+  "description": "Galaxiids of the southern continents (whitebait): many species spend their first months at sea.",
+  "taxa": [
+    {
+      "key": "KV98F",
+      "name": "Galaxiidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Whitebait (juvenile galaxiids) are caught in river mouths and along coasts. Limit chosen before the first build (2026-12-12); check the at-sea counts in its run summary."
+}

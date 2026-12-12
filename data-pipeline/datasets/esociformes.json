@@ -1,0 +1,17 @@
+{
+  "id": "esociformes",
+  "title": "Pikes and mudminnows (Esociformes)",
+  "theme": "Fishes",
+  "description": "Pikes, pickerels and mudminnows of the northern hemisphere.",
+  "taxa": [
+    {
+      "key": "37D",
+      "name": "Esociformes",
+      "rank": "order"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Pike live in brackish Baltic bays. Limit chosen before the first build (2026-12-12); check the at-sea counts in its run summary."
+}

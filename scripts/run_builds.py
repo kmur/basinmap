@@ -10,6 +10,14 @@ cancelled by the queue (GitHub keeps one running and one waiting per target).
     caffeinate -i python3 scripts/run_builds.py                     # production builds copying staging
     python3 scripts/run_builds.py --rebuild --dry-run               # only list what would run
     python3 scripts/run_builds.py --rebuild --dataset cichlidae --dataset default
+    caffeinate -i python3 scripts/run_builds.py --new siluriformes,characiformes   # 2026-12-12: brand-new maps
+
+New maps (--new) are built from their definitions in data-pipeline/datasets/ (a fresh GBIF download, version
+v0.1.0-<id>) on staging, and each is then made live there with "Switch live release", which adds it to the menu.
+The definitions must already be on the staging branch (ship first).
+
+The script waits while another run_builds.py is running on this Mac, so a second queue can be started at any time
+and begins when the first one has finished.
 
 Needs the GitHub CLI (`gh`), signed in. Keep the Mac awake and online while it runs (`caffeinate -i` does
 that while the lid is open); the builds themselves run on GitHub, so if the script stops, running builds
@@ -19,17 +27,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import production_plan as pp  # noqa: E402
 
 WORKFLOW = "build-release.yml"
+SWITCH = "switch-release.yml"
+DATASETS = Path(__file__).resolve().parents[1] / "data-pipeline" / "datasets"
 Runner = Callable[[List[str]], str]
 
 
@@ -54,24 +65,32 @@ def dispatch_args(inputs: Dict[str, str]) -> List[str]:
     return args
 
 
+ACTIVE = ("queued", "in_progress", "waiting", "pending", "requested")
+
+
 def active_builds(run: Runner) -> List[Dict[str, Any]]:
-    runs = json.loads(run(["run", "list", "--workflow", WORKFLOW, "--limit", "20",
-                           "--json", "databaseId,status,displayTitle"]) or "[]")
-    return [r for r in runs if r.get("status") in ("queued", "in_progress", "waiting", "pending", "requested")]
+    """Builds and switches still running or waiting (both use the same per-target queue on GitHub)."""
+    out: List[Dict[str, Any]] = []
+    for wf in (WORKFLOW, SWITCH):
+        runs = json.loads(run(["run", "list", "--workflow", wf, "--limit", "20",
+                               "--json", "databaseId,status,displayTitle"]) or "[]")
+        out += [r for r in runs if r.get("status") in ACTIVE]
+    return out
 
 
-def run_ids(run: Runner) -> set:
-    runs = json.loads(run(["run", "list", "--workflow", WORKFLOW, "--limit", "20", "--json", "databaseId"]) or "[]")
+def run_ids(run: Runner, workflow: str = WORKFLOW) -> set:
+    runs = json.loads(run(["run", "list", "--workflow", workflow, "--limit", "20", "--json", "databaseId"]) or "[]")
     return {int(r["databaseId"]) for r in runs}
 
 
-def find_run(run: Runner, title: str, before: set, tries: int = 30, wait: Callable[[float], None] = time.sleep) -> int:
-    """The id of the new run with this name (one that was not listed before it was started)."""
+def find_run(run: Runner, title: Optional[str], before: set, tries: int = 30, wait: Callable[[float], None] = time.sleep,
+             workflow: str = WORKFLOW) -> int:
+    """The id of the new run with this name (any name when None) that was not listed before it was started."""
     for _ in range(tries):
-        runs = json.loads(run(["run", "list", "--workflow", WORKFLOW, "--limit", "10",
+        runs = json.loads(run(["run", "list", "--workflow", workflow, "--limit", "10",
                                "--json", "databaseId,displayTitle"]) or "[]")
         for r in runs:
-            if r.get("displayTitle") == title and int(r["databaseId"]) not in before:
+            if (title is None or r.get("displayTitle") == title) and int(r["databaseId"]) not in before:
                 return int(r["databaseId"])
         wait(5)
     raise RuntimeError(f"started '{title}' but could not find its run on GitHub")
@@ -101,8 +120,61 @@ def order(rows: List[Dict[str, Any]], wanted: Optional[List[str]]) -> List[Dict[
     return sorted(rows, key=lambda r: int(r.get("records") or 0))
 
 
+def other_queues(own: Sequence[int], run_cmd: Callable[[List[str]], str] = lambda a: subprocess.run(a, capture_output=True, text=True).stdout) -> List[int]:
+    """Process ids of other run_builds.py queues on this Mac (``own``: this process and its caffeinate parent)."""
+    pids = []
+    for line in run_cmd(["pgrep", "-f", "scripts/run_builds.py"]).split():
+        if line.isdigit() and int(line) not in own:
+            pids.append(int(line))
+    return pids
+
+
+def new_map_rows(ids: List[str], defs: Path = DATASETS) -> List[Dict[str, Any]]:
+    """Build rows for brand-new maps from their definitions: fresh GBIF download, v0.1.0-<id>, then switch live."""
+    sys.path.insert(0, str(defs.parent))
+    import datasets as ds  # noqa: E402
+    rows = []
+    for mid in ids:
+        d = ds.load(mid, defs)
+        rows.append({"dataset": mid, "title": d["title"], "records": 0, "problems": [], "switch": True,
+                     "inputs": {"version": f"v0.1.0-{mid}", "dataset": mid, "download_key": "", "target": "staging", "publish": "true"}})
+    return rows
+
+
+def switch_live(run: Runner, i: Dict[str, str], poll: float, wait: Callable[[float], None], say: Callable[[str], None]) -> str:
+    """Run "Switch live release" for a new map so it serves this version and is listed in the menu."""
+    before = run_ids(run, SWITCH)
+    ref = "staging" if i["target"] == "staging" else "main"
+    run(["workflow", "run", SWITCH, "--ref", ref, "-f", f"target={i['target']}", "-f", f"version={i['version']}",
+         "-f", f"dataset={i['dataset']}"])
+    run_id = find_run(run, None, before, wait=wait, workflow=SWITCH)
+    say(f"      switching live: run {run_id}")
+    return wait_for(run, run_id, poll, wait, say)
+
+
+def mark_new_on(rows: List[Dict[str, Any]], live_ids: set) -> List[Dict[str, Any]]:
+    """Maps the target site does not list yet need "Switch live release" after their build (the build alone
+    publishes the files but leaves the menu to the switch)."""
+    for r in rows:
+        if r["dataset"] != "default" and r["dataset"] not in live_ids:
+            r["switch"] = True
+    return rows
+
+
+def site_map_ids(site: str, get: Callable[[str], Any] = pp.fetch_json) -> set:
+    site = site.rstrip("/")
+    pub = str(get(site + "/api/config").get("public_data_url") or "/api/r2").rstrip("/")
+    data = pub if pub.startswith("http") else site + pub
+    return {str(d.get("id")) for d in get(data + "/releases/datasets.json").get("datasets") or []}
+
+
 def run_all(rows: List[Dict[str, Any]], run: Runner = gh, poll: float = 60, wait: Callable[[float], None] = time.sleep,
-            say: Callable[[str], None] = print) -> int:
+            say: Callable[[str], None] = print, queues: Callable[[], List[int]] = lambda: []) -> int:
+    others = queues()
+    if others:
+        say(f"  waiting for the other build queue on this Mac to finish (process {', '.join(map(str, others))})")
+        while queues():
+            wait(poll)
     busy = active_builds(run)
     while busy:
         say("  waiting for builds already running: " + ", ".join(str(b.get("displayTitle")) for b in busy))
@@ -118,6 +190,9 @@ def run_all(rows: List[Dict[str, Any]], run: Runner = gh, poll: float = 60, wait
         say(f"      run {run_id}: https://github.com/kmur/basinmap/actions/runs/{run_id}")
         conclusion = wait_for(run, run_id, poll, wait, say)
         say(f"      {datetime.now().strftime('%H:%M')}  {title}: {conclusion}")
+        if conclusion == "success" and r.get("switch"):
+            conclusion = switch_live(run, i, poll, wait, say)
+            say(f"      {datetime.now().strftime('%H:%M')}  {r['dataset']} live on {i['target']}: {conclusion}")
         if conclusion != "success":
             left = [x["dataset"] for x in rows[n:]]
             say(f"\nSTOPPED: {title} ended '{conclusion}'. Not started: {', '.join(left) or 'none'}.")
@@ -129,20 +204,32 @@ def run_all(rows: List[Dict[str, Any]], run: Runner = gh, poll: float = 60, wait
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rebuild", action="store_true", help="Staging rebuilds (next version, same GBIF download)")
+    ap.add_argument("--new", default="", help="Comma-separated ids of brand-new maps to build on staging and switch live")
     ap.add_argument("--site", default="https://staging.basinmap.org")
     ap.add_argument("--dataset", action="append", default=None, help="Only these maps, in this order (repeatable)")
     ap.add_argument("--skip", default="", help="Comma-separated map ids to leave out")
     ap.add_argument("--dry-run", action="store_true", help="List the builds and stop")
     ap.add_argument("--poll", type=float, default=60, help="Seconds between status checks")
     args = ap.parse_args(argv)
-    rows = order(pp.plan(args.site, args.dataset, [s for s in args.skip.split(",") if s], rebuild=args.rebuild), args.dataset)
+    if args.new:
+        rows = new_map_rows([x.strip() for x in args.new.split(",") if x.strip()])
+    else:
+        rows = order(pp.plan(args.site, args.dataset, [s for s in args.skip.split(",") if s], rebuild=args.rebuild), args.dataset)
+        if not args.rebuild:  # production: maps new to basinmap.org also need their switch there
+            rows = mark_new_on(rows, site_map_ids("https://basinmap.org"))
     if not rows:
         print("Nothing to build.")
         return 1
     problems = [(r["dataset"], p) for r in rows for p in r["problems"]]
-    print(("Staging rebuilds" if args.rebuild else "Production builds") + ", one after another:")
+    kind = "New maps on staging" if args.new else "Staging rebuilds" if args.rebuild else "Production builds"
+    print(kind + ", one after another:")
     for r in rows:
-        print(f"  {r['dataset']:18} {r['inputs']['version']:26} {int(r['records']):>9,} records  download {r['inputs']['download_key']}")
+        if r.get("switch") and not r["inputs"].get("download_key"):
+            print(f"  {r['dataset']:20} {r['inputs']['version']:30} new GBIF download, then Switch live release")
+        elif r.get("switch"):
+            print(f"  {r['dataset']:18} {r['inputs']['version']:26} {int(r['records']):>9,} records  download {r['inputs']['download_key']}, then Switch live release (new there)")
+        else:
+            print(f"  {r['dataset']:18} {r['inputs']['version']:26} {int(r['records']):>9,} records  download {r['inputs']['download_key']}")
     for did, p in problems:
         print(f"  PROBLEM {did}: {p}")
     if problems:
@@ -150,7 +237,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     if args.dry_run:
         return 0
-    return run_all(rows, poll=args.poll)
+    return run_all(rows, poll=args.poll, queues=lambda: other_queues((os.getpid(), os.getppid())))
 
 
 if __name__ == "__main__":

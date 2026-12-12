@@ -30,7 +30,7 @@ COL_XR = "7ddf754f-d193-4cc9-b351-99906754a03b"
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 COL_KEY = re.compile(r"^[0-9A-Z]{1,12}$")
 RANKS = {"kingdom", "phylum", "class", "order", "family", "subfamily", "tribe", "genus", "species", "subspecies"}
-THEMES = {"Fishes", "Amphibians", "Invasive species", "Regional", "Other"}
+THEMES = {"Fishes", "Amphibians", "Invertebrates", "Invasive species", "Regional", "Other"}
 BASIS = ["HUMAN_OBSERVATION", "MACHINE_OBSERVATION", "OBSERVATION", "OCCURRENCE", "PRESERVED_SPECIMEN",
          "MATERIAL_SAMPLE", "MATERIAL_CITATION"]
 

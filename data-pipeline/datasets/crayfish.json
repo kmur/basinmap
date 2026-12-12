@@ -1,0 +1,27 @@
+{
+  "id": "crayfish",
+  "title": "Freshwater crayfish (Astacidae, Cambaridae, Parastacidae)",
+  "theme": "Invertebrates",
+  "description": "Freshwater crayfish of the northern hemisphere (Astacidae, Cambaridae) and the southern (Parastacidae), with several invasive species.",
+  "taxa": [
+    {
+      "key": "7NG28",
+      "name": "Astacidae",
+      "rank": "family"
+    },
+    {
+      "key": "7NG9Q",
+      "name": "Cambaridae",
+      "rank": "family"
+    },
+    {
+      "key": "7NKBZ",
+      "name": "Parastacidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Rough coastal coordinates. Limit chosen before the first build (2026-12-12); check the at-sea counts in its run summary."
+}

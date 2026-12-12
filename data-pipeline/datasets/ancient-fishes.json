@@ -1,0 +1,37 @@
+{
+  "id": "ancient-fishes",
+  "title": "Ancient fishes: sturgeons, gars, bowfin, bichirs, bonytongues",
+  "theme": "Fishes",
+  "description": "Old lineages of ray-finned fishes: sturgeons and paddlefish, gars, bowfin, bichirs and reedfishes, and the bonytongues (arapaima, arowanas, elephantfishes). Sturgeons are among the most threatened and most traded fishes.",
+  "taxa": [
+    {
+      "key": "MJ",
+      "name": "Acipenseriformes",
+      "rank": "order"
+    },
+    {
+      "key": "3FS",
+      "name": "Lepisosteiformes",
+      "rank": "order"
+    },
+    {
+      "key": "NX",
+      "name": "Amiiformes",
+      "rank": "order"
+    },
+    {
+      "key": "3VN",
+      "name": "Polypteriformes",
+      "rank": "order"
+    },
+    {
+      "key": "3QH",
+      "name": "Osteoglossiformes",
+      "rank": "order"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 25,
+  "offshore_note": "Sturgeons feed at sea and along coasts before running up rivers to spawn. Limit chosen before the first build (2026-12-12); check the at-sea counts in its run summary."
+}

@@ -91,6 +91,40 @@ class TestRunBuilds(unittest.TestCase):
         self.assertEqual(rb.run_title({"dataset": "", "version": "v1", "target": "production", "publish": "true"}), "main map v1 to production")
         self.assertEqual(rb.dispatch_args({"version": "v1", "target": "production"})[:5], ["workflow", "run", "build-release.yml", "--ref", "main"])
 
+    def test_new_maps_build_then_switch_live(self) -> None:
+        rows = rb.new_map_rows(["siluriformes", "crayfish"])
+        self.assertEqual([r["inputs"]["version"] for r in rows], ["v0.1.0-siluriformes", "v0.1.0-crayfish"])
+        self.assertTrue(all(r["switch"] and r["inputs"]["download_key"] == "" for r in rows))
+        fake = FakeGh({})
+        said = []
+        self.assertEqual(rb.run_all(rows, run=fake, poll=0, wait=lambda s: None, say=said.append), 0)
+        self.assertEqual([t for t, _ in fake.dispatched], [
+            "siluriformes v0.1.0-siluriformes to staging", "siluriformes v0.1.0-siluriformes to staging (not published)",
+            "crayfish v0.1.0-crayfish to staging", "crayfish v0.1.0-crayfish to staging (not published)"])
+        self.assertTrue(any("siluriformes live on staging: success" in s for s in said))
+        with self.assertRaises(ValueError):
+            rb.new_map_rows(["no-such-map"])
+
+    def test_production_switches_maps_new_there(self) -> None:
+        rows = [row("cichlidae", "v0.1.3-cichlidae", 1), row("siluriformes", "v0.1.0-siluriformes", 2), row("default", "v0.14.2", 3)]
+        for r in rows:
+            r["inputs"]["target"] = "production"
+        rb.mark_new_on(rows, {"default", "cichlidae"})
+        self.assertEqual([bool(r.get("switch")) for r in rows], [False, True, False])
+        files = {"https://basinmap.org/api/config": {"public_data_url": "https://data.basinmap.org"},
+                 "https://data.basinmap.org/releases/datasets.json": {"datasets": [{"id": "default"}, {"id": "cichlidae"}]}}
+        self.assertEqual(rb.site_map_ids("https://basinmap.org", files.__getitem__), {"default", "cichlidae"})
+        fake = FakeGh({})
+        rb.run_all(rows[1:2], run=fake, poll=0, wait=lambda s: None, say=lambda s: None)
+        self.assertEqual(fake.dispatched[1][1], "main", "production switches run from main")
+
+    def test_waits_for_another_queue_on_this_mac(self) -> None:
+        self.assertEqual(rb.other_queues((10, 9), run_cmd=lambda a: "9\n10\n42\n"), [42])
+        calls = iter([[42], [42], []])
+        said = []
+        rb.run_all(self.rows[:1], run=FakeGh({}), poll=0, wait=lambda s: None, say=said.append, queues=lambda: next(calls))
+        self.assertIn("other build queue", said[0])
+
     def test_run_name_matches_the_workflow(self) -> None:
         wf = (ROOT / "ops" / "github-workflows" / "build-release.yml").read_text()
         self.assertIn('''run-name: "${{ inputs.dataset || 'main map' }} ${{ inputs.version }} to ${{ inputs.target }}${{ !inputs.publish && ' (not published)' || '' }}"''', wf)

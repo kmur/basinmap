@@ -1,0 +1,17 @@
+{
+  "id": "siluriformes",
+  "title": "Catfishes (Siluriformes)",
+  "theme": "Fishes",
+  "description": "Catfishes worldwide, freshwater and coastal (sea catfishes included). At about 1.5 million records the largest map so far: the build-size test.",
+  "taxa": [
+    {
+      "key": "6236K",
+      "name": "Siluriformes",
+      "rank": "order"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Sea catfishes (Ariidae, Plotosidae) live in estuaries and along coasts. Limit chosen before the first build (2026-12-12); check the at-sea counts in its run summary."
+}

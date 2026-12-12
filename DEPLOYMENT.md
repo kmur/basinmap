@@ -117,6 +117,9 @@ the production builds that copy them. To run them one after another without star
 `caffeinate -i python3 scripts/run_builds.py --rebuild` (staging) or `caffeinate -i python3 scripts/run_builds.py`
 (production). It starts each build when the previous one has succeeded, smallest map first, and stops at the first
 failure. Add `--dry-run` to see the list first. Keep the Mac awake and online while it runs.
+New maps: add a definition in `data-pipeline/datasets/`, ship it, then `caffeinate -i python3 scripts/run_builds.py --new <id>,<id>`:
+each gets a fresh GBIF download (version v0.1.0-<id>) and is switched live on staging. A second queue started while
+another runs waits for it. The production run later switches maps that basinmap.org does not list yet.
 
 Other workflows:
 

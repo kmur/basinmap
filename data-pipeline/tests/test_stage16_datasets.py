@@ -40,7 +40,11 @@ class Definitions(unittest.TestCase):
         """2026-12-11: killifish keep bay and lagoon records up to 10 km out. 2026-12-12: frogs, cichlids and rainbowfishes
         10 km too; invasive fishes 25 km (carp in the IJsselmeer, which the coastline draws as sea)."""
         limits = {d["id"]: d.get("offshore_max_km", 1) for d in datasets.all_definitions()}
-        self.assertEqual(limits, {"default": 10, "dendrobatidae": 10, "cichlidae": 10, "melanotaeniidae": 10, "invasive-watch": 25})
+        self.assertEqual({k: limits[k] for k in ("default", "dendrobatidae", "cichlidae", "melanotaeniidae", "invasive-watch")},
+                         {"default": 10, "dendrobatidae": 10, "cichlidae": 10, "melanotaeniidae": 10, "invasive-watch": 25})
+        # 2026-12-12: new maps: 25 km for sturgeons and lampreys (they live at sea), 10 km for the rest
+        self.assertEqual({k: v for k, v in limits.items() if v == 25}, {"invasive-watch": 25, "ancient-fishes": 25, "petromyzontiformes": 25})
+        self.assertTrue(all(v in (10, 25) for v in limits.values()), limits)
         with tempfile.TemporaryDirectory() as tmp:
             env = datasets.resolve("default", queries=Path(tmp))
             self.assertEqual(env["OFFSHORE_MAX_KM"], "10")
