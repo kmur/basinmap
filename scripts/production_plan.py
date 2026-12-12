@@ -8,6 +8,7 @@ DOI, no new GBIF download). Also prints a ready `gh workflow run` command for ea
 
     python3 scripts/production_plan.py                    # every map in staging's menu
     python3 scripts/production_plan.py --dataset cichlidae
+    python3 scripts/production_plan.py --rebuild          # 2026-12-12: staging rebuilds, next version, same download
 
 Read-only; standard library only.
 """
@@ -66,6 +67,22 @@ def build_inputs(dataset_id: str, manifest: Dict[str, Any]) -> Dict[str, str]:
     }
 
 
+VERSION = re.compile(r"^(v\d+\.\d+\.)(\d+)(.*)$")
+
+
+def next_version(version: str) -> str:
+    """v0.14.1 -> v0.14.2, v0.1.2-cichlidae -> v0.1.3-cichlidae."""
+    m = VERSION.match(version or "")
+    if not m:
+        raise ValueError(f"cannot bump version {version!r}")
+    return f"{m.group(1)}{int(m.group(2)) + 1}{m.group(3)}"
+
+
+def rebuild_inputs(inputs: Dict[str, str]) -> Dict[str, str]:
+    """A staging rebuild of the same records (same GBIF download) under the next version."""
+    return {**inputs, "version": next_version(inputs["version"]), "target": "staging"}
+
+
 def definition_changes(dataset_id: str, counts: Dict[str, Any], defs: Path = DEFS) -> List[str]:
     """Rules in the map's definition file that differ from what its staging release was built with."""
     path = defs / f"{dataset_id}.json"
@@ -82,7 +99,8 @@ def definition_changes(dataset_id: str, counts: Dict[str, Any], defs: Path = DEF
     return out
 
 
-def plan(site: str, only: Optional[List[str]], skip: List[str], get: Optional[Callable[[str], Any]] = None) -> List[Dict[str, Any]]:
+def plan(site: str, only: Optional[List[str]], skip: List[str], get: Optional[Callable[[str], Any]] = None,
+         rebuild: bool = False) -> List[Dict[str, Any]]:
     get = get or fetch_json
     site = site.rstrip("/")
     cfg = get(site + "/api/config")
@@ -99,17 +117,21 @@ def plan(site: str, only: Optional[List[str]], skip: List[str], get: Optional[Ca
         problems = []
         if not inputs["download_key"]:
             problems.append("no GBIF download key in the staging release: the build would request a new download")
-        if "group_bins" not in (m.get("layers") or {}):
-            problems.append("built before the current build system: rebuild on staging first")
-        for change in definition_changes(did, m.get("counts") or {}):
-            problems.append(f"{change}: rebuild on staging first, so production copies a checked release")
+        if rebuild:
+            inputs = rebuild_inputs(inputs)  # a rebuild settles the two checks below
+        else:
+            if "group_bins" not in (m.get("layers") or {}):
+                problems.append("built before the current build system: rebuild on staging first")
+            for change in definition_changes(did, m.get("counts") or {}):
+                problems.append(f"{change}: rebuild on staging first, so production copies a checked release")
         out.append({"dataset": did, "title": d.get("title", ""), "doi": (m.get("provenance") or {}).get("gbif_doi", ""),
                     "records": (m.get("counts") or {}).get("occurrences", 0), "inputs": inputs, "problems": problems})
     return out
 
 
 def gh_command(inputs: Dict[str, str]) -> str:
-    parts = ["gh", "workflow", "run", "build-release.yml", "--ref", "main"]
+    ref = "staging" if inputs.get("target") == "staging" else "main"
+    parts = ["gh", "workflow", "run", "build-release.yml", "--ref", ref]
     for k, v in inputs.items():
         parts += ["-f", f"{k}={v}"]
     return " ".join(shlex.quote(p) for p in parts)
@@ -120,9 +142,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--site", default="https://staging.basinmap.org")
     ap.add_argument("--dataset", action="append", default=None, help="Only this dataset id (repeatable)")
     ap.add_argument("--skip", default="", help="Comma-separated ids to leave out")
+    ap.add_argument("--rebuild", action="store_true",
+                    help="Staging rebuilds instead: the next version of each map from the same GBIF download")
     args = ap.parse_args(argv)
     skip = [s for s in args.skip.split(",") if s]
-    rows = plan(args.site, args.dataset, skip)
+    rows = plan(args.site, args.dataset, skip, rebuild=args.rebuild)
+    where = "staging" if args.rebuild else "main"
     bad = 0
     for r in rows:
         i = r["inputs"]
@@ -131,11 +156,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         for p in r["problems"]:
             bad += 1
             print(f"   PROBLEM: {p}")
-        print("   Actions > Build data release > Run workflow, use workflow from: main, then:")
+        print(f"   Actions > Build data release > Run workflow, use workflow from: {where}, then:")
         for k, v in i.items():
             print(f"     {k:20} {v if v != '' else '(blank)'}")
         print("   or: " + gh_command(i))
-    print(f"\n{len(rows)} production build(s); run them one after another." + (f" {bad} problem(s) above." if bad else ""))
+    kind = "staging rebuild(s)" if args.rebuild else "production build(s)"
+    print(f"\n{len(rows)} {kind}; run them one after another." + (f" {bad} problem(s) above." if bad else ""))
     return 1 if bad else 0
 
 

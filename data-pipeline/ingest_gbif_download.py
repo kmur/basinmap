@@ -68,6 +68,7 @@ from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load
                         tile_monthly_spec, tile_scalars)  # noqa: E402
 import coastal  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
+import admin1 as admin1_mod  # noqa: E402
 from exclusions import is_paleontology  # noqa: E402
 from sensitive import build as build_sensitive  # noqa: E402
 import locality_index  # noqa: E402
@@ -738,6 +739,8 @@ def build_release_from_download(
     landmask_member: str = "",
     offshore_max_km: float = 1.0,
     island_basins: bool = True,
+    admin1: Optional[Path] = None,
+    admin1_near_km: float = 10.0,
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -818,6 +821,7 @@ def build_release_from_download(
     species_totals: Dict[int, Dict[str, Any]] = {}
     level_rows: List[Any] = []  # compact rows re-joined against extra HydroBASINS levels
     country_stats: Dict[str, Dict[str, Any]] = {}  # Stage 10 fauna browser (GBIF countryCode)
+    state_rows: List[Tuple[float, float, str, Any, str, str, int]] = []  # 2026-12-12: states/provinces (admin1.py)
 
     deferred: List[Dict[str, Any]] = []  # Stage 16 part 3: records outside every polygon, measured after the loop
     snapped = 0
@@ -834,6 +838,10 @@ def build_release_from_download(
         yr = rec["year"]
         add_country_record(country_stats, rec.get("countryCode", ""), rec["lon"], rec["lat"], sk,
                            rec["species"] or "", rec["family"] or "", yr)
+        if admin1 is not None:
+            cc = (rec.get("countryCode") or "").strip().upper()
+            state_rows.append((rec["lon"], rec["lat"], "" if cc == "ZZ" else cc, sk, rec["species"] or "",
+                               rec["family"] or "", yr or 0))
         if extra_levels:
             level_rows.append((rec["lon"], rec["lat"], sk or ("" if string_keys else 0), rec["species"] or "", rec["family"] or "",
                                rec["iucnRedListCategory"] or "", yr or 0, rec.get("establishmentMeans", ""),
@@ -1104,6 +1112,22 @@ def build_release_from_download(
         json.dumps(country_doc, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
     countries_path = f"/releases/{version}/countries.json"
     log(f"countries: {len(country_doc['countries'])} ({len(country_doc['continents'])} continents)")
+
+    # --- States and provinces (2026-12-12): Natural Earth admin-1 within each record's own country -----
+    states_layer: Dict[str, Any] = {}
+    if admin1 is not None:
+        regions, region_rings = admin1_mod.load_regions(Path(admin1))
+        which, how = admin1_mod.assign(regions, region_rings, [(r[0], r[1], r[2]) for r in state_rows], admin1_near_km)
+        states_doc = admin1_mod.build_states_summary(regions, state_rows, which, country_iucn, THREATENED_IUCN,
+                                                     version, admin1_near_km, how)
+        (staging_dir / "states.json").write_text(
+            json.dumps(states_doc, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+        states_layer = {"path": f"/releases/{version}/states.json", "count": len(states_doc["states"]),
+                        "schema": states_doc["schema"], "near_km": admin1_near_km, "assignment": how,
+                        "source": {"file": Path(admin1).name, "citation": admin1_mod.NE_CITATION}}
+        log(f"states: {len(states_doc['states'])} divisions; records inside {how['inside']:,}, within "
+            f"{admin1_near_km:g} km {how['near']:,}, no state {how['none'] + how['no_divisions'] + how['no_country']:,}")
+        del state_rows[:], region_rings
 
     # --- BasinATLAS environment (Stage 8) ----------------------------------------------------
     atlas_by_level: Dict[int, Dict[str, Any]] = {}
@@ -1466,6 +1490,7 @@ def build_release_from_download(
                if species_index_path else {}),
             "countries": {"path": countries_path, "count": len(country_doc["countries"]),
                           "schema": country_doc["schema"]},
+            **({"states": states_layer} if states_layer else {}),
             "network": network_layers,
             "cooccurrence": {"path": f"/releases/{version}/cooccurrence.json", "level": level,
                              "schema": "basinmap-cooccurrence/1"},
@@ -1594,6 +1619,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                        help="Finer land polygons (GSHHG shapefile zip, .shp or GeoJSON) for the coastal rule; "
                             "a missing file is skipped")
         s.add_argument("--landmask-member", default="", help="Shapefile inside the zip, e.g. GSHHS_shp/h/GSHHS_h_L1.shp")
+        s.add_argument("--admin1", type=Path, default=None,
+                       help="Natural Earth ne_10m_admin_1_states_provinces (.shp with its .dbf beside it, a folder or "
+                            "a zip): write states.json (states and provinces); a missing file is skipped")
+        s.add_argument("--admin1-near-km", type=float, default=10.0,
+                       help="Records outside their country's divisions go to the nearest one within this many km")
         s.add_argument("--offshore-max-km", type=float, default=1.0,
                        help="With --landmask, leave out records at sea more than this many km from the shoreline "
                             "(0 = keep them all)")
@@ -1680,6 +1710,8 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         landmask_member=args.landmask_member,
         offshore_max_km=args.offshore_max_km,
         island_basins=args.island_basins,
+        admin1=args.admin1 if args.admin1 and (Path(args.admin1).exists()) else None,
+        admin1_near_km=args.admin1_near_km,
     )
 
 

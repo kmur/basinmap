@@ -54,6 +54,14 @@ def summary_markdown(m: Dict[str, Any]) -> str:
     if "dropped_offshore" in c:
         lines.append(f"| Left out: at sea, more than {c.get('offshore_max_km', 1)} km from the shore | "
                      f"{_n(c.get('dropped_offshore', 0))} |")
+    st = (m.get("layers") or {}).get("states")  # 2026-12-12: states and provinces
+    if isinstance(st, dict):
+        how = st.get("assignment") or {}
+        none = sum(int(how.get(k, 0) or 0) for k in ("none", "no_divisions", "no_country"))
+        lines.append(f"| States and provinces | {_n(st.get('count'))} with records; {_n(how.get('inside', 0))} records inside one, "
+                     f"{_n(how.get('near', 0))} within {st.get('near_km', '')} km, {_n(none)} in none |")
+    else:
+        lines.append("| States and provinces | not in this build (no Natural Earth file) |")
     for key, label in (("dropped_offshore_species", "species"), ("dropped_offshore_countries", "countries")):
         top = c.get(key) or []
         if top:

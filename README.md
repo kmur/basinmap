@@ -54,6 +54,11 @@ countries), countries, photos, a range check and a full printable report. A seco
 publishers wrote on records (for example "Cap Esterias" or a collector's field number), including records without
 coordinates that can then be placed.
 
+**Countries, states and provinces.** Every map lists its countries, and builds since 12 December 2026 also list states
+and provinces. Each place has a species list and report. Several places can be ticked and combined into one list (for
+example Texas and Oklahoma, or Panama and Costa Rica), showing which species are in all of them or only one, with a
+CSV and a link that reopens the same selection, also in the other maps.
+
 **Your localities.** People can upload their own locality lists to see which basin each falls in, fix positions, and
 export the result as CSV or a Darwin Core Archive.
 
@@ -82,6 +87,9 @@ basinmap.org uses **public scientific data only**:
   families and genera. The older GBIF Backbone is still supported for legacy builds.
 - **Basins and environment:** HydroSHEDS **HydroBASINS v1c** (CC BY 4.0) and **BasinATLAS v1.0** (CC BY 4.0).
 - **Coastline:** **GSHHG 2.3.7** full-resolution shoreline, for the at-sea rule below.
+- **States and provinces:** **Natural Earth admin-1, 1:10m (v5.1.2)**, public domain. A record's country is GBIF's
+  country code; its state or province is the division of that country it lies in, or the nearest one within 10 km
+  (coasts and border rivers).
 - **Photos:** images attached to GBIF records, shown through GBIF's image cache, each under its own licence.
 
 Each build applies the same rules, and every count they produce is in the release information and on the map's
@@ -218,7 +226,7 @@ The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the de
 │   ├── release_tiling.py, pmtiles_writer.py   # vector tiles and PMTiles archives
 │   ├── hydrobasins.py, hydroatlas.py, basin_levels.py, landmask.py, coastal.py
 │   ├── taxonomy.py, col_taxonomy.py           # species index from the Catalogue of Life
-│   ├── locality_index.py, alerts.py, spread.py, network.py, countries.py, sensitive.py, griis.py
+│   ├── locality_index.py, alerts.py, spread.py, network.py, countries.py, admin1.py, sensitive.py, griis.py
 │   ├── exclusions.py, record_drops.py, release_summary.py, publish_release.py, refresh_plan.py
 │   └── tests/
 ├── integrations/wordpress/     # the WordPress plugin and its test checklist
@@ -308,8 +316,8 @@ Each release has its own GBIF download DOI, so cite the release you used.
 
 - **Live on basinmap.org since 12 December 2026:** all features above and five maps, each built from its own GBIF
   download. The Willamette Basin pilot map was retired from the menu the same day.
-- **Next:** several countries at once (done), then states and provinces as places on every record, faster builds, and
-  a standard TypeScript build step.
+- **Done after launch:** several countries at once, states and provinces (each map shows them after its next
+  rebuild), cached downloads for faster builds, and TypeScript's own transpiler for the front-end build.
 - **Waiting on account steps:** GBIF publisher endorsement and the bot account, registering the Darwin Core Archive
   with GBIF (then `GBIF_DATASET_KEY`), the `DATASET_CONTACT_ORCID` secret, and the backup key (see
   [DEPLOYMENT.md](DEPLOYMENT.md)).

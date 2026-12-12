@@ -342,6 +342,33 @@ jobs:
           ls -l "$ZIP"
           sha256sum "$ZIP"
 
+      # 2026-12-12: states and provinces (states.json). Natural Earth v5.1.2, public domain, pinned by SHA-256.
+      - name: Cache the Natural Earth states and provinces
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/admin1
+          key: ne-admin1-10m-5.1.2
+
+      - name: Fetch the Natural Earth states and provinces (about 36 MB; states.json is skipped if this fails)
+        continue-on-error: true
+        run: |
+          mkdir -p "$WORK/admin1"
+          BASE="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/10m_cultural"
+          ok=1
+          for pair in "shp c6f5c8b4b1320d9417033762419c6df1eb423989cd880fba78ea0b1e3522cbe4" \
+                      "dbf 445a8a9bea889634faf0af18081830df0b05b8471fc6af8dc42aecdd7a71bba1"; do
+            set -- $pair
+            F="$WORK/admin1/ne_10m_admin_1_states_provinces.$1"
+            if [ -s "$F" ] && [ "$(sha256sum "$F" | cut -d' ' -f1)" = "$2" ]; then echo "$1 from the Actions cache"; continue; fi
+            rm -f "$F"
+            curl -fL --retry 3 --retry-delay 10 -o "$F" "$BASE/$(basename "$F")" || true
+            if [ ! -s "$F" ] || [ "$(sha256sum "$F" | cut -d' ' -f1)" != "$2" ]; then
+              echo "::warning::Natural Earth $1 missing or changed (SHA-256); building without states and provinces"
+              rm -f "$F"; ok=0
+            fi
+          done
+          [ "$ok" = 1 ] && ls -l "$WORK/admin1" || rm -f "$WORK"/admin1/ne_10m_admin_1_states_provinces.*
+
       - name: Build release
         run: |
           LEVEL=$(printf '%02d' "${{ inputs.hydrobasins_level }}")
@@ -360,10 +387,12 @@ jobs:
           [ ${#EXTRA[@]} -gt 0 ] && EXTRA=(--extra-hydrobasins "${EXTRA[@]}")
           ATLAS=()
           [ "${{ inputs.basinatlas }}" = "true" ] && ATLAS=(--basinatlas-dir "$WORK/hydroatlas")
+          ADMIN1=()
+          [ -s "$WORK/admin1/ne_10m_admin_1_states_provinces.dbf" ] && ADMIN1=(--admin1 "$WORK/admin1/ne_10m_admin_1_states_provinces.shp")
           python3 data-pipeline/ingest_gbif_download.py build \
             --gbif-dir "$WORK/gbif-${{ steps.request.outputs.key }}" \
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
-            --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" \
+            --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" "${ADMIN1[@]}" \
             --site-url "$SITE_URL" --data-url "$VERIFY_URL" --dataset-id "$DATASET_ID" \
             --coastal-snap-km "${COASTAL_SNAP_KM:-0}" --land-snap-km "${LAND_SNAP_KM:-0}" \
             --offshore-max-km "${OFFSHORE_MAX_KM:-1}" \

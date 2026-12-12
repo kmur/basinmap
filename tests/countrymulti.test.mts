@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { combineCountries, combinedCsv, countriesTitle, filterByMode, otherMapSummary, parseCountryCodes } from "../src/frontend/countrymulti.ts";
+import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, resolveOverlap, statesAsPlaces, statesOf } from "../src/frontend/countrymulti.ts";
 
 const doc = { countries: [
   { code: "PA", continent: "NA", occurrence_count: 100, min_year: 1950, max_year: 2020, bbox: [-83, 7, -77, 10],
@@ -67,6 +67,9 @@ import { fullReportHtml, parseReportLink } from "../src/frontend/fullreport.ts";
 test("report links and the printed table", () => {
   assert.deepEqual(parseReportLink("?report=countries&countries=pa,CR,co"), { kind: "countries", id: "PA,CR,CO", level: "", shard: "" });
   assert.equal(parseReportLink("?report=countries&countries=zz9"), null);
+  assert.deepEqual(parseReportLink("?report=countries&countries=us-tx,US-OK"), { kind: "countries", id: "US-TX,US-OK", level: "", shard: "" });
+  assert.deepEqual(parseReportLink("?report=country&country=us-tx"), { kind: "country", id: "US-TX", level: "", shard: "" });
+  assert.equal(parseReportLink("?report=country&country=US-<b>"), null);
   const base: any = { kind: "countries", title: "Panama and Costa Rica", subtitle: "", generated: "2026-12-12", release: "v1", doi: "", link: "",
     mapImage: "", mapCaption: "", metrics: [], scope: [], species: [{ name: "A", family: "", iucn: "LC", count: 3, years: "PA 2 · CR 1", linksHtml: "" }],
     climateHtml: "", climateSource: "", habitat: [], context: [], appendix: null, includeAppendix: false, sources: [], notes: [], yearsLabel: "By country" };
@@ -75,4 +78,70 @@ test("report links and the printed table", () => {
   assert.match(html, /<th class="num">By country<\/th>/);
   assert.match(html, /PA 2 · CR 1/);
   assert.match(fullReportHtml({ ...base, kind: "basin", yearsLabel: undefined }), /<th class="num">Years<\/th>/);
+});
+
+// 2026-12-12 stage 2: states and provinces
+const countriesUS = { countries: [
+  { code: "US", continent: "NA", occurrence_count: 30, species_count: 2, bbox: [-106, 25, -94, 37],
+    species: [{ key: 1, name: "Fundulus grandis", family: "Fundulidae", count: 20 }, { key: 2, name: "Cyprinodon rubrofluviatilis", family: "Cyprinodontidae", count: 10, iucn: "EN" }] },
+  { code: "MX", continent: "NA", occurrence_count: 4, species_count: 1, species: [{ key: 1, name: "Fundulus grandis", family: "Fundulidae", count: 4 }] },
+] };
+const statesDoc = {
+  schema: "basinmap-states/1",
+  species: { "1": ["Fundulus grandis", "Fundulidae"], "2": ["Cyprinodon rubrofluviatilis", "Cyprinodontidae", "EN"] },
+  no_state: { US: 2 },
+  states: [
+    { code: "US-TX", iso: "US-TX", name: "Texas", type: "State", country: "US", occurrence_count: 22, species_count: 2, threatened_species: 1,
+      bbox: [-106, 25, -94, 36], min_year: 1950, max_year: 2020, species: [[1, 16], [2, 6]] },
+    { code: "US-OK", iso: "US-OK", name: "Oklahoma", type: "State", country: "US", occurrence_count: 6, species_count: 1,
+      bbox: [-100, 34, -95, 37], min_year: 1990, max_year: 2001, species: [[2, 6]] },
+    { code: "bad code", name: "x", country: "US", species: [] },
+  ],
+};
+
+test("state codes", () => {
+  assert.ok(isStateCode("US-TX") && isStateCode("BEN-1") && isStateCode("MX-CMX"));
+  assert.ok(!isStateCode("US") && !isStateCode("us-tx") && !isStateCode("-99-X16~"));
+  assert.deepEqual(parseCountryCodes("us-tx, US-OK,PA,us-tx,<x>"), ["US-TX", "US-OK", "PA"]);
+});
+
+test("states become places shaped like countries", () => {
+  const places = statesAsPlaces(statesDoc, countriesUS);
+  assert.equal(places.length, 2, "a bad code is left out");
+  const tx = places[0];
+  assert.equal(tx.kind, "state");
+  assert.equal(tx.continent, "NA", "from its country");
+  assert.deepEqual(tx.species, [{ key: 1, name: "Fundulus grandis", family: "Fundulidae", count: 16 },
+    { key: 2, name: "Cyprinodon rubrofluviatilis", family: "Cyprinodontidae", count: 6, iucn: "EN" }]);
+  const merged = mergePlaces(countriesUS, statesDoc);
+  assert.equal(merged.countries.length, 4);
+  assert.deepEqual(merged.no_state, { US: 2 });
+  assert.equal(mergePlaces(countriesUS, null), countriesUS);
+  assert.deepEqual(statesOf(merged, "US").map((s: any) => s.code), ["US-TX", "US-OK"]);
+});
+
+test("Texas and Oklahoma combined; a state inside a chosen country counts once", () => {
+  const merged = mergePlaces(countriesUS, statesDoc);
+  const c = combineCountries(merged, ["US-TX", "US-OK"]);
+  assert.ok(c);
+  assert.equal(c.occurrence_count, 28);
+  assert.deepEqual(c.species.map((s) => [s.key, s.count, s.countries]), [["1", 16, 1], ["2", 12, 2]]);
+  assert.deepEqual(filterByMode(c.species, "all", 2).map((s) => s.key), ["2"]);
+  assert.deepEqual(c.bbox, [-106, 25, -94, 37]);
+  assert.deepEqual(resolveOverlap(["US", "US-TX", "MX", "US-OK"], merged), { codes: ["US", "MX"], covered: ["US-TX", "US-OK"] });
+  assert.deepEqual(resolveOverlap(["MX", "US-TX"], merged), { codes: ["MX", "US-TX"], covered: [] });
+  const other = otherMapSummary(merged, ["US-TX", "MX"], 1);
+  assert.ok(other);
+  assert.deepEqual([other.species, other.records, other.codes], [2, 26, ["US-TX", "MX"]]);
+});
+
+test("browsing: states appear once the search has two letters", () => {
+  const merged = mergePlaces(countriesUS, statesDoc);
+  const nameOf = (c: string) => ({ US: "United States", MX: "Mexico" } as any)[c] || c;
+  assert.deepEqual(browsePlaces(merged, "", "", nameOf).map((r: any) => r.code), ["US", "MX"]);
+  assert.deepEqual(browsePlaces(merged, "", "t", nameOf).map((r: any) => r.code), ["US"], "one letter: countries only");
+  assert.deepEqual(browsePlaces(merged, "", "tex", nameOf).map((r: any) => r.code), ["US-TX"]);
+  assert.equal(browsePlaces(merged, "", "tex", nameOf)[0].countryName, "United States");
+  assert.deepEqual(browsePlaces(merged, "", "us-ok", nameOf).map((r: any) => r.code), ["US-OK"]);
+  assert.deepEqual(browsePlaces(merged, "SA", "tex", nameOf), [], "continent filter applies to states too");
 });

@@ -51,6 +51,7 @@ export interface FullReport {
   appendix: ReportAppendix | null;
   includeAppendix: boolean;
   sources: string[];
+  kindLabel?: string; // 2026-12-12: overrides the "Country report" label (e.g. "State report")
   yearsLabel?: string; // 2026-12-12: heading of the species table's Years column ("By country" in countries reports)
   citation?: string; // 2026-12-11: one copyable citation (citation.ts), shown first under Sources
   notes: string[];
@@ -221,7 +222,7 @@ export function fullReportHtml(r: FullReport): string {
 </div>
 <main class="page">
   <header>
-    <div class="meta">basinmap.org · ${esc(r.kind === "country" ? "Country report" : r.kind === "countries" ? "Countries report" : r.kind === "species" ? "Species report" : "Basin report")} · release ${esc(r.release)} · ${esc(r.generated)}</div>
+    <div class="meta">basinmap.org · ${esc(r.kindLabel ? r.kindLabel : r.kind === "country" ? "Country report" : r.kind === "countries" ? "Countries report" : r.kind === "species" ? "Species report" : "Basin report")} · release ${esc(r.release)} · ${esc(r.generated)}</div>
     <h1>${esc(r.title)}</h1>
     <p class="sub">${esc(r.subtitle)}</p>
   </header>
@@ -274,7 +275,7 @@ export function parseReportLink(search: string): { kind: string; id: string; lev
   }
   if (kind === "country") {
     const code = (p.get("country") || "").toUpperCase();
-    if (!/^([A-Z]{2}|UNKNOWN)$/.test(code)) return null;
+    if (!/^([A-Z]{2}|UNKNOWN|[A-Z0-9]{2,3}-[A-Z0-9]{1,6})$/.test(code)) return null; // 2026-12-12: or a state code
     return { kind, id: code === "UNKNOWN" ? "unknown" : code, level: "", shard: "" };
   }
   return null;

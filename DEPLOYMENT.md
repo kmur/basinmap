@@ -109,6 +109,12 @@ Map data is built by GitHub Actions, not on your computer.
    failed. Add `--dataset cichlidae` for one map or `--site https://basinmap.org` for production.
 3. **Production:** run the same build with use workflow from `main` and target `production`.
 
+Builds since 12 December 2026 also write the states and provinces list (Natural Earth boundaries, downloaded and
+cached by the build). A map shows states only after a rebuild; `check_release.py` lists the maps still without them.
+To rebuild every map from the same GBIF downloads (same DOIs), `python3 scripts/production_plan.py --rebuild` prints
+the staging builds with the next version of each; after checking staging, `python3 scripts/production_plan.py` prints
+the production builds that copy them.
+
 Other workflows:
 
 - **Switch live release:** points a map at a release already in the bucket, without rebuilding (also how to roll back,

@@ -27,6 +27,8 @@ def fake_site():
         "/api/r2/releases/v0.14.1/localities/ab.json": [["Cap Esterias", 9.4, 0.6, 7]],
         "/api/r2/releases/v0.14.1/alerts.json": {"alerts": []},
         "/api/r2/releases/v0.14.1/species_basins.json": {"basin_info": {}},
+        "/api/r2/releases/v0.14.1/states.json": {"schema": "basinmap-states/1", "states": [{"code": "US-TX"}],
+                                                 "assignment": {"inside": 90, "near": 5, "none": 5, "no_divisions": 0, "no_country": 0}},
     }
     default = {"current_version": "v0.14.1", "provenance": {"gbif_doi": "10.15468/dl.x"},
                "counts": {"occurrences": 1000, "species": 2, "basins": 3, "download_rows": 1100, "dropped_offshore": 50,
@@ -42,7 +44,8 @@ def fake_site():
                                   "places": 1},
                    "alerts": {"json": "/releases/v0.14.1/alerts.json", "alerts": 0},
                    "group_bins": {}, "occurrence_point_fields": ["photo"],
-                   "species_basins": {"path": "/releases/v0.14.1/species_basins.json"}}}
+                   "species_basins": {"path": "/releases/v0.14.1/species_basins.json"},
+                   "states": {"path": "/releases/v0.14.1/states.json"}}}
     frogs = {"current_version": "v0.1.0-frogs", "counts": {"occurrences": 10}, "layers": {
         "basins": {"path": "/releases/v0.1.0-frogs/basins.pmtiles", "bytes": 4096},
         "occurrences": {"path": "/releases/v0.1.0-frogs/occurrences.pmtiles", "bytes": 4096}}}
@@ -90,6 +93,8 @@ class TestCheckRelease(unittest.TestCase):
         self.assertIn("Lucania parva 300->100", rows[("default", "record drops")][1])
         self.assertEqual(rows[("default", "newer features")], ("OK", "all present"))
         self.assertEqual(rows[("frogs", "newer features")][0], "WARN")
+        self.assertIn("states and provinces", rows[("frogs", "newer features")][1])
+        self.assertEqual(rows[("default", "states")], ("OK", "1 states and provinces; 5 records in none (5%)"))
         self.assertEqual(rows[("frogs", "species index")][0], "WARN")
 
     def test_failures(self) -> None:

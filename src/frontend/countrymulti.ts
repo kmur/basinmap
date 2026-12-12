@@ -2,18 +2,27 @@
 // (schema basinmap-countries/1: per country its species with record counts, years and bbox) into one
 // list with a record count per country, and summarises other maps for the same countries. Pure helpers,
 // unit-tested in tests/countrymulti.test.mts; app.ts draws the selection, report and links.
+// 2026-12-12 stage 2: states and provinces (states.json, schema basinmap-states/1) join the same lists as
+// "places": a state entry looks like a country entry plus kind "state", name, type and country.
 
 export const MAX_COUNTRIES = 30;
 const THREATENED = ["CR", "EN", "VU"];
 export const COUNTRY_MODES = ["any", "all", "only"];
 
-/** Country codes from a link or list: "pa, CR,co" -> ["PA", "CR", "CO"]; unknown text dropped, no repeats. */
+const STATE_CODE = /^[A-Z0-9]{2,3}-[A-Z0-9]{1,6}$/;
+
+/** A state or province code: ISO 3166-2 ("US-TX") or Natural Earth's own id where ISO has none ("BEN-1"). */
+export function isStateCode(code: any): boolean {
+  return STATE_CODE.test(String(code || ""));
+}
+
+/** Place codes from a link or list: "pa, CR,us-tx" -> ["PA", "CR", "US-TX"]; unknown text dropped, no repeats. */
 export function parseCountryCodes(text: any): string[] {
   const out: string[] = [];
   for (const raw of String(text || "").split(",")) {
     const t = raw.trim();
     const code = t.toLowerCase() === "unknown" ? "unknown" : t.toUpperCase();
-    if (code !== "unknown" && !/^[A-Z]{2}$/.test(code)) continue;
+    if (code !== "unknown" && !/^[A-Z]{2}$/.test(code) && !STATE_CODE.test(code)) continue;
     if (!out.includes(code)) out.push(code);
     if (out.length >= MAX_COUNTRIES) break;
   }
@@ -130,4 +139,83 @@ export function otherMapSummary(doc: any, codes: string[], top: number): { speci
   const c = combineCountries(doc, codes);
   if (!c || !c.species.length) return null;
   return { species: c.species.length, records: c.occurrence_count, top: c.species.slice(0, top).map((s) => s.name), codes: c.codes };
+}
+
+// --- 2026-12-12 stage 2: states and provinces ------------------------------------------------------
+
+/** states.json entries in the shape of countries.json entries (species expanded from the shared table). */
+export function statesAsPlaces(statesDoc: any, countriesDoc: any): any[] {
+  const table: any = (statesDoc && statesDoc.species) || {};
+  const continentOf = new Map<string, string>();
+  for (const c of (countriesDoc && countriesDoc.countries) || []) continentOf.set(String(c.code), String(c.continent || ""));
+  const out: any[] = [];
+  for (const st of (statesDoc && statesDoc.states) || []) {
+    if (!st || !isStateCode(st.code)) continue;
+    const species = (st.species || []).map((pair: any) => {
+      const key = String(pair[0]);
+      const info = table[key] || [];
+      return { key: pair[0], name: String(info[0] || key), family: String(info[1] || ""), count: Number(pair[1]) || 0,
+        ...(info[2] ? { iucn: String(info[2]) } : {}) };
+    });
+    out.push({
+      code: String(st.code), kind: "state", name: String(st.name || st.code), type: String(st.type || ""),
+      iso: String(st.iso || ""), country: String(st.country || ""), continent: continentOf.get(String(st.country)) || "",
+      occurrence_count: Number(st.occurrence_count) || 0, species_count: Number(st.species_count) || species.length,
+      threatened_species: Number(st.threatened_species) || 0, records_without_species: Number(st.records_without_species) || 0,
+      bbox: st.bbox || null, min_year: st.min_year || 0, max_year: st.max_year || 0, species,
+    });
+  }
+  return out;
+}
+
+/** countries.json with the states added to its list (so combineCountries and friends take both). */
+export function mergePlaces(countriesDoc: any, statesDoc: any): any {
+  if (!countriesDoc) return countriesDoc;
+  if (!statesDoc || !Array.isArray(statesDoc.states)) return countriesDoc;
+  return { ...countriesDoc, countries: [...(countriesDoc.countries || []), ...statesAsPlaces(statesDoc, countriesDoc)],
+    no_state: statesDoc.no_state || {}, states_note: statesDoc.note || "" };
+}
+
+/** The states of one country, most species first. */
+export function statesOf(doc: any, country: string): any[] {
+  return ((doc && doc.countries) || [])
+    .filter((c: any) => c && c.kind === "state" && c.country === country)
+    .sort((a: any, b: any) => (b.species_count || 0) - (a.species_count || 0) || (b.occurrence_count || 0) - (a.occurrence_count || 0)
+      || String(a.name).localeCompare(String(b.name)));
+}
+
+/** A state whose country is also chosen would be counted twice: drop it (the country already holds it). */
+export function resolveOverlap(codes: string[], doc: any): { codes: string[]; covered: string[] } {
+  const all: any[] = (doc && doc.countries) || [];
+  const chosen = new Set(codes);
+  const kept: string[] = [];
+  const covered: string[] = [];
+  for (const code of codes) {
+    const e = all.find((x: any) => x && x.code === code);
+    if (e && e.kind === "state" && chosen.has(e.country)) covered.push(code);
+    else kept.push(code);
+  }
+  return { codes: kept, covered };
+}
+
+/** Countries (and, once the query has 2 letters, states) of a continent matching a query; most species first. */
+export function browsePlaces(doc: any, continent: string, query: string, nameOf: (code: string) => string): any[] {
+  const norm = (v: any) => String(v || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const q = norm(query);
+  const rows: any[] = [];
+  for (const c of (doc && doc.countries) || []) {
+    if (!c) continue;
+    if (continent && (c.continent || "unknown") !== continent) continue;
+    if (c.kind === "state") {
+      if (q.length < 2) continue;
+      if (!norm(c.name).includes(q) && norm(c.code) !== q && norm(c.iso) !== q) continue;
+      rows.push({ ...c, countryName: nameOf(c.country) });
+    } else {
+      const name = nameOf(c.code);
+      if (q && !norm(name).includes(q) && norm(c.code) !== q) continue;
+      rows.push({ ...c, name });
+    }
+  }
+  rows.sort((a: any, b: any) => (b.species_count || 0) - (a.species_count || 0) || String(a.name).localeCompare(String(b.name)));
+  return rows;
 }

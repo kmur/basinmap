@@ -246,6 +246,20 @@ class Checker:
             missing.append("photo flags")
         if "localities" not in layers:
             missing.append("locality search")
+        st = layers.get("states")  # 2026-12-12: states and provinces
+        if not isinstance(st, dict) or not st.get("path"):
+            missing.append("states and provinces")
+        else:
+            _, sdoc = self.json(self.url(st["path"]))
+            if not isinstance(sdoc, dict) or sdoc.get("schema") != "basinmap-states/1":
+                self.r.fail(did, "states", f"{st['path']} did not load as basinmap-states/1")
+            else:
+                how = sdoc.get("assignment") or {}
+                total = sum(int(v or 0) for v in how.values())
+                none = sum(int(how.get(k, 0) or 0) for k in ("none", "no_divisions", "no_country"))
+                share = none / total if total else 0.0
+                (self.r.warn if share > 0.10 else self.r.ok)(
+                    did, "states", f"{len(sdoc.get('states') or []):,} states and provinces; {none:,} records in none ({share:.0%})")
         sb = layers.get("species_basins")
         if isinstance(sb, dict) and sb.get("path"):
             _, doc = self.json(self.url(sb["path"]))

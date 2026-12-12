@@ -65,6 +65,22 @@ class TestProductionPlan(unittest.TestCase):
         self.assertTrue(any("before the current build system" in p for p in rows["willamette"]))
         self.assertEqual([r["dataset"] for r in pp.plan(SITE, ["cichlidae"], [], get)], ["cichlidae"])
 
+    def test_rebuild_on_staging(self) -> None:  # 2026-12-12
+        self.assertEqual(pp.next_version("v0.14.1"), "v0.14.2")
+        self.assertEqual(pp.next_version("v0.1.9-cichlidae"), "v0.1.10-cichlidae")
+        with self.assertRaises(ValueError):
+            pp.next_version("latest")
+        rows = pp.plan(SITE, ["cichlidae"], [], get, rebuild=True)
+        i = rows[0]["inputs"]
+        self.assertEqual((i["version"], i["target"], i["download_key"]), ("v0.1.3-cichlidae", "staging", "0015663-261203113834103"))
+        self.assertTrue(pp.gh_command(i).startswith("gh workflow run build-release.yml --ref staging -f version=v0.1.3-cichlidae"))
+        old = dict(FILES)
+        try:  # an old build or a changed definition is what a rebuild is for: not a problem here
+            FILES["/api/r2/releases/manifest.json"] = manifest("v0.14.0", "0015596-261203113834103", offshore=1)
+            self.assertEqual(pp.plan(SITE, ["default"], [], get, rebuild=True)[0]["problems"], [])
+        finally:
+            FILES.clear(); FILES.update(old)
+
     def test_definition_changes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "x.json").write_text(json.dumps({"id": "x", "land_snap_km": 2}))
