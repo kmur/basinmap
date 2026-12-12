@@ -332,6 +332,6 @@ Each release has its own GBIF download DOI, so cite the release you used.
   download. The Willamette Basin pilot map was retired from the menu the same day.
 - **Done after launch:** several countries at once, states and provinces (each map shows them after its next
   rebuild), cached downloads for faster builds, and TypeScript's own transpiler for the front-end build.
-- **Waiting on account steps:** GBIF publisher endorsement and the bot account, registering the Darwin Core Archive
-  with GBIF (then `GBIF_DATASET_KEY`), the `DATASET_CONTACT_ORCID` secret, and the backup key (see
-  [DEPLOYMENT.md](DEPLOYMENT.md)).
+- **Waiting on GBIF:** registering the observations dataset (Darwin Core Archive), then `GBIF_DATASET_KEY` in the
+  site settings. Every other account step is done: sign-in, spam protection, dataset contact, the GBIF account the
+  site uses, and the backup key (see [DEPLOYMENT.md](DEPLOYMENT.md)).

@@ -12,10 +12,24 @@ export interface FeaturedView {
   taxon?: { kind: string; label: string };
   metric?: string;
   hide?: string[]; // layers turned off: "records" lets a choropleth show through
+  place?: string[]; // 2026-12-12: show only these countries or states (pl=)
+  placeMode?: string; // "fade": other places' records faded instead of hidden
+  overlays?: string[]; // 2026-12-12: other maps' records as rings (ov=); the view needs those maps too
   camera: [number, number, number]; // lng, lat, zoom
 }
 
 export const FEATURED: FeaturedView[] = [
+  // 2026-12-12: places alone and maps together (codes checked against Natural Earth admin-1 v5.1.2)
+  { id: "texas-killifish", title: "Killifishes of Texas", dataset: "default", place: ["US-TX"], camera: [-99.4, 31.2, 5.4],
+    caption: "Every killifish record made in Texas, alone: desert pupfishes, Gambusia, topminnows. Choose “Others faded” to see the neighbours." },
+  { id: "florida-cichlids", title: "Florida: killifishes and cichlids", dataset: "default", place: ["US-FL"], overlays: ["cichlidae"],
+    camera: [-81.6, 27.6, 6.2],
+    caption: "Florida's killifishes (dots) with its cichlids (rings), most of them introduced from Africa and the Americas." },
+  { id: "queensland-invaders", title: "Queensland: rainbowfishes and invaders", dataset: "melanotaeniidae", place: ["AU-QLD"],
+    overlays: ["invasive-watch"], camera: [145.5, -20.5, 5],
+    caption: "Native rainbowfishes of Queensland (dots) with invasive fishes such as tilapia, carp and mosquitofish (rings)." },
+  { id: "choco-frogs", title: "Poison dart frogs of Chocó, Colombia", dataset: "dendrobatidae", place: ["CO-CHO"], camera: [-76.9, 5.6, 6.6],
+    caption: "The frogs of one of the wettest places on Earth, home of the golden poison frog, shown on their own." },
   { id: "snakehead-us", title: "Northern snakehead in the eastern US", dataset: "invasive-watch",
     taxon: { kind: "species", label: "Channa argus" }, camera: [-77.2, 38.9, 6.2],
     caption: "An Asian predator first found in a Maryland pond in 2002, now in the Potomac and beyond." },
@@ -52,6 +66,9 @@ export function featuredQuery(f: FeaturedView): string {
     taxon: f.taxon,
     metric: f.metric,
     hide: f.hide,
+    place: f.place,
+    placeMode: f.placeMode,
+    overlays: f.overlays,
     camera: { lng: f.camera[0], lat: f.camera[1], zoom: f.camera[2], bearing: 0, pitch: 0 },
   });
 }
@@ -59,7 +76,7 @@ export function featuredQuery(f: FeaturedView): string {
 /** The featured views whose dataset is offered here (all when the catalog is unknown). */
 export function availableFeatured(datasetIds: string[]): FeaturedView[] {
   if (!datasetIds || !datasetIds.length) return FEATURED.filter((f) => f.dataset === "default");
-  return FEATURED.filter((f) => datasetIds.includes(f.dataset));
+  return FEATURED.filter((f) => datasetIds.includes(f.dataset) && (f.overlays || []).every((o) => datasetIds.includes(o)));
 }
 
 /** Which featured view, if any, the current address opens (same dataset, taxon and metric). */
@@ -68,6 +85,8 @@ export function currentFeatured(search: string, list: FeaturedView[]): string {
   const ds = p.get("dataset") || "default";
   const taxon = p.get("taxon") || "";
   const metric = p.get("m") || "";
-  const hit = list.find((f) => f.dataset === ds && (f.taxon ? `${f.taxon.kind}:${f.taxon.label}` : "") === taxon && (f.metric || "") === metric);
+  const place = p.get("pl") || "";
+  const hit = list.find((f) => f.dataset === ds && (f.taxon ? `${f.taxon.kind}:${f.taxon.label}` : "") === taxon && (f.metric || "") === metric
+    && (f.place || []).join(",") === place);
   return hit ? hit.id : "";
 }

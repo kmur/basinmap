@@ -14,6 +14,8 @@ test("every featured view is a valid saved view", () => {
     if (f.taxon) assert.deepEqual(v.taxon, f.taxon, f.id);
     if (f.metric) assert.equal(v.metric, f.metric, f.id);
     if (f.hide) assert.deepEqual(v.hide, f.hide, f.id);
+    if (f.place) assert.deepEqual(v.place, f.place, f.id);
+    if (f.overlays) assert.deepEqual(v.overlays, f.overlays, f.id);
     assert.ok(v.camera, f.id);
     assert.equal(v.camera?.zoom, f.camera[2]);
   }
@@ -40,4 +42,13 @@ test("which featured view the address opens", () => {
   assert.equal(currentFeatured("?dataset=cichlidae&taxon=genus:Maylandia&v=1,2,3", list), "malawi-mbuna", "camera may differ");
   assert.equal(currentFeatured("?dataset=cichlidae&taxon=genus:Tilapia", list), "");
   assert.equal(currentFeatured("", list), "");
+});
+
+test("place and overlay views (2026-12-12)", () => {
+  const fl = FEATURED.find((x) => x.id === "florida-cichlids")!;
+  assert.equal(featuredQuery(fl), "dataset=default&pl=US-FL&ov=cichlidae&v=-81.6,27.6,6.2");
+  assert.ok(!availableFeatured(["default"]).some((f) => f.id === "florida-cichlids"), "needs the cichlid map too");
+  assert.ok(availableFeatured(["default", "cichlidae"]).some((f) => f.id === "florida-cichlids"));
+  assert.equal(currentFeatured("?dataset=default&pl=US-TX&v=1,2,3", FEATURED), "texas-killifish");
+  assert.equal(currentFeatured("?pl=US-FL&ov=cichlidae", FEATURED), "florida-cichlids");
 });
