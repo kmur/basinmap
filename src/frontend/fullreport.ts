@@ -50,6 +50,7 @@ export interface FullReport {
   appendix: ReportAppendix | null;
   includeAppendix: boolean;
   sources: string[];
+  citation?: string; // 2026-12-11: one copyable citation (citation.ts), shown first under Sources
   notes: string[];
   comparison?: ReportComparison | null;
   tables?: ReportTable[]; // 2026-12-11: species reports (basins, countries)
@@ -149,6 +150,7 @@ const STYLE = `
   .hist span { flex: 1; background: #5b8db8; min-height: 1px; }
   .hist-axis { display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
   .sources li, .notes li { font-size: 8.5pt; margin-bottom: 2px; }
+  pre.cite { white-space: pre-wrap; word-break: break-word; font: 8.5pt/1.35 ui-monospace, Menlo, monospace; background: #f6f8fa; border: 1px solid #d8dee4; border-radius: 4px; padding: 6px 8px; margin: 2px 0 8px; }
   .muted { color: var(--muted); }
   a { color: #0b5cad; }
   @page { size: A4; margin: 12mm; }
@@ -232,7 +234,7 @@ export function fullReportHtml(r: FullReport): string {
   ${r.comparison && r.comparison.rows.length ? comparisonHtml(r.comparison, r.title) : ""}
   ${r.appendix ? `<div id="fr-appendix-body"${r.includeAppendix ? "" : ` style="display:none"`}>${appendixHtml(r.appendix)}</div>` : ""}
   ${r.notes.length ? `<section><h2>How to read this report</h2><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></section>` : ""}
-  <section><h2>Sources and citation</h2><ul class="sources">${r.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+  <section><h2>Sources and citation</h2>${r.citation ? `<p class="meta"><strong>Cite this report as:</strong></p><pre class="cite">${esc(r.citation)}</pre>` : ""}<ul class="sources">${r.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
     ${r.doi ? `<p class="meta">Cite the occurrence data as: GBIF.org, occurrence download <a href="https://doi.org/${esc(r.doi)}">doi:${esc(r.doi)}</a>.</p>` : ""}
     ${r.link ? `<p class="meta">This report: <a href="${esc(r.link)}">${esc(r.link)}</a></p>` : ""}
   </section>

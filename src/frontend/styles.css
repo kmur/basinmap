@@ -1081,3 +1081,8 @@ body.embed .panel-resizer, body.embed .panel-tab { display: none !important; }
 .left-out summary { font-weight: 600; margin: 0.3rem 0; }
 .left-out ul { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; }
 .left-out li { margin-bottom: 0.3rem; }
+
+/* 2026-12-11: copyable citation (Provenance card) */
+.cite-row { margin: 0.6rem 0 0.3rem; display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+pre.cite { white-space: pre-wrap; word-break: break-word; font-size: 0.78rem; line-height: 1.35; background: #f8fafc;
+  border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.5rem 0.6rem; margin: 0.3rem 0 0; user-select: all; }

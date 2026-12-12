@@ -108,6 +108,7 @@ class TestLocalBackendStage5(unittest.TestCase):
         self.assertTrue(cfg["auth"]["dev_tokens_enabled"])
         self.assertFalse(cfg["auth"]["orcid_login_enabled"])
         self.assertEqual(cfg["max_media_per_observation"], 10)
+        self.assertIs(cfg["gbif_publishing"], False)  # 2026-12-11: no GBIF dataset key locally
         st, _, login = self.call("GET", "/api/auth/login")
         self.assertEqual((st, login["code"]), (503, "orcid_not_configured"))
         st, _, me = self.call("GET", "/api/auth/me", self.reviewer)

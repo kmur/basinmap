@@ -968,6 +968,8 @@ export default {
           max_upload_bytes: MAX_UPLOAD_BYTES,
           max_media_per_observation: MAX_MEDIA_PER_OBSERVATION,
           turnstile_site_key: env.TURNSTILE_SITE_KEY || "",
+          // 2026-12-11: false until GBIF has registered the dataset (GBIF_DATASET_KEY); the form says so.
+          gbif_publishing: Boolean(env.GBIF_DATASET_KEY),
           auth: {
             orcid_login_enabled: orcidConfigured(env),
             orcid_base_url: orcidBaseUrl(env),

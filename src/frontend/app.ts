@@ -95,6 +95,7 @@ import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./lo
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
+import { citationText } from "./citation.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -2813,6 +2814,26 @@ async function captureReportMap(title: string): Promise<string> {
   }
 }
 
+/** 2026-12-11: "Cite this map" on the Provenance card: shows the citation for the current view and copies it. */
+function bindCiteButton(): void {
+  const btn = getEl("cite-btn");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const text = citationText(state.manifest, state.dataset ? state.dataset.title : "", viewLink(false), isoDate(new Date()));
+    const pre = getEl("cite-text");
+    const status = getEl("cite-status");
+    if (pre) { pre.textContent = text; pre.hidden = false; }
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch (_err) {
+      copied = false;
+    }
+    if (status) status.textContent = copied ? "Copied." : "Select the text below to copy it.";
+  });
+}
+
 function reportSources(manifest: any): string[] {
   const out: string[] = [];
   const doi = manifest?.provenance?.gbif_doi || "";
@@ -2963,6 +2984,9 @@ async function openFullReport(): Promise<void> {
     if (status) status.textContent = "";
     return;
   }
+  const kindLabel = r.kind === "country" ? "Country report" : r.kind === "species" ? "Species report" : "Basin report";
+  report.citation = citationText(state.manifest, `${kindLabel}: ${report.title}${state.dataset ? ` (${state.dataset.title})` : ""}`,
+    report.link, report.generated);
   const html = fullReportHtml(report);
   w.document.open();
   w.document.write(html);
@@ -5478,7 +5502,10 @@ async function bootstrap(): Promise<void> {
       ${escapeHtml(manifest.counts.species)} species, ${escapeHtml(manifest.counts.basins)} basins)<br/>
       <strong>Attribution:</strong> ${escapeHtml(manifest.attribution)}<br/>
       <strong>Generated:</strong> ${escapeHtml(manifest.generated_at)}
-    ` + leftOutHtml((manifest as any).counts, escapeHtml);
+    ` + leftOutHtml((manifest as any).counts, escapeHtml)
+      + `<p class="cite-row"><button type="button" class="link-btn" id="cite-btn">Cite this map</button>
+         <span class="muted-note" id="cite-status" role="status"></span></p><pre class="cite" id="cite-text" hidden></pre>`;
+    bindCiteButton();
   }
 
   renderAlertsCard(manifest);

@@ -10,6 +10,7 @@ Challenge**.
 - **Source:** https://github.com/kmur/basinmap (code under the MIT licence)
 - **For coding agents and maintainers:** [AGENTS.md](AGENTS.md) holds every rule, decision and detail. This README is
   the overview.
+- **Deploying and running it:** [DEPLOYMENT.md](DEPLOYMENT.md)
 - **Hosting and cost plan:** [hosting-and-gbif-publishing-plan.md](hosting-and-gbif-publishing-plan.md)
 - **Data pipeline in depth:** [data-pipeline/README.md](data-pipeline/README.md)
 
@@ -38,8 +39,8 @@ coordinates that can then be placed.
 export the result as CSV or a Darwin Core Archive.
 
 **Observations.** Signed-in contributors (ORCID) submit observations with photos. Reviewers approve them, and approved
-records are published to GBIF as a Darwin Core Archive (see [Accounts](#accounts-and-spam-protection) and
-[Publishing to GBIF](#publishing-to-gbif-and-backups)).
+records are published to GBIF as a Darwin Core Archive (see
+[Accounts and publishing to GBIF](#accounts-and-publishing-to-gbif)).
 
 **Alerts.** Each build lists species recorded in a basin for the first time since the previous release, as JSON, CSV
 and an Atom feed, with possible introductions first.
@@ -74,7 +75,7 @@ Provenance card ("What this map leaves out"):
 | Islands | Records on islands HydroBASINS does not cover (Hawaii, Réunion and others) are counted in stand-in basins drawn from the coastline. |
 | At sea | Records at sea are never moved into a basin. Those farther from shore than the map's limit are left out: 1 km by default, 10 km for killifish, whose brackish species live in bays and lagoons. |
 | Fossils | Records from paleontology collections are left out (`data-pipeline/exclusions.py`). |
-| Sensitive species | Threatened and traded species can be shown at basin level only (Stage 18). |
+| Sensitive species | Threatened and traded species are shown at basin level only. Observations submitted for them are published with coordinates generalised to 0.1°. |
 | Record drops | A build warns when a species lost more than 10% (and more than 100) of its records since the live release. |
 
 **Photos and licences.** Photos licensed CC0, public domain, CC BY, CC BY-SA, CC BY-NC or CC BY-NC-SA are shown with
@@ -118,45 +119,21 @@ A definition looks like this (fields: `id`, `title`, `theme`, `description`, `ta
 
 ## Building and publishing a map
 
-Map data is built by GitHub Actions, not on your computer.
+Map data is built by GitHub Actions from one GBIF download per release: **Build data release** downloads the records,
+joins them to the basins, and writes and publishes the tiles and indexes. A global build takes a few hours. Its run
+summary shows the counts, what was left out and any species whose record count fell sharply.
+`scripts/check_release.py` then checks every live map the way the site reads it. Other workflows switch a map to an
+existing release (also how to roll back) and check GBIF monthly for changes worth a rebuild.
 
-1. **Build:** Actions → **Build data release** → Run workflow. Usual settings: use workflow from `staging`; a new
-   version (e.g. `v0.1.1-cichlidae`); the map's id in **dataset**; taxonomy `col`; HydroBASINS level `6`, region `all`,
-   extra levels `3 8`; BasinATLAS ticked; basin max zoom `7`; target `staging`; publish ticked. A global build takes a
-   few hours (GBIF download, then tiling). The run summary shows the counts, what was left out and any record-drop
-   warnings.
-2. **Check:** `python3 scripts/check_release.py` reads every map on staging the way the site does: tiles, basin files
-   against their checksums, species index, locality search, alerts and embedding. It also flags what to look at (too
-   many records left out at sea, record drops, features missing until a rebuild) and exits with an error if anything
-   failed. Add `--dataset cichlidae` for one map or `--site https://basinmap.org` for production.
-3. **Production:** run the same build with use workflow from `main` and target `production`.
-
-Other workflows:
-
-- **Switch live release:** points a map at a release already in the bucket, without rebuilding (also how to roll back).
-- **Scheduled GBIF refresh:** checks each map in `data-pipeline/refresh.json` against GBIF monthly and starts a staging
-  build when GBIF has changed enough. It never builds or switches production.
-- **Nightly D1 backup:** see [Backups](#nightly-d1-backups).
+The settings for each step are in [DEPLOYMENT.md](DEPLOYMENT.md#building-and-publishing-a-map).
 
 ---
 
 ## Shipping code changes
 
-Work on the `staging` branch. Two scripts do the git steps:
-
-```bash
-bash scripts/ship.sh "Describe the change"   # build, run every test, commit everything, push to staging
-python3 scripts/check_release.py             # optional: check staging's maps
-bash scripts/promote.sh                      # show what will go live, ask, merge staging into main and push
-```
-
-`ship.sh` stages everything (`git add -A`), so check `git status` for stray files first. Pushing to `staging` or `main`
-runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml): tests, `tsc`, the front-end build, D1 migrations
-and `wrangler deploy`.
-
-Workflow files live in `.github/workflows/`, with copies in `ops/github-workflows/`: keep both the same. Coding tools
-may only be able to edit the `ops/` copy, so after such a change copy it across before shipping:
-`cp ops/github-workflows/build-release.yml .github/workflows/build-release.yml`.
+`bash scripts/ship.sh "message"` checks for stray files and keeps the workflow copies in step, then builds, runs every
+test, commits and pushes to staging. `bash scripts/promote.sh` merges staging into production. Details:
+[DEPLOYMENT.md](DEPLOYMENT.md#shipping-code-changes).
 
 ---
 
@@ -213,6 +190,7 @@ The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the de
 ├── .github/workflows/          # deploy, build-release, switch-release, scheduled-refresh, d1-backup
 ├── ops/github-workflows/       # copies of the workflows (keep them the same)
 ├── AGENTS.md                   # the maintainer and agent handbook: rules, decisions, details
+├── DEPLOYMENT.md               # operator's guide: shipping, builds, secrets, GBIF publishing, backups
 ├── data-pipeline/              # Python release builder (standard library only; README.md inside)
 │   ├── datasets/               # one definition per map
 │   ├── queries/                # GBIF download queries
@@ -227,7 +205,7 @@ The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the de
 ├── migrations/                 # D1 schema (0001 to 0004)
 ├── public-r2/                  # small demo release for local development
 ├── scripts/
-│   ├── ship.sh, promote.sh     # ship to staging; promote to production
+│   ├── ship.sh, promote.sh     # ship to staging (with safety checks); promote to production
 │   ├── check_release.py        # check a site's live maps
 │   ├── build_dist.py           # front-end build (also zips the WordPress plugin)
 │   ├── dev_server.py           # local server with the demo release and a local API
@@ -264,83 +242,43 @@ lists the restrictions (for example: no `!` non-null assertions, no classes, no 
 
 ---
 
-## Accounts and spam protection
+## Accounts and publishing to GBIF
 
 Contributors and reviewers sign in with **ORCID**; their ORCID iD becomes Darwin Core `recordedByID` (and
-`identifiedByID` when a reviewer re-identifies a record). Sessions are stored in D1 and carried in an
-`HttpOnly; Secure; SameSite=Lax` cookie. Submissions are protected by **Cloudflare Turnstile**, idempotency keys, a
-30-per-hour limit and a cap of 10 photos of 15 MiB each.
+`identifiedByID` when a reviewer re-identifies a record). Submissions are protected by Cloudflare Turnstile, a rate
+limit and photo limits, and photos have their location data (EXIF) removed. Until the secrets are set, the API fails
+closed: sign-in and submissions are off and the map works as usual.
 
-One-time setup per environment (these are secrets: never commit them, never paste them into chats):
+A daily job rebuilds the basinmap.org Darwin Core Archive from approved records with an open licence (CC BY 4.0 or
+CC0), validates it with the GBIF Data Validator, asks GBIF to read it, and marks records GBIF has indexed. Until GBIF
+has registered the dataset, the archive is still built and served at `/exports/dwca-latest.zip`, and contributors are
+told their approved records will be published after registration. The database is backed up nightly, encrypted, with
+a test restore.
 
-1. **ORCID client.** Staging uses the ORCID sandbox (<https://sandbox.orcid.org/developer-tools>); production uses
-   <https://orcid.org/developer-tools>. Redirect URI: `https://staging.basinmap.org/api/auth/callback` or
-   `https://basinmap.org/api/auth/callback`.
-2. **Turnstile.** Staging uses Cloudflare's always-pass test key. Production uses a widget for `basinmap.org`, with
-   its site key in `wrangler.jsonc` → `vars.TURNSTILE_SITE_KEY` and its secret below.
-3. **Secrets** (drop `--env staging` for production):
-   ```bash
-   npx wrangler secret put ORCID_CLIENT_ID --env staging
-   npx wrangler secret put ORCID_CLIENT_SECRET --env staging
-   openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET --env staging
-   npx wrangler secret put TURNSTILE_SECRET --env staging
-   npx wrangler secret put ADMIN_ORCID_IDS --env staging          # comma-separated bare iDs
-   npx wrangler secret put DATASET_CONTACT_ORCID --env staging    # dataset contact in the published EML
-   ```
-4. **Reviewers.** IDs in `ADMIN_ORCID_IDS` become admins at sign-in. Promote others after their first sign-in:
-   ```bash
-   npx wrangler d1 execute basinmap-db-staging --remote --command \
-     "UPDATE users SET role = 'reviewer' WHERE orcid_id = 'https://sandbox.orcid.org/0000-0000-0000-0000'"
-   ```
-
-Until these are set, the API fails closed: sign-in returns `503 orcid_not_configured`, submissions are off, and the map
-works as usual.
+Setup, secrets, admin endpoints and restore steps: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 
-## Publishing to GBIF and backups
+---
 
-A daily cron (`17 10 * * *` UTC) runs `src/worker/publication.ts`:
+## How to cite
 
-1. Polls pending GBIF Data Validator jobs and stores the verdict.
-2. Marks records GBIF has indexed from our dataset (`GBIF_DATASET_KEY`) as `indexed_by_gbif`.
-3. Rebuilds the Darwin Core Archive from approved records with a compatible licence (CC BY 4.0 dataset: CC BY 4.0 and
-   CC0 records), only when the content changed: `/exports/archive/<export_id>.zip`, `/exports/dwca-latest.zip` and
-   `/exports/eml.xml`. Records no longer approved are withdrawn and logged.
-4. Sends the new archive to the GBIF Data Validator and asks GBIF to crawl the dataset.
-5. Writes `/exports/status.json` and logs the run in `publication_runs`.
+The **Cite this map** button on the map's Provenance card, and the "Sources and citation" section of every printable
+report, give a ready-made citation for the exact map, release and view. It has this form:
 
-Staging targets `api.gbif-uat.org`, production `api.gbif.org`. Admins can start a run (`POST
-/api/admin/publication/run`, `{"force": true}` to rebuild anyway). Run history is at `GET
-/api/admin/publication/status`.
-
-The GBIF bot account (`GBIF_USER`, `GBIF_PWD`, set with `wrangler secret put`) should be a dedicated account. Without
-it, the archive is still built and served, and the validator and crawl steps are skipped. After GBIF registers the
-dataset, set `GBIF_DATASET_KEY` in `wrangler.jsonc`. `python3 scripts/export_dwca.py` runs the same steps locally
-(`run`, `export`, `validate-gbif --wait`, `reconcile`, `register-uat`).
-
-Cron triggers need the Cloudflare account to have a `workers.dev` subdomain (open **Workers & Pages** once), even
-though this Worker keeps `"workers_dev": false`.
-
-### Nightly D1 backups
-
-`.github/workflows/d1-backup.yml` runs at 11:47 UTC. It exports the database, test-restores it
-(`scripts/backup_restore_check.py`), compresses and encrypts it with [age](https://age-encryption.org), and keeps it
-as a workflow artifact: daily for 7 days, weekly for 28, monthly for 90. It can also copy it to S3-compatible storage.
-
-```bash
-age-keygen -o basinmap-backup.key                      # keep the private key offline
-gh secret set BACKUP_AGE_RECIPIENT --body "age1..."    # the public key age-keygen printed
-# optional off-site copy: BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY
+```text
+basinmap.org (2026). Killifish (Cyprinodontiformes): worldwide, release v0.14.0. <link to the view> Accessed <date>.
+Occurrence data: GBIF.org (11 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.6bu5e6
+River basins: Lehner, B. & Grill, G. (2013). Global river hydrography and network routing: baseline data and new
+  approaches to study the world's large river systems. Hydrological Processes 27(15): 2171-2186.
+  https://doi.org/10.1002/hyp.9740 (HydroBASINS v1c)
+Basin environment: Linke, S., Lehner, B., Ouellet Dallaire, C. et al. (2019). Global hydro-environmental sub-basin and
+  river reach characteristics at high spatial resolution. Scientific Data 6: 283.
+  https://doi.org/10.1038/s41597-019-0300-6 (BasinATLAS v1.0)
+Names: Catalogue of Life 2026-10-16 XR. https://doi.org/10.48580/dgzlf
 ```
 
-To restore:
-
-```bash
-age -d -i basinmap-backup.key basinmap-db-<stamp>.sql.gz.age | gunzip > restore.sql
-python3 scripts/backup_restore_check.py restore.sql
-npx wrangler d1 execute basinmap-db-restore --remote --file restore.sql   # into a NEW database, then rebind
-```
+Each release has its own GBIF download DOI, so cite the release you used.
 
 ---
 
@@ -349,6 +287,8 @@ npx wrangler d1 execute basinmap-db-restore --remote --file restore.sql   # into
 - **Live on staging:** all features above and six maps. Killifish, cichlids and the invasive watch list are on the
   current build system. Frogs and rainbowfishes are being rebuilt for the newest features. Willamette still uses the
   pilot build.
-- **Production:** waiting for promotion from staging, then a production build of each map.
+- **Production:** waiting for promotion from staging, then a production build of each map. Sign-in and submissions
+  already work there.
 - **Waiting on account steps:** GBIF publisher endorsement and the bot account, registering the Darwin Core Archive
-  with GBIF (then `GBIF_DATASET_KEY`), the `DATASET_CONTACT_ORCID` secret, and the backup key.
+  with GBIF (then `GBIF_DATASET_KEY`), the `DATASET_CONTACT_ORCID` secret, and the backup key (see
+  [DEPLOYMENT.md](DEPLOYMENT.md)).

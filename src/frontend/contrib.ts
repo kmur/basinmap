@@ -34,10 +34,18 @@ interface ContribConfig {
   max_upload_bytes: number;
   max_media_per_observation: number;
   turnstile_site_key: string;
+  gbif_publishing?: boolean; // 2026-12-11: GBIF has registered the dataset
   auth: { orcid_login_enabled: boolean; orcid_base_url: string; dev_tokens_enabled: boolean };
 }
 
 const DEV_TOKEN_KEY = "bm_dev_token";
+
+/** What happens after approval, by whether GBIF has registered the basinmap.org dataset yet (2026-12-11). */
+export function gbifPublishingNote(cfg: any): string {
+  return cfg && cfg.gbif_publishing
+    ? "Approved records are added to the basinmap.org Darwin Core Archive and appear on GBIF after GBIF next reads it (usually within a few days)."
+    : "Approved records appear on this map straight away. The basinmap.org dataset is still being registered with GBIF, so they will be published to GBIF in the first export after registration.";
+}
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
 const cs: any = {
@@ -721,8 +729,7 @@ function renderResult(obs: any): void {
   box.innerHTML = `
     <div class="notice ok">
       <strong>Saved: awaiting review.</strong> Your record is stored with identifier <code>${esc(obs.occurrence_id)}</code>.
-      It is <em>not yet published to GBIF</em>: a reviewer checks it first, then approved records are exported in the
-      basinmap.org Darwin Core Archive and appear on GBIF only after the publisher's next ingestion.
+      It is <em>not yet published to GBIF</em>: a reviewer checks it first. ${gbifPublishingNote(cs.config)}
       ${obs.is_sensitive_species ? "<br/>Public coordinates will be generalised to 0.1°." : ""}
     </div>
     <div>${statusBadges(obs)}</div>

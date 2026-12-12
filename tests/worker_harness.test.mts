@@ -248,6 +248,10 @@ test("config advertises auth + Turnstile; ORCID unconfigured fails closed", asyn
   assert.equal(cfg.submissions_enabled, false);
   assert.equal(cfg.turnstile_site_key, "1x00000000000000000000AA");
   assert.equal((await call(env, "/api/auth/login")).status, 503);
+  // 2026-12-11: GBIF publishing is reported only once GBIF has registered the dataset.
+  assert.equal(cfg.gbif_publishing, false);
+  const registered = await (await call(makeEnv({ GBIF_DATASET_KEY: "00000000-0000-0000-0000-000000000000" }), "/api/config")).json();
+  assert.equal(registered.gbif_publishing, true);
 });
 
 test("ORCID OAuth login sets hardened session cookie and maps ORCID iD", async () => {

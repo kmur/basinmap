@@ -133,6 +133,7 @@ class LocalBasinmapHandler(http.server.BaseHTTPRequestHandler):
                     "max_upload_bytes": MAX_UPLOAD_BYTES,
                     "max_media_per_observation": MAX_MEDIA_PER_OBSERVATION,
                     "turnstile_site_key": "",
+                    "gbif_publishing": False,
                     "auth": {
                         "orcid_login_enabled": False,
                         "orcid_base_url": "https://sandbox.orcid.org",
