@@ -243,3 +243,25 @@ export function placeMinZoom(codes: string[], binZooms: any): number {
   const needsState = (codes || []).some((c) => isStateCode(c));
   return Number(needsState ? z.state : z.country) || 0;
 }
+
+/** The states and provinces where one species was recorded, grouped by country: most records first. */
+export function speciesStates(doc: any, key: any): { country: string; records: number; states: { code: string; name: string; type: string; count: number }[] }[] {
+  const want = String(key);
+  const by = new Map<string, { country: string; records: number; states: any[] }>();
+  for (const e of (doc && doc.countries) || []) {
+    if (!e || e.kind !== "state") continue;
+    const sp = (e.species || []).find((s: any) => String(s.key) === want);
+    if (!sp) continue;
+    const n = Number(sp.count) || 0;
+    let g = by.get(e.country);
+    if (!g) {
+      g = { country: String(e.country), records: 0, states: [] };
+      by.set(e.country, g);
+    }
+    g.records += n;
+    g.states.push({ code: String(e.code), name: String(e.name), type: String(e.type || ""), count: n });
+  }
+  const out = [...by.values()];
+  for (const g of out) g.states.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return out.sort((a, b) => b.records - a.records || a.country.localeCompare(b.country));
+}

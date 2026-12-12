@@ -96,7 +96,7 @@ import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidenc
 import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationText } from "./citation.js";
-import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, statesOf } from "./countrymulti.js";
+import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -1065,6 +1065,7 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
     try {
       const statesDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, stSpec.path), 15000);
       state.places = mergePlaces(state.countries, statesDoc);
+      if (state.report && state.report.kind === "species") renderReport(); // an open species page gains its states
       const search: any = getEl("country-search");
       if (search) search.placeholder = "Find a country, state or province";
       renderCountryList();
@@ -1297,6 +1298,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
     habitat, context: [], appendix: null, includeAppendix: false,
     tables: [
       { title: `Countries (${countries.length})`, columns: ["Country", "Records"], rows: countries.map((c) => [c.name, c.count.toLocaleString("en-US")]) },
+      ...speciesStatesTable(row.key),
       { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", "Records", "First year"],
         rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–"]),
         note: `${levelLabel(lvl)}.${basins.length > 300 ? ` The ${basins.length - 300} basins with fewest records are left out here; the species page's CSV lists all.` : ""}` },
@@ -1347,6 +1349,36 @@ function openSpeciesReport(row: any, keepCamera = false): void {
   openReportDrawer();
 }
 
+function speciesStatesTable(key: any): any[] {
+  if (!state.places) return [];
+  const rows: string[][] = [];
+  for (const g of speciesStates(state.places, key)) {
+    for (const st of g.states) rows.push([st.name, countryName(g.country, "en"), st.count.toLocaleString("en-US")]);
+  }
+  return rows.length ? [{ title: `States and provinces (${rows.length})`, columns: ["State or province", "Country", "Records"], rows }] : [];
+}
+
+/** 2026-12-12: "States and provinces" on a species page (builds with states.json), grouped by country. */
+function speciesStatesHtml(key: any): string {
+  if (!state.places) return "";
+  const groups = speciesStates(state.places, key);
+  const lang = navigator.language || "en";
+  const n = groups.reduce((t, g) => t + g.states.length, 0);
+  const item = (st: any) => `<li><button type="button" class="link-btn" data-sr-state="${escapeHtml(st.code)}">${escapeHtml(st.name)}</button> <span class="muted">${escapeHtml(st.count.toLocaleString("en-US"))}</span></li>`;
+  const body = groups.map((g) => {
+    const head = `<strong>${escapeHtml(countryName(g.country, lang))}</strong> <span class="muted">(${g.states.length})</span>`;
+    const first = g.states.slice(0, 12).map(item).join("");
+    const rest = g.states.slice(12);
+    return `<div class="sr-state-group">${head}<ul class="sr-countries">${first}</ul>${rest.length
+      ? `<details><summary>${rest.length} more in ${escapeHtml(countryName(g.country, lang))}</summary><ul class="sr-countries">${rest.map(item).join("")}</ul></details>` : ""}</div>`;
+  }).join("");
+  return `<section class="report-section">
+      <h3>States and provinces <span class="muted">(${n})</span></h3>
+      ${n ? body : `<p class="muted-note">None of its records lies in a state or province of its country.</p>`}
+      <p class="muted-note">Each opens that place's report; “Map … alone” there shows only its records.</p>
+    </section>`;
+}
+
 function speciesCountries(key: any): any[] {
   const out: any[] = [];
   for (const c of (state.countries && state.countries.countries) || []) {
@@ -1381,6 +1413,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
       ${countries.length ? `<ul class="sr-countries">${countries.map((c) => `<li><button type="button" class="link-btn" data-sr-country="${escapeHtml(c.code)}">${escapeHtml(c.name)}</button> <span class="muted">${c.count.toLocaleString("en-US")}</span></li>`).join("")}</ul>`
         : `<p class="muted-note">No country information in this release.</p>`}
     </section>
+    ${speciesStatesHtml(row.key)}
     <section class="report-section">
       <h3>Basins with records</h3>
       <div id="sr-basins"><p class="muted-note">Loading…</p></div>
@@ -1393,6 +1426,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     </section>`;
   getEl("sr-fit")?.addEventListener("click", () => fitToSelection());
   body.querySelectorAll("[data-sr-country]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-country"))));
+  body.querySelectorAll("[data-sr-state]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-state"))));
   void loadSpeciesPhotos(row, "sr-photos");
   void renderProfileBox(row, "sr-profile");
   void renderSpeciesBasins(row, r);

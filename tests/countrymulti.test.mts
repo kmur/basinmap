@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, statesAsPlaces, statesOf } from "../src/frontend/countrymulti.ts";
+import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesAsPlaces, statesOf } from "../src/frontend/countrymulti.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const doc = { countries: [
@@ -167,4 +167,13 @@ test("place in the page address", () => {
   assert.equal(parseView("?" + q, "2026-12-12").placeMode, "fade");
   assert.equal(encodeView({ place: ["PA"], placeMode: "only" }), "pl=PA");
   assert.equal(parseView("?pl=<script>", "2026-12-12").place, undefined);
+});
+
+test("a species' states and provinces, by country", () => {
+  const merged = mergePlaces(countriesUS, statesDoc);
+  assert.deepEqual(speciesStates(merged, 2), [{ country: "US", records: 12, states: [
+    { code: "US-OK", name: "Oklahoma", type: "State", count: 6 }, { code: "US-TX", name: "Texas", type: "State", count: 6 }] }]);
+  assert.deepEqual(speciesStates(merged, "1").map((g) => [g.country, g.records, g.states.length]), [["US", 16, 1]]);
+  assert.deepEqual(speciesStates(merged, 99), []);
+  assert.deepEqual(speciesStates(countriesUS, 1), [], "no states in this release");
 });

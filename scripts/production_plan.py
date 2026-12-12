@@ -124,7 +124,7 @@ def plan(site: str, only: Optional[List[str]], skip: List[str], get: Optional[Ca
                 problems.append("built before the current build system: rebuild on staging first")
             for change in definition_changes(did, m.get("counts") or {}):
                 problems.append(f"{change}: rebuild on staging first, so production copies a checked release")
-        out.append({"dataset": did, "title": d.get("title", ""), "doi": (m.get("provenance") or {}).get("gbif_doi", ""),
+        out.append({"dataset": did, "title": d.get("title", ""), "live": str(m.get("current_version") or ""), "doi": (m.get("provenance") or {}).get("gbif_doi", ""),
                     "records": (m.get("counts") or {}).get("occurrences", 0), "inputs": inputs, "problems": problems})
     return out
 
@@ -152,7 +152,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     for r in rows:
         i = r["inputs"]
         print(f"\n## {r['dataset']}: {r['title']}")
-        print(f"   staging release {i['version']}, {r['records']:,} records, DOI {r['doi']}")
+        print(f"   staging release {r['live']}, {r['records']:,} records, DOI {r['doi']}")
         for p in r["problems"]:
             bad += 1
             print(f"   PROBLEM: {p}")

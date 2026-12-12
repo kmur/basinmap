@@ -73,6 +73,7 @@ class TestProductionPlan(unittest.TestCase):
         rows = pp.plan(SITE, ["cichlidae"], [], get, rebuild=True)
         i = rows[0]["inputs"]
         self.assertEqual((i["version"], i["target"], i["download_key"]), ("v0.1.3-cichlidae", "staging", "0015663-261203113834103"))
+        self.assertEqual(rows[0]["live"], "v0.1.2-cichlidae", "the heading names the release being rebuilt")
         self.assertTrue(pp.gh_command(i).startswith("gh workflow run build-release.yml --ref staging -f version=v0.1.3-cichlidae"))
         old = dict(FILES)
         try:  # an old build or a changed definition is what a rebuild is for: not a problem here

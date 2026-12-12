@@ -113,7 +113,10 @@ Builds since 12 December 2026 also write the states and provinces list (Natural 
 cached by the build). A map shows states only after a rebuild; `check_release.py` lists the maps still without them.
 To rebuild every map from the same GBIF downloads (same DOIs), `python3 scripts/production_plan.py --rebuild` prints
 the staging builds with the next version of each; after checking staging, `python3 scripts/production_plan.py` prints
-the production builds that copy them.
+the production builds that copy them. To run them one after another without starting each by hand:
+`caffeinate -i python3 scripts/run_builds.py --rebuild` (staging) or `caffeinate -i python3 scripts/run_builds.py`
+(production). It starts each build when the previous one has succeeded, smallest map first, and stops at the first
+failure. Add `--dry-run` to see the list first. Keep the Mac awake and online while it runs.
 
 Other workflows:
 
