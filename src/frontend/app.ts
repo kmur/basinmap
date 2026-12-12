@@ -89,11 +89,12 @@ import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpress
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
-import { BIN_RADIUS, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
+import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
+import { leftOutHtml } from "./leftout.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -2109,8 +2110,8 @@ function applyOpacity(): void {
   }
   const keyedNow = state.keyEntries.length > 0;
   for (const id of ids.groupBins || []) {
-    set(id, "circle-opacity", 0.6 * o.records);
-    set(id, "circle-stroke-opacity", 0.9 * o.records);
+    set(id, "circle-opacity", 0.9 * o.records);
+    set(id, "circle-stroke-opacity", 0.8 * o.records);
   }
   for (const id of ids.speciesBins) {
     set(id, "circle-opacity", (keyedNow ? 0.85 : 0.6) * o.records);
@@ -3629,7 +3630,8 @@ function initMapLibreIfAvailable(): boolean {
           "source-layer": groupBinsSpec.source_layer || "group_bins",
           maxzoom: (groupBinsSpec.max_zoom ?? 8) + 1,
           layout: { visibility: "none", "circle-sort-key": SMALL_ON_TOP },
-          paint: { "circle-radius": GROUP_BIN_RADIUS, "circle-color": OTHER_GROUP_COLOUR, "circle-opacity": 0.6, "circle-stroke-width": 0.6 },
+          paint: { "circle-radius": GROUP_BIN_RADIUS, "circle-color": OTHER_GROUP_COLOUR, "circle-opacity": 0.9,
+                   "circle-stroke-color": DOT_OUTLINE, "circle-stroke-width": 0.8, "circle-stroke-opacity": 0.8 },
         });
       }
       occLayers.push(
@@ -3983,7 +3985,8 @@ function syncMapFiltersAndLayers(): void {
       if (grouping) {
         const lc = labelColourExpression(dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view, dots.mode);
         map.setPaintProperty(layerId, "circle-color", lc);
-        map.setPaintProperty(layerId, "circle-stroke-color", lc);
+        map.setPaintProperty(layerId, "circle-stroke-color", DOT_OUTLINE);
+        map.setPaintProperty(layerId, "circle-stroke-width", 0.8);
         map.setFilter(layerId, labelFilter(dots.only, dots.mode));
       }
     }
@@ -3994,8 +3997,9 @@ function syncMapFiltersAndLayers(): void {
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, state.useSpeciesKey, OCCURRENCE_COLOR));
         if (recordFieldsAvailable()) {
           // Type specimens get a brown ring so they stand out (Stage 13 part 3).
-          map.setPaintProperty(layerId, "circle-stroke-color", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], "#92400e", "#ffffff"]);
-          map.setPaintProperty(layerId, "circle-stroke-width", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], 2.5, 1.2]);
+          // Coloured by family or genus: a dark ring, so vivid dots read on light and dark basins alike.
+          map.setPaintProperty(layerId, "circle-stroke-color", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], "#92400e", grouping ? DOT_OUTLINE : "#ffffff"]);
+          map.setPaintProperty(layerId, "circle-stroke-width", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], 2.5, grouping ? 0.9 : 1.2]);
         }
         map.setPaintProperty(layerId, "circle-radius", keyed
           ? ["interpolate", ["linear"], ["zoom"], 4, 3.5, 9, 6, 13, 8]
@@ -4019,8 +4023,8 @@ function syncMapFiltersAndLayers(): void {
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
         map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
-        map.setPaintProperty(layerId, "circle-stroke-color", groupColour || "#ffffff");
-        map.setPaintProperty(layerId, "circle-stroke-width", grouping ? 0.6 : 0.8);
+        map.setPaintProperty(layerId, "circle-stroke-color", grouping ? DOT_OUTLINE : "#ffffff");
+        map.setPaintProperty(layerId, "circle-stroke-width", 0.8);
       }
     }
     // Aggregated bins carry counts only; hide them while a species/taxon filter is active.
@@ -5474,7 +5478,7 @@ async function bootstrap(): Promise<void> {
       ${escapeHtml(manifest.counts.species)} species, ${escapeHtml(manifest.counts.basins)} basins)<br/>
       <strong>Attribution:</strong> ${escapeHtml(manifest.attribution)}<br/>
       <strong>Generated:</strong> ${escapeHtml(manifest.generated_at)}
-    `;
+    ` + leftOutHtml((manifest as any).counts, escapeHtml);
   }
 
   renderAlertsCard(manifest);

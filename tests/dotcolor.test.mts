@@ -72,3 +72,21 @@ test("MapLibre expressions", () => {
   assert.equal(groupFilter(null), null);
   assert.equal(colourSignature(fam.slice(0, 2)), `Poeciliidae=${GROUP_PALETTE[0]}|Rivulidae=${GROUP_PALETTE[1]}`);
 });
+
+test("vivid colours, no earth tones (2026-12-11)", () => {
+  const hsl = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    return { s: mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)), l };
+  };
+  for (const c of GROUP_PALETTE) {
+    const { s, l } = hsl(c);
+    assert.ok(s >= 0.95, `${c} is fully saturated (browns, olives and muted tones are not)`);
+    assert.ok(l >= 0.4 && l <= 0.8, `${c} is neither dark nor washed out`);
+  }
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  for (let i = 0; i < GROUP_PALETTE.length; i++) for (let j = i + 1; j < GROUP_PALETTE.length; j++) {
+    const [a, b] = [rgb(GROUP_PALETTE[i]), rgb(GROUP_PALETTE[j])];
+    assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 80, `${GROUP_PALETTE[i]} vs ${GROUP_PALETTE[j]}`);
+  }
+});

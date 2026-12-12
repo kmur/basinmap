@@ -5,9 +5,13 @@
 export const DOT_MODES = ["one", "family", "genus"];
 export const MAX_GROUP_COLOURS = 10;
 
-/** Paul Tol's "muted" scheme plus one orange: told apart with the common colour-vision deficiencies. */
-export const GROUP_PALETTE = ["#332288", "#88ccee", "#44aa99", "#117733", "#999933", "#ddcc77", "#cc6677", "#882255", "#aa4499", "#ee7733"];
-export const OTHER_GROUP_COLOUR = "#9ca3af";
+/** Vivid, fully saturated colours with no earth tones (2026-12-11, user: muted olive, indigo and rose disappeared
+ * into green and blue basin fills). Most common group first; the first four (pink, yellow, cyan, orange) stay
+ * distinct with the common colour-vision deficiencies. Every dot also gets a dark outline (DOT_OUTLINE). */
+export const GROUP_PALETTE = ["#ff1493", "#ffd400", "#00b7ff", "#ff6a00", "#8f00ff", "#e60026", "#c77dff", "#ff8fc8", "#2f5bff", "#ff00ff"];
+export const OTHER_GROUP_COLOUR = "#d1d5db";
+/** Thin dark ring around coloured dots, so they read on light and dark basin fills alike. */
+export const DOT_OUTLINE = "#111827";
 export const ONE_DOT_COLOUR = "#0284c7";
 
 export interface DotGroup {
