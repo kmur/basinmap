@@ -38,6 +38,7 @@ export interface ViewState {
   dotsOnly?: string; // only this family or genus
   place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
   placeMode?: string; // "fade": other places' records faded instead of hidden (pm=fade)
+  overlays?: string[]; // other maps whose records are shown on top (ov=cichlidae,dendrobatidae)
 }
 
 const LAYERS = ["basins", "records", "approved"];
@@ -92,6 +93,7 @@ export function encodeView(v: ViewState): string {
     add("pl", v.place.join(","));
     if (v.placeMode === "fade") add("pm", "fade");
   }
+  if (v.overlays && v.overlays.length) add("ov", v.overlays.join(","));
   if (v.trace) add("tr", `${v.trace.kind}:${v.trace.level}:${v.trace.id}${v.trace.main ? `:${v.trace.main}` : ""}`);
   if (v.embed) add("embed", "1");
   if (v.camera) {
@@ -201,6 +203,8 @@ export function parseView(search: string, today: string): ViewState {
     v.place = pl;
     if (p.get("pm") === "fade") v.placeMode = "fade";
   }
+  const ov = (p.get("ov") || "").split(",").map((x) => x.trim()).filter((x) => ID.test(x)).slice(0, 4);
+  if (ov.length) v.overlays = [...new Set(ov)];
   const cam = (p.get("v") || "").split(",").map(Number);
   if ((cam.length === 3 || cam.length === 5) && cam.every((n) => Number.isFinite(n))) {
     const [lng, lat, zoom, bearing, pitch] = cam;

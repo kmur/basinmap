@@ -123,6 +123,7 @@ import {
   filtersActive,
   recordFilterClauses,
 } from "./recordfilters.js";
+import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
@@ -210,6 +211,8 @@ interface AppState {
   countries: any;
   places: any; // 2026-12-12: countries.json plus states.json (states and provinces) as one list; null until loaded
   placeFilter: { codes: string[]; mode: string; bbox: number[] | null } | null; // 2026-12-12: one place's records on the map
+  overlays: Map<string, any>; // 2026-12-12: other maps' records shown on this one, by dataset id
+  overlaySel: string[]; // their ids, in the order ticked (sets their colours)
   countriesReady: Promise<void> | null;
   countryMulti: boolean; // 2026-12-12: "Select several countries" is on
   countrySel: string[]; // the countries ticked, in the order ticked
@@ -285,6 +288,8 @@ const state: AppState = {
   countries: null,
   places: null,
   placeFilter: null,
+  overlays: new Map(),
+  overlaySel: [],
   countriesReady: null,
   countryMulti: false,
   countrySel: [],
@@ -1084,6 +1089,151 @@ function placeEntry(code: string): any {
   return ((placesDoc() && placesDoc().countries) || []).find((x: any) => x && x.code === code) || null;
 }
 
+// --- 2026-12-12: other maps' records on top of this one ("Also show records from") ---------------------
+
+interface OverlayMap { id: string; title: string; colour: string; doi: string; manifest: any; sources: string[]; layers: string[]; placeReady: boolean }
+
+/** Tick boxes under the map menu, one per other map; each ticked map shows its colour and records in view. */
+function renderOverlayPicker(): void {
+  const box = getEl("overlay-row");
+  if (!box) return;
+  const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
+  if (!others.length || !state.usingMapLibre) {
+    box.classList.add("hidden");
+    return;
+  }
+  box.classList.remove("hidden");
+  const list = getEl("overlay-list");
+  if (!list) return;
+  list.innerHTML = others.map((d: any) => {
+    const on = state.overlaySel.includes(d.id);
+    const ov = state.overlays.get(d.id);
+    const swatch = on && ov ? overlaySwatch(ov.colour, escapeHtml) : "";
+    return `<li><label class="overlay-pick"><input type="checkbox" data-overlay="${escapeHtml(d.id)}"${on ? " checked" : ""} />
+      ${swatch}<span>${escapeHtml(d.title || d.id)}</span> <span class="muted" data-overlay-count="${escapeHtml(d.id)}"></span></label></li>`;
+  }).join("");
+  list.querySelectorAll("[data-overlay]").forEach((el: any) => {
+    el.addEventListener("change", () => void setOverlay(el.getAttribute("data-overlay"), Boolean(el.checked)));
+  });
+  const note = getEl("overlay-note");
+  const notPlaced = state.overlaySel.filter((id) => state.overlays.get(id) && !state.overlays.get(id)!.placeReady);
+  if (note) {
+    note.textContent = state.placeFilter && notPlaced.length
+      ? `${notPlaced.map((id) => state.overlays.get(id)!.title).join(", ")}: shown everywhere, not by place, until that map is rebuilt.`
+      : state.overlaySel.length ? "Basin colours, species and reports stay with the map chosen above." : "";
+  }
+  updateOverlayCounts();
+}
+
+/** Add or remove one map's record layers. */
+async function setOverlay(id: string, on: boolean): Promise<void> {
+  const map = state.mapInstance;
+  if (!map || !state.usingMapLibre) return;
+  if (!on) {
+    state.overlaySel = state.overlaySel.filter((x) => x !== id);
+    const ov = state.overlays.get(id);
+    if (ov) {
+      for (const l of ov.layers) if (map.getLayer(l)) map.removeLayer(l);
+      for (const s of ov.sources) if (map.getSource(s)) map.removeSource(s);
+      state.overlays.delete(id);
+    }
+    recolourOverlays();
+    renderOverlayPicker();
+    scheduleUrlSync();
+    return;
+  }
+  if (state.overlaySel.includes(id) || state.overlaySel.length >= MAX_OVERLAYS) return renderOverlayPicker();
+  const d: any = state.datasets.find((x: any) => x.id === id);
+  if (!d || (state.dataset && d.id === state.dataset.id)) return;
+  state.overlaySel.push(id);
+  let m: any = null;
+  try {
+    m = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, d.manifest_path), 10000);
+  } catch (_err) {
+    m = null;
+  }
+  if (!m || !m.layers || !m.layers.occurrences || !state.overlaySel.includes(id)) {
+    state.overlaySel = state.overlaySel.filter((x) => x !== id);
+    renderOverlayPicker();
+    return;
+  }
+  const colour = overlayColour(state.overlaySel.indexOf(id));
+  const ov: OverlayMap = { id, title: d.title || id, colour, doi: m.provenance?.gbif_doi || "", manifest: m, sources: [], layers: [],
+    placeReady: ((m.layers.occurrence_point_fields || []) as string[]).includes("cc") };
+  const before = map.getLayer("approved-circle") ? "approved-circle" : undefined;
+  layerPartitions(m.layers.occurrences).forEach((part: any, i: number) => {
+    const sid = `ov-${id}-${i}`;
+    map.addSource(sid, { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, part.path)}`,
+      minzoom: part.min_zoom, maxzoom: part.max_zoom, ...(part.bounds ? { bounds: part.bounds } : {}), attribution: m.attribution });
+    ov.sources.push(sid);
+    map.addLayer({ id: `${sid}-bins`, type: "circle", source: sid, "source-layer": "occurrence_bins",
+      paint: { "circle-radius": BIN_RADIUS, "circle-color": "#ffffff", "circle-opacity": 0.55, "circle-stroke-color": colour,
+               "circle-stroke-width": 1.8, "circle-stroke-opacity": 0.9 } }, before);
+    map.addLayer({ id: `${sid}-records`, type: "circle", source: sid, "source-layer": "occurrences",
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.2, 13, 6], "circle-color": "#ffffff",
+               "circle-stroke-color": colour, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 1.8, 13, 2.6] } }, before);
+    ov.layers.push(`${sid}-bins`, `${sid}-records`);
+    map.on("click", `${sid}-records`, (e: any) => {
+      const f = e.features && e.features[0];
+      const lib = (window as any).maplibregl;
+      if (!f || !lib) return;
+      // A record of the current map at the same spot opens its own (fuller) popup: do not stack a second one.
+      const own = state.mapLayerIds.occurrences.filter((l: string) => map.getLayer(l));
+      if (own.length && map.queryRenderedFeatures(e.point, { layers: own }).length) return;
+      new lib.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(overlayPopupHtml(f.properties, ov, escapeHtml)).addTo(map);
+    });
+    map.on("mouseenter", `${sid}-records`, () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", `${sid}-records`, () => { map.getCanvas().style.cursor = ""; });
+  });
+  state.overlays.set(id, ov);
+  syncMapFiltersAndLayers();
+  applyOpacity();
+  renderOverlayPicker();
+  scheduleUrlSync();
+}
+
+/** Colours follow the order of the ticked maps, so removing one keeps the others distinct. */
+function recolourOverlays(): void {
+  const map = state.mapInstance;
+  state.overlaySel.forEach((id, i) => {
+    const ov = state.overlays.get(id);
+    if (!ov) return;
+    ov.colour = overlayColour(i);
+    for (const l of ov.layers) if (map && map.getLayer(l)) map.setPaintProperty(l, "circle-stroke-color", ov.colour);
+  });
+}
+
+/** Year, record and place filters for the overlaid maps (their species are not the current map's). */
+function syncOverlayLayers(map: any, base: any[], placeExpr: any, recordFiltering: boolean, vis: string): void {
+  for (const ov of state.overlays.values()) {
+    const f = placeExpr && ov.placeReady ? [...base, placeExpr] : base;
+    for (const l of ov.layers) {
+      if (!map.getLayer(l)) continue;
+      const bins = l.endsWith("-bins");
+      map.setLayoutProperty(l, "visibility", bins && recordFiltering ? "none" : vis);
+      // Overview dots carry counts only (as on the main map): only the place filter applies to them.
+      map.setFilter(l, bins ? (placeExpr && ov.placeReady ? placeExpr : null) : f);
+    }
+  }
+}
+
+function updateOverlayCounts(): void {
+  const map = state.mapInstance;
+  if (!map) return;
+  for (const ov of state.overlays.values()) {
+    const el = document.querySelector(`[data-overlay-count="${ov.id}"]`);
+    if (!el) continue;
+    const layers = ov.layers.filter((l: string) => map.getLayer(l));
+    let n = 0;
+    try {
+      n = recordsInView(map.queryRenderedFeatures({ layers }));
+    } catch (_err) {
+      n = 0;
+    }
+    el.textContent = n ? `${n.toLocaleString("en-US")} in view` : "none in view";
+  }
+}
+
 /** Can this release show these places alone? Record tiles need cc (and adm1 for states: builds from 2026-12-12). */
 function placeFilterAvailable(codes: string[]): boolean {
   const layers: any = state.manifest ? (state.manifest as any).layers || {} : {};
@@ -1136,6 +1286,7 @@ function renderPlaceBar(): void {
   if (!bar) return;
   const pf = state.placeFilter;
   bar.classList.toggle("hidden", !pf);
+  renderOverlayPicker();
   if (!pf) return;
   const label = getEl("place-bar-label");
   if (label) label.textContent = `Records in ${countriesTitle(pf.codes.map((c) => placeName(c)), 3)}`;
@@ -2185,6 +2336,10 @@ function exportCredits(manifest: any): string[] {
   if (state.basemap === "gibs") out.push(`${GIBS_CREDIT}, ${state.gibsDate}`);
   if (state.hillshade || state.elevationColours || state.terrain3d) out.push(TERRAIN_CREDIT);
   if (localitiesLegend().length) out.push("Numbered points: the user's own list, not GBIF records");
+  for (const id of state.overlaySel) {
+    const ov = state.overlays.get(id);
+    if (ov) out.push(overlayCredit(ov.title, ov.doi));
+  }
   out.push(`Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`);
   return out;
 }
@@ -2569,6 +2724,14 @@ function applyOpacity(): void {
     set(id, "circle-stroke-opacity", f((keyedNow ? 1 : 0.9) * o.records));
   }
   for (const id of ids.letters) set(id, "text-opacity", f(o.records));
+  for (const ov of state.overlays.values()) {
+    const fo = (v: number): any => (fadeExpr && ov.placeReady ? ["case", fadeExpr, v, v * 0.2] : v);
+    for (const id of ov.layers) {
+      const bins = id.endsWith("-bins");
+      set(id, "circle-opacity", fo((bins ? 0.55 : 0.85) * o.records));
+      set(id, "circle-stroke-opacity", fo((bins ? 0.9 : 1) * o.records));
+    }
+  }
   set("approved-circle", "circle-opacity", o.approved);
   set("approved-circle", "circle-stroke-opacity", o.approved);
   scheduleUrlSync();
@@ -2872,6 +3035,7 @@ function collectView(withReport: boolean): ViewState {
     dots: dots.mode && dots.mode !== dots.def ? dots.mode : undefined,
     dotsOnly: dotsGrouping() && dots.only ? dots.only : undefined,
     place: state.placeFilter ? state.placeFilter.codes : undefined,
+    overlays: state.overlaySel.length ? [...state.overlaySel] : undefined,
     placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
     trace: state.trace.kind && state.trace.kind !== "risk" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
       main: /^\d{6,12}$/.test(state.trace.main) ? state.trace.main : "" } : undefined,
@@ -3186,6 +3350,9 @@ async function applyViewLate(v: ViewState): Promise<void> {
     if (entry && v.risk) void runRisk(v.risk);
   }
   if (v.trace) void setTrace(v.trace.kind, v.trace.level, v.trace.id, v.trace.main);
+  if (v.overlays && v.overlays.length) {
+    for (const id of parseOverlayIds(v.overlays.join(","), state.dataset ? state.dataset.id : "default")) await setOverlay(id, true);
+  }
   if (v.place && v.place.length) {
     await state.countriesReady; // names and extents for the bar
     setPlaceFilter(v.place, v.placeMode === "fade" ? "fade" : "only", !v.camera);
@@ -4415,6 +4582,7 @@ function initMapLibreIfAvailable(): boolean {
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
     map.on("moveend", () => { dots.dirty = true; });
+    map.on("idle", () => { if (state.overlays.size) updateOverlayCounts(); });
     map.on("idle", () => {
       if (dots.dirty) {
         dots.dirty = false;
@@ -4424,6 +4592,7 @@ function initMapLibreIfAvailable(): boolean {
 
     state.mapInstance = map;
     state.usingMapLibre = true;
+    renderOverlayPicker(); // 2026-12-12: the map menu is drawn before the map engine starts
     // Read-only handle for diagnostics and browser tests (e.g. basinmap.map.queryRenderedFeatures()).
     (window as any).basinmap = { map, state };
     const hud = getEl("hud-engine");
@@ -4573,6 +4742,7 @@ function syncMapFiltersAndLayers(): void {
         map.setFilter(layerId, placeExpr);
       }
     }
+    syncOverlayLayers(map, occBase0, placeExpr, recordFiltering, "visible"); // own tick boxes, not the records switch
     if (map.getLayer("approved-circle")) {
       map.setLayoutProperty("approved-circle", "visibility", appVis);
       map.setFilter("approved-circle", approvedFilter);
@@ -5714,6 +5884,7 @@ function renderDatasetSelector(): void {
     : state.datasets.map(opt).join("");
   const desc = getEl("dataset-description");
   if (desc) desc.textContent = state.dataset ? state.dataset.description : "";
+  renderOverlayPicker();
   select.addEventListener("change", () => {
     const url = new URL(window.location.href);
     if (select.value === "default") url.searchParams.delete("dataset");

@@ -60,6 +60,10 @@ example Texas and Oklahoma, or Panama and Costa Rica), showing which species are
 CSV and a link that reopens the same selection, also in the other maps. **Map a place alone** shows only the records
 made in the chosen countries or states (or fades the others), with a link that reopens that map.
 
+**Several maps at once.** Under the map menu, **Also show records from** adds other maps' records as coloured rings on
+top of the current map (for example cichlids on the killifish map), with the same year and place filters. Basin colours,
+species lists and reports stay with the map chosen in the menu.
+
 **Your localities.** People can upload their own locality lists to see which basin each falls in, fix positions, and
 export the result as CSV or a Darwin Core Archive.
 
