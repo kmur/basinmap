@@ -96,6 +96,7 @@ import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidenc
 import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationText } from "./citation.js";
+import { combineCountries, combinedCsv, countriesTitle, filterByMode, otherMapSummary, parseCountryCodes } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -208,6 +209,9 @@ interface AppState {
   metricDomains: Record<string, number[]>;
   countries: any;
   countriesReady: Promise<void> | null;
+  countryMulti: boolean; // 2026-12-12: "Select several countries" is on
+  countrySel: string[]; // the countries ticked, in the order ticked
+  otherCountries: Map<string, any>; // other maps' countries.json, by dataset id (null when it has none)
   report: any;
   pinned: BasinSnapshot | null;
   initialView: ViewState;
@@ -278,6 +282,9 @@ const state: AppState = {
   metricDomains: {},
   countries: null,
   countriesReady: null,
+  countryMulti: false,
+  countrySel: [],
+  otherCountries: new Map(),
   report: null,
   pinned: null,
   initialView: {},
@@ -834,6 +841,10 @@ function renderReport(): void {
     renderCountryReport(body, title, r);
     return;
   }
+  if (r.kind === "countries") {
+    renderCountriesReport(body, title, r);
+    return;
+  }
   if (r.kind === "species") {
     renderSpeciesReport(body, title, r);
     return;
@@ -1041,7 +1052,52 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
     sel.addEventListener("change", () => renderCountryList());
   }
   getEl("country-search")?.addEventListener("input", () => renderCountryList());
+  bindCountryMulti();
   renderCountryList();
+}
+
+/** 2026-12-12: "Select several countries": ticks in the list, a bar with the count and a combined report. */
+function bindCountryMulti(): void {
+  const toggle: any = getEl("country-multi");
+  if (!toggle) return;
+  toggle.addEventListener("change", () => {
+    state.countryMulti = Boolean(toggle.checked);
+    renderCountryList();
+  });
+  getEl("country-multi-report")?.addEventListener("click", () => {
+    if (state.countrySel.length === 1) openCountryReport(state.countrySel[0]);
+    else if (state.countrySel.length > 1) openCountriesReport(state.countrySel);
+  });
+  getEl("country-multi-clear")?.addEventListener("click", () => {
+    state.countrySel = [];
+    renderCountryList();
+  });
+  getEl("country-multi-all")?.addEventListener("click", () => {
+    const continent = getEl("select-continent")?.value || "";
+    const q = getEl("country-search")?.value || "";
+    for (const c of browseCountries(state.countries, continent, q, navigator.language || "en")) {
+      if (state.countrySel.length >= 30) break;
+      if (!state.countrySel.includes(c.code)) state.countrySel.push(c.code);
+    }
+    renderCountryList();
+  });
+}
+
+function updateCountryMultiBar(): void {
+  const bar = getEl("country-multi-bar");
+  if (!bar) return;
+  bar.classList.toggle("hidden", !state.countryMulti);
+  const n = state.countrySel.length;
+  const names = state.countrySel.map((c) => countryName(c, navigator.language || "en"));
+  const count = getEl("country-multi-count");
+  if (count) count.textContent = n ? `${n} selected: ${countriesTitle(names, 3)}` : "Tick countries to compare or combine them.";
+  const btn: any = getEl("country-multi-report");
+  if (btn) {
+    btn.disabled = n === 0;
+    btn.textContent = n > 1 ? "Combined report" : "Country report";
+  }
+  const clear: any = getEl("country-multi-clear");
+  if (clear) clear.disabled = n === 0;
 }
 
 function renderCountryList(): void {
@@ -1051,10 +1107,24 @@ function renderCountryList(): void {
   const q = getEl("country-search")?.value || "";
   const rows = browseCountries(state.countries, continent, q, navigator.language || "en");
   const shown = rows.slice(0, 60);
+  const counts = (c: any) => `<span class="muted">${escapeHtml(c.species_count)} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
   list.innerHTML = shown
-    .map((c: any) => `<li><button type="button" class="country-row" data-code="${escapeHtml(c.code)}">
-        <span>${escapeHtml(c.name)}</span><span class="muted">${escapeHtml(c.species_count)} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span></button></li>`)
+    .map((c: any) => state.countryMulti
+      ? `<li><label class="country-row country-pick"><input type="checkbox" data-pick="${escapeHtml(c.code)}"${state.countrySel.includes(c.code) ? " checked" : ""} />
+          <span>${escapeHtml(c.name)}</span>${counts(c)}</label></li>`
+      : `<li><button type="button" class="country-row" data-code="${escapeHtml(c.code)}">
+        <span>${escapeHtml(c.name)}</span>${counts(c)}</button></li>`)
     .join("") || `<li class="muted-note">No countries match.</li>`;
+  list.querySelectorAll("[data-pick]").forEach((box: any) => {
+    box.addEventListener("change", () => {
+      const code = box.getAttribute("data-pick");
+      state.countrySel = state.countrySel.filter((x) => x !== code);
+      if (box.checked && state.countrySel.length < 30) state.countrySel.push(code);
+      if (box.checked && !state.countrySel.includes(code)) box.checked = false; // the limit of 30
+      updateCountryMultiBar();
+    });
+  });
+  updateCountryMultiBar();
   const note = getEl("country-note");
   if (note) note.textContent = rows.length > shown.length ? `Showing ${shown.length} of ${rows.length}; type to find others.` : "";
   list.querySelectorAll(".country-row").forEach((btn: any) => {
@@ -1315,12 +1385,14 @@ function renderCountryReport(body: any, title: any, r: any): void {
         <tbody>${rows || `<tr><td colspan="4" class="muted-note">No species match.</td></tr>`}</tbody>
       </table></div>
     </section>
+    ${otherMapsSectionHtml()}
     <section class="report-section method-notes">
       <h3>About these numbers</h3>
       <p class="muted-note">Countries are GBIF's interpreted country code for each record (ISO 3166-1); records GBIF could
         not place in a country are grouped as “Country not recorded”. Counts include only records in this release.
         Cite: GBIF.org occurrence download <a href="https://doi.org/${escapeHtml(doi)}" target="_blank" rel="noopener noreferrer">doi:${escapeHtml(doi)}</a>.</p>
     </section>`;
+  fillOtherMapsForCountries([c.code]);
   getEl("report-q")?.addEventListener("input", (e: any) => {
     r.query = e.target.value;
     rerenderReportKeepingFocus("report-q");
@@ -1341,6 +1413,181 @@ function renderCountryReport(body: any, title: any, r: any): void {
     const csv = checklistCsv(species, { title: `Species recorded in ${name}`, version: state.manifest?.current_version, doi });
     downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), exportFileName(`species ${name}`, "csv", new Date()));
   });
+}
+
+// --- 2026-12-12: several countries at once ----------------------------------------------------------
+
+function openCountriesReport(codes: string[]): void {
+  const combined = combineCountries(state.countries, codes);
+  if (!combined) return;
+  if (combined.codes.length === 1) {
+    openCountryReport(combined.codes[0]);
+    return;
+  }
+  state.report = { kind: "countries", codes: combined.codes, combined, mode: "any", sort: "count", query: "", iucn: "" };
+  openReportDrawer();
+}
+
+function countriesReportTitle(codes: string[], maxNamed: number): string {
+  return countriesTitle(codes.map((c) => countryName(c, navigator.language || "en")), maxNamed);
+}
+
+const COUNTRY_MODE_LABELS: Record<string, string> = {
+  any: "Found in any of them",
+  all: "Found in all of them",
+  only: "Found in only one of them",
+};
+
+/** The species of the combined report as shown: mode, then filter and sort. */
+function countriesReportSpecies(r: any): any[] {
+  return sortChecklist(filterChecklist(filterByMode(r.combined.species, r.mode, r.codes.length), r.query, r.iucn), r.sort);
+}
+
+function renderCountriesReport(body: any, title: any, r: any): void {
+  const cb = r.combined;
+  const codes: string[] = r.codes;
+  const lang = navigator.language || "en";
+  const names = codes.map((c) => countryName(c, lang));
+  if (title) title.textContent = countriesTitle(names, 3);
+  const perCountry = codes.length <= 5;
+  const species = countriesReportSpecies(r);
+  const inMode = filterByMode(cb.species, r.mode, codes.length);
+  const fmt = (n: any) => escapeHtml(Number(n || 0).toLocaleString("en-US"));
+  const rows = species
+    .map((sp: any) => `<tr><td>${speciesNameLink(sp.key, sp.name)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${griisBadgeFor(sp.key, sp.by)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
+      <td><span class="iucn-badge iucn-${escapeHtml(sp.iucn || "NE")}">${escapeHtml(sp.iucn || "NE")}</span></td>
+      ${perCountry ? codes.map((c) => `<td class="num${sp.by[c] ? "" : " muted"}">${sp.by[c] ? fmt(sp.by[c]) : "–"}</td>`).join("") : `<td class="num">${escapeHtml(sp.countries)}</td>`}
+      <td class="num">${fmt(sp.count)}</td></tr>`)
+    .join("");
+  const head = perCountry
+    ? codes.map((c) => `<th class="num" title="${escapeHtml(countryName(c, lang))}">${escapeHtml(c === "unknown" ? "?" : c)}</th>`).join("")
+    : `<th class="num">Countries</th>`;
+  const doi = state.manifest?.provenance?.gbif_doi || "";
+  const chips = codes.map((c) => `<button type="button" class="chip-btn" data-cr-one="${escapeHtml(c)}">${escapeHtml(countryName(c, lang))}</button>`).join(" ");
+  body.innerHTML = `
+    <p class="muted-note">${codes.length} countries: ${chips}</p>
+    ${cb.missing.length ? `<p class="muted-note">No records in this map for: ${escapeHtml(cb.missing.map((c: string) => countryName(c, lang)).join(", "))}.</p>` : ""}
+    <div class="metric-grid">
+      <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${fmt(cb.occurrence_count)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Species</div><div class="metric-value">${fmt(cb.species.length)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Threatened species</div><div class="metric-value">${fmt(cb.threatened_species)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${cb.min_year ? `${escapeHtml(cb.min_year)}–${escapeHtml(cb.max_year)}` : "undated"}</div></div>
+    </div>
+    <div class="btn-row">
+      <button id="countries-show" class="btn btn-small btn-primary" type="button" ${species.length ? "" : "disabled"}>Show these species on the map</button>
+      <button id="countries-csv" class="btn btn-small btn-ghost" type="button">Download list (CSV)</button>
+    </div>
+    <p class="muted-note">“Show on the map” highlights the species listed below everywhere they were recorded and zooms to these countries.
+      The dots are not limited to these countries.</p>
+    <section class="report-section">
+      <h3>Species <span class="muted">(${species.length} of ${inMode.length} ${escapeHtml(COUNTRY_MODE_LABELS[r.mode].toLowerCase())})</span></h3>
+      <div class="checklist-controls">
+        <select id="report-mode" aria-label="Which species">
+          ${Object.entries(COUNTRY_MODE_LABELS).map(([k, v]) => `<option value="${k}"${r.mode === k ? " selected" : ""}>${escapeHtml(v)}</option>`).join("")}
+        </select>
+        <input id="report-q" type="search" placeholder="Filter by name or family" value="${escapeHtml(r.query)}" aria-label="Filter species" />
+        <select id="report-iucn" aria-label="IUCN category">
+          <option value="">All categories</option>
+          <option value="threatened"${r.iucn === "threatened" ? " selected" : ""}>Threatened (CR, EN, VU)</option>
+        </select>
+        <select id="report-sort" aria-label="Sort species">
+          <option value="count"${r.sort === "count" ? " selected" : ""}>Most records</option>
+          <option value="name"${r.sort === "name" ? " selected" : ""}>Name</option>
+          <option value="family"${r.sort === "family" ? " selected" : ""}>Family</option>
+          <option value="iucn"${r.sort === "iucn" ? " selected" : ""}>Most threatened</option>
+        </select>
+      </div>
+      <div class="table-scroll"><table class="species-table">
+        <thead><tr><th>Species</th><th>IUCN</th>${head}<th class="num">Records</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="${perCountry ? codes.length + 3 : 4}" class="muted-note">No species match.</td></tr>`}</tbody>
+      </table></div>
+    </section>
+    ${otherMapsSectionHtml()}
+    <section class="report-section method-notes">
+      <h3>About these numbers</h3>
+      <p class="muted-note">Countries are GBIF's interpreted country code for each record (ISO 3166-1). Records are added up
+        across the chosen countries; a species counts once however many of them it is in. Counts include only records in this
+        release. Cite: GBIF.org occurrence download <a href="https://doi.org/${escapeHtml(doi)}" target="_blank" rel="noopener noreferrer">doi:${escapeHtml(doi)}</a>.</p>
+    </section>`;
+  fillOtherMapsForCountries(codes);
+  body.querySelectorAll("[data-cr-one]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-cr-one"))));
+  getEl("report-mode")?.addEventListener("change", (e: any) => {
+    r.mode = e.target.value;
+    renderReport();
+  });
+  getEl("report-q")?.addEventListener("input", (e: any) => {
+    r.query = e.target.value;
+    rerenderReportKeepingFocus("report-q");
+  });
+  getEl("report-iucn")?.addEventListener("change", (e: any) => {
+    r.iucn = e.target.value;
+    renderReport();
+  });
+  getEl("report-sort")?.addEventListener("change", (e: any) => {
+    r.sort = e.target.value;
+    renderReport();
+  });
+  getEl("countries-show")?.addEventListener("click", () => {
+    const keys = countriesReportSpecies(r).map((sp: any) => sp.key);
+    applySelection({ kind: "country", label: countriesTitle(names, 2), detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: cb.bbox } as any);
+  });
+  getEl("countries-csv")?.addEventListener("click", () => {
+    const title2 = `Species in ${countriesTitle(names, 4)} (${COUNTRY_MODE_LABELS[r.mode].toLowerCase()})`;
+    const csv = combinedCsv(countriesReportSpecies(r), codes, { title: title2, version: state.manifest?.current_version, doi });
+    downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), exportFileName(`species ${countriesTitle(names, 3)}`, "csv", new Date()));
+  });
+}
+
+/** "In other maps" placeholder; fillOtherMapsForCountries fills it. Empty when there is only one map. */
+function otherMapsSectionHtml(): string {
+  const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
+  if (!others.length) return "";
+  return `<section class="report-section" id="xmap-countries"><h3>In other maps</h3><p class="muted-note">Looking in the other maps…</p></section>`;
+}
+
+async function otherCountriesDoc(d: any): Promise<any> {
+  if (state.otherCountries.has(d.id)) return state.otherCountries.get(d.id);
+  let doc: any = null;
+  try {
+    const m: any = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, d.manifest_path), 8000);
+    const spec = m && m.layers && m.layers.countries;
+    if (spec && spec.path) doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, spec.path), 10000);
+  } catch (_err) {
+    doc = null;
+  }
+  state.otherCountries.set(d.id, doc);
+  return doc;
+}
+
+/** Which other maps have records in these countries, with a link that opens the same report there. */
+async function fillOtherMapsForCountries(codes: string[]): Promise<void> {
+  const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
+  if (!others.length) return;
+  const wanted = codes.join(",");
+  const docs = await Promise.all(others.map((d: any) => otherCountriesDoc(d)));
+  const r = state.report;
+  const current = r && (r.kind === "countries" ? r.codes.join(",") : r.kind === "country" ? r.country.code : "");
+  const box = getEl("xmap-countries");
+  if (!box || current !== wanted) return; // the report changed meanwhile
+  const lines: string[] = [];
+  others.forEach((d: any, i: number) => {
+    const sum = otherMapSummary(docs[i], codes, 3);
+    if (!sum) return;
+    const params = new URLSearchParams({ dataset: d.id });
+    if (sum.codes.length === 1) {
+      params.set("report", "country");
+      params.set("country", sum.codes[0]);
+    } else {
+      params.set("report", "countries");
+      params.set("countries", sum.codes.join(","));
+    }
+    lines.push(`<li><strong>${escapeHtml(d.title || d.id)}</strong>: ${escapeHtml(sum.species.toLocaleString("en-US"))} species,
+      ${escapeHtml(sum.records.toLocaleString("en-US"))} records${sum.top.length ? ` <span class="muted-note">(most recorded: ${sum.top.map((n) => `<em>${escapeHtml(n)}</em>`).join(", ")})</span>` : ""}
+      · <a href="?${escapeHtml(params.toString())}">Open in that map</a></li>`);
+  });
+  box.innerHTML = `<h3>In other maps</h3>` + (lines.length
+    ? `<ul class="xmap-list">${lines.join("")}</ul>`
+    : `<p class="muted-note">None of the other maps has records here.</p>`);
 }
 
 // --- Choropleth domain, legend and level note ---------------------------------------------------
@@ -2379,6 +2626,7 @@ function reportParams(): Record<string, string> | undefined {
   const r = state.report;
   if (!r) return undefined;
   if (r.kind === "country") return { report: "country", country: r.country.code };
+  if (r.kind === "countries") return { report: "countries", countries: r.codes.join(",") };
   if (r.kind === "species") return { report: "species", species: String(r.row.key) };
   const props: any = r.props;
   const shardPath = String(props.shard_path || r.shard?.basin?.shard_path || "");
@@ -2794,6 +3042,9 @@ async function captureReportMap(title: string): Promise<string> {
       if (Array.isArray(bb) && bb.length === 4) {
         map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 50, duration: 0, maxZoom: 9, bearing: 0, pitch: 0 });
       }
+    } else if (r.kind === "countries") {
+      const bb = r.combined && r.combined.bbox;
+      if (Array.isArray(bb) && bb.length === 4) map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 50, duration: 0, maxZoom: 8, bearing: 0, pitch: 0 });
     } else {
       const c = r.country && r.country.bbox;
       if (Array.isArray(c) && c.length >= 2) map.jumpTo({ center: [c[0], c[1]], zoom: 4, bearing: 0, pitch: 0 });
@@ -2892,6 +3143,40 @@ function buildFullReport(mapImage: string): FullReport | null {
       ],
     };
   }
+  if (r.kind === "countries") {
+    const cb = r.combined;
+    const name = countriesReportTitle(r.codes, 4);
+    const modeLabel = COUNTRY_MODE_LABELS[r.mode].toLowerCase();
+    scope.push(`Records whose GBIF country code is one of ${r.codes.join(", ")}, in release ${manifest.current_version}.`);
+    scope.push(`Species list: ${modeLabel}${r.query ? `, matching “${r.query}”` : ""}${r.iucn === "threatened" ? ", threatened only" : ""}.`);
+    scope.push(`Map: the map at the time of the report, fitted to ${name}; basin colours show “${shown.label}”.`);
+    const species = countriesReportSpecies(r).map((sp: any) => ({
+      name: sp.name, family: sp.family || "", iucn: sp.iucn || "NE", count: Number(sp.count || 0),
+      years: r.codes.map((c: string) => (sp.by[c] ? `${c} ${Number(sp.by[c]).toLocaleString("en-US")}` : "")).filter(Boolean).join(" · "),
+      linksHtml: referenceLinksHtml(sp.key, sp.name, 5),
+      status: state.griis ? griisText(griisForCountries(state.griis, sp.key, sp.by), ccName) : "",
+    }));
+    return {
+      kind: "countries", title: name, subtitle: `${r.codes.length} countries · ${COUNTRY_MODE_LABELS[r.mode]}`,
+      yearsLabel: "By country",
+      generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
+      mapCaption: `${name}: GBIF records and basins in release ${manifest.current_version}.`,
+      metrics: [
+        { label: "Records", value: Number(cb.occurrence_count || 0).toLocaleString("en-US") },
+        { label: "Species", value: String(cb.species.length) },
+        { label: "Threatened species", value: String(cb.threatened_species) },
+        { label: "Years", value: cb.min_year ? `${cb.min_year}–${cb.max_year}` : "undated" },
+      ],
+      scope, species, climateHtml: "", climateSource: "", habitat: [], context: [], appendix: null, includeAppendix: false,
+      sources: reportSources(manifest),
+      notes: [
+        "Countries are GBIF's interpreted country code for each record (ISO 3166-1). A record's country is where it was collected, not where the species is native.",
+        "Records are added up across the chosen countries; a species counts once. The By country column lists records per country.",
+        "Counts reflect where people have recorded and published data to GBIF, not a complete inventory.",
+        "Threatened means IUCN Red List categories CR, EN or VU.",
+      ],
+    };
+  }
   if (r.kind === "species") return buildSpeciesFullReport(r, manifest, today, doi, mapImage, scope);
   const props: any = r.props;
   const shard: any = r.shard;
@@ -2969,7 +3254,7 @@ async function openFullReport(): Promise<void> {
     if (status) status.textContent = "Your browser blocked the new tab. Allow pop-ups for basinmap.org and try again.";
     return;
   }
-  w.document.write(`<!DOCTYPE html><title>Preparing report…</title><p style="font-family:sans-serif;padding:2rem">Preparing the report: fitting the map to the ${r.kind === "country" ? "country" : r.kind === "species" ? "species' records" : "basin"}…</p>`);
+  w.document.write(`<!DOCTYPE html><title>Preparing report…</title><p style="font-family:sans-serif;padding:2rem">Preparing the report: fitting the map to the ${r.kind === "country" ? "country" : r.kind === "countries" ? "countries" : r.kind === "species" ? "species' records" : "basin"}…</p>`);
   if (status) status.textContent = "Preparing the report…";
   if (r.kind === "species") {
     // The species report reads the habitat profile and the basin table: load them first.
@@ -2977,6 +3262,7 @@ async function openFullReport(): Promise<void> {
     try { r.basinsDoc = await ensureSpeciesBasins(); } catch (_err) { r.basinsDoc = null; }
   }
   const title = r.kind === "country" ? countryName(r.country.code, navigator.language || "en")
+    : r.kind === "countries" ? countriesReportTitle(r.codes, 3)
     : r.kind === "species" ? r.row.name : (r.props.basin_name || `Basin ${r.props.hybas_id}`);
   const mapImage = await captureReportMap(title);
   const report = buildFullReport(mapImage);
@@ -2984,7 +3270,7 @@ async function openFullReport(): Promise<void> {
     if (status) status.textContent = "";
     return;
   }
-  const kindLabel = r.kind === "country" ? "Country report" : r.kind === "species" ? "Species report" : "Basin report";
+  const kindLabel = r.kind === "country" ? "Country report" : r.kind === "countries" ? "Countries report" : r.kind === "species" ? "Species report" : "Basin report";
   report.citation = citationText(state.manifest, `${kindLabel}: ${report.title}${state.dataset ? ` (${state.dataset.title})` : ""}`,
     report.link, report.generated);
   const html = fullReportHtml(report);
@@ -3028,6 +3314,12 @@ async function openReportFromLink(): Promise<boolean> {
     if (!state.countries) return false;
     openCountryReport(link.id);
     return true;
+  }
+  if (link.kind === "countries") {
+    await state.countriesReady;
+    if (!state.countries) return false;
+    openCountriesReport(parseCountryCodes(link.id));
+    return Boolean(state.report);
   }
   if (link.kind === "species") {
     // The species list arrives after the map: wait for it (up to 15 s).

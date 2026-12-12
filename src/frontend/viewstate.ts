@@ -27,7 +27,7 @@ export interface ViewState {
   years?: number[]; // [min, max]
   pin?: { level: string; id: string; shard: string };
   camera?: { lng: number; lat: number; zoom: number; bearing: number; pitch: number };
-  report?: Record<string, string>; // report, level, basin, shard, country (Stage 12d parameters)
+  report?: Record<string, string>; // report, level, basin, shard, country, countries (2026-12-12), species
   records?: string; // record filters, encoded by recordfilters.encodeFilters
   spread?: number; // Stage 14 spread over time: 0 = all years, else "reached by" year
   trace?: { kind: string; level: string; id: string; main: string }; // Stage 15 river trace
@@ -54,7 +54,7 @@ export function encodeView(v: ViewState): string {
     if (val !== undefined && val !== null && val !== "") p.push([k, String(val)]);
   };
   add("dataset", v.dataset);
-  if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "species"]) add(k, v.report[k]);
+  if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "countries", "species"]) add(k, v.report[k]);
   if (v.taxon && v.taxon.label) add("taxon", `${v.taxon.kind}:${v.taxon.label}`);
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
   if (v.level && v.level !== "auto") add("lvl", v.level);
@@ -108,9 +108,9 @@ export function parseView(search: string, today: string): ViewState {
   if (dataset && ID.test(dataset)) v.dataset = dataset;
   if (bool(p.get("embed"))) v.embed = true;
   const report = p.get("report");
-  if (report === "basin" || report === "country" || report === "species") {
+  if (report === "basin" || report === "country" || report === "countries" || report === "species") {
     const r: Record<string, string> = { report };
-    for (const k of ["level", "basin", "shard", "country", "species"]) {
+    for (const k of ["level", "basin", "shard", "country", "countries", "species"]) {
       const val = p.get(k);
       if (val) r[k] = val;
     }

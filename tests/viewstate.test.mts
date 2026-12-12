@@ -113,3 +113,9 @@ test("species page in the address (2026-12-11)", () => {
   assert.deepEqual(v.report, { report: "species", species: "5000051" });
   assert.match(encodeView(v), /^report=species&species=5000051&taxon=species:Aphyosemion%20australe$/);
 });
+
+test("2026-12-12: a combined countries report survives the address", () => {
+  const v = parseView("?report=countries&countries=PA%2CCR%2CCO", "2026-12-12");
+  assert.deepEqual(v.report, { report: "countries", countries: "PA,CR,CO" });
+  assert.equal(encodeView(v), "report=countries&countries=PA,CR,CO");
+});

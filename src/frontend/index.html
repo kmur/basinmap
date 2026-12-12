@@ -233,6 +233,18 @@
               <label for="country-search">Find a country</label>
               <input id="country-search" type="search" autocomplete="off" placeholder="e.g. Mexico, Kenya" />
             </div>
+            <label class="layer-toggle country-multi-toggle">
+              <input id="country-multi" type="checkbox" />
+              <span>Select several countries <small>Combine or compare them in one report</small></span>
+            </label>
+            <div id="country-multi-bar" class="country-multi-bar hidden">
+              <span id="country-multi-count" role="status"></span>
+              <div class="btn-row">
+                <button id="country-multi-report" class="btn btn-small btn-primary" type="button" disabled>Combined report</button>
+                <button id="country-multi-all" class="link-btn" type="button">Select all shown</button>
+                <button id="country-multi-clear" class="link-btn" type="button">Clear</button>
+              </div>
+            </div>
             <ul id="country-list" class="country-list" aria-label="Countries"></ul>
             <small class="muted-note" id="country-note"></small>
           </section>

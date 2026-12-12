@@ -1,6 +1,7 @@
 // Stage 12d: printable basin and country reports (AKA Species Atlas "basin reports" pattern,
 // re-implemented). Builds one self-contained HTML document that the app writes into a new tab.
 // Pure: no DOM or window access, so it can be unit-tested; app.ts captures the map and opens the tab.
+import { parseCountryCodes } from "./countrymulti.ts";
 
 export interface ReportMetric {
   label: string;
@@ -50,6 +51,7 @@ export interface FullReport {
   appendix: ReportAppendix | null;
   includeAppendix: boolean;
   sources: string[];
+  yearsLabel?: string; // 2026-12-12: heading of the species table's Years column ("By country" in countries reports)
   citation?: string; // 2026-12-11: one copyable citation (citation.ts), shown first under Sources
   notes: string[];
   comparison?: ReportComparison | null;
@@ -166,9 +168,9 @@ const STYLE = `
   }
 `;
 
-function speciesTable(rows: ReportSpecies[], withYears: boolean): string {
+function speciesTable(rows: ReportSpecies[], withYears: boolean, yearsLabel: string): string {
   if (!rows.length) return `<p class="muted">No species-level records.</p>`;
-  return `<table><thead><tr><th>#</th><th>Species</th><th>IUCN</th><th class="num">Records</th>${withYears ? `<th class="num">Years</th>` : ""}<th class="links">Links</th></tr></thead><tbody>${rows
+  return `<table><thead><tr><th>#</th><th>Species</th><th>IUCN</th><th class="num">Records</th>${withYears ? `<th class="num">${esc(yearsLabel)}</th>` : ""}<th class="links">Links</th></tr></thead><tbody>${rows
     .map((sp, i) => `<tr><td class="num">${i + 1}</td><td><em>${esc(sp.name)}</em>${sp.family ? `<div class="fam">${esc(sp.family)}</div>` : ""}${sp.status ? `<div class="fam est">${esc(sp.status)}</div>` : ""}</td>
       <td><span class="iucn iucn-${esc(sp.iucn || "NE")}">${esc(sp.iucn || "NE")}</span></td>
       <td class="num">${esc(Number(sp.count || 0).toLocaleString("en-US"))}</td>${withYears ? `<td class="num">${esc(sp.years || "–")}</td>` : ""}
@@ -219,14 +221,14 @@ export function fullReportHtml(r: FullReport): string {
 </div>
 <main class="page">
   <header>
-    <div class="meta">basinmap.org · ${esc(r.kind === "country" ? "Country report" : r.kind === "species" ? "Species report" : "Basin report")} · release ${esc(r.release)} · ${esc(r.generated)}</div>
+    <div class="meta">basinmap.org · ${esc(r.kind === "country" ? "Country report" : r.kind === "countries" ? "Countries report" : r.kind === "species" ? "Species report" : "Basin report")} · release ${esc(r.release)} · ${esc(r.generated)}</div>
     <h1>${esc(r.title)}</h1>
     <p class="sub">${esc(r.subtitle)}</p>
   </header>
   <div class="metrics">${r.metrics.map((m) => `<div class="metric"><div class="l">${esc(m.label)}</div><div class="v">${esc(m.value)}</div></div>`).join("")}</div>
   ${r.mapImage ? `<figure><img src="${esc(r.mapImage)}" alt="${esc(r.mapCaption)}" /><figcaption>${esc(r.mapCaption)}</figcaption></figure>` : ""}
   ${r.scope.length ? `<section><h2>What this report covers</h2><ul class="scope">${r.scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></section>` : ""}
-  ${r.kind === "species" ? "" : `<section><h2>Species (${esc(r.species.length)})</h2>${speciesTable(r.species, withYears)}</section>`}
+  ${r.kind === "species" ? "" : `<section><h2>Species (${esc(r.species.length)})</h2>${speciesTable(r.species, withYears, r.yearsLabel || "Years")}</section>`}
   ${(r.tables || []).map((t) => tableHtml(t)).join("")}
   ${r.climateHtml ? `<section class="climate"><h2>Climate through the year</h2>${r.climateHtml}<p class="meta">${esc(r.climateSource)}</p></section>` : ""}
   ${r.habitat.length ? `<section><h2>Habitat readings</h2>${readingsList(r.habitat)}</section>` : ""}
@@ -264,6 +266,11 @@ export function parseReportLink(search: string): { kind: string; id: string; lev
     const key = p.get("species") || "";
     if (!/^[A-Za-z0-9]{1,24}$/.test(key)) return null;
     return { kind, id: key, level: "", shard: "" };
+  }
+  if (kind === "countries") {
+    const codes = parseCountryCodes(p.get("countries") || "");
+    if (!codes.length) return null;
+    return { kind, id: codes.join(","), level: "", shard: "" };
   }
   if (kind === "country") {
     const code = (p.get("country") || "").toUpperCase();

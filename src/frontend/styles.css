@@ -1089,3 +1089,16 @@ body.embed .panel-resizer, body.embed .panel-tab { display: none !important; }
 .cite-row { margin: 0.6rem 0 0.3rem; display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
 pre.cite { white-space: pre-wrap; word-break: break-word; font-size: 0.78rem; line-height: 1.35; background: #f8fafc;
   border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.5rem 0.6rem; margin: 0.3rem 0 0; user-select: all; }
+
+/* 2026-12-12: several countries at once */
+.country-multi-toggle { margin: 0.4rem 0 0.2rem; }
+.country-multi-bar { margin: 0.3rem 0 0.5rem; padding: 0.45rem 0.55rem; border-radius: 6px; background: var(--bg-muted); font-size: 0.85rem; }
+.country-multi-bar .btn-row { margin-top: 0.35rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.country-pick { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+.country-pick input { margin: 0; flex: none; }
+.country-pick span:first-of-type { flex: 1; }
+.chip-btn { border: 1px solid var(--border, #d0d7de); background: transparent; border-radius: 999px; padding: 0.05rem 0.55rem; font-size: 0.8rem; cursor: pointer; }
+.chip-btn:hover { background: var(--bg-muted); }
+.xmap-list { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.xmap-list li { margin-bottom: 0.35rem; }
+.checklist-controls #report-mode { grid-column: 1 / -1; }
