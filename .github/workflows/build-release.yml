@@ -1,4 +1,6 @@
 name: Build data release
+# 2026-12-11: each run is listed by what it builds, e.g. "cichlidae v0.1.2-cichlidae to production".
+run-name: "${{ inputs.dataset || 'main map' }} ${{ inputs.version }} to ${{ inputs.target }}${{ !inputs.publish && ' (not published)' || '' }}"
 
 # Runs the whole GBIF -> PMTiles release build in the cloud and publishes it to R2.
 # Start it from the Actions tab: "Build data release" -> "Run workflow".

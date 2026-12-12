@@ -7,8 +7,8 @@
 # 2026-12-11: before testing it
 #   1. syncs the workflows kept in two places (ops/github-workflows/ and .github/workflows/): the copy that was
 #      edited since the last commit is copied over the other; it stops if both were edited differently;
-#   2. stops on new files outside the project's usual folders, or that look like secrets, archives, databases
-#      or large data (over 5 MB), listing them, unless --all is given.
+#   2. stops on new files outside the project's usual folders, or that look like secrets, archives, databases,
+#      large data (over 5 MB) or macOS/iCloud duplicates ("name 2.py"), listing them, unless --all is given.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -56,12 +56,17 @@ while IFS= read -r f; do
   case "$f" in
     *.env|.env*|*/.env*|*.key|*.pem|*.p12|*secret*|*credential*|*.zip|*.tar|*.tgz|*.gz|*.sqlite|*.sqlite3|*.db|*.dump|*.sql.gz|*.age|*.pmtiles) ok=0 ;;
   esac
+  # macOS / iCloud duplicates ("test_x 2.py", "notes copy.md") are never project files
+  case "$f" in
+    *" "[0-9].*|*" "[0-9]|*" "[0-9][0-9].*|*" copy."*|*" copy") ok=0 ;;
+  esac
   if [ "$ok" = 1 ] && [ -f "$f" ] && [ "$(wc -c < "$f")" -gt 5242880 ]; then ok=0; fi
   if [ "$ok" = 0 ]; then n=$((n + 1)); stray="$stray      $f
 "; fi
 done < <(git ls-files --others --exclude-standard)
 if [ "$n" -gt 0 ] && [ "$all" = 0 ]; then
-  echo "STOP: these new files are outside the usual folders, or look like secrets, archives, databases or large data:"
+  echo "STOP: these new files are outside the usual folders, or look like secrets, archives, databases, large data"
+  echo "      or macOS/iCloud duplicates (\"name 2.py\"):"
   printf '%b' "$stray"
   echo "      Delete or move them (or add them to .gitignore). If they belong in the project, ship with --all."
   exit 1

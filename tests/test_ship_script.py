@@ -70,7 +70,8 @@ class TestShipChecks(unittest.TestCase):
         (self.repo / "docs/images").mkdir(parents=True)
         (self.repo / "docs/images/hero.jpg").write_bytes(b"\xff\xd8 small image")
         self.assertEqual(self.check().returncode, 0, "new files in the usual places are fine")
-        for name in (".s18d-test.zip", "scratch.txt", "src/.env.local", "tests_dump.sqlite", "src/api_secret.ts"):
+        for name in (".s18d-test.zip", "scratch.txt", "src/.env.local", "tests_dump.sqlite", "src/api_secret.ts",
+                     "src/app 2.ts", "src/notes copy.md", "src/x 12.py"):
             p = self.repo / name
             p.write_text("x\n")
             out = self.check()

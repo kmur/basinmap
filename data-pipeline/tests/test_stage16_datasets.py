@@ -48,6 +48,7 @@ class Definitions(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         for rel in (".github/workflows/build-release.yml", "ops/github-workflows/build-release.yml"):
             self.assertIn('--offshore-max-km "${OFFSHORE_MAX_KM:-1}"', (root / rel).read_text(), rel)
+            self.assertIn("run-name: \"${{ inputs.dataset || 'main map' }} ${{ inputs.version }} to ${{ inputs.target }}", (root / rel).read_text(), rel)
 
     def test_multi_taxon_query(self) -> None:
         q = datasets.query(datasets.load("invasive-watch"))["request"]
