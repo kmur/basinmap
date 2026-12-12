@@ -123,7 +123,7 @@ import {
   filtersActive,
   recordFilterClauses,
 } from "./recordfilters.js";
-import { mapStats, pickerGroups, speciesInMaps, statsLine } from "./mappicker.js";
+import { BasinElsewhere, basinElsewhere, mapStats, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
@@ -556,6 +556,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
         ${pinnedNoteHtml(String(props.hybas_id))}
         ${traceButtonsHtml(level)}
         <div id="basin-vs-species"></div>
+        <div id="basin-elsewhere" class="basin-elsewhere"></div>
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
         ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
         ${intro}
@@ -568,6 +569,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     getEl("btn-unpin-note")?.addEventListener("click", () => togglePin(true));
     wireTraceButtons(level, String(props.hybas_id), String(shard.hydrobasins?.main_bas || ""));
     void basinVsSpeciesHtml(props).then((html) => { const el = getEl("basin-vs-species"); if (el) el.innerHTML = html; });
+    fillElsewhere("basin-elsewhere", props, level, false); // 2026-12-12: the same basin in the other maps
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -959,6 +961,7 @@ function renderReport(): void {
     </section>
     ${years.length ? `<section class="report-section"><h3>Records per year</h3><div class="histogram-bars" role="img" aria-label="Records per year, ${escapeHtml(years[0])} to ${escapeHtml(years[years.length - 1])}">${histBars}</div>
       <div class="hist-axis"><span>${escapeHtml(years[0])}</span><span>${escapeHtml(years[years.length - 1])}</span></div></section>` : ""}
+    <section class="report-section" id="basin-elsewhere-report"></section>
     ${datasets ? `<section class="report-section"><h3>Contributing datasets</h3><ul class="dataset-list">${datasets}${moreDatasets}</ul></section>` : ""}
     <section class="report-section method-notes">
       <h3>About these numbers</h3>
@@ -997,6 +1000,7 @@ function renderReport(): void {
     applySelection({ kind: "basin", label: props.basin_name || props.hybas_id, detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: shard.bbox } as any);
   });
   getEl("report-pin")?.addEventListener("click", () => togglePin());
+  fillElsewhere("basin-elsewhere-report", props, r.level, true);
   getEl("report-copy-summary")?.addEventListener("click", () => {
     const snap = currentSnapshot();
     if (snap) copyText(summaryText(snap, manifest, reportPageLink()), "Summary copied, with its sources.");
@@ -5639,6 +5643,62 @@ async function renderSpreadBox(): Promise<void> {
       if (y >= range[1]) { stopSpreadPlay(); renderSpreadBox(); }
     }, 400);
     renderSpreadBox();
+  });
+}
+
+// --- 2026-12-12: the same basin in the other maps -------------------------------------------------------
+
+const elsewhereCache = new Map<string, Promise<BasinElsewhere[]>>();
+
+/** What every other map has in this basin: each map's own file for it (a map without records there has none). */
+function basinElsewhereFor(props: any, level: string): Promise<BasinElsewhere[]> {
+  const hybas = String(props.hybas_id);
+  const key = `${level}:${hybas}`;
+  let p = elsewhereCache.get(key);
+  if (!p) {
+    const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
+    p = Promise.all(others.map(async (d: any) => {
+      try {
+        const m: any = await mapManifest(d);
+        if (!m || !m.layers || !m.layers.basin_shards_template) return null;
+        const path = basinShardPath(m, hybas, props.shard_path);
+        if (!path.endsWith(".json")) return null; // regional SQLite partitions are not read in the browser
+        const doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 6000);
+        return basinElsewhere(d, shardEntry(doc, hybas), level, hybas, 4);
+      } catch (_err) {
+        return null; // no file: no records of that map in this basin
+      }
+    })).then(sortElsewhere);
+    elsewhereCache.set(key, p);
+  }
+  return p;
+}
+
+function elsewhereHtml(rows: BasinElsewhere[], others: number, full: boolean): string {
+  if (!rows.length) return `<p class="muted-note">None of the other ${others} map${others === 1 ? "" : "s"} has records in this basin.</p>`;
+  const can = state.usingMapLibre;
+  return `<ul class="elsewhere-list">${rows.map((r) => `<li><a href="${escapeHtml(r.link)}">${escapeHtml(r.title)}</a>:
+      ${escapeHtml(r.species.toLocaleString("en-US"))} species, ${escapeHtml(r.records.toLocaleString("en-US"))} records${r.threatened ? `, ${escapeHtml(r.threatened)} threatened` : ""}
+      ${r.top.length ? `<div class="muted-note">Most recorded: ${r.top.slice(0, full ? 4 : 3).map((n) => `<em>${escapeHtml(n)}</em>`).join(", ")}</div>` : ""}
+      ${can && !state.overlaySel.includes(r.id) ? `<button type="button" class="link-btn" data-elsewhere-ov="${escapeHtml(r.id)}">Show its records on this map</button>` : ""}</li>`).join("")}</ul>`;
+}
+
+/** Fill a placeholder (``elId``) with the other maps' view of this basin, if the user has not moved on. */
+function fillElsewhere(elId: string, props: any, level: string, full: boolean): void {
+  const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id).length;
+  const el = getEl(elId);
+  if (!el || !others) return;
+  const hybas = String(props.hybas_id);
+  el.setAttribute("data-hybas", hybas);
+  el.innerHTML = `<h3>In other maps</h3><p class="muted-note">Looking in the other ${others} maps…</p>`;
+  void basinElsewhereFor(props, level).then((rows) => {
+    const now = getEl(elId);
+    if (!now || now.getAttribute("data-hybas") !== hybas) return;
+    now.innerHTML = `<h3>In other maps</h3>${elsewhereHtml(rows, others, full)}`;
+    now.querySelectorAll("[data-elsewhere-ov]").forEach((b: any) => b.addEventListener("click", async () => {
+      await setOverlay(b.getAttribute("data-elsewhere-ov"), true);
+      fillElsewhere(elId, props, level, full);
+    }));
   });
 }
 

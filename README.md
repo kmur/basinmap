@@ -63,6 +63,9 @@ made in the chosen countries or states (or fades the others), with a link that r
 **Choosing a map.** The map menu is searchable: type part of a map's name, or a species, genus or family to see
 which maps have it. Each map shows its record and species counts and an Overlay switch.
 
+**Basins across maps.** A basin's card and report also list what the other maps have in the same basin, with a link
+to it in that map and a button to show that map's records here.
+
 **Several maps at once.** Under the map menu, **Also show records from** adds other maps' records as coloured rings on
 top of the current map (for example cichlids on the killifish map), with the same year and place filters. Basin colours,
 species lists and reports stay with the map chosen in the menu.

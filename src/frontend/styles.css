@@ -1138,3 +1138,7 @@ body.embed .place-bar { top: 0.75rem; }
 .map-pick-stats { font-size: 0.74rem; }
 .map-pick-ov { font-size: 0.74rem; white-space: nowrap; display: flex; align-items: center; gap: 0.2rem; padding-right: 0.3rem; cursor: pointer; }
 .map-pick-species li { font-size: 0.82rem; padding: 0.15rem 0.3rem; }
+.basin-elsewhere h3 { margin-top: 0.75rem; }
+.elsewhere-list { list-style: none; margin: 0; padding: 0; }
+.elsewhere-list li { padding: 0.25rem 0; border-top: 1px solid rgba(15, 23, 42, 0.08); font-size: 0.86rem; }
+.elsewhere-list li:first-child { border-top: 0; }

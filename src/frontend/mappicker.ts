@@ -64,3 +64,32 @@ export function speciesInMaps(hits: any[], limit: number): { label: string; kind
   }
   return [...by.values()];
 }
+
+// --- 2026-12-12: the same basin in the other maps ------------------------------------------------------
+
+export interface BasinElsewhere { id: string; title: string; records: number; species: number; threatened: number; top: string[]; link: string }
+
+/** What another map has in one basin, from its shard of that basin (null when it has no records there). */
+export function basinElsewhere(d: { id: string; title: string }, shard: any, level: string, hybasId: string, top: number): BasinElsewhere | null {
+  const b = shard && shard.basin;
+  if (!b || String(b.hybas_id) !== String(hybasId)) return null;
+  const records = Number(b.occurrence_count) || 0;
+  if (!records) return null;
+  const species = Array.isArray(shard.species) ? shard.species : [];
+  const params = new URLSearchParams();
+  if (d.id !== "default") params.set("dataset", d.id);
+  params.set("report", "basin");
+  params.set("level", level);
+  params.set("basin", String(hybasId));
+  if (b.shard_path) params.set("shard", String(b.shard_path));
+  return {
+    id: d.id, title: d.title, records, species: Number(b.species_count) || species.length, threatened: Number(b.threatened_count) || 0,
+    top: species.slice(0, top).map((s: any) => String(s.scientificName || "")).filter(Boolean),
+    link: `?${params.toString()}`,
+  };
+}
+
+/** Maps with records in the basin first, most species first. */
+export function sortElsewhere(rows: (BasinElsewhere | null)[]): BasinElsewhere[] {
+  return rows.filter((r): r is BasinElsewhere => Boolean(r)).sort((a, b) => b.species - a.species || b.records - a.records || a.title.localeCompare(b.title));
+}
