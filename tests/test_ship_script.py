@@ -67,6 +67,8 @@ class TestShipChecks(unittest.TestCase):
     def test_stray_files(self) -> None:
         (self.repo / "src/new.ts").write_text("ok\n")
         (self.repo / "NOTES.md").write_text("ok\n")
+        (self.repo / "docs/images").mkdir(parents=True)
+        (self.repo / "docs/images/hero.jpg").write_bytes(b"\xff\xd8 small image")
         self.assertEqual(self.check().returncode, 0, "new files in the usual places are fine")
         for name in (".s18d-test.zip", "scratch.txt", "src/.env.local", "tests_dump.sqlite", "src/api_secret.ts"):
             p = self.repo / name

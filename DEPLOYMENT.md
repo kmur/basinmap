@@ -25,7 +25,7 @@ Before it builds and tests, `ship.sh` runs two safety checks (`bash scripts/ship
   can often edit only the `ops/` copy). The copy edited since the last commit is copied over the other. If both were
   edited differently, it stops and asks you to make them the same.
 - **New files.** It stops on new files outside the usual folders (`src/`, `tests/`, `data-pipeline/`, `scripts/`,
-  `integrations/`, `ops/`, `migrations/`, `.github/`, and Markdown files), and on anything that looks like a secret,
+  `integrations/`, `ops/`, `migrations/`, `.github/`, `docs/`, and Markdown files), and on anything that looks like a secret,
   archive, database, tile archive or file over 5 MB. It lists them. Delete or move them, add them to `.gitignore`, or
   ship with `--all` if they belong in the project.
 

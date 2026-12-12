@@ -523,6 +523,12 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-11: the embedding help page, and the WordPress plugin as a download.
     if (FRONTEND_DIR / "embed.html").exists():
         shutil.copy2(FRONTEND_DIR / "embed.html", DIST_DIR / "embed.html")
+    # 2026-12-11: icons and the link-preview image, served from the site root.
+    static_dir = FRONTEND_DIR / "static"
+    if static_dir.exists():
+        for f in sorted(static_dir.iterdir()):
+            if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
+                shutil.copy2(f, DIST_DIR / f.name)
     if WORDPRESS_PLUGIN_DIR.exists():
         build_wordpress_zip(WORDPRESS_PLUGIN_DIR, DIST_DIR / "downloads" / "basinmap-embed.zip")
 

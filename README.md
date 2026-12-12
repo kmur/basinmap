@@ -14,6 +14,22 @@ Challenge**.
 - **Hosting and cost plan:** [hosting-and-gbif-publishing-plan.md](hosting-and-gbif-publishing-plan.md)
 - **Data pipeline in depth:** [data-pipeline/README.md](data-pipeline/README.md)
 
+![Cichlid records around Lakes Tanganyika and Malawi on basinmap.org, coloured by genus, with river basins shaded by
+record counts](docs/images/cichlids-tanganyika-malawi.jpg)
+
+**See it live:**
+
+- [Cichlids around Lakes Tanganyika and Malawi](https://basinmap.org/?dataset=cichlidae&v=31.5,-6.5,5.2), coloured by
+  genus.
+- [A basin report](https://basinmap.org/?dataset=cichlidae&report=basin&level=06&basin=1061265730&shard=basins%2F1061265730.json):
+  a Lake Tanganyika sub-basin with 88 cichlid species, its climate and habitat.
+- [A species page](https://basinmap.org/?dataset=default&report=species&species=FL4M&v=10.5,0,5.5): the killifish
+  *Aphyosemion australe* on Gabon's coast, with its basins, countries and photos.
+- [Invasive watch list](https://basinmap.org/?dataset=invasive-watch&taxon=genus:Channa): snakeheads (*Channa*), with
+  native and introduced statements and new-record alerts.
+- [An embedded map](https://basinmap.org/?embed=1&dataset=cichlidae&taxon=genus:Tropheus) as another website shows it,
+  and [how to embed one](https://basinmap.org/embed.html).
+
 ---
 
 ## What the site does
@@ -24,6 +40,9 @@ built from one GBIF download with its own DOI.
 **Basins.** HydroBASINS polygons at three levels (3, 6 and 8) switch automatically as you zoom. They are shaded by
 record or species counts, or by BasinATLAS environment values (climate, forest cover, elevation and others). Clicking a
 basin opens its species list, climate profile, nearby basins and a printable basin report.
+
+![Killifish records around the Gulf of Guinea, coloured by family, with river basins shaded by mean annual air
+temperature](docs/images/killifish-gulf-of-guinea.jpg)
 
 **Records.** Record dots are coloured by family (the default when a map has several), by genus or in one colour, with a
 clickable key that shows one group at a time. Zoomed out, dots sit on a real record, not on a grid centre. Each record
@@ -191,6 +210,7 @@ The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the de
 ├── ops/github-workflows/       # copies of the workflows (keep them the same)
 ├── AGENTS.md                   # the maintainer and agent handbook: rules, decisions, details
 ├── DEPLOYMENT.md               # operator's guide: shipping, builds, secrets, GBIF publishing, backups
+├── docs/images/                # README pictures
 ├── data-pipeline/              # Python release builder (standard library only; README.md inside)
 │   ├── datasets/               # one definition per map
 │   ├── queries/                # GBIF download queries
@@ -213,7 +233,8 @@ The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the de
 │   ├── backend_engine.py, export_dwca.py, backup_restore_check.py, d1.sh
 ├── src/
 │   ├── frontend/               # app.ts plus one module per feature (dotcolor, photos, locsearch, confidence,
-│   │                           #   panels, leftout, embed, fullreport, tour, …), index.html, embed.html, styles.css
+│   │                           #   panels, leftout, embed, fullreport, tour, …), index.html, embed.html, styles.css,
+│   │                           #   static/ (icons and the link-preview image, served from the site root)
 │   └── worker/                 # index.ts, auth.ts, media.ts, oembed.ts, publication.ts, overlay.ts, sensitive.ts
 ├── tests/                      # front-end (*.test.mts), back end, Worker harness, release check, browser tests
 ├── package.json, tsconfig.json, wrangler.jsonc, r2-cors.json

@@ -50,7 +50,7 @@ n=0; stray=""
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
-    src/*|tests/*|data-pipeline/*|scripts/*|integrations/*|ops/*|migrations/*|.github/*|*.md) ok=1 ;;
+    src/*|tests/*|data-pipeline/*|scripts/*|integrations/*|ops/*|migrations/*|.github/*|docs/*|*.md) ok=1 ;;
     *) ok=0 ;;
   esac
   case "$f" in
