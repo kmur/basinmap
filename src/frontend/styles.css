@@ -1102,3 +1102,11 @@ pre.cite { white-space: pre-wrap; word-break: break-word; font-size: 0.78rem; li
 .xmap-list { margin: 0.3rem 0 0; padding-left: 1.1rem; }
 .xmap-list li { margin-bottom: 0.35rem; }
 .checklist-controls #report-mode { grid-column: 1 / -1; }
+
+/* 2026-12-12: one place's records on the map */
+.place-bar { position: absolute; top: 3.1rem; left: 0.75rem; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+  max-width: calc(100% - 4rem); padding: 0.35rem 0.6rem; background: var(--panel, #fff); border: 1px solid rgba(15, 23, 42, 0.15);
+  border-radius: 8px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); font-size: 0.85rem; }
+.place-bar select { font: inherit; padding: 0.15rem 0.3rem; }
+.place-bar .muted-note { margin: 0; }
+body.embed .place-bar { top: 0.75rem; }

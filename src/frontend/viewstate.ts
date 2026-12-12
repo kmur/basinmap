@@ -4,6 +4,7 @@
 
 import { OPACITY_LAYERS, validImageryDate } from "./relief.ts";
 import { decodeFilters, encodeFilters } from "./recordfilters.ts";
+import { parseCountryCodes } from "./countrymulti.ts";
 
 export interface ViewState {
   dataset?: string;
@@ -35,6 +36,8 @@ export interface ViewState {
   embed?: boolean; // Stage 19: the map alone, for an iframe on a partner's site
   dots?: string; // 2026-12-11: colour record dots by "one", "family" or "genus" (left out when it is the map's default)
   dotsOnly?: string; // only this family or genus
+  place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
+  placeMode?: string; // "fade": other places' records faded instead of hidden (pm=fade)
 }
 
 const LAYERS = ["basins", "records", "approved"];
@@ -85,6 +88,10 @@ export function encodeView(v: ViewState): string {
   if (v.risk) add("rk", v.risk);
   add("dc", v.dots);
   add("dg", v.dotsOnly);
+  if (v.place && v.place.length) {
+    add("pl", v.place.join(","));
+    if (v.placeMode === "fade") add("pm", "fade");
+  }
   if (v.trace) add("tr", `${v.trace.kind}:${v.trace.level}:${v.trace.id}${v.trace.main ? `:${v.trace.main}` : ""}`);
   if (v.embed) add("embed", "1");
   if (v.camera) {
@@ -189,6 +196,11 @@ export function parseView(search: string, today: string): ViewState {
   if (dc === "one" || dc === "family" || dc === "genus") v.dots = dc;
   const dg = (p.get("dg") || "").trim();
   if (dg && dg.length <= 80 && /^[A-Za-z][A-Za-z .-]*$/.test(dg)) v.dotsOnly = dg;
+  const pl = parseCountryCodes(p.get("pl") || "");
+  if (pl.length) {
+    v.place = pl;
+    if (p.get("pm") === "fade") v.placeMode = "fade";
+  }
   const cam = (p.get("v") || "").split(",").map(Number);
   if ((cam.length === 3 || cam.length === 5) && cam.every((n) => Number.isFinite(n))) {
     const [lng, lat, zoom, bearing, pitch] = cam;

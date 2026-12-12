@@ -244,6 +244,8 @@ class Checker:
             missing.append("family/genus dot colours")
         if "photo" not in (layers.get("occurrence_point_fields") or []):
             missing.append("photo flags")
+        if "cc" not in (layers.get("occurrence_point_fields") or []):  # 2026-12-12
+            missing.append("showing one place's records alone")
         if "localities" not in layers:
             missing.append("locality search")
         st = layers.get("states")  # 2026-12-12: states and provinces

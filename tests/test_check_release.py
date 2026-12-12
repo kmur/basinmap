@@ -43,7 +43,7 @@ def fake_site():
                    "localities": {"template": "/releases/v0.14.1/localities/{prefix}.json", "sizes": {"ab": 10, "c": 0},
                                   "places": 1},
                    "alerts": {"json": "/releases/v0.14.1/alerts.json", "alerts": 0},
-                   "group_bins": {}, "occurrence_point_fields": ["photo"],
+                   "group_bins": {}, "occurrence_point_fields": ["photo", "cc", "adm1"],
                    "species_basins": {"path": "/releases/v0.14.1/species_basins.json"},
                    "states": {"path": "/releases/v0.14.1/states.json"}}}
     frogs = {"current_version": "v0.1.0-frogs", "counts": {"occurrences": 10}, "layers": {

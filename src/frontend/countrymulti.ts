@@ -219,3 +219,27 @@ export function browsePlaces(doc: any, continent: string, query: string, nameOf:
   rows.sort((a: any, b: any) => (b.species_count || 0) - (a.species_count || 0) || String(a.name).localeCompare(String(b.name)));
   return rows;
 }
+
+// --- 2026-12-12: showing one place's records on the map ---------------------------------------------
+
+/**
+ * MapLibre filter expression matching records (and overview bins) in any of these places: countries by the
+ * tiles' `cc`, states by `adm1`, "unknown" by a missing country. null when there is nothing to match.
+ */
+export function placeExpression(codes: string[]): any[] | null {
+  const countries = (codes || []).filter((c) => /^[A-Z]{2}$/.test(c));
+  const states = (codes || []).filter((c) => isStateCode(c));
+  const parts: any[] = [];
+  if (countries.length) parts.push(["in", ["coalesce", ["get", "cc"], ""], ["literal", countries]]);
+  if (states.length) parts.push(["in", ["coalesce", ["get", "adm1"], ""], ["literal", states]]);
+  if ((codes || []).includes("unknown")) parts.push(["==", ["coalesce", ["get", "cc"], ""], ""]);
+  if (!parts.length) return null;
+  return parts.length === 1 ? parts[0] : ["any", ...parts];
+}
+
+/** The zoom from which overview dots know their place (states need the higher one); 0 for record zooms only. */
+export function placeMinZoom(codes: string[], binZooms: any): number {
+  const z = binZooms || {};
+  const needsState = (codes || []).some((c) => isStateCode(c));
+  return Number(needsState ? z.state : z.country) || 0;
+}

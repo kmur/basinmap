@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, resolveOverlap, statesAsPlaces, statesOf } from "../src/frontend/countrymulti.ts";
+import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, statesAsPlaces, statesOf } from "../src/frontend/countrymulti.ts";
+import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const doc = { countries: [
   { code: "PA", continent: "NA", occurrence_count: 100, min_year: 1950, max_year: 2020, bbox: [-83, 7, -77, 10],
@@ -144,4 +145,26 @@ test("browsing: states appear once the search has two letters", () => {
   assert.equal(browsePlaces(merged, "", "tex", nameOf)[0].countryName, "United States");
   assert.deepEqual(browsePlaces(merged, "", "us-ok", nameOf).map((r: any) => r.code), ["US-OK"]);
   assert.deepEqual(browsePlaces(merged, "SA", "tex", nameOf), [], "continent filter applies to states too");
+});
+
+test("map filter for places", () => {
+  assert.equal(placeExpression([]), null);
+  assert.deepEqual(placeExpression(["US-TX"]), ["in", ["coalesce", ["get", "adm1"], ""], ["literal", ["US-TX"]]]);
+  assert.deepEqual(placeExpression(["PA", "US-TX", "unknown"]), ["any",
+    ["in", ["coalesce", ["get", "cc"], ""], ["literal", ["PA"]]],
+    ["in", ["coalesce", ["get", "adm1"], ""], ["literal", ["US-TX"]]],
+    ["==", ["coalesce", ["get", "cc"], ""], ""]]);
+  const zooms = { country: 2, state: 3 };
+  assert.equal(placeMinZoom(["PA"], zooms), 2);
+  assert.equal(placeMinZoom(["PA", "US-TX"], zooms), 3);
+  assert.equal(placeMinZoom(["PA"], undefined), 0);
+});
+
+test("place in the page address", () => {
+  const q = encodeView({ place: ["US-TX", "US-OK"], placeMode: "fade" });
+  assert.equal(q, "pl=US-TX,US-OK&pm=fade");
+  assert.deepEqual(parseView("?" + q, "2026-12-12").place, ["US-TX", "US-OK"]);
+  assert.equal(parseView("?" + q, "2026-12-12").placeMode, "fade");
+  assert.equal(encodeView({ place: ["PA"], placeMode: "only" }), "pl=PA");
+  assert.equal(parseView("?pl=<script>", "2026-12-12").place, undefined);
 });

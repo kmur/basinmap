@@ -95,7 +95,24 @@ OCCURRENCE_POINT_FIELDS = {
     "issues": "String",
     "photo": "Number",  # 2026-12-11: 1 when the record has a photo on GBIF (absent otherwise)
     "snap_m": "Number",  # Stage 16 part 3: metres snapped to the nearest basin (absent when inside a polygon)
+    "cc": "String",  # 2026-12-12: GBIF countryCode, for showing one place's records (absent when unknown)
+    "adm1": "String",  # 2026-12-12: state or province code from states.json (absent when none)
 }
+
+
+# Overview bins are split by country from this zoom and by state from the next one. At the world-wide zooms a cell
+# spans several countries and splitting doubles the tiles; a place shown alone is zoomed in that far anyway.
+PLACE_BIN_ZOOMS = {"country": 2, "state": 3}
+
+
+def _place(props: Dict[str, Any], z: int = 99) -> Tuple[str, str]:
+    """(country, state) of a record as overview bins at zoom ``z`` are split by it ('' below the zooms above)."""
+    return (str(props.get("cc") or "") if z >= PLACE_BIN_ZOOMS["country"] else "",
+            str(props.get("adm1") or "") if z >= PLACE_BIN_ZOOMS["state"] else "")
+
+
+def _place_props(place: Tuple[str, str]) -> Dict[str, str]:
+    return {k: v for k, v in (("cc", place[0]), ("adm1", place[1])) if v}
 
 
 def tile_bounds(z: int, x: int, y: int) -> List[float]:
@@ -257,22 +274,23 @@ def build_occurrence_tiles(
     for z in range(min_zoom, min(point_min_zoom, max_zoom + 1)):
         cz = z + bin_shift
         scale = float(1 << cz)
-        bins: Dict[Tuple[int, int], List[int]] = defaultdict(lambda: [0, 0])
-        cells = [(min(int(u * scale), (1 << cz) - 1), min(int(v * scale), (1 << cz) - 1)) for u, v in world]
+        bins: Dict[Tuple[int, int, str, str], List[int]] = defaultdict(lambda: [0, 0])
+        cells = [(min(int(u * scale), (1 << cz) - 1), min(int(v * scale), (1 << cz) - 1)) + _place(props, z)
+                 for (u, v), (_, _, props) in zip(world, points)]
         for key, (_, _, props) in zip(cells, points):
             b = bins[key]
             b[0] += 1
             b[1] = max(b[1], int(props.get("year") or 0))
         per_tile: Dict[Tuple[int, int], List[Dict[str, Any]]] = defaultdict(list)
         reps = _representative_points(world, cells, z)
-        for (cx, cy), (count, max_year) in bins.items():
-            tx, ty, lx, ly = reps[(cx, cy)]
+        for key, (count, max_year) in sorted(bins.items()):
+            tx, ty, lx, ly = reps[key]
             per_tile[(tx, ty)].append(
                 {
-                    "id": cx * (1 << cz) + cy + 1,
+                    "id": len(per_tile[(tx, ty)]) + 1,
                     "geom_type": GEOM_POINT,
                     "geometry": [(lx, ly)],
-                    "properties": {"count": count, "max_year": max_year},
+                    "properties": {"count": count, "max_year": max_year, **_place_props(key[2:])},
                 }
             )
         layers_by_tile: Dict[Tuple[int, int], Dict[str, List[Dict[str, Any]]]] = defaultdict(dict)
@@ -288,7 +306,7 @@ def build_occurrence_tiles(
                 if not sk:
                     scells.append(None)
                     continue
-                cell = (sk, min(int(u * sscale), (1 << sz) - 1), min(int(v * sscale), (1 << sz) - 1))
+                cell = (sk, min(int(u * sscale), (1 << sz) - 1), min(int(v * sscale), (1 << sz) - 1)) + _place(props, z)
                 scells.append(cell)
                 b = sbins.get(cell)
                 if b is None:
@@ -298,13 +316,14 @@ def build_occurrence_tiles(
                     b[1] = max(b[1], int(props.get("year") or 0))
             sper_tile: Dict[Tuple[int, int], List[Dict[str, Any]]] = defaultdict(list)
             sreps = _representative_points(world, scells, z)
-            for (sk, cx, cy), (count, max_year, name) in sbins.items():
-                tx, ty, lx, ly = sreps[(sk, cx, cy)]
+            for cell, (count, max_year, name) in sbins.items():
+                tx, ty, lx, ly = sreps[cell]
                 sper_tile[(tx, ty)].append({
                     "id": len(sper_tile[(tx, ty)]) + 1,
                     "geom_type": GEOM_POINT,
                     "geometry": [(lx, ly)],
-                    "properties": {"speciesKey": sk, "scientificName": name, "count": count, "max_year": max_year},
+                    "properties": {"speciesKey": cell[0], "scientificName": name, "count": count, "max_year": max_year,
+                                   **_place_props(cell[3:])},
                 })
             for key, feats in sper_tile.items():
                 layers_by_tile[key]["species_bins"] = feats
@@ -318,7 +337,7 @@ def build_occurrence_tiles(
                 if not grp or not (grp[0] or grp[1]):
                     gcells.append(None)
                     continue
-                cell = (grp[0], grp[1], min(int(u * gscale), (1 << gz) - 1), min(int(v * gscale), (1 << gz) - 1))
+                cell = (grp[0], grp[1], min(int(u * gscale), (1 << gz) - 1), min(int(v * gscale), (1 << gz) - 1)) + _place(props, z)
                 gcells.append(cell)
                 b = gbins.get(cell)
                 if b is None:
@@ -328,13 +347,14 @@ def build_occurrence_tiles(
                     b[1] = max(b[1], int(props.get("year") or 0))
             greps = _representative_points(world, gcells, z)
             gper_tile: Dict[Tuple[int, int], List[Dict[str, Any]]] = defaultdict(list)
-            for cell, (count, max_year) in sorted(gbins.items(), key=lambda kv: (kv[0][2], kv[0][3], kv[0][0], kv[0][1])):
+            for cell, (count, max_year) in sorted(gbins.items(), key=lambda kv: (kv[0][2], kv[0][3], kv[0][0], kv[0][1], kv[0][4:])):
                 tx, ty, lx, ly = greps[cell]
                 gper_tile[(tx, ty)].append({
                     "id": len(gper_tile[(tx, ty)]) + 1,
                     "geom_type": GEOM_POINT,
                     "geometry": [(lx, ly)],
-                    "properties": {"family": cell[0], "genus": cell[1], "count": count, "max_year": max_year},
+                    "properties": {"family": cell[0], "genus": cell[1], "count": count, "max_year": max_year,
+                                   **_place_props(cell[4:])},
                 })
             for key, feats in gper_tile.items():
                 layers_by_tile[key]["group_bins"] = feats

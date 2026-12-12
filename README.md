@@ -57,7 +57,8 @@ coordinates that can then be placed.
 **Countries, states and provinces.** Every map lists its countries, and builds since 12 December 2026 also list states
 and provinces. Each place has a species list and report. Several places can be ticked and combined into one list (for
 example Texas and Oklahoma, or Panama and Costa Rica), showing which species are in all of them or only one, with a
-CSV and a link that reopens the same selection, also in the other maps.
+CSV and a link that reopens the same selection, also in the other maps. **Map a place alone** shows only the records
+made in the chosen countries or states (or fades the others), with a link that reopens that map.
 
 **Your localities.** People can upload their own locality lists to see which basin each falls in, fix positions, and
 export the result as CSV or a Darwin Core Archive.

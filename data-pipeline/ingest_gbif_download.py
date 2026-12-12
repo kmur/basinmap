@@ -115,6 +115,7 @@ from release_tiling import (  # noqa: E402
     CDN_CACHE_CEILING_BYTES,
     MAX_ARCHIVE_BYTES,
     OCCURRENCE_POINT_FIELDS,
+    PLACE_BIN_ZOOMS,
     build_basin_tiles,
     build_occurrence_tiles,
     write_partitioned_pmtiles,
@@ -881,6 +882,8 @@ def build_release_from_download(
             "photo": rec.get("photo", ""),
             # Stage 16 part 3: metres this record was snapped to its basin (blank when inside a polygon)
             "snap_m": round(snap_km * 1000) if snap_km is not None else "",
+            # 2026-12-12: the record's place, so the map can show one country or state alone ("adm1" added below)
+            "cc": "" if (rec.get("countryCode") or "").upper() in ("", "ZZ") else rec["countryCode"].upper(),
         }))
         if rec.get("locality"):
             locality_rows.append((rec["lon"], rec["lat"], rec["locality"], sk or "", rec.get("countryCode", ""), rec["gbifID"], hybas_id or ""))
@@ -1118,6 +1121,11 @@ def build_release_from_download(
     if admin1 is not None:
         regions, region_rings = admin1_mod.load_regions(Path(admin1))
         which, how = admin1_mod.assign(regions, region_rings, [(r[0], r[1], r[2]) for r in state_rows], admin1_near_km)
+        if len(which) != len(points):
+            raise RuntimeError(f"states: {len(which)} lookups for {len(points)} record points")
+        for (_lon, _lat, props), rid in zip(points, which):  # the state on each record, for place filtering on the map
+            if rid >= 0:
+                props["adm1"] = regions[rid]["key"]
         states_doc = admin1_mod.build_states_summary(regions, state_rows, which, country_iucn, THREATENED_IUCN,
                                                      version, admin1_near_km, how)
         (staging_dir / "states.json").write_text(
@@ -1474,6 +1482,7 @@ def build_release_from_download(
             "occurrences": layer_spec(occ_parts, "occurrences", occ_geojson_path, (occurrence_zooms[0], occurrence_zooms[2])),
             "occurrence_bins_max_zoom": occurrence_zooms[1] - 1,
             "occurrence_point_fields": sorted(OCCURRENCE_POINT_FIELDS),
+            "place_bin_zooms": dict(PLACE_BIN_ZOOMS),  # 2026-12-12: overview bins split by country / state from these zooms
             "species_bins": {"source_layer": "species_bins", "max_zoom": occurrence_zooms[1] - 1,
                              "fields": ["speciesKey", "scientificName", "count", "max_year"]},
             "group_bins": {"source_layer": "group_bins", "max_zoom": occurrence_zooms[1] - 1,

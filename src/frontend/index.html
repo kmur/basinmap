@@ -270,6 +270,16 @@
             <button id="btn-localities" class="btn btn-small map-tool-btn" type="button" aria-controls="loc-drawer" aria-expanded="false" title="Paste or open your own locality list and check it. Your points stay in this browser.">Your localities</button>
             <button id="btn-tour" class="btn btn-small map-tool-btn" type="button" title="A one-minute tour of what the site does">Tour</button>
           </div>
+          <div id="place-bar" class="place-bar hidden" role="status" aria-live="polite">
+            <strong id="place-bar-label">Records in a place</strong>
+            <select id="place-bar-mode" aria-label="Other places' records">
+              <option value="only">Only these records</option>
+              <option value="fade">Others faded</option>
+            </select>
+            <button id="place-bar-fit" class="btn btn-small btn-ghost" type="button">Zoom to it</button>
+            <button id="place-bar-clear" class="btn btn-small btn-ghost" type="button" aria-label="Show all records again">Clear</button>
+            <span id="place-bar-hint" class="muted-note hidden"></span>
+          </div>
           <div class="map-overlay-hud">
             <div class="hud-box" id="hud-engine">Map engine: initializing...</div>
             <div class="hud-box hidden" id="hud-legend" aria-live="polite"></div>

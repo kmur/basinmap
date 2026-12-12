@@ -96,7 +96,7 @@ import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidenc
 import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationText } from "./citation.js";
-import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, resolveOverlap, statesOf } from "./countrymulti.js";
+import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -209,6 +209,7 @@ interface AppState {
   metricDomains: Record<string, number[]>;
   countries: any;
   places: any; // 2026-12-12: countries.json plus states.json (states and provinces) as one list; null until loaded
+  placeFilter: { codes: string[]; mode: string; bbox: number[] | null } | null; // 2026-12-12: one place's records on the map
   countriesReady: Promise<void> | null;
   countryMulti: boolean; // 2026-12-12: "Select several countries" is on
   countrySel: string[]; // the countries ticked, in the order ticked
@@ -283,6 +284,7 @@ const state: AppState = {
   metricDomains: {},
   countries: null,
   places: null,
+  placeFilter: null,
   countriesReady: null,
   countryMulti: false,
   countrySel: [],
@@ -1055,6 +1057,7 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
   }
   getEl("country-search")?.addEventListener("input", () => renderCountryList());
   bindCountryMulti();
+  bindPlaceBar();
   renderCountryList();
   // 2026-12-12: states and provinces (builds with states.json); the list works without them meanwhile.
   const stSpec: any = (manifest.layers as any).states;
@@ -1078,6 +1081,87 @@ function placesDoc(): any {
 
 function placeEntry(code: string): any {
   return ((placesDoc() && placesDoc().countries) || []).find((x: any) => x && x.code === code) || null;
+}
+
+/** Can this release show these places alone? Record tiles need cc (and adm1 for states: builds from 2026-12-12). */
+function placeFilterAvailable(codes: string[]): boolean {
+  const layers: any = state.manifest ? (state.manifest as any).layers || {} : {};
+  const fields: string[] = layers.occurrence_point_fields || [];
+  if (!fields.includes("cc")) return false;
+  return !codes.some((c) => isStateCode(c)) || (fields.includes("adm1") && Boolean(layers.states));
+}
+
+/** Show only (or fade around) the records of these places; fit the map to them when asked. */
+function setPlaceFilter(codes: string[], mode: string, fit: boolean): void {
+  const doc = placesDoc();
+  const kept = resolveOverlap(parseCountryCodes(codes.join(",")), doc).codes;
+  if (!kept.length || !placeFilterAvailable(kept)) {
+    clearPlaceFilter();
+    return;
+  }
+  const combined = doc ? combineCountries(doc, kept) : null;
+  state.placeFilter = { codes: kept, mode: mode === "fade" ? "fade" : "only", bbox: combined ? combined.bbox : null };
+  syncMapFiltersAndLayers();
+  applyOpacity();
+  renderPlaceBar();
+  scheduleUrlSync();
+  const bb = state.placeFilter.bbox;
+  const map = state.mapInstance;
+  if (fit && map && Array.isArray(bb) && bb.length === 4) {
+    const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
+    map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
+  }
+}
+
+function clearPlaceFilter(): void {
+  if (!state.placeFilter) return;
+  state.placeFilter = null;
+  syncMapFiltersAndLayers();
+  applyOpacity();
+  renderPlaceBar();
+  scheduleUrlSync();
+}
+
+function placeFilterText(): string {
+  const pf = state.placeFilter;
+  if (!pf) return "";
+  const names = countriesTitle(pf.codes.map((c) => placeName(c)), 3);
+  return pf.mode === "fade" ? `records in ${names} highlighted` : `records in ${names} only`;
+}
+
+/** The bar over the map while a place is shown: its name, alone/faded, a zoom hint and Clear. */
+function renderPlaceBar(): void {
+  const bar = getEl("place-bar");
+  if (!bar) return;
+  const pf = state.placeFilter;
+  bar.classList.toggle("hidden", !pf);
+  if (!pf) return;
+  const label = getEl("place-bar-label");
+  if (label) label.textContent = `Records in ${countriesTitle(pf.codes.map((c) => placeName(c)), 3)}`;
+  const sel: any = getEl("place-bar-mode");
+  if (sel) sel.value = pf.mode;
+  updatePlaceZoomHint();
+}
+
+function updatePlaceZoomHint(): void {
+  const hint = getEl("place-bar-hint");
+  const pf = state.placeFilter;
+  const map = state.mapInstance;
+  if (!hint) return;
+  const minZ = pf ? placeMinZoom(pf.codes, (state.manifest as any)?.layers?.place_bin_zooms) : 0;
+  const show = Boolean(pf && pf.mode === "only" && map && map.getZoom() < minZ);
+  hint.classList.toggle("hidden", !show);
+  if (show) hint.textContent = "Zoom in to see the records";
+}
+
+function bindPlaceBar(): void {
+  getEl("place-bar-mode")?.addEventListener("change", (e: any) => {
+    if (state.placeFilter) setPlaceFilter(state.placeFilter.codes, e.target.value, false);
+  });
+  getEl("place-bar-clear")?.addEventListener("click", () => clearPlaceFilter());
+  getEl("place-bar-fit")?.addEventListener("click", () => {
+    if (state.placeFilter) setPlaceFilter(state.placeFilter.codes, state.placeFilter.mode, true);
+  });
 }
 
 /** "Texas" (or "Texas (United States)" with the country), or the country's name. */
@@ -1418,10 +1502,12 @@ function renderCountryReport(body: any, title: any, r: any): void {
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${c.min_year ? `${escapeHtml(c.min_year)}–${escapeHtml(c.max_year)}` : "undated"}</div></div>
     </div>
     <div class="btn-row">
-      <button id="country-show" class="btn btn-small btn-primary" type="button" ${c.species.length ? "" : "disabled"}>Show these species on the map</button>
+      <button id="country-place" class="btn btn-small btn-primary" type="button" ${placeFilterAvailable([c.code]) ? "" : "disabled"}>Map ${escapeHtml(name)} alone</button>
+      <button id="country-show" class="btn btn-small btn-ghost" type="button" ${c.species.length ? "" : "disabled"}>Show these species everywhere</button>
       <button id="country-csv" class="btn btn-small btn-ghost" type="button">Download list (CSV)</button>
     </div>
-    <p class="muted-note">“Show on the map” highlights these species everywhere they were recorded and zooms to ${escapeHtml(name)}.</p>
+    <p class="muted-note">${placeFilterAvailable([c.code]) ? `“Map ${escapeHtml(name)} alone” shows only the records made there (you can fade the rest in instead).`
+      : `Showing one place alone needs a newer build of this map.`} “Show these species everywhere” highlights its species wherever they were recorded.</p>
     <section class="report-section">
       <h3>Species recorded in ${escapeHtml(name)} <span class="muted">(${species.length} of ${c.species.length})</span></h3>
       <div class="checklist-controls">
@@ -1466,6 +1552,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
     r.sort = e.target.value;
     renderReport();
   });
+  getEl("country-place")?.addEventListener("click", () => setPlaceFilter([c.code], "only", true));
   getEl("country-show")?.addEventListener("click", () => {
     const keys = (c.species || []).map((sp: any) => sp.key);
     applySelection({ kind: "country", label: name, detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: c.bbox } as any);
@@ -1541,11 +1628,12 @@ function renderCountriesReport(body: any, title: any, r: any): void {
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${cb.min_year ? `${escapeHtml(cb.min_year)}–${escapeHtml(cb.max_year)}` : "undated"}</div></div>
     </div>
     <div class="btn-row">
-      <button id="countries-show" class="btn btn-small btn-primary" type="button" ${species.length ? "" : "disabled"}>Show these species on the map</button>
+      <button id="countries-place" class="btn btn-small btn-primary" type="button" ${placeFilterAvailable(codes) ? "" : "disabled"}>Map these ${what} alone</button>
+      <button id="countries-show" class="btn btn-small btn-ghost" type="button" ${species.length ? "" : "disabled"}>Show these species everywhere</button>
       <button id="countries-csv" class="btn btn-small btn-ghost" type="button">Download list (CSV)</button>
     </div>
-    <p class="muted-note">“Show on the map” highlights the species listed below everywhere they were recorded and zooms to these ${what}.
-      The dots are not limited to these countries.</p>
+    <p class="muted-note">${placeFilterAvailable(codes) ? `“Map these ${what} alone” shows only the records made in them (you can fade the rest in instead).`
+      : `Showing places alone needs a newer build of this map.`} “Show these species everywhere” highlights the species listed below wherever they were recorded.</p>
     <section class="report-section">
       <h3>Species <span class="muted">(${species.length} of ${inMode.length} ${escapeHtml(COUNTRY_MODE_LABELS[r.mode].toLowerCase())})</span></h3>
       <div class="checklist-controls">
@@ -1595,6 +1683,7 @@ function renderCountriesReport(body: any, title: any, r: any): void {
     r.sort = e.target.value;
     renderReport();
   });
+  getEl("countries-place")?.addEventListener("click", () => setPlaceFilter(codes, "only", true));
   getEl("countries-show")?.addEventListener("click", () => {
     const keys = countriesReportSpecies(r).map((sp: any) => sp.key);
     applySelection({ kind: "country", label: countriesTitle(names, 2), detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: cb.bbox } as any);
@@ -2301,7 +2390,8 @@ function exportInfo(title: string): ExportInfo | null {
   const credits = exportCredits(manifest).filter((c) => !c.startsWith("Data: GBIF") && !c.startsWith("HydroBASINS") && !c.startsWith("Made with") && !c.startsWith("Background:"));
   return {
     title, dataset: state.dataset ? state.dataset.title : "", release: manifest.current_version, doi: manifest.provenance?.gbif_doi || "",
-    background, layers, metric: metricText, selection: state.selection ? state.selection.label : "", bounds, credits, link: exportLink(),
+    background, layers, metric: metricText, bounds, credits, link: exportLink(),
+    selection: [state.selection ? state.selection.label : "", placeFilterText()].filter(Boolean).join("; "),
   };
 }
 
@@ -2424,24 +2514,27 @@ function applyOpacity(): void {
     for (const k of Object.keys(hp)) map.setPaintProperty("relief-hillshade", k, hp[k]);
   }
   const ids = state.mapLayerIds;
+  // 2026-12-12: "other places faded": records outside the chosen places at a fifth of their opacity.
+  const fadeExpr = state.placeFilter && state.placeFilter.mode === "fade" ? placeExpression(state.placeFilter.codes) : null;
+  const f = (v: number): any => (fadeExpr ? ["case", fadeExpr, v, v * 0.2] : v);
   for (const id of ids.occurrences) {
-    set(id, "circle-opacity", o.records);
-    set(id, "circle-stroke-opacity", o.records);
+    set(id, "circle-opacity", f(o.records));
+    set(id, "circle-stroke-opacity", f(o.records));
   }
   for (const id of ids.bins) {
-    set(id, "circle-opacity", 0.4 * o.records);
-    set(id, "circle-stroke-opacity", 0.7 * o.records);
+    set(id, "circle-opacity", f(0.4 * o.records));
+    set(id, "circle-stroke-opacity", f(0.7 * o.records));
   }
   const keyedNow = state.keyEntries.length > 0;
   for (const id of ids.groupBins || []) {
-    set(id, "circle-opacity", 0.9 * o.records);
-    set(id, "circle-stroke-opacity", 0.8 * o.records);
+    set(id, "circle-opacity", f(0.9 * o.records));
+    set(id, "circle-stroke-opacity", f(0.8 * o.records));
   }
   for (const id of ids.speciesBins) {
-    set(id, "circle-opacity", (keyedNow ? 0.85 : 0.6) * o.records);
-    set(id, "circle-stroke-opacity", (keyedNow ? 1 : 0.9) * o.records);
+    set(id, "circle-opacity", f((keyedNow ? 0.85 : 0.6) * o.records));
+    set(id, "circle-stroke-opacity", f((keyedNow ? 1 : 0.9) * o.records));
   }
-  for (const id of ids.letters) set(id, "text-opacity", o.records);
+  for (const id of ids.letters) set(id, "text-opacity", f(o.records));
   set("approved-circle", "circle-opacity", o.approved);
   set("approved-circle", "circle-stroke-opacity", o.approved);
   scheduleUrlSync();
@@ -2744,6 +2837,8 @@ function collectView(withReport: boolean): ViewState {
     risk: state.trace.kind === "risk" ? state.trace.basis : undefined,
     dots: dots.mode && dots.mode !== dots.def ? dots.mode : undefined,
     dotsOnly: dotsGrouping() && dots.only ? dots.only : undefined,
+    place: state.placeFilter ? state.placeFilter.codes : undefined,
+    placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
     trace: state.trace.kind && state.trace.kind !== "risk" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
       main: /^\d{6,12}$/.test(state.trace.main) ? state.trace.main : "" } : undefined,
   };
@@ -3057,6 +3152,10 @@ async function applyViewLate(v: ViewState): Promise<void> {
     if (entry && v.risk) void runRisk(v.risk);
   }
   if (v.trace) void setTrace(v.trace.kind, v.trace.level, v.trace.id, v.trace.main);
+  if (v.place && v.place.length) {
+    await state.countriesReady; // names and extents for the bar
+    setPlaceFilter(v.place, v.placeMode === "fade" ? "fade" : "only", !v.camera);
+  }
   if (v.pin && state.manifest) {
     try {
       const url = resolveDataUrl(state.publicDataUrl, `/releases/${state.manifest.current_version}/${v.pin.shard}`);
@@ -4271,6 +4370,7 @@ function initMapLibreIfAvailable(): boolean {
       idleCount += 1;
     });
     map.on("zoomend", () => renderLevelNote());
+    map.on("zoomend", () => updatePlaceZoomHint());
     map.on("error", (e: any) => {
       if (mapLoaded || (e && (e.sourceId || e.tile))) return;
       switchToSvgFallback("MapLibre runtime error — interactive SVG active");
@@ -4369,7 +4469,11 @@ function syncMapFiltersAndLayers(): void {
     // Stage 13: record filters apply to GBIF record points only (bins and basin colours count all records).
     const recordClauses = recordFilterClauses(state.recordFilters);
     const recordFiltering = recordClauses.length > 0;
-    const occBase = recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr;
+    // 2026-12-12: one place alone (country or state codes in the tiles); "fade" leaves the filter alone and dims instead.
+    const placeExpr = state.placeFilter && state.placeFilter.mode === "only" ? placeExpression(state.placeFilter.codes) : null;
+    const withPlace = (f: any) => (placeExpr ? (f ? ["all", f, placeExpr] : placeExpr) : f);
+    const occBase0 = recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr;
+    const occBase = placeExpr ? [...occBase0, placeExpr] : occBase0;
     const occFilter = taxonFilter ? [...occBase, taxonFilter] : occBase;
     const approvedFilter = approvedTaxonFilter ? [...filterExpr, approvedTaxonFilter] : filterExpr;
     const keyed = state.keyEntries.length > 0;
@@ -4388,7 +4492,7 @@ function syncMapFiltersAndLayers(): void {
         map.setPaintProperty(layerId, "circle-color", lc);
         map.setPaintProperty(layerId, "circle-stroke-color", DOT_OUTLINE);
         map.setPaintProperty(layerId, "circle-stroke-width", 0.8);
-        map.setFilter(layerId, labelFilter(dots.only, dots.mode));
+        map.setFilter(layerId, withPlace(labelFilter(dots.only, dots.mode)));
       }
     }
     for (const layerId of state.mapLayerIds.occurrences) {
@@ -4420,7 +4524,7 @@ function syncMapFiltersAndLayers(): void {
         // Per-species overview dots summarise all records, so they step aside while record filters are on.
         // Overview colours by family/genus come from group_bins; per-species dots are for searches.
         map.setLayoutProperty(layerId, "visibility", keyed && state.showOccurrences && !recordFiltering ? "visible" : "none");
-        map.setFilter(layerId, keyed ? speciesBinFilter : onlyFilter);
+        map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : onlyFilter));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
         map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
@@ -4432,6 +4536,7 @@ function syncMapFiltersAndLayers(): void {
     for (const layerId of state.mapLayerIds.bins) {
       if (map.getLayer(layerId)) {
         map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering || (grouping && hasGroupBins) ? "none" : occVis);
+        map.setFilter(layerId, placeExpr);
       }
     }
     if (map.getLayer("approved-circle")) {

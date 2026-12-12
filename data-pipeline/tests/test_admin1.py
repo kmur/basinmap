@@ -129,6 +129,18 @@ class TestReleaseStates(TestGbifDownloadIngest):
         self.assertEqual(total, m["counts"]["occurrences"])
         self.assertTrue(all(s["country"] == "US" for s in doc["states"]))
         self.assertIn("Natural Earth", layer["source"]["citation"])
+        tiles = [t for t in (root / "releases" / "v0.6.1-test").rglob("occurrences*.pmtiles")]
+        self.assertTrue(tiles)
+        self.assertIn("adm1", m["layers"]["occurrence_point_fields"])
+        self.assertEqual(m["layers"]["place_bin_zooms"], {"country": 2, "state": 3})
+        from pmtiles_writer import inspect_pmtiles  # type: ignore
+        seen = set()
+        for path in tiles:
+            for layers in inspect_pmtiles(path)["tiles"].values():
+                for layer in layers.values():
+                    for f in layer["features"]:
+                        seen.add(f["properties"].get("adm1"))
+        self.assertTrue({"US-WW", "US-EE"} <= seen, seen)
         # Without the file, no states layer.
         m2 = ingest.build_release_from_download(gbif_dir, self.hb_zip, "v0.6.2-test", root, client=self.client,
                                                 basin_zooms=(0, 8), occurrence_zooms=(0, 6, 9))
@@ -140,3 +152,32 @@ for _name in [n for n in dir(TestGbifDownloadIngest) if n.startswith("test_") an
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPlaceInTiles(unittest.TestCase):
+    """2026-12-12: record tiles carry cc/adm1 and overview bins are split by place."""
+
+    def test_bins_split_at_a_border_and_points_carry_the_place(self) -> None:
+        import gzip
+        import release_tiling
+        from pmtiles_writer import decode_mvt_tile  # type: ignore
+        pts = []
+        for i in range(6):  # one overview cell, records in two states and one with no place
+            place = {"cc": "US", "adm1": "US-TX"} if i < 3 else {"cc": "US", "adm1": "US-OK"} if i < 5 else {}
+            pts.append((-100.0 + i * 1e-4, 34.0, {"gbifID": i + 1, "speciesKey": 7, "scientificName": "A b", "year": 2000 + i,
+                                                   "occurrenceID": f"o{i}", **place}))
+        tiles = release_tiling.build_occurrence_tiles(pts, 0, 6, 12, species_bins=True, taxon_groups={"7": ("Fam", "Gen")})
+        self.assertEqual(release_tiling.PLACE_BIN_ZOOMS, {"country": 2, "state": 3})
+        by_zoom = {z: decode_mvt_tile(gzip.decompress(next(v for k, v in tiles.items() if k[0] == z))) for z in (1, 2, 3)}
+        for name in ("occurrence_bins", "species_bins", "group_bins"):
+            def got(z):
+                return sorted((f["properties"].get("cc", ""), f["properties"].get("adm1", ""), f["properties"]["count"])
+                              for f in by_zoom[z][name]["features"])
+            self.assertEqual(got(1), [("", "", 6)], f"{name}: world zooms are not split")
+            self.assertEqual(got(2), [("", "", 1), ("US", "", 5)], f"{name}: split by country from zoom 2")
+            self.assertEqual(got(3), [("", "", 1), ("US", "US-OK", 2), ("US", "US-TX", 3)], f"{name}: and by state from zoom 3")
+            self.assertEqual(len({f["id"] for f in by_zoom[3][name]["features"]}), 3, f"{name}: ids stay unique")
+        z12 = [k for k in tiles if k[0] == 12]
+        feats = [f for k in z12 for f in decode_mvt_tile(gzip.decompress(tiles[k]))["occurrences"]["features"]]
+        self.assertEqual(sorted(f["properties"].get("adm1", "-") for f in feats), ["-", "US-OK", "US-OK", "US-TX", "US-TX", "US-TX"])
+        self.assertTrue(all(f["properties"].get("cc") == "US" for f in feats if "adm1" in f["properties"]))
