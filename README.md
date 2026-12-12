@@ -184,7 +184,8 @@ The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the de
 ## Architecture
 
 1. **Front end:** TypeScript, MapLibre GL JS and PMTiles, served as static files by Cloudflare Workers.
-   `scripts/build_dist.py` strips the TypeScript types into plain ES modules in `dist/`, so there is no bundler.
+   `scripts/build_dist.py` turns each file into a plain ES module in `dist/` with TypeScript's own transpiler
+   (`scripts/transpile_frontend.mjs`, run `npm install` first); there is no bundler.
 2. **Worker API** (`/api/*` on the same domain): ORCID sign-in, submissions, review, media, oEmbed, configuration and
    health. It uses Cloudflare D1 (`basinmap-db`), private R2 for uploaded media (`basinmap-intake-media`) and public R2
    for releases (`basinmap-public-data`).
@@ -258,8 +259,8 @@ npx tsc --noEmit
 Locally there is no ORCID: use the **Dev sign-in** menu in the header (pilot contributor or pilot reviewer) to try
 submission and review. Turnstile is bypassed in development only.
 
-The front-end build strips types without a compiler, so some TypeScript is not allowed in `src/frontend/`. AGENTS.md
-lists the restrictions (for example: no `!` non-null assertions, no classes, no function-typed parameters).
+Front-end modules that the Node tests import must stay within what Node's type stripping runs (no enums, no
+parameter properties, no namespaces); AGENTS.md has the details.
 
 ---
 
