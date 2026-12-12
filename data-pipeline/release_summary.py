@@ -73,6 +73,19 @@ def summary_markdown(m: Dict[str, Any]) -> str:
         else:
             lines += ["No land check in this build (GSHHG not available).", "", "| Within | Records |", "|---|---|"]
             lines += [f"| {b[2:]} km | {_n(cum.get(b, 0))} |" for b in BANDS]
+    rd = m.get("record_drops")
+    if rd:
+        rule = rd.get("rule") or {}
+        against = rd.get("previous_version") or "the live release"
+        if rd.get("flagged"):
+            lines += ["", f"**Warning: {_n(rd['flagged'])} species have far fewer records than in {against}** "
+                          f"(lost more than {rule.get('min_share', 0.1):.0%} and more than {_n(rule.get('min_records', 100))} records). "
+                          "Check for a changed build rule, a withdrawn GBIF dataset or a name change before publishing:", "",
+                      "| Species | Family | Before | Now | Change |", "|---|---|---|---|---|"]
+            lines += [f"| {_cell(name)} | {_cell(fam)} | {_n(b)} | {_n(a)} | {_share(a - b, b)} |"
+                      for name, fam, b, a in (rd.get("listed") or [])[:15]]
+        else:
+            lines += ["", f"No species lost more than {rule.get('min_share', 0.1):.0%} of its records since {against}."]
     al = (m.get("layers", {}) or {}).get("alerts")
     if al:
         lines += ["", ("New-record alerts: first release of this map (the baseline)." if al.get("baseline") else

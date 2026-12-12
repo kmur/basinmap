@@ -265,6 +265,18 @@ jobs:
           else
             echo "No species index in the live release: this build is the baseline for alerts."
           fi
+          # 2026-12-11: the live species index too, to flag species whose record count fell sharply
+          S=$(python3 -c 'import json,sys
+          try: v=json.load(open(sys.argv[1]))["layers"].get("species_index"); print(v if isinstance(v, str) else (v or {}).get("path", ""))
+          except Exception: print("")' "$WORK/previous/manifest.json")
+          if [[ "$S" =~ ^/releases/(v[0-9A-Za-z.-]+)/species_index\.json$ ]]; then
+            V="${BASH_REMATCH[1]}"
+            if npx wrangler r2 object get "${BUCKET}${S}" --remote --file "$WORK/previous/species_index.json" >/dev/null 2>&1; then
+              echo "PREV_COUNTS_VERSION=$V" >> "$GITHUB_ENV"; echo "previous species counts: $S"
+            else
+              rm -f "$WORK/previous/species_index.json"
+            fi
+          fi
 
       - name: Cache the GSHHG shoreline (Stage 16 coastal rule)
         uses: actions/cache@v4
@@ -309,6 +321,8 @@ jobs:
           [ -n "${TAXON_KEY}" ] && CHECKLIST=(--checklist "$WORK/taxonomy/checklist.json")
           PREV=()
           [ -s "$WORK/previous/basin_species.json" ] && PREV=(--previous-species-index "$WORK/previous/basin_species.json")
+          [ -s "$WORK/previous/species_index.json" ] && PREV+=(--previous-species-counts "$WORK/previous/species_index.json" \
+            --previous-counts-version "${PREV_COUNTS_VERSION:-}")
           GRIIS=()
           [ -n "${TAXON_KEY}" ] && GRIIS=(--griis)   # Stage 14: GRIIS country checklists (country-level flag)
           EXTRA=()

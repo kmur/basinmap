@@ -71,6 +71,7 @@ import landmask as landmask_mod  # noqa: E402
 from exclusions import is_paleontology  # noqa: E402
 from sensitive import build as build_sensitive  # noqa: E402
 import locality_index  # noqa: E402
+import record_drops  # noqa: E402
 
 # 2026-12-11: stand-in basins for islands HydroBASINS leaves out. IDs no HydroBASINS basin can have: region 1,
 # "level 99", then the level and the island number (1990600001); Pfafstetter codes start with 0 (real ones never
@@ -704,6 +705,8 @@ def build_release_from_download(
     level_zooms: Optional[Dict[int, Tuple[int, int]]] = None,
     griis: bool = False,
     previous_species_index: Optional[Path] = None,
+    previous_species_counts: Optional[Path] = None,
+    previous_counts_version: Optional[str] = None,
     site_url: str = "https://basinmap.org",
     data_url: str = "https://data.basinmap.org",
     dataset_id: str = "default",
@@ -1474,6 +1477,15 @@ def build_release_from_download(
         "overlays": {"approved_observations": {"format": "geojson", "path": "/overlays/approved.geojson",
                                                "cache_control": MUTABLE_CACHE_CONTROL}},
     }
+    # 2026-12-11: species whose record count fell sharply since the live release (a warning in the build summary)
+    prev_rows = record_drops.load_previous(previous_species_counts)
+    if prev_rows is not None:
+        drops = record_drops.compare(prev_rows, {str(k): int(v["count"]) for k, v in species_totals.items()},
+                                     previous_counts_version)
+        release_manifest["record_drops"] = drops
+        log(f"record drops against {previous_counts_version or 'the live release'}: {drops['flagged']:,} species lost more "
+            f"than {drops['rule']['min_share']:.0%} and {drops['rule']['min_records']:,} records"
+            + "".join(f"; {d[0]} {d[2]:,} -> {d[3]:,}" for d in drops["listed"][:5]))
     (staging_dir / "release_manifest.json").write_text(json.dumps(release_manifest, indent=2) + "\n", "utf-8")
 
     # The root manifest is fetched on every visit: keep it small (sample shard only).
@@ -1574,6 +1586,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                        help="Folder with basinatlas_levNN.json from hydroatlas.py extract")
         s.add_argument("--previous-species-index", type=Path, default=None,
                        help="Stage 14: basin_species.json of the live release, for new-record alerts")
+        s.add_argument("--previous-species-counts", type=Path, default=None,
+                       help="species_index.json of the live release: flags species whose record count fell sharply")
+        s.add_argument("--previous-counts-version", default=None, help="Version of that species index (for the summary)")
         s.add_argument("--site-url", default="https://basinmap.org", help="Site used in alert links")
         s.add_argument("--dataset-id", default="default", help="Stage 16: dataset id, for links into this dataset")
         s.add_argument("--data-url", default="https://data.basinmap.org", help="Public data host (alert feed address)")
@@ -1635,6 +1650,7 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         level_zooms={lvl: (lo, hi) for lvl, lo, hi in args.level_zoom} if args.level_zoom else None,
         griis=args.griis,
         previous_species_index=args.previous_species_index,
+        previous_species_counts=args.previous_species_counts, previous_counts_version=args.previous_counts_version,
         site_url=args.site_url, data_url=args.data_url, dataset_id=args.dataset_id,
         coastal_snap_km=args.coastal_snap_km,
         land_snap_km=args.land_snap_km,

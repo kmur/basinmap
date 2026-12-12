@@ -198,6 +198,18 @@ class TestIngestOffshoreAndFossils(TestIngestLandRule):
         self.assertEqual(self._build("v0.3.0-off", landmask=sea, offshore_max_km=0)["counts"]["dropped_offshore"], 0)
         self.assertNotIn("dropped_offshore", base)
 
+    def test_record_drops_against_the_live_index(self) -> None:
+        """2026-12-11: the build compares its species counts with the live release's species index."""
+        prev = self.tmp_path / "prev_species_index.json"
+        prev.write_text(json.dumps({"species": [{"key": "no-such-species", "name": "Vanished", "family": "X",
+                                                  "occurrence_count": 500}]}))
+        m = self._build("v0.3.0-drops", previous_species_counts=prev, previous_counts_version="v0.2.9")
+        self.assertEqual(m["record_drops"]["listed"], [["Vanished", "X", 500, 0]])
+        self.assertEqual(m["record_drops"]["previous_version"], "v0.2.9")
+        written = json.loads((self.tmp_path / "r2" / "releases" / "v0.3.0-drops" / "release_manifest.json").read_text())
+        self.assertEqual(written["record_drops"]["flagged"], 1)
+        self.assertNotIn("record_drops", self._build("v0.3.0-nodrops"))
+
     def test_paleontology_left_out(self) -> None:
         import exclusions
         key = "82b1d700-f762-11e1-a439-00145eb45e9a"  # a fixture dataset with 24 records, made a fossil collection
