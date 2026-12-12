@@ -36,6 +36,19 @@ class Definitions(unittest.TestCase):
                                                         "values": sorted(exclusions.PALEO_DATASETS)}}, preds, d["id"])
         self.assertIn("bb5b30b4-827e-4d5e-a86a-825d65cb6583", exclusions.PALEO_DATASETS, "Paleobiology Database")
 
+    def test_offshore_limit_per_dataset(self) -> None:
+        """2026-12-11: killifish keep bay and lagoon records up to 10 km out; every other map stays at 1 km."""
+        limits = {d["id"]: d.get("offshore_max_km", 1) for d in datasets.all_definitions()}
+        self.assertEqual(limits.pop("default"), 10)
+        self.assertTrue(all(v == 1 for v in limits.values()), limits)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = datasets.resolve("default", queries=Path(tmp))
+            self.assertEqual(env["OFFSHORE_MAX_KM"], "10")
+            self.assertEqual(datasets.resolve("cichlidae", queries=Path(tmp))["OFFSHORE_MAX_KM"], "1")
+        root = Path(__file__).resolve().parents[2]
+        for rel in (".github/workflows/build-release.yml", "ops/github-workflows/build-release.yml"):
+            self.assertIn('--offshore-max-km "${OFFSHORE_MAX_KM:-1}"', (root / rel).read_text(), rel)
+
     def test_multi_taxon_query(self) -> None:
         q = datasets.query(datasets.load("invasive-watch"))["request"]
         taxon = q["predicate"]["predicates"][0]
@@ -72,6 +85,12 @@ class Definitions(unittest.TestCase):
                     {**good, "taxa": [{"key": "335", "name": "A", "rank": "clade"}]}, {**good, "title": ""},
                     {**good, "taxa": [{"key": "335", "name": "A", "rank": "order"}] * 2},
                     {**good, "coastal_snap_km": 25}, {**good, "coastal_snap_km": "1"}, {**good, "coastal_snap_km": True}, {**good, "land_snap_km": 11}]:
+            with self.assertRaises(ValueError):
+                datasets.validate(bad, "x")
+        datasets.validate({**good, "offshore_max_km": 0}, "x")
+        datasets.validate({**good, "offshore_max_km": 10}, "x")
+        for bad in [{**good, "offshore_max_km": 51}, {**good, "offshore_max_km": -1}, {**good, "offshore_max_km": "10"},
+                    {**good, "offshore_max_km": False}]:
             with self.assertRaises(ValueError):
                 datasets.validate(bad, "x")
         with self.assertRaises(ValueError):

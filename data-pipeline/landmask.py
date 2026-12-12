@@ -114,10 +114,12 @@ class LandMask:
         self.cell = cell
         own = {self._cell(lon, lat) for lon, lat in points}
         self.wanted_cells = set(own)
-        if shore_km > 0:  # keep the neighbouring cells' edges too, for the distance to the shore
+        self.shore_limit_km = shore_km
+        if shore_km > 0:  # keep the edges of every cell within shore_km too, for the distance to the shore
             for cx, cy in own:
-                for dx in (-1, 0, 1):
-                    for dy in (-1, 0, 1):
+                rx, ry = self._reach(cy, shore_km)
+                for dx in range(-rx, rx + 1):
+                    for dy in range(-ry, ry + 1):
                         self.wanted_cells.add((cx + dx, cy + dy))
         self.wanted_rows = {cy for _, cy in own}  # rows whose reference latitude the land test needs
         self.edge_rows = {cy for _, cy in self.wanted_cells}
@@ -129,6 +131,12 @@ class LandMask:
             self._add_ring(ring)
         for xs in self.row_x.values():
             xs.sort()
+
+    def _reach(self, cy: int, km: float) -> Tuple[int, int]:
+        """Cells to search east-west and north-south so every point within ``km`` of the cell row is covered."""
+        lat = min(85.0, max(abs(cy * self.cell), abs((cy + 1) * self.cell)))  # the row's poleward edge
+        kx = max(111.320 * math.cos(math.radians(lat)) * self.cell, 1e-6)
+        return min(60, max(1, math.ceil(km / kx))), max(1, math.ceil(km / (110.574 * self.cell)))
 
     def _cell(self, lon: float, lat: float) -> Tuple[int, int]:
         return math.floor(lon / self.cell), math.floor(lat / self.cell)
@@ -171,8 +179,9 @@ class LandMask:
         kx = 111.320 * math.cos(math.radians(lat))
         ky = 110.574
         best: Optional[float] = None
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
+        rx, ry = self._reach(cy, min(limit_km, self.shore_limit_km) if self.shore_limit_km > 0 else limit_km)
+        for dx in range(-rx, rx + 1):
+            for dy in range(-ry, ry + 1):
                 for ax, ay, bx, by in self.cell_edges.get((cx + dx, cy + dy), ()):
                     d = _segment_km(lon, lat, ax, ay, bx, by, kx, ky)
                     if best is None or d < best:

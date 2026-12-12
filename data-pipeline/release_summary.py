@@ -22,6 +22,11 @@ def _n(v: Any) -> str:
     return f"{v:,}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v if v is not None else "")
 
 
+def _cell(v: Any) -> str:
+    """Text for a Markdown table cell (names come from GBIF data)."""
+    return " ".join(str(v).split()).replace("|", "/").replace("<", "").replace(">", "")[:80]
+
+
 def _share(part: Any, whole: Any) -> str:
     try:
         return f"{100.0 * float(part) / float(whole):.1f}%" if whole else ""
@@ -49,6 +54,12 @@ def summary_markdown(m: Dict[str, Any]) -> str:
     if "dropped_offshore" in c:
         lines.append(f"| Left out: at sea, more than {c.get('offshore_max_km', 1)} km from the shore | "
                      f"{_n(c.get('dropped_offshore', 0))} |")
+    for key, label in (("dropped_offshore_species", "species"), ("dropped_offshore_countries", "countries")):
+        top = c.get(key) or []
+        if top:
+            lines += ["", f"**Left out at sea, top {label}** (more than {c.get('offshore_max_km', 1)} km from the shore; "
+                          "brackish and estuarine species show up here):", "", "| | Records |", "|---|---|"]
+            lines += [f"| {_cell(name)} | {_n(n)} |" for name, n in top[:10]]
     cum = c.get("outside_basin_within_km") or {}
     land = c.get("outside_basin_on_land_within_km")
     sea = c.get("outside_basin_at_sea_within_km")

@@ -5,5 +5,7 @@
   "description": "Killifishes, livebearers and pupfishes worldwide.",
   "taxa": [{"key": "335", "name": "Cyprinodontiformes", "rank": "order"}],
   "coastal_snap_km": 0,
-  "land_snap_km": 2
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Killifish include many brackish and estuarine species (Lucania, Cyprinodon, Fundulus) recorded in bays and lagoons: 1 km left out a third of Lucania parva."
 }

@@ -538,6 +538,11 @@ def _uncertainty(raw: str) -> Optional[int]:
     return int(round(v)) if 0 < v < 1e7 else None
 
 
+def top_counts(counts: Dict[str, int], n: int) -> List[List[Any]]:
+    """The ``n`` largest [name, count] pairs, largest first (ties by name), for build summaries."""
+    return [[k, v] for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:n]]
+
+
 def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Dict[str, Any]]:
     try:
         lat = float(row.get("decimalLatitude") or "nan")
@@ -793,6 +798,8 @@ def build_release_from_download(
     snapped = 0
     excluded_fossil = 0  # 2026-12-11: paleontology left out (exclusions.py)
     dropped_offshore = 0  # 2026-12-11: at sea, more than offshore_max_km from the GSHHG shoreline
+    offshore_species: Dict[str, int] = defaultdict(int)  # the same, by species and by country (build summary)
+    offshore_countries: Dict[str, int] = defaultdict(int)
     islands_made: List[Tuple[int, Dict[str, Any], str]] = []  # 2026-12-11: (number, GSHHG island, country) stand-in basins
     island_records = 0
 
@@ -924,6 +931,8 @@ def build_release_from_download(
             # lagoons: salt-tolerant species). Only decided with the land mask; without it every record stays.
             if landmask is not None and offshore_max_km > 0 and on_land is False and shore_d is None:
                 dropped_offshore += 1
+                offshore_species[rec.get("species") or rec.get("scientificName") or "(no name)"] += 1
+                offshore_countries[rec.get("countryCode") or "(none)"] += 1
                 continue
             limit = land_snap_km if on_land else coastal_snap_km
             if limit > 0 and n is not None and n[1] <= limit:
@@ -1384,6 +1393,8 @@ def build_release_from_download(
             "unassigned_kept": unassigned if keep_unassigned else 0,
             "excluded_fossil": excluded_fossil,
             **({"offshore_max_km": offshore_max_km, "dropped_offshore": dropped_offshore,
+                "dropped_offshore_species": top_counts(offshore_species, 25),
+                "dropped_offshore_countries": top_counts(offshore_countries, 25),
                 "island_basins": len(islands_made), "island_records": island_records} if landmask_info else {}),
             # Stage 16 part 3: coastal snapping (distance bands of records outside every polygon, before snapping)
             "coastal_snap_km": coastal_snap_km,

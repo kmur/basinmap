@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import random
 import sys
 import tempfile
@@ -179,6 +180,15 @@ class TestIngestOffshoreAndFossils(TestIngestLandRule):
         self.assertEqual(c["occurrences"], base["occurrences"] - 3)
         self.assertEqual(c["unassigned_occurrences"], 0)
         self.assertEqual(far["provenance"]["landmask"]["dropped_offshore"], 3)
+        self.assertEqual(sum(n for _, n in c["dropped_offshore_species"]), 3)
+        self.assertEqual(sum(n for _, n in c["dropped_offshore_countries"]), 3)
+        # 2026-12-11: a wider limit reaches past the neighbouring grid cell (0.1 degree): shore 18 km east at 44.5 N,
+        # two cells away.
+        east = -125.9 + 18 / (111.320 * math.cos(math.radians(44.5)))
+        wide = self._build("v0.3.0-wide", landmask=self._shore("wide.geojson", east), offshore_max_km=20)["counts"]
+        self.assertEqual(wide["dropped_offshore"], 0)
+        narrow = self._build("v0.3.0-narrow", landmask=self._shore("narrow.geojson", east), offshore_max_km=15)["counts"]
+        self.assertEqual(narrow["dropped_offshore"], 3)
         # The shore 0.5 km east of the records (0.0063 degrees at 44.5 N): they stay, unassigned, not moved.
         near = self._build("v0.3.0-near", landmask=self._shore("near.geojson", -125.9 + 0.0063),
                            coastal_snap_km=0, land_snap_km=2)["counts"]

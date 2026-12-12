@@ -5,7 +5,8 @@ A dataset is a list of Catalogue of Life XR taxa (any rank) plus a title, a them
 selector, a description and defaults. `resolve` turns a definition into what Build data release
 needs: a GBIF download query (TAXON_KEY in [...] with GBIF's COL XR checklistKey and the standard
 record filters) and environment lines (QUERY, TAXON_KEY = comma-separated roots, DATASET_ID,
-DATASET_TITLE, DATASET_THEME, DATASET_DESCRIPTION, MANIFEST_KEY, COASTAL_SNAP_KM, LAND_SNAP_KM).
+DATASET_TITLE, DATASET_THEME, DATASET_DESCRIPTION, MANIFEST_KEY, COASTAL_SNAP_KM, LAND_SNAP_KM,
+OFFSHORE_MAX_KM).
 
     python3 data-pipeline/datasets.py list
     python3 data-pipeline/datasets.py resolve --id dendrobatidae --github-env "$GITHUB_ENV"
@@ -58,6 +59,9 @@ def validate(d: Dict[str, Any], expected_id: Optional[str] = None) -> None:
         snap = d.get(field, 0)
         if isinstance(snap, bool) or not isinstance(snap, (int, float)) or not 0 <= snap <= 10:
             raise ValueError(f"{d['id']}: {field} must be a number from 0 to 10 (km; 0 = off)")
+    off = d.get("offshore_max_km", 1)  # 2026-12-11: records at sea further than this from the shore are left out
+    if isinstance(off, bool) or not isinstance(off, (int, float)) or not 0 <= off <= 50:
+        raise ValueError(f"{d['id']}: offshore_max_km must be a number from 0 to 50 (km; 0 = keep every record at sea)")
     taxa = d.get("taxa")
     if not isinstance(taxa, list) or not 1 <= len(taxa) <= 50:
         raise ValueError(f"{d['id']}: taxa must list 1 to 50 Catalogue of Life taxa")
@@ -114,6 +118,7 @@ def resolve(dataset_id: str, root: Path = DEFS, queries: Path = QUERIES) -> Dict
         "MANIFEST_KEY": manifest_key(d["id"]),
         "COASTAL_SNAP_KM": f"{float(d.get('coastal_snap_km', 0)):g}",
         "LAND_SNAP_KM": f"{float(d.get('land_snap_km', 0)):g}",
+        "OFFSHORE_MAX_KM": f"{float(d.get('offshore_max_km', 1)):g}",
     }
 
 

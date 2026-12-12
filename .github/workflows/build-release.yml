@@ -324,6 +324,7 @@ jobs:
             --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" \
             --site-url "$SITE_URL" --data-url "$VERIFY_URL" --dataset-id "$DATASET_ID" \
             --coastal-snap-km "${COASTAL_SNAP_KM:-0}" --land-snap-km "${LAND_SNAP_KM:-0}" \
+            --offshore-max-km "${OFFSHORE_MAX_KM:-1}" \
             --landmask "$WORK/gshhg/gshhg-shp-2.3.7.zip" --landmask-member GSHHS_shp/h/GSHHS_h_L1.shp \
             --version "$VERSION" --output-root build-r2 \
             --basin-zooms 0 "${{ inputs.basin_max_zoom }}" \
