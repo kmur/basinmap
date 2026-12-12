@@ -83,8 +83,16 @@
           <section class="panel-card">
             <h2>Layers</h2>
             <div class="form-row hidden" id="dataset-row">
-              <label for="select-dataset">Dataset</label>
-              <select id="select-dataset"></select>
+              <label for="map-picker-btn">Map</label>
+              <div class="map-picker-wrap">
+                <button id="map-picker-btn" class="map-picker-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="map-picker">Choose a map</button>
+                <div id="map-picker" class="map-picker hidden" role="dialog" aria-label="Choose a map">
+                  <input id="map-picker-q" type="search" autocomplete="off" placeholder="Find a map, or a species in any map" aria-label="Find a map or a species" />
+                  <div id="map-picker-list" class="map-picker-list"></div>
+                  <div id="map-picker-species"></div>
+                </div>
+              </div>
+              <select id="select-dataset" class="hidden" aria-hidden="true" tabindex="-1"></select>
               <small class="muted-note" id="dataset-description"></small>
               <div id="overlay-row" class="overlay-row hidden">
                 <span class="overlay-label">Also show records from</span>

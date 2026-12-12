@@ -123,6 +123,7 @@ import {
   filtersActive,
   recordFilterClauses,
 } from "./recordfilters.js";
+import { mapStats, pickerGroups, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
@@ -5641,6 +5642,134 @@ async function renderSpreadBox(): Promise<void> {
   });
 }
 
+// --- 2026-12-12: the map picker (search, themes, counts, overlay) -----------------------------------------
+
+const mapManifests = new Map<string, Promise<any>>();
+
+/** A map's live manifest, fetched once (the current map's is already loaded). */
+function mapManifest(d: any): Promise<any> {
+  if (state.dataset && d.id === state.dataset.id && state.manifest) return Promise.resolve(state.manifest);
+  let p = mapManifests.get(d.id);
+  if (!p) {
+    p = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, d.manifest_path), 10000).catch(() => null);
+    mapManifests.set(d.id, p);
+  }
+  return p;
+}
+
+const picker: any = { stats: new Map<string, any>(), seq: 0, timer: 0 };
+
+function goToMap(id: string): void {
+  const url = new URL(window.location.href);
+  if (id === "default") url.searchParams.delete("dataset");
+  else url.searchParams.set("dataset", id);
+  url.searchParams.delete("ov"); // the overlays chosen for the old map
+  window.location.assign(url.toString());
+}
+
+function setupMapPicker(): void {
+  const btn: any = getEl("map-picker-btn");
+  const panel = getEl("map-picker");
+  const q: any = getEl("map-picker-q");
+  if (!btn || !panel || !q) return;
+  btn.textContent = state.dataset ? state.dataset.title : "Choose a map";
+  btn.setAttribute("title", `${state.datasets.length} maps: click to choose, search or overlay`);
+  const open = (on: boolean) => {
+    panel.classList.toggle("hidden", !on);
+    btn.setAttribute("aria-expanded", on ? "true" : "false");
+    if (!on) return;
+    renderMapPicker();
+    q.focus();
+    // Counts arrive as each map's manifest loads.
+    for (const d of state.datasets) {
+      if (picker.stats.has(d.id)) continue;
+      void mapManifest(d).then((m) => {
+        picker.stats.set(d.id, mapStats(m));
+        if (!panel.classList.contains("hidden")) renderMapPicker();
+      });
+    }
+  };
+  btn.addEventListener("click", () => open(panel.classList.contains("hidden")));
+  q.addEventListener("input", () => {
+    renderMapPicker();
+    window.clearTimeout(picker.timer);
+    picker.timer = window.setTimeout(() => void renderPickerSpecies(q.value), 250);
+  });
+  document.addEventListener("keydown", (ev: any) => {
+    if (ev.key === "Escape" && !panel.classList.contains("hidden")) {
+      open(false);
+      btn.focus();
+    }
+  });
+  q.addEventListener("keydown", (ev: any) => {
+    if (ev.key === "Enter") {
+      const first: any = panel.querySelector("[data-map-go]");
+      if (first) goToMap(first.getAttribute("data-map-go"));
+    }
+  });
+  document.addEventListener("click", (ev: any) => {
+    if (!panel.classList.contains("hidden") && !panel.contains(ev.target) && ev.target !== btn) open(false);
+  });
+}
+
+function renderMapPicker(): void {
+  const list = getEl("map-picker-list");
+  const q: any = getEl("map-picker-q");
+  if (!list) return;
+  const groups = pickerGroups(state.datasets, q ? q.value : "");
+  const current = state.dataset ? state.dataset.id : "default";
+  const canOverlay = state.usingMapLibre;
+  list.innerHTML = groups.map(([theme, maps]) => `
+    <div class="map-pick-group">${theme ? `<div class="map-pick-theme">${escapeHtml(theme)}</div>` : ""}
+      <ul>${maps.map((d: any) => {
+        const isCur = d.id === current;
+        const on = state.overlaySel.includes(d.id);
+        const line = statsLine(picker.stats.get(d.id));
+        return `<li class="map-pick-item${isCur ? " current" : ""}">
+          <button type="button" class="map-pick-go" ${isCur ? "disabled aria-current=\"true\"" : `data-map-go="${escapeHtml(d.id)}"`}>
+            <span class="map-pick-title">${isCur ? "✓ " : ""}${escapeHtml(d.title)}</span>
+            <span class="map-pick-stats muted">${escapeHtml(line || (picker.stats.has(d.id) ? "" : "…"))}</span>
+          </button>
+          ${!isCur && canOverlay ? `<label class="map-pick-ov" title="Show its records as rings on the current map">
+            <input type="checkbox" data-map-ov="${escapeHtml(d.id)}"${on ? " checked" : ""} /> Overlay</label>` : ""}
+        </li>`;
+      }).join("")}</ul></div>`).join("") || `<p class="muted-note">No map's name matches. Species below, if any.</p>`;
+  list.querySelectorAll("[data-map-go]").forEach((b: any) => b.addEventListener("click", () => goToMap(b.getAttribute("data-map-go"))));
+  list.querySelectorAll("[data-map-ov]").forEach((c: any) => c.addEventListener("change", async () => {
+    await setOverlay(c.getAttribute("data-map-ov"), Boolean(c.checked));
+    renderMapPicker();
+  }));
+}
+
+/** "Found in": the maps that have a species, genus or family matching what was typed (3 letters or more). */
+async function renderPickerSpecies(text: string): Promise<void> {
+  const box = getEl("map-picker-species");
+  if (!box) return;
+  const query = String(text || "").trim();
+  const mine = ++picker.seq;
+  if (query.length < 3) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = `<p class="muted-note">Looking for “${escapeHtml(query)}” in every map…</p>`;
+  const groups = await loadOtherIndexes();
+  if (mine !== picker.seq) return;
+  const here = searchTaxa(state.taxonEntries, query, 4).map((h: any) => ({
+    datasetId: state.dataset ? state.dataset.id : "default", datasetTitle: "this map", kind: h.kind, label: h.label, detail: "" }));
+  const rows = speciesInMaps([...here, ...otherHits(groups, searchTaxa, query, 4, 40)], 6);
+  box.innerHTML = rows.length ? `<div class="map-pick-theme">Species, genera and families</div><ul class="map-pick-species">${rows.map((r) => `
+    <li><em>${escapeHtml(r.label)}</em> <span class="muted">${escapeHtml(r.kind)}</span>: ${r.maps.map((m) => m.title === "this map"
+      ? `<button type="button" class="link-btn" data-pick-here="${escapeHtml(r.label)}">this map</button>`
+      : `<a href="${escapeHtml(otherLink({ datasetId: m.id, datasetTitle: m.title, kind: r.kind, label: r.label, detail: "" }, window.location.href))}">${escapeHtml(m.title)}</a>`).join(" · ")}</li>`).join("")}</ul>`
+    : `<p class="muted-note">No map has a species, genus or family called “${escapeHtml(query)}”.</p>`;
+  box.querySelectorAll("[data-pick-here]").forEach((b: any) => b.addEventListener("click", () => {
+    const label = b.getAttribute("data-pick-here");
+    const entry = state.taxonEntries.find((e: any) => e.label === label);
+    if (entry) applySelection(entry);
+    getEl("map-picker")?.classList.add("hidden");
+  }));
+}
+
 // --- Stage 16 part 2: search across datasets ------------------------------------------------
 
 let otherIndexes: any[] | null = null;
@@ -5650,10 +5779,10 @@ let otherIndexesLoading: Promise<any[]> | null = null;
 function loadOtherIndexes(): Promise<any[]> {
   if (otherIndexes) return Promise.resolve(otherIndexes);
   if (otherIndexesLoading) return otherIndexesLoading;
-  const others = state.datasets.filter((d) => !state.dataset || d.id !== state.dataset.id).slice(0, 12);
+  const others = state.datasets.filter((d) => !state.dataset || d.id !== state.dataset.id).slice(0, 30);
   otherIndexesLoading = Promise.all(others.map(async (d) => {
     try {
-      const man: any = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, d.manifest_path), 10000);
+      const man: any = await mapManifest(d);
       const layers = man && man.layers ? man.layers : {};
       if (!layers.species_index) return null;
       const [index, aliases] = await Promise.all([
@@ -5884,6 +6013,7 @@ function renderDatasetSelector(): void {
     : state.datasets.map(opt).join("");
   const desc = getEl("dataset-description");
   if (desc) desc.textContent = state.dataset ? state.dataset.description : "";
+  setupMapPicker(); // 2026-12-12: the searchable picker replaces the drop-down (kept hidden for older code paths)
   renderOverlayPicker();
   select.addEventListener("change", () => {
     const url = new URL(window.location.href);

@@ -1119,3 +1119,22 @@ body.embed .place-bar { top: 0.75rem; }
 .overlay-pick .muted { margin-left: auto; font-size: 0.78rem; }
 .overlay-popup { font-size: 0.82rem; line-height: 1.4; }
 .overlay-ring { display: inline-block; width: 0.7rem; height: 0.7rem; border: 2.5px solid; border-radius: 50%; background: #fff; flex: none; vertical-align: middle; margin-right: 0.25rem; }
+
+/* 2026-12-12: the map picker */
+.map-picker-wrap { position: relative; }
+.map-picker-btn { width: 100%; text-align: left; font: inherit; padding: 0.45rem 2rem 0.45rem 0.6rem; border: 1px solid rgba(15, 23, 42, 0.25);
+  border-radius: 6px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23334155' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.6rem center; cursor: pointer; }
+.map-picker { position: absolute; z-index: 40; left: 0; right: -1rem; top: calc(100% + 4px); max-height: 70vh; overflow: auto; background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.2); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); padding: 0.5rem; }
+.map-picker input[type="search"] { width: 100%; font: inherit; padding: 0.4rem 0.5rem; margin-bottom: 0.4rem; box-sizing: border-box; }
+.map-pick-theme { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin: 0.45rem 0 0.15rem; }
+.map-pick-group ul, .map-pick-species { list-style: none; margin: 0; padding: 0; }
+.map-pick-item { display: flex; align-items: center; gap: 0.3rem; border-radius: 6px; }
+.map-pick-item:hover { background: #f1f5f9; }
+.map-pick-item.current { background: #ecfdf5; }
+.map-pick-go { flex: 1; display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; background: none; border: 0; padding: 0.3rem 0.35rem; cursor: pointer; color: inherit; }
+.map-pick-go:disabled { cursor: default; }
+.map-pick-title { font-size: 0.88rem; }
+.map-pick-stats { font-size: 0.74rem; }
+.map-pick-ov { font-size: 0.74rem; white-space: nowrap; display: flex; align-items: center; gap: 0.2rem; padding-right: 0.3rem; cursor: pointer; }
+.map-pick-species li { font-size: 0.82rem; padding: 0.15rem 0.3rem; }

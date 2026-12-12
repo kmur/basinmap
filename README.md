@@ -60,6 +60,9 @@ example Texas and Oklahoma, or Panama and Costa Rica), showing which species are
 CSV and a link that reopens the same selection, also in the other maps. **Map a place alone** shows only the records
 made in the chosen countries or states (or fades the others), with a link that reopens that map.
 
+**Choosing a map.** The map menu is searchable: type part of a map's name, or a species, genus or family to see
+which maps have it. Each map shows its record and species counts and an Overlay switch.
+
 **Several maps at once.** Under the map menu, **Also show records from** adds other maps' records as coloured rings on
 top of the current map (for example cichlids on the killifish map), with the same year and place filters. Basin colours,
 species lists and reports stay with the map chosen in the menu.
