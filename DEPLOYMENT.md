@@ -44,7 +44,7 @@ as soon as it finishes, so promote the code first, then build the maps.
 `python3 scripts/production_plan.py` (step 4) lists anything that is not. Then:
 
 ```bash
-python3 scripts/check_release.py      # 0 failed; the only warnings should be ones you accept (e.g. Willamette)
+python3 scripts/check_release.py      # 0 failed; read any warnings
 ```
 
 Read each new build's run summary: what was left out at sea, and the record-drop table.
@@ -75,7 +75,7 @@ python3 scripts/production_plan.py    # settings and a gh command per map; exits
 ```
 
 It reuses each staging build's GBIF download key, so production has exactly the records checked on staging (same
-DOI, no new GBIF download). Willamette is left out unless you pass `--skip ""`. Run the builds from **use workflow
+DOI, no new GBIF download). `--skip id1,id2` leaves maps out. Run the builds from **use workflow
 from: main** with the settings it prints, or with the `gh` commands it prints.
 
 Start the next build only once the previous one is **running**: GitHub keeps one waiting build per target, and a new
@@ -111,7 +111,10 @@ Map data is built by GitHub Actions, not on your computer.
 
 Other workflows:
 
-- **Switch live release:** points a map at a release already in the bucket, without rebuilding (also how to roll back).
+- **Switch live release:** points a map at a release already in the bucket, without rebuilding (also how to roll back,
+  and how to bring back a retired map).
+- **Retire a map:** takes a map out of the dataset menu (type its id twice). Nothing is deleted: its files stay in the
+  bucket and old links open the main map. The main map cannot be retired.
 - **Scheduled GBIF refresh:** checks each map in `data-pipeline/refresh.json` against GBIF monthly and starts a staging
   build when GBIF has changed enough. It never builds or switches production.
 - **Nightly D1 backup:** see [Nightly D1 backups](#nightly-d1-backups).

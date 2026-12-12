@@ -307,6 +307,22 @@ def update_dataset_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str, t
     return {"schema": "basinmap-datasets/1", "datasets": ordered}
 
 
+def remove_dataset_from_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str) -> Dict[str, Any]:
+    """Take one map out of ``releases/datasets.json`` (2026-12-12, "Retire a map").
+
+    Only the menu entry goes: the map's manifest and release files stay in the bucket, so "Switch live release"
+    with its version brings it back. The main map ("default") cannot be retired.
+    """
+    did = (dataset_id or "").strip()
+    if did in ("", "default"):
+        raise ValueError("the main map (default) cannot be retired")
+    dataset_manifest_key(did)  # validates the id
+    entries = [e for e in (catalog or {}).get("datasets", []) if isinstance(e, dict) and e.get("id")]
+    if not any(e["id"] == did for e in entries):
+        raise ValueError(f"{did!r} is not in the dataset menu")
+    return {"schema": "basinmap-datasets/1", "datasets": [e for e in entries if e["id"] != did]}
+
+
 def publish_release(
     root: Path,
     version: Optional[str],
@@ -815,6 +831,10 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p_root.add_argument("--version", required=True)
     p_root.add_argument("--out", type=Path, required=True)
 
+    p_rm = subparsers.add_parser("catalog-remove", help="Take a dataset out of releases/datasets.json (files stay)")
+    p_rm.add_argument("--catalog", type=Path, required=True, help="current datasets.json")
+    p_rm.add_argument("--dataset-id", required=True)
+    p_rm.add_argument("--out", type=Path, required=True)
     p_cat = subparsers.add_parser("catalog", help="Upsert a dataset in releases/datasets.json")
     p_cat.add_argument("--catalog", type=Path, default=None, help="current datasets.json (optional)")
     p_cat.add_argument("--dataset-id", default="default")
@@ -853,6 +873,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             manifest_key=args.manifest_key,
         )
         print(json.dumps(result, indent=2))
+        return 0
+
+    if args.command == "catalog-remove":
+        try:
+            current = json.loads(args.catalog.read_text(encoding="utf-8"))
+            cat = remove_dataset_from_catalog(current, args.dataset_id)
+        except (OSError, json.JSONDecodeError, ValueError) as e:
+            raise SystemExit(f"cannot retire {args.dataset_id!r}: {e}")
+        args.out.write_text(json.dumps(cat, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(cat, indent=2))
         return 0
 
     if args.command == "catalog":

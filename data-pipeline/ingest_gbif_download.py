@@ -432,6 +432,24 @@ def fetch_download(client: GbifClient, key: str, workdir: Path, poll_seconds: fl
     return out_dir
 
 
+def _cached_download(dest: Path) -> Optional[Dict[str, Any]]:
+    """The download's recorded source when ``dest`` is present and still matches its recorded size and SHA-256."""
+    meta_path = dest.parent / f"{dest.name}.source.json"
+    if not dest.is_file() or not meta_path.is_file():
+        return None
+    try:
+        meta = json.loads(meta_path.read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(meta, dict) or int(meta.get("bytes") or -1) != dest.stat().st_size:
+        return None
+    h = hashlib.sha256()
+    with dest.open("rb") as fh:
+        for buf in iter(lambda: fh.read(1 << 20), b""):
+            h.update(buf)
+    return meta if h.hexdigest() == meta.get("sha256") else None
+
+
 def fetch_hydrobasins(client: GbifClient, region: str, level: int, workdir: Path,
                       url_template: str = HYDROBASINS_DOWNLOAD_TEMPLATE) -> Path:
     if region not in HYDROBASINS_REGIONS:
@@ -442,6 +460,10 @@ def fetch_hydrobasins(client: GbifClient, region: str, level: int, workdir: Path
     out_dir.mkdir(parents=True, exist_ok=True)
     url = url_template.format(region=region, level=level)
     dest = out_dir / url.rsplit("/", 1)[-1]
+    cached = _cached_download(dest)
+    if cached:  # 2026-12-12: restored from the Actions cache and unchanged since it was downloaded
+        log(f"HydroBASINS {dest.name}: using the cached copy ({cached['bytes']:,} bytes, sha256 {cached['sha256'][:12]}…)")
+        return dest
     digest, size = client.stream_to_file(url, dest)
     (out_dir / f"{dest.name}.sha256").write_text(f"{digest}  {dest.name}\n", "utf-8")
     (out_dir / f"{dest.name}.source.json").write_text(

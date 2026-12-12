@@ -182,6 +182,17 @@ jobs:
           echo "GBIF download ${{ steps.request.outputs.key }}: https://www.gbif.org/occurrence/download/${{ steps.request.outputs.key }}"
           python3 data-pipeline/ingest_gbif_download.py --workdir "$WORK" fetch --key "${{ steps.request.outputs.key }}" --poll-seconds 60
 
+      # 2026-12-12: HydroBASINS (9 regions x 3 levels) and the BasinATLAS extracts are kept between runs.
+      # A restored HydroBASINS file is used only if it still matches its recorded SHA-256; the BasinATLAS key
+      # includes the extraction code, so changing the extracted columns refreshes it.
+      - name: Cache HydroBASINS
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/hydrobasins
+          key: hydrobasins-v1c-${{ inputs.hydrobasins_region }}-lev${{ inputs.hydrobasins_level }}-extra-${{ inputs.extra_levels }}
+          restore-keys: |
+            hydrobasins-v1c-${{ inputs.hydrobasins_region }}-
+
       - name: Fetch HydroBASINS
         run: |
           python3 data-pipeline/ingest_gbif_download.py --workdir "$WORK" fetch-hydrobasins --region "${{ inputs.hydrobasins_region }}" \
@@ -198,15 +209,30 @@ jobs:
           ls -l "$WORK/hydrobasins"
           df -h .
 
-      - name: Fetch and extract BasinATLAS (4.3 GB)
+      - name: Cache the BasinATLAS extracts
+        id: atlas_cache
         if: inputs.basinatlas
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/hydroatlas
+          key: basinatlas-v10-lev${{ inputs.hydrobasins_level }}-extra-${{ inputs.extra_levels }}-${{ hashFiles('data-pipeline/hydroatlas.py') }}
+
+      - name: Fetch and extract BasinATLAS (4.3 GB)
+        if: inputs.basinatlas && steps.atlas_cache.outputs.cache-hit != 'true'
         run: |
           python3 data-pipeline/hydroatlas.py fetch --workdir "$WORK/hydroatlas"
           python3 data-pipeline/hydroatlas.py extract --source "$WORK/hydroatlas/BasinATLAS_Data_v10_shp.zip" \
             --levels ${{ inputs.hydrobasins_level }} ${{ inputs.extra_levels }} --out-dir "$WORK/hydroatlas" \
-            | tee /tmp/basinatlas.json
-          rm -f "$WORK/hydroatlas/BasinATLAS_Data_v10_shp.zip"   # free disk for the build
+            > "$WORK/hydroatlas/extract_summary.json"
+          rm -f "$WORK/hydroatlas/BasinATLAS_Data_v10_shp.zip"   # free disk for the build (only the extracts are cached)
           ls -l "$WORK/hydroatlas"
+
+      - name: BasinATLAS extracts ready
+        if: inputs.basinatlas
+        run: |
+          [ "${{ steps.atlas_cache.outputs.cache-hit }}" = "true" ] && echo "BasinATLAS extracts from the Actions cache (no 4.3 GB download)"
+          ls -l "$WORK/hydroatlas"
+          cp "$WORK/hydroatlas/extract_summary.json" /tmp/basinatlas.json 2>/dev/null || true
 
       - name: Check that the query matches the taxonomy
         run: |

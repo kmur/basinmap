@@ -6,8 +6,7 @@ For each map in staging's catalogue (except those named with --skip), reads its 
 build's GBIF download key, so production is built from exactly the records that were checked on staging (same
 DOI, no new GBIF download). Also prints a ready `gh workflow run` command for each.
 
-    python3 scripts/production_plan.py                    # every map except willamette
-    python3 scripts/production_plan.py --skip ""          # every map
+    python3 scripts/production_plan.py                    # every map in staging's menu
     python3 scripts/production_plan.py --dataset cichlidae
 
 Read-only; standard library only.
@@ -120,7 +119,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--site", default="https://staging.basinmap.org")
     ap.add_argument("--dataset", action="append", default=None, help="Only this dataset id (repeatable)")
-    ap.add_argument("--skip", default="willamette", help="Comma-separated ids to leave out (default: willamette)")
+    ap.add_argument("--skip", default="", help="Comma-separated ids to leave out")
     args = ap.parse_args(argv)
     skip = [s for s in args.skip.split(",") if s]
     rows = plan(args.site, args.dataset, skip)

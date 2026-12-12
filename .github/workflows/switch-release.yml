@@ -2,10 +2,11 @@ name: Switch live release
 
 # Point a dataset at a release that is already in the bucket (no rebuild). Takes effect for
 # visitors within about a minute (manifests are cached for 60 s). Undo by running it again with the
-# previous version; the new manifest records what was live as previous_version.
+# previous version; the new manifest records what was live as previous_version. It also brings back a map
+# taken out of the menu with "Retire a map" (give that map's id and its last version).
 #
 # dataset "default" is the site's main map (releases/manifest.json). Any other id (e.g.
-# "willamette") adds or updates a selectable dataset (releases/datasets/<id>/manifest.json) in the
+# "cichlidae") adds or updates a selectable dataset (releases/datasets/<id>/manifest.json) in the
 # map's dataset selector, listed in releases/datasets.json.
 
 on:
@@ -20,7 +21,7 @@ on:
         description: "Release to use (e.g. v0.2.0 or v0.4.0)"
         required: true
       dataset:
-        description: "Dataset id: 'default' = main map; or e.g. 'willamette' for an extra selectable dataset"
+        description: "Dataset id: 'default' = main map; or e.g. 'cichlidae' for an extra selectable dataset"
         default: "default"
       title:
         description: "Dataset title in the selector (blank keeps the current title)"

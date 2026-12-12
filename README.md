@@ -115,7 +115,6 @@ download, a title, a theme, and its limits.
 | `invasive-watch` | Invasive freshwater fishes: watch list | carp, tilapias, snakeheads, mosquitofishes |
 | `dendrobatidae` | Poison dart frogs | family Dendrobatidae |
 | `melanotaeniidae` | Rainbowfishes | family Melanotaeniidae |
-| `willamette` | Willamette Basin, all species (the early pilot) | everything in one US basin |
 
 A definition looks like this (fields: `id`, `title`, `theme`, `description`, `taxa`, and optionally `coastal_snap_km`,
 `land_snap_km` and `offshore_max_km`):
@@ -306,11 +305,10 @@ Each release has its own GBIF download DOI, so cite the release you used.
 
 ## Status (December 2026)
 
-- **Live on staging:** all features above and six maps. Killifish, cichlids and the invasive watch list are on the
-  current build system. Frogs and rainbowfishes are being rebuilt for the newest features. Willamette still uses the
-  pilot build.
-- **Production:** waiting for promotion from staging, then a production build of each map. Sign-in and submissions
-  already work there.
+- **Live on basinmap.org since 12 December 2026:** all features above and five maps, each built from its own GBIF
+  download. The Willamette Basin pilot map was retired from the menu the same day.
+- **Next:** several countries at once (done), then states and provinces as places on every record, faster builds, and
+  a standard TypeScript build step.
 - **Waiting on account steps:** GBIF publisher endorsement and the bot account, registering the Darwin Core Archive
   with GBIF (then `GBIF_DATASET_KEY`), the `DATASET_CONTACT_ORCID` secret, and the backup key (see
   [DEPLOYMENT.md](DEPLOYMENT.md)).
