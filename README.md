@@ -132,7 +132,7 @@ The settings for each step are in [DEPLOYMENT.md](DEPLOYMENT.md#building-and-pub
 ## Shipping code changes
 
 `bash scripts/ship.sh "message"` checks for stray files and keeps the workflow copies in step, then builds, runs every
-test, commits and pushes to staging. `bash scripts/promote.sh` merges staging into production. Details:
+test, commits and pushes to staging. `bash scripts/promote.sh` merges staging into production; the launch-day steps are in DEPLOYMENT.md. Details:
 [DEPLOYMENT.md](DEPLOYMENT.md#shipping-code-changes).
 
 ---
@@ -207,6 +207,7 @@ The site's [embed help page](src/frontend/embed.html) (`/embed.html`) has the de
 ├── scripts/
 │   ├── ship.sh, promote.sh     # ship to staging (with safety checks); promote to production
 │   ├── check_release.py        # check a site's live maps
+│   ├── production_plan.py      # production build settings copied from staging's checked releases
 │   ├── build_dist.py           # front-end build (also zips the WordPress plugin)
 │   ├── dev_server.py           # local server with the demo release and a local API
 │   ├── backend_engine.py, export_dwca.py, backup_restore_check.py, d1.sh

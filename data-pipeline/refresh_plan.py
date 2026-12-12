@@ -37,6 +37,7 @@ DEFAULTS: Dict[str, Any] = {
     "title": "",
     "min_change_pct": 0.5,
     "max_age_days": 90,
+    "max_drop_pct": 10,  # 2026-12-11: a fall in GBIF's count at least this large is flagged in the summary
     "refresh_day": 3,  # day of the month the daily schedule checks this dataset (Stage 16 part 4)
 }
 DATASET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
@@ -79,6 +80,8 @@ def load_config(path: Path) -> List[Dict[str, Any]]:
             raise ValueError(f"{d['id']}: refresh_day must be a day of the month from 1 to 28")
         if float(d["min_change_pct"]) < 0 or int(d["max_age_days"]) < 1:
             raise ValueError(f"{d['id']}: min_change_pct must be >= 0 and max_age_days >= 1")
+        if isinstance(d["max_drop_pct"], bool) or not isinstance(d["max_drop_pct"], (int, float)) or not 0 < d["max_drop_pct"] <= 100:
+            raise ValueError(f"{d['id']}: max_drop_pct must be a number above 0 and at most 100")
         out.append(d)
     return out
 
@@ -103,7 +106,8 @@ def _parse_date(value: Any) -> Optional[dt.date]:
 
 
 def decide(live_total: Optional[int], new_total: int, live_created: Any, today: dt.date,
-           min_change_pct: float, max_age_days: int, force: bool = False) -> Dict[str, Any]:
+           min_change_pct: float, max_age_days: int, force: bool = False,
+           max_drop_pct: float = DEFAULTS["max_drop_pct"]) -> Dict[str, Any]:
     """Whether to rebuild, and why, in plain words for the run summary."""
     created = _parse_date(live_created)
     age = (today - created).days if created else None
@@ -122,8 +126,11 @@ def decide(live_total: Optional[int], new_total: int, live_created: Any, today: 
         moved = "the live download's size is unknown" if change is None else f"GBIF count changed by {change:+.2f}% (threshold {min_change_pct}%)"
         reason, rebuild = (f"{moved} and the live download is "
                            f"{'of unknown age' if age is None else f'{age} days old'} (limit {max_age_days})"), False
+    # 2026-12-11: a sharp fall usually means a dataset was withdrawn from GBIF, a query or taxonomy change, or a
+    # GBIF problem, not fewer fish. The staging build still runs; the summary says to check before switching live.
+    drop = change is not None and change <= -float(max_drop_pct)
     return {"rebuild": rebuild, "reason": reason, "change_pct": change, "age_days": age,
-            "live_total": live_total, "new_total": new_total}
+            "live_total": live_total, "new_total": new_total, "drop_warning": drop}
 
 
 def build_inputs(d: Dict[str, Any], version: str) -> Dict[str, str]:
@@ -164,7 +171,7 @@ def plan(d: Dict[str, Any], live: Optional[Dict[str, Any]], new_count: int, live
                    "live_total": live_total, "new_total": new_count}
     else:
         verdict = decide(live_total, new_count, prov.get("gbif_download_created"), today,
-                         float(d["min_change_pct"]), int(d["max_age_days"]), force)
+                         float(d["min_change_pct"]), int(d["max_age_days"]), force, float(d["max_drop_pct"]))
     if d["id"] != "default" and not REFRESH_SUFFIX.sub("", live_version).endswith(f"-{d['id']}"):
         # Release versions share one namespace per bucket: a group's versions always carry its id.
         live_version = f"{'v0.1.0' if live_version == 'v0.0.0' else live_version}-{d['id']}"
@@ -214,8 +221,14 @@ def live_total(key: str) -> int:
 def summary_line(p: Dict[str, Any]) -> str:
     head = f"**{p['dataset']}** (live {p['live_version'] or 'none'})"
     if p["rebuild"]:
-        return f"- {head}: building **{p['version']}** on staging, because {p['reason']}."
-    return f"- {head}: no rebuild, {p['reason']}."
+        line = f"- {head}: building **{p['version']}** on staging, because {p['reason']}."
+    else:
+        line = f"- {head}: no rebuild, {p['reason']}."
+    if p.get("drop_warning"):
+        line += (f"\n  **Warning: GBIF now has {abs(p['change_pct']):.1f}% fewer records** ({p['live_total']:,} in the live "
+                 f"release, {p['new_total']:,} now). Usually a dataset withdrawn from GBIF, or a query or taxonomy change. "
+                 "Check GBIF and the staging build's record-drop table before switching anything live.")
+    return line
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

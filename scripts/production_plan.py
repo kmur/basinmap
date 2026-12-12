@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Print the production builds that copy what is live on staging (2026-12-11).
+
+For each map in staging's catalogue (except those named with --skip), reads its live release and prints the
+"Build data release" settings for production: the same version, dataset and taxonomy release, and the staging
+build's GBIF download key, so production is built from exactly the records that were checked on staging (same
+DOI, no new GBIF download). Also prints a ready `gh workflow run` command for each.
+
+    python3 scripts/production_plan.py                    # every map except willamette
+    python3 scripts/production_plan.py --skip ""          # every map
+    python3 scripts/production_plan.py --dataset cichlidae
+
+Read-only; standard library only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shlex
+import sys
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+UA = "basinmap-production-plan/1"
+DEFS = Path(__file__).resolve().parents[1] / "data-pipeline" / "datasets"
+# Definition fields a build records in its counts: a difference means the definition changed after the staging build.
+BUILD_RULES = {"offshore_max_km": 1.0, "coastal_snap_km": 0.0, "land_snap_km": 0.0}
+KEY = re.compile(r"^\d{7}-\d{15}$")
+COL_DATE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+
+
+def fetch_json(url: str) -> Any:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def download_key(prov: Dict[str, Any]) -> str:
+    key = str(prov.get("gbif_download_key") or "")
+    if KEY.match(key):
+        return key
+    m = re.search(r"/(\d{7}-\d{15})\.zip", str(prov.get("gbif_download_url") or ""))
+    return m.group(1) if m else ""
+
+
+def build_inputs(dataset_id: str, manifest: Dict[str, Any]) -> Dict[str, str]:
+    """Production inputs that reproduce a staging release."""
+    prov = manifest.get("provenance") or {}
+    hb = prov.get("hydrobasins") or {}
+    tax = prov.get("taxonomy") or {}
+    col = COL_DATE.search(str(tax.get("source") or ""))
+    levels = sorted({str(k) for k in (manifest.get("layers") or {}).get("basin_levels", {}) or {}} - {f"{int(hb.get('level', 6)):02d}"})
+    return {
+        "version": str(manifest.get("current_version") or ""),
+        "dataset": dataset_id,
+        "taxonomy": "col",
+        **({"col_release": col.group(1)} if col else {}),
+        "hydrobasins_level": str(hb.get("level", 6)),
+        "hydrobasins_region": "all",
+        "extra_levels": " ".join(str(int(x)) for x in levels) if levels else "3 8",
+        "basinatlas": "true" if manifest.get("environment") else "false",
+        "basin_max_zoom": "7",
+        "download_key": download_key(prov),
+        "target": "production",
+        "publish": "true",
+    }
+
+
+def definition_changes(dataset_id: str, counts: Dict[str, Any], defs: Path = DEFS) -> List[str]:
+    """Rules in the map's definition file that differ from what its staging release was built with."""
+    path = defs / f"{dataset_id}.json"
+    if not path.is_file():
+        return []
+    d = json.loads(path.read_text("utf-8"))
+    out = []
+    for field, default in BUILD_RULES.items():
+        if field not in counts:
+            continue  # built before the build recorded this rule
+        want, got = float(d.get(field, default)), float(counts.get(field) or 0)
+        if abs(want - got) > 1e-9:
+            out.append(f"{field} is {want:g} in the definition but the staging release used {got:g}")
+    return out
+
+
+def plan(site: str, only: Optional[List[str]], skip: List[str], get: Optional[Callable[[str], Any]] = None) -> List[Dict[str, Any]]:
+    get = get or fetch_json
+    site = site.rstrip("/")
+    cfg = get(site + "/api/config")
+    pub = str(cfg.get("public_data_url") or "/api/r2").rstrip("/")
+    data = pub if pub.startswith("http") else site + pub
+    cat = get(data + "/releases/datasets.json")
+    out = []
+    for d in cat.get("datasets") or []:
+        did = str(d.get("id"))
+        if (only and did not in only) or (not only and did in skip):
+            continue
+        m = get(data + str(d.get("manifest_path")))
+        inputs = build_inputs(did, m)
+        problems = []
+        if not inputs["download_key"]:
+            problems.append("no GBIF download key in the staging release: the build would request a new download")
+        if "group_bins" not in (m.get("layers") or {}):
+            problems.append("built before the current build system: rebuild on staging first")
+        for change in definition_changes(did, m.get("counts") or {}):
+            problems.append(f"{change}: rebuild on staging first, so production copies a checked release")
+        out.append({"dataset": did, "title": d.get("title", ""), "doi": (m.get("provenance") or {}).get("gbif_doi", ""),
+                    "records": (m.get("counts") or {}).get("occurrences", 0), "inputs": inputs, "problems": problems})
+    return out
+
+
+def gh_command(inputs: Dict[str, str]) -> str:
+    parts = ["gh", "workflow", "run", "build-release.yml", "--ref", "main"]
+    for k, v in inputs.items():
+        parts += ["-f", f"{k}={v}"]
+    return " ".join(shlex.quote(p) for p in parts)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--site", default="https://staging.basinmap.org")
+    ap.add_argument("--dataset", action="append", default=None, help="Only this dataset id (repeatable)")
+    ap.add_argument("--skip", default="willamette", help="Comma-separated ids to leave out (default: willamette)")
+    args = ap.parse_args(argv)
+    skip = [s for s in args.skip.split(",") if s]
+    rows = plan(args.site, args.dataset, skip)
+    bad = 0
+    for r in rows:
+        i = r["inputs"]
+        print(f"\n## {r['dataset']}: {r['title']}")
+        print(f"   staging release {i['version']}, {r['records']:,} records, DOI {r['doi']}")
+        for p in r["problems"]:
+            bad += 1
+            print(f"   PROBLEM: {p}")
+        print("   Actions > Build data release > Run workflow, use workflow from: main, then:")
+        for k, v in i.items():
+            print(f"     {k:20} {v if v != '' else '(blank)'}")
+        print("   or: " + gh_command(i))
+    print(f"\n{len(rows)} production build(s); run them one after another." + (f" {bad} problem(s) above." if bad else ""))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

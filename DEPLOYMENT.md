@@ -35,6 +35,65 @@ It then commits every change (`git add -A`) and pushes. Pushing to `staging` or 
 
 ---
 
+## Launch day: promoting to production
+
+Production runs the code on `main` and its own copy of the map data. A production build that is published goes live
+as soon as it finishes, so promote the code first, then build the maps.
+
+**1. Staging is final.** Every map you will copy must be built on the current system with its current definition.
+`python3 scripts/production_plan.py` (step 4) lists anything that is not. Then:
+
+```bash
+python3 scripts/check_release.py      # 0 failed; the only warnings should be ones you accept (e.g. Willamette)
+```
+
+Read each new build's run summary: what was left out at sea, and the record-drop table.
+
+**2. Click through staging** (a few minutes):
+
+- Killifish, zoomed out over the Gulf of Guinea: dots coloured by family, with a key.
+- Basin colouring set to "Precipitation, annual", over South America: every basin tinted.
+- Search a species (e.g. *Aphyosemion australe*), then open its species page and its full report.
+- Find a locality: "Cap Esterias".
+- Provenance card: "What this map leaves out" and **Cite this map**.
+- Share view → copy the embed code into a test page, or open `/?embed=1`.
+- Switch to each map in the dataset menu.
+
+**3. Promote the code.**
+
+```bash
+bash scripts/promote.sh               # lists the commits, asks, merges staging into main and pushes
+```
+
+Wait for the **Deploy** run on `main` to finish (Actions). basinmap.org now runs the new code on its old data. Maps
+that have no production release yet do not appear in its dataset menu.
+
+**4. Build each map for production** from the release checked on staging:
+
+```bash
+python3 scripts/production_plan.py    # settings and a gh command per map; exits with an error if a map is not ready
+```
+
+It reuses each staging build's GBIF download key, so production has exactly the records checked on staging (same
+DOI, no new GBIF download). Willamette is left out unless you pass `--skip ""`. Run the builds from **use workflow
+from: main** with the settings it prints, or with the `gh` commands it prints.
+
+Start the next build only once the previous one is **running**: GitHub keeps one waiting build per target, and a new
+one cancels the one waiting. Killifish takes the longest; cichlids and the invasive watch list come next.
+
+**5. Check production.**
+
+```bash
+python3 scripts/check_release.py --site https://basinmap.org
+```
+
+Then open basinmap.org and repeat the click-through from step 2.
+
+**Rolling back.** **Switch live release** (target production) points a map back at its previous release, which stays
+in the bucket. Code: revert the commit on `main` (or on `staging`, then `promote.sh`).
+
+---
+
 ## Building and publishing a map
 
 Map data is built by GitHub Actions, not on your computer.

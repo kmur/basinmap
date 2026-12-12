@@ -49,6 +49,23 @@ class RefreshPlan(unittest.TestCase):
         self.assertFalse(p["rebuild"], "unknown size falls back to the age rule")
         self.assertTrue(rp.plan(self.d, live(), 509_400, 509_384, TODAY, force=True)["rebuild"])
 
+    def test_sharp_drop_is_flagged(self) -> None:
+        """2026-12-11: a fall of max_drop_pct or more is flagged; the staging rebuild still goes ahead."""
+        today = rp.dt.date(2027, 1, 2)
+        d = rp.decide(500000, 440000, "2026-12-11", today, 0.5, 90)
+        self.assertTrue(d["rebuild"])
+        self.assertTrue(d["drop_warning"])
+        self.assertFalse(rp.decide(500000, 460000, "2026-12-11", today, 0.5, 90)["drop_warning"], "8% is below 10%")
+        self.assertFalse(rp.decide(500000, 600000, "2026-12-11", today, 0.5, 90)["drop_warning"], "growth is not a drop")
+        self.assertTrue(rp.decide(500000, 480000, "2026-12-11", today, 0.5, 90, max_drop_pct=3)["drop_warning"])
+        self.assertFalse(rp.decide(None, 480000, "2026-12-11", today, 0.5, 90)["drop_warning"], "unknown live size")
+        line = rp.summary_line({"dataset": "default", "live_version": "v0.14.1", "version": "v0.14.1-r20270102",
+                                "rebuild": True, "reason": "x", **d})
+        self.assertIn("**Warning: GBIF now has 12.0% fewer records** (500,000 in the live release, 440,000 now)", line)
+        plain = rp.summary_line({"dataset": "default", "live_version": "v0.14.1", "version": "v", "rebuild": False,
+                                 "reason": "y", "drop_warning": False})
+        self.assertNotIn("Warning", plain)
+
     def test_no_live_release_needs_force(self) -> None:
         self.assertFalse(rp.plan(self.d, None, 509_400, None, TODAY)["rebuild"])
         p = rp.plan(self.d, None, 509_400, None, TODAY, force=True)
