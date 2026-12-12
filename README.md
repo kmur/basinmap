@@ -66,6 +66,9 @@ which maps have it. Each map shows its record and species counts and an Overlay 
 **Basins across maps.** A basin's card and report also list what the other maps have in the same basin, with a link
 to it in that map and a button to show that map's records here.
 
+**All maps.** The map picker's "All maps" link lists every map with its counts, release, GBIF download DOI and a
+ready-to-copy citation (also as CSV), at `?report=maps`.
+
 **Several maps at once.** Under the map menu, **Also show records from** adds other maps' records as coloured rings on
 top of the current map (for example cichlids on the killifish map), with the same year and place filters. Basin colours,
 species lists and reports stay with the map chosen in the menu.

@@ -93,3 +93,43 @@ export function basinElsewhere(d: { id: string; title: string }, shard: any, lev
 export function sortElsewhere(rows: (BasinElsewhere | null)[]): BasinElsewhere[] {
   return rows.filter((r): r is BasinElsewhere => Boolean(r)).sort((a, b) => b.species - a.species || b.records - a.records || a.title.localeCompare(b.title));
 }
+
+// --- 2026-12-12: the "All maps" overview -------------------------------------------------------------
+
+export interface MapRow { id: string; title: string; theme: string; records: number; species: number; version: string; date: string; doi: string }
+
+/** One row per map (catalog order within themes), from each map's live manifest; unreadable maps keep blanks. */
+export function overviewRows(datasets: any[], manifests: Record<string, any>): MapRow[] {
+  const rows: MapRow[] = [];
+  for (const [, maps] of pickerGroups(datasets, "")) {
+    for (const d of maps) {
+      const m = manifests[d.id];
+      const s = mapStats(m);
+      rows.push({ id: String(d.id), title: String(d.title || d.id), theme: String(d.theme || ""), records: s ? s.records : 0,
+        species: s ? s.species : 0, version: s ? s.version : String(d.version || ""), date: String((m && m.generated_at) || "").slice(0, 10),
+        doi: s ? s.doi : "" });
+    }
+  }
+  return rows;
+}
+
+/** Totals for the heading: maps, records, and species summed per map (a species in two maps counts twice). */
+export function overviewTotals(rows: MapRow[]): { maps: number; records: number; species: number } {
+  return { maps: rows.length, records: rows.reduce((t, r) => t + r.records, 0), species: rows.reduce((t, r) => t + r.species, 0) };
+}
+
+function cell(v: any): string {
+  const s = String(v ?? "");
+  const q = String.fromCharCode(34);
+  return /[,\n\r]/.test(s) || s.indexOf(q) >= 0 ? q + s.split(q).join(q + q) + q : s;
+}
+
+/** CSV of the overview (one row per map, with the DOI as a link). */
+export function overviewCsv(rows: MapRow[], site: string): string {
+  const lines = [["map_id", "title", "theme", "records", "species", "release", "release_date", "gbif_doi", "link"].join(",")];
+  for (const r of rows) {
+    const link = `${site.replace(/\/+$/, "")}/${r.id === "default" ? "" : `?dataset=${encodeURIComponent(r.id)}`}`;
+    lines.push([r.id, r.title, r.theme, r.records, r.species, r.version, r.date, r.doi ? `https://doi.org/${r.doi}` : "", link].map(cell).join(","));
+  }
+  return lines.join("\n") + "\n";
+}

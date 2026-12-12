@@ -123,7 +123,7 @@ import {
   filtersActive,
   recordFilterClauses,
 } from "./recordfilters.js";
-import { BasinElsewhere, basinElsewhere, mapStats, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
+import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
@@ -849,6 +849,10 @@ function renderReport(): void {
   // report, not only when the map moves (else a reload or a copied address showed the earlier report).
   scheduleUrlSync();
   getEl("report-full")?.classList.remove("hidden");
+  if ((r as any).kind === "maps") {
+    renderMapsOverview(body, title);
+    return;
+  }
   if (r.kind === "country") {
     renderCountryReport(body, title, r);
     return;
@@ -2996,6 +3000,7 @@ function plainAttribution(html: unknown): string {
 function reportParams(): Record<string, string> | undefined {
   const r = state.report;
   if (!r) return undefined;
+  if ((r as any).kind === "maps") return { report: "maps" };
   if (r.kind === "country") return { report: "country", country: r.country.code };
   if (r.kind === "countries") return { report: "countries", countries: r.codes.join(",") };
   if (r.kind === "species") return { report: "species", species: String(r.row.key) };
@@ -3703,6 +3708,10 @@ async function openReportFromLink(): Promise<boolean> {
     await state.countriesReady;
     if (!state.countries) return false;
     openCountryReport(link.id);
+    return true;
+  }
+  if ((link.kind as string) === "maps") {
+    openMapsOverview();
     return true;
   }
   if (link.kind === "countries") {
@@ -5646,6 +5655,70 @@ async function renderSpreadBox(): Promise<void> {
   });
 }
 
+// --- 2026-12-12: "All maps": counts, releases, DOIs and citations of every map ------------------------
+
+function openMapsOverview(): void {
+  state.report = { kind: "maps" } as any;
+  openReportDrawer();
+}
+
+function renderMapsOverview(body: any, title: any): void {
+  if (title) title.textContent = "All maps";
+  getEl("report-full")?.classList.add("hidden"); // no printable version: the CSV and citations are the outputs
+  const ds = state.datasets.length ? state.datasets : (state.dataset ? [state.dataset] : []);
+  body.innerHTML = `<p class="muted-note">Reading each map's release…</p>`;
+  void Promise.all(ds.map((d: any) => mapManifest(d).then((m) => [d.id, m] as [string, any]))).then((pairs) => {
+    if (!state.report || (state.report as any).kind !== "maps") return;
+    const manifests: Record<string, any> = Object.fromEntries(pairs);
+    const rows = overviewRows(ds, manifests);
+    const t = overviewTotals(rows);
+    const current = state.dataset ? state.dataset.id : "default";
+    const fmt = (n: number) => (n ? n.toLocaleString("en-US") : "–");
+    let lastTheme = "\u0000";
+    const trs = rows.map((r) => {
+      const head = r.theme !== lastTheme ? `<tr class="ov-theme"><th colspan="5">${escapeHtml(r.theme || "Other")}</th></tr>` : "";
+      lastTheme = r.theme;
+      const isCur = r.id === current;
+      const open = isCur ? `<strong>${escapeHtml(r.title)}</strong> <span class="muted">(this map)</span>`
+        : `<a href="${escapeHtml(r.id === "default" ? "?" : `?dataset=${encodeURIComponent(r.id)}`)}">${escapeHtml(r.title)}</a>`;
+      const ov = !isCur && state.usingMapLibre
+        ? ` <label class="map-pick-ov"><input type="checkbox" data-ovw-ov="${escapeHtml(r.id)}"${state.overlaySel.includes(r.id) ? " checked" : ""} /> Overlay</label>` : "";
+      return `${head}<tr><td>${open}${ov}</td><td class="num">${escapeHtml(fmt(r.records))}</td><td class="num">${escapeHtml(fmt(r.species))}</td>
+        <td>${escapeHtml(r.version)}<div class="muted-note">${escapeHtml(r.date)}</div></td>
+        <td>${r.doi ? `<a href="https://doi.org/${escapeHtml(r.doi)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.doi)}</a>` : "–"}
+          <div><button type="button" class="link-btn" data-ovw-cite="${escapeHtml(r.id)}">Copy citation</button></div></td></tr>`;
+    }).join("");
+    body.innerHTML = `
+      <div class="metric-grid">
+        <div class="metric-tile"><div class="metric-label">Maps</div><div class="metric-value">${escapeHtml(t.maps)}</div></div>
+        <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(t.records.toLocaleString("en-US"))}</div></div>
+        <div class="metric-tile"><div class="metric-label">Species (per map)</div><div class="metric-value">${escapeHtml(t.species.toLocaleString("en-US"))}</div></div>
+      </div>
+      <div class="btn-row"><button id="ovw-csv" class="btn btn-small btn-ghost" type="button">Download list (CSV)</button></div>
+      <div class="table-scroll"><table class="species-table maps-overview">
+        <thead><tr><th>Map</th><th class="num">Records</th><th class="num">Species</th><th>Release</th><th>GBIF download</th></tr></thead>
+        <tbody>${trs}</tbody></table></div>
+      <section class="report-section method-notes">
+        <h3>About these numbers</h3>
+        <p class="muted-note">Each map is built from its own GBIF occurrence download, which has its own DOI: cite the DOI of every map
+          you use (“Copy citation” gives the full text with the river basin and taxonomy sources). Species are counted per map, so a species
+          in two maps counts twice in the total. Records are those placed in or near a river basin under each map's rules.</p>
+      </section>`;
+    getEl("ovw-csv")?.addEventListener("click", () => {
+      downloadBlob(new Blob([overviewCsv(rows, window.location.origin)], { type: "text/csv;charset=utf-8" }), exportFileName("basinmap maps", "csv", new Date()));
+    });
+    body.querySelectorAll("[data-ovw-cite]").forEach((b: any) => b.addEventListener("click", () => {
+      const id = b.getAttribute("data-ovw-cite");
+      const row = rows.find((x) => x.id === id);
+      const link = `${window.location.origin}/${id === "default" ? "" : `?dataset=${encodeURIComponent(id)}`}`;
+      void copyText(citationText(manifests[id], row ? row.title : id, link, isoDate(new Date())), `Citation for ${row ? row.title : id} copied.`);
+    }));
+    body.querySelectorAll("[data-ovw-ov]").forEach((c: any) => c.addEventListener("change", async () => {
+      await setOverlay(c.getAttribute("data-ovw-ov"), Boolean(c.checked));
+    }));
+  });
+}
+
 // --- 2026-12-12: the same basin in the other maps -------------------------------------------------------
 
 const elsewhereCache = new Map<string, Promise<BasinElsewhere[]>>();
@@ -5794,6 +5867,12 @@ function renderMapPicker(): void {
             <input type="checkbox" data-map-ov="${escapeHtml(d.id)}"${on ? " checked" : ""} /> Overlay</label>` : ""}
         </li>`;
       }).join("")}</ul></div>`).join("") || `<p class="muted-note">No map's name matches. Species below, if any.</p>`;
+  list.insertAdjacentHTML("beforeend", `<div class="map-pick-footer"><button type="button" class="link-btn" id="map-pick-all">All maps: counts, DOIs and citations</button></div>`);
+  getEl("map-pick-all")?.addEventListener("click", () => {
+    getEl("map-picker")?.classList.add("hidden");
+    getEl("map-picker-btn")?.setAttribute("aria-expanded", "false");
+    openMapsOverview();
+  });
   list.querySelectorAll("[data-map-go]").forEach((b: any) => b.addEventListener("click", () => goToMap(b.getAttribute("data-map-go"))));
   list.querySelectorAll("[data-map-ov]").forEach((c: any) => c.addEventListener("change", async () => {
     await setOverlay(c.getAttribute("data-map-ov"), Boolean(c.checked));

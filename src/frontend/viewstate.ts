@@ -117,7 +117,7 @@ export function parseView(search: string, today: string): ViewState {
   if (dataset && ID.test(dataset)) v.dataset = dataset;
   if (bool(p.get("embed"))) v.embed = true;
   const report = p.get("report");
-  if (report === "basin" || report === "country" || report === "countries" || report === "species") {
+  if (report === "basin" || report === "country" || report === "countries" || report === "species" || report === "maps") {
     const r: Record<string, string> = { report };
     for (const k of ["level", "basin", "shard", "country", "countries", "species"]) {
       const val = p.get(k);

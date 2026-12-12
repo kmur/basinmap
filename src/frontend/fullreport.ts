@@ -268,6 +268,7 @@ export function parseReportLink(search: string): { kind: string; id: string; lev
     if (!/^[A-Za-z0-9]{1,24}$/.test(key)) return null;
     return { kind, id: key, level: "", shard: "" };
   }
+  if (kind === "maps") return { kind, id: "maps", level: "", shard: "" }; // 2026-12-12: the all-maps overview
   if (kind === "countries") {
     const codes = parseCountryCodes(p.get("countries") || "");
     if (!codes.length) return null;

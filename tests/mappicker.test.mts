@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { basinElsewhere, mapStats, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "../src/frontend/mappicker.ts";
+import { basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "../src/frontend/mappicker.ts";
 
 const maps = [
   { id: "default", title: "Killifish (Cyprinodontiformes): worldwide", theme: "Fishes", description: "Killifish, livebearers and pupfishes" },
@@ -51,4 +51,21 @@ test("the same basin in another map", () => {
   const a = { ...row!, id: "a", title: "A", species: 3 };
   const b = { ...row!, id: "b", title: "B", species: 9 };
   assert.deepEqual(sortElsewhere([a, null, b]).map((r) => r.id), ["b", "a"]);
+});
+
+test("the all-maps overview", () => {
+  const manifests: any = {
+    default: { current_version: "v0.14.2", generated_at: "2026-12-12T17:20:00Z", counts: { occurrences: 514749, species: 1337 }, provenance: { gbif_doi: "10.15468/dl.6bu5e6" } },
+    crayfish: { current_version: "v0.1.0-crayfish", generated_at: "2026-12-13T02:00:00Z", counts: { occurrences: 532000, species: 600 }, provenance: { gbif_doi: "10.15468/dl.x" } },
+  };
+  const rows = overviewRows(maps, manifests);
+  assert.deepEqual(rows.map((r) => r.id), ["default", "siluriformes", "dendrobatidae", "crayfish", "invasive-watch"], "in the menu's theme order");
+  assert.deepEqual(rows[0], { id: "default", title: "Killifish (Cyprinodontiformes): worldwide", theme: "Fishes", records: 514749, species: 1337,
+    version: "v0.14.2", date: "2026-12-12", doi: "10.15468/dl.6bu5e6" });
+  assert.equal(rows[1].records, 0, "a map whose manifest is not loaded keeps blanks");
+  assert.deepEqual(overviewTotals(rows), { maps: 5, records: 1046749, species: 1937 });
+  const csv = overviewCsv(rows, "https://basinmap.org/").split("\n");
+  assert.equal(csv[0], "map_id,title,theme,records,species,release,release_date,gbif_doi,link");
+  assert.equal(csv[1], "default,Killifish (Cyprinodontiformes): worldwide,Fishes,514749,1337,v0.14.2,2026-12-12,https://doi.org/10.15468/dl.6bu5e6,https://basinmap.org/");
+  assert.match(csv[4], /^crayfish,.*,https:\/\/basinmap\.org\/\?dataset=crayfish$/);
 });
