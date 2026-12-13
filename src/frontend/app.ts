@@ -3275,6 +3275,39 @@ function postToHost(msg: any): void {
   }
 }
 
+/** The embed handshake may precede the vector tiles. Report the first rendered basin to the host. */
+function monitorInitialEmbedMap(): void {
+  const origin = overlayParentOrigin(new URLSearchParams(location.search).get("statusParent"));
+  if (!origin || window.parent === window) return;
+  const map = state.mapInstance;
+  const report = (type: string, basinCount: number) => window.parent.postMessage({
+    type, version: EMBED_API_VERSION, dataset: state.dataset?.id || "default", basinCount,
+  }, origin);
+  if (!map || !state.usingMapLibre) {
+    report("basinmap:mapUnavailable", 0);
+    return;
+  }
+  const check = () => {
+    if (!map.isStyleLoaded()) return;
+    const ids = Object.values(state.levelLayers).flatMap((level: any) => level.fill)
+      .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    if (!ids.length) return;
+    let count = 0;
+    try {
+      count = map.queryRenderedFeatures({ layers: ids }).length;
+    } catch (_) {
+      return;
+    }
+    if (!count) return;
+    map.off("idle", check);
+    report("basinmap:mapReady", count);
+  };
+  map.on("idle", check);
+  check();
+  // The parent owns the timeout and can always show its local map.
+  setTimeout(() => map.off("idle", check), 15000);
+}
+
 let lastViewMessage = "";
 
 function listenToHost(): void {
@@ -6814,6 +6847,7 @@ async function bootstrap(): Promise<void> {
     postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, dataset: state.dataset ? state.dataset.id : "default",
       release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
       hostTaxonMatched, doi: m && m.provenance ? m.provenance.gbif_doi : "" });
+    monitorInitialEmbedMap();
   }
   // Stage 19 part 4: ?tour=1 starts the tour (a link for challenge judges); a first visit is offered it.
   if (!embedMode) {
