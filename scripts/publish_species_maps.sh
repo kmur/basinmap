@@ -14,6 +14,9 @@ while IFS=$'\t' read -r id mkey; do
   npx wrangler r2 object get "${BUCKET}/${mkey}" --remote --file "$DIR/${id}.manifest.json" >/dev/null 2>&1 || { echo "species-maps: no manifest for $id"; continue; }
   sik=$(python3 data-pipeline/species_maps.py species-index-key --manifest "$DIR/${id}.manifest.json") || { echo "species-maps: no species index for $id"; continue; }
   npx wrangler r2 object get "${BUCKET}/${sik}" --remote --file "$DIR/${id}.species_index.json" >/dev/null 2>&1 || echo "species-maps: could not fetch $sik"
+  if sk=$(python3 data-pipeline/species_maps.py layer-key --manifest "$DIR/${id}.manifest.json" --layer sensitive); then
+    npx wrangler r2 object get "${BUCKET}/${sk}" --remote --file "$DIR/${id}.sensitive.json" >/dev/null 2>&1 || true
+  fi
 done < "$DIR/list.tsv"
 if python3 data-pipeline/species_maps.py build --catalog "$CATALOG" --dir "$DIR" --out "$DIR/species-maps.json"; then
   npx wrangler r2 object put "${BUCKET}/releases/species-maps.json" --remote --file "$DIR/species-maps.json" \

@@ -36,10 +36,15 @@ goes live or is retired:
 ```json
 {"schema": "basinmap-species-maps/1",
  "maps": [{"id": "gouramis-snakeheads", "title": "...", "version": "...", "taxonomy": "Catalogue of Life eXtended Release 2026-10-16 XR", "species": 0}],
- "species": {"<Catalogue of Life ID>": ["<accepted name>", [[<position in maps>, <records>], ...]]}}
+ "species": {"<Catalogue of Life ID>": ["<accepted name>", [[<position in maps>, <records>, <basins>], ...], {"iucn": "EN", "sensitive": 1}]}}
 ```
 
-Maps are listed most records first for each species. Only species with records are included. Keys are Catalogue of
+For each species, maps are listed most records first, each with its records and the level-6 river basins they fall
+in (1 means "only recorded in one basin" of that map: with GBIF data often little sampling, not a narrow range). The
+third element appears only when there is a flag: the IUCN category when threatened (CR, EN, VU, as reported by GBIF)
+and `sensitive` for threatened, CITES-listed or trade-targeted species, which basinmap.org shows at basin level only;
+do the same if you show their records. Each map also gives `taxonomy_doi` (the Catalogue of Life release's DOI).
+Only species with records are included. Keys are Catalogue of
 Life IDs from the release named in `taxonomy`; if you use another release, match on the name too. A link to
 `https://basinmap.org/?species=<ID>` opens the right map.
 

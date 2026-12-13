@@ -10,7 +10,13 @@ Shape (compact: maps listed once, species point at them by position)::
     {"schema": "basinmap-species-maps/1", "generated_at": "...",
      "maps": [{"id": "siluriformes", "title": "Catfishes (Siluriformes)", "version": "v0.1.0-siluriformes",
                "key_type": "col", "taxonomy": "Catalogue of Life eXtended Release 2026-10-16 XR", "species": 3923}],
-     "species": {"<key>": ["<accepted name>", [[<map position>, <records>], ...]]}}
+     "species": {"<key>": ["<accepted name>", [[<map position>, <records>, <basins>], ...], {"iucn": "EN", "sensitive": 1}]}}
+
+Per map: records, and level-6 basins with records (1 = only recorded in one basin of that map, judged at
+level 6; with GBIF data often a sign of little sampling, not a narrow range). The third element is present
+only when there is something to say: IUCN category when threatened (CR, EN, VU, as reported by GBIF) and
+``sensitive`` when the map's sensitive.json lists it (threatened, CITES-listed or trade-targeted; basinmap.org
+shows such species at basin level only, and readers should do the same).
 
 Only species with records are listed (a checklist species without records would be a dead link). Keys
 are the map's own species keys (Catalogue of Life IDs for every current map); "taxonomy" says which
@@ -33,6 +39,12 @@ SCHEMA = "basinmap-species-maps/1"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 
+ABOUT = ("Which basinmap.org maps have GBIF records of each species (Catalogue of Life keys). Per map: "
+         "records and level-6 river basins with records. Flags: IUCN category when threatened (as reported by GBIF) "
+         "and sensitive (shown at basin level only). Link: https://basinmap.org/?species=<key>.")
+THREATENED = ("CR", "EN", "VU")
+
+
 def empty() -> Dict[str, Any]:
     return {"schema": SCHEMA, "generated_at": "", "maps": [], "species": {}}
 
@@ -53,23 +65,34 @@ def _expand(doc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
         else:
             ids.append("")
     for key, entry in doc.get("species", {}).items():
-        if not (isinstance(entry, list) and len(entry) == 2 and isinstance(entry[1], list)):
+        if not (isinstance(entry, list) and len(entry) >= 2 and isinstance(entry[1], list)):
             continue
+        flags = entry[2] if len(entry) > 2 and isinstance(entry[2], dict) else {}
         for pair in entry[1]:
-            if isinstance(pair, list) and len(pair) == 2 and isinstance(pair[0], int) and 0 <= pair[0] < len(ids) and ids[pair[0]]:
-                maps[ids[pair[0]]]["species"][str(key)] = (str(entry[0]), int(pair[1]))
+            if isinstance(pair, list) and len(pair) >= 2 and isinstance(pair[0], int) and 0 <= pair[0] < len(ids) and ids[pair[0]]:
+                basins = int(pair[2]) if len(pair) > 2 else 0
+                maps[ids[pair[0]]]["species"][str(key)] = (str(entry[0]), int(pair[1]), basins,
+                                                           str(flags.get("iucn", "")), bool(flags.get("sensitive")))
     return maps
 
 
 def _compact(maps: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     order = sorted(maps)  # stable positions: alphabetical by map id
     species: Dict[str, List[Any]] = {}
+    flags: Dict[str, Dict[str, Any]] = {}
     for i, mid in enumerate(order):
-        for key, (name, records) in maps[mid]["species"].items():
+        for key, (name, records, basins, iucn, sensitive) in maps[mid]["species"].items():
             entry = species.setdefault(key, [name, []])
-            entry[1].append([i, records])
-    for entry in species.values():
+            entry[1].append([i, records, basins])
+            f = flags.setdefault(key, {})
+            if iucn in THREATENED and not f.get("iucn"):
+                f["iucn"] = iucn
+            if sensitive:
+                f["sensitive"] = 1
+    for key, entry in species.items():
         entry[1].sort(key=lambda p: (-p[1], p[0]))  # most records first
+        if flags.get(key):
+            entry.append(flags[key])
     out_maps = []
     for mid in order:
         meta = dict(maps[mid]["meta"])
@@ -77,10 +100,11 @@ def _compact(maps: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         meta["species"] = len(maps[mid]["species"])
         out_maps.append(meta)
     return {"schema": SCHEMA, "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "maps": out_maps, "species": dict(sorted(species.items()))}
+            "about": ABOUT, "maps": out_maps, "species": dict(sorted(species.items()))}
 
 
-def update(doc: Optional[Dict[str, Any]], map_id: str, title: str, version: str, species_index: Dict[str, Any]) -> Dict[str, Any]:
+def update(doc: Optional[Dict[str, Any]], map_id: str, title: str, version: str, species_index: Dict[str, Any],
+           sensitive: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Replace one map's entries with those of its new live release."""
     if not ID_RE.match(map_id):
         raise ValueError(f"bad map id {map_id!r}")
@@ -88,17 +112,21 @@ def update(doc: Optional[Dict[str, Any]], map_id: str, title: str, version: str,
     rows = species_index.get("species") if isinstance(species_index, dict) else None
     if not isinstance(rows, list):
         raise ValueError("species_index has no species list")
+    sens = (sensitive or {}).get("species") if isinstance(sensitive, dict) else None
+    sens_keys = {str(k) for k in sens} if isinstance(sens, dict) else set()
     sp: Dict[str, Any] = {}
     for r in rows:
         if not isinstance(r, dict) or r.get("key") in (None, "") or not r.get("name"):
             continue
         n = int(r.get("occurrence_count") or 0)
         if n > 0:
-            sp[str(r["key"])] = (str(r["name"]), n)
+            key = str(r["key"])
+            sp[key] = (str(r["name"]), n, int(r.get("basin_count") or 0), str(r.get("iucn") or ""), key in sens_keys)
     prev = maps.get(map_id, {}).get("meta", {})
     maps[map_id] = {"meta": {"id": map_id, "title": title or prev.get("title") or map_id, "version": version,
                              "key_type": species_index.get("key_type", ""),
-                             "taxonomy": str(species_index.get("source", ""))[:120]},
+                             "taxonomy": str(species_index.get("source", ""))[:120],
+                             "taxonomy_doi": str(species_index.get("source_doi", ""))[:80]},
                     "species": sp}
     return _compact(maps)
 
@@ -119,10 +147,11 @@ def build(catalog: Dict[str, Any], folder: Path) -> Dict[str, Any]:
             continue
         man = _read(folder / f"{mid}.manifest.json")
         si = _read(folder / f"{mid}.species_index.json")
+        sens = _read(folder / f"{mid}.sensitive.json")
         if not man or not si or not isinstance(si.get("species"), list):
             print(f"skipped {mid}: no manifest or species index", file=sys.stderr)
             continue
-        doc = update(doc, mid, str(d.get("title", "")), str(man.get("current_version", d.get("version", ""))), si)
+        doc = update(doc, mid, str(d.get("title", "")), str(man.get("current_version", d.get("version", ""))), si, sens)
     return doc if doc.get("generated_at") else _compact({})
 
 
@@ -134,6 +163,15 @@ def list_manifests(catalog: Dict[str, Any]) -> List[str]:
         if ID_RE.match(mid) and re.match(r"^/?releases/[A-Za-z0-9._/-]+\.json$", path) and ".." not in path:
             out.append(f"{mid}\t{path.lstrip('/')}")
     return out
+
+
+def layer_key(manifest: Dict[str, Any], layer: str) -> str:
+    """Bucket key of a manifest layer (species_index, or sensitive's path); "" when absent or odd."""
+    v = ((manifest or {}).get("layers") or {}).get(layer)
+    path = str((v.get("path") if isinstance(v, dict) else v) or "")
+    if not re.match(r"^/?releases/[A-Za-z0-9._/-]+\.json$", path) or ".." in path:
+        return ""
+    return path.lstrip("/")
 
 
 def species_index_key(manifest: Dict[str, Any]) -> str:
@@ -175,10 +213,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     lm.add_argument("--catalog", type=Path, required=True)
     sk = sub.add_parser("species-index-key", help="Print the species index key of a manifest (exit 1 if none)")
     sk.add_argument("--manifest", type=Path, required=True)
+    lk = sub.add_parser("layer-key", help="Print the bucket key of a manifest layer (exit 1 if none)")
+    lk.add_argument("--manifest", type=Path, required=True)
+    lk.add_argument("--layer", required=True)
     args = ap.parse_args(argv)
     if args.cmd == "list-manifests":
         print("\n".join(list_manifests(_read(args.catalog) or {})))
         return 0
+    if args.cmd == "layer-key":
+        key = layer_key(_read(args.manifest) or {}, args.layer)
+        if key:
+            print(key)
+        return 0 if key else 1
     if args.cmd == "species-index-key":
         key = species_index_key(_read(args.manifest) or {})
         if key:

@@ -9,29 +9,37 @@ import species_maps as sm  # noqa: E402
 
 
 def index(rows, source="Catalogue of Life eXtended Release 2026-10-16 XR"):
-    return {"key_type": "col", "source": source,
-            "species": [{"key": k, "name": n, "occurrence_count": c} for k, n, c in rows]}
+    """rows: (key, name, records[, basins[, iucn]])"""
+    return {"key_type": "col", "source": source, "source_doi": "10.48580/dgzlf",
+            "species": [{"key": r[0], "name": r[1], "occurrence_count": r[2],
+                         "basin_count": r[3] if len(r) > 3 else 1, "iucn": r[4] if len(r) > 4 else ""} for r in rows]}
 
 
 class SpeciesMapsTest(unittest.TestCase):
     def test_update_replace_remove(self):
         doc = sm.update(None, "invasive-watch", "Watch list", "v0.1.3-invasive-watch",
-                        index([("CHA1", "Channa argus", 40), ("CARP", "Cyprinus carpio", 9000), ("NONE", "Unseen fish", 0)]))
+                        index([("CHA1", "Channa argus", 40, 6), ("CARP", "Cyprinus carpio", 9000, 900, "VU"), ("NONE", "Unseen fish", 0)]),
+                        {"species": {"CARP": {"iucn": "VU"}}})
         doc = sm.update(doc, "gouramis-snakeheads", "Gouramis", "v0.1.0-gouramis-snakeheads",
-                        index([("CHA1", "Channa argus", 212), ("BET", "Betta splendens", 30)]))
+                        index([("CHA1", "Channa argus", 212, 30), ("BET", "Betta splendens", 30, 1, "LC")]))
         self.assertEqual([m["id"] for m in doc["maps"]], ["gouramis-snakeheads", "invasive-watch"])
-        self.assertEqual(doc["species"]["CHA1"], ["Channa argus", [[0, 212], [1, 40]]], "most records first")
+        self.assertEqual(doc["species"]["CHA1"], ["Channa argus", [[0, 212, 30], [1, 40, 6]]], "most records first")
+        self.assertEqual(doc["species"]["CARP"], ["Cyprinus carpio", [[1, 9000, 900]], {"iucn": "VU", "sensitive": 1}])
+        self.assertEqual(doc["species"]["BET"], ["Betta splendens", [[0, 30, 1]]], "LC is not a flag")
+        self.assertEqual(doc["maps"][0]["taxonomy_doi"], "10.48580/dgzlf")
+        self.assertIn("basinmap.org/?species=", doc["about"])
         self.assertNotIn("NONE", doc["species"], "species without records are left out")
         self.assertEqual(doc["maps"][1]["species"], 2)
         self.assertEqual(doc["maps"][1]["taxonomy"], "Catalogue of Life eXtended Release 2026-10-16 XR")
         # a new release of one map replaces only its entries
-        doc = sm.update(doc, "invasive-watch", "", "v0.1.4-invasive-watch", index([("CARP", "Cyprinus carpio", 9100)]))
-        self.assertEqual(doc["species"]["CHA1"], ["Channa argus", [[0, 212]]])
+        doc = sm.update(doc, "invasive-watch", "", "v0.1.4-invasive-watch", index([("CARP", "Cyprinus carpio", 9100, 901)]))
+        self.assertEqual(doc["species"]["CHA1"], ["Channa argus", [[0, 212, 30]]])
+        self.assertEqual(doc["species"]["CARP"], ["Cyprinus carpio", [[1, 9100, 901]]], "a new release without the flag drops it")
         self.assertEqual(doc["maps"][1]["title"], "Watch list", "a blank title keeps the old one")
         self.assertEqual(doc["maps"][1]["version"], "v0.1.4-invasive-watch")
         doc = sm.remove(doc, "gouramis-snakeheads")
         self.assertEqual([m["id"] for m in doc["maps"]], ["invasive-watch"])
-        self.assertEqual(doc["species"], {"CARP": ["Cyprinus carpio", [[0, 9100]]]})
+        self.assertEqual(doc["species"], {"CARP": ["Cyprinus carpio", [[0, 9100, 901]]]})
         json.dumps(doc)
 
     def test_bad_inputs(self):
@@ -52,7 +60,7 @@ class SpeciesMapsTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(sm.main(["update", "--index", str(t / "broken.json"), "--map-id", "x", "--title", "X",
                                           "--version", "v1", "--species-index", str(t / "si.json"), "--out", str(out)]), 0)
-                self.assertEqual(json.loads(out.read_text())["species"], {"A": ["A a", [[0, 3]]]})
+                self.assertEqual(json.loads(out.read_text())["species"], {"A": ["A a", [[0, 3, 1]]]})
                 self.assertEqual(sm.main(["remove", "--index", str(out), "--map-id", "x", "--out", str(out)]), 0)
             self.assertEqual(json.loads(out.read_text())["maps"], [])
 
@@ -79,7 +87,14 @@ class SpeciesMapsTest(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()):
                 doc = sm.build(cat, t)
             self.assertEqual([(m["id"], m["version"]) for m in doc["maps"]], [("cichlidae", "v1-cichlidae"), ("default", "v1-default")])
-            self.assertEqual(doc["species"]["FL4M"], ["Fundulus a", [[1, 5]]])
+            self.assertEqual(doc["species"]["FL4M"], ["Fundulus a", [[1, 5, 1]]])
+            (t / "default.manifest.json").write_text(json.dumps({"current_version": "v1-default", "layers": {
+                "species_index": "/releases/v1-default/species_index.json", "sensitive": {"path": "/releases/v1-default/sensitive.json"}}}))
+            self.assertEqual(sm.layer_key(json.loads((t / "default.manifest.json").read_text()), "sensitive"), "releases/v1-default/sensitive.json")
+            (t / "default.sensitive.json").write_text(json.dumps({"species": {"FL4M": {"iucn": "EN"}}}))
+            with contextlib.redirect_stderr(io.StringIO()):
+                doc = sm.build(cat, t)
+            self.assertEqual(doc["species"]["FL4M"][2], {"sensitive": 1})
 
 
 if __name__ == "__main__":
