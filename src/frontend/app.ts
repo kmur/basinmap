@@ -110,7 +110,7 @@ import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./coo
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
-import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisSameContinent, griisSummary, griisText } from "./griis.js";
+import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
 import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
 import {
   BASIS_OPTIONS,
@@ -1590,6 +1590,61 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
     }
   }
   const links = speciesLinks(row, state.keyType, state.speciesGroup).map((l: any) => `${l.label}: ${l.url}`);
+  // 2026-12-13: synonyms, relatives in this map, introduced-country listings, links to basin reports, flagged
+  // far-off records, the climate of the basin with most records, and a few credited photos.
+  const syn = speciesSynonyms(row.key);
+  const rel = relativesLine(row);
+  if (rel) scope.push(rel);
+  const far = farCountFor(manifest, row.name);
+  if (far) scope.push(`${far.toLocaleString("en-US")} of its records lie far from its other records: they are flagged, hidden on the map by default, and left out of the country and state counts.`);
+  const griis = state.griis ? griisPlaces(state.griis, row.key) : [];
+  const griisBy = new Map(griis.map((g) => [g.country, g]));
+  const recorded = new Set(countries.map((c) => String(c.code).toUpperCase()));
+  const griisOnly = griis.filter((g) => !recorded.has(g.country));
+  const shardRel = (hid: string) => {
+    const full = basinShardPath(manifest, hid);
+    const m = /^\/?releases\/[^/]+\/([a-z0-9_]+\/[0-9]{6,12}\.json)$/.exec(full);
+    return m ? m[1] : "";
+  };
+  const basinLink = (hid: string) => {
+    const shard = shardRel(hid);
+    return shard ? reportLink(`${window.location.origin}${window.location.pathname}`, { dataset: state.dataset ? state.dataset.id : "default",
+      report: "basin", level: String(lvl).padStart(2, "0"), basin: hid, shard }) : undefined;
+  };
+  // 2026-12-13: the species panel's picture: range bars across its basins and the median month by month
+  let profileHtml = "", profileTitle = "";
+  let climateHtml = "", climateSource = "", climateTitle = "";
+  const prow = pdoc ? profileRows(pdoc, row.key, profileDefs(), profileConv) : [];
+  const nb = pdoc ? basinCount(pdoc, row.key) : 0;
+  const months = pdoc ? profileMonths(pdoc, row.key) : null;
+  const plevel = (manifest.layers as any)?.profiles ? levelLabel(Number((manifest.layers as any).profiles.level)).toLowerCase() : "";
+  if (prow.length) {
+    profileTitle = `Where it has been recorded: conditions (${nb} basin${nb === 1 ? "" : "s"})`;
+    profileHtml = `${nb < 5 ? `<p class="meta">Only ${escapeHtml(nb)} basin${nb === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
+      ${prow.map((pr) => profileBarHtml(pr, escapeHtml, null)).join("")}
+      <p class="meta">${escapeHtml(PROFILE_ABOUT)} Source: BasinATLAS v1.0${plevel ? `, ${escapeHtml(plevel)}` : ""}, CC BY 4.0.</p>`;
+  }
+  const mm = months ? { air_temp_c: months.t || [], precip_mm: months.p || [] } : null;
+  const mchart = mm ? climateChartSvg(mm, 520, 220) : "";
+  const top = r.topBasin;
+  if (mm && mchart) {
+    climateTitle = `Climate through the year: median of its ${nb} basin${nb === 1 ? "" : "s"}`;
+    climateHtml = `${mchart}<p class="legend-line"><span class="legend-swatch" style="background:#93c5fd"></span>Precipitation (mm per month)
+         <span class="legend-swatch" style="background:#dc2626;border-radius:50%"></span>Mean air temperature (°C)</p>
+         ${monthlyTableHtml(mm, escapeHtml)}${seasonSummaryHtml(mm)}`;
+    climateSource = `Each month: the median across the basins where it has been recorded, each basin counted once. ${CLIMATE_SOURCE}. ${CLIMATE_ABOUT}`;
+  } else if (top && top.env && top.env.monthly) {
+    const chart = climateChartSvg(top.env.monthly, 520, 220);
+    if (chart) {
+      climateTitle = `Climate through the year in ${label(String(top.hid))}`;
+      climateHtml = `${chart}<p class="legend-line"><span class="legend-swatch" style="background:#93c5fd"></span>Precipitation (mm per month)
+         <span class="legend-swatch" style="background:#dc2626;border-radius:50%"></span>Mean air temperature (°C)</p>
+         ${monthlyTableHtml(top.env.monthly, escapeHtml)}${seasonSummaryHtml(top.env.monthly)}`;
+      climateSource = `The basin with the most records of ${row.name} (${Number(top.count).toLocaleString("en-US")} of ${Number(row.occurrence_count || 0).toLocaleString("en-US")}); other basins may differ, see the habitat readings for the spread across all its basins. ${CLIMATE_SOURCE}. ${CLIMATE_ABOUT}`;
+    }
+  }
+  const photos = (r.photos || []).slice(0, 3).map((ph: any) => ({ src: ph.thumb, link: ph.link, credit: ph.creator || ph.rightsHolder || "",
+    licence: ph.licence ? ph.licence.name : "", source: ph.dataset || "" }));
   return {
     kind: "species", title: row.name, subtitle: [row.authorship || "", row.family || "", row.iucn ? `IUCN ${row.iucn}` : ""].filter(Boolean).join(" · "),
     generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
@@ -1600,14 +1655,21 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
       { label: "Countries", value: String(countries.length || "–") },
       { label: "Years", value: row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated" },
     ],
-    scope, species: [], climateHtml: "", climateSource: "",
+    profileHtml, profileTitle,
+    aka: syn.length ? `Also known as ${syn.slice(0, 8).join(", ")}${syn.length > 8 ? ` and ${syn.length - 8} more` : ""} (synonyms in this map's taxonomy; their records are counted here).` : "",
+    scope, species: [], climateHtml, climateSource, climateTitle,
+    photos, photosNote: photos.length ? "From GBIF records of this species with photos today (not only those in this map's snapshot), each under its own licence; open a photo for its record. Photos belong to their creators and publishers." : "",
     habitat, context: [], appendix: null, includeAppendix: false,
     tables: [
-      { title: `Countries (${countries.length})`, columns: ["Country", "Records"], rows: countries.map((c) => [c.name, c.count.toLocaleString("en-US")]) },
+      { title: `Countries (${countries.length})`, columns: ["Country", "Records", ...(state.griis ? ["GRIIS"] : [])],
+        rows: countries.map((c) => [c.name, c.count.toLocaleString("en-US"), ...(state.griis ? [griisWord(griisBy.get(String(c.code).toUpperCase()))] : [])]),
+        note: state.griis ? `GRIIS: the country's checklist of introduced species lists it (“invasive” where it says so). That is a country-level listing: it does not say which basins.${griisOnly.length
+          ? ` Also listed as introduced in ${griisOnly.map((g) => `${ccName(g.country)}${g.invasive ? " (invasive)" : ""}`).join(", ")}, with no records there in this map.` : ""}` : undefined },
       ...speciesStatesTable(row.key),
-      { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", "Records", "First year"],
-        rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–"]),
-        note: `${levelLabel(lvl)}.${basins.length > 300 ? ` The ${basins.length - 300} basins with fewest records are left out here; the species page's CSV lists all.` : ""}` },
+      { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", "Records", "First year", "Stated introduced"],
+        rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–", b[3] ? String(b[3]) : ""]),
+        links: basins.slice(0, 300).map((b) => basinLink(String(b[0]))),
+        note: `${levelLabel(lvl)}. Each basin name opens its basin report. “Stated introduced”: records whose publisher says the species was introduced there.${basins.length > 300 ? ` The ${basins.length - 300} basins with fewest records are left out here; the species page's CSV lists all.` : ""}` },
     ],
     sources: reportSources(manifest).concat(links.length ? [`Reference pages: ${links.join("; ")}`] : []),
     notes: [
@@ -1619,6 +1681,69 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
 }
 
 /** A species name that opens its species page (plain italics when the map has no row for it). */
+/** 2026-12-13: the species' synonyms in this map's name list. */
+function speciesSynonyms(key: any): string[] {
+  const out = new Set<string>();
+  for (const e of state.taxonEntries || []) {
+    if (e.kind === "synonym" && Array.isArray(e.speciesKeys) && e.speciesKeys.length === 1 && String(e.speciesKeys[0]) === String(key) && e.label) out.add(String(e.label));
+  }
+  return [...out].sort((a, b) => a.localeCompare(b));
+}
+
+/** 2026-12-13: "One of 14 Epiplatys species and 230 Nothobranchiidae species with records in this map." */
+function relativesLine(row: any): string {
+  let genus = 0, family = 0;
+  const g = String(row.genus || String(row.name || "").split(" ")[0] || "");
+  for (const x of state.rowByKey.values()) {
+    if (!Number(x.occurrence_count || 0)) continue;
+    if (g && String(x.genus || String(x.name || "").split(" ")[0]) === g) genus++;
+    if (row.family && x.family === row.family) family++;
+  }
+  const parts = [genus ? `${genus.toLocaleString("en-US")} ${g} species` : "", family && row.family ? `${family.toLocaleString("en-US")} ${row.family} species` : ""].filter(Boolean);
+  return parts.length ? `One of ${parts.join(" and ")} with records in this map.` : "";
+}
+
+/** 2026-12-13: flagged far-off records of a species, when the build summary lists it (its 25 largest). */
+function farCountFor(manifest: any, name: string): number {
+  const list = manifest && manifest.counts && Array.isArray(manifest.counts.far_records_species) ? manifest.counts.far_records_species : [];
+  const hit = list.find((x: any) => Array.isArray(x) && x[0] === name);
+  return hit ? Number(hit[1]) || 0 : 0;
+}
+
+function griisWord(g: any): string {
+  return g ? (g.invasive ? "invasive" : "introduced") : "";
+}
+
+/** 2026-12-13: the species report's extras, loaded before the report is built: the climate of the basin with
+ * most records, and up to three credited photos. Each fails quietly. */
+async function loadSpeciesReportExtras(r: any): Promise<void> {
+  const row = r.row;
+  const doc = r.basinsDoc;
+  const brows: any[] = doc && doc.species ? doc.species[String(row.key)] || [] : [];
+  const best = [...brows].sort((a, b) => b[2] - a[2])[0];
+  r.topBasin = null;
+  const hasMonths = r.profileDoc ? Boolean(profileMonths(r.profileDoc, row.key)) : false;
+  if (best && state.manifest && !hasMonths) {
+    try {
+      const path = basinShardPath(state.manifest, String(best[0]));
+      const sdoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 8000);
+      const entry: any = shardEntry(sdoc, String(best[0]));
+      if (entry && entry.environment) r.topBasin = { hid: String(best[0]), count: Number(best[2]) || 0, env: entry.environment };
+    } catch (_err) {
+      r.topBasin = null;
+    }
+  }
+  r.photos = [];
+  try {
+    const byKey = state.keyType !== "col" && /^\d{1,10}$/.test(String(row.key));
+    const q = byKey ? `taxonKey=${encodeURIComponent(String(row.key))}` : `scientificName=${encodeURIComponent(String(row.name))}`;
+    const json = await gbifJson(`https://api.gbif.org/v1/occurrence/search?mediaType=StillImage&limit=24&${q}`);
+    r.photos = photosFromSearch(json, false, 3).filter((ph: any) => ph.show && ph.thumb);
+  } catch (_err) {
+    r.photos = [];
+  }
+}
+
 /** 2026-12-13: absolute link to this map's species report, for species names in printed/saved reports. */
 function speciesReportUrl(key: any): string | undefined {
   if (key == null || key === "") return undefined;
@@ -3927,10 +4052,13 @@ async function captureReportMap(title: string, step: (pct: number, text: string)
     const main = composeExport(canvas, ratio, title, true, manifest).toDataURL("image/png");
     // 2026-12-13: and the basin among its surroundings: a view about four times as wide, same layers
     let context = "";
-    const bb = r.kind === "basin" && r.shard ? r.shard.bbox : null;
+    const sbb = r.kind === "species" && r.row && Array.isArray(r.row.bbox) && r.row.bbox.length === 4 ? r.row.bbox : null;
+    // species: a wider view only while the records span less than a continent (wider is just the world map)
+    const bb = r.kind === "basin" && r.shard ? r.shard.bbox : sbb && sbb[2] - sbb[0] < 60 && sbb[3] - sbb[1] < 40 ? sbb : null;
+    const factor = r.kind === "species" ? 1.5 : 2;
     if (Array.isArray(bb) && bb.length === 4) {
       step(80, "Zooming out for the surroundings…");
-      const w = Math.max(bb[2] - bb[0], 0.2), h = Math.max(bb[3] - bb[1], 0.2);
+      const w = Math.max(bb[2] - bb[0], 0.2) * (factor / 2), h = Math.max(bb[3] - bb[1], 0.2) * (factor / 2);
       const cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2;
       map.fitBounds([[cx - w * 2, Math.max(-85, cy - h * 2)], [cx + w * 2, Math.min(85, cy + h * 2)]], { padding: 30, duration: 0, maxZoom: 9, bearing: 0, pitch: 0 });
       await waitForIdle(map, 10000);
@@ -3938,7 +4066,7 @@ async function captureReportMap(title: string, step: (pct: number, text: string)
       await waitForIdle(map, 3000);
       step(88, "Taking the surroundings picture…");
       const c2 = await captureMapCanvas(map);
-      context = composeExport(c2, c2.width / map.getCanvas().clientWidth, `${title} and its surroundings`, true, manifest).toDataURL("image/png");
+      context = composeExport(c2, c2.width / map.getCanvas().clientWidth, r.kind === "species" ? `${title}: wider view` : `${title} and its surroundings`, true, manifest).toDataURL("image/png");
     }
     return { main, context };
   } catch (_err) {
@@ -4180,6 +4308,8 @@ async function openFullReport(): Promise<void> {
     reportProgress(15, "Loading the species' habitat and basin tables…");
     try { r.profileDoc = await ensureProfiles(); } catch (_err) { r.profileDoc = null; }
     try { r.basinsDoc = await ensureSpeciesBasins(); } catch (_err) { r.basinsDoc = null; }
+    reportProgress(22, "Loading the main basin's climate and a few photos…");
+    await loadSpeciesReportExtras(r);
   }
   if (reportCancelled) return;
   const title = r.kind === "country" ? placeName(r.country.code, r.country.kind === "state")
@@ -4192,7 +4322,9 @@ async function openFullReport(): Promise<void> {
   const report = buildFullReport(mapImage);
   if (report && shots.context) {
     report.contextImage = shots.context;
-    report.contextCaption = "The same basin (orange outline) among its neighbours, at about four times the width, with the same map layers.";
+    report.contextCaption = r.kind === "species"
+      ? "The same records in a wider view, about three times the width, with the same map layers."
+      : "The same basin (orange outline) among its neighbours, at about four times the width, with the same map layers.";
   }
   if (!report) {
     closeReportProgress();
@@ -4249,6 +4381,12 @@ function fillReportWindow(w: any, report: any): void {
     d.body.appendChild(a);
     a.click();
     a.remove();
+  });
+  d.getElementById("fr-cite")?.addEventListener("click", async () => {
+    const st = d.getElementById("fr-cite-status");
+    let ok = false;
+    try { await w.navigator.clipboard.writeText(report.citation || ""); ok = true; } catch (_err) { ok = false; }
+    if (st) st.textContent = ok ? " Copied." : " Select the citation under Sources to copy it.";
   });
   d.getElementById("fr-appendix")?.addEventListener("change", (e: any) => {
     const body = d.getElementById("fr-appendix-body");

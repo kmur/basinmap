@@ -116,3 +116,24 @@ test("species names link to basinmap's species report; figures fit one printed p
   assert.match(html, /<td><em>No key<\/em>/, "no link without a key");
   assert.match(html, /figure img \{ width: auto; max-width: 100%; max-height: 205mm/);
 });
+
+test("species report: synonyms, photos with credits, range bars, linked basin rows, copy citation (2026-12-13)", () => {
+  const html = fullReportHtml(sample({
+    kind: "species", title: "Epiplatys singa", aka: "Also known as Panchax singa (synonyms in this map's taxonomy; their records are counted here).",
+    species: [], citation: "basinmap.org (2026). Species report: Epiplatys singa.",
+    photos: [{ src: "https://api.gbif.org/v1/image/cache/200x/x", link: "https://www.gbif.org/occurrence/1", credit: "A. Person", licence: "CC BY-NC 4.0", source: "iNaturalist" }],
+    profileHtml: '<div class="prof-row">bar</div>', profileTitle: "Where it has been recorded: conditions (3 basins)",
+    climateHtml: "<svg></svg>", climateTitle: "Climate through the year: median of its 3 basins",
+    tables: [{ title: "Basins with records (2)", columns: ["Basin", "HYBAS_ID", "Records"], rows: [["Ogooué · Gabon", "1060020580", "7"], ["Basin 2", "2", "1"]],
+      links: ["https://basinmap.org/?report=basin&basin=1060020580", undefined] }],
+  }));
+  assert.match(html, /<p class="aka">Also known as Panchax singa/);
+  assert.match(html, /A\. Person · CC BY-NC 4\.0 · iNaturalist/);
+  assert.match(html, /<h2>Where it has been recorded: conditions \(3 basins\)<\/h2><div class="prof-row">bar<\/div>/);
+  assert.ok(!html.includes("<h2>Habitat readings</h2>"), "range bars replace the text readings");
+  assert.match(html, /<a class="sp-link" href="https:\/\/basinmap.org\/\?report=basin&amp;basin=1060020580">Ogooué · Gabon<\/a>/);
+  assert.match(html, /<td>Basin 2<\/td>/);
+  assert.match(html, /id="fr-cite">Copy citation/);
+  assert.ok(html.indexOf("conditions (3 basins)") < html.indexOf("Basins with records"), "conditions before the tables");
+  assert.ok(html.indexOf("conditions (3 basins)") < html.indexOf("median of its 3 basins"), "conditions, then climate");
+});

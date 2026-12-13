@@ -60,16 +60,30 @@ export interface FullReport {
   notes: string[];
   comparison?: ReportComparison | null;
   tables?: ReportTable[]; // 2026-12-11: species reports (basins, countries)
+  aka?: string; // 2026-12-13: species reports: synonyms ("Also known as …")
+  climateTitle?: string; // 2026-12-13: heading of the climate section (species: the basin with most records)
+  photos?: ReportPhoto[]; // 2026-12-13: species reports: a few licence-cleared photos, each credited
+  photosNote?: string;
+  profileHtml?: string; // 2026-12-13: species reports: range bars across its basins (already escaped), as on the species panel
+  profileTitle?: string;
+}
+export interface ReportPhoto {
+  src: string; // image URL (GBIF image cache)
+  link: string; // the photo's or record's page
+  credit: string; // photographer or rights holder
+  licence: string; // "CC BY-NC 4.0"
+  source: string; // dataset name
 }
 export interface ReportTable {
   title: string;
   columns: string[]; // the first is text, the rest are right-aligned numbers
   rows: string[][]; // plain text (escaped when written)
+  links?: (string | undefined)[]; // 2026-12-13: per row, a link for the first cell (e.g. the basin's report)
   note?: string;
 }
 function tableHtml(t: ReportTable): string {
   return `<section><h2>${esc(t.title)}</h2>${t.rows.length ? `<table><thead><tr>${t.columns.map((c, i) => `<th${i ? ` class="num"` : ""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows
-    .map((r) => `<tr>${r.map((v, i) => `<td${i ? ` class="num"` : ""}>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`}
+    .map((r, ri) => `<tr>${r.map((v, i) => `<td${i ? ` class="num"` : ""}>${!i && t.links && t.links[ri] ? `<a class="sp-link" href="${esc(t.links[ri])}">${esc(v)}</a>` : esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`}
     ${t.note ? `<p class="meta">${esc(t.note)}</p>` : ""}</section>`;
 }
 
@@ -131,6 +145,21 @@ const STYLE = `
   figure { margin: 8px 0; }
   figure img { width: 100%; height: auto; border: 1px solid var(--rule); display: block; }
   a.sp-link { color: #0b5cad; text-decoration: none; }
+  /* 2026-12-13: the species panel's range bars (bar: middle half, whiskers: 10th to 90th percentile, line: median) */
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .profile .prof-row { margin: 7px 0; break-inside: avoid; page-break-inside: avoid; }
+  .prof-label { font-size: 9.5pt; }
+  .prof-label .muted { font-size: 8.5pt; }
+  .prof-track { position: relative; height: 10px; background: #f1f5f9; border-radius: 5px; margin-top: 3px; }
+  .prof-whisker { position: absolute; top: 4px; height: 2px; background: #94a3b8; }
+  .prof-box { position: absolute; top: 1px; height: 8px; background: #93c5fd; border-radius: 3px; }
+  .prof-median { position: absolute; top: -1px; width: 2px; height: 12px; background: #1e3a8a; margin-left: -1px; }
+  .prof-ends { display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
+  .aka { margin: 2px 0 0; color: var(--muted); font-size: 9.5pt; }
+  .photo-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  figure.photo { margin: 0; }
+  figure.photo img { width: 100%; height: 150px; object-fit: cover; border: 1px solid var(--rule); display: block; }
+  figure.photo figcaption { font-size: 8pt; color: var(--muted); margin-top: 3px; }
   a.sp-link:hover { text-decoration: underline; }
   figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 3px; }
   ul.scope { margin: 4px 0; padding-left: 18px; font-size: 9.5pt; }
@@ -180,6 +209,8 @@ const STYLE = `
     h2 { page-break-after: avoid; }
     .climate svg, .climate table, .hist, tr { break-inside: avoid; page-break-inside: avoid; }
     a.sp-link { color: #0b5cad; }
+    figure.photo img { height: 42mm; max-height: none; width: 100%; object-fit: cover; }
+    .photo-strip { display: grid; break-inside: avoid; page-break-inside: avoid; }
   }
 `;
 
@@ -221,6 +252,28 @@ function appendixHtml(a: ReportAppendix): string {
   </section>`;
 }
 
+function tablesHtml(r: FullReport): string {
+  return (r.tables || []).map((t) => tableHtml(t)).join("");
+}
+
+/** Climate, then conditions (range bars) or habitat readings. Species reports put these before their tables. */
+function envHtml(r: FullReport): string {
+  const climate = r.climateHtml ? `<section class="climate"><h2>${esc(r.climateTitle || "Climate through the year")}</h2>${r.climateHtml}<p class="meta">${esc(r.climateSource)}</p></section>` : "";
+  const cond = r.profileHtml ? `<section class="profile"><h2>${esc(r.profileTitle || "Where it has been recorded: conditions")}</h2>${r.profileHtml}</section>`
+    : r.habitat.length ? `<section><h2>Habitat readings</h2>${readingsList(r.habitat)}</section>` : "";
+  return r.kind === "species" ? cond + climate : climate + cond;
+}
+
+/** 2026-12-13: a strip of credited photos (species reports). */
+function photosHtml(r: FullReport): string {
+  const ph = (r.photos || []).filter((p) => p && p.src);
+  if (!ph.length) return "";
+  return `<section class="photos"><h2>Photos</h2><div class="photo-strip">${ph
+    .map((p) => `<figure class="photo"><a href="${esc(p.link)}"><img src="${esc(p.src)}" alt="${esc(r.title)}, photo by ${esc(p.credit || "unknown")}" /></a>
+      <figcaption>${esc(p.credit || "Photographer not stated")} · ${esc(p.licence)}${p.source ? ` · ${esc(p.source)}` : ""}</figcaption></figure>`)
+    .join("")}</div>${r.photosNote ? `<p class="meta">${esc(r.photosNote)}</p>` : ""}</section>`;
+}
+
 /** The whole report as one HTML document (toolbar buttons are wired by the opener). */
 export function fullReportHtml(r: FullReport): string {
   const withYears = r.species.some((s) => Boolean(s.years));
@@ -231,6 +284,7 @@ export function fullReportHtml(r: FullReport): string {
   <button type="button" id="fr-print">Print or save as PDF</button>
   ${r.mapImage ? `<button type="button" id="fr-png">Download map (PNG)</button>` : ""}
   <button type="button" id="fr-html">Download report (HTML)</button>
+  ${r.citation ? `<button type="button" id="fr-cite">Copy citation</button><span id="fr-cite-status" class="muted" aria-live="polite"></span>` : ""}
   ${r.appendix ? `<label><input type="checkbox" id="fr-appendix"${r.includeAppendix ? " checked" : ""} /> Include appendix</label>` : ""}
   ${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open on basinmap.org</a>` : ""}
 </div>
@@ -239,15 +293,14 @@ export function fullReportHtml(r: FullReport): string {
     <div class="meta">basinmap.org · ${esc(r.kindLabel ? r.kindLabel : r.kind === "country" ? "Country report" : r.kind === "countries" ? "Countries report" : r.kind === "species" ? "Species report" : "Basin report")} · release ${esc(r.release)} · ${esc(r.generated)}</div>
     <h1>${esc(r.title)}</h1>
     <p class="sub">${esc(r.subtitle)}</p>
+    ${r.aka ? `<p class="aka">${esc(r.aka)}</p>` : ""}
   </header>
   <div class="metrics">${r.metrics.map((m) => `<div class="metric"><div class="l">${esc(m.label)}</div><div class="v">${esc(m.value)}</div></div>`).join("")}</div>
   ${r.mapImage ? `<figure><img src="${esc(r.mapImage)}" alt="${esc(r.mapCaption)}" /><figcaption>${esc(r.mapCaption)}</figcaption></figure>` : ""}
   ${r.contextImage ? `<figure class="context"><img src="${esc(r.contextImage)}" alt="${esc(r.contextCaption || "")}" /><figcaption>${esc(r.contextCaption || "")}</figcaption></figure>` : ""}
   ${r.scope.length ? `<section><h2>What this report covers</h2><ul class="scope">${r.scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></section>` : ""}
   ${r.kind === "species" ? "" : `<section><h2>Species (${esc(r.species.length)})</h2>${speciesTable(r.species, withYears, r.yearsLabel || "Years")}</section>`}
-  ${(r.tables || []).map((t) => tableHtml(t)).join("")}
-  ${r.climateHtml ? `<section class="climate"><h2>Climate through the year</h2>${r.climateHtml}<p class="meta">${esc(r.climateSource)}</p></section>` : ""}
-  ${r.habitat.length ? `<section><h2>Habitat readings</h2>${readingsList(r.habitat)}</section>` : ""}
+  ${r.kind === "species" ? `${photosHtml(r)}${envHtml(r)}${tablesHtml(r)}` : `${tablesHtml(r)}${photosHtml(r)}${envHtml(r)}`}
   ${r.context.length ? `<section><h2>Other basin values</h2>${readingsList(r.context)}</section>` : ""}
   ${r.comparison && r.comparison.rows.length ? comparisonHtml(r.comparison, r.title) : ""}
   ${r.appendix ? `<div id="fr-appendix-body"${r.includeAppendix ? "" : ` style="display:none"`}>${appendixHtml(r.appendix)}</div>` : ""}
