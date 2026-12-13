@@ -130,6 +130,7 @@ import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, ov
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
+import { mergeChecklists, mergedCounts, shortTitle } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
@@ -614,7 +615,8 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     const doc = await fetchJsonWithTimeout(shardUrl, 8000);
     const shard: any = shardEntry(doc, props.hybas_id);
     if (!shard) throw new Error("this basin is not in its shard file");
-    state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "" };
+    state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "", scope: "all" };
+    syncBasinHighlight();
     const top = (shard.species || []).slice(0, 8)
       .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} ${farBadgeHtml(sp, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
@@ -932,6 +934,7 @@ function renderReport(): void {
   const body = getEl("report-body");
   const title = getEl("report-title");
   const r = state.report;
+  syncBasinHighlight();
   if (!body || !r) return;
   // The address names the report's basin or country: keep it in step when a click switches the open
   // report, not only when the map moves (else a reload or a copied address showed the earlier report).
@@ -965,12 +968,31 @@ function renderReport(): void {
   const lvl = state.levels.find((l) => l.key === r.level);
   if (title) title.textContent = props.basin_name || `Basin ${props.hybas_id}`;
   const env = shard.environment || null;
-  const species = sortChecklist(filterChecklist(shard.species || [], r.query, r.iucn), r.sort);
+  // 2026-12-13: the checklist covers every map by default ("This map only" narrows it)
+  const multi = state.datasets.length > 1;
+  if (multi) loadOtherChecklists(r);
+  const allMaps = multi && (r.scope || "all") === "all";
+  const ownMap = { id: state.dataset ? String(state.dataset.id) : "default", title: state.dataset ? String(state.dataset.title || state.dataset.id) : "This map", species: shard.species || [] };
+  const pool = allMaps && Array.isArray(r.others) ? mergeChecklists(ownMap, r.others) : (shard.species || []);
+  const counts = allMaps && Array.isArray(r.others) ? mergedCounts(pool) : null;
+  const species = sortChecklist(filterChecklist(pool, r.query, r.iucn), r.sort);
   const totalSpecies = (shard.species || []).length;
   const threatenedSpecies = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
+  const otherSensitive = (sp: any) => {
+    const e = r.spMaps && r.spMaps.species ? r.spMaps.species[String(sp.taxonKey)] : null;
+    return e && e[2] && e[2].sensitive ? `<span class="sens-badge" title="Shown at basin level only on basinmap.org">Sensitive</span>` : "";
+  };
+  const nameCell = (sp: any) => {
+    if (sp.own !== false) return speciesNameLink(sp.taxonKey, sp.scientificName);
+    const m = sp.maps && sp.maps[0];
+    return m ? `<a href="?${escapeHtml(new URLSearchParams({ dataset: m.id, species: String(sp.taxonKey) }).toString())}" title="Open it on the ${escapeHtml(shortTitle(m.title))} map"><em>${escapeHtml(sp.scientificName)}</em></a>` : `<em>${escapeHtml(sp.scientificName)}</em>`;
+  };
+  const mapCell = (sp: any) => allMaps ? `<td class="map-cell">${(sp.maps || [{ id: ownMap.id, title: ownMap.title }]).map((m: any) =>
+    `<span class="map-chip${m.id === ownMap.id ? " map-chip-own" : ""}">${escapeHtml(shortTitle(m.title))}</span>`).join(" ")}</td>` : "";
   const rows = species
     .map((sp: any) => `<tr>
-        <td>${speciesNameLink(sp.taxonKey, sp.scientificName)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}</td>
+        <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
+        ${mapCell(sp)}
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
@@ -1020,9 +1042,9 @@ function renderReport(): void {
       <p class="muted-note stand-in-note">${escapeHtml(STAND_IN_NOTE)}</p>` : `<p class="muted-note">${lvl ? `${escapeHtml(levelLabel(lvl.level))} · ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> ·
       Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code> · ${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km²</p>`}
     <div class="metric-grid">
-      <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(props.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
-      <div class="metric-tile"><div class="metric-label">Species</div><div class="metric-value">${escapeHtml(totalSpecies)}</div></div>
-      <div class="metric-tile"><div class="metric-label">Threatened species</div><div class="metric-value">${escapeHtml(threatenedSpecies)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Records${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(Number(props.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile"><div class="metric-label">Species${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(totalSpecies)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Threatened species${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(threatenedSpecies)}</div></div>
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}–${escapeHtml(props.max_year)}` : "undated"}</div></div>
     </div>
     ${effortHtml(shard, props.occurrence_count)}
@@ -1038,7 +1060,15 @@ function renderReport(): void {
     ${context}
     ${comparisonSectionHtml()}
     <section class="report-section">
-      <h3>Species checklist <span class="muted">(${species.length} of ${totalSpecies})</span></h3>
+      <h3>Species checklist <span class="muted">(${counts
+        ? `${species.length === counts.total ? "" : `${species.length} of `}${counts.total}: ${counts.own} on this map, ${counts.other} from other maps`
+        : `${species.length} of ${totalSpecies}`})</span></h3>
+      ${multi ? `<div class="checklist-scope" role="group" aria-label="Which maps">
+        <button type="button" class="colour-chip" data-scope="all" aria-pressed="${allMaps}">All maps</button>
+        <button type="button" class="colour-chip" data-scope="this" aria-pressed="${!allMaps}">This map only</button>
+        ${allMaps && r.others === null ? `<span class="muted-note">Adding the other maps' species…</span>` : ""}
+        ${allMaps && Array.isArray(r.unread) && r.unread.length ? `<span class="muted-note">Not checked at this basin detail: ${escapeHtml(r.unread.map(shortTitle).join(", "))}</span>` : ""}
+      </div>` : ""}
       <div class="checklist-controls">
         <input id="report-q" type="search" placeholder="Filter by name or family" value="${escapeHtml(r.query)}" aria-label="Filter species" />
         <select id="report-iucn" aria-label="IUCN category">
@@ -1054,8 +1084,8 @@ function renderReport(): void {
         </select>
       </div>
       <div class="table-scroll"><table class="species-table">
-        <thead><tr><th>Species</th><th>IUCN</th><th class="num">Records</th><th class="num">Years</th><th></th></tr></thead>
-        <tbody>${rows || `<tr><td colspan="5" class="muted-note">No species match.</td></tr>`}</tbody>
+        <thead><tr><th>Species</th>${allMaps ? "<th>Map</th>" : ""}<th>IUCN</th><th class="num">Records</th><th class="num">Years</th><th></th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="${allMaps ? 6 : 5}" class="muted-note">No species match.</td></tr>`}</tbody>
       </table></div>
       ${onlyHereSummary(shard.species || [], r.level)}
     </section>
@@ -1091,6 +1121,10 @@ function renderReport(): void {
     r.sort = e.target.value;
     renderReport();
   });
+  document.querySelectorAll("[data-scope]").forEach((b: any) => b.addEventListener("click", () => {
+    r.scope = b.dataset.scope === "this" ? "this" : "all";
+    renderReport();
+  }));
   getEl("report-zoom")?.addEventListener("click", () => {
     const bb = shard.bbox;
     if (state.mapInstance && Array.isArray(bb)) state.mapInstance.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 48, duration: 700 });
@@ -3798,6 +3832,31 @@ async function applyViewLate(v: ViewState): Promise<void> {
   }
 }
 
+// 2026-12-13: the basin shown in the side panel or report, outlined in orange with a light tint on the map
+let basinHighlightKey = "";
+function syncBasinHighlight(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  const r = state.report;
+  const want = r && r.kind === "basin" && r.props ? `${r.level}:${r.props.hybas_id}` : "";
+  if (want === basinHighlightKey && (!want || map.getLayer("basin-sel-line-0"))) return;
+  for (const l of (map.getStyle().layers || []).filter((x: any) => /^basin-sel-(fill|line)-/.test(x.id))) map.removeLayer(l.id);
+  basinHighlightKey = want;
+  if (!want) return;
+  const entry = state.levelLayers[r.level];
+  if (!entry) return;
+  const before = state.mapLayerIds.occurrences.find((id: string) => map.getLayer(id));
+  entry.fill.forEach((fillId: string, i: number) => {
+    const layer = map.getLayer(fillId);
+    if (!layer) return;
+    const filter = ["==", ["to-string", ["get", "hybas_id"]], String(r.props.hybas_id)];
+    map.addLayer({ id: `basin-sel-fill-${i}`, type: "fill", source: layer.source, "source-layer": layer.sourceLayer, filter,
+      paint: { "fill-color": "#f97316", "fill-opacity": 0.14 } }, before);
+    map.addLayer({ id: `basin-sel-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter,
+      paint: { "line-color": "#f97316", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 2.5, 10, 4] } }, before);
+  });
+}
+
 function addReportHighlight(map: any, levelKey: string, hybasId: string): string[] {
   const added: string[] = [];
   const entry = state.levelLayers[levelKey];
@@ -6280,28 +6339,66 @@ function renderMapsOverview(body: any, title: any): void {
 
 const elsewhereCache = new Map<string, Promise<BasinElsewhere[]>>();
 
+interface OtherShard { d: any; status: "ok" | "none" | "unread"; entry: any }
+const otherShardCache = new Map<string, Promise<OtherShard[]>>();
+
+/** Does map ``m`` have basins at this detail level (its primary level, or one of its extra levels)? */
+function mapHasLevel(m: any, level: string): boolean {
+  const lv = (m && m.layers && m.layers.basin_levels) || {};
+  if (!Object.keys(lv).length) return level === (state.levels.find((l) => l.primary)?.key ?? "06");
+  return Boolean(lv[level]);
+}
+
+/** Every other map's own file for this basin: "ok" (its entry), "none" (no records there) or "unread" (it has no
+ * basins at this detail, or keeps them in a regional partition the browser does not read). */
+function otherShardsFor(props: any, level: string): Promise<OtherShard[]> {
+  const hybas = String(props.hybas_id);
+  const key = `${level}:${hybas}`;
+  let p = otherShardCache.get(key);
+  if (!p) {
+    const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
+    p = Promise.all(others.map(async (d: any): Promise<OtherShard> => {
+      let m: any = null;
+      try { m = await mapManifest(d); } catch (_e) { m = null; }
+      if (!m || !m.layers || !m.layers.basin_shards_template || !mapHasLevel(m, level)) return { d, status: "unread", entry: null };
+      const path = basinShardPath(m, hybas, props.shard_path);
+      if (!path.endsWith(".json")) return { d, status: "unread", entry: null }; // regional SQLite partitions
+      try {
+        const doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 6000);
+        const entry = shardEntry(doc, hybas);
+        return { d, status: entry ? "ok" : "none", entry };
+      } catch (_err) {
+        return { d, status: "none", entry: null }; // no file: no records of that map in this basin
+      }
+    }));
+    otherShardCache.set(key, p);
+  }
+  return p;
+}
+
 /** What every other map has in this basin: each map's own file for it (a map without records there has none). */
 function basinElsewhereFor(props: any, level: string): Promise<BasinElsewhere[]> {
   const hybas = String(props.hybas_id);
   const key = `${level}:${hybas}`;
   let p = elsewhereCache.get(key);
   if (!p) {
-    const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
-    p = Promise.all(others.map(async (d: any) => {
-      try {
-        const m: any = await mapManifest(d);
-        if (!m || !m.layers || !m.layers.basin_shards_template) return null;
-        const path = basinShardPath(m, hybas, props.shard_path);
-        if (!path.endsWith(".json")) return null; // regional SQLite partitions are not read in the browser
-        const doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 6000);
-        return basinElsewhere(d, shardEntry(doc, hybas), level, hybas, 4);
-      } catch (_err) {
-        return null; // no file: no records of that map in this basin
-      }
-    })).then(sortElsewhere);
+    p = otherShardsFor(props, level).then((rows) => sortElsewhere(rows.map((o) => (o.entry ? basinElsewhere(o.d, o.entry, level, hybas, 4) : null))));
     elsewhereCache.set(key, p);
   }
   return p;
+}
+
+/** 2026-12-13: load the other maps' species for the open basin report's checklist, then draw it again. */
+function loadOtherChecklists(r: any): void {
+  if (r.others !== undefined || !state.datasets.length) return;
+  r.others = null; // loading
+  void Promise.all([otherShardsFor(r.props, r.level), loadSpeciesMaps()]).then(([rows, spMaps]) => {
+    r.others = rows.filter((o) => o.status === "ok" && o.entry && Array.isArray(o.entry.species) && o.entry.species.length)
+      .map((o) => ({ id: String(o.d.id), title: String(o.d.title || o.d.id), species: o.entry.species }));
+    r.unread = rows.filter((o) => o.status === "unread").map((o) => String(o.d.title || o.d.id));
+    r.spMaps = spMaps;
+    if (state.report === r && !getEl("report-drawer")?.classList.contains("hidden")) renderReport();
+  });
 }
 
 function elsewhereHtml(rows: BasinElsewhere[], others: number, full: boolean): string {

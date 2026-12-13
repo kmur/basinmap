@@ -457,13 +457,16 @@ function csvCell(v: any): string {
 
 /** Checklist CSV with a provenance header line (GBIF DOI must be cited when the data are reused). */
 export function checklistCsv(species: any[], meta: any): string {
+  // 2026-12-13: a checklist from several maps names each species' maps (basinmerge.ts)
+  const withMaps = (species || []).some((s) => Array.isArray(s.maps));
   const lines = [
     `# ${meta.title || "basinmap.org checklist"}; release ${meta.version || ""}; GBIF occurrence download https://doi.org/${meta.doi || ""}`,
-    "scientificName,taxonKey,family,iucnRedListCategory,records,firstYear,lastYear",
+    "scientificName,taxonKey,family,iucnRedListCategory,records,firstYear,lastYear" + (withMaps ? ",maps" : ""),
   ];
   for (const s of species || []) {
     lines.push([s.scientificName || s.name, s.taxonKey || s.key, s.family, s.iucnRedListCategory || s.iucn || "", s.count,
-      s.firstYear || "", s.lastYear || ""].map(csvCell).join(","));
+      s.firstYear || "", s.lastYear || "",
+      ...(withMaps ? [(s.maps || []).map((m: any) => String(m.title || m.id).split(/[(:]/)[0].trim()).join(" | ")] : [])].map(csvCell).join(","));
   }
   return lines.join("\n") + "\n";
 }
