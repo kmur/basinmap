@@ -27,6 +27,7 @@ import {
   scaleBar,
   shardEntry,
   sortChecklist,
+  DEFAULT_METRIC,
 } from "../src/frontend/report.ts";
 
 const oldManifest = {
@@ -53,7 +54,12 @@ test("BasinATLAS factors: divide only releases built before the factors were con
 });
 
 test("metrics: environment options only with BasinATLAS; domains and expressions", () => {
-  assert.deepEqual(availableMetrics({}).map((m) => m.id), ["occurrence_count", "species_count", "threatened_count"]);
+  assert.deepEqual(availableMetrics({}).map((m) => m.id), ["none", "occurrence_count", "species_count", "threatened_count"]);
+  // 2026-12-13: outlines only is the default; an unknown id still falls back to the record counts
+  assert.equal(DEFAULT_METRIC, "none");
+  assert.equal(choroplethExpression(metricById("none"), [0, 1], 1), "rgba(0,0,0,0)");
+  assert.deepEqual(legendStops(metricById("none"), [0, 1]), []);
+  assert.equal(metricById("no-such-metric").id, "occurrence_count");
   assert.ok(availableMetrics(oldManifest).some((m) => m.id === "env_lake_pc"));
   assert.ok(!availableMetrics(oldManifest).some((m) => m.id === "env_precip_mm")); // not in this manifest's scalars
   assert.deepEqual(metricDomain([3, 0, 120], "count"), [0, 120]);

@@ -42,7 +42,7 @@ export interface MetricDef {
   envKey: string; // BasinATLAS scalar key ("" for record counts)
   label: string;
   unit: string;
-  kind: string; // "count" (log ramp from 0), "value" (linear ramp over the values in view) or "bands" (fixed classes)
+  kind: string; // "count" (log ramp from 0), "value" (linear ramp over the values in view), "bands" (fixed classes) or "none" (outlines only)
   ramp: string[];
   group: string;
   /** Fixed display bands: lower-inclusive edges (first edge = start of the first band), one colour and label each. */
@@ -59,7 +59,14 @@ const GREENS = ["#d8f3dc", "#95d5b2", "#52b788", "#1b4332"];
 const REDS = ["#fde2e4", "#f4978e", "#e5383b", "#7f1d1d"];
 const ORANGES = ["#feedde", "#fdbe85", "#fd8d3c", "#a63603"];
 
+// 2026-12-13: the map opens with basins as outlines over the terrain (no colouring); embeds made before keep
+// the record colouring they were set up with (they have no "m" in their address).
+export const DEFAULT_METRIC = "none";
+export const LEGACY_METRIC = "occurrence_count";
+
 export const METRICS: MetricDef[] = [
+  { id: "none", envKey: "", label: "Outlines only", unit: "", kind: "none", ramp: [], group: "Basins",
+    about: "River basins as outlines, so the terrain and the records show through." },
   { id: "occurrence_count", envKey: "", label: "Total occurrences", unit: "records", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "species_count", envKey: "", label: "Species richness", unit: "species", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "threatened_count", envKey: "", label: "Threatened-species records (CR/EN/VU)", unit: "records", kind: "count", ramp: REDS, group: "GBIF records" },
@@ -119,7 +126,7 @@ export function aridityClass(v: number | null): string {
 }
 
 export function metricById(id: string): MetricDef {
-  return METRICS.find((m) => m.id === id) || METRICS[0];
+  return METRICS.find((m) => m.id === id) || METRICS.find((m) => m.id === LEGACY_METRIC)!;
 }
 
 /** Metrics this release can show (environment metrics need BasinATLAS values in the tiles). */
@@ -131,6 +138,7 @@ export function availableMetrics(manifest: any): MetricDef[] {
 
 /** Colour domain for the values in view: counts from 0 to the maximum, others from the 2nd to 98th percentile. */
 export function metricDomain(values: number[], kind: string): number[] {
+  if (kind === "none") return [0, 1];
   const vals = values.filter((v) => Number.isFinite(v));
   if (!vals.length) return kind === "count" ? [0, 10] : [0, 1];
   vals.sort((a, b) => a - b);
@@ -146,6 +154,7 @@ const NO_DATA = "#e5e7eb";
 
 /** MapLibre fill-color expression; ``divisor`` corrects BasinATLAS values stored without their factor. */
 export function choroplethExpression(metric: MetricDef, domain: number[], divisor: number): any {
+  if (metric.kind === "none") return "rgba(0,0,0,0)";
   const raw: any = ["to-number", ["get", metric.id], 0];
   const val: any = divisor && divisor !== 1 ? ["/", raw, divisor] : raw;
   if (metric.kind === "bands" && metric.bands) {
@@ -180,6 +189,7 @@ export function formatNumber(v: number): string {
 
 /** Four legend stops matching ``choroplethExpression``. */
 export function legendStops(metric: MetricDef, domain: number[]): any[] {
+  if (metric.kind === "none") return [];
   if (metric.kind === "bands" && metric.bands) {
     const b = metric.bands;
     return b.colors.map((c, i) => ({ color: c, label: b.labels[i] }));

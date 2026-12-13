@@ -1249,3 +1249,17 @@ body.fig-open { overflow: hidden; }
 @media (max-width: 760px) { .fig-body { flex-direction: column; } .fig-side { flex: 0 0 45vh; border-left: 0; border-top: 1px solid #d1d5db; } }
 .fig-doubt, .fig-checks { border: 1px solid #f59e0b; background: #fffbeb; border-radius: 0.4rem; padding: 0.35rem 0.5rem; margin: 0.4rem 0; font-size: 0.85rem; }
 .fig-checks ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+
+/* 2026-12-13: map layers first: the basin colouring and relief at the top of the card, other maps folded */
+.layers-card .layer-colour { background: var(--bg-muted); border-radius: 8px; padding: 0.5rem 0.6rem; margin-top: 0.4rem; }
+.layers-card .layer-colour label { font-weight: 700; color: var(--text-main); }
+.layers-card .layer-colour select { width: 100%; font-weight: 600; }
+.relief-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; align-items: center; margin-bottom: 0.2rem; }
+.relief-row > .layer-toggle { flex: 0 0 auto; margin: 0; padding: 0.12rem 0.45rem; gap: 0.3rem; align-items: center; border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.76rem; }
+.relief-row > .layer-toggle:has(input:checked) { background: #e6f2ee; border-color: #8cc4b0; }
+.relief-row > .elevation-legend, .relief-row > #terrain3d-controls { flex-basis: 100%; }
+.layers-card .relief-credit { display: block; font-size: 0.7rem; margin-bottom: 0.5rem; }
+details.overlay-row { margin: 0.2rem 0 0.6rem; }
+details.overlay-row > summary { display: list-item; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+.legend-outline { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; margin: 0.15rem 0; }
+.legend-outline-swatch { width: 16px; height: 12px; border: 1.5px solid #3d5a73; border-radius: 2px; background: transparent; }

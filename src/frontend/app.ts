@@ -157,6 +157,8 @@ import {
   levelLabel,
   levelZoomRanges,
   metricById,
+  DEFAULT_METRIC,
+  LEGACY_METRIC,
   metricDomain,
   metresPerPixel,
   pdfFromJpeg,
@@ -260,7 +262,7 @@ const state: AppState = {
   snapshotOccurrences: [],
   approvedOccurrences: [],
   deduplicatedCount: 0,
-  selectedMetric: "occurrence_count",
+  selectedMetric: DEFAULT_METRIC,
   selectedSpecies: "",
   minYear: 1900,
   maxYear: new Date().getFullYear(),
@@ -2146,9 +2148,34 @@ function updateMonthlyChoropleth(mm: any): void {
 }
 
 /** Re-apply the basin fill for every level (cheap; used by month steps and playback). */
+/** Basin outlines: dark over a colouring; softer and thinner when basins are outlines only (2026-12-13), so the
+ * terrain and rivers underneath stay readable. */
+function outlinePaint(level: number): { color: string; width: any } {
+  const bare = !state.spread.on && !selectedMonthly() && metricById(state.selectedMetric).kind === "none";
+  const lo = level <= 3 ? 0.8 : 0.3, hi = level <= 3 ? 2.2 : 1.4;
+  return bare
+    ? { color: "#3d5a73", width: ["interpolate", ["linear"], ["zoom"], 2, lo * 0.8, 10, hi * 0.65] }
+    : { color: "#0b2538", width: ["interpolate", ["linear"], ["zoom"], 2, lo, 10, hi] };
+}
+
+function applyOutlineStyle(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  for (const levelKey of Object.keys(state.levelLayers)) {
+    const lvl = state.levels.find((l) => l.key === levelKey);
+    const o = outlinePaint(lvl ? lvl.level : 6);
+    for (const id of state.levelLayers[levelKey].outline) {
+      if (!map.getLayer(id)) continue;
+      map.setPaintProperty(id, "line-color", o.color);
+      map.setPaintProperty(id, "line-width", o.width);
+    }
+  }
+}
+
 function applyBasinPaint(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  applyOutlineStyle();
   for (const levelKey of Object.keys(state.levelLayers)) {
     for (const id of state.levelLayers[levelKey].fill) {
       if (map.getLayer(id)) map.setPaintProperty(id, "fill-color", levelFillExpression(levelKey));
@@ -2162,6 +2189,7 @@ function applyBasinPaint(): void {
 function updateChoropleth(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  applyOutlineStyle();
   if (state.spread.on) {
     applyBasinPaint();
     return;
@@ -2172,6 +2200,13 @@ function updateChoropleth(): void {
     return;
   }
   const metric = metricById(state.selectedMetric);
+  if (metric.kind === "none") { // 2026-12-13: outlines only
+    for (const levelKey of Object.keys(state.levelLayers)) {
+      for (const id of state.levelLayers[levelKey].fill) if (map.getLayer(id)) map.setPaintProperty(id, "fill-color", levelFillExpression(levelKey));
+    }
+    renderChoroplethLegend();
+    return;
+  }
   const divisor = metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1;
   for (const levelKey of Object.keys(state.levelLayers)) {
     const layers = state.levelLayers[levelKey].fill.filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
@@ -2217,6 +2252,13 @@ function renderChoroplethLegend(): void {
     return;
   }
   const metric = displayMetric();
+  if (metric.kind === "none") { // 2026-12-13: outlines only: a small key and where to colour them
+    el.classList.remove("hidden");
+    el.innerHTML = `<div class="legend-title">River basins</div>
+      <div class="legend-outline"><span class="legend-outline-swatch"></span>Outlines over the terrain</div>
+      <div class="legend-sub">Choose a colouring under Map layers</div>`;
+    return;
+  }
   const key = activeLevelKey();
   const domain = state.metricDomains[`${key}:${metric.id}`];
   if (!domain) {
@@ -2339,15 +2381,20 @@ function populateBasinControls(manifest: ReleaseManifest): void {
   const metricSel = getEl("select-metric");
   if (metricSel) {
     const metrics = availableMetrics(manifest);
-    const groups: Record<string, MetricDef[]> = {};
+    // 2026-12-13: outlines first, then climate (annual, then by month), records, then the rest
+    const CLIMATE_ANNUAL: Record<string, string> = { env_precip_mm: "Rainfall, annual", env_air_temp_c: "Air temperature, annual mean" };
+    const groups: Record<string, { id: string; label: string }[]> = { Basins: [], Climate: [] };
     metrics.forEach((m) => {
-      groups[m.group] = [...(groups[m.group] || []), m];
+      const g = CLIMATE_ANNUAL[m.id] ? "Climate" : m.group;
+      groups[g] = [...(groups[g] || []), { id: m.id, label: CLIMATE_ANNUAL[m.id] || m.label }];
     });
-    const monthlyOpts = monthlyLevels(manifest).length
-      ? `<optgroup label="Climate by month">${MONTHLY_METRICS.map((m) => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join("")}</optgroup>` : "";
-    metricSel.innerHTML = Object.keys(groups)
-      .map((g) => `<optgroup label="${escapeHtml(g)}">${groups[g].map((m) => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join("")}</optgroup>`)
-      .join("") + monthlyOpts;
+    groups.Climate.sort((a, b) => (a.id === "env_precip_mm" ? -1 : b.id === "env_precip_mm" ? 1 : 0));
+    if (monthlyLevels(manifest).length) groups.Climate.push(...MONTHLY_METRICS.map((m) => ({ id: m.id, label: m.label })));
+    const order = ["Basins", "Climate", "GBIF records", ...Object.keys(groups).filter((g) => !["Basins", "Climate", "GBIF records"].includes(g))];
+    metricSel.innerHTML = order.filter((g) => groups[g] && groups[g].length)
+      .map((g) => `<optgroup label="${escapeHtml(g === "GBIF records" ? "Records" : g)}">${groups[g].map((m) => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join("")}</optgroup>`)
+      .join("");
+    const monthlyOpts = monthlyLevels(manifest).length ? "yes" : "";
     const monthlyOk = Boolean(monthlyOpts) && Boolean(monthlyMetricById(state.selectedMetric));
     if (!monthlyOk && !metrics.some((m) => m.id === state.selectedMetric)) state.selectedMetric = metrics[0].id;
     metricSel.value = state.selectedMetric;
@@ -2727,7 +2774,8 @@ function exportInfo(title: string): ExportInfo | null {
   const domain = state.metricDomains[`${activeLevelKey()}:${metric.id}`];
   let metricText = "";
   if (state.showBasins) {
-    if (metric.kind === "bands" && metric.bands) metricText = `${metric.label}, in bands from ${metric.bands.labels[0]} to ${metric.bands.labels[metric.bands.labels.length - 1]}`;
+    if (metric.kind === "none") metricText = "river basin outlines";
+    else if (metric.kind === "bands" && metric.bands) metricText = `${metric.label}, in bands from ${metric.bands.labels[0]} to ${metric.bands.labels[metric.bands.labels.length - 1]}`;
     else if (domain) metricText = `${metric.label}${metric.unit && metric.kind !== "count" ? ` (${metric.unit})` : ""}, from ${formatNumber(domain[0])} to ${formatNumber(domain[1])} in view${metric.kind === "count" ? " on a log scale" : ""}`;
     else metricText = metric.label;
   }
@@ -3191,7 +3239,7 @@ function collectView(withReport: boolean): ViewState {
     report: withReport ? reportParams() : undefined,
     hide: [!state.showBasins ? "basins" : "", !state.showOccurrences ? "records" : "", !state.showApproved ? "approved" : ""].filter(Boolean),
     level: state.levelMode,
-    metric: state.selectedMetric !== "occurrence_count" ? state.selectedMetric : undefined,
+    metric: state.selectedMetric !== DEFAULT_METRIC ? state.selectedMetric : undefined,
     month: mm && mm.kind === "monthly" ? state.monthIndex : undefined,
     lockScale: mm && mm.kind === "monthly" && state.monthScale === "lock" ? true : undefined,
     threshold: mm && mm.season && state.seasonThreshold[mm.season] !== SEASON_DEFAULTS[mm.season] ? state.seasonThreshold[mm.season] : undefined,
@@ -3252,9 +3300,23 @@ let embedMode = false;
 let overlayParent: string | null = null;
 let hostTaxonMatched = false;
 
+/** A view address with its basin colouring stated (m=none when outlines only), for embeds. */
+function withMetric(link: string): string {
+  if (!link || /[?&]m=/.test(link)) return link;
+  const hash = link.indexOf("#");
+  const [base, frag] = hash >= 0 ? [link.slice(0, hash), link.slice(hash)] : [link, ""];
+  return `${base}${base.includes("?") ? "&" : "?"}m=${encodeURIComponent(state.selectedMetric)}${frag}`;
+}
+
+/** How a report describes the basin colouring (2026-12-13: or that basins are outlines only). */
+function colourNote(shown: MetricDef): string {
+  return shown.kind === "none" ? "basins drawn as outlines" : `basin colours show “${shown.label}”`;
+}
+
 /** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
 function setupEmbed(): void {
   embedMode = true;
+  if (!new URLSearchParams(location.search).get("m")) state.selectedMetric = LEGACY_METRIC; // embeds made before 2026-12-13
   document.body.classList.add("embed");
   listenToHost();
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
@@ -3388,7 +3450,8 @@ function shareTitle(): string {
 let sharePlatform = "html";
 
 function refreshEmbedCode(): void {
-  const link = String(getEl("share-link")?.value || "");
+  // an embed states its colouring: embeds without one are taken as made before outlines were the default
+  const link = withMetric(String(getEl("share-link")?.value || ""));
   const height = getEl("share-embed-height")?.value || EMBED_DEFAULT_HEIGHT;
   const layoutEl: any = document.querySelector('input[name="share-layout"]:checked');
   const layout = layoutEl ? layoutEl.value : "responsive";
@@ -3750,7 +3813,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     scope.push(isState
       ? `Records whose GBIF country code is ${c.country} and that lie in ${c.name} (Natural Earth admin-1 ${c.iso || c.code}, or within a few km of it), in release ${manifest.current_version}.`
       : `Records whose GBIF country code is ${c.code === "unknown" ? "missing" : c.code}, in release ${manifest.current_version}.`);
-    scope.push(`Map: the map at the time of the report, centred on ${name}; basin colours show “${shown.label}”.`);
+    scope.push(`Map: the map at the time of the report, centred on ${name}; ${colourNote(shown)}.`);
     const species = sortChecklist(c.species || [], "count").map((sp: any) => ({
       name: sp.name, family: sp.family || "", iucn: sp.iucn || "NE", count: Number(sp.count || 0), years: "",
       linksHtml: referenceLinksHtml(sp.key, sp.name, 5),
@@ -3784,7 +3847,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     const modeLabel = COUNTRY_MODE_LABELS[r.mode].toLowerCase();
     scope.push(`Records ${r.codes.some((c: string) => isStateCode(c)) ? "in" : "whose GBIF country code is"} one of ${r.codes.join(", ")}, in release ${manifest.current_version}.`);
     scope.push(`Species list: ${modeLabel}${r.query ? `, matching “${r.query}”` : ""}${r.iucn === "threatened" ? ", threatened only" : ""}.`);
-    scope.push(`Map: the map at the time of the report, fitted to ${name}; basin colours show “${shown.label}”.`);
+    scope.push(`Map: the map at the time of the report, fitted to ${name}; ${colourNote(shown)}.`);
     const species = countriesReportSpecies(r).map((sp: any) => ({
       name: sp.name, family: sp.family || "", iucn: sp.iucn || "NE", count: Number(sp.count || 0),
       years: r.codes.map((c: string) => (sp.by[c] ? `${c} ${Number(sp.by[c]).toLocaleString("en-US")}` : "")).filter(Boolean).join(" · "),
@@ -3824,7 +3887,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     scope.push(`${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · HYBAS_ID ${props.hybas_id} · Pfafstetter ${props.pfaf_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km².`);
   }
   scope.push(`All GBIF records in release ${manifest.current_version} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
-  scope.push(`Map: the basin outlined in orange; basin colours show “${shown.label}”${state.selection ? `, records highlighted for ${state.selection.label}` : ""}.`);
+  scope.push(`Map: the basin outlined in orange; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}.`);
   const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
@@ -3850,7 +3913,7 @@ function buildFullReport(mapImage: string): FullReport | null {
       ? `Stand-in island basin (not in HydroBASINS) · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · ${props.hybas_id}`
       : `${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · HYBAS_ID ${props.hybas_id}`,
     generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
-    mapCaption: `${props.basin_name || props.hybas_id} (orange outline) with GBIF records; basin colours: ${shown.label}.`,
+    mapCaption: `${props.basin_name || props.hybas_id} (orange outline) with GBIF records; ${shown.kind === "none" ? "basins as outlines" : `basin colours: ${shown.label}`}.`,
     metrics: [
       { label: "Records", value: Number(props.occurrence_count || 0).toLocaleString("en-US") },
       { label: "Species", value: String((shard.species || []).length) },
@@ -4588,10 +4651,7 @@ function initMapLibreIfAvailable(): boolean {
             source: sid,
             "source-layer": lvl.sourceLayer || "basins",
             metadata: { level: lvl.key },
-            paint: {
-              "line-color": "#0b2538",
-              "line-width": ["interpolate", ["linear"], ["zoom"], 2, lvl.level <= 3 ? 0.8 : 0.3, 10, lvl.level <= 3 ? 2.2 : 1.4],
-            },
+            paint: { "line-color": outlinePaint(lvl.level).color, "line-width": outlinePaint(lvl.level).width },
           }
         );
       });
