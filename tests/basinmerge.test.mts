@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mergeChecklists, mergedCounts, shortTitle } from "../src/frontend/basinmerge.ts";
+import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "../src/frontend/basinmerge.ts";
 import { checklistCsv } from "../src/frontend/report.ts";
 
 const own = { id: "default", title: "Killifish (Cyprinodontiformes): worldwide", species: [
@@ -39,4 +39,16 @@ test("the checklist CSV names each species' maps when it covers several", () => 
   assert.match(csv.find((l) => l.startsWith("Coptodon"))!, /Cichlids$/);
   const plain = checklistCsv(own.species, { title: "Basin" }).trim().split("\n");
   assert.doesNotMatch(plain[1], /maps/, "a one-map checklist keeps its columns");
+});
+
+test("species with records on the invasive watch list map get an Invasive tag", () => {
+  const spMaps = { schema: "basinmap-species-maps/1", maps: [{ id: "cichlidae" }, { id: "invasive-watch" }],
+    species: { TIL: ["Coptodon zillii", [[0, 30, 2], [1, 12, 1]]], HEM: ["Hemichromis fasciatus", [[0, 4, 1]]] } };
+  const keys = watchListKeys(spMaps);
+  assert.deepEqual([...keys], ["TIL"]);
+  const esc = (x: any) => String(x);
+  assert.match(watchBadgeHtml("TIL", keys, esc), /Invasive \(watch list\)/);
+  assert.equal(watchBadgeHtml("HEM", keys, esc), "");
+  assert.equal(watchListKeys(null).size, 0);
+  assert.equal(watchListKeys({ maps: [{ id: "cichlidae" }], species: spMaps.species }).size, 0, "no watch-list map: no tags");
 });

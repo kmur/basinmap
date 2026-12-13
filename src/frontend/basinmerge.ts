@@ -47,3 +47,28 @@ export function mergedCounts(rows: any[]): { total: number; own: number; other: 
   const own = rows.filter((r) => r.own).length;
   return { total: rows.length, own, other: rows.length - own };
 }
+
+// 2026-12-13: species on basinmap's invasive freshwater fishes watch list (map "invasive-watch"), from species-maps.json
+export const WATCH_MAP_ID = "invasive-watch";
+const watchCache = new WeakMap<object, Set<string>>();
+
+/** Species keys with records on the watch-list map (empty when the index or the map is missing). */
+export function watchListKeys(spMaps: any): Set<string> {
+  if (!spMaps || typeof spMaps !== "object" || !Array.isArray(spMaps.maps) || !spMaps.species) return new Set();
+  const hit = watchCache.get(spMaps);
+  if (hit) return hit;
+  const pos = spMaps.maps.findIndex((m: any) => m && m.id === WATCH_MAP_ID);
+  const out = new Set<string>();
+  if (pos >= 0) {
+    for (const [k, e] of Object.entries(spMaps.species)) {
+      if (Array.isArray(e) && Array.isArray((e as any)[1]) && (e as any)[1].some((p: any) => Array.isArray(p) && p[0] === pos)) out.add(String(k));
+    }
+  }
+  watchCache.set(spMaps, out);
+  return out;
+}
+
+export function watchBadgeHtml(key: any, keys: Set<string>, esc: (s: any) => string): string {
+  if (key === undefined || key === null || !keys.has(String(key))) return "";
+  return `<span class="watch-badge" title="${esc("On basinmap's invasive freshwater fishes watch list: invasive where it has been introduced. Whether it was introduced here: see the GRIIS and “stated as introduced” tags, and the source records.")}">Invasive (watch list)</span>`;
+}

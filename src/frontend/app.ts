@@ -130,7 +130,7 @@ import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, ov
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
-import { mergeChecklists, mergedCounts, shortTitle } from "./basinmerge.js";
+import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
@@ -618,7 +618,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "", scope: "all" };
     syncBasinHighlight();
     const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} ${farBadgeHtml(sp, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} ${watchBadgeHtml(sp.taxonKey, watchListKeys(speciesMapsDoc), escapeHtml)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} ${farBadgeHtml(sp, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
     const introList = introducedSpecies(shard.species || []);
@@ -989,9 +989,11 @@ function renderReport(): void {
   };
   const mapCell = (sp: any) => allMaps ? `<td class="map-cell">${(sp.maps || [{ id: ownMap.id, title: ownMap.title }]).map((m: any) =>
     `<span class="map-chip${m.id === ownMap.id ? " map-chip-own" : ""}">${escapeHtml(shortTitle(m.title))}</span>`).join(" ")}</td>` : "";
+  const watch = watchListKeys(r.spMaps || speciesMapsDoc);
+  if (!r.spMaps && !speciesMapsDoc && multi) void loadSpeciesMaps().then((d) => { if (d && state.report === r) { speciesMapsDoc = d; renderReport(); } });
   const rows = species
     .map((sp: any) => `<tr>
-        <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
+        <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${watchBadgeHtml(sp.taxonKey, watch, escapeHtml)} ${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
         ${mapCell(sp)}
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
@@ -1751,13 +1753,15 @@ if (typeof window !== "undefined") (window as any).__figureState = figureState;
 
 let speciesLinkPlan: SpeciesLinkPlan | null = null;
 let speciesMapsLoading: Promise<any> | null = null;
+let speciesMapsDoc: any = null; // the loaded species-maps.json, once known
 
 /** releases/species-maps.json (which live maps have each species), once; null when missing. */
 function loadSpeciesMaps(): Promise<any> {
   if (!speciesMapsLoading) {
     speciesMapsLoading = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/species-maps.json"), 6000)
       .then((doc: any) => (doc && doc.schema === "basinmap-species-maps/1" ? doc : null))
-      .catch(() => null);
+      .catch(() => null)
+      .then((doc: any) => { speciesMapsDoc = doc; return doc; });
   }
   return speciesMapsLoading;
 }
