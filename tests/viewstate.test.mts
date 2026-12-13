@@ -119,3 +119,16 @@ test("2026-12-12: a combined countries report survives the address", () => {
   assert.deepEqual(v.report, { report: "countries", countries: "PA,CR,CO" });
   assert.equal(encodeView(v), "report=countries&countries=PA,CR,CO");
 });
+
+test("multi-species ?species=K1,K2 round-trips and single species does not populate v.species", () => {
+  const single = parseView("?species=FL4M", "2026-12-12");
+  assert.equal(single.species, undefined);
+
+  const multi = parseView("?species=FL4M,D559C,bad!,FL4M,33HRJ", "2026-12-12");
+  assert.deepEqual(multi.species, ["FL4M", "D559C", "33HRJ"]);
+  assert.equal(encodeView(multi), "species=FL4M,D559C,33HRJ");
+  assert.equal(hasView(multi), true);
+
+  const reportSame = parseView("?report=species&species=FL4M,D559C", "2026-12-12");
+  assert.equal(reportSame.species, undefined);
+});

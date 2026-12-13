@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alsoInHtml, mapsForSpecies, notCoveredHtml, planSpeciesLink, speciesLinkKey } from "../src/frontend/specieslink.ts";
+import { alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "../src/frontend/specieslink.ts";
 
 const esc = (s: any) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const index = {
@@ -45,4 +45,31 @@ test("not in any live map, and no index", () => {
   assert.match(html, /catalogueoflife.org\/data\/taxon\/NOPE/);
   assert.match(html, /gbif.org\/species\/search\?q=Thunnus%20%3Cthynnus%3E/);
   assert.match(notCoveredHtml("K1", "", esc), /Species <code>K1<\/code>/);
+});
+
+test("multi-species link: parseSpeciesKeys and planMultiSpeciesLink", () => {
+  assert.deepEqual(parseSpeciesKeys("FL4M, D559C,FL4M,bad key,33HRJ"), ["FL4M", "D559C", "33HRJ"]);
+  assert.equal(parseSpeciesKeys(Array.from({ length: 50 }, (_, i) => `K${i}`).join(",")).length, 40);
+
+  const multiIdx = {
+    schema: "basinmap-species-maps/1",
+    maps: [
+      { id: "default", title: "Killifish" },
+      { id: "cichlidae", title: "Cichlids" },
+      { id: "invasive-watch", title: "Watch list" },
+    ],
+    species: {
+      FL4M: ["Aphyosemion australe", [[0, 38]]],
+      D559C: ["Apricaphanius iberus", [[0, 1214]]],
+      ORENIL: ["Oreochromis niloticus", [[1, 8000], [2, 8000]]],
+    },
+  };
+  const plan = planMultiSpeciesLink("?species=FL4M,D559C,ORENIL", multiIdx, ["default", "cichlidae", "invasive-watch"]);
+  assert.equal(plan.datasetId, "default");
+  assert.deepEqual(plan.keys, ["FL4M", "D559C", "ORENIL"]);
+
+  const named = planMultiSpeciesLink("?dataset=cichlidae&species=FL4M,D559C", multiIdx, ["default", "cichlidae"]);
+  assert.equal(named.datasetId, "", "named dataset wins");
+  assert.equal(planMultiSpeciesLink("?report=species&species=FL4M,D559C", multiIdx, ["default"]).keys.length, 0);
+  assert.equal(planMultiSpeciesLink("?species=FL4M", multiIdx, ["default"]).keys.length, 0);
 });

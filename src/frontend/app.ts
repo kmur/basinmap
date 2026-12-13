@@ -127,7 +127,7 @@ import {
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
-import { SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
+import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -3192,6 +3192,8 @@ function collectView(withReport: boolean): ViewState {
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
     v.taxon = { kind: state.selection.kind, label: state.selection.label };
+  } else if (state.selection && state.selection.kind === "group" && (state.selection as any).fromSpeciesLink && state.selection.speciesKeys.length >= 2) {
+    v.species = state.selection.speciesKeys.map(String);
   }
   const span = state.manifest ? (state.manifest as any).temporal_coverage : null;
   const y0 = span && span.min_year > 0 ? span.min_year : 1900;
@@ -3505,6 +3507,21 @@ async function applyViewLate(v: ViewState): Promise<void> {
     if (entry) applySelection(entry);
     if (entry && v.spread !== undefined) void startSpread(v.spread);
     if (entry && v.risk) void runRisk(v.risk);
+  } else if (v.species && v.species.length >= 2) {
+    const matched = v.species.filter((k) => state.rowByKey.has(String(k)));
+    if (matched.length) {
+      const rows = matched.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
+      const bb = selectionBounds(rows);
+      applySelection({
+        kind: "group",
+        label: `${matched.length} species from link`,
+        detail: matched.length < v.species.length ? `${matched.length} of ${v.species.length} in this map` : `${matched.length} species`,
+        speciesKeys: matched,
+        norm: "",
+        bbox: bb || undefined,
+        fromSpeciesLink: true,
+      } as any);
+    }
   }
   if (v.trace) void setTrace(v.trace.kind, v.trace.level, v.trace.id, v.trace.main);
   if (v.overlays && v.overlays.length) {
@@ -6631,15 +6648,21 @@ async function bootstrap(): Promise<void> {
   const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
   state.datasets = normalizeCatalog(catalog);
   // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
+  let multiSpeciesPlan: MultiSpeciesLinkPlan | null = null;
   if (speciesLinkKey(window.location.search).key) {
     const idx = state.datasets.length > 1 ? await loadSpeciesMaps() : null;
     speciesLinkPlan = planSpeciesLink(window.location.search, idx, state.datasets.map((d) => d.id));
     if (speciesLinkPlan.search) {
       try { window.history.replaceState(null, "", speciesLinkPlan.search + window.location.hash); } catch (_err) { /* keep the address */ }
     }
+  } else if (parseSpeciesKeys(new URLSearchParams(window.location.search).get("species")).length >= 2) {
+    const idx = state.datasets.length > 1 ? await loadSpeciesMaps() : null;
+    multiSpeciesPlan = planMultiSpeciesLink(window.location.search, idx, state.datasets.map((d) => d.id));
   }
   state.dataset = pickDataset(state.datasets, new URLSearchParams(window.location.search).get("dataset")
-    || (speciesLinkPlan && speciesLinkPlan.datasetId) || null);
+    || (speciesLinkPlan && speciesLinkPlan.datasetId)
+    || (multiSpeciesPlan && multiSpeciesPlan.datasetId)
+    || null);
   renderDatasetSelector();
   renderFeatured();
 

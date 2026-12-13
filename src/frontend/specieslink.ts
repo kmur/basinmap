@@ -14,7 +14,70 @@ export interface SpeciesLinkPlan {
   search: string;              // the address to use (the shorthand rewritten), or "" when unchanged
 }
 
+export interface MultiSpeciesLinkPlan {
+  keys: string[];
+  datasetId: string;
+  maps: SpeciesMapHit[];
+  name: string;
+}
+
 const KEY = /^[A-Za-z0-9]{1,24}$/;
+export const MAX_LINK_SPECIES = 40;
+
+/** Parse comma-separated CoL/species keys from a ?species= parameter, deduplicated and bounded. */
+export function parseSpeciesKeys(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const part of String(raw).split(",")) {
+    const k = part.trim();
+    if (!KEY.test(k) || seen.has(k)) continue;
+    seen.add(k);
+    out.push(k);
+    if (out.length >= MAX_LINK_SPECIES) break;
+  }
+  return out;
+}
+
+/** Choose the best live dataset for a multi-species link (?species=K1,K2,...) when no dataset is named. */
+export function planMultiSpeciesLink(search: string, index: any, liveIds: string[]): MultiSpeciesLinkPlan {
+  const p = new URLSearchParams(search || "");
+  if (p.get("report")) return { keys: [], datasetId: "", maps: [], name: "" };
+  const keys = parseSpeciesKeys(p.get("species"));
+  if (keys.length < 2) return { keys: [], datasetId: "", maps: [], name: "" };
+  if (p.get("dataset")) return { keys, datasetId: "", maps: [], name: "" };
+  if (!index || !Array.isArray(index.maps) || !index.species || typeof index.species !== "object") {
+    return { keys, datasetId: "", maps: [], name: "" };
+  }
+  const live = new Set(liveIds);
+  const byMap = new Map<string, { id: string; title: string; count: number; records: number }>();
+  for (const key of keys) {
+    const entry = index.species[key];
+    if (!Array.isArray(entry) || !Array.isArray(entry[1])) continue;
+    const seenForKey = new Set<string>();
+    for (const pair of entry[1]) {
+      if (!Array.isArray(pair)) continue;
+      const m = index.maps[Number(pair[0])];
+      if (!m) continue;
+      const id = String(m.id || "");
+      if (!live.has(id) || seenForKey.has(id)) continue;
+      seenForKey.add(id);
+      const cur = byMap.get(id) || { id, title: String(m.title || id), count: 0, records: 0 };
+      cur.count += 1;
+      cur.records += Number(pair[1]) || 0;
+      byMap.set(id, cur);
+    }
+  }
+  const ranked = [...byMap.values()].sort(
+    (a, b) => b.count - a.count || b.records - a.records || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+  return {
+    keys,
+    datasetId: ranked.length ? ranked[0].id : "",
+    maps: ranked.map((m) => ({ id: m.id, title: m.title, records: m.records })),
+    name: `${keys.length} species`,
+  };
+}
 
 /** The species key a map-less species link asks for, and the address to use instead of the shorthand. */
 export function speciesLinkKey(search: string): { key: string; search: string } {

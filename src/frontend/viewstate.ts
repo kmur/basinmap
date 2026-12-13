@@ -5,10 +5,12 @@
 import { OPACITY_LAYERS, validImageryDate } from "./relief.ts";
 import { decodeFilters, encodeFilters } from "./recordfilters.ts";
 import { parseCountryCodes } from "./countrymulti.ts";
+import { parseSpeciesKeys } from "./specieslink.ts";
 
 export interface ViewState {
   dataset?: string;
   taxon?: { kind: string; label: string };
+  species?: string[]; // comma-separated CoL/species keys from external links (?species=K1,K2,...)
   hide?: string[]; // basins, records, approved
   level?: string; // auto, 03, 06, 08
   metric?: string;
@@ -60,6 +62,7 @@ export function encodeView(v: ViewState): string {
   add("dataset", v.dataset);
   if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "countries", "species"]) add(k, v.report[k]);
   if (v.taxon && v.taxon.label) add("taxon", `${v.taxon.kind}:${v.taxon.label}`);
+  if (!v.report && v.species && v.species.length >= 2) add("species", v.species.join(","));
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
   if (v.level && v.level !== "auto") add("lvl", v.level);
   add("m", v.metric);
@@ -131,6 +134,10 @@ export function parseView(search: string, today: string): ViewState {
     const kind = taxon.slice(0, i);
     const label = taxon.slice(i + 1).trim();
     if (TAXON_KINDS.includes(kind) && label.length > 0 && label.length <= 120) v.taxon = { kind, label };
+  }
+  if (!v.report) {
+    const spKeys = parseSpeciesKeys(p.get("species"));
+    if (spKeys.length >= 2) v.species = spKeys;
   }
   const hide = p.get("hide");
   if (hide) {
