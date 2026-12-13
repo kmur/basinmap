@@ -92,6 +92,7 @@ jobs:
 
       - name: Upload
         run: |
+          # 2026-12-13: summary lines use % formatting (Python 3.11 f-strings cannot hold the quotes they need here)
           put() {
             npx wrangler r2 object put "${BUCKET}/releases/huc8/$1" --remote --file "$WORK/huc8/$1" \
               --cache-control "public, max-age=86400" --content-type application/json
@@ -110,8 +111,8 @@ jobs:
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
           {
             echo "### HUC-8 cross-reference uploaded to ${BUCKET}/releases/huc8/"
-            python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(f"- {len(d[\"units\"])} HUC-8 units, retrieved {d[\"source\"][\"retrieved\"]}")' "$WORK/huc8/units.json"
+            python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print("- %d HUC-8 units, retrieved %s" % (len(d["units"]), d["source"]["retrieved"]))' "$WORK/huc8/units.json"
             for L in ${{ inputs.levels }}; do
-              python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(f"- level {d[\"level\"]}: {len(d[\"basins\"])} basins with HUC-8s")' "$WORK/huc8/l$(printf '%02d' "$L").json"
+              python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print("- level %s: %d basins with HUC-8s" % (d["level"], len(d["basins"])))' "$WORK/huc8/l$(printf '%02d' "$L").json"
             done
           } >> "$GITHUB_STEP_SUMMARY"
