@@ -29,3 +29,10 @@ test("work files keep localities read from labels, checked", () => {
   assert.equal(w.marks[0].loc, "Salem Creek");
   assert.ok(!("label" in w.marks[1]) && !("loc" in w.marks[1]));
 });
+
+test("work files keep the figure's wording of names replaced by accepted names", () => {
+  const w = parseWork(JSON.stringify({ schema: "basinmap-figure-work/1", image: { name: "f.png", w: 10, h: 10 }, marks: [],
+    names: ["Aphyosemion ogoense"], written: ["Roloffia ogoensis", 5] }))!;
+  assert.deepEqual(w.written, ["Roloffia ogoensis", "5"]);
+  assert.deepEqual(parseWork(JSON.stringify({ schema: "basinmap-figure-work/1", image: { name: "f.png", w: 10, h: 10 }, marks: [], names: [] }))!.written, []);
+});

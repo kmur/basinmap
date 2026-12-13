@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 SCHEMA = "basinmap-species-maps/1"
+NAMES_SCHEMA = "basinmap-species-names/1"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 
@@ -155,6 +156,55 @@ def build(catalog: Dict[str, Any], folder: Path) -> Dict[str, Any]:
     return doc if doc.get("generated_at") else _compact({})
 
 
+# --- species-names.json (2026-12-13) --------------------------------------------------------------------------
+# Scientific names (accepted names and synonyms, from each map's taxonomy) -> the species keys of
+# species-maps.json, so a reader can turn a name as written in a paper or on a web page into a basinmap species
+# without fetching every map's taxonomy. Common names are left out. Only species with records are listed.
+
+NAMES_ABOUT = ("Scientific names (accepted names and synonyms, as each basinmap.org map's taxonomy gives them) and the "
+               "species keys they belong to; look the keys up in species-maps.json for the accepted name and the maps "
+               "with records. Names are normalised: accents removed, lower case, single spaces. A name with more than "
+               "one key belongs to more than one species (for example a name split since); show the choice.")
+
+
+def normalize_name(name: str) -> str:
+    """The same normalisation as the maps' search (taxonomy.normalize_alias)."""
+    import unicodedata
+    folded = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode("ascii")
+    return " ".join(folded.lower().replace("\u00d7", "x").split())
+
+
+def names_doc(catalog: Dict[str, Any], folder: Path, maps_doc: Dict[str, Any]) -> Dict[str, Any]:
+    """species-names.json from the fetched ``<id>.species_index.json`` and ``<id>.taxonomy_aliases.json`` files."""
+    with_records = set((maps_doc or {}).get("species", {}).keys()) if _valid(maps_doc) else set()
+    names: Dict[str, set] = {}
+    def add(norm: str, key: str) -> None:
+        if norm and " " in norm and key in with_records:  # species-level names only (genus + epithet at least)
+            names.setdefault(norm, set()).add(key)
+    for d in catalog.get("datasets", []) if isinstance(catalog, dict) else []:
+        mid = str(d.get("id", ""))
+        if not ID_RE.match(mid):
+            continue
+        si = _read(folder / f"{mid}.species_index.json")
+        if not si or not isinstance(si.get("species"), list):
+            continue
+        common = set()
+        for r in si["species"]:
+            if isinstance(r, dict) and r.get("key") not in (None, "") and r.get("name"):
+                add(normalize_name(r["name"]), str(r["key"]))
+                for v in r.get("vernacular") or []:
+                    common.add(normalize_name(v))
+        al = _read(folder / f"{mid}.taxonomy_aliases.json")
+        aliases = (al or {}).get("aliases") if isinstance(al, dict) else None
+        if isinstance(aliases, dict):
+            for norm, key in aliases.items():
+                n = normalize_name(norm)
+                if n not in common and key not in (None, ""):
+                    add(n, str(key))
+    return {"schema": NAMES_SCHEMA, "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "about": NAMES_ABOUT, "names": {n: sorted(k) for n, k in sorted(names.items())}}
+
+
 def list_manifests(catalog: Dict[str, Any]) -> List[str]:
     """"<id>\t<manifest key>" for every map of the catalog (bucket keys, no leading slash)."""
     out = []
@@ -216,7 +266,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     lk = sub.add_parser("layer-key", help="Print the bucket key of a manifest layer (exit 1 if none)")
     lk.add_argument("--manifest", type=Path, required=True)
     lk.add_argument("--layer", required=True)
+    bn = sub.add_parser("build-names", help="species-names.json from the catalog, fetched files and species-maps.json")
+    bn.add_argument("--catalog", type=Path, required=True)
+    bn.add_argument("--dir", type=Path, required=True)
+    bn.add_argument("--maps", type=Path, required=True)
+    bn.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
+    if args.cmd == "build-names":
+        out = names_doc(_read(args.catalog) or {}, args.dir, _read(args.maps) or {})
+        if not out["names"]:
+            print("no names", file=sys.stderr)
+            return 1
+        args.out.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+        print(json.dumps({"names": len(out["names"]), "bytes": args.out.stat().st_size}))
+        return 0
     if args.cmd == "list-manifests":
         print("\n".join(list_manifests(_read(args.catalog) or {})))
         return 0

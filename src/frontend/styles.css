@@ -916,6 +916,21 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 /* ------------------------------------------------------------------ */
 .share-sub { font-size: 0.92rem; margin: 1rem 0 0.2rem; }
 #share-modal .modal-card { width: min(520px, 100%); }
+/* 2026-12-13: Paste a species list */
+.checklist-open { display: inline-block; margin-top: 0.35rem; font-size: 0.8rem; }
+.checklist-card { width: min(860px, 100%); max-height: calc(100vh - 2rem); overflow: auto; }
+.checklist-card textarea { width: 100%; font: 0.82rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem; resize: vertical; }
+.checklist-card .btn-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.5rem 0; }
+.checklist-close { margin-left: auto; }
+.cl-summary { margin: 0.4rem 0; }
+.cl-links { list-style: none; padding: 0; margin: 0.3rem 0 0.6rem; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.cl-table-wrap { overflow-x: auto; }
+.cl-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.cl-table th, .cl-table td { text-align: left; vertical-align: top; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border-color); }
+.cl-chip { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.72rem; background: var(--bg-muted, #eef2f5); white-space: nowrap; }
+.cl-ok { background: #e3f4e8; color: #1d6b38; }
+.cl-syn { background: #e6eefb; color: #1f4f9a; }
+.cl-warn { background: #fdf0d9; color: #8a5300; }
 #share-embed-code { width: 100%; font: 0.75rem/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.4rem; resize: vertical; }
 .embed-bar, .embed-close { display: none; }
 body.embed .top-bar, body.embed .sidebar, body.embed .map-tools, body.embed #hud-engine { display: none !important; }
@@ -1216,12 +1231,13 @@ body.fig-open { overflow: hidden; }
 .fig-list { font-size: 0.85rem; padding-left: 1.2rem; }
 .fig-pin { display: inline-block; min-width: 1.2rem; text-align: center; background: #fbbf24; border-radius: 0.6rem; font-weight: 700; font-size: 0.75rem; }
 .fig-species { list-style: none; padding: 0; margin: 0; }
-.fig-species li { display: flex; align-items: center; gap: 0.35rem; margin: 0.2rem 0; }
+.fig-species li { display: flex; align-items: center; gap: 0.35rem; margin: 0.2rem 0; flex-wrap: wrap; }
 .fig-species input { flex: 1 1 auto; }
 .fig-pdf-row { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0; flex-wrap: wrap; }
 .fig-pdf-row input { width: 4.5rem; }
 .fig-read { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.45rem 0 0.2rem; }
 .fig-locs { margin: 0.35rem 0; }
+.fig-name-check { flex-basis: 100%; font-size: 0.76rem; margin: 0.1rem 0 0.25rem 1.6rem; } /* 2026-12-13 */
 .fig-locs li { display: flex; align-items: center; gap: 0.35rem; margin: 0.15rem 0; }
 .fig-locs input { flex: 1 1 auto; min-width: 0; }
 .fig-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #111827; flex: 0 0 auto; }

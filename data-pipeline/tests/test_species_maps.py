@@ -96,6 +96,34 @@ class SpeciesMapsTest(unittest.TestCase):
                 doc = sm.build(cat, t)
             self.assertEqual(doc["species"]["FL4M"][2], {"sensitive": 1})
 
+    def test_names_file(self):
+        # 2026-12-13: scientific names and synonyms -> species keys (species-names.json)
+        catalog = {"datasets": [{"id": "default", "title": "Killifish"}, {"id": "cichlidae", "title": "Cichlids"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            kil = index([("AOG", "Aphyosemion ogoense", 120), ("NOR", "Nothobranchius rachovii", 40), ("ZERO", "Fundulus unseen", 0)])
+            kil["species"][0]["vernacular"] = ["Ogowe killi"]
+            (d / "default.species_index.json").write_text(json.dumps(kil))
+            (d / "default.taxonomy_aliases.json").write_text(json.dumps({"aliases": {
+                "roloffia ogoensis": "AOG", "ogowe killi": "AOG", "aphyosemion ogoense": "AOG",
+                "fundulus unseen": "ZERO", "nothobranchius": "NOR", "aphyosemion pro parte": "AOG"}}))
+            (d / "cichlidae.species_index.json").write_text(json.dumps(index([("TIL", "Coptodon zillii", 900)])))
+            (d / "cichlidae.taxonomy_aliases.json").write_text(json.dumps({"aliases": {
+                "tilapia zillii": "TIL", "aphyosemion pro parte": "TIL", "coptodon zillii": "TIL"}}))
+            maps = sm.update(None, "default", "Killifish", "v1", kil)
+            maps = sm.update(maps, "cichlidae", "Cichlids", "v1", index([("TIL", "Coptodon zillii", 900)]))
+            names = sm.names_doc(catalog, d, maps)
+        self.assertEqual(names["schema"], "basinmap-species-names/1")
+        n = names["names"]
+        self.assertEqual(n["aphyosemion ogoense"], ["AOG"])
+        self.assertEqual(n["roloffia ogoensis"], ["AOG"], "synonyms resolve to the accepted species")
+        self.assertEqual(n["tilapia zillii"], ["TIL"])
+        self.assertEqual(n["aphyosemion pro parte"], ["AOG", "TIL"], "a name of two species keeps both")
+        self.assertNotIn("ogowe killi", n, "common names are left out")
+        self.assertNotIn("fundulus unseen", n, "species without records are left out")
+        self.assertNotIn("nothobranchius", n, "genus-only names are left out")
+        self.assertEqual(sm.normalize_name("  Aphyosémion   OGOENSE "), "aphyosemion ogoense")
+
 
 if __name__ == "__main__":
     unittest.main()

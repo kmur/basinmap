@@ -65,6 +65,7 @@
                      placeholder="e.g. Aphanius, Goodeidae, mosquitofish"
                      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-results" />
               <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
+              <button type="button" class="link-btn checklist-open" id="checklist-open">Paste a species list…</button>
             </div>
             <div class="form-row loc-search hidden" id="loc-search-row">
               <label for="loc-search">Find a locality</label>
@@ -446,6 +447,23 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <button id="export-cancel" class="btn btn-ghost" type="button">Cancel</button>
           </div>
         </form>
+      </div>
+
+      <div id="checklist-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="checklist-title">
+        <div class="modal-card checklist-card">
+          <h2 id="checklist-title">Species in a list or text</h2>
+          <p class="muted-note">Paste a species list, a table from a paper, a museum ledger or any text. Each species name is
+            looked up on every basinmap map, old names (synonyms) included. The text stays in this browser.</p>
+          <label for="checklist-text">Text with species names</label>
+          <textarea id="checklist-text" rows="7" spellcheck="false" placeholder="e.g. Roloffia ogoensis Radda, 1971; A. australe; Tilapia zillii"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn btn-small btn-primary" id="checklist-find">Find species</button>
+            <button type="button" class="btn btn-small btn-ghost" id="checklist-copy" hidden>Copy as a table</button>
+            <span class="muted-note" id="checklist-copy-note" role="status"></span>
+            <button type="button" class="btn btn-small btn-ghost checklist-close" id="checklist-close">Close</button>
+          </div>
+          <div id="checklist-results" class="checklist-results" aria-live="polite"></div>
+        </div>
       </div>
 
       <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-title">

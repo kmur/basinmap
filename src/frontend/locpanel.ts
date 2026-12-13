@@ -7,7 +7,7 @@ import { buildDwca, zipStore } from "./dwca.ts";
 import { sensitiveBadgeHtml, sensitiveText } from "./sensitive.ts";
 import { localitiesTable, parseProject, printableHtml, projectJson, tableCsv } from "./locexport.ts";
 import { openFigureWorkspace } from "./figurepanel.ts";
-import { KEY_PALETTE, LETTER_FONT, searchTaxa } from "./explore.ts";
+import { KEY_PALETTE, LETTER_FONT, normalizeAlias, searchTaxa } from "./explore.ts";
 import {
   FIELDS, FIELD_LABELS, acceptedRows, cleanName, matchName, speciesGroups, editRow, parsePair, pickTable, rowsAsTable,
   readTable, reviewRows, suggestMapping, summarize, swapRow, tableToText,
@@ -493,9 +493,27 @@ function open(): void {
 // 2026-12-12: points placed from a published map arrive as a table and replace the list (Undo placing restores it).
 let beforeFigure: { text: string; mapping: any; fixes: any; excluded: number[] } | null = null;
 
+/** A Digitise species name against the open map: for a synonym or common name, the label offered is the accepted
+ * species name (2026-12-13). Common names are matched whole, as written. */
+function figureNameCheck(name: string): { status: string; label: string; note: string } {
+  const entries: any[] = ctx && ctx.entries ? ctx.entries() || [] : [];
+  const accepted = (e: any) => {
+    const k = e && Array.isArray(e.speciesKeys) ? e.speciesKeys[0] : null;
+    const sp = k == null ? null : entries.find((x: any) => x.kind === "species" && Array.isArray(x.speciesKeys) && x.speciesKeys[0] === k);
+    return sp ? String(sp.label) : String((e && e.label) || "");
+  };
+  const norm = normalizeAlias(name);
+  const common = entries.find((e: any) => e.kind === "common" && e.norm === norm);
+  if (common) return { status: "common", label: accepted(common), note: String(common.detail || "") };
+  const m = matchName(name, entries, searchTaxa);
+  if ((m.status === "synonym" || m.status === "common" || m.status === "spelling") && m.entry) return { status: m.status, label: accepted(m.entry), note: m.note };
+  return { status: m.status, label: m.label, note: m.note };
+}
+
 function openFigure(): void {
   openFigureWorkspace({
     map: () => (ctx ? ctx.map : null),
+    checkName: figureNameCheck, // 2026-12-13
     listSize: () => st.rows.length,
     place: (figText: string, label: string, add: boolean) => {
       const replaced = st.rows.length;

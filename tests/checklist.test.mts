@@ -1,0 +1,76 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fallbackIndex, findMentions, foundTable, mapGroups, namesIndex, resolveMentions } from "../src/frontend/checklist.ts";
+
+// species-names.json and species-maps.json, small
+const names = namesIndex({ schema: "basinmap-species-names/1", names: {
+  "aphyosemion ogoense": ["AOG"], "roloffia ogoensis": ["AOG"], "aphyosemion australe": ["AAU"],
+  "nothobranchius rachovii": ["NRA"], "coptodon zillii": ["TIL"], "tilapia zillii": ["TIL"],
+  "fundulopanchax gardneri": ["FGA"], "fundulopanchax gardneri nigerianus": ["FGN"],
+  "haplochromis nubilus": ["HNU", "HNX"], "betta splendens": ["BSP"] } })!;
+const maps = { schema: "basinmap-species-maps/1",
+  maps: [{ id: "cichlidae", title: "Cichlids" }, { id: "default", title: "Killifish" }, { id: "gouramis-snakeheads", title: "Gouramis" }],
+  species: { AOG: ["Aphyosemion ogoense", [[1, 120, 9]]], AAU: ["Aphyosemion australe", [[1, 300, 20]]],
+    NRA: ["Nothobranchius rachovii", [[1, 40, 3]], { iucn: "EN", sensitive: 1 }], TIL: ["Coptodon zillii", [[0, 900, 80]]],
+    FGA: ["Fundulopanchax gardneri", [[1, 500, 30]]], FGN: ["Fundulopanchax gardneri nigerianus", [[1, 50, 4]]],
+    HNU: ["Haplochromis nubilus", [[0, 10, 2]]], HNX: ["Astatotilapia nubila", [[0, 30, 5]]], BSP: ["Betta splendens", [[2, 30, 1]]] } };
+const live = ["cichlidae", "default", "gouramis-snakeheads"];
+
+const TEXT = `Table 2. Species collected in the Ogooué basin (1978), after Testwriter et al.
+1. Roloffia ogoensis Radda, 1971 – Ivindo River, 3 specimens
+2. A. australe (Rachow, 1921) and Aphyosemion cf. australe from Lambaréné
+3. Fundulopanchax gardneri nigerianus (Clausen) ; F. gardneri
+4. Tilapia zillii, Haplochromis nubilus; Nothobranchius rachovi (misspelt)
+In the Ivindo the species were rare. Aphyo-
+semion ogoense again. Genus sp. not counted, Betta sp. neither. Betta splendens was in a market.`;
+
+test("names are found in pasted text, abbreviated genera expanded and hyphenated line ends joined", () => {
+  const m = findMentions(TEXT, names);
+  const byName = new Map(m.map((x) => [x.name, x]));
+  assert.deepEqual(m.map((x) => x.name), ["roloffia ogoensis", "aphyosemion australe", "fundulopanchax gardneri nigerianus",
+    "fundulopanchax gardneri", "tilapia zillii", "haplochromis nubilus", "nothobranchius rachovi", "aphyosemion ogoense", "betta splendens"]);
+  assert.equal(byName.get("aphyosemion australe")!.count, 2, "A. australe and Aphyosemion cf. australe");
+  assert.equal(byName.get("aphyosemion australe")!.written, "A. australe");
+  assert.equal(byName.get("fundulopanchax gardneri")!.written, "F. gardneri");
+  assert.ok(!m.some((x) => /^(table|species|in|genus) /.test(x.name)), "ordinary words are not names");
+});
+
+test("each name resolves to accepted names and maps; synonyms, names of two species and misspellings are shown as such", () => {
+  const found = resolveMentions(findMentions(TEXT, names), names, maps, live);
+  const f = new Map(found.map((x) => [x.name, x]));
+  assert.equal(f.get("roloffia ogoensis")!.status, "synonym");
+  assert.deepEqual(f.get("roloffia ogoensis")!.accepted, ["Aphyosemion ogoense"]);
+  assert.deepEqual(f.get("roloffia ogoensis")!.maps, [{ id: "default", title: "Killifish", records: 120, basins: 9 }]);
+  assert.equal(f.get("aphyosemion ogoense")!.status, "accepted");
+  assert.equal(f.get("tilapia zillii")!.accepted[0], "Coptodon zillii");
+  assert.equal(f.get("haplochromis nubilus")!.status, "several");
+  assert.deepEqual(f.get("haplochromis nubilus")!.accepted, ["Haplochromis nubilus", "Astatotilapia nubila"]);
+  assert.deepEqual(f.get("haplochromis nubilus")!.maps, [], "no map chosen for a name of two species");
+  const mis = f.get("nothobranchius rachovi")!;
+  assert.equal(mis.status, "spelling");
+  assert.equal(mis.suggestion, "nothobranchius rachovii");
+  assert.deepEqual(mis.maps, [], "a suggestion is not applied");
+  assert.deepEqual(f.get("fundulopanchax gardneri nigerianus")!.keys, ["FGN"], "subspecies kept when it is a known name");
+  assert.deepEqual(f.get("betta splendens")!.maps.map((h) => h.id), ["gouramis-snakeheads"]);
+  // per map: accepted and synonym names only, each species once
+  const groups = mapGroups(found);
+  assert.deepEqual(groups.map((g) => [g.id, g.keys.length]), [["default", 4], ["cichlidae", 1], ["gouramis-snakeheads", 1]]);
+  assert.deepEqual(groups[0].keys.sort(), ["AAU", "AOG", "FGA", "FGN"]);
+  const table = foundTable(found).trim().split("\n");
+  assert.equal(table.length, found.length + 1);
+  assert.match(table.find((r) => r.startsWith("Nothobranchius rachovi"))!, /spelling\? nothobranchius rachovii/);
+});
+
+test("a cf. or aff. name is listed but not opened on a map; a map not live is left out", () => {
+  const found = resolveMentions(findMentions("Aphyosemion cf. ogoense only. Betta splendens.", names), names, maps, ["default"]);
+  assert.equal(found[0].qualifier, "cf.");
+  assert.deepEqual(mapGroups(found), [], "cf. kept out of the map links; Betta's map is not live");
+});
+
+test("without species-names.json: accepted names from species-maps.json plus the open map's synonyms", () => {
+  const idx = fallbackIndex(maps, new Map([["roloffia ogoensis", ["AOG"]]]));
+  assert.deepEqual(idx.get("coptodon zillii"), ["TIL"]);
+  assert.deepEqual(idx.get("roloffia ogoensis"), ["AOG"]);
+  assert.equal(idx.get("tilapia zillii"), undefined);
+  assert.equal(namesIndex({ schema: "other" }), null);
+});

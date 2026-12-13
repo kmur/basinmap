@@ -222,7 +222,8 @@ export interface Mark { x: number; y: number; sp: number; doubt?: boolean; why?:
 }
 
 /** The placed points as a table for Your localities (tab-separated, with a header row). */
-export function marksToTable(marks: Mark[], names: string[], fit: Fit, precisionKm: number, citation: string, how: string): string {
+export function marksToTable(marks: Mark[], names: string[], fit: Fit, precisionKm: number, citation: string, how: string,
+  written: string[] = []): string {
   const withLoc = marks.some((m) => m.loc && m.loc.trim());
   const head = ["species", "decimalLatitude", "decimalLongitude", ...(withLoc ? ["locality"] : []), "coordinateUncertaintyInMeters", "associatedReferences", "georeferenceProtocol", "notes"];
   const clean = (s: string) => String(s || "").replace(/[\t\r\n]+/g, " ").trim();
@@ -230,7 +231,9 @@ export function marksToTable(marks: Mark[], names: string[], fit: Fit, precision
   marks.forEach((m, i) => {
     const [lon, lat] = toLonLat(fit, m.x, m.y);
     const unc = uncertaintyM(precisionKm, fit.rmsKm, pixelKm(fit, m.x, m.y));
-    const note = `figure mark ${i + 1} at pixel ${Math.round(m.x)}, ${Math.round(m.y)}${m.loc && m.loc.trim() ? "; locality as labelled on the figure" : ""}`;
+    const w = (written[m.sp - 1] || "").trim();
+    const asWritten = w && w !== (names[m.sp - 1] || "").trim() ? `; species written as ${w} on the figure` : ""; // 2026-12-13
+    const note = `figure mark ${i + 1} at pixel ${Math.round(m.x)}, ${Math.round(m.y)}${m.loc && m.loc.trim() ? "; locality as labelled on the figure" : ""}${asWritten}`;
     lines.push([clean(names[m.sp - 1] || `Species ${m.sp}`), lat.toFixed(5), lon.toFixed(5), ...(withLoc ? [clean(m.loc || "")] : []), String(unc), clean(citation),
       clean(how), note].join("\t"));
   });

@@ -100,3 +100,13 @@ test("localities read from labels go in a locality column, only when there are a
   assert.equal(t[2].split("\t")[3], "");
   assert.match(t[1], /locality as labelled on the figure/);
 });
+
+test("a name taken from the taxonomy keeps the figure's wording in the notes (2026-12-13)", async () => {
+  const F = await import("../src/frontend/figuremap.ts");
+  const fit = F.fitGrid(0, 10, 100, 11, 0, 50, 100, 49)!;
+  const t = F.marksToTable([{ x: 10, y: 10, sp: 1 }, { x: 20, y: 20, sp: 2 }], ["Aphyosemion ogoense", "Aphyosemion australe"], fit, 5, "Ref", "how",
+    ["Roloffia ogoensis", "Aphyosemion australe"]).trim().split("\n");
+  assert.match(t[1], /species written as Roloffia ogoensis on the figure/);
+  assert.ok(!/written as/.test(t[2]), "unchanged names say nothing");
+  assert.equal(t[1].split("\t")[0], "Aphyosemion ogoense");
+});

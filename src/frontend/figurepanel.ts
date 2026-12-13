@@ -27,8 +27,11 @@ const MAX_BYTES = 60 * 1024 * 1024;
 const OVERLAY_MAX_PX = 2048;
 const HIT_PX = 9;
 
+interface NameCheck { status: string; label: string; note: string } // localities.matchName's answer
+
 interface Hooks {
   map: () => any;
+  checkName?: (name: string) => NameCheck; // 2026-12-13: a species name against the open map's taxonomy
   place: (text: string, label: string, add: boolean) => { replaced: number };
   undoPlace: () => void;
   listSize: () => number;
@@ -47,6 +50,7 @@ interface WS {
   ticks: Tick[];
   marks: Mark[];
   names: string[];
+  written: string[]; // a name as written on the figure, kept when the accepted name was taken instead
   sp: number;
   mode: "align" | "tick" | "mark" | "like" | "pan" | "crop";
   pending: { x: number; y: number; kind: "pair" | "tick" } | null;
@@ -73,7 +77,7 @@ interface WS {
 
 const ws: WS = {
   citation: "", unknown: false, credit: "", img: null, url: "", name: "", w: 0, h: 0, pairs: [], ticks: [], marks: [],
-  names: ["Species 1"], sp: 1, mode: "align", pending: null, view: { s: 1, ox: 0, oy: 0 }, undo: [], precision: "town", fit: null,
+  names: ["Species 1"], written: [], sp: 1, mode: "align", pending: null, view: { s: 1, ox: 0, oy: 0 }, undo: [], precision: "town", fit: null,
   overlay: { on: false, opacity: 0.6, paper: true, url: "", paperUrl: "" }, picking: false, placedText: "", confirmReplace: false,
   descs: null, scale: 1, hints: [], findNote: "", workFor: null, pdf: null, crop: null, ocrNote: "", entries: [], reading: false, ocrLang: "",
 };
@@ -222,7 +226,7 @@ function renderSide(): void {
       <ol class="fig-species">${ws.names.map((n, k) => `<li><span class="fig-dot" style="background:${colour(k + 1)}"></span>
         <button type="button" class="link-btn${ws.sp === k + 1 ? " fig-current" : ""}" data-pick-sp="${k + 1}" aria-pressed="${ws.sp === k + 1}">${k + 1}</button>
         <input type="text" data-sp-name="${k + 1}" value="${esc(n)}" aria-label="Name of species ${k + 1}"${ws.hints[k] ? ` title="${esc(ws.hints[k])}"` : ""} />
-        <span class="muted">${counts[k]} mark${counts[k] === 1 ? "" : "s"}${ws.hints[k] ? ` · ${esc(ws.hints[k])}` : ""}</span></li>`).join("")}</ol>
+        <span class="muted">${counts[k]} mark${counts[k] === 1 ? "" : "s"}${ws.hints[k] ? ` · ${esc(ws.hints[k])}` : ""}</span>${nameCheckHtml(n, k)}</li>`).join("")}</ol>
       ${ws.names.length < 9 ? `<button type="button" class="btn btn-small btn-ghost" id="fig-add-sp">Add a species</button>` : ""}
       ${readable ? `<div class="fig-read"><button type="button" class="btn btn-small" id="fig-read"${ws.reading ? " disabled" : ""}
         title="Text recognition in this browser: the figure is not sent anywhere">${ws.reading ? "Reading…" : "Read the legend and labels"}</button>
@@ -295,8 +299,16 @@ function bindSide(): void {
   side.querySelectorAll("[data-del-pair]").forEach((b: any) => b.addEventListener("click", () => { snapshot(); ws.pairs.splice(Number(b.dataset.delPair), 1); refit(); renderSide(); draw(); }));
   side.querySelectorAll("[data-del-tick]").forEach((b: any) => b.addEventListener("click", () => { snapshot(); ws.ticks.splice(Number(b.dataset.delTick), 1); refit(); renderSide(); draw(); }));
   side.querySelectorAll("[data-pick-sp]").forEach((b: any) => b.addEventListener("click", () => { ws.sp = Number(b.dataset.pickSp); ws.mode = "mark"; renderSide(); draw(); }));
+  side.querySelectorAll("[data-sp-name]").forEach((i: any) => i.addEventListener("change", () => renderSide()));
+  side.querySelectorAll("[data-use-name]").forEach((b: any) => b.addEventListener("click", () => {
+    const k = Number(b.dataset.useName);
+    if (!ws.written[k]) ws.written[k] = ws.names[k];
+    ws.names[k] = String(b.dataset.label || "").slice(0, 120);
+    renderSide();
+  }));
   side.querySelectorAll("[data-sp-name]").forEach((i: any) => i.addEventListener("input", () => {
     ws.names[Number(i.dataset.spName) - 1] = String(i.value || "").slice(0, 120);
+    ws.written[Number(i.dataset.spName) - 1] = ""; // typed by hand: no longer the figure's wording
   }));
   on("fig-add-sp", "click", () => { ws.names.push(`Species ${ws.names.length + 1}`); ws.sp = ws.names.length; renderSide(); });
   on("fig-pending-cancel", "click", () => { ws.pending = null; renderSide(); draw(); });
@@ -369,7 +381,7 @@ function place(confirmed: boolean, add: boolean): void {
   if (!confirmed && hooks.listSize() > 0 && !ws.placedText) { ws.confirmReplace = true; renderSide(); return; }
   ws.confirmReplace = false;
   const how = howText(ws.fit, precisionLabel(), ws.pairs.length);
-  const text = marksToTable(ws.marks, ws.names, ws.fit, precisionKm(), sourceText(), how);
+  const text = marksToTable(ws.marks, ws.names, ws.fit, precisionKm(), sourceText(), how, ws.written);
   hooks.place(text, `${ws.marks.length} points placed from ${ws.unknown ? "a figure of unknown source" : "the figure"}${add ? ", added to your list" : ""}`, add);
   ws.placedText = text;
   renderSide();
@@ -683,7 +695,7 @@ function saveWork(): void {
   if (!ws.img) return;
   const doc = { schema: WORK_SCHEMA, app: "basinmap.org", about: "Digitise a published map: the work on one figure. The figure itself is not in this file.",
     image: { name: ws.name, w: ws.w, h: ws.h }, citation: ws.citation, unknown: ws.unknown, credit: ws.credit,
-    pairs: ws.pairs, ticks: ws.ticks, marks: ws.marks, names: ws.names, hints: ws.hints, precision: ws.precision, saved: new Date().toISOString() };
+    pairs: ws.pairs, ticks: ws.ticks, marks: ws.marks, names: ws.names, written: ws.written, hints: ws.hints, precision: ws.precision, saved: new Date().toISOString() };
   const blob = new Blob([JSON.stringify(doc, null, 1) + "\n"], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -714,6 +726,7 @@ export function parseWork(text: string): any | null {
       ...(Array.isArray(m.label) && m.label.length === 4 && m.label.every((v: any) => Number.isFinite(Number(v))) ? { label: m.label.map(Number) } : {}),
       ...(typeof m.loc === "string" ? { loc: m.loc.slice(0, 120) } : {}) })).filter((m: any) => inImg(m.x, m.y)).slice(0, 20000),
     names: (Array.isArray(d.names) ? d.names : []).map((n: any) => String(n || "").slice(0, 120)).slice(0, 9),
+    written: (Array.isArray(d.written) ? d.written : []).map((n: any) => String(n || "").slice(0, 120)).slice(0, 9),
     hints: (Array.isArray(d.hints) ? d.hints : []).map((n: any) => String(n || "").slice(0, 60)).slice(0, 9),
     precision: PRECISIONS.some((p) => p.id === d.precision) ? d.precision : "town",
   };
@@ -723,7 +736,7 @@ async function openWork(f: File): Promise<void> {
   const w = parseWork(await f.text());
   if (!w) { ws.findNote = "That file is not a work file from Digitise a published map."; renderSide(); return; }
   Object.assign(ws, { citation: w.citation, unknown: w.unknown, credit: w.credit, pairs: w.pairs, ticks: w.ticks, marks: w.marks,
-    names: w.names.length ? w.names : ["Species 1"], hints: w.hints, precision: w.precision, undo: [], pending: null, placedText: "" });
+    names: w.names.length ? w.names : ["Species 1"], written: w.written || [], hints: w.hints, precision: w.precision, undo: [], pending: null, placedText: "" });
   const same = ws.img && ws.w === w.image.w && ws.h === w.image.h;
   ws.workFor = same ? null : w.image;
   if (!same) { ws.img = null; ws.descs = null; }
@@ -731,6 +744,26 @@ async function openWork(f: File): Promise<void> {
   ws.findNote = same ? `Opened the work file: ${w.marks.length} marks.` : "";
   draw();
   renderSide();
+}
+
+// --- species names against the map's taxonomy (2026-12-13) -------------------------------------------------
+
+/** A line under a species name: in this map, a synonym or common name (with the accepted name to take), a
+ * possible misspelling, or not in this map. Placeholder names ("Species 2") get none. */
+function nameCheckHtml(name: string, k: number): string {
+  const n = String(name || "").trim();
+  if (!hooks || !hooks.checkName || !n || /^Species \d+$/.test(n)) return "";
+  const c = hooks.checkName(n);
+  const was = ws.written[k] && ws.written[k] !== n ? ` <span class="muted">(written ${esc(ws.written[k])} on the figure)</span>` : "";
+  const use = (label: string) => `<button type="button" class="link-btn" data-use-name="${k}" data-label="${esc(label)}">Use ${esc(label)}</button>`;
+  let body = "";
+  if (c.status === "exact") body = `<span class="cl-chip cl-ok">in this map</span>${was}`;
+  else if (c.status === "synonym") body = `<span class="cl-chip cl-syn">synonym</span> ${esc(c.note)} · ${use(c.label)}`;
+  else if (c.status === "common") body = `<span class="cl-chip cl-syn">common name</span> ${esc(c.note)} · ${use(c.label)}`;
+  else if (c.status === "spelling") body = `<span class="cl-chip cl-warn">spelling?</span> ${use(c.label)}`;
+  else if (c.status === "genus") body = `<span class="muted">${esc(c.note)}</span>`;
+  else if (c.status === "none") body = `<span class="muted">Not in this map's species list (it may be on another map).</span>`;
+  return body ? `<div class="fig-name-check">${body}</div>` : "";
 }
 
 // --- PDF pages and cropping (phase 3) ------------------------------------------------------------------------

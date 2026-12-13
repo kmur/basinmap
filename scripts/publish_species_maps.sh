@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 2026-12-12: rebuild releases/species-maps.json (which live maps have each species) from the live catalog
-# and upload it. Called by switch-release.yml and retire-map.yml after they write releases/datasets.json.
+# and upload it; 2026-12-13: also releases/species-names.json (scientific names and synonyms -> species keys).
+# Called by switch-release.yml and retire-map.yml after they write releases/datasets.json.
 # Rebuilt in full each time (one manifest and one species index per map), so it is always in step with
 # the catalog and needs no backfill. A failure here warns and leaves the old file; it never fails the switch.
 # Usage: scripts/publish_species_maps.sh <bucket> <catalog file>
@@ -17,12 +18,25 @@ while IFS=$'\t' read -r id mkey; do
   if sk=$(python3 data-pipeline/species_maps.py layer-key --manifest "$DIR/${id}.manifest.json" --layer sensitive); then
     npx wrangler r2 object get "${BUCKET}/${sk}" --remote --file "$DIR/${id}.sensitive.json" >/dev/null 2>&1 || true
   fi
+  # 2026-12-13: synonyms, for species-names.json
+  if ak=$(python3 data-pipeline/species_maps.py layer-key --manifest "$DIR/${id}.manifest.json" --layer taxonomy_aliases); then
+    npx wrangler r2 object get "${BUCKET}/${ak}" --remote --file "$DIR/${id}.taxonomy_aliases.json" >/dev/null 2>&1 || true
+  fi
 done < "$DIR/list.tsv"
 if python3 data-pipeline/species_maps.py build --catalog "$CATALOG" --dir "$DIR" --out "$DIR/species-maps.json"; then
   npx wrangler r2 object put "${BUCKET}/releases/species-maps.json" --remote --file "$DIR/species-maps.json" \
     --cache-control "public, max-age=300" --content-type application/json \
     && echo "species-maps.json updated" \
     || echo "::warning::species-maps.json could not be uploaded"
+  # 2026-12-13: names (accepted names and synonyms) -> species keys, for pasted lists and the extension
+  if python3 data-pipeline/species_maps.py build-names --catalog "$CATALOG" --dir "$DIR" --maps "$DIR/species-maps.json" --out "$DIR/species-names.json"; then
+    npx wrangler r2 object put "${BUCKET}/releases/species-names.json" --remote --file "$DIR/species-names.json" \
+      --cache-control "public, max-age=300" --content-type application/json \
+      && echo "species-names.json updated" \
+      || echo "::warning::species-names.json could not be uploaded"
+  else
+    echo "::warning::species-names.json not rebuilt"
+  fi
 else
   echo "::warning::species-maps.json not rebuilt"
 fi

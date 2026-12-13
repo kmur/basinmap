@@ -48,6 +48,21 @@ Only species with records are included. Keys are Catalogue of
 Life IDs from the release named in `taxonomy`; if you use another release, match on the name too. A link to
 `https://basinmap.org/?species=<ID>` opens the right map.
 
+Beside it, **`/releases/species-names.json`** turns a scientific name as written (in a paper, on a web page, in an
+old field guide) into those keys, so a reader can resolve old names too without fetching every map's taxonomy:
+
+```json
+{"schema": "basinmap-species-names/1",
+ "names": {"roloffia ogoensis": ["<ID>"], "aphyosemion ogoense": ["<ID>"], "haplochromis nubilus": ["<ID>", "<ID>"]}}
+```
+
+Names are accepted names and synonyms from each map's taxonomy, at species level or below (common names are left
+out), normalised: accents removed, lower case, single spaces. Look each key up in `species-maps.json` for the
+accepted name and the maps; a name equal to the key's accepted name is accepted, any other is a synonym. A name with
+more than one key belongs to more than one species (typically one split since); show the choice rather than picking
+one. Only species with records are included. This file is rebuilt with `species-maps.json`. The site's "Paste a
+species list" (under Search) uses both files and runs in the browser.
+
 Threatened and traded species are generalised in the public files: the map shows them at basin level only.
 
 ## Python

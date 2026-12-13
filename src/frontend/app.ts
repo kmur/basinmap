@@ -129,6 +129,7 @@ import {
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
+import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
@@ -1723,6 +1724,27 @@ function loadSpeciesMaps(): Promise<any> {
       .catch(() => null);
   }
   return speciesMapsLoading;
+}
+
+let speciesNamesLoading: Promise<any> | null = null;
+
+/** releases/species-names.json (scientific names and synonyms -> species keys, 2026-12-13), once; null when missing. */
+function loadSpeciesNames(): Promise<any> {
+  if (!speciesNamesLoading) {
+    speciesNamesLoading = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/species-names.json"), 15000)
+      .then((doc: any) => (doc && doc.schema === "basinmap-species-names/1" ? doc : null))
+      .catch(() => null);
+  }
+  return speciesNamesLoading;
+}
+
+/** The open map's species names and synonyms (normalised) -> species keys, for the species list without species-names.json. */
+function openMapNames(): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const e of state.taxonEntries || []) {
+    if ((e.kind === "species" || e.kind === "synonym") && Array.isArray(e.speciesKeys)) out.set(e.norm, e.speciesKeys.map(String));
+  }
+  return out;
 }
 
 /** "Also in" on a species page: the other live maps with records of it. */
@@ -4185,6 +4207,7 @@ function bindStage10Controls(): void {
     if (e.key !== "Escape") return;
     if (!getEl("export-modal")?.classList.contains("hidden")) closeExportModal();
     else if (!getEl("share-modal")?.classList.contains("hidden")) closeShareModal();
+    else if (checklistOpen()) closeChecklist();
     else if (!getEl("report-drawer")?.classList.contains("hidden")) closeReportDrawer();
   });
 }
@@ -6720,6 +6743,8 @@ async function bootstrap(): Promise<void> {
     || null);
   renderDatasetSelector();
   renderFeatured();
+  initChecklist({ loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, liveIds: () => state.datasets.map((d) => d.id),
+    openMapNames, linkFor: (params) => `${window.location.pathname}?${new URLSearchParams(params).toString().replace(/%2C/g, ",")}` });
 
   const manifestUrl = resolveDataUrl(state.publicDataUrl, state.dataset ? state.dataset.manifest_path : "/releases/manifest.json");
   const manifest: ReleaseManifest = await fetchJsonWithTimeout(manifestUrl, 5000);
