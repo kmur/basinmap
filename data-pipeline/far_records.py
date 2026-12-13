@@ -1,0 +1,101 @@
+"""Records far from the rest of their species' records (2026-12-12).
+
+An occasional GBIF record lies far outside everything else known for its species: an aquarium-bred
+specimen georeferenced to the aquarium (a Lake Tanganyika killifish "bred at Dallas Aq."), a mislabelled
+museum jar, swapped coordinates. Such a record puts the species on another continent's basin list.
+
+A record of a species with at least ``MIN_RECORDS`` records is flagged when it is **isolated** (fewer than
+``NEAR_MIN`` other records of the species between ``SAME_SPOT_KM`` and ``NEAR_KM`` away: duplicates at the
+same spot, such as several lots of one aquarium batch, do not count as neighbours) and either
+  * **far**: more than ``FACTOR`` times the species' typical distance (median distance of its records from
+    their median position, at least ``FLOOR_KM``) from that median position, or
+  * its locality text says it was bred or kept in captivity (aquarium, pet shop, "bred at"...).
+Records stated as introduced (establishmentMeans) are never flagged: someone vouched for them, and real
+introduced populations come with many records, so isolation protects them too.
+
+Flagged records are kept: the map hides them by default and can show them, basin lists mark species known
+there only from such records, and the build summary counts them. A map definition can turn this off
+(``flag_far_records: false``: the invasive watch list, where a lone record in a new river is the point).
+"""
+from __future__ import annotations
+
+import math
+import re
+from collections import defaultdict
+from typing import Any, Dict, List, Sequence, Tuple
+
+MIN_RECORDS = 10
+FACTOR = 10.0
+FLOOR_KM = 50.0
+NEAR_KM = 100.0
+NEAR_MIN = 3
+SAME_SPOT_KM = 1.0
+CELL_DEG = 1.0
+EXEMPT = {"introduced", "naturalised", "invasive", "managed"}
+
+FAR = 1      # tile value: far from the species' other records
+CAPTIVE = 2  # tile value: isolated, and the locality says aquarium / captive bred
+
+_CAPTIVE = re.compile(r"\b(aquari(um|a|en)|aq\.|captiv(e|ity)|pet ?(shop|store)|bred (at|in)|zoo(logical garden)?\b|"
+                      r"laboratory stock|lab stock)", re.I)
+
+
+def captive_text(locality: str) -> bool:
+    """Does a locality say the animal was bred or kept in captivity?"""
+    return bool(_CAPTIVE.search(locality or ""))
+
+
+def _km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(a)))
+
+
+def _median(v: List[float]) -> float:
+    s = sorted(v)
+    n = len(s)
+    return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+
+
+def _near_count(i: int, pts: List[Tuple[float, float]], grid: Dict[Tuple[int, int], List[int]], limit: int) -> int:
+    """Other records more than SAME_SPOT_KM and at most NEAR_KM from record i (stops counting at ``limit``)."""
+    lon, lat = pts[i]
+    dlat = NEAR_KM / 111.0
+    dlon = NEAR_KM / max(1.0, 111.0 * math.cos(math.radians(min(85.0, abs(lat)))))
+    n = 0
+    for cx in range(int(math.floor((lon - dlon) / CELL_DEG)), int(math.floor((lon + dlon) / CELL_DEG)) + 1):
+        for cy in range(int(math.floor((lat - dlat) / CELL_DEG)), int(math.floor((lat + dlat) / CELL_DEG)) + 1):
+            for j in grid.get((cx, cy), ()):
+                if j != i and SAME_SPOT_KM < _km(lon, lat, pts[j][0], pts[j][1]) <= NEAR_KM:
+                    n += 1
+                    if n >= limit:
+                        return n
+    return n
+
+
+def flag_far(points: Sequence[Tuple[float, float, Dict[str, Any]]], captive: Sequence[bool]) -> Dict[int, int]:
+    """{index into points: FAR or CAPTIVE} for flagged records. ``captive[i]``: locality says captive."""
+    by_species: Dict[Any, List[int]] = defaultdict(list)
+    for i, (_, _, p) in enumerate(points):
+        sk = p.get("speciesKey")
+        if sk and str(p.get("establishmentMeans") or "").lower() not in EXEMPT:
+            by_species[sk].append(i)
+    out: Dict[int, int] = {}
+    for idx in by_species.values():
+        if len(idx) < MIN_RECORDS:
+            continue
+        pts = [(points[i][0], points[i][1]) for i in idx]
+        clon, clat = _median([p[0] for p in pts]), _median([p[1] for p in pts])
+        dist = [_km(clon, clat, lon, lat) for lon, lat in pts]
+        limit_km = FACTOR * max(FLOOR_KM, _median(dist))
+        candidates = [k for k in range(len(idx)) if dist[k] > limit_km or captive[idx[k]]]
+        if not candidates:
+            continue
+        grid: Dict[Tuple[int, int], List[int]] = defaultdict(list)
+        for k, (lon, lat) in enumerate(pts):
+            grid[(int(math.floor(lon / CELL_DEG)), int(math.floor(lat / CELL_DEG)))].append(k)
+        for k in candidates:
+            if _near_count(k, pts, grid, NEAR_MIN) < NEAR_MIN:
+                out[idx[k]] = FAR if dist[k] > limit_km else CAPTIVE
+    return out

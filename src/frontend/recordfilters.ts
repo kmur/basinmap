@@ -17,6 +17,9 @@ export interface RecordFilters {
   maxUncertainty: number; // metres; 0 = any (records without a stated uncertainty are kept)
   photosOnly?: boolean; // 2026-12-11: records with a photo on GBIF (releases whose tiles carry "photo")
   minConfidence?: string; // 2026-12-11: "", "medium" or "high" (confidence.ts)
+  // 2026-12-12: show records flagged far from their species' other records (hidden by default; farrecords.ts).
+  // Not a filter: filtersActive() and recordFilterClauses() ignore it, the address keeps it ("fa=1").
+  showFar?: boolean;
 }
 
 export const ESTABLISHMENT_OPTIONS: { code: string; label: string }[] = [
@@ -154,6 +157,7 @@ export function describeFilters(f: RecordFilters): string {
   if (f.photosOnly) parts.push("with photos");
   if (f.minConfidence === "high") parts.push("high confidence only");
   else if (f.minConfidence === "medium") parts.push("medium or high confidence");
+  if (f.showFar) parts.push("including records far from their species' other records");
   if (f.maxUncertainty > 0) parts.push(`location uncertainty at most ${f.maxUncertainty >= 1000 ? `${f.maxUncertainty / 1000} km` : `${f.maxUncertainty} m`}`);
   return parts.length ? `GBIF records: ${parts.join("; ")}` : "";
 }
@@ -173,6 +177,7 @@ export function encodeFilters(f: RecordFilters): string {
   if (f.maxUncertainty > 0) parts.push(`p=${f.maxUncertainty}`);
   if (f.photosOnly) parts.push("ph=1");
   if (f.minConfidence === "medium" || f.minConfidence === "high") parts.push(`cf=${f.minConfidence[0]}`);
+  if (f.showFar) parts.push("fa=1");
   return parts.join(";");
 }
 
@@ -198,6 +203,7 @@ export function decodeFilters(s: string): RecordFilters {
     if (k === "p" && UNCERTAINTY_OPTIONS.includes(Number(v))) f.maxUncertainty = Number(v);
     if (k === "ph") f.photosOnly = v === "1";
     if (k === "cf") f.minConfidence = v === "h" ? "high" : v === "m" ? "medium" : "";
+    if (k === "fa") f.showFar = v === "1";
   }
   return f;
 }

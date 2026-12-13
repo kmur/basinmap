@@ -97,6 +97,7 @@ OCCURRENCE_POINT_FIELDS = {
     "snap_m": "Number",  # Stage 16 part 3: metres snapped to the nearest basin (absent when inside a polygon)
     "cc": "String",  # 2026-12-12: GBIF countryCode, for showing one place's records (absent when unknown)
     "adm1": "String",  # 2026-12-12: state or province code from states.json (absent when none)
+    "far": "Number",  # 2026-12-12: 1 far from the species' other records, 2 isolated with an aquarium/captive locality
 }
 
 
@@ -270,6 +271,13 @@ def build_occurrence_tiles(
     """
     tiles: Dict[Tuple[int, int, int], bytes] = {}
     world = [(lon_to_tile_x(lon, 0), lat_to_tile_y(lat, 0)) for lon, lat, _ in points]
+    # 2026-12-12: records flagged "far" (far_records.py) stay out of the overview bins, so a lone bad record does
+    # not draw a dot on another continent at world zooms; record zooms keep them (the map hides them by default).
+    all_points, all_world = points, world
+    if any(p.get("far") for _, _, p in points):
+        keep = [i for i, (_, _, p) in enumerate(points) if not p.get("far")]
+        points = [all_points[i] for i in keep]
+        world = [all_world[i] for i in keep]
 
     for z in range(min_zoom, min(point_min_zoom, max_zoom + 1)):
         cz = z + bin_shift
@@ -361,6 +369,7 @@ def build_occurrence_tiles(
         for (tx, ty), layers in layers_by_tile.items():
             tiles[(z, tx, ty)] = gzip.compress(encode_mvt_tile(layers), mtime=0)
 
+    points, world = all_points, all_world
     for z in range(max(min_zoom, point_min_zoom), max_zoom + 1):
         scale = float(1 << z)
         n = 1 << z

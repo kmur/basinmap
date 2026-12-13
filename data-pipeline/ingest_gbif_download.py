@@ -109,6 +109,7 @@ from basin_levels import (  # noqa: E402
 from griis import SOURCE as GRIIS_SOURCE, build_griis  # noqa: E402
 from network import write_network  # noqa: E402
 from spread import cooccurrence, profiles, species_basins  # noqa: E402
+import far_records  # noqa: E402
 from alerts import write_all as write_alerts  # noqa: E402
 from establishment import FIELD_DEFINITIONS as ESTABLISHMENT_FIELDS, add_statement, add_year, basin_totals  # noqa: E402
 from release_tiling import (  # noqa: E402
@@ -751,6 +752,7 @@ def build_release_from_download(
     island_basins: bool = True,
     admin1: Optional[Path] = None,
     admin1_near_km: float = 10.0,
+    flag_far_records: bool = True,
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -819,6 +821,7 @@ def build_release_from_download(
     # --- Spatial join & aggregation --------------------------------------------------------
     agg: Dict[int, Dict[str, Any]] = {}
     points: List[Tuple[float, float, Dict[str, Any]]] = []
+    captive_flags: List[bool] = []  # 2026-12-12: per point, does its locality say aquarium / captive bred (far_records.py)
     locality_rows: List[Tuple[float, float, str, Any, str, Any, str]] = []  # 2026-12-11: locality-name index
     unassigned = 0
     skipped = 0
@@ -895,6 +898,7 @@ def build_release_from_download(
             # 2026-12-12: the record's place, so the map can show one country or state alone ("adm1" added below)
             "cc": "" if (rec.get("countryCode") or "").upper() in ("", "ZZ") else rec["countryCode"].upper(),
         }))
+        captive_flags.append(far_records.captive_text(rec.get("locality", "")))
         if rec.get("locality"):
             locality_rows.append((rec["lon"], rec["lat"], rec["locality"], sk or "", rec.get("countryCode", ""), rec["gbifID"], hybas_id or ""))
         if bidx is None:
@@ -1031,6 +1035,35 @@ def build_release_from_download(
         f"{coastal_snap_km:g} km, on land within {land_snap_km:g} km); {skipped:,} without valid coordinates)")
     log(f"left out: {excluded_fossil:,} paleontology records; {dropped_offshore:,} records at sea more than "
         f"{offshore_max_km:g} km from the shore" + ("" if landmask_info else " (no land mask: offshore check skipped)"))
+    # 2026-12-12: records far from the rest of their species' records (far_records.py) are kept and flagged:
+    # "far" in the tiles (hidden on the map by default), a count per species in each basin list, and the
+    # build summary. A failure here only skips the flags.
+    far_count = 0
+    far_species: Dict[str, int] = defaultdict(int)
+    far_countries: Dict[str, int] = defaultdict(int)
+    if flag_far_records:
+        try:
+            t0 = time.time()
+            far = far_records.flag_far(points, captive_flags)
+            bidx_of = {b["properties"]["hybas_id"]: i for i, b in enumerate(basins)}
+            for i, kind in far.items():
+                pr = points[i][2]
+                pr["far"] = kind
+                sk = pr.get("speciesKey")
+                tot = species_totals.get(sk) or {}
+                far_species[tot.get("name") or pr.get("scientificName") or "(no name)"] += 1
+                far_countries[pr.get("cc") or "(none)"] += 1
+                b = bidx_of.get(pr.get("hybas_id")) if pr.get("hybas_id") else None
+                if b is not None and b in agg:
+                    sp = agg[b]["species"].get(sk)
+                    if sp is not None:
+                        sp["far"] = int(sp.get("far", 0)) + 1
+            far_count = len(far)
+            log(f"far from their species' other records: {far_count:,} records flagged (hidden on the map by default; "
+                f"{sum(1 for k in far.values() if k == far_records.CAPTIVE):,} by aquarium/captive locality) "
+                f"({time.time() - t0:.0f} s)")
+        except Exception as err:  # never fail a build over the flags
+            log(f"warning: far-record check skipped: {err}")
     if coastal_hist:
         log(f"distance of records outside basins to the nearest basin: {coastal_hist}")
     if landmask_info:
@@ -1460,6 +1493,9 @@ def build_release_from_download(
                                          if (iucn_map.get(str(k)) or v["iucn"]) in THREATENED_IUCN)}),
             "unassigned_kept": unassigned if keep_unassigned else 0,
             "excluded_fossil": excluded_fossil,
+            "flag_far_records": bool(flag_far_records),
+            **({"far_records": far_count, "far_records_species": top_counts(far_species, 25),
+                "far_records_countries": top_counts(far_countries, 25)} if flag_far_records else {}),
             **({"offshore_max_km": offshore_max_km, "dropped_offshore": dropped_offshore,
                 "dropped_offshore_species": top_counts(offshore_species, 25),
                 "dropped_offshore_countries": top_counts(offshore_countries, 25),
@@ -1648,6 +1684,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         s.add_argument("--offshore-max-km", type=float, default=1.0,
                        help="With --landmask, leave out records at sea more than this many km from the shoreline "
                             "(0 = keep them all)")
+        s.add_argument("--no-far-record-flags", dest="flag_far_records", action="store_false",
+                       help="Do not flag records far from the rest of their species' records (far_records.py); "
+                            "for maps where a lone record in a new place is the point (invasive watch list)")
         s.add_argument("--no-island-basins", dest="island_basins", action="store_false",
                        help="Do not count records on islands HydroBASINS leaves out in stand-in island basins (GSHHG)")
         s.add_argument("--keep-unassigned", action="store_true",
@@ -1733,6 +1772,7 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         island_basins=args.island_basins,
         admin1=args.admin1 if args.admin1 and (Path(args.admin1).exists()) else None,
         admin1_near_km=args.admin1_near_km,
+        flag_far_records=args.flag_far_records,
     )
 
 

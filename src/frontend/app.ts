@@ -125,6 +125,7 @@ import {
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
+import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
@@ -609,7 +610,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "" };
     const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} ${farBadgeHtml(sp, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
     const introList = introducedSpecies(shard.species || []);
@@ -963,7 +964,7 @@ function renderReport(): void {
   const threatenedSpecies = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const rows = species
     .map((sp: any) => `<tr>
-        <td>${speciesNameLink(sp.taxonKey, sp.scientificName)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)}</td>
+        <td>${speciesNameLink(sp.taxonKey, sp.scientificName)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}</td>
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
@@ -3177,7 +3178,7 @@ function collectView(withReport: boolean): ViewState {
     terrain: state.terrain3d ? state.exaggeration : undefined,
     opacity: opacityDiff(state.opacity),
     pin: state.pinned ? pinParam() : undefined,
-    records: filtersActive(state.recordFilters) ? encodeFilters(state.recordFilters) : undefined,
+    records: encodeFilters(state.recordFilters) || undefined,
     spread: state.spread.on ? state.spread.until : undefined,
     risk: state.trace.kind === "risk" ? state.trace.basis : undefined,
     dots: dots.mode && dots.mode !== dots.def ? dots.mode : undefined,
@@ -3911,6 +3912,7 @@ function renderRecordFilters(): void {
       ${LICENCE_OPTIONS.map((l) => `<label class="rf-check"><input type="checkbox" data-licence="${l.code}"${!f.licences.length || f.licences.includes(l.code) ? " checked" : ""} /> ${escapeHtml(l.label)}</label>`).join("")}
     </fieldset>
     <label class="rf-check"><input id="rf-undated" type="checkbox"${f.hideUndated ? " checked" : ""} /> Hide undated records</label>
+    ${farFieldAvailable() ? `<label class="rf-check"><input id="rf-far" type="checkbox"${f.showFar ? " checked" : ""} /> <span>Show records far from their species' other records <small class="muted">(hidden by default: often aquarium specimens or coordinate errors)</small></span></label>` : ""}
     ${photoFieldAvailable() ? `<label class="rf-check"><input id="rf-photos" type="checkbox"${f.photosOnly ? " checked" : ""} /> <span>Only records with photos <small class="muted">(photos open with each record, under their own licence)</small></span></label>` : ""}
     ${recordFieldsAvailable() ? `
     <fieldset class="rf-group"><legend>Native or introduced (as the publisher states it)</legend>
@@ -3958,6 +3960,26 @@ function renderRecordFilters(): void {
 }
 
 /** True when this release's record tiles say which records have photos (builds from 2026-12-11). */
+/** 2026-12-12: the release flags records far from their species' other records (far_records.py). */
+function farFieldAvailable(): boolean {
+  const f: any = state.manifest ? (state.manifest.layers as any).occurrence_point_fields : null;
+  return Array.isArray(f) && f.includes("far");
+}
+
+/** Show or hide flagged far-off records (Provenance card button and filter panel stay in step). */
+function setShowFar(show: boolean): void {
+  state.recordFilters = { ...state.recordFilters, showFar: show };
+  const cb: any = getEl("rf-far");
+  if (cb) cb.checked = show;
+  const line = document.querySelector(".far-prov");
+  if (line && state.manifest) {
+    line.outerHTML = farProvenanceHtml((state.manifest as any).counts, show, escapeHtml);
+    getEl("far-toggle")?.addEventListener("click", () => setShowFar(!state.recordFilters.showFar));
+  }
+  syncMapFiltersAndLayers();
+  scheduleUrlSync();
+}
+
 function photoFieldAvailable(): boolean {
   const f: any = state.manifest ? (state.manifest.layers as any).occurrence_point_fields : null;
   return Array.isArray(f) && f.includes("photo");
@@ -3993,6 +4015,7 @@ function readRecordFilters(): void {
     hideNameFlags: Boolean(getEl("rf-nameflags")?.checked),
     maxUncertainty: Number(getEl("rf-uncertainty")?.value || 0),
     photosOnly: Boolean(getEl("rf-photos")?.checked),
+    showFar: Boolean(getEl("rf-far")?.checked),
     minConfidence: String(getEl("rf-confidence")?.value || ""),
   };
   const summary = getEl("record-filter-summary");
@@ -4121,6 +4144,7 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       ${(props as any).snap_m ? `<div><strong>Outside basin polygons:</strong> assigned to the nearest basin, ${escapeHtml(Number((props as any).snap_m).toLocaleString("en-US"))} m away</div>` : ""}
       ${(props as any).issues ? `<div><strong>GBIF data checks:</strong> ${escapeHtml(issueText((props as any).issues))}</div>` : ""}
       ${!isProvisional && recordFieldsAvailable() ? confidenceLineHtml(props) : ""}
+      ${!isProvisional ? farNoteHtml((props as any).far, escapeHtml) : ""}
       ${!isProvisional && (props as any).hybas_id && (state.manifest?.layers as any)?.species_basins ? `<div id="occ-range"><button type="button" class="link-btn" id="occ-range-check">How often is this species recorded in this basin?</button></div>` : ""}
       <div id="occ-elevation" aria-live="polite"></div>
     </div>
@@ -4840,7 +4864,10 @@ function syncMapFiltersAndLayers(): void {
     // 2026-12-12: one place alone (country or state codes in the tiles); "fade" leaves the filter alone and dims instead.
     const placeExpr = state.placeFilter && state.placeFilter.mode === "only" ? placeExpression(state.placeFilter.codes) : null;
     const withPlace = (f: any) => (placeExpr ? (f ? ["all", f, placeExpr] : placeExpr) : f);
-    const occBase0 = recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr;
+    // 2026-12-12: records far from their species' other records are hidden unless shown (not a "record filter":
+    // the overview bins leave them out already, so this must not switch the bins off)
+    const farHide = farFieldAvailable() ? farClause(Boolean(state.recordFilters.showFar)) : null;
+    const occBase0 = [...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : [])];
     const occBase = placeExpr ? [...occBase0, placeExpr] : occBase0;
     const occFilter = taxonFilter ? [...occBase, taxonFilter] : occBase;
     const approvedFilter = approvedTaxonFilter ? [...filterExpr, approvedTaxonFilter] : filterExpr;
@@ -6622,10 +6649,12 @@ async function bootstrap(): Promise<void> {
       <strong>Attribution:</strong> ${escapeHtml(manifest.attribution)}<br/>
       <strong>Generated:</strong> ${escapeHtml(manifest.generated_at)}
     ` + leftOutHtml((manifest as any).counts, escapeHtml)
+      + farProvenanceHtml((manifest as any).counts, Boolean(state.recordFilters.showFar), escapeHtml)
       + `<p class="cite-row"><button type="button" class="link-btn" id="cite-btn">Cite this map</button>
          <span class="muted-note" id="cite-status" role="status"></span></p><pre class="cite" id="cite-text" hidden></pre>`
       + companionHtml();
     bindCiteButton();
+    getEl("far-toggle")?.addEventListener("click", () => setShowFar(!state.recordFilters.showFar));
   }
 
   renderAlertsCard(manifest);

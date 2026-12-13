@@ -55,6 +55,19 @@ class Definitions(unittest.TestCase):
             self.assertIn('--offshore-max-km "${OFFSHORE_MAX_KM:-1}"', (root / rel).read_text(), rel)
             self.assertIn("run-name: \"${{ inputs.dataset || 'main map' }} ${{ inputs.version }} to ${{ inputs.target }}", (root / rel).read_text(), rel)
 
+    def test_far_record_flags_per_dataset(self) -> None:
+        """2026-12-12: far_records.py is on for every map except the invasive watch list."""
+        off = {d["id"] for d in datasets.all_definitions() if d.get("flag_far_records", True) is False}
+        self.assertEqual(off, {"invasive-watch"})
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(datasets.resolve("invasive-watch", queries=Path(tmp))["FLAG_FAR_RECORDS"], "false")
+            self.assertEqual(datasets.resolve("cichlidae", queries=Path(tmp))["FLAG_FAR_RECORDS"], "true")
+        root = Path(__file__).resolve().parents[2]
+        for rel in (".github/workflows/build-release.yml", "ops/github-workflows/build-release.yml"):
+            text = (root / rel).read_text()
+            self.assertIn('[ "${FLAG_FAR_RECORDS:-true}" = "false" ] && FAR=(--no-far-record-flags)', text, rel)
+            self.assertIn('"${FAR[@]}"', text, rel)
+
     def test_multi_taxon_query(self) -> None:
         q = datasets.query(datasets.load("invasive-watch"))["request"]
         taxon = q["predicate"]["predicates"][0]

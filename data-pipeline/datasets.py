@@ -62,6 +62,8 @@ def validate(d: Dict[str, Any], expected_id: Optional[str] = None) -> None:
     off = d.get("offshore_max_km", 1)  # 2026-12-11: records at sea further than this from the shore are left out
     if isinstance(off, bool) or not isinstance(off, (int, float)) or not 0 <= off <= 50:
         raise ValueError(f"{d['id']}: offshore_max_km must be a number from 0 to 50 (km; 0 = keep every record at sea)")
+    if not isinstance(d.get("flag_far_records", True), bool):  # 2026-12-12: far_records.py; false on the watch list
+        raise ValueError(f"{d['id']}: flag_far_records must be true or false")
     taxa = d.get("taxa")
     if not isinstance(taxa, list) or not 1 <= len(taxa) <= 50:
         raise ValueError(f"{d['id']}: taxa must list 1 to 50 Catalogue of Life taxa")
@@ -119,6 +121,7 @@ def resolve(dataset_id: str, root: Path = DEFS, queries: Path = QUERIES) -> Dict
         "COASTAL_SNAP_KM": f"{float(d.get('coastal_snap_km', 0)):g}",
         "LAND_SNAP_KM": f"{float(d.get('land_snap_km', 0)):g}",
         "OFFSHORE_MAX_KM": f"{float(d.get('offshore_max_km', 1)):g}",
+        "FLAG_FAR_RECORDS": "true" if d.get("flag_far_records", True) else "false",
     }
 
 

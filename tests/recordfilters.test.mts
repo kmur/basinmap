@@ -112,3 +112,14 @@ test("confidence filter (2026-12-11)", () => {
   assert.match(describeFilters(f), /high confidence only/);
   assert.equal(filtersActive({ ...emptyFilters(), minConfidence: "low" }), false);
 });
+
+test("showing far-off records is kept in the address but is not a filter (2026-12-12)", async () => {
+  const m = await import("../src/frontend/recordfilters.ts");
+  const f = { ...m.emptyFilters(), showFar: true };
+  assert.equal(m.filtersActive(f), false);
+  assert.deepEqual(m.recordFilterClauses(f), []);
+  assert.equal(m.encodeFilters(f), "fa=1");
+  assert.equal(m.decodeFilters("fa=1").showFar, true);
+  assert.equal(m.decodeFilters("u=1").showFar, undefined);
+  assert.match(m.describeFilters(f), /far from their species' other records/);
+});

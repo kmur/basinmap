@@ -49,6 +49,7 @@ Add `data-pipeline/datasets/<id>.json`. The file name must match the `id` (lower
 | `coastal_snap_km`, `land_snap_km` | Keep `0` and `2` unless you have a reason (0 to 10 km; see [the rules](README.md#data-sources-and-rules)) |
 | `offshore_max_km` | How far out at sea a record may be and still be kept, 0 to 50 km. `10` suits most groups (brackish species and rough coastal coordinates); `25` suits groups that spend part of their life at sea (sturgeons, lampreys) |
 | `offshore_note` | One sentence on why you chose that limit |
+| `flag_far_records` | Leave it out (on). Set `false` only for a map whose point is records in new places, like the invasive watch list |
 
 ### 3. Check it
 

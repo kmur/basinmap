@@ -12,5 +12,6 @@
   "coastal_snap_km": 0,
   "land_snap_km": 2,
   "offshore_max_km": 25,
-  "offshore_note": "Carp records in the IJsselmeer and Markermeer (freshwater lakes the GSHHG coastline draws as sea, 20-30 km across) and Danish fjords: 1 km left out 1,527 records, 463 of them in the Netherlands (2026-12-12)."
+  "offshore_note": "Carp records in the IJsselmeer and Markermeer (freshwater lakes the GSHHG coastline draws as sea, 20-30 km across) and Danish fjords: 1 km left out 1,527 records, 463 of them in the Netherlands (2026-12-12).",
+  "flag_far_records": false
 }

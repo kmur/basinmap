@@ -284,3 +284,62 @@ class TestIslands(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFarRecordFlags(TestIngestOffshoreAndFossils):
+    """2026-12-12: the build's handling of records far from their species' other records: flagged, not dropped.
+    The rule itself is tested in test_far_records.py; here it is replaced by a fixed choice (the three
+    Pacific records, outside every basin, and the first record inside a basin) to check the wiring."""
+
+    def test_flagged_kept_and_counted(self) -> None:
+        import far_records
+        real = far_records.flag_far
+        chosen = {}
+
+        def fake(points, captive):
+            out = {i: far_records.FAR for i, (lon, _, _) in enumerate(points) if lon < -125}
+            inside = next(i for i, (_, _, pr) in enumerate(points) if pr.get("hybas_id") and pr.get("speciesKey"))
+            out[inside] = far_records.CAPTIVE
+            chosen.update(out)
+            return out
+
+        far_records.flag_far = fake
+        try:
+            m = self._build("v0.4.0-far")
+            off = self._build("v0.4.0-nofar", flag_far_records=False)
+        finally:
+            far_records.flag_far = real
+        c = m["counts"]
+        self.assertEqual(c["far_records"], 4)
+        self.assertEqual(c["occurrences"], off["counts"]["occurrences"], "flagged records are kept")
+        self.assertEqual(sum(n for _, n in c["far_records_species"]), 4)
+        self.assertTrue(c["flag_far_records"])
+        self.assertFalse(off["counts"]["flag_far_records"])
+        self.assertNotIn("far_records", off["counts"])
+        self.assertIn("far", m["layers"]["occurrence_point_fields"])
+        rel = self.tmp_path / "r2" / "releases" / "v0.4.0-far"
+        occ = json.loads((rel / "occurrences.geojson").read_text())
+        kinds = sorted(f["properties"].get("far") for f in occ["features"] if f["properties"].get("far"))
+        self.assertEqual(kinds, [far_records.FAR] * 3 + [far_records.CAPTIVE])
+        self.assertFalse(any(f["properties"].get("far") for f in json.loads(
+            (self.tmp_path / "r2" / "releases" / "v0.4.0-nofar" / "occurrences.geojson").read_text())["features"]))
+        shard_far = 0
+        for f in (rel / "basins").glob("*.json"):
+            d = json.loads(f.read_text())
+            if isinstance(d, dict):
+                shard_far += sum(int(sp.get("far", 0)) for sp in d.get("species", []))
+        self.assertEqual(shard_far, 1, "the flagged record inside a basin is counted in that basin's list")
+
+    def test_a_failing_check_never_fails_the_build(self) -> None:
+        import far_records
+        real = far_records.flag_far
+
+        def broken(points, captive):
+            raise RuntimeError("boom")
+
+        far_records.flag_far = broken
+        try:
+            m = self._build("v0.4.0-broken")
+        finally:
+            far_records.flag_far = real
+        self.assertEqual(m["counts"]["far_records"], 0)
