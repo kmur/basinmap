@@ -1277,3 +1277,8 @@ details.overlay-row > summary { display: list-item; cursor: pointer; font-weight
 @media (min-width: 1025px) {
   body:not(.hide-right):not(.embed) .drawer { min-width: var(--right-w, 360px); }
 }
+/* 2026-12-13: shading strength beside the layer choices */
+.quick-shade { margin: 0.45rem 0 0.1rem; }
+.quick-shade-row { display: grid; grid-template-columns: 4.8rem 1fr 2.6rem; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; margin: 0.2rem 0; }
+.quick-shade-row input[type="range"] { width: 100%; }
+.quick-shade-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 500; }

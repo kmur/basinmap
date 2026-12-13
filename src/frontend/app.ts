@@ -2319,6 +2319,7 @@ function renderColourQuick(): void {
     }));
   }
   box.querySelectorAll("[data-colour]").forEach((b: any) => b.setAttribute("aria-pressed", String(b.dataset.colour === state.selectedMetric)));
+  syncQuickShades();
 }
 
 function renderClimateControls(): void {
@@ -3030,6 +3031,7 @@ function renderOpacityControls(): void {
       if (v) v.textContent = `${inp.value}%`;
       applyOpacity();
       saveOpacity();
+      syncQuickShades();
     });
   });
   box.querySelectorAll(".opacity-reset").forEach((btn: any) => {
@@ -3040,11 +3042,61 @@ function renderOpacityControls(): void {
       renderOpacityControls();
       applyOpacity();
       saveOpacity();
+      syncQuickShades();
     });
   });
 }
 
+// 2026-12-13: shading strength where the layers are chosen (the same values as under Layer transparency)
+const QUICK_SHADES: { box: string; key: string; label: string; on: () => boolean }[] = [
+  { box: "shade-basins", key: "basins", label: "Shading", on: () => metricById(state.selectedMetric).kind !== "none" || Boolean(selectedMonthly()) || state.spread.on },
+  { box: "shade-relief", key: "hillshade", label: "Hillshade", on: () => state.hillshade },
+  { box: "shade-relief", key: "elevation", label: "Elevation", on: () => state.elevationColours },
+];
+
+function syncQuickShades(): void {
+  const boxes = new Map<string, string>();
+  for (const q of QUICK_SHADES) {
+    if (!q.on()) continue;
+    const pct = Math.round((state.opacity[q.key] ?? 1) * 100);
+    boxes.set(q.box, (boxes.get(q.box) || "") + `<label class="quick-shade-row"><span>${escapeHtml(q.label)}</span>
+      <input type="range" min="0" max="100" step="5" value="${pct}" data-shade="${q.key}" aria-label="${escapeHtml(q.label)}" />
+      <span class="quick-shade-value" data-shade-value="${q.key}">${pct}%</span></label>`);
+  }
+  for (const id of new Set(QUICK_SHADES.map((q) => q.box))) {
+    const el = getEl(id);
+    if (!el) continue;
+    const html = boxes.get(id) || "";
+    const keys = QUICK_SHADES.filter((q) => q.box === id && q.on()).map((q) => q.key).join(",");
+    if (el.dataset.keys !== keys) { // rebuild only when the set of sliders changes (keeps a slider being dragged)
+      el.dataset.keys = keys;
+      el.innerHTML = html;
+      el.classList.toggle("hidden", !html);
+      el.querySelectorAll("[data-shade]").forEach((inp: any) => inp.addEventListener("input", () => {
+        const key = inp.dataset.shade;
+        state.opacity[key] = Number(inp.value) / 100;
+        const v = el.querySelector(`[data-shade-value="${key}"]`);
+        if (v) v.textContent = `${inp.value}%`;
+        const panel: any = getEl(`opacity-${key}`);
+        if (panel) panel.value = inp.value;
+        const pv = getEl(`opacity-${key}-value`);
+        if (pv) pv.textContent = `${inp.value}%`;
+        applyOpacity();
+        saveOpacity();
+      }));
+    } else {
+      el.querySelectorAll("[data-shade]").forEach((inp: any) => {
+        const pct = String(Math.round((state.opacity[inp.dataset.shade] ?? 1) * 100));
+        if (inp.value !== pct) inp.value = pct;
+        const v = el.querySelector(`[data-shade-value="${inp.dataset.shade}"]`);
+        if (v) v.textContent = `${pct}%`;
+      });
+    }
+  }
+}
+
 function renderReliefControls(): void {
+  syncQuickShades();
   const hs = getEl("toggle-hillshade");
   if (hs) hs.checked = state.hillshade;
   const ec = getEl("toggle-elevation");
