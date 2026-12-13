@@ -1282,3 +1282,12 @@ details.overlay-row > summary { display: list-item; cursor: pointer; font-weight
 .quick-shade-row { display: grid; grid-template-columns: 4.8rem 1fr 2.6rem; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; margin: 0.2rem 0; }
 .quick-shade-row input[type="range"] { width: 100%; }
 .quick-shade-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 500; }
+/* 2026-12-13: shown when the view has none of the records */
+.records-away { position: absolute; top: 3.3rem; left: 50%; transform: translateX(-50%); z-index: 12; font: inherit; font-size: 0.92rem;
+  padding: 0.5rem 1.1rem; border-radius: 999px; border: none; background: #0f766e; color: #ffffff; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(11, 37, 56, 0.3); white-space: nowrap; }
+.records-away strong { color: #ffffff; text-decoration: underline; text-underline-offset: 2px; }
+.records-away:hover { background: #0b5f59; }
+@media (max-width: 700px) { .records-away { top: 6.2rem; font-size: 0.85rem; } }
+.records-away.hidden { display: none; }
+body.embed .records-away { display: none; }

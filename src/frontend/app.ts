@@ -4351,6 +4351,8 @@ function bindStage10Controls(): void {
     refreshEmbedCode();
   }));
   getEl("btn-tour")?.addEventListener("click", () => startTour());
+  getEl("btn-fit")?.addEventListener("click", () => fitRecords()); // 2026-12-13
+  getEl("records-away")?.addEventListener("click", () => fitRecords());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
   getEl("export-copy-description")?.addEventListener("click", () => {
     const box = getEl("export-description");
@@ -5056,7 +5058,14 @@ function initMapLibreIfAvailable(): boolean {
     watchGraphics(map); // 2026-12-13
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
-    map.on("moveend", () => { dots.dirty = true; });
+    map.on("moveend", () => {
+      dots.dirty = true;
+      awayDirty = true;
+      // check once the records' tiles have had a moment to draw, and again when the map is idle
+      if (awayTimer) clearTimeout(awayTimer);
+      awayTimer = setTimeout(() => checkRecordsAway(), 900);
+    });
+    map.on("idle", () => { if (awayDirty) { awayDirty = false; checkRecordsAway(); } });
     map.on("idle", () => { if (state.overlays.size) updateOverlayCounts(); });
     map.on("idle", () => {
       if (dots.dirty) {
@@ -5647,6 +5656,23 @@ function fitRecords(): void {
   if (!bb) return;
   const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
   map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
+}
+
+// 2026-12-13: "No records in view · Back to the records" when the view has none of the records shown
+let awayDirty = false;
+let awayTimer: any = null;
+function checkRecordsAway(): void {
+  const map = state.mapInstance;
+  const pill = getEl("records-away");
+  if (!map || !pill) return;
+  const ids = state.mapLayerIds;
+  const layers = [...ids.occurrences, ...(ids.speciesBins || []), ...((ids as any).groupBins || []), ...(ids.bins || [])]
+    .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+  let n = 1;
+  if (state.showOccurrences !== false && layers.length) {
+    try { n = map.queryRenderedFeatures({ layers }).length; } catch (_err) { n = 1; }
+  }
+  pill.classList.toggle("hidden", n > 0 || embedMode);
 }
 
 /** A map button (under zoom and full screen) that runs fitRecords. */
