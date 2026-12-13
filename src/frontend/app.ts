@@ -2893,16 +2893,35 @@ async function showPointElevation(): Promise<void> {
   }
 }
 
+// 2026-12-13: the 3D terrain is set only when it changes, and never during a camera move. Setting it again on
+// every relief click (hillshade, elevation colours) rebuilt the terrain each time, and setting it while the map
+// tilts can stall the map: zoom and drag stopped answering.
+let terrainApplied = "off";
+let terrainFrame = 0;
+
+function applyTerrain(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  const want = state.terrain3d ? `on:${state.exaggeration}` : "off";
+  if (want === terrainApplied) return;
+  if (map.isMoving()) {
+    map.once("moveend", () => applyTerrain());
+    return;
+  }
+  try {
+    map.setTerrain(state.terrain3d ? { source: "terrain-dem-3d", exaggeration: state.exaggeration } : null);
+    terrainApplied = want;
+  } catch (_err) {
+    // Older engines without terrain support: leave the map flat.
+  }
+}
+
 function applyRelief(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map || !map.getLayer("relief-hillshade")) return;
   map.setLayoutProperty("relief-hillshade", "visibility", state.hillshade ? "visible" : "none");
   map.setLayoutProperty("relief-elevation", "visibility", state.elevationColours ? "visible" : "none");
-  try {
-    map.setTerrain(state.terrain3d ? { source: "terrain-dem-3d", exaggeration: state.exaggeration } : null);
-  } catch (_err) {
-    // Older engines without terrain support: leave the map flat.
-  }
+  applyTerrain();
   renderReliefControls();
   scheduleUrlSync();
 }
@@ -3143,13 +3162,23 @@ function bindReliefControls(): void {
     applyRelief();
   });
   getEl("toggle-terrain3d")?.addEventListener("change", (e: any) => {
-    state.terrain3d = Boolean(e.target.checked);
+    const on = Boolean(e.target.checked);
     const map = state.mapInstance;
-    if (state.terrain3d) {
+    if (on) {
+      // terrain first, then tilt: the terrain is never changed in the middle of the camera move
+      state.terrain3d = true;
       setCompare(false);
-      if (map && map.getPitch() < 10) map.easeTo({ pitch: 55, duration: 800 });
+      applyRelief();
+      if (map && map.getPitch() < 10) requestAnimationFrame(() => map.easeTo({ pitch: 55, duration: 800 }));
+    } else {
+      // as "Back to 2D": flatten first, then drop the terrain
+      state.terrain3d = false;
+      renderReliefControls();
+      if (map && map.getPitch() > 1) {
+        map.once("moveend", () => applyRelief());
+        map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+      } else applyRelief();
     }
-    applyRelief();
   });
   const ex = getEl("terrain-exaggeration");
   if (ex) {
@@ -3158,7 +3187,9 @@ function bindReliefControls(): void {
     ex.step = String(TERRAIN_EXAGGERATION.step);
     ex.addEventListener("input", () => {
       state.exaggeration = Number(ex.value);
-      applyRelief();
+      renderReliefControls();
+      // one terrain update per frame while the slider is dragged
+      if (!terrainFrame) terrainFrame = requestAnimationFrame(() => { terrainFrame = 0; applyRelief(); });
     });
   }
   getEl("terrain-2d")?.addEventListener("click", () => {
@@ -5432,6 +5463,15 @@ function bindControls(): void {
   if (selectMetric) {
     selectMetric.addEventListener("change", () => {
       state.selectedMetric = selectMetric.value;
+      // 2026-12-13: a colouring chosen while the basin fill is set (nearly) see-through would not show: bring it back
+      if (metricById(state.selectedMetric).kind !== "none" || selectedMonthly()) {
+        if (state.opacity.basins < 0.15) {
+          state.opacity.basins = defaultOpacity().basins;
+          applyOpacity();
+          renderOpacityControls();
+          scheduleUrlSync();
+        }
+      }
       stopPlayback();
       syncMapFiltersAndLayers();
       updateChoropleth();
