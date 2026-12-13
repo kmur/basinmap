@@ -91,6 +91,7 @@ import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, se
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
+import { openPhotoViewer } from "./photoviewer.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
@@ -4151,7 +4152,10 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
     ${!isProvisional && props.gbifID ? `<div id="occ-photos" class="photo-block" aria-live="polite"></div>` : ""}
   `;
   showPointElevation();
-  if (!isProvisional && props.gbifID) void loadRecordPhotos(String(props.gbifID));
+  if (!isProvisional && props.gbifID) {
+    void loadRecordPhotos(String(props.gbifID),
+      String((state.rowByKey.get(String((props as any).speciesKey)) || {}).name || props.scientificName || ""));
+  }
   getEl("occ-range-check")?.addEventListener("click", () => void showRecordRange(props));
 }
 
@@ -4210,6 +4214,23 @@ function photoListHtml(items: any[]): string {
   return `<ul class="photo-grid">${items.map((p) => photoHtml(p)).join("")}</ul>`;
 }
 
+/** 2026-12-12: a click on a shown thumbnail opens the full-screen viewer on that list (photoviewer.ts);
+ * Ctrl/Cmd/Shift-click and middle-click still open the photo's source page. */
+function bindPhotoViewer(box: any, items: any[], title: string): void {
+  const shown = items.filter((p: any) => p && p.show);
+  // the link around each thumbnail only: the caption's licence and source links keep going to their pages
+  box.querySelectorAll(".photo-item figure > a").forEach((a: any, k: number) => {
+    if (!shown[k]) return;
+    a.setAttribute("aria-label", `Open photo ${k + 1} of ${shown.length} full screen`);
+    a.addEventListener("click", (e: any) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button !== undefined && e.button !== 0)) return;
+      if (a.classList.contains("photo-fallback")) return; // GBIF could not serve it: go to the source
+      e.preventDefault();
+      openPhotoViewer(shown, k, [title], a);
+    });
+  });
+}
+
 /** A thumbnail GBIF cannot serve becomes a plain link to the photo's source. */
 function guardPhotoImages(box: any): void {
   box.querySelectorAll(".photo-item img").forEach((img: any) => {
@@ -4222,7 +4243,7 @@ function guardPhotoImages(box: any): void {
   });
 }
 
-async function loadRecordPhotos(gbifID: string): Promise<void> {
+async function loadRecordPhotos(gbifID: string, title = ""): Promise<void> {
   const box = getEl("occ-photos");
   if (!box || !/^\d{1,12}$/.test(gbifID)) return;
   try {
@@ -4237,6 +4258,7 @@ async function loadRecordPhotos(gbifID: string): Promise<void> {
       ${photos.length > 6 ? `<p class="muted-note"><a href="https://www.gbif.org/occurrence/${escapeHtml(gbifID)}" target="_blank" rel="noopener noreferrer">${photos.length - 6} more on GBIF</a></p>` : ""}
       <p class="muted-note photo-note">${PHOTO_NOTE}</p>`;
     guardPhotoImages(box);
+    bindPhotoViewer(box, photos.slice(0, 6), title);
   } catch (_err) {
     box.innerHTML = "";
   }
@@ -4263,6 +4285,7 @@ async function loadSpeciesPhotos(row: any, boxId = "species-photos"): Promise<vo
       <p class="muted-note photo-note">From the ${total.toLocaleString("en-US")} records of this species with photos on GBIF today (not only those in this map's snapshot).
       ${gallery ? `<a href="${gallery}" target="_blank" rel="noopener noreferrer">All photos on GBIF</a>.` : ""} ${PHOTO_NOTE}</p>`;
     guardPhotoImages(box);
+    bindPhotoViewer(box, photos, String(row.name || ""));
   } catch (_err) {
     box.innerHTML = "";
   }
