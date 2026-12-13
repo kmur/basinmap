@@ -1312,3 +1312,23 @@ body.embed .records-away { display: none; }
 /* 2026-12-13: "Sampling on this river" (empty, and hidden, unless the basin has few records) */
 .river-records:empty { display: none; }
 .gap-swatch { background: transparent !important; border: 2px dashed #c2410c; box-sizing: border-box; }
+/* 2026-12-13: the live key of what the record dots mean (bottom of the map) */
+.map-overlay-hud { align-items: flex-end; }
+.hud-dotkey { max-width: 300px; max-height: 42vh; overflow-y: auto; }
+.hud-dotkey .mk-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-weight: 600; }
+.hud-dotkey .mk-fold { border: 0; background: none; cursor: pointer; font-size: 0.9rem; line-height: 1; padding: 0 0.2rem; color: var(--text-muted, #4b6173); }
+.hud-dotkey ul { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+.hud-dotkey li { margin: 0.1rem 0; }
+.hud-dotkey .mk-item { display: flex; align-items: center; gap: 0.35rem; width: 100%; border: 0; background: none; padding: 0.05rem 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.hud-dotkey .mk-item.off { opacity: 0.4; text-decoration: line-through; }
+.hud-dotkey .mk-item.active { font-weight: 600; }
+.hud-dotkey .mk-item:not([data-mk]) { cursor: default; }
+.hud-dotkey .mk-dot { flex: 0 0 auto; width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(31, 41, 55, 0.6); color: #fff; font-size: 8px; font-weight: 700; line-height: 11px; text-align: center; }
+.hud-dotkey .mk-dot.ring { background: #fff !important; border-width: 2px; }
+.hud-dotkey .mk-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-dotkey .mk-n { color: var(--text-muted, #4b6173); font-variant-numeric: tabular-nums; }
+.hud-dotkey .mk-note { color: var(--text-muted, #4b6173); font-size: 0.7rem; margin-top: 0.25rem; }
+/* the taxon card's lineage */
+.taxon-lineage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.35rem; margin: 0 0 0.5rem; font-size: 0.8rem; }
+.taxon-lineage .sep { color: var(--text-muted, #4b6173); }
+.taxon-lineage .here { font-weight: 600; }

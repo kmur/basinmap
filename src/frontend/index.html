@@ -320,28 +320,24 @@
           <div class="map-overlay-hud">
             <div class="hud-box" id="hud-engine">Map engine: initializing...</div>
             <div class="hud-box hidden" id="hud-legend" aria-live="polite"></div>
-            <div class="hud-box">
-              <span class="legend-swatch" style="background: #2d6a4f"></span>Basins
-              &nbsp;
-              <span class="legend-swatch" style="background: #0284c7; border-radius: 50%"></span>GBIF Snapshot
-              &nbsp;
-              <span class="legend-swatch" style="background: #d97706; border-radius: 50%"></span>Approved Local
+            <div class="hud-box hud-dotkey" id="hud-dotkey" aria-live="polite">
+              <span class="legend-swatch" style="background: #0284c7; border-radius: 50%"></span>GBIF records
             </div>
           </div>
         </main>
 
         <aside class="inspector" aria-label="Basin and Occurrence Details">
+          <section class="panel-card hidden" id="species-key-card">
+            <h2 id="species-key-title">Species Key</h2>
+            <div id="species-key"></div>
+          </section>
+
           <section class="panel-card" id="basin-inspector">
             <h2>Selected Basin</h2>
             <div id="basin-scalars">
               <p class="muted-note">Click any HydroBASINS polygon to view pre-aggregated counts and load its species shard.</p>
             </div>
             <div id="basin-shard-details"></div>
-          </section>
-
-          <section class="panel-card hidden" id="species-key-card">
-            <h2>Species Key</h2>
-            <div id="species-key"></div>
           </section>
 
           <section class="panel-card" id="occurrence-inspector">
