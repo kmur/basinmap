@@ -1309,3 +1309,5 @@ body.embed .records-away { display: none; }
 .huc8-box:empty { display: none; }
 .huc8-box { margin: 0.15rem 0 0; }
 .huc8-line { cursor: help; }
+/* 2026-12-13: "Sampling on this river" (empty, and hidden, unless the basin has few records) */
+.river-records:empty { display: none; }

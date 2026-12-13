@@ -54,7 +54,7 @@ test("BasinATLAS factors: divide only releases built before the factors were con
 });
 
 test("metrics: environment options only with BasinATLAS; domains and expressions", () => {
-  assert.deepEqual(availableMetrics({}).map((m) => m.id), ["none", "occurrence_count", "species_count", "threatened_count"]);
+  assert.deepEqual(availableMetrics({}).map((m) => m.id), ["none", "occurrence_count", "species_count", "threatened_count", "sparse_records"]);
   // 2026-12-13: outlines only is the default; an unknown id still falls back to the record counts
   assert.equal(DEFAULT_METRIC, "none");
   assert.equal(choroplethExpression(metricById("none"), [0, 1], 1), "rgba(0,0,0,0)");
@@ -220,4 +220,34 @@ test("Stage 12a: fixed-band layers, legends and the new basin readings", () => {
   const ind = habitatIndicators({ environment: { scalars: { forest_pc: {}, karst_pc: {}, inundation_pc: {} } } }, { forest_pc: 40, karst_pc: 0, inundation_pc: 12 });
   assert.deepEqual(ind.map((i) => i.key), ["forest_pc", "karst_pc", "inundation_pc"]);
   assert.equal(ind[1].display, "0%"); // zero is a value, not missing
+});
+
+test("Few GBIF records: bands from record count and last year, evaluated like MapLibre (2026-12-13)", async () => {
+  const R = await import("../src/frontend/report.ts");
+  const m = R.metricById("sparse_records");
+  assert.equal(m.kind, "bands");
+  assert.equal(m.group, "GBIF records");
+  const expr = R.choroplethExpression(m, [0, 1], 1);
+  const ev = (e: any, p: any): any => {
+    if (!Array.isArray(e)) return e;
+    const [op, ...a] = e;
+    if (op === "get") return p[a[0]];
+    if (op === "coalesce") { for (const x of a) { const v = ev(x, p); if (v !== undefined && v !== null) return v; } return null; }
+    if (op === "to-number") { const v = Number(ev(a[0], p)); return Number.isFinite(v) ? v : ev(a[1], p); }
+    if (op === "<=") return ev(a[0], p) <= ev(a[1], p);
+    if (op === ">") return ev(a[0], p) > ev(a[1], p);
+    if (op === "all") return a.every((x: any) => ev(x, p));
+    if (op === "case") { for (let i = 0; i + 1 < a.length; i += 2) if (ev(a[i], p)) return ev(a[i + 1], p); return ev(a[a.length - 1], p); }
+    throw new Error(op);
+  };
+  const c = m.bands!.colors;
+  const y = new Date().getUTCFullYear();
+  assert.equal(ev(expr, { occurrence_count: 0 }), c[0]);
+  assert.equal(ev(expr, {}), c[0], "missing count = no records");
+  assert.equal(ev(expr, { occurrence_count: 3, max_year: 1960 }), c[1], "few records stay few, however old");
+  assert.equal(ev(expr, { occurrence_count: 12, max_year: y }), c[2]);
+  assert.equal(ev(expr, { occurrence_count: 12, max_year: y - 30 }), c[3]);
+  assert.equal(ev(expr, { occurrence_count: 500, max_year: y - 26 }), c[3]);
+  assert.equal(ev(expr, { occurrence_count: 500, max_year: y }), c[4]);
+  assert.equal(R.legendStops(m, [0, 1]).length, 5);
 });

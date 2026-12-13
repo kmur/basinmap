@@ -53,6 +53,8 @@ export interface MetricDef {
   about?: string;
   /** Offered only when the release defines this basin field (manifest.field_definitions). */
   needs?: string;
+  /** 2026-12-13: a fill expression of its own (bands drawn from several fields), instead of one field. */
+  expression?: () => any;
 }
 
 const GREENS = ["#d8f3dc", "#95d5b2", "#52b788", "#1b4332"];
@@ -99,7 +101,36 @@ export const METRICS: MetricDef[] = [
     bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#d0e6f5", "#92c5de", "#4393c3", "#2166ac", "#053061"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
     source: "GIEMS-D15 (1993–2004 satellite inputs) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Largest flooded share of this sub-basin seen in the record (local, not the upstream watershed). Not a calendar of wet months, not current floods, and it does not identify individual pools." },
+  // 2026-12-13: where this map's GBIF records are thin; from fields every basin tile has
+  sparseMetric(),
 ];
+
+/** 2026-12-13: "Few GBIF records": record-count bands, with well-recorded basins whose last record is 25 or more
+ * years old set apart. A reading of GBIF data, not of field effort or absence. */
+export function sparseMetric(thisYear: number = new Date().getUTCFullYear()): MetricDef {
+  const old = thisYear - 25;
+  const colors = ["#d9d9d9", "#f46d43", "#fdd49e", "#9e9ac8", "#4393c3"];
+  const labels = ["No records", "1–5 records", "6–20 records", `Over 5, last record ${old} or earlier`, "Over 20, recent"];
+  return {
+    id: "sparse_records", envKey: "", label: "Few GBIF records", unit: "", kind: "bands", ramp: [], group: "GBIF records",
+    bands: { edges: [0, 1, 2, 3, 4], colors, labels },
+    source: "This map's GBIF records (record count and last year recorded per basin)",
+    about: "Basins by how many of this map's GBIF records they hold. Few records may mean little sampling or few published records, not that the species are absent.",
+    expression: () => {
+      const n: any = ["to-number", ["coalesce", ["get", "occurrence_count"], 0], 0];
+      const last: any = ["to-number", ["coalesce", ["get", "max_year"], 0], 0];
+      // colours read from the (lifted) bands at draw time
+      const c = sparseColours;
+      return ["case", ["<=", n, 0], c()[0], ["<=", n, 5], c()[1], ["<=", n, 20], ["case", ["all", [">", last, 0], ["<=", last, old]], c()[3], c()[2]],
+        ["all", [">", last, 0], ["<=", last, old]], c()[3], c()[4]];
+    },
+  };
+}
+
+function sparseColours(): string[] {
+  const m = METRICS.find((x) => x.id === "sparse_records");
+  return m && m.bands ? m.bands.colors : ["#d9d9d9", "#f46d43", "#fdd49e", "#9e9ac8", "#4393c3"];
+}
 
 // No basin with a value may look unshaded: pale first steps get a visible tint (ramps.ts).
 for (const m of METRICS) {
@@ -155,6 +186,7 @@ const NO_DATA = "#e5e7eb";
 /** MapLibre fill-color expression; ``divisor`` corrects BasinATLAS values stored without their factor. */
 export function choroplethExpression(metric: MetricDef, domain: number[], divisor: number): any {
   if (metric.kind === "none") return "rgba(0,0,0,0)";
+  if (metric.expression) return metric.expression();
   const raw: any = ["to-number", ["get", metric.id], 0];
   const val: any = divisor && divisor !== 1 ? ["/", raw, divisor] : raw;
   if (metric.kind === "bands" && metric.bands) {

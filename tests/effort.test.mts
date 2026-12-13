@@ -52,3 +52,18 @@ test("thin and old sampling notes", () => {
   assert.equal(samplingEffort({ species: [{ count: 4 }], temporal_histogram: {} }).years, 0);
   assert.match(effortText(samplingEffort({ species: [{ count: 4 }] })), /^no dated records/);
 });
+
+test("records nearby on the same river, for basins with few records (2026-12-13)", async () => {
+  const E = await import("../src/frontend/effort.ts");
+  const by = E.recordsByBasin({ a: [["U1", 2000, 5, 0], ["D2", 2001, 7, 0]], b: [["U1", 1990, 3, 0], ["H", 1990, 2, 0], ["FAR", 1, 9, 0]] });
+  assert.equal(by.get("U1"), 8);
+  const up = new Map([["H", 0], ["U1", 1], ["U9", 2], ["FAR", 30]]);
+  const down = new Map([["H", 0], ["D1", 1], ["D2", 2]]);
+  const near = E.recordedNearby(up, down, by, "H", 10);
+  assert.deepEqual(near, { basins: 2, records: 15, up: 1, down: 1 });
+  assert.match(E.riverRecordsText(2, near, 10), /^2 records here, but 2 basins within 10 up- or downstream have records \(15\)\. Few records may mean/);
+  assert.match(E.riverRecordsText(0, near, 10), /^No records of this map here, but/);
+  assert.equal(E.riverRecordsText(25, near, 10), "", "only for basins with few records");
+  assert.equal(E.riverRecordsText(1, { basins: 0, records: 0, up: 0, down: 0 }, 10), "");
+  assert.match(E.riverRecordsText(1, { basins: 1, records: 4, up: 1, down: 0 }, 10), /1 basin within 10 upstream has records/);
+});

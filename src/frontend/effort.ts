@@ -104,3 +104,54 @@ export function effortNote(e: Effort, thisYear: number = new Date().getUTCFullYe
   if (e.lastYear && thisYear - e.lastYear >= 25) return `No records since ${e.lastYear}: the list may be out of date.`;
   return "";
 }
+
+// --- 2026-12-13: records nearby on the same river, when this basin has few ------------------------------
+
+/** Records per basin from species_basins.json ({key: [[hybas_id, first year, records, introduced], ...]}). */
+export function recordsByBasin(species: any): Map<string, number> {
+  const out = new Map<string, number>();
+  if (!species || typeof species !== "object") return out;
+  for (const key of Object.keys(species)) {
+    for (const r of Array.isArray(species[key]) ? species[key] : []) {
+      if (!Array.isArray(r)) continue;
+      const id = String(r[0]);
+      out.set(id, (out.get(id) || 0) + num(r[2]));
+    }
+  }
+  return out;
+}
+
+export interface RiverRecords { basins: number; records: number; up: number; down: number }
+
+/** Basins within ``hops`` up- or downstream (depth maps from traceUp / downstreamDepth) that have records. */
+export function recordedNearby(up: Map<string, number>, down: Map<string, number>, byBasin: Map<string, number>,
+                               here: string, hops: number): RiverRecords {
+  const seen = new Set<string>();
+  let records = 0, nUp = 0, nDown = 0;
+  const visit = (m: Map<string, number>, side: "up" | "down") => {
+    for (const [id, d] of m) {
+      if (id === String(here) || d <= 0 || d > hops || seen.has(id)) continue;
+      const n = byBasin.get(id) || 0;
+      if (!n) continue;
+      seen.add(id);
+      records += n;
+      if (side === "up") nUp++; else nDown++;
+    }
+  };
+  visit(up, "up");
+  visit(down, "down");
+  return { basins: seen.size, records, up: nUp, down: nDown };
+}
+
+export const FEW_RECORDS = 20;
+
+/** "3 records here; 12 basins within 10 up- or downstream have records of this map (1,240)." Only when this basin
+ * has few records (FEW_RECORDS or fewer) and some nearby basin on the river has any; "" otherwise. */
+export function riverRecordsText(hereRecords: number, near: RiverRecords, hops: number): string {
+  const here = num(hereRecords);
+  if (here > FEW_RECORDS || !near.basins) return "";
+  const where = near.up && near.down ? "up- or downstream" : near.up ? "upstream" : "downstream";
+  const lead = here ? `${here.toLocaleString("en-US")} record${here === 1 ? "" : "s"} here` : "No records of this map here";
+  return `${lead}, but ${near.basins.toLocaleString("en-US")} basin${near.basins === 1 ? "" : "s"} within ${hops} ${where} ${near.basins === 1 ? "has" : "have"} records `
+    + `(${near.records.toLocaleString("en-US")}). Few records may mean little sampling or few published records, not absence.`;
+}

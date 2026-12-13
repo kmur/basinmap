@@ -135,7 +135,7 @@ import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.j
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
+import { FEW_RECORDS, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
@@ -591,6 +591,28 @@ async function fillUpstream(id: string, level: string, main = ""): Promise<void>
   }
 }
 
+/** 2026-12-13: on a basin with few records, how many basins nearby on the same river have records of this map. */
+async function fillRiverRecords(id: string, level: string, main: string, hereRecords: number): Promise<void> {
+  const el = getEl("river-records");
+  if (!el) return;
+  el.innerHTML = "";
+  if (hereRecords > FEW_RECORDS) return;
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!sb || String(sb.level).padStart(2, "0") !== level || !networkEntry(level)) return;
+  try {
+    const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(level, main)]);
+    if (getEl("river-records") !== el || !doc || !net || !net.byId.has(id)) return;
+    if (!doc.__byBasin) doc.__byBasin = recordsByBasin(doc.species);
+    const near = recordedNearby(traceUp(net, id), downstreamDepth(traceDown(net, id)), doc.__byBasin, id, NEAR_HOPS);
+    const text = riverRecordsText(hereRecords, near, NEAR_HOPS);
+    el.innerHTML = text ? `<strong>Sampling on this river:</strong> ${escapeHtml(text)}` : "";
+    const r: any = state.report;
+    if (r && r.kind === "basin" && String(r.props.hybas_id) === id) r.riverRecords = text;
+  } catch (_err) {
+    el.innerHTML = "";
+  }
+}
+
 /** 2026-12-13: species recorded up- or downstream of a basin (this map, same river) but not in it; null when
  * the map has no species_basins file or river network at that level. */
 async function computeConnected(id: string, level: string, main: string): Promise<NearHit[] | null> {
@@ -959,6 +981,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
         </div>
         ${pinnedNoteHtml(String(props.hybas_id))}
         ${effortHtml(shard, props.occurrence_count)}
+        <p id="river-records" class="effort-line river-records"></p>
         ${traceButtonsHtml(level)}
         <div id="upstream-callout" class="upstream-callout"></div>
         <div id="basin-vs-species"></div>
@@ -979,6 +1002,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     fillElsewhere("basin-elsewhere", props, level, false); // 2026-12-12: the same basin in the other maps
     void fillUpstream(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""));
     if (!isStandIn(props)) void fillHuc("huc8-card", String(props.hybas_id), level, shard.bbox);
+    void fillRiverRecords(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""), samplingEffort(shard, props.occurrence_count).records);
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -4692,6 +4716,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   } else {
     scope.push(`${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · HYBAS_ID ${props.hybas_id} · Pfafstetter ${props.pfaf_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km².`);
     if (huc.length) scope.push(`USGS HUC-8: ${hucText(huc, 4)}. ${HUC_NOTE}`);
+    if ((r as any).riverRecords) scope.push(`Sampling on this river: ${(r as any).riverRecords}`);
   }
   scope.push(`All GBIF records in release ${manifest.current_version} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
   scope.push(`Map: the basin outlined in orange, with everything outside it faded in the close-up; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}. The key under each map says what the dot colours mean.`);
