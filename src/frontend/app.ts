@@ -111,6 +111,7 @@ import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "./viewspecies.js";
+import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams, gbifSearchPage, recordRow, recordsParams, searchUrl, taxonParams } from "./gbifrecords.js";
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
@@ -714,6 +715,129 @@ function renderGapList(body: any, title: any, r: any): void {
     const head = `# Basins with ${FEW_RECORDS} or fewer records and records within ${NEAR_HOPS} basins up- or downstream; basinmap.org ${state.dataset ? state.dataset.title : ""} release ${state.manifest?.current_version || ""}; GBIF.org doi:${state.manifest?.provenance?.gbif_doi || ""}`;
     downloadBlob(new Blob([`${head}\n${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" }), exportFileName("few records near the river", "csv", new Date()));
   });
+}
+
+// --- 2026-12-13: "Records on GBIF" on a species page (live GBIF: types, collectors, decades, records) ---------
+
+interface GbifView { base: [string, string][]; total: number; types: GbifRecord[]; typeStatuses: string[]; collectors: { name: string; count: number }[];
+  decades: { label: string; count: number }[]; filter: RecordFilter; page: number; rows: GbifRecord[]; count: number; retrieved: string; error: string }
+
+async function loadGbifRecords(row: any, r: any): Promise<void> {
+  const base = taxonParams(row.key, state.keyType);
+  const g: GbifView = { base, total: 0, types: [], typeStatuses: [], collectors: [], decades: [], filter: { kind: "all", collector: "", types: [] },
+    page: 0, rows: [], count: 0, retrieved: isoDate(new Date()), error: "" };
+  r.gbif = g;
+  try {
+    const [years, coll, ts] = await Promise.all([
+      gbifJson(searchUrl(facetParams(base, "year", 400))),
+      gbifJson(searchUrl(facetParams(base, "recordedBy", 24))),
+      gbifJson(searchUrl(facetParams(base, "typeStatus", 20))),
+    ]);
+    g.total = Number(years && years.count) || 0;
+    g.decades = decades(facetCounts(years, "year"), g.total);
+    g.collectors = facetCounts(coll, "recordedBy");
+    g.typeStatuses = facetCounts(ts, "typeStatus").map((x) => x.name).filter((x) => x && x !== "NOTATYPE");
+    g.filter.types = g.typeStatuses;
+    if (g.typeStatuses.length) {
+      const tj = await gbifJson(searchUrl([...base, ...g.typeStatuses.map((t) => ["typeStatus", t] as [string, string]), ["limit", "30"]]));
+      g.types = (tj && Array.isArray(tj.results) ? tj.results : []).map(recordRow);
+    }
+    await loadGbifPage(g);
+  } catch (err: any) {
+    g.error = String(err?.message || err);
+  }
+  if (state.report === r) renderGbifRecords(row, r);
+}
+
+async function loadGbifPage(g: GbifView): Promise<void> {
+  const j = await gbifJson(searchUrl(recordsParams(g.base, g.filter, g.page)));
+  g.rows = (j && Array.isArray(j.results) ? j.results : []).map(recordRow);
+  g.count = Number(j && j.count) || 0;
+}
+
+function gbifRecordLinks(x: GbifRecord): string {
+  return `<a href="https://www.gbif.org/occurrence/${escapeHtml(x.key)}" target="_blank" rel="noopener noreferrer">GBIF record ↗</a>${x.lat !== null && x.lon !== null
+    ? ` <button type="button" class="link-btn" data-gbif-map="${escapeHtml(x.lon)},${escapeHtml(x.lat)}">Show on map</button>` : ` <span class="muted">no coordinates</span>`}`;
+}
+
+function renderGbifRecords(row: any, r: any): void {
+  const box = getEl("sr-gbif-body");
+  const g: GbifView = r.gbif;
+  if (!box || !g) return;
+  if (g.error) { box.innerHTML = `<p class="muted-note">GBIF could not be reached (${escapeHtml(g.error)}). <a href="${escapeHtml(gbifSearchPage(row.key, state.keyType))}" target="_blank" rel="noopener noreferrer">Open the records on GBIF ↗</a></p>`; return; }
+  const num = (n: number) => n.toLocaleString("en-US");
+  const typeCard = (x: GbifRecord) => `<div class="gbif-type"><span class="type-badge">${escapeHtml(x.types.join(", ") || "Type")}</span>
+      <div class="muted-note">${escapeHtml(x.name)}</div>
+      <div>${escapeHtml(x.specimen || x.institution || "Institution not reported")}</div>
+      <div class="muted-note">${escapeHtml(x.date || "Undated")} · ${escapeHtml(x.locality || "Locality not reported")}</div>
+      <div class="muted-note">${gbifRecordLinks(x)}${x.licence ? ` · ${escapeHtml(x.licence)}` : ""}</div></div>`;
+  const maxDec = Math.max(1, ...g.decades.map((d) => d.count));
+  const f = g.filter;
+  const pages = Math.max(1, Math.ceil(g.count / 20));
+  box.innerHTML = `
+    <p class="muted-note">Live from GBIF.org, retrieved ${escapeHtml(g.retrieved)}: ${escapeHtml(num(g.total))} record${g.total === 1 ? "" : "s"}, with or without coordinates.
+      These can differ from this map's release ${escapeHtml(state.manifest?.current_version || "")}, which is fixed at its GBIF download. Dates use GBIF's reading of each record.
+      <a href="${escapeHtml(gbifSearchPage(row.key, state.keyType))}" target="_blank" rel="noopener noreferrer">All records on GBIF ↗</a></p>
+    <h4>Type specimens</h4>
+    ${g.types.length ? `<div class="gbif-types">${g.types.slice(0, 6).map(typeCard).join("")}</div>
+      ${g.types.length > 6 ? `<details><summary>${g.types.length - 6} more type records</summary><div class="gbif-types">${g.types.slice(6).map(typeCard).join("")}</div></details>` : ""}
+      <p class="muted-note">${escapeHtml(TYPES_NOTE)}</p>`
+      : `<p class="muted-note">No records on GBIF report a type status for this species.</p>`}
+    <h4>Collectors</h4>
+    ${g.collectors.length ? `<ul class="gbif-collectors">${g.collectors.map((c) => `<li><button type="button" class="link-btn" data-gbif-coll="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button> <span class="muted">${escapeHtml(num(c.count))}</span></li>`).join("")}</ul>
+      <p class="muted-note">As each publisher wrote the name, so one person or team can appear in several spellings. Choose one to list its records below.</p>`
+      : `<p class="muted-note">No collector names on these records.</p>`}
+    <h4>Records by decade</h4>
+    ${g.decades.length ? `<div class="gbif-decades">${g.decades.map((d) => `<div class="gbif-dec"><span class="gbif-dec-l">${escapeHtml(d.label)}</span>
+      <span class="gbif-dec-bar"><span style="width:${Math.max(2, Math.round((d.count / maxDec) * 100))}%"></span></span><span class="muted">${escapeHtml(num(d.count))}</span></div>`).join("")}</div>
+      <p class="muted-note">When records were made, not whether the species is still there.</p>` : `<p class="muted-note">No records.</p>`}
+    <h4 id="gbif-table-head">Records</h4>
+    <div class="checklist-controls">
+      <select id="gbif-kind" aria-label="Which records">
+        <option value="all"${f.kind === "all" ? " selected" : ""}>All records</option>
+        <option value="specimens"${f.kind === "specimens" ? " selected" : ""}>Preserved specimens</option>
+        ${g.typeStatuses.length ? `<option value="types"${f.kind === "types" ? " selected" : ""}>Type specimens</option>` : ""}
+      </select>
+      ${f.collector ? `<span class="chip">Collector: ${escapeHtml(f.collector)} <button type="button" class="link-btn" id="gbif-coll-clear" aria-label="Show all collectors">×</button></span>` : ""}
+      <span class="muted-note">${escapeHtml(num(g.count))} record${g.count === 1 ? "" : "s"} · page ${g.page + 1} of ${pages}</span>
+      <button type="button" class="btn btn-small btn-ghost" id="gbif-prev"${g.page > 0 ? "" : " disabled"}>Previous</button>
+      <button type="button" class="btn btn-small btn-ghost" id="gbif-next"${g.page + 1 < pages ? "" : " disabled"}>Next</button>
+    </div>
+    <div class="table-scroll"><table class="species-table gbif-table"><thead><tr><th>Date</th><th>Collector</th><th>Locality</th><th>Specimen</th><th>Record</th></tr></thead>
+      <tbody>${g.rows.map((x) => `<tr><td>${escapeHtml(x.date || "Undated")}${x.types.length ? `<div><span class="type-badge">${escapeHtml(x.types.join(", "))}</span></div>` : ""}</td>
+        <td>${escapeHtml(x.collector || "Not reported")}</td><td>${escapeHtml(x.locality || "Not reported")}</td>
+        <td>${escapeHtml(x.specimen || "–")}<div class="muted-note">${escapeHtml(x.basis)}</div></td>
+        <td class="muted-note">${gbifRecordLinks(x)}<div>${escapeHtml(x.licence || "licence not stated")}${x.issues ? ` · ${escapeHtml(x.issues)} GBIF data check${x.issues === 1 ? "" : "s"}` : ""}</div></td></tr>`).join("")}</tbody></table></div>`;
+  const reload = async () => {
+    const tb = box.querySelector(".gbif-table tbody");
+    if (tb) tb.innerHTML = `<tr><td colspan="5" class="muted-note">Loading…</td></tr>`;
+    try { await loadGbifPage(g); } catch (err: any) { g.rows = []; g.count = 0; }
+    if (state.report === r) { renderGbifRecords(row, r); getEl("gbif-table-head")?.scrollIntoView({ block: "nearest" }); }
+  };
+  getEl("gbif-kind")?.addEventListener("change", (e: any) => { g.filter.kind = e.target.value; g.page = 0; void reload(); });
+  getEl("gbif-coll-clear")?.addEventListener("click", () => { g.filter.collector = ""; g.page = 0; void reload(); });
+  getEl("gbif-prev")?.addEventListener("click", () => { g.page = Math.max(0, g.page - 1); void reload(); });
+  getEl("gbif-next")?.addEventListener("click", () => { g.page += 1; void reload(); });
+  box.querySelectorAll("[data-gbif-coll]").forEach((b: any) => b.addEventListener("click", () => { g.filter.collector = String(b.getAttribute("data-gbif-coll")); g.page = 0; void reload(); }));
+  box.querySelectorAll("[data-gbif-map]").forEach((b: any) => b.addEventListener("click", () => {
+    const [lon, lat] = String(b.getAttribute("data-gbif-map")).split(",").map(Number);
+    showGbifPoint(lon, lat);
+  }));
+}
+
+/** A ring where a GBIF record lies (it may be outside this map's release: excluded, newer, or far off). */
+function showGbifPoint(lon: number, lat: number): void {
+  const map = state.mapInstance;
+  if (!map || !Number.isFinite(lon) || !Number.isFinite(lat)) return;
+  const data = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [lon, lat] } }] };
+  const src = map.getSource("gbif-pick");
+  if (src) src.setData(data);
+  else {
+    map.addSource("gbif-pick", { type: "geojson", data });
+    map.addLayer({ id: "gbif-pick-ring", type: "circle", source: "gbif-pick",
+      paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#be123c", "circle-stroke-width": 3 } });
+  }
+  map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 9) });
 }
 
 /** 2026-12-13: on a basin with few records, how many basins nearby on the same river have records of this map. */
@@ -2156,6 +2280,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
           ? ` Also listed as introduced in ${griisOnly.map((g) => `${ccName(g.country)}${g.invasive ? " (invasive)" : ""}`).join(", ")}, with no records there in this map.` : ""}` : undefined },
       ...speciesStatesTable(row.key),
       ...coRecordedTables(r.cooccur, row),
+      ...gbifReportTables(r.gbifReport, row),
       { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", ...(hucOf ? ["USGS HUC-8"] : []), "Records", "First year", "Stated introduced"],
         textColumns: hucOf ? 3 : 1,
         rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), ...(hucOf ? [hucCell(hucOf(String(b[0])))] : []), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–", b[3] ? String(b[3]) : ""]),
@@ -2202,6 +2327,24 @@ function farCountFor(manifest: any, name: string): number {
   return hit ? Number(hit[1]) || 0 : 0;
 }
 
+/** 2026-12-13: species report tables from GBIF today: type specimens and records by decade. */
+function gbifReportTables(gr: any, row: any): any[] {
+  if (!gr) return [];
+  const out: any[] = [];
+  const today = isoDate(new Date());
+  if (gr.types.length) {
+    out.push({ title: `Type specimens on GBIF (${gr.types.length})`, columns: ["Type status", "Institution / catalogue", "Locality", "Date"], textColumns: 4,
+      rows: gr.types.map((x: GbifRecord) => [x.types.join(", ") || "Type", x.specimen || x.institution || "not reported", x.locality || "not reported", x.date || "undated"]),
+      links: gr.types.map((x: GbifRecord) => `https://www.gbif.org/occurrence/${x.key}`),
+      note: `${TYPES_NOTE} From GBIF.org, retrieved ${today}; each type status links to its GBIF record.` });
+  }
+  if (gr.decades.length) {
+    out.push({ title: "Records by decade (GBIF today)", columns: ["Decade", "Records"], rows: gr.decades.map((d: any) => [d.label, d.count.toLocaleString("en-US")]),
+      note: `All ${gr.total.toLocaleString("en-US")} GBIF records of ${row.name} on ${today}, with or without coordinates; this map's release is fixed at its own download, so its counts can differ.` });
+  }
+  return out;
+}
+
 /** 2026-12-13: species report tables: recorded in the same basins (top 10), and its genus among them. */
 function coRecordedTables(doc: any, row: any): any[] {
   if (!doc) return [];
@@ -2241,6 +2384,18 @@ async function loadSpeciesReportExtras(r: any): Promise<void> {
     } catch (_err) {
       r.topBasin = null;
     }
+  }
+  // 2026-12-13: type specimens and records by decade, from GBIF today
+  r.gbifReport = null;
+  try {
+    const base = taxonParams(row.key, state.keyType);
+    const [years, ts] = await Promise.all([gbifJson(searchUrl(facetParams(base, "year", 400))), gbifJson(searchUrl(facetParams(base, "typeStatus", 20)))]);
+    const statuses = facetCounts(ts, "typeStatus").map((x) => x.name).filter((x) => x && x !== "NOTATYPE");
+    const tj = statuses.length ? await gbifJson(searchUrl([...base, ...statuses.map((t) => ["typeStatus", t] as [string, string]), ["limit", "30"]])) : null;
+    const total = Number(years && years.count) || 0;
+    r.gbifReport = { total, decades: decades(facetCounts(years, "year"), total), types: (tj && Array.isArray(tj.results) ? tj.results : []).map(recordRow) };
+  } catch (_err) {
+    r.gbifReport = null;
   }
   r.photos = [];
   try {
@@ -2365,6 +2520,10 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
       <h3>Basins with records</h3>
       <div id="sr-basins"><p class="muted-note">Loading…</p></div>
     </section>
+    <details class="report-section gbif-records" id="sr-gbif">
+      <summary><h3 style="display:inline">Records on GBIF</h3> <span class="muted">type specimens, collectors, records by decade, every record</span></summary>
+      <div id="sr-gbif-body"><p class="muted-note">Loading from GBIF…</p></div>
+    </details>
     <section class="report-section method-notes">
       <h3>About this page</h3>
       <p class="muted-note">Records and basins count this map's GBIF snapshot (${escapeHtml(state.manifest?.current_version || "")}); photos come live from GBIF.
@@ -2378,6 +2537,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   void renderProfileBox(row, "sr-profile");
   void renderSpeciesBasins(row, r);
   void fillAlsoIn(row, r);
+  getEl("sr-gbif")?.addEventListener("toggle", (e: any) => { if (e.target.open && !r.gbif) void loadGbifRecords(row, r); });
 }
 
 /** 2026-12-12: a quiet link to the companion Chrome extension, on fish maps only (it highlights fish names). */

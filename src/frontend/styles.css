@@ -1341,3 +1341,16 @@ body.embed .records-away { display: none; }
 .taxo-block { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.6rem; margin: 0.35rem 0; font-size: 0.8rem; }
 .taxo-block dt { color: var(--text-muted, #4b6173); }
 .taxo-block dd { margin: 0; }
+/* 2026-12-13: "Records on GBIF" on species pages */
+.gbif-records > summary { cursor: pointer; }
+.gbif-records h4 { margin: 0.9rem 0 0.35rem; font-size: 0.85rem; }
+.gbif-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.5rem; }
+.gbif-type { border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.55rem; font-size: 0.8rem; background: #fbfdfb; }
+.type-badge { display: inline-block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 999px; padding: 0 0.45rem; font-size: 0.72rem; font-weight: 600; }
+.gbif-collectors { list-style: none; padding: 0; margin: 0; columns: 2; font-size: 0.8rem; }
+.gbif-decades { display: grid; gap: 0.2rem; font-size: 0.78rem; }
+.gbif-dec { display: grid; grid-template-columns: 5.5em 1fr 4em; align-items: center; gap: 0.4rem; }
+.gbif-dec-bar { height: 8px; background: #eef2f6; border-radius: 4px; overflow: hidden; }
+.gbif-dec-bar span { display: block; height: 100%; background: #2f6f4f; }
+.gbif-table td { font-size: 0.78rem; vertical-align: top; }
+.chip { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid var(--border-color); border-radius: 999px; padding: 0 0.5rem; font-size: 0.76rem; }
