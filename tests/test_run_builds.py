@@ -118,6 +118,22 @@ class TestRunBuilds(unittest.TestCase):
         rb.run_all(rows[1:2], run=fake, poll=0, wait=lambda s: None, say=lambda s: None)
         self.assertEqual(fake.dispatched[1][1], "main", "production switches run from main")
 
+    def test_production_leaves_out_maps_already_there(self) -> None:
+        # 2026-12-13: production builds of maps basinmap.org already serves at that version failed (immutable releases)
+        files = {"https://basinmap.org/api/config": {"public_data_url": "https://data.basinmap.org"},
+                 "https://data.basinmap.org/releases/datasets.json": {"datasets": [
+                     {"id": "default", "manifest_path": "/releases/default.json"}, {"id": "cichlidae", "manifest_path": "/releases/cichlidae.json"}]},
+                 "https://data.basinmap.org/releases/default.json": {"current_version": "v0.14.2"},
+                 "https://data.basinmap.org/releases/cichlidae.json": {"current_version": "v0.1.3-cichlidae"}}
+        live = rb.site_versions("https://basinmap.org", files.__getitem__)
+        self.assertEqual(live, {"default": "v0.14.2", "cichlidae": "v0.1.3-cichlidae"})
+        rows = [row("default", "v0.14.2", 1), row("cichlidae", "v0.1.4-cichlidae", 2), row("siluriformes", "v0.1.0-siluriformes", 3)]
+        said = []
+        kept = rb.mark_new_on(rb.drop_already_there(rows, live, said.append), set(live))
+        self.assertEqual([r["dataset"] for r in kept], ["cichlidae", "siluriformes"])
+        self.assertEqual([bool(r.get("switch")) for r in kept], [False, True])
+        self.assertTrue(any("default" in t and "already on basinmap.org" in t for t in said))
+
     def test_waits_for_another_queue_on_this_mac(self) -> None:
         self.assertEqual(rb.other_queues((10, 9), run_cmd=lambda a: "9\n10\n42\n"), [42])
         calls = iter([[42], [42], []])

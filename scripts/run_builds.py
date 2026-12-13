@@ -219,6 +219,30 @@ def site_map_ids(site: str, get: Callable[[str], Any] = pp.fetch_json) -> set:
     return {str(d.get("id")) for d in get(data + "/releases/datasets.json").get("datasets") or []}
 
 
+def site_versions(site: str, get: Callable[[str], Any] = pp.fetch_json) -> Dict[str, str]:
+    """The version each map on ``site`` serves now (2026-12-13)."""
+    site = site.rstrip("/")
+    pub = str(get(site + "/api/config").get("public_data_url") or "/api/r2").rstrip("/")
+    data = pub if pub.startswith("http") else site + pub
+    out = {}
+    for d in get(data + "/releases/datasets.json").get("datasets") or []:
+        m = get(data + str(d.get("manifest_path"))) if d.get("manifest_path") else {}
+        out[str(d.get("id"))] = str((m or {}).get("current_version") or "")
+    return out
+
+
+def drop_already_there(rows: List[Dict[str, Any]], live: Dict[str, str], say: Callable[[str], None] = print) -> List[Dict[str, Any]]:
+    """Production already serving the staging version: nothing to build (releases are immutable, so the build
+    would fail). To bring new code to such a map, rebuild it on staging first (--rebuild), then build production."""
+    keep = []
+    for r in rows:
+        if live.get(r["dataset"]) and live[r["dataset"]] == r["inputs"]["version"]:
+            say(f"  {r['dataset']:18} {r['inputs']['version']:26} already on basinmap.org: left out (rebuild on staging first for a newer build)")
+        else:
+            keep.append(r)
+    return keep
+
+
 def run_all(rows: List[Dict[str, Any]], run: Runner = gh, poll: float = 60, wait: Callable[[float], None] = time.sleep,
             say: Callable[[str], None] = print, queues: Callable[[], List[int]] = lambda: []) -> int:
     target = rows[0]["inputs"]["target"] if rows else ""
@@ -268,7 +292,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     else:
         rows = order(pp.plan(args.site, args.dataset, [s for s in args.skip.split(",") if s], rebuild=args.rebuild), args.dataset)
         if not args.rebuild:  # production: maps new to basinmap.org also need their switch there
-            rows = mark_new_on(rows, site_map_ids("https://basinmap.org"))
+            live = site_versions("https://basinmap.org")
+            rows = mark_new_on(drop_already_there(rows, live), set(live))
     if not rows:
         print("Nothing to build.")
         return 1
