@@ -62,7 +62,8 @@ def summary_markdown(m: Dict[str, Any]) -> str:
                      f"{_n(how.get('near', 0))} within {st.get('near_km', '')} km, {_n(none)} in none |")
     else:
         lines.append("| States and provinces | not in this build (no Natural Earth file) |")
-    for key, label in (("dropped_offshore_species", "species"), ("dropped_offshore_countries", "countries")):
+    for key, label in (("dropped_offshore_species", "species"), ("dropped_offshore_countries", "countries"),
+                       ("dropped_offshore_squares", "places (0.5 degree squares, by south-west corner)")):
         top = c.get(key) or []
         if top:
             lines += ["", f"**Left out at sea, top {label}** (more than {c.get('offshore_max_km', 1)} km from the shore; "

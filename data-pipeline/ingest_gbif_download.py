@@ -29,6 +29,7 @@ import gzip
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -563,6 +564,14 @@ def _uncertainty(raw: str) -> Optional[int]:
     return int(round(v)) if 0 < v < 1e7 else None
 
 
+def offshore_square(lon: float, lat: float, size: float = 0.5) -> str:
+    """The 0.5 degree square a record left out at sea falls in, named by its south-west corner ("52.5N 4.5E"),
+    so a build summary shows where those records are (2026-12-12: to find the carp left out in the Netherlands)."""
+    y = math.floor(lat / size) * size
+    x = math.floor(lon / size) * size
+    return f"{abs(y):g}{'S' if y < 0 else 'N'} {abs(x):g}{'W' if x < 0 else 'E'}"
+
+
 def top_counts(counts: Dict[str, int], n: int) -> List[List[Any]]:
     """The ``n`` largest [name, count] pairs, largest first (ties by name), for build summaries."""
     return [[k, v] for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:n]]
@@ -830,6 +839,7 @@ def build_release_from_download(
     dropped_offshore = 0  # 2026-12-11: at sea, more than offshore_max_km from the GSHHG shoreline
     offshore_species: Dict[str, int] = defaultdict(int)  # the same, by species and by country (build summary)
     offshore_countries: Dict[str, int] = defaultdict(int)
+    offshore_squares: Dict[str, int] = defaultdict(int)  # the same, by 0.5 degree square (where they are)
     islands_made: List[Tuple[int, Dict[str, Any], str]] = []  # 2026-12-11: (number, GSHHG island, country) stand-in basins
     island_records = 0
 
@@ -969,6 +979,7 @@ def build_release_from_download(
                 dropped_offshore += 1
                 offshore_species[rec.get("species") or rec.get("scientificName") or "(no name)"] += 1
                 offshore_countries[rec.get("countryCode") or "(none)"] += 1
+                offshore_squares[offshore_square(rec["lon"], rec["lat"])] += 1
                 continue
             limit = land_snap_km if on_land else coastal_snap_km
             if limit > 0 and n is not None and n[1] <= limit:
@@ -1452,6 +1463,7 @@ def build_release_from_download(
             **({"offshore_max_km": offshore_max_km, "dropped_offshore": dropped_offshore,
                 "dropped_offshore_species": top_counts(offshore_species, 25),
                 "dropped_offshore_countries": top_counts(offshore_countries, 25),
+                "dropped_offshore_squares": top_counts(offshore_squares, 25),
                 "island_basins": len(islands_made), "island_records": island_records} if landmask_info else {}),
             # Stage 16 part 3: coastal snapping (distance bands of records outside every polygon, before snapping)
             "coastal_snap_km": coastal_snap_km,

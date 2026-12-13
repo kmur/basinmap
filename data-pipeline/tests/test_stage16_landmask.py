@@ -182,6 +182,7 @@ class TestIngestOffshoreAndFossils(TestIngestLandRule):
         self.assertEqual(far["provenance"]["landmask"]["dropped_offshore"], 3)
         self.assertEqual(sum(n for _, n in c["dropped_offshore_species"]), 3)
         self.assertEqual(sum(n for _, n in c["dropped_offshore_countries"]), 3)
+        self.assertEqual(sum(n for _, n in c["dropped_offshore_squares"]), 3)
         # 2026-12-11: a wider limit reaches past the neighbouring grid cell (0.1 degree): shore 18 km east at 44.5 N,
         # two cells away.
         east = -125.9 + 18 / (111.320 * math.cos(math.radians(44.5)))

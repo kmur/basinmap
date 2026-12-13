@@ -46,12 +46,15 @@ class ReleaseSummary(unittest.TestCase):
         self.assertIn("| Left out: at sea, more than 1.0 km from the shore | 1,301 |", md2)
         self.assertNotIn("top species", md2)
         m3 = {**m2, "counts": {**m2["counts"], "dropped_offshore_species": [["Lucania parva", 1000], ["A|b <x>", 5]],
-                               "dropped_offshore_countries": [["US", 1200]]}}
+                               "dropped_offshore_countries": [["US", 1200]],
+                               "dropped_offshore_squares": [["52.5N 4.5E", 203]]}}
         md3 = rs.summary_markdown(m3)
         self.assertIn("Left out at sea, top species", md3)
         self.assertIn("| Lucania parva | 1,000 |", md3)
         self.assertIn("| A/b x | 5 |", md3)
         self.assertIn("| US | 1,200 |", md3)
+        self.assertIn("top places (0.5 degree squares", md3)
+        self.assertIn("| 52.5N 4.5E | 203 |", md3)
 
     def test_workflow_prints_it(self) -> None:
         for rel in (".github/workflows/build-release.yml", "ops/github-workflows/build-release.yml"):

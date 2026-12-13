@@ -231,6 +231,8 @@ class Checker:
         if off is not None and rows:
             share = off / rows
             top = ", ".join(f"{n} {k:,}" for n, k in (c.get("dropped_offshore_species") or [])[:3])
+            where = ", ".join(f"{n} {k:,}" for n, k in (c.get("dropped_offshore_squares") or [])[:3])
+            top += f"; where (0.5 degree squares): {where}" if where else ""
             (self.r.warn if share > OFFSHORE_WARN_SHARE else self.r.ok)(
                 did, "left out at sea", f"{off:,} ({share:.1%}) beyond {c.get('offshore_max_km', 1)} km" + (f"; {top}" if top else ""))
         rd = m.get("record_drops")
