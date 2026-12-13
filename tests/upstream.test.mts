@@ -54,3 +54,20 @@ test("the callout lists near species, counts far ones, stays neutral", () => {
   assert.match(upstreamCalloutHtml([], (k) => k, esc), /No watch-list species are recorded upstream/);
   assert.match(upstreamCalloutHtml(hits, (k) => names[k], esc, 8, 0), /No watch-list species within 0 basins upstream/);
 });
+
+test("connected: species recorded up- or downstream, not here, listed once at the nearer side (2026-12-13)", async () => {
+  const U = await import("../src/frontend/upstream.ts");
+  const up = new Map([["H", 0], ["U1", 1], ["U2", 2]]);
+  const down = U.downstreamDepth(["H", "D1", "D2", "D3"]);
+  assert.equal(down.get("D2"), 2);
+  const species = { up: [["U2", 2000, 3, 0]], down: [["D1", 2000, 4, 0]], both: [["U2", 1, 1, 0], ["D1", 1, 2, 0], ["D3", 1, 1, 0]], here: [["H", 1, 1, 0], ["U1", 1, 1, 0]] };
+  const dist: any = { H: 100, U1: 120, U2: 150, D1: 80, D2: 50, D3: 10 };
+  const hits = U.connectedNotHere(up, down, species, "H", (id: string) => dist[id] ?? null);
+  const by = Object.fromEntries(hits.map((h: any) => [h.key, h]));
+  assert.ok(!by.here, "recorded here: not listed");
+  assert.equal(by.up.dir, "up"); assert.equal(by.up.hops, 2); assert.equal(by.up.km, 50);
+  assert.equal(by.down.dir, "down"); assert.equal(by.down.km, 20);
+  assert.equal(by.both.dir, "down"); assert.equal(by.both.both, true);
+  assert.match(U.nearText(by.both), /^the next basin downstream \(about 20 km by river\); also upstream$/);
+  assert.match(U.connectedCalloutHtml(hits, (k: string) => k, (x: any) => String(x)), /3 species recorded up- or downstream, not yet here/);
+});

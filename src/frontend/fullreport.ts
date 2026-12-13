@@ -79,11 +79,13 @@ export interface ReportTable {
   columns: string[]; // the first is text, the rest are right-aligned numbers
   rows: string[][]; // plain text (escaped when written)
   links?: (string | undefined)[]; // 2026-12-13: per row, a link for the first cell (e.g. the basin's report)
+  textColumns?: number; // 2026-12-13: how many leading columns are text (default 1); the rest are right-aligned
   note?: string;
 }
 function tableHtml(t: ReportTable): string {
-  return `<section><h2>${esc(t.title)}</h2>${t.rows.length ? `<table><thead><tr>${t.columns.map((c, i) => `<th${i ? ` class="num"` : ""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows
-    .map((r, ri) => `<tr>${r.map((v, i) => `<td${i ? ` class="num"` : ""}>${!i && t.links && t.links[ri] ? `<a class="sp-link" href="${esc(t.links[ri])}">${esc(v)}</a>` : esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`}
+  const tc = Math.max(1, Number(t.textColumns) || 1);
+  return `<section><h2>${esc(t.title)}</h2>${t.rows.length ? `<table><thead><tr>${t.columns.map((c, i) => `<th${i >= tc ? ` class="num"` : ""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows
+    .map((r, ri) => `<tr>${r.map((v, i) => `<td${i >= tc ? ` class="num"` : ""}>${!i && t.links && t.links[ri] ? `<a class="sp-link" href="${esc(t.links[ri])}">${esc(v)}</a>` : esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="muted">None.</p>`}
     ${t.note ? `<p class="meta">${esc(t.note)}</p>` : ""}</section>`;
 }
 

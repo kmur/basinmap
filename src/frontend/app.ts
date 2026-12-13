@@ -106,7 +106,8 @@ import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour }
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
-import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./cooccur.js";
+import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "./viewspecies.js";
+import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
@@ -132,7 +133,7 @@ import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farre
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
-import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
+import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
@@ -549,12 +550,12 @@ function onlyHereSummary(species: any[], levelKey: string): string {
 let upstreamHits: UpstreamHit[] = [];
 
 /** 2026-12-12: on watch-list maps, species recorded upstream of this basin but not in it (network + species_basins). */
-async function fillUpstream(id: string, level: string): Promise<void> {
+async function fillUpstream(id: string, level: string, main = ""): Promise<void> {
   const el = getEl("upstream-callout");
   if (!el) return;
   el.innerHTML = "";
   upstreamHits = [];
-  if (!state.dataset || state.dataset.theme !== "Invasive species") return;
+  if (!state.dataset || state.dataset.theme !== "Invasive species") { void fillConnected(id, level, main); return; }
   const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
   if (!sb || !networkEntry(String(sb.level).padStart(2, "0"))) return;
   const sbLevel = String(sb.level).padStart(2, "0");
@@ -564,7 +565,7 @@ async function fillUpstream(id: string, level: string): Promise<void> {
   }
   el.innerHTML = `<p class="muted-note">Checking upstream basins…</p>`;
   try {
-    const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(sbLevel, "")]);
+    const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(sbLevel, main)]);
     if (getEl("upstream-callout") !== el) return; // another basin was opened meanwhile
     if (!doc || !net || !net.byId.has(id)) { el.innerHTML = ""; return; }
     const dist = (x: string) => { const b = net.byId.get(x); return b ? Number(b.distMain) : null; };
@@ -586,6 +587,158 @@ async function fillUpstream(id: string, level: string): Promise<void> {
   } catch (_err) {
     el.innerHTML = "";
   }
+}
+
+/** 2026-12-13: species recorded up- or downstream of a basin (this map, same river) but not in it; null when
+ * the map has no species_basins file or river network at that level. */
+async function computeConnected(id: string, level: string, main: string): Promise<NearHit[] | null> {
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!sb) return null;
+  const sbLevel = String(sb.level).padStart(2, "0");
+  if (level !== sbLevel || !networkEntry(sbLevel)) return null;
+  const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(sbLevel, main)]);
+  if (!doc || !net || !net.byId.has(id)) return null;
+  const dist = (x: string) => { const b = net.byId.get(x); return b ? Number(b.distMain) : null; };
+  return connectedNotHere(traceUp(net, id), downstreamDepth(traceDown(net, id)), doc.species, id, dist);
+}
+
+let connectedHits: NearHit[] = [];
+
+/** 2026-12-13: the basin card's "recorded up- or downstream, not yet here" (all maps but the watch list, which has its own). */
+async function fillConnected(id: string, level: string, main: string): Promise<void> {
+  const el = getEl("upstream-callout");
+  if (!el) return;
+  connectedHits = [];
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!sb || !networkEntry(String(sb.level).padStart(2, "0"))) return;
+  const sbLevel = String(sb.level).padStart(2, "0");
+  if (level !== sbLevel) {
+    el.innerHTML = `<p class="muted-note">Species up- or downstream: open a ${escapeHtml(levelLabel(Number(sbLevel)).toLowerCase())} basin to see them.</p>`;
+    return;
+  }
+  el.innerHTML = `<p class="muted-note">Checking the basins up- and downstream…</p>`;
+  let hits: NearHit[] | null = null;
+  try { hits = await computeConnected(id, level, main); } catch (_err) { hits = null; }
+  if (getEl("upstream-callout") !== el) return; // another basin was opened meanwhile
+  if (!hits) { el.innerHTML = ""; return; }
+  connectedHits = hits;
+  const r: any = state.report;
+  if (r && r.kind === "basin" && String(r.props.hybas_id) === id) r.connected = hits;
+  const nameOf = (k: string) => (state.rowByKey.get(String(k)) || {}).name || k;
+  el.innerHTML = `<h3 style="margin-top:0.75rem;">On the same river</h3>${connectedCalloutHtml(hits, nameOf, escapeHtml)}`;
+  el.querySelectorAll("[data-nearsp]").forEach((b: any) => b.addEventListener("click", () => {
+    const hit = connectedHits.find((h) => h.key === String(b.dataset.nearsp));
+    if (!hit) return;
+    state.trace = { kind: "upsp", level: sbLevel, id, main: "", ids: [id, ...hit.ids], depth: null,
+      summary: `${nameOf(hit.key)}: recorded ${nearText(hit)}`, near: true,
+      color: ["match", ["to-string", ["get", "hybas_id"]], id, "#111827", "#e6550d"] } as any;
+    applyTraceLayers();
+    const status = getEl("trace-status");
+    if (status) status.innerHTML = traceStatusHtml();
+    wireTraceStatus();
+    zoomToTrace();
+  }));
+}
+
+/** 2026-12-13: the basin report's "On the same river: recorded up- or downstream, not yet here" (within NEAR_HOPS). */
+function connectedTable(hits: NearHit[] | null | undefined): any[] {
+  if (!Array.isArray(hits)) return [];
+  const near = hits.filter((h) => h.hops <= NEAR_HOPS);
+  const far = hits.length - near.length;
+  const shown = near.slice(0, 200);
+  return [{ title: `On the same river: recorded up- or downstream, not yet here (${near.length})`,
+    columns: ["Species", "Nearest record", "Records", "Basins"], textColumns: 2,
+    rows: shown.map((h) => [(state.rowByKey.get(String(h.key)) || {}).name || h.key, nearText(h), h.records.toLocaleString("en-US"), String(h.basins)]),
+    links: shown.map((h) => speciesReportUrl(h.key)),
+    note: `Within ${NEAR_HOPS} basins along the river (upstream: every basin draining into this one; downstream: the river to its outlet).${far ? ` ${far} more only farther away.` : ""}${near.length > shown.length ? ` The ${near.length - shown.length} farthest within ${NEAR_HOPS} basins are left out here.` : ""} ${CONNECTED_NOTE}` }];
+}
+
+// --- 2026-12-13: species in the basins on screen ------------------------------------------------------
+
+/** "Species in view": basins whose centre is on screen (river network file) -> species with records there. */
+async function openViewSpecies(): Promise<void> {
+  const map = state.mapInstance;
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  const level = sb ? String(sb.level).padStart(2, "0") : "";
+  const r: any = { kind: "view", status: "loading", list: [], basins: 0, level, sort: "records", query: "" };
+  state.report = r;
+  openReportDrawer();
+  if (!map || !sb) { r.status = "unavailable"; renderReport(); return; }
+  try {
+    const entry = networkEntry(level);
+    if (!entry || !entry.path) { r.status = "unavailable"; renderReport(); return; } // bucketed levels: not one file
+    const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(level, "")]);
+    if (state.report !== r) return;
+    if (!doc || !net) { r.status = "unavailable"; renderReport(); return; }
+    const bb = map.getBounds();
+    const pts = function* () { for (const b of net.byId.values()) yield [b.id, Number(b.lon), Number(b.lat)] as [string, number, number]; };
+    const ids = basinsInBounds(pts(), { west: bb.getWest(), south: bb.getSouth(), east: bb.getEast(), north: bb.getNorth() });
+    r.basins = ids.size;
+    r.list = speciesInBasins(doc.species, ids);
+    r.status = "ok";
+  } catch (_err) {
+    r.status = "error";
+  }
+  if (state.report === r) renderReport();
+}
+
+function renderViewSpecies(body: any, title: any, r: any): void {
+  if (title) title.textContent = "Species in this view";
+  getEl("report-full")?.classList.add("hidden");
+  if (r.status === "loading") { body.innerHTML = `<p class="muted-note">Finding the basins in view…</p>`; return; }
+  if (r.status !== "ok") {
+    body.innerHTML = `<p class="muted-note">${r.status === "error" ? "Could not load the basin lists. Try again in a moment." : "This map has no basin positions for this list yet. Open a basin, country or species report instead."}</p>`;
+    return;
+  }
+  const rowOf = (k: string) => state.rowByKey.get(String(k)) || null;
+  const lvlText = levelLabel(Number(r.level)).toLowerCase();
+  const q = String(r.query || "").trim().toLowerCase();
+  let list = r.list.filter((s: any) => { const row = rowOf(s.key); return !q || String(row?.name || "").toLowerCase().includes(q) || String(row?.family || "").toLowerCase().includes(q); });
+  if (r.sort === "name") list = [...list].sort((a: any, b: any) => String(rowOf(a.key)?.name || a.key).localeCompare(String(rowOf(b.key)?.name || b.key)));
+  else if (r.sort === "basins") list = [...list].sort((a: any, b: any) => b.basins - a.basins || b.records - a.records);
+  const shown = list.slice(0, 500);
+  body.innerHTML = `
+    <div class="metric-grid">
+      <div class="metric-tile"><div class="metric-label">Species</div><div class="metric-value">${escapeHtml(r.list.length.toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile"><div class="metric-label">Basins in view</div><div class="metric-value">${escapeHtml(Number(r.basins).toLocaleString("en-US"))}</div></div>
+    </div>
+    <p class="muted-note">Species with records in the basins (${escapeHtml(lvlText)}) whose centre is in view, from this map's GBIF data. Pan or zoom, then press “Species in view” again to update.</p>
+    <div class="btn-row">
+      <button id="vs-refresh" class="btn btn-small btn-primary" type="button">Update for this view</button>
+      <button id="vs-show" class="btn btn-small btn-ghost" type="button"${r.list.length ? "" : " disabled"}>Show them on the map</button>
+      <button id="vs-csv" class="btn btn-small btn-ghost" type="button"${r.list.length ? "" : " disabled"}>Download CSV</button>
+    </div>
+    ${r.list.length ? `<div class="checklist-controls">
+      <input id="vs-query" type="search" placeholder="Filter by name or family" value="${escapeHtml(r.query || "")}" aria-label="Filter species" />
+      <select id="vs-sort" aria-label="Sort species">
+        <option value="records"${r.sort === "records" ? " selected" : ""}>Most records</option>
+        <option value="basins"${r.sort === "basins" ? " selected" : ""}>Most basins</option>
+        <option value="name"${r.sort === "name" ? " selected" : ""}>Name</option></select></div>
+    <div class="table-scroll"><table class="species-table"><thead><tr><th>Species</th><th>IUCN</th><th class="num">Basins</th><th class="num">Records</th></tr></thead>
+    <tbody>${shown.map((sp: any) => { const row = rowOf(sp.key) || {}; return `<tr><td>${speciesNameLink(sp.key, row.name || sp.key)}<div class="muted-note">${escapeHtml(row.family || "")}</div></td>
+      <td><span class="iucn-badge iucn-${escapeHtml(row.iucn || "NE")}">${escapeHtml(row.iucn || "NE")}</span></td>
+      <td class="num">${escapeHtml(sp.basins.toLocaleString("en-US"))}</td><td class="num">${escapeHtml(sp.records.toLocaleString("en-US"))}</td></tr>`; }).join("")}</tbody></table></div>
+    ${!list.length ? `<p class="muted-note">No species match “${escapeHtml(r.query)}”.</p>` : ""}
+    ${list.length > shown.length ? `<p class="muted-note">First ${shown.length} of ${list.length.toLocaleString("en-US")} shown; the CSV lists all.</p>` : ""}`
+    : `<p class="muted-note">No records in the basins in view. ${r.basins ? "" : "Zoom out or pan to the records."}</p>`}`;
+  getEl("vs-refresh")?.addEventListener("click", () => void openViewSpecies());
+  getEl("vs-sort")?.addEventListener("change", (e: any) => { r.sort = e.target.value; renderViewSpecies(body, title, r); });
+  getEl("vs-query")?.addEventListener("input", (e: any) => {
+    r.query = e.target.value;
+    const pos = e.target.selectionStart;
+    renderViewSpecies(body, title, r);
+    const el: any = getEl("vs-query");
+    if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_e) { /* search inputs */ } }
+  });
+  getEl("vs-show")?.addEventListener("click", () => {
+    const want = new Set(r.list.map((s: any) => String(s.key)));
+    const keys = state.speciesRows.filter((x) => want.has(String(x.key))).map((x) => x.key);
+    applySelection({ kind: "group", label: `${keys.length} species in the basins in view`, detail: "", speciesKeys: keys, norm: "" } as any);
+  });
+  getEl("vs-csv")?.addEventListener("click", () => {
+    const head = `Species with records in the ${lvlText} in view (${r.basins} basins); basinmap.org release ${state.manifest?.current_version || ""}; GBIF.org doi:${state.manifest?.provenance?.gbif_doi || ""}`;
+    downloadBlob(new Blob([viewSpeciesCsv(r.list, rowOf, head)], { type: "text/csv;charset=utf-8" }), exportFileName("species in view", "csv", new Date()));
+  });
 }
 
 /** The sampling-effort line of a basin (card and report). */
@@ -654,7 +807,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     wireTraceButtons(level, String(props.hybas_id), String(shard.hydrobasins?.main_bas || ""));
     void basinVsSpeciesHtml(props).then((html) => { const el = getEl("basin-vs-species"); if (el) el.innerHTML = html; });
     fillElsewhere("basin-elsewhere", props, level, false); // 2026-12-12: the same basin in the other maps
-    void fillUpstream(String(props.hybas_id), level);
+    void fillUpstream(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""));
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -730,7 +883,7 @@ function traceStatusHtml(): string {
   const t = state.trace;
   if (!t.kind) return "";
   if (t.kind === "upsp") {
-    return `<strong>Recorded upstream of basin ${escapeHtml(t.id)}</strong>: ${escapeHtml(t.summary)} (orange; this basin dark)
+    return `<strong>${(t as any).near ? "On the same river as" : "Recorded upstream of"} basin ${escapeHtml(t.id)}</strong>: ${escapeHtml(t.summary)} (orange; this basin dark)
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="trace-zoom">Zoom to it</button>
     <button type="button" class="btn btn-small btn-ghost" id="trace-clear">Clear</button></div>`;
   }
@@ -942,6 +1095,10 @@ function renderReport(): void {
   getEl("report-full")?.classList.remove("hidden");
   if ((r as any).kind === "maps") {
     renderMapsOverview(body, title);
+    return;
+  }
+  if ((r as any).kind === "view") {
+    renderViewSpecies(body, title, r);
     return;
   }
   if ((r as any).kind === "nospecies") {
@@ -1666,6 +1823,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
         note: state.griis ? `GRIIS: the country's checklist of introduced species lists it (“invasive” where it says so). That is a country-level listing: it does not say which basins.${griisOnly.length
           ? ` Also listed as introduced in ${griisOnly.map((g) => `${ccName(g.country)}${g.invasive ? " (invasive)" : ""}`).join(", ")}, with no records there in this map.` : ""}` : undefined },
       ...speciesStatesTable(row.key),
+      ...coRecordedTables(r.cooccur, row),
       { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", "Records", "First year", "Stated introduced"],
         rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–", b[3] ? String(b[3]) : ""]),
         links: basins.slice(0, 300).map((b) => basinLink(String(b[0]))),
@@ -1708,6 +1866,23 @@ function farCountFor(manifest: any, name: string): number {
   const list = manifest && manifest.counts && Array.isArray(manifest.counts.far_records_species) ? manifest.counts.far_records_species : [];
   const hit = list.find((x: any) => Array.isArray(x) && x[0] === name);
   return hit ? Number(hit[1]) || 0 : 0;
+}
+
+/** 2026-12-13: species report tables: recorded in the same basins (top 10), and its genus among them. */
+function coRecordedTables(doc: any, row: any): any[] {
+  if (!doc) return [];
+  const own = basinsOf(doc, row.key);
+  const top = coRecorded(doc, row.key, state.speciesRows, 10);
+  if (!own || !top.length) return [];
+  const g = genusOfRow(row);
+  const cong = sameGenus(doc, row.key, state.speciesRows, g, 10).filter((c) => !top.some((t) => t.key === c.key));
+  const lvl = (state.manifest?.layers as any)?.cooccurrence?.level;
+  const table = (title: string, rows: any[]) => ({ title, columns: ["Species", "Family", "Shared basins"], textColumns: 2,
+    rows: rows.map((c) => [c.name, c.family || "", shareText(c, own)]), links: rows.map((c) => speciesReportUrl(c.key)) });
+  return [
+    { ...table(`Recorded in the same basins (top ${top.length})`, top), note: `${COOCCUR_ABOUT}${lvl ? ` Counted on ${levelLabel(Number(lvl)).toLowerCase()}.` : ""}` },
+    ...(cong.length ? [{ ...table(`More ${g} species in its basins (${cong.length})`, cong), note: `Other ${g} species with records in at least one of its basins, beyond the top ${top.length} above.` }] : []),
+  ];
 }
 
 function griisWord(g: any): string {
@@ -3490,7 +3665,7 @@ function reportParams(): Record<string, string> | undefined {
   const r = state.report;
   if (!r) return undefined;
   if ((r as any).kind === "maps") return { report: "maps" };
-  if ((r as any).kind === "nospecies") return undefined;
+  if ((r as any).kind === "nospecies" || (r as any).kind === "view") return undefined;
   if (r.kind === "country") return { report: "country", country: r.country.code };
   if (r.kind === "countries") return { report: "countries", countries: r.codes.join(",") };
   if (r.kind === "species") return { report: "species", species: String(r.row.key) };
@@ -4259,6 +4434,7 @@ function buildFullReport(mapImage: string): FullReport | null {
       const p = state.pinned;
       return snap && p && p.id !== snap.id ? { reference: p.name, rows: compareRows(p, snap, state.monthIndex) } : null;
     })(),
+    tables: connectedTable(r.connected),
     sources: reportSources(manifest),
     notes: [
       "A basin's records show where people have recorded and published data to GBIF, not a complete inventory of the fish living there.",
@@ -4310,6 +4486,10 @@ async function openFullReport(): Promise<void> {
     try { r.basinsDoc = await ensureSpeciesBasins(); } catch (_err) { r.basinsDoc = null; }
     reportProgress(22, "Loading the main basin's climate and a few photos…");
     await loadSpeciesReportExtras(r);
+    try { r.cooccur = await ensureCooccur(); } catch (_err) { r.cooccur = null; }
+  } else if (r.kind === "basin" && !(r as any).connected) {
+    reportProgress(12, "Checking the basins up- and downstream…");
+    try { (r as any).connected = await computeConnected(String(r.props.hybas_id), r.level, String(r.shard?.hydrobasins?.main_bas || "")); } catch (_err) { (r as any).connected = null; }
   }
   if (reportCancelled) return;
   const title = r.kind === "country" ? placeName(r.country.code, r.country.kind === "state")
@@ -4637,6 +4817,7 @@ function bindStage10Controls(): void {
   }));
   getEl("btn-tour")?.addEventListener("click", () => startTour());
   getEl("btn-fit")?.addEventListener("click", () => fitRecords()); // 2026-12-13
+  getEl("btn-species-view")?.addEventListener("click", () => void openViewSpecies()); // 2026-12-13
   getEl("records-away")?.addEventListener("click", () => fitRecords());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
   getEl("export-copy-description")?.addEventListener("click", () => {
@@ -6223,6 +6404,20 @@ async function basinVsSpeciesHtml(props: any): Promise<string> {
 
 let cooccurDoc: any = null;
 
+/** cooccurrence.json for this release, once; null when the map has none. */
+async function ensureCooccur(): Promise<any> {
+  const layer: any = state.manifest ? (state.manifest.layers as any).cooccurrence : null;
+  if (!layer) return null;
+  if (!cooccurDoc || cooccurDoc.release_version !== state.manifest?.current_version) {
+    cooccurDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000);
+  }
+  return cooccurDoc;
+}
+
+function genusOfRow(row: any): string {
+  return String(row.genus || String(row.name || "").split(" ")[0] || "");
+}
+
 async function renderCoBox(row: any): Promise<void> {
   const box = getEl("co-box");
   const layer: any = state.manifest ? (state.manifest.layers as any).cooccurrence : null;
@@ -6230,7 +6425,7 @@ async function renderCoBox(row: any): Promise<void> {
   if (!cooccurDoc || cooccurDoc.release_version !== state.manifest?.current_version) {
     box.innerHTML = `<p class="muted-note">Loading species recorded in the same basins…</p>`;
     try {
-      cooccurDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000);
+      await ensureCooccur();
     } catch (err: any) {
       box.innerHTML = `<p class="muted-note">Could not load: ${escapeHtml(err?.message || err)}</p>`;
       return;
@@ -6247,6 +6442,12 @@ async function renderCoBox(row: any): Promise<void> {
     <ol class="co-list">${rows.map((r) => `<li><button type="button" class="link-button" data-co-key="${escapeHtml(r.key)}"><em>${escapeHtml(r.name)}</em></button>
       ${r.iucn ? `<span class="iucn-badge iucn-${escapeHtml(r.iucn)}">${escapeHtml(r.iucn)}</span>` : ""}
       <div class="muted-note">${escapeHtml(shareText(r, own))}${r.family && r.family !== row.family ? ` · ${escapeHtml(r.family)}` : ""}</div></li>`).join("")}</ol>
+    ${(() => {
+      // 2026-12-13: its own genus among them, from the file's whole list
+      const g = genusOfRow(row);
+      const cong = sameGenus(cooccurDoc, row.key, state.speciesRows, g, 8);
+      return cong.length ? `<p class="muted-note"><strong>Same genus in its basins:</strong> ${cong.map((c) => `<button type="button" class="link-button" data-co-key="${escapeHtml(c.key)}"><em>${escapeHtml(c.name)}</em></button> (${escapeHtml(c.shared)})`).join(", ")}</p>` : "";
+    })()}
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="co-show">Show with the top 5 on the map</button></div>
     <p class="muted-note">${escapeHtml(COOCCUR_ABOUT)} Counted on ${escapeHtml(levelLabel(Number(layer.level)).toLowerCase())}.</p></div>`;
   box.querySelectorAll("[data-co-key]").forEach((el: any) => el.addEventListener("click", () => {

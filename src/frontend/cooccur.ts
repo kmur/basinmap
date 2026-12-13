@@ -46,3 +46,12 @@ export function shareText(r: CoRow, own: number): string {
 export function groupKeys(key: any, rows: CoRow[], n: number): any[] {
   return [key, ...rows.slice(0, n).map((r) => r.key)];
 }
+
+/** 2026-12-13: same-genus species among those recorded in the same basins (all of the file's list, not only the top). */
+export function sameGenus(doc: any, key: any, rows: any[], genus: string, limit = 10): CoRow[] {
+  if (!genus) return [];
+  const g = (r: any) => String(r && (r.genus || String(r.name || "").split(" ")[0]) || "");
+  const genusOf = new Map<string, string>();
+  for (const r of rows || []) genusOf.set(String(r.key), g(r));
+  return coRecorded(doc, key, rows, 100000).filter((c) => genusOf.get(c.key) === genus).slice(0, limit);
+}

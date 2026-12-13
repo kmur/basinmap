@@ -86,3 +86,59 @@ export function upstreamCalloutHtml(hits: UpstreamHit[], nameOf: (key: string) =
 export function upstreamSummary(h: UpstreamHit, name: string): string {
   return `${name}: recorded in ${h.basins} basin${h.basins === 1 ? "" : "s"} upstream, nearest ${distanceText(h)}`;
 }
+
+// 2026-12-13: on every map, species recorded upstream or downstream of a basin (same river) but not in it.
+// Downstream depth comes from the path to the outlet (traceDown: this basin first). A species found both ways
+// is listed once, at its nearer side.
+
+export interface NearHit extends UpstreamHit {
+  dir: "up" | "down";
+  both: boolean; // recorded on the other side too
+}
+
+/** traceDown() path (this basin first) -> id -> basins downstream (this basin = 0). */
+export function downstreamDepth(path: string[]): Map<string, number> {
+  const m = new Map<string, number>();
+  path.forEach((id, i) => { if (!m.has(String(id))) m.set(String(id), i); });
+  return m;
+}
+
+export function connectedNotHere(up: Map<string, number>, down: Map<string, number>, species: any, here: string,
+                                 distMain?: (id: string) => number | null): NearHit[] {
+  const ups = upstreamNotHere(up, species, here, distMain);
+  // downstream: same search; the river distance is the other way round (closer to the outlet than here)
+  const flip = distMain ? (id: string) => { const v = distMain(id); return v === null || !Number.isFinite(v) ? null : -v; } : undefined;
+  const downs = upstreamNotHere(down, species, here, flip);
+  const byKey = new Map<string, NearHit>();
+  for (const h of ups) byKey.set(h.key, { ...h, dir: "up", both: false });
+  for (const h of downs) {
+    const prev = byKey.get(h.key);
+    if (!prev) byKey.set(h.key, { ...h, dir: "down", both: false });
+    else if (h.hops < prev.hops) byKey.set(h.key, { ...h, dir: "down", both: true });
+    else prev.both = true;
+  }
+  return [...byKey.values()].sort((a, b) => a.hops - b.hops || b.records - a.records || (a.key < b.key ? -1 : 1));
+}
+
+export function nearText(h: NearHit): string {
+  const side = h.dir === "up" ? "upstream" : "downstream";
+  const basins = h.hops === 1 ? `the next basin ${side}` : `${h.hops} basins ${side}`;
+  const km = h.km ? ` (about ${h.km.toLocaleString("en-US")} km by river)` : "";
+  return `${basins}${km}${h.both ? `; also ${h.dir === "up" ? "downstream" : "upstream"}` : ""}`;
+}
+
+export const CONNECTED_NOTE = "From this map's GBIF records and the HydroBASINS river network. Not a prediction: dams, waterfalls, salinity and habitat limit what moves along a river, and “not yet here” means no record here in this map, not that it is absent.";
+
+/** The basin card's list: species within nearHops basins listed (nearest first), the farther ones counted. */
+export function connectedCalloutHtml(hits: NearHit[], nameOf: (key: string) => string, esc: (s: any) => string,
+                                     maxList = 8, nearHops = NEAR_HOPS): string {
+  const near = hits.filter((h) => h.hops <= nearHops);
+  if (!near.length) return `<p class="muted-note">No species recorded within ${esc(nearHops)} basins up- or downstream that are not also recorded here.</p>`;
+  const items = near.slice(0, maxList).map((h) => `<li>
+      <button type="button" class="link-btn" data-nearsp="${esc(h.key)}" title="Show the basins with records of it on this river"><em>${esc(nameOf(h.key))}</em></button>
+      <span class="muted">${esc(nearText(h))} · ${esc(h.records.toLocaleString("en-US"))} record${h.records === 1 ? "" : "s"} in ${esc(h.basins)} basin${h.basins === 1 ? "" : "s"}</span>
+    </li>`).join("");
+  const more = near.length > maxList ? `<p class="muted-note">…and ${esc(near.length - maxList)} more within ${esc(nearHops)} basins (all in the full report).</p>` : "";
+  return `<p><strong>${esc(near.length)} species recorded up- or downstream, not yet here</strong></p><ul class="top-species upstream-list">${items}</ul>${more}
+    <p class="muted-note">${esc(CONNECTED_NOTE)}</p>`;
+}
