@@ -125,6 +125,8 @@ import {
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
+import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
+import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
@@ -517,6 +519,75 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   `;
 }
 
+/** 2026-12-12: "only recorded in this basin" for a species row, at the release's primary level only. */
+function onlyHereBadge(sp: any, levelKey: string): string {
+  const primary = state.levels.find((l) => l.primary)?.key ?? "06";
+  const row = state.rowByKey.get(String(sp.taxonKey));
+  return onlyHereBadgeHtml(onlyHere(row, sp.count, levelKey, primary, `level ${Number(levelKey)}`), escapeHtml);
+}
+
+/** How many species of a basin list are only recorded there, and the level it is judged at. */
+function onlyHereSummary(species: any[], levelKey: string): string {
+  const primary = state.levels.find((l) => l.primary)?.key ?? "06";
+  if (!state.rowByKey.size) return "";
+  if (levelKey !== primary) {
+    return `<p class="muted-note">"Only recorded in this basin" is judged at level ${escapeHtml(Number(primary))}; open a level ${escapeHtml(Number(primary))} basin to see it.</p>`;
+  }
+  const n = species.filter((sp: any) => onlyHere(state.rowByKey.get(String(sp.taxonKey)), sp.count, levelKey, primary, "")).length;
+  return n ? `<p class="muted-note"><span class="only-here-badge">only basin</span> ${escapeHtml(n)} species ${n === 1 ? "is" : "are"} only recorded in this basin (level ${escapeHtml(Number(primary))}) in this map's GBIF data. Check the record counts: one or two records usually mean little sampling, not a narrow range.</p>` : "";
+}
+
+let upstreamHits: UpstreamHit[] = [];
+
+/** 2026-12-12: on watch-list maps, species recorded upstream of this basin but not in it (network + species_basins). */
+async function fillUpstream(id: string, level: string): Promise<void> {
+  const el = getEl("upstream-callout");
+  if (!el) return;
+  el.innerHTML = "";
+  upstreamHits = [];
+  if (!state.dataset || state.dataset.theme !== "Invasive species") return;
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!sb || !networkEntry(String(sb.level).padStart(2, "0"))) return;
+  const sbLevel = String(sb.level).padStart(2, "0");
+  if (level !== sbLevel) {
+    el.innerHTML = `<p class="muted-note">Watch-list species upstream: open a ${escapeHtml(levelLabel(Number(sbLevel)).toLowerCase())} basin to see them.</p>`;
+    return;
+  }
+  el.innerHTML = `<p class="muted-note">Checking upstream basins…</p>`;
+  try {
+    const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(sbLevel, "")]);
+    if (getEl("upstream-callout") !== el) return; // another basin was opened meanwhile
+    if (!doc || !net || !net.byId.has(id)) { el.innerHTML = ""; return; }
+    const dist = (x: string) => { const b = net.byId.get(x); return b ? Number(b.distMain) : null; };
+    upstreamHits = upstreamNotHere(traceUp(net, id), doc.species, id, dist);
+    const nameOf = (k: string) => (state.rowByKey.get(String(k)) || {}).name || k;
+    el.innerHTML = `<h3 style="margin-top:0.75rem;">Upstream</h3>${upstreamCalloutHtml(upstreamHits, nameOf, escapeHtml)}`;
+    el.querySelectorAll("[data-upsp]").forEach((b: any) => b.addEventListener("click", () => {
+      const hit = upstreamHits.find((h) => h.key === String(b.dataset.upsp));
+      if (!hit) return;
+      state.trace = { kind: "upsp", level: sbLevel, id, main: "", ids: [id, ...hit.ids], depth: null,
+        summary: upstreamSummary(hit, nameOf(hit.key)),
+        color: ["match", ["to-string", ["get", "hybas_id"]], id, "#111827", "#e6550d"] } as any;
+      applyTraceLayers();
+      const status = getEl("trace-status");
+      if (status) status.innerHTML = traceStatusHtml();
+      wireTraceStatus();
+      zoomToTrace();
+    }));
+  } catch (_err) {
+    el.innerHTML = "";
+  }
+}
+
+/** The sampling-effort line of a basin (card and report). */
+function effortHtml(shard: any, totalRecords: any): string {
+  const e = samplingEffort(shard, totalRecords);
+  const text = effortText(e);
+  if (!text) return "";
+  const note = effortNote(e);
+  return `<p class="effort-line"><strong>Sampling:</strong> ${escapeHtml(text)}${note ? `<br><span class="muted-note">${escapeHtml(note)}</span>` : ""}</p>`;
+}
+
 async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: string): Promise<void> {
   const level = levelKey || (state.levels.find((l) => l.primary)?.key ?? "06");
   renderBasinScalars(props, level);
@@ -537,7 +608,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "" };
     const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
     const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
     const introList = introducedSpecies(shard.species || []);
@@ -554,11 +625,14 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
           <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Compare with pinned" : "Pin as reference"}</button>
         </div>
         ${pinnedNoteHtml(String(props.hybas_id))}
+        ${effortHtml(shard, props.occurrence_count)}
         ${traceButtonsHtml(level)}
+        <div id="upstream-callout" class="upstream-callout"></div>
         <div id="basin-vs-species"></div>
         <div id="basin-elsewhere" class="basin-elsewhere"></div>
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
         ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
+        ${onlyHereSummary(shard.species || [], level)}
         ${intro}
       </div>`;
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
@@ -570,6 +644,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     wireTraceButtons(level, String(props.hybas_id), String(shard.hydrobasins?.main_bas || ""));
     void basinVsSpeciesHtml(props).then((html) => { const el = getEl("basin-vs-species"); if (el) el.innerHTML = html; });
     fillElsewhere("basin-elsewhere", props, level, false); // 2026-12-12: the same basin in the other maps
+    void fillUpstream(String(props.hybas_id), level);
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -644,6 +719,11 @@ function traceButtonsHtml(level: string): string {
 function traceStatusHtml(): string {
   const t = state.trace;
   if (!t.kind) return "";
+  if (t.kind === "upsp") {
+    return `<strong>Recorded upstream of basin ${escapeHtml(t.id)}</strong>: ${escapeHtml(t.summary)} (orange; this basin dark)
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="trace-zoom">Zoom to it</button>
+    <button type="button" class="btn btn-small btn-ghost" id="trace-clear">Clear</button></div>`;
+  }
   const label = t.kind === "down" ? "Downstream" : t.kind === "up" ? "Upstream" : "River system";
   return `<strong>${label} of basin ${escapeHtml(t.id)}</strong> (${escapeHtml(levelLabel(Number(t.level)).toLowerCase())}): ${escapeHtml(t.summary)}
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="trace-zoom">Zoom to it</button>
@@ -876,7 +956,7 @@ function renderReport(): void {
   const threatenedSpecies = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const rows = species
     .map((sp: any) => `<tr>
-        <td>${speciesNameLink(sp.taxonKey, sp.scientificName)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)}</td>
+        <td>${speciesNameLink(sp.taxonKey, sp.scientificName)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)}</td>
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
@@ -931,6 +1011,7 @@ function renderReport(): void {
       <div class="metric-tile"><div class="metric-label">Threatened species</div><div class="metric-value">${escapeHtml(threatenedSpecies)}</div></div>
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}–${escapeHtml(props.max_year)}` : "undated"}</div></div>
     </div>
+    ${effortHtml(shard, props.occurrence_count)}
     <div class="btn-row">
       <button id="report-zoom" class="btn btn-small btn-ghost" type="button">Zoom to basin</button>
       <button id="report-show-species" class="btn btn-small btn-ghost" type="button" ${totalSpecies && state.speciesRows.length ? "" : "disabled"}>Show these species on the map</button>
@@ -962,6 +1043,7 @@ function renderReport(): void {
         <thead><tr><th>Species</th><th>IUCN</th><th class="num">Records</th><th class="num">Years</th><th></th></tr></thead>
         <tbody>${rows || `<tr><td colspan="5" class="muted-note">No species match.</td></tr>`}</tbody>
       </table></div>
+      ${onlyHereSummary(shard.species || [], r.level)}
     </section>
     ${years.length ? `<section class="report-section"><h3>Records per year</h3><div class="histogram-bars" role="img" aria-label="Records per year, ${escapeHtml(years[0])} to ${escapeHtml(years[years.length - 1])}">${histBars}</div>
       <div class="hist-axis"><span>${escapeHtml(years[0])}</span><span>${escapeHtml(years[years.length - 1])}</span></div></section>` : ""}
@@ -3061,7 +3143,7 @@ function collectView(withReport: boolean): ViewState {
     place: state.placeFilter ? state.placeFilter.codes : undefined,
     overlays: state.overlaySel.length ? [...state.overlaySel] : undefined,
     placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
-    trace: state.trace.kind && state.trace.kind !== "risk" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
+    trace: state.trace.kind && state.trace.kind !== "risk" && state.trace.kind !== "upsp" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
       main: /^\d{6,12}$/.test(state.trace.main) ? state.trace.main : "" } : undefined,
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
