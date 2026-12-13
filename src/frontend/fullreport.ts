@@ -64,6 +64,8 @@ export interface FullReport {
   climateTitle?: string; // 2026-12-13: heading of the climate section (species: the basin with most records)
   photos?: ReportPhoto[]; // 2026-12-13: species reports: a few licence-cleared photos, each credited
   photosNote?: string;
+  taxonomy?: { rank: string; name: string; note: string; italic: boolean }[]; // 2026-12-13: species reports: ranked lineage
+  taxonomySource?: string;
   profileHtml?: string; // 2026-12-13: species reports: range bars across its basins (already escaped), as on the species panel
   profileTitle?: string;
 }
@@ -157,6 +159,9 @@ const STYLE = `
   .prof-box { position: absolute; top: 1px; height: 8px; background: #93c5fd; border-radius: 3px; }
   .prof-median { position: absolute; top: -1px; width: 2px; height: 12px; background: #1e3a8a; margin-left: -1px; }
   .prof-ends { display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
+  .taxo-table { width: auto; min-width: 50%; }
+  .taxo-table th { text-align: left; font-weight: 600; color: var(--muted); padding-right: 14px; width: 6em; }
+  section.taxo { break-inside: avoid; page-break-inside: avoid; }
   .aka { margin: 2px 0 0; color: var(--muted); font-size: 9.5pt; }
   .photo-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   figure.photo { margin: 0; }
@@ -254,6 +259,15 @@ function appendixHtml(a: ReportAppendix): string {
   </section>`;
 }
 
+/** 2026-12-13: the species' ranked lineage, a small static table kept together near the top. */
+function taxonomyHtml(r: FullReport): string {
+  const t = (r.taxonomy || []).filter((x) => x && x.name);
+  if (t.length < 2) return "";
+  return `<section class="taxo"><h2>Taxonomy</h2><table class="taxo-table"><tbody>${t
+    .map((x) => `<tr><th scope="row">${esc(x.rank)}</th><td>${x.italic ? `<em>${esc(x.name)}</em>` : esc(x.name)}${x.note ? ` <span class="muted">${esc(x.note)}</span>` : ""}</td></tr>`).join("")}</tbody></table>
+    ${r.taxonomySource ? `<p class="meta">${esc(r.taxonomySource)}</p>` : ""}</section>`;
+}
+
 function tablesHtml(r: FullReport): string {
   return (r.tables || []).map((t) => tableHtml(t)).join("");
 }
@@ -297,6 +311,7 @@ export function fullReportHtml(r: FullReport): string {
     <p class="sub">${esc(r.subtitle)}</p>
     ${r.aka ? `<p class="aka">${esc(r.aka)}</p>` : ""}
   </header>
+  ${taxonomyHtml(r)}
   <div class="metrics">${r.metrics.map((m) => `<div class="metric"><div class="l">${esc(m.label)}</div><div class="v">${esc(m.value)}</div></div>`).join("")}</div>
   ${r.mapImage ? `<figure><img src="${esc(r.mapImage)}" alt="${esc(r.mapCaption)}" /><figcaption>${esc(r.mapCaption)}</figcaption></figure>` : ""}
   ${r.contextImage ? `<figure class="context"><img src="${esc(r.contextImage)}" alt="${esc(r.contextCaption || "")}" /><figcaption>${esc(r.contextCaption || "")}</figcaption></figure>` : ""}

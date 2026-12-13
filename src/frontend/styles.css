@@ -1337,3 +1337,7 @@ body.embed .records-away { display: none; }
 .key-genus-sp { margin: 0 0 0.3rem 1.4rem; font-size: 0.8rem; }
 .key-genus-sp summary { cursor: pointer; color: var(--text-muted, #4b6173); }
 .key-inview { margin: 0.2rem 0 0.4rem; }
+/* 2026-12-13: a species' ranked lineage (Catalogue of Life) */
+.taxo-block { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.6rem; margin: 0.35rem 0; font-size: 0.8rem; }
+.taxo-block dt { color: var(--text-muted, #4b6173); }
+.taxo-block dd { margin: 0; }

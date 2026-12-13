@@ -137,3 +137,16 @@ test("species report: synonyms, photos with credits, range bars, linked basin ro
   assert.ok(html.indexOf("conditions (3 basins)") < html.indexOf("Basins with records"), "conditions before the tables");
   assert.ok(html.indexOf("conditions (3 basins)") < html.indexOf("median of its 3 basins"), "conditions, then climate");
 });
+
+test("species report: ranked taxonomy table near the top (2026-12-13)", () => {
+  const html = fullReportHtml(sample({ kind: "species", species: [], taxonomy: [
+    { rank: "Order", name: "Cyprinodontiformes", note: "", italic: false },
+    { rank: "Family", name: "Fundulidae", note: "42 species in this map", italic: false },
+    { rank: "Genus", name: "Fundulus", note: "38 species in this map", italic: true },
+    { rank: "Species", name: "Fundulus heteroclitus", note: "(Linnaeus, 1766)", italic: true }], taxonomySource: "Names: Catalogue of Life 2026-10-16 XR (CC BY 4.0)" }));
+  assert.match(html, /<h2>Taxonomy<\/h2><table class="taxo-table">/);
+  assert.match(html, /<th scope="row">Genus<\/th><td><em>Fundulus<\/em> <span class="muted">38 species in this map<\/span>/);
+  assert.match(html, /Names: Catalogue of Life 2026-10-16 XR/);
+  assert.ok(html.indexOf("Taxonomy") < html.indexOf('class="metrics"'), "above the figures");
+  assert.ok(!fullReportHtml(sample({ taxonomy: [{ rank: "Species", name: "x", note: "", italic: true }] })).includes("<h2>Taxonomy"), "one row is not a lineage");
+});

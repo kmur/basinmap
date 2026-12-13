@@ -2143,6 +2143,8 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
       { label: "Years", value: row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated" },
     ],
     profileHtml, profileTitle,
+    taxonomy: taxonomyRows(row).map((t) => ({ rank: t.rank, name: t.name, note: t.note, italic: Boolean(t.italic) })),
+    taxonomySource: taxonomySource(),
     aka: syn.length ? `Also known as ${syn.slice(0, 8).join(", ")}${syn.length > 8 ? ` and ${syn.length - 8} more` : ""} (synonyms in this map's taxonomy; their records are counted here).` : "",
     scope, species: [], climateHtml, climateSource, climateTitle,
     photos, photosNote: photos.length ? "From GBIF records of this species with photos today (not only those in this map's snapshot), each under its own licence; open a photo for its record. Photos belong to their creators and publishers." : "",
@@ -6469,6 +6471,16 @@ function renderDotKey(): void {
 function bindControls(): void {
   bindLocalitySearch();
   bindMapKey(); // 2026-12-13
+  // 2026-12-13: family and genus in a species' taxonomy block open that taxon on the map
+  document.addEventListener("click", (e: any) => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-taxo]") : null;
+    if (!b) return;
+    const [kind, label] = String(b.getAttribute("data-taxo")).split("|");
+    const entry = state.taxonEntries.find((x) => x.kind === kind && x.label === label);
+    if (!entry) return;
+    e.preventDefault();
+    applySelection(entry);
+  });
   bindSpeciesPageLinks();
   getEl("dot-mode")?.addEventListener("change", (e: any) => {
     dots.mode = String(e.target.value || "one");
@@ -6741,15 +6753,64 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
   const flags = [row.provisional ? "provisionally accepted" : "", row.extinct ? "extinct" : ""].filter(Boolean);
   return `<div class="species-info">
       <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span></div>
-      <div class="muted-note">${escapeHtml(row.family || "")}${row.iucn ? ` · <span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
+      <div class="muted-note">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
+      ${taxonomyBlockHtml(row)}
       ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. GBIF records stay mapped.</div>` : ""}
       ${(row.vernacular || []).length ? `<div class="muted-note">Common names: ${escapeHtml((row.vernacular || []).slice(0, 4).join(", "))}</div>` : ""}
       ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => `<em>${escapeHtml(n)}</em>`).join(", ")}</div>` : ""}
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}</div>` : ""}
-      <div class="muted-note species-source">${state.keyType === "col" ? `Names: Catalogue of Life XR (CC BY 4.0)` : "Names: GBIF Backbone Taxonomy"}</div>
+      <div class="muted-note species-source">${escapeHtml(taxonomySource())}</div>
       ${withPageButton ? `<div class="btn-row">${pageBtn}</div>` : ""}
     </div>`;
+}
+
+// --- 2026-12-13: the species' taxonomy block (panel and printed report) ------------------------------------
+
+let indexTaxo: { root: any; lineage: any } = { root: null, lineage: null };
+
+interface TaxoRow { rank: string; name: string; note: string; kind?: string; italic?: boolean }
+
+/** Class, order (from the map's own top taxon, or ``lineage`` in builds that carry it), family and genus with the
+ * number of this map's species in each, then the species with its authority. */
+function taxonomyRows(row: any): TaxoRow[] {
+  const family = String(row.family || "");
+  const genus = String(row.genus || String(row.name || "").split(" ")[0] || "");
+  const lin = indexTaxo.lineage && family ? indexTaxo.lineage[family] || null : null;
+  const root = indexTaxo.root || null;
+  const out: TaxoRow[] = [];
+  const cls = lin && lin.class ? String(lin.class) : root && String(root.rank).toUpperCase() === "CLASS" ? String(root.name) : "";
+  const ord = lin && lin.order ? String(lin.order) : root && String(root.rank).toUpperCase() === "ORDER" ? String(root.name) : "";
+  if (cls) out.push({ rank: "Class", name: cls, note: "" });
+  if (ord) out.push({ rank: "Order", name: ord, note: "" });
+  const nIn = (field: "family" | "genus", v: string) => state.speciesRows.filter((r: any) => Number(r.occurrence_count || 0) > 0
+    && (field === "family" ? r.family === v : String(r.genus || String(r.name || "").split(" ")[0]) === v)).length;
+  if (family) { const n = nIn("family", family); out.push({ rank: "Family", name: family, note: `${n} species in this map`, kind: "family" }); }
+  if (genus) { const n = nIn("genus", genus); out.push({ rank: "Genus", name: genus, note: `${n} species in this map`, kind: "genus", italic: true }); }
+  out.push({ rank: "Species", name: String(row.name || ""), note: String(row.authorship || ""), italic: true });
+  return out;
+}
+
+function taxonomySource(): string {
+  if (state.keyType !== "col") return "Names: GBIF Backbone Taxonomy";
+  const tax: any = (state.manifest as any)?.provenance?.taxonomy || {};
+  const src = typeof tax.source === "string" && tax.source ? tax.source : "Catalogue of Life XR";
+  return `Names: ${src}${tax.source_doi ? `, doi:${tax.source_doi}` : ""} (CC BY 4.0)`;
+}
+
+/** Compact ranked lineage in the species panel; family and genus open that taxon on the map. */
+function taxonomyBlockHtml(row: any): string {
+  const rows = taxonomyRows(row);
+  if (rows.length < 2) return "";
+  const has = (kind: string, label: string) => state.taxonEntries.some((e) => e.kind === kind && e.label === label);
+  const name = (r: TaxoRow) => {
+    const text = r.italic ? `<em>${escapeHtml(r.name)}</em>` : escapeHtml(r.name);
+    return r.kind && has(r.kind, r.name) ? `<button type="button" class="link-btn" data-taxo="${escapeHtml(r.kind)}|${escapeHtml(r.name)}" title="Show all of ${escapeHtml(r.name)} on the map">${text}</button>` : text;
+  };
+  const genus = rows.find((r) => r.rank === "Genus");
+  const gN = genus ? Number(genus.note.split(" ")[0]) || 0 : 0;
+  return `<dl class="taxo-block" aria-label="Taxonomy (Catalogue of Life)">${rows.map((r) => `<dt>${escapeHtml(r.rank)}</dt><dd>${name(r)}${r.note ? ` <span class="muted">${escapeHtml(r.note)}</span>` : ""}</dd>`).join("")}</dl>
+    ${genus && gN > 1 && has("genus", genus.name) ? `<div class="muted-note"><button type="button" class="link-btn" data-taxo="genus|${escapeHtml(genus.name)}">All <em>${escapeHtml(genus.name)}</em> species (${gN})</button></div>` : ""}`;
 }
 
 /** 2026-12-13: "Whole map › Fundulidae › Fundulus" above the taxon card; each step widens the selection. Only for
@@ -7877,6 +7938,7 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   ]);
   if (!index) return;
   state.speciesRows = Array.isArray(index.species) ? index.species : [];
+  indexTaxo = { root: index.taxon && typeof index.taxon === "object" ? index.taxon : null, lineage: index.lineage && typeof index.lineage === "object" ? index.lineage : null };
   state.keyType = index.key_type === "col" ? "col" : "gbif_backbone";
   state.speciesGroup = indexGroup(index);
   state.rowByKey = new Map<string, any>(state.speciesRows.map((r: any) => [String(r.key), r]));
