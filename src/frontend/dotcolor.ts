@@ -2,7 +2,7 @@
 // Families and genera come from the release's species index (the map's own taxonomy); tiles carry
 // speciesKey, so colours are MapLibre expressions built here. Unit-tested in tests/dotcolor.test.mts.
 
-export const DOT_MODES = ["one", "family", "genus"];
+export const DOT_MODES = ["one", "family", "genus", "species"]; // 2026-12-13: species
 export const MAX_GROUP_COLOURS = 10;
 
 /** Vivid, fully saturated colours with no earth tones (2026-12-11, user: muted olive, indigo and rose disappeared
@@ -29,12 +29,13 @@ function genusOf(row: any): string {
   return /^[A-Z][a-z]+$/.test(first) ? first : "";
 }
 
-/** Every family or genus in the species index, most recorded first (ties by name). */
+/** Every family, genus or species in the species index, most recorded first (ties by name). */
 export function speciesGroups(rows: any[], mode: string): DotGroup[] {
   const by = new Map<string, DotGroup>();
   for (const r of Array.isArray(rows) ? rows : []) {
     if (!r || r.key === undefined || r.key === null || r.key === "") continue;
-    const label = mode === "family" ? (typeof r.family === "string" ? r.family : "") : mode === "genus" ? genusOf(r) : "";
+    const label = mode === "family" ? (typeof r.family === "string" ? r.family : "") : mode === "genus" ? genusOf(r)
+      : mode === "species" ? (typeof r.name === "string" ? r.name.trim() : "") : "";
     if (!label) continue;
     let g = by.get(label);
     if (!g) {
@@ -152,3 +153,10 @@ export const RECORD_RADIUS: any = ["interpolate", ["linear"], ["zoom"], 8, 2.5, 
 
 /** Smaller dots are drawn last (on top), so a rare group is not hidden under a common one. */
 export const SMALL_ON_TOP: any = ["-", 0, ["to-number", ["get", "count"], 1]];
+
+/** 2026-12-13: what a group is called in keys and captions. */
+export function dotNoun(mode: string, plural: boolean): string {
+  if (mode === "family") return plural ? "families" : "family";
+  if (mode === "species") return "species";
+  return plural ? "genera" : "genus";
+}

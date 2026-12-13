@@ -36,7 +36,7 @@ export interface ViewState {
   trace?: { kind: string; level: string; id: string; main: string }; // Stage 15 river trace
   risk?: string; // Stage 15 downstream at risk for the selected taxon: "intro" or "all"
   embed?: boolean; // Stage 19: the map alone, for an iframe on a partner's site
-  dots?: string; // 2026-12-11: colour record dots by "one", "family" or "genus" (left out when it is the map's default)
+  dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
   dotsOnly?: string; // only this family or genus
   place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
   placeMode?: string; // "fade": other places' records faded instead of hidden (pm=fade)
@@ -202,7 +202,7 @@ export function parseView(search: string, today: string): ViewState {
   if (sp === "all") v.spread = 0;
   else if (sp && /^\d{4}$/.test(sp) && Number(sp) >= 1600 && Number(sp) <= 2100) v.spread = Number(sp);
   const dc = p.get("dc");
-  if (dc === "one" || dc === "family" || dc === "genus") v.dots = dc;
+  if (dc === "one" || dc === "family" || dc === "genus" || dc === "species") v.dots = dc;
   const dg = (p.get("dg") || "").trim();
   if (dg && dg.length <= 80 && /^[A-Za-z][A-Za-z .-]*$/.test(dg)) v.dotsOnly = dg;
   const pl = parseCountryCodes(p.get("pl") || "");

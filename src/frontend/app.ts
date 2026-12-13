@@ -93,7 +93,7 @@ import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpress
 import { otherHits, otherLink, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
-import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
+import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, dotNoun, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
 import { openPhotoViewer } from "./photoviewer.js";
 import { figureMapClick, figureState } from "./figurepanel.js";
@@ -3306,10 +3306,10 @@ function exportDotKey(opts: ExportKeyOptions): { title: string; items: ExportKey
     const named = groups.filter((g) => colourOf.has(g.label) && colourOf.get(g.label) !== OTHER_GROUP_COLOUR);
     const shown = named.slice(0, 11);
     const rest = groups.filter((g) => !shown.includes(g));
-    for (const g of shown) items.push({ colour: colourOf.get(g.label) || OTHER_GROUP_COLOUR, label: g.label, italic: dots.mode === "genus", count: counts ? g.n : undefined });
-    if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dots.mode === "family" ? (rest.length === 1 ? "family" : "families") : (rest.length === 1 ? "genus" : "genera")}`,
+    for (const g of shown) items.push({ colour: colourOf.get(g.label) || OTHER_GROUP_COLOUR, label: g.label, italic: dots.mode !== "family", count: counts ? g.n : undefined });
+    if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dotNoun(dots.mode, rest.length !== 1)}`,
       count: counts ? rest.reduce((t, g) => t + g.n, 0) : undefined });
-    const noun = dots.mode === "family" ? "family" : "genus";
+    const noun = dotNoun(dots.mode, false);
     title = `Dots: GBIF records by ${noun}${given ? ` (records ${opts.countsLabel || "here"})` : inView ? " (records in view)" : ""}`;
     note = "Each dot is a record location; zoomed out, nearby records share a dot, so the counts are in the key and tables, not the dots.";
   } else if (state.showOccurrences && !state.keyEntries.length && (state.overlaySel.length || state.showApproved)) {
@@ -4641,10 +4641,12 @@ function addReportMask(map: any, levelKey: string, hybasId: string): string[] {
 
 /** 2026-12-13: records per family (or genus) in a basin, from its species list, for the picture's dot key. */
 function basinGroupCounts(shard: any): Map<string, number> | null {
-  if (!shard || !Array.isArray(shard.species) || !(dots.mode === "family" || dots.mode === "genus")) return null;
+  if (!shard || !Array.isArray(shard.species) || !(dots.mode === "family" || dots.mode === "genus" || dots.mode === "species")) return null;
   const out = new Map<string, number>();
   for (const sp of shard.species) {
-    const label = dots.mode === "family" ? String(sp.family || "") : String(sp.genus || String(sp.scientificName || "").split(" ")[0] || "");
+    const label = dots.mode === "family" ? String(sp.family || "") : dots.mode === "species"
+      ? String((state.rowByKey.get(String(sp.taxonKey)) || {}).name || sp.scientificName || "")
+      : String(sp.genus || String(sp.scientificName || "").split(" ")[0] || "");
     if (!label) continue;
     out.set(label, (out.get(label) || 0) + (Number(sp.count) || 0));
   }
@@ -6131,8 +6133,10 @@ function syncMapFiltersAndLayers(): void {
     const hasGroupBins = groupBinIds.length > 0;
     for (const layerId of groupBinIds) {
       if (!map.getLayer(layerId)) continue;
-      map.setLayoutProperty(layerId, "visibility", grouping && state.showOccurrences && !recordFiltering ? "visible" : "none");
-      if (grouping) {
+      // the overview dots per family and genus cannot show species: species mode uses the per-species ones
+      const byLabel = grouping && dots.mode !== "species";
+      map.setLayoutProperty(layerId, "visibility", byLabel && state.showOccurrences && !recordFiltering ? "visible" : "none");
+      if (byLabel) {
         const lc = labelColourExpression(dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view, dots.mode);
         map.setPaintProperty(layerId, "circle-color", lc);
         map.setPaintProperty(layerId, "circle-stroke-color", DOT_OUTLINE);
@@ -6168,7 +6172,8 @@ function syncMapFiltersAndLayers(): void {
       if (map.getLayer(layerId)) {
         // Per-species overview dots summarise all records, so they step aside while record filters are on.
         // Overview colours by family/genus come from group_bins; per-species dots are for searches.
-        map.setLayoutProperty(layerId, "visibility", keyed && state.showOccurrences && !recordFiltering ? "visible" : "none");
+        const speciesMode = grouping && dots.mode === "species"; // 2026-12-13
+        map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
         map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : onlyFilter));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
         map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
@@ -6180,7 +6185,8 @@ function syncMapFiltersAndLayers(): void {
     // Aggregated bins carry counts only; hide them while a species/taxon filter is active.
     for (const layerId of state.mapLayerIds.bins) {
       if (map.getLayer(layerId)) {
-        map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering || (grouping && hasGroupBins) ? "none" : occVis);
+        const covered = grouping && (dots.mode === "species" ? state.mapLayerIds.speciesBins.length > 0 : hasGroupBins);
+        map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering || covered ? "none" : occVis);
         map.setFilter(layerId, placeExpr);
       }
     }
@@ -6340,12 +6346,12 @@ const dots = {
 };
 
 function dotsGrouping(): boolean {
-  return (dots.mode === "family" || dots.mode === "genus") && state.useSpeciesKey && dots.groups.length > 0
+  return (dots.mode === "family" || dots.mode === "genus" || dots.mode === "species") && state.useSpeciesKey && dots.groups.length > 0
     && state.keyEntries.length === 0;
 }
 
 function rebuildDotGroups(): void {
-  dots.groups = dots.mode === "family" || dots.mode === "genus" ? speciesGroups(state.speciesRows, dots.mode) : [];
+  dots.groups = dots.mode === "family" || dots.mode === "genus" || dots.mode === "species" ? speciesGroups(state.speciesRows, dots.mode) : [];
   // Families keep one colour each everywhere; genera start from the release's 10 most recorded.
   dots.view = colourGroups(dots.groups, dots.mode, null);
   dots.sig = colourSignature(dots.view);
@@ -6370,7 +6376,7 @@ function setupDotGroups(): void {
 function recountDots(): void {
   const map = state.mapInstance;
   if (!map || !state.usingMapLibre || !dotsGrouping()) return;
-  const layers = [...(state.mapLayerIds.groupBins || []), ...state.mapLayerIds.occurrences].filter((id) => map.getLayer(id)
+  const layers = [...(state.mapLayerIds.groupBins || []), ...state.mapLayerIds.speciesBins, ...state.mapLayerIds.occurrences].filter((id) => map.getLayer(id)
     && map.getLayoutProperty(id, "visibility") !== "none");
   let feats: any[] = [];
   try {
@@ -6385,14 +6391,15 @@ function recountDots(): void {
   }
   dots.retries = 0;
   dots.counts = countFeatures(feats, keyIndex(dots.groups), dots.mode);
-  if (dots.mode === "genus" && !dots.only) {
-    const view = colourGroups(dots.groups, "genus", dots.counts);
+  if (dots.mode !== "family" && !dots.only) {
+    const view = colourGroups(dots.groups, dots.mode, dots.counts);
     const sig = colourSignature(view);
     if (view.length && sig !== dots.sig) {
       dots.view = view;
       dots.sig = sig;
       const expr = groupColourExpression(view);
       for (const id of state.mapLayerIds.occurrences) if (map.getLayer(id)) map.setPaintProperty(id, "circle-color", expr);
+      if (dots.mode === "species") for (const id of state.mapLayerIds.speciesBins) if (map.getLayer(id)) map.setPaintProperty(id, "circle-color", expr);
       const lexpr = labelColourExpression(view, "genus");
       for (const id of state.mapLayerIds.groupBins || []) {
         if (!map.getLayer(id)) continue;
@@ -6410,7 +6417,7 @@ function renderDotKey(): void {
   if (!box) return;
   const sel = getEl("dot-mode");
   if (sel && dots.mode && sel.value !== dots.mode) sel.value = dots.mode;
-  if (!(dots.mode === "family" || dots.mode === "genus")) {
+  if (!(dots.mode === "family" || dots.mode === "genus" || dots.mode === "species")) {
     box.innerHTML = "";
     return;
   }
@@ -6431,11 +6438,11 @@ function renderDotKey(): void {
     : colouring.filter((g: any) => g.total > 0);
   const top = rows.filter((g: any) => g.colour !== OTHER_GROUP_COLOUR);
   const rest = rows.filter((g: any) => g.colour === OTHER_GROUP_COLOUR);
-  const noun = dots.mode === "family" ? "families" : "genera";
+  const noun = dotNoun(dots.mode, true);
   const num = (n: number) => n.toLocaleString("en-US");
   const item = (g: any) => {
     const n = counted ? g.inView : g.total;
-    const name = dots.mode === "genus" ? `<em>${escapeHtml(g.label)}</em>` : escapeHtml(g.label);
+    const name = dots.mode !== "family" ? `<em>${escapeHtml(g.label)}</em>` : escapeHtml(g.label);
     const on = dots.only === g.label;
     return `<li><button type="button" class="dot-key-item${on ? " active" : ""}" data-dot-group="${escapeHtml(g.label)}" aria-pressed="${on}"
       title="${on ? "Show all again" : `Show only ${escapeHtml(g.label)}`}"><span class="dot-swatch" style="background:${g.colour}"></span>${name}<span class="dot-count">${num(n)}</span></button></li>`;
@@ -6446,13 +6453,13 @@ function renderDotKey(): void {
     : "";
   const onlyRow = dots.only && !rows.some((g: any) => g.label === dots.only)
     ? item({ label: dots.only, colour: colourOf.get(dots.only) || OTHER_GROUP_COLOUR, inView: 0, total: 0 }) : "";
-  const oldBuild = !(state.mapLayerIds.groupBins || []).length;
+  const oldBuild = dots.mode === "species" ? !state.mapLayerIds.speciesBins.length : !(state.mapLayerIds.groupBins || []).length;
   const fromZoom = (state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1;
   const zoomNote = oldBuild && state.mapInstance && state.mapInstance.getZoom() < fromZoom
     ? ` This map was built before colours were added for zoomed-out views: dots take their colours from zoom ${fromZoom}.` : "";
   const where = counted ? "in view" : "in this map";
-  const caption = dots.mode === "genus"
-    ? `The 10 most recorded genera ${where} have colours; numbers are records ${where}.`
+  const caption = dots.mode !== "family"
+    ? `The 10 most recorded ${dotNoun(dots.mode, true)} ${where} have colours; numbers are records ${where}.`
     : `Numbers are records ${where}.`;
   box.innerHTML = `<p class="muted-note dot-key-caption">${caption} Click one to show only it.${zoomNote}</p>
     <ul class="dot-key-list">${onlyRow}${top.map(item).join("")}${restLine}</ul>
@@ -6833,7 +6840,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
     if (others.length) items.push({ colour: others[0].color, label: `${others.length} other species`, count: others.reduce((t, k) => t + n(k.count), 0) });
     note = "Click a species to hide or show it.";
   } else if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
-    title = `Dots: by ${dots.mode === "family" ? "family" : "genus"}${dots.counts && dots.counts.size ? " (records in view)" : ""}`;
+    title = `Dots: by ${dotNoun(dots.mode, false)}${dots.counts && dots.counts.size ? " (records in view)" : ""}`;
     const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
     const colourOf = new Map<string, string>();
     for (const g of colouring) colourOf.set(g.label, g.colour);
@@ -6842,8 +6849,8 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
       : colouring.filter((g: any) => g.total > 0);
     const top = rows.filter((g: any) => g.colour !== OTHER_GROUP_COLOUR && (counted ? g.inView > 0 : true));
     const rest = rows.filter((g: any) => g.colour === OTHER_GROUP_COLOUR && (counted ? g.inView > 0 : g.total > 0));
-    for (const g of top) items.push({ colour: g.colour, label: g.label, italic: dots.mode === "genus", count: counted ? n(g.inView) : n(g.total), action: `grp:${g.label}`, active: dots.only === g.label, off: Boolean(dots.only) && dots.only !== g.label });
-    if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dots.mode === "family" ? (rest.length === 1 ? "family" : "families") : (rest.length === 1 ? "genus" : "genera")}`,
+    for (const g of top) items.push({ colour: g.colour, label: g.label, italic: dots.mode !== "family", count: counted ? n(g.inView) : n(g.total), action: `grp:${g.label}`, active: dots.only === g.label, off: Boolean(dots.only) && dots.only !== g.label });
+    if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dotNoun(dots.mode, rest.length !== 1)}`,
       count: rest.reduce((t: number, g: any) => t + (counted ? n(g.inView) : n(g.total)), 0) });
     note = dots.only ? "Showing one group: click it again for all." : "Click one to show only it.";
   } else if (state.showOccurrences) {

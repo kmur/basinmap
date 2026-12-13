@@ -90,3 +90,20 @@ test("vivid colours, no earth tones (2026-12-11)", () => {
     assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 80, `${GROUP_PALETTE[i]} vs ${GROUP_PALETTE[j]}`);
   }
 });
+
+test("species as a dot colouring: one group per species, the 10 most recorded in view coloured (2026-12-13)", async () => {
+  const D = await import("../src/frontend/dotcolor.ts");
+  assert.ok(D.DOT_MODES.includes("species"));
+  const rows = [{ key: 1, name: "Fundulus diaphanus", genus: "Fundulus", occurrence_count: 500 }, { key: 2, name: "Fundulus notatus", genus: "Fundulus", occurrence_count: 300 },
+    { key: 3, name: "Gambusia affinis", genus: "Gambusia", occurrence_count: 26 }];
+  const g = D.speciesGroups(rows, "species");
+  assert.deepEqual(g.map((x: any) => [x.label, x.keys]), [["Fundulus diaphanus", ["1"]], ["Fundulus notatus", ["2"]], ["Gambusia affinis", ["3"]]]);
+  const counts = D.countFeatures([{ properties: { speciesKey: 2, count: 9 } }, { properties: { speciesKey: 1, count: 2 } }], D.keyIndex(g), "species");
+  assert.equal(counts.get("Fundulus notatus"), 9);
+  const view = D.colourGroups(g, "species", counts);
+  assert.equal(view[0].label, "Fundulus notatus", "ranked by records in view");
+  assert.equal(view[0].colour, D.GROUP_PALETTE[0]);
+  assert.equal(D.dotNoun("species", true), "species");
+  assert.equal(D.dotNoun("genus", true), "genera");
+  assert.equal(D.dotNoun("family", false), "family");
+});
