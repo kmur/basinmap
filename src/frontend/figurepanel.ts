@@ -17,6 +17,10 @@ const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
 const TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
 const PDF_MAX_PX = 3000;
+const OCR_START_MS = 120000;
+// legend and label languages for text recognition (English is always included: species names read well with it)
+const OCR_LANGS: [string, string][] = [["", "English"], ["fra", "French"], ["spa", "Spanish"], ["por", "Portuguese"], ["deu", "German"],
+  ["ita", "Italian"], ["nld", "Dutch"], ["ind", "Indonesian or Malay"], ["vie", "Vietnamese"], ["rus", "Russian"]];
 const MAX_ANALYSE_PX = 25_000_000;
 
 const MAX_BYTES = 60 * 1024 * 1024;
@@ -64,13 +68,14 @@ interface WS {
   ocrNote: string;
   entries: LegendEntry[]; // legend symbols with their label boxes (figure pixels), from Find all symbols
   reading: boolean;
+  ocrLang: string; // "" (English only) or a second language code
 }
 
 const ws: WS = {
   citation: "", unknown: false, credit: "", img: null, url: "", name: "", w: 0, h: 0, pairs: [], ticks: [], marks: [],
   names: ["Species 1"], sp: 1, mode: "align", pending: null, view: { s: 1, ox: 0, oy: 0 }, undo: [], precision: "town", fit: null,
   overlay: { on: false, opacity: 0.6, paper: true, url: "", paperUrl: "" }, picking: false, placedText: "", confirmReplace: false,
-  descs: null, scale: 1, hints: [], findNote: "", workFor: null, pdf: null, crop: null, ocrNote: "", entries: [], reading: false,
+  descs: null, scale: 1, hints: [], findNote: "", workFor: null, pdf: null, crop: null, ocrNote: "", entries: [], reading: false, ocrLang: "",
 };
 let hooks: Hooks | null = null;
 let root: HTMLElement | null = null;
@@ -221,6 +226,9 @@ function renderSide(): void {
       ${ws.names.length < 9 ? `<button type="button" class="btn btn-small btn-ghost" id="fig-add-sp">Add a species</button>` : ""}
       ${readable ? `<div class="fig-read"><button type="button" class="btn btn-small" id="fig-read"${ws.reading ? " disabled" : ""}
         title="Text recognition in this browser: the figure is not sent anywhere">${ws.reading ? "Reading…" : "Read the legend and labels"}</button>
+        <label class="sr-only" for="fig-ocr-lang">Language of the labels</label>
+        <select id="fig-ocr-lang" title="Language of the place labels (English is always read too)">${OCR_LANGS.map(([c, n]) =>
+          `<option value="${c}"${c === ws.ocrLang ? " selected" : ""}>${c ? `English and ${n}` : n}</option>`).join("")}</select>
         <span class="muted">${ws.entries.length ? `${ws.entries.length} legend entr${ws.entries.length === 1 ? "y" : "ies"}` : ""}${ws.entries.length && labelledMarks ? ", " : ""}${labelledMarks ? `${labelledMarks} labelled mark${labelledMarks === 1 ? "" : "s"}` : ""}</span></div>` : ""}
       ${ws.ocrNote ? `<p class="muted-note" aria-live="polite">${esc(ws.ocrNote)}</p>` : ""}
       ${locRows ? `<details class="fig-locs" open><summary>Localities from labels (${locMarks.length})</summary>
@@ -287,7 +295,9 @@ function bindSide(): void {
   side.querySelectorAll("[data-del-pair]").forEach((b: any) => b.addEventListener("click", () => { snapshot(); ws.pairs.splice(Number(b.dataset.delPair), 1); refit(); renderSide(); draw(); }));
   side.querySelectorAll("[data-del-tick]").forEach((b: any) => b.addEventListener("click", () => { snapshot(); ws.ticks.splice(Number(b.dataset.delTick), 1); refit(); renderSide(); draw(); }));
   side.querySelectorAll("[data-pick-sp]").forEach((b: any) => b.addEventListener("click", () => { ws.sp = Number(b.dataset.pickSp); ws.mode = "mark"; renderSide(); draw(); }));
-  side.querySelectorAll("[data-sp-name]").forEach((i: any) => i.addEventListener("input", () => { ws.names[Number(i.dataset.spName) - 1] = String(i.value || "").slice(0, 120); }));
+  side.querySelectorAll("[data-sp-name]").forEach((i: any) => i.addEventListener("input", () => {
+    ws.names[Number(i.dataset.spName) - 1] = String(i.value || "").slice(0, 120);
+  }));
   on("fig-add-sp", "click", () => { ws.names.push(`Species ${ws.names.length + 1}`); ws.sp = ws.names.length; renderSide(); });
   on("fig-pending-cancel", "click", () => { ws.pending = null; renderSide(); draw(); });
   on("fig-pair-ok", "click", () => addPairFromText());
@@ -303,9 +313,10 @@ function bindSide(): void {
   on("fig-like", "click", () => { ws.mode = ws.mode === "like" ? "mark" : "like"; renderSide(); });
   on("fig-all", "click", () => findAllSymbols());
   on("fig-read", "click", () => { void readLabels(); });
+  on("fig-ocr-lang", "change", (e: any) => { const v = String(e.target.value || ""); ws.ocrLang = OCR_LANGS.some(([c]) => c === v) ? v : ""; });
   side.querySelectorAll("[data-mark-loc]").forEach((i: any) => i.addEventListener("input", () => {
     const m = ws.marks[Number(i.dataset.markLoc)];
-    if (m) m.loc = String(i.value || "").slice(0, 120);
+    if (m) { m.loc = String(i.value || "").slice(0, 120); readMarks.delete(m); }
   }));
   on("fig-next-doubt", "click", () => showNextDoubt());
   on("fig-accept-doubt", "click", () => { snapshot(); ws.marks.forEach((m) => { m.doubt = false; m.why = ""; }); draw(); renderSide(); });
@@ -568,7 +579,7 @@ async function loadImage(f: File | Blob, name?: string): Promise<void> {
   try { await img.decode(); } catch (_e) { note("The image could not be read."); URL.revokeObjectURL(url); return; }
   const keep = ws.workFor && ws.workFor.w === img.naturalWidth && ws.workFor.h === img.naturalHeight;
   ws.img = img; ws.url = url; ws.name = String(name || (f as any).name || "figure").slice(0, 120); ws.w = img.naturalWidth; ws.h = img.naturalHeight;
-  ws.descs = null; ws.findNote = ""; ws.entries = []; ws.ocrNote = "";
+  ws.descs = null; ws.findNote = ""; ws.entries = []; ws.ocrNote = ""; readMarks = new WeakSet<Mark>(); lastReadLangs = "";
   if (keep) { ws.workFor = null; ws.undo = []; ws.pending = null; refit(); } // the work file's marks belong to this figure
   else { ws.pairs = []; ws.ticks = []; ws.marks = []; ws.undo = []; ws.fit = null; ws.pending = null; ws.placedText = ""; ws.hints = []; ws.workFor = null; }
   ws.overlay.url = ""; ws.overlay.paperUrl = "";
@@ -791,7 +802,12 @@ async function cropTo(r: { x0: number; y0: number; x1: number; y1: number }): Pr
 
 // --- reading the legend and labels (phase 3) -----------------------------------------------------------------
 
-let ocrWorker: Promise<any> | null = null;
+// text recognition workers by language set: "eng" for species names (Latin reads best with it) and, when a label
+// language is chosen, "<lang>+eng" for place labels (the chosen language first: it decides accents)
+const ocrWorkers = new Map<string, Promise<any>>();
+// localities text recognition filled in and the user has not edited since: a read in another language may replace them
+let readMarks = new WeakSet<Mark>();
+let lastReadLangs = "";
 function loadScript(src: string): Promise<void> {
   return new Promise((res, rej) => {
     const s = document.createElement("script");
@@ -800,24 +816,31 @@ function loadScript(src: string): Promise<void> {
     document.head.appendChild(s);
   });
 }
-function textReader(): Promise<any> {
-  if (!ocrWorker) {
-    ocrWorker = (async () => {
+function textReader(langs: string): Promise<any> {
+  for (const [k, old] of ocrWorkers) if (k !== "eng" && k !== langs) { ocrWorkers.delete(k); old.then((w) => w.terminate()).catch(() => {}); }
+  let p = ocrWorkers.get(langs);
+  if (!p) {
+    p = (async () => {
       if (!(window as any).Tesseract) await loadScript(TESSERACT);
-      const w = await (window as any).Tesseract.createWorker("eng", 1);
+      // a language file that cannot be downloaded can leave the worker waiting: give up after two minutes
+      let timer: any;
+      const w = await Promise.race([(window as any).Tesseract.createWorker(langs, 1),
+        new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("the text recognition files did not download")), OCR_START_MS); })]);
+      clearTimeout(timer);
       await w.setParameters({ tessedit_pageseg_mode: "7" }); // one line of text
       return w;
     })();
-    ocrWorker.catch(() => { ocrWorker = null; });
+    ocrWorkers.set(langs, p);
+    p.catch(() => { ocrWorkers.delete(langs); });
   }
-  return ocrWorker;
+  return p;
 }
 
 /** A box of the figure, enlarged (small print reads better larger) on white. */
 function cropCanvas(b: number[]): HTMLCanvasElement {
   const x0 = Math.max(0, Math.floor(b[0])), y0 = Math.max(0, Math.floor(b[1]));
   const w = Math.max(1, Math.min(ws.w, Math.ceil(b[2])) - x0), h = Math.max(1, Math.min(ws.h, Math.ceil(b[3])) - y0);
-  const k = Math.max(1, Math.min(4, 72 / h));
+  const k = Math.max(1, Math.min(4, Math.ceil(72 / h))); // whole-number enlargement: fractional scales blur letter spacing
   const cv = document.createElement("canvas");
   cv.width = Math.round(w * k); cv.height = Math.round(h * k);
   const g = cv.getContext("2d")!;
@@ -830,27 +853,28 @@ function cropCanvas(b: number[]): HTMLCanvasElement {
 async function readLabels(): Promise<void> {
   if (!ws.img || ws.reading) return;
   ws.reading = true;
-  ws.ocrNote = "Loading text recognition (about 5 MB the first time; the figure stays in this browser)…";
+  ws.ocrNote = `Loading text recognition (about ${ws.ocrLang ? 10 : 5} MB the first time; the figure stays in this browser)…`;
   renderSide();
   try {
-    const w = await textReader();
+    const langs = ws.ocrLang ? `${ws.ocrLang}+eng` : "eng";
     let names = 0, locs = 0;
-    const read = async (b: number[]) => cleanLabel((await w.recognize(cropCanvas(b))).data.text || "");
+    const read = async (b: number[], ls: string) => cleanLabel((await (await textReader(ls)).recognize(cropCanvas(b))).data.text || "");
     snapshot();
     const done = new Set<number>();
     for (const e of ws.entries) {
       if (done.has(e.group)) continue;
       const k = e.group - 1;
-      if (ws.names[k] && !/^Species \d+$/.test(ws.names[k].trim())) continue; // a name typed by hand stays
-      const text = await read(e.label);
+      if (ws.names[k] && !/^Species \d+$/.test(ws.names[k].trim())) continue; // a name already given stays (names are read in English)
+      const text = await read(e.label, "eng");
       if (text) { while (ws.names.length <= k) ws.names.push(`Species ${ws.names.length + 1}`); ws.names[k] = text; names++; done.add(e.group); }
     }
-    const todo = ws.marks.filter((m) => m.label && !(m.loc && m.loc.trim()));
+    const todo = ws.marks.filter((m) => m.label && (!(m.loc && m.loc.trim()) || (readMarks.has(m) && lastReadLangs !== langs)));
     for (let i = 0; i < todo.length; i++) {
       if (i % 5 === 0) { ws.ocrNote = `Reading labels… ${i} of ${todo.length}`; renderSide(); }
-      todo[i].loc = await read(todo[i].label!);
-      if (todo[i].loc) locs++;
+      todo[i].loc = await read(todo[i].label!, langs);
+      if (todo[i].loc) { locs++; readMarks.add(todo[i]); }
     }
+    lastReadLangs = langs;
     ws.ocrNote = names || locs
       ? `Read ${names} species name${names === 1 ? "" : "s"} from the legend and ${locs} localit${locs === 1 ? "y" : "ies"} from labels. Check the spelling.`
       : "No text could be read from the legend or labels.";

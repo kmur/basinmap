@@ -28,6 +28,7 @@ export interface Desc extends Piece {
   labelled: boolean; // a run of text starts just to its right (a place label, or a legend entry)
   apart: boolean; // its gap to its chain is clearly wider than the letter spacing in that chain (a symbol and its label)
   legend: boolean; // labelled and inside a framed box: a legend entry, not a locality
+  peeled?: boolean; // found by peeling thin lines or letters off a larger piece (a symbol touching a river, border or label)
 }
 
 export interface Found { x: number; y: number; group: number; doubt: boolean; why: string; label?: Box }
@@ -284,6 +285,8 @@ function splitPair(d: Desc, typical: Desc): [number, number][] | null {
   return [[(d.x0 + d.x1) / 2, d.y0 + q], [(d.x0 + d.x1) / 2, d.y1 - q]];
 }
 
+const TOUCHING = "touching a line or label";
+
 /** Every piece like ``t`` (the clicked symbol), with touching pairs split; ``group`` is given by the caller. */
 export function findLike(t: Desc, descs: Desc[], group: number): Found[] {
   const out: Found[] = [];
@@ -294,7 +297,9 @@ export function findLike(t: Desc, descs: Desc[], group: number): Found[] {
       if (l.match) {
         const [x, y] = centre(d);
         const text = (d.words >= 1 || d.labelled) && d !== t;
-        out.push({ x, y, group, doubt: l.doubt || text, why: l.doubt ? "a little different from the one clicked" : text ? "next to text" : "" });
+        const peeled = Boolean(d.peeled) && d !== t;
+        out.push({ x, y, group, doubt: l.doubt || text || peeled,
+          why: peeled ? TOUCHING : l.doubt ? "a little different from the one clicked" : text ? "next to text" : "" });
       }
     } else {
       const two = splitPair(d, t);
@@ -317,7 +322,7 @@ export function groupLabel(d: Desc): string {
 /** The run of text starting just right of a symbol: pieces on its line, joined while the gaps stay word-sized. */
 export function labelBox(descs: Desc[], d: Desc): Box | null {
   const cy = (d.y0 + d.y1) / 2, h = d.h;
-  const line = descs.filter((e) => e.id !== d.id && e.x0 > d.x1 && e.h <= 2.5 * h && e.w <= 8 * h
+  const line = descs.filter((e) => e.id !== d.id && !e.peeled && e.x0 > d.x1 && e.h <= 2.5 * h && e.w <= 8 * h
     && Math.abs((e.y0 + e.y1) / 2 - cy) <= 0.75 * h).sort((a, b) => a.x0 - b.x0);
   if (!line.length || line[0].x0 - d.x1 > 2.5 * h) return null;
   let x1 = line[0].x1, y0 = line[0].y0, y1 = line[0].y1;
@@ -327,14 +332,64 @@ export function labelBox(descs: Desc[], d: Desc): Box | null {
     x1 = Math.max(x1, e.x1); y0 = Math.min(y0, e.y0); y1 = Math.max(y1, e.y1);
   }
   const pad = Math.max(2, Math.round(0.35 * (y1 - y0)));
-  return [line[0].x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+  return [line[0].x0 - pad, y0 - Math.max(pad, Math.round(0.6 * (y1 - y0))), x1 + pad, y1 + pad]; // room above for accents
+}
+
+/** The whole line of text through ``seed``: neighbours on its line joined while the gaps stay word-sized. */
+function textRun(pool: Desc[], seed: Desc): { box: Box; n: number } {
+  const cy = (seed.y0 + seed.y1) / 2, lh = Math.max(4, seed.h);
+  const line = pool.filter((e) => Math.abs((e.y0 + e.y1) / 2 - cy) <= 0.6 * lh && e.h <= 1.8 * lh).sort((a, b) => a.x0 - b.x0);
+  let x0 = seed.x0, x1 = seed.x1, y0 = seed.y0, y1 = seed.y1, n = 1;
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const e of line) {
+      if (e.x0 >= x0 && e.x1 <= x1) continue;
+      const gap = e.x0 > x1 ? e.x0 - x1 : x0 - e.x1;
+      if (gap <= 1.6 * Math.max(lh, e.h)) { x0 = Math.min(x0, e.x0); x1 = Math.max(x1, e.x1); y0 = Math.min(y0, e.y0); y1 = Math.max(y1, e.y1); n++; grew = true; }
+    }
+  }
+  const pad = Math.max(2, Math.round(0.35 * (y1 - y0)));
+  return { box: [x0 - pad, y0 - Math.max(pad, Math.round(0.6 * (y1 - y0))), x1 + pad, y1 + pad], n };
+}
+
+/** A place label beside a map symbol: to its right, else its left, below or above (phase 4). ``symbols`` are the
+ * pieces taken as symbols, which are never read as text. Left, below and above need two or more pieces of text. */
+export function labelNear(descs: Desc[], d: Desc, symbols: Set<number>): Box | null {
+  const right = labelBox(descs, d);
+  if (right) return [Math.max(right[0], d.x1 + 1), right[1], right[2], right[3]];
+  const h = d.h, cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2;
+  const pool = descs.filter((e) => e.id !== d.id && !e.peeled && !symbols.has(e.id) && !e.legend && e.h <= 2.5 * h && e.w <= 8 * h);
+  const near = (e: Desc): number => {
+    const ecy = (e.y0 + e.y1) / 2;
+    if (e.x1 < d.x0 && Math.abs(ecy - cy) <= 0.75 * h && d.x0 - e.x1 <= 2.5 * h) return d.x0 - e.x1; // left
+    if (e.y0 > d.y1 && e.y0 - d.y1 <= 1.5 * h && e.x1 >= d.x0 - 3 * h && e.x0 <= d.x1 + 3 * h) return 0.5 + e.y0 - d.y1; // below
+    if (e.y1 < d.y0 && d.y0 - e.y1 <= 1.5 * h && e.x1 >= d.x0 - 3 * h && e.x0 <= d.x1 + 3 * h) return 0.6 + d.y0 - e.y1; // above
+    return Infinity;
+  };
+  const seeds = pool.map((e) => [e, near(e)] as [Desc, number]).filter(([, g]) => Number.isFinite(g)).sort((a, b) => a[1] - b[1]);
+  for (const [seed] of seeds.slice(0, 3)) {
+    const run = textRun(pool, seed);
+    if (run.n < 2) continue;
+    const [bx0, by0, bx1, by1] = run.box;
+    const leftOf = bx1 <= d.x0 + 2;
+    // a label above or below sits across the symbol (centred, or starting at it), not off to one side
+    if (!leftOf && (cx < bx0 - 2 * h || cx > bx1 + 2 * h)) continue;
+    if (leftOf && (cy < by0 || cy > by1)) continue;
+    // keep the symbol itself out of the box that is read
+    const box: Box = [...run.box];
+    if (leftOf) box[2] = Math.min(box[2], d.x0 - 1);
+    else if ((by0 + by1) / 2 > cy) box[1] = Math.max(box[1], d.y1 + 1); // below
+    else box[3] = Math.min(box[3], d.y0 - 1); // above
+    return box;
+  }
+  return null;
 }
 
 /** Every symbol, sorted into groups by fill, shape, colour and size (largest group first). */
 export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legend: number; entries: LegendEntry[] } {
   const legendDescs = descs.filter((d) => d.legend && isSymbolSized(d));
   const legend = legendDescs.length;
-  const sized = descs.filter((d) => !inWord(d) && !d.legend && isSymbolSized(d) && d.shape !== "other");
+  const sized = descs.filter((d) => !d.peeled && !inWord(d) && !d.legend && isSymbolSized(d) && d.shape !== "other");
   // the end of a chain is a symbol only if its kind also stands alone somewhere on the figure
   const alone = new Set(sized.filter((d) => d.words === 0 && !d.labelled).map((d) => groupKey(d)));
   const aloneNear = (d: Desc) => { const [f, sh, c, z] = groupKey(d).split("|"); return [-1, 0, 1].some((dz) => alone.has(`${f}|${sh}|${c}|${Number(z) + dz}`)); };
@@ -357,6 +412,7 @@ export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legen
     }
   }
   const ordered = [...byKey.entries()].sort((a, b) => b[1].length - a[1].length);
+  const symbolIds = new Set(cands.map((d) => d.id));
   const found: Found[] = [];
   const groups: Group[] = [];
   ordered.forEach(([k, list], gi) => {
@@ -364,18 +420,42 @@ export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legen
     for (const d of list) {
       const [x, y] = centre(d);
       const text = d.words >= 1 || d.labelled;
-      const label = d.labelled ? labelBox(descs, d) : null;
+      const label = labelNear(descs, d, symbolIds);
       found.push({ x, y, group: gi + 1, doubt: text || list.length === 1, why: text ? "next to text" : list.length === 1 ? "the only one of its kind" : "",
         ...(label ? { label } : {}) });
     }
   });
   // touching pairs of a known kind
   for (const d of descs) {
-    if (inWord(d) || d.legend || isSymbolSized(d)) continue;
+    if (d.peeled || inWord(d) || d.legend || isSymbolSized(d)) continue;
     for (let gi = 0; gi < ordered.length; gi++) {
       const two = splitPair(d, ordered[gi][1][0]);
       if (two) { for (const [x, y] of two) found.push({ x, y, group: gi + 1, doubt: true, why: "two touching symbols?" }); groups[gi].count += 2; break; }
     }
+  }
+  // symbols peeled off lines and letters: kept only when they are of a kind found standing free (doubtful)
+  const legendText = legendDescs.map((d) => labelBox(descs, d)).filter((b): b is Box => Boolean(b));
+  for (const d of descs) {
+    if (!d.peeled || d.shape === "other") continue;
+    const [x, y] = centre(d);
+    if (legendText.some((b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3])) continue; // a letter of a legend label
+    if (found.some((f) => Math.abs(f.x - x) <= d.w * 0.6 && Math.abs(f.y - y) <= d.h * 0.6)) continue;
+    const gi = ordered.findIndex(([k, list]) => { const [f2, s2, c2, z2] = k.split("|"); const [f, sh, c, z] = groupKey(d).split("|");
+      return f2 === f && s2 === sh && Math.abs(Number(z2) - Number(z)) <= 1 && (c2 === c || colourDist(d, list[0]) <= 90); });
+    if (gi < 0) continue;
+    const label = labelNear(descs, d, symbolIds);
+    found.push({ x, y, group: gi + 1, doubt: true, why: TOUCHING, ...(label ? { label } : {}) });
+    groups[gi].count++;
+  }
+  // a label belongs to one symbol: the nearest of those that found it
+  const claims = new Map<string, Found>();
+  for (const f of found) {
+    if (!f.label) continue;
+    const k = f.label.join(",");
+    const dist = (g: Found) => Math.hypot(g.x - (g.label![0] + g.label![2]) / 2, g.y - (g.label![1] + g.label![3]) / 2);
+    const other = claims.get(k);
+    if (!other) { claims.set(k, f); continue; }
+    if (dist(f) < dist(other)) { delete other.label; claims.set(k, f); } else delete f.label;
   }
   // legend entries: the kind each legend symbol stands for (same fill, shape and colour; size within one step)
   const entries: LegendEntry[] = [];
@@ -398,8 +478,8 @@ export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legen
 
 /** Text recognition output tidied into a one-line label (species names and place names). */
 export function cleanLabel(text: string): string {
-  const first = String(text || "").split(/\r?\n/).map((l) => l.trim()).find((l) => /[A-Za-z]{2}/.test(l)) || "";
-  return first.replace(/[|_~`^"“”]+/g, " ").replace(/\s+/g, " ").replace(/^[^A-Za-z0-9(]+|[^A-Za-z0-9).]+$/g, "").replace(/\s+[.,;:]+$/, "").trim().slice(0, 120);
+  const first = String(text || "").normalize("NFC").split(/\r?\n/).map((l) => l.trim()).find((l) => /\p{L}{2}/u.test(l)) || "";
+  return first.replace(/[|_~`^"“”]+/g, " ").replace(/\s+/g, " ").replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N}).]+$/gu, "").replace(/\s+[.,;:]+$/, "").trim().slice(0, 120);
 }
 
 /** Drop finds that sit on an existing mark (within ``r`` pixels). */
@@ -411,5 +491,149 @@ export function notMarked(found: Found[], marks: { x: number; y: number }[], r =
 export function analyse(rgba: Uint8ClampedArray | Uint8Array, w: number, h: number, o = DEFAULTS): Desc[] {
   const mask = inkMask(rgba, w, h);
   const { labels, list } = pieces(mask, rgba, w, h);
-  return describe(list, labels, w, o);
+  const descs = describe(list, labels, w, o);
+  return descs.concat(peel(mask, rgba, labels, list, descs, w, h, o));
+}
+
+// --- symbols touching lines or letters (phase 4) -------------------------------------------------------------
+// A symbol drawn on a river, a border or against its label joins them into one piece that is too long or too
+// irregular to be a symbol. Thin strokes are peeled off such pieces: their enclosed small holes are closed (an
+// outline symbol becomes a disc), then the ink is opened (worn away by R pixels and grown back inside itself), which
+// removes strokes up to 2R px wide and keeps compact blobs. Each blob of symbol size is described again from the
+// original ink around it.
+
+const PEEL_R = 2;
+
+/** Square min (erode) or max (dilate) filter of radius r on a 0/1 mask, separable. */
+function boxFilter(m: Uint8Array, w: number, h: number, r: number, dilate: boolean): Uint8Array {
+  const tmp = new Uint8Array(w * h), out = new Uint8Array(w * h);
+  const pass = (src: Uint8Array, dst: Uint8Array, horiz: boolean) => {
+    const n = horiz ? w : h, lines = horiz ? h : w;
+    for (let l = 0; l < lines; l++) {
+      for (let i = 0; i < n; i++) {
+        let v = dilate ? 0 : 1;
+        for (let k = -r; k <= r; k++) {
+          const j = i + k;
+          const px = j < 0 || j >= n ? (dilate ? 0 : 0) : src[horiz ? l * w + j : j * w + l];
+          if (dilate ? px : !px) { v = dilate ? 1 : 0; break; }
+        }
+        dst[horiz ? l * w + i : i * w + l] = v;
+      }
+    }
+  };
+  pass(m, tmp, true); pass(tmp, out, false);
+  return out;
+}
+
+/** A blob of two shapes pressed together (a symbol and a closed letter, two symbols): worn down until it falls
+ * apart, then each part grown back inside the blob. Returns the parts' boxes (or the blob itself). */
+function splitBlob(labels: Int32Array, b: Piece, w: number, o = DEFAULTS): { x0: number; y0: number; x1: number; y1: number }[] {
+  const pad = 6, x0 = b.x0 - pad, y0 = b.y0 - pad;
+  const mw = b.x1 - b.x0 + 1 + 2 * pad, mh = b.y1 - b.y0 + 1 + 2 * pad;
+  const m = new Uint8Array(mw * mh);
+  for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (labels[y * w + x] === b.id) m[(y - y0) * mw + (x - x0)] = 1;
+  for (let r = PEEL_R + 1; r <= Math.min(6, Math.floor(o.maxSide / 4)); r++) {
+    const eroded = boxFilter(m, mw, mh, r, false);
+    const parts = pieces(eroded, new Uint8Array(mw * mh * 4), mw, mh).list;
+    if (!parts.length) break;
+    const boxes = parts.map((pc) => ({ x0: Math.max(b.x0, pc.x0 - r + x0), y0: Math.max(b.y0, pc.y0 - r + y0), x1: Math.min(b.x1, pc.x1 + r + x0), y1: Math.min(b.y1, pc.y1 + r + y0) }));
+    if (parts.length >= 2) return boxes;
+    // one part left: the smaller shape wore away (a letter against a symbol); keep what is left if it is symbol-shaped
+    const q = boxes[0], qw = q.x1 - q.x0 + 1, qh = q.y1 - q.y0 + 1;
+    if (qw <= o.maxSide && qh <= o.maxSide && Math.max(qw, qh) / Math.min(qw, qh) <= o.maxAspect && qw >= o.minSide && qh >= o.minSide) return boxes;
+  }
+  return [b];
+}
+
+/** Is a peeled blob a letter inside text: its piece is part of a word, or there are letters on both sides of it?
+ * (A symbol has its label on one side at most; a river or border through it does not count as text.) */
+function inText(b: { x0: number; y0: number; x1: number; y1: number }, labels: Int32Array, descs: Desc[], w: number): boolean {
+  const bh = b.y1 - b.y0 + 1, cy = (b.y0 + b.y1) / 2;
+  // the piece it was peeled from: the commonest label under it
+  const count = new Map<number, number>();
+  for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) { const l = labels[y * w + x]; if (l) count.set(l, (count.get(l) || 0) + 1); }
+  const src = [...count.entries()].sort((p, q) => q[1] - p[1])[0];
+  const sd = src ? descs.find((e) => e.id === src[0] && !e.peeled) : undefined;
+  if (sd && inWord(sd)) return true;
+  const letter = (e: Desc) => !e.peeled && (!sd || e.id !== sd.id) && e.h >= 0.5 * bh && e.h <= 1.6 * bh && Math.abs((e.y0 + e.y1) / 2 - cy) <= 0.6 * bh;
+  // a small source piece (letters run together) counts as text on the side where the rest of it lies
+  let left = Boolean(sd && sd.x0 < b.x0 - 2), right = Boolean(sd && sd.x1 > b.x1 + 2);
+  for (const e of descs) {
+    if (!letter(e)) continue;
+    if (e.x1 < b.x0 && b.x0 - e.x1 <= bh) left = true;
+    if (e.x0 > b.x1 && e.x0 - b.x1 <= bh) right = true;
+  }
+  return left && right;
+}
+
+export function peel(mask: Uint8Array, rgba: Uint8ClampedArray | Uint8Array, labels: Int32Array, list: Piece[], descs: Desc[], w: number, h: number,
+  o = DEFAULTS): Desc[] {
+  const plain = new Set(descs.filter((d) => isSymbolSized(d, o) && d.shape !== "other").map((d) => d.id));
+  const tangled = new Uint8Array(list.length + 1);
+  for (const pc of list) {
+    const bw = pc.x1 - pc.x0 + 1, bh = pc.y1 - pc.y0 + 1;
+    if (!plain.has(pc.id) && Math.max(bw, bh) >= 2 * o.minSide && pc.area >= o.minArea * 2) tangled[pc.id] = 1;
+  }
+  const t = new Uint8Array(w * h);
+  let any = false;
+  for (let i = 0; i < t.length; i++) if (labels[i] && tangled[labels[i]]) { t[i] = 1; any = true; }
+  if (!any) return [];
+  // close small enclosed holes (4-connected gaps not reaching the edge, up to a large symbol's area)
+  const seen = new Uint8Array(w * h), stack = new Int32Array(w * h), filled = t.slice();
+  const maxHole = o.maxSide * o.maxSide;
+  for (let s = 0; s < t.length; s++) {
+    if (t[s] || seen[s]) continue;
+    let top = 0, n = 0, edge = false;
+    const cells: number[] = [];
+    stack[top++] = s; seen[s] = 1;
+    while (top) {
+      const i = stack[--top];
+      n++; if (n <= maxHole) cells.push(i);
+      const x = i % w, y = (i - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+      const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+      for (const j of nb) if (j >= 0 && !t[j] && !seen[j]) { seen[j] = 1; stack[top++] = j; }
+    }
+    if (!edge && n <= maxHole) for (const i of cells) filled[i] = 1;
+  }
+  const core = boxFilter(boxFilter(filled, w, h, PEEL_R, false), w, h, PEEL_R, true);
+  for (let i = 0; i < core.length; i++) core[i] &= filled[i];
+  const { labels: blobLabels, list: blobList } = pieces(core, rgba, w, h);
+  const blobs: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  for (const b of blobList) {
+    const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+    const sized = bw <= o.maxSide && bh <= o.maxSide && Math.max(bw, bh) / Math.min(bw, bh) <= o.maxAspect;
+    if (sized || Math.max(bw, bh) > 3 * o.maxSide || Math.min(bw, bh) < o.minSide) { blobs.push(b); continue; }
+    blobs.push(...splitBlob(blobLabels, b, w, o));
+  }
+  const out: Desc[] = [];
+  let nextId = list.length + 1;
+  for (const b of blobs) {
+    const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+    if (bw < o.minSide || bh < o.minSide || bw > o.maxSide || bh > o.maxSide || Math.max(bw, bh) / Math.min(bw, bh) > o.maxAspect) continue;
+    // describe it from the original ink inside the blob's box (a stroke crossing it stays, so it is marked doubtful)
+    const pad = 1, x0 = Math.max(0, b.x0 - pad), y0 = Math.max(0, b.y0 - pad), x1 = Math.min(w - 1, b.x1 + pad), y1 = Math.min(h - 1, b.y1 + pad);
+    const mw = x1 - x0 + 1, mh = y1 - y0 + 1;
+    const mm = new Uint8Array(mw * mh), mr = new Uint8ClampedArray(mw * mh * 4);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+      const gi = (y + y0) * w + (x + x0), li = y * mw + x;
+      // keep the ink that the opened blob covers (with a 1 px margin), so the lines beyond it are cut off
+      let near = 0;
+      for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1 && !near; dx++) {
+        const xx = x + x0 + dx, yy = y + y0 + dy;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h && core[yy * w + xx] && xx >= b.x0 && xx <= b.x1 && yy >= b.y0 && yy <= b.y1) near = 1;
+      }
+      mm[li] = mask[gi] && near ? 1 : 0;
+      for (let c = 0; c < 4; c++) mr[li * 4 + c] = rgba[gi * 4 + c];
+    }
+    const sub = pieces(mm, mr, mw, mh);
+    const big = sub.list.sort((a, c) => c.area - a.area)[0];
+    if (!big) continue;
+    const d = describe([big], sub.labels, mw, { ...o, minArea: 1 })[0];
+    if (!d) continue;
+    if (inText(b, labels, descs, w)) continue;
+    const shift = { x0: d.x0 + x0, x1: d.x1 + x0, y0: d.y0 + y0, y1: d.y1 + y0, cx: d.cx + x0, cy: d.cy + y0 };
+    out.push({ ...d, ...shift, id: nextId++, peeled: true });
+  }
+  return out;
 }

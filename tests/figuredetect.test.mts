@@ -135,6 +135,8 @@ test("legend entries name the kinds they match, and labels beside marks are boxe
   assert.equal(cleanLabel("  | T. quadratus_\n\nnoise"), "T. quadratus");
   assert.equal(cleanLabel("\n— Salem Creek ."), "Salem Creek");
   assert.equal(cleanLabel(""), "");
+  assert.equal(cleanLabel("« Étang de Thau »"), "Étang de Thau");
+  assert.equal(cleanLabel("—Rivière Sèvre-Niortaise,"), "Rivière Sèvre-Niortaise");
   // synthetic: a framed legend with two kinds, plus symbols on the map, one with a place label
   const { px, square, circle, line, word } = canvas(500, 300);
   for (const [x, y] of [[60, 60], [120, 90], [200, 70], [90, 160]]) square(x, y, 5);
@@ -160,4 +162,69 @@ test("legend entries name the kinds they match, and labels beside marks are boxe
     assert.equal(f2.entries.length, 4);
     assert.ok(f2.entries.every((e) => e.group >= 1));
   }
+});
+
+test("symbols touching a river, a border or their label are peeled off as doubtful finds (phase 4)", () => {
+  const { px, square, circle, line, word } = canvas(500, 320);
+  const thick = (x0: number, y0: number, x1: number, y1: number, c?: number[]) => { for (let k = -1; k <= 0; k++) line(x0, y0 + k, x1, y1 + k, c); };
+  // free symbols, so each kind is known
+  for (const [x, y] of [[40, 40], [120, 260], [460, 40]]) square(x, y, 6);
+  for (const [x, y] of [[40, 200], [460, 280]]) circle(x, y, 7, [0, 0, 0], true);
+  // a river (2 px, blue) with a square and an open circle on it; a grid crossing and a T junction (no symbols there)
+  thick(0, 120, 499, 150, [40, 90, 210]);
+  square(150, 129, 6); circle(330, 140, 7, [0, 0, 0], true);
+  line(250, 0, 250, 319, [150, 150, 150]); line(0, 230, 499, 230, [150, 150, 150]); line(400, 230, 400, 319, [150, 150, 150]);
+  // a square pressed against its label
+  square(200, 60, 6); word(207, 55, 6);
+  const descs = analyse(px, 500, 320);
+  const r = findAll(descs);
+  const at = (x: number, y: number) => r.found.find((f) => Math.abs(f.x - x) <= 3 && Math.abs(f.y - y) <= 3);
+  for (const [x, y] of [[150, 129], [330, 140]]) {
+    const f = at(x, y);
+    assert.ok(f, `symbol on the river at ${x},${y} found`);
+    assert.ok(f!.doubt && /touching/.test(f!.why), f!.why);
+  }
+  assert.ok(at(200, 60), "square touching its label found");
+  assert.equal(r.found.filter((f) => !at(40, 40) || true).length, 8, JSON.stringify(r.found.map((f) => [Math.round(f.x), Math.round(f.y), f.why])));
+  assert.ok(!r.found.some((f) => (Math.abs(f.x - 250) < 4 && Math.abs(f.y - 230) < 4) || (Math.abs(f.x - 400) < 4 && Math.abs(f.y - 230) < 4)), "no marks at line crossings");
+  // the square on the river is matched to the squares, the circle to the open circles
+  const sqGroup = at(40, 40)!.group, ciGroup = at(40, 200)!.group;
+  assert.equal(at(150, 129)!.group, sqGroup);
+  assert.equal(at(330, 140)!.group, ciGroup);
+  // Find like this from a peeled symbol works too
+  const t = pieceAt(descs, 150, 129)!;
+  assert.ok(t && t.peeled);
+  assert.ok(findLike(t, descs, 1).length >= 4);
+});
+
+test("place labels are found left of, below and above symbols, and each label goes to one symbol (phase 4)", () => {
+  const { px, square, word } = canvas(600, 400);
+  square(60, 40, 6); square(560, 380, 6); // free squares, no labels
+  square(200, 100, 6); word(130, 95, 7);   // label to the left (ends 8 px before the square)
+  square(400, 100, 6); word(380, 116, 6);  // label below, across the symbol
+  square(250, 250, 6); word(230, 225, 5);  // label above
+  square(480, 250, 6);                      // no label: the text above-left is too far
+  word(380, 200, 4);
+  const r = findAll(analyse(px, 600, 400));
+  const at = (x: number, y: number) => r.found.find((f) => Math.abs(f.x - x) <= 3 && Math.abs(f.y - y) <= 3)!;
+  const left = at(200, 100).label!, below = at(400, 100).label!, above = at(250, 250).label!;
+  assert.ok(left && left[0] < 132 && left[2] > 180 && left[2] < 196, `left ${left}`);
+  assert.ok(below && below[1] > 106 && below[1] < 118 && below[0] < 384, `below ${below}`);
+  assert.ok(above && above[3] < 245 && above[3] > 230, `above ${above}`);
+  assert.ok(!at(60, 40).label && !at(560, 380).label && !at(480, 250).label);
+  assert.equal(r.found.length, 6);
+});
+
+test("closed letters in run-together text are not peeled out as symbols (phase 4)", () => {
+  const { px, circle, line } = canvas(400, 200);
+  for (const [x, y] of [[40, 40], [360, 160], [200, 170]]) circle(x, y, 5, [0, 0, 0], true); // open circles, a known kind
+  // a title whose letters touch: rings and bars run together (a ring at either end would look like a symbol
+  // pressed against its label, which is found on purpose, so this word starts and ends with a bar)
+  for (let k = 1; k < 10; k++) {
+    const x = 60 + k * 5;
+    if (k % 2 === 0) circle(x + 3, 75, 5, [0, 0, 0], true); else for (let dx = 1; dx <= 3; dx++) line(x + dx, 69, x + dx, 81);
+  }
+  const r = findAll(analyse(px, 400, 200));
+  assert.deepEqual(r.found.map((f) => [Math.round(f.x), Math.round(f.y)]).sort(), [[200, 170], [360, 160], [40, 40]].sort(),
+    JSON.stringify(r.found));
 });
