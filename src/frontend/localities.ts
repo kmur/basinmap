@@ -22,6 +22,10 @@ export interface LocMapping {
   date: number;
   id: number;
   notes: number;
+  // 2026-12-12: optional columns, e.g. from "Digitise a published map" (figuremap.ts) or any list that has them
+  uncertainty?: number; // coordinate uncertainty in metres
+  reference?: number; // the source the place comes from (a paper, a map)
+  georef?: number; // how the place was found (georeferencing method)
 }
 
 export interface CoordResult {
@@ -53,13 +57,26 @@ export interface LocRow {
   swap: boolean; // swapping latitude and longitude would make the row valid
   edited: boolean;
   swapped: boolean;
+  uncertainty?: number | null; // metres (2026-12-12)
+  reference?: string;
+  georef?: string;
 }
 
-export const FIELDS = ["lat", "lon", "coords", "species", "locality", "date", "id", "notes"];
+export const FIELDS = ["lat", "lon", "coords", "species", "locality", "date", "id", "notes", "uncertainty", "reference", "georef"];
 export const FIELD_LABELS: any = {
   lat: "Latitude", lon: "Longitude", coords: "Coordinates (both in one column)", species: "Species",
   locality: "Locality", date: "Date", id: "Code or ID", notes: "Notes",
+  uncertainty: "Uncertainty (metres)", reference: "Source (paper, map)", georef: "How the place was found",
 };
+
+/** Coordinate uncertainty in metres from "2500", "2.5 km", "±25 km" or "500 m"; null when unreadable. */
+export function parseUncertainty(raw: string): number | null {
+  const s = String(raw || "").trim().toLowerCase().replace(/^±|^\+\/-|^\+-/, "").replace(",", ".").trim();
+  const m = /^(\d+(?:\.\d+)?)\s*(km|kilometres|kilometers|m|metres|meters)?$/.exec(s);
+  if (!m) return null;
+  const v = Number(m[1]) * (m[2] && m[2].startsWith("k") ? 1000 : 1);
+  return Number.isFinite(v) && v > 0 && v <= 20000000 ? Math.round(v) : null;
+}
 
 const DEG_CHARS = [0x00b0, 0x00ba, 0x02da];
 const MIN_CHARS = [0x2032, 0x2019, 0x2018, 0x00b4, 0x0060, 39];
@@ -354,6 +371,9 @@ const NAME_RULES: any = {
   date: /^(date|eventdate|year|collected|datecollected|collectiondate|observed|observedon)$/,
   id: /^(id|code|catalognumber|catalogno|fieldnumber|fieldno|collectioncode|ref|reference|number|no|recordnumber|occurrenceid)$/,
   notes: /^(notes|note|remarks|comment|comments|occurrenceremarks)$/,
+  uncertainty: /^(coordinateuncertaintyinmeters|uncertainty|uncertaintym|uncertaintymeters|uncertaintymetres|accuracy|accuracym|errorradius)$/,
+  reference: /^(associatedreferences|source|citation|bibliographiccitation|literature|publishedin)$/,
+  georef: /^(georeferenceprotocol|georeferencesources|georeferenceremarks|georeference|georeferencing|method)$/,
 };
 
 const BINOMIAL = /^[A-Z][a-z]+\s+(\([A-Z][a-z]+\)\s+)?[a-z-]{2,}/;
@@ -364,7 +384,7 @@ function norm(h: string): string {
 
 /** Suggested columns for each field (-1 = none), by header name, then by content. */
 export function suggestMapping(t: LocTable): LocMapping {
-  const m: LocMapping = { lat: -1, lon: -1, coords: -1, species: -1, locality: -1, date: -1, id: -1, notes: -1 };
+  const m: LocMapping = { lat: -1, lon: -1, coords: -1, species: -1, locality: -1, date: -1, id: -1, notes: -1, uncertainty: -1, reference: -1, georef: -1 };
   const used: number[] = [];
   const take = (field: string, i: number) => { (m as any)[field] = i; used.push(i); };
   if (t.headers.length && t.format !== "bracketed" && t.format !== "text") {
@@ -475,6 +495,7 @@ export function reviewRows(t: LocTable, m: LocMapping): LocRow[] {
       n: k + 1, lat: null, lon: null, species: cell(row, m.species), locality: cell(row, m.locality),
       date: cell(row, m.date), id: cell(row, m.id), notes: cell(row, m.notes),
       status: "", problems: [], swap: false, edited: false, swapped: false,
+      uncertainty: parseUncertainty(cell(row, m.uncertainty ?? -1)), reference: cell(row, m.reference ?? -1), georef: cell(row, m.georef ?? -1),
     };
     let lat: CoordResult = fail("empty");
     let lon: CoordResult = fail("empty");
@@ -547,14 +568,23 @@ function csvCell(v: any): string {
   return /[,\n\r]/.test(s.split(Q).join(",")) ? Q + s.split(Q).join(Q + Q) + Q : s;
 }
 
+/** Does any row carry an uncertainty, a source or a georeferencing method (2026-12-12)? */
+export function hasSourceColumns(rows: LocRow[]): boolean {
+  return rows.some((r) => (r.uncertainty !== null && r.uncertainty !== undefined) || Boolean(r.reference) || Boolean(r.georef));
+}
+
 /** The checked list as CSV (decimal degrees, WGS84), with any warnings. */
 export function rowsToCsv(rows: LocRow[]): string {
   const head = ["row", "species", "decimalLatitude", "decimalLongitude", "locality", "date", "id", "notes", "checks"];
+  const acc = acceptedRows(rows);
+  const extra = hasSourceColumns(acc); // 2026-12-12: only lists that have them get the three columns
+  if (extra) head.push("coordinateUncertaintyInMeters", "associatedReferences", "georeferenceProtocol");
   const lines = [head.join(",")];
-  for (const r of acceptedRows(rows)) {
-    lines.push([r.n, r.species, r.lat, r.lon, r.locality, r.date, r.id, r.notes,
-      r.problems.concat(r.swapped ? ["latitude and longitude swapped by hand"] : [], r.edited ? ["coordinates edited by hand"] : []).join("; ")]
-      .map(csvCell).join(","));
+  for (const r of acc) {
+    const cells: any[] = [r.n, r.species, r.lat, r.lon, r.locality, r.date, r.id, r.notes,
+      r.problems.concat(r.swapped ? ["latitude and longitude swapped by hand"] : [], r.edited ? ["coordinates edited by hand"] : []).join("; ")];
+    if (extra) cells.push(r.uncertainty ?? "", r.reference || "", r.georef || "");
+    lines.push(cells.map(csvCell).join(","));
   }
   return lines.join("\n") + "\n";
 }

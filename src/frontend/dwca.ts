@@ -23,7 +23,7 @@ export const LICENSES: any = {
   "cc-by-nc": { label: "CC BY-NC 4.0 (credit, non-commercial)", url: "http://creativecommons.org/licenses/by-nc/4.0/legalcode", name: "Creative Commons Attribution Non Commercial (CC-BY-NC) 4.0" },
 };
 
-export const BASIS_OPTIONS = ["HumanObservation", "PreservedSpecimen", "MaterialSample", "MachineObservation", "Occurrence"];
+export const BASIS_OPTIONS = ["HumanObservation", "PreservedSpecimen", "MaterialSample", "MachineObservation", "MaterialCitation", "Occurrence"];
 
 const DWC = "http://rs.tdwg.org/dwc/terms/";
 const DC = "http://purl.org/dc/terms/";
@@ -33,7 +33,8 @@ export const OCCURRENCE_TERMS: string[][] = [
   ["occurrenceID", DWC], ["basisOfRecord", DWC], ["scientificName", DWC], ["verbatimIdentification", DWC],
   ["identificationRemarks", DWC], ["eventDate", DWC], ["verbatimEventDate", DWC], ["recordedBy", DWC],
   ["decimalLatitude", DWC], ["decimalLongitude", DWC], ["geodeticDatum", DWC], ["coordinateUncertaintyInMeters", DWC],
-  ["coordinatePrecision", DWC], ["georeferenceRemarks", DWC],
+  ["coordinatePrecision", DWC], ["georeferenceRemarks", DWC], ["georeferenceProtocol", DWC], ["georeferenceSources", DWC],
+  ["associatedReferences", DWC],
   ["dataGeneralizations", DWC], ["locality", DWC], ["catalogNumber", DWC], ["occurrenceRemarks", DWC],
   ["occurrenceStatus", DWC], ["license", DC], ["dynamicProperties", DWC],
 ];
@@ -110,7 +111,11 @@ export function buildDwca(rows: any[], assign: any, matches: any, clean: any, o:
       decimalLatitude: lat,
       decimalLongitude: lon,
       geodeticDatum: "EPSG:4326",
-      coordinateUncertaintyInMeters: uncertainty,
+      // 2026-12-12: the row's own uncertainty (e.g. from a published map) or the rounding's, whichever is larger
+      coordinateUncertaintyInMeters: Math.max(Number(uncertainty) || 0, Number(r.uncertainty) || 0) || "",
+      georeferenceProtocol: r.georef || "",
+      georeferenceSources: r.georef && r.reference ? r.reference : "",
+      associatedReferences: r.reference || "",
       coordinatePrecision: o.generalise || "",
       georeferenceRemarks: georef.join("; "),
       dataGeneralizations: o.generalise ? `Coordinates rounded to ${o.generalise} degrees before publishing` : "",

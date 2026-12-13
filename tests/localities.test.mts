@@ -225,3 +225,21 @@ test("a column headed 'name' is the species only when its values look like scien
   assert.equal(m3.species, -1);
   assert.equal(m3.locality, 1, "an explicit locality column keeps its place");
 });
+
+test("uncertainty, source and method columns (2026-12-12)", async () => {
+  const L = await import("../src/frontend/localities.ts");
+  assert.equal(L.parseUncertainty("±2.5 km"), 2500);
+  assert.equal(L.parseUncertainty("750"), 750);
+  assert.equal(L.parseUncertainty("about"), null);
+  const t = L.readTable("species\tdecimalLatitude\tdecimalLongitude\tcoordinateUncertaintyInMeters\tassociatedReferences\tgeoreferenceProtocol\tnotes\n" +
+    "Aa bb\t7.5\t-9\t6000\tSmith (2011) Fig. 1\tPlaced from a published map\tmark 1\n");
+  const m = L.suggestMapping(t);
+  assert.deepEqual([m.uncertainty, m.reference, m.georef, m.notes], [3, 4, 5, 6]);
+  const rows = L.reviewRows(t, m);
+  assert.deepEqual([rows[0].uncertainty, rows[0].reference, rows[0].georef], [6000, "Smith (2011) Fig. 1", "Placed from a published map"]);
+  const csv = L.rowsToCsv(rows).split("\n");
+  assert.match(csv[0], /,coordinateUncertaintyInMeters,associatedReferences,georeferenceProtocol$/);
+  assert.match(csv[1], /,6000,Smith \(2011\) Fig\. 1,Placed from a published map$/);
+  const plain = L.readTable("species,lat,lon\nAa bb,7.5,-9\n");
+  assert.doesNotMatch(L.rowsToCsv(L.reviewRows(plain, L.suggestMapping(plain))), /associatedReferences/, "lists without them keep the old columns");
+});

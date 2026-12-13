@@ -360,6 +360,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <button id="loc-read" class="btn btn-small btn-primary" type="button">Read list</button>
             <label class="btn btn-small btn-ghost loc-file-label">Open file<input id="loc-file" type="file" accept=".csv,.tsv,.txt,.tab,.json,.geojson,text/csv,text/plain,application/json" class="sr-only" /></label>
             <button id="loc-clear" class="btn btn-small btn-ghost" type="button">Clear</button>
+            <button id="loc-figure" class="btn btn-small btn-ghost" type="button" title="Turn the locality symbols on a map from a paper into cited points">Digitise a published map</button>
           </div>
           <p id="loc-status" class="muted-note" aria-live="polite"></p>
           <div id="loc-mapping" class="hidden">
@@ -386,7 +387,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
                 <label>Your name or organisation (recordedBy and creator)<input id="dwc-creator" type="text" maxlength="120" /></label>
                 <label>Email for the metadata (optional)<input id="dwc-email" type="email" maxlength="120" /></label>
                 <label>Licence<select id="dwc-license"><option value="cc0">CC0 1.0 (no rights reserved)</option><option value="cc-by" selected>CC BY 4.0 (credit)</option><option value="cc-by-nc">CC BY-NC 4.0 (credit, non-commercial)</option></select></label>
-                <label>Kind of record<select id="dwc-basis"><option value="HumanObservation" selected>Human observation</option><option value="PreservedSpecimen">Preserved specimen</option><option value="MaterialSample">Material sample (tissue, eDNA)</option><option value="MachineObservation">Machine observation</option><option value="Occurrence">Occurrence (unspecified)</option></select></label>
+                <label>Kind of record<select id="dwc-basis"><option value="HumanObservation" selected>Human observation</option><option value="PreservedSpecimen">Preserved specimen</option><option value="MaterialSample">Material sample (tissue, eDNA)</option><option value="MachineObservation">Machine observation</option><option value="MaterialCitation">Material citation (from a publication)</option><option value="Occurrence">Occurrence (unspecified)</option></select></label>
                 <label>Record ID prefix (when your list has no unique codes)<input id="dwc-prefix" type="text" maxlength="60" value="basinmap-local" /></label>
                 <label>Coordinates<select id="dwc-generalise"><option value="0" selected>As checked</option><option value="0.01">Rounded to 0.01° (about 1 km)</option><option value="0.1">Rounded to 0.1° (about 10 km)</option></select></label>
               </div>

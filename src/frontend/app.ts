@@ -92,6 +92,7 @@ import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
 import { openPhotoViewer } from "./photoviewer.js";
+import { figureMapClick, figureState } from "./figurepanel.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
@@ -1706,6 +1707,9 @@ function companionHtml(): string {
   if (theme && theme !== "Fishes" && theme !== "Invasive species") return "";
   return `<p class="muted-note companion">Fish names on any web page: <a href="${escapeHtml(COMPANION_URL)}" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a>, a Chrome extension using the same Catalogue of Life names.</p>`;
 }
+
+// read by the browser tests (no data, only counts and the view); guarded: build checks run this module outside a browser
+if (typeof window !== "undefined") (window as any).__figureState = figureState;
 
 let speciesLinkPlan: SpeciesLinkPlan | null = null;
 let speciesMapsLoading: Promise<any> | null = null;
@@ -4657,7 +4661,7 @@ function initMapLibreIfAvailable(): boolean {
 
     // Registered first so a coordinate-picking click is consumed before layer handlers run.
     map.on("click", (e: any) => {
-      if (handleMapClickForContrib(e) && e.originalEvent) e.originalEvent.bmConsumed = true;
+      if ((figureMapClick(e) || handleMapClickForContrib(e)) && e.originalEvent) e.originalEvent.bmConsumed = true;
     });
     const consumed = (e: any) => Boolean(e.originalEvent && e.originalEvent.bmConsumed);
 

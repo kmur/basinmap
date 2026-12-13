@@ -67,6 +67,13 @@ def verify_js_module(js_path: Path) -> None:
             result = subprocess.run([node, "--check", str(probe)], capture_output=True, text=True)
             if result.returncode != 0:
                 raise RuntimeError(f"Emitted {js_path.name} is not valid JavaScript:\n{result.stderr}")
+        # 2026-12-12: also load the module as macOS's jsc -m does (it runs it, imports included), so code that
+        # touches window or document at load time fails here and in CI too, not only on a Mac.
+        url = js_path.resolve().as_uri()
+        result = subprocess.run([node, "--input-type=module", "-e", f"await import({json.dumps(url)});"],
+                                capture_output=True, text=True, cwd=str(js_path.parent))
+        if result.returncode != 0:
+            raise RuntimeError(f"Emitted {js_path.name} fails when loaded outside a browser (as jsc -m runs it):\n{result.stderr[-2000:]}")
 
 
 def build_dist() -> Dict[str, Path]:

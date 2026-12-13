@@ -106,3 +106,21 @@ test("a place chosen from a GBIF locality is documented as approximate (2026-12-
   assert.match(remarks, /Cap Esterias/);
   assert.match(remarks, /approximate/);
 });
+
+test("a row's own uncertainty, source and method reach the archive (2026-12-12)", () => {
+  const o: any = { title: "t", creator: "A Person", email: "", license: "cc-by", basisOfRecord: "MaterialCitation", idPrefix: "x", generalise: 0,
+    description: "", mapTitle: "m", version: "v1", created: "2026-12-12T00:00:00Z" };
+  const rows = [{ n: 1, species: "Aa bb", lat: 7.5, lon: -9, locality: "", date: "", id: "", notes: "", problems: [], uncertainty: 6000,
+    reference: "Smith (2011) Fig. 1", georef: "Placed from a published map" }];
+  const b = buildDwca(rows, {}, {}, (s: string) => s, o);
+  const [head, line] = b.occurrence.trim().split("\n").map((l) => l.split("\t"));
+  const get = (k: string) => line[head.indexOf(k)];
+  assert.equal(get("basisOfRecord"), "MaterialCitation");
+  assert.equal(get("coordinateUncertaintyInMeters"), "6000");
+  assert.equal(get("associatedReferences"), "Smith (2011) Fig. 1");
+  assert.equal(get("georeferenceSources"), "Smith (2011) Fig. 1");
+  assert.equal(get("georeferenceProtocol"), "Placed from a published map");
+  const rounded = buildDwca(rows, {}, {}, (s: string) => s, { ...o, generalise: 0.1 });
+  const [h2, l2] = rounded.occurrence.trim().split("\n").map((l) => l.split("\t"));
+  assert.equal(l2[h2.indexOf("coordinateUncertaintyInMeters")], "7872", "rounding's uncertainty when it is larger");
+});

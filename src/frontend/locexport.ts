@@ -45,6 +45,9 @@ export function localitiesTable(rows: any[], groups: any[], matches: any, assign
   }));
   const header = ["row", "key_number", "species_as_written", "matched_name", "name_match", "decimalLatitude", "decimalLongitude",
     "locality", "date", "id", "notes", "checks"];
+  // 2026-12-12: uncertainty, source and method, for lists that have them (e.g. points from a published map)
+  const extra = rows.some((r) => (r.uncertainty !== null && r.uncertainty !== undefined) || r.reference || r.georef);
+  if (extra) header.push("coordinateUncertaintyInMeters", "associatedReferences", "georeferenceProtocol");
   for (const l of lv) {
     const p = `l${levelKeyOf(l)}_`;
     header.push(p + "hybas_id", p + "basin_name", p + "pfaf_id");
@@ -62,6 +65,7 @@ export function localitiesTable(rows: any[], groups: any[], matches: any, assign
       r.placed ? [`place from the GBIF locality “${r.placed.text}”${r.placed.gbifID ? ` (GBIF record ${r.placed.gbifID})` : ""}, chosen by hand; approximate`] : r.edited ? ["coordinates edited by hand"] : []);
     const row: any[] = [r.n, numOf[r.n] || "", r.species, m && m.label ? m.label : "", m ? m.status : (name ? "" : "blank"),
       r.lat, r.lon, r.locality, r.date, r.id, r.notes, checks.join("; ")];
+    if (extra) row.push(r.uncertainty ?? "", r.reference || "", r.georef || "");
     const a = assign[r.n] || {};
     for (const l of lv) {
       const b = a[levelKeyOf(l)];
@@ -106,7 +110,7 @@ export function projectJson(p: LocProject): string {
   return JSON.stringify({ schema: PROJECT_SCHEMA, ...p, app: "basinmap.org", about: "Your localities, saved in your browser. Open it again with Your localities > Open file." }, null, 1) + "\n";
 }
 
-const FIELD_NAMES = ["lat", "lon", "coords", "species", "locality", "date", "id", "notes"];
+const FIELD_NAMES = ["lat", "lon", "coords", "species", "locality", "date", "id", "notes", "uncertainty", "reference", "georef"];
 
 /** A saved project, checked field by field; null when the text is not one. */
 export function parseProject(text: string): LocProject | null {

@@ -6,6 +6,7 @@ import { assignLevel, assignmentSummary } from "./basinassign.ts";
 import { buildDwca, zipStore } from "./dwca.ts";
 import { sensitiveBadgeHtml, sensitiveText } from "./sensitive.ts";
 import { localitiesTable, parseProject, printableHtml, projectJson, tableCsv } from "./locexport.ts";
+import { openFigureWorkspace } from "./figurepanel.ts";
 import { KEY_PALETTE, LETTER_FONT, searchTaxa } from "./explore.ts";
 import {
   FIELDS, FIELD_LABELS, acceptedRows, cleanName, matchName, speciesGroups, editRow, parsePair, pickTable,
@@ -489,6 +490,42 @@ function open(): void {
   if (ta && !st.table) ta.focus();
 }
 
+// 2026-12-12: points placed from a published map arrive as a table and replace the list (Undo placing restores it).
+let beforeFigure: { text: string; mapping: any; fixes: any; excluded: number[] } | null = null;
+
+function openFigure(): void {
+  openFigureWorkspace({
+    map: () => (ctx ? ctx.map : null),
+    listSize: () => st.rows.length,
+    place: (text: string, label: string) => {
+      const replaced = st.rows.length;
+      if (!beforeFigure) {
+        beforeFigure = { text: st.text, mapping: st.mapping ? { ...st.mapping } : null, fixes: { ...st.fixes },
+          excluded: st.rows.filter((r: any) => r.status === "excluded").map((r: any) => r.n) };
+      }
+      showText(text);
+      load(text);
+      open();
+      el("loc-status").textContent = `${label}. Each point carries the citation, how it was placed and its uncertainty.`;
+      const basis = el("dwc-basis");
+      if (basis) basis.value = "MaterialCitation"; // points taken from a publication
+      return { replaced };
+    },
+    undoPlace: () => {
+      const b = beforeFigure;
+      beforeFigure = null;
+      if (!b || !b.text) { el("loc-clear").click(); return; }
+      showText(b.text);
+      st.text = b.text;
+      st.table = readTable(b.text);
+      st.fixes = b.fixes;
+      st.mapping = b.mapping || suggestMapping(st.table);
+      review(b.excluded);
+      el("loc-status").textContent = "Your list is back as it was before placing.";
+    },
+  });
+}
+
 function close(): void {
   el("loc-drawer").classList.add("hidden");
   el("btn-localities").setAttribute("aria-expanded", "false");
@@ -558,6 +595,7 @@ export function initLocalities(): void {
     } else if (ev.key === "Escape" && st.editing >= 0) { st.editing = -1; render(); }
   });
   el("loc-download").addEventListener("click", download);
+  el("loc-figure")?.addEventListener("click", openFigure); // 2026-12-12: Digitise a published map (figurepanel.ts)
   el("loc-save").addEventListener("click", saveProject);
   el("dwc-go").addEventListener("click", downloadDwca);
   el("dwc-generalise").addEventListener("change", () => { dwcTouched = true; });

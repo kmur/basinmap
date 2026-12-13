@@ -1192,3 +1192,36 @@ body.pv-open { overflow: hidden; }
 .pv-hint { font-size: 0.75rem; color: #94a3b8; margin: 0.3rem 0 0; }
 .photo-item a { cursor: zoom-in; }
 @media (max-width: 600px) { .pv-stage { padding: 3.4rem 0.3rem 0.3rem; } .pv-nav { top: auto; bottom: 42vh; } .pv-hint { display: none; } }
+
+/* 2026-12-12: Digitise a published map (figurepanel.ts) */
+body.fig-open { overflow: hidden; }
+.fig-ws { position: fixed; inset: 0; z-index: 1500; background: var(--bg, #fff); display: flex; flex-direction: column; }
+.fig-ws.hidden, .fig-bar.hidden { display: none; }
+.fig-head { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0.9rem; border-bottom: 1px solid #d1d5db; flex-wrap: wrap; }
+.fig-head h2 { margin: 0; font-size: 1.1rem; }
+.fig-head .fig-close { margin-left: auto; min-height: 40px; font-weight: 700; }
+.fig-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.fig-canvas-wrap { flex: 1 1 auto; position: relative; min-width: 0; }
+.fig-canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.fig-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #4b5563; pointer-events: none; }
+.fig-zoom { position: absolute; top: 0.5rem; left: 0.5rem; display: flex; gap: 0.25rem; }
+.fig-side { flex: 0 0 360px; overflow-y: auto; padding: 0.6rem 0.9rem; border-left: 1px solid #d1d5db; }
+.fig-step { margin-bottom: 0.9rem; }
+.fig-step h3 { font-size: 0.95rem; margin: 0.2rem 0 0.4rem; }
+.fig-step label { display: block; font-size: 0.85rem; margin-top: 0.3rem; }
+.fig-step textarea, .fig-step input[type="text"], .fig-step select { width: 100%; box-sizing: border-box; }
+.fig-step .btn.disabled { opacity: 0.5; pointer-events: none; }
+.fig-modes { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.fig-pending { border: 1px solid #93c5fd; background: #eff6ff; border-radius: 0.4rem; padding: 0.4rem 0.5rem; margin: 0.4rem 0; }
+.fig-list { font-size: 0.85rem; padding-left: 1.2rem; }
+.fig-pin { display: inline-block; min-width: 1.2rem; text-align: center; background: #fbbf24; border-radius: 0.6rem; font-weight: 700; font-size: 0.75rem; }
+.fig-species { list-style: none; padding: 0; margin: 0; }
+.fig-species li { display: flex; align-items: center; gap: 0.35rem; margin: 0.2rem 0; }
+.fig-species input { flex: 1 1 auto; }
+.fig-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #111827; flex: 0 0 auto; }
+.fig-current { font-weight: 800; text-decoration: underline; }
+.fig-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 1400; background: #fff; border: 1px solid #9ca3af;
+  border-radius: 0.6rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); padding: 0.5rem 0.8rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+  max-width: calc(100vw - 2rem); font-size: 0.85rem; }
+.fig-credit { font-size: 0.78rem; color: #374151; max-width: 34rem; }
+@media (max-width: 760px) { .fig-body { flex-direction: column; } .fig-side { flex: 0 0 45vh; border-left: 0; border-top: 1px solid #d1d5db; } }
