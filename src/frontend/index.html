@@ -67,6 +67,13 @@
               <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
               <button type="button" class="link-btn checklist-open" id="checklist-open">Paste a species list…</button>
             </div>
+            <div class="form-row huc-search hidden" id="huc-search-row">
+              <label for="huc-search">Find a US watershed (USGS HUC-8)</label>
+              <input id="huc-search" type="search" autocomplete="off" spellcheck="false"
+                     placeholder="e.g. 03150105, Upper Coosa, Santa Ana" aria-describedby="huc-search-note" />
+              <small id="huc-search-note" class="muted-note">By 8-digit code or name. Shows the river basins it overlaps.</small>
+              <div id="huc-search-results" class="loc-search-results" aria-live="polite"></div>
+            </div>
             <div class="form-row loc-search hidden" id="loc-search-row">
               <label for="loc-search">Find a locality</label>
               <input id="loc-search" type="search" autocomplete="off" spellcheck="false"
@@ -179,6 +186,13 @@
               <span>
                 HydroBASINS river basins
                 <small>Outlines, coloured as chosen under “Colour basins by”</small>
+              </span>
+            </label>
+            <label class="layer-toggle hidden" id="huc8-toggle-row">
+              <input id="toggle-huc8" type="checkbox" />
+              <span>
+                US watersheds (USGS HUC-8)
+                <small>Outlines and names, for cross-reference; counts stay on the river basins</small>
               </span>
             </label>
             <div class="form-row hidden" id="basin-level-row">

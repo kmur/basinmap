@@ -1,7 +1,7 @@
 name: Build HUC-8 cross-reference
 run-name: "huc8 cross-reference on ${{ inputs.target }}"
 # 2026-12-13: USGS HUC-8 watersheds (WBD, public domain) as a cross-reference for US basins. Writes
-# releases/huc8/units.json (codes, names, states, extents) and releases/huc8/l06.json, l08.json (each
+# releases/huc8/units.json (codes, names, states, extents), huc8.pmtiles (outlines) and releases/huc8/l06.json, l08.json (each
 # HydroBASINS basin's share in each HUC-8). Shared by every map: HydroBASINS ids are the same in all of them,
 # so no map needs rebuilding. Run once, and again when USGS updates the WBD (a few times a year at most).
 # See data-pipeline/huc.py.
@@ -66,6 +66,7 @@ jobs:
           mkdir -p "$WORK/huc8"
           python3 data-pipeline/huc.py fetch --out "$WORK/huc8/huc8.geojson"
           python3 data-pipeline/huc.py units --units "$WORK/huc8/huc8.geojson" --out "$WORK/huc8/units.json"
+          python3 data-pipeline/huc.py tiles --units "$WORK/huc8/huc8.geojson" --out "$WORK/huc8/huc8.pmtiles"
           ls -l "$WORK/huc8"
 
       - name: Fetch HydroBASINS (North America and Arctic, for Alaska)
@@ -96,13 +97,15 @@ jobs:
               --cache-control "public, max-age=86400" --content-type application/json
           }
           put units.json
+          npx wrangler r2 object put "${BUCKET}/releases/huc8/huc8.pmtiles" --remote --file "$WORK/huc8/huc8.pmtiles" \
+            --cache-control "public, max-age=86400" --content-type application/octet-stream
           for L in ${{ inputs.levels }}; do put "l$(printf '%02d' "$L").json"; done
           # tell the site the files exist (releases/datasets.json "shared"): before this, it never asks for them
           LEVELS=$(python3 -c 'import sys,json;print(json.dumps([int(x) for x in sys.argv[1:]]))' ${{ inputs.levels }})
           RETRIEVED=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["source"]["retrieved"])' "$WORK/huc8/units.json")
           npx wrangler r2 object get "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.json" >/dev/null
           python3 data-pipeline/publish_release.py catalog-shared --catalog "$WORK/datasets.json" --key huc8 \
-            --value "{\"path\": \"/releases/huc8/\", \"levels\": ${LEVELS}, \"retrieved\": \"${RETRIEVED}\"}" --out "$WORK/datasets.new.json"
+            --value "{\"path\": \"/releases/huc8/\", \"levels\": ${LEVELS}, \"tiles\": \"/releases/huc8/huc8.pmtiles\", \"retrieved\": \"${RETRIEVED}\"}" --out "$WORK/datasets.new.json"
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.new.json" \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
           {

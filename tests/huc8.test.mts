@@ -41,3 +41,18 @@ test("mayBeUS: US, Alaska, Aleutians past 180°, Puerto Rico; not Europe, Africa
   assert.ok(!mayBeUS([-50, -10, -45, -5]));
   assert.ok(!mayBeUS(null));
 });
+
+test("search by code start or name words; basins of a HUC-8; NAS state pages (2026-12-13)", async () => {
+  const H = await import("../src/frontend/huc8.ts");
+  const u = { units: { "03150105": ["Upper Coosa", "AL,GA", [-86, 33, -84, 35], 1], "03150104": ["Etowah", "GA", [0, 0, 1, 1], 1], "18070203": ["Santa Ana", "CA", [0, 0, 1, 1], 1], "17090012": ["Lower Willamette", "OR,WA", [0, 0, 1, 1], 1], "04150500": ["Lake Ontario", "NY,CN", [0, 0, 1, 1], 1] } };
+  assert.deepEqual(H.searchUnits(u, "03150105").map((h: any) => h.code), ["03150105"]);
+  assert.deepEqual(H.searchUnits(u, "0315").map((h: any) => h.code), ["03150104", "03150105"]);
+  assert.deepEqual(H.searchUnits(u, "upper coo").map((h: any) => h.name), ["Upper Coosa"]);
+  assert.deepEqual(H.searchUnits(u, "willam").map((h: any) => h.code), ["17090012"]);
+  assert.deepEqual(H.searchUnits(u, "x"), [], "one letter is too short");
+  assert.equal(H.searchUnits(u, "santa ana")[0].bbox.length, 4);
+  const cw = { basins: { a: [["03150105", 62], ["03150104", 30]], b: [["03150105", 98]], c: [["18070203", 100]] } };
+  assert.deepEqual(H.basinsInUnit(cw, "03150105"), [["b", 98], ["a", 62]]);
+  assert.deepEqual(H.nasLinks("NY,CN").map((n: any) => n.url), ["https://nas.er.usgs.gov/queries/huc8.aspx?state=NY"]);
+  assert.match(H.hucLineHtml(H.hucEntries(cw, u, "a"), (x: any) => String(x)), /USGS NAS introduced species: <a href="https:\/\/nas\.er\.usgs\.gov\/queries\/huc8\.aspx\?state=AL"/);
+});

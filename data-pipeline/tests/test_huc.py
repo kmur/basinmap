@@ -100,3 +100,18 @@ class SharedCatalogTest(unittest.TestCase):
         self.assertNotIn("shared", pr.update_dataset_catalog(None, "default", "Main", "v1"), "no empty block")
         with self.assertRaises(ValueError):
             pr.set_catalog_shared(cat, "../x", {})
+
+
+class HucTilesTest(unittest.TestCase):
+    def test_tiles_archive(self):
+        import pmtiles_writer as pw
+        units = [unit("03150105", "Upper Coosa", square(-86, 33, -85, 34)), unit("03150104", "Etowah", square(-85, 33, -84, 34))]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "huc8.pmtiles"
+            stats = huc.build_tiles(units, out, 3, 5)
+            self.assertGreater(stats["num_addressed_tiles"], 0)
+            info = pw.inspect_pmtiles(out)
+            self.assertEqual((info["header"]["min_zoom"], info["header"]["max_zoom"]), (3, 5))
+            props = [f["properties"] for t in info["tiles"].values() for f in t["huc8"]["features"]]
+            self.assertIn({"huc8": "03150105", "name": "Upper Coosa"}, props)
+            self.assertEqual(info["metadata"]["vector_layers"][0]["id"], "huc8")

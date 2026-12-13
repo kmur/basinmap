@@ -107,7 +107,7 @@ import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "./viewspecies.js";
-import { HUC_NOTE, HUC_SOURCE, HucEntry, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS } from "./huc8.js";
+import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
@@ -675,6 +675,139 @@ async function fillHuc(elId: string, hybasId: string, levelKey: string, bbox?: a
   const now = getEl(elId);
   if (now === el) el.innerHTML = hucLineHtml(entries, escapeHtml);
   return entries;
+}
+
+// --- 2026-12-13 HUC-8 parts 2-4: search, outlines, highlight -------------------------------------------
+
+let hucSelected: HucHit | null = null;
+let hucResults: HucHit[] = [];
+
+/** The primary level of the cross-reference: the map's basin level when listed, else the first listed. */
+function hucPrimaryLevel(): string {
+  const levels: number[] = hucShared && Array.isArray(hucShared.levels) ? hucShared.levels.map(Number) : [];
+  const prim = Number(state.levels.find((l) => l.primary)?.key ?? 6);
+  const lv = levels.includes(prim) ? prim : levels[0];
+  return lv ? String(lv).padStart(2, "0") : "";
+}
+
+function hucTilesPath(): string {
+  const t = hucShared && typeof hucShared.tiles === "string" ? hucShared.tiles : "";
+  return /^\/releases\/huc8\/[a-z0-9_.-]+\.pmtiles$/.test(t) ? t : "";
+}
+
+/** Outline, label and highlight layers (added once, under the record dots); visibility from the toggle. */
+function ensureHucLayers(): boolean {
+  const map = state.mapInstance;
+  const path = hucTilesPath();
+  if (!state.usingMapLibre || !map || !path) return false;
+  if (!map.getSource("huc8")) {
+    map.addSource("huc8", { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`, attribution: "USGS WBD (HUC-8)" });
+  }
+  const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  if (!map.getLayer("huc8-line")) {
+    map.addLayer({ id: "huc8-line", type: "line", source: "huc8", "source-layer": "huc8", minzoom: 4,
+      paint: { "line-color": "#6d28d9", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.4, 10, 1.2], "line-dasharray": [3, 2] } }, before);
+  }
+  if (!map.getLayer("huc8-sel")) {
+    map.addLayer({ id: "huc8-sel", type: "line", source: "huc8", "source-layer": "huc8", filter: ["==", ["get", "huc8"], ""],
+      paint: { "line-color": "#6d28d9", "line-width": 2.6, "line-opacity": 0.95 } }, before);
+  }
+  if (!map.getLayer("huc8-label")) {
+    map.addLayer({ id: "huc8-label", type: "symbol", source: "huc8", "source-layer": "huc8", minzoom: 7,
+      layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "symbol-placement": "point", "text-max-width": 8 },
+      paint: { "text-color": "#4c1d95", "text-halo-color": "#ffffff", "text-halo-width": 1.4, "text-opacity": 0.85 } });
+  }
+  syncHucLayers();
+  return true;
+}
+
+function syncHucLayers(): void {
+  const map = state.mapInstance;
+  if (!map || !map.getLayer("huc8-line")) return;
+  const on = Boolean((getEl("toggle-huc8") as any)?.checked);
+  map.setLayoutProperty("huc8-line", "visibility", on ? "visible" : "none");
+  map.setLayoutProperty("huc8-label", "visibility", on ? "visible" : "none");
+  map.setFilter("huc8-sel", ["==", ["get", "huc8"], hucSelected ? hucSelected.code : ""]);
+}
+
+/** Show the HUC-8 search and toggle once the cross-reference is published on this site. */
+function initHucUi(): void {
+  const ok = Boolean(hucShared && Array.isArray(hucShared.levels) && hucShared.levels.length);
+  getEl("huc-search-row")?.classList.toggle("hidden", !ok);
+  getEl("huc8-toggle-row")?.classList.toggle("hidden", !ok || !hucTilesPath());
+  if (!ok || (initHucUi as any).bound) return;
+  (initHucUi as any).bound = true;
+  getEl("toggle-huc8")?.addEventListener("change", () => { if (!ensureHucLayers()) return; syncHucLayers(); });
+  const input = getEl("huc-search");
+  const box = getEl("huc-search-results");
+  if (!input || !box) return;
+  let timer: any = null;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void runHucSearch(String(input.value || "")), 200);
+  });
+  box.addEventListener("click", (e: any) => {
+    const b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    if (b.hasAttribute("data-huc")) void selectHuc(hucResults[Number(b.getAttribute("data-huc"))]);
+    else if (b.hasAttribute("data-huc-basin")) void openHucBasin(String(b.getAttribute("data-huc-basin")));
+    else if (b.id === "huc-view-species") void openViewSpecies();
+    else if (b.id === "huc-clear") { hucSelected = null; syncHucLayers(); void runHucSearch(String((input as any).value || "")); }
+  });
+}
+
+async function runHucSearch(query: string): Promise<void> {
+  const box = getEl("huc-search-results");
+  if (!box) return;
+  if (!query.trim()) { box.innerHTML = ""; hucResults = []; return; }
+  const units = await hucFile("units.json");
+  if (!units) { box.innerHTML = `<p class="muted-note">The watershed list could not be loaded.</p>`; return; }
+  hucResults = searchUnits(units, query, 8);
+  box.innerHTML = hucResults.length
+    ? `<ul class="loc-place-list">${hucResults.map((h, i) => `<li><button type="button" class="loc-place" data-huc="${i}">
+        <span class="loc-place-text">${escapeHtml(h.name || h.code)}</span>
+        <span class="muted-note">USGS HUC-8 ${escapeHtml(h.code)}${h.states ? ` · ${escapeHtml(h.states)}` : ""}</span></button></li>`).join("")}</ul>`
+    : `<p class="muted-note">No US watershed (HUC-8) with that code or name.</p>`;
+}
+
+/** Fly to a HUC-8, outline it, and list the river basins it overlaps (counts stay on those basins). */
+async function selectHuc(h: HucHit | undefined): Promise<void> {
+  const map = state.mapInstance;
+  const box = getEl("huc-search-results");
+  if (!h || !box) return;
+  hucSelected = h;
+  ensureHucLayers();
+  syncHucLayers();
+  if (map && h.bbox.length === 4) map.fitBounds([[h.bbox[0], h.bbox[1]], [h.bbox[2], h.bbox[3]]], { padding: 50, maxZoom: 10 });
+  const lv = hucPrimaryLevel();
+  const cw = lv ? await hucFile(`l${lv}.json`) : null;
+  const basins = cw ? basinsInUnit(cw, h.code) : [];
+  const nas = nasLinks(h.states);
+  box.innerHTML = `<div class="huc-pick">
+      <p><strong>${escapeHtml(h.name || h.code)}</strong> <span class="muted-note">USGS HUC-8 ${escapeHtml(h.code)}${h.states ? ` · ${escapeHtml(h.states)}` : ""}</span></p>
+      ${basins.length ? `<p class="muted-note">Overlaps ${basins.length} river basin${basins.length === 1 ? "" : "s"} (${escapeHtml(levelLabel(Number(lv)).toLowerCase())}); species and climate are counted on these:</p>
+        <ul class="loc-place-list">${basins.slice(0, 12).map(([hid, pct]) => `<li><button type="button" class="loc-place" data-huc-basin="${escapeHtml(hid)}">
+          <span class="loc-place-text">${escapeHtml(hucBasinName(hid))}</span><span class="muted-note">about ${escapeHtml(pct)}% of that basin lies in this watershed</span></button></li>`).join("")}</ul>
+        ${basins.length > 12 ? `<p class="muted-note">…and ${basins.length - 12} more.</p>` : ""}`
+        : `<p class="muted-note">No river basin of this map's level is listed for it.</p>`}
+      <div class="btn-row"><button type="button" class="btn btn-small btn-primary" id="huc-view-species">Species in view</button>
+        <button type="button" class="btn btn-small btn-ghost" id="huc-clear">Back to the list</button></div>
+      ${nas.length ? `<p class="muted-note">USGS NAS introduced species by drainage: ${nas.map((n) => `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.state)}</a>`).join(", ")} (pick ${escapeHtml(h.code)} in the list there).</p>` : ""}
+    </div>`;
+}
+
+/** A basin's HydroBASINS name when the species-basin list is already loaded (no extra download), else its id. */
+function hucBasinName(hid: string): string {
+  const info: any = state.spread && state.spread.doc && state.spread.doc.basin_info ? state.spread.doc.basin_info[hid] : null;
+  return info && info[0] ? `${info[0]} (${hid})` : `Basin ${hid}`;
+}
+
+async function openHucBasin(hid: string): Promise<void> {
+  const lv = hucPrimaryLevel();
+  if (!lv) return;
+  const info: any = state.spread && state.spread.doc && state.spread.doc.basin_info ? state.spread.doc.basin_info[hid] : null;
+  await loadAndRenderBasinShard({ hybas_id: hid, ...(info && info[0] ? { basin_name: info[0] } : {}) } as any, lv);
+  if (state.report && state.report.kind === "basin") openReportDrawer();
 }
 
 /** 2026-12-13: the basin report's "On the same river: recorded up- or downstream, not yet here" (within NEAR_HOPS). */
@@ -7570,6 +7703,7 @@ async function bootstrap(): Promise<void> {
   const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
   state.datasets = normalizeCatalog(catalog);
   hucShared = catalog && catalog.shared && catalog.shared.huc8 && typeof catalog.shared.huc8 === "object" ? catalog.shared.huc8 : null; // 2026-12-13
+  initHucUi();
   // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
   let multiSpeciesPlan: MultiSpeciesLinkPlan | null = null;
   if (speciesLinkKey(window.location.search).key) {

@@ -16,6 +16,8 @@ every map; HydroBASINS ids are the same in all of them):
         Each basin's share in each HUC-8, by sampling points inside the basin (about 150 per basin).
     python3 huc.py units --units huc8.geojson --out units.json
         Codes, names, states and extents, for labels and search.
+    python3 huc.py tiles --units huc8.geojson --out huc8.pmtiles
+        Outlines as vector tiles (layer "huc8": huc8, name), zoom 3-8; the map overzooms beyond.
 
 Overlap shares are estimates from the sample (whole percent); shares under MIN_PCT are left out unless a basin
 has nothing else, and at most MAX_UNITS are kept per basin, largest first.
@@ -190,6 +192,51 @@ def crosswalk_doc(level: int, rows: Dict[str, List[List[Any]]], retrieved: str) 
             "basins": dict(sorted(rows.items()))}
 
 
+def build_tiles(units: Sequence[Dict[str, Any]], out: Path, min_zoom: int = 3, max_zoom: int = 8) -> Dict[str, int]:
+    """HUC-8 polygons as a PMTiles archive (MVT layer "huc8", properties huc8 and name), simplified per zoom."""
+    import gzip
+    from collections import defaultdict
+    from hydrobasins import iter_polygons, simplify_geometry
+    from pmtiles_writer import DEFAULT_EXTENT, GEOM_POLYGON, encode_mvt_tile, project_polygon_to_tile, write_pmtiles
+    from release_tiling import tile_range
+
+    bboxes = [geometry_bbox(f["geometry"]) for f in units]
+    tiles: Dict[Tuple[int, int, int], bytes] = {}
+    for z in range(min_zoom, max_zoom + 1):
+        tol = 1.0 * 360.0 / (512.0 * (1 << z))
+        per: Dict[Tuple[int, int], List[Dict[str, Any]]] = defaultdict(list)
+        for i, f in enumerate(units):
+            geom = simplify_geometry(f["geometry"], tol)
+            x0, x1, y0, y1 = tile_range(bboxes[i], z)
+            for tx in range(x0, x1 + 1):
+                for ty in range(y0, y1 + 1):
+                    rings, exterior = [], []
+                    for poly in iter_polygons(geom):
+                        if not poly:
+                            continue
+                        outer = project_polygon_to_tile(poly[0], z, tx, ty, DEFAULT_EXTENT)
+                        if outer is None:
+                            continue
+                        rings.append(outer)
+                        exterior.append(True)
+                        for hole in poly[1:]:
+                            ph = project_polygon_to_tile(hole, z, tx, ty, DEFAULT_EXTENT)
+                            if ph is not None:
+                                rings.append(ph)
+                                exterior.append(False)
+                    if rings:
+                        per[(tx, ty)].append({"id": i + 1, "geom_type": GEOM_POLYGON, "exterior": exterior, "geometry": rings,
+                                              "properties": {"huc8": f["properties"]["huc8"], "name": f["properties"]["name"]}})
+        for (tx, ty), feats in per.items():
+            tiles[(z, tx, ty)] = gzip.compress(encode_mvt_tile({"huc8": feats}), mtime=0)
+    xs = [b[0] for b in bboxes] + [b[2] for b in bboxes]
+    ys = [b[1] for b in bboxes] + [b[3] for b in bboxes]
+    bounds = [max(-180.0, min(xs)), max(-85.0, min(ys)), min(180.0, max(xs)), min(85.0, max(ys))]
+    meta = {"name": "USGS HUC-8 outlines", "attribution": SOURCE["name"] + ", " + SOURCE["licence"],
+            "vector_layers": [{"id": "huc8", "fields": {"huc8": "String", "name": "String"}, "minzoom": min_zoom, "maxzoom": max_zoom}]}
+    return write_pmtiles(out, tiles, meta, min_zoom, max_zoom, bounds, [-98.5, 39.5], center_zoom=min_zoom, tiles_precompressed=True)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -201,6 +248,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--level", type=int, required=True)
     s.add_argument("--samples", type=int, default=SAMPLES)
     s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("tiles", help="HUC-8 outlines as a PMTiles archive")
+    s.add_argument("--units", type=Path, required=True)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--min-zoom", type=int, default=3)
+    s.add_argument("--max-zoom", type=int, default=8)
     s = sub.add_parser("units", help="HUC-8 codes, names, states and extents")
     s.add_argument("--units", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
@@ -211,6 +263,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0 if n else 1
     retrieved = json.loads(a.units.read_text("utf-8")).get("retrieved") or dt.date.today().isoformat()
     units = load_units(a.units)
+    if a.cmd == "tiles":
+        stats = build_tiles(units, a.out, a.min_zoom, a.max_zoom)
+        print(f"wrote {a.out}: {stats}")
+        return 0
     if a.cmd == "units":
         a.out.write_text(json.dumps(units_doc(units, retrieved), separators=(",", ":")), "utf-8")
         print(f"wrote {len(units)} units to {a.out}")
