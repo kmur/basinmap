@@ -4977,6 +4977,8 @@ function initMapLibreIfAvailable(): boolean {
 
     map.addControl(new maplibre.NavigationControl({ visualizePitch: false }), "top-right");
     map.addControl(new maplibre.FullscreenControl(), "top-right");
+    map.addControl(fitRecordsControl(), "top-right"); // 2026-12-13
+    watchGraphics(map); // 2026-12-13
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
     map.on("moveend", () => { dots.dirty = true; });
@@ -5557,6 +5559,61 @@ function applySelection(entry: TaxonEntry | null): void {
   renderSpeciesKey();
   syncMapFiltersAndLayers();
   if (entry) fitToSelection();
+}
+
+/** 2026-12-13: back to the records after wandering off: the species shown, else all of this map's records. */
+function fitRecords(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  const own: any = state.selection ? (state.selection as any).bbox : null;
+  const sel = Array.isArray(own) && own.length === 4 ? own : state.selection ? selectionBounds(selectedRows()) : null;
+  const all: any = state.manifest && (state.manifest as any).spatial_coverage ? (state.manifest as any).spatial_coverage.bbox : null;
+  const bb = sel || (Array.isArray(all) && all.length === 4 ? all : null);
+  if (!bb) return;
+  const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
+  map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
+}
+
+/** A map button (under zoom and full screen) that runs fitRecords. */
+function fitRecordsControl(): any {
+  let box: HTMLElement | null = null;
+  return {
+    onAdd() {
+      box = document.createElement("div");
+      box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+      box.innerHTML = `<button type="button" class="fit-records-btn" id="fit-records" title="Back to the records (of the species shown, or of the whole map)" aria-label="Fit the map to the records">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="8" cy="9" r="1.6" fill="currentColor"/><circle cx="12.5" cy="8" r="1.6" fill="currentColor"/><circle cx="10" cy="12.5" r="1.6" fill="currentColor"/></svg></button>`;
+      box.querySelector("button")!.addEventListener("click", () => fitRecords());
+      return box;
+    },
+    onRemove() { box?.remove(); box = null; },
+  };
+}
+
+/** 2026-12-13: when the browser drops the map's graphics (it can when graphics memory runs out: 3D terrain,
+ * hillshade and many small catchments at once), say so and offer a reload that keeps the view, instead of a
+ * blank map that ignores every click. */
+function watchGraphics(map: any): void {
+  const host = map.getContainer ? map.getContainer() : null;
+  if (!host) return;
+  map.on("webglcontextlost", () => {
+    if (getEl("map-lost")) return;
+    const box = document.createElement("div");
+    box.id = "map-lost";
+    box.className = "map-lost";
+    box.setAttribute("role", "alert");
+    box.innerHTML = `<p><strong>The map's graphics stopped.</strong> The browser ran out of graphics memory${state.terrain3d || state.hillshade ? " (3D terrain and hillshade use the most)" : ""}.</p>
+      <button type="button" class="btn btn-primary" id="map-lost-reload">Reload the map</button>
+      <p class="muted-note">Your view, map and search are kept.${state.terrain3d ? " 3D terrain is switched off on reload." : ""}</p>`;
+    host.appendChild(box);
+    getEl("map-lost-reload")?.addEventListener("click", () => {
+      state.terrain3d = false; // the heaviest layer: leave it off after a graphics failure
+      try { window.history.replaceState(null, "", viewLink(!getEl("report-drawer")?.classList.contains("hidden"), embedMode)); } catch (_e) { /* keep */ }
+      window.location.reload();
+    });
+  });
+  map.on("webglcontextrestored", () => getEl("map-lost")?.remove());
 }
 
 function fitToSelection(): void {
