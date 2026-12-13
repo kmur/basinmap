@@ -100,6 +100,7 @@ import { leftOutHtml } from "./leftout.js";
 import { citationText } from "./citation.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
@@ -3226,12 +3227,16 @@ function viewLink(withReport: boolean, embed?: boolean): string {
 // --- Stage 19 part 1: share dialog and embedded maps ------------------------------------------------
 
 let embedMode = false;
+let overlayParent: string | null = null;
+let hostTaxonMatched = false;
 
 /** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
 function setupEmbed(): void {
   embedMode = true;
   document.body.classList.add("embed");
   listenToHost();
+  overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
+  if (overlayParent) bindHostOverlay(overlayParent, () => state.usingMapLibre ? state.mapInstance : null);
   const viewport = document.querySelector(".map-viewport");
   if (viewport && !getEl("embed-bar")) {
     const bar = document.createElement("div");
@@ -3508,7 +3513,16 @@ async function applyViewLate(v: ViewState): Promise<void> {
     const want = taxon.label.toLowerCase();
     const entry = state.taxonEntries.find((e) => e.kind === taxon.kind && e.label.toLowerCase() === want)
       || state.taxonEntries.find((e) => e.label.toLowerCase() === want);
-    if (entry) applySelection(entry);
+    if (entry) {
+      if (embedMode && overlayParent) {
+        applySelection(entry);
+        hostTaxonMatched = Boolean(selectionBounds(selectedRows()));
+        state.showOccurrences = hostTaxonMatched;
+        syncMapFiltersAndLayers();
+      } else {
+        applySelection(entry);
+      }
+    }
     if (entry && v.spread !== undefined) void startSpread(v.spread);
     if (entry && v.risk) void runRisk(v.risk);
   } else if (v.species && v.species.length >= 2) {
@@ -6798,7 +6812,8 @@ async function bootstrap(): Promise<void> {
   if (embedMode) {
     const m: any = state.manifest;
     postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, dataset: state.dataset ? state.dataset.id : "default",
-      release: m ? m.current_version : "", doi: m && m.provenance ? m.provenance.gbif_doi : "" });
+      release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
+      hostTaxonMatched, doi: m && m.provenance ? m.provenance.gbif_doi : "" });
   }
   // Stage 19 part 4: ?tour=1 starts the tour (a link for challenge judges); a first visit is offered it.
   if (!embedMode) {
