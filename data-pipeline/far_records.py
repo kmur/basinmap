@@ -99,3 +99,22 @@ def flag_far(points: Sequence[Tuple[float, float, Dict[str, Any]]], captive: Seq
             if _near_count(k, pts, grid, NEAR_MIN) < NEAR_MIN:
                 out[idx[k]] = FAR if dist[k] > limit_km else CAPTIVE
     return out
+
+
+def bboxes_without(points: Sequence[Tuple[float, float, Dict[str, Any]]], flagged: Dict[int, int]) -> Dict[Any, List[float]]:
+    """Each species' box [west, south, east, north] from its records that are not flagged, for the species whose
+    records include flagged ones (2026-12-12: "Zoom to its records" and the species view centred between Gabon
+    and four barcode samples placed at the centre of Germany)."""
+    touched = {points[i][2].get("speciesKey") for i in flagged}
+    out: Dict[Any, List[float]] = {}
+    for i, (lon, lat, p) in enumerate(points):
+        sk = p.get("speciesKey")
+        if sk not in touched or i in flagged:
+            continue
+        b = out.get(sk)
+        if b is None:
+            out[sk] = [lon, lat, lon, lat]
+        else:
+            b[0], b[1], b[2], b[3] = min(b[0], lon), min(b[1], lat), max(b[2], lon), max(b[3], lat)
+    return out
+

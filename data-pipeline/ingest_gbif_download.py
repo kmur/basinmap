@@ -1058,6 +1058,10 @@ def build_release_from_download(
                     sp = agg[b]["species"].get(sk)
                     if sp is not None:
                         sp["far"] = int(sp.get("far", 0)) + 1
+            # species boxes (species pages, "Zoom to its records") leave flagged records out
+            for sk, bb in far_records.bboxes_without(points, far).items():
+                if sk in species_totals:
+                    species_totals[sk]["bbox"] = bb
             far_count = len(far)
             log(f"far from their species' other records: {far_count:,} records flagged (hidden on the map by default; "
                 f"{sum(1 for k in far.values() if k == far_records.CAPTIVE):,} by aquarium/captive locality) "

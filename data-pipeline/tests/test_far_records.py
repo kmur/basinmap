@@ -64,6 +64,17 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class FarRecordsBoxTest(unittest.TestCase):
+    def test_species_box_leaves_flagged_records_out(self):
+        pts = [pt(9.0 + i * 0.1, 0.5 - i * 0.1, sk="OG") for i in range(10)] + [pt(10.43, 51.08, sk="OG")] * 4 + [pt(5, 5, sk="X")]
+        flagged = {10: fr.FAR, 11: fr.FAR, 12: fr.FAR, 13: fr.FAR}
+        boxes = fr.bboxes_without(pts, flagged)
+        self.assertEqual(list(boxes), ["OG"], "only species with flagged records")
+        w, s, e, n = boxes["OG"]
+        self.assertAlmostEqual(n, 0.5)
+        self.assertAlmostEqual(e, 9.9)
+
+
 class FarRecordsInTilesTest(unittest.TestCase):
     """Flagged records stay out of the overview bins and keep "far" at record zooms."""
 
