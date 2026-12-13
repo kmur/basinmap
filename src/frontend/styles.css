@@ -1225,3 +1225,5 @@ body.fig-open { overflow: hidden; }
   max-width: calc(100vw - 2rem); font-size: 0.85rem; }
 .fig-credit { font-size: 0.78rem; color: #374151; max-width: 34rem; }
 @media (max-width: 760px) { .fig-body { flex-direction: column; } .fig-side { flex: 0 0 45vh; border-left: 0; border-top: 1px solid #d1d5db; } }
+.fig-doubt, .fig-checks { border: 1px solid #f59e0b; background: #fffbeb; border-radius: 0.4rem; padding: 0.35rem 0.5rem; margin: 0.4rem 0; font-size: 0.85rem; }
+.fig-checks ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }

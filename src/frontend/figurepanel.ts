@@ -7,6 +7,11 @@ import { bestFit, corners, howText, marksToTable, paperToAlpha, PRECISIONS } fro
 import type { Fit, Mark, Pair, Tick } from "./figuremap.ts";
 import { parseCoordinate, parsePair } from "./localities.ts";
 import { KEY_PALETTE } from "./explore.ts";
+import { analyse, findAll, findLike, groupLabel, notMarked, pieceAt } from "./figuredetect.ts";
+import type { Desc } from "./figuredetect.ts";
+
+const WORK_SCHEMA = "basinmap-figure-work/1";
+const MAX_ANALYSE_PX = 25_000_000;
 
 const MAX_BYTES = 60 * 1024 * 1024;
 const OVERLAY_MAX_PX = 2048;
@@ -14,7 +19,7 @@ const HIT_PX = 9;
 
 interface Hooks {
   map: () => any;
-  place: (text: string, label: string) => { replaced: number };
+  place: (text: string, label: string, add: boolean) => { replaced: number };
   undoPlace: () => void;
   listSize: () => number;
 }
@@ -33,7 +38,7 @@ interface WS {
   marks: Mark[];
   names: string[];
   sp: number;
-  mode: "align" | "tick" | "mark" | "pan";
+  mode: "align" | "tick" | "mark" | "like" | "pan";
   pending: { x: number; y: number; kind: "pair" | "tick" } | null;
   view: { s: number; ox: number; oy: number };
   undo: string[];
@@ -43,12 +48,18 @@ interface WS {
   picking: boolean;
   placedText: string;
   confirmReplace: boolean;
+  descs: Desc[] | null; // symbol-sized pieces of the figure, found once (figuredetect.ts)
+  scale: number; // analysis scale (1 unless the figure is huge)
+  hints: string[]; // per species: the kind of symbol "Find all" grouped ("black squares")
+  findNote: string;
+  workFor: { name: string; w: number; h: number } | null; // a work file opened before its figure
 }
 
 const ws: WS = {
   citation: "", unknown: false, credit: "", img: null, url: "", name: "", w: 0, h: 0, pairs: [], ticks: [], marks: [],
   names: ["Species 1"], sp: 1, mode: "align", pending: null, view: { s: 1, ox: 0, oy: 0 }, undo: [], precision: "town", fit: null,
   overlay: { on: false, opacity: 0.6, paper: true, url: "", paperUrl: "" }, picking: false, placedText: "", confirmReplace: false,
+  descs: null, scale: 1, hints: [], findNote: "", workFor: null,
 };
 let hooks: Hooks | null = null;
 let root: HTMLElement | null = null;
@@ -140,6 +151,8 @@ function renderSide(): void {
   const tickRows = ws.ticks.map((t, i) => `<li>${t.axis === "lon" ? "Longitude" : "Latitude"} ${t.value} at ${t.axis === "lon" ? "x" : "y"} ${Math.round(t.p)}
       <button type="button" class="link-btn" data-del-tick="${i}">remove</button></li>`).join("");
   const counts = ws.names.map((_, k) => ws.marks.filter((m) => m.sp === k + 1).length);
+  const doubtful = ws.marks.filter((m) => m.doubt).length;
+  const checks = qualityChecks();
   side.innerHTML = `
     <section class="fig-step"><h3>1. The figure and its source</h3>
       <label for="fig-cite">Source citation <small class="muted">(required: author, year, title, journal, figure)</small></label>
@@ -150,6 +163,10 @@ function renderSide(): void {
       <label class="btn btn-small${okSource ? "" : " disabled"}" for="fig-file">${hasImg ? "Use another image" : "Add figure image"}</label>
       <input id="fig-file" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only"${okSource ? "" : " disabled"} />
       <p class="muted-note">${hasImg ? `${esc(ws.name)} · ${ws.w} × ${ws.h} px` : okSource ? "PNG, JPEG or WebP, up to 60 MB." : "Write the citation first (or tick Source unknown)."}</p>
+      ${ws.workFor && !hasImg ? `<p class="loc-bad">Work file opened: add the same figure (${esc(ws.workFor.name)}, ${ws.workFor.w} × ${ws.workFor.h} px) to continue.</p>` : ""}
+      <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="fig-save-work"${hasImg && (ws.pairs.length || ws.ticks.length || ws.marks.length) ? "" : " disabled"}
+        title="Citation, alignment, species names and marks: never the image">Save work file</button>
+        <label class="btn btn-small btn-ghost" for="fig-open-work">Open work file</label><input id="fig-open-work" type="file" accept=".json,application/json" class="sr-only" /></div>
     </section>
     <section class="fig-step"${hasImg ? "" : " hidden"}><h3>2. Line it up with the map</h3>
       <div class="fig-modes" role="radiogroup" aria-label="What a click on the figure does">
@@ -166,20 +183,34 @@ function renderSide(): void {
         : `<span class="muted">Not aligned yet: ${ws.pairs.length} point${ws.pairs.length === 1 ? "" : "s"}, ${ws.ticks.length} tick${ws.ticks.length === 1 ? "" : "s"}.</span>`}</p>
       ${fit ? `<button type="button" class="btn btn-small" id="fig-check">Check on the map</button>` : ""}
     </section>
-    <section class="fig-step"${hasImg ? "" : " hidden"}><h3>3. Species</h3>
+    <section class="fig-step"${hasImg ? "" : " hidden"}><h3>3. Species and marks</h3>
+      <div class="btn-row">
+        <button type="button" class="btn btn-small${ws.mode === "like" ? " btn-primary" : ""}" id="fig-like" aria-pressed="${ws.mode === "like"}" title="Click one symbol on the figure: every symbol like it is marked as the chosen species">Find like this</button>
+        <button type="button" class="btn btn-small" id="fig-all" title="Mark every symbol and sort them by shape, fill, colour and size">Find all symbols</button>
+      </div>
+      ${ws.mode === "like" ? `<p class="muted-note">Click one symbol of species ${ws.sp} on the figure.</p>` : ""}
+      ${ws.findNote ? `<p class="muted-note" aria-live="polite">${esc(ws.findNote)}</p>` : ""}
       <ol class="fig-species">${ws.names.map((n, k) => `<li><span class="fig-dot" style="background:${colour(k + 1)}"></span>
         <button type="button" class="link-btn${ws.sp === k + 1 ? " fig-current" : ""}" data-pick-sp="${k + 1}" aria-pressed="${ws.sp === k + 1}">${k + 1}</button>
-        <input type="text" data-sp-name="${k + 1}" value="${esc(n)}" aria-label="Name of species ${k + 1}" />
-        <span class="muted">${counts[k]} mark${counts[k] === 1 ? "" : "s"}</span></li>`).join("")}</ol>
+        <input type="text" data-sp-name="${k + 1}" value="${esc(n)}" aria-label="Name of species ${k + 1}"${ws.hints[k] ? ` title="${esc(ws.hints[k])}"` : ""} />
+        <span class="muted">${counts[k]} mark${counts[k] === 1 ? "" : "s"}${ws.hints[k] ? ` · ${esc(ws.hints[k])}` : ""}</span></li>`).join("")}</ol>
       ${ws.names.length < 9 ? `<button type="button" class="btn btn-small btn-ghost" id="fig-add-sp">Add a species</button>` : ""}
+      ${doubtful ? `<div class="fig-doubt"><p><strong>${doubtful} mark${doubtful === 1 ? "" : "s"} to check</strong> (dashed): ${esc(doubtReasons())}.
+        Click a dashed mark to accept it, or right-click to remove it.</p>
+        <div class="btn-row"><button type="button" class="btn btn-small" id="fig-next-doubt">Show the next one</button>
+        <button type="button" class="btn btn-small btn-ghost" id="fig-accept-doubt">Accept all</button>
+        <button type="button" class="btn btn-small btn-ghost" id="fig-drop-doubt">Remove all</button></div></div>` : ""}
     </section>
     <section class="fig-step"${hasImg ? "" : " hidden"}><h3>4. Place on the map</h3>
       <label for="fig-precision">How precise is the figure?</label>
       <select id="fig-precision">${PRECISIONS.map((p) => `<option value="${p.id}"${p.id === ws.precision ? " selected" : ""}>${esc(p.label)}</option>`).join("")}</select>
       <p class="muted-note">Each point's uncertainty adds this, the alignment's error and the size of one figure pixel on the ground.</p>
-      ${ws.confirmReplace ? `<p class="loc-bad">Your localities already holds a list of ${hooks ? hooks.listSize() : 0} rows. Placing replaces it (Undo placing brings it back).</p>
-        <div class="btn-row"><button type="button" class="btn btn-small btn-primary" id="fig-place-yes">Replace and place</button>
-        <button type="button" class="btn btn-small btn-ghost" id="fig-place-no">Cancel</button></div>`
+      ${checks.length ? `<div class="fig-checks"><p><strong>Before placing</strong></p><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
+      ${ws.confirmReplace ? `<p>Your localities already holds a list of ${hooks ? hooks.listSize() : 0} rows.</p>
+        <div class="btn-row"><button type="button" class="btn btn-small btn-primary" id="fig-place-add">Add to the list</button>
+        <button type="button" class="btn btn-small" id="fig-place-yes">Replace the list</button>
+        <button type="button" class="btn btn-small btn-ghost" id="fig-place-no">Cancel</button></div>
+        <p class="muted-note">Adding keeps its checked rows (with your corrections) and leaves out rejected and left-out ones. Undo placing brings the list back either way.</p>`
         : `<button type="button" class="btn btn-small btn-primary" id="fig-place"${fit && ws.marks.length && okSource ? "" : " disabled"}>Place ${ws.marks.length} point${ws.marks.length === 1 ? "" : "s"} in Your localities</button>`}
       ${ws.placedText ? `<button type="button" class="btn btn-small btn-ghost" id="fig-unplace">Undo placing</button>` : ""}
       <p class="muted-note" id="fig-place-note" aria-live="polite"></p>
@@ -233,8 +264,16 @@ function bindSide(): void {
   on("fig-tick-value", "keydown", (e: any) => { if (e.key === "Enter") { e.preventDefault(); addTick(); } });
   on("fig-check", "click", () => { ws.overlay.on = true; void updateOverlay(); minimise("check"); });
   on("fig-precision", "change", (e: any) => { ws.precision = String(e.target.value); });
-  on("fig-place", "click", () => place(false));
-  on("fig-place-yes", "click", () => place(true));
+  on("fig-place", "click", () => place(false, false));
+  on("fig-place-yes", "click", () => place(true, false));
+  on("fig-place-add", "click", () => place(true, true));
+  on("fig-like", "click", () => { ws.mode = ws.mode === "like" ? "mark" : "like"; renderSide(); });
+  on("fig-all", "click", () => findAllSymbols());
+  on("fig-next-doubt", "click", () => showNextDoubt());
+  on("fig-accept-doubt", "click", () => { snapshot(); ws.marks.forEach((m) => { m.doubt = false; m.why = ""; }); draw(); renderSide(); });
+  on("fig-drop-doubt", "click", () => { snapshot(); ws.marks = ws.marks.filter((m) => !m.doubt); draw(); renderSide(); });
+  on("fig-save-work", "click", () => saveWork());
+  on("fig-open-work", "change", (e: any) => { const f = e.target.files && e.target.files[0]; if (f) void openWork(f); });
   on("fig-place-no", "click", () => { ws.confirmReplace = false; renderSide(); });
   on("fig-unplace", "click", () => { if (hooks) hooks.undoPlace(); ws.placedText = ""; renderSide(); note("The list is back as it was before placing."); });
   const v = $("fig-pair-value") || $("fig-tick-value");
@@ -276,12 +315,13 @@ function addTick(): void {
   draw();
 }
 
-function place(confirmed: boolean): void {
+function place(confirmed: boolean, add: boolean): void {
   if (!hooks || !ws.fit || !ws.marks.length) return;
   if (!confirmed && hooks.listSize() > 0 && !ws.placedText) { ws.confirmReplace = true; renderSide(); return; }
   ws.confirmReplace = false;
-  const text = marksToTable(ws.marks, ws.names, ws.fit, precisionKm(), sourceText(), howText(ws.fit, precisionLabel(), ws.pairs.length));
-  hooks.place(text, `${ws.marks.length} points placed from ${ws.unknown ? "a figure of unknown source" : "the figure"}`);
+  const how = howText(ws.fit, precisionLabel(), ws.pairs.length);
+  const text = marksToTable(ws.marks, ws.names, ws.fit, precisionKm(), sourceText(), how);
+  hooks.place(text, `${ws.marks.length} points placed from ${ws.unknown ? "a figure of unknown source" : "the figure"}${add ? ", added to your list" : ""}`, add);
   ws.placedText = text;
   renderSide();
   note(`Placed ${ws.marks.length} point${ws.marks.length === 1 ? "" : "s"} in Your localities, each with the citation and an uncertainty. Check them there; exports carry the source.`);
@@ -359,9 +399,11 @@ function draw(): void {
   // marks: a ring in the species' colour with its number
   for (const m of ws.marks) {
     const [x, y] = toScreen(m.x, m.y);
-    g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2);
+    g.beginPath(); g.arc(x, y, m.doubt ? 9 : 7, 0, Math.PI * 2);
+    if (m.doubt) g.setLineDash([4, 3]);
     g.lineWidth = 3; g.strokeStyle = "#111827"; g.stroke();
     g.lineWidth = 2; g.strokeStyle = colour(m.sp); g.stroke();
+    g.setLineDash([]);
     label(g, String(m.sp), x + 7, y + 13);
   }
 }
@@ -393,7 +435,7 @@ function wireCanvas(c: HTMLCanvasElement): void {
     if (!ws.img || e.button !== 0) return;
     c.setPointerCapture(e.pointerId);
     const [sx, sy] = pos(e);
-    const mark = ws.mode === "mark" ? hitMark(sx, sy) : -1;
+    const mark = ws.mode === "mark" || ws.mode === "like" ? hitMark(sx, sy) : -1;
     if (mark >= 0) snapshot();
     down = { x: sx, y: sy, ox: ws.view.ox, oy: ws.view.oy, mark, moved: false };
   });
@@ -416,10 +458,15 @@ function wireCanvas(c: HTMLCanvasElement): void {
     const d = down;
     down = null;
     if (d.moved) { if (d.mark >= 0) renderSide(); return; }
-    if (d.mark >= 0) { ws.undo.pop(); return; } // a click on a mark without moving it: nothing to undo
+    if (d.mark >= 0) { // a click on a mark: accepts a doubtful one, otherwise nothing to undo
+      const m = ws.marks[d.mark];
+      if (m && m.doubt) { m.doubt = false; m.why = ""; draw(); renderSide(); } else ws.undo.pop();
+      return;
+    }
     const [sx, sy] = pos(e);
     const [ix, iy] = toImage(sx, sy);
     if (ix < 0 || iy < 0 || ix > ws.w || iy > ws.h) return;
+    if (ws.mode === "like") { findLikeAt(ix, iy); return; }
     if (ws.mode === "mark") {
       snapshot();
       ws.marks.push({ x: ix, y: iy, sp: ws.sp });
@@ -462,11 +509,153 @@ async function loadImage(f: File): Promise<void> {
   img.decoding = "async";
   img.src = url;
   try { await img.decode(); } catch (_e) { note("The image could not be read."); URL.revokeObjectURL(url); return; }
+  const keep = ws.workFor && ws.workFor.w === img.naturalWidth && ws.workFor.h === img.naturalHeight;
   ws.img = img; ws.url = url; ws.name = f.name.slice(0, 120); ws.w = img.naturalWidth; ws.h = img.naturalHeight;
-  ws.pairs = []; ws.ticks = []; ws.marks = []; ws.undo = []; ws.fit = null; ws.pending = null; ws.placedText = "";
+  ws.descs = null; ws.findNote = "";
+  if (keep) { ws.workFor = null; ws.undo = []; ws.pending = null; refit(); } // the work file's marks belong to this figure
+  else { ws.pairs = []; ws.ticks = []; ws.marks = []; ws.undo = []; ws.fit = null; ws.pending = null; ws.placedText = ""; ws.hints = []; ws.workFor = null; }
   ws.overlay.url = ""; ws.overlay.paperUrl = "";
   sizeCanvas();
   fitView();
+  draw();
+  renderSide();
+}
+
+// --- finding symbols, checks, work files ---------------------------------------------------------------------
+
+/** The figure's symbol-sized pieces, found once per image (scaled down only for very large figures). */
+function descriptions(): Desc[] {
+  if (ws.descs) return ws.descs;
+  if (!ws.img) return [];
+  const k = Math.min(1, Math.sqrt(MAX_ANALYSE_PX / (ws.w * ws.h)));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(ws.w * k)); cv.height = Math.max(1, Math.round(ws.h * k));
+  const g = cv.getContext("2d", { willReadFrequently: true })!;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); // transparent figures read as paper
+  g.drawImage(ws.img, 0, 0, cv.width, cv.height);
+  const data = g.getImageData(0, 0, cv.width, cv.height).data;
+  ws.scale = k;
+  ws.descs = analyse(data, cv.width, cv.height);
+  return ws.descs;
+}
+
+function toFigure(f: { x: number; y: number }): { x: number; y: number } {
+  return { x: f.x / ws.scale, y: f.y / ws.scale };
+}
+
+function findLikeAt(ix: number, iy: number): void {
+  const descs = descriptions();
+  const t = pieceAt(descs, ix * ws.scale, iy * ws.scale);
+  if (!t) { ws.findNote = "No symbol there: click right on one."; renderSide(); return; }
+  const found = notMarked(findLike(t, descs, ws.sp).map((f) => ({ ...f, ...toFigure(f) })), ws.marks);
+  snapshot();
+  for (const f of found) ws.marks.push({ x: f.x, y: f.y, sp: ws.sp, doubt: f.doubt, why: f.why });
+  if (!ws.hints[ws.sp - 1]) ws.hints[ws.sp - 1] = groupLabel(t);
+  const d = found.filter((f) => f.doubt).length;
+  ws.findNote = `Found ${found.length} ${groupLabel(t)}${d ? `, ${d} to check` : ""} as species ${ws.sp}.`;
+  ws.mode = "mark";
+  draw();
+  renderSide();
+}
+
+function findAllSymbols(): void {
+  const descs = descriptions();
+  const { found, groups, legend } = findAll(descs);
+  if (!found.length) { ws.findNote = "No symbols found. Try Find like this on one symbol, or mark them by hand."; renderSide(); return; }
+  snapshot();
+  const keep = groups.slice(0, 9);
+  // species slots: keep names already typed; otherwise one slot per kind of symbol
+  ws.names = keep.map((g, i) => (ws.names[i] && !/^Species \d+$/.test(ws.names[i]) ? ws.names[i] : `Species ${i + 1}`));
+  ws.hints = keep.map((g) => g.label);
+  const fresh = notMarked(found.filter((f) => f.group <= 9).map((f) => ({ ...f, ...toFigure(f) })), ws.marks);
+  for (const f of fresh) ws.marks.push({ x: f.x, y: f.y, sp: f.group, doubt: f.doubt, why: f.why });
+  const d = fresh.filter((f) => f.doubt).length;
+  ws.findNote = `Found ${fresh.length} symbols of ${keep.length} kind${keep.length === 1 ? "" : "s"}${groups.length > 9 ? ` (${groups.length - 9} more kinds left out: mark them with Find like this)` : ""}${d ? `; ${d} to check` : ""}. Name each species below; letters, lines and borders are left out${legend ? `, and so are ${legend} symbols in what looks like the legend box` : ""}.`;
+  ws.mode = "mark";
+  ws.sp = 1;
+  draw();
+  renderSide();
+}
+
+function doubtReasons(): string {
+  const why = new Map<string, number>();
+  for (const m of ws.marks) if (m.doubt) why.set(m.why || "uncertain", (why.get(m.why || "uncertain") || 0) + 1);
+  return [...why.entries()].map(([k, n]) => `${n} ${k}`).join(", ");
+}
+
+function showNextDoubt(): void {
+  const m = ws.marks.find((x) => x.doubt);
+  const c = $("fig-canvas") as HTMLCanvasElement;
+  if (!m || !c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const s = Math.max(ws.view.s, 3);
+  ws.view = { s, ox: c.width / dpr / 2 - m.x * s, oy: c.height / dpr / 2 - m.y * s };
+  draw();
+}
+
+/** Things to look at before placing (shown in step 4). */
+function qualityChecks(): string[] {
+  const out: string[] = [];
+  const d = ws.marks.filter((m) => m.doubt).length;
+  if (d) out.push(`${d} dashed mark${d === 1 ? "" : "s"} not checked yet (they are placed too if you go on).`);
+  const fit = ws.fit;
+  if (fit && fit.kind === "affine" && ws.pairs.length >= 4) {
+    fit.residualsKm.forEach((r, i) => { if (r > Math.max(5, 3 * fit.rmsKm)) out.push(`Alignment point ${i + 1} is ${r.toFixed(1)} km off the others' fit: check it or remove it.`); });
+  }
+  if (fit && fit.kind === "affine" && ws.pairs.length === 3) out.push("Three alignment points fit exactly, so their error cannot be judged: a fourth one checks the others.");
+  const used = new Set(ws.marks.map((m) => m.sp));
+  for (const sp of used) if (/^Species \d+$/.test((ws.names[sp - 1] || "").trim()) || !(ws.names[sp - 1] || "").trim()) out.push(`Species ${sp} has no name yet.`);
+  return out;
+}
+
+function saveWork(): void {
+  if (!ws.img) return;
+  const doc = { schema: WORK_SCHEMA, app: "basinmap.org", about: "Digitise a published map: the work on one figure. The figure itself is not in this file.",
+    image: { name: ws.name, w: ws.w, h: ws.h }, citation: ws.citation, unknown: ws.unknown, credit: ws.credit,
+    pairs: ws.pairs, ticks: ws.ticks, marks: ws.marks, names: ws.names, hints: ws.hints, precision: ws.precision, saved: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(doc, null, 1) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${ws.name.replace(/\.[a-z]+$/i, "") || "figure"}-work.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : NaN);
+
+/** A work file, checked field by field (nothing from it is run or shown as HTML). */
+export function parseWork(text: string): any | null {
+  let d: any;
+  try { d = JSON.parse(text); } catch (_e) { return null; }
+  if (!d || d.schema !== WORK_SCHEMA || !d.image) return null;
+  const w = num(d.image.w), h = num(d.image.h);
+  if (!(w > 0 && h > 0)) return null;
+  const inImg = (x: number, y: number) => x >= 0 && y >= 0 && x <= w && y <= h;
+  return {
+    image: { name: String(d.image.name || "").slice(0, 120), w, h },
+    citation: String(d.citation || "").slice(0, 600), unknown: Boolean(d.unknown), credit: String(d.credit || "").slice(0, 200),
+    pairs: (Array.isArray(d.pairs) ? d.pairs : []).map((p: any) => ({ px: num(p.px), py: num(p.py), lon: num(p.lon), lat: num(p.lat) }))
+      .filter((p: any) => inImg(p.px, p.py) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180).slice(0, 50),
+    ticks: (Array.isArray(d.ticks) ? d.ticks : []).map((t: any) => ({ axis: t.axis === "lat" ? "lat" : "lon", p: num(t.p), value: num(t.value) }))
+      .filter((t: any) => Number.isFinite(t.p) && Number.isFinite(t.value)).slice(0, 8),
+    marks: (Array.isArray(d.marks) ? d.marks : []).map((m: any) => ({ x: num(m.x), y: num(m.y), sp: Math.min(9, Math.max(1, Math.round(num(m.sp)) || 1)),
+      doubt: Boolean(m.doubt), why: String(m.why || "").slice(0, 60) })).filter((m: any) => inImg(m.x, m.y)).slice(0, 20000),
+    names: (Array.isArray(d.names) ? d.names : []).map((n: any) => String(n || "").slice(0, 120)).slice(0, 9),
+    hints: (Array.isArray(d.hints) ? d.hints : []).map((n: any) => String(n || "").slice(0, 60)).slice(0, 9),
+    precision: PRECISIONS.some((p) => p.id === d.precision) ? d.precision : "town",
+  };
+}
+
+async function openWork(f: File): Promise<void> {
+  const w = parseWork(await f.text());
+  if (!w) { ws.findNote = "That file is not a work file from Digitise a published map."; renderSide(); return; }
+  Object.assign(ws, { citation: w.citation, unknown: w.unknown, credit: w.credit, pairs: w.pairs, ticks: w.ticks, marks: w.marks,
+    names: w.names.length ? w.names : ["Species 1"], hints: w.hints, precision: w.precision, undo: [], pending: null, placedText: "" });
+  const same = ws.img && ws.w === w.image.w && ws.h === w.image.h;
+  ws.workFor = same ? null : w.image;
+  if (!same) { ws.img = null; ws.descs = null; }
+  refit();
+  ws.findNote = same ? `Opened the work file: ${w.marks.length} marks.` : "";
   draw();
   renderSide();
 }

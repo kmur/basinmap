@@ -243,3 +243,15 @@ test("uncertainty, source and method columns (2026-12-12)", async () => {
   const plain = L.readTable("species,lat,lon\nAa bb,7.5,-9\n");
   assert.doesNotMatch(L.rowsToCsv(L.reviewRows(plain, L.suggestMapping(plain))), /associatedReferences/, "lists without them keep the old columns");
 });
+
+test("a list as a table, to add figure points to it (2026-12-12)", async () => {
+  const L = await import("../src/frontend/localities.ts");
+  const t = L.readTable("species,lat,lon,locality,date\nAa bb,7.5,-9,Kenema,2001\nCc dd,95,10,Bad,\nEe ff,3.25,11.5,Left out,\n");
+  const rows = L.reviewRows(t, L.suggestMapping(t));
+  rows[2].status = "excluded";
+  const out = L.rowsAsTable(rows);
+  const back = L.readTable(out);
+  const again = L.reviewRows(back, L.suggestMapping(back));
+  assert.equal(again.length, 1, "rejected and left-out rows are dropped");
+  assert.deepEqual([again[0].species, again[0].lat, again[0].lon, again[0].locality, again[0].date], ["Aa bb", 7.5, -9, "Kenema", "2001"]);
+});

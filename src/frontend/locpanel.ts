@@ -9,7 +9,7 @@ import { localitiesTable, parseProject, printableHtml, projectJson, tableCsv } f
 import { openFigureWorkspace } from "./figurepanel.ts";
 import { KEY_PALETTE, LETTER_FONT, searchTaxa } from "./explore.ts";
 import {
-  FIELDS, FIELD_LABELS, acceptedRows, cleanName, matchName, speciesGroups, editRow, parsePair, pickTable,
+  FIELDS, FIELD_LABELS, acceptedRows, cleanName, matchName, speciesGroups, editRow, parsePair, pickTable, rowsAsTable,
   readTable, reviewRows, suggestMapping, summarize, swapRow, tableToText,
 } from "./localities.ts";
 
@@ -497,8 +497,16 @@ function openFigure(): void {
   openFigureWorkspace({
     map: () => (ctx ? ctx.map : null),
     listSize: () => st.rows.length,
-    place: (text: string, label: string) => {
+    place: (figText: string, label: string, add: boolean) => {
       const replaced = st.rows.length;
+      let text = figText;
+      if (add && st.rows.length) {
+        // the list's checked rows (with the user's corrections) and the figure's points, as one table
+        const t = readTable(figText);
+        const figRows = reviewRows(t, suggestMapping(t));
+        const mine = rowsAsTable(st.rows);
+        text = mine + rowsAsTable(figRows).split("\n").slice(1).join("\n");
+      }
       if (!beforeFigure) {
         beforeFigure = { text: st.text, mapping: st.mapping ? { ...st.mapping } : null, fixes: { ...st.fixes },
           excluded: st.rows.filter((r: any) => r.status === "excluded").map((r: any) => r.n) };

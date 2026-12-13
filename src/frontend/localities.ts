@@ -568,6 +568,20 @@ function csvCell(v: any): string {
   return /[,\n\r]/.test(s.split(Q).join(",")) ? Q + s.split(Q).join(Q + Q) + Q : s;
 }
 
+/** Rows as a tab-separated table Your localities reads back (2026-12-12: to add points from a published map to a
+ *  list). Corrections made by hand are kept (the row's current coordinates); left-out and rejected rows are dropped. */
+export function rowsAsTable(rows: LocRow[]): string {
+  const head = ["species", "decimalLatitude", "decimalLongitude", "locality", "eventDate", "id", "coordinateUncertaintyInMeters",
+    "associatedReferences", "georeferenceProtocol", "notes"];
+  const clean = (v: any) => String(v === null || v === undefined ? "" : v).replace(/[\t\r\n]+/g, " ").trim();
+  const lines = [head.join("\t")];
+  for (const r of acceptedRows(rows)) {
+    const how = [r.georef || "", r.swapped ? "latitude and longitude swapped by hand" : "", r.edited ? "coordinates edited by hand" : ""].filter(Boolean).join("; ");
+    lines.push([r.species, r.lat, r.lon, r.locality, r.date, r.id, r.uncertainty ?? "", r.reference || "", how, r.notes].map(clean).join("\t"));
+  }
+  return lines.join("\n") + "\n";
+}
+
 /** Does any row carry an uncertainty, a source or a georeferencing method (2026-12-12)? */
 export function hasSourceColumns(rows: LocRow[]): boolean {
   return rows.some((r) => (r.uncertainty !== null && r.uncertainty !== undefined) || Boolean(r.reference) || Boolean(r.georef));

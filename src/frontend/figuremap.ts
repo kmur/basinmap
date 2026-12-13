@@ -143,7 +143,7 @@ export function paperToAlpha(data: Uint8ClampedArray, threshold = 235): Uint8Cla
   return data;
 }
 
-export interface Mark { x: number; y: number; sp: number } // figure pixels; species number 1..9
+export interface Mark { x: number; y: number; sp: number; doubt?: boolean; why?: string } // figure pixels; species 1..9; doubtful finds
 
 /** The placed points as a table for Your localities (tab-separated, with a header row). */
 export function marksToTable(marks: Mark[], names: string[], fit: Fit, precisionKm: number, citation: string, how: string): string {

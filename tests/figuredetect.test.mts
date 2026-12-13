@@ -1,0 +1,130 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { analyse, findAll, findLike, groupLabel, likeness, notMarked, pieceAt, shapeOf } from "../src/frontend/figuredetect.ts";
+
+// A tiny raster to draw synthetic figures on: white paper, black or coloured ink.
+function canvas(w: number, h: number) {
+  const px = new Uint8ClampedArray(w * h * 4).fill(255);
+  const set = (x: number, y: number, c = [0, 0, 0]) => {
+    x = Math.round(x); y = Math.round(y);
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = (y * w + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
+  };
+  const square = (cx: number, cy: number, s: number, c?: number[], open = false) => {
+    for (let y = -s; y <= s; y++) for (let x = -s; x <= s; x++) if (!open || Math.abs(x) >= s - 1 || Math.abs(y) >= s - 1) set(cx + x, cy + y, c);
+  };
+  const circle = (cx: number, cy: number, r: number, c?: number[], open = false) => {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d <= r && (!open || d >= r - 1.6)) set(cx + x, cy + y, c); }
+  };
+  const triangle = (cx: number, cy: number, s: number, c?: number[], down = false, open = false) => {
+    for (let y = -s; y <= s; y++) {
+      const t = (y + s) / (2 * s); // 0 at the apex row
+      const half = s * (down ? 1 - t : t);
+      for (let x = -half; x <= half; x++) {
+        const edge = Math.abs(Math.abs(x) - half) < 1.5 || (down ? y <= -s + 1 : y >= s - 1);
+        if (!open || edge) set(cx + x, cy + y, c);
+      }
+    }
+  };
+  const line = (x0: number, y0: number, x1: number, y1: number, c?: number[]) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= n; i++) set(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
+  };
+  const word = (x: number, y: number, letters: number) => { // letters about 9 px high: rings, bars, hooks
+    for (let k = 0; k < letters; k++) {
+      const lx = x + k * 8;
+      if (k % 3 === 0) circle(lx + 3, y + 5, 4, [20, 20, 20], true);
+      else if (k % 3 === 1) line(lx + 2, y, lx + 2, y + 9, [20, 20, 20]);
+      else { line(lx, y + 9, lx + 5, y + 9); line(lx, y + 3, lx, y + 9); line(lx, y + 3, lx + 5, y + 3); }
+    }
+  };
+  return { px, w, h, square, circle, triangle, line, word };
+}
+
+function figure() {
+  const f = canvas(600, 400);
+  // map furniture: border, grid, a river crossing everything, a scale bar
+  f.line(0, 0, 599, 0); f.line(0, 399, 599, 399); f.line(0, 0, 0, 399); f.line(599, 0, 599, 399);
+  for (let x = 100; x < 600; x += 100) f.line(x, 0, x, 399, [170, 170, 170]);
+  f.line(20, 380, 140, 380); f.line(20, 376, 20, 384); f.line(140, 376, 140, 384);
+  f.line(30, 30, 570, 300, [40, 90, 200]);
+  // 6 black squares, 3 black triangles, 2 white squares, 2 white circles, 2 red circles
+  [[60, 80], [150, 60], [230, 120], [320, 90], [420, 200], [510, 340]].forEach(([x, y]) => f.square(x, y, 5));
+  [[80, 250], [200, 300], [300, 330]].forEach(([x, y]) => f.triangle(x, y, 6));
+  [[450, 60], [530, 120]].forEach(([x, y]) => f.square(x, y, 5, [0, 0, 0], true));
+  [[360, 260], [260, 220]].forEach(([x, y]) => f.circle(x, y, 6, [0, 0, 0], true));
+  [[140, 160], [400, 330]].forEach(([x, y]) => f.circle(x, y, 6, [210, 30, 30]));
+  // two black squares touching: one piece twice as wide
+  f.square(470, 140, 5); f.square(481, 140, 5);
+  // labels: words next to two symbols and one on their own
+  f.word(73, 76, 5); f.word(248, 115, 6); f.word(330, 20, 7); // labels a little further out than letter spacing, as printed
+  return f;
+}
+
+test("shapes by how much of their box they fill", () => {
+  assert.equal(shapeOf(0.97, 0.5), "square");
+  assert.equal(shapeOf(0.79, 0.5), "circle");
+  assert.equal(shapeOf(0.5, 0.66), "triangle");
+  assert.equal(shapeOf(0.5, 0.34), "triangle-down");
+  assert.equal(shapeOf(0.5, 0.5), "diamond");
+  assert.equal(shapeOf(0.2, 0.5), "other");
+});
+
+test("find all: symbols sorted into kinds, map furniture and words left out", () => {
+  const f = figure();
+  const descs = analyse(f.px, f.w, f.h);
+  const { found, groups } = findAll(descs);
+  const byLabel: Record<string, number> = {};
+  for (const g of groups) byLabel[g.label] = (byLabel[g.label] || 0) + g.count;
+  assert.equal(byLabel["black squares"], 8, JSON.stringify(groups)); // 6 + the touching pair split in two
+  assert.equal(byLabel["black triangles"], 3, JSON.stringify(groups));
+  assert.equal(byLabel["white squares"], 2, JSON.stringify(groups));
+  assert.equal(byLabel["white circles"], 2, JSON.stringify(groups));
+  assert.equal(byLabel["red circles"], 2, JSON.stringify(groups));
+  assert.equal(found.length, 17, "no letters, grid, river or scale bar");
+  const pair = found.filter((x) => x.why === "two touching symbols?");
+  assert.equal(pair.length, 2);
+  assert.ok(pair.every((p) => p.doubt));
+  const sq = found.find((x) => Math.hypot(x.x - 230, x.y - 120) < 2)!;
+  assert.ok(sq && sq.doubt && sq.why === "next to text", "a symbol with a label beside it is checked");
+  const lone = found.find((x) => Math.hypot(x.x - 150, x.y - 60) < 2)!;
+  assert.ok(lone && !lone.doubt);
+});
+
+test("find like this: the clicked kind only", () => {
+  const f = figure();
+  const descs = analyse(f.px, f.w, f.h);
+  const t = pieceAt(descs, 81, 251)!; // a black triangle
+  assert.equal(t.shape, "triangle");
+  assert.equal(groupLabel(t), "black triangles");
+  const like = findLike(t, descs, 3);
+  assert.equal(like.length, 3);
+  assert.ok(like.every((m) => m.group === 3));
+  const white = pieceAt(descs, 450, 60)!;
+  assert.equal(white.filled, false);
+  assert.equal(findLike(white, descs, 1).length, 2, "white squares only, not black ones");
+  assert.equal(likeness(white, t).match, false);
+  assert.equal(notMarked(like, [{ x: 80, y: 250 }]).length, 2, "symbols already marked are skipped");
+  assert.equal(pieceAt(descs, 5, 200), null);
+});
+
+test("two touching circles become two doubtful circle marks", () => {
+  const f = canvas(300, 200);
+  [[40, 40], [120, 50], [200, 60], [60, 150]].forEach(([x, y]) => f.circle(x, y, 6));
+  f.circle(150, 140, 6); f.circle(162, 140, 6);
+  const { found, groups } = findAll(analyse(f.px, f.w, f.h));
+  assert.equal(groups[0].label, "black circles");
+  assert.equal(found.length, 6);
+  assert.equal(found.filter((x) => x.doubt && x.why === "two touching symbols?").length, 2);
+});
+
+test("a full-size scan is analysed in reasonable time", () => {
+  const f = canvas(4000, 3000);
+  for (let i = 0; i < 400; i++) f.square(50 + (i % 40) * 95, 50 + Math.floor(i / 40) * 290, 6);
+  for (let y = 200; y < 3000; y += 250) f.line(0, y, 3999, y, [150, 150, 150]); // off the symbols: a symbol on a line merges with it
+  const t0 = Date.now();
+  const { found } = findAll(analyse(f.px, f.w, f.h));
+  const ms = Date.now() - t0;
+  assert.equal(found.length, 400);
+  assert.ok(ms < 8000, `${ms} ms`);
+});
