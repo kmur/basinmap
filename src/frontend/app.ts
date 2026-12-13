@@ -25,6 +25,10 @@ import {
   SpeciesRow,
   TaxonEntry,
   assignSpeciesKey,
+  assignGenusKey,
+  OTHER_SPECIES_COLOR,
+  keyGenera,
+  useGenusKey,
   basemapLayers,
   basemapSources,
   buildTaxonEntries,
@@ -3282,7 +3286,14 @@ function exportDotKey(opts: ExportKeyOptions): { title: string; items: ExportKey
   const items: ExportKeyItem[] = [];
   let title = "";
   let note = "";
-  if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
+  if (state.showOccurrences && state.keyEntries.some((k) => k.genus)) {
+    // a large family coloured by genus (no letters on the dots)
+    const gens = keyGenera(state.keyEntries.filter((k) => !state.hiddenSpecies.has(k.key)));
+    for (const g of gens.filter((x) => x.color !== OTHER_SPECIES_COLOR).slice(0, 11)) items.push({ colour: g.color, label: g.genus, italic: true, count: g.count });
+    const rest = gens.filter((x) => x.color === OTHER_SPECIES_COLOR);
+    if (rest.length) items.push({ colour: OTHER_SPECIES_COLOR, label: `${rest.length} other genera`, count: rest.reduce((t, g) => t + g.count, 0) });
+    title = `Dots: ${state.selection ? state.selection.label : ""} by genus (records on the map)`;
+  } else if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
     const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
     const colourOf = new Map<string, string>();
     for (const g of colouring) colourOf.set(g.label, g.colour);
@@ -5973,6 +5984,7 @@ function initMapLibreIfAvailable(): boolean {
     };
     map.on("moveend", scheduleChoropleth);
     map.on("moveend", () => scheduleUrlSync());
+    map.on("moveend", () => scheduleKeyInView()); // 2026-12-13: the taxon card's "In view only"
     let idleCount = 0;
     let domainRetries = 0;
     map.on("idle", () => {
@@ -6582,7 +6594,10 @@ function applySelection(entry: TaxonEntry | null): void {
   state.selection = entry;
   state.hiddenSpecies = new Set<any>();
   const rows = selectedRows();
-  state.keyEntries = entry ? assignSpeciesKey(rows, state.synonyms) : [];
+  // 2026-12-13: a large family is coloured by genus (letters cannot tell more than a dozen colours apart)
+  state.keyEntries = !entry ? [] : useGenusKey(String(entry.kind), rows) ? assignGenusKey(rows, state.synonyms) : assignSpeciesKey(rows, state.synonyms);
+  keyView.counts = null;
+  if (keyView.on && entry) void refreshKeyInView();
   const input = getEl("taxon-search");
   if (input) input.value = entry ? entry.label : "";
   if (entry && !embedMode) revealPanel("right"); // 2026-12-13: the taxon card is first in the right panel
@@ -6749,6 +6764,45 @@ function taxonLineageHtml(rows: SpeciesRow[]): string {
   return `<nav class="taxon-lineage" aria-label="Taxonomy">${parts.filter(Boolean).map((x) => `${x}<span class="sep">›</span>`).join("")}<span class="here">${here}</span></nav>`;
 }
 
+// --- 2026-12-13: the taxon card's "In view only" switch -------------------------------------------------------
+
+const keyView: { on: boolean; counts: Map<string, number> | null; timer: any } = { on: false, counts: null, timer: null };
+
+function keyViewAvailable(): boolean {
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!sb) return false;
+  const e = networkEntry(String(sb.level).padStart(2, "0"));
+  return Boolean(e && e.path);
+}
+
+/** Records per selected species in the basins whose centre is on screen (species_basins + network points). */
+async function refreshKeyInView(): Promise<void> {
+  const map = state.mapInstance;
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!map || !sb || !state.selection) return;
+  const level = String(sb.level).padStart(2, "0");
+  try {
+    const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(level, "")]);
+    if (!doc || !net || !keyView.on) return;
+    const bb = map.getBounds();
+    const pts = function* () { for (const b of net.byId.values()) yield [b.id, Number(b.lon), Number(b.lat)] as [string, number, number]; };
+    const ids = basinsInBounds(pts(), { west: bb.getWest(), south: bb.getSouth(), east: bb.getEast(), north: bb.getNorth() });
+    const want: any = {};
+    for (const k of state.keyEntries) if (doc.species && doc.species[String(k.key)]) want[String(k.key)] = doc.species[String(k.key)];
+    keyView.counts = new Map(speciesInBasins(want, ids).map((x) => [String(x.key), x.records]));
+  } catch (_err) {
+    keyView.counts = null;
+  }
+  renderSpeciesKey();
+}
+
+/** While "In view only" is on, recount after the map stops moving. */
+function scheduleKeyInView(): void {
+  if (!keyView.on || !state.selection) return;
+  clearTimeout(keyView.timer);
+  keyView.timer = setTimeout(() => void refreshKeyInView(), 500);
+}
+
 // --- 2026-12-13: the live key of what the record dots mean, on the map ----------------------------------------
 
 let mapKeyFolded = false;
@@ -6763,7 +6817,15 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
   let title = "Dots";
   let note = "";
   const n = (v: any) => Number(v) || 0;
-  if (state.showOccurrences && state.selection && state.keyEntries.length) {
+  if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
+    title = `Dots: ${state.selection.label}, by genus`;
+    const gens = keyGenera(state.keyEntries);
+    const named = gens.filter((g) => g.color !== OTHER_SPECIES_COLOR);
+    const rest = gens.filter((g) => g.color === OTHER_SPECIES_COLOR);
+    for (const g of named) items.push({ colour: g.color, label: g.genus, italic: true, count: g.count, action: `gen:${g.genus}`, off: g.keys.every((k) => state.hiddenSpecies.has(k)) });
+    if (rest.length) items.push({ colour: OTHER_SPECIES_COLOR, label: `${rest.length} other genera`, count: rest.reduce((t, g) => t + g.count, 0) });
+    note = "Click a genus to hide or show it.";
+  } else if (state.showOccurrences && state.selection && state.keyEntries.length) {
     title = `Dots: ${state.selection.label}`;
     const lettered = state.keyEntries.filter((k) => k.letter);
     const others = state.keyEntries.filter((k) => !k.letter);
@@ -6842,6 +6904,14 @@ function bindMapKey(): void {
       syncMapFiltersAndLayers();
       return;
     }
+    if (act.startsWith("gen:")) {
+      const keys = state.keyEntries.filter((k) => k.genus === act.slice(4)).map((k) => k.key);
+      const allOff = keys.every((k) => state.hiddenSpecies.has(k));
+      for (const k of keys) { if (allOff) state.hiddenSpecies.delete(k); else state.hiddenSpecies.add(k); }
+      renderSpeciesKey();
+      syncMapFiltersAndLayers();
+      return;
+    }
     if (act.startsWith("grp:")) {
       const label = act.slice(4);
       dots.only = dots.only === label ? "" : label;
@@ -6868,27 +6938,58 @@ function renderSpeciesKey(): void {
   if (head) head.innerHTML = ["species", "genus", "family"].includes(String(state.selection.kind))
     ? `${state.selection.kind === "family" ? escapeHtml(state.selection.label) : `<em>${escapeHtml(state.selection.label)}</em>`} <span class="muted taxon-rank">${escapeHtml(state.selection.kind)}</span>`
     : "Species key";
-  const lettered = state.keyEntries.filter((k) => k.letter);
-  const others = state.keyEntries.filter((k) => !k.letter);
-  const truncated = others.length > 0;
-  const items = lettered
-    .map((k) => {
-      const off = state.hiddenSpecies.has(k.key);
-      return `<li class="key-li"><button type="button" class="key-row${off ? " off" : ""}" data-key="${k.key}" aria-pressed="${!off}">
+  const genusMode = state.keyEntries.some((k) => k.genus);
+  // 2026-12-13: "In view" counts (basins on screen) replace the map totals and hide species with none in view
+  const inView = keyView.on && keyView.counts ? keyView.counts : null;
+  const countOf = (k: any) => (inView ? inView.get(String(k.key)) || 0 : k.count);
+  const visible = (k: any) => !inView || countOf(k) > 0;
+  const lettered = state.keyEntries.filter((k) => k.letter && visible(k));
+  const others = state.keyEntries.filter((k) => !k.letter && !k.genus && visible(k));
+  const truncated = state.keyEntries.some((k) => !k.letter && !k.genus);
+  const pageLink = (k: any) => state.rowByKey.has(String(k.key)) ? `<button type="button" class="link-btn key-page" data-sp-page="${escapeHtml(String(k.key))}" title="Species page for ${escapeHtml(k.name)}" aria-label="Species page for ${escapeHtml(k.name)}">page</button>` : "";
+  const speciesLi = (k: any) => {
+    const off = state.hiddenSpecies.has(k.key);
+    return `<li class="key-li"><button type="button" class="key-row${off ? " off" : ""}" data-key="${k.key}" aria-pressed="${!off}">
         <span class="key-dot" style="background:${k.color}">${k.letter}</span>
-        <em>${escapeHtml(k.name)}</em><span class="muted">${k.count.toLocaleString("en-US")}</span></button>${state.rowByKey.has(String(k.key)) ? `<button type="button" class="link-btn key-page" data-sp-page="${escapeHtml(String(k.key))}" title="Species page for ${escapeHtml(k.name)}" aria-label="Species page for ${escapeHtml(k.name)}">page</button>` : ""}</li>`;
-    })
-    .join("") + (others.length
+        <em>${escapeHtml(k.name)}</em><span class="muted">${countOf(k).toLocaleString("en-US")}</span></button>${pageLink(k)}</li>`;
+  };
+  const genusOfKey = (k: any) => String(k.genus || state.rowByKey.get(String(k.key))?.genus || String(k.name).split(" ")[0]);
+  let items = "";
+  if (genusMode) {
+    // a genus row (hide or show all its species) with its species folded beneath
+    items = keyGenera(state.keyEntries).map((g) => {
+      const sp = state.keyEntries.filter((k) => k.genus === g.genus && visible(k));
+      if (!sp.length) return "";
+      const n = sp.reduce((t, k) => t + countOf(k), 0);
+      const allOff = sp.every((k) => state.hiddenSpecies.has(k.key));
+      return `<li class="key-li key-genus-li"><button type="button" class="key-row${allOff ? " off" : ""}" data-genus="${escapeHtml(g.genus)}" aria-pressed="${!allOff}">
+          <span class="key-dot" style="background:${g.color}"></span><em>${escapeHtml(g.genus)}</em><span class="muted">${n.toLocaleString("en-US")}</span></button>
+        <details class="key-genus-sp"><summary>${sp.length} species</summary><ul class="species-key">${sp.map(speciesLi).join("")}</ul></details></li>`;
+    }).join("");
+  } else {
+    // a family's species under their genus (letters stay in record order)
+    const multiGenus = state.selection.kind === "family" && new Set(lettered.map(genusOfKey)).size > 1;
+    const order = multiGenus ? [...lettered].sort((a, b) => genusOfKey(a).localeCompare(genusOfKey(b)) || b.count - a.count) : lettered;
+    let last = "";
+    for (const k of order) {
+      if (multiGenus && genusOfKey(k) !== last) { last = genusOfKey(k); items += `<li class="key-genus-head"><em>${escapeHtml(last)}</em></li>`; }
+      items += speciesLi(k);
+    }
+    items += others.length
       ? `<li><div class="key-row key-other"><span class="key-dot" style="background:${others[0].color}"></span>
-        <span>${others.length} other species</span><span class="muted">${others.reduce((n, k) => n + k.count, 0).toLocaleString("en-US")}</span></div></li>`
-      : "");
+        <span>${others.length} other species</span><span class="muted">${others.reduce((n, k) => n + countOf(k), 0).toLocaleString("en-US")}</span></div></li>`
+      : "";
+  }
+  const shownSpecies = state.keyEntries.filter(visible).length;
   const single = rows.length === 1 ? rows[0] : null;
   body.innerHTML = `
     ${taxonLineageHtml(rows)}
     ${single ? speciesInfoHtml(single) : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
-      ${rows.length} species${truncated ? ` (letters for the ${lettered.length} most recorded; the rest in grey)` : ""}</p>
+      ${rows.length} species on the map${inView ? `, <strong>${shownSpecies}</strong> in view` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
+    ${keyViewAvailable() && rows.length > 1 ? `<label class="layer-toggle key-inview"><input type="checkbox" id="key-inview"${keyView.on ? " checked" : ""} />
+      <span>In view only <small>${keyView.on && !keyView.counts ? "counting…" : "species with records in the basins on screen, with their records there"}</small></span></label>` : ""}
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}
     <ul class="species-key">${items}</ul>
     <div class="key-actions">
@@ -6899,7 +7000,21 @@ function renderSpeciesKey(): void {
     <div id="spread-box"></div>
     <div id="risk-box"></div>
     ${single ? `<div id="co-box"></div><div id="profile-box"></div>` : ""}`;
-  body.querySelectorAll(".key-row").forEach((btn: any) => {
+  getEl("key-inview")?.addEventListener("change", (e: any) => {
+    keyView.on = Boolean(e.target.checked);
+    keyView.counts = null;
+    if (keyView.on) void refreshKeyInView();
+    renderSpeciesKey();
+  });
+  body.querySelectorAll("[data-genus]").forEach((btn: any) => btn.addEventListener("click", () => {
+    const g = String(btn.getAttribute("data-genus"));
+    const keys = state.keyEntries.filter((k) => k.genus === g).map((k) => k.key);
+    const allOff = keys.every((k) => state.hiddenSpecies.has(k));
+    for (const k of keys) { if (allOff) state.hiddenSpecies.delete(k); else state.hiddenSpecies.add(k); }
+    renderSpeciesKey();
+    syncMapFiltersAndLayers();
+  }));
+  body.querySelectorAll(".key-row[data-key]").forEach((btn: any) => {
     btn.addEventListener("click", () => {
       const raw = btn.getAttribute("data-key");
       const entry = state.keyEntries.find((k) => String(k.key) === raw);

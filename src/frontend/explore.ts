@@ -441,6 +441,50 @@ export interface KeyEntry {
   color: string;
   count: number;
   names: string[]; // accepted name + synonyms, for releases whose tiles lack speciesKey
+  genus?: string; // 2026-12-13: set when the key colours by genus (a large family): the colour is the genus's
+}
+
+/** 2026-12-13: a family with more species than this, in more than one genus, is coloured by genus. */
+export const GENUS_KEY_ABOVE = 10;
+export const MAX_KEY_GENERA = 10;
+
+function genusOf(r: any): string {
+  return String(r.genus || String(r.name || "").split(" ")[0] || "");
+}
+
+/** True when a family selection should be coloured by genus rather than by species. */
+export function useGenusKey(kind: string, rows: SpeciesRow[]): boolean {
+  return kind === "family" && rows.length > GENUS_KEY_ABOVE && new Set(rows.map(genusOf)).size > 1;
+}
+
+/**
+ * Colours by genus: the MAX_KEY_GENERA most recorded genera get palette colours, the rest grey; every species
+ * keeps its own entry (for hiding and the list) with its genus's colour and no letter.
+ */
+export function assignGenusKey(rows: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
+  const totals = new Map<string, number>();
+  for (const r of rows) totals.set(genusOf(r), (totals.get(genusOf(r)) || 0) + (r.occurrence_count || 0));
+  const order = [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
+  const colourOf = new Map<string, string>(order.map((g, i) => [g, i < MAX_KEY_GENERA ? KEY_PALETTE[i % KEY_PALETTE.length] : OTHER_SPECIES_COLOR]));
+  const sorted = [...rows].sort((a, b) => order.indexOf(genusOf(a)) - order.indexOf(genusOf(b))
+    || (b.occurrence_count || 0) - (a.occurrence_count || 0) || a.name.localeCompare(b.name));
+  return sorted.map((r) => ({
+    key: r.key, name: r.name, letter: "", color: colourOf.get(genusOf(r)) || OTHER_SPECIES_COLOR, count: r.occurrence_count || 0,
+    names: [r.name, ...(synonymsByKey.get(r.key) || [])], genus: genusOf(r),
+  }));
+}
+
+/** Genera of a genus-coloured key, most recorded first: [{genus, colour, count, keys}]. */
+export function keyGenera(entries: KeyEntry[]): { genus: string; color: string; count: number; keys: any[] }[] {
+  const out = new Map<string, { genus: string; color: string; count: number; keys: any[] }>();
+  for (const e of entries) {
+    const g = e.genus || genusOf(e);
+    const cur = out.get(g) || { genus: g, color: e.color, count: 0, keys: [] };
+    cur.count += e.count || 0;
+    cur.keys.push(e.key);
+    out.set(g, cur);
+  }
+  return [...out.values()].sort((a, b) => b.count - a.count || a.genus.localeCompare(b.genus));
 }
 
 /**
@@ -497,15 +541,16 @@ export function selectionFilter(entries: KeyEntry[], hidden: Set<any>, useSpecie
 
 export function colorExpression(entries: KeyEntry[], useSpeciesKey: boolean, fallback: string): any {
   if (!entries.length) return fallback;
-  const lettered = entries.filter((e) => e.letter);
+  // lettered species, or (genus key) every species of a coloured genus
+  const lettered = entries.filter((e) => e.letter || (e.genus && e.color !== OTHER_SPECIES_COLOR));
   const expr: any[] = ["case"];
   for (const e of lettered) expr.push(speciesMatch(e, useSpeciesKey), e.color);
   expr.push(lettered.length < entries.length ? OTHER_SPECIES_COLOR : fallback);
-  return expr;
+  return lettered.length ? expr : (lettered.length < entries.length ? OTHER_SPECIES_COLOR : fallback);
 }
 
 export function letterExpression(entries: KeyEntry[], useSpeciesKey: boolean): any {
-  if (!entries.length) return "";
+  if (!entries.some((e) => e.letter)) return ""; // 2026-12-13: a genus-coloured key has no letters
   const expr: any[] = ["case"];
   for (const e of entries.filter((x) => x.letter)) expr.push(speciesMatch(e, useSpeciesKey), e.letter);
   expr.push("");

@@ -218,3 +218,26 @@ test("Stage 16: datasets grouped by theme", async () => {
   assert.deepEqual(plain.map(([t, l]) => [t, l.length]), [["", 2]]);
   assert.equal(entries.find((e) => e.id === "dendrobatidae")!.theme, "Amphibians");
 });
+
+test("large families are coloured by genus; small ones and genera keep species letters (2026-12-13)", async () => {
+  const X = await import("../src/frontend/explore.ts");
+  const rows: any[] = [];
+  for (let i = 0; i < 12; i++) rows.push({ key: i, name: `${i < 8 ? "Fundulus" : i < 11 ? "Lucania" : "Adinia"} sp${i}`, family: "Fundulidae", occurrence_count: 100 - i });
+  assert.equal(X.useGenusKey("family", rows), true);
+  assert.equal(X.useGenusKey("family", rows.slice(0, 10)), false, "ten or fewer species keep letters");
+  assert.equal(X.useGenusKey("genus", rows), false);
+  assert.equal(X.useGenusKey("family", rows.slice(0, 8).concat(rows.slice(0, 8).map((r) => ({ ...r, key: r.key + 100 })))), false, "one genus only");
+  const k = X.assignGenusKey(rows, new Map());
+  assert.equal(k.length, 12);
+  assert.ok(k.every((e: any) => e.letter === "" && e.genus));
+  const fund = k.filter((e: any) => e.genus === "Fundulus");
+  assert.equal(new Set(fund.map((e: any) => e.color)).size, 1, "one colour per genus");
+  assert.notEqual(fund[0].color, k.find((e: any) => e.genus === "Lucania")!.color);
+  const g = X.keyGenera(k);
+  assert.deepEqual(g.map((x: any) => x.genus), ["Fundulus", "Lucania", "Adinia"]);
+  assert.equal(g[0].keys.length, 8);
+  const expr = X.colorExpression(k, true, "#000");
+  assert.equal(expr[0], "case");
+  assert.equal(expr.length, 1 + 2 * 12 + 1, "every species of a coloured genus is matched");
+  assert.equal(X.letterExpression(k, true), "", "no letters on the dots");
+});
