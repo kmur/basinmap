@@ -155,3 +155,47 @@ export function riverRecordsText(hereRecords: number, near: RiverRecords, hops: 
   return `${lead}, but ${near.basins.toLocaleString("en-US")} basin${near.basins === 1 ? "" : "s"} within ${hops} ${where} ${near.basins === 1 ? "has" : "have"} records `
     + `(${near.records.toLocaleString("en-US")}). Few records may mean little sampling or few published records, not absence.`;
 }
+
+// --- 2026-12-13 part 2: basins with few records next to recorded ones on the same river ----------------
+
+export interface RiverGap { here: number; basins: number; records: number }
+
+/**
+ * Every basin of the network with FEW_RECORDS or fewer records whose neighbours within ``hops`` along the river
+ * (upstream: every branch draining into it; downstream: the river towards the outlet) include basins with records.
+ * ``net`` is the river network (byId: id -> {down}; children: id -> ids draining into it). Each search stops after
+ * ``cap`` basins, so huge catchments stay quick; the counts are then "at least".
+ */
+export function riverGaps(net: any, byBasin: Map<string, number>, hops: number, few: number = FEW_RECORDS,
+                          cap = 4000): Map<string, RiverGap> {
+  const out = new Map<string, RiverGap>();
+  if (!net || !net.byId) return out;
+  for (const id of net.byId.keys()) {
+    const here = byBasin.get(id) || 0;
+    if (here > few) continue;
+    let basins = 0, records = 0, seen = 0;
+    // downstream: the path to the outlet
+    let cur = (net.byId.get(id) || {}).down;
+    for (let d = 1; d <= hops && cur && net.byId.has(cur); d++) {
+      const n = byBasin.get(cur) || 0;
+      if (n) { basins++; records += n; }
+      cur = net.byId.get(cur).down;
+    }
+    // upstream: breadth-first through the branches
+    let frontier: string[] = [id];
+    for (let d = 1; d <= hops && frontier.length && seen < cap; d++) {
+      const next: string[] = [];
+      for (const f of frontier) {
+        for (const c of net.children.get(f) || []) {
+          if (++seen > cap) break;
+          next.push(c);
+          const n = byBasin.get(c) || 0;
+          if (n) { basins++; records += n; }
+        }
+      }
+      frontier = next;
+    }
+    if (basins) out.set(id, { here, basins, records });
+  }
+  return out;
+}

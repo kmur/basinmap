@@ -135,7 +135,7 @@ import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.j
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { FEW_RECORDS, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverRecordsText, samplingEffort } from "./effort.js";
+import { FEW_RECORDS, RiverGap, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
@@ -589,6 +589,127 @@ async function fillUpstream(id: string, level: string, main = ""): Promise<void>
   } catch (_err) {
     el.innerHTML = "";
   }
+}
+
+// --- 2026-12-13: few-record basins next to recorded ones on the same river (map outline and list) -------------
+
+let gapCache: { key: string; level: string; gaps: Map<string, RiverGap> } | null = null;
+let gapLoading: Promise<any> | null = null;
+
+/** The map's gaps at its species_basins level, computed once per release (river network + species_basins). */
+async function ensureGaps(): Promise<{ level: string; gaps: Map<string, RiverGap> } | null> {
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  if (!sb) return null;
+  const level = String(sb.level).padStart(2, "0");
+  const entry = networkEntry(level);
+  if (!entry || !entry.path) return null; // the whole network must be one file
+  const key = `${state.dataset ? state.dataset.id : "default"}:${state.manifest?.current_version}:${level}`;
+  if (gapCache && gapCache.key === key) return gapCache;
+  if (!gapLoading) {
+    gapLoading = (async () => {
+      const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(level, "")]);
+      if (!doc || !net) return null;
+      if (!doc.__byBasin) doc.__byBasin = recordsByBasin(doc.species);
+      gapCache = { key, level, gaps: riverGaps(net, doc.__byBasin, NEAR_HOPS, FEW_RECORDS) };
+      return gapCache;
+    })().finally(() => { gapLoading = null; });
+  }
+  return gapLoading;
+}
+
+function gapLegendHtml(): string {
+  const n = gapCache ? gapCache.gaps.size : 0;
+  return `<li><span class="legend-swatch gap-swatch"></span>Dashed: ${FEW_RECORDS} or fewer records here, records within ${NEAR_HOPS} basins up- or downstream${n ? ` (${n.toLocaleString("en-US")})` : ""}
+    <button type="button" class="link-btn" id="gap-list">List those in view</button></li>`;
+}
+
+let gapLayerKey = "";
+
+function clearGapLayer(): void {
+  const map = state.mapInstance;
+  gapLayerKey = "";
+  if (!map) return;
+  for (let i = 0; i < 8; i++) if (map.getLayer(`gap-line-${i}`)) map.removeLayer(`gap-line-${i}`);
+}
+
+/** Dashed outlines on the gap basins while "Few GBIF records" is the colouring. */
+async function syncGapLayer(): Promise<void> {
+  const map = state.mapInstance;
+  if (!map || state.selectedMetric !== "sparse_records") { clearGapLayer(); return; }
+  let g: any = null;
+  try { g = await ensureGaps(); } catch (_err) { g = null; }
+  if (!g || state.selectedMetric !== "sparse_records") return;
+  const entry = state.levelLayers[g.level];
+  if (!entry) return;
+  if (gapLayerKey === g.key && map.getLayer("gap-line-0")) return; // already drawn for this release
+  gapLayerKey = g.key;
+  const ids = [...g.gaps.keys()];
+  entry.fill.forEach((fillId: string, i: number) => {
+    const layer = map.getLayer(fillId);
+    if (!layer) return;
+    const id = `gap-line-${i}`;
+    const filter = ["in", ["to-string", ["get", "hybas_id"]], ["literal", ids]];
+    if (map.getLayer(id)) { map.setFilter(id, filter); return; }
+    const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+    map.addLayer({ id, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter,
+      paint: { "line-color": "#c2410c", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1.6, 8, 3.4], "line-dasharray": [2, 1.2], "line-opacity": 0.95 } }, before);
+  });
+  const li = getEl("gap-list")?.parentElement;
+  if (li && !/\(\d/.test(li.textContent || "")) renderChoroplethLegend(); // show the count once known
+}
+
+/** The gap basins whose centre is in view, most nearby records first, in the report drawer. */
+async function openGapList(): Promise<void> {
+  const map = state.mapInstance;
+  const r: any = { kind: "gaps", status: "loading", rows: [] };
+  state.report = r;
+  openReportDrawer();
+  let g: any = null;
+  try { g = await ensureGaps(); } catch (_err) { g = null; }
+  if (state.report !== r) return;
+  if (!g || !map) { r.status = "unavailable"; renderReport(); return; }
+  const net = state.networks[g.level] ? state.networks[g.level].net : null;
+  const bb = map.getBounds();
+  const pts = function* () { for (const [id] of g.gaps) { const b = net && net.byId.get(id); if (b) yield [id, Number(b.lon), Number(b.lat)] as [string, number, number]; } };
+  const inView = basinsInBounds(pts(), { west: bb.getWest(), south: bb.getSouth(), east: bb.getEast(), north: bb.getNorth() });
+  const info: any = state.spread && state.spread.doc ? state.spread.doc.basin_info || {} : {};
+  r.rows = [...inView].map((id) => ({ id, ...g.gaps.get(id), name: info[id] ? info[id][0] : "", country: info[id] && info[id][1] !== "unknown" ? info[id][1] : "" }))
+    .sort((a: any, b: any) => b.records - a.records || a.here - b.here);
+  r.level = g.level;
+  r.total = g.gaps.size;
+  r.status = "ok";
+  renderReport();
+}
+
+function renderGapList(body: any, title: any, r: any): void {
+  if (title) title.textContent = "Few records here, records nearby on the river";
+  getEl("report-full")?.classList.add("hidden");
+  if (r.status === "loading") { body.innerHTML = `<p class="muted-note">Reading the river network…</p>`; return; }
+  if (r.status !== "ok") { body.innerHTML = `<p class="muted-note">This map has no river network for this list.</p>`; return; }
+  const rows = r.rows.slice(0, 300);
+  body.innerHTML = `<p class="muted-note">${escapeHtml(r.rows.length.toLocaleString("en-US"))} basin${r.rows.length === 1 ? "" : "s"} in view (of ${escapeHtml(r.total.toLocaleString("en-US"))} on this map) with ${FEW_RECORDS} or fewer of this map's records,
+      but records within ${NEAR_HOPS} basins up- or downstream. Few records may mean little sampling or few published records, not absence: candidates for a look, not predictions.</p>
+    <div class="btn-row"><button id="gap-refresh" class="btn btn-small btn-primary" type="button">Update for this view</button>
+      <button id="gap-csv" class="btn btn-small btn-ghost" type="button"${r.rows.length ? "" : " disabled"}>Download CSV</button></div>
+    ${rows.length ? `<div class="table-scroll"><table class="species-table"><thead><tr><th>Basin</th><th class="num">Records here</th><th class="num">Basins nearby with records</th><th class="num">Their records</th></tr></thead>
+      <tbody>${rows.map((x: any) => `<tr><td><button type="button" class="link-btn" data-gap="${escapeHtml(x.id)}">${escapeHtml(x.name || `Basin ${x.id}`)}</button>${x.country ? `<div class="muted-note">${escapeHtml(countryName(x.country, navigator.language || "en"))}</div>` : ""}</td>
+        <td class="num">${escapeHtml(x.here)}</td><td class="num">${escapeHtml(x.basins)}</td><td class="num">${escapeHtml(Number(x.records).toLocaleString("en-US"))}</td></tr>`).join("")}</tbody></table></div>
+      ${r.rows.length > rows.length ? `<p class="muted-note">First ${rows.length} shown; the CSV lists all.</p>` : ""}`
+      : `<p class="muted-note">None in view. Zoom out or pan along a river with records.</p>`}`;
+  getEl("gap-refresh")?.addEventListener("click", () => void openGapList());
+  body.querySelectorAll("[data-gap]").forEach((b: any) => b.addEventListener("click", async () => {
+    const hid = String(b.getAttribute("data-gap"));
+    const x = r.rows.find((y: any) => y.id === hid);
+    await loadAndRenderBasinShard({ hybas_id: hid, ...(x && x.name ? { basin_name: x.name } : {}) } as any, r.level);
+    if (state.report && state.report.kind === "basin") openReportDrawer();
+  }));
+  getEl("gap-csv")?.addEventListener("click", () => {
+    const q = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const lines = ["hybas_id,basin_name,country,level,records_here,basins_nearby_with_records,records_nearby",
+      ...r.rows.map((x: any) => [x.id, q(x.name), x.country, Number(r.level), x.here, x.basins, x.records].join(","))];
+    const head = `# Basins with ${FEW_RECORDS} or fewer records and records within ${NEAR_HOPS} basins up- or downstream; basinmap.org ${state.dataset ? state.dataset.title : ""} release ${state.manifest?.current_version || ""}; GBIF.org doi:${state.manifest?.provenance?.gbif_doi || ""}`;
+    downloadBlob(new Blob([`${head}\n${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" }), exportFileName("few records near the river", "csv", new Date()));
+  });
 }
 
 /** 2026-12-13: on a basin with few records, how many basins nearby on the same river have records of this map. */
@@ -1294,6 +1415,10 @@ function renderReport(): void {
   }
   if ((r as any).kind === "view") {
     renderViewSpecies(body, title, r);
+    return;
+  }
+  if ((r as any).kind === "gaps") {
+    renderGapList(body, title, r);
     return;
   }
   if ((r as any).kind === "nospecies") {
@@ -2736,6 +2861,8 @@ function applyBasinPaint(): void {
 function updateChoropleth(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  if (state.selectedMetric !== "sparse_records" || state.spread.on) clearGapLayer();
+  else void syncGapLayer();
   applyOutlineStyle();
   if (state.spread.on) {
     applyBasinPaint();
@@ -2815,11 +2942,16 @@ function renderChoroplethLegend(): void {
   const stops = legendStops(metric, domain);
   el.classList.remove("hidden");
   if (metric.kind === "bands") {
+    const sparse = metric.id === "sparse_records";
     el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}</div>
       <ul class="legend-bands">${stops.map((st: any) => `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
-        <li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li></ul>
+        ${sparse ? gapLegendHtml() : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
       ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
       ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
+    if (sparse) {
+      getEl("gap-list")?.addEventListener("click", () => void openGapList());
+      void syncGapLayer();
+    }
     return;
   }
   el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}${metric.unit && metric.kind !== "count" ? ` (${escapeHtml(metric.unit)})` : ""}</div>
@@ -3953,7 +4085,7 @@ function reportParams(): Record<string, string> | undefined {
   const r = state.report;
   if (!r) return undefined;
   if ((r as any).kind === "maps") return { report: "maps" };
-  if ((r as any).kind === "nospecies" || (r as any).kind === "view") return undefined;
+  if ((r as any).kind === "nospecies" || (r as any).kind === "view" || (r as any).kind === "gaps") return undefined;
   if (r.kind === "country") return { report: "country", country: r.country.code };
   if (r.kind === "countries") return { report: "countries", countries: r.codes.join(",") };
   if (r.kind === "species") return { report: "species", species: String(r.row.key) };

@@ -1311,3 +1311,4 @@ body.embed .records-away { display: none; }
 .huc8-line { cursor: help; }
 /* 2026-12-13: "Sampling on this river" (empty, and hidden, unless the basin has few records) */
 .river-records:empty { display: none; }
+.gap-swatch { background: transparent !important; border: 2px dashed #c2410c; box-sizing: border-box; }

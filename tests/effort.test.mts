@@ -67,3 +67,17 @@ test("records nearby on the same river, for basins with few records (2026-12-13)
   assert.equal(E.riverRecordsText(1, { basins: 0, records: 0, up: 0, down: 0 }, 10), "");
   assert.match(E.riverRecordsText(1, { basins: 1, records: 4, up: 1, down: 0 }, 10), /1 basin within 10 upstream has records/);
 });
+
+test("river gaps: few-record basins with recorded neighbours up- or downstream (2026-12-13)", async () => {
+  const E = await import("../src/frontend/effort.ts");
+  // A -> B -> C (outlet); D -> B; E -> D
+  const net = { byId: new Map([["A", { down: "B" }], ["B", { down: "C" }], ["C", { down: "0" }], ["D", { down: "B" }], ["E", { down: "D" }]]),
+    children: new Map([["B", ["A", "D"]], ["C", ["B"]], ["D", ["E"]]]) };
+  const by = new Map([["A", 50], ["E", 3], ["C", 100]]);
+  const g = E.riverGaps(net, by, 2, 20);
+  assert.deepEqual(g.get("B"), { here: 0, basins: 3, records: 153 }, "C downstream, A and E (2 up) upstream");
+  assert.deepEqual(g.get("D"), { here: 0, basins: 2, records: 103 }, "E up; B (empty) and C down");
+  assert.ok(!g.has("A"), "well recorded basins are not gaps");
+  assert.equal(g.get("E"), undefined, "within two hops downstream E reaches only D and B, which have none");
+  assert.deepEqual(E.riverGaps(net, by, 3, 20).get("E"), { here: 3, basins: 1, records: 100 }, "three hops reach C");
+});
