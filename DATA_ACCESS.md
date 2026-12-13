@@ -29,6 +29,20 @@ time and large maps split some files into parts.
 | `occurrences.pmtiles`, `basins*.pmtiles` | Vector tiles of the records and basins, as the map draws them (readable with the `pmtiles` tool or any PMTiles reader) |
 | `release_manifest.json` | The full release information, as `manifest.json` at the time of the build |
 
+One more file sits beside `datasets.json`: **`/releases/species-maps.json`** says which live maps have records of
+each species, so one request answers "is this species on basinmap.org, and where?". It is rebuilt whenever a map
+goes live or is retired:
+
+```json
+{"schema": "basinmap-species-maps/1",
+ "maps": [{"id": "gouramis-snakeheads", "title": "...", "version": "...", "taxonomy": "Catalogue of Life eXtended Release 2026-10-16 XR", "species": 0}],
+ "species": {"<Catalogue of Life ID>": ["<accepted name>", [[<position in maps>, <records>], ...]]}}
+```
+
+Maps are listed most records first for each species. Only species with records are included. Keys are Catalogue of
+Life IDs from the release named in `taxonomy`; if you use another release, match on the name too. A link to
+`https://basinmap.org/?species=<ID>` opens the right map.
+
 Threatened and traded species are generalised in the public files: the map shows them at basin level only.
 
 ## Python

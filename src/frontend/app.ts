@@ -125,6 +125,7 @@ import {
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
+import { SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
 import { UpstreamHit, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { effortNote, effortText, onlyHere, onlyHereBadgeHtml, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -933,6 +934,12 @@ function renderReport(): void {
     renderMapsOverview(body, title);
     return;
   }
+  if ((r as any).kind === "nospecies") {
+    if (title) title.textContent = "Not in any map yet";
+    getEl("report-full")?.classList.add("hidden");
+    body.innerHTML = notCoveredHtml((r as any).key, (r as any).name, escapeHtml);
+    return;
+  }
   if (r.kind === "country") {
     renderCountryReport(body, title, r);
     return;
@@ -1652,6 +1659,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   const years = row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated";
   body.innerHTML = `
     ${speciesInfoHtml(row, false)}
+    <div id="sr-also"></div>
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
@@ -1686,6 +1694,39 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   void loadSpeciesPhotos(row, "sr-photos");
   void renderProfileBox(row, "sr-profile");
   void renderSpeciesBasins(row, r);
+  void fillAlsoIn(row, r);
+}
+
+/** 2026-12-12: a quiet link to the companion Chrome extension, on fish maps only (it highlights fish names). */
+const COMPANION_URL = "https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk";
+function companionHtml(): string {
+  const theme = state.dataset ? String(state.dataset.theme || "") : "Fishes";
+  if (theme && theme !== "Fishes" && theme !== "Invasive species") return "";
+  return `<p class="muted-note companion">Fish names on any web page: <a href="${escapeHtml(COMPANION_URL)}" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a>, a Chrome extension using the same Catalogue of Life names.</p>`;
+}
+
+let speciesLinkPlan: SpeciesLinkPlan | null = null;
+let speciesMapsLoading: Promise<any> | null = null;
+
+/** releases/species-maps.json (which live maps have each species), once; null when missing. */
+function loadSpeciesMaps(): Promise<any> {
+  if (!speciesMapsLoading) {
+    speciesMapsLoading = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/species-maps.json"), 6000)
+      .then((doc: any) => (doc && doc.schema === "basinmap-species-maps/1" ? doc : null))
+      .catch(() => null);
+  }
+  return speciesMapsLoading;
+}
+
+/** "Also in" on a species page: the other live maps with records of it. */
+async function fillAlsoIn(row: any, r: any): Promise<void> {
+  if (state.datasets.length < 2 || !state.dataset) return;
+  const idx = await loadSpeciesMaps();
+  const box = getEl("sr-also");
+  if (!idx || !box || state.report !== r) return;
+  const key = String(row.key);
+  const maps = mapsForSpecies(idx, key, state.datasets.map((d) => d.id));
+  box.innerHTML = alsoInHtml(maps, state.dataset.id, (id) => `?dataset=${encodeURIComponent(id)}&report=species&species=${encodeURIComponent(key)}`, escapeHtml);
 }
 
 async function renderSpeciesBasins(row: any, r: any): Promise<void> {
@@ -3097,6 +3138,7 @@ function reportParams(): Record<string, string> | undefined {
   const r = state.report;
   if (!r) return undefined;
   if ((r as any).kind === "maps") return { report: "maps" };
+  if ((r as any).kind === "nospecies") return undefined;
   if (r.kind === "country") return { report: "country", country: r.country.code };
   if (r.kind === "countries") return { report: "countries", countries: r.codes.join(",") };
   if (r.kind === "species") return { report: "species", species: String(r.row.key) };
@@ -3824,6 +3866,11 @@ async function openReportFromLink(): Promise<boolean> {
     return Boolean(state.report);
   }
   if (link.kind === "species") {
+    if (speciesLinkPlan && speciesLinkPlan.missing && speciesLinkPlan.key === link.id) {
+      state.report = { kind: "nospecies", key: link.id, name: speciesLinkPlan.name } as any;
+      openReportDrawer();
+      return true;
+    }
     // The species list arrives after the map: wait for it (up to 15 s).
     for (let i = 0; i < 60 && !state.rowByKey.has(link.id); i++) await new Promise((res) => setTimeout(res, 250));
     const row = state.rowByKey.get(link.id);
@@ -6533,7 +6580,16 @@ async function bootstrap(): Promise<void> {
   // Dataset catalog (optional): several datasets can be offered side by side.
   const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
   state.datasets = normalizeCatalog(catalog);
-  state.dataset = pickDataset(state.datasets, new URLSearchParams(window.location.search).get("dataset"));
+  // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
+  if (speciesLinkKey(window.location.search).key) {
+    const idx = state.datasets.length > 1 ? await loadSpeciesMaps() : null;
+    speciesLinkPlan = planSpeciesLink(window.location.search, idx, state.datasets.map((d) => d.id));
+    if (speciesLinkPlan.search) {
+      try { window.history.replaceState(null, "", speciesLinkPlan.search + window.location.hash); } catch (_err) { /* keep the address */ }
+    }
+  }
+  state.dataset = pickDataset(state.datasets, new URLSearchParams(window.location.search).get("dataset")
+    || (speciesLinkPlan && speciesLinkPlan.datasetId) || null);
   renderDatasetSelector();
   renderFeatured();
 
@@ -6567,7 +6623,8 @@ async function bootstrap(): Promise<void> {
       <strong>Generated:</strong> ${escapeHtml(manifest.generated_at)}
     ` + leftOutHtml((manifest as any).counts, escapeHtml)
       + `<p class="cite-row"><button type="button" class="link-btn" id="cite-btn">Cite this map</button>
-         <span class="muted-note" id="cite-status" role="status"></span></p><pre class="cite" id="cite-text" hidden></pre>`;
+         <span class="muted-note" id="cite-status" role="status"></span></p><pre class="cite" id="cite-text" hidden></pre>`
+      + companionHtml();
     bindCiteButton();
   }
 

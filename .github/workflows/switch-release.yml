@@ -121,6 +121,8 @@ jobs:
               --cache-control "public, max-age=300" --content-type "application/atom+xml"
             echo "New-record feed updated: releases/alerts.atom"
           fi
+          # 2026-12-12: which live maps have each species, for map-less species links and the Fish Taxonomy Highlighter
+          bash scripts/publish_species_maps.sh "$BUCKET" /tmp/switch/datasets.new.json
           {
             echo "### ${SITE}: dataset '${DATASET:-default}' now serves ${VERSION}"
             echo

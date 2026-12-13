@@ -76,6 +76,7 @@ jobs:
             --dataset-id "$DATASET" --out /tmp/retire/datasets.new.json
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file /tmp/retire/datasets.new.json \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
+          bash scripts/publish_species_maps.sh "$BUCKET" /tmp/retire/datasets.new.json  # 2026-12-12: species-maps.json
           LAST=$(python3 -c 'import json,sys;print(next((e.get("version","") for e in json.load(open(sys.argv[1]))["datasets"] if e["id"]==sys.argv[2]),""))' /tmp/retire/datasets.before.json "$DATASET")
           {
             echo "### ${SITE}: '${DATASET}' taken out of the dataset menu"

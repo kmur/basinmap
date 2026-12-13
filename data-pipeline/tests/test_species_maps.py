@@ -1,0 +1,86 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import species_maps as sm  # noqa: E402
+
+
+def index(rows, source="Catalogue of Life eXtended Release 2026-10-16 XR"):
+    return {"key_type": "col", "source": source,
+            "species": [{"key": k, "name": n, "occurrence_count": c} for k, n, c in rows]}
+
+
+class SpeciesMapsTest(unittest.TestCase):
+    def test_update_replace_remove(self):
+        doc = sm.update(None, "invasive-watch", "Watch list", "v0.1.3-invasive-watch",
+                        index([("CHA1", "Channa argus", 40), ("CARP", "Cyprinus carpio", 9000), ("NONE", "Unseen fish", 0)]))
+        doc = sm.update(doc, "gouramis-snakeheads", "Gouramis", "v0.1.0-gouramis-snakeheads",
+                        index([("CHA1", "Channa argus", 212), ("BET", "Betta splendens", 30)]))
+        self.assertEqual([m["id"] for m in doc["maps"]], ["gouramis-snakeheads", "invasive-watch"])
+        self.assertEqual(doc["species"]["CHA1"], ["Channa argus", [[0, 212], [1, 40]]], "most records first")
+        self.assertNotIn("NONE", doc["species"], "species without records are left out")
+        self.assertEqual(doc["maps"][1]["species"], 2)
+        self.assertEqual(doc["maps"][1]["taxonomy"], "Catalogue of Life eXtended Release 2026-10-16 XR")
+        # a new release of one map replaces only its entries
+        doc = sm.update(doc, "invasive-watch", "", "v0.1.4-invasive-watch", index([("CARP", "Cyprinus carpio", 9100)]))
+        self.assertEqual(doc["species"]["CHA1"], ["Channa argus", [[0, 212]]])
+        self.assertEqual(doc["maps"][1]["title"], "Watch list", "a blank title keeps the old one")
+        self.assertEqual(doc["maps"][1]["version"], "v0.1.4-invasive-watch")
+        doc = sm.remove(doc, "gouramis-snakeheads")
+        self.assertEqual([m["id"] for m in doc["maps"]], ["invasive-watch"])
+        self.assertEqual(doc["species"], {"CARP": ["Cyprinus carpio", [[0, 9100]]]})
+        json.dumps(doc)
+
+    def test_bad_inputs(self):
+        with self.assertRaises(ValueError):
+            sm.update(None, "Bad Id", "", "v1", index([]))
+        with self.assertRaises(ValueError):
+            sm.update(None, "x", "", "v1", {"nope": 1})
+        doc = sm.update({"schema": "something else"}, "x", "X", "v1", index([("A", "A a", 1)]))
+        self.assertEqual(list(doc["species"]), ["A"])
+
+    def test_cli_with_missing_and_broken_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "si.json").write_text(json.dumps(index([("A", "A a", 3)])))
+            (t / "broken.json").write_text("")  # wrangler leaves an empty file for a missing object
+            out = t / "out.json"
+            import contextlib, io
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sm.main(["update", "--index", str(t / "broken.json"), "--map-id", "x", "--title", "X",
+                                          "--version", "v1", "--species-index", str(t / "si.json"), "--out", str(out)]), 0)
+                self.assertEqual(json.loads(out.read_text())["species"], {"A": ["A a", [[0, 3]]]})
+                self.assertEqual(sm.main(["remove", "--index", str(out), "--map-id", "x", "--out", str(out)]), 0)
+            self.assertEqual(json.loads(out.read_text())["maps"], [])
+
+    def test_build_from_catalog(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            cat = {"datasets": [
+                {"id": "default", "title": "Killifish", "manifest_path": "/releases/manifest.json"},
+                {"id": "cichlidae", "title": "Cichlids", "manifest_path": "/releases/datasets/cichlidae/manifest.json"},
+                {"id": "missing", "title": "No files", "manifest_path": "/releases/datasets/missing/manifest.json"},
+                {"id": "evil", "title": "x", "manifest_path": "/../secrets.json"},
+            ]}
+            self.assertEqual(sm.list_manifests(cat), ["default\treleases/manifest.json",
+                                                      "cichlidae\treleases/datasets/cichlidae/manifest.json",
+                                                      "missing\treleases/datasets/missing/manifest.json"])
+            for mid, rows in (("default", [("FL4M", "Fundulus a", 5)]), ("cichlidae", [("CI1", "Tilapia b", 7)])):
+                (t / f"{mid}.manifest.json").write_text(json.dumps({"current_version": f"v1-{mid}",
+                                                                   "layers": {"species_index": f"/releases/v1-{mid}/species_index.json"}}))
+                (t / f"{mid}.species_index.json").write_text(json.dumps(index(rows)))
+            self.assertEqual(sm.species_index_key(json.loads((t / "default.manifest.json").read_text())),
+                             "releases/v1-default/species_index.json")
+            self.assertEqual(sm.species_index_key({"layers": {"species_index": "/releases/../x.json"}}), "")
+            import contextlib, io
+            with contextlib.redirect_stderr(io.StringIO()):
+                doc = sm.build(cat, t)
+            self.assertEqual([(m["id"], m["version"]) for m in doc["maps"]], [("cichlidae", "v1-cichlidae"), ("default", "v1-default")])
+            self.assertEqual(doc["species"]["FL4M"], ["Fundulus a", [[1, 5]]])
+
+
+if __name__ == "__main__":
+    unittest.main()
