@@ -54,3 +54,44 @@ export function griisText(places: GriisPlace[], name: any): string {
   if (!places.length) return "";
   return `GRIIS (country-level): ${places.map((p) => name(p.country) + (p.invasive ? " (invasive)" : "")).join(", ")}`;
 }
+
+// 2026-12-13: a species GRIIS does not list for this basin's country but lists as introduced elsewhere on the same
+// continent (the guppy in Gabon: introduced in many African countries, not on Gabon's checklist). Said as a hint
+// about the region, never as a statement about this country. Continents as data-pipeline/countries.py.
+const BY_CONTINENT: Record<string, string> = {
+  AF: "AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW IO KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TF TG TN TZ UG YT ZA ZM ZW",
+  AN: "AQ BV GS HM",
+  AS: "AE AF AM AZ BD BH BN BT CC CN CX CY GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE",
+  EU: "AD AL AT AX BA BE BG BY CH CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK",
+  NA: "AG AI AW BB BL BM BQ BS BZ CA CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MF MQ MS MX NI PA PM PR SV SX TC TT US VC VG VI",
+  OC: "AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV UM VU WF WS",
+  SA: "AR BO BR CL CO EC FK GF GY PE PY SR UY VE",
+};
+export const CONTINENT_NAME: Record<string, string> = { AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America", OC: "Oceania", SA: "South America" };
+const CONTINENT_OF: Record<string, string> = {};
+for (const [k, codes] of Object.entries(BY_CONTINENT)) for (const cc of codes.split(" ")) CONTINENT_OF[cc] = k;
+
+export function continentOf(cc: string): string {
+  return CONTINENT_OF[String(cc || "").toUpperCase()] || "";
+}
+
+/** GRIIS listings on the continents of ``countries`` but outside those countries, by continent; empty when the
+ * species is listed for one of the countries themselves (that is the country-level tag's job). */
+export function griisSameContinent(doc: any, key: any, countries: any): { continent: string; places: GriisPlace[] }[] {
+  const codes = new Set(Object.keys(countries || {}).map((c) => c.toUpperCase()));
+  const all = griisPlaces(doc, key);
+  if (!all.length || all.some((p) => codes.has(p.country))) return [];
+  const conts = [...new Set([...codes].map(continentOf).filter(Boolean))];
+  return conts.map((k) => ({ continent: k, places: all.filter((p) => continentOf(p.country) === k) })).filter((g) => g.places.length);
+}
+
+export function griisElsewhereText(groups: { continent: string; places: GriisPlace[] }[], name: any): string {
+  return groups.map((g) => `Introduced elsewhere in ${CONTINENT_NAME[g.continent] || g.continent} (GRIIS): ${g.places.slice(0, 3).map((p) => name(p.country)).join(", ")}${g.places.length > 3 ? ` +${g.places.length - 3}` : ""}`).join("; ");
+}
+
+export function griisElsewhereBadgeHtml(groups: { continent: string; places: GriisPlace[] }[], name: any, esc: any): string {
+  if (!groups.length) return "";
+  const g = groups[0];
+  const title = `Not on this country's GRIIS checklist, but listed as introduced in ${g.places.map((p) => name(p.country)).join(", ")}. A hint about the region, not a statement about this basin.`;
+  return `<span class="est-badge est-griis griis-elsewhere" title="${esc(title)}">Introduced elsewhere in ${esc(CONTINENT_NAME[g.continent] || g.continent)}</span>`;
+}

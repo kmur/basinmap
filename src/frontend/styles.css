@@ -1304,3 +1304,4 @@ body.embed .records-away { display: none; }
 .report-progress .rp-bar > span { display: block; height: 100%; width: 0; background: #0f766e; transition: width 0.3s ease; }
 .report-progress .rp-text { margin: 0 0 0.4rem; color: var(--text-muted); }
 .report-progress .rp-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
+.est-griis.griis-elsewhere { border-style: dashed; background: #f5f3ff; }

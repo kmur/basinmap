@@ -155,7 +155,8 @@ const STYLE = `
   .hist span { flex: 1; background: #5b8db8; min-height: 1px; }
   .hist-axis { display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
   .sources li, .notes li { font-size: 8.5pt; margin-bottom: 2px; }
-  pre.cite { white-space: pre-wrap; word-break: break-word; font: 8.5pt/1.35 ui-monospace, Menlo, monospace; background: #f6f8fa; border: 1px solid #d8dee4; border-radius: 4px; padding: 6px 8px; margin: 2px 0 8px; }
+  a, p, li, td, figcaption { overflow-wrap: anywhere; } /* 2026-12-13: long links wrap instead of running off the page */
+  pre.cite { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; font: 8.5pt/1.35 ui-monospace, Menlo, monospace; background: #f6f8fa; border: 1px solid #d8dee4; border-radius: 4px; padding: 6px 8px; margin: 2px 0 8px; }
   .muted { color: var(--muted); }
   a { color: #0b5cad; }
   @page { size: A4; margin: 12mm; }

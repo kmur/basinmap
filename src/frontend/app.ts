@@ -110,7 +110,7 @@ import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, shareText } from "./coo
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
-import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisForCountries, griisSummary, griisText } from "./griis.js";
+import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisSameContinent, griisSummary, griisText } from "./griis.js";
 import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
 import {
   BASIS_OPTIONS,
@@ -4079,7 +4079,8 @@ function buildFullReport(mapImage: string): FullReport | null {
   const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
-    status: [statusText(sp.est), state.griis ? griisText(griisForCountries(state.griis, sp.taxonKey, shard.countries), ccName) : ""].filter(Boolean).join(" · "),
+    status: [statusText(sp.est), state.griis ? (griisText(griisForCountries(state.griis, sp.taxonKey, shard.countries), ccName)
+      || griisElsewhereText(griisSameContinent(state.griis, sp.taxonKey, shard.countries), ccName)) : ""].filter(Boolean).join(" · "),
   }));
   const threatened = (shard.species || []).filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   let climateHtml = "";
@@ -5897,7 +5898,10 @@ function ccName(code: string): string {
 
 /** GRIIS badge for a species in a basin (countries from the basin's records) or a country. */
 function griisBadgeFor(key: any, countries: any): string {
-  return state.griis ? griisBadgeHtml(griisForCountries(state.griis, key, countries), ccName, escapeHtml) : "";
+  if (!state.griis) return "";
+  const here = griisForCountries(state.griis, key, countries);
+  // 2026-12-13: not listed for these countries, but introduced elsewhere on their continent: a regional hint
+  return here.length ? griisBadgeHtml(here, ccName, escapeHtml) : griisElsewhereBadgeHtml(griisSameContinent(state.griis, key, countries), ccName, escapeHtml);
 }
 
 function speciesInfoHtml(row: any, withPageButton = true): string {

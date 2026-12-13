@@ -29,3 +29,19 @@ test("summary and plain text", () => {
   assert.match(griisSummary(doc, "G1", name), /2 countries by GRIIS: Puerto Rico \(invasive\), United States/);
   assert.equal(griisText(griisPlaces(doc, "X1"), name), "GRIIS (country-level): Colombia");
 });
+
+test("a species not listed for this country but introduced elsewhere on its continent gets a regional hint (2026-12-13)", async () => {
+  const G = await import("../src/frontend/griis.ts");
+  const doc = { species: { GUP: { NG: { em: "introduced" }, CM: { em: "introduced", invasive: true }, KE: { em: "introduced" }, ZA: { em: "introduced" }, US: { em: "introduced" } },
+    CAR: { GA: { em: "introduced" } } } };
+  const name = (c: string) => ({ NG: "Nigeria", CM: "Cameroon", KE: "Kenya", ZA: "South Africa", GA: "Gabon" } as any)[c] || c;
+  const g = G.griisSameContinent(doc, "GUP", { GA: 3 });
+  assert.equal(g.length, 1);
+  assert.equal(g[0].continent, "AF");
+  assert.deepEqual(g[0].places.map((p: any) => p.country).sort(), ["CM", "KE", "NG", "ZA"], "not the US listing");
+  assert.match(G.griisElsewhereText(g, name), /^Introduced elsewhere in Africa \(GRIIS\): Cameroon, Kenya, Nigeria \+1$/);
+  assert.match(G.griisElsewhereBadgeHtml(g, name, (x: any) => String(x)), /Introduced elsewhere in Africa/);
+  assert.deepEqual(G.griisSameContinent(doc, "CAR", { GA: 1 }), [], "listed for the country itself: the country tag says it");
+  assert.deepEqual(G.griisSameContinent(doc, "NONE", { GA: 1 }), []);
+  assert.equal(G.continentOf("ga"), "AF");
+});
