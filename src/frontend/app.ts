@@ -3287,25 +3287,29 @@ function monitorInitialEmbedMap(): void {
     report("basinmap:mapUnavailable", 0);
     return;
   }
+  let nextCheck = 0;
+  const detach = () => map.off("render", check);
   const check = () => {
-    if (!map.isStyleLoaded()) return;
-    const ids = Object.values(state.levelLayers).flatMap((level: any) => level.fill)
-      .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
-    if (!ids.length) return;
+    const now = performance.now();
+    if (now < nextCheck) return;
+    nextCheck = now + 150;
     let count = 0;
     try {
-      count = map.queryRenderedFeatures({ layers: ids }).length;
+      const ids = Object.values(state.levelLayers).flatMap((level: any) => [...level.fill, ...level.outline])
+        .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      if (ids.length) count = map.queryRenderedFeatures({ layers: ids }).length;
     } catch (_) {
       return;
     }
     if (!count) return;
-    map.off("idle", check);
+    detach();
     report("basinmap:mapReady", count);
   };
-  map.on("idle", check);
+  // Visible basin tiles can render while unrelated background tiles are still loading.
+  map.on("render", check);
   check();
   // The parent owns the timeout and can always show its local map.
-  setTimeout(() => map.off("idle", check), 15000);
+  setTimeout(detach, 15000);
 }
 
 let lastViewMessage = "";
