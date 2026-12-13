@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
 import json
@@ -49,6 +50,13 @@ ROWS = [
     usage("MAM", "CH2", "accepted", "class", "Mammalia", "Linnaeus, 1758"),
     usage("CAT", "MAM", "accepted", "species", "Felis catus", "Linnaeus, 1758"),
     usage("PLANT", "", "accepted", "species", "Quercus robur", "L.", kingdom="Plantae", phylum="Tracheophyta"),
+    # 2026-12-12: a branch outside the chordates, added to the pack by ID (crayfish)
+    usage("ART", "", "accepted", "phylum", "Arthropoda", phylum="Arthropoda"),
+    usage("7NG28", "ART", "accepted", "family", "Astacidae", "Latreille, 1802", phylum="Arthropoda"),
+    usage("ASG", "7NG28", "accepted", "genus", "Astacus", "Fabricius, 1775", phylum="Arthropoda"),
+    usage("AST", "ASG", "accepted", "species", "Astacus astacus", "(Linnaeus, 1758)", env="freshwater", phylum="Arthropoda"),
+    usage("ASTS", "AST", "synonym", "species", "Astacus fluviatilis", "Fabricius, 1775", phylum="Arthropoda"),
+    usage("CRAB", "ART", "accepted", "species", "Carcinus maenas", "(Linnaeus, 1758)", env="marine", phylum="Arthropoda"),
 ]
 
 
@@ -321,3 +329,37 @@ for _name in [n for n in dir(TestGbifDownloadIngest) if n.startswith("test_") an
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestExtraBranches(unittest.TestCase):
+    """Maps outside fishes and amphibians: the pack takes other branches by COL ID (2026-12-12)."""
+
+    def test_crayfish_branch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            coldp = Path(tmp) / "xr_coldp.zip"
+            make_coldp(coldp)
+            with zipfile.ZipFile(coldp) as z:
+                plain = col.build_pack(col.iter_chordate_usages(z))
+                self.assertNotIn("AST", plain["taxa"])
+                with self.assertRaises(KeyError):
+                    col.checklist_from_pack(plain, "7NG28")
+                ids = col.subtree_ids(z, ["7NG28"])
+                self.assertEqual(ids, {"7NG28", "ASG", "AST", "ASTS"})
+                pack = col.build_pack(col.iter_chordate_usages(z, ids), extra_root_ids=["7NG28"])
+            self.assertIn("D559C", pack["taxa"], "fishes stay in")
+            self.assertNotIn("CRAB", pack["taxa"])
+            self.assertEqual(pack["roots"]["Astacidae"], "7NG28")
+            cl = col.checklist_from_pack(pack, "7NG28")
+            self.assertEqual([s["key"] for s in cl["species"]], ["AST"])
+            self.assertEqual([(x["name"], x["acceptedKey"]) for x in cl["synonyms"]], [("Astacus fluviatilis", "AST")])
+
+    def test_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            coldp = Path(tmp) / "xr_coldp.zip"
+            make_coldp(coldp)
+            out = Path(tmp) / "pack.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                col.main(["pack", "--coldp", str(coldp), "--out", str(out), "--extra-root-ids", "7NG28"])
+                col.main(["checklist", "--pack", str(out), "--root", "7NG28", "--out", str(Path(tmp) / "cl.json")])
+            self.assertEqual(len(json.loads((Path(tmp) / "cl.json").read_text())["species"]), 1)
+

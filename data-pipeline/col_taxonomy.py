@@ -36,7 +36,7 @@ import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
 from zipfile import ZipFile
 
 COL_XR_CHECKLIST_KEY = "7ddf754f-d193-4cc9-b351-99906754a03b"
@@ -95,8 +95,44 @@ def read_metadata(z: ZipFile) -> Dict[str, str]:
     return meta
 
 
-def iter_chordate_usages(z: ZipFile) -> Iterator[Dict[str, str]]:
-    """NameUsage rows for Animalia/Chordata. Cheap byte checks skip the other ~95% of the file."""
+def subtree_ids(z: ZipFile, root_ids: Iterable[str]) -> Set[str]:
+    """Every NameUsage ID at or below the given COL IDs (accepted taxa and their synonyms), by parent links.
+
+    2026-12-12: maps outside fishes and amphibians (crayfish, freshwater mussels) need their own branches in
+    the pack. One extra pass over the file keeps only ID -> parent ID, so any branch can be added by its ID."""
+    wanted = {str(r).strip() for r in root_ids if str(r).strip()}
+    member = _member(z, "NameUsage")
+    if member is None or not wanted:
+        return set()
+    parent: Dict[str, str] = {}
+    with z.open(member) as raw:
+        header = [namespace_key(v) for v in raw.readline().decode("utf-8-sig").rstrip("\r\n").split("\t")]
+        i_id, i_parent = header.index("id"), header.index("parentid")
+        for line in raw:
+            parts = line.rstrip(b"\r\n").split(b"\t")
+            if len(parts) > max(i_id, i_parent):
+                parent[parts[i_id].decode("utf-8").strip()] = parts[i_parent].decode("utf-8").strip()
+    memo: Dict[str, bool] = {r: True for r in wanted if r in parent}
+    for start in parent:
+        path = []
+        cur: Optional[str] = start
+        found = False
+        while cur:
+            if cur in memo:
+                found = memo[cur]
+                break
+            path.append(cur)
+            nxt = parent.get(cur) or None
+            cur = nxt if nxt != cur and len(path) < 200 else None
+        for q in path:
+            memo[q] = found
+    return {k for k, v in memo.items() if v}
+
+
+def iter_chordate_usages(z: ZipFile, extra_ids: Optional[Set[str]] = None) -> Iterator[Dict[str, str]]:
+    """NameUsage rows for Animalia/Chordata, plus any rows in ``extra_ids`` (other branches, by ID).
+    Cheap byte checks skip the other ~95% of the file."""
+    extra = extra_ids or set()
     member = _member(z, "NameUsage")
     if member is None:
         raise ValueError("ColDP archive has no NameUsage table")
@@ -107,10 +143,17 @@ def iter_chordate_usages(z: ZipFile) -> Iterator[Dict[str, str]]:
             if need not in cols:
                 raise ValueError(f"NameUsage is missing column {need!r}")
         has_class = "phylum" in cols and "kingdom" in cols
+        i_id = cols["id"]
         for line in raw:
+            parts = None
+            if extra:
+                parts = line.rstrip(b"\r\n").split(b"\t")
+                if len(parts) > i_id and parts[i_id].decode("utf-8").strip() in extra:
+                    yield {k: parts[cols[k]].decode("utf-8").strip() for k in FIELDS if k in cols and cols[k] < len(parts)}
+                    continue
             if has_class and b"\tChordata" not in line:
                 continue
-            parts = line.rstrip(b"\r\n").split(b"\t")
+            parts = parts or line.rstrip(b"\r\n").split(b"\t")
             row = {k: parts[cols[k]].decode("utf-8").strip() for k in FIELDS if k in cols and cols[k] < len(parts)}
             if has_class and (row.get("phylum") != "Chordata" or row.get("kingdom") != "Animalia"):
                 continue
@@ -154,8 +197,8 @@ def canonical_name(row: Dict[str, str]) -> str:
 
 
 def build_pack(usages: Iterable[Dict[str, str]], roots: Sequence[Tuple[str, str]] = DEFAULT_ROOTS,
-               metadata: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-    """Keep accepted taxa below the root names, plus synonyms of kept taxa."""
+               metadata: Optional[Dict[str, str]] = None, extra_root_ids: Sequence[str] = ()) -> Dict[str, Any]:
+    """Keep accepted taxa below the root names (and below ``extra_root_ids``), plus synonyms of kept taxa."""
     accepted: Dict[str, Dict[str, str]] = {}
     synonyms: List[Dict[str, str]] = []
     for row in usages:
@@ -171,6 +214,9 @@ def build_pack(usages: Iterable[Dict[str, str]], roots: Sequence[Tuple[str, str]
             hits = [i for i, r in accepted.items() if canonical_name(r) == name]
         if len(hits) == 1:
             root_ids[hits[0]] = name
+    for identifier in extra_root_ids:  # 2026-12-12: other branches, by COL ID (crayfish, mussels)
+        if identifier in accepted and identifier not in root_ids:
+            root_ids[identifier] = canonical_name(accepted[identifier])
     memo: Dict[str, Optional[str]] = {}
 
     def root_of(identifier: str) -> Optional[str]:
@@ -403,6 +449,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p = sub.add_parser("pack", help="Build col-pack.json from a COL XR ColDP archive")
     p.add_argument("--coldp", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--extra-root-ids", default="",
+                   help="Comma-separated COL IDs of other branches to include (e.g. crayfish families), for maps "
+                        "outside fishes and amphibians")
     p.add_argument("--references", type=Path, default=None,
                    help="Optional Fish Taxonomy Highlighter data/fish.json to join IUCN/FishBase/iNaturalist by COL ID")
     c = sub.add_parser("checklist", help="Write checklist.json for one COL root ID")
@@ -422,7 +471,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "pack":
         with ZipFile(args.coldp) as z:
             meta = read_metadata(z)
-            pack = build_pack(iter_chordate_usages(z), metadata=meta)
+            extra_roots = [r.strip() for r in args.extra_root_ids.split(",") if r.strip()]
+            extra_ids = subtree_ids(z, extra_roots) if extra_roots else set()
+            pack = build_pack(iter_chordate_usages(z, extra_ids), metadata=meta, extra_root_ids=extra_roots)
             add_vernacular(pack, iter_vernacular(z, set(pack["taxa"])))
         joined = 0
         if args.references:
@@ -433,8 +484,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps({"pack": str(args.out), "source": pack["source"], "roots": pack["roots"],
                           "taxa": len(pack["taxa"]), "species": species, "synonyms": len(pack["synonyms"]),
                           "vernacular": len(pack["vernacular"]), "references_joined": joined}, indent=2))
-        if len(pack["roots"]) < len(DEFAULT_ROOTS):
-            missing = sorted({n for n, _ in DEFAULT_ROOTS} - set(pack["roots"]))
+        missing = sorted({n for n, _ in DEFAULT_ROOTS} - set(pack["roots"]))
+        missing += [r for r in extra_roots if r not in pack["roots"].values()]
+        if missing:
             print(f"warning: roots not found: {missing}", file=sys.stderr)
         return 0
     pack = json.loads(args.pack.read_text(encoding="utf-8"))

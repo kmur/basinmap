@@ -262,8 +262,17 @@ jobs:
           fi
           ls -l "$ZIP"
           python3 data-pipeline/col_taxonomy.py pack --coldp "$ZIP" --out "$WORK/taxonomy/col-pack.json" | tee /tmp/col-pack.json
-          python3 data-pipeline/col_taxonomy.py checklist --pack "$WORK/taxonomy/col-pack.json" \
-            --root "${TAXON_KEY}" --out "$WORK/taxonomy/checklist.json"
+          # 2026-12-12: the published pack holds fishes and amphibians only. A map outside them (crayfish,
+          # freshwater mussels) gets its own pack with its branches added by COL ID, used for its checklist only;
+          # the published pack stays the same.
+          if ! python3 data-pipeline/col_taxonomy.py checklist --pack "$WORK/taxonomy/col-pack.json" \
+               --root "${TAXON_KEY}" --out "$WORK/taxonomy/checklist.json"; then
+            echo "Taxa outside fishes and amphibians: building a pack with ${TAXON_KEY} added"
+            python3 data-pipeline/col_taxonomy.py pack --coldp "$ZIP" --extra-root-ids "${TAXON_KEY}" \
+              --out "$WORK/taxonomy/col-pack-dataset.json"
+            python3 data-pipeline/col_taxonomy.py checklist --pack "$WORK/taxonomy/col-pack-dataset.json" \
+              --root "${TAXON_KEY}" --out "$WORK/taxonomy/checklist.json"
+          fi
           gzip -kf "$WORK/taxonomy/col-pack.json"
           ls -l "$WORK/taxonomy"
 

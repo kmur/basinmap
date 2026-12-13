@@ -1,0 +1,110 @@
+# Using basinmap.org data in scripts and papers
+
+Everything the map shows comes from static files on **https://data.basinmap.org**. No key, sign-in or API is
+needed: read them with any HTTP client. This page shows where the files are and how to read the useful ones from
+Python or R.
+
+## How the files are organised
+
+1. **`/releases/datasets.json`** lists every map: its `id`, `title`, `theme`, current `version` and `manifest_path`.
+2. **`/releases/datasets/<id>/manifest.json`** describes the map's current release: counts, provenance (including
+   the GBIF download DOI in `provenance.gbif_doi`), licences, and under `layers` the path of every file below.
+   These two files change when a map is rebuilt (cached for 60 seconds).
+3. **`/releases/<version>/...`** holds the release's files. A release folder never changes once published, so a
+   script that saves the version it used can always fetch the same data again.
+
+Always take file paths from the manifest's `layers` rather than building them by hand: the set of files grows over
+time and large maps split some files into parts.
+
+| File (`layers` key) | What it holds |
+|---|---|
+| `species_index.json` (`species_index`) | Every species in the map: Catalogue of Life key, name, authorship, family, genus, common names, IUCN category, environment, record and basin counts, first and last year, bounding box |
+| `species_basins.json` (`species_basins.path`) | For each species key, every basin (HydroBASINS level 6) it was recorded in: `[hybas_id, first_year, records, stated_introduced_records]`, earliest first; `basin_info` gives each basin's name and main country |
+| `basin_species.json` (`basin_species.path`) | The reverse: for each basin, the species keys recorded there |
+| `basins/<hybas_id>.json` (`basin_shards_template`) | One basin's report: its species with counts and years, records by year, basis of record, and the GBIF datasets the records come from with their licences |
+| `countries.json` (`countries.path`) | Per country: record and species counts, years, bounding box and the species list |
+| `states.json` (`states.path`) | The same per state or province (builds since 12 December 2026) |
+| `alerts.json`, `alerts.csv`, `alerts.atom` (`alerts.*`) | Species recorded in a basin for the first time since the previous release, with possible introductions first |
+| `cooccurrence.json` (`cooccurrence.path`) | For each species, the species most often recorded in the same basins |
+| `occurrences.pmtiles`, `basins*.pmtiles` | Vector tiles of the records and basins, as the map draws them (readable with the `pmtiles` tool or any PMTiles reader) |
+| `release_manifest.json` | The full release information, as `manifest.json` at the time of the build |
+
+Threatened and traded species are generalised in the public files: the map shows them at basin level only.
+
+## Python
+
+Standard library only (pandas optional for the CSV):
+
+```python
+import json
+import urllib.request
+
+BASE = "https://data.basinmap.org"
+
+def get(path):
+    with urllib.request.urlopen(BASE + path) as r:
+        return json.load(r)
+
+maps = {d["id"]: d for d in get("/releases/datasets.json")["datasets"]}
+manifest = get(maps["cichlidae"]["manifest_path"])
+layers = manifest["layers"]
+print(manifest["current_version"], "GBIF download", manifest["provenance"]["gbif_doi"])
+
+# Where has Nile tilapia been recorded, earliest first?
+species = get(layers["species_index"])["species"]
+key = next(s["key"] for s in species if s["name"] == "Oreochromis niloticus")
+spread = get(layers["species_basins"]["path"])
+for hybas_id, first_year, records, introduced in spread["species"][str(key)][:10]:
+    name, country = spread["basin_info"].get(hybas_id, ["", ""])
+    print(hybas_id, country, first_year or "undated", records, name)
+
+# One basin's report
+basin = get(layers["basin_shards_template"].replace("{hybas_id}", hybas_id))
+print(len(basin["species"]), "species in", hybas_id)
+
+# New records since the previous release, as a table
+import pandas as pd
+alerts = pd.read_csv(BASE + layers["alerts"]["csv"])
+```
+
+## R
+
+```r
+library(jsonlite)
+
+base <- "https://data.basinmap.org"
+maps <- fromJSON(paste0(base, "/releases/datasets.json"))$datasets
+manifest <- fromJSON(paste0(base, maps$manifest_path[maps$id == "cichlidae"]), simplifyVector = FALSE)
+layers <- manifest$layers
+
+species <- fromJSON(paste0(base, layers$species_index))$species      # a data frame
+alerts  <- read.csv(paste0(base, layers$alerts$csv))
+spread  <- fromJSON(paste0(base, layers$species_basins$path), simplifyVector = FALSE)
+
+key <- species$key[species$name == "Oreochromis niloticus"]
+basins <- do.call(rbind, lapply(spread$species[[as.character(key)]], function(r)
+  data.frame(hybas_id = r[[1]], first_year = r[[2]], records = r[[3]], stated_introduced = r[[4]])))
+```
+
+## Joining to basin polygons
+
+Basin IDs are HydroBASINS v1c `HYBAS_ID` values. To map or analyse them with other data, download HydroBASINS
+from [hydrosheds.org](https://www.hydrosheds.org/products/hydrobasins) (level 6 for `species_basins.json`) and join
+on `HYBAS_ID`. BasinATLAS v1.0 uses the same IDs, so its environmental attributes join the same way.
+
+## Feeds
+
+The killifish map's new-record feed has a stable address, `https://data.basinmap.org/releases/alerts.atom`, for feed
+readers. Every map's feed, CSV and JSON are also in its release folder (`layers.alerts`); those addresses change with
+each release, so a script should read them from the manifest.
+
+## Citing data you used
+
+Cite the map release and its GBIF download DOI, plus HydroBASINS and the Catalogue of Life, as in
+[How to cite](README.md#how-to-cite). Record licences are the publishers' own (CC0, CC BY 4.0 or CC BY-NC 4.0); each
+basin file lists the GBIF datasets behind its records with their licences.
+
+## Staging
+
+`https://staging.basinmap.org/api/r2/<path>` serves the staging copies of the same files, with maps that are not
+live yet. Use production for anything you publish.
