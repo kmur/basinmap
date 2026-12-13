@@ -41,6 +41,8 @@ export interface FullReport {
   link: string; // reproducible link back to this report on basinmap.org
   mapImage: string; // PNG data URL of the map (with its key and legend), or ""
   mapCaption: string;
+  contextImage?: string; // 2026-12-13: a wider view, the place among its surroundings
+  contextCaption?: string;
   metrics: ReportMetric[];
   scope: string[];
   species: ReportSpecies[];
@@ -228,6 +230,7 @@ export function fullReportHtml(r: FullReport): string {
   </header>
   <div class="metrics">${r.metrics.map((m) => `<div class="metric"><div class="l">${esc(m.label)}</div><div class="v">${esc(m.value)}</div></div>`).join("")}</div>
   ${r.mapImage ? `<figure><img src="${esc(r.mapImage)}" alt="${esc(r.mapCaption)}" /><figcaption>${esc(r.mapCaption)}</figcaption></figure>` : ""}
+  ${r.contextImage ? `<figure class="context"><img src="${esc(r.contextImage)}" alt="${esc(r.contextCaption || "")}" /><figcaption>${esc(r.contextCaption || "")}</figcaption></figure>` : ""}
   ${r.scope.length ? `<section><h2>What this report covers</h2><ul class="scope">${r.scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></section>` : ""}
   ${r.kind === "species" ? "" : `<section><h2>Species (${esc(r.species.length)})</h2>${speciesTable(r.species, withYears, r.yearsLabel || "Years")}</section>`}
   ${(r.tables || []).map((t) => tableHtml(t)).join("")}

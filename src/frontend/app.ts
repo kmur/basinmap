@@ -3881,11 +3881,11 @@ function addReportHighlight(map: any, levelKey: string, hybasId: string): string
 }
 
 /** The map fitted to the report's basin (highlighted) or country, with key and legend, as a PNG data URL. */
-async function captureReportMap(title: string): Promise<string> {
+async function captureReportMap(title: string, step: (pct: number, text: string) => void = () => {}): Promise<{ main: string; context: string }> {
   const map = state.mapInstance;
   const r = state.report;
   const manifest: any = state.manifest;
-  if (!state.usingMapLibre || !map || !r || !manifest) return "";
+  if (!state.usingMapLibre || !map || !r || !manifest) return { main: "", context: "" };
   const camera = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
   const levelMode = state.levelMode;
   let highlights: string[] = [];
@@ -3910,14 +3910,33 @@ async function captureReportMap(title: string): Promise<string> {
       if (Array.isArray(c) && c.length === 4) map.fitBounds([[c[0], c[1]], [c[2], c[3]]], { padding: 50, duration: 0, maxZoom: 8, bearing: 0, pitch: 0 });
       else if (Array.isArray(c) && c.length >= 2) map.jumpTo({ center: [c[0], c[1]], zoom: 4, bearing: 0, pitch: 0 });
     }
+    step(35, `Fitting the map to the ${r.kind === "basin" ? "basin" : r.kind === "species" ? "species' records" : "place"}…`);
     await waitForIdle(map, 12000);
+    step(65, "Drawing the map…");
     updateChoropleth();
     await waitForIdle(map, 4000);
+    step(72, "Taking the map picture…");
     const canvas = await captureMapCanvas(map);
     const ratio = canvas.width / map.getCanvas().clientWidth;
-    return composeExport(canvas, ratio, title, true, manifest).toDataURL("image/png");
+    const main = composeExport(canvas, ratio, title, true, manifest).toDataURL("image/png");
+    // 2026-12-13: and the basin among its surroundings: a view about four times as wide, same layers
+    let context = "";
+    const bb = r.kind === "basin" && r.shard ? r.shard.bbox : null;
+    if (Array.isArray(bb) && bb.length === 4) {
+      step(80, "Zooming out for the surroundings…");
+      const w = Math.max(bb[2] - bb[0], 0.2), h = Math.max(bb[3] - bb[1], 0.2);
+      const cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2;
+      map.fitBounds([[cx - w * 2, Math.max(-85, cy - h * 2)], [cx + w * 2, Math.min(85, cy + h * 2)]], { padding: 30, duration: 0, maxZoom: 9, bearing: 0, pitch: 0 });
+      await waitForIdle(map, 10000);
+      updateChoropleth();
+      await waitForIdle(map, 3000);
+      step(88, "Taking the surroundings picture…");
+      const c2 = await captureMapCanvas(map);
+      context = composeExport(c2, c2.width / map.getCanvas().clientWidth, `${title} and its surroundings`, true, manifest).toDataURL("image/png");
+    }
+    return { main, context };
   } catch (_err) {
-    return "";
+    return { main: "", context: "" };
   } finally {
     for (const id of highlights) if (map.getLayer(id)) map.removeLayer(id);
     state.levelMode = levelMode;
@@ -4112,35 +4131,91 @@ function buildFullReport(mapImage: string): FullReport | null {
   };
 }
 
-/** Open the printable report in a new tab: open it at once (pop-up blockers allow that), fill it after capturing the map. */
+// 2026-12-13: the report is prepared here, in the map's own tab, with a progress bar, and its tab opened when it is
+// ready. Opening the tab first sent the map's tab to the background, where Chrome stops drawing maps: the picture
+// then waited a minute or more ("Preparing the report: fitting the map to the basin…").
+let reportCancelled = false;
+
+function reportProgress(pct: number, text: string): void {
+  let box = getEl("report-progress");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "report-progress";
+    box.className = "report-progress";
+    box.setAttribute("role", "status");
+    box.innerHTML = `<div class="rp-card"><strong>Preparing the full report</strong>
+      <div class="rp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+      <p class="rp-text"></p><div class="rp-actions"><button type="button" class="btn btn-small btn-ghost" id="rp-cancel">Cancel</button></div></div>`;
+    (document.querySelector(".map-viewport") || document.body).appendChild(box);
+    getEl("rp-cancel")?.addEventListener("click", () => { reportCancelled = true; closeReportProgress(); });
+  }
+  const bar: any = box.querySelector(".rp-bar");
+  if (bar) { bar.setAttribute("aria-valuenow", String(pct)); (bar.firstElementChild as any).style.width = `${pct}%`; }
+  const t = box.querySelector(".rp-text");
+  if (t) t.textContent = text;
+}
+
+function closeReportProgress(): void {
+  getEl("report-progress")?.remove();
+}
+
 async function openFullReport(): Promise<void> {
   const r = state.report;
   if (!r) return;
-  const w = window.open("", "_blank");
   const status = getEl("report-full-status");
-  if (!w) {
-    if (status) status.textContent = "Your browser blocked the new tab. Allow pop-ups for basinmap.org and try again.";
-    return;
-  }
-  w.document.write(`<!DOCTYPE html><title>Preparing report…</title><p style="font-family:sans-serif;padding:2rem">Preparing the report: fitting the map to the ${r.kind === "country" ? "country" : r.kind === "countries" ? "countries" : r.kind === "species" ? "species' records" : "basin"}…</p>`);
-  if (status) status.textContent = "Preparing the report…";
+  reportCancelled = false;
+  reportProgress(5, "Starting…");
   if (r.kind === "species") {
     // The species report reads the habitat profile and the basin table: load them first.
+    reportProgress(15, "Loading the species' habitat and basin tables…");
     try { r.profileDoc = await ensureProfiles(); } catch (_err) { r.profileDoc = null; }
     try { r.basinsDoc = await ensureSpeciesBasins(); } catch (_err) { r.basinsDoc = null; }
   }
+  if (reportCancelled) return;
   const title = r.kind === "country" ? placeName(r.country.code, r.country.kind === "state")
     : r.kind === "countries" ? countriesReportTitle(r.codes, 3)
     : r.kind === "species" ? r.row.name : (r.props.basin_name || `Basin ${r.props.hybas_id}`);
-  const mapImage = await captureReportMap(title);
+  const shots = await captureReportMap(title, reportProgress);
+  const mapImage = shots.main;
+  if (reportCancelled) return;
+  reportProgress(92, "Putting the report together…");
   const report = buildFullReport(mapImage);
-  if (!report || w.closed) {
+  if (report && shots.context) {
+    report.contextImage = shots.context;
+    report.contextCaption = "The same basin (orange outline) among its neighbours, at about four times the width, with the same map layers.";
+  }
+  if (!report) {
+    closeReportProgress();
     if (status) status.textContent = "";
     return;
   }
   const kindLabel = report.kindLabel ? report.kindLabel : r.kind === "country" ? "Country report" : r.kind === "countries" ? "Countries report" : r.kind === "species" ? "Species report" : "Basin report";
   report.citation = citationText(state.manifest, `${kindLabel}: ${report.title}${state.dataset ? ` (${state.dataset.title})` : ""}`,
     report.link, report.generated);
+  const fill = (w: any) => fillReportWindow(w, report);
+  const w = window.open("", "_blank");
+  if (w) {
+    fill(w);
+    closeReportProgress();
+  } else {
+    // the click that asked for it was too long ago for the browser to allow a new tab: one more click opens it
+    reportProgress(100, "The report is ready.");
+    const actions = document.querySelector("#report-progress .rp-actions");
+    if (actions) {
+      actions.innerHTML = `<button type="button" class="btn btn-small btn-primary" id="rp-open">Open the report</button>
+        <button type="button" class="btn btn-small btn-ghost" id="rp-cancel2">Close</button>`;
+      getEl("rp-open")?.addEventListener("click", () => {
+        const w2 = window.open("", "_blank");
+        if (w2) { fill(w2); closeReportProgress(); }
+        else if (status) status.textContent = "Your browser blocked the new tab. Allow pop-ups for basinmap.org and try again.";
+      });
+      getEl("rp-cancel2")?.addEventListener("click", () => closeReportProgress());
+    }
+  }
+  if (status) status.textContent = mapImage ? "" : "The report opened without a map picture (the map was not ready).";
+}
+
+function fillReportWindow(w: any, report: any): void {
   const html = fullReportHtml(report);
   w.document.open();
   w.document.write(html);
@@ -4169,7 +4244,6 @@ async function openFullReport(): Promise<void> {
     const body = d.getElementById("fr-appendix-body");
     if (body) body.style.display = e.target.checked ? "" : "none";
   });
-  if (status) status.textContent = mapImage ? "" : "The report opened without a map picture (the map was not ready).";
 }
 
 /** ?report=basin&level=06&basin=<HYBAS_ID>&shard=<path> or ?report=country&country=XX opens that report. */
