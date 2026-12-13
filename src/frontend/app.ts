@@ -1297,11 +1297,25 @@ function renderPlaceBar(): void {
   bar.classList.toggle("hidden", !pf);
   renderOverlayPicker();
   if (!pf) return;
+  placeBarBelowTools();
   const label = getEl("place-bar-label");
   if (label) label.textContent = `Records in ${countriesTitle(pf.codes.map((c) => placeName(c)), 3)}`;
   const sel: any = getEl("place-bar-mode");
   if (sel) sel.value = pf.mode;
   updatePlaceZoomHint();
+}
+
+/** Keep the place bar just under the map's tool buttons, however many rows they wrap into (2026-12-12: on a phone
+ * the fourth button wraps to a second row and the bar covered it). */
+function placeBarBelowTools(): void {
+  const bar: any = getEl("place-bar");
+  const tools: any = document.querySelector(".map-tools");
+  const host: any = bar && bar.offsetParent;
+  if (!bar || !tools || !host) return;
+  const visible = [...tools.querySelectorAll("button, a")].filter((b: any) => b.offsetParent);
+  if (!visible.length) return;
+  const bottom = Math.max(...visible.map((b: any) => b.getBoundingClientRect().bottom));
+  bar.style.top = `${Math.max(8, Math.round(bottom - host.getBoundingClientRect().top + 8))}px`;
 }
 
 function updatePlaceZoomHint(): void {
@@ -3091,7 +3105,7 @@ function setupEmbed(): void {
     const bar = document.createElement("div");
     bar.id = "embed-bar";
     bar.className = "embed-bar";
-    bar.innerHTML = `<strong id="embed-title">basinmap.org</strong><a id="embed-doi" class="hidden" target="_blank" rel="noopener noreferrer"></a>`
+    bar.innerHTML = `<strong id="embed-title">basinmap.org</strong><a id="embed-doi" class="hidden" target="_blank" rel="noopener noreferrer"></a><span id="embed-also"></span>`
       + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener">Open full map ↗</a>`;
     viewport.appendChild(bar);
   }
@@ -3151,7 +3165,14 @@ function updateEmbedBar(): void {
   }
   const m: any = state.manifest;
   const title = getEl("embed-title");
-  if (title) title.textContent = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}`;
+  // 2026-12-12: the place shown alone, and each overlaid map with its own DOI (every map in view is credited)
+  if (title) title.textContent = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}${state.placeFilter ? ` (${placeFilterText()})` : ""}`;
+  const also = getEl("embed-also");
+  if (also) {
+    also.innerHTML = state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean).map((ov: any) =>
+      ` + ${overlaySwatch(ov.colour, escapeHtml)}${escapeHtml(ov.title)}${ov.doi
+        ? ` <a href="https://doi.org/${escapeHtml(ov.doi)}" target="_blank" rel="noopener noreferrer">DOI ${escapeHtml(ov.doi)}</a>` : ""}`).join("");
+  }
   const doi = getEl("embed-doi");
   const d = m && m.provenance ? m.provenance.gbif_doi : "";
   if (doi && d) {
@@ -4586,6 +4607,7 @@ function initMapLibreIfAvailable(): boolean {
     });
     map.on("zoomend", () => renderLevelNote());
     map.on("zoomend", () => updatePlaceZoomHint());
+    window.addEventListener("resize", () => { if (state.placeFilter) placeBarBelowTools(); });
     map.on("error", (e: any) => {
       if (mapLoaded || (e && (e.sourceId || e.tile))) return;
       switchToSvgFallback("MapLibre runtime error — interactive SVG active");
@@ -5683,10 +5705,13 @@ function renderMapsOverview(body: any, title: any): void {
         : `<a href="${escapeHtml(r.id === "default" ? "?" : `?dataset=${encodeURIComponent(r.id)}`)}">${escapeHtml(r.title)}</a>`;
       const ov = !isCur && state.usingMapLibre
         ? ` <label class="map-pick-ov"><input type="checkbox" data-ovw-ov="${escapeHtml(r.id)}"${state.overlaySel.includes(r.id) ? " checked" : ""} /> Overlay</label>` : "";
-      return `${head}<tr><td>${open}${ov}</td><td class="num">${escapeHtml(fmt(r.records))}</td><td class="num">${escapeHtml(fmt(r.species))}</td>
-        <td>${escapeHtml(r.version)}<div class="muted-note">${escapeHtml(r.date)}</div></td>
-        <td>${r.doi ? `<a href="https://doi.org/${escapeHtml(r.doi)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.doi)}</a>` : "–"}
-          <div><button type="button" class="link-btn" data-ovw-cite="${escapeHtml(r.id)}">Copy citation</button></div></td></tr>`;
+      const doi = r.doi ? `<a href="https://doi.org/${escapeHtml(r.doi)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.doi)}</a>` : "–";
+      const cite = `<button type="button" class="link-btn" data-ovw-cite="${escapeHtml(r.id)}">Copy citation</button>`;
+      // On a phone the last two columns are hidden and the same details sit under the map's name.
+      const compact = `<div class="ov-compact muted-note">${escapeHtml(r.version)} · ${escapeHtml(r.date)} · ${doi} · ${cite}</div>`;
+      return `${head}<tr><td>${open}${ov}${compact}</td><td class="num">${escapeHtml(fmt(r.records))}</td><td class="num">${escapeHtml(fmt(r.species))}</td>
+        <td class="ov-wide">${escapeHtml(r.version)}<div class="muted-note">${escapeHtml(r.date)}</div></td>
+        <td class="ov-wide">${doi}<div>${cite}</div></td></tr>`;
     }).join("");
     body.innerHTML = `
       <div class="metric-grid">
@@ -5696,7 +5721,7 @@ function renderMapsOverview(body: any, title: any): void {
       </div>
       <div class="btn-row"><button id="ovw-csv" class="btn btn-small btn-ghost" type="button">Download list (CSV)</button></div>
       <div class="table-scroll"><table class="species-table maps-overview">
-        <thead><tr><th>Map</th><th class="num">Records</th><th class="num">Species</th><th>Release</th><th>GBIF download</th></tr></thead>
+        <thead><tr><th>Map</th><th class="num">Records</th><th class="num">Species</th><th class="ov-wide">Release</th><th class="ov-wide">GBIF download</th></tr></thead>
         <tbody>${trs}</tbody></table></div>
       <section class="report-section method-notes">
         <h3>About these numbers</h3>

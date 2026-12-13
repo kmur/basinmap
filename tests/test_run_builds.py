@@ -145,6 +145,18 @@ class TestRunBuilds(unittest.TestCase):
         self.assertEqual([r["databaseId"] for r in rb.active_builds(busy, "production")], [2, 2], "an unnamed run counts for both sites")
         self.assertEqual([r["databaseId"] for r in rb.active_builds(busy, "staging")], [1, 2, 1, 2])
 
+    def test_own_caffeinate_is_not_another_queue(self) -> None:
+        # What macOS showed on 2026-12-12: python 73541 started by zsh 500, its caffeinate 73542 a child of python.
+        ps = "1 0\n500 400\n73541 500\n73542 73541\n80000 500\n80001 80000\n"
+        own = rb.related_pids(73541, run_cmd=lambda a: ps)
+        self.assertIn(73542, own)
+        self.assertNotIn(80000, own, "a sibling queue started from the same shell is another queue")
+        pg = ("73541 /usr/local/Python.app/Contents/MacOS/Python scripts/run_builds.py --new siluriformes\n"
+              "73542 caffeinate -i python3 scripts/run_builds.py --new siluriformes\n")
+        self.assertEqual(rb.other_queues(sorted(own), "staging", run_cmd=lambda a: pg), [])
+        # and the case where caffeinate is the parent
+        self.assertIn(10, rb.related_pids(11, run_cmd=lambda a: "1 0\n10 5\n11 10\n"))
+
     def test_switch_runs_are_named(self) -> None:
         want = "run-name: \"switch ${{ inputs.dataset || 'default' }} ${{ inputs.version }} on ${{ inputs.target }}\""
         for rel in ("ops/github-workflows/switch-release.yml", ".github/workflows/switch-release.yml"):

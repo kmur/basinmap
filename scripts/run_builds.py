@@ -135,6 +135,31 @@ def queue_target(args: str) -> str:
     return "staging" if re.search(r"(^|\s)--(rebuild|new)\b", args) else "production"
 
 
+def related_pids(pid: int, run_cmd: Callable[[List[str]], str] = lambda a: subprocess.run(a, capture_output=True, text=True).stdout) -> set:
+    """This process with all its ancestors and descendants. On macOS `caffeinate -i python3 x.py` leaves caffeinate as
+    a child of python (not its parent), so "this process and its parent" is not enough to recognise this queue's own
+    caffeinate (2026-12-12: a queue waited for itself)."""
+    parent: Dict[int, int] = {}
+    for line in run_cmd(["ps", "-axo", "pid=,ppid="]).splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+            parent[int(parts[0])] = int(parts[1])
+    ancestors = set()
+    p = pid
+    while p in parent and parent[p] > 1 and parent[p] not in ancestors:
+        p = parent[p]
+        ancestors.add(p)
+    descendants = {pid}  # only this process's own children, grandchildren, ... (not its shell's other children)
+    grew = True
+    while grew:
+        grew = False
+        for child, par in parent.items():
+            if par in descendants and child not in descendants:
+                descendants.add(child)
+                grew = True
+    return ancestors | descendants
+
+
 def other_queues(own: Sequence[int], target: str = "",
                  run_cmd: Callable[[List[str]], str] = lambda a: subprocess.run(a, capture_output=True, text=True).stdout) -> List[int]:
     """Process ids of other run_builds.py queues on this Mac for the same site (``own``: this process and its
@@ -265,7 +290,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.dry_run:
         return 0
     target = rows[0]["inputs"]["target"]
-    return run_all(rows, poll=args.poll, queues=lambda: other_queues((os.getpid(), os.getppid()), target))
+    return run_all(rows, poll=args.poll, queues=lambda: other_queues(sorted(related_pids(os.getpid())), target))
 
 
 if __name__ == "__main__":

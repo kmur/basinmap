@@ -1145,3 +1145,9 @@ body.embed .place-bar { top: 0.75rem; }
 .map-pick-footer { border-top: 1px solid rgba(15, 23, 42, 0.1); margin-top: 0.4rem; padding-top: 0.4rem; font-size: 0.82rem; }
 .maps-overview .ov-theme th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; padding-top: 0.6rem; }
 .maps-overview .map-pick-ov { display: inline-flex; margin-left: 0.4rem; }
+.maps-overview .ov-compact { display: none; margin-top: 0.2rem; }
+@media (max-width: 600px) {
+  .maps-overview .ov-wide { display: none; }
+  .maps-overview .ov-compact { display: block; }
+  .maps-overview .ov-theme th { white-space: nowrap; }
+}
