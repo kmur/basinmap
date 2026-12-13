@@ -3113,6 +3113,52 @@ function exportCredits(manifest: any): string[] {
   return out;
 }
 
+interface ExportKeyItem { colour: string; label: string; italic?: boolean; count?: number; ring?: boolean }
+interface ExportKeyOptions {
+  groupCounts?: Map<string, number> | null; // records per family/genus to show (a basin report: the basin's own)
+  countsLabel?: string; // "in this basin"
+}
+
+/** 2026-12-13: the key for record dots in a map picture: families or genera in the map's colours (counted in view,
+ * or as given), then approved observations and other maps' rings when shown. null when dots carry no colours to
+ * explain (one colour, no extras) or a species key (letters) is already drawn. */
+function exportDotKey(opts: ExportKeyOptions): { title: string; items: ExportKeyItem[]; note: string } | null {
+  const items: ExportKeyItem[] = [];
+  let title = "";
+  let note = "";
+  if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
+    const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
+    const colourOf = new Map<string, string>();
+    for (const g of colouring) colourOf.set(g.label, g.colour);
+    const given = opts.groupCounts && opts.groupCounts.size ? opts.groupCounts : null;
+    const inView = !given && dots.counts && dots.counts.size ? dots.counts : null;
+    const counts: Map<string, number> | null = given || inView;
+    const groups = counts
+      ? [...counts.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([label, n]) => ({ label, n }))
+      : colouring.filter((g: any) => g.total > 0).map((g: any) => ({ label: g.label, n: Number(g.total) || 0 }));
+    const named = groups.filter((g) => colourOf.has(g.label) && colourOf.get(g.label) !== OTHER_GROUP_COLOUR);
+    const shown = named.slice(0, 11);
+    const rest = groups.filter((g) => !shown.includes(g));
+    for (const g of shown) items.push({ colour: colourOf.get(g.label) || OTHER_GROUP_COLOUR, label: g.label, italic: dots.mode === "genus", count: counts ? g.n : undefined });
+    if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dots.mode === "family" ? (rest.length === 1 ? "family" : "families") : (rest.length === 1 ? "genus" : "genera")}`,
+      count: counts ? rest.reduce((t, g) => t + g.n, 0) : undefined });
+    const noun = dots.mode === "family" ? "family" : "genus";
+    title = `Dots: GBIF records by ${noun}${given ? ` (records ${opts.countsLabel || "here"})` : inView ? " (records in view)" : ""}`;
+    note = "Each dot is a record location; zoomed out, nearby records share a dot, so the counts are in the key and tables, not the dots.";
+  } else if (state.showOccurrences && !state.keyEntries.length && (state.overlaySel.length || state.showApproved)) {
+    items.push({ colour: OCCURRENCE_COLOR, label: "GBIF records" });
+  }
+  if (state.showApproved && Array.isArray(state.approvedOccurrences) && state.approvedOccurrences.length) {
+    items.push({ colour: "#d97706", label: "Approved observations (not yet on GBIF)" });
+  }
+  for (const id of state.overlaySel) {
+    const ov = state.overlays.get(id);
+    if (ov) items.push({ colour: ov.colour, label: `${ov.title} (records)`, ring: true });
+  }
+  if (!items.length) return null;
+  return { title: title || "Dots", items, note };
+}
+
 /** Wrap " · "-joined credit parts into lines that fit ``maxWidth`` (no squeezing at small sizes). */
 function wrapCredits(ctx: CanvasRenderingContext2D, parts: string[], maxWidth: number): string[] {
   const lines: string[] = [];
@@ -3130,7 +3176,8 @@ function wrapCredits(ctx: CanvasRenderingContext2D, parts: string[], maxWidth: n
   return lines;
 }
 
-function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: string, withLegend: boolean, manifest: any, qrText?: string): HTMLCanvasElement {
+function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: string, withLegend: boolean, manifest: any, qrText?: string,
+                       opts: ExportKeyOptions = {}): HTMLCanvasElement {
   const r = Math.max(1, ratio);
   const pad = Math.round(14 * r);
   const headerH = Math.round(46 * r);
@@ -3140,7 +3187,10 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   // Stage 17: the user's own numbered points get their own key under the GBIF species.
   const userKey = withLegend ? localitiesLegend().slice(0, 24) : [];
   const userRows = userKey.length ? 1 + Math.ceil(userKey.length / keyCols) : 0;
-  const legendH = withLegend ? Math.round((54 + keyRows * 15 + userRows * 15) * r) : 0;
+  // 2026-12-13: what the dot colours mean (family or genus, approved observations, other maps' rings)
+  const dotKey = withLegend ? exportDotKey(opts) : null;
+  const dotRows = dotKey && dotKey.items.length ? 1 + Math.ceil(dotKey.items.length / keyCols) + (dotKey.note ? 1 : 0) : 0;
+  const legendH = withLegend ? Math.round((54 + keyRows * 15 + userRows * 15 + dotRows * 15) * r) : 0;
   const measure = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
   measure.font = `400 ${Math.round(9 * r)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
   const creditLines = wrapCredits(measure, exportCredits(manifest), mapCanvas.width - 2 * pad);
@@ -3272,6 +3322,41 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
       ctx.font = font(10, "italic 400");
       ctx.fillText(k.name, cx + 16 * r, cy + 1 * r, colW - 20 * r);
     });
+    if (dotKey && dotKey.items.length) {
+      let dy = ky + keyRows * Math.round(15 * r);
+      ctx.fillStyle = "#13222e";
+      ctx.font = font(10, "600");
+      ctx.fillText(dotKey.title, pad, dy, out.width - 2 * pad);
+      dy += Math.round(15 * r);
+      dotKey.items.forEach((k: ExportKeyItem, i: number) => {
+        const cx = pad + (i % keyCols) * colW;
+        const cy = dy + Math.floor(i / keyCols) * Math.round(15 * r);
+        ctx.beginPath();
+        ctx.arc(cx + 6 * r, cy + 6 * r, 5 * r, 0, Math.PI * 2);
+        if (k.ring) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.strokeStyle = k.colour;
+          ctx.lineWidth = Math.max(1.5, 2 * r);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = k.colour;
+          ctx.fill();
+          ctx.strokeStyle = "#1f2937";
+          ctx.lineWidth = Math.max(0.5, 0.8 * r);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#13222e";
+        ctx.font = font(10, k.italic ? "italic 400" : "400");
+        ctx.fillText(`${k.label}${k.count !== undefined ? ` (${k.count.toLocaleString("en-US")})` : ""}`, cx + 16 * r, cy + 1 * r, colW - 20 * r);
+      });
+      if (dotKey.note) {
+        ctx.fillStyle = "#4b6173";
+        ctx.font = font(9, "400");
+        ctx.fillText(dotKey.note, pad, dy + Math.ceil(dotKey.items.length / keyCols) * Math.round(15 * r), out.width - 2 * pad);
+      }
+      ky = dy + (Math.ceil(dotKey.items.length / keyCols) + (dotKey.note ? 1 : 0)) * Math.round(15 * r) - keyRows * Math.round(15 * r);
+    }
     if (userKey.length) {
       let uy = ky + keyRows * Math.round(15 * r);
       ctx.fillStyle = "#13222e";
@@ -4365,6 +4450,40 @@ function addReportHighlight(map: any, levelKey: string, hybasId: string): string
   return added;
 }
 
+/** 2026-12-13: a white veil over every basin of the level except this one, above the record dots and under the
+ * orange outline, for the report's close-up picture. Returns the layer ids to remove after the picture. */
+function addReportMask(map: any, levelKey: string, hybasId: string): string[] {
+  const added: string[] = [];
+  const entry = state.levelLayers[levelKey];
+  if (!entry) return added;
+  const before = map.getLayer("report-highlight-0") ? "report-highlight-0" : undefined;
+  entry.fill.forEach((fillId: string, i: number) => {
+    const layer = map.getLayer(fillId);
+    if (!layer) return;
+    const id = `report-mask-${i}`;
+    if (map.getLayer(id)) map.removeLayer(id);
+    map.addLayer({
+      id, type: "fill", source: layer.source, "source-layer": layer.sourceLayer,
+      filter: ["!=", ["to-string", ["get", "hybas_id"]], String(hybasId)],
+      paint: { "fill-color": "#ffffff", "fill-opacity": 0.62 },
+    }, before);
+    added.push(id);
+  });
+  return added;
+}
+
+/** 2026-12-13: records per family (or genus) in a basin, from its species list, for the picture's dot key. */
+function basinGroupCounts(shard: any): Map<string, number> | null {
+  if (!shard || !Array.isArray(shard.species) || !(dots.mode === "family" || dots.mode === "genus")) return null;
+  const out = new Map<string, number>();
+  for (const sp of shard.species) {
+    const label = dots.mode === "family" ? String(sp.family || "") : String(sp.genus || String(sp.scientificName || "").split(" ")[0] || "");
+    if (!label) continue;
+    out.set(label, (out.get(label) || 0) + (Number(sp.count) || 0));
+  }
+  return out.size ? out : null;
+}
+
 /** The map fitted to the report's basin (highlighted) or country, with key and legend, as a PNG data URL. */
 async function captureReportMap(title: string, step: (pct: number, text: string) => void = () => {}): Promise<{ main: string; context: string }> {
   const map = state.mapInstance;
@@ -4401,9 +4520,17 @@ async function captureReportMap(title: string, step: (pct: number, text: string)
     updateChoropleth();
     await waitForIdle(map, 4000);
     step(72, "Taking the map picture…");
+    // 2026-12-13: in a basin's close-up, everything outside the basin is faded so its own records stand out
+    let mask: string[] = [];
+    if (r.kind === "basin") {
+      mask = addReportMask(map, r.level, r.props.hybas_id);
+      if (mask.length) await waitForIdle(map, 3000);
+    }
     const canvas = await captureMapCanvas(map);
+    for (const id of mask) if (map.getLayer(id)) map.removeLayer(id);
     const ratio = canvas.width / map.getCanvas().clientWidth;
-    const main = composeExport(canvas, ratio, title, true, manifest).toDataURL("image/png");
+    const keyOpts: ExportKeyOptions = r.kind === "basin" ? { groupCounts: basinGroupCounts(r.shard), countsLabel: "in this basin" } : {};
+    const main = composeExport(canvas, ratio, title, true, manifest, undefined, keyOpts).toDataURL("image/png");
     // 2026-12-13: and the basin among its surroundings: a view about four times as wide, same layers
     let context = "";
     const sbb = r.kind === "species" && r.row && Array.isArray(r.row.bbox) && r.row.bbox.length === 4 ? r.row.bbox : null;
@@ -4567,7 +4694,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     if (huc.length) scope.push(`USGS HUC-8: ${hucText(huc, 4)}. ${HUC_NOTE}`);
   }
   scope.push(`All GBIF records in release ${manifest.current_version} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
-  scope.push(`Map: the basin outlined in orange; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}.`);
+  scope.push(`Map: the basin outlined in orange, with everything outside it faded in the close-up; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}. The key under each map says what the dot colours mean.`);
   const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
