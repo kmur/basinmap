@@ -1039,6 +1039,7 @@ def build_release_from_download(
     # "far" in the tiles (hidden on the map by default), a count per species in each basin list, and the
     # build summary. A failure here only skips the flags.
     far_count = 0
+    far_idx: Dict[int, int] = {}  # 2026-12-13: flagged record positions (left out of country and state counts)
     far_species: Dict[str, int] = defaultdict(int)
     far_countries: Dict[str, int] = defaultdict(int)
     if flag_far_records:
@@ -1063,6 +1064,7 @@ def build_release_from_download(
                 if sk in species_totals:
                     species_totals[sk]["bbox"] = bb
             far_count = len(far)
+            far_idx = far
             log(f"far from their species' other records: {far_count:,} records flagged (hidden on the map by default; "
                 f"{sum(1 for k in far.values() if k == far_records.CAPTIVE):,} by aquarium/captive locality) "
                 f"({time.time() - t0:.0f} s)")
@@ -1158,6 +1160,9 @@ def build_release_from_download(
     for sk, tot in species_totals.items():
         if tot["iucn"] and not country_iucn.get(str(sk)):
             country_iucn[str(sk)] = tot["iucn"]
+    if far_idx:  # 2026-12-13: a species' countries leave out its far-off records, as its box does
+        dropped = far_records.drop_from_country_stats(country_stats, points, far_idx)
+        log(f"countries: {dropped:,} far-off records left out of the country counts")
     country_doc = build_country_summary(country_stats, country_iucn, THREATENED_IUCN, version)
     (staging_dir / "countries.json").write_text(
         json.dumps(country_doc, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
@@ -1174,8 +1179,11 @@ def build_release_from_download(
         for (_lon, _lat, props), rid in zip(points, which):  # the state on each record, for place filtering on the map
             if rid >= 0:
                 props["adm1"] = regions[rid]["key"]
-        states_doc = admin1_mod.build_states_summary(regions, state_rows, which, country_iucn, THREATENED_IUCN,
-                                                     version, admin1_near_km, how)
+        # 2026-12-13: far-off records keep their state on the map (place filters) but are left out of the counts
+        keep = [i for i in range(len(state_rows)) if i not in far_idx] if far_idx else None
+        states_doc = admin1_mod.build_states_summary(regions, [state_rows[i] for i in keep] if keep is not None else state_rows,
+                                                     [which[i] for i in keep] if keep is not None else which,
+                                                     country_iucn, THREATENED_IUCN, version, admin1_near_km, how)
         (staging_dir / "states.json").write_text(
             json.dumps(states_doc, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
         states_layer = {"path": f"/releases/{version}/states.json", "count": len(states_doc["states"]),

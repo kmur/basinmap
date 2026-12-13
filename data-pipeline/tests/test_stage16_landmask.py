@@ -329,6 +329,13 @@ class TestFarRecordFlags(TestIngestOffshoreAndFossils):
             if isinstance(d, dict):
                 shard_far += sum(int(sp.get("far", 0)) for sp in d.get("species", []))
         self.assertEqual(shard_far, 1, "the flagged record inside a basin is counted in that basin's list")
+        # 2026-12-13: countries leave flagged records out (as species boxes do); the records stay in the release
+        def country_records(version):
+            doc = json.loads((self.tmp_path / "r2" / "releases" / version / "countries.json").read_text())
+            return {c["code"]: sum(int(sp.get("count", 0)) for sp in c.get("species", [])) for c in doc["countries"]}
+        with_flags, without = country_records("v0.4.0-far"), country_records("v0.4.0-nofar")
+        self.assertEqual(sum(without.values()) - sum(with_flags.values()), c["far_records"], "each flagged record left out once")
+        self.assertEqual(m["counts"]["occurrences"], off["counts"]["occurrences"])
 
     def test_a_failing_check_never_fails_the_build(self) -> None:
         import far_records

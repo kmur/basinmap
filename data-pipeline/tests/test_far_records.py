@@ -75,6 +75,27 @@ class FarRecordsBoxTest(unittest.TestCase):
         self.assertAlmostEqual(e, 9.9)
 
 
+class FarRecordsCountriesTest(unittest.TestCase):
+    def test_country_counts_leave_flagged_records_out(self):
+        from countries import add_record
+        stats = {}
+        pts = []
+        for i in range(5):
+            add_record(stats, "CM", 10 + i * 0.1, 4, "EPI", "Epiplatys sexfasciatus", "Nothobranchiidae", 2000)
+            pts.append((10 + i * 0.1, 4, {"speciesKey": "EPI", "cc": "CM"}))
+        add_record(stats, "DE", 10.4, 51.1, "EPI", "Epiplatys sexfasciatus", "Nothobranchiidae", 2010)
+        pts.append((10.4, 51.1, {"speciesKey": "EPI", "cc": "DE"}))
+        add_record(stats, "DE", 10.5, 51.0, "ODD", "Other fish", "Fam", 2010)
+        pts.append((10.5, 51.0, {"speciesKey": "ODD", "cc": "DE"}))
+        n = fr.drop_from_country_stats(stats, pts, {5: fr.FAR})
+        self.assertEqual(n, 1)
+        self.assertNotIn("EPI", stats["DE"]["species"], "Germany no longer lists the stray species")
+        self.assertEqual(stats["DE"]["count"], 1, "Germany keeps its other record")
+        self.assertEqual(stats["CM"]["species"]["EPI"]["count"], 5)
+        fr.drop_from_country_stats(stats, pts, {6: fr.FAR})
+        self.assertNotIn("DE", stats, "a country left with no records is dropped")
+
+
 class FarRecordsInTilesTest(unittest.TestCase):
     """Flagged records stay out of the overview bins and keep "far" at record zooms."""
 

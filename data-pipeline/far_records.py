@@ -118,3 +118,30 @@ def bboxes_without(points: Sequence[Tuple[float, float, Dict[str, Any]]], flagge
             b[0], b[1], b[2], b[3] = min(b[0], lon), min(b[1], lat), max(b[2], lon), max(b[3], lat)
     return out
 
+
+
+def drop_from_country_stats(stats: Dict[str, Dict[str, Any]], points: Sequence[Tuple[float, float, Dict[str, Any]]],
+                            flagged: Dict[int, int]) -> int:
+    """2026-12-13: take flagged records out of the country summary (countries.add_record's ``stats``), so a species'
+    countries leave out a stray record far from its range, as its box does. The records stay in the release (shown
+    with "Show far-off records"). Returns the number of records taken out."""
+    n = 0
+    for i in flagged:
+        pr = points[i][2]
+        cc = str(pr.get("cc") or "").upper()
+        s = stats.get(cc)
+        if not s:
+            continue
+        s["count"] = max(0, int(s.get("count", 0)) - 1)
+        sk = pr.get("speciesKey")
+        sp = (s.get("species") or {}).get(sk) if sk not in (None, "", 0) else None
+        if sp is not None:
+            sp["count"] = int(sp.get("count", 0)) - 1
+            if sp["count"] <= 0:
+                del s["species"][sk]
+        elif s.get("no_species"):
+            s["no_species"] -= 1
+        if s["count"] <= 0:
+            del stats[cc]
+        n += 1
+    return n
