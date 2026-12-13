@@ -128,3 +128,36 @@ test("a full-size scan is analysed in reasonable time", () => {
   assert.equal(found.length, 400);
   assert.ok(ms < 8000, `${ms} ms`);
 });
+
+test("legend entries name the kinds they match, and labels beside marks are boxed (phase 3)", async () => {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const { cleanLabel, labelBox } = await import("../src/frontend/figuredetect.ts");
+  assert.equal(cleanLabel("  | T. quadratus_\n\nnoise"), "T. quadratus");
+  assert.equal(cleanLabel("\n— Salem Creek ."), "Salem Creek");
+  assert.equal(cleanLabel(""), "");
+  // synthetic: a framed legend with two kinds, plus symbols on the map, one with a place label
+  const { px, square, circle, line, word } = canvas(500, 300);
+  for (const [x, y] of [[60, 60], [120, 90], [200, 70], [90, 160]]) square(x, y, 5);
+  for (const [x, y] of [[300, 60], [260, 150], [330, 120]]) circle(x, y, 6, [200, 30, 30]);
+  word(214, 65, 6); // a place label right of the square at 200,70
+  line(340, 200, 480, 200); line(340, 290, 480, 290); line(340, 200, 340, 290); line(480, 200, 480, 290); // legend frame
+  square(360, 225, 5); word(374, 220, 7);
+  circle(360, 265, 6, [200, 30, 30]); word(374, 260, 5);
+  const r = findAll(analyse(px, 500, 300));
+  assert.equal(r.entries.length, 2);
+  const sq = r.groups.findIndex((g) => /square/.test(g.label)) + 1, ci = r.groups.findIndex((g) => /circle/.test(g.label)) + 1;
+  assert.deepEqual(r.entries.map((e) => e.group).sort(), [sq, ci].sort());
+  const top = r.entries.find((e) => e.box[1] < 240)!;
+  assert.equal(top.group, sq);
+  assert.ok(top.label[0] >= 366 && top.label[2] >= 374 + 6 * 8 - 4 && top.label[2] < 480, JSON.stringify(top.label));
+  const lab = r.found.filter((f) => f.label);
+  assert.equal(lab.length, 1);
+  assert.ok(Math.abs(lab[0].x - 200) < 2 && lab[0].label![0] > 205 && lab[0].label![2] < 270, JSON.stringify(lab[0]));
+  assert.equal(typeof labelBox, "function");
+  // the realistic figure, if it is around (made by the phase 2 browser test)
+  if (existsSync("/tmp/f2.raw")) {
+    const f2 = findAll(analyse(new Uint8ClampedArray(readFileSync("/tmp/f2.raw")), 1200, 960));
+    assert.equal(f2.entries.length, 4);
+    assert.ok(f2.entries.every((e) => e.group >= 1));
+  }
+});

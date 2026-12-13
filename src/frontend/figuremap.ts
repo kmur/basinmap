@@ -13,11 +13,15 @@ export interface Pair { px: number; py: number; lon: number; lat: number }
 export interface Tick { axis: "lon" | "lat"; p: number; value: number } // p: x for longitude ticks, y for latitude ticks
 
 export interface Fit {
-  kind: "affine" | "grid";
-  // lon = a*px + b*py + c ; lat = d*px + e*py + f
+  kind: "affine" | "grid" | "curved";
+  // lon = a*px + b*py + c ; lat = d*px + e*py + f (for "curved": the plain affine fit, kept for reference)
   a: number; b: number; c: number; d: number; e: number; f: number;
+  // "curved" (2026-12-12, phase 3): second-order polynomial in centred, scaled pixels u, v:
+  // lon = q[0] + q[1]u + q[2]v + q[3]u^2 + q[4]uv + q[5]v^2 ; lat = q[6..11] likewise
+  q?: number[]; mx?: number; my?: number; sc?: number;
   residualsKm: number[]; // per alignment point (empty for ticks)
   rmsKm: number;
+  looKm?: number; // leave-one-out error: each point predicted from the others (how well the fit generalises)
 }
 
 const R = 6371.0088;
@@ -43,7 +47,66 @@ function solve3(m: number[][], v: number[]): number[] | null {
 }
 
 export function toLonLat(fit: Fit, px: number, py: number): [number, number] {
+  if (fit.kind === "curved" && fit.q) {
+    const t = terms((px - (fit.mx || 0)) / (fit.sc || 1), (py - (fit.my || 0)) / (fit.sc || 1));
+    let lon = 0, lat = 0;
+    for (let k = 0; k < 6; k++) { lon += fit.q[k] * t[k]; lat += fit.q[6 + k] * t[k]; }
+    return [lon, lat];
+  }
   return [fit.a * px + fit.b * py + fit.c, fit.d * px + fit.e * py + fit.f];
+}
+
+function terms(u: number, v: number): number[] {
+  return [1, u, v, u * u, u * v, v * v];
+}
+
+/** Solve A x = b (n x n) by Gaussian elimination with partial pivoting; null when singular. */
+export function solveLinear(A: number[][], b: number[]): number[] | null {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((row, i) => row[n] / row[i]);
+}
+
+/** Second-order polynomial fit from 6+ alignment points (figures drawn in a curved projection). */
+export function fitCurved(pairs: Pair[]): Fit | null {
+  if (pairs.length < 6) return null;
+  const mx = pairs.reduce((s, p) => s + p.px, 0) / pairs.length;
+  const my = pairs.reduce((s, p) => s + p.py, 0) / pairs.length;
+  const sc = Math.max(1, ...pairs.map((p) => Math.max(Math.abs(p.px - mx), Math.abs(p.py - my))));
+  const T = pairs.map((p) => terms((p.px - mx) / sc, (p.py - my) / sc));
+  const A = Array.from({ length: 6 }, (_, i) => Array.from({ length: 6 }, (_, j) => T.reduce((s, t) => s + t[i] * t[j], 0)));
+  const bl = Array.from({ length: 6 }, (_, i) => T.reduce((s, t, k) => s + t[i] * pairs[k].lon, 0));
+  const bt = Array.from({ length: 6 }, (_, i) => T.reduce((s, t, k) => s + t[i] * pairs[k].lat, 0));
+  const ql = solveLinear(A, bl);
+  const qt = solveLinear(A, bt);
+  const aff = fitAffine(pairs);
+  if (!ql || !qt || !aff) return null;
+  const fit: Fit = { kind: "curved", a: aff.a, b: aff.b, c: aff.c, d: aff.d, e: aff.e, f: aff.f, q: [...ql, ...qt], mx, my, sc,
+    residualsKm: [], rmsKm: 0 };
+  return withResiduals(fit, pairs);
+}
+
+/** Leave-one-out error in km: each point predicted by a fit made without it. */
+export function leaveOneOutKm(pairs: Pair[], fitter: (p: Pair[]) => Fit | null): number {
+  const errs: number[] = [];
+  pairs.forEach((p, i) => {
+    const f = fitter(pairs.filter((_, k) => k !== i));
+    if (!f) return;
+    const [lon, lat] = toLonLat(f, p.px, p.py);
+    errs.push(haversineKm(lon, lat, p.lon, p.lat));
+  });
+  return errs.length ? Math.sqrt(errs.reduce((s, e) => s + e * e, 0) / errs.length) : Infinity;
 }
 
 function withResiduals(fit: Fit, pairs: Pair[]): Fit {
@@ -96,6 +159,16 @@ export function fitTicks(ticks: Tick[]): Fit | null {
 
 /** The best fit for what the user gave: 3+ points, else ticks, else 2 points (grid). */
 export function bestFit(pairs: Pair[], ticks: Tick[]): Fit | null {
+  // 7+ points: a curved fit (projected maps) when it predicts left-out points clearly better than a flat one
+  if (pairs.length >= 7) {
+    const flat = fitAffine(pairs);
+    const curved = fitCurved(pairs);
+    if (flat && curved) {
+      flat.looKm = leaveOneOutKm(pairs, fitAffine);
+      curved.looKm = leaveOneOutKm(pairs, fitCurved);
+      return curved.looKm < 0.7 * flat.looKm && flat.looKm > 0.5 ? curved : flat;
+    }
+  }
   if (pairs.length >= 3) return fitAffine(pairs);
   const t = fitTicks(ticks);
   if (t) return t;
@@ -143,24 +216,31 @@ export function paperToAlpha(data: Uint8ClampedArray, threshold = 235): Uint8Cla
   return data;
 }
 
-export interface Mark { x: number; y: number; sp: number; doubt?: boolean; why?: string } // figure pixels; species 1..9; doubtful finds
+export interface Mark { x: number; y: number; sp: number; doubt?: boolean; why?: string; // figure pixels; species 1..9; doubtful finds
+  label?: [number, number, number, number]; // box of the text beside it (figure pixels), when it has one
+  loc?: string; // that text, read by text recognition and checked or edited by the user
+}
 
 /** The placed points as a table for Your localities (tab-separated, with a header row). */
 export function marksToTable(marks: Mark[], names: string[], fit: Fit, precisionKm: number, citation: string, how: string): string {
-  const head = ["species", "decimalLatitude", "decimalLongitude", "coordinateUncertaintyInMeters", "associatedReferences", "georeferenceProtocol", "notes"];
+  const withLoc = marks.some((m) => m.loc && m.loc.trim());
+  const head = ["species", "decimalLatitude", "decimalLongitude", ...(withLoc ? ["locality"] : []), "coordinateUncertaintyInMeters", "associatedReferences", "georeferenceProtocol", "notes"];
   const clean = (s: string) => String(s || "").replace(/[\t\r\n]+/g, " ").trim();
   const lines = [head.join("\t")];
   marks.forEach((m, i) => {
     const [lon, lat] = toLonLat(fit, m.x, m.y);
     const unc = uncertaintyM(precisionKm, fit.rmsKm, pixelKm(fit, m.x, m.y));
-    lines.push([clean(names[m.sp - 1] || `Species ${m.sp}`), lat.toFixed(5), lon.toFixed(5), String(unc), clean(citation),
-      clean(how), `figure mark ${i + 1} at pixel ${Math.round(m.x)}, ${Math.round(m.y)}`].join("\t"));
+    const note = `figure mark ${i + 1} at pixel ${Math.round(m.x)}, ${Math.round(m.y)}${m.loc && m.loc.trim() ? "; locality as labelled on the figure" : ""}`;
+    lines.push([clean(names[m.sp - 1] || `Species ${m.sp}`), lat.toFixed(5), lon.toFixed(5), ...(withLoc ? [clean(m.loc || "")] : []), String(unc), clean(citation),
+      clean(how), note].join("\t"));
   });
   return lines.join("\n") + "\n";
 }
 
 export function howText(fit: Fit, precisionLabel: string, n: number): string {
-  const by = fit.kind === "affine" ? `${n} alignment points (typical error ±${fit.rmsKm < 1 ? fit.rmsKm.toFixed(2) : fit.rmsKm.toFixed(1)} km)`
+  const err = `typical error ±${fit.rmsKm < 1 ? fit.rmsKm.toFixed(2) : fit.rmsKm.toFixed(1)} km`;
+  const by = fit.kind === "curved" ? `${n} alignment points with a curved fit for a projected map (${err})`
+    : fit.kind === "affine" ? `${n} alignment points (${err})`
     : n >= 2 ? `${n} alignment points without rotation` : "tick marks on the figure's edge";
   return `Placed from a published map with basinmap.org: figure aligned by ${by}; ${precisionLabel.toLowerCase()}`;
 }

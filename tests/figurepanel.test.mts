@@ -20,3 +20,12 @@ test("work files are read field by field and never carry the image", () => {
   assert.equal(parseWork(JSON.stringify({ ...good, image: { w: 0, h: 5 } })), null);
   assert.equal(parseWork(JSON.stringify({ ...good, precision: "<script>" }))!.precision, "town");
 });
+
+test("work files keep localities read from labels, checked", () => {
+  const d = { schema: "basinmap-figure-work/1", image: { name: "f.png", w: 100, h: 100 },
+    marks: [{ x: 1, y: 2, sp: 1, label: [5, 0, 40, 8], loc: "Salem Creek" }, { x: 3, y: 3, sp: 1, label: ["a", 1, 2, 3], loc: 7 }] };
+  const w = parseWork(JSON.stringify(d))!;
+  assert.deepEqual(w.marks[0].label, [5, 0, 40, 8]);
+  assert.equal(w.marks[0].loc, "Salem Creek");
+  assert.ok(!("label" in w.marks[1]) && !("loc" in w.marks[1]));
+});

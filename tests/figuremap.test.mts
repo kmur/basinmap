@@ -62,3 +62,41 @@ test("corners, paper removal and the table for Your localities", () => {
   assert.match(lines[1][5], /3 alignment points \(typical error ±0.00 km\); town-level map/);
   assert.ok(haversineKm(0, 0, 1, 0) > 111 && haversineKm(0, 0, 1, 0) < 111.4);
 });
+
+test("a figure in a Lambert conic projection: the curved fit is chosen and is far closer (phase 3)", async () => {
+  const F = await import("../src/frontend/figuremap.ts");
+  const rad = Math.PI / 180, p1 = 30 * rad, p2 = 60 * rad, lat0 = 45 * rad, lon0 = 15 * rad;
+  const n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(Math.tan(Math.PI / 4 + p2 / 2) / Math.tan(Math.PI / 4 + p1 / 2));
+  const Fc = Math.cos(p1) * Math.tan(Math.PI / 4 + p1 / 2) ** n / n;
+  const rho = (lat: number) => Fc / Math.tan(Math.PI / 4 + lat / 2) ** n;
+  const proj = (lon: number, lat: number) => { const r = rho(lat * rad), th = n * (lon * rad - lon0);
+    return { px: 400 + 1800 * r * Math.sin(th), py: 300 - 1800 * (rho(lat0) - r * Math.cos(th)) }; };
+  const pairs = [];
+  for (const lon of [-5, 5, 15, 25, 35]) for (const lat of [36, 46, 56]) pairs.push({ ...proj(lon, lat), lon, lat });
+  const fit = F.bestFit(pairs, [])!;
+  assert.equal(fit.kind, "curved");
+  const flat = F.fitAffine(pairs)!;
+  const test = proj(20, 52); // a locality between the alignment points
+  const [lonC, latC] = F.toLonLat(fit, test.px, test.py);
+  const [lonF, latF] = F.toLonLat(flat, test.px, test.py);
+  const eC = F.haversineKm(lonC, latC, 20, 52), eF = F.haversineKm(lonF, latF, 20, 52);
+  assert.ok(eC < eF / 3 && eC < 15, `curved ${eC.toFixed(1)} km, flat ${eF.toFixed(1)} km`);
+  assert.match(F.howText(fit, "Sketch map", 15), /curved fit for a projected map/);
+  // a plain grid figure stays flat: the curved fit does not predict left-out points better
+  const grid = [];
+  for (const lon of [-14, -12, -10, -8]) for (const lat of [5, 7, 9]) grid.push({ px: (lon + 14) * 125, py: (11 - lat) * 800 / 7, lon, lat });
+  assert.equal(F.bestFit(grid, [])!.kind, "affine");
+  assert.equal(F.solveLinear([[0, 0], [0, 0]], [1, 1]), null);
+});
+
+test("localities read from labels go in a locality column, only when there are any", async () => {
+  const F = await import("../src/frontend/figuremap.ts");
+  const fit = F.fitGrid(0, 10, 100, 11, 0, 50, 100, 49)!;
+  const plain = F.marksToTable([{ x: 10, y: 10, sp: 1 }], ["A b"], fit, 5, "Ref", "how");
+  assert.ok(!plain.split("\n")[0].includes("locality"));
+  const t = F.marksToTable([{ x: 10, y: 10, sp: 1, loc: "Salem\tCreek" }, { x: 20, y: 20, sp: 1 }], ["A b"], fit, 5, "Ref", "how").trim().split("\n");
+  assert.equal(t[0].split("\t")[3], "locality");
+  assert.equal(t[1].split("\t")[3], "Salem Creek");
+  assert.equal(t[2].split("\t")[3], "");
+  assert.match(t[1], /locality as labelled on the figure/);
+});

@@ -7,10 +7,16 @@ import { bestFit, corners, howText, marksToTable, paperToAlpha, PRECISIONS } fro
 import type { Fit, Mark, Pair, Tick } from "./figuremap.ts";
 import { parseCoordinate, parsePair } from "./localities.ts";
 import { KEY_PALETTE } from "./explore.ts";
-import { analyse, findAll, findLike, groupLabel, notMarked, pieceAt } from "./figuredetect.ts";
-import type { Desc } from "./figuredetect.ts";
+import { analyse, cleanLabel, findAll, findLike, groupLabel, notMarked, pieceAt } from "./figuredetect.ts";
+import type { Box, Desc, LegendEntry } from "./figuredetect.ts";
 
 const WORK_SCHEMA = "basinmap-figure-work/1";
+// Phase 3 libraries, loaded from jsdelivr only when used (pinned versions; the figure never leaves the browser:
+// these are code downloads, nothing is sent)
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs";
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
+const TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+const PDF_MAX_PX = 3000;
 const MAX_ANALYSE_PX = 25_000_000;
 
 const MAX_BYTES = 60 * 1024 * 1024;
@@ -38,7 +44,7 @@ interface WS {
   marks: Mark[];
   names: string[];
   sp: number;
-  mode: "align" | "tick" | "mark" | "like" | "pan";
+  mode: "align" | "tick" | "mark" | "like" | "pan" | "crop";
   pending: { x: number; y: number; kind: "pair" | "tick" } | null;
   view: { s: number; ox: number; oy: number };
   undo: string[];
@@ -53,13 +59,18 @@ interface WS {
   hints: string[]; // per species: the kind of symbol "Find all" grouped ("black squares")
   findNote: string;
   workFor: { name: string; w: number; h: number } | null; // a work file opened before its figure
+  pdf: { doc: any; name: string; pages: number; page: number } | null; // a PDF the figure is taken from
+  crop: { x0: number; y0: number; x1: number; y1: number } | null; // the box being dragged in crop mode (figure pixels)
+  ocrNote: string;
+  entries: LegendEntry[]; // legend symbols with their label boxes (figure pixels), from Find all symbols
+  reading: boolean;
 }
 
 const ws: WS = {
   citation: "", unknown: false, credit: "", img: null, url: "", name: "", w: 0, h: 0, pairs: [], ticks: [], marks: [],
   names: ["Species 1"], sp: 1, mode: "align", pending: null, view: { s: 1, ox: 0, oy: 0 }, undo: [], precision: "town", fit: null,
   overlay: { on: false, opacity: 0.6, paper: true, url: "", paperUrl: "" }, picking: false, placedText: "", confirmReplace: false,
-  descs: null, scale: 1, hints: [], findNote: "", workFor: null,
+  descs: null, scale: 1, hints: [], findNote: "", workFor: null, pdf: null, crop: null, ocrNote: "", entries: [], reading: false,
 };
 let hooks: Hooks | null = null;
 let root: HTMLElement | null = null;
@@ -151,6 +162,11 @@ function renderSide(): void {
   const tickRows = ws.ticks.map((t, i) => `<li>${t.axis === "lon" ? "Longitude" : "Latitude"} ${t.value} at ${t.axis === "lon" ? "x" : "y"} ${Math.round(t.p)}
       <button type="button" class="link-btn" data-del-tick="${i}">remove</button></li>`).join("");
   const counts = ws.names.map((_, k) => ws.marks.filter((m) => m.sp === k + 1).length);
+  const labelledMarks = ws.marks.filter((m) => m.label).length;
+  const readable = ws.entries.length > 0 || labelledMarks > 0;
+  const locMarks = ws.marks.map((m, i) => [m, i] as [Mark, number]).filter(([m]) => m.loc !== undefined);
+  const locRows = locMarks.map(([m, i]) => `<li><span class="fig-dot" style="background:${colour(m.sp)}"></span>
+    <input type="text" data-mark-loc="${i}" value="${esc(m.loc)}" aria-label="Locality of mark ${i + 1}" /></li>`).join("");
   const doubtful = ws.marks.filter((m) => m.doubt).length;
   const checks = qualityChecks();
   side.innerHTML = `
@@ -162,6 +178,13 @@ function renderSide(): void {
       <input id="fig-credit" type="text" value="${esc(ws.credit)}" />
       <label class="btn btn-small${okSource ? "" : " disabled"}" for="fig-file">${hasImg ? "Use another image" : "Add figure image"}</label>
       <input id="fig-file" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only"${okSource ? "" : " disabled"} />
+      <label class="btn btn-small btn-ghost${okSource ? "" : " disabled"}" for="fig-pdf">From a PDF page</label>
+      <input id="fig-pdf" type="file" accept="application/pdf,.pdf" class="sr-only"${okSource ? "" : " disabled"} />
+      ${ws.pdf ? `<div class="fig-pdf-row"><label for="fig-pdf-page">Page</label>
+        <input id="fig-pdf-page" type="number" min="1" max="${ws.pdf.pages}" value="${ws.pdf.page}" />
+        <span class="muted">of ${ws.pdf.pages}</span> <button type="button" class="btn btn-small" id="fig-pdf-show">Show page</button></div>` : ""}
+      ${hasImg ? `<button type="button" class="btn btn-small${ws.mode === "crop" ? " btn-primary" : " btn-ghost"}" id="fig-crop" aria-pressed="${ws.mode === "crop"}">Crop to the figure</button>
+        ${ws.mode === "crop" ? `<p class="muted-note">Drag a box around the map on the figure; let go to crop.${ws.pairs.length || ws.marks.length ? " Cropping clears the alignment and marks." : ""}</p>` : ""}` : ""}
       <p class="muted-note">${hasImg ? `${esc(ws.name)} · ${ws.w} × ${ws.h} px` : okSource ? "PNG, JPEG or WebP, up to 60 MB." : "Write the citation first (or tick Source unknown)."}</p>
       ${ws.workFor && !hasImg ? `<p class="loc-bad">Work file opened: add the same figure (${esc(ws.workFor.name)}, ${ws.workFor.w} × ${ws.workFor.h} px) to continue.</p>` : ""}
       <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="fig-save-work"${hasImg && (ws.pairs.length || ws.ticks.length || ws.marks.length) ? "" : " disabled"}
@@ -179,7 +202,8 @@ function renderSide(): void {
       ${ws.pending ? pendingForm() : ""}
       ${pairRows ? `<ol class="fig-list">${pairRows}</ol>` : ""}
       ${tickRows ? `<ul class="fig-list">${tickRows}</ul>` : ""}
-      <p>${fit ? `<strong>Aligned</strong> ${fit.kind === "affine" ? `by ${ws.pairs.length} points, typical error ±${fmtKm(fit.rmsKm)}` : ws.pairs.length === 2 ? "by 2 points (no rotation)" : "by tick marks"}.`
+      <p>${fit ? `<strong>Aligned</strong> ${fit.kind === "curved" ? `by ${ws.pairs.length} points with a curved fit (the figure looks projected), typical error ±${fmtKm(fit.rmsKm)}`
+        : fit.kind === "affine" ? `by ${ws.pairs.length} points, typical error ±${fmtKm(fit.rmsKm)}` : ws.pairs.length === 2 ? "by 2 points (no rotation)" : "by tick marks"}.`
         : `<span class="muted">Not aligned yet: ${ws.pairs.length} point${ws.pairs.length === 1 ? "" : "s"}, ${ws.ticks.length} tick${ws.ticks.length === 1 ? "" : "s"}.</span>`}</p>
       ${fit ? `<button type="button" class="btn btn-small" id="fig-check">Check on the map</button>` : ""}
     </section>
@@ -195,7 +219,13 @@ function renderSide(): void {
         <input type="text" data-sp-name="${k + 1}" value="${esc(n)}" aria-label="Name of species ${k + 1}"${ws.hints[k] ? ` title="${esc(ws.hints[k])}"` : ""} />
         <span class="muted">${counts[k]} mark${counts[k] === 1 ? "" : "s"}${ws.hints[k] ? ` · ${esc(ws.hints[k])}` : ""}</span></li>`).join("")}</ol>
       ${ws.names.length < 9 ? `<button type="button" class="btn btn-small btn-ghost" id="fig-add-sp">Add a species</button>` : ""}
-      ${doubtful ? `<div class="fig-doubt"><p><strong>${doubtful} mark${doubtful === 1 ? "" : "s"} to check</strong> (dashed): ${esc(doubtReasons())}.
+      ${readable ? `<div class="fig-read"><button type="button" class="btn btn-small" id="fig-read"${ws.reading ? " disabled" : ""}
+        title="Text recognition in this browser: the figure is not sent anywhere">${ws.reading ? "Reading…" : "Read the legend and labels"}</button>
+        <span class="muted">${ws.entries.length ? `${ws.entries.length} legend entr${ws.entries.length === 1 ? "y" : "ies"}` : ""}${ws.entries.length && labelledMarks ? ", " : ""}${labelledMarks ? `${labelledMarks} labelled mark${labelledMarks === 1 ? "" : "s"}` : ""}</span></div>` : ""}
+      ${ws.ocrNote ? `<p class="muted-note" aria-live="polite">${esc(ws.ocrNote)}</p>` : ""}
+      ${locRows ? `<details class="fig-locs" open><summary>Localities from labels (${locMarks.length})</summary>
+        <p class="muted-note">Read by text recognition: correct any mistakes. Empty ones are left blank.</p><ol class="fig-list">${locRows}</ol></details>` : ""}
+      ${doubtful ? `<div class="fig-doubt"><p><strong>${doubtful} mark${doubtful === 1 ? "" : "s"} to check</strong> (dashed): ${esc(doubtReasons().replace(/\?$/, ""))}.
         Click a dashed mark to accept it, or right-click to remove it.</p>
         <div class="btn-row"><button type="button" class="btn btn-small" id="fig-next-doubt">Show the next one</button>
         <button type="button" class="btn btn-small btn-ghost" id="fig-accept-doubt">Accept all</button>
@@ -249,7 +279,10 @@ function bindSide(): void {
   });
   on("fig-unknown", "change", (e: any) => { ws.unknown = Boolean(e.target.checked); renderSide(); });
   on("fig-credit", "input", (e: any) => { ws.credit = String(e.target.value || "").slice(0, 200); });
-  on("fig-file", "change", (e: any) => { const f = e.target.files && e.target.files[0]; if (f) void loadImage(f); });
+  on("fig-file", "change", (e: any) => { const f = e.target.files && e.target.files[0]; if (f) { ws.pdf = null; void loadImage(f); } });
+  on("fig-pdf", "change", (e: any) => { const f = e.target.files && e.target.files[0]; if (f) void openPdf(f); });
+  on("fig-pdf-show", "click", () => { const n = Number(($("fig-pdf-page") || {}).value || 1); void showPdfPage(n); });
+  on("fig-crop", "click", () => { ws.mode = ws.mode === "crop" ? "pan" : "crop"; ws.crop = null; renderSide(); draw(); });
   side.querySelectorAll("[data-mode]").forEach((b: any) => b.addEventListener("click", () => { ws.mode = b.dataset.mode; ws.pending = null; renderSide(); draw(); }));
   side.querySelectorAll("[data-del-pair]").forEach((b: any) => b.addEventListener("click", () => { snapshot(); ws.pairs.splice(Number(b.dataset.delPair), 1); refit(); renderSide(); draw(); }));
   side.querySelectorAll("[data-del-tick]").forEach((b: any) => b.addEventListener("click", () => { snapshot(); ws.ticks.splice(Number(b.dataset.delTick), 1); refit(); renderSide(); draw(); }));
@@ -269,6 +302,11 @@ function bindSide(): void {
   on("fig-place-add", "click", () => place(true, true));
   on("fig-like", "click", () => { ws.mode = ws.mode === "like" ? "mark" : "like"; renderSide(); });
   on("fig-all", "click", () => findAllSymbols());
+  on("fig-read", "click", () => { void readLabels(); });
+  side.querySelectorAll("[data-mark-loc]").forEach((i: any) => i.addEventListener("input", () => {
+    const m = ws.marks[Number(i.dataset.markLoc)];
+    if (m) m.loc = String(i.value || "").slice(0, 120);
+  }));
   on("fig-next-doubt", "click", () => showNextDoubt());
   on("fig-accept-doubt", "click", () => { snapshot(); ws.marks.forEach((m) => { m.doubt = false; m.why = ""; }); draw(); renderSide(); });
   on("fig-drop-doubt", "click", () => { snapshot(); ws.marks = ws.marks.filter((m) => !m.doubt); draw(); renderSide(); });
@@ -392,6 +430,12 @@ function draw(): void {
     else { g.moveTo(ws.view.ox, y); g.lineTo(ws.view.ox + ws.w * ws.view.s, y); }
     g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]);
   });
+  if (ws.crop) {
+    const [x0, y0] = toScreen(Math.min(ws.crop.x0, ws.crop.x1), Math.min(ws.crop.y0, ws.crop.y1));
+    const [x1, y1] = toScreen(Math.max(ws.crop.x0, ws.crop.x1), Math.max(ws.crop.y0, ws.crop.y1));
+    g.fillStyle = "rgba(37, 99, 235, 0.12)"; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]);
+  }
   if (ws.pending) {
     const [x, y] = toScreen(ws.pending.x, ws.pending.y);
     g.strokeStyle = "#2563eb"; g.lineWidth = 2; cross(g, x, y, 12);
@@ -435,11 +479,23 @@ function wireCanvas(c: HTMLCanvasElement): void {
     if (!ws.img || e.button !== 0) return;
     c.setPointerCapture(e.pointerId);
     const [sx, sy] = pos(e);
+    if (ws.mode === "crop") {
+      const [ix, iy] = toImage(sx, sy);
+      ws.crop = { x0: clampX(ix), y0: clampY(iy), x1: clampX(ix), y1: clampY(iy) };
+      down = null;
+      return;
+    }
     const mark = ws.mode === "mark" || ws.mode === "like" ? hitMark(sx, sy) : -1;
     if (mark >= 0) snapshot();
     down = { x: sx, y: sy, ox: ws.view.ox, oy: ws.view.oy, mark, moved: false };
   });
   c.addEventListener("pointermove", (e: any) => {
+    if (ws.mode === "crop" && ws.crop && e.buttons === 1) {
+      const [ix, iy] = toImage(...pos(e));
+      ws.crop.x1 = clampX(ix); ws.crop.y1 = clampY(iy);
+      draw();
+      return;
+    }
     if (!down) return;
     const [sx, sy] = pos(e);
     if (Math.hypot(sx - down.x, sy - down.y) > 4) down.moved = true;
@@ -454,6 +510,7 @@ function wireCanvas(c: HTMLCanvasElement): void {
     draw();
   });
   c.addEventListener("pointerup", (e: any) => {
+    if (ws.mode === "crop" && ws.crop) { void cropTo(ws.crop); ws.crop = null; return; }
     if (!down) return;
     const d = down;
     down = null;
@@ -500,7 +557,7 @@ function onKey(e: any): void {
   if (e.key === "Escape") { e.stopPropagation(); if (ws.pending) { ws.pending = null; renderSide(); draw(); } else close(); }
 }
 
-async function loadImage(f: File): Promise<void> {
+async function loadImage(f: File | Blob, name?: string): Promise<void> {
   if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { note("Use a PNG, JPEG or WebP image."); return; }
   if (f.size > MAX_BYTES) { note("That image is over 60 MB."); return; }
   if (ws.url) URL.revokeObjectURL(ws.url);
@@ -510,8 +567,8 @@ async function loadImage(f: File): Promise<void> {
   img.src = url;
   try { await img.decode(); } catch (_e) { note("The image could not be read."); URL.revokeObjectURL(url); return; }
   const keep = ws.workFor && ws.workFor.w === img.naturalWidth && ws.workFor.h === img.naturalHeight;
-  ws.img = img; ws.url = url; ws.name = f.name.slice(0, 120); ws.w = img.naturalWidth; ws.h = img.naturalHeight;
-  ws.descs = null; ws.findNote = "";
+  ws.img = img; ws.url = url; ws.name = String(name || (f as any).name || "figure").slice(0, 120); ws.w = img.naturalWidth; ws.h = img.naturalHeight;
+  ws.descs = null; ws.findNote = ""; ws.entries = []; ws.ocrNote = "";
   if (keep) { ws.workFor = null; ws.undo = []; ws.pending = null; refit(); } // the work file's marks belong to this figure
   else { ws.pairs = []; ws.ticks = []; ws.marks = []; ws.undo = []; ws.fit = null; ws.pending = null; ws.placedText = ""; ws.hints = []; ws.workFor = null; }
   ws.overlay.url = ""; ws.overlay.paperUrl = "";
@@ -560,7 +617,9 @@ function findLikeAt(ix: number, iy: number): void {
 
 function findAllSymbols(): void {
   const descs = descriptions();
-  const { found, groups, legend } = findAll(descs);
+  const { found, groups, legend, entries } = findAll(descs);
+  const fig = (b: Box): [number, number, number, number] => [b[0] / ws.scale, b[1] / ws.scale, b[2] / ws.scale, b[3] / ws.scale];
+  ws.entries = entries.filter((e) => e.group >= 1 && e.group <= 9).map((e) => ({ ...e, box: fig(e.box), label: fig(e.label) }));
   if (!found.length) { ws.findNote = "No symbols found. Try Find like this on one symbol, or mark them by hand."; renderSide(); return; }
   snapshot();
   const keep = groups.slice(0, 9);
@@ -568,7 +627,7 @@ function findAllSymbols(): void {
   ws.names = keep.map((g, i) => (ws.names[i] && !/^Species \d+$/.test(ws.names[i]) ? ws.names[i] : `Species ${i + 1}`));
   ws.hints = keep.map((g) => g.label);
   const fresh = notMarked(found.filter((f) => f.group <= 9).map((f) => ({ ...f, ...toFigure(f) })), ws.marks);
-  for (const f of fresh) ws.marks.push({ x: f.x, y: f.y, sp: f.group, doubt: f.doubt, why: f.why });
+  for (const f of fresh) ws.marks.push({ x: f.x, y: f.y, sp: f.group, doubt: f.doubt, why: f.why, ...(f.label ? { label: fig(f.label) } : {}) });
   const d = fresh.filter((f) => f.doubt).length;
   ws.findNote = `Found ${fresh.length} symbols of ${keep.length} kind${keep.length === 1 ? "" : "s"}${groups.length > 9 ? ` (${groups.length - 9} more kinds left out: mark them with Find like this)` : ""}${d ? `; ${d} to check` : ""}. Name each species below; letters, lines and borders are left out${legend ? `, and so are ${legend} symbols in what looks like the legend box` : ""}.`;
   ws.mode = "mark";
@@ -598,6 +657,7 @@ function qualityChecks(): string[] {
   const out: string[] = [];
   const d = ws.marks.filter((m) => m.doubt).length;
   if (d) out.push(`${d} dashed mark${d === 1 ? "" : "s"} not checked yet (they are placed too if you go on).`);
+  if (ws.ocrNote && /^Read /.test(ws.ocrNote)) out.push("Names and localities were read by text recognition: check their spelling against the figure.");
   const fit = ws.fit;
   if (fit && fit.kind === "affine" && ws.pairs.length >= 4) {
     fit.residualsKm.forEach((r, i) => { if (r > Math.max(5, 3 * fit.rmsKm)) out.push(`Alignment point ${i + 1} is ${r.toFixed(1)} km off the others' fit: check it or remove it.`); });
@@ -639,7 +699,9 @@ export function parseWork(text: string): any | null {
     ticks: (Array.isArray(d.ticks) ? d.ticks : []).map((t: any) => ({ axis: t.axis === "lat" ? "lat" : "lon", p: num(t.p), value: num(t.value) }))
       .filter((t: any) => Number.isFinite(t.p) && Number.isFinite(t.value)).slice(0, 8),
     marks: (Array.isArray(d.marks) ? d.marks : []).map((m: any) => ({ x: num(m.x), y: num(m.y), sp: Math.min(9, Math.max(1, Math.round(num(m.sp)) || 1)),
-      doubt: Boolean(m.doubt), why: String(m.why || "").slice(0, 60) })).filter((m: any) => inImg(m.x, m.y)).slice(0, 20000),
+      doubt: Boolean(m.doubt), why: String(m.why || "").slice(0, 60),
+      ...(Array.isArray(m.label) && m.label.length === 4 && m.label.every((v: any) => Number.isFinite(Number(v))) ? { label: m.label.map(Number) } : {}),
+      ...(typeof m.loc === "string" ? { loc: m.loc.slice(0, 120) } : {}) })).filter((m: any) => inImg(m.x, m.y)).slice(0, 20000),
     names: (Array.isArray(d.names) ? d.names : []).map((n: any) => String(n || "").slice(0, 120)).slice(0, 9),
     hints: (Array.isArray(d.hints) ? d.hints : []).map((n: any) => String(n || "").slice(0, 60)).slice(0, 9),
     precision: PRECISIONS.some((p) => p.id === d.precision) ? d.precision : "town",
@@ -658,6 +720,146 @@ async function openWork(f: File): Promise<void> {
   ws.findNote = same ? `Opened the work file: ${w.marks.length} marks.` : "";
   draw();
   renderSide();
+}
+
+// --- PDF pages and cropping (phase 3) ------------------------------------------------------------------------
+
+let pdfjs: any = null;
+async function loadPdfjs(): Promise<any> {
+  if (pdfjs) return pdfjs;
+  const mod: any = await import(PDFJS);
+  // a worker cannot be started from another site directly; a local module that imports it can
+  const shim = URL.createObjectURL(new Blob([`import "${PDFJS_WORKER}";`], { type: "text/javascript" }));
+  mod.GlobalWorkerOptions.workerSrc = shim;
+  pdfjs = mod;
+  return mod;
+}
+
+async function openPdf(f: File): Promise<void> {
+  if (f.size > MAX_BYTES * 2) { note("That PDF is over 120 MB."); return; }
+  note("Opening the PDF (the PDF reader loads once, about 1 MB)…");
+  try {
+    const lib = await loadPdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    ws.pdf = { doc, name: f.name.slice(0, 100), pages: doc.numPages, page: 1 };
+    renderSide();
+    await showPdfPage(1);
+  } catch (err: any) {
+    ws.pdf = null;
+    renderSide();
+    note(`The PDF could not be opened${err && err.message ? `: ${String(err.message).slice(0, 120)}` : ""}.`);
+  }
+}
+
+async function showPdfPage(n: number): Promise<void> {
+  if (!ws.pdf) return;
+  const page = Math.min(ws.pdf.pages, Math.max(1, Math.round(n) || 1));
+  ws.pdf.page = page;
+  const pg = await ws.pdf.doc.getPage(page);
+  const base = pg.getViewport({ scale: 1 });
+  const scale = Math.min(6, PDF_MAX_PX / Math.max(base.width, base.height));
+  const viewport = pg.getViewport({ scale });
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(viewport.width); cv.height = Math.round(viewport.height);
+  const g = cv.getContext("2d")!;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  await pg.render({ canvas: cv, canvasContext: g, viewport }).promise;
+  const blob: Blob = await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("render"))), "image/png"));
+  await loadImage(blob, `${ws.pdf.name}, page ${page}`);
+  ws.mode = "crop";
+  renderSide();
+  note(`Page ${page} shown. Drag a box around the map to crop to it.`);
+}
+
+/** Replace the figure by a part of it (cropping a PDF page or a scan to the map). */
+async function cropTo(r: { x0: number; y0: number; x1: number; y1: number }): Promise<void> {
+  if (!ws.img) return;
+  const x0 = Math.floor(Math.min(r.x0, r.x1)), y0 = Math.floor(Math.min(r.y0, r.y1));
+  const w = Math.ceil(Math.abs(r.x1 - r.x0)), h = Math.ceil(Math.abs(r.y1 - r.y0));
+  if (w < 40 || h < 40) { ws.mode = "crop"; draw(); note("Drag a larger box around the map."); return; }
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  cv.getContext("2d")!.drawImage(ws.img, x0, y0, w, h, 0, 0, w, h);
+  const blob: Blob = await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("crop"))), "image/png"));
+  const name = `${ws.name.replace(/, cropped$/, "")}, cropped`;
+  ws.workFor = null;
+  await loadImage(blob, name);
+  ws.mode = "align";
+  renderSide();
+  note(`Cropped to ${w} × ${h} px. Now line it up with the map.`);
+}
+
+// --- reading the legend and labels (phase 3) -----------------------------------------------------------------
+
+let ocrWorker: Promise<any> | null = null;
+function loadScript(src: string): Promise<void> {
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src; s.async = true; s.crossOrigin = "anonymous";
+    s.onload = () => res(); s.onerror = () => rej(new Error(`could not load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+function textReader(): Promise<any> {
+  if (!ocrWorker) {
+    ocrWorker = (async () => {
+      if (!(window as any).Tesseract) await loadScript(TESSERACT);
+      const w = await (window as any).Tesseract.createWorker("eng", 1);
+      await w.setParameters({ tessedit_pageseg_mode: "7" }); // one line of text
+      return w;
+    })();
+    ocrWorker.catch(() => { ocrWorker = null; });
+  }
+  return ocrWorker;
+}
+
+/** A box of the figure, enlarged (small print reads better larger) on white. */
+function cropCanvas(b: number[]): HTMLCanvasElement {
+  const x0 = Math.max(0, Math.floor(b[0])), y0 = Math.max(0, Math.floor(b[1]));
+  const w = Math.max(1, Math.min(ws.w, Math.ceil(b[2])) - x0), h = Math.max(1, Math.min(ws.h, Math.ceil(b[3])) - y0);
+  const k = Math.max(1, Math.min(4, 72 / h));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  const g = cv.getContext("2d")!;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(ws.img!, x0, y0, w, h, 0, 0, cv.width, cv.height);
+  return cv;
+}
+
+async function readLabels(): Promise<void> {
+  if (!ws.img || ws.reading) return;
+  ws.reading = true;
+  ws.ocrNote = "Loading text recognition (about 5 MB the first time; the figure stays in this browser)…";
+  renderSide();
+  try {
+    const w = await textReader();
+    let names = 0, locs = 0;
+    const read = async (b: number[]) => cleanLabel((await w.recognize(cropCanvas(b))).data.text || "");
+    snapshot();
+    const done = new Set<number>();
+    for (const e of ws.entries) {
+      if (done.has(e.group)) continue;
+      const k = e.group - 1;
+      if (ws.names[k] && !/^Species \d+$/.test(ws.names[k].trim())) continue; // a name typed by hand stays
+      const text = await read(e.label);
+      if (text) { while (ws.names.length <= k) ws.names.push(`Species ${ws.names.length + 1}`); ws.names[k] = text; names++; done.add(e.group); }
+    }
+    const todo = ws.marks.filter((m) => m.label && !(m.loc && m.loc.trim()));
+    for (let i = 0; i < todo.length; i++) {
+      if (i % 5 === 0) { ws.ocrNote = `Reading labels… ${i} of ${todo.length}`; renderSide(); }
+      todo[i].loc = await read(todo[i].label!);
+      if (todo[i].loc) locs++;
+    }
+    ws.ocrNote = names || locs
+      ? `Read ${names} species name${names === 1 ? "" : "s"} from the legend and ${locs} localit${locs === 1 ? "y" : "ies"} from labels. Check the spelling.`
+      : "No text could be read from the legend or labels.";
+  } catch (err: any) {
+    ws.ocrNote = `Text recognition could not start${err && err.message ? ` (${String(err.message).slice(0, 100)})` : ""}. Type the names instead.`;
+  } finally {
+    ws.reading = false;
+    renderSide();
+  }
 }
 
 // --- the figure over the map ---------------------------------------------------------------------------------
@@ -798,7 +1000,8 @@ function close(): void {
 }
 
 /** For tests and the panel: is anything placed or marked? */
-export function figureState(): { marks: number; pairs: number; ticks: number; aligned: boolean; view: { s: number; ox: number; oy: number }; rmsKm: number } {
+export function figureState(): { marks: number; pairs: number; ticks: number; aligned: boolean; view: { s: number; ox: number; oy: number }; rmsKm: number;
+  fit: string; name: string; w: number; h: number; mode: string } {
   return { marks: ws.marks.length, pairs: ws.pairs.length, ticks: ws.ticks.length, aligned: Boolean(ws.fit), view: { ...ws.view },
-    rmsKm: ws.fit ? ws.fit.rmsKm : -1 };
+    rmsKm: ws.fit ? ws.fit.rmsKm : -1, fit: ws.fit ? ws.fit.kind : "", name: ws.name, w: ws.w, h: ws.h, mode: ws.mode };
 }

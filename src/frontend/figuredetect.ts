@@ -30,7 +30,9 @@ export interface Desc extends Piece {
   legend: boolean; // labelled and inside a framed box: a legend entry, not a locality
 }
 
-export interface Found { x: number; y: number; group: number; doubt: boolean; why: string }
+export interface Found { x: number; y: number; group: number; doubt: boolean; why: string; label?: Box }
+export type Box = [number, number, number, number]; // x0, y0, x1, y1 in analysed pixels
+export interface LegendEntry { box: Box; label: Box; group: number } // a legend symbol, its text, and the kind it matches (0: none found)
 export interface Group { key: string; label: string; count: number }
 
 export const DEFAULTS = { minSide: 5, maxSide: 60, maxAspect: 1.3, minArea: 12 };
@@ -312,9 +314,26 @@ export function groupLabel(d: Desc): string {
   return `${fill} ${SHAPE_NAMES[d.shape] || "symbol"}s`;
 }
 
+/** The run of text starting just right of a symbol: pieces on its line, joined while the gaps stay word-sized. */
+export function labelBox(descs: Desc[], d: Desc): Box | null {
+  const cy = (d.y0 + d.y1) / 2, h = d.h;
+  const line = descs.filter((e) => e.id !== d.id && e.x0 > d.x1 && e.h <= 2.5 * h && e.w <= 8 * h
+    && Math.abs((e.y0 + e.y1) / 2 - cy) <= 0.75 * h).sort((a, b) => a.x0 - b.x0);
+  if (!line.length || line[0].x0 - d.x1 > 2.5 * h) return null;
+  let x1 = line[0].x1, y0 = line[0].y0, y1 = line[0].y1;
+  const lh = Math.max(4, line[0].h);
+  for (const e of line.slice(1)) {
+    if (e.x0 - x1 > 1.6 * Math.max(lh, e.h)) break; // a wider gap ends the label
+    x1 = Math.max(x1, e.x1); y0 = Math.min(y0, e.y0); y1 = Math.max(y1, e.y1);
+  }
+  const pad = Math.max(2, Math.round(0.35 * (y1 - y0)));
+  return [line[0].x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+}
+
 /** Every symbol, sorted into groups by fill, shape, colour and size (largest group first). */
-export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legend: number } {
-  const legend = descs.filter((d) => d.legend && isSymbolSized(d)).length;
+export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legend: number; entries: LegendEntry[] } {
+  const legendDescs = descs.filter((d) => d.legend && isSymbolSized(d));
+  const legend = legendDescs.length;
   const sized = descs.filter((d) => !inWord(d) && !d.legend && isSymbolSized(d) && d.shape !== "other");
   // the end of a chain is a symbol only if its kind also stands alone somewhere on the figure
   const alone = new Set(sized.filter((d) => d.words === 0 && !d.labelled).map((d) => groupKey(d)));
@@ -345,7 +364,9 @@ export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legen
     for (const d of list) {
       const [x, y] = centre(d);
       const text = d.words >= 1 || d.labelled;
-      found.push({ x, y, group: gi + 1, doubt: text || list.length === 1, why: text ? "next to text" : list.length === 1 ? "the only one of its kind" : "" });
+      const label = d.labelled ? labelBox(descs, d) : null;
+      found.push({ x, y, group: gi + 1, doubt: text || list.length === 1, why: text ? "next to text" : list.length === 1 ? "the only one of its kind" : "",
+        ...(label ? { label } : {}) });
     }
   });
   // touching pairs of a known kind
@@ -356,7 +377,29 @@ export function findAll(descs: Desc[]): { found: Found[]; groups: Group[]; legen
       if (two) { for (const [x, y] of two) found.push({ x, y, group: gi + 1, doubt: true, why: "two touching symbols?" }); groups[gi].count += 2; break; }
     }
   }
-  return { found, groups, legend };
+  // legend entries: the kind each legend symbol stands for (same fill, shape and colour; size within one step)
+  const entries: LegendEntry[] = [];
+  for (const d of legendDescs) {
+    const label = labelBox(descs, d);
+    if (!label) continue;
+    const [f, sh, c, z] = groupKey(d).split("|");
+    let group = 0;
+    for (let dz = 0; dz <= 2 && !group; dz++) {
+      const gi = ordered.findIndex(([k]) => { const [f2, s2, c2, z2] = k.split("|"); return f2 === f && s2 === sh && c2 === c && Math.abs(Number(z2) - Number(z)) === dz; });
+      if (gi >= 0) group = gi + 1;
+    }
+    entries.push({ box: [d.x0, d.y0, d.x1, d.y1], label, group });
+  }
+  // the first letter of a legend label can pass for a symbol: drop entries that sit inside another entry's label
+  const inside = (b: Box, l: Box) => b[0] >= l[0] && b[2] <= l[2] && b[1] >= l[1] && b[3] <= l[3];
+  const kept = entries.filter((e) => !entries.some((o) => o !== e && inside(e.box, o.label)));
+  return { found, groups, legend: kept.length, entries: kept };
+}
+
+/** Text recognition output tidied into a one-line label (species names and place names). */
+export function cleanLabel(text: string): string {
+  const first = String(text || "").split(/\r?\n/).map((l) => l.trim()).find((l) => /[A-Za-z]{2}/.test(l)) || "";
+  return first.replace(/[|_~`^"“”]+/g, " ").replace(/\s+/g, " ").replace(/^[^A-Za-z0-9(]+|[^A-Za-z0-9).]+$/g, "").replace(/\s+[.,;:]+$/, "").trim().slice(0, 120);
 }
 
 /** Drop finds that sit on an existing mark (within ``r`` pixels). */
