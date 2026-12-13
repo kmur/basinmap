@@ -29,11 +29,11 @@ if ! gh workflow view "$WF" >/dev/null 2>&1; then
   exit 1
 fi
 
-run_one() {  # run_one <target>: start the workflow, find its run, wait for it; fails if the run fails
-  local target="$1" since id i
+run_one() {  # run_one <target> [source]: start the workflow, find its run, wait for it; fails if the run fails
+  local target="$1" source="${2:-usgs}" since id i
   since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  echo "==> Starting the HUC-8 build on ${target}"
-  gh workflow run "$WF" -f target="$target"
+  echo "==> Starting the HUC-8 build on ${target} (from ${source})"
+  gh workflow run "$WF" -f target="$target" -f source="$source"
   id=""
   for i in $(seq 1 30); do  # the new run takes a few seconds to appear
     sleep 4
@@ -51,7 +51,8 @@ run_one() {  # run_one <target>: start the workflow, find its run, wait for it; 
   echo "==> ${target}: done"
 }
 
-if [ "$production_only" = 1 ]; then run_one production; exit 0; fi
+# production copies staging's finished files (the USGS service sometimes times out; the files are the same)
+if [ "$production_only" = 1 ]; then run_one production staging; exit 0; fi
 run_one staging
 [ "$staging_only" = 1 ] && exit 0
 
@@ -66,5 +67,5 @@ if [ "$yes" != 1 ]; then
   esac
 fi
 
-run_one production
+run_one production staging
 echo "All done: HUC-8 cross-reference on staging and production."

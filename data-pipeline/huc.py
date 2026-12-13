@@ -55,35 +55,42 @@ MAX_UNITS = 4
 # --- fetch -------------------------------------------------------------------------------------------
 
 def fetch_units(out: Path, page: int = 250, offset_deg: float = 0.002, opener=urllib.request.urlopen,
-                pause: float = 0.5, log=print) -> int:
-    """All HUC-8 polygons as GeoJSON (huc8, name, states, areasqkm), simplified to about 200 m by the service."""
+                pause: float = 0.5, log=print, attempts: int = 6, min_page: int = 25) -> int:
+    """All HUC-8 polygons as GeoJSON (huc8, name, states, areasqkm), simplified to about 200 m by the service.
+
+    The service sometimes answers 504 (gateway time-out) on large pages: after ``attempts`` failures the page
+    size is halved (down to ``min_page``) and the same offset is tried again; waits grow to 30 s."""
     feats: List[Dict[str, Any]] = []
     start = 0
+    size = page
     while True:
-        q = urllib.parse.urlencode({
-            "where": "1=1", "outFields": "huc8,name,states,areasqkm", "returnGeometry": "true", "outSR": "4326",
-            "maxAllowableOffset": offset_deg, "geometryPrecision": 5, "orderByFields": "huc8",
-            "resultOffset": start, "resultRecordCount": page, "f": "geojson",
-        })
         doc = None
-        for attempt in range(5):
-            try:
-                with opener(f"{SERVICE}?{q}", timeout=120) as resp:
-                    doc = json.loads(resp.read().decode("utf-8"))
-                break
-            except Exception as err:  # network hiccups: retry with backoff
-                log(f"HUC-8 page at {start}: {err} (attempt {attempt + 1})")
-                time.sleep(2 ** attempt)
-        if doc is None:
-            raise RuntimeError(f"could not fetch HUC-8 page at offset {start}")
+        while doc is None:
+            q = urllib.parse.urlencode({
+                "where": "1=1", "outFields": "huc8,name,states,areasqkm", "returnGeometry": "true", "outSR": "4326",
+                "maxAllowableOffset": offset_deg, "geometryPrecision": 5, "orderByFields": "huc8",
+                "resultOffset": start, "resultRecordCount": size, "f": "geojson",
+            })
+            for attempt in range(attempts):
+                try:
+                    with opener(f"{SERVICE}?{q}", timeout=180) as resp:
+                        doc = json.loads(resp.read().decode("utf-8"))
+                    break
+                except Exception as err:  # 504s and network hiccups: retry with backoff
+                    log(f"HUC-8 page at {start} ({size} units): {err} (attempt {attempt + 1})")
+                    time.sleep(min(30, 2 ** attempt) if pause else 0)
+            if doc is None:
+                if size <= min_page:
+                    raise RuntimeError(f"could not fetch HUC-8 page at offset {start}")
+                size = max(min_page, size // 2)
+                log(f"HUC-8: smaller pages ({size}) from offset {start}")
         got = [f for f in doc.get("features", []) if f.get("geometry")]
         feats.extend(got)
         log(f"HUC-8: {len(feats)} units")
-        if len(doc.get("features", [])) < page and not doc.get("exceededTransferLimit") and not (doc.get("properties") or {}).get("exceededTransferLimit"):
+        more = doc.get("exceededTransferLimit") or (doc.get("properties") or {}).get("exceededTransferLimit")
+        if not doc.get("features") or (len(doc.get("features", [])) < size and not more):
             break
-        if not doc.get("features"):
-            break
-        start += page
+        start += len(doc.get("features", []))
         time.sleep(pause)
     out.write_text(json.dumps({"type": "FeatureCollection", "retrieved": dt.date.today().isoformat(), "features": feats},
                               separators=(",", ":")), "utf-8")

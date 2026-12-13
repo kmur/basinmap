@@ -17,6 +17,11 @@ on:
       levels:
         description: "HydroBASINS levels (space-separated)"
         default: "6 8"
+      source:
+        description: "usgs = build from the USGS service; staging = copy staging's finished files (for production)"
+        type: choice
+        options: [usgs, staging]
+        default: usgs
 
 permissions:
   contents: read
@@ -61,7 +66,24 @@ jobs:
             [[ "$L" =~ ^[0-9]{1,2}$ ]] || { echo "::error::Bad level '$L'"; exit 1; }
           done
 
+      # 2026-12-13: production can copy what staging built (same files; the USGS service sometimes times out)
+      - name: Copy the files from staging
+        if: ${{ inputs.source == 'staging' }}
+        run: |
+          [ "${{ inputs.target }}" = "production" ] || { echo "::error::source=staging only makes sense for production"; exit 1; }
+          mkdir -p "$WORK/huc8"
+          get() {
+            npx wrangler r2 object get "basinmap-public-data-staging/releases/huc8/$1" --remote --file "$WORK/huc8/$1" >/dev/null
+            [ -s "$WORK/huc8/$1" ] || { echo "::error::staging has no releases/huc8/$1: run this workflow on staging first"; exit 1; }
+          }
+          get units.json
+          get huc8.pmtiles
+          for L in ${{ inputs.levels }}; do get "l$(printf '%02d' "$L").json"; done
+          python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));assert d["schema"]=="basinmap-huc8-units/1" and d["units"]' "$WORK/huc8/units.json"
+          ls -l "$WORK/huc8"
+
       - name: Fetch HUC-8 polygons from USGS
+        if: ${{ inputs.source != 'staging' }}
         run: |
           mkdir -p "$WORK/huc8"
           python3 data-pipeline/huc.py fetch --out "$WORK/huc8/huc8.geojson"
@@ -70,6 +92,7 @@ jobs:
           ls -l "$WORK/huc8"
 
       - name: Fetch HydroBASINS (North America and Arctic, for Alaska)
+        if: ${{ inputs.source != 'staging' }}
         run: |
           for L in ${{ inputs.levels }}; do
             for R in na ar; do
@@ -79,6 +102,7 @@ jobs:
           ls -l "$WORK/hydrobasins"
 
       - name: Cross-reference basins and HUC-8s
+        if: ${{ inputs.source != 'staging' }}
         run: |
           for L in ${{ inputs.levels }}; do
             LL=$(printf '%02d' "$L")

@@ -80,8 +80,25 @@ class HucTest(unittest.TestCase):
             self.assertIn("maxAllowableOffset", calls[0])
 
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_fetch_halves_pages_after_timeouts(self):
+        calls = []
+
+        class Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def opener(url, timeout=0):
+            calls.append(url)
+            if "resultRecordCount=4" in url:
+                raise OSError("HTTP Error 504: Gateway Time-out")
+            off = int(url.split("resultOffset=")[1].split("&")[0])
+            feats = [unit(f"0315{off + i:04d}", "x", square(0, 0, 1, 1)) for i in range(2)] if off < 4 else []
+            return Resp(json.dumps({"features": feats, "properties": {"exceededTransferLimit": off < 2}}).encode())
+
+        with tempfile.TemporaryDirectory() as d:
+            n = huc.fetch_units(Path(d) / "u.geojson", page=4, opener=opener, pause=0, log=lambda *_: None, attempts=2, min_page=2)
+            self.assertEqual(n, 4)
+            self.assertTrue(any("resultRecordCount=2" in c and "resultOffset=2" in c for c in calls))
 
 
 class SharedCatalogTest(unittest.TestCase):
@@ -115,3 +132,7 @@ class HucTilesTest(unittest.TestCase):
             props = [f["properties"] for t in info["tiles"].values() for f in t["huc8"]["features"]]
             self.assertIn({"huc8": "03150105", "name": "Upper Coosa"}, props)
             self.assertEqual(info["metadata"]["vector_layers"][0]["id"], "huc8")
+
+
+if __name__ == "__main__":
+    unittest.main()
