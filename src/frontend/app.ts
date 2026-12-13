@@ -1619,6 +1619,12 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
 }
 
 /** A species name that opens its species page (plain italics when the map has no row for it). */
+/** 2026-12-13: absolute link to this map's species report, for species names in printed/saved reports. */
+function speciesReportUrl(key: any): string | undefined {
+  if (key == null || key === "") return undefined;
+  return `${window.location.origin}${window.location.pathname}?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(key))}`;
+}
+
 function speciesNameLink(key: any, name: string): string {
   if (key !== undefined && key !== null && state.rowByKey.has(String(key))) {
     return `<button type="button" class="link-btn sp-link" data-sp-page="${escapeHtml(String(key))}" title="Species page"><em>${escapeHtml(name)}</em></button>`;
@@ -4005,6 +4011,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     const species = sortChecklist(c.species || [], "count").map((sp: any) => ({
       name: sp.name, family: sp.family || "", iucn: sp.iucn || "NE", count: Number(sp.count || 0), years: "",
       linksHtml: referenceLinksHtml(sp.key, sp.name, 5),
+      url: speciesReportUrl(sp.key),
       status: state.griis ? griisText(griisForCountries(state.griis, sp.key, { [isState ? c.country : c.code]: 1 }), ccName) : "",
     }));
     return {
@@ -4040,6 +4047,7 @@ function buildFullReport(mapImage: string): FullReport | null {
       name: sp.name, family: sp.family || "", iucn: sp.iucn || "NE", count: Number(sp.count || 0),
       years: r.codes.map((c: string) => (sp.by[c] ? `${c} ${Number(sp.by[c]).toLocaleString("en-US")}` : "")).filter(Boolean).join(" · "),
       linksHtml: referenceLinksHtml(sp.key, sp.name, 5),
+      url: speciesReportUrl(sp.key),
       status: state.griis ? griisText(griisForCountries(state.griis, sp.key, sp.by), ccName) : "",
     }));
     return {
@@ -4079,6 +4087,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   const species = sortChecklist(shard.species || [], "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
+    url: speciesReportUrl(sp.taxonKey),
     status: [statusText(sp.est), state.griis ? (griisText(griisForCountries(state.griis, sp.taxonKey, shard.countries), ccName)
       || griisElsewhereText(griisSameContinent(state.griis, sp.taxonKey, shard.countries), ccName)) : ""].filter(Boolean).join(" · "),
   }));

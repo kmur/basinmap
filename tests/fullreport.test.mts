@@ -106,3 +106,13 @@ test("species report: tables instead of the species list (2026-12-11)", () => {
   assert.match(html, /HydroBASINS 1 · Gabon &lt;b&gt;/);
   assert.match(html, /<td class="num">40<\/td>/);
 });
+
+test("species names link to basinmap's species report; figures fit one printed page (2026-12-13)", () => {
+  const html = fullReportHtml(sample({ species: [
+    { name: "Poecilia reticulata", family: "Poeciliidae", iucn: "LC", count: 1, years: "2022–2022", linksHtml: "", url: "https://basinmap.org/?dataset=default&report=species&species=2350050" },
+    { name: "No key", family: "", iucn: "NE", count: 1, years: "", linksHtml: "" },
+  ] }));
+  assert.match(html, /<a class="sp-link" href="https:\/\/basinmap.org\/\?dataset=default&amp;report=species&amp;species=2350050"><em>Poecilia reticulata<\/em><\/a>/);
+  assert.match(html, /<td><em>No key<\/em>/, "no link without a key");
+  assert.match(html, /figure img \{ width: auto; max-width: 100%; max-height: 205mm/);
+});

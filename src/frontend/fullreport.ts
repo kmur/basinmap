@@ -15,6 +15,7 @@ export interface ReportSpecies {
   count: number;
   years: string;
   linksHtml: string; // already-escaped links built by the app
+  url?: string; // 2026-12-13: basinmap's own species report for this species (absolute, so it works in a saved PDF)
   status?: string; // Stage 14: publisher statements of native/introduced status here ("" when none)
 }
 
@@ -129,6 +130,8 @@ const STYLE = `
   .metric .v { font-size: 14pt; font-weight: 600; }
   figure { margin: 8px 0; }
   figure img { width: 100%; height: auto; border: 1px solid var(--rule); display: block; }
+  a.sp-link { color: #0b5cad; text-decoration: none; }
+  a.sp-link:hover { text-decoration: underline; }
   figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 3px; }
   ul.scope { margin: 4px 0; padding-left: 18px; font-size: 9.5pt; }
   table { width: 100%; border-collapse: collapse; font-size: 9pt; }
@@ -168,14 +171,22 @@ const STYLE = `
     .links { display: none; }
     h2 { break-after: avoid; }
     section { break-inside: auto; }
-    figure { break-inside: avoid; }
+    /* 2026-12-13: a map picture is taller than an A4 page at full width, so it was sliced across two pages.
+       Cap it to fit one page with its caption, keep each figure, chart and table row whole, and keep a
+       heading with what follows it. Species names stay blue in print: they link to basinmap's species reports. */
+    figure { display: block; break-inside: avoid; page-break-inside: avoid; }
+    figure img { width: auto; max-width: 100%; max-height: 205mm; object-fit: contain; margin: 0 auto; }
+    figcaption { break-before: avoid; page-break-before: avoid; }
+    h2 { page-break-after: avoid; }
+    .climate svg, .climate table, .hist, tr { break-inside: avoid; page-break-inside: avoid; }
+    a.sp-link { color: #0b5cad; }
   }
 `;
 
 function speciesTable(rows: ReportSpecies[], withYears: boolean, yearsLabel: string): string {
   if (!rows.length) return `<p class="muted">No species-level records.</p>`;
   return `<table><thead><tr><th>#</th><th>Species</th><th>IUCN</th><th class="num">Records</th>${withYears ? `<th class="num">${esc(yearsLabel)}</th>` : ""}<th class="links">Links</th></tr></thead><tbody>${rows
-    .map((sp, i) => `<tr><td class="num">${i + 1}</td><td><em>${esc(sp.name)}</em>${sp.family ? `<div class="fam">${esc(sp.family)}</div>` : ""}${sp.status ? `<div class="fam est">${esc(sp.status)}</div>` : ""}</td>
+    .map((sp, i) => `<tr><td class="num">${i + 1}</td><td>${sp.url ? `<a class="sp-link" href="${esc(sp.url)}"><em>${esc(sp.name)}</em></a>` : `<em>${esc(sp.name)}</em>`}${sp.family ? `<div class="fam">${esc(sp.family)}</div>` : ""}${sp.status ? `<div class="fam est">${esc(sp.status)}</div>` : ""}</td>
       <td><span class="iucn iucn-${esc(sp.iucn || "NE")}">${esc(sp.iucn || "NE")}</span></td>
       <td class="num">${esc(Number(sp.count || 0).toLocaleString("en-US"))}</td>${withYears ? `<td class="num">${esc(sp.years || "–")}</td>` : ""}
       <td class="links">${sp.linksHtml || ""}</td></tr>`)
