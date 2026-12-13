@@ -63,6 +63,18 @@ more than one key belongs to more than one species (typically one split since); 
 one. Only species with records are included. This file is rebuilt with `species-maps.json`. The site's "Paste a
 species list" (under Search) uses both files and runs in the browser.
 
+**US watersheds (USGS HUC-8).** For US basins, **`/releases/huc8/l06.json`** and **`l08.json`** give each HydroBASINS
+basin's estimated share in each USGS 8-digit hydrologic unit, and **`/releases/huc8/units.json`** their names, states
+and extents (USGS Watershed Boundary Dataset, public domain). They are a cross-reference only: species counts and
+climate values are always for the HydroBASINS basin. `releases/datasets.json` lists them under `shared.huc8` once
+they are published.
+
+```json
+{"schema": "basinmap-huc8-crosswalk/1", "level": 6, "basins": {"7060041240": [["17090007", 64], ["17090005", 30]]}}
+{"schema": "basinmap-huc8-units/1", "columns": ["name", "states", "bbox", "area_km2"],
+ "units": {"17090007": ["Middle Willamette", "OR", [-123.3, 44.3, -122.8, 45.0], 2300]}}
+```
+
 Threatened and traded species are generalised in the public files: the map shows them at basin level only.
 
 ## Python

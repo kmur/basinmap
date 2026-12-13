@@ -107,6 +107,7 @@ import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "./viewspecies.js";
+import { HUC_NOTE, HUC_SOURCE, HucEntry, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
@@ -497,6 +498,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
       <div class="muted-note">
         ${isStandIn(props) ? standInIdHtml(props, lvl) : `${lvl ? `${escapeHtml(levelLabel(lvl.level))} &middot; ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> &middot; Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>`}
       </div>
+      <div id="huc8-card" class="muted-note huc8-box"></div>
       ${isStandIn(props) ? `<p class="muted-note stand-in-note">${escapeHtml(STAND_IN_NOTE)}</p>` : ""}
     </div>
     <div class="metric-grid">
@@ -638,6 +640,41 @@ async function fillConnected(id: string, level: string, main: string): Promise<v
     wireTraceStatus();
     zoomToTrace();
   }));
+}
+
+// --- 2026-12-13: USGS HUC-8 cross-reference on US basins ---------------------------------------------
+
+const hucCache: Record<string, Promise<any>> = {};
+let hucShared: any = null; // releases/datasets.json shared.huc8 ({path, levels}), set once the files are published
+
+/** releases/huc8/<name> once; null when missing (the cross-reference has not been built on this site). */
+function hucFile(name: string): Promise<any> {
+  if (!hucCache[name]) {
+    hucCache[name] = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, `/releases/huc8/${name}`), 20000)
+      .then((d: any) => (d && (d.units || d.basins) ? d : null))
+      .catch(() => null);
+  }
+  return hucCache[name];
+}
+
+/** The basin's HUC-8s ([] outside the US or without the files); `bbox` (when known) skips basins elsewhere. */
+async function hucFor(hybasId: string, levelKey: string, bbox?: any): Promise<HucEntry[]> {
+  if (bbox !== undefined && !mayBeUS(bbox)) return [];
+  const lv = String(levelKey || "").padStart(2, "0");
+  if (!/^\d{2}$/.test(lv) || !hucShared || !Array.isArray(hucShared.levels) || !hucShared.levels.map(Number).includes(Number(lv))) return [];
+  const [cw, units] = await Promise.all([hucFile(`l${lv}.json`), hucFile("units.json")]);
+  return cw && units ? hucEntries(cw, units, hybasId) : [];
+}
+
+/** Fill a basin's HUC-8 line in element `elId` (stays empty, taking no room, outside the US). */
+async function fillHuc(elId: string, hybasId: string, levelKey: string, bbox?: any): Promise<HucEntry[]> {
+  const el = getEl(elId);
+  if (!el) return [];
+  el.innerHTML = "";
+  const entries = await hucFor(hybasId, levelKey, bbox);
+  const now = getEl(elId);
+  if (now === el) el.innerHTML = hucLineHtml(entries, escapeHtml);
+  return entries;
 }
 
 /** 2026-12-13: the basin report's "On the same river: recorded up- or downstream, not yet here" (within NEAR_HOPS). */
@@ -808,6 +845,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     void basinVsSpeciesHtml(props).then((html) => { const el = getEl("basin-vs-species"); if (el) el.innerHTML = html; });
     fillElsewhere("basin-elsewhere", props, level, false); // 2026-12-12: the same basin in the other maps
     void fillUpstream(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""));
+    if (!isStandIn(props)) void fillHuc("huc8-card", String(props.hybas_id), level, shard.bbox);
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -1200,6 +1238,7 @@ function renderReport(): void {
     ${isStandIn(props) ? `<p class="muted-note">${standInIdHtml(props, lvl)} · ${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km²</p>
       <p class="muted-note stand-in-note">${escapeHtml(STAND_IN_NOTE)}</p>` : `<p class="muted-note">${lvl ? `${escapeHtml(levelLabel(lvl.level))} · ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> ·
       Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code> · ${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km²</p>`}
+    <p id="huc8-report" class="muted-note huc8-box"></p>
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(Number(props.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Species${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(totalSpecies)}</div></div>
@@ -1267,6 +1306,7 @@ function renderReport(): void {
         HydroBASINS v1c (Lehner &amp; Grill 2013)${atlasSource ? `; ${escapeHtml(atlasSource.citation || atlasSource.name)} (${escapeHtml(atlasSource.license || "CC BY 4.0")})` : ""}.
         Release ${escapeHtml(manifest?.current_version || "")}.</p>
     </section>`;
+  if (!isStandIn(props)) void fillHuc("huc8-report", String(props.hybas_id), r.level, shard.bbox).then((h) => { (r as any).huc = h; });
 
   getEl("report-q")?.addEventListener("input", (e: any) => {
     r.query = e.target.value;
@@ -1800,6 +1840,10 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
       climateSource = `The basin with the most records of ${row.name} (${Number(top.count).toLocaleString("en-US")} of ${Number(row.occurrence_count || 0).toLocaleString("en-US")}); other basins may differ, see the habitat readings for the spread across all its basins. ${CLIMATE_SOURCE}. ${CLIMATE_ABOUT}`;
     }
   }
+  // 2026-12-13: USGS HUC-8 of US basins (only when some listed basin has one)
+  const hd = r.hucDocs;
+  const hucAny = hd ? basins.slice(0, 300).some((b) => hucEntries(hd.cw, hd.units, String(b[0])).length) : false;
+  const hucOf = hucAny ? (hid: string) => hucEntries(hd.cw, hd.units, hid) : null;
   const photos = (r.photos || []).slice(0, 3).map((ph: any) => ({ src: ph.thumb, link: ph.link, credit: ph.creator || ph.rightsHolder || "",
     licence: ph.licence ? ph.licence.name : "", source: ph.dataset || "" }));
   return {
@@ -1824,12 +1868,14 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
           ? ` Also listed as introduced in ${griisOnly.map((g) => `${ccName(g.country)}${g.invasive ? " (invasive)" : ""}`).join(", ")}, with no records there in this map.` : ""}` : undefined },
       ...speciesStatesTable(row.key),
       ...coRecordedTables(r.cooccur, row),
-      { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", "Records", "First year", "Stated introduced"],
-        rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–", b[3] ? String(b[3]) : ""]),
+      { title: `Basins with records (${basins.length})`, columns: ["Basin", "HYBAS_ID", ...(hucOf ? ["USGS HUC-8"] : []), "Records", "First year", "Stated introduced"],
+        textColumns: hucOf ? 3 : 1,
+        rows: basins.slice(0, 300).map((b) => [label(String(b[0])), String(b[0]), ...(hucOf ? [hucCell(hucOf(String(b[0])))] : []), Number(b[2]).toLocaleString("en-US"), b[1] ? String(b[1]) : "–", b[3] ? String(b[3]) : ""]),
         links: basins.slice(0, 300).map((b) => basinLink(String(b[0]))),
-        note: `${levelLabel(lvl)}. Each basin name opens its basin report. “Stated introduced”: records whose publisher says the species was introduced there.${basins.length > 300 ? ` The ${basins.length - 300} basins with fewest records are left out here; the species page's CSV lists all.` : ""}` },
+        note: `${levelLabel(lvl)}. Each basin name opens its basin report. “Stated introduced”: records whose publisher says the species was introduced there.${hucOf ? " USGS HUC-8: the watershed holding most of the basin (+n: it overlaps n more); a cross-reference only." : ""}${basins.length > 300 ? ` The ${basins.length - 300} basins with fewest records are left out here; the species page's CSV lists all.` : ""}` },
     ],
-    sources: reportSources(manifest).concat(links.length ? [`Reference pages: ${links.join("; ")}`] : []),
+    sources: reportSources(manifest).concat(links.length ? [`Reference pages: ${links.join("; ")}`] : [],
+      hucOf ? [`Watersheds: ${HUC_SOURCE} Shown as a cross-reference only.`] : []),
     notes: [
       "Records show where people have recorded and published data to GBIF, not the species' full range; absence of records is not absence of the species.",
       "Habitat readings are BasinATLAS values of the basins with records (medians and spread across basins), not measurements at the record sites.",
@@ -4380,10 +4426,12 @@ function buildFullReport(mapImage: string): FullReport | null {
   const shard: any = r.shard;
   const env = shard.environment || null;
   const lvl = state.levels.find((l) => l.key === r.level);
+  const huc: HucEntry[] = Array.isArray((r as any).huc) && !isStandIn(props) ? (r as any).huc : [];
   if (isStandIn(props)) {
     scope.push(`Stand-in basin ${props.hybas_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km². ${STAND_IN_NOTE}`);
   } else {
     scope.push(`${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · HYBAS_ID ${props.hybas_id} · Pfafstetter ${props.pfaf_id} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km².`);
+    if (huc.length) scope.push(`USGS HUC-8: ${hucText(huc, 4)}. ${HUC_NOTE}`);
   }
   scope.push(`All GBIF records in release ${manifest.current_version} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
   scope.push(`Map: the basin outlined in orange; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}.`);
@@ -4435,7 +4483,7 @@ function buildFullReport(mapImage: string): FullReport | null {
       return snap && p && p.id !== snap.id ? { reference: p.name, rows: compareRows(p, snap, state.monthIndex) } : null;
     })(),
     tables: connectedTable(r.connected),
-    sources: reportSources(manifest),
+    sources: reportSources(manifest).concat(huc.length ? [`Watersheds: ${HUC_SOURCE} Shown as a cross-reference only.`] : []),
     notes: [
       "A basin's records show where people have recorded and published data to GBIF, not a complete inventory of the fish living there.",
       "Species are GBIF species keys in the release's taxonomy; records identified only to genus or family are counted as records.",
@@ -4487,7 +4535,18 @@ async function openFullReport(): Promise<void> {
     reportProgress(22, "Loading the main basin's climate and a few photos…");
     await loadSpeciesReportExtras(r);
     try { r.cooccur = await ensureCooccur(); } catch (_err) { r.cooccur = null; }
-  } else if (r.kind === "basin" && !(r as any).connected) {
+  }
+  if (r.kind === "basin" && !Array.isArray((r as any).huc) && !isStandIn(r.props)) {
+    try { (r as any).huc = await hucFor(String(r.props.hybas_id), r.level, r.shard?.bbox); } catch (_err) { (r as any).huc = []; }
+  }
+  if (r.kind === "species" && r.basinsDoc && mayBeUS(r.row?.bbox) && hucShared && Array.isArray(hucShared.levels)
+      && hucShared.levels.map(Number).includes(Number(r.basinsDoc.level || 6))) {
+    // 2026-12-13: HUC-8 column for US basins in the species report
+    const lv = String(r.basinsDoc.level || 6).padStart(2, "0");
+    const [cw, units] = await Promise.all([hucFile(`l${lv}.json`), hucFile("units.json")]);
+    r.hucDocs = cw && units ? { cw, units } : null;
+  }
+  if (r.kind === "basin" && !(r as any).connected) {
     reportProgress(12, "Checking the basins up- and downstream…");
     try { (r as any).connected = await computeConnected(String(r.props.hybas_id), r.level, String(r.shard?.hydrobasins?.main_bas || "")); } catch (_err) { (r as any).connected = null; }
   }
@@ -7510,6 +7569,7 @@ async function bootstrap(): Promise<void> {
   // Dataset catalog (optional): several datasets can be offered side by side.
   const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
   state.datasets = normalizeCatalog(catalog);
+  hucShared = catalog && catalog.shared && catalog.shared.huc8 && typeof catalog.shared.huc8 === "object" ? catalog.shared.huc8 : null; // 2026-12-13
   // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
   let multiSpeciesPlan: MultiSpeciesLinkPlan | null = null;
   if (speciesLinkKey(window.location.search).key) {

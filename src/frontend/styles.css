@@ -1305,3 +1305,7 @@ body.embed .records-away { display: none; }
 .report-progress .rp-text { margin: 0 0 0.4rem; color: var(--text-muted); }
 .report-progress .rp-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
 .est-griis.griis-elsewhere { border-style: dashed; background: #f5f3ff; }
+/* 2026-12-13: USGS HUC-8 line on US basins (empty, and hidden, elsewhere) */
+.huc8-box:empty { display: none; }
+.huc8-box { margin: 0.15rem 0 0; }
+.huc8-line { cursor: help; }

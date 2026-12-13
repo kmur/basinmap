@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""USGS HUC-8 watersheds as a cross-reference for US basins (2026-12-13).
+
+The USGS Watershed Boundary Dataset (WBD, public domain) divides the United States into about 2,300 8-digit
+hydrologic units (HUC-8, "subbasins"). basinmap.org keeps HydroBASINS as its only analysis unit: species
+counts and BasinATLAS values stay on HydroBASINS polygons. This module only says which HUC-8s each
+HydroBASINS basin overlaps, and by how much, so US basin cards and reports can name them.
+
+Three steps, run by the "Build HUC-8 cross-reference" workflow, not by map builds (one shared set of files for
+every map; HydroBASINS ids are the same in all of them):
+
+    python3 huc.py fetch --out huc8.geojson
+        HUC-8 polygons from the USGS WBD map service (layer 4), simplified by the service, in pages.
+    python3 huc.py crosswalk --units huc8.geojson --hydrobasins hybas_na_lev06_v1c.zip hybas_ar_lev06_v1c.zip \
+        --level 6 --out l06.json
+        Each basin's share in each HUC-8, by sampling points inside the basin (about 150 per basin).
+    python3 huc.py units --units huc8.geojson --out units.json
+        Codes, names, states and extents, for labels and search.
+
+Overlap shares are estimates from the sample (whole percent); shares under MIN_PCT are left out unless a basin
+has nothing else, and at most MAX_UNITS are kept per basin, largest first.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hydrobasins import BasinIndex, geometry_bbox, load_hydrobasins, point_in_geometry  # noqa: E402
+
+SERVICE = "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/4/query"
+SOURCE = {
+    "name": "USGS Watershed Boundary Dataset (WBD), 8-digit hydrologic units",
+    "url": "https://www.usgs.gov/national-hydrography/watershed-boundary-dataset",
+    "licence": "public domain (U.S. Geological Survey)",
+}
+UNITS_SCHEMA = "basinmap-huc8-units/1"
+CROSSWALK_SCHEMA = "basinmap-huc8-crosswalk/1"
+SAMPLES = 150
+MIN_PCT = 5
+MAX_UNITS = 4
+
+
+# --- fetch -------------------------------------------------------------------------------------------
+
+def fetch_units(out: Path, page: int = 250, offset_deg: float = 0.002, opener=urllib.request.urlopen,
+                pause: float = 0.5, log=print) -> int:
+    """All HUC-8 polygons as GeoJSON (huc8, name, states, areasqkm), simplified to about 200 m by the service."""
+    feats: List[Dict[str, Any]] = []
+    start = 0
+    while True:
+        q = urllib.parse.urlencode({
+            "where": "1=1", "outFields": "huc8,name,states,areasqkm", "returnGeometry": "true", "outSR": "4326",
+            "maxAllowableOffset": offset_deg, "geometryPrecision": 5, "orderByFields": "huc8",
+            "resultOffset": start, "resultRecordCount": page, "f": "geojson",
+        })
+        doc = None
+        for attempt in range(5):
+            try:
+                with opener(f"{SERVICE}?{q}", timeout=120) as resp:
+                    doc = json.loads(resp.read().decode("utf-8"))
+                break
+            except Exception as err:  # network hiccups: retry with backoff
+                log(f"HUC-8 page at {start}: {err} (attempt {attempt + 1})")
+                time.sleep(2 ** attempt)
+        if doc is None:
+            raise RuntimeError(f"could not fetch HUC-8 page at offset {start}")
+        got = [f for f in doc.get("features", []) if f.get("geometry")]
+        feats.extend(got)
+        log(f"HUC-8: {len(feats)} units")
+        if len(doc.get("features", [])) < page and not doc.get("exceededTransferLimit") and not (doc.get("properties") or {}).get("exceededTransferLimit"):
+            break
+        if not doc.get("features"):
+            break
+        start += page
+        time.sleep(pause)
+    out.write_text(json.dumps({"type": "FeatureCollection", "retrieved": dt.date.today().isoformat(), "features": feats},
+                              separators=(",", ":")), "utf-8")
+    return len(feats)
+
+
+def load_units(path: Path) -> List[Dict[str, Any]]:
+    """HUC-8 features with a valid 8-digit code, one per code (the first wins)."""
+    doc = json.loads(path.read_text("utf-8"))
+    seen, out = set(), []
+    for f in doc.get("features", []):
+        p = f.get("properties") or {}
+        code = str(p.get("huc8") or "").strip()
+        if len(code) != 8 or not code.isdigit() or code in seen or not f.get("geometry"):
+            continue
+        seen.add(code)
+        out.append({"type": "Feature", "properties": {"huc8": code, "name": str(p.get("name") or "").strip(),
+                    "states": str(p.get("states") or "").strip(), "areasqkm": p.get("areasqkm")}, "geometry": f["geometry"]})
+    return out
+
+
+# --- crosswalk ---------------------------------------------------------------------------------------
+
+def sample_points(geometry: Dict[str, Any], n: int = SAMPLES) -> List[Tuple[float, float]]:
+    """About ``n`` points on a regular grid inside the polygon (finer grids for thin shapes); at least the bbox
+    centre's nearest inside point, so small basins still count."""
+    bb = geometry_bbox(geometry)
+    w, h = max(bb[2] - bb[0], 1e-6), max(bb[3] - bb[1], 1e-6)
+    step = math.sqrt(w * h / max(n, 1))
+    pts: List[Tuple[float, float]] = []
+    for _ in range(4):
+        pts = []
+        y = bb[1] + step / 2
+        while y < bb[3]:
+            x = bb[0] + step / 2
+            while x < bb[2]:
+                if point_in_geometry(x, y, geometry):
+                    pts.append((x, y))
+                x += step
+            y += step
+        if len(pts) >= n // 3:
+            break
+        step /= 2
+    if not pts:
+        cx, cy = (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
+        pts = [(cx, cy)]
+    return pts
+
+
+def shares(hits: Iterable[Optional[str]], total: int) -> List[List[Any]]:
+    """[[huc8, whole percent of the sample], ...] largest first; small ones left out unless nothing else."""
+    counts: Dict[str, int] = {}
+    for h in hits:
+        if h:
+            counts[h] = counts.get(h, 0) + 1
+    if not counts or total <= 0:
+        return []
+    rows = sorted(([k, max(1, round(100 * v / total))] for k, v in counts.items()), key=lambda r: (-r[1], r[0]))
+    kept = [r for r in rows if r[1] >= MIN_PCT] or rows[:1]
+    return kept[:MAX_UNITS]
+
+
+def crosswalk(basins: Sequence[Dict[str, Any]], units: Sequence[Dict[str, Any]], n: int = SAMPLES, log=print) -> Dict[str, List[List[Any]]]:
+    """HYBAS_ID -> HUC-8 shares, for basins with any sample point inside a HUC-8."""
+    index = BasinIndex(list(units), cell_deg=0.25)
+    out: Dict[str, List[List[Any]]] = {}
+    done = 0
+    for f in basins:
+        bb = geometry_bbox(f["geometry"])
+        # quick skip: no HUC-8 near the basin's box (most of Canada, Mexico and the rest of the region)
+        c = index.cell
+        near = any(index.grid.get((gx, gy)) for gx in range(int(math.floor(bb[0] / c)), int(math.floor(bb[2] / c)) + 1)
+                   for gy in range(int(math.floor(bb[1] / c)), int(math.floor(bb[3] / c)) + 1))
+        if not near:
+            continue
+        pts = sample_points(f["geometry"], n)
+        hits = []
+        for x, y in pts:
+            i = index.lookup(x, y)
+            hits.append(units[i]["properties"]["huc8"] if i is not None else None)
+        rows = shares(hits, len(pts))
+        if rows:
+            out[str(f["properties"].get("hybas_id"))] = rows
+        done += 1
+        if done % 500 == 0:
+            log(f"crosswalk: {done} basins near HUC-8s, {len(out)} with HUC-8s")
+    return out
+
+
+def units_doc(units: Sequence[Dict[str, Any]], retrieved: str) -> Dict[str, Any]:
+    """Codes -> [name, states, [w, s, e, n], km²], for labels and search."""
+    table = {}
+    for f in units:
+        p = f["properties"]
+        bb = [round(v, 4) for v in geometry_bbox(f["geometry"])]
+        area = p.get("areasqkm")
+        table[p["huc8"]] = [p["name"], p["states"], bb, round(float(area)) if isinstance(area, (int, float)) else None]
+    return {"schema": UNITS_SCHEMA, "source": {**SOURCE, "retrieved": retrieved}, "columns": ["name", "states", "bbox", "area_km2"],
+            "units": dict(sorted(table.items()))}
+
+
+def crosswalk_doc(level: int, rows: Dict[str, List[List[Any]]], retrieved: str) -> Dict[str, Any]:
+    return {"schema": CROSSWALK_SCHEMA, "level": level, "source": {**SOURCE, "retrieved": retrieved},
+            "note": f"Share of each HydroBASINS basin in each HUC-8, whole percent, from about {SAMPLES} sample points per basin; "
+                    f"shares under {MIN_PCT}% left out unless nothing else, at most {MAX_UNITS} per basin.",
+            "basins": dict(sorted(rows.items()))}
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("fetch", help="Download HUC-8 polygons from the USGS WBD service")
+    s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("crosswalk", help="HydroBASINS basin -> HUC-8 shares")
+    s.add_argument("--units", type=Path, required=True)
+    s.add_argument("--hydrobasins", type=Path, nargs="+", required=True)
+    s.add_argument("--level", type=int, required=True)
+    s.add_argument("--samples", type=int, default=SAMPLES)
+    s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("units", help="HUC-8 codes, names, states and extents")
+    s.add_argument("--units", type=Path, required=True)
+    s.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args(argv)
+    if a.cmd == "fetch":
+        n = fetch_units(a.out)
+        print(f"wrote {n} HUC-8 units to {a.out}")
+        return 0 if n else 1
+    retrieved = json.loads(a.units.read_text("utf-8")).get("retrieved") or dt.date.today().isoformat()
+    units = load_units(a.units)
+    if a.cmd == "units":
+        a.out.write_text(json.dumps(units_doc(units, retrieved), separators=(",", ":")), "utf-8")
+        print(f"wrote {len(units)} units to {a.out}")
+        return 0
+    basins: List[Dict[str, Any]] = []
+    for p in a.hydrobasins:
+        basins.extend(load_hydrobasins(p))
+    rows = crosswalk(basins, units, a.samples)
+    a.out.write_text(json.dumps(crosswalk_doc(a.level, rows, retrieved), separators=(",", ":")), "utf-8")
+    print(f"wrote {len(rows)} basins with HUC-8s (of {len(basins)}) to {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

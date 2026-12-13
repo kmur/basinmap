@@ -1,0 +1,114 @@
+name: Build HUC-8 cross-reference
+run-name: "huc8 cross-reference on ${{ inputs.target }}"
+# 2026-12-13: USGS HUC-8 watersheds (WBD, public domain) as a cross-reference for US basins. Writes
+# releases/huc8/units.json (codes, names, states, extents) and releases/huc8/l06.json, l08.json (each
+# HydroBASINS basin's share in each HUC-8). Shared by every map: HydroBASINS ids are the same in all of them,
+# so no map needs rebuilding. Run once, and again when USGS updates the WBD (a few times a year at most).
+# See data-pipeline/huc.py.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which site"
+        type: choice
+        options: [staging, production]
+        default: staging
+      levels:
+        description: "HydroBASINS levels (space-separated)"
+        default: "6 8"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-huc8-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  huc8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORK: data-pipeline/work
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Node dependencies (wrangler)
+        run: npm install
+
+      - name: Choose bucket
+        run: |
+          if [ "${{ inputs.target }}" = "production" ]; then
+            echo "BUCKET=basinmap-public-data" >> "$GITHUB_ENV"
+          else
+            echo "BUCKET=basinmap-public-data-staging" >> "$GITHUB_ENV"
+          fi
+          for L in ${{ inputs.levels }}; do
+            [[ "$L" =~ ^[0-9]{1,2}$ ]] || { echo "::error::Bad level '$L'"; exit 1; }
+          done
+
+      - name: Fetch HUC-8 polygons from USGS
+        run: |
+          mkdir -p "$WORK/huc8"
+          python3 data-pipeline/huc.py fetch --out "$WORK/huc8/huc8.geojson"
+          python3 data-pipeline/huc.py units --units "$WORK/huc8/huc8.geojson" --out "$WORK/huc8/units.json"
+          ls -l "$WORK/huc8"
+
+      - name: Fetch HydroBASINS (North America and Arctic, for Alaska)
+        run: |
+          for L in ${{ inputs.levels }}; do
+            for R in na ar; do
+              python3 data-pipeline/ingest_gbif_download.py --workdir "$WORK" fetch-hydrobasins --region "$R" --level "$L"
+            done
+          done
+          ls -l "$WORK/hydrobasins"
+
+      - name: Cross-reference basins and HUC-8s
+        run: |
+          for L in ${{ inputs.levels }}; do
+            LL=$(printf '%02d' "$L")
+            # finer levels have smaller basins: fewer sample points each keeps the run short
+            S=150; [ "$L" -ge 8 ] && S=60
+            python3 data-pipeline/huc.py crosswalk --units "$WORK/huc8/huc8.geojson" --level "$L" --samples "$S" \
+              --hydrobasins "$WORK"/hydrobasins/hybas_na_lev${LL}_v1c.zip "$WORK"/hydrobasins/hybas_ar_lev${LL}_v1c.zip \
+              --out "$WORK/huc8/l${LL}.json"
+          done
+          ls -l "$WORK/huc8"
+
+      - name: Upload
+        run: |
+          put() {
+            npx wrangler r2 object put "${BUCKET}/releases/huc8/$1" --remote --file "$WORK/huc8/$1" \
+              --cache-control "public, max-age=86400" --content-type application/json
+          }
+          put units.json
+          for L in ${{ inputs.levels }}; do put "l$(printf '%02d' "$L").json"; done
+          # tell the site the files exist (releases/datasets.json "shared"): before this, it never asks for them
+          LEVELS=$(python3 -c 'import sys,json;print(json.dumps([int(x) for x in sys.argv[1:]]))' ${{ inputs.levels }})
+          RETRIEVED=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["source"]["retrieved"])' "$WORK/huc8/units.json")
+          npx wrangler r2 object get "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.json" >/dev/null
+          python3 data-pipeline/publish_release.py catalog-shared --catalog "$WORK/datasets.json" --key huc8 \
+            --value "{\"path\": \"/releases/huc8/\", \"levels\": ${LEVELS}, \"retrieved\": \"${RETRIEVED}\"}" --out "$WORK/datasets.new.json"
+          npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.new.json" \
+            --cache-control "public, max-age=60, must-revalidate" --content-type application/json
+          {
+            echo "### HUC-8 cross-reference uploaded to ${BUCKET}/releases/huc8/"
+            python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(f"- {len(d[\"units\"])} HUC-8 units, retrieved {d[\"source\"][\"retrieved\"]}")' "$WORK/huc8/units.json"
+            for L in ${{ inputs.levels }}; do
+              python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(f"- level {d[\"level\"]}: {len(d[\"basins\"])} basins with HUC-8s")' "$WORK/huc8/l$(printf '%02d' "$L").json"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

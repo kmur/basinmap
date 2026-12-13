@@ -304,7 +304,28 @@ def update_dataset_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str, t
         "updated_at": now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     ordered = sorted(entries.values(), key=lambda e: (not e["default"], e["title"].lower()))
-    return {"schema": "basinmap-datasets/1", "datasets": ordered}
+    return {"schema": "basinmap-datasets/1", "datasets": ordered, **_shared_of(catalog)}
+
+
+def _shared_of(catalog: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """2026-12-13: files shared by every map (e.g. the HUC-8 cross-reference), kept when the menu changes."""
+    shared = (catalog or {}).get("shared")
+    return {"shared": shared} if isinstance(shared, dict) and shared else {}
+
+
+def set_catalog_shared(catalog: Optional[Dict[str, Any]], key: str, value: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Set (or with None remove) one entry of ``shared`` in releases/datasets.json; the map list is unchanged."""
+    if not re.fullmatch(r"[a-z0-9_]{1,32}", key or ""):
+        raise ValueError(f"bad shared key {key!r}")
+    out = {"schema": "basinmap-datasets/1", "datasets": list((catalog or {}).get("datasets", []))}
+    shared = dict((catalog or {}).get("shared") or {})
+    if value is None:
+        shared.pop(key, None)
+    else:
+        shared[key] = value
+    if shared:
+        out["shared"] = shared
+    return out
 
 
 def remove_dataset_from_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str) -> Dict[str, Any]:
@@ -320,7 +341,7 @@ def remove_dataset_from_catalog(catalog: Optional[Dict[str, Any]], dataset_id: s
     entries = [e for e in (catalog or {}).get("datasets", []) if isinstance(e, dict) and e.get("id")]
     if not any(e["id"] == did for e in entries):
         raise ValueError(f"{did!r} is not in the dataset menu")
-    return {"schema": "basinmap-datasets/1", "datasets": [e for e in entries if e["id"] != did]}
+    return {"schema": "basinmap-datasets/1", "datasets": [e for e in entries if e["id"] != did], **_shared_of(catalog)}
 
 
 def publish_release(
@@ -835,6 +856,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p_rm.add_argument("--catalog", type=Path, required=True, help="current datasets.json")
     p_rm.add_argument("--dataset-id", required=True)
     p_rm.add_argument("--out", type=Path, required=True)
+    p_sh = subparsers.add_parser("catalog-shared", help="2026-12-13: set a shared-file entry in releases/datasets.json")
+    p_sh.add_argument("--catalog", type=Path, required=True, help="current datasets.json")
+    p_sh.add_argument("--key", required=True)
+    p_sh.add_argument("--value", required=True, help="JSON object, or 'null' to remove")
+    p_sh.add_argument("--out", type=Path, required=True)
     p_cat = subparsers.add_parser("catalog", help="Upsert a dataset in releases/datasets.json")
     p_cat.add_argument("--catalog", type=Path, default=None, help="current datasets.json (optional)")
     p_cat.add_argument("--dataset-id", default="default")
@@ -873,6 +899,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             manifest_key=args.manifest_key,
         )
         print(json.dumps(result, indent=2))
+        return 0
+
+    if args.command == "catalog-shared":
+        current = json.loads(args.catalog.read_text(encoding="utf-8"))
+        value = json.loads(args.value)
+        if value is not None and not isinstance(value, dict):
+            raise SystemExit("--value must be a JSON object or null")
+        cat = set_catalog_shared(current, args.key, value)
+        args.out.write_text(json.dumps(cat, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(cat.get("shared", {}), indent=2))
         return 0
 
     if args.command == "catalog-remove":
