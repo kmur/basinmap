@@ -2300,7 +2300,29 @@ function renderLevelNote(): void {
 
 // --- Stage 12b: month slider, playback, scale lock and season controls ---------------------------
 
+// 2026-12-13: one-click colourings beside the menu (only those this map can show)
+const QUICK_COLOURS: [string, string][] = [["none", "Outlines"], ["env_precip_mm", "Rainfall"], ["env_air_temp_c", "Temperature"],
+  ["env_elevation_m", "Elevation"], ["occurrence_count", "Records"], ["species_count", "Species"]];
+
+function renderColourQuick(): void {
+  const box = getEl("colour-quick");
+  const sel = getEl("select-metric");
+  if (!box || !sel) return;
+  const have = new Set([...sel.options].map((o: any) => o.value));
+  const items = QUICK_COLOURS.filter(([id]) => have.has(id));
+  if (box.dataset.ids !== items.map(([id]) => id).join(",")) {
+    box.dataset.ids = items.map(([id]) => id).join(",");
+    box.innerHTML = items.map(([id, label]) => `<button type="button" class="colour-chip" data-colour="${id}">${escapeHtml(label)}</button>`).join("");
+    box.querySelectorAll("[data-colour]").forEach((b: any) => b.addEventListener("click", () => {
+      sel.value = b.dataset.colour;
+      sel.dispatchEvent(new Event("change"));
+    }));
+  }
+  box.querySelectorAll("[data-colour]").forEach((b: any) => b.setAttribute("aria-pressed", String(b.dataset.colour === state.selectedMetric)));
+}
+
 function renderClimateControls(): void {
+  renderColourQuick();
   const box = getEl("climate-controls");
   if (!box) return;
   const mm = selectedMonthly();
@@ -2398,6 +2420,7 @@ function populateBasinControls(manifest: ReleaseManifest): void {
     const monthlyOk = Boolean(monthlyOpts) && Boolean(monthlyMetricById(state.selectedMetric));
     if (!monthlyOk && !metrics.some((m) => m.id === state.selectedMetric)) state.selectedMetric = metrics[0].id;
     metricSel.value = state.selectedMetric;
+    renderColourQuick();
   }
   const levels = basinLevels(manifest);
   const row = getEl("basin-level-row");

@@ -1268,3 +1268,12 @@ details.overlay-row > summary { display: list-item; cursor: pointer; font-weight
 .map-lost { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 0.5rem; padding: 1.5rem; text-align: center; background: rgba(255, 255, 255, 0.94); font-size: 0.9rem; }
 .map-lost p { max-width: 34rem; margin: 0; }
+/* 2026-12-13: quick colourings beside the menu */
+.colour-quick { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.15rem 0 0.4rem; }
+.colour-chip { font: inherit; font-size: 0.78rem; padding: 0.15rem 0.55rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-surface); cursor: pointer; }
+.colour-chip[aria-pressed="true"] { background: #0f766e; border-color: #0f766e; color: #fff; }
+.colour-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 2026-12-13: a drawer (report, Your localities) covers the whole right panel, however wide it was made */
+@media (min-width: 1025px) {
+  body:not(.hide-right):not(.embed) .drawer { min-width: var(--right-w, 360px); }
+}
