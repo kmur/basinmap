@@ -677,6 +677,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 
 .report-drawer { width: min(560px, 100vw); z-index: 45; }
 .report-title { font-size: 1rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .report-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; } } /* 2026-12-14: long names wrap on phones */
 .report-head-actions { margin: 0; flex-wrap: nowrap; }
 .report-head-actions #report-close { color: var(--text-main); font-size: 1.2rem; border: none; }
 .report-section { margin-top: 1rem; }
@@ -1456,7 +1457,12 @@ body.embed .embed-cite-btn { margin-left: 0.15rem; }
 .featured-list .featured-head { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin: 0.5rem 0 0.1rem; list-style: none; }
 .featured-list .featured-story strong { color: var(--accent); }
 .featured-list .featured-all { font-size: 0.82rem; font-weight: 600; }
-.brand-stories { font-size: 0.82rem; font-weight: 600; color: #7dd3c8; margin-left: 0.6rem; white-space: nowrap; } /* 2026-12-14 */
+.brand-stories { /* 2026-12-14: the invitation in the top bar: warm, filled and bold, unlike the status pills */
+  display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.9rem; padding: 0.4rem 1rem; border-radius: 999px;
+  background: #fbbf24; color: #0b2538 !important; font-weight: 800; font-size: 0.95rem; text-decoration: none !important; white-space: nowrap;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25), 0 2px 8px rgba(0, 0, 0, 0.25); transition: background 0.15s, transform 0.15s, box-shadow 0.15s; }
+.brand-stories:hover, .brand-stories:focus-visible { background: #fcd34d; transform: translateY(-1px); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.35), 0 4px 12px rgba(0, 0, 0, 0.3); }
+.brand-stories:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 body.embed .brand-stories { display: none; }
 /* 2026-12-14: Map stories card, top of the sidebar */
 .stories-card { border-left: 4px solid var(--accent); }
@@ -1468,7 +1474,7 @@ body.embed .brand-stories { display: none; }
 .stories-list strong { display: block; font-size: 0.84rem; line-height: 1.3; }
 .stories-list small { display: block; color: var(--text-muted); font-size: 0.76rem; line-height: 1.35; margin-top: 0.15rem; }
 .stories-card .stories-all { font-size: 0.82rem; font-weight: 600; }
-.map-tool-stories { text-decoration: none; background: var(--accent); color: #fff; border-color: var(--accent); }
+.map-tool-stories { text-decoration: none; background: #fbbf24; color: #0b2538 !important; border-color: #f59e0b; font-weight: 800; } /* same warm invitation as the top bar */
 body.embed .map-tool-stories, body.embed #stories-card { display: none; }
 /* 2026-12-14: Red List and origin bars in the basin report (same rules as breakdown.ts BREAKDOWN_CSS) */
 .breakdown { margin: 0.4rem 0 0.8rem; }
@@ -1525,3 +1531,21 @@ body.sheet:not(.embed) .inspector .panel-card:not(#basin-inspector):not(#occurre
   .tour-offer { top: 3.3rem; left: 0.5rem; right: 3.9rem; transform: none; flex-wrap: wrap; }
 }
 body.sheet { overscroll-behavior-y: contain; } /* no pull-to-refresh while dragging the sheet down */
+
+/* 2026-12-14: finger-sized targets on touch screens (about 44 px; Apple and Google guidance). Mouse screens unchanged. */
+@media (pointer: coarse) {
+  .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon { background-size: 28px; }
+  .map-tool-btn { min-height: 42px; padding-inline: 0.85rem; }
+  .map-tools { gap: 0.5rem; }
+  .btn-small { min-height: 40px; }
+  .hud-dotkey .mk-item, .hud-dotkey .mk-page { min-height: 38px; }
+  .brand-home { display: inline-flex; align-items: center; min-height: 40px; }
+  .brand-stories { min-height: 40px; }
+  .embed-bar button, .embed-bar a { min-height: 38px; display: inline-flex; align-items: center; }
+  .stories-list .story-link { min-height: 48px; }
+  .featured-link { min-height: 44px; }
+  body.sheet .sheet-head, body.sheet .embed-details-head { min-height: 52px; }
+  .report-drawer .btn, .report-drawer select, .report-drawer input { min-height: 42px; }
+  .panel-tab { min-width: 32px; }
+}

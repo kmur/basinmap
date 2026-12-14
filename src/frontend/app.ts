@@ -5265,7 +5265,8 @@ function applyViewEarly(v: ViewState): void {
   if (v.hillshade) state.hillshade = true;
   if (v.elevation) state.elevationColours = true;
   if (v.terrain) {
-    state.terrain3d = true;
+    // 2026-12-14: on phones a link does not switch on 3D terrain, the heaviest layer for a phone's graphics; Layers can
+    state.terrain3d = !(window.innerWidth <= SHEET_MAX_WIDTH && window.matchMedia("(pointer: coarse)").matches);
     state.exaggeration = v.terrain;
   }
   if (v.opacity) state.opacity = { ...state.opacity, ...v.opacity };
