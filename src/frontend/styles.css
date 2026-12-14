@@ -1470,3 +1470,12 @@ body.embed .brand-stories { display: none; }
 .stories-card .stories-all { font-size: 0.82rem; font-weight: 600; }
 .map-tool-stories { text-decoration: none; background: var(--accent); color: #fff; border-color: var(--accent); }
 body.embed .map-tool-stories, body.embed #stories-card { display: none; }
+/* 2026-12-14: Red List and origin bars in the basin report (same rules as breakdown.ts BREAKDOWN_CSS) */
+.breakdown { margin: 0.4rem 0 0.8rem; }
+.bd-row { margin: 0.35rem 0; }
+.bd-title { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.15rem; }
+.bd-bar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; border: 1px solid var(--border-color); }
+.bd-seg { display: block; min-width: 2px; }
+.bd-keys { font-size: 0.75rem; margin-top: 0.15rem; display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; }
+.bd-sw { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 2px; margin-right: 0.25em; vertical-align: -0.05em; border: 1px solid var(--border-color); }
+.bd-note { font-size: 0.72rem; color: var(--text-muted); margin: 0.2rem 0 0; }

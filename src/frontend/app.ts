@@ -104,7 +104,8 @@ import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./lo
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
-import { citationText } from "./citation.js";
+import { citationBibtex, citationRis, citationText } from "./citation.js";
+import { breakdownHtml } from "./breakdown.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
@@ -122,7 +123,7 @@ import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, 
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
-import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
+import { statusOf, ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
 import {
   BASIS_OPTIONS,
   ESTABLISHMENT_OPTIONS,
@@ -942,7 +943,8 @@ function addCiteButton(bar: Element): void {
     panel.innerHTML = `<div class="embed-layers-head"><strong>Cite this map</strong><button type="button" class="btn btn-small btn-ghost" data-cite="close" aria-label="Close">✕</button></div>
       <pre class="embed-cite-text">${escapeHtml(text)}</pre>
       <p class="muted-note">The GBIF download DOI identifies the exact records behind this release.</p>
-      <button type="button" class="btn btn-small" data-cite="copy">Copy</button> <span class="muted-note" data-cite="status" aria-live="polite"></span>`;
+      <button type="button" class="btn btn-small" data-cite="copy">Copy</button> <span class="muted-note" data-cite="status" aria-live="polite"></span>
+      <p class="cite-files">${citeFilesHtml(state.manifest, state.dataset ? state.dataset.title : "", fullMapUrl(viewLink(false)), isoDate(new Date()))}</p>`;
     panel.querySelector('[data-cite="close"]')?.addEventListener("click", () => open(false));
     panel.querySelector('[data-cite="copy"]')?.addEventListener("click", async () => {
       const st = panel.querySelector('[data-cite="status"]');
@@ -2083,6 +2085,7 @@ function renderReport(): void {
       <button id="report-pin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Pin this instead" : "Pin as reference"}</button>
       <button id="report-copy-summary" class="btn btn-small btn-ghost" type="button">Copy summary</button>
     </div>
+    ${breakdownHtml(pool.map((sp: any) => ({ iucn: sp.iucnRedListCategory || "NE", origin: statusOf(sp.est) })), escapeHtml)}
     ${climate}
     ${habitat}
     ${context}
@@ -5471,6 +5474,14 @@ async function captureReportMap(title: string, step: (pct: number, text: string)
   }
 }
 
+/** 2026-12-14: download links for the citation as BibTeX and RIS (data: links, so they work in reports and embeds). */
+function citeFilesHtml(manifest: any, title: string, link: string, today: string): string {
+  const name = `basinmap-${String((manifest && manifest.current_version) || "release").replace(/[^A-Za-z0-9.-]+/g, "-")}`;
+  const bib = `data:application/x-bibtex;charset=utf-8,${encodeURIComponent(citationBibtex(manifest, title, link, today))}`;
+  const ris = `data:application/x-research-info-systems;charset=utf-8,${encodeURIComponent(citationRis(manifest, title, link, today))}`;
+  return `Download: <a href="${escapeHtml(bib)}" download="${name}.bib">BibTeX</a> · <a href="${escapeHtml(ris)}" download="${name}.ris" title="For Zotero, Mendeley and EndNote">RIS (Zotero, Mendeley, EndNote)</a>`;
+}
+
 /** 2026-12-11: "Cite this map" on the Provenance card: shows the citation for the current view and copies it. */
 function bindCiteButton(): void {
   const btn = getEl("cite-btn");
@@ -5480,6 +5491,8 @@ function bindCiteButton(): void {
     const pre = getEl("cite-text");
     const status = getEl("cite-status");
     if (pre) { pre.textContent = text; pre.hidden = false; }
+    const files = getEl("cite-files");
+    if (files) { files.innerHTML = citeFilesHtml(state.manifest, state.dataset ? state.dataset.title : "", viewLink(false), isoDate(new Date())); files.hidden = false; }
     let copied = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -5611,6 +5624,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
     url: speciesReportUrl(sp.taxonKey),
+    origin: statusOf(sp.est), // 2026-12-14: for the breakdown bars
     status: [statusText(sp.est), state.griis ? (griisText(griisForCountries(state.griis, sp.taxonKey, shard.countries), ccName)
       || griisElsewhereText(griisSameContinent(state.griis, sp.taxonKey, shard.countries), ccName)) : ""].filter(Boolean).join(" · "),
   }));
@@ -5745,6 +5759,8 @@ async function openFullReport(): Promise<void> {
   const kindLabel = report.kindLabel ? report.kindLabel : r.kind === "country" ? "Country report" : r.kind === "countries" ? "Countries report" : r.kind === "species" ? "Species report" : "Basin report";
   report.citation = citationText(state.manifest, `${kindLabel}: ${report.title}${state.dataset ? ` (${state.dataset.title})` : ""}`,
     report.link, report.generated);
+  report.citationFiles = citeFilesHtml(state.manifest, `${kindLabel}: ${report.title}${state.dataset ? ` (${state.dataset.title})` : ""}`,
+    report.link, report.generated); // 2026-12-14
   const fill = (w: any) => fillReportWindow(w, report);
   const w = window.open("", "_blank");
   if (w) {
@@ -9339,7 +9355,7 @@ async function bootstrap(): Promise<void> {
     ` + leftOutHtml((manifest as any).counts, escapeHtml)
       + farProvenanceHtml((manifest as any).counts, Boolean(state.recordFilters.showFar), escapeHtml)
       + `<p class="cite-row"><button type="button" class="link-btn" id="cite-btn">Cite this map</button>
-         <span class="muted-note" id="cite-status" role="status"></span></p><pre class="cite" id="cite-text" hidden></pre>`
+         <span class="muted-note" id="cite-status" role="status"></span></p><pre class="cite" id="cite-text" hidden></pre><p class="cite-files" id="cite-files" hidden></p>`
       + companionHtml();
     bindCiteButton();
     getEl("far-toggle")?.addEventListener("click", () => setShowFar(!state.recordFilters.showFar));

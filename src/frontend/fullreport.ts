@@ -2,6 +2,7 @@
 // re-implemented). Builds one self-contained HTML document that the app writes into a new tab.
 // Pure: no DOM or window access, so it can be unit-tested; app.ts captures the map and opens the tab.
 import { parseCountryCodes } from "./countrymulti.ts";
+import { BREAKDOWN_CSS, breakdownHtml } from "./breakdown.ts";
 
 export interface ReportMetric {
   label: string;
@@ -17,6 +18,7 @@ export interface ReportSpecies {
   linksHtml: string; // already-escaped links built by the app
   url?: string; // 2026-12-13: basinmap's own species report for this species (absolute, so it works in a saved PDF)
   status?: string; // Stage 14: publisher statements of native/introduced status here ("" when none)
+  origin?: string; // 2026-12-14: statusOf(est) for the breakdown bars (basin reports)
 }
 
 export interface ReportReading {
@@ -57,6 +59,7 @@ export interface FullReport {
   kindLabel?: string; // 2026-12-12: overrides the "Country report" label (e.g. "State report")
   yearsLabel?: string; // 2026-12-12: heading of the species table's Years column ("By country" in countries reports)
   citation?: string; // 2026-12-11: one copyable citation (citation.ts), shown first under Sources
+  citationFiles?: string; // 2026-12-14: BibTeX and RIS download links (trusted HTML from citeFilesHtml)
   notes: string[];
   comparison?: ReportComparison | null;
   tables?: ReportTable[]; // 2026-12-11: species reports (basins, countries)
@@ -200,6 +203,7 @@ const STYLE = `
   a { color: #0b5cad; }
   @page { size: A4; margin: 12mm; }
   @media print {
+    .no-print { display: none !important; }
     body { background: #fff; font-size: 10pt; }
     .toolbar { display: none; }
     .page { max-width: none; padding: 0; }
@@ -295,7 +299,7 @@ export function fullReportHtml(r: FullReport): string {
   const withYears = r.species.some((s) => Boolean(s.years));
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${esc(r.title)} · basinmap.org report</title><style>${STYLE}</style></head><body>
+<title>${esc(r.title)} · basinmap.org report</title><style>${STYLE}${BREAKDOWN_CSS}</style></head><body>
 <div class="toolbar" role="toolbar" aria-label="Report actions">
   <button type="button" id="fr-print">Print or save as PDF</button>
   ${r.mapImage ? `<button type="button" id="fr-png">Download map (PNG)</button>` : ""}
@@ -316,13 +320,13 @@ export function fullReportHtml(r: FullReport): string {
   ${r.mapImage ? `<figure><img src="${esc(r.mapImage)}" alt="${esc(r.mapCaption)}" /><figcaption>${esc(r.mapCaption)}</figcaption></figure>` : ""}
   ${r.contextImage ? `<figure class="context"><img src="${esc(r.contextImage)}" alt="${esc(r.contextCaption || "")}" /><figcaption>${esc(r.contextCaption || "")}</figcaption></figure>` : ""}
   ${r.scope.length ? `<section><h2>What this report covers</h2><ul class="scope">${r.scope.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></section>` : ""}
-  ${r.kind === "species" ? "" : `<section><h2>Species (${esc(r.species.length)})</h2>${speciesTable(r.species, withYears, r.yearsLabel || "Years")}</section>`}
+  ${r.kind === "species" ? "" : `<section><h2>Species (${esc(r.species.length)})</h2>${r.species.some((sp) => sp.origin !== undefined) ? breakdownHtml(r.species.map((sp) => ({ iucn: sp.iucn, origin: sp.origin || "" })), esc) : ""}${speciesTable(r.species, withYears, r.yearsLabel || "Years")}</section>`}
   ${r.kind === "species" ? `${photosHtml(r)}${envHtml(r)}${tablesHtml(r)}` : `${tablesHtml(r)}${photosHtml(r)}${envHtml(r)}`}
   ${r.context.length ? `<section><h2>Other basin values</h2>${readingsList(r.context)}</section>` : ""}
   ${r.comparison && r.comparison.rows.length ? comparisonHtml(r.comparison, r.title) : ""}
   ${r.appendix ? `<div id="fr-appendix-body"${r.includeAppendix ? "" : ` style="display:none"`}>${appendixHtml(r.appendix)}</div>` : ""}
   ${r.notes.length ? `<section><h2>How to read this report</h2><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></section>` : ""}
-  <section><h2>Sources and citation</h2>${r.citation ? `<p class="meta"><strong>Cite this report as:</strong></p><pre class="cite">${esc(r.citation)}</pre>` : ""}<ul class="sources">${r.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+  <section><h2>Sources and citation</h2>${r.citation ? `<p class="meta"><strong>Cite this report as:</strong></p><pre class="cite">${esc(r.citation)}</pre>${r.citationFiles ? `<p class="meta no-print">${r.citationFiles}</p>` : ""}` : ""}<ul class="sources">${r.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
     ${r.doi ? `<p class="meta">Cite the occurrence data as: GBIF.org, occurrence download <a href="https://doi.org/${esc(r.doi)}">doi:${esc(r.doi)}</a>.</p>` : ""}
     ${r.link ? `<p class="meta">This report: <a href="${esc(r.link)}">${esc(r.link)}</a></p>` : ""}
   </section>
