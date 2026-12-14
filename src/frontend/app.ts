@@ -137,6 +137,7 @@ import {
   recordFilterClauses,
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
+import { genusCommonName } from "./commonnames.js";
 import { busiestGenus, demoButtonOff, demoSteps, dotFitsStory, parseDemo, pickTourDot, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
@@ -4938,11 +4939,13 @@ function updateEmbedBar(): void {
   const title = getEl("embed-title");
   // 2026-12-12: the place shown alone, and each overlaid map with its own DOI (every map in view is credited)
   if (title) {
-    const what = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}${state.placeFilter ? ` (${placeFilterText()})` : ""}`;
+    const selCommon = state.selection ? genusCommonName(state.selection.label) : "";
+    const selLabel = state.selection ? `${state.selection.label}${selCommon ? ` (${selCommon})` : ""}` : "";
+    const what = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${selLabel}` : ""}${state.placeFilter ? ` (${placeFilterText()})` : ""}`;
     // 2026-12-13: a caption leads; the map's own title follows (alone in compact frames)
     if (embedCaptionText) {
       // 2026-12-13: one line: the caption, then the species or group shown (else the map); the full title on hover
-      const short = state.selection ? state.selection.label : state.dataset ? state.dataset.title : "basinmap.org";
+      const short = state.selection ? selLabel : state.dataset ? state.dataset.title : "basinmap.org";
       title.innerHTML = embedCompact ? escapeHtml(embedCaptionText) : `${escapeHtml(embedCaptionText)} <span class="embed-title-sub">· ${escapeHtml(short)}</span>`;
       title.setAttribute("title", what);
     } else title.textContent = what;
@@ -7807,7 +7810,8 @@ function renderMapKey(): void {
   }
   const item = (it: MapKeyItem) => {
     const dot = `<span class="mk-dot${it.ring ? " ring" : ""}" style="${it.ring ? `border-color:${escapeHtml(it.colour)}` : `background:${escapeHtml(it.colour)}`}">${it.letter ? escapeHtml(it.letter) : ""}</span>`;
-    const name = `<span class="mk-name">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}</span>`;
+    const common = it.italic ? genusCommonName(it.label) : ""; // 2026-12-14: Oreochromis (tilapias)
+    const name = `<span class="mk-name">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}${common ? ` <span class="mk-common">(${escapeHtml(common)})</span>` : ""}</span>`;
     const count = it.count !== undefined ? `<span class="mk-n">${escapeHtml(it.count.toLocaleString("en-US"))}</span>` : "";
     const page = it.page ? speciesPageLinkHtml(it.page, it.action ? "↗" : "Species page ↗", "mk-page") : "";
     if (it.action) return `<li class="mk-li"><button type="button" class="mk-item${it.off ? " off" : ""}${it.active ? " active" : ""}" data-mk="${escapeHtml(it.action)}" aria-pressed="${it.off ? "false" : "true"}">${dot}${name}${count}</button>${page}</li>`;

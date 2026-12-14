@@ -93,3 +93,10 @@ test("the fixed 16 °C temperature scale is kept in links (2026-12-14)", async (
   assert.equal(C.TROPICAL_BANDS.edges.indexOf(C.TROPICAL_SPLIT_C), 3);
   assert.equal(C.TROPICAL_BANDS.colors.length, C.TROPICAL_BANDS.edges.length);
 });
+
+test("everyday names for genera (2026-12-14)", async () => {
+  const C = await import("../src/frontend/commonnames.ts");
+  assert.equal(C.genusCommonName("Oreochromis"), "tilapias");
+  assert.equal(C.genusCommonName("Oreochromis niloticus"), "");
+  assert.equal(C.genusCommonName("Aphyosemion"), "");
+});

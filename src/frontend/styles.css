@@ -1338,6 +1338,7 @@ body.embed .records-away { display: none; }
 .hud-dotkey .mk-dot { flex: 0 0 auto; width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(31, 41, 55, 0.6); color: #fff; font-size: 8px; font-weight: 700; line-height: 11px; text-align: center; }
 .hud-dotkey .mk-dot.ring { background: #fff !important; border-width: 2px; }
 .hud-dotkey .mk-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-dotkey .mk-common { font-style: normal; color: var(--text-muted, #4b6173); }
 .hud-dotkey .mk-n { color: var(--text-muted, #4b6173); font-variant-numeric: tabular-nums; }
 /* 2026-12-14: species page links in the dot key and the embed bar */
 .hud-dotkey .mk-li { display: flex; align-items: center; gap: 0.3rem; }
