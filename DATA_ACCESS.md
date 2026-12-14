@@ -46,7 +46,10 @@ and `sensitive` for threatened, CITES-listed or trade-targeted species, which ba
 do the same if you show their records. Each map also gives `taxonomy_doi` (the Catalogue of Life release's DOI).
 Only species with records are included. Keys are Catalogue of
 Life IDs from the release named in `taxonomy`; if you use another release, match on the name too. A link to
-`https://basinmap.org/?species=<ID>` opens the right map.
+`https://basinmap.org/?species=<ID>` opens the right map. (2026-12-13) Each species' flags also carry its `family`, from files published after 13 December
+2026, so `https://basinmap.org/?taxon=family:<Family>` and `?taxon=genus:<Genus>` open the map with most of its
+species; `?lat=<lat>&lon=<lon>` opens the river basin at a place. Pages of basinmap.org carry
+`<meta name="basinmap-taxonomy" content="col-xr">`: name-highlighting tools can skip them, as their names are already linked.
 
 Beside it, **`/releases/species-names.json`** turns a scientific name as written (in a paper, on a web page, in an
 old field guide) into those keys, so a reader can resolve old names too without fetching every map's taxonomy:

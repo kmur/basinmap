@@ -138,7 +138,7 @@ import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySw
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
-import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "./specieslink.js";
+import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, speciesLinkKey } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { FEW_RECORDS, RiverGap, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -838,6 +838,31 @@ function showGbifPoint(lon: number, lat: number): void {
       paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#be123c", "circle-stroke-width": 3 } });
   }
   map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 9) });
+}
+
+/** 2026-12-13: /?lat=<lat>&lon=<lon>: fly there, mark the spot and open the river basin it lies in (the map's own
+ * basin level). The parameters are then dropped from the address so the shared view stays tidy. */
+async function openPointFromLink(): Promise<void> {
+  const pt = pointFromLink(window.location.search);
+  const map = state.mapInstance;
+  if (!pt || !map) return;
+  showGbifPoint(pt.lon, pt.lat);
+  await new Promise<void>((res) => { map.once("idle", () => res()); setTimeout(res, 6000); });
+  // the basin level shown at this zoom (6 or 8 in automatic mode), else any level drawn there
+  const at = map.project([pt.lon, pt.lat]);
+  const order = [activeLevelKey(), ...Object.keys(state.levelLayers)].filter((k, i, a) => k && a.indexOf(k) === i);
+  for (const level of order) {
+    const entry = state.levelLayers[level];
+    const layers = entry ? entry.fill.filter((id: string) => map.getLayer(id)) : [];
+    const hit = layers.length ? map.queryRenderedFeatures(at, { layers })[0] : null;
+    if (hit && hit.properties && hit.properties.hybas_id) { await loadAndRenderBasinShard(hit.properties, level); break; }
+  }
+  try {
+    const p = new URLSearchParams(window.location.search);
+    p.delete("lat"); p.delete("lon"); p.delete("lng");
+    const q = p.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}${window.location.hash}`);
+  } catch (_err) { /* keep the address */ }
 }
 
 /** 2026-12-13: on a basin with few records, how many basins nearby on the same river have records of this map. */
@@ -8480,9 +8505,15 @@ async function bootstrap(): Promise<void> {
     const idx = state.datasets.length > 1 ? await loadSpeciesMaps() : null;
     multiSpeciesPlan = planMultiSpeciesLink(window.location.search, idx, state.datasets.map((d) => d.id));
   }
+  // 2026-12-13: /?taxon=genus:X or family:Y without a map opens the map with most of its species
+  let taxonMapId = "";
+  if (state.datasets.length > 1 && /(^|[?&])taxon=(genus|family)(:|%3A)/i.test(window.location.search) && !new URLSearchParams(window.location.search).get("dataset")) {
+    taxonMapId = planTaxonLink(window.location.search, await loadSpeciesMaps(), state.datasets.map((d) => d.id)).datasetId;
+  }
   state.dataset = pickDataset(state.datasets, new URLSearchParams(window.location.search).get("dataset")
     || (speciesLinkPlan && speciesLinkPlan.datasetId)
     || (multiSpeciesPlan && multiSpeciesPlan.datasetId)
+    || taxonMapId
     || null);
   renderDatasetSelector();
   renderFeatured();
@@ -8612,6 +8643,7 @@ async function bootstrap(): Promise<void> {
   const openedReport = await openReportFromLink();
   const openedSearch = window.location.search;
   await applyViewLate(state.initialView);
+  if (!openedReport) void openPointFromLink(); // 2026-12-13: /?lat=..&lon=.. opens the basin there
   state.viewReady = true;
   scheduleUrlSync();
   if (embedMode) {

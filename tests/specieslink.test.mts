@@ -73,3 +73,26 @@ test("multi-species link: parseSpeciesKeys and planMultiSpeciesLink", () => {
   assert.equal(planMultiSpeciesLink("?report=species&species=FL4M,D559C", multiIdx, ["default"]).keys.length, 0);
   assert.equal(planMultiSpeciesLink("?species=FL4M", multiIdx, ["default"]).keys.length, 0);
 });
+
+test("map-less genus and family links pick the map with most of them; lat/lon links (2026-12-13)", async () => {
+  const S = await import("../src/frontend/specieslink.ts");
+  const index = { maps: [{ id: "default", title: "Killifish" }, { id: "cichlidae", title: "Cichlids" }, { id: "old", title: "Retired" }],
+    species: {
+      a: ["Apistogramma agassizii", [[1, 50, 3]], { family: "Cichlidae" }],
+      b: ["Apistogramma borellii", [[1, 20, 2], [0, 1, 1]], { family: "Cichlidae" }],
+      c: ["Aphyosemion australe", [[0, 300, 9]], { family: "Nothobranchiidae" }],
+      d: ["Apistogramma x", [[2, 999, 1]], {}],
+    } };
+  const live = ["default", "cichlidae"];
+  assert.equal(S.planTaxonLink("?taxon=genus:Apistogramma", index, live).datasetId, "cichlidae");
+  assert.equal(S.planTaxonLink("?taxon=family:cichlidae", index, live).datasetId, "cichlidae", "case-insensitive");
+  assert.equal(S.planTaxonLink("?taxon=family:Nothobranchiidae", index, live).datasetId, "default");
+  assert.equal(S.planTaxonLink("?taxon=genus:Apistogramma&dataset=default", index, live).datasetId, "", "a named map wins");
+  assert.equal(S.planTaxonLink("?taxon=species:Apistogramma agassizii", index, live).datasetId, "");
+  assert.equal(S.planTaxonLink("?taxon=genus:Nope", index, live).datasetId, "");
+  assert.deepEqual(S.pointFromLink("?lat=44.6&lon=-122.6"), { lat: 44.6, lon: -122.6 });
+  assert.deepEqual(S.pointFromLink("?lat=-7&lng=39"), { lat: -7, lon: 39 });
+  assert.equal(S.pointFromLink("?lat=95&lon=0"), null);
+  assert.equal(S.pointFromLink("?lat=&lon=3"), null);
+  assert.equal(S.pointFromLink("?lon=3"), null);
+});

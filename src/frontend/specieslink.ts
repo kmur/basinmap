@@ -143,3 +143,56 @@ export function notCoveredHtml(key: string, name: string, esc: (s: any) => strin
       <li><a href="?report=maps">All basinmap.org maps</a></li>
     </ul>`;
 }
+
+// --- 2026-12-13: map-less genus and family links, and links to a place --------------------------------------
+
+/**
+ * For /?taxon=genus:<Genus> or /?taxon=family:<Family> without dataset=: the live map with the most species of
+ * that genus or family (ties: most records). Genera are read from the accepted names in species-maps.json;
+ * families from each species' "family" field, present in files published after 13 December 2026.
+ */
+export function planTaxonLink(search: string, index: any, liveIds: string[]): { datasetId: string; maps: SpeciesMapHit[] } {
+  const none = { datasetId: "", maps: [] as SpeciesMapHit[] };
+  const p = new URLSearchParams(search || "");
+  if (p.get("dataset")) return none;
+  const raw = p.get("taxon") || "";
+  const i = raw.indexOf(":");
+  if (i < 0) return none;
+  const kind = raw.slice(0, i);
+  const label = raw.slice(i + 1).trim().toLowerCase();
+  if (!label || (kind !== "genus" && kind !== "family")) return none;
+  if (!index || !Array.isArray(index.maps) || !index.species || typeof index.species !== "object") return none;
+  const live = new Set(liveIds);
+  const byMap = new Map<string, { id: string; title: string; count: number; records: number }>();
+  for (const key of Object.keys(index.species)) {
+    const e = index.species[key];
+    if (!Array.isArray(e) || !Array.isArray(e[1])) continue;
+    const name = String(e[0] || "");
+    const match = kind === "genus" ? name.split(" ")[0].toLowerCase() === label
+      : String((e[2] && e[2].family) || "").toLowerCase() === label;
+    if (!match) continue;
+    const seen = new Set<string>();
+    for (const pair of e[1]) {
+      const m = Array.isArray(pair) ? index.maps[Number(pair[0])] : null;
+      const id = m ? String(m.id || "") : "";
+      if (!id || !live.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      const cur = byMap.get(id) || { id, title: String(m.title || id), count: 0, records: 0 };
+      cur.count += 1;
+      cur.records += Number(pair[1]) || 0;
+      byMap.set(id, cur);
+    }
+  }
+  const ranked = [...byMap.values()].sort((a, b) => b.count - a.count || b.records - a.records || (a.id < b.id ? -1 : 1));
+  return { datasetId: ranked.length ? ranked[0].id : "", maps: ranked.map((m) => ({ id: m.id, title: m.title, records: m.records })) };
+}
+
+/** /?lat=<lat>&lon=<lon>: a place to open (the basin there). null when absent or out of range. */
+export function pointFromLink(search: string): { lat: number; lon: number } | null {
+  const p = new URLSearchParams(search || "");
+  const la = p.get("lat"), lo = p.get("lon") ?? p.get("lng");
+  if (la === null || lo === null || la.trim() === "" || lo.trim() === "") return null;
+  const lat = Number(la), lon = Number(lo);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+  return { lat, lon };
+}

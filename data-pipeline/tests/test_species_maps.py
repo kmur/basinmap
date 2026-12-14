@@ -42,6 +42,15 @@ class SpeciesMapsTest(unittest.TestCase):
         self.assertEqual(doc["species"], {"CARP": ["Cyprinus carpio", [[0, 9100, 901]]]})
         json.dumps(doc)
 
+    def test_family_kept_through_updates(self):
+        # 2026-12-13: family in each species' flags, for map-less ?taxon=family: links
+        d = sm.update(None, "cichlidae", "Cichlids", "v1", {"species": [
+            {"key": "A1", "name": "Apistogramma agassizii", "family": "Cichlidae", "occurrence_count": 5, "basin_count": 2}]})
+        d = sm.update(d, "default", "Killifish", "v2", {"species": [
+            {"key": "B", "name": "Aphyosemion australe", "family": "Nothobranchiidae", "occurrence_count": 3}]})
+        self.assertEqual(d["species"]["A1"][2], {"family": "Cichlidae"})
+        self.assertEqual(d["species"]["B"][2], {"family": "Nothobranchiidae"})
+
     def test_bad_inputs(self):
         with self.assertRaises(ValueError):
             sm.update(None, "Bad Id", "", "v1", index([]))
