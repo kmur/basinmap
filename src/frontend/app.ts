@@ -3121,7 +3121,7 @@ function renderChoroplethLegend(): void {
     el.classList.remove("hidden");
     el.innerHTML = `<div class="legend-title">River basins</div>
       <div class="legend-outline"><span class="legend-outline-swatch"></span>Outlines over the terrain</div>
-      <div class="legend-sub">Choose a colouring under Map layers</div>`;
+      ${!embedMode ? `<div class="legend-sub">Choose a colouring under Map layers</div>` : embedLayers ? `<div class="legend-sub">Choose a colouring under Layers</div>` : ""}`; // 2026-12-13: embeds have no Map layers panel
     return;
   }
   const key = activeLevelKey();
@@ -4427,6 +4427,8 @@ function setupEmbed(): void {
   document.body.classList.add("embed");
   // 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: the map, its dot key, the full-map link and the credit
   embedCompact = isCompactEmbed(location.search);
+  // 2026-12-13: the dot key shows in every embed; on narrow frames it starts folded unless the visitor has chosen
+  try { if (window.innerWidth < 560 && localStorage.getItem("bm.mapKeyFolded") === null) mapKeyFolded = true; } catch (_err) { mapKeyFolded = window.innerWidth < 560; }
   if (embedCompact) document.body.classList.add("embed-compact");
   listenToHost();
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
@@ -4447,16 +4449,27 @@ function setupEmbed(): void {
   }
   const inspector = document.querySelector(".inspector");
   if (inspector && !inspector.querySelector(".embed-close")) {
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "btn btn-small btn-ghost embed-close";
-    close.textContent = "Close ✕";
-    close.setAttribute("aria-label", "Close the details panel");
-    close.addEventListener("click", () => document.body.classList.remove("embed-details"));
-    inspector.insertBefore(close, inspector.firstChild);
+    // 2026-12-13: a header that stays at the top while the details scroll: Hide (fold to the header) and Close.
+    const head = document.createElement("div");
+    head.className = "embed-close embed-details-head";
+    head.innerHTML = `<strong>Details</strong><span class="embed-details-btns">`
+      + `<button type="button" class="btn btn-small btn-ghost" data-ed="fold" aria-expanded="true">Hide ▾</button>`
+      + `<button type="button" class="btn btn-small btn-ghost" data-ed="close" aria-label="Close the details panel">Close ✕</button></span>`;
+    head.querySelector('[data-ed="close"]')?.addEventListener("click", () => document.body.classList.remove("embed-details", "embed-details-min"));
+    const fold = head.querySelector('[data-ed="fold"]') as HTMLElement | null;
+    fold?.addEventListener("click", () => {
+      const min = document.body.classList.toggle("embed-details-min");
+      fold.textContent = min ? "Show ▴" : "Hide ▾";
+      fold.setAttribute("aria-expanded", String(!min));
+      if (!min) inspector.scrollTop = 0;
+    });
+    inspector.insertBefore(head, inspector.firstChild);
     // The details panel opens over the map whenever a basin or a record is shown in it.
     const watch = new MutationObserver(() => {
-      if (state.viewReady && !embedCompact) document.body.classList.add("embed-details"); // compact: no details panel
+      if (state.viewReady && !embedCompact) {
+        document.body.classList.add("embed-details"); // compact: no details panel
+        if (document.body.classList.contains("embed-details-min")) (head.querySelector('[data-ed="fold"]') as HTMLElement | null)?.click(); // new details: unfold
+      }
     });
     for (const id of ["basin-scalars", "occurrence-details"]) {
       const el = getEl(id);
@@ -6119,7 +6132,8 @@ function initMapLibreIfAvailable(): boolean {
           // A click on a record dot or bin belongs to that dot, not to the basin underneath.
           const pointLayers = [...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins, "approved-circle", "user-loc-circle"]
             .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
-          if (pointLayers.length && map.queryRenderedFeatures(e.point, { layers: pointLayers }).length) return;
+          // 2026-12-13: with a few pixels' grace (more on touch screens), so a near miss on a small dot is not a basin click
+          if (pointLayers.length && map.queryRenderedFeatures(dotBox(e.point), { layers: pointLayers }).length) return;
           const feature = e.features && e.features[0];
           if (feature && feature.properties) {
             loadAndRenderBasinShard(feature.properties as BasinScalarProperties, levelKey);
@@ -6139,7 +6153,7 @@ function initMapLibreIfAvailable(): boolean {
       });
     });
 
-    [...ids.bins, ...ids.groupBins].forEach((layerId) => {
+    ids.bins.forEach((layerId) => { // 2026-12-13: family/genus bins get the dot popup below instead
       map.on("click", layerId, (e: any) => {
         if (consumed(e)) return;
         map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, (manifest.layers.occurrence_bins_max_zoom ?? 8) + 1) });
@@ -6267,6 +6281,29 @@ function initMapLibreIfAvailable(): boolean {
     watchGraphics(map); // 2026-12-13
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
+    // 2026-12-13: a click near a dot belongs to the dot. Records open their details; summary dots (one species, or one
+    // family/genus, at a spot) open a pinned list with links to species pages and "Zoom to records"; count bins zoom in.
+    map.on("click", (e: any) => {
+      if (consumed(e)) return;
+      const visible = (list: string[]) => list.filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      const exactLayers = visible([...ids.occurrences, ...ids.bins, "approved-circle", "user-loc-circle"]);
+      if (exactLayers.length && map.queryRenderedFeatures(e.point, { layers: exactLayers }).length) return; // their own handlers ran
+      const layers = visible([...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins]);
+      if (!layers.length) return;
+      const near = nearestDots(map, map.queryRenderedFeatures(dotBox(e.point), { layers }), e.point);
+      if (!near.length) return;
+      const lid = near[0].layer.id;
+      const recordsZoom = (manifest.layers.occurrence_bins_max_zoom ?? 8) + 1;
+      if (ids.occurrences.includes(lid)) {
+        state.lastPointLngLat = pointCoords(near[0], e);
+        renderOccurrenceDetails(near[0].properties as OccurrenceProperties, false);
+      } else if (ids.bins.includes(lid)) {
+        map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, recordsZoom) });
+      } else {
+        const same = near.filter((f: any) => (ids.speciesBins.includes(lid) ? ids.speciesBins : ids.groupBins).includes(f.layer.id));
+        showDotPopup(map, maplibre, same, near[0].geometry && near[0].geometry.coordinates ? near[0].geometry.coordinates : e.lngLat, recordsZoom);
+      }
+    });
     map.on("moveend", () => {
       dots.dirty = true;
       awayDirty = true;
@@ -6828,9 +6865,88 @@ function bindControls(): void {
 // Stage 9: taxon search, species key, grouped tooltips, basemaps, datasets
 // ------------------------------------------------------------------------------------------------
 
+// --- 2026-12-13: clicking dots -----------------------------------------------------------------------------
+
+const DOT_GRACE_MOUSE = 8;
+const DOT_GRACE_TOUCH = 14;
+let dotPopup: any = null;
+
+/** The box searched for dots around a click: a few pixels each way, more on touch screens. */
+function dotBox(pt: any): any {
+  let grace = DOT_GRACE_MOUSE;
+  try { if (window.matchMedia("(pointer: coarse)").matches) grace = DOT_GRACE_TOUCH; } catch (_err) { /* old browsers */ }
+  return [[pt.x - grace, pt.y - grace], [pt.x + grace, pt.y + grace]];
+}
+
+/** Dots found around a click, nearest first. */
+function nearestDots(map: any, feats: any[], pt: any): any[] {
+  const dist = (f: any) => {
+    const c = f.geometry && f.geometry.type === "Point" ? f.geometry.coordinates : null;
+    if (!c) return 1e9;
+    const q = map.project(c);
+    return (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
+  };
+  return feats.map((f) => [dist(f), f] as [number, any]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+}
+
+/** A rendered circle colour (MapLibre gives a Color with r, g, b from 0 to 1) as CSS. */
+function renderedColour(f: any, fallback: string): string {
+  const c = f && f.layer && f.layer.paint ? f.layer.paint["circle-color"] : null;
+  if (typeof c === "string") return c;
+  if (c && typeof c.r === "number") return `rgb(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)})`;
+  return fallback;
+}
+
+/** The pinned list for summary dots: species (or family/genus) at that spot, with links and "Zoom to records". */
+function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoom: number): void {
+  const groups = new Map<string, any>();
+  for (const f of feats) {
+    const p = f.properties || {};
+    const sk = p.speciesKey ? String(p.speciesKey) : "";
+    const id = sk || (p.genus || p.family ? `${p.family || ""}|${p.genus || ""}` : String(p.scientificName || "?"));
+    const row: any = sk ? state.rowByKey.get(sk) : null;
+    const label = row ? row.name : p.scientificName ? String(p.scientificName) : p.genus ? String(p.genus) : String(p.family || "Unidentified");
+    const sub = !sk && p.genus && p.family ? String(p.family) : "";
+    const g = groups.get(id) || { key: sk, label, sub, colour: renderedColour(f, OCCURRENCE_COLOR), count: 0, row };
+    g.count += Number(p.count || 1);
+    groups.set(id, g);
+  }
+  const list = [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const total = list.reduce((t, g) => t + g.count, 0);
+  const shown = list.slice(0, 10);
+  const ds = state.dataset ? state.dataset.id : "default";
+  const nameHtml = (g: any) => {
+    const name = `<em>${escapeHtml(g.label)}</em>${g.sub ? ` <span class="muted">(${escapeHtml(g.sub)})</span>` : ""}`;
+    if (!g.key) return name;
+    if (embedMode) {
+      const href = `${window.location.origin}/?dataset=${encodeURIComponent(ds)}&report=species&species=${encodeURIComponent(g.key)}`;
+      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" title="Species page on basinmap.org">${name}</a>`;
+    }
+    return g.row ? `<a href="#" data-dot-species="${escapeHtml(g.key)}" title="Species page">${name}</a>` : name;
+  };
+  const html = `<div class="tip-head">${total} record${total === 1 ? "" : "s"} here</div>
+    <ul class="tip-list">${shown.map((g) => `<li><span class="key-dot" style="background:${escapeHtml(g.colour)}"></span>${nameHtml(g)} <span class="muted">×${g.count}</span></li>`).join("")}</ul>
+    ${list.length > shown.length ? `<div class="muted">and ${list.length - shown.length} more</div>` : ""}
+    <button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>`;
+  if (dotPopup) dotPopup.remove();
+  dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick", maxWidth: "280px" })
+    .setLngLat(at).setHTML(html).addTo(map);
+  const el = dotPopup.getElement();
+  el.querySelector("[data-dot-zoom]")?.addEventListener("click", () => {
+    dotPopup.remove();
+    map.easeTo({ center: at, zoom: Math.max(map.getZoom() + 2, recordsZoom) });
+  });
+  el.querySelectorAll("[data-dot-species]").forEach((a: any) => a.addEventListener("click", (ev: any) => {
+    ev.preventDefault();
+    const row = state.rowByKey.get(String(a.getAttribute("data-dot-species")));
+    if (row) { dotPopup.remove(); openSpeciesReport(row, true); }
+  }));
+}
+
 function attachSpeciesTooltip(map: any, maplibre: any, layerIds: string[]): void {
   const popup = new maplibre.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "species-tip" });
   const onMove = (e: any) => {
+    if (dotPopup && dotPopup.isOpen()) { popup.remove(); return; } // 2026-12-13: the pinned list is showing
     const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
     const layers = layerIds.filter((id) => map.getLayer(id));
     const feats = layers.length ? map.queryRenderedFeatures(box, { layers }) : [];

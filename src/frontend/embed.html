@@ -95,7 +95,7 @@
       <p>Tick <strong>Let visitors change the basin colouring and the background map</strong> to give the map a <strong>Layers</strong> button: visitors can then colour river basins by records, species, rainfall, temperature, forest cover and the other basin layers, and switch the background map. It adds <code>controls=layers</code> to the address, which works with every size, including compact, and in the WordPress plugin.</p>
 
       <h2 id="examples">Examples to copy</h2>
-      <p>Each example is a real map. Press <strong>Show the live map</strong> to load it here, then copy its HTML or WordPress code. Change the address in the code to show another map, group or place: any link from <strong>Share view</strong> works.</p>
+      <p>Each example is a real map. Press <strong>Show the live map</strong> to load it here, then copy its HTML or WordPress code. Every embedded map has a key to its dots; click a dot for the species recorded there, or a river basin for its details. Change the address in the code to show another map, group or place: any link from <strong>Share view</strong> works.</p>
       <div id="example-list"></div>
 
       <div class="example" id="ex-controls">
@@ -196,24 +196,24 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
       (function () {
         var SITE = "https://basinmap.org";
         var EXAMPLES = [
-          { id: "whole", title: "A whole map", tags: "Fill the width", view: "/?dataset=cichlidae&m=none",
-            name: "Cichlids", text: "Every record of one map, with the dataset, the GBIF download DOI and a link to the full map in the frame. Visitors can zoom, pan and click basins and records for details.",
-            wp: '[basinmap view="https://basinmap.org/?m=none" dataset="cichlidae" layout="responsive" title="Cichlids"]' },
-          { id: "genus", title: "One genus", tags: "Fill the width · taxon=genus:…", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=none",
+          { id: "whole", title: "A whole map", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&m=none&controls=layers&v=22,-3,2.2",
+            name: "Cichlids", text: "Every record of one map, opening on Africa, where most cichlid species live. The key in the corner names the dot colours (here genera; click one to hide or show it). Click a dot for the species recorded there, with links to their species pages; click a river basin for its species list. The Layers button lets visitors colour the basins and change the background. The dataset, the GBIF download DOI and a link to the full map stay in the frame.",
+            wp: '[basinmap view="https://basinmap.org/?m=none&controls=layers&v=22,-3,2.2" dataset="cichlidae" layout="responsive" title="Cichlids"]' },
+          { id: "genus", title: "One genus", tags: "Fill the width · taxon=genus:…", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=none&controls=layers",
             name: "Apistogramma (dwarf cichlids)", text: "Only one genus, zoomed to its records. Use taxon=genus:…, taxon=family:… or taxon=species:… with any map; a genus or family link without a map picks the map with most of it.",
-            wp: '[basinmap view="https://basinmap.org/?m=none" dataset="cichlidae" genus="Apistogramma" title="Apistogramma"]' },
+            wp: '[basinmap view="https://basinmap.org/?m=none&controls=layers" dataset="cichlidae" genus="Apistogramma" title="Apistogramma"]' },
           { id: "layers", title: "A genus map visitors can re-colour", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=env_forest_pc&controls=layers",
             name: "Apistogramma and forest cover", text: "A Layers button in the map lets visitors choose how river basins are coloured (records, species, rainfall, temperature, forest cover, elevation, human footprint and the other basin layers, with month controls for monthly climate) and change the background map (terrain, streets, satellite or none). Add controls=layers to any embed, or tick the box in Share view. This one opens on forest cover; m= sets the first colouring.",
             wp: '[basinmap view="https://basinmap.org/?m=env_forest_pc&controls=layers" dataset="cichlidae" genus="Apistogramma" title="Apistogramma and forest cover"]' },
-          { id: "richness", title: "Basins coloured by species richness", tags: "Fill the width · m=species_count", view: "/?dataset=default&m=species_count&v=12,2,3.6",
+          { id: "richness", title: "Basins coloured by species richness", tags: "Fill the width · m=species_count", view: "/?dataset=default&m=species_count&controls=layers&v=12,2,3.6",
             name: "Killifish species richness in West and Central Africa", text: "River basins shaded by the number of species recorded, with the colour key in the frame. Other colourings: m=occurrence_count (records), m=threatened_count, m=introduced_species, and the basin environment layers (for example m=env_forest_pc).",
-            wp: '[basinmap view="https://basinmap.org/?dataset=default&m=species_count&v=12,2,3.6" layout="responsive" title="Killifish species richness"]' },
-          { id: "region", title: "One region at a set height", tags: "Fixed height · v=lng,lat,zoom", view: "/?dataset=invasive-watch&m=none&v=-81,26.5,6", fixed: 500,
+            wp: '[basinmap view="https://basinmap.org/?dataset=default&m=species_count&controls=layers&v=12,2,3.6" layout="responsive" title="Killifish species richness"]' },
+          { id: "region", title: "One region at a set height", tags: "Fixed height · v=lng,lat,zoom", view: "/?dataset=invasive-watch&m=none&controls=layers&v=-81,26.5,6", fixed: 500,
             name: "Watch-list fishes in Florida", text: "A fixed 500-pixel frame opening on one region. v= sets the centre (longitude, latitude) and zoom; share a view and its link carries it.",
-            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&m=none&v=-81,26.5,6" height="500" title="Watch-list fishes in Florida"]' },
-          { id: "place", title: "The river basin at a place", tags: "Fill the width · lat=…&lon=…", view: "/?dataset=default&lat=-0.7&lon=10.2",
-            name: "A river basin in Gabon", text: "lat= and lon= open the river basin at that point, with its species list in the details panel. Handy next to a locality in an article or a field guide.",
-            wp: '[basinmap view="https://basinmap.org/?dataset=default&lat=-0.7&lon=10.2" layout="responsive" title="A river basin in Gabon"]' },
+            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&m=none&controls=layers&v=-81,26.5,6" height="500" title="Watch-list fishes in Florida"]' },
+          { id: "place", title: "The river basin at a place", tags: "Fill the width · lat=…&lon=…", view: "/?dataset=default&lat=25.76&lon=-80.8&controls=layers",
+            name: "Killifishes and livebearers in the Everglades", text: "lat= and lon= open the river basin at that point, with its species list in the details panel (Hide folds the panel, Close shuts it). This one is in the Florida Everglades, where GBIF has around a hundred records of 11 killifish and livebearer species within a few kilometres. Handy next to a locality in an article or a field guide.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=default&lat=25.76&lon=-80.8&controls=layers" layout="responsive" title="Killifishes in the Everglades"]' },
           { id: "compact", title: "Compact, for a side panel", tags: "380 × 420 pixels · compact=1", view: "/?dataset=invasive-watch&taxon=genus:Pterygoplichthys&m=none", compact: true,
             name: "Sailfin catfishes (Pterygoplichthys)", text: "For a narrow column or a browser extension: the map with its key to the dots, a link to the full map and the data credit, without the title bar or the details panel.",
             wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&taxon=genus:Pterygoplichthys&m=none" height="420" title="Sailfin catfishes"]' },

@@ -934,14 +934,25 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 #share-embed-code { width: 100%; font: 0.75rem/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.4rem; resize: vertical; }
 .embed-bar, .embed-close { display: none; }
 body.embed .top-bar, body.embed .sidebar, body.embed .map-tools, body.embed #hud-engine { display: none !important; }
-body.embed .map-overlay-hud .hud-box:not(#hud-legend) { display: none; } /* the fixed layer key; the metric legend stays */
+body.embed .map-overlay-hud .hud-box:not(#hud-legend):not(#hud-dotkey) { display: none; } /* 2026-12-13: the metric legend and the live dot key stay */
 body.embed .app-shell { height: 100vh; overflow: hidden; }
 body.embed .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr; overflow: hidden; position: relative; }
 body.embed .map-viewport { min-height: 0; height: 100vh; }
 body.embed .inspector { display: none; position: absolute; top: 2.6rem; left: 0.5rem; bottom: 2.5rem; width: min(340px, calc(100% - 3.6rem)); z-index: 30;
   border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 28px rgba(11, 37, 56, 0.28); }
 body.embed.embed-details .inspector { display: flex; }
-body.embed .embed-close { display: block; align-self: flex-end; margin: -0.3rem -0.3rem -0.6rem 0; }
+body.embed .embed-close { display: flex; }
+/* 2026-12-13: the details panel's header stays put while its content scrolls; Hide folds the panel to it; the right
+   edge can be dragged wider (desktop browsers); the legends move clear of the panel */
+body.embed .embed-details-head { position: sticky; top: -0.9rem; z-index: 2; align-items: center; justify-content: space-between; gap: 0.4rem;
+  margin: -0.9rem -0.9rem 0.25rem; padding: 0.4rem 0.6rem 0.4rem 0.9rem; background: var(--surface, #fff); border-bottom: 1px solid var(--border-color, #d3dfe8); flex: 0 0 auto; }
+body.embed .embed-details-btns { display: flex; gap: 0.3rem; }
+body.embed.embed-details .inspector { resize: horizontal; min-width: 240px; max-width: calc(100% - 3.6rem); }
+body.embed.embed-details-min .inspector { bottom: auto; height: auto; min-height: 0; overflow: hidden; resize: none; }
+body.embed.embed-details-min .inspector > :not(.embed-details-head) { display: none !important; }
+body.embed.embed-details-min .embed-details-head { margin-bottom: -0.9rem; border-bottom: 0; }
+body.embed.embed-details:not(.embed-details-min) .map-overlay-hud { left: calc(min(340px, 100% - 3.6rem) + 1.1rem); }
+@media (max-width: 620px) { body.embed.embed-details:not(.embed-details-min) .map-overlay-hud { display: none; } }
 body.embed .embed-bar { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; align-items: center; position: absolute; top: 0.5rem; left: 0.5rem; z-index: 25;
   max-width: calc(100% - 4rem); background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border-color); border-radius: 6px;
   padding: 0.25rem 0.55rem; font-size: 0.74rem; line-height: 1.35; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12); }
@@ -1383,3 +1394,7 @@ body.embed-layer-controls .embed-layers-btn[aria-expanded="true"] { background: 
 .embed-layers .colour-quick { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.3rem; }
 body.embed-compact .embed-layers { top: 2.4rem; }
 .share-controls { display: block; margin: 0.4rem 0; font-size: 0.88rem; }
+/* 2026-12-13: pinned list for a clicked summary dot */
+.dot-pick .tip-list a { color: inherit; text-decoration: underline; text-decoration-color: rgba(15, 30, 45, 0.35); }
+.dot-pick [data-dot-zoom] { margin-top: 0.35rem; }
+.dot-pick .maplibregl-popup-close-button { font-size: 1rem; padding: 0 0.35rem; }
