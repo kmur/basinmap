@@ -46,6 +46,7 @@ import {
   speciesLinks,
   bhlNameUrl,
 } from "./explore.js";
+import { publishedInFor, publishedInHtml, publishedInText, publishedInUrl } from "./speciesrefs.js";
 import {
   Bands,
   CLIMATE_ABOUT,
@@ -143,7 +144,7 @@ import {
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { genusCommonName } from "./commonnames.js";
-import { busiestGenus, demoButtonOff, demoSteps, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, withDemo } from "./demo.js";
+import { busiestGenus, demoButtonOff, demoSteps, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
@@ -999,6 +1000,21 @@ function demoIdle(map: any, ms = 8000): Promise<void> {
   });
 }
 
+/** 2026-12-14: the genus with most records among the dots in view, skipping genera introduced at this place. */
+function tourGenusInView(map: any, keep: (row: any) => boolean): string {
+  const ids = state.mapLayerIds;
+  const lay = [...ids.speciesBins, ...ids.occurrences].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+  const count = new Map<string, number>();
+  for (const f of lay.length ? map.queryRenderedFeatures({ layers: lay }) : []) {
+    const r: any = state.rowByKey.get(String(f.properties.speciesKey || ""));
+    if (!r || !keep(r)) continue;
+    const g = r.genus || String(r.name || "").split(" ")[0];
+    if (g) count.set(g, (count.get(g) || 0) + Number(f.properties.count || 1));
+  }
+  const c = map.getCenter();
+  return pickTourGenus(count, c.lng, c.lat);
+}
+
 async function startDemo(spec: { taxon: { kind: string; label: string } | null }, fromButton = false): Promise<void> {
   const map = state.mapInstance;
   if (!map || !state.usingMapLibre) {
@@ -1033,8 +1049,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   }
   const taxonFromMap = !entry && Boolean(state.selection);
   if (!entry && state.selection) entry = state.selection; // the map's own group (e.g. several groups from the link)
-  if (!entry && !fromButton && state.speciesRows.length) { // a demo= link with no group: the most recorded genus
-    const g = busiestGenus(state.speciesRows);
+  if (!entry && !fromButton && state.speciesRows.length) {
+    // a demo= link with no group: the genus with most records in view (2026-12-14: not the world's most recorded one,
+    // which put tilapias on a Rio Negro biotope map), and never one introduced at this place (taxonFitsPlace)
+    const g = tourGenusInView(map, (r: any) => taxonFitsPlace(r, startView.center[0], startView.center[1]))
+      || busiestGenus(state.speciesRows.filter((r: any) => taxonFitsPlace(r, startView.center[0], startView.center[1])));
     entry = state.taxonEntries.find((e: any) => e.kind === "genus" && e.label === g) || null;
   }
   // a genus from the key to show alone: the one with most dots in view
@@ -1049,11 +1068,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     for (const f of lay.length ? map.queryRenderedFeatures({ layers: lay }) : []) {
       const r: any = state.rowByKey.get(String(f.properties.speciesKey || ""));
       const g = r ? r.genus || String(r.name).split(" ")[0] : "";
-      if (g && genera.has(g)) count.set(g, (count.get(g) || 0) + Number(f.properties.count || 1));
+      const at = map.getCenter();
+      if (g && genera.has(g) && taxonFitsPlace(r, at.lng, at.lat)) count.set(g, (count.get(g) || 0) + Number(f.properties.count || 1));
     }
-    let best = "", n = 0;
-    for (const [g, c] of count) if (c > n) { best = g; n = c; }
-    return best || busiestGenus(rows);
+    const c = map.getCenter();
+    return pickTourGenus(count, c.lng, c.lat) || busiestGenus(rows.filter((r: any) => taxonFitsPlace(r, c.lng, c.lat)));
   })();
   // 2026-12-14: the map shows a threatened species: its records lead the tour
   const threatenedInMap = Boolean(entry && entry.speciesKeys && entry.speciesKeys.some((k: any) => {
@@ -1166,7 +1185,9 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
             const b = map.queryRenderedFeatures(map.project(f.geometry.coordinates), { layers: fillIds })[0];
             basinValue = Number(b && b.properties ? b.properties[layerId] : 0) || 0;
           }
-          return { count: Number(p.count || 1), basinValue, fits: dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p), threatenedInMap) };
+          const xy = f.geometry.coordinates;
+          const away = !taxonFitsPlace(row, Number(xy[0]), Number(xy[1])); // 2026-12-14: a carp in North America, a guppy in Asia
+          return { count: Number(p.count || 1), basinValue, fits: dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p) || away, threatenedInMap) };
         });
         const best = pts[pickTourDot(dots)];
         const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
@@ -1183,7 +1204,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         const fitting = near0.filter((f: any) => {
           const p = f.properties || {};
           const row: any = state.rowByKey.get(String(p.speciesKey || p.taxonKey || ""));
-          return dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p), threatenedInMap);
+          const xy = f.geometry.coordinates;
+          return dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p) || !taxonFitsPlace(row, Number(xy[0]), Number(xy[1])), threatenedInMap);
         });
         const near = fitting.length ? fitting : near0;
         if (near[0]) {
@@ -2184,7 +2206,7 @@ function renderReport(): void {
     renderReport();
   });
   getEl("report-csv")?.addEventListener("click", () => {
-    const csv = checklistCsv(species, { title: `${props.basin_name || props.hybas_id} (HYBAS_ID ${props.hybas_id})`, version: manifest?.current_version, doi });
+    const csv = checklistCsv(species, { title: `${props.basin_name || props.hybas_id} (HYBAS_ID ${props.hybas_id})`, version: manifest?.current_version, doi, authorityOf: authorityOfKey });
     downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), exportFileName(`checklist ${props.basin_name || props.hybas_id}`, "csv", new Date()));
   });
 }
@@ -2697,6 +2719,9 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
     taxonomySource: taxonomySource(),
     // 2026-12-14: BHL pages for the accepted name and its synonyms (old literature often uses an old name)
     literature: [row.name, ...syn.slice(0, 8)].map((n: string) => ({ name: String(n), url: bhlNameUrl(String(n)) })).filter((l: any) => l.url),
+    // 2026-12-14: where the name was first published (Catalogue of Life)
+    originalDescription: r.publishedIn && (publishedInText(r.publishedIn) || publishedInUrl(r.publishedIn))
+      ? { text: publishedInText(r.publishedIn), url: publishedInUrl(r.publishedIn) } : undefined,
     aka: syn.length ? `Also known as ${syn.slice(0, 8).join(", ")}${syn.length > 8 ? ` and ${syn.length - 8} more` : ""} (synonyms in this map's taxonomy; their records are counted here).` : "",
     scope, species: [], climateHtml, climateSource, climateTitle,
     photos, photosNote: photos.length ? "From GBIF records of this species with photos today (not only those in this map's snapshot), each under its own licence; open a photo for its record. Photos belong to their creators and publishers." : "",
@@ -3186,7 +3211,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
     applySelection({ kind: "country", label: name, detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: c.bbox } as any);
   });
   getEl("country-csv")?.addEventListener("click", () => {
-    const csv = checklistCsv(species, { title: `Species recorded in ${name}`, version: state.manifest?.current_version, doi });
+    const csv = checklistCsv(species, { title: `Species recorded in ${name}`, version: state.manifest?.current_version, doi, authorityOf: authorityOfKey });
     downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), exportFileName(`species ${name}`, "csv", new Date()));
   });
 }
@@ -5823,6 +5848,7 @@ async function openFullReport(): Promise<void> {
     reportProgress(22, "Loading the main basin's climate and a few photos…");
     await loadSpeciesReportExtras(r);
     try { r.cooccur = await ensureCooccur(); } catch (_err) { r.cooccur = null; }
+    try { r.publishedIn = publishedInFor(await ensureSpeciesRefs(), r.row?.key); } catch (_err) { r.publishedIn = null; }
   }
   if (r.kind === "basin" && !Array.isArray((r as any).huc) && !isStandIn(r.props)) {
     try { (r as any).huc = await hucFor(String(r.props.hybas_id), r.level, r.shard?.bbox); } catch (_err) { (r as any).huc = []; }
@@ -7791,6 +7817,12 @@ function griisBadgeFor(key: any, countries: any): string {
   return here.length ? griisBadgeHtml(here, ccName, escapeHtml) : griisElsewhereBadgeHtml(griisSameContinent(state.griis, key, countries), ccName, escapeHtml);
 }
 
+/** 2026-12-14: a species' authority from the species index (for checklist CSVs). */
+function authorityOfKey(key: any): string {
+  const row = state.rowByKey.get(String(key));
+  return row ? String(row.authorship || "") : "";
+}
+
 /** 2026-12-14: a synonym, linked to its BHL page: historical literature often uses the old name. */
 function synonymHtml(name: string): string {
   const url = bhlNameUrl(name);
@@ -7806,6 +7838,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span></div>
       <div class="muted-note">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
       ${taxonomyBlockHtml(row)}
+      ${originalDescriptionHtml(row.key)}
       ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. GBIF records stay mapped.</div>` : ""}
       ${(row.vernacular || []).length ? `<div class="muted-note">Common names: ${escapeHtml((row.vernacular || []).slice(0, 4).join(", "))}</div>` : ""}
       ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => synonymHtml(n)).join(", ")}${syn.some((n: string) => bhlNameUrl(n)) ? ` <span class="syn-note">(each links to old literature in the Biodiversity Heritage Library)</span>` : ""}</div>` : ""}
@@ -8412,6 +8445,39 @@ async function submissionRangeCheck(name: string, lat: number, lon: number): Pro
   const row = state.speciesRows.find((r) => String(r.key) === String(keys[0]));
   const label = row ? row.name : name;
   return { status: res.status, basinId, question: rangeQuestion(res, label, basinId, `level ${lvl.level}`) };
+}
+
+// 2026-12-14: where each species name was published (Catalogue of Life), loaded the first time a species is opened
+let speciesRefsDoc: any = undefined;
+let speciesRefsLoading: Promise<any> | null = null;
+
+function ensureSpeciesRefs(): Promise<any> {
+  if (speciesRefsDoc !== undefined) return Promise.resolve(speciesRefsDoc);
+  const path: any = state.manifest ? (state.manifest.layers as any).species_refs : null;
+  if (!path) return Promise.resolve(null);
+  if (!speciesRefsLoading) {
+    speciesRefsLoading = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 20000)
+      .then((doc: any) => { speciesRefsDoc = doc && doc.species ? doc : null; return speciesRefsDoc; })
+      .catch(() => { speciesRefsDoc = null; return null; })
+      .finally(() => { speciesRefsLoading = null; });
+  }
+  return speciesRefsLoading;
+}
+
+/** The "Original description" line of a species panel: filled now if the file is loaded, else once it is. */
+function originalDescriptionHtml(key: any): string {
+  if (speciesRefsDoc !== undefined) {
+    const html = publishedInHtml(publishedInFor(speciesRefsDoc, key), escapeHtml);
+    return html ? `<div class="muted-note orig-desc">${html}</div>` : "";
+  }
+  if (!(state.manifest && (state.manifest.layers as any).species_refs)) return "";
+  void ensureSpeciesRefs().then(() => {
+    document.querySelectorAll<HTMLElement>(".orig-desc[data-orig-key]").forEach((el) => {
+      const html = publishedInHtml(publishedInFor(speciesRefsDoc, el.dataset.origKey), escapeHtml);
+      if (html) { el.innerHTML = html; el.removeAttribute("data-orig-key"); } else el.remove();
+    });
+  });
+  return `<div class="muted-note orig-desc" data-orig-key="${escapeHtml(String(key))}"></div>`;
 }
 
 async function ensureSpeciesBasins(): Promise<any> {

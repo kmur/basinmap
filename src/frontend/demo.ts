@@ -62,6 +62,94 @@ export function busiestGenus(rows: any[]): string {
   return best;
 }
 
+/**
+ * 2026-12-14 (owner rule): widely introduced fishes the tour may only show inside their native range. Outside it they
+ * belong only on stories about introduced species, never as a tour's group, the genus it shows alone, or the record it
+ * zooms to. Boxes are [west, south, east, north]; `except` boxes are inside `native` but not native.
+ *   Tilapias: Africa and the Middle East (not Madagascar).
+ *   Livebearers (the whole family Poeciliidae: guppies, mollies, swordtails, platies, mosquitofishes): the Americas (not Hawaii).
+ *   Cyprinids (Cyprinidae and the families split from it): North America, Africa and Eurasia (not Madagascar,
+ *   Australia, New Guinea, the Caribbean islands or Hawaii).
+ *   Carps farmed in China and spread worldwide (Asian carps, common, Amur and crucian carp, goldfish, mud carp,
+ *   Wuchang bream): their native ranges in Eurasia only, so never in North America.
+ */
+export type PlaceBox = [number, number, number, number];
+export interface PlaceRule { native: PlaceBox[]; except?: PlaceBox[] }
+
+const AFRICA_MIDEAST: PlaceBox = [-20, -36, 60, 38];
+const MADAGASCAR: PlaceBox = [42.5, -26, 51, -11.5];
+const AMERICAS: PlaceBox = [-170, -56, -30, 72];
+const HAWAII: PlaceBox = [-161, 18, -154, 23];
+const NORTH_AMERICA: PlaceBox = [-170, 7, -50, 84];
+const CARIBBEAN_ISLANDS: PlaceBox = [-85.5, 10, -59, 24];
+const AFRICA_EURASIA: PlaceBox = [-25, -36, 180, 82];
+const AUSTRALIA_NZ: PlaceBox = [112, -50, 180, -10];
+const NEW_GUINEA: PlaceBox = [129, -11, 160, 0];
+const EAST_ASIA: PlaceBox = [95, 15, 145, 55];
+
+const TILAPIA: PlaceRule = { native: [AFRICA_MIDEAST], except: [MADAGASCAR] };
+const AMERICAN_LIVEBEARER: PlaceRule = { native: [AMERICAS], except: [HAWAII] };
+const CYPRINID: PlaceRule = { native: [NORTH_AMERICA, AFRICA_EURASIA], except: [MADAGASCAR, AUSTRALIA_NZ, NEW_GUINEA, CARIBBEAN_ISLANDS, HAWAII] };
+
+export const GENUS_RULES: Record<string, PlaceRule> = {
+  Oreochromis: TILAPIA, Coptodon: TILAPIA, Tilapia: TILAPIA, Sarotherodon: TILAPIA,
+  Poecilia: AMERICAN_LIVEBEARER, Gambusia: AMERICAN_LIVEBEARER,
+};
+export const FAMILY_RULES: Record<string, PlaceRule> = {
+  // Poeciliidae (all livebearers) are native only to the Americas; the African egg-laying "lampeyes" once placed here
+  // are now Procatopodidae and Pantanodontidae in the Catalogue of Life, so the rule does not touch them
+  Poeciliidae: AMERICAN_LIVEBEARER,
+  Cyprinidae: CYPRINID, Leuciscidae: CYPRINID, Gobionidae: CYPRINID, Tincidae: CYPRINID, Xenocyprididae: CYPRINID,
+  Acheilognathidae: CYPRINID, Danionidae: CYPRINID, Tanichthyidae: CYPRINID,
+};
+export const SPECIES_RULES: Record<string, PlaceRule> = {
+  "Hypophthalmichthys molitrix": { native: [EAST_ASIA] }, // silver carp
+  "Hypophthalmichthys nobilis": { native: [EAST_ASIA] }, // bighead carp
+  "Ctenopharyngodon idella": { native: [EAST_ASIA] }, // grass carp, white amur
+  "Mylopharyngodon piceus": { native: [EAST_ASIA] }, // black carp, black amur
+  "Cyprinus carpio": { native: [[25, 30, 145, 58]] }, // common carp: Ponto-Caspian to the Amur
+  "Cyprinus rubrofuscus": { native: [EAST_ASIA] }, // Amur carp
+  "Carassius auratus": { native: [EAST_ASIA] }, // goldfish
+  "Carassius carassius": { native: [[-5, 42, 135, 72]] }, // crucian carp: Europe to Siberia
+  "Cirrhinus molitorella": { native: [[97, 8, 122, 30]] }, // mud carp
+  "Megalobrama amblycephala": { native: [[105, 22, 123, 38]] }, // Wuchang bream
+};
+/** Kept for older callers: the genus rules' native boxes. */
+export const NATIVE_REGIONS: Record<string, PlaceBox[]> = Object.fromEntries(Object.entries(GENUS_RULES).map(([g, r]) => [g, r.native]));
+
+const inBox = (b: PlaceBox, lon: number, lat: number) => lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3];
+
+function ruleFits(rule: PlaceRule | undefined, lon: number, lat: number): boolean {
+  if (!rule) return true;
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return false;
+  if ((rule.except || []).some((b) => inBox(b, lon, lat))) return false;
+  return rule.native.some((b) => inBox(b, lon, lat));
+}
+
+/** Whether the tour may show this taxon at this place: every rule that applies (species, genus, family) must allow it. */
+export function taxonFitsPlace(t: { name?: string; genus?: string; family?: string } | null | undefined, lon: number, lat: number): boolean {
+  if (!t) return true;
+  const name = String(t.name || "").split(" ").slice(0, 2).join(" ");
+  const genus = String(t.genus || name.split(" ")[0] || "");
+  return ruleFits(SPECIES_RULES[name], lon, lat) && ruleFits(GENUS_RULES[genus], lon, lat) && ruleFits(FAMILY_RULES[String(t.family || "")], lon, lat);
+}
+
+/** Whether the tour may show this genus at this place (genus rules only; families and species via taxonFitsPlace). */
+export function genusFitsPlace(genus: string, lon: number, lat: number): boolean {
+  return ruleFits(GENUS_RULES[genus], lon, lat);
+}
+
+/** 2026-12-14: the genus a tour shows when the map names none: the one with most records in view that fits the place. */
+export function pickTourGenus(countsInView: Map<string, number>, lon: number, lat: number): string {
+  let best = "";
+  let n = 0;
+  for (const [g, c] of countsInView) {
+    if (!g || !genusFitsPlace(g, lon, lat)) continue;
+    if (c > n || (c === n && g < best)) { best = g; n = c; }
+  }
+  return best;
+}
+
 /** 2026-12-14: a dot the tour may zoom to: its records, the colouring's value in its basin, and whether it fits the story. */
 export interface TourDot { count: number; basinValue: number; fits: boolean; }
 

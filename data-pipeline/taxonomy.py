@@ -126,6 +126,7 @@ def build_species_outputs(
     and flagged ``in_checklist: false`` so no record silently disappears from the index.
     """
     rows: List[Dict[str, Any]] = []
+    published: Dict[str, Dict[str, str]] = {}
     seen = set()
     col_keys = checklist.get("key_type") == "col"  # Stage 11: COL XR IDs are alphanumeric strings
     for sp in checklist.get("species", []):
@@ -135,6 +136,8 @@ def build_species_outputs(
         cat = iucn.get(str(key), "") or sp.get("iucn", "")
         extra = {k: sp[k] for k in ("environment", "provisional", "extinct", "fishbase_name", "inat_taxon_id")
                  if sp.get(k) not in (None, "", [], False)}
+        if sp.get("publishedIn"):  # 2026-12-14: kept out of the index (loaded with every map); see species_refs
+            published[str(key)] = sp["publishedIn"]
         rows.append({
             "key": key, "name": sp["name"], "authorship": sp.get("authorship", ""),
             "family": sp.get("family", ""), "genus": sp.get("genus", ""),
@@ -208,6 +211,15 @@ def build_species_outputs(
                        "families": len(families), "genera": len(genera)},
             "families": families,
             "species": rows,
+        },
+        # 2026-12-14: where each species name was published (Catalogue of Life), loaded only for species pages
+        "species_refs": {
+            "schema": "basinmap-species-refs/1",
+            "source": checklist.get("source", ""),
+            **({"source_doi": checklist["source_doi"]} if checklist.get("source_doi") else {}),
+            "about": "Where each accepted species name was published (Catalogue of Life NameUsage publishedIn and Reference): "
+                     "citation, page, page link (often a Biodiversity Heritage Library page), year, DOI and link, when known.",
+            "species": dict(sorted(published.items())),
         },
         "taxonomy_aliases": {
             "schema": "basinmap-taxonomy-aliases/1",

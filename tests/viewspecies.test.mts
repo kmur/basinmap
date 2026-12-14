@@ -17,7 +17,8 @@ test("species with records in those basins, most records first; CSV quotes names
   const list = speciesInBasins(species, new Set(["1", "2"]));
   assert.deepEqual(list, [{ key: "B", basins: 2, records: 8 }, { key: "A", basins: 1, records: 5 }]);
   assert.deepEqual(speciesInBasins(species, new Set()), []);
-  const csv = viewSpeciesCsv(list, (k) => ({ name: k === "B" ? 'Name, "x"' : "A a", family: "F", iucn: "LC" }), "head");
+  const csv = viewSpeciesCsv(list, (k) => ({ name: k === "B" ? 'Name, "x"' : "A a", authorship: k === "B" ? "(Smith, 1900)" : "", family: "F", iucn: "LC" }), "head");
   assert.match(csv, /^# head\nspecies_key,scientific_name/);
-  assert.match(csv, /B,"Name, ""x""",F,LC,2,8/);
+  assert.match(csv, /B,"Name, ""x""","\(Smith, 1900\)",F,LC,2,8/); // 2026-12-14: authority column
+  assert.match(csv, /\nA,A a,,F,LC,1,5/);
 });

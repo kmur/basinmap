@@ -138,8 +138,12 @@ test("checklist filter, sort and CSV", () => {
   const lines = csv.trim().split("\n");
   assert.match(lines[0], /https:\/\/doi.org\/10.15468\/dl.x/);
   assert.equal(lines.length, 5);
-  assert.equal(lines[3], "Aphanius iberus,2,Cyprinodontidae,EN,3,1990,2020");
-  assert.match(lines[4], /^"Cyprinodon, sp\.",3,/);
+  assert.equal(lines[3], "Aphanius iberus,,2,Cyprinodontidae,EN,3,1990,2020");
+  assert.match(lines[4], /^"Cyprinodon, sp\.",,3,/);
+  // 2026-12-14: the authority column, from the caller's species index
+  const withAuth = checklistCsv(sp, { title: "B", authorityOf: (k: any) => (String(k) === "2" ? "(Valenciennes, 1846)" : "") }).trim().split("\n");
+  assert.match(withAuth[1], /^scientificName,scientificNameAuthorship,taxonKey,/);
+  assert.equal(withAuth[3], 'Aphanius iberus,"(Valenciennes, 1846)",2,Cyprinodontidae,EN,3,1990,2020');
 });
 
 test("country browser", () => {

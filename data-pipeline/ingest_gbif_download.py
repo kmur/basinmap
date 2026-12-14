@@ -1101,6 +1101,7 @@ def build_release_from_download(
 
     # --- Species index & taxonomy aliases (Stage 7) -----------------------------------------
     species_index_path = taxonomy_aliases_path = None
+    species_refs_path = None
     species_index_counts: Dict[str, Any] = {}
     checklist: Optional[Dict[str, Any]] = None
     if checklist_path is not None:
@@ -1114,6 +1115,10 @@ def build_release_from_download(
             json.dumps(outputs["species_index"], separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
         (staging_dir / "taxonomy_aliases.json").write_text(
             json.dumps(outputs["taxonomy_aliases"], separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+        if outputs.get("species_refs", {}).get("species"):  # 2026-12-14
+            (staging_dir / "species_refs.json").write_text(
+                json.dumps(outputs["species_refs"], separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+            species_refs_path = f"/releases/{version}/species_refs.json"
         species_index_path = f"/releases/{version}/species_index.json"
         taxonomy_aliases_path = f"/releases/{version}/taxonomy_aliases.json"
         species_index_counts = outputs["species_index"]["counts"]
@@ -1557,6 +1562,7 @@ def build_release_from_download(
             **({"snapshot_own_occurrence_ids": own_ids_path} if own_ids_path else {}),
             **({"species_index": species_index_path, "taxonomy_aliases": taxonomy_aliases_path}
                if species_index_path else {}),
+            **({"species_refs": species_refs_path} if species_refs_path else {}),  # 2026-12-14
             "countries": {"path": countries_path, "count": len(country_doc["countries"]),
                           "schema": country_doc["schema"]},
             **({"states": states_layer} if states_layer else {}),

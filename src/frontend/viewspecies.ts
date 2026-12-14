@@ -51,7 +51,8 @@ export function viewSpeciesCsv(list: ViewSpecies[], rowOf: (key: string) => any,
     const t = String(v ?? "");
     return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
-  const lines = ["species_key,scientific_name,family,iucn,basins_in_view,records_in_view",
-    ...list.map((s) => { const r = rowOf(s.key) || {}; return [s.key, q(r.name || ""), q(r.family || ""), r.iucn || "", s.basins, s.records].join(","); })];
+  // 2026-12-14: authority column
+  const lines = ["species_key,scientific_name,authority,family,iucn,basins_in_view,records_in_view",
+    ...list.map((s) => { const r = rowOf(s.key) || {}; return [s.key, q(r.name || ""), q(r.authorship || ""), q(r.family || ""), r.iucn || "", s.basins, s.records].join(","); })];
   return `# ${head}\n${lines.join("\n")}\n`;
 }

@@ -493,10 +493,12 @@ export function checklistCsv(species: any[], meta: any): string {
   const withMaps = (species || []).some((s) => Array.isArray(s.maps));
   const lines = [
     `# ${meta.title || "basinmap.org checklist"}; release ${meta.version || ""}; GBIF occurrence download https://doi.org/${meta.doi || ""}`,
-    "scientificName,taxonKey,family,iucnRedListCategory,records,firstYear,lastYear" + (withMaps ? ",maps" : ""),
+    "scientificName,scientificNameAuthorship,taxonKey,family,iucnRedListCategory,records,firstYear,lastYear" + (withMaps ? ",maps" : ""),
   ];
+  // 2026-12-14: the authority (Darwin Core scientificNameAuthorship), from the species index when the caller has it
+  const authorityOf = typeof meta.authorityOf === "function" ? meta.authorityOf : () => "";
   for (const s of species || []) {
-    lines.push([s.scientificName || s.name, s.taxonKey || s.key, s.family, s.iucnRedListCategory || s.iucn || "", s.count,
+    lines.push([s.scientificName || s.name, s.authorship || authorityOf(s.taxonKey || s.key) || "", s.taxonKey || s.key, s.family, s.iucnRedListCategory || s.iucn || "", s.count,
       s.firstYear || "", s.lastYear || "",
       ...(withMaps ? [(s.maps || []).map((m: any) => String(m.title || m.id).split(/[(:]/)[0].trim()).join(" | ")] : [])].map(csvCell).join(","));
   }

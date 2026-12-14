@@ -1,7 +1,7 @@
 // 2026-12-13: the autoplay demo's steps (src/frontend/demo.ts)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { busiestGenus, demoSteps, dotFitsStory, parseDemo, pickTourDot } from "../src/frontend/demo.ts";
+import { busiestGenus, demoSteps, dotFitsStory, genusFitsPlace, parseDemo, pickTourDot, pickTourGenus, taxonFitsPlace } from "../src/frontend/demo.ts";
 
 test("which demo a link asks for", () => {
   assert.equal(parseDemo("?dataset=x"), null);
@@ -130,4 +130,50 @@ test("a tour place and text from the link (tb=, tt=) (2026-12-14)", async () => 
   const steps = demoSteps({ mapTitle: "M", caption: "", layerLabel: "", layerMonthly: false, monthName: "", rainfall: "none",
     taxonLabel: "", taxonKind: "", taxonFromMap: false, firstGenus: "", overlays: [], placeNote: "Salt Creek: pupfish." });
   assert.match(steps.find((s) => s.id === "records")!.caption, /^Salt Creek: pupfish\./);
+});
+
+test("2026-12-14: tilapias are never the tour's group outside Africa and the Middle East", () => {
+  assert.equal(genusFitsPlace("Oreochromis", -62.93, -0.97), false); // Rio Negro
+  assert.equal(genusFitsPlace("Oreochromis", 78, 20), false); // India
+  assert.equal(genusFitsPlace("Oreochromis", 47, -19), false); // Madagascar: introduced
+  assert.equal(genusFitsPlace("Oreochromis", 33, -1), true); // Lake Victoria
+  assert.equal(genusFitsPlace("Coptodon", 35.5, 32.8), true); // Sea of Galilee
+  assert.equal(genusFitsPlace("Apistogramma", -62.93, -0.97), true);
+  const counts = new Map([["Oreochromis", 900], ["Apistogramma", 120], ["Geophagus", 80]]);
+  assert.equal(pickTourGenus(counts, -62.93, -0.97), "Apistogramma");
+  assert.equal(pickTourGenus(new Map([["Oreochromis", 900], ["Haplochromis", 50]]), 33, -1), "Oreochromis");
+  assert.equal(pickTourGenus(new Map([["Oreochromis", 9]]), 78, 20), "");
+});
+
+test("2026-12-14: livebearers, cyprinids and farmed carps only in their native ranges", () => {
+  // Poecilia and Gambusia: the Americas, not Hawaii or Asia
+  assert.equal(taxonFitsPlace({ name: "Poecilia reticulata", genus: "Poecilia", family: "Poeciliidae" }, -66, 10), true); // Venezuela
+  assert.equal(taxonFitsPlace({ name: "Poecilia reticulata", genus: "Poecilia" }, 55.5, -21), false); // Réunion
+  assert.equal(taxonFitsPlace({ name: "Gambusia affinis", genus: "Gambusia" }, -157.9, 21.4), false); // Oʻahu
+  assert.equal(taxonFitsPlace({ name: "Gambusia holbrooki", genus: "Gambusia" }, -2, 40), false); // Spain
+  // cyprinids: North America, Africa and Eurasia only
+  const barb = { name: "Enteromius paludinosus", genus: "Enteromius", family: "Cyprinidae" };
+  assert.equal(taxonFitsPlace(barb, 33, -1), true);
+  assert.equal(taxonFitsPlace(barb, -60, -3), false); // South America
+  assert.equal(taxonFitsPlace(barb, 145, -35), false); // Australia
+  assert.equal(taxonFitsPlace({ name: "Notropis atherinoides", genus: "Notropis", family: "Leuciscidae" }, -90, 40), true);
+  assert.equal(taxonFitsPlace({ name: "Rasbora sp", genus: "Rasbora", family: "Danionidae" }, 47, -19), false); // Madagascar
+  // Asian carps and farmed carps: never in North America
+  for (const n of ["Hypophthalmichthys molitrix", "Hypophthalmichthys nobilis", "Ctenopharyngodon idella", "Mylopharyngodon piceus",
+    "Cyprinus carpio", "Carassius auratus", "Carassius carassius"]) {
+    assert.equal(taxonFitsPlace({ name: n, family: "Cyprinidae" }, -90, 38), false, n); // Mississippi
+  }
+  assert.equal(taxonFitsPlace({ name: "Hypophthalmichthys molitrix", family: "Xenocyprididae" }, 114, 30), true); // Yangtze
+  assert.equal(taxonFitsPlace({ name: "Carassius auratus", family: "Cyprinidae" }, 10, 50), false); // goldfish in Germany
+  assert.equal(taxonFitsPlace({ name: "Carassius carassius", family: "Cyprinidae" }, 10, 50), true); // crucian carp in Germany
+  assert.equal(taxonFitsPlace({ name: "Cyprinus carpio", family: "Cyprinidae" }, 30, 46), true); // Danube delta
+  assert.equal(taxonFitsPlace({ name: "Apistogramma agassizii", genus: "Apistogramma", family: "Cichlidae" }, -62.9, -1), true);
+});
+
+test("2026-12-14: the whole family Poeciliidae is native only to the Americas", () => {
+  assert.equal(taxonFitsPlace({ name: "Xiphophorus hellerii", genus: "Xiphophorus", family: "Poeciliidae" }, -96, 18), true); // Mexico
+  assert.equal(taxonFitsPlace({ name: "Xiphophorus hellerii", genus: "Xiphophorus", family: "Poeciliidae" }, 28, -26), false); // South Africa
+  assert.equal(taxonFitsPlace({ name: "Xiphophorus maculatus", genus: "Xiphophorus", family: "Poeciliidae" }, 103, 1.3), false); // Singapore
+  // African lampeyes are Procatopodidae now: untouched
+  assert.equal(taxonFitsPlace({ name: "Lacustricola johnstoni", genus: "Lacustricola", family: "Procatopodidae" }, 34, -12), true);
 });

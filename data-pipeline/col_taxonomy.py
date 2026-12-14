@@ -59,7 +59,9 @@ SYNONYM = {"synonym", "ambiguous synonym"}
 ENV_BITS = {"freshwater": 1, "brackish": 2, "marine": 4, "terrestrial": 8}
 SPECIES_RANKS = {"species"}
 FIELDS = ("id", "parentid", "status", "rank", "scientificname", "authorship", "extinct", "environment",
-          "kingdom", "phylum", "genericname", "specificepithet")
+          "kingdom", "phylum", "genericname", "specificepithet",
+          # 2026-12-14: where the name was published (ColDP NameUsage); the citation is in Reference.tsv
+          "namereferenceid", "publishedinyear", "publishedinpage", "publishedinpagelink")
 
 
 def namespace_key(value: str) -> str:
@@ -187,6 +189,40 @@ def iter_vernacular(z: ZipFile, wanted: set, languages: Sequence[str] = ("eng", 
                 yield key, text
 
 
+def iter_reference_citations(z: ZipFile, wanted: Set[str]) -> Iterator[Tuple[str, List[str]]]:
+    """2026-12-14: (reference ID, [citation, DOI, link]) from Reference.tsv for the wanted IDs only."""
+    member = _member(z, "Reference")
+    if member is None or not wanted:
+        return
+    with z.open(member) as raw:
+        header = [namespace_key(v) for v in raw.readline().decode("utf-8-sig").rstrip("\r\n").split("\t")]
+        cols = {k: i for i, k in enumerate(header)}
+        i_id = cols.get("id")
+        if i_id is None:
+            return
+        for line in raw:
+            parts = line.rstrip(b"\r\n").split(b"\t")
+            if i_id >= len(parts):
+                continue
+            ref = parts[i_id].decode("utf-8").strip()
+            if ref not in wanted:
+                continue
+            get = lambda k: parts[cols[k]].decode("utf-8").strip() if k in cols and cols[k] < len(parts) else ""  # noqa: E731
+            citation = get("citation")
+            if not citation:  # older ColDP: build a short citation from the parts
+                citation = ". ".join(x.rstrip(".") for x in (get("author"), f"({get('issued') or get('year')})" if (get("issued") or get("year")) else "",
+                                                 get("title"), get("containertitle") or get("source")) if x) + "."
+            yield ref, [citation if citation != "." else "", get("doi"), get("link")]
+
+
+def add_published_references(pack: Dict[str, Any], pairs: Iterable[Tuple[str, List[str]]]) -> int:
+    """2026-12-14: keep the citations of the references that kept species names were published in."""
+    wanted = {v[0] for v in pack.get("published", {}).values() if v and v[0]}
+    out = {ref: item for ref, item in pairs if ref in wanted and any(item)}
+    pack["reference_citations"] = dict(sorted(out.items()))
+    return len(out)
+
+
 def canonical_name(row: Dict[str, str]) -> str:
     """Scientific name without authorship (ColDP scientificName normally excludes it already)."""
     name = row.get("scientificname", "")
@@ -257,6 +293,16 @@ def build_pack(usages: Iterable[Dict[str, str]], roots: Sequence[Tuple[str, str]
         if target in taxa:
             syn_rows.append([canonical_name(row), row.get("authorship", ""), target, row.get("rank", "").lower()])
     syn_rows.sort()
+    # 2026-12-14: where each kept species name was published: [reference ID, page, page link, year]
+    published: Dict[str, List[str]] = {}
+    for identifier, entry in taxa.items():
+        if entry[1] not in SPECIES_RANKS:
+            continue
+        row = accepted[identifier]
+        item = [row.get("namereferenceid", ""), row.get("publishedinpage", ""), row.get("publishedinpagelink", ""),
+                row.get("publishedinyear", "")]
+        if any(item):
+            published[identifier] = item
     meta = metadata or {}
     return {
         "schema": PACK_SCHEMA,
@@ -276,6 +322,10 @@ def build_pack(usages: Iterable[Dict[str, str]], roots: Sequence[Tuple[str, str]
         "synonyms": syn_rows,
         "vernacular": {},
         "references": {},
+        "published_fields": ["reference", "page", "page_link", "year"],
+        "published": published,
+        "reference_fields": ["citation", "doi", "link"],
+        "reference_citations": {},
     }
 
 
@@ -325,6 +375,17 @@ def _ancestors(pack: Dict[str, Any], identifier: str) -> Iterator[Tuple[str, Lis
         guard += 1
 
 
+def published_in(pack: Dict[str, Any], identifier: str) -> Dict[str, str]:
+    """2026-12-14: where a species name was published: citation, page, page link (often a BHL page), year, DOI, link."""
+    item = (pack.get("published") or {}).get(identifier)
+    if not item:
+        return {}
+    ref, page, page_link, year = (list(item) + ["", "", "", ""])[:4]
+    citation, doi, link = ((pack.get("reference_citations") or {}).get(ref) or ["", "", ""])[:3]
+    out = {"citation": citation, "page": page, "pageLink": page_link, "year": year, "doi": doi, "link": link}
+    return {k: v for k, v in out.items() if v}
+
+
 def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
     """Accepted species under ``root`` plus their same-rank synonyms, in ``taxonomy.py`` checklist shape.
 
@@ -363,6 +424,7 @@ def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
             **({"iucn": ref["iucn_category"]} if ref.get("iucn_category") else {}),
             **({"fishbase_name": ref["fishbase_name"]} if ref.get("fishbase_name") else {}),
             **({"inat_taxon_id": ref["inat_taxon_id"]} if ref.get("inat_taxon_id") else {}),
+            **({"publishedIn": pub} if (pub := published_in(pack, identifier)) else {}),
         })
         keys.add(identifier)
     synonyms = [{"key": None, "name": s[0], "scientificName": f"{s[0]} {s[1]}".strip(), "status": "SYNONYM",
@@ -475,6 +537,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             extra_ids = subtree_ids(z, extra_roots) if extra_roots else set()
             pack = build_pack(iter_chordate_usages(z, extra_ids), metadata=meta, extra_root_ids=extra_roots)
             add_vernacular(pack, iter_vernacular(z, set(pack["taxa"])))
+            refs = {v[0] for v in pack.get("published", {}).values() if v and v[0]}
+            add_published_references(pack, iter_reference_citations(z, refs))  # 2026-12-14
         joined = 0
         if args.references:
             joined = add_references(pack, json.loads(args.references.read_text(encoding="utf-8")))

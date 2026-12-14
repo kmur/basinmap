@@ -363,3 +363,48 @@ class TestExtraBranches(unittest.TestCase):
                 col.main(["checklist", "--pack", str(out), "--root", "7NG28", "--out", str(Path(tmp) / "cl.json")])
             self.assertEqual(len(json.loads((Path(tmp) / "cl.json").read_text())["species"]), 1)
 
+
+
+class TestPublishedIn(unittest.TestCase):
+    """2026-12-14: where each species name was published (NameUsage nameReferenceID/publishedInPage* and Reference.tsv)."""
+
+    def test_pack_checklist_and_species_refs(self) -> None:
+        header = HEADER + ["col:nameReferenceID", "col:publishedInYear", "col:publishedInPage", "col:publishedInPageLink"]
+        rows = [r + ["", "", "", ""] for r in ROWS]
+        for r in rows:
+            if r[0] == "D559C":
+                r[-4:] = ["R1", "1846", "151", "https://www.biodiversitylibrary.org/page/12345"]
+            if r[0] == "AF1":
+                r[-4:] = ["R2", "", "", ""]
+        out = io.StringIO()
+        w = csv.writer(out, delimiter="\t", lineterminator="\n")
+        w.writerow(header)
+        w.writerows(rows)
+        refs = io.StringIO()
+        rw = csv.writer(refs, delimiter="\t", lineterminator="\n")
+        rw.writerow(["col:ID", "col:citation", "col:author", "col:title", "col:issued", "col:containerTitle", "col:doi", "col:link"])
+        rw.writerow(["R1", "Cuvier, G. & Valenciennes, A. (1846). Histoire naturelle des poissons 18.", "", "", "", "", "", ""])
+        rw.writerow(["R2", "", "Valenciennes, A.", "Description", "1821", "Mem. Mus.", "10.1/x", ""])
+        rw.writerow(["R9", "Unused reference", "", "", "", "", "", ""])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "c.zip"
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("NameUsage.tsv", out.getvalue())
+                z.writestr("Reference.tsv", refs.getvalue())
+            with zipfile.ZipFile(path) as z:
+                pack = col.build_pack(col.iter_chordate_usages(z))
+                wanted = {v[0] for v in pack["published"].values() if v[0]}
+                n = col.add_published_references(pack, col.iter_reference_citations(z, wanted))
+        self.assertEqual(n, 2)
+        self.assertNotIn("R9", pack["reference_citations"])
+        self.assertEqual(pack["published"]["D559C"], ["R1", "151", "https://www.biodiversitylibrary.org/page/12345", "1846"])
+        checklist = col.checklist_from_pack(pack, "335")
+        ib = next(s for s in checklist["species"] if s["key"] == "D559C")
+        self.assertEqual(ib["publishedIn"], {"citation": "Cuvier, G. & Valenciennes, A. (1846). Histoire naturelle des poissons 18.",
+                                             "page": "151", "pageLink": "https://www.biodiversitylibrary.org/page/12345", "year": "1846"})
+        fa = next(s for s in checklist["species"] if s["key"] == "AF1")
+        self.assertEqual(fa["publishedIn"], {"citation": "Valenciennes, A. (1821). Description. Mem. Mus.", "doi": "10.1/x"})
+        self.assertNotIn("publishedIn", next(s for s in checklist["species"] if s["key"] == "AF2"))
+        outputs = build_species_outputs(checklist, {}, {}, ("CR", "EN", "VU"))
+        self.assertEqual(sorted(outputs["species_refs"]["species"]), ["AF1", "D559C"])
+        self.assertNotIn("publishedIn", outputs["species_index"]["species"][0])  # the index stays small
