@@ -39,3 +39,11 @@ test("Read the story has the story only: no link parameters or embed instruction
   assert.equal(read.length, STORY_GROUPS.flatMap((g) => g.stories).length);
   for (const r of read) assert.ok(!/[a-z]=/.test(r), r);
 });
+
+test("a story's preview is its own picture, else its map's (2026-12-14)", async () => {
+  const { previewFor } = await import("../src/frontend/stories.ts");
+  const p = { base: "https://d", maps: { cichlidae: { updated: "T1" } }, stories: { "cons-pupfish": { updated: "T2" } } };
+  assert.equal(previewFor(p, "cons-pupfish", "/?dataset=default"), "https://d/releases/previews/stories/cons-pupfish.png?v=T2");
+  assert.equal(previewFor(p, "other", "/?dataset=cichlidae&embed=1"), "https://d/releases/previews/cichlidae.png?v=T1");
+  assert.equal(previewFor(p, "other", "/?dataset=siluriformes"), "");
+});

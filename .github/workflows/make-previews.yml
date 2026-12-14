@@ -5,6 +5,8 @@ name: Make link preview pictures
 # (src/worker/linkpreview.ts) then uses a map's picture for links to it. Runs by itself after each successful
 # "Switch live release" (for that map and site), or by hand for every map. A map that does not draw is skipped
 # with a warning; nothing else depends on these pictures.
+# 2026-12-14: also a picture of each story on the Stories page (releases/previews/stories/<story id>.png), shown behind
+# its Play button; a run for one map remakes that map's stories.
 run-name: "previews ${{ inputs.dataset || 'switched map' }} on ${{ inputs.target || 'the switched site' }}"
 
 on:
@@ -18,6 +20,10 @@ on:
       dataset:
         description: "Map id, or blank for every live map"
         default: ""
+      stories:
+        description: "Also the Stories page's pictures (one per story)"
+        type: boolean
+        default: true
   workflow_run:
     workflows: ["Switch live release", "Build data release"]
     types: [completed]
@@ -33,7 +39,7 @@ jobs:
   previews:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -96,6 +102,7 @@ jobs:
           npx wrangler r2 object get "${BUCKET}/releases/previews/index.json" --remote --file /tmp/previews/index.old.json >/dev/null 2>&1 || true
           ARGS=(--site "$SITE" --out /tmp/previews --index-in /tmp/previews/index.old.json)
           [ -n "$DATASET" ] && ARGS+=(--dataset "$DATASET")
+          [ "${{ inputs.stories }}" != "false" ] && ARGS+=(--stories)   # by hand: the box; after a build or switch: on
           python3 scripts/make_previews.py "${ARGS[@]}"
 
       - name: Upload
@@ -107,10 +114,17 @@ jobs:
             npx wrangler r2 object put "${BUCKET}/releases/previews/${id}.png" --remote --file "$f" \
               --cache-control "public, max-age=3600" --content-type image/png && n=$((n+1))
           done
+          s=0
+          for f in /tmp/previews/stories/*.png; do
+            [ -f "$f" ] || continue
+            id=$(basename "$f" .png)
+            npx wrangler r2 object put "${BUCKET}/releases/previews/stories/${id}.png" --remote --file "$f" \
+              --cache-control "public, max-age=3600" --content-type image/png && s=$((s+1))
+          done
           npx wrangler r2 object put "${BUCKET}/releases/previews/index.json" --remote --file /tmp/previews/index.json \
             --cache-control "public, max-age=300" --content-type application/json
           {
-            echo "### ${SITE}: ${n} link preview picture(s) updated"
+            echo "### ${SITE}: ${n} link preview picture(s) and ${s} story picture(s) updated"
             echo
             echo "Shared links to these maps show their picture within a few minutes (some apps keep an older preview for a while)."
           } >> "$GITHUB_STEP_SUMMARY"

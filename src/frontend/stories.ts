@@ -70,18 +70,27 @@ function watchOutOfView(frame: HTMLElement): void {
   outObserver.observe(frame);
 }
 
+/** 2026-12-14: the story's own picture (its place, colouring and group), else its map's picture, else none. */
+export function previewFor(p: { base: string; maps: any; stories: any }, storyId: string, src: string): string {
+  const st = storyId && p.stories ? p.stories[storyId] : null;
+  if (st) return `${p.base}/releases/previews/stories/${storyId}.png?v=${encodeURIComponent(st.updated || "")}`;
+  const m = /[?&]dataset=([a-z0-9-]+)/.exec(src);
+  const id = m ? m[1] : "default";
+  const pv = p.maps ? p.maps[id] : null;
+  return pv ? `${p.base}/releases/previews/${id}.png?v=${encodeURIComponent(pv.updated || "")}` : "";
+}
+
 function previewBehind(): void {
   fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
     .then((cfg: any) => {
       const base = String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "");
-      return fetch(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {})).then((ix: any) => ({ base, maps: (ix && ix.maps) || {} }));
+      return fetch(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {}))
+        .then((ix: any) => ({ base, maps: (ix && ix.maps) || {}, stories: (ix && ix.stories) || {} }));
     })
     .then((p: any) => {
       document.querySelectorAll<HTMLElement>(".story-frame").forEach((f) => {
-        const m = /[?&]dataset=([a-z0-9-]+)/.exec(f.getAttribute("data-src") || "");
-        const id = m ? m[1] : "default";
-        const pv = p.maps[id];
-        if (pv) f.style.backgroundImage = `url("${p.base}/releases/previews/${id}.png?v=${encodeURIComponent(pv.updated || "")}")`;
+        const url = previewFor(p, f.closest("article")?.id || "", f.getAttribute("data-src") || "");
+        if (url) f.style.backgroundImage = `url("${url}")`;
       });
     })
     .catch(() => undefined);

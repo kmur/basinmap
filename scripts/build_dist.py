@@ -76,6 +76,25 @@ def verify_js_module(js_path: Path) -> None:
             raise RuntimeError(f"Emitted {js_path.name} fails when loaded outside a browser (as jsc -m runs it):\n{result.stderr[-2000:]}")
 
 
+def write_stories_json(storydata_js: Path, out: Path) -> Path:
+    """The Stories page's stories (id, title, view) from the compiled storydata module."""
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError("Node.js is needed to list the stories")
+    url = storydata_js.resolve().as_uri()
+    js = (f"const m = await import({json.dumps(url)});"
+          "const out = [];"
+          "for (const g of m.STORY_GROUPS) for (const s of g.stories) { const ex = m.storyById(s.id); "
+          "if (ex) out.push({ id: s.id, group: g.id, title: ex.title, view: ex.view }); }"
+          "console.log(JSON.stringify({ schema: 'basinmap-stories/1', stories: out }));")
+    result = subprocess.run([node, "--input-type=module", "-e", js], capture_output=True, text=True, cwd=str(storydata_js.parent))
+    if result.returncode != 0:
+        raise RuntimeError(f"Could not list the stories:\n{result.stderr[-2000:]}")
+    doc = json.loads(result.stdout)
+    out.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+    return out
+
+
 def build_dist() -> Dict[str, Path]:
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -100,6 +119,9 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-14: the Stories page (/stories)
     if (FRONTEND_DIR / "stories.html").exists():
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
+    # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
+    if (assets_dir / "storydata.js").exists():
+        write_stories_json(assets_dir / "storydata.js", DIST_DIR / "stories.json")
     # 2026-12-11: icons and the link-preview image, served from the site root.
     static_dir = FRONTEND_DIR / "static"
     if static_dir.exists():
