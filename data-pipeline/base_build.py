@@ -60,7 +60,7 @@ THREATENED_IUCN = ("CR", "EN", "VU")
 
 
 def log(msg: str) -> None:
-    print(f"[base] {msg}", flush=True)
+    print(f"[base] {msg}", file=sys.stderr, flush=True)
 
 
 # --- islands ------------------------------------------------------------------------------------------------------
