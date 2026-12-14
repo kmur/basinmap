@@ -42,15 +42,15 @@ their freshwater species through the freshwater-species-only map type.
   river basin (about 16,000 for catfish) to each environment. Old map versions are never removed from R2: the
   cleanup in publish_release.py works only on a local folder and no workflow runs it.
 
-## Estimates
+## Estimates (revised 2026-12-14 from the stage 0 inventory)
 
-- About 285 bytes per record all in (catfish: 1.40 M records, about 400 MB: 300 MB record tiles, 56 MB basin
-  tiles, 31 MB per-basin files), plus about 60 MB of basin tiles per extra map.
-- New maps, one environment, one version: about 6–7 GB (family maps 2.3 GB, Cyprinidae 2.1 GB, Salmonidae
-  1.5–2 GB, freshwater-species maps 0.4 GB). Both environments: about 13–14 GB; up to about 27 GB with the
-  previous version kept during rebuilds.
-- R2 total before any cleanup: about 86–100 GB, from 73 GB. Storage under $2 a month at $0.015 or $0.0185 per GB.
-  Writes: about $2–3 for a full upload of the new maps to both environments, less after stage 1.
+- Today a map costs about 700 MB and 33,000 files plus about 330 bytes per record (catfish: 1.4 M records,
+  1.16 GB). Without the shared base, the new fishes (about 25 maps) would add about 24 GB per environment and
+  about $15 of writes per full round.
+- With the shared base: about 50–70 MB for a small map plus about 330 bytes per record; roughly 4–8 GB per
+  environment for all new maps plus the base (about 650 MB) once; writes well under $1 per full round.
+- Storage stays far below $2–3 a month either way; the base matters mostly for writes, upload time and build
+  memory.
 
 ## Stages
 
@@ -65,11 +65,17 @@ their freshwater species through the freshwater-species-only map type.
   artifact (kept 90 days) give size and object counts per map and version, marked current, previous or
   unreferenced (no manifest points to it), and everything outside the release folders by prefix.
 
-### 1. Cheaper uploads (no deletion)
+### 1. Shared basin base (no deletion) — revised 2026-12-14 after stage 0
 
-- Uploads skip any file R2 already has with the same checksum.
-- Maps with many basins use the build's database-file (sqlite) per-basin format, so a few files replace thousands.
-- Existing maps are not converted; only new builds use this.
+- Stage 0 found that each map is about 700 MB and 33,000 files whatever its size, because every build writes the
+  whole world's basin polygons, climate values and per-basin files again (galaxiids: 717 MB, of which about 46 MB
+  are galaxiid records). Measured: production 28.9 GB, staging 43.7 GB; versions no manifest points to 9.1 GB
+  and 21.3 GB (most of it old versions of the main map), kept until stage 7.
+- Design: `docs/shared-base-design.md`. One shared base per HydroBASINS/HydroATLAS version (polygons, climate,
+  environment files, river network) at `base/<id>/`; each new map carries only basins with records and its own
+  record data, and names its base. The site draws both; old maps are drawn exactly as today.
+- Also: uploads skip files R2 already has with the same checksum.
+- Existing maps are not converted; they move to the base only when next rebuilt.
 
 ### 2. Small family maps (GitHub Actions)
 
