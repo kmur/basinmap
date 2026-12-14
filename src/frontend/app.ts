@@ -59,6 +59,7 @@ import {
   monthlyMetricById,
   monthlyTableHtml,
   monthlyValues,
+  oneMonthValues,
   seasonBands,
   seasonExpression,
   seasonFromMonths,
@@ -134,7 +135,7 @@ import {
   recordFilterClauses,
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
-import { busiestGenus, demoSteps, parseDemo } from "./demo.js";
+import { busiestGenus, demoButtonOff, demoSteps, parseDemo, withDemo } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
@@ -379,7 +380,7 @@ function displayMetric(): MetricDef {
       kind: "bands", ramp: [], group: "Climate by month", bands: seasonBands(mm), source: CLIMATE_SOURCE,
       about: "Counts long-term average months; it does not say when a particular pool fills or dries." };
   }
-  return { id: mm.id, envKey: "", label: `${mm.label.replace(" by month", "")}, ${MONTH_NAMES[state.monthIndex]} (${mm.unit})${state.monthScale === "lock" ? " · locked scale" : ""}`,
+  return { id: mm.id, envKey: "", label: `${mm.label.replace(" by month", "")}, ${MONTH_NAMES[state.monthIndex]} (${mm.unit})${state.monthScale === "lock" ? " · locked scale" : state.monthScale === "month" ? " · scale for this month" : ""}`,
     unit: mm.unit, kind: "bands", ramp: [], group: "Climate by month", bands: monthlyBands(mm), source: CLIMATE_SOURCE, about: CLIMATE_ABOUT };
 }
 
@@ -890,7 +891,7 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
   el.innerHTML = `<span class="demo-step">${done ? "Demo" : `${n} / ${total}`}</span><span class="demo-text">${escapeHtml(text)}</span>`
     + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">✕</button>`
       : `<button type="button" class="btn btn-small btn-ghost" data-demo="stop">Stop</button>`);
-  el.querySelector('[data-demo="replay"]')?.addEventListener("click", () => { window.location.href = demoStartHref; });
+  el.querySelector('[data-demo="replay"]')?.addEventListener("click", () => { window.location.href = demoReplayHref(); });
   el.querySelector('[data-demo="close"]')?.addEventListener("click", () => el.remove());
   el.querySelector('[data-demo="stop"]')?.addEventListener("click", () => stopDemo("Demo stopped: the map is yours."));
 }
@@ -899,6 +900,38 @@ function stopDemo(text: string): void {
   if (!getEl("demo-caption")) return;
   demoRun++;
   demoCaption(text, 0, 0, true);
+}
+
+/** The page's first address with the tour switched on (Replay; a tour started from the button keeps its group). */
+let demoSpecUsed = "1";
+function demoReplayHref(): string {
+  try {
+    const u = new URL(demoStartHref);
+    if (!u.searchParams.get("demo")) u.searchParams.set("demo", demoSpecUsed);
+    return u.toString();
+  } catch (_err) {
+    return demoStartHref;
+  }
+}
+
+/** 2026-12-13: the ▶ Tour button in every embed's bar (off until pressed; demo= links play by themselves). */
+function addTourButton(bar: Element): void {
+  if (embedCompact || demoButtonOff(location.search)) return; // demo=0: the embed's owner switched it off
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "embed-tour-btn";
+  btn.className = "embed-layers-btn embed-tour-btn";
+  btn.textContent = "▶ Tour";
+  btn.title = "Show what this map can do, step by step";
+  btn.addEventListener("click", () => {
+    const sel: any = state.selection;
+    const taxon = sel && ["family", "genus", "species"].includes(sel.kind) ? { kind: sel.kind, label: sel.label } : null;
+    demoSpecUsed = taxon ? `${taxon.kind}:${taxon.label}` : "1";
+    void startDemo({ taxon }, true);
+  });
+  const layers = bar.querySelector("#embed-layers-btn");
+  if (layers && layers.nextSibling) bar.insertBefore(btn, layers.nextSibling);
+  else bar.insertBefore(btn, bar.firstChild);
 }
 
 /** Scroll the details panel to a card the demo just filled (it may sit below the group's card). */
@@ -919,10 +952,10 @@ function demoIdle(map: any, ms = 8000): Promise<void> {
   });
 }
 
-async function startDemo(spec: { taxon: { kind: string; label: string } | null }): Promise<void> {
+async function startDemo(spec: { taxon: { kind: string; label: string } | null }, fromButton = false): Promise<void> {
   const map = state.mapInstance;
   if (!map || !state.usingMapLibre) return;
-  await demoIdle(map, 10000);
+  if (!fromButton) await demoIdle(map, 10000);
   // the species list arrives after the map: wait a little for it when the release has one
   for (let i = 0; i < 20 && !state.speciesRows.length && (state.manifest?.layers as any)?.species_index; i++) await demoSleep(250);
   const run = ++demoRun;
@@ -935,12 +968,13 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     const want = spec.taxon.label.toLowerCase();
     entry = state.taxonEntries.find((e: any) => e.kind === spec.taxon!.kind && e.label.toLowerCase() === want) || null;
   }
+  if (!entry && state.selection) entry = state.selection; // the map's own group (e.g. several groups from the link)
   if (!entry && state.speciesRows.length) {
     const g = busiestGenus(state.speciesRows);
     entry = state.taxonEntries.find((e: any) => e.kind === "genus" && e.label === g) || null;
   }
   const steps = demoSteps({ mapTitle: state.dataset ? state.dataset.title : "basinmap.org", climate: climate as any,
-    taxonLabel: entry ? entry.label : "", taxonKind: entry ? entry.kind : "", satellite: BASEMAPS.some((b) => b.id === "satellite") });
+    taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "species" : entry.kind) : "", satellite: BASEMAPS.some((b) => b.id === "satellite") });
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
     if (!e.isTrusted || (e.target && e.target.closest && e.target.closest("#demo-caption"))) return;
@@ -969,7 +1003,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         if (layersBtn && layersBtn.getAttribute("aria-expanded") !== "true") layersBtn.click();
       } else if (step.id === "taxon" && entry) {
         if (layersBtn && layersBtn.getAttribute("aria-expanded") === "true") layersBtn.click();
-        applySelection(entry);
+        if (state.selection !== entry) applySelection(entry);
+        else fitRecords();
       } else if (step.id === "records") {
         if (layersBtn && layersBtn.getAttribute("aria-expanded") === "true") layersBtn.click();
         await demoIdle(map, 4000);
@@ -3179,7 +3214,8 @@ function updateMonthlyChoropleth(mm: any): void {
     }
   }
   if (mm.kind === "monthly" && (state.monthScale !== "lock" || !state.monthBands[mm.id])) {
-    const vals = monthlyValues(feats, mm.prefix);
+    // 2026-12-13: "month" stretches the colours over the chosen month only (more contrast within one season)
+    const vals = state.monthScale === "month" ? oneMonthValues(feats, mm.prefix, state.monthIndex) : monthlyValues(feats, mm.prefix);
     if (vals.length) state.monthBands[mm.id] = bandsFromValues(vals, mm.ramp, mm.unit);
   }
   applyBasinPaint();
@@ -3403,7 +3439,8 @@ function stopPlayback(): void {
 
 function setMonth(index: number): void {
   state.monthIndex = ((index % 12) + 12) % 12;
-  applyBasinPaint();
+  if (state.monthScale === "month") updateChoropleth(); // the scale follows the month
+  else applyBasinPaint();
 }
 
 function bindClimateControls(): void {
@@ -3429,7 +3466,7 @@ function bindClimateControls(): void {
     renderClimateControls();
   });
   getEl("month-scale")?.addEventListener("change", (e: any) => {
-    state.monthScale = e.target.value === "lock" ? "lock" : "auto";
+    state.monthScale = e.target.value === "lock" ? "lock" : e.target.value === "month" ? "month" : "auto";
     updateChoropleth();
   });
   getEl("season-threshold")?.addEventListener("change", (e: any) => {
@@ -4485,6 +4522,7 @@ function collectView(withReport: boolean): ViewState {
     metric: state.selectedMetric !== DEFAULT_METRIC ? state.selectedMetric : undefined,
     month: mm && mm.kind === "monthly" ? state.monthIndex : undefined,
     lockScale: mm && mm.kind === "monthly" && state.monthScale === "lock" ? true : undefined,
+    monthScale: mm && mm.kind === "monthly" && state.monthScale === "month" ? "month" : undefined, // 2026-12-13
     threshold: mm && mm.season && state.seasonThreshold[mm.season] !== SEASON_DEFAULTS[mm.season] ? state.seasonThreshold[mm.season] : undefined,
     seasonTotal: mm && mm.season && state.seasonMeasure === "total" ? true : undefined,
     background: state.basemap !== DEFAULT_BASEMAP ? state.basemap : undefined,
@@ -4510,6 +4548,10 @@ function collectView(withReport: boolean): ViewState {
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
     v.taxon = { kind: state.selection.kind, label: state.selection.label };
+  } else if (state.selection && (state.selection as any).taxaFromLink) {
+    const t = (state.selection as any).taxaFromLink; // 2026-12-13: several groups stay in the address
+    v.taxon = t[0];
+    if (t.length > 1) v.moreTaxa = t.slice(1);
   } else if (state.selection && state.selection.kind === "group" && (state.selection as any).fromSpeciesLink && ((state.selection as any).linkKeys || state.selection.speciesKeys).length >= 2) {
     v.species = ((state.selection as any).linkKeys || state.selection.speciesKeys).map(String); // 2026-12-13: the whole linked list, so the address still names the species on other maps
   }
@@ -4632,6 +4674,7 @@ function setupEmbed(): void {
     bar.innerHTML = `<strong id="embed-title">basinmap.org</strong><a id="embed-doi" class="hidden" target="_blank" rel="noopener noreferrer"></a><span id="embed-also"></span>`
       + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener">Open full map ↗</a>`;
     viewport.appendChild(bar);
+    addTourButton(bar); // 2026-12-13: ▶ Tour in every embed
     embedLayers = hasLayerControls(location.search); // 2026-12-13
     if (embedLayers) {
       document.body.classList.add("embed-layer-controls");
@@ -4781,8 +4824,11 @@ let sharePlatform = "html";
 
 function refreshEmbedCode(): void {
   // an embed states its colouring: embeds without one are taken as made before outlines were the default
-  const link = withCaption(withLayerControls(withMetric(String(getEl("share-link")?.value || "")), Boolean((getEl("share-embed-controls") as any)?.checked)),
-    String((getEl("share-embed-caption") as any)?.value || "")); // 2026-12-13: caption
+  const tourMode = String((getEl("share-embed-tour") as any)?.value || "button"); // 2026-12-13: guided tour
+  const sel: any = state.selection;
+  const tourGroup = sel && ["family", "genus", "species"].includes(sel.kind) ? `${sel.kind}:${sel.label}` : "1";
+  const link = withDemo(withCaption(withLayerControls(withMetric(String(getEl("share-link")?.value || "")), Boolean((getEl("share-embed-controls") as any)?.checked)),
+    String((getEl("share-embed-caption") as any)?.value || "")), tourMode === "auto" ? tourGroup : tourMode === "off" ? "0" : ""); // 2026-12-13: caption, tour
   const height = getEl("share-embed-height")?.value || EMBED_DEFAULT_HEIGHT;
   const layoutEl: any = document.querySelector('input[name="share-layout"]:checked');
   const layout = layoutEl ? layoutEl.value : "responsive";
@@ -4899,6 +4945,7 @@ function applyViewEarly(v: ViewState): void {
   }
   if (v.month !== undefined) state.monthIndex = v.month;
   if (v.lockScale) state.monthScale = "lock";
+  if (v.monthScale === "month") state.monthScale = "month"; // 2026-12-13
   const mm = selectedMonthly();
   if (v.threshold !== undefined && mm && mm.season) state.seasonThreshold[mm.season] = v.threshold;
   if (v.seasonTotal) state.seasonMeasure = "total";
@@ -4962,7 +5009,27 @@ async function applyViewLate(v: ViewState): Promise<void> {
   });
   await Promise.race([mapLoadedPromise, styleReady]);
   const taxon = v.taxon;
-  if (taxon) {
+  const findEntry = (t: { kind: string; label: string }) => {
+    const w = t.label.toLowerCase();
+    return state.taxonEntries.find((e) => e.kind === t.kind && e.label.toLowerCase() === w) || state.taxonEntries.find((e) => e.label.toLowerCase() === w) || null;
+  };
+  if (taxon && v.moreTaxa && v.moreTaxa.length) {
+    // 2026-12-13: several groups together (taxon=family:A,genus:B): one selection of all their species
+    const parts = [taxon, ...v.moreTaxa].map((t) => ({ t, e: findEntry(t) })).filter((x) => x.e) as { t: any; e: TaxonEntry }[];
+    const keys = [...new Set(parts.flatMap((x) => x.e.speciesKeys))];
+    if (keys.length) {
+      const rows = keys.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
+      applySelection({
+        kind: "group",
+        label: parts.map((x) => x.e.label).join(" + "),
+        detail: `${keys.length} species`,
+        speciesKeys: keys,
+        norm: "",
+        bbox: selectionBounds(rows as any) || undefined,
+        taxaFromLink: parts.map((x) => ({ kind: x.e.kind, label: x.e.label })),
+      } as any);
+    }
+  } else if (taxon) {
     const want = taxon.label.toLowerCase();
     const entry = state.taxonEntries.find((e) => e.kind === taxon.kind && e.label.toLowerCase() === want)
       || state.taxonEntries.find((e) => e.label.toLowerCase() === want);
@@ -5763,6 +5830,7 @@ function bindStage10Controls(): void {
   document.querySelectorAll('input[name="share-layout"]').forEach((r: any) => r.addEventListener("change", () => refreshEmbedCode()));
   getEl("share-embed-controls")?.addEventListener("change", () => refreshEmbedCode()); // 2026-12-13
   getEl("share-embed-caption")?.addEventListener("input", () => refreshEmbedCode()); // 2026-12-13
+  getEl("share-embed-tour")?.addEventListener("change", () => refreshEmbedCode()); // 2026-12-13
   document.querySelectorAll("[data-platform]").forEach((b: any) => b.addEventListener("click", () => {
     sharePlatform = b.getAttribute("data-platform") || "html";
     const status = getEl("share-status");
@@ -7213,7 +7281,9 @@ function applySelection(entry: TaxonEntry | null): void {
   state.hiddenSpecies = new Set<any>();
   const rows = selectedRows();
   // 2026-12-13: a large family is coloured by genus (letters cannot tell more than a dozen colours apart)
-  state.keyEntries = !entry ? [] : useGenusKey(String(entry.kind), rows) ? assignGenusKey(rows, state.synonyms) : assignSpeciesKey(rows, state.synonyms);
+  // 2026-12-13: several groups from a link (taxon=family:A,genus:B) are coloured by genus, like a big family
+  const keyKind = entry && (entry as any).taxaFromLink ? "family" : String(entry ? entry.kind : "");
+  state.keyEntries = !entry ? [] : useGenusKey(keyKind, rows) ? assignGenusKey(rows, state.synonyms) : assignSpeciesKey(rows, state.synonyms);
   keyView.counts = null;
   if (keyView.on && entry) void refreshKeyInView();
   const input = getEl("taxon-search");

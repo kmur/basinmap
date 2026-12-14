@@ -356,8 +356,9 @@ launch-day steps: [DEPLOYMENT.md](DEPLOYMENT.md#shipping-code-changes).
 The **Share view** button gives a link and ready-made code for each platform, and its **Map embed resources**
 button opens [`/embed.html`](https://basinmap.org/embed.html): the plugin download, step-by-step iframe and WordPress
 instructions, and live examples to copy (a whole map, one genus, basins coloured by species richness, one region,
-the basin at a point, a genus map visitors can re-colour, the compact version, the full site in a frame, and a map steered by buttons on your own page), an autoplay demo (`demo=1`, or `demo=genus:Apistogramma`: the map shows its layers, a group,
-single records and a basin's species list step by step until a visitor takes over; it works on the full site too),
+the basin at a point, a genus map visitors can re-colour, the compact version, the full site in a frame, and a map steered by buttons on your own page), a guided tour (a ▶ Tour button in every embed, or `demo=1` / `demo=genus:Apistogramma` to play it by itself,
+`demo=0` to switch it off: the map shows its layers, a group, single records and a basin's species list step by step
+until a visitor takes over; it works on the full site too), several groups in one link (`taxon=family:A,genus:B`),
 plus a section for aquarium clubs:
 species of the month, a biotope tank, a "never release" map and a box that turns a members' species list into a map.
 Embeds can carry a caption (`caption=`) in their top bar.

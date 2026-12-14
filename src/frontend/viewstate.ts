@@ -10,12 +10,14 @@ import { parseSpeciesKeys } from "./specieslink.ts";
 export interface ViewState {
   dataset?: string;
   taxon?: { kind: string; label: string };
+  moreTaxa?: { kind: string; label: string }[]; // 2026-12-13: taxon=family:A,genus:B shows several groups together
   species?: string[]; // comma-separated CoL/species keys from external links (?species=K1,K2,...)
   hide?: string[]; // basins, records, approved
   level?: string; // auto, 03, 06, 08
   metric?: string;
   month?: number; // 0-11
   lockScale?: boolean;
+  monthScale?: string; // 2026-12-13: "month": colours stretched over the chosen month only (ms=month)
   threshold?: number;
   seasonTotal?: boolean;
   background?: string;
@@ -64,13 +66,14 @@ export function encodeView(v: ViewState): string {
   };
   add("dataset", v.dataset);
   if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "countries", "species"]) add(k, v.report[k]);
-  if (v.taxon && v.taxon.label) add("taxon", `${v.taxon.kind}:${v.taxon.label}`);
+  if (v.taxon && v.taxon.label) add("taxon", [v.taxon, ...(v.moreTaxa || [])].map((t) => `${t.kind}:${t.label}`).join(","));
   if (!v.report && v.species && v.species.length >= 2) add("species", v.species.join(","));
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
   if (v.level && v.level !== "auto") add("lvl", v.level);
   add("m", v.metric);
   if (v.month !== undefined) add("mo", v.month + 1);
   if (v.lockScale) add("ms", "lock");
+  else if (v.monthScale === "month") add("ms", "month");
   add("th", v.threshold);
   if (v.seasonTotal) add("sm", "total");
   add("bg", v.background);
@@ -141,7 +144,18 @@ export function parseView(search: string, today: string): ViewState {
     v.report = r;
   }
   const taxon = p.get("taxon");
-  if (taxon && taxon.includes(":")) {
+  // 2026-12-13: several groups, comma-separated, when every piece is kind:label (up to 6)
+  const pieces = taxon ? taxon.split(",").map((x) => x.trim()) : [];
+  const groups = pieces.length > 1 && pieces.length <= 6 ? pieces.map((x) => {
+    const i = x.indexOf(":");
+    const kind = i > 0 ? x.slice(0, i) : "";
+    const label = i > 0 ? x.slice(i + 1).trim() : "";
+    return TAXON_KINDS.includes(kind) && label.length > 0 && label.length <= 120 ? { kind, label } : null;
+  }) : [];
+  if (groups.length > 1 && groups.every(Boolean)) {
+    v.taxon = groups[0] as { kind: string; label: string };
+    v.moreTaxa = groups.slice(1) as { kind: string; label: string }[];
+  } else if (taxon && taxon.includes(":")) {
     const i = taxon.indexOf(":");
     const kind = taxon.slice(0, i);
     const label = taxon.slice(i + 1).trim();
@@ -162,7 +176,8 @@ export function parseView(search: string, today: string): ViewState {
   if (m && /^[a-z0-9_]{1,40}$/.test(m)) v.metric = m;
   const mo = Number(p.get("mo"));
   if (Number.isInteger(mo) && mo >= 1 && mo <= 12) v.month = mo - 1;
-  if (bool(p.get("ms"))) v.lockScale = true;
+  if (p.get("ms") === "month") v.monthScale = "month";
+  else if (bool(p.get("ms"))) v.lockScale = true;
   const th = Number(p.get("th"));
   if (p.get("th") !== null && Number.isFinite(th) && th >= 0 && th <= 5000) v.threshold = Math.round(th);
   if (bool(p.get("sm"))) v.seasonTotal = true;

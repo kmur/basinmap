@@ -28,3 +28,13 @@ test("steps for a map, leaving out what it cannot show", () => {
   assert.deepEqual(bare.map((s) => s.id), ["intro", "records", "basin", "end"]);
   assert.match(demoSteps({ mapTitle: "X", climate: "annual", taxonLabel: "Aphyosemion australe", taxonKind: "species", satellite: false })[2].caption, /: Aphyosemion australe\./);
 });
+
+test("the tour setting in embed links (2026-12-13)", async () => {
+  const D = await import("../src/frontend/demo.ts");
+  assert.equal(D.parseDemo("?demo=0"), null, "off: no tour");
+  assert.equal(D.demoButtonOff("?embed=1&demo=0"), true);
+  assert.equal(D.demoButtonOff("?embed=1"), false);
+  assert.equal(D.withDemo("https://basinmap.org/?d=x#species=a", "genus:Apistogramma"), "https://basinmap.org/?d=x&demo=genus:Apistogramma#species=a");
+  assert.equal(D.withDemo("https://basinmap.org/?d=x&demo=1", ""), "https://basinmap.org/?d=x", "button: no parameter");
+  assert.equal(D.withDemo("https://basinmap.org/?d=x", "0"), "https://basinmap.org/?d=x&demo=0");
+});

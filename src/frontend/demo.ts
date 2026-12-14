@@ -18,11 +18,33 @@ export function parseDemo(search: string): { taxon: DemoTaxon | null } | null {
   const raw = new URLSearchParams(search || "").get("demo");
   if (raw === null) return null;
   const v = String(raw).trim();
+  if (v === "0" || v === "off" || v === "false") return null; // the tour button switched off
   if (v === "" || v === "1" || v === "true") return { taxon: null };
   const at = v.indexOf(":");
   const kind = at > 0 ? v.slice(0, at).toLowerCase() : "";
   const label = at > 0 ? v.slice(at + 1).replace(/\s+/g, " ").trim().slice(0, 80) : "";
   return { taxon: KINDS.includes(kind) && /^[A-Za-z][A-Za-z .-]*$/.test(label) ? { kind, label } : null };
+}
+
+/** Whether an embed's owner switched the ▶ Tour button off (demo=0). */
+export function demoButtonOff(search: string): boolean {
+  const v = new URLSearchParams(search || "").get("demo");
+  return v === "0" || v === "off" || v === "false";
+}
+
+/**
+ * An address with its tour setting: "" (the button, the default: no parameter), "0" (no button), or "1" / "kind:name"
+ * (plays by itself). Other parameters and the "#" part are untouched.
+ */
+export function withDemo(viewUrl: string, value: string): string {
+  const hashAt = viewUrl.indexOf("#");
+  const hash = hashAt >= 0 ? viewUrl.slice(hashAt) : "";
+  const rest = hashAt >= 0 ? viewUrl.slice(0, hashAt) : viewUrl;
+  const q = rest.indexOf("?");
+  const base = q >= 0 ? rest.slice(0, q) : rest;
+  const params = q >= 0 ? rest.slice(q + 1).split("&").filter((x) => x && x.split("=")[0] !== "demo") : [];
+  if (value) params.push(`demo=${encodeURIComponent(value).replace(/%3A/gi, ":")}`);
+  return `${base}${params.length ? `?${params.join("&")}` : ""}${hash}`;
 }
 
 /** The genus with most records among species rows (the demo's group when the link names none). */

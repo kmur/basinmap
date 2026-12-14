@@ -1425,3 +1425,14 @@ body.embed-preview .hud-dotkey .mk-fold, body.embed-preview .tour-prompt { displ
 body:not(.embed) .demo-caption { top: 3.6rem; } /* below the map's tool buttons on the full site */
 body.embed.embed-details:not(.embed-details-min) .demo-caption { left: calc(50% + min(170px, 25%)); max-width: min(520px, calc(100% - min(340px, 50%) - 2rem)); }
 body.embed .inspector .panel-card { scroll-margin-top: 3.2rem; } /* 2026-12-13: cards scrolled to stay clear of the details header */
+/* 2026-12-13: compact legends in embeds, so they cover less of the map: band swatches in rows, the long note dropped
+   (the source credit stays) */
+body.embed #hud-legend { max-width: min(330px, 46vw); }
+body.embed #hud-legend .legend-bands { display: flex; flex-wrap: wrap; gap: 0.1rem 0.55rem; }
+body.embed #hud-legend .legend-bands li { line-height: 1.25; }
+body.embed #hud-legend .legend-about { display: none; }
+body.embed #hud-legend .legend-sub { font-size: 0.66rem; }
+/* 2026-12-13: ▶ Tour in every embed's bar */
+body.embed .embed-tour-btn { display: inline-block; border: 1px solid var(--accent, #0b5f8a); background: #fff; color: var(--accent, #0b5f8a); border-radius: 4px; font: inherit; font-weight: 600; padding: 0 0.45rem; cursor: pointer; }
+body.embed .embed-tour-btn:hover, body.embed .embed-tour-btn:focus-visible { background: var(--accent, #0b5f8a); color: #fff; }
+body.embed-preview .embed-tour-btn { display: none !important; }

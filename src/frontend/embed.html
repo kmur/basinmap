@@ -32,7 +32,8 @@
       .btn { display: inline-block; background: var(--accent); color: #fff; padding: 0.5rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
       .btn-ghost { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
       .btn-small { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
-      main.wide { max-width: 980px; }
+      main.wide { max-width: min(1480px, 96vw); } /* 2026-12-13: wide, so the maps have room around their keys */
+      main.wide > h1, main.wide > .lead, main.wide > p, main.wide > ol, main.wide > ul, main.wide > table, main.wide > nav, main.wide > h2 { max-width: 980px; }
       .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 1rem; }
       .toc ul { margin: 0.2rem 0; padding-left: 1.2rem; columns: 2; }
       .resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; margin: 0.75rem 0; }
@@ -42,9 +43,12 @@
       .example { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem 1rem; margin: 1.1rem 0; }
       .example h3 { margin-top: 0; }
       .example .tags { font-size: 0.8rem; color: var(--muted); margin: -0.2rem 0 0.4rem; }
-      .frame-box { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 320px; background: #dfe8ee; border-radius: 6px; overflow: hidden; }
+      .frame-box { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 560px; max-height: 82vh; background: #dfe8ee; border-radius: 6px; overflow: hidden; }
+      @media (max-width: 700px) { .frame-box { min-height: 440px; aspect-ratio: 4 / 5; } }
+      .example > p, .example > .tags { max-width: 980px; }
       .frame-box.compact { width: 380px; max-width: 100%; aspect-ratio: auto; height: 420px; min-height: 0; }
-      .frame-box.full { aspect-ratio: auto; height: 760px; }
+      .frame-box.full { aspect-ratio: auto; height: 820px; max-height: none; }
+      .frame-box.tall { aspect-ratio: 4 / 5; width: min(100%, 860px); max-height: none; margin-inline: auto; }
       .frame-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
       .frame-box { background-size: cover; background-position: center; }
       .frame-box .load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; }
@@ -86,6 +90,7 @@
       <div class="resources">
         <div class="resource"><h3>Species of the month</h3><p>One species, its records and the river basins it lives in, beside your article.</p><a class="btn btn-small btn-ghost" href="#ex-club-species">Example</a></div>
         <div class="resource"><h3>Our members' fish</h3><p>Paste your fish-room, show or breeding list and get one map of all of them.</p><a class="btn btn-small btn-ghost" href="#club-list-tool">Make yours</a></div>
+        <div class="resource"><h3>Where they live</h3><p>African killifishes coloured by genus over rainfall: each genus keeps to its own region.</p><a class="btn btn-small btn-ghost" href="#ex-club-wafrica">Example</a></div>
         <div class="resource"><h3>Biotope tank</h3><p>What lives together in one river: the species list of a basin, for planning a biotope aquarium.</p><a class="btn btn-small btn-ghost" href="#ex-club-biotope">Example</a></div>
         <div class="resource"><h3>Never release</h3><p>Plecos, cichlids, gouramis, snakeheads and characins in the wild in Florida, over January temperatures, for responsible-keeping pages.</p><a class="btn btn-small btn-ghost" href="#ex-club-release">Example</a></div>
       </div>
@@ -135,6 +140,7 @@ Jordanella floridae</textarea>
       </ol>
       <p>Choose <strong>Fill the width</strong> for a map that keeps its shape on phones, or <strong>Fixed height</strong> to set the height yourself. <strong>Compact</strong> suits a narrow side panel (360–400 pixels wide, for example a browser extension's): the map with its key to the dots, a link to the full map and the data credit, without the title bar or the details panel. Its address ends in <code>embed=1&amp;compact=1</code>.</p>
       <p>Tick <strong>Let visitors change the basin colouring and the background map</strong> to give the map a <strong>Layers</strong> button: visitors can then colour river basins by records, species, rainfall, temperature, forest cover and the other basin layers, and switch the background map. It adds <code>controls=layers</code> to the address, which works with every size, including compact, and in the WordPress plugin.</p>
+      <p><strong>Guided tour:</strong> every embedded map has a <strong>▶ Tour</strong> button that shows visitors, step by step, what they can do (colour the basins, pick a group, zoom in to records, open a basin's species list, change the background), until they click to take over. In Share view choose <strong>Plays by itself</strong> to start it when the map loads (adds <code>demo=…</code>), or <strong>Off</strong> to leave the button out (<code>demo=0</code>).</p>
       <p>Type a <strong>caption</strong> to lead the map's top bar, for example “Our species of the month, June 2026”. It adds <code>caption=…</code> to the address (plain text, up to 80 characters); the map's own title follows it.</p>
 
       <h2 id="examples">Examples to copy</h2>
@@ -244,11 +250,11 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
         var EXAMPLES = [
           { id: "demo", title: "Autoplay demo: what a visitor can do", tags: "Fill the width · demo=1 or demo=genus:…",
             view: "/?dataset=cichlidae&demo=genus:Apistogramma&controls=layers",
-            name: "basinmap.org demo: Apistogramma", text: "The map shows itself, step by step with a caption: river basins coloured by climate (with the Layers panel), a genus picked (here the dwarf cichlids, Apistogramma), a zoom to single records with one opened, a river basin's species list and a change of background. Any click or key press hands the map to the visitor; Replay starts again. demo=1 picks the map's most recorded genus; demo=genus:…, family:… or species:… picks one. It works on the full site too, for a talk or a stand at a show.",
+            name: "basinmap.org demo: Apistogramma", text: "The map shows itself, step by step with a caption: river basins coloured by climate (with the Layers panel), a genus picked (here the dwarf cichlids, Apistogramma), a zoom to single records with one opened, a river basin's species list and a change of background. Any click or key press hands the map to the visitor; Replay starts again. demo=1 picks the map's most recorded genus; demo=genus:…, family:… or species:… picks one. It works on the full site too, for a talk or a stand at a show. Every other embed has the same tour behind its ▶ Tour button.",
             wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&demo=genus:Apistogramma&controls=layers" layout="responsive" title="basinmap.org demo"]' },
-          { id: "whole", title: "A whole map", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&m=none&controls=layers&v=22,-3,2.2",
+          { id: "whole", title: "A whole map", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&m=none&controls=layers&v=20,0,2.6", tall: true,
             name: "Cichlids", text: "Every record of one map, opening on Africa, where most cichlid species live. The key in the corner names the dot colours (here genera; click one to hide or show it). Click a dot for the species recorded there, with links to their species pages; click a river basin for its species list. The Layers button lets visitors colour the basins and change the background. The dataset, the GBIF download DOI and a link to the full map stay in the frame.",
-            wp: '[basinmap view="https://basinmap.org/?m=none&controls=layers&v=22,-3,2.2" dataset="cichlidae" layout="responsive" title="Cichlids"]' },
+            wp: '[basinmap view="https://basinmap.org/?m=none&controls=layers&v=20,0,2.6" dataset="cichlidae" height="900" title="Cichlids"]' },
           { id: "genus", title: "One genus", tags: "Fill the width · taxon=genus:…", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&controls=layers",
             name: "Apistogramma (dwarf cichlids)", text: "Only one genus, zoomed to its records, with the river basins coloured by annual air temperature. Use taxon=genus:…, taxon=family:… or taxon=species:… with any map; a genus or family link without a map picks the map with most of it.",
             wp: '[basinmap view="https://basinmap.org/?controls=layers" dataset="cichlidae" genus="Apistogramma" title="Apistogramma"]' },
@@ -287,6 +293,9 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           if (ex.compact) return frameTag(ex, "border:0;width:100%;max-width:400px", ' height="420"') + "\n" + credit(ex);
           if (ex.fixed) return frameTag(ex, "border:0;max-width:100%", ' width="100%" height="' + ex.fixed + '"') + "\n" + credit(ex);
           if (ex.full) return frameTag(ex, "border:0;width:100%", ' height="800"') + "\n" + credit(ex);
+          // 2026-12-13: tall examples (a north-south view) keep a portrait shape, at most 860 pixels wide
+          if (ex.tall) return '<div style="position:relative;width:100%;max-width:860px;aspect-ratio:4/5">'
+            + frameTag(ex, "position:absolute;inset:0;width:100%;height:100%;border:0", "") + "</div>\n" + credit(ex);
           return '<div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">'
             + frameTag(ex, "position:absolute;inset:0;width:100%;height:100%;border:0", "") + "</div>\n" + credit(ex);
         }
@@ -380,20 +389,24 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
             view: "/?dataset=default&taxon=species:Aphyosemion%20australe&controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4",
             name: "Aphyosemion australe, our species of the month", text: "The lyretail killifish, Aphyosemion australe, with its records over the river basins of Gabon and Congo, each basin coloured by its annual air temperature: the warmth of the place it lives, at a glance. Click a dot for the records there, or a basin for its other species. v= opens the map on its range (without it, the map fits every record, and one far-off specimen record can pull it out to the whole continent). Change the species by changing the name after taxon=species: (use %20 for the space), or use any species link from Share view. In WordPress: [basinmap species=\"…\"].",
             wp: '[basinmap view="https://basinmap.org/?controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4" dataset="default" species="Aphyosemion australe" title="Aphyosemion australe"]' },
+          { id: "club-wafrica", title: "African killifishes, by genus", tags: "Fill the width · taxon=family:…,genus:… · m=env_precip_mm",
+            view: "/?dataset=default&taxon=family:Nothobranchiidae,genus:Pachypanchax&m=env_precip_mm&op=basins:55&controls=layers&v=19,-4,3.6&caption=African%20killifishes%2C%20by%20genus",
+            name: "African killifishes, by genus", text: "The African killifish family Nothobranchiidae across tropical Africa, from Senegal to Kenya and down to the Congo basin, plus Pachypanchax of Madagascar and the Seychelles (family Aplocheilidae: taxon= takes several groups, comma-separated). Its dots are coloured by genus (the key names them, for the genera in view; click one to show it alone), over river basins coloured by annual rainfall. The genera keep to their own regions: Callopanchax and Scriptaphyosemion in the wet Upper Guinea forests of Guinea, Sierra Leone and Liberia, Fundulopanchax mostly around Nigeria and Cameroon, Aphyosemion in the rainforests from Cameroon to Gabon and Congo, and Nothobranchius, the annual killifishes of seasonal pools, in the drier savannas of the Sahel and East Africa; Pachypanchax lives only on the islands. Zoom in on a region to see its genera in the key; Layers switches the rainfall to temperature or forest cover.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=family:Nothobranchiidae,genus:Pachypanchax&m=env_precip_mm&op=basins:55&controls=layers&v=19,-4,3.6&caption=African%20killifishes%2C%20by%20genus" layout="responsive" title="African killifishes, by genus"]' },
           { id: "club-biotope", title: "Biotope tank: the Rio Negro at Barcelos", tags: "Fill the width · lat=…&lon=… · ov=…",
             view: "/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos",
             name: "Rio Negro at Barcelos (biotope)", text: "The river basin around Barcelos on the Rio Negro opens with its cichlid species in the details panel, the basins coloured by annual air temperature; tetras and their relatives from the Characiformes map are shown too (ov=characiformes), and the panel lists what other maps have in this basin. GBIF has about fifty cichlid records of some two dozen species around Barcelos. Change lat= and lon= to the river your biotope is based on.",
             wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos" layout="responsive" title="Rio Negro at Barcelos"]' },
-          { id: "club-release", title: "Never release: tropical aquarium fish in the wild in Florida", tags: "Fill the width · m=month_air_temp&mo=1 · ov=… · caption=…",
-            view: "/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=month_air_temp&mo=1&op=basins:55&controls=layers&v=-82.6,27.8,6.4&caption=Never%20release%20aquarium%20fish%20or%20plants",
-            name: "Tropical aquarium fish in the wild in Florida", text: "Plecos (suckermouth armoured catfishes, family Loricariidae) from the catfish map, with every cichlid, gourami, snakehead and characin record overlaid (ov=, up to four maps, each in its own ring colour), over river basins coloured by their January air temperature (m=month_air_temp&mo=1). None of these groups is native to Florida, so every dot is an introduced fish; many came from home aquariums and from the ornamental fish farms of South Florida. Compare the dots with the winter colours: tropical fish released where winters are mild can survive and spread. Florida's native catfishes and livebearers are left out on purpose. Visitors can step through the months with Layers. For your own area, change v= (longitude, latitude, zoom) and check which groups are native there.",
-            wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=month_air_temp&mo=1&op=basins:55&controls=layers&v=-82.6,27.8,6.4&caption=Never%20release%20aquarium%20fish%20or%20plants" layout="responsive" title="Tropical aquarium fish in the wild in Florida"]' }
+          { id: "club-release", title: "Never release: tropical aquarium fish in the wild in Florida", tags: "Fill the width · m=month_air_temp&mo=1&ms=month · ov=… · caption=…",
+            view: "/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=month_air_temp&mo=1&ms=month&op=basins:80&controls=layers&v=-83.3,27.8,6.2&caption=Never%20release%20aquarium%20fish%20or%20plants",
+            tall: true, name: "Tropical aquarium fish in the wild in Florida", text: "Plecos (suckermouth armoured catfishes, family Loricariidae) from the catfish map, with every cichlid, gourami, snakehead and characin record overlaid (ov=, up to four maps, each in its own ring colour), over river basins coloured by their January air temperature (m=month_air_temp&mo=1), with the colours stretched over January alone (ms=month) so the mild south stands apart from the colder centre and north. None of these groups is native to Florida, so every dot is an introduced fish; many came from home aquariums and from the ornamental fish farms of South Florida. Compare the dots with the winter colours: tropical fish released where winters are mild can survive and spread. Florida's native catfishes and livebearers are left out on purpose. Visitors can step through the months with Layers. For your own area, change v= (longitude, latitude, zoom) and check which groups are native there.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=month_air_temp&mo=1&ms=month&op=basins:80&controls=layers&v=-83.3,27.8,6.2&caption=Never%20release%20aquarium%20fish%20or%20plants" height="900" title="Tropical aquarium fish in the wild in Florida"]' }
         ];
         function renderExample(ex, list) {
           var d = document.createElement("div");
           d.className = "example";
           d.id = "ex-" + ex.id;
-          var box = '<div class="frame-box' + (ex.compact ? " compact" : ex.full ? " full" : "") + '" data-src="' + esc(withEmbed(ex.view, ex)) + '" data-title="' + esc(ex.name) + '"'
+          var box = '<div class="frame-box' + (ex.compact ? " compact" : ex.full ? " full" : ex.tall ? " tall" : "") + '" data-src="' + esc(withEmbed(ex.view, ex)) + '" data-title="' + esc(ex.name) + '"'
             + (ex.fixed ? ' style="aspect-ratio:auto;height:' + ex.fixed + 'px"' : "") + "></div>";
           var codes = '<details class="codes"><summary>Code for this example</summary>'
             + '<div class="code-head"><span>Any website (HTML)</span><button type="button" class="btn btn-small btn-ghost" data-copy="code-' + ex.id + '-html">Copy</button></div>'

@@ -123,6 +123,7 @@
                 <select id="month-scale">
                   <option value="auto">Auto to view (all 12 months)</option>
                   <option value="lock">Lock scale</option>
+                  <option value="month">This month only (more contrast)</option>
                 </select>
               </div>
               <div id="season-controls" class="hidden">
@@ -515,6 +516,12 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <label class="radio"><input type="radio" name="share-layout" value="compact" /> Compact, for a side panel (360–400 px wide: map, dot key and a link to the full map)</label>
           </fieldset>
           <label class="checkbox share-controls"><input type="checkbox" id="share-embed-controls" checked /> Let visitors change the basin colouring (records, species, rainfall, temperature, forest cover…) and the background map: a <strong>Layers</strong> button in the map</label>
+          <label class="share-caption" for="share-embed-tour">Guided tour (shows visitors what the map can do, step by step)</label>
+          <select id="share-embed-tour">
+            <option value="button" selected>▶ Tour button: visitors start it</option>
+            <option value="auto">Plays by itself when the map loads</option>
+            <option value="off">Off</option>
+          </select>
           <label class="share-caption" for="share-embed-caption">Caption in the map's top bar (optional)</label>
           <input id="share-embed-caption" type="text" maxlength="80" placeholder="For example: Our species of the month, June 2026" />
           <div id="share-height-row" class="hidden">

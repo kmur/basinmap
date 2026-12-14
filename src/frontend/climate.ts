@@ -129,6 +129,19 @@ export function bandsFromValues(values: number[], ramp: string[], unit: string):
   return { edges, colors, labels };
 }
 
+/** One month's values of every feature (2026-12-13: the "this month only" scale). */
+export function oneMonthValues(features: any[], prefix: string, monthIndex: number): number[] {
+  const out: number[] = [];
+  for (const f of features) {
+    const p = (f && f.properties) || f || {};
+    const raw = p[monthProp(prefix, monthIndex)];
+    if (raw === undefined || raw === null || raw === "") continue;
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > -999) out.push(n);
+  }
+  return out;
+}
+
 /** All twelve monthly values of every feature (for auto bands). */
 export function monthlyValues(features: any[], prefix: string): number[] {
   const out: number[] = [];
