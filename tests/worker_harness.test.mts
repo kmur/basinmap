@@ -779,3 +779,14 @@ test("oEmbed for basinmap.org map links (2026-12-11)", async () => {
   const tall = await (await call(env, `/api/oembed?url=${encodeURIComponent("https://staging.basinmap.org/")}&maxwidth=99999&maxheight=50`)).json();
   assert.deepEqual([tall.width, tall.height], [1200, 300]);
 });
+
+test("the shared base is served from base/, cached as immutable; other prefixes stay closed (2026-12-14)", async () => {
+  const env = makeEnv();
+  await env.PUBLIC_BUCKET.put("base/hb-test/base_manifest.json", '{"schema":"basinmap-base/1"}');
+  const r = await call(env, "/api/r2/base/hb-test/base_manifest.json");
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("cache-control") || "", /immutable/);
+  assert.equal((await r.json()).schema, "basinmap-base/1");
+  await env.PUBLIC_BUCKET.put("secret/x.json", "{}");
+  assert.equal((await call(env, "/api/r2/secret/x.json")).status, 404);
+});

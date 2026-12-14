@@ -1407,6 +1407,7 @@ def build_release_from_download(
 
     # --- Extra HydroBASINS levels (Stage 8) --------------------------------------------------
     level_layers: Dict[str, Any] = {}
+    record_basin_ids: Dict[str, List[str]] = {}
     level_counts: Dict[str, Any] = {}
     if extra_levels:
         parent_by_pfaf = {str(f["properties"]["pfaf_id"]): str(f["properties"]["hybas_id"]) for f in basins}
@@ -1442,6 +1443,7 @@ def build_release_from_download(
                                      "basins", BASIN_SCALAR_FIELDS),
                 max_bytes=max_archive_bytes, center_zoom=zooms[0])
             del lvl_tiles
+            record_basin_ids[f"{lvl:02d}"] = sorted(str(f["properties"]["hybas_id"]) for f in out["features"])
             level_layers[f"{lvl:02d}"] = {
                 "level": lvl, "primary": False, "pmtiles": parts, "source_layer": "basins",
                 "min_zoom": zooms[0], "max_zoom": zooms[1],
@@ -1455,6 +1457,15 @@ def build_release_from_download(
             level_counts[f"basins_l{lvl:02d}"] = len(out["features"]) if base_doc is not None else len(lvl_basins)
             log(f"level {lvl}: {res['assigned']:,} records in basins ({res.get('snapped', 0):,} snapped), {len(refs):,} shard files")
 
+    # 2026-12-14: on a shared base, the basins this map has, by level: the site leaves them out of the base's
+    # drawing so the map's own polygons are not drawn twice (record_basins.json, layers.base.record_basins)
+    if base_doc is not None:
+        record_basin_ids[f"{level:02d}"] = sorted(str(f["properties"]["hybas_id"]) for f in basin_features)
+        (staging_dir / "record_basins.json").write_text(json.dumps(
+            {"schema": "basinmap-record-basins/1", "release_version": version, "levels": dict(sorted(record_basin_ids.items()))},
+            separators=(",", ":")) + "\n", "utf-8")
+        base_doc["layer"]["record_basins"] = {"path": f"{url_prefix}/record_basins.json", "schema": "basinmap-record-basins/1",
+                                              "counts": {k: len(v) for k, v in sorted(record_basin_ids.items())}}
     rasters = []
     if raster_tiles_dir is not None:
         rasters.append(pack_raster_layer(raster_tiles_dir, staging_dir, raster_name, url_prefix,

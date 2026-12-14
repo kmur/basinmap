@@ -73,6 +73,12 @@ class TestMapOnBase(t16.TestIngestOffshoreAndFossils):
         self.assertTrue(layers["base"]["records_only"])
         self.assertTrue(all(json.dumps(v).count("/base/t-base-1/") for v in layers["network"].values()))
         self.assertFalse(any((rel / "v0.9.0-thin").glob("network_l06*")))
+        # the basins the map has, for the site to leave out of the base's drawing
+        rb = json.loads((rel / "v0.9.0-thin" / "record_basins.json").read_text())
+        self.assertEqual(set(rb["levels"]["06"]), thin_shards)
+        self.assertEqual(layers["base"]["record_basins"]["path"], "/releases/v0.9.0-thin/record_basins.json")
+        self.assertEqual(layers["base"]["record_basins"]["counts"]["06"], len(thin_shards))
+        self.assertFalse((rel / "v0.9.0-full" / "record_basins.json").exists())
 
     def test_island_the_base_left_out(self) -> None:
         isle = self._isle()

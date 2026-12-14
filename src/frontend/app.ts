@@ -114,6 +114,7 @@ import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMo
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
+import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { FEATURED_STORIES, fillStep, storyById, storyLede, storyPlayUrl, storyScript } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
@@ -238,6 +239,7 @@ interface AppState {
   levelMode: string;
   levelRanges: Record<string, number[]>;
   levelLayers: Record<string, any>;
+  baseExclude: Record<string, any>; // 2026-12-14: per level, the filter that leaves the map's basins out of the base
   metricDomains: Record<string, number[]>;
   countries: any;
   places: any; // 2026-12-12: countries.json plus states.json (states and provinces) as one list; null until loaded
@@ -315,6 +317,7 @@ const state: AppState = {
   levelMode: "auto",
   levelRanges: {},
   levelLayers: {},
+  baseExclude: {},
   metricDomains: {},
   countries: null,
   places: null,
@@ -1863,7 +1866,9 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
   const shardEl = getEl("basin-shard-details");
   if (!shardEl || !state.manifest) return;
 
-  const shardPath = basinShardPath(state.manifest, props.hybas_id, props.shard_path);
+  // 2026-12-14: a basin without records on a map built on the shared base is described by the base's file
+  const base = isBaseBasin(state.manifest, props) ? manifestBase(state.manifest) : null;
+  const shardPath = base ? baseShardPath(base, props.shard_path) : basinShardPath(state.manifest, props.hybas_id, props.shard_path);
   const shardUrl = resolveDataUrl(state.publicDataUrl, shardPath);
   if (!shardPath.endsWith(".json")) {
     shardEl.innerHTML = `<p class="muted-note" style="margin-top:0.6rem;">Detailed checklist for this sub-basin is in the regional partition <a href="${escapeHtml(shardUrl)}">${escapeHtml(shardPath.split("/").pop())}</a> (SQLite, table <code>basin_shards</code>).</p>`;
@@ -2097,11 +2102,42 @@ function applyTraceLayers(attempt = 0): void {
     const zooms: any = {};
     if (typeof layer.minzoom === "number") zooms.minzoom = layer.minzoom;
     if (typeof layer.maxzoom === "number") zooms.maxzoom = layer.maxzoom;
+    // 2026-12-14: from the shared base, only the basins the map does not have (no basin traced twice)
+    const f = withBaseExclusion(filter, fillId, t.level);
     map.addLayer({ id: `trace-fill-${i}`, type: "fill", source: layer.source, "source-layer": layer.sourceLayer,
-      ...zooms, filter, paint: { "fill-color": color, "fill-opacity": 0.55 } }, before);
+      ...zooms, filter: f, paint: { "fill-color": color, "fill-opacity": 0.55 } }, before);
     map.addLayer({ id: `trace-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
-      ...zooms, filter, paint: { "line-color": color, "line-width": 1.2 } }, before);
+      ...zooms, filter: f, paint: { "line-color": color, "line-width": 1.2 } }, before);
   });
+}
+
+/** 2026-12-14: the shared base's basins the map has, by level, left out of the base's drawing (basemerge.ts). Until
+ * the list arrives the base draws nothing; if it cannot be read, the base draws every basin (some twice) rather than
+ * leaving empty basins out. */
+async function loadRecordBasins(map: any, base: any): Promise<void> {
+  let levels: Record<string, string[]> | null = null;
+  try {
+    const path = base.record_basins && base.record_basins.path;
+    if (path) levels = ((await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 20000)) as any).levels || null;
+  } catch (_err) {
+    levels = null;
+  }
+  const apply = () => {
+    for (const [key, entry] of Object.entries(state.levelLayers) as [string, any][]) {
+      const excl = levels ? excludeMapBasins(levels[key]) : null;
+      state.baseExclude[key] = excl;
+      for (const id of entry.base || []) if (map.getLayer(id)) map.setFilter(id, excl);
+    }
+    if (state.trace && state.trace.kind) applyTraceLayers();
+  };
+  if (map.loaded()) apply(); else map.once("load", apply);
+}
+
+/** A derived layer's filter, with the base's exclusion when the layer is drawn from a base source. */
+function withBaseExclusion(filter: any, fillId: string, levelKey: string): any {
+  if (!fillId.startsWith("base-")) return filter;
+  const excl = state.baseExclude ? state.baseExclude[levelKey] : null;
+  return excl ? ["all", filter, excl] : filter;
 }
 
 function setPinnedHighlight(): void {
@@ -5757,7 +5793,7 @@ function syncBasinHighlight(): void {
   entry.fill.forEach((fillId: string, i: number) => {
     const layer = map.getLayer(fillId);
     if (!layer) return;
-    const filter = ["==", ["to-string", ["get", "hybas_id"]], String(r.props.hybas_id)];
+    const filter = withBaseExclusion(["==", ["to-string", ["get", "hybas_id"]], String(r.props.hybas_id)], fillId, r.level);
     map.addLayer({ id: `basin-sel-fill-${i}`, type: "fill", source: layer.source, "source-layer": layer.sourceLayer, filter,
       paint: { "fill-color": "#f97316", "fill-opacity": 0.14 } }, before);
     map.addLayer({ id: `basin-sel-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter,
@@ -5798,7 +5834,7 @@ function addReportMask(map: any, levelKey: string, hybasId: string): string[] {
     if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer({
       id, type: "fill", source: layer.source, "source-layer": layer.sourceLayer,
-      filter: ["!=", ["to-string", ["get", "hybas_id"]], String(hybasId)],
+      filter: withBaseExclusion(["!=", ["to-string", ["get", "hybas_id"]], String(hybasId)], fillId, levelKey),
       paint: { "fill-color": "#ffffff", "fill-opacity": 0.62 },
     }, before);
     added.push(id);
@@ -6898,9 +6934,29 @@ function initMapLibreIfAvailable(): boolean {
     // (3 and 8), each with its own fill/outline layers so they can switch by zoom.
     state.levels = basinLevels(manifest);
     state.levelLayers = {};
+    state.baseExclude = {};
+    const base = manifestBase(manifest);
     state.levels.forEach((lvl) => {
-      const entry = { fill: [] as string[], outline: [] as string[] };
+      const entry = { fill: [] as string[], outline: [] as string[], base: [] as string[] };
       state.levelLayers[lvl.key] = entry;
+      // 2026-12-14: a map on the shared base: the base's basins underneath, without the map's own (basemerge.ts);
+      // nothing is drawn from the base until the map's list of basins has arrived (loadRecordBasins)
+      if (base) baseLevelParts(base, lvl.key).forEach((part: any, i: number) => {
+        const sid = `base-l${lvl.key}-${i}`;
+        sources[sid] = { type: "vector", ...sourceSpec(part.path, part) };
+        const fillId = `base-l${lvl.key}-fill-${i}`;
+        const outlineId = `base-l${lvl.key}-outline-${i}`;
+        entry.fill.push(fillId);
+        entry.outline.push(outlineId);
+        entry.base.push(fillId, outlineId);
+        const layer = base.levels[lvl.key];
+        basinLayers.push(
+          { id: fillId, type: "fill", source: sid, "source-layer": (layer && layer.source_layer) || "basins", metadata: { level: lvl.key, base: true },
+            filter: HIDE_ALL, paint: { "fill-color": levelFillExpression(lvl.key), "fill-opacity": state.opacity.basins } },
+          { id: outlineId, type: "line", source: sid, "source-layer": (layer && layer.source_layer) || "basins", metadata: { level: lvl.key, base: true },
+            filter: HIDE_ALL, paint: { "line-color": outlinePaint(lvl.level).color, "line-width": outlinePaint(lvl.level).width } },
+        );
+      });
       const parts = lvl.primary ? layerPartitions(manifest.layers.basins) : lvl.pmtiles;
       parts.forEach((part: any, i: number) => {
         const sid = lvl.primary ? `basins-${i}` : `basins-l${lvl.key}-${i}`;
@@ -7184,6 +7240,7 @@ function initMapLibreIfAvailable(): boolean {
       return res && res.data ? new Uint8Array(res.data) : null;
     };
 
+    if (base) void loadRecordBasins(map, base); // 2026-12-14
     map.on("load", () => {
       mapLoaded = true;
       markReady();

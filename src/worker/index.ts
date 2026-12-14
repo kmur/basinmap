@@ -64,7 +64,8 @@ const CONFIG_HEADERS = {
 };
 
 // packs/: versioned Catalogue of Life taxonomy packs shared with the Fish Taxonomy Highlighter (Stage 11).
-const ALLOWED_R2_PREFIXES = ["releases/", "overlays/", "media/", "exports/", "packs/"];
+// base/: the shared basin base maps are built on (2026-12-14, docs/shared-base-design.md), immutable like releases.
+const ALLOWED_R2_PREFIXES = ["releases/", "overlays/", "media/", "exports/", "packs/", "base/"];
 
 function guessR2ContentType(key: string): string {
   const lower = key.toLowerCase();
@@ -85,7 +86,7 @@ function cacheControlForR2Key(key: string): string {
   if (key.startsWith("packs/") && key.endsWith("/manifest.json")) {
     return "public, max-age=300";
   }
-  if (key.startsWith("releases/") || key.startsWith("media/") || key.startsWith("packs/")) {
+  if (key.startsWith("releases/") || key.startsWith("media/") || key.startsWith("packs/") || key.startsWith("base/")) {
     return "public, max-age=31536000, immutable";
   }
   return "public, max-age=60, must-revalidate";

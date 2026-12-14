@@ -76,6 +76,7 @@ export interface ReleaseManifest {
     occurrence_bins_max_zoom?: number;
     rasters?: ReleaseRasterSpec[];
     snapshot_own_occurrence_ids?: string;
+    base?: BaseLayerRef; // 2026-12-14: a map built on the shared base (basemerge.ts)
   };
   overlays: {
     approved_observations: {
@@ -84,6 +85,20 @@ export interface ReleaseManifest {
       cache_control: string;
     };
   };
+}
+
+/** 2026-12-14: the shared base a map is built on (docs/shared-base-design.md). The map holds only basins with
+ * records; the base draws and describes all the others. */
+export interface BaseLayerRef {
+  id: string;
+  schema: string;
+  manifest: string;
+  primary_level: number;
+  levels: Record<string, { level: number; primary: boolean; pmtiles: any[]; source_layer?: string; min_zoom: number;
+    max_zoom: number; shards_template: string; shard_grouping: string }>;
+  islands?: number;
+  records_only: boolean;
+  record_basins?: { path: string; schema: string; counts: Record<string, number> };
 }
 
 export interface BasinScalarProperties {
