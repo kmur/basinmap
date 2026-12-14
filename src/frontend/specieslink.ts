@@ -22,7 +22,7 @@ export interface MultiSpeciesLinkPlan {
 }
 
 const KEY = /^[A-Za-z0-9]{1,24}$/;
-export const MAX_LINK_SPECIES = 40;
+export const MAX_LINK_SPECIES = 200; // 2026-12-13: was 40; longer lists can come after "#" (see hashSpeciesSearch)
 
 /** Parse comma-separated CoL/species keys from a ?species= parameter, deduplicated and bounded. */
 export function parseSpeciesKeys(raw: string | null | undefined): string[] {
@@ -195,4 +195,63 @@ export function pointFromLink(search: string): { lat: number; lon: number } | nu
   const lat = Number(la), lon = Number(lo);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
   return { lat, lon };
+}
+
+// --- 2026-12-13: multi-species links across maps -------------------------------------------------------------
+
+/**
+ * A species list after "#" (/#species=K1,K2,... or /?dataset=x#species=...), as long pages make them: the query
+ * string to use instead (species moved into it, the rest kept), or "" when there is nothing to move (no list in
+ * the hash, or the query already has one).
+ */
+export function hashSpeciesSearch(search: string, hash: string): { search: string; hash: string } | null {
+  const h = String(hash || "").replace(/^#/, "");
+  if (!h) return null;
+  const hp = new URLSearchParams(h);
+  const raw = hp.get("species");
+  if (!raw) return null;
+  const q = new URLSearchParams(search || "");
+  if (q.get("species")) return null;
+  const keys = parseSpeciesKeys(raw);
+  if (!keys.length) return null;
+  q.set("species", keys.join(","));
+  hp.delete("species");
+  const rest = hp.toString();
+  return { search: `?${q.toString().replace(/%2C/g, ",")}`, hash: rest ? `#${rest}` : "" };
+}
+
+export interface ElsewhereMap { id: string; title: string; keys: string[] }
+
+/**
+ * The linked species this map does not have, grouped by the live map with most records of each (the current map
+ * left out), most species first; plus those no live map has.
+ */
+export function speciesElsewhere(index: any, keys: string[], liveIds: string[], currentId: string): { maps: ElsewhereMap[]; none: string[] } {
+  const out = new Map<string, ElsewhereMap>();
+  const none: string[] = [];
+  const live = new Set(liveIds);
+  for (const key of keys) {
+    const e = index && index.species ? index.species[key] : null;
+    let placed = false;
+    if (Array.isArray(e) && Array.isArray(e[1]) && Array.isArray(index.maps)) {
+      for (const pair of e[1]) { // most records first
+        const m = Array.isArray(pair) ? index.maps[Number(pair[0])] : null;
+        const id = m ? String(m.id || "") : "";
+        if (!id || !live.has(id) || id === currentId) continue;
+        const cur = out.get(id) || { id, title: String(m.title || id), keys: [] };
+        cur.keys.push(key);
+        out.set(id, cur);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) none.push(key);
+  }
+  return { maps: [...out.values()].sort((a, b) => b.keys.length - a.keys.length || a.title.localeCompare(b.title)), none };
+}
+
+/** Address of one map with a species list: in the query up to 40 species, after "#" beyond. */
+export function speciesListLink(path: string, datasetId: string, keys: string[]): string {
+  const q = `dataset=${encodeURIComponent(datasetId)}`;
+  return keys.length <= 40 ? `${path}?${q}&species=${keys.join(",")}` : `${path}?${q}#species=${keys.join(",")}`;
 }

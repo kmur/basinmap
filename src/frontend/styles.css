@@ -1354,3 +1354,7 @@ body.embed .records-away { display: none; }
 .gbif-dec-bar span { display: block; height: 100%; background: #2f6f4f; }
 .gbif-table td { font-size: 0.78rem; vertical-align: top; }
 .chip { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid var(--border-color); border-radius: 999px; padding: 0 0.5rem; font-size: 0.76rem; }
+/* 2026-12-13: linked species that are on other maps */
+.link-elsewhere { border: 1px solid #fde68a; background: #fffbeb; border-radius: 6px; padding: 0.45rem 0.6rem; margin: 0 0 0.6rem; font-size: 0.82rem; }
+.link-elsewhere p { margin: 0 0 0.2rem; }
+.link-elsewhere ul { margin: 0; padding-left: 1.1rem; }

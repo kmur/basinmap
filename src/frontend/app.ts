@@ -138,7 +138,7 @@ import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySw
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
-import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, speciesLinkKey } from "./specieslink.js";
+import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { FEW_RECORDS, RiverGap, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -4335,8 +4335,8 @@ function collectView(withReport: boolean): ViewState {
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
     v.taxon = { kind: state.selection.kind, label: state.selection.label };
-  } else if (state.selection && state.selection.kind === "group" && (state.selection as any).fromSpeciesLink && state.selection.speciesKeys.length >= 2) {
-    v.species = state.selection.speciesKeys.map(String);
+  } else if (state.selection && state.selection.kind === "group" && (state.selection as any).fromSpeciesLink && ((state.selection as any).linkKeys || state.selection.speciesKeys).length >= 2) {
+    v.species = ((state.selection as any).linkKeys || state.selection.speciesKeys).map(String); // 2026-12-13: the whole linked list, so the address still names the species on other maps
   }
   const span = state.manifest ? (state.manifest as any).temporal_coverage : null;
   const y0 = span && span.min_year > 0 ? span.min_year : 1900;
@@ -4728,7 +4728,20 @@ async function applyViewLate(v: ViewState): Promise<void> {
         norm: "",
         bbox: bb || undefined,
         fromSpeciesLink: true,
+        linkKeys: v.species.map(String),
       } as any);
+    }
+    // 2026-12-13: the linked species this map does not have: which other maps have them
+    linkElsewhere = null;
+    const missing = v.species.filter((k) => !state.rowByKey.has(String(k)));
+    if (missing.length && state.datasets.length > 1) {
+      try {
+        const idx = await loadSpeciesMaps();
+        linkElsewhere = { total: v.species.length, ...speciesElsewhere(idx, missing, state.datasets.map((d) => d.id), state.dataset ? state.dataset.id : "default") };
+      } catch (_err) {
+        linkElsewhere = null;
+      }
+      renderSpeciesKey();
     }
   }
   if (v.trace) void setTrace(v.trace.kind, v.trace.level, v.trace.id, v.trace.main);
@@ -7017,6 +7030,22 @@ function taxonLineageHtml(rows: SpeciesRow[]): string {
   return `<nav class="taxon-lineage" aria-label="Taxonomy">${parts.filter(Boolean).map((x) => `${x}<span class="sep">›</span>`).join("")}<span class="here">${here}</span></nav>`;
 }
 
+// --- 2026-12-13: species from a link that are on other maps -------------------------------------------------
+
+let linkElsewhere: { total: number; maps: { id: string; title: string; keys: string[] }[]; none: string[] } | null = null;
+
+function linkElsewhereHtml(): string {
+  const sel: any = state.selection;
+  const e = linkElsewhere;
+  if (!e || !sel || !sel.fromSpeciesLink || (!e.maps.length && !e.none.length)) return "";
+  const n = e.maps.reduce((t, m) => t + m.keys.length, 0);
+  return `<div class="link-elsewhere">
+    ${n ? `<p><strong>${n} of the ${e.total} linked species ${n === 1 ? "is" : "are"} on other maps:</strong></p>
+      <ul>${e.maps.map((m) => `<li><a href="${escapeHtml(speciesListLink(window.location.pathname, m.id, m.keys))}">${escapeHtml(shortTitle(m.title))}</a> <span class="muted">(${m.keys.length} species)</span></li>`).join("")}</ul>` : ""}
+    ${e.none.length ? `<p class="muted-note">${e.none.length} linked species ${e.none.length === 1 ? "has" : "have"} no records on any map yet.</p>` : ""}
+  </div>`;
+}
+
 // --- 2026-12-13: the taxon card's "In view only" switch -------------------------------------------------------
 
 const keyView: { on: boolean; counts: Map<string, number> | null; timer: any } = { on: false, counts: null, timer: null };
@@ -7236,6 +7265,7 @@ function renderSpeciesKey(): void {
   const shownSpecies = state.keyEntries.filter(visible).length;
   const single = rows.length === 1 ? rows[0] : null;
   body.innerHTML = `
+    ${linkElsewhereHtml()}
     ${taxonLineageHtml(rows)}
     ${single ? speciesInfoHtml(single) : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
@@ -8493,6 +8523,11 @@ async function bootstrap(): Promise<void> {
   state.datasets = normalizeCatalog(catalog);
   hucShared = catalog && catalog.shared && catalog.shared.huc8 && typeof catalog.shared.huc8 === "object" ? catalog.shared.huc8 : null; // 2026-12-13
   initHucUi();
+  // 2026-12-13: a long species list may come after "#" (/#species=K1,K2,...): read it as ?species=
+  const fromHash = hashSpeciesSearch(window.location.search, window.location.hash);
+  if (fromHash) {
+    try { window.history.replaceState(null, "", `${window.location.pathname}${fromHash.search}${fromHash.hash}`); } catch (_err) { /* keep the address */ }
+  }
   // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
   let multiSpeciesPlan: MultiSpeciesLinkPlan | null = null;
   if (speciesLinkKey(window.location.search).key) {

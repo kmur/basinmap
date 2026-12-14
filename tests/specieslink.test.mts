@@ -49,7 +49,7 @@ test("not in any live map, and no index", () => {
 
 test("multi-species link: parseSpeciesKeys and planMultiSpeciesLink", () => {
   assert.deepEqual(parseSpeciesKeys("FL4M, D559C,FL4M,bad key,33HRJ"), ["FL4M", "D559C", "33HRJ"]);
-  assert.equal(parseSpeciesKeys(Array.from({ length: 50 }, (_, i) => `K${i}`).join(",")).length, 40);
+  assert.equal(parseSpeciesKeys(Array.from({ length: 250 }, (_, i) => `K${i}`).join(",")).length, 200, "2026-12-13: up to 200");
 
   const multiIdx = {
     schema: "basinmap-species-maps/1",
@@ -95,4 +95,21 @@ test("map-less genus and family links pick the map with most of them; lat/lon li
   assert.equal(S.pointFromLink("?lat=95&lon=0"), null);
   assert.equal(S.pointFromLink("?lat=&lon=3"), null);
   assert.equal(S.pointFromLink("?lon=3"), null);
+});
+
+test("species lists after #, species on other maps, and list links (2026-12-13)", async () => {
+  const S = await import("../src/frontend/specieslink.ts");
+  assert.deepEqual(S.hashSpeciesSearch("", "#species=A1,B2"), { search: "?species=A1,B2", hash: "" });
+  assert.deepEqual(S.hashSpeciesSearch("?dataset=x", "#species=A1,B2&z=1"), { search: "?dataset=x&species=A1,B2", hash: "#z=1" });
+  assert.equal(S.hashSpeciesSearch("?species=Q1,Q2", "#species=A1"), null, "the query wins");
+  assert.equal(S.hashSpeciesSearch("", "#tour"), null);
+  const many = Array.from({ length: 250 }, (_, i) => `K${i}`).join(",");
+  assert.equal(S.parseSpeciesKeys(many).length, 200);
+  const index = { maps: [{ id: "default", title: "Killifish" }, { id: "cichlidae", title: "Cichlids" }, { id: "invasive-watch", title: "Invasive watch list" }],
+    species: { a: ["A", [[0, 9, 1]]], b: ["B", [[1, 50, 1], [0, 2, 1]]], c: ["C", [[1, 5, 1]]], d: ["D", [[2, 7, 1]]], e: ["E", [[0, 1, 1]]] } };
+  const r = S.speciesElsewhere(index, ["b", "c", "d", "x"], ["default", "cichlidae", "invasive-watch"], "default");
+  assert.deepEqual(r.maps.map((m: any) => [m.id, m.keys]), [["cichlidae", ["b", "c"]], ["invasive-watch", ["d"]]]);
+  assert.deepEqual(r.none, ["x"]);
+  assert.equal(S.speciesListLink("/", "cichlidae", ["b", "c"]), "/?dataset=cichlidae&species=b,c");
+  assert.match(S.speciesListLink("/", "cichlidae", Array.from({ length: 41 }, (_, i) => `k${i}`)), /^\/\?dataset=cichlidae#species=k0,/);
 });
