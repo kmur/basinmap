@@ -19,6 +19,19 @@ class TestStoryPreviews(unittest.TestCase):
         url = mp.story_preview_url("https://s", "/?dataset=default&taxon=species:A%20b&v=1,2,3&tb=1,2&tt=Hi&caption=C&demo=1")
         self.assertEqual(url, "https://s/?dataset=default&taxon=species:A%20b&v=1,2,3&caption=C&embed=1&preview=1")
 
+    def test_relative_data_address(self) -> None:
+        seen = []
+        real = mp.get_json
+        def fake(url):
+            seen.append(url)
+            return {"public_data_url": "/api/r2"} if url.endswith("/api/config") else {"datasets": [{"id": "default"}, {"id": "Bad id"}]}
+        mp.get_json = fake
+        try:
+            self.assertEqual(mp.live_ids("https://staging.basinmap.org"), ["default"])
+        finally:
+            mp.get_json = real
+        self.assertEqual(seen[-1], "https://staging.basinmap.org/api/r2/releases/datasets.json")
+
     def test_story_map(self) -> None:
         self.assertEqual(mp.story_map("/?dataset=cichlidae&m=none"), "cichlidae")
         self.assertEqual(mp.story_map("/?taxon=genus:Apistogramma"), "default")

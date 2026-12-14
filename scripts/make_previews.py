@@ -24,6 +24,7 @@ import argparse
 import json
 import re
 import sys
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,7 +45,8 @@ def get_json(url: str) -> Any:
 
 def live_ids(site: str) -> List[str]:
     cfg = get_json(f"{site}/api/config")
-    base = str(cfg.get("public_data_url") or f"{site}/api/r2").rstrip("/")
+    # 2026-12-14: the data address can be relative to the site (staging gives "/api/r2")
+    base = urllib.parse.urljoin(site + "/", str(cfg.get("public_data_url") or "/api/r2")).rstrip("/")
     doc = get_json(f"{base}/releases/datasets.json")
     return [str(d.get("id")) for d in doc.get("datasets", []) if ID.match(str(d.get("id", "")))]
 
