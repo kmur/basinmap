@@ -27,11 +27,16 @@ while IFS=$'\t' read -r id mkey; do
     npx wrangler r2 object get "${BUCKET}/${ak}" --remote --file "$DIR/${id}.taxonomy_aliases.json" >/dev/null 2>&1 || true
   fi
 done < "$DIR/list.tsv"
-if python3 data-pipeline/species_maps.py build --catalog "$CATALOG" --dir "$DIR" --out "$DIR/species-maps.json"; then
+if python3 data-pipeline/species_maps.py build --catalog "$CATALOG" --dir "$DIR" --out "$DIR/species-maps.json" --details-out "$DIR/species-details.json"; then
   npx wrangler r2 object put "${BUCKET}/releases/species-maps.json" --remote --file "$DIR/species-maps.json" \
     --cache-control "public, max-age=300" --content-type application/json \
     && echo "species-maps.json updated" \
     || echo "::warning::species-maps.json could not be uploaded"
+  # 2026-12-13: habitat, extent and top countries per species, kept out of species-maps.json to keep it light
+  npx wrangler r2 object put "${BUCKET}/releases/species-details.json" --remote --file "$DIR/species-details.json" \
+    --cache-control "public, max-age=300" --content-type application/json \
+    && echo "species-details.json updated" \
+    || echo "::warning::species-details.json could not be uploaded"
   # 2026-12-13: names (accepted names and synonyms) -> species keys, for pasted lists and the extension
   if python3 data-pipeline/species_maps.py build-names --catalog "$CATALOG" --dir "$DIR" --maps "$DIR/species-maps.json" --out "$DIR/species-names.json"; then
     npx wrangler r2 object put "${BUCKET}/releases/species-names.json" --remote --file "$DIR/species-names.json" \

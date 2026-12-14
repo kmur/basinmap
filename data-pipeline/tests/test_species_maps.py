@@ -87,6 +87,23 @@ class SpeciesMapsTest(unittest.TestCase):
             (t / "invasive-watch.countries.json").write_text(json.dumps({"countries": [{"code": "US", "species": [{"key": "A1", "count": 3}]}]}))
             doc = sm.build({"datasets": [{"id": "invasive-watch", "title": "Watch"}]}, t)
             self.assertEqual(doc["species"]["A1"][2], {"extent": [-80, -2, -79, 1], "countries": ["US"]})
+            # published as two files: species-maps.json stays light
+            light, details = sm.split_details(doc)
+            self.assertEqual(len(light["species"]["A1"]), 2, "no flags left, so no third element")
+            self.assertEqual(details["species"]["A1"], {"extent": [-80, -2, -79, 1], "countries": ["US"]})
+            self.assertEqual(details["schema"], "basinmap-species-details/1")
+            self.assertEqual(doc["species"]["A1"][2], {"extent": [-80, -2, -79, 1], "countries": ["US"]}, "input untouched")
+            f = dict(d["species"]["A1"][2], iucn="VU")
+            light, _ = sm.split_details({"species": {"Q": ["Q q", [[0, 1, 1]], f]}})
+            self.assertEqual(light["species"]["Q"][2], {"iucn": "VU"})
+            # the CLI writes both
+            (t / "cat.json").write_text(json.dumps({"datasets": [{"id": "invasive-watch", "title": "Watch"}]}))
+            import contextlib, io
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sm.main(["build", "--catalog", str(t / "cat.json"), "--dir", str(t), "--out", str(t / "m.json"),
+                                          "--details-out", str(t / "d.json")]), 0)
+            self.assertEqual(json.loads((t / "m.json").read_text())["species"]["A1"], ["Apistogramma agassizii", [[0, 3, 0]]])
+            self.assertEqual(json.loads((t / "d.json").read_text())["species"]["A1"]["countries"], ["US"])
 
     def test_bad_inputs(self):
         with self.assertRaises(ValueError):

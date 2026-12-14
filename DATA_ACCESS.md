@@ -36,19 +36,20 @@ goes live or is retired:
 ```json
 {"schema": "basinmap-species-maps/1",
  "maps": [{"id": "gouramis-snakeheads", "title": "...", "version": "...", "taxonomy": "Catalogue of Life eXtended Release 2026-10-16 XR", "species": 0}],
- "species": {"<Catalogue of Life ID>": ["<accepted name>", [[<position in maps>, <records>, <basins>], ...], {"iucn": "EN", "sensitive": 1, "family": "Osphronemidae",
-   "habitat": ["freshwater"], "extent": [91, 5, 121, 27], "countries": ["TH", "VN", "MY"]}]}}
+ "species": {"<Catalogue of Life ID>": ["<accepted name>", [[<position in maps>, <records>, <basins>], ...], {"iucn": "EN", "sensitive": 1, "family": "Osphronemidae"}]}}
 ```
 
 For each species, maps are listed most records first, each with its records and the level-6 river basins they fall
 in (1 means "only recorded in one basin" of that map: with GBIF data often little sampling, not a narrow range). The
 third element appears only when there is a flag: the IUCN category when threatened (CR, EN, VU, as reported by GBIF)
 and `sensitive` for threatened, CITES-listed or trade-targeted species, which basinmap.org shows at basin level only;
-do the same if you show their records. From files published after 13 December 2026 it also gives `habitat`
-(Catalogue of Life environment classes: freshwater, brackish, marine, terrestrial), `extent` (west, south, east,
-north of the records on all maps, rounded outwards to whole degrees; a quick "is it anywhere near here" check, not a
-range map) and `countries` (up to three ISO country codes with most records, GBIF countryCode, from the map with most
-records of the species), each when known. Each map also gives `taxonomy_doi` (the Catalogue of Life release's DOI).
+do the same if you show their records. From files published after 13 December 2026 it also gives `family`. Beside it,
+**`/releases/species-details.json`** (`{"schema": "basinmap-species-details/1", "species": {"<key>": {"habitat":
+["freshwater"], "extent": [91, 5, 121, 27], "countries": ["TH", "VN", "MY"]}}}`) gives, per species and when known:
+`habitat` (Catalogue of Life environment classes: freshwater, brackish, marine, terrestrial), `extent` (west, south,
+east, north of the records on all maps, rounded outwards to whole degrees; a quick "is it anywhere near here" check,
+not a range map) and `countries` (up to three ISO country codes with most records, GBIF countryCode, from the map with
+most records of the species). They are kept in their own file so species-maps.json stays light. Each map also gives `taxonomy_doi` (the Catalogue of Life release's DOI).
 Only species with records are included. Keys are Catalogue of
 Life IDs from the release named in `taxonomy`; if you use another release, match on the name too. A link to
 `https://basinmap.org/?species=<ID>` opens the right map. (2026-12-13) Each species' flags also carry its `family`, from files published after 13 December

@@ -14,7 +14,8 @@ Shape (compact: maps listed once, species point at them by position)::
                            {"iucn": "EN", "sensitive": 1, "family": "Cichlidae", "habitat": ["freshwater", "brackish"],
                             "extent": [-80, -20, -40, 6], "countries": ["BR", "PE", "CO"]}]}}
 
-2026-12-13: ``habitat`` (Catalogue of Life environment classes, from the map's checklist; all maps together),
+2026-12-13, published in ``releases/species-details.json`` beside this file (``split_details``; kept in the
+working document here so updates can merge them): ``habitat`` (Catalogue of Life environment classes, from the map's checklist; all maps together),
 ``extent`` (where the species has records: west, south, east, north, rounded outwards to whole degrees; all maps
 together) and ``countries`` (up to three ISO country codes with most records, from the map with most records of it;
 GBIF countryCode). Each is present when known; files published before this date lack them.
@@ -49,9 +50,8 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 ABOUT = ("Which basinmap.org maps have GBIF records of each species (Catalogue of Life keys). Per map: "
          "records and level-6 river basins with records. Flags: IUCN category when threatened (as reported by GBIF) "
-         "and sensitive (shown at basin level only); family; habitat (Catalogue of Life environment); extent "
-         "(west, south, east, north, whole degrees, of the records on all maps); countries (up to three ISO codes with "
-         "most records). Link: https://basinmap.org/?species=<key>.")
+         "and sensitive (shown at basin level only); family. Habitat, extent and top countries: species-details.json. "
+         "Link: https://basinmap.org/?species=<key>.")
 HABITATS = ("freshwater", "brackish", "marine", "terrestrial")  # Catalogue of Life environment classes, in this order
 TOP_COUNTRIES = 3
 THREATENED = ("CR", "EN", "VU")
@@ -226,6 +226,37 @@ def build(catalog: Dict[str, Any], folder: Path) -> Dict[str, Any]:
     return doc if doc.get("generated_at") else _compact({})
 
 
+# --- species-details.json (2026-12-13) --------------------------------------------------------------------------
+# habitat, extent and countries make species-maps.json about twice the size, and the site fetches that file for every
+# species link that names no map. So they are published beside it, in their own file, for readers that want them.
+
+DETAILS_SCHEMA = "basinmap-species-details/1"
+DETAIL_KEYS = ("habitat", "extent", "countries")
+DETAILS_ABOUT = ("Per species (the keys of species-maps.json): habitat (Catalogue of Life environment classes, all maps), "
+                 "extent (west, south, east, north of the records on all maps, rounded outwards to whole degrees) and "
+                 "countries (up to three ISO codes with most records, GBIF countryCode, from the map with most records). "
+                 "Each is present when known.")
+
+
+def split_details(doc: Dict[str, Any]) -> tuple:
+    """(species-maps.json without habitat/extent/countries, species-details.json with them). The input is not changed."""
+    maps_doc = dict(doc)
+    species: Dict[str, Any] = {}
+    details: Dict[str, Any] = {}
+    for key, entry in (doc.get("species") or {}).items():
+        if isinstance(entry, list) and len(entry) > 2 and isinstance(entry[2], dict):
+            flags = {k: v for k, v in entry[2].items() if k not in DETAIL_KEYS}
+            extra = {k: entry[2][k] for k in DETAIL_KEYS if entry[2].get(k)}
+            if extra:
+                details[key] = extra
+            species[key] = entry[:2] + ([flags] if flags else []) + entry[3:]
+        else:
+            species[key] = entry
+    maps_doc["species"] = species
+    return maps_doc, {"schema": DETAILS_SCHEMA, "generated_at": doc.get("generated_at", ""), "about": DETAILS_ABOUT,
+                      "species": details}
+
+
 # --- species-names.json (2026-12-13) --------------------------------------------------------------------------
 # Scientific names (accepted names and synonyms, from each map's taxonomy) -> the species keys of
 # species-maps.json, so a reader can turn a name as written in a paper or on a web page into a basinmap species
@@ -329,6 +360,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     b.add_argument("--catalog", type=Path, required=True)
     b.add_argument("--dir", type=Path, required=True)
     b.add_argument("--out", type=Path, required=True)
+    b.add_argument("--details-out", type=Path, help="Also write species-details.json (habitat, extent, countries) here")
     lm = sub.add_parser("list-manifests", help="Print <id> TAB <manifest key> for each map of the catalog")
     lm.add_argument("--catalog", type=Path, required=True)
     sk = sub.add_parser("species-index-key", help="Print the species index key of a manifest (exit 1 if none)")
@@ -365,6 +397,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0 if key else 1
     if args.cmd == "build":
         out = build(_read(args.catalog) or {}, args.dir)
+        out, details = split_details(out)  # 2026-12-13: habitat/extent/countries go to their own file
+        if args.details_out:
+            args.details_out.write_text(json.dumps(details, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+            print(json.dumps({"details": len(details["species"]), "bytes": args.details_out.stat().st_size}))
         args.out.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
         print(json.dumps({"maps": len(out["maps"]), "species": len(out["species"]), "bytes": args.out.stat().st_size}))
         return 0
