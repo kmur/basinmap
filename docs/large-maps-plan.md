@@ -1,0 +1,133 @@
+# Plan: the remaining freshwater fishes, and a laptop build for the largest maps
+
+Agreed with the owner on 2026-12-14. Not started. Nothing here deletes data already uploaded.
+
+## Why
+
+basinmap.org maps about 8 million GBIF records today. Compared with the Catalogue of Life (COL) fish taxonomy,
+the groups still missing that live in fresh water (or move between rivers and the sea) hold about 21 million more
+records, counted with basinmap's own download filters (December 2026):
+
+| Group | Records | Notes |
+|---|---|---|
+| Cypriniformes | 9.91 M | Cyprinidae 7.54 M (COL keeps it as one family of 3,708 species), Gobionidae 1.07 M, Nemacheilidae 0.76 M, Catostomidae 0.24 M, Tincidae 0.14 M, Cobitidae 0.14 M |
+| Salmonidae | 6.95 M | all of Salmoniformes; an upper bound, since at-sea records are dropped |
+| Anguillidae | 1.26 M | freshwater eels |
+| Gasterosteidae, Osmeridae, Moronidae, Eleotridae, Atherinopsidae, Percichthyidae | 0.18–0.40 M each | |
+| Smaller groups | about 0.17 M | Terapontidae, Latidae, Percopsiformes, Synbranchiformes, Hiodontiformes, Gonorynchiformes, remaining Anabantiformes |
+| Mixed families, freshwater species only | about 1–2 M (guess) | Cottidae, Gobiidae, Sciaenidae, Mugilidae, Alosidae, Dorosomatidae, burbot and other freshwater species of mostly marine families |
+
+Truly marine and pelagic groups (cods, herrings, flatfishes, jacks, tunas, lanternfishes) stay out, apart from
+their freshwater species through the freshwater-species-only map type.
+
+## Principles
+
+- Taxonomy stays whole: every map is one COL family or order, never split by region or genus group for build
+  reasons. Visitors cannot tell how a map was built.
+- No deletion of uploaded data until every stage is done and the data is shown to be redundant; then only with a
+  dry-run report the owner approves, production and staging separately.
+- GitHub Actions for small maps (up to about 1.5 M records, the size proven by the catfish map); the laptop only
+  for maps too large for it (Cyprinidae, Salmonidae).
+- Staging first; the owner promotes as now.
+- The laptop must stay usable while the build runs, and no build data may live in iCloud.
+
+## Limits that matter
+
+- Uploads: Wrangler uploads files up to 300 MiB, so the build caps tile archives at 290 MB and splits them
+  (already done). R2 itself takes 5 GiB in one request or more with multipart uploads, which also resume.
+- Memory: the build holds every record in memory today; catfish (1.4 M records) is the largest built so far.
+- Time: GitHub-hosted jobs stop after 6 hours.
+- Cost (December 2026): R2 holds 29 GB (production, 1.17 M objects) and 44 GB (staging, 1.77 M objects). The
+  period's bill ($9.00) was for writes (Class A operations, 2.96 M), not storage. Each build uploads one file per
+  river basin (about 16,000 for catfish) to each environment. Old map versions are never removed from R2: the
+  cleanup in publish_release.py works only on a local folder and no workflow runs it.
+
+## Estimates
+
+- About 285 bytes per record all in (catfish: 1.40 M records, about 400 MB: 300 MB record tiles, 56 MB basin
+  tiles, 31 MB per-basin files), plus about 60 MB of basin tiles per extra map.
+- New maps, one environment, one version: about 6–7 GB (family maps 2.3 GB, Cyprinidae 2.1 GB, Salmonidae
+  1.5–2 GB, freshwater-species maps 0.4 GB). Both environments: about 13–14 GB; up to about 27 GB with the
+  previous version kept during rebuilds.
+- R2 total before any cleanup: about 86–100 GB, from 73 GB. Storage under $2 a month at $0.015 or $0.0185 per GB.
+  Writes: about $2–3 for a full upload of the new maps to both environments, less after stage 1.
+
+## Stages
+
+### 0. Measure (read-only)
+
+- List R2 by map and version in both buckets: size and object count of each version, which versions the manifests
+  point to, which older ones remain.
+- Build the catfish map on the laptop to record peak memory, time and disk.
+- Output: a short report. Nothing changes on R2.
+
+### 1. Cheaper uploads (no deletion)
+
+- Uploads skip any file R2 already has with the same checksum.
+- Maps with many basins use the build's database-file (sqlite) per-basin format, so a few files replace thousands.
+- Existing maps are not converted; only new builds use this.
+
+### 2. Small family maps (GitHub Actions)
+
+- One map definition per family, each up to about 1.5 M records: Gobionidae, Nemacheilidae, Catostomidae,
+  Cobitidae with Tincidae, Anguillidae, Gasterosteidae, Osmeridae, Moronidae, Percichthyidae, Eleotridae,
+  Atherinopsidae, Terapontidae with Latidae, Percopsiformes, Synbranchiformes, Hiodontiformes, Gonorynchiformes,
+  the remaining Anabantiformes families.
+- One or two at a time, staging first, owner check before promotion. About 5.4 M records, about 2.3 GB per
+  environment.
+
+### 3. Freshwater-species-only maps (GitHub Actions)
+
+- New map type: the species of a family that COL flags as freshwater (the taxonomy pack already stores COL's
+  environment flags). The build's offshore cut (10 km) drops at-sea records of fishes that move between rivers and
+  the sea.
+- First: Cottidae, Gobiidae, Sciaenidae, Mugilidae, Alosidae, Dorosomatidae, and the freshwater species of mostly
+  marine families (burbot among them). Each map says it covers freshwater species only.
+
+### 4. Laptop runner (resumable)
+
+- A queue of jobs, one map each, through steps: request the GBIF download (key saved at once), wait, download
+  (resumes, checks size and checksum), build in stages, upload (skips files R2 has, multipart for big ones),
+  publish to staging only after every file is up.
+- Each step counts as done only when its output is fully written (temporary name, then rename). Closing the lid
+  or losing the connection at any point is safe; a restart begins at the first unfinished step.
+- State in one small file per job, a lock against two copies; a status command and a log.
+- Started by macOS launchd at login and hourly; waits while offline.
+- Keeps the MacBook usable (MacBook Pro M5, 24 GB):
+  - background priority (`taskpolicy -b`, `nice`): efficiency cores, throttled disk;
+  - one job at a time, one build process;
+  - memory ceiling 8 GB; pauses when macOS reports high memory pressure; a build stage that goes over is stopped
+    and retried in smaller pieces;
+  - runs only on mains power; optional pause while the owner is using the Mac;
+  - keeps the Mac awake only during a step and never stops sleep on lid close;
+  - pauses below 30 GB free disk (about 100 GB free today); each map's downloads and working files are removed
+    once it is safely on R2 (peak about 25 GB for the largest map).
+- Keeps data out of iCloud:
+  - work folder `~/basinmap-work`, outside Desktop, Documents and iCloud Drive (the repo moved to
+    `~/Projects/Ebbe Nielsen` on 2026-12-14 for the same reason);
+  - the runner refuses to start if its work folder is inside Desktop, Documents or iCloud Drive, or if any file
+    it needs is an iCloud placeholder, and says which;
+  - work folder excluded from Spotlight; optionally from Time Machine.
+- R2 credentials: an API token the owner creates in Cloudflare, kept in the macOS Keychain, never in the repo or
+  in a chat.
+- First test: rebuild the catfish map and compare with the published one.
+
+### 5. Region-by-region build (laptop)
+
+- The build takes one HydroBASINS region at a time (9 regions), saves each region's results to disk, and a merge
+  step makes one map: memory follows the largest region, not the whole map.
+- Region pieces are sized to stay under the memory ceiling; a region near it is split further.
+- First check: a region-by-region catfish build must match the published map.
+
+### 6. Large maps (laptop)
+
+- Salmonidae first (at most about 7 M records, 1.5–2 GB per environment), then Cyprinidae (7.5 M records, about
+  2.1 GB per environment). Staging, owner check, promotion.
+
+### 7. Review, then any cleanup (owner approval only)
+
+- Repeat the stage 0 listing.
+- Redundant means: no manifest points to the version, and it is neither the current nor the previous version of
+  its map. Everything else stays.
+- A dry-run report lists what would go, the space freed and the monthly saving. Nothing is deleted without the
+  owner's explicit approval, production and staging separately.
