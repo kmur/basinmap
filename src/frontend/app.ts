@@ -4431,6 +4431,8 @@ function setupEmbed(): void {
   embedCompact = isCompactEmbed(location.search);
   embedCaptionText = embedCaption(location.search); // 2026-12-13: a club's caption leads the top bar
   if (embedCaptionText) document.body.classList.add("embed-captioned");
+  // 2026-12-13: preview=1, for the link-preview pictures (scripts/make_previews.py): no buttons, just the map and its credits
+  if (new URLSearchParams(location.search).get("preview") === "1") document.body.classList.add("embed-preview");
   // 2026-12-13: the dot key shows in every embed; on narrow frames it starts folded unless the visitor has chosen
   try { if (window.innerWidth < 560 && localStorage.getItem("bm.mapKeyFolded") === null) mapKeyFolded = true; } catch (_err) { mapKeyFolded = window.innerWidth < 560; }
   if (embedCompact) document.body.classList.add("embed-compact");
@@ -6325,6 +6327,8 @@ function initMapLibreIfAvailable(): boolean {
       awayTimer = setTimeout(() => checkRecordsAway(), 900);
     });
     map.on("idle", () => { if (awayDirty) { awayDirty = false; checkRecordsAway(); } });
+    // 2026-12-13: a signal for the link-preview pictures (scripts/make_previews.py waits for it)
+    map.once("idle", () => { document.documentElement.dataset.mapReady = "1"; });
     map.on("idle", () => { if (state.overlays.size) updateOverlayCounts(); });
     map.on("idle", () => {
       if (dots.dirty) {

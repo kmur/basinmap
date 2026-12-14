@@ -49,7 +49,8 @@ do the same if you show their records. From files published after 13 December 20
 `habitat` (Catalogue of Life environment classes: freshwater, brackish, marine, terrestrial), `extent` (west, south,
 east, north of the records on all maps, rounded outwards to whole degrees; a quick "is it anywhere near here" check,
 not a range map) and `countries` (up to three ISO country codes with most records, GBIF countryCode, from the map with
-most records of the species). They are kept in their own file so species-maps.json stays light. Each map also gives `taxonomy_doi` (the Catalogue of Life release's DOI).
+most records of the species). They are kept in their own file so species-maps.json stays light.
+`/releases/previews/<id>.png` is each map's link-preview picture (1200 × 630), listed in `/releases/previews/index.json`. Each map also gives `taxonomy_doi` (the Catalogue of Life release's DOI).
 Only species with records are included. Keys are Catalogue of
 Life IDs from the release named in `taxonomy`; if you use another release, match on the name too. A link to
 `https://basinmap.org/?species=<ID>` opens the right map. (2026-12-13) Each species' flags also carry its `family`, from files published after 13 December

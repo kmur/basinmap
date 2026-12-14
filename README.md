@@ -336,7 +336,10 @@ The settings for each step are in [DEPLOYMENT.md](DEPLOYMENT.md#building-and-pub
 
 `python3 scripts/run_builds.py` queues several builds from a terminal and waits for each. The USGS HUC-8
 cross-reference is built once for all maps by its own workflow, **Build HUC-8 cross-reference**;
-`bash scripts/run_huc8.sh` runs it on staging and then, when you confirm, on production.
+`bash scripts/run_huc8.sh` runs it on staging and then, when you confirm, on production. After each map switch,
+**Make link preview pictures** opens that map in headless Chrome and saves the picture shown when a link to it is
+shared (`releases/previews/<id>.png`); run it by hand for every map at once. Shared links also get their own title
+and description (the species, group or caption, with record and basin counts) from the Worker.
 
 ---
 
@@ -410,7 +413,7 @@ The [map embed resources page](src/frontend/embed.html) (`/embed.html`) has the 
 
 ```text
 .
-├── .github/workflows/          # deploy, build-release, switch-release, scheduled-refresh, d1-backup, build-huc8
+├── .github/workflows/          # deploy, build-release, switch-release, scheduled-refresh, d1-backup, build-huc8, make-previews
 ├── ops/github-workflows/       # copies of the workflows (keep them the same)
 ├── AGENTS.md                   # the maintainer and agent handbook: rules, decisions, details
 ├── DEPLOYMENT.md               # operator's guide: shipping, builds, secrets, GBIF publishing, backups

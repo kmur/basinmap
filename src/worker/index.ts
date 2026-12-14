@@ -8,6 +8,7 @@
  * (AGENTS.md invariant 4); tests/worker_harness.test.mts executes this file under Node.
  */
 
+import { homeWithPreview } from "./linkpreview.ts";
 import { oembedResponse } from "./oembed.ts";
 import { generalise, sensitiveReason, sensitiveSpeciesNames } from "./sensitive.ts";
 import type { AuthContext, AuthEnv, UserRow } from "./auth.ts";
@@ -935,6 +936,8 @@ export default {
     const { pathname } = url;
 
     if (!pathname.startsWith("/api/")) {
+      // 2026-12-13: shared views get their own link preview (title, description, map picture)
+      if (pathname === "/" || pathname === "/index.html") return homeWithPreview(request, env);
       return env.ASSETS.fetch(request);
     }
 

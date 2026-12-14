@@ -1,0 +1,107 @@
+name: Make link preview pictures
+# 2026-12-13: the picture shown when a basinmap.org link is shared (Facebook, WhatsApp, Slack and others).
+# Opens each live map in headless Chrome as an embed shows it (scripts/make_previews.py), saves a 1200 x 630
+# picture per map and uploads releases/previews/<id>.png and releases/previews/index.json; the Worker
+# (src/worker/linkpreview.ts) then uses a map's picture for links to it. Runs by itself after each successful
+# "Switch live release" (for that map and site), or by hand for every map. A map that does not draw is skipped
+# with a warning; nothing else depends on these pictures.
+run-name: "previews ${{ inputs.dataset || 'switched map' }} on ${{ inputs.target || 'the switched site' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which site"
+        type: choice
+        options: [staging, production]
+        default: staging
+      dataset:
+        description: "Map id, or blank for every live map"
+        default: ""
+  workflow_run:
+    workflows: ["Switch live release"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: previews-${{ inputs.target || github.event.workflow_run.display_title }}
+  cancel-in-progress: false
+
+jobs:
+  previews:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Which site and map
+        env:
+          IN_TARGET: ${{ inputs.target }}
+          IN_DATASET: ${{ inputs.dataset }}
+          RUN_TITLE: ${{ github.event.workflow_run.display_title }}
+        run: |
+          if [ -n "$RUN_TITLE" ]; then
+            # "switch <dataset> <version> on <target>" (switch-release.yml's run-name)
+            TARGET=$(echo "$RUN_TITLE" | sed -n 's/.* on \(staging\|production\)$/\1/p')
+            DATASET=$(echo "$RUN_TITLE" | sed -n 's/^switch \([a-z0-9-]*\) .*/\1/p')
+            sleep 75  # manifests are cached for 60 seconds: let the switched map show first
+          else
+            TARGET="$IN_TARGET"; DATASET="$IN_DATASET"
+          fi
+          [ "$TARGET" = "production" ] || TARGET=staging
+          [[ -z "$DATASET" || "$DATASET" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || { echo "::error::Bad map id '$DATASET'"; exit 1; }
+          if [ "$TARGET" = "production" ]; then
+            echo "BUCKET=basinmap-public-data" >> "$GITHUB_ENV"; echo "SITE=https://basinmap.org" >> "$GITHUB_ENV"
+          else
+            echo "BUCKET=basinmap-public-data-staging" >> "$GITHUB_ENV"; echo "SITE=https://staging.basinmap.org" >> "$GITHUB_ENV"
+          fi
+          echo "DATASET=$DATASET" >> "$GITHUB_ENV"
+          echo "Pictures for ${DATASET:-every live map} on $TARGET"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install wrangler and headless Chrome
+        run: |
+          npm install
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: Take the pictures
+        run: |
+          mkdir -p /tmp/previews
+          npx wrangler r2 object get "${BUCKET}/releases/previews/index.json" --remote --file /tmp/previews/index.old.json >/dev/null 2>&1 || true
+          ARGS=(--site "$SITE" --out /tmp/previews --index-in /tmp/previews/index.old.json)
+          [ -n "$DATASET" ] && ARGS+=(--dataset "$DATASET")
+          python3 scripts/make_previews.py "${ARGS[@]}"
+
+      - name: Upload
+        run: |
+          n=0
+          for f in /tmp/previews/*.png; do
+            [ -f "$f" ] || continue
+            id=$(basename "$f" .png)
+            npx wrangler r2 object put "${BUCKET}/releases/previews/${id}.png" --remote --file "$f" \
+              --cache-control "public, max-age=3600" --content-type image/png && n=$((n+1))
+          done
+          npx wrangler r2 object put "${BUCKET}/releases/previews/index.json" --remote --file /tmp/previews/index.json \
+            --cache-control "public, max-age=300" --content-type application/json
+          {
+            echo "### ${SITE}: ${n} link preview picture(s) updated"
+            echo
+            echo "Shared links to these maps show their picture within a few minutes (some apps keep an older preview for a while)."
+          } >> "$GITHUB_STEP_SUMMARY"
