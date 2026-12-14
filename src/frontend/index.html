@@ -35,7 +35,7 @@
     <div class="app-shell">
       <header class="top-bar">
         <div class="brand-group">
-          <h1 class="brand-title">basinmap.org</h1>
+          <h1 class="brand-title"><a class="brand-home" href="/" title="basinmap.org home: the default map, no filters">basinmap.org</a></h1>
           <span class="brand-subtitle">Open Hydrological Basin Web-GIS &amp; GBIF Portal</span>
         </div>
         <div class="status-pills">
@@ -515,6 +515,8 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <label class="radio"><input type="radio" name="share-layout" value="compact" /> Compact, for a side panel (360–400 px wide: map, dot key and a link to the full map)</label>
           </fieldset>
           <label class="checkbox share-controls"><input type="checkbox" id="share-embed-controls" checked /> Let visitors change the basin colouring (records, species, rainfall, temperature, forest cover…) and the background map: a <strong>Layers</strong> button in the map</label>
+          <label class="share-caption" for="share-embed-caption">Caption in the map's top bar (optional)</label>
+          <input id="share-embed-caption" type="text" maxlength="80" placeholder="For example: Our species of the month, June 2026" />
           <div id="share-height-row" class="hidden">
             <label for="share-embed-height">Height</label>
             <select id="share-embed-height"></select>

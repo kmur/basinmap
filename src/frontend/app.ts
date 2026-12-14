@@ -103,7 +103,7 @@ import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationText } from "./citation.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -4360,6 +4360,7 @@ function viewLink(withReport: boolean, embed?: boolean): string {
   if (embed) v.embed = true;
   if (embed && embedCompact) v.compact = true; // 2026-12-13
   if (embed && embedLayers) v.layerControls = true; // 2026-12-13
+  if (embed && embedCaptionText) v.caption = embedCaptionText; // 2026-12-13
   const q = encodeView(v);
   return `${window.location.origin}${window.location.pathname}${q ? `?${q}` : ""}`;
 }
@@ -4369,6 +4370,7 @@ function viewLink(withReport: boolean, embed?: boolean): string {
 let embedMode = false;
 let embedCompact = false;
 let embedLayers = false;
+let embedCaptionText = ""; // 2026-12-13: caption=...
 
 /**
  * 2026-12-13: controls=layers: a Layers button in the embed bar opens a panel holding the site's own "Colour basins by"
@@ -4427,6 +4429,8 @@ function setupEmbed(): void {
   document.body.classList.add("embed");
   // 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: the map, its dot key, the full-map link and the credit
   embedCompact = isCompactEmbed(location.search);
+  embedCaptionText = embedCaption(location.search); // 2026-12-13: a club's caption leads the top bar
+  if (embedCaptionText) document.body.classList.add("embed-captioned");
   // 2026-12-13: the dot key shows in every embed; on narrow frames it starts folded unless the visitor has chosen
   try { if (window.innerWidth < 560 && localStorage.getItem("bm.mapKeyFolded") === null) mapKeyFolded = true; } catch (_err) { mapKeyFolded = window.innerWidth < 560; }
   if (embedCompact) document.body.classList.add("embed-compact");
@@ -4552,7 +4556,14 @@ function updateEmbedBar(): void {
   const m: any = state.manifest;
   const title = getEl("embed-title");
   // 2026-12-12: the place shown alone, and each overlaid map with its own DOI (every map in view is credited)
-  if (title) title.textContent = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}${state.placeFilter ? ` (${placeFilterText()})` : ""}`;
+  if (title) {
+    const what = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}${state.placeFilter ? ` (${placeFilterText()})` : ""}`;
+    // 2026-12-13: a caption leads; the map's own title follows (alone in compact frames)
+    if (embedCaptionText) {
+      title.innerHTML = embedCompact ? escapeHtml(embedCaptionText) : `${escapeHtml(embedCaptionText)} <span class="embed-title-sub">· ${escapeHtml(what)}</span>`;
+      title.setAttribute("title", what);
+    } else title.textContent = what;
+  }
   const also = getEl("embed-also");
   if (also) {
     also.innerHTML = state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean).map((ov: any) =>
@@ -4581,7 +4592,8 @@ let sharePlatform = "html";
 
 function refreshEmbedCode(): void {
   // an embed states its colouring: embeds without one are taken as made before outlines were the default
-  const link = withLayerControls(withMetric(String(getEl("share-link")?.value || "")), Boolean((getEl("share-embed-controls") as any)?.checked));
+  const link = withCaption(withLayerControls(withMetric(String(getEl("share-link")?.value || "")), Boolean((getEl("share-embed-controls") as any)?.checked)),
+    String((getEl("share-embed-caption") as any)?.value || "")); // 2026-12-13: caption
   const height = getEl("share-embed-height")?.value || EMBED_DEFAULT_HEIGHT;
   const layoutEl: any = document.querySelector('input[name="share-layout"]:checked');
   const layout = layoutEl ? layoutEl.value : "responsive";
@@ -5561,6 +5573,7 @@ function bindStage10Controls(): void {
   getEl("share-embed-height")?.addEventListener("change", () => refreshEmbedCode());
   document.querySelectorAll('input[name="share-layout"]').forEach((r: any) => r.addEventListener("change", () => refreshEmbedCode()));
   getEl("share-embed-controls")?.addEventListener("change", () => refreshEmbedCode()); // 2026-12-13
+  getEl("share-embed-caption")?.addEventListener("input", () => refreshEmbedCode()); // 2026-12-13
   document.querySelectorAll("[data-platform]").forEach((b: any) => b.addEventListener("click", () => {
     sharePlatform = b.getAttribute("data-platform") || "html";
     const status = getEl("share-status");

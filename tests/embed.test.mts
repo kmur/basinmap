@@ -116,3 +116,16 @@ test("Layers button in embeds: controls=layers (2026-12-13)", async () => {
   assert.match(encodeView(v), /embed=1&controls=layers/);
   assert.equal(parseView("?controls=layers", "2026-12-13").layerControls, undefined, "only in an embed");
 });
+
+test("captions for embeds (2026-12-13)", async () => {
+  const E = await import("../src/frontend/embed.ts");
+  assert.equal(E.cleanCaption("  Our   June <b>species</b>\n"), "Our June b species /b");
+  assert.equal(E.cleanCaption("x".repeat(100)).length, 80);
+  assert.equal(E.embedCaption("?embed=1&caption=Our%20species%20of%20the%20month"), "Our species of the month");
+  assert.equal(E.withCaption("https://basinmap.org/?d=x#species=a,b", "Fish kept by our members"), "https://basinmap.org/?d=x&caption=Fish%20kept%20by%20our%20members#species=a,b");
+  assert.equal(E.withCaption("https://basinmap.org/?d=x&caption=Old", ""), "https://basinmap.org/?d=x");
+  const v = parseView("?embed=1&caption=Our%20June%20fish&v=1,2,3", "2026-12-13");
+  assert.equal(v.caption, "Our June fish");
+  assert.match(encodeView(v), /caption=Our%20June%20fish/);
+  assert.equal(parseView("?caption=x", "2026-12-13").caption, undefined, "only in an embed");
+});

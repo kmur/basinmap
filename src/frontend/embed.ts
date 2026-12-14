@@ -59,6 +59,32 @@ export function withLayerControls(viewUrl: string, on: boolean): string {
   return `${base}${params.length ? `?${params.join("&")}` : ""}${hash}`;
 }
 
+export const MAX_CAPTION = 80;
+
+/** 2026-12-13: a club's caption for an embed (caption=...): plain text, one line, at most 80 characters; "" when none. */
+export function cleanCaption(text: any): string {
+  const t = String(text ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim();
+  return t.length > MAX_CAPTION ? `${t.slice(0, MAX_CAPTION - 1).trimEnd()}…` : t;
+}
+
+/** The caption an embed address carries. */
+export function embedCaption(search: string): string {
+  return cleanCaption(new URLSearchParams(search || "").get("caption"));
+}
+
+/** An address with its caption set (or removed when empty); other parameters and the "#" part are untouched. */
+export function withCaption(viewUrl: string, text: string): string {
+  const hashAt = viewUrl.indexOf("#");
+  const hash = hashAt >= 0 ? viewUrl.slice(hashAt) : "";
+  const rest = hashAt >= 0 ? viewUrl.slice(0, hashAt) : viewUrl;
+  const q = rest.indexOf("?");
+  const base = q >= 0 ? rest.slice(0, q) : rest;
+  const params = q >= 0 ? rest.slice(q + 1).split("&").filter((x) => x && x.split("=")[0] !== "caption") : [];
+  const c = cleanCaption(text);
+  if (c) params.push(`caption=${encodeURIComponent(c)}`);
+  return `${base}${params.length ? `?${params.join("&")}` : ""}${hash}`;
+}
+
 /** Whether an embed address asks for the Layers button. */
 export function hasLayerControls(search: string): boolean {
   const p = new URLSearchParams(search || "");

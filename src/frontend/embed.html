@@ -66,6 +66,7 @@
       <nav class="toc" aria-label="On this page">
         <strong>On this page</strong>
         <ul>
+          <li><a href="#clubs">For aquarium clubs</a></li>
           <li><a href="#resources">Downloads and links</a></li>
           <li><a href="#start">Get the code for any view</a></li>
           <li><a href="#examples">Examples to copy</a></li>
@@ -73,9 +74,47 @@
           <li><a href="#wordpress">WordPress plugin</a></li>
           <li><a href="#html">iframe (HTML) code</a></li>
           <li><a href="#api">Steering the map from your page</a></li>
+          <li><a href="#newsletters">Print and PDF newsletters</a></li>
           <li><a href="#privacy">Privacy</a></li>
         </ul>
       </nav>
+
+      <h2 id="clubs">For aquarium clubs</h2>
+      <p>Ready-made maps for a club website or blog: a species of the month, the fish your members keep, a biotope tank and a "never release" notice. Each loads live data from GBIF, so it stays current, and each can carry your own caption in its top bar.</p>
+      <div class="resources">
+        <div class="resource"><h3>Species of the month</h3><p>One species, its records and the river basins it lives in, beside your article.</p><a class="btn btn-small btn-ghost" href="#ex-club-species">Example</a></div>
+        <div class="resource"><h3>Our members' fish</h3><p>Paste your fish-room, show or breeding list and get one map of all of them.</p><a class="btn btn-small btn-ghost" href="#club-list-tool">Make yours</a></div>
+        <div class="resource"><h3>Biotope tank</h3><p>What lives together in one river: the species list of a basin, for planning a biotope aquarium.</p><a class="btn btn-small btn-ghost" href="#ex-club-biotope">Example</a></div>
+        <div class="resource"><h3>Never release</h3><p>Aquarium fish established in the wild near you, for responsible-keeping pages.</p><a class="btn btn-small btn-ghost" href="#ex-club-release">Example</a></div>
+      </div>
+      <div id="club-list"></div>
+
+      <div class="example" id="club-list-tool">
+        <h3>Our members' fish: make a map from your list</h3>
+        <p class="tags">Up to 200 species · species=… · works in any embed size</p>
+        <p>Paste scientific names, one per line (or separated by commas), from a fish-room list, a show entry list or a breeding-programme list. Synonyms are recognised. The map opens with every species on it; species that are on another basinmap.org map are listed there with a link.</p>
+        <textarea id="club-names" rows="7" style="width:100%;font:inherit;padding:0.5rem;border:1px solid var(--border);border-radius:6px">Aphyosemion australe
+Fundulopanchax gardneri
+Nothobranchius rachovii
+Aplocheilus lineatus
+Epiplatys dageti
+Pachypanchax playfairii
+Jordanella floridae</textarea>
+        <p style="margin:0.4rem 0"><label>Caption (optional) <input id="club-caption" type="text" maxlength="80" value="Fish kept by our members" style="width:min(100%,360px);font:inherit;padding:0.25rem 0.4rem" /></label></p>
+        <p><button type="button" class="btn" id="club-make">Make the map</button> <span id="club-status" class="tags" aria-live="polite"></span></p>
+        <div id="club-out" hidden>
+          <div class="frame-box" id="club-frame"></div>
+          <details class="codes" open>
+            <summary>Code for your map</summary>
+            <div class="code-head"><span>Any website (HTML)</span><button type="button" class="btn btn-small btn-ghost" data-copy="club-html">Copy</button></div>
+            <pre id="club-html"></pre>
+            <div class="code-head"><span>WordPress shortcode (with the plugin)</span><button type="button" class="btn btn-small btn-ghost" data-copy="club-wp">Copy</button></div>
+            <pre id="club-wp"></pre>
+            <div class="code-head"><span>Address (Wix, Google Sites, or a link to share)</span><button type="button" class="btn btn-small btn-ghost" data-copy="club-url">Copy</button></div>
+            <pre id="club-url"></pre>
+          </details>
+        </div>
+      </div>
 
       <h2 id="resources">Downloads and links</h2>
       <div class="resources">
@@ -93,6 +132,7 @@
       </ol>
       <p>Choose <strong>Fill the width</strong> for a map that keeps its shape on phones, or <strong>Fixed height</strong> to set the height yourself. <strong>Compact</strong> suits a narrow side panel (360–400 pixels wide, for example a browser extension's): the map with its key to the dots, a link to the full map and the data credit, without the title bar or the details panel. Its address ends in <code>embed=1&amp;compact=1</code>.</p>
       <p>Tick <strong>Let visitors change the basin colouring and the background map</strong> to give the map a <strong>Layers</strong> button: visitors can then colour river basins by records, species, rainfall, temperature, forest cover and the other basin layers, and switch the background map. It adds <code>controls=layers</code> to the address, which works with every size, including compact, and in the WordPress plugin.</p>
+      <p>Type a <strong>caption</strong> to lead the map's top bar, for example “Our species of the month, June 2026”. It adds <code>caption=…</code> to the address (plain text, up to 80 characters); the map's own title follows it.</p>
 
       <h2 id="examples">Examples to copy</h2>
       <p>Each example is a real map. Press <strong>Show the live map</strong> to load it here, then copy its HTML or WordPress code. Every embedded map has a key to its dots; click a dot for the species recorded there, or a river basin for its details. Change the address in the code to show another map, group or place: any link from <strong>Share view</strong> works.</p>
@@ -188,6 +228,9 @@ window.addEventListener("message", (e) =&gt; {
 // Fly to Lake Malawi
 frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.2, zoom: 7 }, "https://basinmap.org");</pre>
 
+      <h2 id="newsletters">Print and PDF newsletters</h2>
+      <p>A printed or PDF newsletter cannot hold a live map, but it can hold a picture of one. On basinmap.org, set up the view, then press <strong>Export map</strong> above the map: choose PNG for a picture or PDF for a page, and a paper size. The export carries the key to the dots, a scale, the GBIF download DOI and the data credits, which must stay with the picture. Add the view's link (from <strong>Share view</strong>) under it so readers can open the live map; the PDF export can add a QR code for that.</p>
+
       <h2 id="privacy">Privacy</h2>
       <p>The embedded map loads from basinmap.org when a visitor views the page. It sets no advertising or tracking cookies. A visitor who signs in to suggest a record does so on basinmap.org, not on your site.</p>
     </main>
@@ -221,7 +264,11 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
             name: "Cichlids (full site)", text: "Leave out embed=1 to frame the whole site: the layer panel, search, filters, reports and tools, as on basinmap.org. It needs a wide page (at least about 1,100 pixels) and a tall frame; on phones the panels fold away. For most pages the map alone (the examples above) reads better." }
         ];
         function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-        function withEmbed(view, ex) { return ex.full ? view : view + "&embed=1" + (ex.compact ? "&compact=1" : ""); }
+        function withEmbed(view, ex) {
+          if (ex.full) return view;
+          var at = view.indexOf("#"), head = at >= 0 ? view.slice(0, at) : view, hash = at >= 0 ? view.slice(at) : "";
+          return head + (head.indexOf("?") >= 0 ? "&" : "?") + "embed=1" + (ex.compact ? "&compact=1" : "") + hash;
+        }
         function credit(ex) {
           return '<p style="font-size:12px;margin:4px 0 0">Map: <a href="' + esc(SITE + ex.view) + '">' + esc(ex.name) + ' on basinmap.org</a> · Occurrence data: GBIF.org (see the DOI in the map)</p>';
         }
@@ -250,8 +297,21 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           });
           box.appendChild(b);
         }
-        var list = document.getElementById("example-list");
-        EXAMPLES.forEach(function (ex) {
+        var CLUB_EXAMPLES = [
+          { id: "club-species", title: "Species of the month", tags: "Fill the width · taxon=species:… · caption=…",
+            view: "/?dataset=default&taxon=species:Aphyosemion%20australe&controls=layers&caption=Our%20species%20of%20the%20month",
+            name: "Aphyosemion australe, our species of the month", text: "The lyretail killifish, Aphyosemion australe, with its records and river basins. Click a dot for the records there, or a basin for its other species. Change the species by changing the name after taxon=species: (use %20 for the space), or use any species link from Share view. In WordPress: [basinmap species=\"…\"].",
+            wp: '[basinmap view="https://basinmap.org/?controls=layers&caption=Our%20species%20of%20the%20month" dataset="default" species="Aphyosemion australe" title="Aphyosemion australe"]' },
+          { id: "club-biotope", title: "Biotope tank: the Rio Negro at Barcelos", tags: "Fill the width · lat=…&lon=… · ov=…",
+            view: "/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos",
+            name: "Rio Negro at Barcelos (biotope)", text: "The river basin around Barcelos on the Rio Negro opens with its cichlid species in the details panel; tetras and their relatives from the Characiformes map are shown too (ov=characiformes), and the panel lists what other maps have in this basin. GBIF has about fifty cichlid records of some two dozen species around Barcelos. Change lat= and lon= to the river your biotope is based on.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos" layout="responsive" title="Rio Negro at Barcelos"]' },
+          { id: "club-release", title: "Never release: aquarium fish in the wild near Miami", tags: "Fill the width · invasive watch list · caption=…",
+            view: "/?dataset=invasive-watch&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants",
+            name: "Aquarium and pond fish established near Miami", text: "Records of watch-list fishes, many of them once kept in aquariums or ponds, around Miami. Put it on a page about responsible keeping and rehoming, and change v= (longitude, latitude, zoom) to your own area.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants" layout="responsive" title="Aquarium fish in the wild near Miami"]' }
+        ];
+        function renderExample(ex, list) {
           var d = document.createElement("div");
           d.className = "example";
           d.id = "ex-" + ex.id;
@@ -267,8 +327,58 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           var text = "<h3>" + esc(ex.title) + '</h3><p class="tags">' + esc(ex.tags) + "</p><p>" + esc(ex.text) + "</p>";
           d.innerHTML = ex.compact ? '<div class="side-by-side">' + box + '<div class="text">' + text + codes + "</div></div>" : text + box + codes;
           list.appendChild(d);
+        }
+        CLUB_EXAMPLES.forEach(function (ex) { renderExample(ex, document.getElementById("club-list")); });
+        EXAMPLES.forEach(function (ex) { renderExample(ex, document.getElementById("example-list")); });
+        document.querySelectorAll(".frame-box:not(#club-frame)").forEach(loader);
+
+        // Our members' fish: names -> species keys with releases/species-names.json, then a species-list map
+        var namesDoc = null;
+        function norm(n) { return String(n).normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().split(/\s+/).filter(Boolean).join(" "); }
+        function loadNames() {
+          if (namesDoc) return Promise.resolve(namesDoc);
+          return fetch("/api/config").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+            .then(function (cfg) {
+              var base = String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "");
+              return fetch(base + "/releases/species-names.json");
+            })
+            .then(function (r) { if (!r.ok) throw new Error("names"); return r.json(); })
+            .then(function (d) { namesDoc = d && d.names ? d.names : {}; return namesDoc; });
+        }
+        function lookUp(names, raw) {
+          var words = norm(raw.replace(/\(.*?\)/g, " ").replace(/["'‘’“”]/g, " ")).split(" ");
+          for (var n = Math.min(words.length, 3); n >= 2; n--) {
+            var hit = names[words.slice(0, n).join(" ")];
+            if (hit && hit.length) return String(hit[0]);
+          }
+          return "";
+        }
+        document.getElementById("club-make").addEventListener("click", function () {
+          var status = document.getElementById("club-status");
+          var lines = document.getElementById("club-names").value.split(/[\n;,]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 200);
+          if (!lines.length) { status.textContent = "Paste at least one scientific name."; return; }
+          status.textContent = "Looking up names…";
+          loadNames().then(function (names) {
+            var keys = [], missing = [];
+            lines.forEach(function (l) { var k = lookUp(names, l); if (k) { if (keys.indexOf(k) < 0) keys.push(k); } else missing.push(l); });
+            if (!keys.length) { status.textContent = "None of these names is on a basinmap.org map yet."; return; }
+            var cap = document.getElementById("club-caption").value.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 80);
+            var q = "controls=layers" + (cap ? "&caption=" + encodeURIComponent(cap) : "");
+            var view = keys.length === 1 ? "/?species=" + keys[0] + "&" + q : keys.length <= 40 ? "/?species=" + keys.join(",") + "&" + q : "/?" + q + "#species=" + keys.join(",");
+            var ex = { id: "club", name: cap || "Our members' fish", view: view };
+            var embedView = withEmbed(view, ex);
+            document.getElementById("club-html").textContent = htmlCode(ex);
+            document.getElementById("club-wp").textContent = '[basinmap view="' + SITE + view + '" layout="responsive" title="' + (cap || "Our members' fish").replace(/"/g, "'") + '"]';
+            document.getElementById("club-url").textContent = SITE + embedView;
+            var box = document.getElementById("club-frame");
+            box.setAttribute("data-src", embedView);
+            box.setAttribute("data-title", ex.name);
+            box.innerHTML = "";
+            loader(box);
+            document.getElementById("club-out").hidden = false;
+            status.textContent = keys.length + " species found" + (missing.length ? "; not on any map yet: " + missing.join(", ") : "") + ".";
+          }).catch(function () { status.textContent = "Could not read the species names just now; try again in a moment."; });
         });
-        document.querySelectorAll(".frame-box").forEach(loader);
 
         // The example steered by buttons
         var CONTROLS = [

@@ -1398,3 +1398,11 @@ body.embed-compact .embed-layers { top: 2.4rem; }
 .dot-pick .tip-list a { color: inherit; text-decoration: underline; text-decoration-color: rgba(15, 30, 45, 0.35); }
 .dot-pick [data-dot-zoom] { margin-top: 0.35rem; }
 .dot-pick .maplibregl-popup-close-button { font-size: 1rem; padding: 0 0.35rem; }
+/* 2026-12-13: a club's caption in the embed bar */
+body.embed .embed-title-sub { font-weight: 400; color: var(--text-muted, #4b6173); }
+body.embed-compact.embed-captioned #embed-title { display: inline !important; }
+.share-caption { display: block; margin-top: 0.5rem; font-size: 0.88rem; }
+#share-embed-caption { width: 100%; }
+/* 2026-12-13: the site title goes home (the default map, no filters) */
+.brand-title .brand-home { color: inherit; text-decoration: none; }
+.brand-title .brand-home:hover, .brand-title .brand-home:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
