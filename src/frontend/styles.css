@@ -1339,6 +1339,12 @@ body.embed .records-away { display: none; }
 .hud-dotkey .mk-dot.ring { background: #fff !important; border-width: 2px; }
 .hud-dotkey .mk-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud-dotkey .mk-n { color: var(--text-muted, #4b6173); font-variant-numeric: tabular-nums; }
+/* 2026-12-14: species page links in the dot key and the embed bar */
+.hud-dotkey .mk-li { display: flex; align-items: center; gap: 0.3rem; }
+.hud-dotkey .mk-li > .mk-item { flex: 1 1 auto; min-width: 0; }
+.hud-dotkey .mk-page { flex: 0 0 auto; color: var(--accent, #0f766e); text-decoration: underline; font-size: 0.85em; white-space: nowrap; padding: 0 0.15rem; background: none; border: 0; cursor: pointer; font-family: inherit; }
+.hud-dotkey .mk-name-link { white-space: normal; color: inherit; text-decoration: underline; text-decoration-color: var(--accent, #0f766e); cursor: pointer; background: none; border: 0; padding: 0; font: inherit; text-align: left; }
+#embed-sp-page .embed-sp-link { color: var(--accent, #0f766e); text-decoration: underline; white-space: nowrap; }
 .hud-dotkey .mk-note { color: var(--text-muted, #4b6173); font-size: 0.7rem; margin-top: 0.25rem; }
 /* the taxon card's lineage */
 .taxon-lineage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.35rem; margin: 0 0 0.5rem; font-size: 0.8rem; }

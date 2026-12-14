@@ -4936,6 +4936,13 @@ function updateEmbedBar(): void {
       title.innerHTML = embedCompact ? escapeHtml(embedCaptionText) : `${escapeHtml(embedCaptionText)} <span class="embed-title-sub">· ${escapeHtml(short)}</span>`;
       title.setAttribute("title", what);
     } else title.textContent = what;
+    // 2026-12-14: a map of one species links to its species page
+    const one = state.selection && state.selection.kind === "species" && state.keyEntries.length === 1 ? state.keyEntries[0] : null;
+    let sp = getEl("embed-sp-page");
+    if (one && !embedCompact) {
+      if (!sp) { sp = document.createElement("span"); sp.id = "embed-sp-page"; title.insertAdjacentElement("afterend", sp); }
+      sp.innerHTML = speciesPageLinkHtml(one.key, "Species page ↗", "embed-sp-link");
+    } else if (sp) sp.remove();
   }
   const also = getEl("embed-also");
   if (also) {
@@ -7707,7 +7714,20 @@ function scheduleKeyInView(): void {
 let mapKeyFolded = false;
 try { mapKeyFolded = localStorage.getItem("bm.mapKeyFolded") === "1"; } catch (_err) { mapKeyFolded = false; }
 
-interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean }
+interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string }
+
+/** 2026-12-14: the species page on basinmap.org (embeds open it in a new tab). */
+function speciesPageHref(key: any): string {
+  return `${window.location.origin}/?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(key))}`;
+}
+
+/** A link to a species page: a new tab from an embed, the page in place on the site. */
+function speciesPageLinkHtml(key: any, text: string, cls: string): string {
+  if (!state.rowByKey.has(String(key))) return "";
+  return embedMode
+    ? `<a class="${cls}" href="${escapeHtml(speciesPageHref(key))}" target="_blank" rel="noopener" title="Species page on basinmap.org">${text}</a>`
+    : `<button type="button" class="link-btn ${cls}" data-sp-page="${escapeHtml(String(key))}" title="Open the species page">${text}</button>`;
+}
 
 /** What the dots mean now: the chosen taxon's species (letters), or families/genera, or one colour; then approved
  * observations and other maps' rings. Same reading as the key drawn under exported maps. */
@@ -7728,9 +7748,12 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
     title = `Dots: ${state.selection.label}`;
     const lettered = state.keyEntries.filter((k) => k.letter);
     const others = state.keyEntries.filter((k) => !k.letter);
-    for (const k of lettered) items.push({ colour: k.color, label: k.name, italic: true, count: n(k.count), letter: k.letter, action: `sp:${k.key}`, off: state.hiddenSpecies.has(k.key) });
+    // 2026-12-14: one species: nothing to hide it among, so no toggle; every species links to its page
+    const one = state.keyEntries.length === 1;
+    for (const k of lettered) items.push({ colour: k.color, label: k.name, italic: true, count: n(k.count), letter: k.letter,
+      action: one ? undefined : `sp:${k.key}`, off: !one && state.hiddenSpecies.has(k.key), page: String(k.key) });
     if (others.length) items.push({ colour: others[0].color, label: `${others.length} other species`, count: others.reduce((t, k) => t + n(k.count), 0) });
-    note = "Click a species to hide or show it.";
+    note = one ? "" : "Click a species to hide or show it; ↗ opens its page.";
   } else if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
     title = `Dots: by ${dotNoun(dots.mode, false)}${dots.counts && dots.counts.size ? " (records in view)" : ""}`;
     const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
@@ -7774,9 +7797,10 @@ function renderMapKey(): void {
     const dot = `<span class="mk-dot${it.ring ? " ring" : ""}" style="${it.ring ? `border-color:${escapeHtml(it.colour)}` : `background:${escapeHtml(it.colour)}`}">${it.letter ? escapeHtml(it.letter) : ""}</span>`;
     const name = `<span class="mk-name">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}</span>`;
     const count = it.count !== undefined ? `<span class="mk-n">${escapeHtml(it.count.toLocaleString("en-US"))}</span>` : "";
-    return it.action
-      ? `<li><button type="button" class="mk-item${it.off ? " off" : ""}${it.active ? " active" : ""}" data-mk="${escapeHtml(it.action)}" aria-pressed="${it.off ? "false" : "true"}">${dot}${name}${count}</button></li>`
-      : `<li><span class="mk-item">${dot}${name}${count}</span></li>`;
+    const page = it.page ? speciesPageLinkHtml(it.page, it.action ? "↗" : "Species page ↗", "mk-page") : "";
+    if (it.action) return `<li class="mk-li"><button type="button" class="mk-item${it.off ? " off" : ""}${it.active ? " active" : ""}" data-mk="${escapeHtml(it.action)}" aria-pressed="${it.off ? "false" : "true"}">${dot}${name}${count}</button>${page}</li>`;
+    if (it.page) return `<li class="mk-li"><span class="mk-item">${dot}${speciesPageLinkHtml(it.page, it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label), "mk-name mk-name-link")}${count}</span>${page}</li>`;
+    return `<li><span class="mk-item">${dot}${name}${count}</span></li>`;
   };
   box.innerHTML = `<div class="mk-head"><span>${escapeHtml(m.title)}</span>
       <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!mapKeyFolded}" title="${mapKeyFolded ? "Show the key" : "Fold the key away"}">${mapKeyFolded ? "+" : "–"}</button></div>
