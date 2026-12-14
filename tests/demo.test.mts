@@ -46,3 +46,18 @@ test("the tour setting in embed links (2026-12-13)", async () => {
   assert.equal(D.withDemo("https://basinmap.org/?d=x&demo=1", ""), "https://basinmap.org/?d=x", "button: no parameter");
   assert.equal(D.withDemo("https://basinmap.org/?d=x", "0"), "https://basinmap.org/?d=x&demo=0");
 });
+
+test("conservation and science maps: the tour says how to read the colours (2026-12-13)", async () => {
+  const D = await import("../src/frontend/demo.ts");
+  const base = { mapTitle: "Killifish", caption: "", layerMonthly: false, monthName: "", rainfall: "monthly" as const,
+    taxonLabel: "", taxonKind: "", taxonFromMap: false, firstGenus: "", overlays: [] as string[] };
+  const t = D.demoSteps({ ...base, layerLabel: "Threatened-species records (CR/EN/VU)", layerId: "threatened_count" });
+  assert.match(t[1].caption, /records GBIF already publishes/);
+  assert.equal(t[1].ms, 8000);
+  assert.ok(!t.some((s: any) => s.id === "rain"), "the map's own colouring, not rainfall");
+  const g = D.demoSteps({ ...base, layerLabel: "Few GBIF records", layerId: "sparse_records" });
+  assert.match(g[1].caption, /not sampled, not that the fish is absent/);
+  const sp = D.demoSteps({ ...base, layerLabel: "the year it was first recorded in each basin", layerId: "spread", taxonLabel: "Channa argus", taxonKind: "species", taxonFromMap: true });
+  assert.match(sp[1].caption, /coloured by the year it was first recorded/);
+  assert.match(sp[2].caption, /^The dots are Channa argus;/);
+});

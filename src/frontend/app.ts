@@ -914,6 +914,43 @@ function demoReplayHref(): string {
   }
 }
 
+/** 2026-12-13: Cite in every embed's bar: the citation for this view (release, GBIF DOI, sources, date), to copy. */
+function addCiteButton(bar: Element): void {
+  if (embedCompact) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "embed-cite-btn";
+  btn.className = "embed-tour-btn embed-cite-btn";
+  btn.textContent = "Cite";
+  btn.title = "How to cite this map";
+  btn.setAttribute("aria-expanded", "false");
+  const panel = document.createElement("div");
+  panel.id = "embed-cite";
+  panel.className = "embed-layers embed-cite hidden";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Cite this map");
+  const open = (on: boolean) => {
+    panel.classList.toggle("hidden", !on);
+    btn.setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    const text = citationText(state.manifest, state.dataset ? state.dataset.title : "", fullMapUrl(viewLink(false)), isoDate(new Date()));
+    panel.innerHTML = `<div class="embed-layers-head"><strong>Cite this map</strong><button type="button" class="btn btn-small btn-ghost" data-cite="close" aria-label="Close">✕</button></div>
+      <pre class="embed-cite-text">${escapeHtml(text)}</pre>
+      <p class="muted-note">The GBIF download DOI identifies the exact records behind this release.</p>
+      <button type="button" class="btn btn-small" data-cite="copy">Copy</button> <span class="muted-note" data-cite="status" aria-live="polite"></span>`;
+    panel.querySelector('[data-cite="close"]')?.addEventListener("click", () => open(false));
+    panel.querySelector('[data-cite="copy"]')?.addEventListener("click", async () => {
+      const st = panel.querySelector('[data-cite="status"]');
+      try { await navigator.clipboard.writeText(text); if (st) st.textContent = "Copied."; } catch (_err) { if (st) st.textContent = "Select the text above to copy it."; }
+    });
+  };
+  btn.addEventListener("click", () => open(panel.classList.contains("hidden")));
+  const doi = bar.querySelector("#embed-doi");
+  if (doi && doi.nextSibling) bar.insertBefore(btn, doi.nextSibling);
+  else bar.appendChild(btn);
+  bar.parentElement?.appendChild(panel);
+}
+
 /** 2026-12-13: the ▶ Tour button in every embed's bar (off until pressed; demo= links play by themselves). */
 function addTourButton(bar: Element): void {
   if (embedCompact || demoButtonOff(location.search)) return; // demo=0: the embed's owner switched it off
@@ -968,7 +1005,12 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   const metricSel = getEl("select-metric") as HTMLSelectElement | null;
   const have = metricSel ? [...metricSel.options].map((o) => o.value) : [];
   const mm = selectedMonthly();
-  const layerOn = metricById(state.selectedMetric).kind !== "none" || Boolean(mm);
+  const riskOn = state.trace.kind === "risk";
+  const layerOn = metricById(state.selectedMetric).kind !== "none" || Boolean(mm) || state.spread.on || riskOn;
+  // spread over time and the downstream trace colour the basins too (2026-12-13)
+  const layerLabel = state.spread.on ? "the year it was first recorded in each basin" : riskOn ? "the river basins downstream of its records"
+    : layerOn ? displayMetric().label : "";
+  const layerId = state.spread.on ? "spread" : riskOn ? "risk" : mm ? "" : state.selectedMetric;
   const rainfall = have.includes("month_precip") ? "monthly" : have.includes("env_precip_mm") ? "annual" : "none";
   let entry: any = null;
   if (spec.taxon) {
@@ -1005,9 +1047,9 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   });
   const steps = demoSteps({
     mapTitle: state.dataset ? shortTitle(state.dataset.title) : "basinmap.org", caption: embedCaptionText,
-    layerLabel: layerOn ? displayMetric().label : "", layerMonthly: Boolean(mm && mm.kind === "monthly"), monthName: MONTH_NAMES[state.monthIndex] || "",
+    layerLabel, layerId, layerMonthly: Boolean(mm && mm.kind === "monthly" && !state.spread.on && !riskOn), monthName: MONTH_NAMES[state.monthIndex] || "",
     rainfall: rainfall as any, taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "group" : entry.kind) : "",
-    taxonFromMap, firstGenus, overlays,
+    taxonFromMap, firstGenus: state.spread.on || riskOn ? "" : firstGenus, overlays,
   });
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
@@ -4751,6 +4793,7 @@ function setupEmbed(): void {
       + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener">Open full map ↗</a>`;
     viewport.appendChild(bar);
     addTourButton(bar); // 2026-12-13: ▶ Tour in every embed
+    addCiteButton(bar); // 2026-12-13: Cite in every embed
     embedLayers = hasLayerControls(location.search); // 2026-12-13
     if (embedLayers) {
       document.body.classList.add("embed-layer-controls");

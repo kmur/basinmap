@@ -358,7 +358,9 @@ button opens [`/embed.html`](https://basinmap.org/embed.html): the plugin downlo
 instructions, and live examples to copy (a whole map, one genus, basins coloured by species richness, one region,
 the basin at a point, a genus map visitors can re-colour, the compact version, the full site in a frame, and a map steered by buttons on your own page), a guided tour (a ▶ Tour button in every embed, or `demo=1` / `demo=genus:Apistogramma` to play it by itself,
 `demo=0` to switch it off: the map shows its layers, a group, single records and a basin's species list step by step
-until a visitor takes over; it works on the full site too), several groups in one link (`taxon=family:A,genus:B`),
+until a visitor takes over; it works on the full site too), several groups in one link (`taxon=family:A,genus:B`), a Cite button in every embed, sections for conservation
+(threatened species, an invasion's spread and the rivers downstream, introduced species) and science (survey gaps,
+first records per basin),
 plus a section for aquarium clubs:
 species of the month, a biotope tank, a "never release" map and a box that turns a members' species list into a map.
 Embeds can carry a caption (`caption=`) in their top bar.

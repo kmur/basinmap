@@ -73,6 +73,8 @@
         <strong>On this page</strong>
         <ul>
           <li><a href="#clubs">For aquarium clubs</a></li>
+          <li><a href="#conservation">For conservation</a></li>
+          <li><a href="#science">For science</a></li>
           <li><a href="#resources">Downloads and links</a></li>
           <li><a href="#start">Get the code for any view</a></li>
           <li><a href="#examples">Examples to copy</a></li>
@@ -122,6 +124,14 @@ Jordanella floridae</textarea>
           </details>
         </div>
       </div>
+
+      <h2 id="conservation">For conservation</h2>
+      <p>Maps for a conservation group, a watershed council or a report: which river basins hold threatened fishes, where an introduced species has spread and which rivers it could reach next. For threatened species, the dots are records GBIF already publishes; basinmap.org rounds to about 10 km only the positions it publishes itself (observations submitted here), and marks sensitive species with a badge. Native and introduced ranges are kept apart: a basin counts a species as introduced only where its records say so, and species pages add the country's GRIIS checklist. Each map's <strong>▶ Tour</strong> explains how to read it, and <strong>Cite</strong> gives a citation with the GBIF download DOI.</p>
+      <div id="conservation-list"></div>
+
+      <h2 id="science">For science</h2>
+      <p>Maps for a paper, a thesis, a grant application or a lab page: where sampling is thin, and how the record of a species built up over time. A map shows where a species has been <em>recorded</em>, not everywhere it lives: an empty basin is often an unsampled one. <strong>Cite</strong> in every embed gives the map, its release, the GBIF download DOI (which identifies the exact records), the basin and name sources and the date. On the full site each basin and species has a report with tables, and records can be downloaded as CSV.</p>
+      <div id="science-list"></div>
 
       <h2 id="resources">Downloads and links</h2>
       <div class="resources">
@@ -402,6 +412,28 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
             tall: true, name: "Tropical aquarium fish in the wild in Florida", text: "Plecos (suckermouth armoured catfishes, family Loricariidae) from the catfish map, with every cichlid, gourami, snakehead and characin record overlaid (ov=, up to four maps, each in its own ring colour), over river basins coloured by their January air temperature (m=month_air_temp&mo=1), with the colours stretched over January alone (ms=month) so the mild south stands apart from the colder centre and north. None of these groups is native to Florida, so every dot is an introduced fish; many came from home aquariums and from the ornamental fish farms of South Florida. Compare the dots with the winter colours: tropical fish released where winters are mild can survive and spread. Florida's native catfishes and livebearers are left out on purpose. Visitors can step through the months with Layers. For your own area, change v= (longitude, latitude, zoom) and check which groups are native there.",
             wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=month_air_temp&mo=1&ms=month&lvl=06&op=basins:80&controls=layers&v=-83.3,27.8,6.2&caption=Never%20release%20aquarium%20fish%20or%20plants" height="900" title="Tropical aquarium fish in the wild in Florida"]' }
         ];
+        var CONS_EXAMPLES = [
+          { id: "cons-threatened", title: "Threatened killifishes of tropical Africa", tags: "Fill the width · m=threatened_count", view: "/?dataset=default&m=threatened_count&controls=layers&v=12,1.5,3.5",
+            name: "Threatened killifishes of tropical Africa", text: "River basins coloured by records of killifish species listed as threatened (IUCN Critically Endangered, Endangered or Vulnerable). Many killifishes live in a handful of small forest streams, so a single basin can hold most of a species' records. The tour explains how to read the colours.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=default&m=threatened_count&controls=layers&v=12,1.5,3.5" layout="responsive" title="Threatened killifishes of tropical Africa"]' },
+          { id: "cons-spread", title: "Northern snakehead in the eastern United States: first records by year", tags: "Fill the width · taxon=species:… · sp=all", view: "/?dataset=invasive-watch&taxon=species:Channa%20argus&sp=all&controls=layers&v=-80,38.5,5.2",
+            name: "Northern snakehead in the eastern United States: first records by year", text: "The northern snakehead (Channa argus) is native to East Asia and introduced in the United States. Basins are coloured by the year it was first recorded in each (sp=all), so the colours show where it was found first and where since; a late year can be a late survey rather than a late arrival.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&taxon=species:Channa%20argus&sp=all&controls=layers&v=-80,38.5,5.2" layout="responsive" title="Northern snakehead in the eastern United States: first records by year"]' },
+          { id: "cons-risk", title: "Rivers downstream of introduced snakeheads", tags: "Fill the width · taxon=species:… · rk=intro", view: "/?dataset=invasive-watch&taxon=species:Channa%20argus&rk=intro&controls=layers&v=-77.3,39.1,7",
+            name: "Rivers downstream of introduced snakeheads", text: "The same species around the Potomac, with the basins downstream of its records stated as introduced traced along the rivers (rk=intro): the waters it could reach next without being moved by people. rk=all traces downstream of every record.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&taxon=species:Channa%20argus&rk=intro&controls=layers&v=-77.3,39.1,7" layout="responsive" title="Rivers downstream of introduced snakeheads"]' },
+          { id: "cons-introduced", title: "Cichlids stated as introduced, by river basin", tags: "Fill the width · m=introduced_species", view: "/?dataset=cichlidae&m=introduced_species&controls=layers&v=-20,15,1.7",
+            name: "Cichlids stated as introduced, by river basin", text: "River basins coloured by the number of cichlid species whose records are stated as introduced by their publishers: tilapias and others moved for fish farming, the aquarium trade and sport. Many records do not say whether a fish is native or introduced, so a pale basin is not proof that its cichlids are native.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&m=introduced_species&controls=layers&v=-20,15,1.7" layout="responsive" title="Cichlids stated as introduced, by river basin"]' }
+        ];
+        var SCI_EXAMPLES = [
+          { id: "sci-gaps", title: "Where to survey next: characins of South America", tags: "Tall · m=sparse_records", view: "/?dataset=characiformes&m=sparse_records&controls=layers&v=-60,-14,3.2", tall: true,
+            name: "Where to survey next: characins of South America", text: "River basins banded by how few GBIF records of characins (tetras, piranhas and their relatives) they hold, with unsampled basins next to well-sampled ones outlined as gaps. A starting point for planning fieldwork or a grant: the tour explains that an empty basin means not sampled, not absent.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=characiformes&m=sparse_records&controls=layers&v=-60,-14,3.2" height="900" title="Where to survey next: characins of South America"]' },
+          { id: "sci-firstyear", title: "When each basin first recorded a species: the blackspotted topminnow", tags: "Fill the width · taxon=species:… · sp=all", view: "/?dataset=default&taxon=species:Fundulus%20olivaceus&sp=all&controls=layers&v=-88.5,34,5",
+            name: "When each basin first recorded a species: the blackspotted topminnow", text: "Fundulus olivaceus, a native killifish of the southeastern United States, with each basin coloured by the year of its first record there. For a native species this shows the history of sampling rather than spread: where collecting began, and which basins were only reached recently.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Fundulus%20olivaceus&sp=all&controls=layers&v=-88.5,34,5" layout="responsive" title="When each basin first recorded a species: the blackspotted topminnow"]' }
+        ];
         function renderExample(ex, list) {
           var d = document.createElement("div");
           d.className = "example";
@@ -420,6 +452,8 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           list.appendChild(d);
         }
         CLUB_EXAMPLES.forEach(function (ex) { renderExample(ex, document.getElementById("club-list")); });
+        CONS_EXAMPLES.forEach(function (ex) { renderExample(ex, document.getElementById("conservation-list")); });
+        SCI_EXAMPLES.forEach(function (ex) { renderExample(ex, document.getElementById("science-list")); });
         EXAMPLES.forEach(function (ex) { renderExample(ex, document.getElementById("example-list")); });
         document.querySelectorAll(".frame-box:not(#club-frame)").forEach(loader);
 

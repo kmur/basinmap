@@ -1436,3 +1436,7 @@ body.embed #hud-legend .legend-sub { font-size: 0.66rem; }
 body.embed .embed-tour-btn { display: inline-block; border: 1px solid var(--accent, #0b5f8a); background: #fff; color: var(--accent, #0b5f8a); border-radius: 4px; font: inherit; font-weight: 600; padding: 0 0.45rem; cursor: pointer; }
 body.embed .embed-tour-btn:hover, body.embed .embed-tour-btn:focus-visible { background: var(--accent, #0b5f8a); color: #fff; }
 body.embed-preview .embed-tour-btn { display: none !important; }
+/* 2026-12-13: Cite in embeds */
+body.embed .embed-cite-btn { margin-left: 0.15rem; }
+.embed-cite { width: min(460px, calc(100% - 3.6rem)); }
+.embed-cite-text { white-space: pre-wrap; font-size: 0.75rem; background: #f3f6f8; border-radius: 6px; padding: 0.5rem; margin: 0.3rem 0; max-height: 40vh; overflow: auto; }

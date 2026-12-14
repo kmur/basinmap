@@ -67,6 +67,7 @@ export interface DemoOptions {
   caption: string; // the embed's caption, if any
   layerLabel: string; // the colouring already on the map ("" when outlines)
   layerMonthly: boolean; // that colouring is a monthly one (the tour presses Play)
+  layerId?: string; // its id, for a note on how to read it (LAYER_NOTES)
   monthName: string; // its month
   rainfall: "monthly" | "annual" | "none"; // what the tour can show when the map has no colouring
   taxonLabel: string; // the map's group, or the one the tour picks ("" when none)
@@ -75,6 +76,17 @@ export interface DemoOptions {
   firstGenus: string; // a genus from the key to show alone for a moment ("" to skip)
   overlays: string[]; // names of the maps overlaid
 }
+
+/** 2026-12-13: how to read a colouring, for conservation and science maps: the caveat that matters. */
+export const LAYER_NOTES: Record<string, string> = {
+  threatened_count: "These are records of species listed as threatened (IUCN CR, EN, VU). The dots are records GBIF already publishes; basinmap.org rounds only positions it publishes itself.",
+  introduced_species: "Introduced as stated by each record's publisher; many records do not say, so a pale basin is not proof that the fishes there are native.",
+  introduced_count: "Introduced as stated by each record's publisher; many records do not say, so a pale basin is not proof that the fishes there are native.",
+  sparse_records: "Basins with few or no records are survey gaps: an empty basin means not sampled, not that the fish is absent.",
+  species_count: "Counts depend on how much each basin was sampled: compare with the records layer before calling a basin a hotspot.",
+  spread: "Early years show where it was first recorded, recent ones where it has been found since; gaps can be gaps in sampling.",
+  risk: "The trace follows the rivers downstream from the records: the basins it could reach next by water.",
+};
 
 /**
  * 2026-12-13: a tour of this map as it is: it keeps the map's view, colouring and group, shows them off (Play for a
@@ -86,7 +98,9 @@ export function demoSteps(o: DemoOptions): DemoStep[] {
   const what = o.caption ? `${o.caption}: ` : "";
   steps.push({ id: "intro", ms: 5000, caption: `${what}${what ? "every" : "Every"} dot is a GBIF record on the ${o.mapTitle} map; the lines are river basins.` });
   if (o.layerLabel) {
-    steps.push({ id: "layer", ms: 5000, caption: `The basins are coloured by ${o.layerLabel.charAt(0).toLowerCase()}${o.layerLabel.slice(1)}; the legend reads the colours. Layers has rainfall, forest, elevation and more.` });
+    const note = o.layerId ? LAYER_NOTES[o.layerId] : "";
+    steps.push({ id: "layer", ms: note ? 8000 : 5000, caption: `The basins are coloured by ${o.layerLabel.charAt(0).toLowerCase()}${o.layerLabel.slice(1)}. `
+      + (note || "The legend reads the colours; Layers has rainfall, forest, elevation and more.") });
     if (o.layerMonthly) steps.push({ id: "play", ms: 13000, caption: `Play steps through the year, a month a second, from ${o.monthName || "January"}: watch where the colours change with the seasons.` });
   } else if (o.rainfall !== "none") {
     steps.push({ id: "rain", ms: 5000, caption: "Colour the basins by a layer: here annual rainfall. Layers has temperature, forest, elevation and more." });
