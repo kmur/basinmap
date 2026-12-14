@@ -1058,7 +1058,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     mapTitle: state.dataset ? shortTitle(state.dataset.title) : "basinmap.org", caption: embedCaptionText,
     layerLabel, layerId, layerMonthly: Boolean(mm && mm.kind === "monthly" && !state.spread.on && !riskOn), layerSeason: Boolean(mm && mm.kind === "season" && !state.spread.on && !riskOn), monthName: MONTH_NAMES[state.monthIndex] || "",
     rainfall: rainfall as any, taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "group" : entry.kind) : "",
-    taxonFromMap, firstGenus: state.spread.on || riskOn ? "" : firstGenus, overlays,
+    taxonFromMap, firstGenus: state.spread.on || riskOn ? "" : firstGenus, overlays, placeNote: embedTourAt ? embedTourText : "",
   });
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
@@ -1160,7 +1160,9 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         });
         const best = pts[pickTourDot(dots)];
         const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
-        if (best) map.flyTo({ center: best.geometry.coordinates, zoom: Math.max(map.getZoom(), recordsZoom + 0.6), duration: 3000 });
+        // 2026-12-14: a place named in the link (tb=) wins over the tour's own pick
+        const target = embedTourAt ? embedTourAt : best ? best.geometry.coordinates : null;
+        if (target) map.flyTo({ center: target, zoom: Math.max(map.getZoom(), recordsZoom + 0.6), duration: 3000 });
         await demoSleep(3200);
         await demoIdle(map, 5000);
         if (!alive()) return;
@@ -1185,7 +1187,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         // 2026-12-14: the basin around here holding most of the map's records, not whatever lies under the centre
         // (a shoreline sliver of a lake basin, say)
         const ctr = map.getCenter();
-        const at = tourBasinNear(map) || [ctr.lng, ctr.lat];
+        const at = embedTourAt ? [embedTourAt[0], embedTourAt[1]] : tourBasinNear(map) || [ctr.lng, ctr.lat];
         if (await openBasinAt(at[0], at[1])) setTimeout(() => demoReveal("basin-scalars"), 400);
       } else if (step.id === "back") {
         // the map as it was: view, colouring and month
@@ -4764,6 +4766,8 @@ function viewLink(withReport: boolean, embed?: boolean): string {
   if (embed && embedCompact) v.compact = true; // 2026-12-13
   if (embed && embedLayers) v.layerControls = true; // 2026-12-13
   if (embed && embedCaptionText) v.caption = embedCaptionText; // 2026-12-13
+  if (embed && embedTourAt) v.tourAt = embedTourAt; // 2026-12-14
+  if (embed && embedTourText) v.tourText = embedTourText;
   const q = encodeView(v);
   return `${window.location.origin}${window.location.pathname}${q ? `?${q}` : ""}`;
 }
@@ -4776,6 +4780,8 @@ const EMBED_CLIMATE_METRIC = "env_air_temp_c";
 let embedCompact = false;
 let embedLayers = false;
 let embedCaptionText = ""; // 2026-12-13: caption=...
+let embedTourAt: number[] | null = null; // 2026-12-14: tb=lon,lat: the tour's place
+let embedTourText = ""; // 2026-12-14: tt=: what the tour says there
 
 /**
  * 2026-12-13: controls=layers: a Layers button in the embed bar opens a panel holding the site's own "Colour basins by"
@@ -4843,6 +4849,11 @@ function setupEmbed(): void {
   // 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: the map, its dot key, the full-map link and the credit
   embedCompact = isCompactEmbed(location.search);
   embedCaptionText = embedCaption(location.search); // 2026-12-13: a club's caption leads the top bar
+  {
+    const tv = parseView(location.search, "");
+    embedTourAt = tv.tourAt || null;
+    embedTourText = tv.tourText || "";
+  }
   if (embedCaptionText) document.body.classList.add("embed-captioned");
   // 2026-12-13: preview=1, for the link-preview pictures (scripts/make_previews.py): no buttons, just the map and its credits
   if (new URLSearchParams(location.search).get("preview") === "1") document.body.classList.add("embed-preview");

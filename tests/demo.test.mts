@@ -119,3 +119,16 @@ test("a season colouring: the tour shows rainfall by month with Play (2026-12-14
   assert.ok(ids.indexOf("rainmonth") > ids.indexOf("layer"));
   assert.ok(!demoSteps({ ...base, layerSeason: false }).some((s) => s.id === "rainmonth"));
 });
+
+test("a tour place and text from the link (tb=, tt=) (2026-12-14)", async () => {
+  const V = await import("../src/frontend/viewstate.ts");
+  const v: any = V.parseView("?embed=1&tb=-115.83,33.5&tt=Salt%20Creek%3A%20pupfish%20<b>", "2026-12-14");
+  assert.deepEqual(v.tourAt, [-115.83, 33.5]);
+  assert.equal(v.tourText, "Salt Creek: pupfish b");
+  assert.match(V.encodeView(v), /tb=-115\.83,33\.5/);
+  assert.equal((V.parseView("?tb=-115.83,33.5", "2026-12-14") as any).tourAt, undefined); // embeds only
+  assert.equal((V.parseView("?embed=1&tb=500,10", "2026-12-14") as any).tourAt, undefined);
+  const steps = demoSteps({ mapTitle: "M", caption: "", layerLabel: "", layerMonthly: false, monthName: "", rainfall: "none",
+    taxonLabel: "", taxonKind: "", taxonFromMap: false, firstGenus: "", overlays: [], placeNote: "Salt Creek: pupfish." });
+  assert.match(steps.find((s) => s.id === "records")!.caption, /^Salt Creek: pupfish\./);
+});

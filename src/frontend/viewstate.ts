@@ -41,6 +41,8 @@ export interface ViewState {
   compact?: boolean; // 2026-12-13: the compact embed for a narrow side panel (only with embed)
   layerControls?: boolean; // 2026-12-13: controls=layers, a Layers button in the embed (only with embed)
   caption?: string; // 2026-12-13: a club's caption in the embed's top bar (only with embed)
+  tourAt?: number[]; // 2026-12-14: tb=lon,lat: where the tour zooms in and which basin it opens (only with embed)
+  tourText?: string; // 2026-12-14: tt=: what the tour says there
   dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
   dotsOnly?: string; // only this family or genus
   place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
@@ -108,6 +110,8 @@ export function encodeView(v: ViewState): string {
   if (v.embed && v.compact) add("compact", "1");
   if (v.embed && v.layerControls) add("controls", "layers");
   if (v.embed && v.caption) add("caption", v.caption);
+  if (v.embed && v.tourAt) add("tb", `${round(v.tourAt[0], 4)},${round(v.tourAt[1], 4)}`);
+  if (v.embed && v.tourText) add("tt", v.tourText);
   if (v.camera) {
     const c = v.camera;
     const parts = [round(c.lng, 4), round(c.lat, 4), round(c.zoom, 2)];
@@ -133,6 +137,10 @@ export function parseView(search: string, today: string): ViewState {
   if (v.embed) {
     const cap = String(p.get("caption") || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
     if (cap) v.caption = cap;
+    const tb = /^(-?\d{1,3}(?:\.\d+)?),(-?\d{1,2}(?:\.\d+)?)$/.exec(String(p.get("tb") || ""));
+    if (tb && Math.abs(Number(tb[1])) <= 180 && Math.abs(Number(tb[2])) <= 85) v.tourAt = [Number(tb[1]), Number(tb[2])];
+    const tt = String(p.get("tt") || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 220);
+    if (tt) v.tourText = tt;
   }
   const report = p.get("report");
   if (report === "basin" || report === "country" || report === "countries" || report === "species" || report === "maps") {

@@ -105,6 +105,7 @@ export interface DemoOptions {
   taxonFromMap: boolean; // the group came with the map (the tour does not change it)
   firstGenus: string; // a genus from the key to show alone for a moment ("" to skip)
   overlays: string[]; // names of the maps overlaid
+  placeNote?: string; // 2026-12-14: tt=: what the tour says at the place the link names (tb=)
 }
 
 /** 2026-12-13: how to read a colouring, for conservation and science maps: the caveat that matters. */
@@ -148,8 +149,14 @@ export function demoSteps(o: DemoOptions): DemoStep[] {
   if (o.overlays.length) {
     steps.push({ id: "overlays", ms: 5500, caption: `Rings are records from other maps laid over this one: ${o.overlays.join(", ")}.` });
   }
-  steps.push({ id: "records", ms: 7000, caption: "Zoom in to see single records, and click one for who recorded it, when, and its GBIF page." });
-  steps.push({ id: "basin", ms: 7000, caption: "Click a river basin for its species list, climate and a printable report." });
+  if (o.placeNote) {
+    // 2026-12-14: the link names a place and says why it matters
+    steps.push({ id: "records", ms: 9000, caption: `${o.placeNote} Click a dot for who recorded it, when, and its GBIF page.` });
+    steps.push({ id: "basin", ms: 7000, caption: "Its river basin: the species recorded there, the climate, and a printable report." });
+  } else {
+    steps.push({ id: "records", ms: 7000, caption: "Zoom in to see single records, and click one for who recorded it, when, and its GBIF page." });
+    steps.push({ id: "basin", ms: 7000, caption: "Click a river basin for its species list, climate and a printable report." });
+  }
   steps.push({ id: "back", ms: 3000, caption: "Back to where we started." });
   steps.push({ id: "end", ms: 0, caption: "Your turn: zoom, click dots and basins, and try the Layers button." });
   return steps;
