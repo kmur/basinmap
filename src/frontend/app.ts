@@ -3662,6 +3662,10 @@ function populateBasinControls(manifest: ReleaseManifest): void {
   } catch (_err) {
     saved = "auto";
   }
+  // 2026-12-14: a level in the link (lvl=) wins over this browser's saved choice
+  let linked = "";
+  try { linked = new URLSearchParams(window.location.search).get("lvl") || ""; } catch (_err) { linked = ""; }
+  if (linked === "auto" || levels.some((l) => l.key === linked)) saved = linked;
   state.levelMode = saved === "auto" || levels.some((l) => l.key === saved) ? saved : "auto";
   levelSel.value = state.levelMode;
 }
@@ -6816,7 +6820,9 @@ function syncMapFiltersAndLayers(): void {
 
     state.levelRanges = levelZoomRanges(metricLevels(), metricLevelMode());
     for (const levelKey of Object.keys(state.levelLayers)) {
-      const range = state.levelRanges[levelKey] || [0, 24];
+      // 2026-12-14: a level the colouring cannot use (monthly values exist on Levels 3 and 6 only) is hidden; it used
+      // to stay drawn on top in grey, e.g. Level 8 over a monthly temperature map
+      const range = state.levelRanges[levelKey] || (Object.keys(state.levelRanges).length ? [0, 0] : [0, 24]);
       const shown = state.showBasins && range[1] > range[0];
       const entry = state.levelLayers[levelKey];
       for (const layerId of [...entry.fill, ...entry.outline]) {
