@@ -28,6 +28,11 @@ export function parseDemo(search: string): { taxon: DemoTaxon | null } | null {
   return { taxon: KINDS.includes(kind) && /^[A-Za-z][A-Za-z .-]*$/.test(label) ? { kind, label } : null };
 }
 
+/** 2026-12-14: demo=story (the Stories page): the story's own steps, without the general how-to steps. */
+export function demoIsStory(search: string): boolean {
+  return new URLSearchParams(search || "").get("demo") === "story";
+}
+
 /** Whether an embed's owner switched the ▶ Tour button off (demo=0). */
 export function demoButtonOff(search: string): boolean {
   const v = new URLSearchParams(search || "").get("demo");
@@ -194,6 +199,7 @@ export interface DemoOptions {
   firstGenus: string; // a genus from the key to show alone for a moment ("" to skip)
   overlays: string[]; // names of the maps overlaid
   placeNote?: string; // 2026-12-14: tt=: what the tour says at the place the link names (tb=)
+  story?: boolean; // 2026-12-14: a story tour (demo=story): no general how-to steps (demoIsStory)
 }
 
 /** 2026-12-13: how to read a colouring, for conservation and science maps: the caveat that matters. */
@@ -223,16 +229,17 @@ export function demoSteps(o: DemoOptions): DemoStep[] {
     if (o.layerMonthly) steps.push({ id: "play", ms: 13000, caption: `Play steps through the year, a month a second, from ${o.monthName || "January"}: watch where the colours change with the seasons.` });
     // 2026-12-14: a season count comes from the months: show them, switched to rainfall by month with Play
     if (o.layerSeason && o.rainfall === "monthly") steps.push({ id: "rainmonth", ms: 15500, caption: "The months behind those colours: rainfall by month from January, with Play stepping through the year. Watch the rains arrive and leave: where they leave for months, pools dry out." });
-  } else if (o.rainfall !== "none") {
+  } else if (o.rainfall !== "none" && !o.story) {
     steps.push({ id: "rain", ms: 5000, caption: "Colour the basins by a layer: here annual rainfall. Layers has temperature, forest, elevation and more." });
     if (o.rainfall === "monthly") steps.push({ id: "rainmonth", ms: 13000, caption: "Or by month: rainfall in January, then Play steps through the year to show the wet and dry seasons." });
   }
-  if (o.taxonLabel) {
+  // a story keeps its own group and leaves out picking one and the key how-to
+  if (o.taxonLabel && !(o.story && !o.taxonFromMap)) {
     const name = o.taxonKind === "species" || o.taxonKind === "group" ? o.taxonLabel : `${o.taxonLabel} (${o.taxonKind})`;
     steps.push({ id: "taxon", ms: 5500, caption: o.taxonFromMap
       ? `The dots are ${name}; the key names each colour.`
       : `Pick a species, genus or family: here ${name}. The key names each colour.` });
-    if (o.firstGenus) steps.push({ id: "isolate", ms: 5000, caption: `Click a name in the key to show it alone: here ${o.firstGenus}. Click again to bring the others back.` });
+    if (o.firstGenus && !o.story) steps.push({ id: "isolate", ms: 5000, caption: `Click a name in the key to show it alone: here ${o.firstGenus}. Click again to bring the others back.` });
   }
   if (o.overlays.length) {
     steps.push({ id: "overlays", ms: 5500, caption: `Rings are records from other maps laid over this one: ${o.overlays.join(", ")}.` });
@@ -243,7 +250,7 @@ export function demoSteps(o: DemoOptions): DemoStep[] {
     steps.push({ id: "basin", ms: 7000, caption: "Its river basin: the species recorded there, the climate, and a printable report." });
   } else {
     steps.push({ id: "records", ms: 7000, caption: "Zoom in to see single records, and click one for who recorded it, when, and its GBIF page." });
-    steps.push({ id: "basin", ms: 7000, caption: "Click a river basin for its species list, climate and a printable report." });
+    if (!o.story) steps.push({ id: "basin", ms: 7000, caption: "Click a river basin for its species list, climate and a printable report." });
   }
   steps.push({ id: "back", ms: 3000, caption: "Back to where we started." });
   steps.push({ id: "end", ms: 0, caption: "Your turn: zoom, click dots and basins, and try the Layers button." });

@@ -144,7 +144,7 @@ import {
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { genusCommonName } from "./commonnames.js";
-import { busiestGenus, demoButtonOff, demoSteps, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
+import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
@@ -895,15 +895,46 @@ function demoBox(): HTMLElement | null {
   return el;
 }
 
+// 2026-12-14: Pause / Next while a tour plays (the visitor reads at their own pace; Next while paused steps by hand)
+let demoPaused = false;
+let demoSkips = 0;
+let demoMonthPlaying = false; // the tour is pressing Play on the months (paused with the tour)
+
 function demoCaption(text: string, n: number, total: number, done: boolean): void {
   const el = demoBox();
   if (!el) return;
-  el.innerHTML = `<span class="demo-step">${done ? "Demo" : `${n} / ${total}`}</span><span class="demo-text">${escapeHtml(text)}</span>`
-    + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">✕</button>`
-      : `<button type="button" class="btn btn-small btn-ghost" data-demo="stop">Stop</button>`);
+  el.classList.toggle("demo-done", done);
+  // the buttons come first, so they stay in one place whatever the caption says
+  el.innerHTML = `<span class="demo-step">${done ? "Demo" : `${n} / ${total}`}</span>`
+    + (done ? "" : `<span class="demo-ctl"><button type="button" class="btn btn-small btn-ghost" data-demo="pause" aria-pressed="${demoPaused}">${demoPaused ? "▶ Resume" : "❚❚ Pause"}</button>`
+      + `<button type="button" class="btn btn-small btn-ghost" data-demo="next">Next ›</button>`
+      + `<button type="button" class="btn btn-small btn-ghost" data-demo="stop">Stop</button></span>`)
+    + `<span class="demo-text">${escapeHtml(text)}</span>`
+    + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">✕</button>` : "");
   el.querySelector('[data-demo="replay"]')?.addEventListener("click", () => { window.location.href = demoReplayHref(); });
   el.querySelector('[data-demo="close"]')?.addEventListener("click", () => el.remove());
-  el.querySelector('[data-demo="stop"]')?.addEventListener("click", () => stopDemo("Demo stopped: the map is yours."));
+  el.querySelector('[data-demo="stop"]')?.addEventListener("click", () => { demoPaused = false; stopPlayback(); stopDemo("Demo stopped: the map is yours."); });
+  el.querySelector('[data-demo="next"]')?.addEventListener("click", () => { demoSkips++; });
+  const pause = el.querySelector('[data-demo="pause"]') as HTMLElement | null;
+  pause?.addEventListener("click", () => {
+    demoPaused = !demoPaused;
+    pause.textContent = demoPaused ? "▶ Resume" : "❚❚ Pause";
+    pause.setAttribute("aria-pressed", String(demoPaused));
+    if (demoMonthPlaying) {
+      if (demoPaused) stopPlayback();
+      else if (!state.playTimer) getEl("month-play")?.click();
+    }
+  });
+}
+
+/** Wait ``ms`` of tour time: still while paused, cut short by Next or by the tour ending. */
+async function tourWait(ms: number, alive: () => boolean): Promise<void> {
+  const skips = demoSkips;
+  let left = ms;
+  while (left > 0 && alive() && demoSkips === skips) {
+    await demoSleep(100);
+    if (!demoPaused) left -= 100;
+  }
 }
 
 function stopDemo(text: string): void {
@@ -1043,6 +1074,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   // the colouring underneath
   for (let i = 0; i < 40 && /[?&]rk=/.test(location.search) && state.trace.kind !== "risk"; i++) await demoSleep(250);
   const run = ++demoRun;
+  demoPaused = false;
   const alive = () => run === demoRun;
   // 2026-12-13: a tour of the map as it is: its view, colouring and group stay, and it comes back at the end
   const c0 = map.getCenter();
@@ -1105,6 +1137,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     layerLabel, layerId, layerMonthly: Boolean(mm && mm.kind === "monthly" && !state.spread.on && !riskOn), layerSeason: Boolean(mm && mm.kind === "season" && !state.spread.on && !riskOn), monthName: MONTH_NAMES[state.monthIndex] || "",
     rainfall: rainfall as any, taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "group" : entry.kind) : "",
     taxonFromMap, firstGenus: state.spread.on || riskOn ? "" : firstGenus, overlays, placeNote: embedTourAt ? embedTourText : "",
+    story: !fromButton && demoIsStory(location.search), // 2026-12-14: the Stories page plays the story's own steps
   });
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
@@ -1129,8 +1162,10 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   };
   const play = async (ms: number) => {
     const btn = getEl("month-play");
-    if (btn && !state.playTimer) btn.click();
-    await demoSleep(ms);
+    demoMonthPlaying = true;
+    if (btn && !state.playTimer && !demoPaused) btn.click();
+    await tourWait(ms, alive);
+    demoMonthPlaying = false;
     stopPlayback();
   };
   let savedHidden: Set<any> | null = null;
@@ -1156,7 +1191,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       } else if (step.id === "rainmonth") {
         setMetric("month_precip", 0);
         layersPanel(true);
-        await demoSleep(2500);
+        await tourWait(2500, alive);
         if (!alive()) return;
         await play(step.ms - 2500);
         if (!alive()) return;
@@ -1175,7 +1210,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         }).map((k: any) => k.key));
         syncMapFiltersAndLayers();
         renderSpeciesKey();
-        await demoSleep(step.ms);
+        await tourWait(step.ms, alive);
         if (!alive()) return;
         state.hiddenSpecies = savedHidden;
         savedHidden = null;
@@ -1245,9 +1280,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         if (state.selectedMetric !== startMetric || state.monthIndex !== startMonth) setMetric(startMetric, startMonth);
         map.flyTo({ ...startView, duration: 2500 });
       }
-      if (step.ms && !waited) await demoSleep(step.ms);
+      if (step.ms && !waited) await tourWait(step.ms, alive);
     }
   } finally {
+    demoPaused = false;
+    demoMonthPlaying = false;
     events.forEach((t) => window.removeEventListener(t, takeOver, { capture: true } as any));
     if (savedHidden) { state.hiddenSpecies = savedHidden; syncMapFiltersAndLayers(); renderSpeciesKey(); }
   }
@@ -4868,6 +4905,7 @@ function setupEmbedLayers(bar: Element): void {
   const toggle = (open: boolean) => {
     panel.classList.toggle("hidden", !open);
     btn.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("embed-layers-open", open); // 2026-12-14: the tour caption moves clear of it
   };
   btn.addEventListener("click", () => toggle(panel.classList.contains("hidden")));
   head.querySelector("#embed-layers-close")?.addEventListener("click", () => toggle(false));
@@ -4988,6 +5026,16 @@ function setupEmbed(): void {
       const el = getEl(id);
       if (el) watch.observe(el, { childList: true, subtree: true });
     }
+    // 2026-12-14: while the details panel is open beside it, the dot key folds to its title (the panel lists the same
+    // species); it unfolds when the panel closes. Not saved as the visitor's choice; + unfolds it at once.
+    let detailsOpen = false;
+    new MutationObserver(() => {
+      const open = document.body.classList.contains("embed-details") && !document.body.classList.contains("embed-details-min");
+      if (open === detailsOpen) return;
+      detailsOpen = open;
+      mapKeyAutoFolded = open;
+      renderMapKey();
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
 }
 
@@ -5176,7 +5224,7 @@ function updateEmbedBar(): void {
       const short = state.selection ? selLabel : state.dataset ? state.dataset.title : "basinmap.org";
       title.innerHTML = embedCompact ? escapeHtml(embedCaptionText) : `${escapeHtml(embedCaptionText)} <span class="embed-title-sub">· ${escapeHtml(short)}</span>`;
       title.setAttribute("title", what);
-    } else title.textContent = what;
+    } else { title.textContent = what; title.setAttribute("title", what); } // 2026-12-14: one line, cut short; in full on hover
     // 2026-12-14: a map of one species links to its species page
     const one = state.selection && state.selection.kind === "species" && state.keyEntries.length === 1 ? state.keyEntries[0] : null;
     let sp = getEl("embed-sp-page");
@@ -8022,6 +8070,7 @@ function scheduleKeyInView(): void {
 // --- 2026-12-13: the live key of what the record dots mean, on the map ----------------------------------------
 
 let mapKeyFolded = false;
+let mapKeyAutoFolded = false; // 2026-12-14: folded while an embed's details panel is open (setupEmbed)
 try { mapKeyFolded = localStorage.getItem("bm.mapKeyFolded") === "1"; } catch (_err) { mapKeyFolded = false; }
 
 interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string }
@@ -8113,9 +8162,10 @@ function renderMapKey(): void {
     if (it.page) return `<li class="mk-li"><span class="mk-item">${dot}${speciesPageLinkHtml(it.page, it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label), "mk-name mk-name-link")}${count}</span>${page}</li>`;
     return `<li><span class="mk-item">${dot}${name}${count}</span></li>`;
   };
+  const folded = mapKeyFolded || mapKeyAutoFolded;
   box.innerHTML = `<div class="mk-head"><span>${escapeHtml(m.title)}</span>
-      <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!mapKeyFolded}" title="${mapKeyFolded ? "Show the key" : "Fold the key away"}">${mapKeyFolded ? "+" : "–"}</button></div>
-    ${mapKeyFolded ? "" : `<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}`}`;
+      <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!folded}" title="${folded ? "Show the key" : "Fold the key away"}">${folded ? "+" : "–"}</button></div>
+    ${folded ? "" : `<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}`}`;
 }
 
 function bindMapKey(): void {
@@ -8124,6 +8174,7 @@ function bindMapKey(): void {
     if (!b) return;
     const act = String(b.getAttribute("data-mk"));
     if (act === "fold") {
+      if (mapKeyAutoFolded) { mapKeyAutoFolded = false; mapKeyFolded = false; renderMapKey(); return; } // the visitor wants it back
       mapKeyFolded = !mapKeyFolded;
       try { localStorage.setItem("bm.mapKeyFolded", mapKeyFolded ? "1" : "0"); } catch (_err) { /* private mode */ }
       renderMapKey();

@@ -958,7 +958,7 @@ body.embed.embed-details-min .inspector > :not(.embed-details-head) { display: n
 body.embed.embed-details-min .embed-details-head { margin-bottom: -0.9rem; border-bottom: 0; }
 body.embed.embed-details:not(.embed-details-min) .map-overlay-hud { left: calc(min(340px, 100% - 3.6rem) + 1.1rem); }
 @media (max-width: 620px) { body.embed.embed-details:not(.embed-details-min) .map-overlay-hud { display: none; } }
-body.embed .embed-bar { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; align-items: center; position: absolute; top: 0.5rem; left: 0.5rem; z-index: 25;
+body.embed .embed-bar { display: flex; flex-wrap: nowrap; gap: 0.15rem 0.5rem; align-items: center; position: absolute; top: 0.5rem; left: 0.5rem; z-index: 25;
   max-width: calc(100% - 4rem); background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border-color); border-radius: 6px;
   padding: 0.25rem 0.55rem; font-size: 0.74rem; line-height: 1.35; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12); }
 body.embed .embed-bar strong { font-weight: 600; }
@@ -1556,3 +1556,22 @@ body.sheet { overscroll-behavior-y: contain; } /* no pull-to-refresh while dragg
 .syn-note { font-size: 0.85em; } /* 2026-12-14 */
 .orig-desc:empty { display: none; } /* 2026-12-14: original description (Catalogue of Life) */
 .orig-desc-label { font-weight: 600; }
+
+/* 2026-12-14: Stories review. The embed bar stays on one line: the title is cut short (in full on hover), the buttons
+   keep their size, so the Layers panel below it never covers a second line. */
+body.embed .embed-bar > * { flex: 0 0 auto; white-space: nowrap; }
+body.embed .embed-bar #embed-title { flex: 0 1 auto; min-width: 3rem; overflow: hidden; text-overflow: ellipsis; }
+body.embed .embed-bar #embed-doi, body.embed .embed-bar #embed-also { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the tour caption: a fixed width, with Pause, Next and Stop first, so the buttons stay put as the text changes */
+.demo-caption { width: min(680px, calc(100% - 1.5rem)); }
+.demo-caption.demo-done { width: max-content; }
+.demo-caption .demo-ctl { flex: 0 0 auto; display: inline-flex; gap: 0.3rem; }
+.demo-caption .demo-ctl .btn { padding-inline: 0.45rem; }
+/* clear of the open Layers panel (top left, 300 px) */
+body.embed.embed-layers-open .demo-caption { left: calc(50% + min(160px, 25%)); width: min(520px, calc(100% - min(320px, 50%) - 2rem)); }
+@media (max-width: 560px) { body.embed.embed-layers-open .demo-caption { left: 50%; width: calc(100% - 1.5rem); } }
+/* the metric legend and the dot key: side by side when they fit, else the key above the legend; both clear of the
+   map credits along the bottom */
+body.embed .map-overlay-hud { bottom: 1.6rem; flex-wrap: wrap-reverse; align-items: flex-end; max-width: calc(100% - 1.5rem); }
+body.embed.embed-details:not(.embed-details-min) .map-overlay-hud { max-width: calc(100% - min(340px, 100% - 3.6rem) - 2rem); }
+body.embed .hud-dotkey { max-height: 34vh; }

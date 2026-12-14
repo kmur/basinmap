@@ -4,7 +4,7 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
-import { STORY_GROUPS, storyById, storyFullUrl, storyPlayUrl } from "./storydata.ts";
+import { STORY_GROUPS, storyById, storyFullUrl, storyPlayUrl, storyReaderText } from "./storydata.ts";
 
 function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -22,7 +22,7 @@ export function storiesHtml(): string {
         <div class="story-frame" data-src="${esc(storyPlayUrl(ex.view))}" data-title="${esc(ex.name || ex.title)}">
           <button type="button" class="btn play">▶ Play the story</button>
         </div>
-        <details><summary>Read the story</summary><p>${esc(ex.text)}</p></details>
+        <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
         <p class="story-links"><a href="${esc(storyFullUrl(ex.view))}">Open on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
       </article>`;
     }).join("");

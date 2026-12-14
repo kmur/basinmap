@@ -36,9 +36,9 @@ export const EXAMPLES: StoryExample[] = [
 
 export const CLUB_EXAMPLES: StoryExample[] = [
       { id: "club-species", title: "Species of the month", tags: "tb=, tt= (tour) · Fill the width · taxon=species:… · caption=…",
-        view: "/?dataset=default&taxon=species:Aphyosemion%20australe&controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4&tb=8.78,-0.7&tt=Near%20Cape%20Lopez%20on%20the%20coast%20of%20Gabon%2C%20which%20gave%20the%20lyretail%20its%20trade%20name%3A%20small%20streams%20and%20swamps%20in%20warm%20coastal%20forest.",
+        view: "/?dataset=default&taxon=species:Aphyosemion%20australe&controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4&tb=9.85,-1.9&tt=Streams%20near%20Rabi%20in%20the%20coastal%20forest%20of%20Gabon%2C%20south%20of%20Cape%20Lopez%2C%20which%20gave%20the%20lyretail%20its%20trade%20name%3A%20small%20streams%20and%20swamps%20in%20warm%20forest.",
         name: "Aphyosemion australe, our species of the month", text: "Put the fish your newsletter features in its home waters. The lyretail killifish, Aphyosemion australe, also sold as the Cape Lopez lyretail after the coast of Gabon where it was described, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each basin is coloured by its annual air temperature, and every basin with records is warm all year: the reason it needs a heated tank, told by the map rather than a care sheet. Pair it with the article: readers click a dot for who found the fish there and when, or a basin for the other species that share its water. Click a dot for the records there, or a basin for its other species. v= opens the map on its range (without it, the map fits every record, and one far-off specimen record can pull it out to the whole continent). Change the species by changing the name after taxon=species: (use %20 for the space), or use any species link from Share view. In WordPress: [basinmap species=\"…\"].",
-        wp: '[basinmap view="https://basinmap.org/?controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4&tb=8.78,-0.7&tt=Near%20Cape%20Lopez%20on%20the%20coast%20of%20Gabon%2C%20which%20gave%20the%20lyretail%20its%20trade%20name%3A%20small%20streams%20and%20swamps%20in%20warm%20coastal%20forest." dataset="default" species="Aphyosemion australe" title="Aphyosemion australe"]' },
+        wp: '[basinmap view="https://basinmap.org/?controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4&tb=9.85,-1.9&tt=Streams%20near%20Rabi%20in%20the%20coastal%20forest%20of%20Gabon%2C%20south%20of%20Cape%20Lopez%2C%20which%20gave%20the%20lyretail%20its%20trade%20name%3A%20small%20streams%20and%20swamps%20in%20warm%20forest." dataset="default" species="Aphyosemion australe" title="Aphyosemion australe"]' },
       { id: "club-wafrica", title: "African killifishes, by genus", tags: "Fill the width · taxon=family:…,genus:… · m=env_precip_mm",
         view: "/?dataset=default&taxon=family:Nothobranchiidae,genus:Pachypanchax&m=env_precip_mm&op=basins:55&controls=layers&v=19,-4,3.6&caption=African%20killifishes%2C%20by%20genus",
         name: "African killifishes, by genus", text: "The African killifish family Nothobranchiidae across tropical Africa, from Senegal to Kenya and down to the Congo basin, plus Pachypanchax, which belongs to a different family, Aplocheilidae (the link names both groups: taxon= takes several, comma-separated). Its dots are coloured by genus (the key names them, for the genera in view; click one to show it alone), over river basins coloured by annual rainfall. The genera keep to their own regions: Callopanchax and Scriptaphyosemion in the wet Upper Guinea forests of Guinea, Sierra Leone and Liberia, Fundulopanchax mostly around Nigeria and Cameroon, Aphyosemion in the rainforests from Cameroon to Gabon and Congo, and Nothobranchius, the annual killifishes of seasonal pools, in the drier savannas of the Sahel and East Africa. Pachypanchax is the one African genus of Aplocheilidae, a family otherwise of Asia (Aplocheilus, the panchaxes of India, Sri Lanka and Southeast Asia); it lives on Madagascar and the Seychelles, off the mainland. Zoom in on a region to see its genera in the key; Layers switches the rainfall to temperature or forest cover. Use it for a club talk on why each region has its own killifishes: genera that do not travel far between drainages, so a region's forests and seasonal pools each hold their own; or set the wet-forest genera against Nothobranchius of the dry savannas (see the next example).",
@@ -89,11 +89,13 @@ export const SCI_EXAMPLES: StoryExample[] = [
         wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Fundulus%20olivaceus&sp=all&controls=layers&v=-88.5,34,5" layout="responsive" title="When each basin first recorded a species: the blackspotted topminnow"]' }
 ];
 /** 2026-12-14: the Stories page: the stories grouped by the question they answer, each with a plain one-line lede. */
-export interface StoryGroup { id: string; question: string; blurb: string; stories: { id: string; lede: string }[] }
+// 2026-12-14: reader: the story's text for the Stories page when the embed text cannot be trimmed to it (readerText)
+export interface StoryGroup { id: string; question: string; blurb: string; stories: { id: string; lede: string; reader?: string }[] }
 
 export const STORY_GROUPS: StoryGroup[] = [
   { id: "where", question: "Where does it live?", blurb: "A fish in its home waters, and what those waters are like.", stories: [
-    { id: "club-species", lede: "The lyretail killifish in the warm coastal forest of Gabon: a species of the month, placed on the map." },
+    { id: "club-species", lede: "The lyretail killifish in the warm coastal forest of Gabon: a species of the month, placed on the map.",
+      reader: "The lyretail killifish, Aphyosemion australe, also sold as the Cape Lopez lyretail after the coast of Gabon where it was described, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each basin is coloured by its annual air temperature, and every basin with records is warm all year: the reason it needs a heated tank, told by the map rather than a care sheet. Click a dot for who found the fish there and when, or a basin for the other species that share its water." },
     { id: "club-wafrica", lede: "Africa's killifish genera each keep to their own region, from the Upper Guinea forests to the savannas of the east." },
     { id: "club-annuals", lede: "Annual killifishes of drying pools against stream killifishes of the rainforest, and why hobbyists keep some eggs in peat." },
     { id: "club-biotope", lede: "Everything recorded in one stretch of the Rio Negro: the starting point for a biotope aquarium." },
@@ -111,10 +113,33 @@ export const STORY_GROUPS: StoryGroup[] = [
   ] },
   { id: "look", question: "Where should we look?", blurb: "What the records say about sampling, not only about the fish.", stories: [
     { id: "sci-gaps", lede: "Basins with few characin records beside well-recorded ones: where to survey next in the Amazon." },
-    { id: "sci-oldnew", lede: "Old records or recent surveys: when a quiet basin means nobody has looked lately." },
+    { id: "sci-oldnew", lede: "Old records or recent surveys: when a quiet basin means nobody has looked lately.",
+      reader: "Before calling a species lost from a basin, check when anyone last looked. Cichlids of the Congo basin, with river basins banded by their records: purple marks basins with more than five records but none in the last 25 years, a historic baseline with no recent survey; blue marks basins with recent records; orange and grey, few or none at all. Much of the region's record comes from museum collections made decades ago, so purple basins are where a species' absence from recent data says more about who has been there than about the fish. On the full map, the year filter shows the historic and the recent records apart, so the same basin seen both ways shows whether a species is missing from recent surveys or was simply not looked for. For a paper or a grant, the purple basins are the case for resurveys." },
     { id: "sci-firstyear", lede: "When each basin first recorded a native killifish: the history of collecting, drawn on a map." },
   ] },
 ];
+
+/**
+ * 2026-12-14: a story's text for readers (the Stories page): the embed example's text without the parts about
+ * building the link (parameters such as v= or taxon=, the WordPress shortcode, links between examples). The embed
+ * page keeps the full text.
+ */
+export function readerText(text: string): string {
+  const t = String(text || "").replace(/\s*\([^()]*(?:=|example)[^()]*\)/g, "");
+  const sentences = t.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) || [t];
+  return sentences.filter((x) => !/[a-z]=|\[basinmap|%20|WordPress|\blink\b|\bembed|Pair it with|newsletter/i.test(x))
+    .join("").replace(/\s+/g, " ").trim();
+}
+
+/** The reader's text of a story on the Stories page. */
+export function storyReaderText(id: string): string {
+  for (const g of STORY_GROUPS) {
+    const s = g.stories.find((x) => x.id === id);
+    if (s && s.reader) return s.reader;
+  }
+  const ex = storyById(id);
+  return ex ? readerText(ex.text) : "";
+}
 
 /** Every story example by id (all lists). */
 export function storyById(id: string): StoryExample | null {
@@ -128,7 +153,7 @@ export function storyById(id: string): StoryExample | null {
 /** The link that plays a story: the embed view, full window, with its tour starting by itself. */
 export function storyPlayUrl(view: string): string {
   const v = view.replace(/[?&](demo|embed)=[^&#]*/g, (m) => (m[0] === "?" ? "?" : "")).replace("?&", "?");
-  return `${v}${v.includes("?") ? "&" : "?"}embed=1&demo=1`;
+  return `${v}${v.includes("?") ? "&" : "?"}embed=1&demo=story`; // 2026-12-14: the story's own tour (demo.ts story)
 }
 
 /** The same view on the full site (no embed, no tour). */

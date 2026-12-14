@@ -1,7 +1,7 @@
 // 2026-12-13: the autoplay demo's steps (src/frontend/demo.ts)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { busiestGenus, demoSteps, dotFitsStory, genusFitsPlace, parseDemo, pickTourDot, pickTourGenus, taxonFitsPlace } from "../src/frontend/demo.ts";
+import { busiestGenus, demoIsStory, demoSteps, dotFitsStory, genusFitsPlace, parseDemo, pickTourDot, pickTourGenus, taxonFitsPlace } from "../src/frontend/demo.ts";
 
 test("which demo a link asks for", () => {
   assert.equal(parseDemo("?dataset=x"), null);
@@ -35,6 +35,17 @@ test("a tour of the map as it is (2026-12-13)", () => {
   assert.deepEqual(demoSteps({ ...base }).map((s) => s.id), ["intro", "records", "basin", "back", "end"]);
   assert.match(demoSteps({ ...base, taxonLabel: "Apistogramma", taxonKind: "genus" })[1].caption, /Pick a species, genus or family: here Apistogramma \(genus\)/);
   assert.equal(fl[fl.length - 1].ms, 0);
+  // 2026-12-14: a story tour (demo=story) keeps the story's own steps and leaves out the general how-to ones
+  const st = demoSteps({ ...base, mapTitle: "Catfishes", layerLabel: "Air temperature, January (°C)", layerMonthly: true, monthName: "January",
+    taxonLabel: "Loricariidae", taxonKind: "family", taxonFromMap: true, firstGenus: "Pterygoplichthys", overlays: ["Cichlids"], story: true });
+  assert.deepEqual(st.map((s) => s.id), ["intro", "layer", "play", "taxon", "overlays", "records", "back", "end"]);
+  assert.deepEqual(demoSteps({ ...base, rainfall: "monthly", taxonLabel: "Apistogramma", taxonKind: "genus", story: true }).map((s) => s.id),
+    ["intro", "records", "back", "end"]);
+  const placed = demoSteps({ ...base, placeNote: "Here.", story: true }).map((s) => s.id);
+  assert.deepEqual(placed, ["intro", "records", "basin", "back", "end"]);
+  assert.equal(demoIsStory("?embed=1&demo=story"), true);
+  assert.equal(demoIsStory("?embed=1&demo=1"), false);
+  assert.deepEqual(parseDemo("?demo=story"), { taxon: null });
 });
 
 test("the tour setting in embed links (2026-12-13)", async () => {
