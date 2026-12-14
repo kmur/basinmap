@@ -47,3 +47,13 @@ test("a story's preview is its own picture, else its map's (2026-12-14)", async 
   assert.equal(previewFor(p, "other", "/?dataset=cichlidae&embed=1"), "https://d/releases/previews/cichlidae.png?v=T1");
   assert.equal(previewFor(p, "other", "/?dataset=siluriformes"), "");
 });
+
+test("a story picture fills the frame; a map's wider link picture is shown whole (2026-12-14)", async () => {
+  const { previewFits } = await import("../src/frontend/stories.ts");
+  assert.equal(previewFits("https://d/releases/previews/stories/cons-risk.png?v=1"), "cover");
+  assert.equal(previewFits("https://d/releases/previews/cichlidae.png?v=1"), "contain");
+});
+
+test("the downstream snakehead story keeps the basins its trace is drawn on (2026-12-14)", () => {
+  assert.match(storyById("cons-risk")!.view, /[?&]lvl=06(&|$)/);
+});

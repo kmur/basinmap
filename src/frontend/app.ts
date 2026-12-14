@@ -898,6 +898,7 @@ function demoBox(): HTMLElement | null {
 // 2026-12-14: Pause / Next while a tour plays (the visitor reads at their own pace; Next while paused steps by hand)
 let demoPaused = false;
 let demoSkips = 0;
+let demoBackRequested = false; // 2026-12-14: ‹ Back: the step before this one
 let demoMonthPlaying = false; // the tour is pressing Play on the months (paused with the tour)
 
 function demoCaption(text: string, n: number, total: number, done: boolean): void {
@@ -906,7 +907,8 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
   el.classList.toggle("demo-done", done);
   // the buttons come first, so they stay in one place whatever the caption says
   el.innerHTML = `<span class="demo-step">${done ? "Demo" : `${n} / ${total}`}</span>`
-    + (done ? "" : `<span class="demo-ctl"><button type="button" class="btn btn-small btn-ghost" data-demo="pause" aria-pressed="${demoPaused}">${demoPaused ? "▶ Resume" : "❚❚ Pause"}</button>`
+    + (done ? "" : `<span class="demo-ctl"><button type="button" class="btn btn-small btn-ghost" data-demo="back"${n <= 1 ? " disabled" : ""}>‹ Back</button>`
+      + `<button type="button" class="btn btn-small btn-ghost" data-demo="pause" aria-pressed="${demoPaused}">${demoPaused ? "▶ Resume" : "❚❚ Pause"}</button>`
       + `<button type="button" class="btn btn-small btn-ghost" data-demo="next">Next ›</button>`
       + `<button type="button" class="btn btn-small btn-ghost" data-demo="stop">Stop</button></span>`)
     + `<span class="demo-text">${escapeHtml(text)}</span>`
@@ -915,6 +917,9 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
   el.querySelector('[data-demo="close"]')?.addEventListener("click", () => el.remove());
   el.querySelector('[data-demo="stop"]')?.addEventListener("click", () => { demoPaused = false; stopPlayback(); stopDemo("Demo stopped: the map is yours."); });
   el.querySelector('[data-demo="next"]')?.addEventListener("click", () => { demoSkips++; });
+  el.querySelector('[data-demo="back"]')?.addEventListener("click", () => { demoBackRequested = true; demoSkips++; });
+  // 2026-12-14: a hover label of the dots under the pointer would sit behind the caption
+  el.addEventListener("pointerenter", () => document.querySelectorAll(".maplibregl-popup.species-tip:not(.dot-pick)").forEach((x) => x.remove()));
   const pause = el.querySelector('[data-demo="pause"]') as HTMLElement | null;
   pause?.addEventListener("click", () => {
     demoPaused = !demoPaused;
@@ -1075,6 +1080,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   for (let i = 0; i < 40 && /[?&]rk=/.test(location.search) && state.trace.kind !== "risk"; i++) await demoSleep(250);
   const run = ++demoRun;
   demoPaused = false;
+  demoBackRequested = false;
   const alive = () => run === demoRun;
   // 2026-12-13: a tour of the map as it is: its view, colouring and group stay, and it comes back at the end
   const c0 = map.getCenter();
@@ -1170,8 +1176,18 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   };
   let savedHidden: Set<any> | null = null;
   try {
+    const recordsAt = steps.findIndex((x) => x.id === "records");
     for (let i = 0; i < steps.length; i++) {
       if (!alive()) return;
+      if (demoBackRequested) {
+        // 2026-12-14: ‹ Back: the step before the one just shown; back before the records, the map returns to its start
+        demoBackRequested = false;
+        i = Math.max(0, i - 2);
+        if (recordsAt >= 0 && i < recordsAt) {
+          if (state.selectedMetric !== startMetric || state.monthIndex !== startMonth) setMetric(startMetric, startMonth);
+          map.flyTo({ ...startView, duration: 1200 });
+        }
+      }
       const step = steps[i];
       demoCaption(step.caption, i + 1, steps.length, step.id === "end");
       let waited = false;
@@ -3621,6 +3637,7 @@ function renderChoroplethLegend(): void {
   el.classList.remove("hidden");
   if (metric.kind === "bands") {
     const sparse = metric.id === "sparse_records";
+    setTimeout(keepKeyClear, 0); // 2026-12-14
     el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}</div>
       <ul class="legend-bands">${stops.map((st: any) => `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
         ${sparse ? gapLegendHtml() : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
@@ -3632,6 +3649,7 @@ function renderChoroplethLegend(): void {
     }
     return;
   }
+  setTimeout(keepKeyClear, 0); // 2026-12-14
   el.innerHTML = `<div class="legend-title">${escapeHtml(legendTitle(metric))}</div>
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
@@ -4926,6 +4944,40 @@ function withMetric(link: string): string {
 /** How a report describes the basin colouring (2026-12-13: or that basins are outlines only). */
 function colourNote(shown: MetricDef): string {
   return shown.kind === "none" ? "basins drawn as outlines" : `basin colours show “${shown.label}”`;
+}
+
+/** 2026-12-14: the map credits' height as --credits-h (styles.css lifts the legends above them). Several maps'
+ * credits wrap to two or three lines in a narrow frame; a fixed offset let the dot key cover them. */
+function watchCredits(): void {
+  if (typeof ResizeObserver === "undefined") return;
+  let tries = 0;
+  const hook = () => {
+    const el = document.querySelector(".maplibregl-ctrl-bottom-right") as HTMLElement | null;
+    if (!el) { if (tries++ < 40) setTimeout(hook, 250); return; }
+    const set = () => {
+      const h = el.getBoundingClientRect().height;
+      document.body.style.setProperty("--credits-h", `${Math.max(18, Math.round(h))}px`);
+      keepKeyClear();
+    };
+    new ResizeObserver(set).observe(el);
+    set();
+  };
+  hook();
+}
+
+/** 2026-12-14: in an embed, when the dot key and the colour legend together fill most of the frame's height (a long
+ * band legend such as "Few GBIF records" under a long key), the key folds to its title so the legend stays readable.
+ * The visitor's + opens it again and it stays open. */
+let keyUserOpened = false;
+function keepKeyClear(): void {
+  if (!embedMode || mapKeyFolded || mapKeyAutoFolded || keyUserOpened) return;
+  const hud = document.querySelector(".map-overlay-hud") as HTMLElement | null;
+  const legend = getEl("hud-legend");
+  if (!hud || !legend || legend.classList.contains("hidden")) return;
+  if (hud.getBoundingClientRect().height > window.innerHeight * 0.55) {
+    mapKeyAutoFolded = true;
+    renderMapKey();
+  }
 }
 
 /** 2026-12-14: index.html hides an embed (html.embed-boot) until its map has drawn, so the frame shows the host page's
@@ -7029,6 +7081,7 @@ function initMapLibreIfAvailable(): boolean {
       map.once("idle", () => document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
     }
     watchGraphics(map); // 2026-12-13
+    if (embedMode) watchCredits(); // 2026-12-14: the legends keep above the map credits however many lines they take
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
     // 2026-12-13: a click near a dot belongs to the dot. Records open their details; summary dots (one species, or one
@@ -8174,7 +8227,7 @@ function bindMapKey(): void {
     if (!b) return;
     const act = String(b.getAttribute("data-mk"));
     if (act === "fold") {
-      if (mapKeyAutoFolded) { mapKeyAutoFolded = false; mapKeyFolded = false; renderMapKey(); return; } // the visitor wants it back
+      if (mapKeyAutoFolded) { mapKeyAutoFolded = false; mapKeyFolded = false; keyUserOpened = true; renderMapKey(); return; } // the visitor wants it back
       mapKeyFolded = !mapKeyFolded;
       try { localStorage.setItem("bm.mapKeyFolded", mapKeyFolded ? "1" : "0"); } catch (_err) { /* private mode */ }
       renderMapKey();

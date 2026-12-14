@@ -80,6 +80,11 @@ export function previewFor(p: { base: string; maps: any; stories: any }, storyId
   return pv ? `${p.base}/releases/previews/${id}.png?v=${encodeURIComponent(pv.updated || "")}` : "";
 }
 
+/** 2026-12-14: a story's own picture has the frame's shape and fills it; a map's link picture (wider) is shown whole. */
+export function previewFits(url: string): "cover" | "contain" {
+  return /\/releases\/previews\/stories\//.test(url) ? "cover" : "contain";
+}
+
 function previewBehind(): void {
   fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
     .then((cfg: any) => {
@@ -90,7 +95,7 @@ function previewBehind(): void {
     .then((p: any) => {
       document.querySelectorAll<HTMLElement>(".story-frame").forEach((f) => {
         const url = previewFor(p, f.closest("article")?.id || "", f.getAttribute("data-src") || "");
-        if (url) f.style.backgroundImage = `url("${url}")`;
+        if (url) { f.style.backgroundImage = `url("${url}")`; f.style.backgroundSize = previewFits(url); }
       });
     })
     .catch(() => undefined);
