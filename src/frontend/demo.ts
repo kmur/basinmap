@@ -96,6 +96,7 @@ export interface DemoOptions {
   caption: string; // the embed's caption, if any
   layerLabel: string; // the colouring already on the map ("" when outlines)
   layerMonthly: boolean; // that colouring is a monthly one (the tour presses Play)
+  layerSeason?: boolean; // 2026-12-14: a rainy- or dry-season count (the tour shows the rainfall month by month)
   layerId?: string; // its id, for a note on how to read it (LAYER_NOTES)
   monthName: string; // its month
   rainfall: "monthly" | "annual" | "none"; // what the tour can show when the map has no colouring
@@ -131,6 +132,8 @@ export function demoSteps(o: DemoOptions): DemoStep[] {
     steps.push({ id: "layer", ms: note ? 8000 : 5000, caption: `The basins are coloured by ${o.layerLabel.charAt(0).toLowerCase()}${o.layerLabel.slice(1)}. `
       + (note || "The legend reads the colours; Layers has rainfall, forest, elevation and more.") });
     if (o.layerMonthly) steps.push({ id: "play", ms: 13000, caption: `Play steps through the year, a month a second, from ${o.monthName || "January"}: watch where the colours change with the seasons.` });
+    // 2026-12-14: a season count comes from the months: show them, switched to rainfall by month with Play
+    if (o.layerSeason && o.rainfall === "monthly") steps.push({ id: "rainmonth", ms: 15500, caption: "The months behind those colours: rainfall by month from January, with Play stepping through the year. Watch the rains arrive and leave: where they leave for months, pools dry out." });
   } else if (o.rainfall !== "none") {
     steps.push({ id: "rain", ms: 5000, caption: "Colour the basins by a layer: here annual rainfall. Layers has temperature, forest, elevation and more." });
     if (o.rainfall === "monthly") steps.push({ id: "rainmonth", ms: 13000, caption: "Or by month: rainfall in January, then Play steps through the year to show the wet and dry seasons." });

@@ -111,3 +111,11 @@ test("the tour opens a basin with the map's records, not a sliver or a lake (202
   assert.equal(D.dotFitsStory("env_air_temp_c", "VU", false, true), true);
   assert.equal(D.dotFitsStory("env_air_temp_c", "", false, true), false);
 });
+
+test("a season colouring: the tour shows rainfall by month with Play (2026-12-14)", () => {
+  const base = { mapTitle: "M", caption: "", layerLabel: "Dry season", layerMonthly: false, layerSeason: true, monthName: "January",
+    rainfall: "monthly" as const, taxonLabel: "", taxonKind: "", taxonFromMap: false, firstGenus: "", overlays: [] };
+  const ids = demoSteps(base).map((s) => s.id);
+  assert.ok(ids.indexOf("rainmonth") > ids.indexOf("layer"));
+  assert.ok(!demoSteps({ ...base, layerSeason: false }).some((s) => s.id === "rainmonth"));
+});

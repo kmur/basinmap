@@ -1056,7 +1056,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   });
   const steps = demoSteps({
     mapTitle: state.dataset ? shortTitle(state.dataset.title) : "basinmap.org", caption: embedCaptionText,
-    layerLabel, layerId, layerMonthly: Boolean(mm && mm.kind === "monthly" && !state.spread.on && !riskOn), monthName: MONTH_NAMES[state.monthIndex] || "",
+    layerLabel, layerId, layerMonthly: Boolean(mm && mm.kind === "monthly" && !state.spread.on && !riskOn), layerSeason: Boolean(mm && mm.kind === "season" && !state.spread.on && !riskOn), monthName: MONTH_NAMES[state.monthIndex] || "",
     rainfall: rainfall as any, taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "group" : entry.kind) : "",
     taxonFromMap, firstGenus: state.spread.on || riskOn ? "" : firstGenus, overlays,
   });
@@ -1111,6 +1111,10 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         await demoSleep(2500);
         if (!alive()) return;
         await play(step.ms - 2500);
+        if (!alive()) return;
+        // 2026-12-14: back to the map's own season colouring for the rest of the tour
+        const own = monthlyMetricById(startMetric);
+        if (own && own.kind === "season") setMetric(startMetric, startMonth);
         waited = true;
       } else if (step.id === "taxon" && entry) {
         layersPanel(false);
