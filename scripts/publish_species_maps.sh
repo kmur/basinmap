@@ -18,6 +18,10 @@ while IFS=$'\t' read -r id mkey; do
   if sk=$(python3 data-pipeline/species_maps.py layer-key --manifest "$DIR/${id}.manifest.json" --layer sensitive); then
     npx wrangler r2 object get "${BUCKET}/${sk}" --remote --file "$DIR/${id}.sensitive.json" >/dev/null 2>&1 || true
   fi
+  # 2026-12-13: countries, for each species' top countries in species-maps.json
+  if ck=$(python3 data-pipeline/species_maps.py layer-key --manifest "$DIR/${id}.manifest.json" --layer countries); then
+    npx wrangler r2 object get "${BUCKET}/${ck}" --remote --file "$DIR/${id}.countries.json" >/dev/null 2>&1 || true
+  fi
   # 2026-12-13: synonyms, for species-names.json
   if ak=$(python3 data-pipeline/species_maps.py layer-key --manifest "$DIR/${id}.manifest.json" --layer taxonomy_aliases); then
     npx wrangler r2 object get "${BUCKET}/${ak}" --remote --file "$DIR/${id}.taxonomy_aliases.json" >/dev/null 2>&1 || true

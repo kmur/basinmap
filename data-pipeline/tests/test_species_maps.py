@@ -51,6 +51,43 @@ class SpeciesMapsTest(unittest.TestCase):
         self.assertEqual(d["species"]["A1"][2], {"family": "Cichlidae"})
         self.assertEqual(d["species"]["B"][2], {"family": "Nothobranchiidae"})
 
+    def test_habitat_extent_countries(self):
+        # 2026-12-13: habitat (all maps), extent (all maps, whole degrees), top countries (map with most records)
+        cty = {"countries": [
+            {"code": "BR", "species": [{"key": "A1", "count": 9}, {"key": "B", "count": 1}]},
+            {"code": "PE", "species": [{"key": "A1", "count": 4}]},
+            {"code": "CO", "species": [{"key": "A1", "count": 4}]},
+            {"code": "EC", "species": [{"key": "A1", "count": 1}]},
+            {"code": "ZZ", "species": [{"key": "A1", "count": 99}]}]}
+        d = sm.update(None, "cichlidae", "Cichlids", "v1", {"species": [
+            {"key": "A1", "name": "Apistogramma agassizii", "occurrence_count": 18, "environment": ["freshwater"],
+             "bbox": [-75.2, -12.5, -48.1, 2.3]},
+            {"key": "B", "name": "B b", "occurrence_count": 1, "bbox": [200, 0, 0, 0]}]}, None, cty)
+        self.assertEqual(d["species"]["A1"][2], {"habitat": ["freshwater"], "extent": [-76, -13, -48, 3], "countries": ["BR", "CO", "PE"]})
+        self.assertEqual(d["species"]["B"][2], {"countries": ["BR"]}, "a bad box is left out")
+        d = sm.update(d, "invasive-watch", "Watch", "v1", {"species": [
+            {"key": "A1", "name": "Apistogramma agassizii", "occurrence_count": 3, "environment": "brackish,freshwater",
+             "bbox": [-80, -2, -79, 1]}]}, None, {"countries": [{"code": "US", "species": [{"key": "A1", "count": 3}]}]})
+        f = d["species"]["A1"][2]
+        self.assertEqual(f["habitat"], ["freshwater", "brackish"])
+        self.assertEqual(f["extent"], [-80, -13, -48, 3])
+        self.assertEqual(f["countries"], ["BR", "CO", "PE"], "from the map with most records")
+        # survives a round trip through another map's update
+        d = sm.update(d, "default", "Killifish", "v2", {"species": [{"key": "Z", "name": "Z z", "occurrence_count": 1}]})
+        self.assertEqual(d["species"]["A1"][2], f)
+        # remove can't take a merged extent apart (the workflows rebuild the file in full with build); countries go
+        d = sm.remove(d, "cichlidae")
+        self.assertEqual(d["species"]["A1"][2], {"habitat": ["freshwater", "brackish"], "extent": [-80, -13, -48, 3]})
+        # the full build from the catalog gives the right values
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "invasive-watch.manifest.json").write_text(json.dumps({"current_version": "v1"}))
+            (t / "invasive-watch.species_index.json").write_text(json.dumps({"species": [
+                {"key": "A1", "name": "Apistogramma agassizii", "occurrence_count": 3, "bbox": [-80, -2, -79, 1]}]}))
+            (t / "invasive-watch.countries.json").write_text(json.dumps({"countries": [{"code": "US", "species": [{"key": "A1", "count": 3}]}]}))
+            doc = sm.build({"datasets": [{"id": "invasive-watch", "title": "Watch"}]}, t)
+            self.assertEqual(doc["species"]["A1"][2], {"extent": [-80, -2, -79, 1], "countries": ["US"]})
+
     def test_bad_inputs(self):
         with self.assertRaises(ValueError):
             sm.update(None, "Bad Id", "", "v1", index([]))

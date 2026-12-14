@@ -10,7 +10,14 @@ Shape (compact: maps listed once, species point at them by position)::
     {"schema": "basinmap-species-maps/1", "generated_at": "...",
      "maps": [{"id": "siluriformes", "title": "Catfishes (Siluriformes)", "version": "v0.1.0-siluriformes",
                "key_type": "col", "taxonomy": "Catalogue of Life eXtended Release 2026-10-16 XR", "species": 3923}],
-     "species": {"<key>": ["<accepted name>", [[<map position>, <records>, <basins>], ...], {"iucn": "EN", "sensitive": 1, "family": "Cichlidae"}]}}
+     "species": {"<key>": ["<accepted name>", [[<map position>, <records>, <basins>], ...],
+                           {"iucn": "EN", "sensitive": 1, "family": "Cichlidae", "habitat": ["freshwater", "brackish"],
+                            "extent": [-80, -20, -40, 6], "countries": ["BR", "PE", "CO"]}]}}
+
+2026-12-13: ``habitat`` (Catalogue of Life environment classes, from the map's checklist; all maps together),
+``extent`` (where the species has records: west, south, east, north, rounded outwards to whole degrees; all maps
+together) and ``countries`` (up to three ISO country codes with most records, from the map with most records of it;
+GBIF countryCode). Each is present when known; files published before this date lack them.
 
 Per map: records, and level-6 basins with records (1 = only recorded in one basin of that map, judged at
 level 6; with GBIF data often a sign of little sampling, not a narrow range). The third element is present
@@ -42,7 +49,11 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 ABOUT = ("Which basinmap.org maps have GBIF records of each species (Catalogue of Life keys). Per map: "
          "records and level-6 river basins with records. Flags: IUCN category when threatened (as reported by GBIF) "
-         "and sensitive (shown at basin level only). Link: https://basinmap.org/?species=<key>.")
+         "and sensitive (shown at basin level only); family; habitat (Catalogue of Life environment); extent "
+         "(west, south, east, north, whole degrees, of the records on all maps); countries (up to three ISO codes with "
+         "most records). Link: https://basinmap.org/?species=<key>.")
+HABITATS = ("freshwater", "brackish", "marine", "terrestrial")  # Catalogue of Life environment classes, in this order
+TOP_COUNTRIES = 3
 THREATENED = ("CR", "EN", "VU")
 
 
@@ -72,9 +83,12 @@ def _expand(doc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
         for pair in entry[1]:
             if isinstance(pair, list) and len(pair) >= 2 and isinstance(pair[0], int) and 0 <= pair[0] < len(ids) and ids[pair[0]]:
                 basins = int(pair[2]) if len(pair) > 2 else 0
+                extra = {k: flags[k] for k in ("habitat", "extent") if flags.get(k)}
+                if flags.get("countries") and pair is entry[1][0]:
+                    extra["countries"] = flags["countries"]  # 2026-12-13: they came from the map with most records
                 maps[ids[pair[0]]]["species"][str(key)] = (str(entry[0]), int(pair[1]), basins,
                                                            str(flags.get("iucn", "")), bool(flags.get("sensitive")),
-                                                           str(flags.get("family", "")))
+                                                           str(flags.get("family", "")), extra)
     return maps
 
 
@@ -82,8 +96,10 @@ def _compact(maps: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     order = sorted(maps)  # stable positions: alphabetical by map id
     species: Dict[str, List[Any]] = {}
     flags: Dict[str, Dict[str, Any]] = {}
+    best_cc: Dict[str, Any] = {}  # key -> (records, countries) of the map with most records that knows them
     for i, mid in enumerate(order):
-        for key, (name, records, basins, iucn, sensitive, family) in maps[mid]["species"].items():
+        for key, (name, records, basins, iucn, sensitive, family, *more) in maps[mid]["species"].items():
+            extra = more[0] if more and isinstance(more[0], dict) else {}
             entry = species.setdefault(key, [name, []])
             entry[1].append([i, records, basins])
             f = flags.setdefault(key, {})
@@ -93,6 +109,18 @@ def _compact(maps: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
                 f["sensitive"] = 1
             if family and not f.get("family"):
                 f["family"] = family  # 2026-12-13: for map-less family links (?taxon=family:...)
+            hab = [h for h in HABITATS if h in (extra.get("habitat") or []) or h in (f.get("habitat") or [])]
+            if hab:
+                f["habitat"] = hab
+            ext = _extent(extra.get("extent"))
+            if ext:
+                old = f.get("extent")
+                f["extent"] = ext if not old else [min(old[0], ext[0]), min(old[1], ext[1]), max(old[2], ext[2]), max(old[3], ext[3])]
+            cc = extra.get("countries")
+            if cc and (key not in best_cc or records > best_cc[key][0]):
+                best_cc[key] = (records, list(cc)[:TOP_COUNTRIES])
+    for key, (_n, cc) in best_cc.items():
+        flags.setdefault(key, {})["countries"] = cc
     for key, entry in species.items():
         entry[1].sort(key=lambda p: (-p[1], p[0]))  # most records first
         if flags.get(key):
@@ -107,8 +135,33 @@ def _compact(maps: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
             "about": ABOUT, "maps": out_maps, "species": dict(sorted(species.items()))}
 
 
+def _extent(bb: Any) -> Optional[List[int]]:
+    """[west, south, east, north] rounded outwards to whole degrees, or None when not a sane box."""
+    import math
+    try:
+        w, s_, e, n = (float(v) for v in bb)
+    except (TypeError, ValueError):
+        return None
+    if not (-180 <= w <= e <= 180 and -90 <= s_ <= n <= 90):
+        return None
+    return [int(math.floor(w)), int(math.floor(s_)), int(math.ceil(e)), int(math.ceil(n))]
+
+
+def top_countries(countries_doc: Optional[Dict[str, Any]]) -> Dict[str, List[str]]:
+    """Species key -> up to three ISO country codes with most records, from a release's countries.json."""
+    per: Dict[str, Dict[str, int]] = {}
+    for c in (countries_doc or {}).get("countries", []) if isinstance(countries_doc, dict) else []:
+        code = str(c.get("code", "")) if isinstance(c, dict) else ""
+        if not re.match(r"^[A-Z]{2}$", code) or code == "ZZ":
+            continue
+        for r in c.get("species") or []:
+            if isinstance(r, dict) and r.get("key") not in (None, ""):
+                per.setdefault(str(r["key"]), {})[code] = int(r.get("count") or 0)
+    return {k: [cc for cc, _ in sorted(v.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP_COUNTRIES]] for k, v in per.items()}
+
+
 def update(doc: Optional[Dict[str, Any]], map_id: str, title: str, version: str, species_index: Dict[str, Any],
-           sensitive: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+           sensitive: Optional[Dict[str, Any]] = None, countries: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Replace one map's entries with those of its new live release."""
     if not ID_RE.match(map_id):
         raise ValueError(f"bad map id {map_id!r}")
@@ -119,14 +172,26 @@ def update(doc: Optional[Dict[str, Any]], map_id: str, title: str, version: str,
     sens = (sensitive or {}).get("species") if isinstance(sensitive, dict) else None
     sens_keys = {str(k) for k in sens} if isinstance(sens, dict) else set()
     sp: Dict[str, Any] = {}
+    cc_by_key = top_countries(countries)
     for r in rows:
         if not isinstance(r, dict) or r.get("key") in (None, "") or not r.get("name"):
             continue
         n = int(r.get("occurrence_count") or 0)
         if n > 0:
             key = str(r["key"])
+            env = r.get("environment")
+            env = env.split(",") if isinstance(env, str) else env if isinstance(env, list) else []
+            extra: Dict[str, Any] = {}
+            hab = [h for h in HABITATS if h in {str(x).strip().lower() for x in env}]
+            if hab:
+                extra["habitat"] = hab
+            ext = _extent(r.get("bbox"))
+            if ext:
+                extra["extent"] = ext
+            if cc_by_key.get(key):
+                extra["countries"] = cc_by_key[key]
             sp[key] = (str(r["name"]), n, int(r.get("basin_count") or 0), str(r.get("iucn") or ""), key in sens_keys,
-                       str(r.get("family") or "")[:80])
+                       str(r.get("family") or "")[:80], extra)
     prev = maps.get(map_id, {}).get("meta", {})
     maps[map_id] = {"meta": {"id": map_id, "title": title or prev.get("title") or map_id, "version": version,
                              "key_type": species_index.get("key_type", ""),
@@ -153,10 +218,11 @@ def build(catalog: Dict[str, Any], folder: Path) -> Dict[str, Any]:
         man = _read(folder / f"{mid}.manifest.json")
         si = _read(folder / f"{mid}.species_index.json")
         sens = _read(folder / f"{mid}.sensitive.json")
+        cty = _read(folder / f"{mid}.countries.json")  # 2026-12-13: top countries per species
         if not man or not si or not isinstance(si.get("species"), list):
             print(f"skipped {mid}: no manifest or species index", file=sys.stderr)
             continue
-        doc = update(doc, mid, str(d.get("title", "")), str(man.get("current_version", d.get("version", ""))), si, sens)
+        doc = update(doc, mid, str(d.get("title", "")), str(man.get("current_version", d.get("version", ""))), si, sens, cty)
     return doc if doc.get("generated_at") else _compact({})
 
 
