@@ -83,8 +83,10 @@ export function pickTourDot(dots: TourDot[]): number {
 }
 
 /** Whether a record fits the story of a colouring: threatened species for the threatened layer; not introduced elsewhere. */
-export function dotFitsStory(layerId: string, iucn: string, introduced: boolean): boolean {
+export function dotFitsStory(layerId: string, iucn: string, introduced: boolean, threatenedInMap = false): boolean {
   if (layerId === "threatened_count") return ["CR", "EN", "VU"].includes(String(iucn || ""));
+  // 2026-12-14: a map that shows a threatened species beside others (desert pupfish with introduced mollies) is its story
+  if (threatenedInMap && !["introduced_species", "introduced_count", "risk", "spread"].includes(layerId)) return ["CR", "EN", "VU"].includes(String(iucn || ""));
   if (layerId === "introduced_species" || layerId === "introduced_count" || layerId === "risk" || layerId === "spread") return true;
   return !introduced;
 }
@@ -148,4 +150,21 @@ export function demoSteps(o: DemoOptions): DemoStep[] {
   steps.push({ id: "back", ms: 3000, caption: "Back to where we started." });
   steps.push({ id: "end", ms: 0, caption: "Your turn: zoom, click dots and basins, and try the Layers button." });
   return steps;
+}
+
+/** 2026-12-14: a basin the tour may open: the map's records counted inside it near the chosen record, and its area. */
+export interface TourBasin { id: string; records: number; areaKm2: number; lakePc?: number; }
+
+/**
+ * Which basin the tour opens: the one holding most of the map's records near the chosen record, leaving out slivers
+ * (under 25 km², such as a shoreline scrap of a lake basin) and basins that are mostly lake, when another basin has records too.
+ */
+export function pickTourBasin(basins: TourBasin[]): string {
+  const real = basins.filter((b) => b.records > 0);
+  // not a sliver, and not a basin that is mostly lake (the Salton Sea itself)
+  const big = real.filter((b) => !(b.areaKm2 > 0 && b.areaKm2 < 25) && !((b.lakePc || 0) >= 50));
+  const pool = big.length ? big : real;
+  let best: TourBasin | null = null;
+  for (const b of pool) if (!best || b.records > best.records) best = b;
+  return best ? best.id : "";
 }

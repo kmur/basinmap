@@ -138,7 +138,7 @@ import {
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { genusCommonName } from "./commonnames.js";
-import { busiestGenus, demoButtonOff, demoSteps, dotFitsStory, parseDemo, pickTourDot, withDemo } from "./demo.js";
+import { busiestGenus, demoButtonOff, demoSteps, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
@@ -1045,6 +1045,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     for (const [g, c] of count) if (c > n) { best = g; n = c; }
     return best || busiestGenus(rows);
   })();
+  // 2026-12-14: the map shows a threatened species: its records lead the tour
+  const threatenedInMap = Boolean(entry && entry.speciesKeys && entry.speciesKeys.some((k: any) => {
+    const r: any = state.rowByKey.get(String(k));
+    return r && ["CR", "EN", "VU"].includes(String(r.iucn || ""));
+  }));
   const overlays = state.overlaySel.map((id) => {
     const d = state.datasets.find((x) => x.id === id);
     return d ? shortTitle(d.title) : id;
@@ -1147,7 +1152,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
             const b = map.queryRenderedFeatures(map.project(f.geometry.coordinates), { layers: fillIds })[0];
             basinValue = Number(b && b.properties ? b.properties[layerId] : 0) || 0;
           }
-          return { count: Number(p.count || 1), basinValue, fits: dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p)) };
+          return { count: Number(p.count || 1), basinValue, fits: dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p), threatenedInMap) };
         });
         const best = pts[pickTourDot(dots)];
         const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
@@ -1162,7 +1167,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         const fitting = near0.filter((f: any) => {
           const p = f.properties || {};
           const row: any = state.rowByKey.get(String(p.speciesKey || p.taxonKey || ""));
-          return dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p));
+          return dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p), threatenedInMap);
         });
         const near = fitting.length ? fitting : near0;
         if (near[0]) {
@@ -1173,8 +1178,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
           demoReveal("occurrence-details");
         }
       } else if (step.id === "basin") {
+        // 2026-12-14: the basin around here holding most of the map's records, not whatever lies under the centre
+        // (a shoreline sliver of a lake basin, say)
         const ctr = map.getCenter();
-        if (await openBasinAt(ctr.lng, ctr.lat)) setTimeout(() => demoReveal("basin-scalars"), 400);
+        const at = tourBasinNear(map) || [ctr.lng, ctr.lat];
+        if (await openBasinAt(at[0], at[1])) setTimeout(() => demoReveal("basin-scalars"), 400);
       } else if (step.id === "back") {
         // the map as it was: view, colouring and month
         if (state.selectedMetric !== startMetric || state.monthIndex !== startMonth) setMetric(startMetric, startMonth);
@@ -1186,6 +1194,29 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     events.forEach((t) => window.removeEventListener(t, takeOver, { capture: true } as any));
     if (savedHidden) { state.hiddenSpecies = savedHidden; syncMapFiltersAndLayers(); renderSpeciesKey(); }
   }
+}
+
+/** 2026-12-14: a point in the basin near the map centre that holds most of the map's visible records (see pickTourBasin). */
+function tourBasinNear(map: any): [number, number] | null {
+  const ids = state.mapLayerIds;
+  const dotLayers = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
+    .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+  const fill = (state.levelLayers[activeLevelKey()]?.fill || []).filter((id: string) => map.getLayer(id));
+  if (!dotLayers.length || !fill.length) return null;
+  const c = map.project(map.getCenter());
+  const box: any = [[c.x - 160, c.y - 160], [c.x + 160, c.y + 160]];
+  const tally = new Map<string, { id: string; records: number; areaKm2: number; lakePc: number; at: [number, number] }>();
+  for (const f of map.queryRenderedFeatures(box, { layers: dotLayers }).slice(0, 400)) {
+    if (!f.geometry || f.geometry.type !== "Point") continue;
+    const b = map.queryRenderedFeatures(map.project(f.geometry.coordinates), { layers: fill })[0];
+    const id = b && b.properties ? String(b.properties.hybas_id || "") : "";
+    if (!id) continue;
+    const t = tally.get(id) || { id, records: 0, areaKm2: Number(b.properties.sub_area_km2) || 0, lakePc: Number(b.properties.env_lake_pc) || 0, at: f.geometry.coordinates };
+    t.records += Number(f.properties && f.properties.count) || 1;
+    tally.set(id, t);
+  }
+  const pick = pickTourBasin([...tally.values()]);
+  return pick ? tally.get(pick)!.at : null;
 }
 
 /** The basin drawn at a point opens in the details: the level shown at this zoom first, else any level drawn there. */

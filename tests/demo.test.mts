@@ -100,3 +100,14 @@ test("everyday names for genera (2026-12-14)", async () => {
   assert.equal(C.genusCommonName("Oreochromis niloticus"), "");
   assert.equal(C.genusCommonName("Aphyosemion"), "");
 });
+
+test("the tour opens a basin with the map's records, not a sliver or a lake (2026-12-14)", async () => {
+  const D = await import("../src/frontend/demo.ts");
+  assert.equal(D.pickTourBasin([{ id: "sliver", records: 30, areaKm2: 4.1 }, { id: "creek", records: 12, areaKm2: 340 }]), "creek");
+  assert.equal(D.pickTourBasin([{ id: "sea", records: 40, areaKm2: 900, lakePc: 85 }, { id: "drain", records: 9, areaKm2: 120 }]), "drain");
+  assert.equal(D.pickTourBasin([{ id: "only", records: 3, areaKm2: 4 }]), "only");
+  assert.equal(D.pickTourBasin([]), "");
+  // a threatened species in the map leads the tour
+  assert.equal(D.dotFitsStory("env_air_temp_c", "VU", false, true), true);
+  assert.equal(D.dotFitsStory("env_air_temp_c", "", false, true), false);
+});
