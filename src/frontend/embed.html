@@ -87,7 +87,7 @@
         <div class="resource"><h3>Species of the month</h3><p>One species, its records and the river basins it lives in, beside your article.</p><a class="btn btn-small btn-ghost" href="#ex-club-species">Example</a></div>
         <div class="resource"><h3>Our members' fish</h3><p>Paste your fish-room, show or breeding list and get one map of all of them.</p><a class="btn btn-small btn-ghost" href="#club-list-tool">Make yours</a></div>
         <div class="resource"><h3>Biotope tank</h3><p>What lives together in one river: the species list of a basin, for planning a biotope aquarium.</p><a class="btn btn-small btn-ghost" href="#ex-club-biotope">Example</a></div>
-        <div class="resource"><h3>Never release</h3><p>Aquarium fish established in the wild near you, for responsible-keeping pages.</p><a class="btn btn-small btn-ghost" href="#ex-club-release">Example</a></div>
+        <div class="resource"><h3>Never release</h3><p>Plecos, cichlids, gouramis, snakeheads and characins in the wild around Miami, for responsible-keeping pages.</p><a class="btn btn-small btn-ghost" href="#ex-club-release">Example</a></div>
       </div>
       <div id="club-list"></div>
 
@@ -143,14 +143,14 @@ Jordanella floridae</textarea>
       <div class="example" id="ex-controls">
         <h3>A map steered by buttons on your page</h3>
         <p class="tags">Any website (HTML with a script) · WordPress: Custom HTML block (administrators)</p>
-        <p>Buttons outside the map move it to a place, and the page shows which basin a visitor clicked. Useful for a guided tour, a course page or a regional programme. The map and the page talk with <code>window.postMessage</code> (see <a href="#api">Steering the map from your page</a>).</p>
+        <p>Buttons outside the map move it to a place, and the page shows which basin a visitor clicked. Here: the invasive watch list in four places where carp, tilapias, snakeheads or mosquitofishes are introduced. Useful for a guided tour, a course page or a regional programme. The map and the page talk with <code>window.postMessage</code> (see <a href="#api">Steering the map from your page</a>).</p>
         <div class="controls" role="group" aria-label="Move the map">
-          <button type="button" class="btn btn-small btn-ghost" data-fly="-81.0,26.5,6">Florida</button>
+          <button type="button" class="btn btn-small btn-ghost" data-fly="-66.45,18.22,8.5">Puerto Rico</button>
           <button type="button" class="btn btn-small btn-ghost" data-fly="-155.6,19.8,7">Hawaiʻi</button>
           <button type="button" class="btn btn-small btn-ghost" data-fly="103.8,1.35,10">Singapore</button>
           <button type="button" class="btn btn-small btn-ghost" data-fly="153.0,-27.5,6">Southeast Queensland</button>
         </div>
-        <div class="frame-box" data-src="/?dataset=invasive-watch&amp;m=none&amp;embed=1&amp;v=-81,26.5,6" data-title="Invasive freshwater fishes watch list"></div>
+        <div class="frame-box" data-src="/?dataset=invasive-watch&amp;m=none&amp;embed=1&amp;v=-66.45,18.22,8.5" data-title="Invasive freshwater fishes watch list"></div>
         <p class="readout" id="ex-controls-readout" aria-live="polite">Click a basin on the map to see its name here.</p>
         <details class="codes">
           <summary>Code for this example</summary>
@@ -253,15 +253,15 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           { id: "richness", title: "Basins coloured by species richness", tags: "Fill the width · m=species_count", view: "/?dataset=default&m=species_count&controls=layers&v=12,2,3.6",
             name: "Killifish species richness in West and Central Africa", text: "River basins shaded by the number of species recorded, with the colour key in the frame. Other colourings: m=occurrence_count (records), m=threatened_count, m=introduced_species, and the basin environment layers (for example m=env_forest_pc).",
             wp: '[basinmap view="https://basinmap.org/?dataset=default&m=species_count&controls=layers&v=12,2,3.6" layout="responsive" title="Killifish species richness"]' },
-          { id: "region", title: "One region at a set height", tags: "Fixed height · v=lng,lat,zoom", view: "/?dataset=invasive-watch&m=none&controls=layers&v=-81,26.5,6", fixed: 500,
-            name: "Watch-list fishes in Florida", text: "A fixed 500-pixel frame opening on one region. v= sets the centre (longitude, latitude) and zoom; share a view and its link carries it.",
-            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&m=none&controls=layers&v=-81,26.5,6" height="500" title="Watch-list fishes in Florida"]' },
+          { id: "region", title: "One region at a set height", tags: "Fixed height · v=lng,lat,zoom", view: "/?dataset=invasive-watch&m=none&controls=layers&v=-157.98,21.47,9.6", fixed: 500,
+            name: "Watch-list fishes on Oʻahu", text: "A fixed 500-pixel frame opening on one region: the invasive watch list (carp, tilapias, snakeheads, mosquitofishes) on Oʻahu, where none of them is native. v= sets the centre (longitude, latitude) and zoom; share a view and its link carries it. The watch list also holds records from these fishes' native ranges, so pick a place where they are introduced, or read the native and introduced flags.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&m=none&controls=layers&v=-157.98,21.47,9.6" height="500" title="Watch-list fishes on Oʻahu"]' },
           { id: "place", title: "The river basin at a place", tags: "Fill the width · lat=…&lon=…", view: "/?dataset=default&lat=25.76&lon=-80.8&controls=layers",
             name: "Killifishes and livebearers in the Everglades", text: "lat= and lon= open the river basin at that point, with its species list in the details panel (Hide folds the panel, Close shuts it). This one is in the Florida Everglades, where GBIF has around a hundred records of 11 killifish and livebearer species within a few kilometres. Handy next to a locality in an article or a field guide.",
             wp: '[basinmap view="https://basinmap.org/?dataset=default&lat=25.76&lon=-80.8&controls=layers" layout="responsive" title="Killifishes in the Everglades"]' },
-          { id: "compact", title: "Compact, for a side panel", tags: "380 × 420 pixels · compact=1", view: "/?dataset=invasive-watch&taxon=genus:Pterygoplichthys&m=none", compact: true,
+          { id: "compact", title: "Compact, for a side panel", tags: "380 × 420 pixels · compact=1", view: "/?dataset=siluriformes&taxon=genus:Pterygoplichthys&m=none", compact: true,
             name: "Sailfin catfishes (Pterygoplichthys)", text: "For a narrow column or a browser extension: the map with its key to the dots, a link to the full map and the data credit, without the title bar or the details panel.",
-            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&taxon=genus:Pterygoplichthys&m=none" height="420" title="Sailfin catfishes"]' },
+            wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&taxon=genus:Pterygoplichthys&m=none" height="420" title="Sailfin catfishes"]' },
           { id: "full", title: "The full site, with all its panels and tools", tags: "Wide pages only · no embed=1", view: "/?dataset=cichlidae", full: true,
             name: "Cichlids (full site)", text: "Leave out embed=1 to frame the whole site: the layer panel, search, filters, reports and tools, as on basinmap.org. It needs a wide page (at least about 1,100 pixels) and a tall frame; on phones the panels fold away. For most pages the map alone (the examples above) reads better." }
         ];
@@ -363,10 +363,10 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
             view: "/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos",
             name: "Rio Negro at Barcelos (biotope)", text: "The river basin around Barcelos on the Rio Negro opens with its cichlid species in the details panel, the basins coloured by annual air temperature; tetras and their relatives from the Characiformes map are shown too (ov=characiformes), and the panel lists what other maps have in this basin. GBIF has about fifty cichlid records of some two dozen species around Barcelos. Change lat= and lon= to the river your biotope is based on.",
             wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos" layout="responsive" title="Rio Negro at Barcelos"]' },
-          { id: "club-release", title: "Never release: aquarium fish in the wild near Miami", tags: "Fill the width · invasive watch list · caption=…",
-            view: "/?dataset=invasive-watch&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants",
-            name: "Aquarium and pond fish established near Miami", text: "Records of watch-list fishes, many of them once kept in aquariums or ponds, around Miami. Put it on a page about responsible keeping and rehoming, and change v= (longitude, latitude, zoom) to your own area.",
-            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants" layout="responsive" title="Aquarium fish in the wild near Miami"]' }
+          { id: "club-release", title: "Never release: aquarium fish in the wild around Miami", tags: "Fill the width · taxon=family:… · ov=… · caption=…",
+            view: "/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants",
+            name: "Aquarium fish in the wild around Miami", text: "Plecos (suckermouth armoured catfishes, family Loricariidae) from the catfish map, with every cichlid, gourami, snakehead and characin record overlaid (ov=, up to four maps, each in its own ring colour). None of these groups is native to Florida, so every dot is an introduced fish; many came from home aquariums and from the ornamental fish farms of South Florida. Florida's native catfishes and livebearers are left out on purpose. Put it on a page about responsible keeping and rehoming, and change v= (longitude, latitude, zoom) to your own area, checking which groups are native there.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants" layout="responsive" title="Aquarium fish in the wild around Miami"]' }
         ];
         function renderExample(ex, list) {
           var d = document.createElement("div");
@@ -440,12 +440,12 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
         // The example steered by buttons
         var CONTROLS = [
           '<div class="controls">',
-          '  <button type="button" data-fly="-81.0,26.5,6">Florida</button>',
+          '  <button type="button" data-fly="-66.45,18.22,8.5">Puerto Rico</button>',
           '  <button type="button" data-fly="-155.6,19.8,7">Hawaiʻi</button>',
           '  <button type="button" data-fly="103.8,1.35,10">Singapore</button>',
           '</div>',
           '<div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">',
-          '  <iframe id="basinmap" src="' + SITE + '/?dataset=invasive-watch&amp;m=none&amp;embed=1&amp;v=-81,26.5,6" title="Invasive freshwater fishes watch list (basinmap.org)"',
+          '  <iframe id="basinmap" src="' + SITE + '/?dataset=invasive-watch&amp;m=none&amp;embed=1&amp;v=-66.45,18.22,8.5" title="Invasive freshwater fishes watch list (basinmap.org)"',
           '    style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="fullscreen"></iframe>',
           '</div>',
           '<p id="basin-readout">Click a basin on the map to see its name here.</p>',
