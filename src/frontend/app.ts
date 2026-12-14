@@ -960,53 +960,127 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   for (let i = 0; i < 20 && !state.speciesRows.length && (state.manifest?.layers as any)?.species_index; i++) await demoSleep(250);
   const run = ++demoRun;
   const alive = () => run === demoRun;
+  // 2026-12-13: a tour of the map as it is: its view, colouring and group stay, and it comes back at the end
+  const c0 = map.getCenter();
+  const startView = { center: [c0.lng, c0.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+  const startMetric = state.selectedMetric;
+  const startMonth = state.monthIndex;
   const metricSel = getEl("select-metric") as HTMLSelectElement | null;
   const have = metricSel ? [...metricSel.options].map((o) => o.value) : [];
-  const climate = have.includes("month_air_temp") ? "monthly" : have.includes("env_air_temp_c") ? "annual" : "none";
+  const mm = selectedMonthly();
+  const layerOn = metricById(state.selectedMetric).kind !== "none" || Boolean(mm);
+  const rainfall = have.includes("month_precip") ? "monthly" : have.includes("env_precip_mm") ? "annual" : "none";
   let entry: any = null;
   if (spec.taxon) {
     const want = spec.taxon.label.toLowerCase();
     entry = state.taxonEntries.find((e: any) => e.kind === spec.taxon!.kind && e.label.toLowerCase() === want) || null;
   }
+  const taxonFromMap = !entry && Boolean(state.selection);
   if (!entry && state.selection) entry = state.selection; // the map's own group (e.g. several groups from the link)
-  if (!entry && state.speciesRows.length) {
+  if (!entry && !fromButton && state.speciesRows.length) { // a demo= link with no group: the most recorded genus
     const g = busiestGenus(state.speciesRows);
     entry = state.taxonEntries.find((e: any) => e.kind === "genus" && e.label === g) || null;
   }
-  const steps = demoSteps({ mapTitle: state.dataset ? state.dataset.title : "basinmap.org", climate: climate as any,
-    taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "species" : entry.kind) : "", satellite: BASEMAPS.some((b) => b.id === "satellite") });
+  // a genus from the key to show alone: the one with most dots in view
+  const firstGenus = (() => {
+    if (!entry) return "";
+    const rows = entry.speciesKeys ? entry.speciesKeys.map((k: any) => state.rowByKey.get(String(k))).filter(Boolean) : [];
+    const genera = new Set(rows.map((r: any) => r.genus || String(r.name).split(" ")[0]));
+    if (genera.size < 2) return "";
+    const ids = state.mapLayerIds;
+    const lay = [...ids.speciesBins, ...ids.occurrences].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    const count = new Map<string, number>();
+    for (const f of lay.length ? map.queryRenderedFeatures({ layers: lay }) : []) {
+      const r: any = state.rowByKey.get(String(f.properties.speciesKey || ""));
+      const g = r ? r.genus || String(r.name).split(" ")[0] : "";
+      if (g && genera.has(g)) count.set(g, (count.get(g) || 0) + Number(f.properties.count || 1));
+    }
+    let best = "", n = 0;
+    for (const [g, c] of count) if (c > n) { best = g; n = c; }
+    return best || busiestGenus(rows);
+  })();
+  const overlays = state.overlaySel.map((id) => {
+    const d = state.datasets.find((x) => x.id === id);
+    return d ? shortTitle(d.title) : id;
+  });
+  const steps = demoSteps({
+    mapTitle: state.dataset ? shortTitle(state.dataset.title) : "basinmap.org", caption: embedCaptionText,
+    layerLabel: layerOn ? displayMetric().label : "", layerMonthly: Boolean(mm && mm.kind === "monthly"), monthName: MONTH_NAMES[state.monthIndex] || "",
+    rainfall: rainfall as any, taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "group" : entry.kind) : "",
+    taxonFromMap, firstGenus, overlays,
+  });
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
     if (!e.isTrusted || (e.target && e.target.closest && e.target.closest("#demo-caption"))) return;
     if (e.type === "wheel" && !(e.ctrlKey || e.metaKey)) return;
+    stopPlayback();
     stopDemo("Demo stopped: the map is yours.");
   };
   const events = ["pointerdown", "keydown", "wheel"];
   events.forEach((t) => window.addEventListener(t, takeOver, { capture: true, passive: true }));
   const layersBtn = getEl("embed-layers-btn");
+  const layersPanel = (open: boolean) => {
+    if (layersBtn && (layersBtn.getAttribute("aria-expanded") === "true") !== open) layersBtn.click();
+  };
+  const setMetric = (id: string, month?: number) => {
+    if (!metricSel) return;
+    if (month !== undefined) state.monthIndex = month;
+    demoChanging = true;
+    metricSel.value = id;
+    metricSel.dispatchEvent(new Event("change"));
+    demoChanging = false;
+  };
+  const play = async (ms: number) => {
+    const btn = getEl("month-play");
+    if (btn && !state.playTimer) btn.click();
+    await demoSleep(ms);
+    stopPlayback();
+  };
+  let savedHidden: Set<any> | null = null;
   try {
     for (let i = 0; i < steps.length; i++) {
       if (!alive()) return;
       const step = steps[i];
       demoCaption(step.caption, i + 1, steps.length, step.id === "end");
-      if (step.id === "intro") {
-        // start from outlines so the climate step shows the change (unless the link chose a colouring)
-        if (metricSel && metricSel.value !== "none" && !new URLSearchParams(demoStartHref.split("?")[1] || "").get("m")) {
-          metricSel.value = "none";
-          metricSel.dispatchEvent(new Event("change"));
-        }
-        fitRecords();
-      } else if (step.id === "climate" && metricSel) {
-        state.monthIndex = 0;
-        metricSel.value = climate === "monthly" ? "month_air_temp" : "env_air_temp_c";
-        metricSel.dispatchEvent(new Event("change"));
-        if (layersBtn && layersBtn.getAttribute("aria-expanded") !== "true") layersBtn.click();
+      let waited = false;
+      if (step.id === "layer") {
+        layersPanel(true);
+      } else if (step.id === "play") {
+        layersPanel(true);
+        await play(step.ms);
+        if (!alive()) return;
+        setMonth(startMonth);
+        waited = true;
+      } else if (step.id === "rain") {
+        setMetric("env_precip_mm");
+        layersPanel(true);
+      } else if (step.id === "rainmonth") {
+        setMetric("month_precip", 0);
+        layersPanel(true);
+        await demoSleep(2500);
+        if (!alive()) return;
+        await play(step.ms - 2500);
+        waited = true;
       } else if (step.id === "taxon" && entry) {
-        if (layersBtn && layersBtn.getAttribute("aria-expanded") === "true") layersBtn.click();
+        layersPanel(false);
         if (state.selection !== entry) applySelection(entry);
-        else fitRecords();
+      } else if (step.id === "isolate" && firstGenus) {
+        savedHidden = new Set(state.hiddenSpecies);
+        state.hiddenSpecies = new Set(state.keyEntries.filter((k: any) => {
+          const r: any = state.rowByKey.get(String(k.key));
+          return r && (r.genus || String(r.name).split(" ")[0]) !== firstGenus;
+        }).map((k: any) => k.key));
+        syncMapFiltersAndLayers();
+        renderSpeciesKey();
+        await demoSleep(step.ms);
+        if (!alive()) return;
+        state.hiddenSpecies = savedHidden;
+        savedHidden = null;
+        syncMapFiltersAndLayers();
+        renderSpeciesKey();
+        waited = true;
       } else if (step.id === "records") {
-        if (layersBtn && layersBtn.getAttribute("aria-expanded") === "true") layersBtn.click();
+        layersPanel(false);
         await demoIdle(map, 4000);
         if (!alive()) return;
         // the busiest dot in view, then zoom in until single records show and open the nearest one
@@ -1034,14 +1108,16 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       } else if (step.id === "basin") {
         const ctr = map.getCenter();
         if (await openBasinAt(ctr.lng, ctr.lat)) setTimeout(() => demoReveal("basin-scalars"), 400);
-      } else if (step.id === "background") {
-        const bm = getEl("select-basemap") as HTMLSelectElement | null;
-        if (bm) { demoChanging = true; bm.value = "satellite"; bm.dispatchEvent(new Event("change")); demoChanging = false; }
+      } else if (step.id === "back") {
+        // the map as it was: view, colouring and month
+        if (state.selectedMetric !== startMetric || state.monthIndex !== startMonth) setMetric(startMetric, startMonth);
+        map.flyTo({ ...startView, duration: 2500 });
       }
-      if (step.ms) await demoSleep(step.ms);
+      if (step.ms && !waited) await demoSleep(step.ms);
     }
   } finally {
     events.forEach((t) => window.removeEventListener(t, takeOver, { capture: true } as any));
+    if (savedHidden) { state.hiddenSpecies = savedHidden; syncMapFiltersAndLayers(); renderSpeciesKey(); }
   }
 }
 

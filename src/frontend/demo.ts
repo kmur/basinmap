@@ -5,8 +5,10 @@
 
 export interface DemoTaxon { kind: string; label: string }
 
+export type DemoStepId = "intro" | "layer" | "play" | "rain" | "rainmonth" | "taxon" | "isolate" | "overlays" | "records" | "basin" | "back" | "end";
+
 export interface DemoStep {
-  id: "intro" | "climate" | "taxon" | "records" | "basin" | "background" | "end";
+  id: DemoStepId;
   caption: string;
   ms: number; // how long the step stays before the next one
 }
@@ -62,31 +64,47 @@ export function busiestGenus(rows: any[]): string {
 
 export interface DemoOptions {
   mapTitle: string;
-  climate: "monthly" | "annual" | "none"; // what the release can colour basins by
-  taxonLabel: string; // "" when the map has no species list
+  caption: string; // the embed's caption, if any
+  layerLabel: string; // the colouring already on the map ("" when outlines)
+  layerMonthly: boolean; // that colouring is a monthly one (the tour presses Play)
+  monthName: string; // its month
+  rainfall: "monthly" | "annual" | "none"; // what the tour can show when the map has no colouring
+  taxonLabel: string; // the map's group, or the one the tour picks ("" when none)
   taxonKind: string;
-  satellite: boolean;
+  taxonFromMap: boolean; // the group came with the map (the tour does not change it)
+  firstGenus: string; // a genus from the key to show alone for a moment ("" to skip)
+  overlays: string[]; // names of the maps overlaid
 }
 
-/** The steps for a map, with captions; steps the map cannot show are left out. */
+/**
+ * 2026-12-13: a tour of this map as it is: it keeps the map's view, colouring and group, shows them off (Play for a
+ * monthly colouring, one genus alone from the key, the overlaid maps), zooms in to records and a basin nearby, and
+ * comes back. Maps with no colouring are shown rainfall, then rainfall by month with Play.
+ */
 export function demoSteps(o: DemoOptions): DemoStep[] {
-  const steps: DemoStep[] = [
-    { id: "intro", caption: `Every dot is a GBIF record on the ${o.mapTitle} map; the lines are river basins.`, ms: 4500 },
-  ];
-  if (o.climate !== "none") {
-    steps.push({ id: "climate", ms: 5500, caption: o.climate === "monthly"
-      ? "Colour the river basins by climate: here January air temperature. The Layers button has rainfall, forest, elevation and more."
-      : "Colour the river basins by climate: here the annual air temperature. The Layers button has rainfall, forest, elevation and more." });
+  const steps: DemoStep[] = [];
+  const what = o.caption ? `${o.caption}: ` : "";
+  steps.push({ id: "intro", ms: 5000, caption: `${what}${what ? "every" : "Every"} dot is a GBIF record on the ${o.mapTitle} map; the lines are river basins.` });
+  if (o.layerLabel) {
+    steps.push({ id: "layer", ms: 5000, caption: `The basins are coloured by ${o.layerLabel.charAt(0).toLowerCase()}${o.layerLabel.slice(1)}; the legend reads the colours. Layers has rainfall, forest, elevation and more.` });
+    if (o.layerMonthly) steps.push({ id: "play", ms: 13000, caption: `Play steps through the year, a month a second, from ${o.monthName || "January"}: watch where the colours change with the seasons.` });
+  } else if (o.rainfall !== "none") {
+    steps.push({ id: "rain", ms: 5000, caption: "Colour the basins by a layer: here annual rainfall. Layers has temperature, forest, elevation and more." });
+    if (o.rainfall === "monthly") steps.push({ id: "rainmonth", ms: 13000, caption: "Or by month: rainfall in January, then Play steps through the year to show the wet and dry seasons." });
   }
   if (o.taxonLabel) {
-    const what = o.taxonKind === "species" ? o.taxonLabel : `${o.taxonLabel} (${o.taxonKind})`;
-    steps.push({ id: "taxon", ms: 6000, caption: `Pick a species, genus or family: ${what}. The key names each colour; click one to show it alone.` });
-    steps.push({ id: "records", ms: 7000, caption: "Zoom in to see single records, and click one for who recorded it, when, and its GBIF page." });
-  } else {
-    steps.push({ id: "records", ms: 7000, caption: "Zoom in to see single records, and click one for who recorded it, when, and its GBIF page." });
+    const name = o.taxonKind === "species" || o.taxonKind === "group" ? o.taxonLabel : `${o.taxonLabel} (${o.taxonKind})`;
+    steps.push({ id: "taxon", ms: 5500, caption: o.taxonFromMap
+      ? `The dots are ${name}; the key names each colour.`
+      : `Pick a species, genus or family: here ${name}. The key names each colour.` });
+    if (o.firstGenus) steps.push({ id: "isolate", ms: 5000, caption: `Click a name in the key to show it alone: here ${o.firstGenus}. Click again to bring the others back.` });
   }
+  if (o.overlays.length) {
+    steps.push({ id: "overlays", ms: 5500, caption: `Rings are records from other maps laid over this one: ${o.overlays.join(", ")}.` });
+  }
+  steps.push({ id: "records", ms: 7000, caption: "Zoom in to see single records, and click one for who recorded it, when, and its GBIF page." });
   steps.push({ id: "basin", ms: 7000, caption: "Click a river basin for its species list, climate and a printable report." });
-  if (o.satellite) steps.push({ id: "background", ms: 4500, caption: "Change the background: satellite, streets, terrain or none." });
+  steps.push({ id: "back", ms: 3000, caption: "Back to where we started." });
   steps.push({ id: "end", ms: 0, caption: "Your turn: zoom, click dots and basins, and try the Layers button." });
   return steps;
 }

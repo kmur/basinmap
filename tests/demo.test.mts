@@ -18,15 +18,23 @@ test("the group shown when none is named: the genus with most records", () => {
   assert.equal(busiestGenus([]), "");
 });
 
-test("steps for a map, leaving out what it cannot show", () => {
-  const full = demoSteps({ mapTitle: "Cichlids", climate: "monthly", taxonLabel: "Apistogramma", taxonKind: "genus", satellite: true });
-  assert.deepEqual(full.map((s) => s.id), ["intro", "climate", "taxon", "records", "basin", "background", "end"]);
-  assert.match(full[1].caption, /January air temperature/);
-  assert.match(full[2].caption, /Apistogramma \(genus\)/);
-  assert.equal(full[full.length - 1].ms, 0);
-  const bare = demoSteps({ mapTitle: "Demo", climate: "none", taxonLabel: "", taxonKind: "", satellite: false });
-  assert.deepEqual(bare.map((s) => s.id), ["intro", "records", "basin", "end"]);
-  assert.match(demoSteps({ mapTitle: "X", climate: "annual", taxonLabel: "Aphyosemion australe", taxonKind: "species", satellite: false })[2].caption, /: Aphyosemion australe\./);
+test("a tour of the map as it is (2026-12-13)", () => {
+  const base = { mapTitle: "Cichlids", caption: "", layerLabel: "", layerMonthly: false, monthName: "", rainfall: "none" as const,
+    taxonLabel: "", taxonKind: "", taxonFromMap: false, firstGenus: "", overlays: [] as string[] };
+  // a monthly colouring with a group and overlays: Play, one genus alone, the overlaid maps, and back
+  const fl = demoSteps({ ...base, mapTitle: "Catfishes", caption: "Never release", layerLabel: "Air temperature, January (°C)", layerMonthly: true,
+    monthName: "January", taxonLabel: "Loricariidae", taxonKind: "family", taxonFromMap: true, firstGenus: "Pterygoplichthys", overlays: ["Cichlids", "Characins"] });
+  assert.deepEqual(fl.map((s) => s.id), ["intro", "layer", "play", "taxon", "isolate", "overlays", "records", "basin", "back", "end"]);
+  assert.match(fl[0].caption, /^Never release: every dot/);
+  assert.match(fl[1].caption, /coloured by air temperature, January/);
+  assert.match(fl[3].caption, /^The dots are Loricariidae \(family\)/);
+  assert.match(fl[5].caption, /Cichlids, Characins/);
+  // no colouring: rainfall, then rainfall by month with Play
+  const bare = demoSteps({ ...base, rainfall: "monthly" });
+  assert.deepEqual(bare.map((s) => s.id), ["intro", "rain", "rainmonth", "records", "basin", "back", "end"]);
+  assert.deepEqual(demoSteps({ ...base }).map((s) => s.id), ["intro", "records", "basin", "back", "end"]);
+  assert.match(demoSteps({ ...base, taxonLabel: "Apistogramma", taxonKind: "genus" })[1].caption, /Pick a species, genus or family: here Apistogramma \(genus\)/);
+  assert.equal(fl[fl.length - 1].ms, 0);
 });
 
 test("the tour setting in embed links (2026-12-13)", async () => {
