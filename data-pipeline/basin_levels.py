@@ -127,8 +127,12 @@ def build_level_outputs(
     atlas: Optional[Dict[str, Any]] = None,
     parent_by_pfaf: Optional[Dict[str, str]] = None,
     parent_level: Optional[int] = None,
+    records_only: bool = False,
 ) -> Dict[str, Any]:
-    """Scalar features (for tiles) and shard files {relative path: payload} for one level."""
+    """Scalar features (for tiles) and shard files {relative path: payload} for one level.
+
+    records_only (2026-12-14, maps built on a shared base): only basins with records; the base has the others.
+    """
     folder = f"basins_l{level:02d}"
     group = parent_by_pfaf is not None and parent_level is not None and level > parent_level
     features: List[Dict[str, Any]] = []
@@ -137,6 +141,8 @@ def build_level_outputs(
         props = feat["properties"]
         hybas_id = str(props["hybas_id"])
         a = agg.get(bidx)
+        if records_only and not (a and a.get("n")):
+            continue
         species = sorted(a["species"].values(), key=lambda s: (-s["count"], s["scientificName"])) if a else []
         threatened_records = sum(s["count"] for s in species if s["iucnRedListCategory"] in threatened)
         intro_records, intro_species = basin_totals(species)

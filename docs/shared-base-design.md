@@ -100,8 +100,19 @@ writes well under $1 instead of about $15.
 
 1. Base builder (data pipeline) and a "Build shared base" workflow; publish the base to staging. Read-only for
    existing maps.
-2. Map build option `--base <id>`: writes the thin map and the `base` pointer. Default off.
-3. Site: read the base when a manifest names one; old manifests unchanged.
+   Done 2026-12-14: base `hb-v1c-ha-v10-1` on staging (38,469 files, 942 MB; levels 3, 6 and 8; 1,621 islands of
+   1 km² or more; built in 47 minutes on a GitHub runner, 10.5 GB peak memory).
+2. Map build option `--base <folder>` (the base's `base_manifest.json` and `islands.json`): writes the thin map
+   and the `base` pointer. Default off.
+   Done 2026-12-14 (`ingest_gbif_download.py --base`, tests in `data-pipeline/tests/test_base_maps.py`):
+   - basin files and tiles only for basins with records, at every level; the river network is the base's
+     (`layers.network` points at `/base/<id>/`); `layers.base` names the base, its levels and files;
+   - islands the base has keep the base's numbers (matched by their GSHHG ring); an island only the map's records
+     reach gets `19` + level + its GSHHG ring number (`1906012345`), the same in every map and build, never a
+     base id (`199…`);
+   - the build workflow gets its `base_id` input with step 4, when the catfish map is rebuilt both ways.
+3. Site: read the base when a manifest names one; old manifests unchanged. The site's data proxy must also serve
+   `base/` (today it serves `releases/`, `overlays/` and a few others only).
 4. Checks above on the catfish rebuild in staging; owner review.
 5. Make `--base` the default for new maps; then stage 2 of the plan (small family maps) uses it.
 6. Existing maps move to the base only when they are next rebuilt; their old full-size versions become stage 7

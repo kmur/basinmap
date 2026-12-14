@@ -81,19 +81,55 @@ import record_drops  # noqa: E402
 ISLAND_ID_PREFIX = "199"
 
 
-def island_ids(num: int, lvl: int) -> Tuple[str, str]:
+# 2026-12-14 (shared base, docs/shared-base-design.md): a map built on a base numbers an island the base has as the
+# base does (its islands.json); an island only the map's records reach is numbered by its place in the GSHHG file,
+# "19", the level, then the ring number (1906012345: "level 90", which no HydroBASINS basin has, and never a base
+# id, which starts 199), so every map and build gives it the same id. Its Pfafstetter code starts 09 (base islands
+# use 00-08) with the map's own count, which only groups its level-8 stand-in under its level-6 one.
+MAP_ISLAND_ID_PREFIX = "19"
+
+
+def load_base(base_dir: Path, level: int) -> Dict[str, Any]:
+    """2026-12-14: the shared base a map is built on (base_build.py output, or its base_manifest.json and islands.json
+    downloaded): its manifest, its island numbers by GSHHG ring, and the manifest entry that points the site at it."""
+    base_dir = Path(base_dir)
+    man = json.loads((base_dir / "base_manifest.json").read_text("utf-8"))
+    if man.get("schema") != "basinmap-base/1":
+        raise ValueError(f"{base_dir} is not a shared base (schema {man.get('schema')!r})")
+    if int(man.get("primary_level", 0)) != int(level):
+        raise ValueError(f"the base's main level is {man.get('primary_level')}, this map's is {level}")
+    nums: Dict[int, int] = {}
+    isl = base_dir / "islands.json"
+    if isl.exists():
+        for row in json.loads(isl.read_text("utf-8")).get("islands", []):
+            nums[int(row["gshhg_ring"])] = int(row["num"])
+    elif (man.get("islands") or {}).get("count"):
+        raise FileNotFoundError(f"{isl} is missing (the base has {man['islands']['count']} islands)")
+    base_id = man["base_id"]
+    layer = {"id": base_id, "schema": man["schema"], "manifest": f"/base/{base_id}/base_manifest.json",
+             "primary_level": man["primary_level"], "levels": man["levels"],
+             "islands": (man.get("islands") or {}).get("count", 0), "records_only": True,
+             "note": "This map holds only basins with records; the shared base draws and describes all the others."}
+    return {"manifest": man, "island_nums": nums, "layer": layer}
+
+
+def island_ids(num: int, lvl: int, ring_index: Optional[int] = None) -> Tuple[str, str]:
+    if ring_index is not None:
+        return f"{MAP_ISLAND_ID_PREFIX}{lvl:02d}{ring_index:06d}", ("09" + str(num).zfill(4) + "0" * 12)[:lvl]
     return f"{ISLAND_ID_PREFIX}{lvl:02d}{num:05d}", ("0" + str(num).zfill(5) + "0" * 12)[:lvl]
 
 
-def island_feature(num: int, lvl: int, info: Dict[str, Any], country: str = "") -> Dict[str, Any]:
+def island_feature(num: int, lvl: int, info: Dict[str, Any], country: str = "",
+                   ring_index: Optional[int] = None) -> Dict[str, Any]:
+    """The island's stand-in basin. With ring_index: an island the shared base does not have (num: the map's count)."""
     from basin_levels import simplify_tolerance_for_level
     from hydrobasins import simplify_geometry
-    hybas_id, pfaf = island_ids(num, lvl)
+    hybas_id, pfaf = island_ids(num, lvl, ring_index)
     geom: Dict[str, Any] = {"type": "Polygon", "coordinates": [[[x, y] for x, y in info["ring"]]]}
     tol = simplify_tolerance_for_level(lvl) or 0.0005
     geom = simplify_geometry(geom, tol)
     area = round(float(info["area_km2"]), 1)
-    name = f"Island {num}" + (f" ({country})" if country else "") + ", not in HydroBASINS"
+    name = (f"Island {num}" if ring_index is None else f"Island g{ring_index}") + (f" ({country})" if country else "") + ", not in HydroBASINS"
     return {"type": "Feature", "geometry": geom, "properties": {
         "hybas_id": hybas_id, "pfaf_id": pfaf, "next_down": "0", "main_bas": hybas_id,
         "sub_area_km2": area, "up_area_km2": area, "basin_name": name,
@@ -753,6 +789,7 @@ def build_release_from_download(
     admin1: Optional[Path] = None,
     admin1_near_km: float = 10.0,
     flag_far_records: bool = True,
+    base_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Build an immutable release directory from a fetched GBIF download.
 
@@ -807,6 +844,9 @@ def build_release_from_download(
         raise ValueError("No HydroBASINS polygons intersect the requested scope")
     log(f"{len(basins)} of {len(all_basins)} level-{level} basins in scope {scope_bbox}")
     index = BasinIndex(basins)
+    # 2026-12-14: a map built on a shared base (base_build.py) keeps only basins with records; the base has the rest
+    base_doc = load_base(base_dir, level) if base_dir is not None else None
+    base_islands: Dict[int, int] = base_doc["island_nums"] if base_doc else {}
 
     releases_dir = output_root / "releases"
     releases_dir.mkdir(parents=True, exist_ok=True)
@@ -843,7 +883,7 @@ def build_release_from_download(
     offshore_species: Dict[str, int] = defaultdict(int)  # the same, by species and by country (build summary)
     offshore_countries: Dict[str, int] = defaultdict(int)
     offshore_squares: Dict[str, int] = defaultdict(int)  # the same, by 0.5 degree square (where they are)
-    islands_made: List[Tuple[int, Dict[str, Any], str]] = []  # 2026-12-11: (number, GSHHG island, country) stand-in basins
+    islands_made: List[Tuple[int, Dict[str, Any], str, Optional[int]]] = []  # 2026-12-11: (number, GSHHG island, country) stand-in basins
     island_records = 0
 
     def process(rec: Dict[str, Any], bidx: Optional[int], snap_km: Optional[float] = None) -> None:
@@ -1007,10 +1047,19 @@ def build_release_from_download(
                 if w is not None and rec.get("countryCode"):
                     countries[w][rec["countryCode"]] += 1
             island_bidx: Dict[int, int] = {}
+            map_only = 0
             for w in sorted(found):
                 cc = max(countries[w].items(), key=lambda kv: kv[1])[0] if countries.get(w) else ""
-                islands_made.append((w + 1, found[w], cc))
-                basins.append(island_feature(w + 1, level, found[w], cc))
+                num, ring_index = w + 1, None
+                if base_doc is not None:  # 2026-12-14: the base's number, else a number of the map's own
+                    ring = found[w].get("ring_index")
+                    if ring in base_islands:
+                        num = base_islands[ring]
+                    else:
+                        map_only += 1
+                        num, ring_index = map_only, ring
+                islands_made.append((num, found[w], cc, ring_index))
+                basins.append(island_feature(num, level, found[w], cc, ring_index))
                 island_bidx[w] = len(basins) - 1
             for rec, w in zip(island_cands, which):
                 if w is None:
@@ -1209,13 +1258,16 @@ def build_release_from_download(
     atlas_primary = atlas_by_level.get(level)
 
     # --- Basin features & shards ------------------------------------------------------------
-    use_sqlite = shard_format == "sqlite" or (shard_format == "auto" and (level >= 7 or len(basins) > MAX_JSON_SHARDS))
+    n_shards = sum(1 for a in agg.values() if a.get("n")) if base_doc else len(basins)
+    use_sqlite = shard_format == "sqlite" or (shard_format == "auto" and (level >= 7 or n_shards > MAX_JSON_SHARDS))
     basin_features: List[Dict[str, Any]] = []
     shard_payloads: Dict[str, Dict[str, Any]] = {}
     threatened_species_total: set = set()
     for bidx, feat in enumerate(basins):
         props = feat["properties"]
         a = agg.get(bidx)
+        if base_doc is not None and not (a and a.get("n")):
+            continue  # 2026-12-14: on a shared base, the base draws and describes basins without records
         species_list: List[Dict[str, Any]] = []
         threatened_records = 0
         if a:
@@ -1350,7 +1402,8 @@ def build_release_from_download(
             f"{len(localities_spec['prefixes'])} shards, {localities_spec['bytes']:,} bytes")
 
     # --- River network (Stage 15): NEXT_DOWN tables for upstream/downstream tracing -----------
-    network_layers: Dict[str, Any] = {f"{level:02d}": write_network(staging_dir, url_prefix, level, basins)}
+    network_layers: Dict[str, Any] = (dict(base_doc["manifest"].get("network") or {}) if base_doc
+                                      else {f"{level:02d}": write_network(staging_dir, url_prefix, level, basins)})
 
     # --- Extra HydroBASINS levels (Stage 8) --------------------------------------------------
     level_layers: Dict[str, Any] = {}
@@ -1364,8 +1417,9 @@ def build_release_from_download(
             if scope_bbox is not None or pfaf_prefixes:
                 lvl_basins = filter_basins(lvl_basins, bbox=scope_bbox,
                                            pfaf_prefixes=[str(x)[:lvl] for x in pfaf_prefixes] if pfaf_prefixes else None)
-            network_layers[f"{lvl:02d}"] = write_network(staging_dir, url_prefix, lvl, lvl_basins)
-            lvl_basins.extend(island_feature(num, lvl, info, cc) for num, info, cc in islands_made)
+            if base_doc is None:
+                network_layers[f"{lvl:02d}"] = write_network(staging_dir, url_prefix, lvl, lvl_basins)
+            lvl_basins.extend(island_feature(num, lvl, info, cc, ring) for num, info, cc, ring in islands_made)
             log(f"level {lvl}: {len(lvl_basins):,} basins" + (f" ({len(islands_made)} islands)" if islands_made else ""))
             # Same rule as the primary level: the land limit for records on land, the sea limit otherwise.
             snap_rule = (lambda lon, lat: land_snap_km if land_of.get((lon, lat)) else coastal_snap_km) \
@@ -1373,7 +1427,8 @@ def build_release_from_download(
             res = aggregate_level(lvl_basins, level_rows, lvl, iucn_map, THREATENED_IUCN, progress=log,
                                   snap_km=snap_rule)
             out = build_level_outputs(lvl_basins, res["agg"], lvl, version, THREATENED_IUCN,
-                                      atlas=atlas_by_level.get(lvl), parent_by_pfaf=parent_by_pfaf, parent_level=level)
+                                      atlas=atlas_by_level.get(lvl), parent_by_pfaf=parent_by_pfaf, parent_level=level,
+                                      records_only=base_doc is not None)
             refs = write_level_shards(staging_dir, out["shards"], version, sha256_file)
             zooms = (level_zooms or {}).get(lvl) or DEFAULT_LEVEL_ZOOMS.get(lvl, (0, 8))
             log(f"tiling level {lvl} basins z{zooms[0]}-{zooms[1]}")
@@ -1394,10 +1449,10 @@ def build_release_from_download(
                                     else f"{url_prefix}/{name}/{{hybas_id}}.json"),
                 "shard_grouping": f"parent_level_{level:02d}" if out["grouped_by_parent"] else "basin",
                 "shard_files": len(refs), "shard_bytes": sum(r["bytes"] for r in refs),
-                "basins": len(lvl_basins), "assigned_occurrences": res["assigned"],
+                "basins": len(out["features"]) if base_doc is not None else len(lvl_basins), "assigned_occurrences": res["assigned"],
                 "environment": lvl in atlas_by_level,
             }
-            level_counts[f"basins_l{lvl:02d}"] = len(lvl_basins)
+            level_counts[f"basins_l{lvl:02d}"] = len(out["features"]) if base_doc is not None else len(lvl_basins)
             log(f"level {lvl}: {res['assigned']:,} records in basins ({res.get('snapped', 0):,} snapped), {len(refs):,} shard files")
 
     rasters = []
@@ -1567,6 +1622,7 @@ def build_release_from_download(
                           "schema": country_doc["schema"]},
             **({"states": states_layer} if states_layer else {}),
             "network": network_layers,
+            **({"base": base_doc["layer"]} if base_doc else {}),
             "cooccurrence": {"path": f"/releases/{version}/cooccurrence.json", "level": level,
                              "schema": "basinmap-cooccurrence/1"},
             **({"profiles": {"path": f"/releases/{version}/profiles.json", "level": level,
@@ -1694,6 +1750,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                        help="Finer land polygons (GSHHG shapefile zip, .shp or GeoJSON) for the coastal rule; "
                             "a missing file is skipped")
         s.add_argument("--landmask-member", default="", help="Shapefile inside the zip, e.g. GSHHS_shp/h/GSHHS_h_L1.shp")
+        s.add_argument("--base", type=Path, default=None, dest="base_dir",
+                       help="2026-12-14: build on a shared base (a folder with its base_manifest.json and islands.json, "
+                            "base_build.py): only basins with records are written; the base has the others")
         s.add_argument("--admin1", type=Path, default=None,
                        help="Natural Earth ne_10m_admin_1_states_provinces (.shp with its .dbf beside it, a folder or "
                             "a zip): write states.json (states and provinces); a missing file is skipped")
@@ -1791,6 +1850,7 @@ def _build_from_args(args: argparse.Namespace, gbif_dir: Path, hydrobasins: Sequ
         admin1=args.admin1 if args.admin1 and (Path(args.admin1).exists()) else None,
         admin1_near_km=args.admin1_near_km,
         flag_far_records=args.flag_far_records,
+        base_dir=getattr(args, "base_dir", None),
     )
 
 

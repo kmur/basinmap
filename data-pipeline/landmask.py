@@ -238,7 +238,8 @@ def containing_islands(rings: Iterable[Ring], points: Sequence[Tuple[float, floa
     ``max_area_km2`` (continents and large islands are left out) and, when ``covered(lon, lat)`` is given, none
     of up to 60 of its vertices lies in an existing basin (an island HydroBASINS already maps is left alone).
     Returns, per point, an island number (0, 1, ... in order of first use) or None, and the islands
-    {number: {"ring": [...], "area_km2": float}}.
+    {number: {"ring": [...], "area_km2": float, "ring_index": int}}. ring_index (2026-12-14) is the ring's place in
+    the file, counting every ring: the same island has the same ring_index in every build (shared base islands).
     """
     out: List[Optional[int]] = [None] * len(points)
     if not points:
@@ -247,7 +248,7 @@ def containing_islands(rings: Iterable[Ring], points: Sequence[Tuple[float, floa
     for i, (lon, lat) in enumerate(points):
         grid[(math.floor(lon), math.floor(lat))].append(i)
     islands: Dict[int, Dict[str, Any]] = {}
-    for ring in rings:
+    for ring_index, ring in enumerate(rings):
         if len(ring) < 4:
             continue
         xs = [p[0] for p in ring]
@@ -272,7 +273,7 @@ def containing_islands(rings: Iterable[Ring], points: Sequence[Tuple[float, floa
             if any(covered(ring[k][0], ring[k][1]) for k in range(0, len(ring), step)):
                 continue
         n = len(islands)
-        islands[n] = {"ring": [(float(x), float(y)) for x, y in ring], "area_km2": area}
+        islands[n] = {"ring": [(float(x), float(y)) for x, y in ring], "area_km2": area, "ring_index": ring_index}
         for i in inside:
             out[i] = n
     return out, islands
