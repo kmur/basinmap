@@ -103,7 +103,7 @@ import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationText } from "./citation.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, embedCode, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCode, embedUrl, fullMapUrl, isCompactEmbed, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -4358,6 +4358,7 @@ function pinParam(): { level: string; id: string; shard: string } | undefined {
 function viewLink(withReport: boolean, embed?: boolean): string {
   const v = collectView(withReport);
   if (embed) v.embed = true;
+  if (embed && embedCompact) v.compact = true; // 2026-12-13
   const q = encodeView(v);
   return `${window.location.origin}${window.location.pathname}${q ? `?${q}` : ""}`;
 }
@@ -4365,6 +4366,7 @@ function viewLink(withReport: boolean, embed?: boolean): string {
 // --- Stage 19 part 1: share dialog and embedded maps ------------------------------------------------
 
 let embedMode = false;
+let embedCompact = false;
 let overlayParent: string | null = null;
 let hostTaxonMatched = false;
 
@@ -4386,6 +4388,9 @@ function setupEmbed(): void {
   embedMode = true;
   if (!new URLSearchParams(location.search).get("m")) state.selectedMetric = LEGACY_METRIC; // embeds made before 2026-12-13
   document.body.classList.add("embed");
+  // 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: the map, its dot key, the full-map link and the credit
+  embedCompact = isCompactEmbed(location.search);
+  if (embedCompact) document.body.classList.add("embed-compact");
   listenToHost();
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
   if (overlayParent) bindHostOverlay(overlayParent, () => state.usingMapLibre ? state.mapInstance : null);
@@ -4409,7 +4414,7 @@ function setupEmbed(): void {
     inspector.insertBefore(close, inspector.firstChild);
     // The details panel opens over the map whenever a basin or a record is shown in it.
     const watch = new MutationObserver(() => {
-      if (state.viewReady) document.body.classList.add("embed-details");
+      if (state.viewReady && !embedCompact) document.body.classList.add("embed-details"); // compact: no details panel
     });
     for (const id of ["basin-scalars", "occurrence-details"]) {
       const el = getEl(id);
@@ -4502,12 +4507,14 @@ function updateEmbedBar(): void {
   const doi = getEl("embed-doi");
   const d = m && m.provenance ? m.provenance.gbif_doi : "";
   if (doi && d) {
-    doi.textContent = `GBIF.org DOI ${d}`;
+    doi.textContent = embedCompact ? "Data: GBIF.org" : `GBIF.org DOI ${d}`;
+    doi.setAttribute("title", `GBIF.org occurrence download, DOI ${d}`);
     doi.setAttribute("href", `https://doi.org/${d}`);
     doi.classList.remove("hidden");
   }
   const open = getEl("embed-open");
   if (open) open.setAttribute("href", fullMapUrl(viewLink(!getEl("report-drawer")?.classList.contains("hidden"))));
+  if (open && embedCompact) open.textContent = "Open full map ↗";
 }
 
 function shareTitle(): string {
@@ -4528,12 +4535,12 @@ function refreshEmbedCode(): void {
   const code = getEl("share-embed-code");
   const label = getEl("share-code-label");
   const help = getEl("share-platform-help");
-  getEl("share-height-row")?.classList.toggle("hidden", layout === "responsive" || sharePlatform === "site");
-  getEl("share-layout-row")?.classList.toggle("hidden", sharePlatform === "site");
+  getEl("share-height-row")?.classList.toggle("hidden", layout !== "fixed" || sharePlatform === "site");
+  getEl("share-layout-row")?.classList.remove("hidden"); // 2026-12-13: shown for site builders too (compact changes the address)
   document.querySelectorAll("[data-platform]").forEach((b: any) => b.setAttribute("aria-pressed", String(b.getAttribute("data-platform") === sharePlatform)));
   if (code && link) {
     if (sharePlatform === "wordpress") code.value = wordpressShortcode(link, shareTitle(), layout, height);
-    else if (sharePlatform === "site") code.value = embedUrl(link);
+    else if (sharePlatform === "site") code.value = layout === "compact" ? compactEmbedUrl(link) : embedUrl(link);
     else code.value = embedCode(link, shareTitle(), layout, height, doi);
   }
   if (label) label.textContent = sharePlatform === "wordpress" ? "Shortcode for the basinmap.org plugin"
@@ -6211,6 +6218,9 @@ function initMapLibreIfAvailable(): boolean {
     map.addControl(new maplibre.NavigationControl({ visualizePitch: false }), "top-right");
     map.addControl(new maplibre.FullscreenControl(), "top-right");
     map.addControl(fitRecordsControl(), "top-right"); // 2026-12-13
+    if (embedCompact) { // 2026-12-13: compact embed: the credits fold to their (i) button (MapLibre opens them at first); a click opens them
+      map.once("idle", () => document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
+    }
     watchGraphics(map); // 2026-12-13
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);

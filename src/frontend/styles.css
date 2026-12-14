@@ -1358,3 +1358,11 @@ body.embed .records-away { display: none; }
 .link-elsewhere { border: 1px solid #fde68a; background: #fffbeb; border-radius: 6px; padding: 0.45rem 0.6rem; margin: 0 0 0.6rem; font-size: 0.82rem; }
 .link-elsewhere p { margin: 0 0 0.2rem; }
 .link-elsewhere ul { margin: 0; padding-left: 1.1rem; }
+/* 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: map, dot key, full-map link and data credit */
+body.embed-compact #hud-legend, body.embed-compact .inspector, body.embed-compact .place-bar,
+body.embed-compact #embed-title, body.embed-compact #embed-also { display: none !important; }
+body.embed-compact .map-overlay-hud #hud-dotkey:not(.hidden) { display: block; }
+body.embed-compact .hud-dotkey { max-width: calc(100vw - 1.2rem); max-height: 38vh; font-size: 0.78rem; }
+body.embed-compact .embed-bar { font-size: 0.78rem; padding: 0.2rem 0.45rem; max-width: calc(100% - 3.6rem); }
+body.embed-compact .maplibregl-ctrl-scale { display: none; }
+body.embed-compact .maplibregl-ctrl-top-right .maplibregl-ctrl:not(.maplibregl-ctrl-zoom):not(.maplibregl-ctrl-group:first-child) { display: none; }

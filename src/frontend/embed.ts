@@ -25,7 +25,7 @@ function withoutEmbed(viewUrl: string): string[] {
   const rest = hashAt >= 0 ? viewUrl.slice(0, hashAt) : viewUrl;
   const q = rest.indexOf("?");
   const base = q >= 0 ? rest.slice(0, q) : rest;
-  const params = q >= 0 ? rest.slice(q + 1).split("&").filter((x) => x && x.split("=")[0] !== "embed") : [];
+  const params = q >= 0 ? rest.slice(q + 1).split("&").filter((x) => x && !["embed", "compact"].includes(x.split("=")[0])) : [];
   return [base, params.join("&"), hash];
 }
 
@@ -35,7 +35,23 @@ export function embedUrl(viewUrl: string): string {
   return `${parts[0]}?${parts[1] ? `${parts[1]}&` : ""}embed=1${parts[2]}`;
 }
 
-/** The view address without embed=1: what "Open full map" links to. */
+/**
+ * 2026-12-13: the compact embed (embed=1&compact=1), for a narrow side panel (an extension's, about 360-400 px wide):
+ * the map with its dot key, a link to the full map and the data credit; no title bar or details panel.
+ */
+export function compactEmbedUrl(viewUrl: string): string {
+  const parts = withoutEmbed(viewUrl);
+  return `${parts[0]}?${parts[1] ? `${parts[1]}&` : ""}embed=1&compact=1${parts[2]}`;
+}
+
+/** Whether an address asks for the compact embed (compact only counts inside an embed). */
+export function isCompactEmbed(search: string): boolean {
+  const p = new URLSearchParams(search || "");
+  const on = (v: string | null) => v !== null && ["1", "true", "yes"].includes(v.toLowerCase());
+  return on(p.get("embed")) && on(p.get("compact"));
+}
+
+/** The view address without embed=1 (or compact=1): what "Open full map" links to. */
 export function fullMapUrl(viewUrl: string): string {
   const parts = withoutEmbed(viewUrl);
   return `${parts[0]}${parts[1] ? `?${parts[1]}` : ""}${parts[2]}`;
@@ -59,7 +75,8 @@ export function embedSnippet(viewUrl: string, title: string, height: any, doi?: 
 // --- 2026-12-11: embeds for several platforms -----------------------------------------------------------
 
 /** Fixed height, or responsive: the frame fills the width and keeps a 16:10 shape (with a sensible minimum). */
-export const EMBED_LAYOUTS = ["responsive", "fixed"];
+export const EMBED_LAYOUTS = ["responsive", "fixed", "compact"];
+export const COMPACT_HEIGHT = 420;
 
 function creditLine(viewUrl: string, title: string, doi?: string): string {
   const t = title && title.trim() ? title.trim() : "basinmap.org map";
@@ -68,9 +85,9 @@ function creditLine(viewUrl: string, title: string, doi?: string): string {
   return `<p style="font-size:12px;margin:4px 0 0">Map: <a href="${escAttr(fullMapUrl(viewUrl))}">${escAttr(t)} on basinmap.org</a>${doiPart}</p>`;
 }
 
-function frameTag(viewUrl: string, title: string, style: string, height: string): string {
+function frameTag(viewUrl: string, title: string, style: string, height: string, compact = false): string {
   const t = title && title.trim() ? title.trim() : "basinmap.org map";
-  return `<iframe src="${escAttr(embedUrl(viewUrl))}" title="${escAttr(`${t} (basinmap.org)`)}"${height}`
+  return `<iframe src="${escAttr(compact ? compactEmbedUrl(viewUrl) : embedUrl(viewUrl))}" title="${escAttr(`${t} (basinmap.org)`)}"${height}`
     + ` style="${style}" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 
@@ -79,6 +96,9 @@ function frameTag(viewUrl: string, title: string, style: string, height: string)
  * 400 px tall), so it suits phones and wide pages alike; "fixed" is the frame at a set height.
  */
 export function embedCode(viewUrl: string, title: string, layout: string, height: any, doi?: string): string {
+  if (layout === "compact") { // 2026-12-13: a side panel; the credit stays inside the frame too
+    return `${frameTag(viewUrl, title, "border:0;width:100%;max-width:400px", ` height="${COMPACT_HEIGHT}"`, true)}\n${creditLine(viewUrl, title, doi)}`;
+  }
   if (layout === "responsive") {
     const box = `<div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">`
       + frameTag(viewUrl, title, "position:absolute;inset:0;width:100%;height:100%;border:0", "")
@@ -91,7 +111,7 @@ export function embedCode(viewUrl: string, title: string, layout: string, height
 /** The WordPress shortcode for the basinmap.org plugin (the plugin adds the credit line itself). */
 export function wordpressShortcode(viewUrl: string, title: string, layout: string, height: any): string {
   const t = String(title || "").replace(/[\[\]]/g, "").split(String.fromCharCode(34)).join("'").trim();
-  const size = layout === "responsive" ? ` layout="responsive"` : ` height="${embedHeight(height)}"`;
+  const size = layout === "responsive" ? ` layout="responsive"` : ` height="${layout === "compact" ? COMPACT_HEIGHT : embedHeight(height)}"`; // the plugin has no compact layout: its height
   return `[basinmap view="${fullMapUrl(viewUrl)}"${size}${t ? ` title="${t}"` : ""}]`;
 }
 

@@ -78,3 +78,26 @@ test("basin message: public identifiers and counts only", () => {
     records: 12, species: 10, threatened_records: 4, stand_in: "" });
   assert.equal(basinMessage({ hybas_id: "1990600001", stand_in: "island" }, "06").stand_in, "island");
 });
+
+test("compact embed for a side panel (2026-12-13)", async () => {
+  const E = await import("../src/frontend/embed.ts");
+  assert.equal(E.compactEmbedUrl("https://basinmap.org/?dataset=x&v=1,2,3"), "https://basinmap.org/?dataset=x&v=1,2,3&embed=1&compact=1");
+  assert.equal(E.compactEmbedUrl("https://basinmap.org/?embed=1&compact=1&d=x#species=a,b"), "https://basinmap.org/?d=x&embed=1&compact=1#species=a,b");
+  assert.equal(E.fullMapUrl("https://basinmap.org/?d=x&embed=1&compact=1"), "https://basinmap.org/?d=x");
+  assert.equal(E.isCompactEmbed("?embed=1&compact=1"), true);
+  assert.equal(E.isCompactEmbed("?compact=1"), false, "compact only inside an embed");
+  assert.equal(E.isCompactEmbed("?embed=1"), false);
+  const code = E.embedCode("https://basinmap.org/?d=x", "Cichlids", "compact", 500, "10.15468/dl.abc");
+  assert.match(code, /src="https:\/\/basinmap\.org\/\?d=x&amp;embed=1&amp;compact=1"/);
+  assert.match(code, /height="420"/);
+  assert.match(code, /max-width:400px/);
+  assert.match(code, /DOI 10\.15468\/dl\.abc/, "the credit line stays");
+  assert.equal(E.wordpressShortcode("https://basinmap.org/?d=x", "Cichlids", "compact", 500), '[basinmap view="https://basinmap.org/?d=x" height="420" title="Cichlids"]');
+});
+
+test("the compact flag survives the frame's own address updates (2026-12-13)", () => {
+  const v = parseView("?embed=1&compact=1&v=1,2,3", "2026-12-13");
+  assert.equal(v.compact, true);
+  assert.match(encodeView(v), /embed=1&compact=1/);
+  assert.equal(parseView("?compact=1", "2026-12-13").compact, undefined, "not without embed");
+});

@@ -55,7 +55,8 @@ Life IDs from the release named in `taxonomy`; if you use another release, match
 2026, so `https://basinmap.org/?taxon=family:<Family>` and `?taxon=genus:<Genus>` open the map with most of its
 species; `?lat=<lat>&lon=<lon>` opens the river basin at a place. A list of up to 200 species,
 `?species=<ID>,<ID>,...` (or after `#`, as `/#species=...`, for long lists), opens the map with most of them and names the
-other maps that have the rest, with a link to each. Pages of basinmap.org carry
+other maps that have the rest, with a link to each. For a narrow side panel, `?embed=1&compact=1` gives the map with its dot key, a link to the full map
+and the data credit only (see /embed.html). Pages of basinmap.org carry
 `<meta name="basinmap-taxonomy" content="col-xr">`: name-highlighting tools can skip them, as their names are already linked.
 
 Beside it, **`/releases/species-names.json`** turns a scientific name as written (in a paper, on a web page, in an
