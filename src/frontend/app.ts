@@ -4550,7 +4550,7 @@ function refreshEmbedCode(): void {
       ? 'Install the <a href="/downloads/basinmap-embed.zip">basinmap.org plugin</a> (Plugins → Add New → Upload), then paste the shortcode, or add the <em>basinmap.org map</em> block and paste the link. Administrators can also paste the HTML code into a Custom HTML block.'
       : sharePlatform === "site"
         ? '<strong>Wix:</strong> Add → Embed code → Embed a site, then paste the address. <strong>Google Sites:</strong> Insert → Embed → By URL, then choose Whole page. <strong>Squarespace:</strong> use the HTML code in a Code block (Business plan or higher).'
-        : 'For any site that accepts HTML: a custom page, Drupal, Ghost, or WordPress (Custom HTML block). <a href="/embed.html" target="_blank" rel="noopener">More about embedding</a>';
+        : 'For any site that accepts HTML: a custom page, Drupal, Ghost, or WordPress (Custom HTML block). See <strong>Map embed resources</strong> for examples.';
   }
   const preview = getEl("share-embed-preview");
   if (preview && link) preview.setAttribute("href", embedUrl(link));

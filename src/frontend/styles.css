@@ -1366,3 +1366,6 @@ body.embed-compact .hud-dotkey { max-width: calc(100vw - 1.2rem); max-height: 38
 body.embed-compact .embed-bar { font-size: 0.78rem; padding: 0.2rem 0.45rem; max-width: calc(100% - 3.6rem); }
 body.embed-compact .maplibregl-ctrl-scale { display: none; }
 body.embed-compact .maplibregl-ctrl-top-right .maplibregl-ctrl:not(.maplibregl-ctrl-zoom):not(.maplibregl-ctrl-group:first-child) { display: none; }
+/* 2026-12-13: Map embed resources button beside the share dialog's embed heading */
+.share-embed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 0.6rem; }
+.share-embed-head .share-sub { margin-bottom: 0.2rem; }

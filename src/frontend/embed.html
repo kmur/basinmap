@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Put a basinmap.org map on your website</title>
-    <meta name="description" content="How to embed basinmap.org freshwater fish maps in WordPress, Wix, Squarespace, Google Sites or any web page." />
+    <title>Map embed resources: basinmap.org</title>
+    <meta name="description" content="The basinmap.org WordPress plugin, iframe and WordPress instructions, and live examples of embedded freshwater maps, including maps steered by buttons on your own page." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -29,24 +29,94 @@
       th, td { border: 1px solid var(--border); padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
       th { background: var(--code); }
       ol li, ul li { margin: 0.2rem 0; }
-      .btn { display: inline-block; background: var(--accent); color: #fff; padding: 0.5rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; }
+      .btn { display: inline-block; background: var(--accent); color: #fff; padding: 0.5rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+      .btn-ghost { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
+      .btn-small { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+      main.wide { max-width: 980px; }
+      .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 1rem; }
+      .toc ul { margin: 0.2rem 0; padding-left: 1.2rem; columns: 2; }
+      .resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; margin: 0.75rem 0; }
+      .resource { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.7rem 0.85rem; }
+      .resource h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+      .resource p { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--muted); }
+      .example { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem 1rem; margin: 1.1rem 0; }
+      .example h3 { margin-top: 0; }
+      .example .tags { font-size: 0.8rem; color: var(--muted); margin: -0.2rem 0 0.4rem; }
+      .frame-box { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 320px; background: #dfe8ee; border-radius: 6px; overflow: hidden; }
+      .frame-box.compact { width: 380px; max-width: 100%; aspect-ratio: auto; height: 420px; min-height: 0; }
+      .frame-box.full { aspect-ratio: auto; height: 760px; }
+      .frame-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+      .frame-box .load { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; color: var(--muted); font-size: 0.9rem; text-align: center; padding: 1rem; }
+      .codes { margin-top: 0.6rem; }
+      .codes summary { cursor: pointer; font-weight: 600; }
+      .code-head { display: flex; justify-content: space-between; align-items: center; margin: 0.6rem 0 0.2rem; font-size: 0.88rem; font-weight: 600; }
+      .code-head .copied { color: var(--accent); font-weight: 400; }
+      .controls { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+      .readout { font-size: 0.9rem; background: var(--code); border-radius: 4px; padding: 0.4rem 0.6rem; min-height: 2.2rem; }
+      .side-by-side { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+      .side-by-side .text { flex: 1 1 260px; }
     </style>
   </head>
   <body>
     <header><a href="/">basinmap.org</a></header>
-    <main>
-      <h1>Put a basinmap.org map on your website</h1>
+    <main class="wide">
+      <h1>Map embed resources</h1>
       <p class="lead">Any map view on basinmap.org can go on another site: a society or club page, a museum exhibit, a course page or a project blog. The map stays live, so it shows the latest release of the dataset.</p>
 
-      <h2 id="start">1. Get the map</h2>
+      <nav class="toc" aria-label="On this page">
+        <strong>On this page</strong>
+        <ul>
+          <li><a href="#resources">Downloads and links</a></li>
+          <li><a href="#start">Get the code for any view</a></li>
+          <li><a href="#examples">Examples to copy</a></li>
+          <li><a href="#platforms">Where to paste it</a></li>
+          <li><a href="#wordpress">WordPress plugin</a></li>
+          <li><a href="#html">iframe (HTML) code</a></li>
+          <li><a href="#api">Steering the map from your page</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="resources">Downloads and links</h2>
+      <div class="resources">
+        <div class="resource"><h3>WordPress plugin</h3><p>A block, a shortcode and pasted links, for WordPress 6 and later.</p><a class="btn btn-small" href="/downloads/basinmap-embed.zip">Download (.zip)</a></div>
+        <div class="resource"><h3>Code for your view</h3><p>Open the map, set it up, then press <strong>Share view</strong>: the dialog writes the code.</p><a class="btn btn-small btn-ghost" href="/">Open basinmap.org</a></div>
+        <div class="resource"><h3>Examples</h3><p>Seven ready-made embeds, from a whole map to one with buttons on your page.</p><a class="btn btn-small btn-ghost" href="#examples">See the examples</a></div>
+        <div class="resource"><h3>oEmbed</h3><p>For editors that turn a pasted link into a map by themselves.</p><a class="btn btn-small btn-ghost" href="#oembed">Endpoint</a></div>
+      </div>
+
+      <h2 id="start">Get the code for any view</h2>
       <ol>
         <li>Open <a href="/">basinmap.org</a> and choose the dataset, basin and view you want people to see first.</li>
-        <li>Press <strong>Share</strong>.</li>
+        <li>Press <strong>Share view</strong> (above the map).</li>
         <li>Under <em>Embed on a website</em>, choose where the map goes: <strong>Any website (HTML)</strong>, <strong>WordPress</strong>, or <strong>Wix, Google Sites</strong>. Copy what the dialog shows.</li>
       </ol>
       <p>Choose <strong>Fill the width</strong> for a map that keeps its shape on phones, or <strong>Fixed height</strong> to set the height yourself. <strong>Compact</strong> suits a narrow side panel (360–400 pixels wide, for example a browser extension's): the map with its key to the dots, a link to the full map and the data credit, without the title bar or the details panel. Its address ends in <code>embed=1&amp;compact=1</code>.</p>
 
-      <h2 id="platforms">2. Paste it into your site</h2>
+      <h2 id="examples">Examples to copy</h2>
+      <p>Each example is a real map. Press <strong>Show the live map</strong> to load it here, then copy its HTML or WordPress code. Change the address in the code to show another map, group or place: any link from <strong>Share view</strong> works.</p>
+      <div id="example-list"></div>
+
+      <div class="example" id="ex-controls">
+        <h3>A map steered by buttons on your page</h3>
+        <p class="tags">Any website (HTML with a script) · WordPress: Custom HTML block (administrators)</p>
+        <p>Buttons outside the map move it to a place, and the page shows which basin a visitor clicked. Useful for a guided tour, a course page or a regional programme. The map and the page talk with <code>window.postMessage</code> (see <a href="#api">Steering the map from your page</a>).</p>
+        <div class="controls" role="group" aria-label="Move the map">
+          <button type="button" class="btn btn-small btn-ghost" data-fly="-81.0,26.5,6">Florida</button>
+          <button type="button" class="btn btn-small btn-ghost" data-fly="-155.6,19.8,7">Hawaiʻi</button>
+          <button type="button" class="btn btn-small btn-ghost" data-fly="103.8,1.35,10">Singapore</button>
+          <button type="button" class="btn btn-small btn-ghost" data-fly="153.0,-27.5,6">Southeast Queensland</button>
+        </div>
+        <div class="frame-box" data-src="/?dataset=invasive-watch&amp;m=none&amp;embed=1&amp;v=-81,26.5,6" data-title="Invasive freshwater fishes watch list"></div>
+        <p class="readout" id="ex-controls-readout" aria-live="polite">Click a basin on the map to see its name here.</p>
+        <details class="codes">
+          <summary>Code for this example</summary>
+          <div class="code-head"><span>HTML (paste where your page accepts HTML and scripts)</span><button type="button" class="btn btn-small btn-ghost" data-copy="ex-controls-code">Copy</button></div>
+          <pre id="ex-controls-code"></pre>
+        </details>
+      </div>
+
+      <h2 id="platforms">Where to paste it</h2>
       <table>
         <thead><tr><th>Site</th><th>What to use</th><th>Where to paste it</th></tr></thead>
         <tbody>
@@ -85,7 +155,7 @@
       </table>
       <p class="note">Why use the plugin rather than pasting HTML? Authors and contributors can add maps without permission to post HTML, the map is checked to come from basinmap.org, and pasted links just work.</p>
 
-      <h2 id="html">The HTML code</h2>
+      <h2 id="html">iframe (HTML) code</h2>
       <p>The share dialog writes this for you. A map that fills the width looks like this:</p>
       <pre>&lt;div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px"&gt;&lt;iframe src="https://basinmap.org/?d=cichlidae&amp;amp;embed=1" title="Cichlids (basinmap.org)" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"&gt;&lt;/iframe&gt;&lt;/div&gt;
 &lt;p style="font-size:12px;margin:4px 0 0"&gt;Map: &lt;a href="https://basinmap.org/?d=cichlidae"&gt;Cichlids on basinmap.org&lt;/a&gt; · Occurrence data: &lt;a href="https://doi.org/…"&gt;GBIF.org, DOI …&lt;/a&gt;&lt;/p&gt;</pre>
@@ -95,7 +165,7 @@
       <p>Editors that read <a href="https://oembed.com/">oEmbed</a> can turn a basinmap.org link into a map by themselves. The endpoint is
         <code>https://basinmap.org/api/oembed?url=&lt;map link&gt;</code> (JSON; optional <code>maxwidth</code> and <code>maxheight</code>).</p>
 
-      <h2 id="api">For developers: talking to the map</h2>
+      <h2 id="api">Steering the map from your page</h2>
       <p>An embedded map sends messages to the page around it with <code>window.postMessage</code>, so a page can react, for example by showing its own text about the basin a visitor clicked. Messages carry public map data only.</p>
       <table>
         <thead><tr><th>Message <code>type</code></th><th>When</th><th>Fields</th></tr></thead>
@@ -119,5 +189,138 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
       <h2 id="privacy">Privacy</h2>
       <p>The embedded map loads from basinmap.org when a visitor views the page. It sets no advertising or tracking cookies. A visitor who signs in to suggest a record does so on basinmap.org, not on your site.</p>
     </main>
+    <script>
+      // 2026-12-13: live examples. Previews load from this site (so they work on staging too); the code shows basinmap.org.
+      (function () {
+        var SITE = "https://basinmap.org";
+        var EXAMPLES = [
+          { id: "whole", title: "A whole map", tags: "Fill the width", view: "/?dataset=cichlidae&m=none",
+            name: "Cichlids", text: "Every record of one map, with the dataset, the GBIF download DOI and a link to the full map in the frame. Visitors can zoom, pan and click basins and records for details.",
+            wp: '[basinmap view="https://basinmap.org/?m=none" dataset="cichlidae" layout="responsive" title="Cichlids"]' },
+          { id: "genus", title: "One genus", tags: "Fill the width · taxon=genus:…", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=none",
+            name: "Apistogramma (dwarf cichlids)", text: "Only one genus, zoomed to its records. Use taxon=genus:…, taxon=family:… or taxon=species:… with any map; a genus or family link without a map picks the map with most of it.",
+            wp: '[basinmap view="https://basinmap.org/?m=none" dataset="cichlidae" genus="Apistogramma" title="Apistogramma"]' },
+          { id: "richness", title: "Basins coloured by species richness", tags: "Fill the width · m=species_count", view: "/?dataset=default&m=species_count&v=12,2,3.6",
+            name: "Killifish species richness in West and Central Africa", text: "River basins shaded by the number of species recorded, with the colour key in the frame. Other colourings: m=occurrence_count (records), m=threatened_count, m=introduced_species, and the basin environment layers (for example m=env_forest_pc).",
+            wp: '[basinmap view="https://basinmap.org/?dataset=default&m=species_count&v=12,2,3.6" layout="responsive" title="Killifish species richness"]' },
+          { id: "region", title: "One region at a set height", tags: "Fixed height · v=lng,lat,zoom", view: "/?dataset=invasive-watch&m=none&v=-81,26.5,6", fixed: 500,
+            name: "Watch-list fishes in Florida", text: "A fixed 500-pixel frame opening on one region. v= sets the centre (longitude, latitude) and zoom; share a view and its link carries it.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&m=none&v=-81,26.5,6" height="500" title="Watch-list fishes in Florida"]' },
+          { id: "place", title: "The river basin at a place", tags: "Fill the width · lat=…&lon=…", view: "/?dataset=default&lat=-0.7&lon=10.2",
+            name: "A river basin in Gabon", text: "lat= and lon= open the river basin at that point, with its species list in the details panel. Handy next to a locality in an article or a field guide.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=default&lat=-0.7&lon=10.2" layout="responsive" title="A river basin in Gabon"]' },
+          { id: "compact", title: "Compact, for a side panel", tags: "380 × 420 pixels · compact=1", view: "/?dataset=invasive-watch&taxon=genus:Pterygoplichthys&m=none", compact: true,
+            name: "Sailfin catfishes (Pterygoplichthys)", text: "For a narrow column or a browser extension: the map with its key to the dots, a link to the full map and the data credit, without the title bar or the details panel.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=invasive-watch&taxon=genus:Pterygoplichthys&m=none" height="420" title="Sailfin catfishes"]' },
+          { id: "full", title: "The full site, with all its panels and tools", tags: "Wide pages only · no embed=1", view: "/?dataset=cichlidae", full: true,
+            name: "Cichlids (full site)", text: "Leave out embed=1 to frame the whole site: the layer panel, search, filters, reports and tools, as on basinmap.org. It needs a wide page (at least about 1,100 pixels) and a tall frame; on phones the panels fold away. For most pages the map alone (the examples above) reads better." }
+        ];
+        function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+        function withEmbed(view, ex) { return ex.full ? view : view + "&embed=1" + (ex.compact ? "&compact=1" : ""); }
+        function credit(ex) {
+          return '<p style="font-size:12px;margin:4px 0 0">Map: <a href="' + esc(SITE + ex.view) + '">' + esc(ex.name) + ' on basinmap.org</a> · Occurrence data: GBIF.org (see the DOI in the map)</p>';
+        }
+        function frameTag(ex, style, size) {
+          return '<iframe src="' + esc(SITE + withEmbed(ex.view, ex)) + '" title="' + esc(ex.name + " (basinmap.org)") + '"' + size
+            + ' style="' + style + '" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+        }
+        function htmlCode(ex) {
+          if (ex.compact) return frameTag(ex, "border:0;width:100%;max-width:400px", ' height="420"') + "\n" + credit(ex);
+          if (ex.fixed) return frameTag(ex, "border:0;max-width:100%", ' width="100%" height="' + ex.fixed + '"') + "\n" + credit(ex);
+          if (ex.full) return frameTag(ex, "border:0;width:100%", ' height="800"') + "\n" + credit(ex);
+          return '<div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">'
+            + frameTag(ex, "position:absolute;inset:0;width:100%;height:100%;border:0", "") + "</div>\n" + credit(ex);
+        }
+        function loader(box) {
+          var b = document.createElement("div");
+          b.className = "load";
+          b.innerHTML = '<button type="button" class="btn">Show the live map</button><span>Loads the map from basinmap.org</span>';
+          b.querySelector("button").addEventListener("click", function () {
+            var f = document.createElement("iframe");
+            f.src = box.getAttribute("data-src");
+            f.title = box.getAttribute("data-title") + " (basinmap.org)";
+            f.setAttribute("allow", "fullscreen");
+            box.innerHTML = "";
+            box.appendChild(f);
+          });
+          box.appendChild(b);
+        }
+        var list = document.getElementById("example-list");
+        EXAMPLES.forEach(function (ex) {
+          var d = document.createElement("div");
+          d.className = "example";
+          d.id = "ex-" + ex.id;
+          var box = '<div class="frame-box' + (ex.compact ? " compact" : ex.full ? " full" : "") + '" data-src="' + esc(withEmbed(ex.view, ex)) + '" data-title="' + esc(ex.name) + '"'
+            + (ex.fixed ? ' style="aspect-ratio:auto;height:' + ex.fixed + 'px"' : "") + "></div>";
+          var codes = '<details class="codes"><summary>Code for this example</summary>'
+            + '<div class="code-head"><span>Any website (HTML)</span><button type="button" class="btn btn-small btn-ghost" data-copy="code-' + ex.id + '-html">Copy</button></div>'
+            + '<pre id="code-' + ex.id + '-html">' + esc(htmlCode(ex)) + "</pre>"
+            + (ex.wp ? '<div class="code-head"><span>WordPress shortcode (with the plugin)</span><button type="button" class="btn btn-small btn-ghost" data-copy="code-' + ex.id + '-wp">Copy</button></div>'
+              + '<pre id="code-' + ex.id + '-wp">' + esc(ex.wp) + "</pre>" : '<p class="tags">WordPress: paste the HTML into a Custom HTML block.</p>')
+            + '<div class="code-head"><span>Address (Wix, Google Sites)</span><button type="button" class="btn btn-small btn-ghost" data-copy="code-' + ex.id + '-url">Copy</button></div>'
+            + '<pre id="code-' + ex.id + '-url">' + esc(SITE + withEmbed(ex.view, ex)) + "</pre></details>";
+          var text = "<h3>" + esc(ex.title) + '</h3><p class="tags">' + esc(ex.tags) + "</p><p>" + esc(ex.text) + "</p>";
+          d.innerHTML = ex.compact ? '<div class="side-by-side">' + box + '<div class="text">' + text + codes + "</div></div>" : text + box + codes;
+          list.appendChild(d);
+        });
+        document.querySelectorAll(".frame-box").forEach(loader);
+
+        // The example steered by buttons
+        var CONTROLS = [
+          '<div class="controls">',
+          '  <button type="button" data-fly="-81.0,26.5,6">Florida</button>',
+          '  <button type="button" data-fly="-155.6,19.8,7">Hawaiʻi</button>',
+          '  <button type="button" data-fly="103.8,1.35,10">Singapore</button>',
+          '</div>',
+          '<div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">',
+          '  <iframe id="basinmap" src="' + SITE + '/?dataset=invasive-watch&amp;m=none&amp;embed=1&amp;v=-81,26.5,6" title="Invasive freshwater fishes watch list (basinmap.org)"',
+          '    style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="fullscreen"></iframe>',
+          '</div>',
+          '<p id="basin-readout">Click a basin on the map to see its name here.</p>',
+          '<script>',
+          '  var MAP = "' + SITE + '";',
+          '  var frame = document.getElementById("basinmap");',
+          '  document.querySelectorAll("[data-fly]").forEach(function (b) {',
+          '    b.addEventListener("click", function () {',
+          '      var p = b.getAttribute("data-fly").split(",").map(Number);',
+          '      frame.contentWindow.postMessage({ type: "basinmap:setView", lng: p[0], lat: p[1], zoom: p[2] }, MAP);',
+          '    });',
+          '  });',
+          '  window.addEventListener("message", function (e) {',
+          '    if (e.origin !== MAP || !e.data || e.data.type !== "basinmap:basin") return;',
+          '    document.getElementById("basin-readout").textContent =',
+          '      e.data.name + ": " + e.data.species + " species, " + e.data.records + " records";',
+          '  });',
+          '</scr' + 'ipt>'
+        ].join("\n");
+        document.getElementById("ex-controls-code").textContent = CONTROLS;
+        var ctlBox = document.querySelector("#ex-controls .frame-box");
+        document.querySelectorAll("#ex-controls [data-fly]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var f = ctlBox.querySelector("iframe");
+            var p = b.getAttribute("data-fly").split(",").map(Number);
+            if (!f) { ctlBox.setAttribute("data-src", "/?dataset=invasive-watch&m=none&embed=1&v=" + p.join(",")); ctlBox.querySelector(".load button").click(); return; }
+            f.contentWindow.postMessage({ type: "basinmap:setView", lng: p[0], lat: p[1], zoom: p[2] }, location.origin);
+          });
+        });
+        window.addEventListener("message", function (e) {
+          var f = ctlBox.querySelector("iframe");
+          if (!f || e.source !== f.contentWindow || e.origin !== location.origin || !e.data) return;
+          if (e.data.type === "basinmap:basin") {
+            document.getElementById("ex-controls-readout").textContent = e.data.name + ": " + e.data.species + " species, " + e.data.records + " records";
+          }
+        });
+
+        document.addEventListener("click", function (e) {
+          var b = e.target.closest ? e.target.closest("[data-copy]") : null;
+          if (!b) return;
+          var pre = document.getElementById(b.getAttribute("data-copy"));
+          if (!pre || !navigator.clipboard) return;
+          navigator.clipboard.writeText(pre.textContent).then(function () {
+            var old = b.textContent; b.textContent = "Copied"; setTimeout(function () { b.textContent = old; }, 1500);
+          }).catch(function () {});
+        });
+      })();
+    </script>
   </body>
 </html>
