@@ -89,33 +89,162 @@ export const SCI_EXAMPLES: StoryExample[] = [
         wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Fundulus%20olivaceus&sp=all&controls=layers&v=-88.5,34,5" layout="responsive" title="When each basin first recorded a species: the blackspotted topminnow"]' }
 ];
 /** 2026-12-14: the Stories page: the stories grouped by the question they answer, each with a plain one-line lede. */
-// 2026-12-14: reader: the story's text for the Stories page when the embed text cannot be trimmed to it (readerText)
-export interface StoryGroup { id: string; question: string; blurb: string; stories: { id: string; lede: string; reader?: string }[] }
+/**
+ * 2026-12-14: a story's own script (the Stories page plays it instead of the general tour). Each step says what the
+ * map shows and sets the map whole, so ‹ Back and Next land on the same picture every time:
+ *   at: fly to [longitude, latitude, zoom] (no at: the story's opening view on the first step, else stay)
+ *   only: show only these species or genera (no only: every dot)
+ *   metric, month: the basin colouring for the step (none: the map's own); play: press Play on the months
+ *   open: "record" opens the record nearest the centre, "basin" the basin at the centre
+ *   find: a place the data picks in view, then opens it: "gap" (few records, records up- or downstream), "historic"
+ *     (over 5 records, none in 25 years), "threatened" (a record of a species listed CR, EN or VU), "downstream"
+ *     (the traced basin furthest downstream with no record yet). say may then use {here} {records} {year} {name}
+ *     {iucn} {steps}; when nothing is found the step says otherwise instead.
+ * Facts in the steps come from the story's text (checked when it was written) or from the map's own data.
+ */
+export interface ScriptStep {
+  say: string;
+  at?: [number, number, number];
+  only?: string[];
+  metric?: string;
+  month?: number;
+  play?: boolean;
+  open?: "record" | "basin";
+  find?: "gap" | "historic" | "threatened" | "downstream";
+  otherwise?: string;
+  ms?: number;
+}
+
+// 2026-12-14: reader: the story's text for the Stories page when the embed text cannot be trimmed to it (readerText);
+// headline: the Stories page's title for it (the embed examples keep their plain titles); script: its own tour
+export interface StoryGroup { id: string; question: string; blurb: string;
+  stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[] }[] }
 
 export const STORY_GROUPS: StoryGroup[] = [
   { id: "where", question: "Where does it live?", blurb: "A fish in its home waters, and what those waters are like.", stories: [
     { id: "club-species", lede: "The lyretail killifish in the warm coastal forest of Gabon: a species of the month, placed on the map.",
-      reader: "The lyretail killifish, Aphyosemion australe, also sold as the Cape Lopez lyretail after the coast of Gabon where it was described, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each basin is coloured by its annual air temperature, and every basin with records is warm all year: the reason it needs a heated tank, told by the map rather than a care sheet. Click a dot for who found the fish there and when, or a basin for the other species that share its water." },
-    { id: "club-wafrica", lede: "Africa's killifish genera each keep to their own region, from the Upper Guinea forests to the savannas of the east." },
-    { id: "club-annuals", lede: "Annual killifishes of drying pools against stream killifishes of the rainforest, and why hobbyists keep some eggs in peat." },
-    { id: "club-biotope", lede: "Everything recorded in one stretch of the Rio Negro: the starting point for a biotope aquarium." },
+      reader: "The lyretail killifish, Aphyosemion australe, also sold as the Cape Lopez lyretail after the coast of Gabon where it was described, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each basin is coloured by its annual air temperature, and every basin with records is warm all year: the reason it needs a heated tank, told by the map rather than a care sheet. Click a dot for who found the fish there and when, or a basin for the other species that share its water." ,
+      headline: "Why the lyretail killifish needs a warm tank",
+      script: [
+        { say: "The lyretail killifish, Aphyosemion australe, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each dot is a GBIF record." },
+        { say: "The basins are coloured by annual mean air temperature. Every basin with records is warm all year: the reason it needs a heated tank, told by the map rather than a care sheet." },
+        { at: [9.85, -1.9, 9], open: "record", say: "Streams near Rabi, south of Cape Lopez, the coast that gave it its trade name: a record with who collected the fish and when." },
+        { at: [9.85, -1.9, 9], open: "basin", say: "Its river basin: the other species recorded in the same water, and the climate month by month." },
+      ]},
+    { id: "club-wafrica", lede: "Africa's killifish genera each keep to their own region, from the Upper Guinea forests to the savannas of the east." ,
+      headline: "Africa's killifishes: every region its own genera",
+      script: [
+        { say: "Africa's killifishes, coloured by genus, over river basins coloured by annual rainfall. The genera keep to their own regions." },
+        { at: [-11.5, 8.5, 5.3], only: ["Callopanchax", "Scriptaphyosemion"], say: "Callopanchax and Scriptaphyosemion: the wet Upper Guinea forests of Guinea, Sierra Leone and Liberia." },
+        { at: [9.5, 5.5, 5.3], only: ["Fundulopanchax"], say: "Fundulopanchax, mostly around Nigeria and Cameroon." },
+        { at: [12.5, 0, 5], only: ["Aphyosemion"], say: "Aphyosemion, in the rainforests from Cameroon to Gabon and Congo." },
+        { only: ["Nothobranchius"], say: "Nothobranchius, the annual killifishes of seasonal pools, in the drier savannas of the Sahel and East Africa." },
+        { at: [51, -12, 4], only: ["Pachypanchax"], say: "Pachypanchax, the one African genus of a family otherwise of Asia, lives off the mainland: on Madagascar and the Seychelles." },
+      ]},
+    { id: "club-annuals", lede: "Annual killifishes of drying pools against stream killifishes of the rainforest, and why hobbyists keep some eggs in peat." ,
+      headline: "Why some killifish eggs spend months in peat",
+      script: [
+        { say: "Nothobranchius, the annual killifishes, and Aphyosemion, killifishes of forest streams. The basins are coloured by the number of dry months a year." },
+        { only: ["Nothobranchius"], say: "Nothobranchius live where the colours are strong: savannas where pools fill in the rains and dry out." },
+        { only: ["Nothobranchius"], metric: "month_precip", month: 0, play: true, ms: 14000, say: "Rainfall month by month from January. Where the rains leave for months, the pools dry out: the adults die and the eggs wait in the pool bed." },
+        { at: [38.8, -7.95, 8], only: ["Nothobranchius"], open: "record", say: "The Rufiji lowlands of coastal Tanzania: savanna pools that fill in the rains and dry out each year, home to several Nothobranchius." },
+        { only: ["Aphyosemion"], say: "Aphyosemion live where the map is pale: rainforest streams that flow all year, so their eggs never have to survive drying." },
+        { say: "The ecology behind the husbandry: hobbyists store Nothobranchius eggs for months in barely damp peat, standing in for that soil, while most Aphyosemion eggs are hatched in water." },
+      ]},
+    { id: "club-biotope", lede: "Everything recorded in one stretch of the Rio Negro: the starting point for a biotope aquarium." ,
+      headline: "A biotope tank from the records: the Rio Negro at Barcelos",
+      script: [
+        { open: "basin", say: "The Rio Negro around Barcelos. The basin opens with every cichlid recorded in it; rings are tetras and their relatives from the Characiformes map." },
+        { open: "basin", say: "The panel is the stocking list: the species recorded in this one basin, the other maps' species in it, and the climate month by month." },
+        { at: [-62.93, -0.97, 9], open: "record", say: "Each dot is a record: who collected the fish here and when. A biotope built from fish actually found in this stretch of river." },
+        { say: "The middle Rio Negro is also the home of the Amazon's ornamental fish trade, cardinal tetras and discus among them." },
+      ]},
   ] },
   { id: "came", question: "Where did it come from?", blurb: "Fishes moved by people, and where they turned up.", stories: [
-    { id: "cons-texas", lede: "Two Florida killifishes now living in Texas: introduced without crossing a border." },
-    { id: "cons-introduced", lede: "Tilapias, African fishes farmed worldwide, and the escapes that followed." },
-    { id: "cons-spread", lede: "The northern snakehead in the eastern United States, year by year since it was first found." },
-    { id: "club-release", lede: "Aquarium fishes living wild in Florida, against the winter temperatures that decide where they survive." },
+    { id: "cons-texas", lede: "Two Florida killifishes now living in Texas: introduced without crossing a border." ,
+      headline: "How two Florida killifishes reached Texas",
+      script: [
+        { say: "The bluefin killifish and the flagfish, both native to Florida, with river basins coloured by the year either was first recorded there." },
+        { at: [-82.5, 29.5, 5.8], say: "Early years across their native range in Florida and the Southeast." },
+        { at: [-96.96, 28.66, 8.5], only: ["Lucania goodei"], open: "record", say: "Near Victoria, Texas: the bluefin killifish was first collected here in 1998, in a wetland planted with aquatic plants from a Florida nursery." },
+        { at: [-95.4, 29.77, 8.5], only: ["Lucania goodei"], say: "By 2011 it was in Buffalo Bayou in Houston, and GBIF now has records from as far inland as the Dallas area." },
+        { at: [-97.1, 28.07, 9], only: ["Jordanella floridae"], say: "The flagfish has records since 2019 from roadside ditches and creeks around Port Bay near Rockport." },
+        { say: "A fish does not have to cross a border to be introduced: moved a few states west, outside its native range, it is as much a non-native species as one from another continent." },
+      ]},
+    { id: "cons-introduced", lede: "Tilapias, African fishes farmed worldwide, and the escapes that followed." ,
+      headline: "Tilapias: native to Africa, escaped worldwide",
+      script: [
+        { say: "Tilapias are native to the rivers and lakes of Africa and the Middle East, and one of the world's most farmed fishes. Basins are coloured by cichlid records their publishers state as introduced." },
+        { at: [31.3, 27.5, 5], say: "The Nile: tilapia records on uncoloured basins, the native range." },
+        { at: [-81.4, 27, 6], say: "Florida: escapes from farms and aquariums, in basins coloured by records stated as introduced, aquarium cichlids among them." },
+        { at: [121.5, 13, 5.5], say: "The Philippines: one of many places in Asia where farmed tilapias have escaped." },
+        { say: "Pale does not always mean native: many records do not say either way. Zoom to a region you know to see which basins they have reached." },
+      ]},
+    { id: "cons-spread", lede: "The northern snakehead in the eastern United States, year by year since it was first found." ,
+      headline: "The northern snakehead's spread, year by year",
+      script: [
+        { say: "The northern snakehead is native to East Asia and introduced in the United States. Basins are coloured by the year it was first recorded in each." },
+        { at: [-77.08, 38.71, 9], open: "record", say: "Little Hunting Creek on the Potomac in Virginia, where a northern snakehead was caught in May 2004; they soon turned up along the tidal river." },
+        { say: "Later years mark basins where it has been found since. A late year can be a late survey rather than a late arrival." },
+      ]},
+    { id: "club-release", lede: "Aquarium fishes living wild in Florida, against the winter temperatures that decide where they survive." ,
+      headline: "Never release: where aquarium fish survive Florida's winters",
+      script: [
+        { say: "Plecos from the catfish map, with cichlid, gourami, snakehead and characin records as rings. Basins are coloured by January air temperature, split at 16 °C." },
+        { play: true, month: 0, ms: 14000, say: "Play steps through the year: the warm band shrinks south in winter and spreads north in summer. 16 °C is a rough guide to where tropical fish get through the winter, not a lethal limit." },
+        { at: [-80.45, 25.75, 9], open: "record", say: "The canals around Miami: the mildest winters on the mainland, and some of the densest records of released tropical fish." },
+        { say: "None of these groups is native to Florida, so every dot is an introduced fish; many came from home aquariums and ornamental fish farms. Never release aquarium fish or plants." },
+      ]},
   ] },
   { id: "risk", question: "What is at risk?", blurb: "Threatened natives and the pressures on them.", stories: [
-    { id: "cons-pupfish", lede: "The endangered desert pupfish and the introduced livebearers that share its last waters at the Salton Sea." },
-    { id: "cons-threatened", lede: "Africa's threatened killifishes, many confined to a few small forest streams." },
-    { id: "cons-risk", lede: "The rivers downstream of introduced snakeheads: where they could reach next without help." },
+    { id: "cons-pupfish", lede: "The endangered desert pupfish and the introduced livebearers that share its last waters at the Salton Sea." ,
+      headline: "Desert pupfish and the livebearers in its last streams",
+      script: [
+        { say: "The endangered desert pupfish, native to the Salton Sea basin, with three livebearers from elsewhere: the sailfin and shortfin mollies and the western mosquitofish." },
+        { only: ["Cyprinodon macularius"], say: "The pupfish alone. Salt Creek and San Felipe Creek are the two natural streams where it still lives, beside shoreline pools and irrigation drains." },
+        { only: ["Poecilia latipinna", "Poecilia mexicana", "Gambusia affinis"], say: "The livebearers alone, in the same pools, drains and creeks. Mollies have been recorded here since the 1950s and 1960s, and tolerate the salty, warm water that kept other fishes out." },
+        { at: [-115.83, 33.5, 10], open: "record", say: "Salt Creek on the north shore of the Salton Sea, one of the pupfish's two natural streams." },
+        { at: [-115.83, 33.5, 10], open: "basin", say: "In the drains, studies found pupfish only a small share of the catch beside introduced fishes; in screened ponds where few got in, pupfish made up over nine tenths of it." },
+      ]},
+    { id: "cons-threatened", lede: "Africa's threatened killifishes, many confined to a few small forest streams." ,
+      headline: "Africa's threatened killifishes: small streams, high stakes",
+      script: [
+        { say: "Africa's own killifishes, over basins coloured by records of species listed as threatened (IUCN Critically Endangered, Endangered or Vulnerable)." },
+        { find: "threatened", say: "{name}, listed as {iucn}. Many killifishes live in a handful of small forest streams, so a single basin can hold most of a species' records.", otherwise: "Many killifishes live in a handful of small forest streams, so a single basin can hold most of a species' records." },
+        { open: "basin", say: "Its river basin and the other species recorded in it. The dots are records GBIF already publishes." },
+        { say: "Introduced fishes are one of the pressures on narrow-range natives: the tilapia story shows what is being added." },
+      ]},
+    { id: "cons-risk", lede: "The rivers downstream of introduced snakeheads: where they could reach next without help." ,
+      headline: "Where introduced snakeheads could reach next",
+      script: [
+        { say: "Northern snakeheads around the Potomac. Basins downstream of records stated as introduced are traced along the rivers." },
+        { find: "downstream", say: "No snakehead record here yet, but this basin is {steps} basins downstream of one: the river connects them.", otherwise: "The traced basins have no snakehead record yet but are downstream of one: the rivers connect them." },
+        { say: "The trace follows the rivers only: where the fish could reach without being moved by people, not a prediction that it will." },
+      ]},
   ] },
   { id: "look", question: "Where should we look?", blurb: "What the records say about sampling, not only about the fish.", stories: [
-    { id: "sci-gaps", lede: "Basins with few characin records beside well-recorded ones: where to survey next in the Amazon." },
+    { id: "sci-gaps", lede: "Basins with few characin records beside well-recorded ones: where to survey next in the Amazon." ,
+      headline: "Where to survey next: gaps along Amazon rivers",
+      script: [
+        { say: "Characins of the Madeira, Purus and Juruá lowlands. Basins are banded by how many GBIF records each holds; dashed outlines mark gaps." },
+        { find: "gap", say: "A gap in space: {here} records here, but {records} in basins up- or downstream on the same rivers. Little sampling, or records not yet published.", otherwise: "Dashed outlines mark basins with few records but records up- or downstream on the same rivers." },
+        { say: "An empty basin means not sampled, not absent. The gaps are a starting point for planning fieldwork or a grant." },
+      ]},
     { id: "sci-oldnew", lede: "Old records or recent surveys: when a quiet basin means nobody has looked lately.",
-      reader: "Before calling a species lost from a basin, check when anyone last looked. Cichlids of the Congo basin, with river basins banded by their records: purple marks basins with more than five records but none in the last 25 years, a historic baseline with no recent survey; blue marks basins with recent records; orange and grey, few or none at all. Much of the region's record comes from museum collections made decades ago, so purple basins are where a species' absence from recent data says more about who has been there than about the fish. On the full map, the year filter shows the historic and the recent records apart, so the same basin seen both ways shows whether a species is missing from recent surveys or was simply not looked for. For a paper or a grant, the purple basins are the case for resurveys." },
-    { id: "sci-firstyear", lede: "When each basin first recorded a native killifish: the history of collecting, drawn on a map." },
+      reader: "Before calling a species lost from a basin, check when anyone last looked. Cichlids of the Congo basin, with river basins banded by their records: purple marks basins with more than five records but none in the last 25 years, a historic baseline with no recent survey; blue marks basins with recent records; orange and grey, few or none at all. Much of the region's record comes from museum collections made decades ago, so purple basins are where a species' absence from recent data says more about who has been there than about the fish. On the full map, the year filter shows the historic and the recent records apart, so the same basin seen both ways shows whether a species is missing from recent surveys or was simply not looked for. For a paper or a grant, the purple basins are the case for resurveys." ,
+      headline: "Old records, no recent surveys: Congo basin cichlids",
+      script: [
+        { say: "Cichlids of the Congo basin. Purple marks basins with more than five records but none in the last 25 years; blue, basins with recent records." },
+        { find: "historic", say: "A gap in time: {records} records here, the last in {year}. Before calling a species lost from this basin, check when anyone last looked.", otherwise: "Purple basins hold a historic baseline with no recent survey. Before calling a species lost from one, check when anyone last looked." },
+        { say: "Much of the region's record comes from museum collections made decades ago. The purple basins are the case for resurveys." },
+      ]},
+    { id: "sci-firstyear", lede: "When each basin first recorded a native killifish: the history of collecting, drawn on a map." ,
+      headline: "A century of collecting the blackspotted topminnow",
+      script: [
+        { say: "Fundulus olivaceus, a native killifish of the southeastern United States, with each basin coloured by the year of its first record there." },
+        { say: "For a native species this shows the history of sampling rather than spread: where collecting began, and which basins were only reached recently." },
+        { open: "record", say: "Each record says who collected the fish and when: the history of collecting, one dot at a time." },
+      ]},
   ] },
 ];
 
@@ -151,9 +280,40 @@ export function storyById(id: string): StoryExample | null {
 }
 
 /** The link that plays a story: the embed view, full window, with its tour starting by itself. */
-export function storyPlayUrl(view: string): string {
-  const v = view.replace(/[?&](demo|embed)=[^&#]*/g, (m) => (m[0] === "?" ? "?" : "")).replace("?&", "?");
-  return `${v}${v.includes("?") ? "&" : "?"}embed=1&demo=story`; // 2026-12-14: the story's own tour (demo.ts story)
+export function storyPlayUrl(view: string, id = ""): string {
+  const v = view.replace(/[?&](demo|embed|story)=[^&#]*/g, (m) => (m[0] === "?" ? "?" : "")).replace("?&", "?");
+  // 2026-12-14: the story's own tour (demo.ts story); story= names its script (storyScript)
+  return `${v}${v.includes("?") ? "&" : "?"}embed=1&demo=story${id && /^[a-z0-9-]+$/.test(id) ? `&story=${id}` : ""}`;
+}
+
+/** 2026-12-14: a story's script for its tour ([] when it has none: the general story tour plays). */
+export function storyScript(id: string): ScriptStep[] {
+  for (const g of STORY_GROUPS) {
+    const s = g.stories.find((x) => x.id === id);
+    if (s && s.script) return s.script;
+  }
+  return [];
+}
+
+/** 2026-12-14: the story's title on the Stories page. */
+export function storyHeadline(id: string): string {
+  for (const g of STORY_GROUPS) {
+    const s = g.stories.find((x) => x.id === id);
+    if (s && s.headline) return s.headline;
+  }
+  const ex = storyById(id);
+  return ex ? ex.title : "";
+}
+
+/** 2026-12-14: a step's words with the values the data found ({name} and the like); "" when one is missing. */
+export function fillStep(text: string, vals: Record<string, string | number | undefined>): string {
+  let missing = false;
+  const out = text.replace(/\{([a-z]+)\}/g, (_m, k) => {
+    const v = vals[k];
+    if (v === undefined || v === "") { missing = true; return ""; }
+    return String(v);
+  });
+  return missing ? "" : out;
 }
 
 /** The same view on the full site (no embed, no tour). */

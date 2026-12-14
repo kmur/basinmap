@@ -4,7 +4,7 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
-import { STORY_GROUPS, storyById, storyFullUrl, storyPlayUrl, storyReaderText } from "./storydata.ts";
+import { STORY_GROUPS, storyById, storyFullUrl, storyHeadline, storyPlayUrl, storyReaderText } from "./storydata.ts";
 
 function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -17,9 +17,9 @@ export function storiesHtml(): string {
       const ex = storyById(s.id);
       if (!ex) return "";
       return `<article class="story" id="${esc(s.id)}">
-        <h3>${esc(ex.title)}</h3>
+        <h3>${esc(storyHeadline(s.id))}</h3>
         <p class="lede">${esc(s.lede)}</p>
-        <div class="story-frame" data-src="${esc(storyPlayUrl(ex.view))}" data-title="${esc(ex.name || ex.title)}">
+        <div class="story-frame" data-src="${esc(storyPlayUrl(ex.view, s.id))}" data-title="${esc(ex.name || ex.title)}">
           <button type="button" class="btn play">▶ Play the story</button>
         </div>
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>

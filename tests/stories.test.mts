@@ -1,7 +1,7 @@
 // 2026-12-14: the Stories page and the stories in Featured views.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURED_STORIES, STORY_GROUPS, readerText, storyById, storyFullUrl, storyPlayUrl, storyReaderText } from "../src/frontend/storydata.ts";
+import { FEATURED_STORIES, STORY_GROUPS, fillStep, readerText, storyById, storyFullUrl, storyHeadline, storyPlayUrl, storyReaderText, storyScript } from "../src/frontend/storydata.ts";
 import { storiesHtml } from "../src/frontend/stories.ts";
 
 test("every story on the Stories page and in Featured views exists", () => {
@@ -56,4 +56,38 @@ test("a story picture fills the frame; a map's wider link picture is shown whole
 
 test("the downstream snakehead story keeps the basins its trace is drawn on (2026-12-14)", () => {
   assert.match(storyById("cons-risk")!.view, /[?&]lvl=06(&|$)/);
+});
+
+test("every story has its own script: places on the map, names in the story, words for the steps (2026-12-14)", () => {
+  const ALLOWED: Record<string, string[]> = { gap: ["here", "records"], historic: ["records", "year"], threatened: ["name", "iucn"], downstream: ["steps"] };
+  for (const g of STORY_GROUPS) for (const st of g.stories) {
+    const script = storyScript(st.id);
+    assert.ok(script.length >= 3 && script.length <= 6, `${st.id}: ${script.length} steps`);
+    assert.ok(storyHeadline(st.id).length > 10, st.id);
+    const ex = storyById(st.id)!;
+    const view = decodeURIComponent(ex.view);
+    script.forEach((sc, k) => {
+      assert.ok(sc.say.length > 20 && sc.say.length < 330, `${st.id} step ${k + 1}`);
+      if (sc.at) {
+        const [lon, lat, z] = sc.at;
+        assert.ok(lon >= -180 && lon <= 180 && lat >= -85 && lat <= 85 && z >= 1 && z <= 12, `${st.id} step ${k + 1}`);
+      }
+      const keys = [...sc.say.matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]);
+      if (sc.find) {
+        for (const key of keys) assert.ok(ALLOWED[sc.find].includes(key), `${st.id}: {${key}} with find ${sc.find}`);
+        assert.ok(sc.otherwise && !/\{/.test(sc.otherwise), `${st.id}: a find step says something when nothing is found`);
+      } else assert.deepEqual(keys, [], `${st.id} step ${k + 1}`);
+      // a name shown alone is one the story's link asks for, or a genus its text names
+      for (const n of sc.only || []) assert.ok(view.includes(n) || ex.text.includes(n), `${st.id}: ${n}`);
+    });
+  }
+});
+
+test("a story plays its own script; filling the found values (2026-12-14)", () => {
+  assert.match(storyPlayUrl("/?dataset=default&v=1,2,3", "cons-risk"), /&embed=1&demo=story&story=cons-risk$/);
+  assert.match(storyPlayUrl("/?dataset=default", "bad id"), /&demo=story$/);
+  assert.equal(fillStep("{steps} basins downstream", { steps: 4 }), "4 basins downstream");
+  assert.equal(fillStep("{name}, listed as {iucn}", { name: "A b" }), "");
+  assert.deepEqual(storyScript("no-such-story"), []);
+  assert.match(storiesHtml(), /data-src="[^"]*&amp;story=club-species"/);
 });

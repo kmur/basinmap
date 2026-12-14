@@ -1,7 +1,7 @@
 // 2026-12-13: the autoplay demo's steps (src/frontend/demo.ts)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { busiestGenus, demoIsStory, demoSteps, dotFitsStory, genusFitsPlace, parseDemo, pickTourDot, pickTourGenus, taxonFitsPlace } from "../src/frontend/demo.ts";
+import { busiestGenus, demoIsStory, demoSteps, scriptStepMs, dotFitsStory, genusFitsPlace, parseDemo, pickTourDot, pickTourGenus, taxonFitsPlace } from "../src/frontend/demo.ts";
 
 test("which demo a link asks for", () => {
   assert.equal(parseDemo("?dataset=x"), null);
@@ -187,4 +187,12 @@ test("2026-12-14: the whole family Poeciliidae is native only to the Americas", 
   assert.equal(taxonFitsPlace({ name: "Xiphophorus maculatus", genus: "Xiphophorus", family: "Poeciliidae" }, 103, 1.3), false); // Singapore
   // African lampeyes are Procatopodidae now: untouched
   assert.equal(taxonFitsPlace({ name: "Lacustricola johnstoni", genus: "Lacustricola", family: "Procatopodidae" }, 34, -12), true);
+});
+
+test("a scripted step stays long enough to read (2026-12-14)", () => {
+  assert.equal(scriptStepMs("short", undefined, false), 6000);
+  assert.equal(scriptStepMs("x".repeat(400)), 12000);
+  assert.equal(scriptStepMs("x".repeat(140)), 10000);
+  assert.equal(scriptStepMs("anything", 5000), 5000);
+  assert.equal(scriptStepMs("anything", undefined, true), 14000);
 });

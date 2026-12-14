@@ -114,7 +114,7 @@ import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMo
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
-import { FEATURED_STORIES, storyById, storyLede, storyPlayUrl } from "./storydata.js";
+import { FEATURED_STORIES, fillStep, storyById, storyLede, storyPlayUrl, storyScript } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
@@ -144,7 +144,7 @@ import {
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
 import { genusCommonName } from "./commonnames.js";
-import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
+import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
@@ -1073,11 +1073,15 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     return;
   }
   if (!fromButton) await demoIdle(map, 10000);
+  // 2026-12-14: the address the page opened with (the map rewrites its own address as it moves)
+  const q0 = (() => { try { return new URL(demoStartHref).search; } catch (_err) { return location.search; } })();
+  const storyMode = !fromButton && demoIsStory(q0);
+  const script = storyMode ? storyScript(new URLSearchParams(q0).get("story") || "") : [];
   // the species list arrives after the map: wait a little for it when the release has one
   for (let i = 0; i < 20 && !state.speciesRows.length && (state.manifest?.layers as any)?.species_index; i++) await demoSleep(250);
   // 2026-12-14: a link with rk= works out its downstream trace after the map loads: wait for it, or the tour describes
   // the colouring underneath
-  for (let i = 0; i < 40 && /[?&]rk=/.test(location.search) && state.trace.kind !== "risk"; i++) await demoSleep(250);
+  for (let i = 0; i < 40 && /[?&]rk=/.test(q0) && state.trace.kind !== "risk"; i++) await demoSleep(250);
   const run = ++demoRun;
   demoPaused = false;
   demoBackRequested = false;
@@ -1138,13 +1142,18 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     const d = state.datasets.find((x) => x.id === id);
     return d ? shortTitle(d.title) : id;
   });
-  const steps = demoSteps({
+  const generic = demoSteps({
     mapTitle: state.dataset ? shortTitle(state.dataset.title) : "basinmap.org", caption: embedCaptionText,
     layerLabel, layerId, layerMonthly: Boolean(mm && mm.kind === "monthly" && !state.spread.on && !riskOn), layerSeason: Boolean(mm && mm.kind === "season" && !state.spread.on && !riskOn), monthName: MONTH_NAMES[state.monthIndex] || "",
     rainfall: rainfall as any, taxonLabel: entry ? entry.label : "", taxonKind: entry ? (entry.kind === "group" ? "group" : entry.kind) : "",
     taxonFromMap, firstGenus: state.spread.on || riskOn ? "" : firstGenus, overlays, placeNote: embedTourAt ? embedTourText : "",
-    story: !fromButton && demoIsStory(location.search), // 2026-12-14: the Stories page plays the story's own steps
+    story: storyMode, // 2026-12-14: the Stories page plays the story's own steps
   });
+  // 2026-12-14: a story with its own script plays that instead (storydata.ts ScriptStep)
+  const steps = script.length
+    ? [...script.map((sc) => ({ id: "script" as const, caption: sc.find ? sc.otherwise || "" : sc.say, ms: scriptStepMs(sc.say, sc.ms, sc.play) })),
+      { id: "end" as const, ms: 0, caption: "Your turn: zoom, click dots and basins, and try the Layers button." }]
+    : generic;
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
     if (!e.isTrusted || (e.target && e.target.closest && e.target.closest("#demo-caption"))) return;
@@ -1175,6 +1184,139 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     stopPlayback();
   };
   let savedHidden: Set<any> | null = null;
+  // --- 2026-12-14: story scripts --------------------------------------------------------------------------------
+  const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
+  const rowOf = (f: any) => state.rowByKey.get(String((f.properties || {}).speciesKey || (f.properties || {}).taxonKey || "")) as any;
+  const showOnly = (names?: string[]) => {
+    const want = new Set((names || []).map((n) => n.toLowerCase()));
+    const hidden = new Set<any>();
+    if (want.size) for (const k of state.keyEntries as any[]) {
+      const r: any = state.rowByKey.get(String(k.key));
+      const genus = r ? String(r.genus || String(r.name || "").split(" ")[0]) : "";
+      const hit = [k.label, r && r.name, genus].some((x) => x && want.has(String(x).toLowerCase()));
+      if (!hit) hidden.add(k.key);
+    }
+    if (hidden.size === state.hiddenSpecies.size && [...hidden].every((k) => state.hiddenSpecies.has(k))) return;
+    state.hiddenSpecies = hidden;
+    syncMapFiltersAndLayers();
+    renderSpeciesKey();
+  };
+  const flyAndWait = async (center: [number, number], zoom: number) => {
+    map.flyTo({ center, zoom, duration: 2000 });
+    await demoSleep(2100);
+    await demoIdle(map, 4000);
+  };
+  // the record nearest the centre (among the dots shown), opened; zooms in first so single records draw
+  const openRecordNear = async (keep?: (row: any) => boolean): Promise<any> => {
+    if (map.getZoom() < recordsZoom + 0.5) await flyAndWait([map.getCenter().lng, map.getCenter().lat], recordsZoom + 0.6);
+    const occ = state.mapLayerIds.occurrences.filter((id) => map.getLayer(id));
+    const c = map.project(map.getCenter());
+    const near = occ.length ? nearestDots(map, map.queryRenderedFeatures([[c.x - 160, c.y - 160], [c.x + 160, c.y + 160]], { layers: occ }), c) : [];
+    const pick = near.find((f: any) => !keep || keep(rowOf(f))) || null;
+    if (!pick) return null;
+    const xy = pick.geometry.coordinates;
+    showGbifPoint(xy[0], xy[1]);
+    state.lastPointLngLat = xy;
+    renderOccurrenceDetails(pick.properties as OccurrenceProperties, false);
+    demoReveal("occurrence-details");
+    return rowOf(pick);
+  };
+  const IUCN: Record<string, string> = { CR: "Critically Endangered", EN: "Endangered", VU: "Vulnerable" };
+  const findPlace = async (kind: string): Promise<Record<string, any> | null> => {
+    const bb = map.getBounds();
+    const inView = (lon: number, lat: number) => lon >= bb.getWest() && lon <= bb.getEast() && lat >= bb.getSouth() && lat <= bb.getNorth();
+    if (kind === "threatened") {
+      const ids = state.mapLayerIds;
+      const lay = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      const pts = (lay.length ? map.queryRenderedFeatures({ layers: lay }) : []).filter((f: any) => f.geometry && f.geometry.type === "Point" && IUCN[String((rowOf(f) || {}).iucn || "")]);
+      pts.sort((a: any, b: any) => Number(b.properties.count || 1) - Number(a.properties.count || 1));
+      if (!pts[0]) return null;
+      const xy = pts[0].geometry.coordinates;
+      await flyAndWait([xy[0], xy[1]], recordsZoom + 0.6);
+      const row = await openRecordNear((r) => Boolean(r && IUCN[String(r.iucn || "")]));
+      return row ? { name: row.name, iucn: IUCN[String(row.iucn)] } : null;
+    }
+    if (kind === "gap") {
+      let g: any = null;
+      try { g = await ensureGaps(); } catch (_err) { g = null; }
+      const net = g && state.networks[g.level] ? state.networks[g.level].net : null;
+      if (!g || !net) return null;
+      let best: any = null;
+      for (const [id, v] of g.gaps) {
+        const b = net.byId.get(id);
+        if (b && inView(Number(b.lon), Number(b.lat)) && (!best || v.records > best.v.records)) best = { b, v };
+      }
+      if (!best) return null;
+      await flyAndWait([Number(best.b.lon), Number(best.b.lat)], Math.max(map.getZoom(), 7));
+      await openBasinAt(Number(best.b.lon), Number(best.b.lat));
+      return { here: best.v.here, records: Number(best.v.records).toLocaleString("en-US") };
+    }
+    if (kind === "historic") {
+      const old = new Date().getUTCFullYear() - 25;
+      const fills = (state.levelLayers[activeLevelKey()]?.fill || []).filter((id: string) => map.getLayer(id));
+      const feats = fills.length ? map.queryRenderedFeatures({ layers: fills }) : [];
+      let best: any = null;
+      for (const f of feats) {
+        const p: any = f.properties || {};
+        const n = Number(p.occurrence_count || 0), last = Number(p.max_year || 0);
+        if (n > 5 && last > 0 && last <= old && (!best || n > best.n)) best = { f, n, last };
+      }
+      if (!best) return null;
+      let g: any = null;
+      try { g = await ensureGaps(); } catch (_err) { g = null; }
+      const net = g && state.networks[g.level] ? state.networks[g.level].net : null;
+      const b = net ? net.byId.get(String(best.f.properties.hybas_id)) : null;
+      const bbx = (() => {
+        const xs: number[] = [], ys: number[] = [];
+        const walk = (c: any) => { if (typeof c[0] === "number") { xs.push(c[0]); ys.push(c[1]); } else c.forEach(walk); };
+        walk(best.f.geometry.coordinates);
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      })();
+      const at: [number, number] = b ? [Number(b.lon), Number(b.lat)] : [(bbx[0] + bbx[2]) / 2, (bbx[1] + bbx[3]) / 2];
+      await flyAndWait(at, Math.max(map.getZoom(), 6.5));
+      await openBasinAt(at[0], at[1]);
+      return { records: best.n.toLocaleString("en-US"), year: best.last };
+    }
+    if (kind === "downstream") {
+      const t: any = state.trace;
+      const net = t && t.kind === "risk" && state.networks[t.level] ? state.networks[t.level].net : null;
+      const list: any[] = t && t.risk ? t.risk.atRisk || [] : [];
+      let best: any = null;
+      for (const r of list) {
+        const b = net ? net.byId.get(String(r.id)) : null;
+        if (b && (!best || Number(r.steps) > Number(best.r.steps))) best = { r, b };
+      }
+      if (!best) return null;
+      await flyAndWait([Number(best.b.lon), Number(best.b.lat)], Math.max(map.getZoom(), 8));
+      await openBasinAt(Number(best.b.lon), Number(best.b.lat));
+      return { steps: best.r.steps };
+    }
+    return null;
+  };
+  const runScriptStep = async (k: number, n: number, total: number) => {
+    const sc = script[k];
+    layersPanel(false);
+    const metric = sc.metric || startMetric;
+    const month = sc.month ?? startMonth;
+    if (state.selectedMetric !== metric || state.monthIndex !== month) setMetric(metric, month);
+    showOnly(sc.only);
+    // the step's place: its own, else the last one before it, else where the story opened
+    let at: any = null;
+    for (let j = k; j >= 0 && !at; j--) at = script[j].at || null;
+    const center: [number, number] = at ? [at[0], at[1]] : [startView.center[0], startView.center[1]];
+    const zoom = at ? at[2] : startView.zoom;
+    const c = map.getCenter();
+    if (Math.abs(c.lng - center[0]) > 1e-4 || Math.abs(c.lat - center[1]) > 1e-4 || Math.abs(map.getZoom() - zoom) > 0.05) await flyAndWait(center, zoom);
+    if (!alive()) return;
+    if (sc.find) {
+      const vals = await findPlace(sc.find);
+      if (!alive()) return;
+      const text = (vals && fillStep(sc.say, vals)) || sc.otherwise || "";
+      if (text) demoCaption(text, n, total, false);
+    }
+    if (sc.open === "record") await openRecordNear();
+    else if (sc.open === "basin") { const cc = map.getCenter(); await openBasinAt(cc.lng, cc.lat); }
+  };
   try {
     const recordsAt = steps.findIndex((x) => x.id === "records");
     for (let i = 0; i < steps.length; i++) {
@@ -1191,7 +1333,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       const step = steps[i];
       demoCaption(step.caption, i + 1, steps.length, step.id === "end");
       let waited = false;
-      if (step.id === "layer") {
+      if (step.id === "script") {
+        await runScriptStep(i, i + 1, steps.length);
+        if (!alive()) return;
+        if (script[i].play) { await play(step.ms); if (!alive()) return; setMonth(script[i].month ?? startMonth); waited = true; }
+      } else if (step.id === "layer") {
         // 2026-12-14: first records by year and the downstream trace are not in the Layers list; opening it showed the
         // colouring underneath (temperature) highlighted
         layersPanel(!(state.spread.on || riskOn));
@@ -1301,6 +1447,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   } finally {
     demoPaused = false;
     demoMonthPlaying = false;
+    if (script.length && state.hiddenSpecies.size) { state.hiddenSpecies = new Set(); syncMapFiltersAndLayers(); renderSpeciesKey(); }
     events.forEach((t) => window.removeEventListener(t, takeOver, { capture: true } as any));
     if (savedHidden) { state.hiddenSpecies = savedHidden; syncMapFiltersAndLayers(); renderSpeciesKey(); }
   }
@@ -7150,7 +7297,7 @@ function renderStoriesCard(ids: string[]): void {
   const items = FEATURED_STORIES.map((id) => ({ id, ex: storyById(id) }))
     .filter((it) => it.ex && (!ids.length || ids.includes(dsOf(it.ex.view))));
   // titles only, to keep the card short; the one-line summary is the link's tooltip
-  list.innerHTML = items.map(({ id, ex }) => `<li><a class="story-link" href="${escapeHtml(storyPlayUrl(ex!.view))}" title="${escapeHtml(storyLede(id))}">
+  list.innerHTML = items.map(({ id, ex }) => `<li><a class="story-link" href="${escapeHtml(storyPlayUrl(ex!.view, id))}" title="${escapeHtml(storyLede(id))}">
     <span class="story-play" aria-hidden="true">▶</span><strong>${escapeHtml(ex!.title)}</strong></a></li>`).join("");
   card.classList.toggle("hidden", !items.length);
 }

@@ -5,7 +5,16 @@
 
 export interface DemoTaxon { kind: string; label: string }
 
-export type DemoStepId = "intro" | "layer" | "play" | "rain" | "rainmonth" | "taxon" | "isolate" | "overlays" | "records" | "basin" | "back" | "end";
+export type DemoStepId = "intro" | "layer" | "play" | "rain" | "rainmonth" | "taxon" | "isolate" | "overlays" | "records" | "basin" | "back" | "end"
+  | "script"; // 2026-12-14: a step of a story's own script (storydata.ts ScriptStep)
+
+/** 2026-12-14: how long a scripted step stays: its own ms, else long enough to read its words (about 14 characters a
+ * second, from 6 to 12 seconds), else Play's 14 seconds. */
+export function scriptStepMs(say: string, ms?: number, play?: boolean): number {
+  if (ms) return ms;
+  if (play) return 14000;
+  return Math.max(6000, Math.min(12000, Math.round((say.length / 14) * 1000)));
+}
 
 export interface DemoStep {
   id: DemoStepId;
