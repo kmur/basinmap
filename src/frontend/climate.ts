@@ -120,6 +120,15 @@ export function sampleRamp(ramp: string[], n: number): string[] {
   return out;
 }
 
+/** 2026-12-14: a fixed temperature scale split at 16 °C (ms=tropical): cool blues below, warm colours above, the same
+ * in every month and every view, for where tropical aquarium fish could get through the winter. */
+export const TROPICAL_SPLIT_C = 16;
+export const TROPICAL_BANDS: Bands = {
+  edges: [-60, 10, 13, 16, 18, 20, 22],
+  colors: ["#253494", "#2c7fb8", "#9ecae1", "#fed976", "#fd8d3c", "#e31a1c", "#800026"],
+  labels: ["<10 °C", "10–<13 °C", "13–<16 °C", "16–<18 °C", "18–<20 °C", "20–<22 °C", "≥22 °C"],
+};
+
 export function bandsFromValues(values: number[], ramp: string[], unit: string): Bands {
   const edges = niceEdges(values);
   const colors = sampleRamp(ramp, edges.length);

@@ -83,3 +83,13 @@ test("the threatened killifish example leaves livebearers out (2026-12-14)", asy
   const line = html.split("\n").find((l: string) => l.includes('id: "cons-threatened"')) || "";
   assert.match(line, /taxon=family:Nothobranchiidae,genus:Pachypanchax&m=threatened_count/);
 });
+
+test("the fixed 16 °C temperature scale is kept in links (2026-12-14)", async () => {
+  const V = await import("../src/frontend/viewstate.ts");
+  const C = await import("../src/frontend/climate.ts");
+  const v: any = V.parseView("?m=month_air_temp&mo=1&ms=tropical", "2026-12-14");
+  assert.equal(v.monthScale, "tropical");
+  assert.match(V.encodeView(v), /ms=tropical/);
+  assert.equal(C.TROPICAL_BANDS.edges.indexOf(C.TROPICAL_SPLIT_C), 3);
+  assert.equal(C.TROPICAL_BANDS.colors.length, C.TROPICAL_BANDS.edges.length);
+});

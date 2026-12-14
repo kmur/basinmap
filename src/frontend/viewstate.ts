@@ -73,7 +73,7 @@ export function encodeView(v: ViewState): string {
   add("m", v.metric);
   if (v.month !== undefined) add("mo", v.month + 1);
   if (v.lockScale) add("ms", "lock");
-  else if (v.monthScale === "month") add("ms", "month");
+  else if (v.monthScale === "month" || v.monthScale === "tropical") add("ms", v.monthScale);
   add("th", v.threshold);
   if (v.seasonTotal) add("sm", "total");
   add("bg", v.background);
@@ -176,7 +176,7 @@ export function parseView(search: string, today: string): ViewState {
   if (m && /^[a-z0-9_]{1,40}$/.test(m)) v.metric = m;
   const mo = Number(p.get("mo"));
   if (Number.isInteger(mo) && mo >= 1 && mo <= 12) v.month = mo - 1;
-  if (p.get("ms") === "month") v.monthScale = "month";
+  if (p.get("ms") === "month" || p.get("ms") === "tropical") v.monthScale = String(p.get("ms"));
   else if (bool(p.get("ms"))) v.lockScale = true;
   const th = Number(p.get("th"));
   if (p.get("th") !== null && Number.isFinite(th) && th >= 0 && th <= 5000) v.threshold = Math.round(th);

@@ -60,6 +60,8 @@ import {
   monthlyTableHtml,
   monthlyValues,
   oneMonthValues,
+  TROPICAL_BANDS,
+  TROPICAL_SPLIT_C,
   seasonBands,
   seasonExpression,
   seasonFromMonths,
@@ -381,7 +383,7 @@ function displayMetric(): MetricDef {
       kind: "bands", ramp: [], group: "Climate by month", bands: seasonBands(mm), source: CLIMATE_SOURCE,
       about: "Counts long-term average months; it does not say when a particular pool fills or dries." };
   }
-  return { id: mm.id, envKey: "", label: `${mm.label.replace(" by month", "")}, ${MONTH_NAMES[state.monthIndex]} (${mm.unit})${state.monthScale === "lock" ? " · locked scale" : state.monthScale === "month" ? " · scale for this month" : ""}`,
+  return { id: mm.id, envKey: "", label: `${mm.label.replace(" by month", "")}, ${MONTH_NAMES[state.monthIndex]} (${mm.unit})${state.monthScale === "lock" ? " · locked scale" : state.monthScale === "month" ? " · scale for this month" : state.monthScale === "tropical" && mm.prefix === "env_t" ? ` · split at ${TROPICAL_SPLIT_C} °C` : ""}`,
     unit: mm.unit, kind: "bands", ramp: [], group: "Climate by month", bands: monthlyBands(mm), source: CLIMATE_SOURCE, about: CLIMATE_ABOUT };
 }
 
@@ -3353,7 +3355,9 @@ function updateMonthlyChoropleth(mm: any): void {
       // Style not ready yet: the next idle event retries.
     }
   }
-  if (mm.kind === "monthly" && (state.monthScale !== "lock" || !state.monthBands[mm.id])) {
+  if (mm.kind === "monthly" && state.monthScale === "tropical" && mm.prefix === "env_t") {
+    state.monthBands[mm.id] = TROPICAL_BANDS; // 2026-12-14: fixed, the same in every month and view
+  } else if (mm.kind === "monthly" && (state.monthScale !== "lock" || !state.monthBands[mm.id])) {
     // 2026-12-13: "month" stretches the colours over the chosen month only (more contrast within one season)
     const vals = state.monthScale === "month" ? oneMonthValues(feats, mm.prefix, state.monthIndex) : monthlyValues(feats, mm.prefix);
     if (vals.length) state.monthBands[mm.id] = bandsFromValues(vals, mm.ramp, mm.unit);
@@ -3563,7 +3567,9 @@ function renderClimateControls(): void {
     play.setAttribute("aria-pressed", state.playTimer ? "true" : "false");
   }
   const scale = getEl("month-scale");
-  if (scale) scale.value = state.monthScale;
+  const tropOpt = getEl("month-scale-tropical");
+  if (tropOpt) tropOpt.hidden = mm.prefix !== "env_t"; // 2026-12-14: temperature only
+  if (scale) scale.value = state.monthScale === "tropical" && mm.prefix !== "env_t" ? "auto" : state.monthScale;
   const th = getEl("season-threshold");
   if (th && mm.season && document.activeElement !== th) th.value = String(state.seasonThreshold[mm.season]);
   const thLabel = getEl("season-threshold-label");
@@ -3606,7 +3612,7 @@ function bindClimateControls(): void {
     renderClimateControls();
   });
   getEl("month-scale")?.addEventListener("change", (e: any) => {
-    state.monthScale = e.target.value === "lock" ? "lock" : e.target.value === "month" ? "month" : "auto";
+    state.monthScale = ["lock", "month", "tropical"].includes(e.target.value) ? e.target.value : "auto";
     updateChoropleth();
   });
   getEl("season-threshold")?.addEventListener("change", (e: any) => {
@@ -4666,7 +4672,7 @@ function collectView(withReport: boolean): ViewState {
     metric: state.selectedMetric !== DEFAULT_METRIC ? state.selectedMetric : undefined,
     month: mm && mm.kind === "monthly" ? state.monthIndex : undefined,
     lockScale: mm && mm.kind === "monthly" && state.monthScale === "lock" ? true : undefined,
-    monthScale: mm && mm.kind === "monthly" && state.monthScale === "month" ? "month" : undefined, // 2026-12-13
+    monthScale: mm && mm.kind === "monthly" && (state.monthScale === "month" || state.monthScale === "tropical") ? state.monthScale : undefined, // 2026-12-13
     threshold: mm && mm.season && state.seasonThreshold[mm.season] !== SEASON_DEFAULTS[mm.season] ? state.seasonThreshold[mm.season] : undefined,
     seasonTotal: mm && mm.season && state.seasonMeasure === "total" ? true : undefined,
     background: state.basemap !== DEFAULT_BASEMAP ? state.basemap : undefined,
@@ -5097,7 +5103,7 @@ function applyViewEarly(v: ViewState): void {
   }
   if (v.month !== undefined) state.monthIndex = v.month;
   if (v.lockScale) state.monthScale = "lock";
-  if (v.monthScale === "month") state.monthScale = "month"; // 2026-12-13
+  if (v.monthScale === "month" || v.monthScale === "tropical") state.monthScale = v.monthScale; // 2026-12-13; tropical 2026-12-14
   const mm = selectedMonthly();
   if (v.threshold !== undefined && mm && mm.season) state.seasonThreshold[mm.season] = v.threshold;
   if (v.seasonTotal) state.seasonMeasure = "total";
