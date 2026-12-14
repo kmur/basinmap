@@ -60,6 +60,10 @@ their freshwater species through the freshwater-species-only map type.
   point to, which older ones remain.
 - Build the catfish map on the laptop to record peak memory, time and disk.
 - Output: a short report. Nothing changes on R2.
+- Tool (2026-12-14): the "Measure R2 (read-only)" workflow (`ops/github-workflows/measure-r2.yml`) runs
+  `data-pipeline/r2_inventory.py` on both buckets: GET requests only. Its summary page and the `r2-inventory`
+  artifact (kept 90 days) give size and object counts per map and version, marked current, previous or
+  unreferenced (no manifest points to it), and everything outside the release folders by prefix.
 
 ### 1. Cheaper uploads (no deletion)
 

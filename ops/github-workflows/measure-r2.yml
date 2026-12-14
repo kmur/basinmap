@@ -1,0 +1,53 @@
+name: Measure R2 (read-only)
+
+# 2026-12-14: large-maps plan, stage 0 (docs/large-maps-plan.md). Lists both buckets and reports space per map and
+# release version: current, previous, and versions no manifest points to. GET requests only: nothing is written,
+# moved or deleted. About one read operation per 1,000 objects (about 3,000 for both buckets).
+
+run-name: "measure R2 (${{ inputs.which }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: "Which bucket(s)"
+        type: choice
+        options: [both, production, staging]
+        default: both
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WHICH: ${{ inputs.which }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: List the buckets (read-only)
+        run: |
+          mkdir -p r2-inventory
+          run() {
+            python3 data-pipeline/r2_inventory.py --bucket "$1" --out "r2-inventory/$2.json" --markdown "r2-inventory/$2.md"
+            cat "r2-inventory/$2.md" >> "$GITHUB_STEP_SUMMARY"
+          }
+          if [ "$WHICH" = both ] || [ "$WHICH" = production ]; then run basinmap-public-data production; fi
+          if [ "$WHICH" = both ] || [ "$WHICH" = staging ]; then run basinmap-public-data-staging staging; fi
+
+      - name: Keep the reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-inventory
+          path: r2-inventory/
+          retention-days: 90
