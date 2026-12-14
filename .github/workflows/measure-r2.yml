@@ -4,7 +4,7 @@ name: Measure R2 (read-only)
 # release version: current, previous, and versions no manifest points to. GET requests only: nothing is written,
 # moved or deleted. About one read operation per 1,000 objects (about 3,000 for both buckets).
 
-run-name: "measure R2 (${{ inputs.which }})"
+run-name: "measure R2 (${{ inputs.which }}${{ inputs.prefix && format(' {0}', inputs.prefix) || '' }})"
 
 on:
   workflow_dispatch:
@@ -14,6 +14,10 @@ on:
         type: choice
         options: [both, production, staging]
         default: both
+      prefix:
+        description: "Optional: one folder to break down by file type, e.g. releases/v0.1.0-galaxiidae/ (blank = whole buckets)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -21,11 +25,12 @@ permissions:
 jobs:
   measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 300
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WHICH: ${{ inputs.which }}
+      PREFIX: ${{ inputs.prefix }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,7 +44,13 @@ jobs:
         run: |
           mkdir -p r2-inventory
           run() {
-            python3 data-pipeline/r2_inventory.py --bucket "$1" --out "r2-inventory/$2.json" --markdown "r2-inventory/$2.md"
+            if [ -n "$PREFIX" ]; then
+              [[ "$PREFIX" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Bad prefix '$PREFIX'"; exit 1; }
+              set -- "$1" "$2" --prefix "$PREFIX"
+            else
+              set -- "$1" "$2"
+            fi
+            python3 data-pipeline/r2_inventory.py --bucket "$1" --out "r2-inventory/$2.json" --markdown "r2-inventory/$2.md" "${@:3}"
             cat "r2-inventory/$2.md" >> "$GITHUB_STEP_SUMMARY"
           }
           if [ "$WHICH" = both ] || [ "$WHICH" = production ]; then run basinmap-public-data production; fi

@@ -77,5 +77,18 @@ class TestInventory(unittest.TestCase):
             self.assertNotIn(verb, src)  # GET only
 
 
+    def test_breakdown(self) -> None:
+        pre = "releases/v0.1.0-galaxiidae/"
+        objs = [{"key": pre + "basins.pmtiles", "size": 500}, {"key": pre + "basins/1.json", "size": 2},
+                {"key": pre + "basins/2.json", "size": 3}, {"key": pre + "localities/ab.json", "size": 4},
+                {"key": pre + "levels/08/x/1.sqlite", "size": 9}]
+        b = inv.breakdown(objs, pre)
+        self.assertEqual(b["totals"], {"objects": 5, "bytes": 518})
+        self.assertEqual(list(b["kinds"])[0], "basins.pmtiles")
+        self.assertEqual(b["kinds"]["basins/*.json"], {"objects": 2, "bytes": 5})
+        self.assertEqual(b["kinds"]["levels/**/*.sqlite"], {"objects": 1, "bytes": 9})
+        self.assertIn("| basins.pmtiles | 1 | 500 B | 96.5% |", inv.breakdown_markdown(b, "bk"))
+
+
 if __name__ == "__main__":
     unittest.main()

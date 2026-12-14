@@ -185,6 +185,43 @@ def summarize(objects: Iterable[Dict[str, Any]], manifests: Dict[str, Dict[str, 
     }
 
 
+def kind_of(rel: str) -> str:
+    """2026-12-14: file type inside one folder: "basins/*.json", "localities/*.json", "basins.pmtiles"."""
+    parts = rel.split("/")
+    ext = parts[-1].rsplit(".", 1)[-1] if "." in parts[-1] else "(none)"
+    if len(parts) == 1:
+        return parts[0]
+    return "/".join(parts[:-1]) + "/*." + ext if len(parts) == 2 else parts[0] + "/**/*." + ext
+
+
+def breakdown(objects: Iterable[Dict[str, Any]], prefix: str) -> Dict[str, Any]:
+    """Objects and bytes per file type under one prefix (for example one map release version)."""
+    kinds: Dict[str, Dict[str, int]] = defaultdict(lambda: {"objects": 0, "bytes": 0})
+    tot = {"objects": 0, "bytes": 0}
+    for obj in objects:
+        key = str(obj.get("key", ""))
+        rel = key[len(prefix):] if key.startswith(prefix) else key
+        size = int(obj.get("size") or 0)
+        k = kinds[kind_of(rel)]
+        k["objects"] += 1
+        k["bytes"] += size
+        tot["objects"] += 1
+        tot["bytes"] += size
+    return {"schema": "basinmap-r2-breakdown/1", "prefix": prefix, "totals": tot,
+            "kinds": dict(sorted(kinds.items(), key=lambda kv: -kv[1]["bytes"]))}
+
+
+def breakdown_markdown(b: Dict[str, Any], bucket: str = "") -> str:
+    t = b["totals"]
+    lines = [f"## File types under {b['prefix']} ({bucket})", "",
+             f"{t['objects']:,} objects, {human(t['bytes'])}.", "",
+             "| File type | Objects | Size | Share |", "|---|---:|---:|---:|"]
+    for name, k in b["kinds"].items():
+        share = 100.0 * k["bytes"] / t["bytes"] if t["bytes"] else 0.0
+        lines.append(f"| {name} | {k['objects']:,} | {human(k['bytes'])} | {share:.1f}% |")
+    return "\n".join(lines + [""])
+
+
 def human(n: float) -> str:
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if abs(n) < 1000 or unit == "TB":
@@ -240,12 +277,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--bucket", required=True)
     ap.add_argument("--out", required=True, help="JSON report")
     ap.add_argument("--markdown", help="Markdown summary")
+    ap.add_argument("--prefix", default="", help="2026-12-14: only this folder (e.g. releases/v0.1.0-galaxiidae/), "
+                    "reported by file type instead of by map")
     args = ap.parse_args(argv)
     token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
     account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
     if not token or not account:
         print("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required", file=sys.stderr)
         return 2
+    if args.prefix:
+        b = breakdown(list_objects(account, args.bucket, token, prefix=args.prefix), args.prefix)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump(b, fh, indent=1)
+        md = breakdown_markdown(b, args.bucket)
+        if args.markdown:
+            with open(args.markdown, "w", encoding="utf-8") as fh:
+                fh.write(md)
+        print(md)
+        return 0
     manifests = read_manifests(account, args.bucket, token)
     seen = [0]
 
