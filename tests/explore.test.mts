@@ -187,13 +187,13 @@ test("Stage 11 name matching ported from Fish Taxonomy Highlighter", () => {
 
 test("Stage 11 reference links, environment labels and dataset group", () => {
   const fish = speciesLinks({ key: "D559C", name: "Apricaphanius iberus", iucn: "NT" }, "col", "Actinopterygii");
-  assert.deepEqual(fish.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "FishBase", "IUCN Red List"]);
+  assert.deepEqual(fish.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "FishBase", "IUCN Red List", "BHL"]); // BHL 2026-12-14
   assert.equal(fish[1].url, "https://www.gbif.org/taxon/D559C");
   assert.equal(fish[2].url, "https://www.fishbase.se/summary/Apricaphanius-iberus.html");
   const frog = speciesLinks({ key: "49SSQ", name: "Oophaga pumilio", iucn: "LC", inat_taxon_id: 22191 }, "col", "Amphibia");
-  assert.deepEqual(frog.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "AmphibiaWeb", "iNaturalist", "IUCN Red List"]);
+  assert.deepEqual(frog.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "AmphibiaWeb", "iNaturalist", "IUCN Red List", "BHL"]);
   const legacy = speciesLinks({ key: 2348049, name: "Aphanius iberus", iucn: "NE" }, "gbif_backbone", "");
-  assert.deepEqual(legacy.map((l: any) => [l.label, l.url]), [["GBIF", "https://www.gbif.org/species/2348049"]]);
+  assert.deepEqual(legacy.map((l: any) => [l.label, l.url]), [["GBIF", "https://www.gbif.org/species/2348049"], ["BHL", "https://www.biodiversitylibrary.org/name/Aphanius_iberus"]]);
   assert.deepEqual(environmentLabels(["freshwater", "brackish"]), ["Freshwater", "Brackish"]);
   assert.equal(indexGroup({ group: "Amphibia" }), "Amphibia");
   assert.equal(indexGroup({ taxon: { name: "Cyprinodontiformes" } }), "Actinopterygii");

@@ -44,6 +44,7 @@ import {
   environmentLabels,
   indexGroup,
   speciesLinks,
+  bhlNameUrl,
 } from "./explore.js";
 import {
   Bands,
@@ -2694,6 +2695,8 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
     profileHtml, profileTitle,
     taxonomy: taxonomyRows(row).map((t) => ({ rank: t.rank, name: t.name, note: t.note, italic: Boolean(t.italic) })),
     taxonomySource: taxonomySource(),
+    // 2026-12-14: BHL pages for the accepted name and its synonyms (old literature often uses an old name)
+    literature: [row.name, ...syn.slice(0, 8)].map((n: string) => ({ name: String(n), url: bhlNameUrl(String(n)) })).filter((l: any) => l.url),
     aka: syn.length ? `Also known as ${syn.slice(0, 8).join(", ")}${syn.length > 8 ? ` and ${syn.length - 8} more` : ""} (synonyms in this map's taxonomy; their records are counted here).` : "",
     scope, species: [], climateHtml, climateSource, climateTitle,
     photos, photosNote: photos.length ? "From GBIF records of this species with photos today (not only those in this map's snapshot), each under its own licence; open a photo for its record. Photos belong to their creators and publishers." : "",
@@ -7788,6 +7791,12 @@ function griisBadgeFor(key: any, countries: any): string {
   return here.length ? griisBadgeHtml(here, ccName, escapeHtml) : griisElsewhereBadgeHtml(griisSameContinent(state.griis, key, countries), ccName, escapeHtml);
 }
 
+/** 2026-12-14: a synonym, linked to its BHL page: historical literature often uses the old name. */
+function synonymHtml(name: string): string {
+  const url = bhlNameUrl(name);
+  return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(name)} in the Biodiversity Heritage Library"><em>${escapeHtml(name)}</em></a>` : `<em>${escapeHtml(name)}</em>`;
+}
+
 function speciesInfoHtml(row: any, withPageButton = true): string {
   const syn = (state.synonyms.get(row.key) || []).slice(0, 6);
   const pageBtn = `<button type="button" class="btn btn-small btn-primary species-page-btn" data-sp-page="${escapeHtml(String(row.key))}">Species page</button>`;
@@ -7799,7 +7808,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       ${taxonomyBlockHtml(row)}
       ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. GBIF records stay mapped.</div>` : ""}
       ${(row.vernacular || []).length ? `<div class="muted-note">Common names: ${escapeHtml((row.vernacular || []).slice(0, 4).join(", "))}</div>` : ""}
-      ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => `<em>${escapeHtml(n)}</em>`).join(", ")}</div>` : ""}
+      ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => synonymHtml(n)).join(", ")}${syn.some((n: string) => bhlNameUrl(n)) ? ` <span class="syn-note">(each links to old literature in the Biodiversity Heritage Library)</span>` : ""}</div>` : ""}
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}</div>` : ""}
       <div class="muted-note species-source">${escapeHtml(taxonomySource())}</div>

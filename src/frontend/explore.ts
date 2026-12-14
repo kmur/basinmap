@@ -414,7 +414,22 @@ export function speciesLinks(row: any, keyType: string, group: string): any[] {
   if (row.iucn && row.iucn !== "NE" && row.name) {
     links.push({ label: "IUCN Red List", url: `https://www.iucnredlist.org/search?query=${enc(row.name)}&searchType=species` });
   }
+  // 2026-12-14: the Biodiversity Heritage Library's page for the name: books and articles that mention it (last, so
+  // the short link lists in tables keep their order)
+  const bhl = bhlNameUrl(String(row.name || ""));
+  if (bhl) links.push({ label: "BHL", url: bhl });
   return links;
+}
+
+/**
+ * 2026-12-14: BHL's bibliography page for a scientific name (https://www.biodiversitylibrary.org/name/Genus_species):
+ * genus, binomial or trinomial; authors, "sp." and "cf." names give "".
+ */
+export function bhlNameUrl(name: string): string {
+  const n = String(name || "").trim().replace(/\s+/g, " ");
+  const m = n.match(/^([A-Z][a-z-]+)(?: ([a-z-]+))?(?: ([a-z-]+))?$/);
+  if (!m || [m[2], m[3]].some((w) => w && ["sp", "spp", "cf", "aff", "var", "subsp"].includes(w))) return "";
+  return `https://www.biodiversitylibrary.org/name/${encodeURIComponent(n.replace(/ /g, "_"))}`;
 }
 
 const ENV_LABELS: Record<string, string> = { freshwater: "Freshwater", brackish: "Brackish", marine: "Marine", terrestrial: "Terrestrial" };

@@ -64,6 +64,7 @@ export interface FullReport {
   comparison?: ReportComparison | null;
   tables?: ReportTable[]; // 2026-12-11: species reports (basins, countries)
   aka?: string; // 2026-12-13: species reports: synonyms ("Also known as …")
+  literature?: { name: string; url: string }[]; // 2026-12-14: species reports: BHL pages for the name and its synonyms
   climateTitle?: string; // 2026-12-13: heading of the climate section (species: the basin with most records)
   photos?: ReportPhoto[]; // 2026-12-13: species reports: a few licence-cleared photos, each credited
   photosNote?: string;
@@ -326,6 +327,7 @@ export function fullReportHtml(r: FullReport): string {
   ${r.comparison && r.comparison.rows.length ? comparisonHtml(r.comparison, r.title) : ""}
   ${r.appendix ? `<div id="fr-appendix-body"${r.includeAppendix ? "" : ` style="display:none"`}>${appendixHtml(r.appendix)}</div>` : ""}
   ${r.notes.length ? `<section><h2>How to read this report</h2><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></section>` : ""}
+  ${r.literature && r.literature.length ? `<section><h2>Literature</h2><p class="meta">Books and articles that mention ${r.literature.length > 1 ? "the name or its synonyms" : "the name"}, in the Biodiversity Heritage Library (found by name in scanned text, so some pages only mention it in passing):</p><ul class="sources">${r.literature.map((l) => `<li><em>${esc(l.name)}</em>: <a href="${esc(l.url)}">${esc(l.url)}</a></li>`).join("")}</ul></section>` : ""}
   <section><h2>Sources and citation</h2>${r.citation ? `<p class="meta"><strong>Cite this report as:</strong></p><pre class="cite">${esc(r.citation)}</pre>${r.citationFiles ? `<p class="meta no-print">${r.citationFiles}</p>` : ""}` : ""}<ul class="sources">${r.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
     ${r.doi ? `<p class="meta">Cite the occurrence data as: GBIF.org, occurrence download <a href="https://doi.org/${esc(r.doi)}">doi:${esc(r.doi)}</a>.</p>` : ""}
     ${r.link ? `<p class="meta">This report: <a href="${esc(r.link)}">${esc(r.link)}</a></p>` : ""}

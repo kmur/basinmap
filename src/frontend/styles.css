@@ -1549,3 +1549,4 @@ body.sheet { overscroll-behavior-y: contain; } /* no pull-to-refresh while dragg
   .report-drawer .btn, .report-drawer select, .report-drawer input { min-height: 42px; }
   .panel-tab { min-width: 32px; }
 }
+.syn-note { font-size: 0.85em; } /* 2026-12-14 */
