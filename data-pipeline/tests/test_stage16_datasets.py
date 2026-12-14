@@ -53,7 +53,8 @@ class Definitions(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         for rel in (".github/workflows/build-release.yml", "ops/github-workflows/build-release.yml"):
             self.assertIn('--offshore-max-km "${OFFSHORE_MAX_KM:-1}"', (root / rel).read_text(), rel)
-            self.assertIn("run-name: \"${{ inputs.dataset || 'main map' }} ${{ inputs.version }} to ${{ inputs.target }}", (root / rel).read_text(), rel)
+            # 2026-12-14: publish_as (a side-by-side copy) names the run first when given; "on base" comes before "to"
+            self.assertIn("run-name: \"${{ inputs.publish_as || inputs.dataset || 'main map' }} ${{ inputs.version }}${{ inputs.base_id && ' on base' || '' }} to ${{ inputs.target }}", (root / rel).read_text(), rel)
 
     def test_far_record_flags_per_dataset(self) -> None:
         """2026-12-12: far_records.py is on for every map except the invasive watch list."""

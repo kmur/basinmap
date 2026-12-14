@@ -180,7 +180,8 @@ class TestRunBuilds(unittest.TestCase):
 
     def test_run_name_matches_the_workflow(self) -> None:
         wf = (ROOT / "ops" / "github-workflows" / "build-release.yml").read_text()
-        self.assertIn('''run-name: "${{ inputs.dataset || 'main map' }} ${{ inputs.version }} to ${{ inputs.target }}${{ !inputs.publish && ' (not published)' || '' }}"''', wf)
+        # 2026-12-14: publish_as and base_id are blank in the runs run_builds.py starts, so its titles are unchanged
+        self.assertIn('''run-name: "${{ inputs.publish_as || inputs.dataset || 'main map' }} ${{ inputs.version }}${{ inputs.base_id && ' on base' || '' }} to ${{ inputs.target }}${{ !inputs.publish && ' (not published)' || '' }}"''', wf)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 name: Build data release
 # 2026-12-11: each run is listed by what it builds, e.g. "cichlidae v0.1.2-cichlidae to production".
-run-name: "${{ inputs.dataset || 'main map' }} ${{ inputs.version }} to ${{ inputs.target }}${{ !inputs.publish && ' (not published)' || '' }}"
+# 2026-12-14: "on base" before "to": make-previews.yml reads the site from the title's end
+run-name: "${{ inputs.publish_as || inputs.dataset || 'main map' }} ${{ inputs.version }}${{ inputs.base_id && ' on base' || '' }} to ${{ inputs.target }}${{ !inputs.publish && ' (not published)' || '' }}"
 
 # Runs the whole GBIF -> PMTiles release build in the cloud and publishes it to R2.
 # Start it from the Actions tab: "Build data release" -> "Run workflow".
@@ -71,6 +72,13 @@ on:
         description: "Publish to R2 (untick to build and inspect the artifact only)"
         type: boolean
         default: true
+      # 2026-12-14 (docs/shared-base-design.md): build on the shared base: the map keeps only basins with records
+      base_id:
+        description: "Shared base to build on (e.g. hb-v1c-ha-v10-1; blank = a full map as before)"
+        default: ""
+      publish_as:
+        description: "Staging only: publish under this map id instead (e.g. siluriformes-base, for a side-by-side check)"
+        default: ""
 
 permissions:
   contents: read
@@ -136,7 +144,18 @@ jobs:
         run: |
           [[ "$VERSION" =~ ^v[0-9A-Za-z.-]+$ ]] || { echo "::error::Bad version '$VERSION'"; exit 1; }
           [ -f "data-pipeline/queries/${QUERY}" ] || { echo "::error::No such query file"; exit 1; }
-          echo "Dataset: ${DATASET_ID} (${DATASET_TITLE:-title unchanged}); query ${QUERY}; species-index roots: ${TAXON_KEY:-none}"
+          # 2026-12-14: a side-by-side copy under another map id, on staging only
+          PUBLISH_AS="${{ inputs.publish_as }}"
+          if [ -n "$PUBLISH_AS" ]; then
+            [[ "$PUBLISH_AS" =~ ^[a-z0-9][a-z0-9-]{1,40}$ ]] || { echo "::error::Bad map id '$PUBLISH_AS'"; exit 1; }
+            [ "${{ inputs.target }}" = "staging" ] || { echo "::error::publish_as is for staging only"; exit 1; }
+            [ "$PUBLISH_AS" != "$DATASET_ID" ] || { echo "::error::publish_as must differ from the map it copies"; exit 1; }
+            DATASET_ID="$PUBLISH_AS"
+            { echo "DATASET_ID=$PUBLISH_AS"; echo "MANIFEST_KEY=releases/datasets/$PUBLISH_AS/manifest.json"; } >> "$GITHUB_ENV"
+          fi
+          BASE_ID="${{ inputs.base_id }}"
+          [[ -z "$BASE_ID" || "$BASE_ID" =~ ^[a-z0-9][a-z0-9.-]{2,60}$ ]] || { echo "::error::Bad base id '$BASE_ID'"; exit 1; }
+          echo "Dataset: ${DATASET_ID} (${DATASET_TITLE:-title unchanged}); query ${QUERY}; species-index roots: ${TAXON_KEY:-none}${BASE_ID:+; on base $BASE_ID}"
           if [ -z "$GBIF_USER" ] || [ -z "$GBIF_PWD" ]; then
             echo "::error::Add the GBIF_USER and GBIF_PWD repository secrets first"; exit 1
           fi
@@ -378,6 +397,19 @@ jobs:
           done
           [ "$ok" = 1 ] && ls -l "$WORK/admin1" || rm -f "$WORK"/admin1/ne_10m_admin_1_states_provinces.*
 
+      # 2026-12-14: the shared base's index, from the bucket the map goes to (the base must be published there first)
+      - name: Fetch the shared base's index
+        if: inputs.base_id != ''
+        env:
+          BASE_ID: ${{ inputs.base_id }}
+        run: |
+          mkdir -p "$WORK/base"
+          for f in base_manifest.json islands.json; do
+            npx wrangler r2 object get "${BUCKET}/base/${BASE_ID}/$f" --remote --file "$WORK/base/$f" >/dev/null 2>&1 \
+              || { echo "::error::base/${BASE_ID}/$f is not in ${BUCKET}: build and publish the base there first (Build shared base)"; exit 1; }
+          done
+          python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); print("base", m["base_id"], "levels", sorted(m["levels"]), "islands", m["islands"].get("count"))' "$WORK/base/base_manifest.json"
+
       - name: Build release
         run: |
           LEVEL=$(printf '%02d' "${{ inputs.hydrobasins_level }}")
@@ -398,12 +430,14 @@ jobs:
           [ "${{ inputs.basinatlas }}" = "true" ] && ATLAS=(--basinatlas-dir "$WORK/hydroatlas")
           FAR=()
           [ "${FLAG_FAR_RECORDS:-true}" = "false" ] && FAR=(--no-far-record-flags)  # 2026-12-12: far_records.py
+          BASE=()
+          [ -n "${{ inputs.base_id }}" ] && BASE=(--base "$WORK/base")   # 2026-12-14: only basins with records
           ADMIN1=()
           [ -s "$WORK/admin1/ne_10m_admin_1_states_provinces.dbf" ] && ADMIN1=(--admin1 "$WORK/admin1/ne_10m_admin_1_states_provinces.shp")
           python3 data-pipeline/ingest_gbif_download.py build \
             --gbif-dir "$WORK/gbif-${{ steps.request.outputs.key }}" \
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
-            --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" "${ADMIN1[@]}" \
+            --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" "${ADMIN1[@]}" "${BASE[@]}" \
             --site-url "$SITE_URL" --data-url "$VERIFY_URL" --dataset-id "$DATASET_ID" \
             --coastal-snap-km "${COASTAL_SNAP_KM:-0}" --land-snap-km "${LAND_SNAP_KM:-0}" \
             --offshore-max-km "${OFFSHORE_MAX_KM:-1}" "${FAR[@]}" \
