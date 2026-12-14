@@ -62,6 +62,33 @@ export function busiestGenus(rows: any[]): string {
   return best;
 }
 
+/** 2026-12-14: a dot the tour may zoom to: its records, the colouring's value in its basin, and whether it fits the story. */
+export interface TourDot { count: number; basinValue: number; fits: boolean; }
+
+/**
+ * 2026-12-14: which dot the tour zooms to. The busiest dot alone can tell the wrong story (an introduced guppy on an
+ * island under a threatened-killifish colouring), so dots that fit the map's story come first (threatened species under
+ * the threatened colouring, native records elsewhere), then the basin the colouring marks highest, then most records.
+ */
+export function pickTourDot(dots: TourDot[]): number {
+  let best = -1;
+  for (let i = 0; i < dots.length; i++) {
+    if (best < 0) { best = i; continue; }
+    const a = dots[i], b = dots[best];
+    if (a.fits !== b.fits) { if (a.fits) best = i; continue; }
+    if (a.basinValue !== b.basinValue) { if (a.basinValue > b.basinValue) best = i; continue; }
+    if (a.count > b.count) best = i;
+  }
+  return best;
+}
+
+/** Whether a record fits the story of a colouring: threatened species for the threatened layer; not introduced elsewhere. */
+export function dotFitsStory(layerId: string, iucn: string, introduced: boolean): boolean {
+  if (layerId === "threatened_count") return ["CR", "EN", "VU"].includes(String(iucn || ""));
+  if (layerId === "introduced_species" || layerId === "introduced_count" || layerId === "risk" || layerId === "spread") return true;
+  return !introduced;
+}
+
 export interface DemoOptions {
   mapTitle: string;
   caption: string; // the embed's caption, if any

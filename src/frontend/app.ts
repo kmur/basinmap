@@ -135,7 +135,8 @@ import {
   recordFilterClauses,
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
-import { busiestGenus, demoButtonOff, demoSteps, parseDemo, withDemo } from "./demo.js";
+import { busiestGenus, demoButtonOff, demoSteps, dotFitsStory, parseDemo, pickTourDot, withDemo } from "./demo.js";
+import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
@@ -1130,8 +1131,22 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         const visible = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
           .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
         const feats = visible.length ? map.queryRenderedFeatures({ layers: visible }) : [];
-        const best = feats.filter((f: any) => f.geometry && f.geometry.type === "Point")
-          .sort((a: any, b: any) => Number(b.properties.count || 1) - Number(a.properties.count || 1))[0];
+        // 2026-12-14: the dot that fits the map's story (a threatened species under the threatened colouring, a native
+        // record elsewhere) in the basin the colouring marks highest, not just the busiest dot in view
+        const fillIds = (state.levelLayers[activeLevelKey()]?.fill || []).filter((id: string) => map.getLayer(id));
+        const pts = feats.filter((f: any) => f.geometry && f.geometry.type === "Point")
+          .sort((a: any, b: any) => Number(b.properties.count || 1) - Number(a.properties.count || 1)).slice(0, 80);
+        const dots: TourDot[] = pts.map((f: any) => {
+          const p = f.properties || {};
+          const row: any = state.rowByKey.get(String(p.speciesKey || p.taxonKey || ""));
+          let basinValue = 0;
+          if (layerId && fillIds.length) {
+            const b = map.queryRenderedFeatures(map.project(f.geometry.coordinates), { layers: fillIds })[0];
+            basinValue = Number(b && b.properties ? b.properties[layerId] : 0) || 0;
+          }
+          return { count: Number(p.count || 1), basinValue, fits: dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p)) };
+        });
+        const best = pts[pickTourDot(dots)];
         const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
         if (best) map.flyTo({ center: best.geometry.coordinates, zoom: Math.max(map.getZoom(), recordsZoom + 0.6), duration: 3000 });
         await demoSleep(3200);
@@ -1139,7 +1154,14 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         if (!alive()) return;
         const occ = ids.occurrences.filter((id) => map.getLayer(id));
         const c = map.project(map.getCenter());
-        const near = occ.length ? nearestDots(map, map.queryRenderedFeatures([[c.x - 120, c.y - 120], [c.x + 120, c.y + 120]], { layers: occ }), c) : [];
+        const near0 = occ.length ? nearestDots(map, map.queryRenderedFeatures([[c.x - 120, c.y - 120], [c.x + 120, c.y + 120]], { layers: occ }), c) : [];
+        // the nearest record that fits the story, else the nearest
+        const fitting = near0.filter((f: any) => {
+          const p = f.properties || {};
+          const row: any = state.rowByKey.get(String(p.speciesKey || p.taxonKey || ""));
+          return dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p));
+        });
+        const near = fitting.length ? fitting : near0;
         if (near[0]) {
           const xy = near[0].geometry.coordinates;
           showGbifPoint(xy[0], xy[1]);
@@ -7295,6 +7317,11 @@ function dotBox(pt: any): any {
   let grace = DOT_GRACE_MOUSE;
   try { if (window.matchMedia("(pointer: coarse)").matches) grace = DOT_GRACE_TOUCH; } catch (_err) { /* old browsers */ }
   return [[pt.x - grace, pt.y - grace], [pt.x + grace, pt.y + grace]];
+}
+
+/** 2026-12-14: a record its publisher states as introduced (feature property establishmentMeans). */
+function isIntroducedRecord(p: any): boolean {
+  return /introduced|invasive|naturali[sz]ed|managed|vagrant/i.test(String((p && p.establishmentMeans) || ""));
 }
 
 /** Dots found around a click, nearest first. */

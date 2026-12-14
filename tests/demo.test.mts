@@ -1,7 +1,7 @@
 // 2026-12-13: the autoplay demo's steps (src/frontend/demo.ts)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { busiestGenus, demoSteps, parseDemo } from "../src/frontend/demo.ts";
+import { busiestGenus, demoSteps, dotFitsStory, parseDemo, pickTourDot } from "../src/frontend/demo.ts";
 
 test("which demo a link asks for", () => {
   assert.equal(parseDemo("?dataset=x"), null);
@@ -60,4 +60,26 @@ test("conservation and science maps: the tour says how to read the colours (2026
   const sp = D.demoSteps({ ...base, layerLabel: "the year it was first recorded in each basin", layerId: "spread", taxonLabel: "Channa argus", taxonKind: "species", taxonFromMap: true });
   assert.match(sp[1].caption, /coloured by the year it was first recorded/);
   assert.match(sp[2].caption, /^The dots are Channa argus;/);
+});
+
+test("the tour zooms to a dot that fits the story, not just the busiest (2026-12-14)", () => {
+  // a busy introduced guppy dot on an island against a threatened killifish in a red basin
+  const guppy = { count: 494, basinValue: 0, fits: dotFitsStory("threatened_count", "LC", true) };
+  const killi = { count: 12, basinValue: 40, fits: dotFitsStory("threatened_count", "EN", false) };
+  assert.equal(pickTourDot([guppy, killi]), 1);
+  // with nothing fitting, the basin the colouring marks highest, then most records
+  assert.equal(pickTourDot([{ count: 50, basinValue: 1, fits: false }, { count: 5, basinValue: 9, fits: false }]), 1);
+  assert.equal(pickTourDot([{ count: 5, basinValue: 0, fits: true }, { count: 50, basinValue: 0, fits: true }]), 1);
+  assert.equal(pickTourDot([]), -1);
+  // native records fit other colourings; introduced ones fit the introduced, spread and downstream layers
+  assert.equal(dotFitsStory("env_air_temp_c", "", true), false);
+  assert.equal(dotFitsStory("", "", false), true);
+  assert.equal(dotFitsStory("introduced_species", "", true), true);
+});
+
+test("the threatened killifish example leaves livebearers out (2026-12-14)", async () => {
+  const fs = await import("node:fs");
+  const html = fs.readFileSync(new URL("../src/frontend/embed.html", import.meta.url), "utf8");
+  const line = html.split("\n").find((l: string) => l.includes('id: "cons-threatened"')) || "";
+  assert.match(line, /taxon=family:Nothobranchiidae,genus:Pachypanchax&m=threatened_count/);
 });
