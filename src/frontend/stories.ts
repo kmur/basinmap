@@ -1,0 +1,71 @@
+// 2026-12-14: the Stories page (/stories): the map stories grouped by the question they answer, each played full
+// size with its tour. One map plays at a time (browsers allow only a few live maps). Code to embed a story stays on
+// /embed. Runs only in a browser (build_dist loads modules in Node).
+import { STORY_GROUPS, storyById, storyFullUrl, storyPlayUrl } from "./storydata.ts";
+
+function esc(s: unknown): string {
+  return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function storiesHtml(): string {
+  const toc = `<nav class="toc" aria-label="Questions"><ul>${STORY_GROUPS.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
+  const groups = STORY_GROUPS.map((g) => {
+    const cards = g.stories.map((s) => {
+      const ex = storyById(s.id);
+      if (!ex) return "";
+      return `<article class="story" id="${esc(s.id)}">
+        <h3>${esc(ex.title)}</h3>
+        <p class="lede">${esc(s.lede)}</p>
+        <div class="story-frame${ex.tall ? " tall" : ""}" data-src="${esc(storyPlayUrl(ex.view))}" data-title="${esc(ex.name || ex.title)}">
+          <button type="button" class="btn play">▶ Play the story</button>
+        </div>
+        <details><summary>Read the story</summary><p>${esc(ex.text)}</p></details>
+        <p class="story-links"><a href="${esc(storyFullUrl(ex.view))}">Open on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+      </article>`;
+    }).join("");
+    return `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${cards}</section>`;
+  }).join("");
+  return toc + groups;
+}
+
+function play(frame: HTMLElement): void {
+  // close any other playing story first
+  document.querySelectorAll<HTMLElement>(".story-frame.playing").forEach((f) => {
+    if (f === frame) return;
+    f.classList.remove("playing");
+    f.innerHTML = '<button type="button" class="btn play">▶ Play the story</button>';
+  });
+  const src = frame.getAttribute("data-src") || "";
+  frame.classList.add("playing");
+  frame.innerHTML = `<iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
+}
+
+function previewBehind(): void {
+  fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+    .then((cfg: any) => {
+      const base = String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "");
+      return fetch(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {})).then((ix: any) => ({ base, maps: (ix && ix.maps) || {} }));
+    })
+    .then((p: any) => {
+      document.querySelectorAll<HTMLElement>(".story-frame").forEach((f) => {
+        const m = /[?&]dataset=([a-z0-9-]+)/.exec(f.getAttribute("data-src") || "");
+        const id = m ? m[1] : "default";
+        const pv = p.maps[id];
+        if (pv) f.style.backgroundImage = `url("${p.base}/releases/previews/${id}.png?v=${encodeURIComponent(pv.updated || "")}")`;
+      });
+    })
+    .catch(() => undefined);
+}
+
+if (typeof document !== "undefined") {
+  const root = document.getElementById("stories");
+  if (root) {
+    root.innerHTML = storiesHtml();
+    root.addEventListener("click", (e: any) => {
+      const b = e.target && e.target.closest ? e.target.closest(".play") : null;
+      if (b) play(b.closest(".story-frame"));
+    });
+    previewBehind();
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+}

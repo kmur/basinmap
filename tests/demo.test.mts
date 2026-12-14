@@ -78,10 +78,9 @@ test("the tour zooms to a dot that fits the story, not just the busiest (2026-12
 });
 
 test("the threatened killifish example leaves livebearers out (2026-12-14)", async () => {
-  const fs = await import("node:fs");
-  const html = fs.readFileSync(new URL("../src/frontend/embed.html", import.meta.url), "utf8");
-  const line = html.split("\n").find((l: string) => l.includes('id: "cons-threatened"')) || "";
-  assert.match(line, /taxon=family:Nothobranchiidae,genus:Pachypanchax&m=threatened_count/);
+  const S = await import("../src/frontend/storydata.ts");
+  const ex = S.CONS_EXAMPLES.find((e) => e.id === "cons-threatened")!;
+  assert.match(ex.view, /taxon=family:Nothobranchiidae,genus:Pachypanchax&m=threatened_count/);
 });
 
 test("the fixed 16 °C temperature scale is kept in links (2026-12-14)", async () => {

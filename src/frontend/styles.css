@@ -1447,3 +1447,14 @@ body.embed-preview .embed-tour-btn { display: none !important; }
 body.embed .embed-cite-btn { margin-left: 0.15rem; }
 .embed-cite { width: min(460px, calc(100% - 3.6rem)); }
 .embed-cite-text { white-space: pre-wrap; font-size: 0.75rem; background: #f3f6f8; border-radius: 6px; padding: 0.5rem; margin: 0.3rem 0; max-height: 40vh; overflow: auto; }
+/* 2026-12-14: an embed whose map cannot start says so */
+#embed-nomap { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(223, 232, 238, 0.92); padding: 1rem; }
+#embed-nomap .embed-nomap-card { max-width: 26rem; background: #fff; border-radius: 8px; padding: 1rem 1.2rem; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15); font-size: 0.95rem; line-height: 1.45; }
+#embed-nomap .embed-nomap-card p { margin: 0.4rem 0 0.7rem; }
+#embed-nomap a { color: var(--accent, #0f766e); font-weight: 600; }
+/* 2026-12-14: stories in the Featured views list */
+.featured-list .featured-head { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin: 0.5rem 0 0.1rem; list-style: none; }
+.featured-list .featured-story strong { color: var(--accent); }
+.featured-list .featured-all { font-size: 0.82rem; font-weight: 600; }
+.brand-stories { font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-left: 0.6rem; } /* 2026-12-14 */
+body.embed .brand-stories { display: none; }

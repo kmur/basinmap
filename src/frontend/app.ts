@@ -109,6 +109,7 @@ import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMo
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
+import { FEATURED_STORIES, storyById, storyPlayUrl } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
@@ -995,7 +996,11 @@ function demoIdle(map: any, ms = 8000): Promise<void> {
 
 async function startDemo(spec: { taxon: { kind: string; label: string } | null }, fromButton = false): Promise<void> {
   const map = state.mapInstance;
-  if (!map || !state.usingMapLibre) return;
+  if (!map || !state.usingMapLibre) {
+    // 2026-12-14: say why instead of doing nothing
+    if (fromButton) demoCaption("The tour needs the interactive map, which could not start in this browser. Open the full map to explore.", 1, 1, true);
+    return;
+  }
   if (!fromButton) await demoIdle(map, 10000);
   // the species list arrives after the map: wait a little for it when the release has one
   for (let i = 0; i < 20 && !state.speciesRows.length && (state.manifest?.layers as any)?.species_index; i++) await demoSleep(250);
@@ -6842,7 +6847,31 @@ function initMapLibreIfAvailable(): boolean {
   }
 }
 
+/** 2026-12-14: in an embed, a map that cannot start (no WebGL, blocked graphics) says so, instead of a blank blue box. */
+function showEmbedNoMap(): void {
+  if (!embedMode || getEl("embed-nomap")) return;
+  const box = document.createElement("div");
+  box.id = "embed-nomap";
+  box.setAttribute("role", "status");
+  const full = new URL(window.location.href);
+  full.searchParams.delete("embed"); full.searchParams.delete("compact");
+  box.innerHTML = `<div class="embed-nomap-card"><strong>The interactive map could not start here.</strong>
+    <p>It needs WebGL graphics, which this browser or device has switched off or does not offer. Most up-to-date browsers on computers and phones have it.</p>
+    <a href="${escapeHtml(full.toString())}" target="_blank" rel="noopener">Open the full map ↗</a></div>`;
+  document.body.appendChild(box);
+}
+
+function webglAvailable(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch (_err) {
+    return false;
+  }
+}
+
 function switchToSvgFallback(reason: string): void {
+  showEmbedNoMap();
   state.usingMapLibre = false;
   const ml = getEl("maplibre-container");
   const svg = getEl("svg-map-container");
@@ -9120,7 +9149,14 @@ function renderFeatured(): void {
   }
   const titleOf = (id: string) => (state.datasets.find((d) => d.id === id) || { title: "" }).title;
   const current = currentFeatured(window.location.search, views);
-  list.innerHTML = views.map((f) => `<li><a class="featured-link${f.id === current ? " current" : ""}" href="?${escapeHtml(featuredQuery(f))}"${f.id === current ? ' aria-current="page"' : ""}>
+  // 2026-12-14: map stories first (each plays with its tour), then the featured views
+  const dsOf = (view: string) => (/[?&]dataset=([a-z0-9-]+)/.exec(view) || [])[1] || "default";
+  const stories = FEATURED_STORIES.map((id) => storyById(id)).filter((ex): ex is NonNullable<typeof ex> => Boolean(ex) && (!ids.length || ids.includes(dsOf(ex!.view))));
+  const storyItems = stories.length
+    ? `<li class="featured-head">Stories: one-minute tours</li>${stories.map((ex) => `<li><a class="featured-link featured-story" href="${escapeHtml(storyPlayUrl(ex.view))}">
+      <strong>▶ ${escapeHtml(ex.title)}</strong></a></li>`).join("")}<li><a class="featured-all" href="/stories.html">All stories →</a></li><li class="featured-head">Views</li>`
+    : "";
+  list.innerHTML = storyItems + views.map((f) => `<li><a class="featured-link${f.id === current ? " current" : ""}" href="?${escapeHtml(featuredQuery(f))}"${f.id === current ? ' aria-current="page"' : ""}>
       <strong>${escapeHtml(f.title)}</strong><span>${escapeHtml(f.caption)}</span>${titleOf(f.dataset) ? `<small>${escapeHtml(titleOf(f.dataset))}</small>` : ""}</a></li>`).join("");
   card.classList.remove("hidden");
   const details = getEl("featured-details");
@@ -9373,6 +9409,7 @@ async function bootstrap(): Promise<void> {
     speciesRow.classList.add("hidden");
   }
 
+  if (embedMode && !webglAvailable()) showEmbedNoMap(); // 2026-12-14
   const mlReady = initMapLibreIfAvailable();
   await taxonomyReady;
   // The taxon search replaces the old name dropdown when the release has a species index.

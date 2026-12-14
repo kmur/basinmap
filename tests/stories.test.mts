@@ -1,0 +1,25 @@
+// 2026-12-14: the Stories page and the stories in Featured views.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { FEATURED_STORIES, STORY_GROUPS, storyById, storyFullUrl, storyPlayUrl } from "../src/frontend/storydata.ts";
+import { storiesHtml } from "../src/frontend/stories.ts";
+
+test("every story on the Stories page and in Featured views exists", () => {
+  for (const g of STORY_GROUPS) for (const s of g.stories) assert.ok(storyById(s.id), s.id);
+  for (const id of FEATURED_STORIES) assert.ok(storyById(id), id);
+  assert.equal(new Set(STORY_GROUPS.flatMap((g) => g.stories.map((s) => s.id))).size, STORY_GROUPS.flatMap((g) => g.stories).length);
+});
+
+test("a story plays as an embed with its tour; the full map has no embed settings", () => {
+  const v = "/?dataset=default&taxon=species:A%20b&controls=layers&v=1,2,3&caption=X&tb=1,2&tt=Here";
+  assert.equal(storyPlayUrl(v), v + "&embed=1&demo=1");
+  assert.equal(storyPlayUrl("/?dataset=cichlidae&demo=genus:Apistogramma"), "/?dataset=cichlidae&embed=1&demo=1");
+  assert.equal(storyFullUrl(v), "/?dataset=default&taxon=species:A%20b&v=1,2,3");
+});
+
+test("the Stories page lists the four questions and links each story to its embed code", () => {
+  const html = storiesHtml();
+  for (const q of ["Where does it live?", "Where did it come from?", "What is at risk?", "Where should we look?"]) assert.ok(html.includes(q));
+  assert.match(html, /href="\/embed\.html#ex-cons-pupfish"/);
+  assert.ok(!/<script/i.test(html));
+});

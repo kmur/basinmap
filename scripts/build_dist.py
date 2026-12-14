@@ -97,6 +97,9 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-11: the embedding help page, and the WordPress plugin as a download.
     if (FRONTEND_DIR / "embed.html").exists():
         shutil.copy2(FRONTEND_DIR / "embed.html", DIST_DIR / "embed.html")
+    # 2026-12-14: the Stories page (/stories)
+    if (FRONTEND_DIR / "stories.html").exists():
+        shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
     # 2026-12-11: icons and the link-preview image, served from the site root.
     static_dir = FRONTEND_DIR / "static"
     if static_dir.exists():
