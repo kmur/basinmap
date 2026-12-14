@@ -106,6 +106,8 @@ import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationBibtex, citationRis, citationText } from "./citation.js";
 import { breakdownHtml } from "./breakdown.js";
+import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
+import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
@@ -4918,6 +4920,102 @@ function setupEmbed(): void {
   }
 }
 
+/**
+ * 2026-12-14: on narrow screens the details panel (.inspector) is a bottom sheet over the map: peek, half or full,
+ * moved by dragging its handle, closed with Close. On wide screens nothing changes. Works on the full site and in
+ * embeds (whose Details header it reuses).
+ */
+/** A tour is on screen (its caption is showing). */
+function demoRunning(): boolean {
+  const el = getEl("demo-caption");
+  return Boolean(el && el.offsetParent !== null && !el.classList.contains("hidden"));
+}
+
+function setupDetailsSheet(): void {
+  const inspector = document.querySelector(".inspector") as HTMLElement | null;
+  if (!inspector || embedCompact) return;
+  const mq = window.matchMedia(`(max-width: ${SHEET_MAX_WIDTH}px)`);
+  let state_: SheetState = "closed";
+  const set = (s: SheetState) => {
+    state_ = s;
+    inspector.dataset.sheet = s;
+    inspector.style.height = "";
+    if (s === "closed") document.body.classList.remove("embed-details", "embed-details-min");
+    else if (embedMode) document.body.classList.add("embed-details");
+    if (s !== "full") inspector.scrollTop = 0;
+  };
+  // the handle and, on the full site, a header with Close (embeds already have one)
+  let head = inspector.querySelector(".embed-details-head") as HTMLElement | null;
+  if (!head) {
+    head = document.createElement("div");
+    head.className = "sheet-head";
+    head.innerHTML = `<strong>Details</strong><button type="button" class="btn btn-small btn-ghost" data-sheet-close aria-label="Close the details">Close ✕</button>`;
+    head.querySelector("[data-sheet-close]")?.addEventListener("click", () => set("closed"));
+    inspector.insertBefore(head, inspector.firstChild);
+  } else {
+    head.querySelector('[data-ed="close"]')?.addEventListener("click", () => { if (mq.matches) set("closed"); });
+  }
+  const handle = document.createElement("div");
+  handle.className = "sheet-handle";
+  handle.setAttribute("role", "button");
+  handle.setAttribute("tabindex", "0");
+  handle.setAttribute("aria-label", "Drag or tap to resize the details");
+  head.insertBefore(handle, head.firstChild);
+  const apply = () => {
+    document.body.classList.toggle("sheet", mq.matches);
+    if (!mq.matches) { inspector.style.height = ""; delete inspector.dataset.sheet; }
+    else set(state_);
+  };
+  mq.addEventListener("change", apply);
+  apply();
+  // drag from the header (not its buttons)
+  let startY = 0;
+  let startH = 0;
+  let dragging = false;
+  let moved = false;
+  head.addEventListener("pointerdown", (e: PointerEvent) => {
+    if (!mq.matches || (e.target as HTMLElement).closest("button")) return;
+    dragging = true; moved = false;
+    startY = e.clientY;
+    startH = inspector.getBoundingClientRect().height;
+    head!.setPointerCapture(e.pointerId);
+    inspector.classList.add("sheet-dragging");
+  });
+  head.addEventListener("pointermove", (e: PointerEvent) => {
+    if (!dragging) return;
+    const dy = e.clientY - startY;
+    if (Math.abs(dy) > 4) moved = true;
+    inspector.style.height = `${Math.max(48, Math.min(window.innerHeight - 40, startH - dy))}px`;
+  });
+  const end = (e: PointerEvent) => {
+    if (!dragging) return;
+    dragging = false;
+    inspector.classList.remove("sheet-dragging");
+    try { head!.releasePointerCapture(e.pointerId); } catch (_err) { /* already released */ }
+    set(moved ? snapSheet(inspector.getBoundingClientRect().height, window.innerHeight) : tapSheet(state_));
+  };
+  head.addEventListener("pointerup", end);
+  head.addEventListener("pointercancel", end);
+  handle.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set(tapSheet(state_)); }
+  });
+  // new details (a basin or a record) bring the sheet up to its peek, once the reader has touched the map (not for
+  // the basin a link or the start-up opens by itself)
+  let touched = false;
+  document.querySelector(".map-viewport")?.addEventListener("pointerdown", (e: any) => {
+    if (!inspector.contains(e.target)) touched = true;
+  }, true);
+  const watch = new MutationObserver(() => {
+    if (mq.matches && state.viewReady && (touched || demoRunning())) set(sheetOnNewDetails(state_));
+  });
+  for (const id of ["basin-scalars", "occurrence-details"]) {
+    const el = getEl(id);
+    if (el) watch.observe(el, { childList: true, subtree: true });
+  }
+  const hs = sheetHeights(window.innerHeight);
+  document.documentElement.style.setProperty("--sheet-peek", `${hs.peek}px`);
+}
+
 /** Send a message to the page holding an embedded map (Stage 19: custom sites can react to the map). */
 function postToHost(msg: any): void {
   try {
@@ -6801,7 +6899,7 @@ function initMapLibreIfAvailable(): boolean {
     map.addControl(new maplibre.NavigationControl({ visualizePitch: false }), "top-right");
     map.addControl(new maplibre.FullscreenControl(), "top-right");
     map.addControl(fitRecordsControl(), "top-right"); // 2026-12-13
-    if (embedCompact) { // 2026-12-13: compact embed: the credits fold to their (i) button (MapLibre opens them at first); a click opens them
+    if (embedCompact || window.innerWidth <= SHEET_MAX_WIDTH) { // 2026-12-13: compact embed (2026-12-14: and phones): the credits fold to their (i) button (MapLibre opens them at first); a click opens them
       map.once("idle", () => document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
     }
     watchGraphics(map); // 2026-12-13
@@ -9255,6 +9353,7 @@ let demoStartHref = typeof window !== "undefined" ? window.location.href : ""; /
 async function bootstrap(): Promise<void> {
   demoStartHref = window.location.href;
   if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
+  setupDetailsSheet(); // 2026-12-14: bottom sheet on narrow screens (full site and embeds)
   // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.
   if (!embedMode) setupPanels(() => { if (state.mapInstance && state.usingMapLibre) state.mapInstance.resize(); });
   bindControls();
