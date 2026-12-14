@@ -138,3 +138,12 @@ export function storyFullUrl(view: string): string {
 
 /** 2026-12-14: the stories offered in the full site's Featured views (one per question). */
 export const FEATURED_STORIES = ["cons-pupfish", "cons-texas", "club-annuals", "sci-oldnew"];
+
+/** The plain one-line summary of a story (Stories page groups). */
+export function storyLede(id: string): string {
+  for (const g of STORY_GROUPS) {
+    const hit = g.stories.find((s) => s.id === id);
+    if (hit) return hit.lede;
+  }
+  return "";
+}

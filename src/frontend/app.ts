@@ -109,7 +109,7 @@ import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMo
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
-import { FEATURED_STORIES, storyById, storyPlayUrl } from "./storydata.js";
+import { FEATURED_STORIES, storyById, storyLede, storyPlayUrl } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
@@ -6847,6 +6847,21 @@ function initMapLibreIfAvailable(): boolean {
   }
 }
 
+/** 2026-12-14: the Map stories card at the top of the sidebar: one story per question, each with Play. */
+function renderStoriesCard(ids: string[]): void {
+  const card = getEl("stories-card");
+  const list = getEl("stories-list");
+  if (!card || !list) return;
+  if (embedMode) { card.classList.add("hidden"); return; }
+  const dsOf = (view: string) => (/[?&]dataset=([a-z0-9-]+)/.exec(view) || [])[1] || "default";
+  const items = FEATURED_STORIES.map((id) => ({ id, ex: storyById(id) }))
+    .filter((it) => it.ex && (!ids.length || ids.includes(dsOf(it.ex.view))));
+  // titles only, to keep the card short; the one-line summary is the link's tooltip
+  list.innerHTML = items.map(({ id, ex }) => `<li><a class="story-link" href="${escapeHtml(storyPlayUrl(ex!.view))}" title="${escapeHtml(storyLede(id))}">
+    <span class="story-play" aria-hidden="true">▶</span><strong>${escapeHtml(ex!.title)}</strong></a></li>`).join("");
+  card.classList.toggle("hidden", !items.length);
+}
+
 /** 2026-12-14: in an embed, a map that cannot start (no WebGL, blocked graphics) says so, instead of a blank blue box. */
 function showEmbedNoMap(): void {
   if (!embedMode || getEl("embed-nomap")) return;
@@ -9138,6 +9153,7 @@ function endTour(seen: boolean): void {
 
 /** Stage 19 part 2: featured views, one click each (open on a first visit and on the view itself). */
 function renderFeatured(): void {
+  renderStoriesCard(state.datasets.map((d) => d.id)); // 2026-12-14
   const card = getEl("featured-card");
   const list = getEl("featured-list");
   if (!card || !list) return;
@@ -9149,18 +9165,11 @@ function renderFeatured(): void {
   }
   const titleOf = (id: string) => (state.datasets.find((d) => d.id === id) || { title: "" }).title;
   const current = currentFeatured(window.location.search, views);
-  // 2026-12-14: map stories first (each plays with its tour), then the featured views
-  const dsOf = (view: string) => (/[?&]dataset=([a-z0-9-]+)/.exec(view) || [])[1] || "default";
-  const stories = FEATURED_STORIES.map((id) => storyById(id)).filter((ex): ex is NonNullable<typeof ex> => Boolean(ex) && (!ids.length || ids.includes(dsOf(ex!.view))));
-  const storyItems = stories.length
-    ? `<li class="featured-head">Stories: one-minute tours</li>${stories.map((ex) => `<li><a class="featured-link featured-story" href="${escapeHtml(storyPlayUrl(ex.view))}">
-      <strong>▶ ${escapeHtml(ex.title)}</strong></a></li>`).join("")}<li><a class="featured-all" href="/stories.html">All stories →</a></li><li class="featured-head">Views</li>`
-    : "";
-  list.innerHTML = storyItems + views.map((f) => `<li><a class="featured-link${f.id === current ? " current" : ""}" href="?${escapeHtml(featuredQuery(f))}"${f.id === current ? ' aria-current="page"' : ""}>
+  list.innerHTML = views.map((f) => `<li><a class="featured-link${f.id === current ? " current" : ""}" href="?${escapeHtml(featuredQuery(f))}"${f.id === current ? ' aria-current="page"' : ""}>
       <strong>${escapeHtml(f.title)}</strong><span>${escapeHtml(f.caption)}</span>${titleOf(f.dataset) ? `<small>${escapeHtml(titleOf(f.dataset))}</small>` : ""}</a></li>`).join("");
   card.classList.remove("hidden");
   const details = getEl("featured-details");
-  if (details && (!window.location.search || current)) details.open = true;
+  if (details && current) details.open = true; // 2026-12-14: the stories card leads now; views open only when one is on
 }
 
 function renderBasemapSelector(): void {
