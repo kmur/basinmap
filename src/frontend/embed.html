@@ -46,7 +46,9 @@
       .frame-box.compact { width: 380px; max-width: 100%; aspect-ratio: auto; height: 420px; min-height: 0; }
       .frame-box.full { aspect-ratio: auto; height: 760px; }
       .frame-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-      .frame-box .load { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; color: var(--muted); font-size: 0.9rem; text-align: center; padding: 1rem; }
+      .frame-box { background-size: cover; background-position: center; }
+      .frame-box .load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+      .frame-box .load-card { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; background: rgba(255, 255, 255, 0.88); border-radius: 8px; padding: 0.7rem 1rem; color: var(--muted); font-size: 0.85rem; text-align: center; box-shadow: 0 2px 10px rgba(11, 37, 56, 0.15); }
       .codes { margin-top: 0.6rem; }
       .codes summary { cursor: pointer; font-weight: 600; }
       .code-head { display: flex; justify-content: space-between; align-items: center; margin: 0.6rem 0 0.2rem; font-size: 0.88rem; font-weight: 600; }
@@ -80,7 +82,7 @@
       </nav>
 
       <h2 id="clubs">For aquarium clubs</h2>
-      <p>Ready-made maps for a club website or blog: a species of the month, the fish your members keep, a biotope tank and a "never release" notice. Each loads live data from GBIF, so it stays current, and each can carry your own caption in its top bar.</p>
+      <p>Ready-made maps for a club website or blog: a species of the month, the fish your members keep, a biotope tank and a "never release" notice. Each loads live data from GBIF, so it stays current, and each can carry your own caption in its top bar. A map that shows a species, a group or a place colours each river basin by its <strong>annual air temperature</strong> (blue cool, red warm), so readers see the climate where the fish live; the dots are the records. Visitors can switch to rainfall or other layers with the <strong>Layers</strong> button.</p>
       <div class="resources">
         <div class="resource"><h3>Species of the month</h3><p>One species, its records and the river basins it lives in, beside your article.</p><a class="btn btn-small btn-ghost" href="#ex-club-species">Example</a></div>
         <div class="resource"><h3>Our members' fish</h3><p>Paste your fish-room, show or breeding list and get one map of all of them.</p><a class="btn btn-small btn-ghost" href="#club-list-tool">Make yours</a></div>
@@ -242,9 +244,9 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           { id: "whole", title: "A whole map", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&m=none&controls=layers&v=22,-3,2.2",
             name: "Cichlids", text: "Every record of one map, opening on Africa, where most cichlid species live. The key in the corner names the dot colours (here genera; click one to hide or show it). Click a dot for the species recorded there, with links to their species pages; click a river basin for its species list. The Layers button lets visitors colour the basins and change the background. The dataset, the GBIF download DOI and a link to the full map stay in the frame.",
             wp: '[basinmap view="https://basinmap.org/?m=none&controls=layers&v=22,-3,2.2" dataset="cichlidae" layout="responsive" title="Cichlids"]' },
-          { id: "genus", title: "One genus", tags: "Fill the width · taxon=genus:…", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=none&controls=layers",
-            name: "Apistogramma (dwarf cichlids)", text: "Only one genus, zoomed to its records. Use taxon=genus:…, taxon=family:… or taxon=species:… with any map; a genus or family link without a map picks the map with most of it.",
-            wp: '[basinmap view="https://basinmap.org/?m=none&controls=layers" dataset="cichlidae" genus="Apistogramma" title="Apistogramma"]' },
+          { id: "genus", title: "One genus", tags: "Fill the width · taxon=genus:…", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&controls=layers",
+            name: "Apistogramma (dwarf cichlids)", text: "Only one genus, zoomed to its records, with the river basins coloured by annual air temperature. Use taxon=genus:…, taxon=family:… or taxon=species:… with any map; a genus or family link without a map picks the map with most of it.",
+            wp: '[basinmap view="https://basinmap.org/?controls=layers" dataset="cichlidae" genus="Apistogramma" title="Apistogramma"]' },
           { id: "layers", title: "A genus map visitors can re-colour", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=env_forest_pc&controls=layers",
             name: "Apistogramma and forest cover", text: "A Layers button in the map lets visitors choose how river basins are coloured (records, species, rainfall, temperature, forest cover, elevation, human footprint and the other basin layers, with month controls for monthly climate) and change the background map (terrain, streets, satellite or none). Add controls=layers to any embed, or tick the box in Share view. This one opens on forest cover; m= sets the first colouring.",
             wp: '[basinmap view="https://basinmap.org/?m=env_forest_pc&controls=layers" dataset="cichlidae" genus="Apistogramma" title="Apistogramma and forest cover"]' },
@@ -283,28 +285,83 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           return '<div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">'
             + frameTag(ex, "position:absolute;inset:0;width:100%;height:100%;border:0", "") + "</div>\n" + credit(ex);
         }
-        function loader(box) {
+        // Live maps open by themselves as they come into view, over the map's preview picture; at most MAX_LIVE stay
+        // open (browsers allow only so many maps on one page), the one furthest from view closing first. A visitor
+        // who asked their browser to save data gets the button instead.
+        var MAX_LIVE = 4, live = [];
+        var saveData = Boolean(navigator.connection && navigator.connection.saveData);
+        function overlay(box) {
           var b = document.createElement("div");
           b.className = "load";
-          b.innerHTML = '<button type="button" class="btn">Show the live map</button><span>Loads the map from basinmap.org</span>';
-          b.querySelector("button").addEventListener("click", function () {
-            var f = document.createElement("iframe");
-            f.src = box.getAttribute("data-src");
-            f.title = box.getAttribute("data-title") + " (basinmap.org)";
-            f.setAttribute("allow", "fullscreen");
-            box.innerHTML = "";
-            box.appendChild(f);
-          });
+          b.innerHTML = '<span class="load-card"><button type="button" class="btn">Show the live map</button><span>' + (saveData ? "Loads the map from basinmap.org" : "Opens by itself as you scroll") + "</span></span>";
+          b.querySelector("button").addEventListener("click", function () { show(box); });
           box.appendChild(b);
+        }
+        function distance(box) {
+          var r = box.getBoundingClientRect(), mid = window.innerHeight / 2;
+          return Math.abs((r.top + r.bottom) / 2 - mid);
+        }
+        function unload(box) {
+          var f = box.querySelector("iframe");
+          if (f) f.remove();
+          live = live.filter(function (x) { return x !== box; });
+          if (!box.querySelector(".load")) overlay(box);
+        }
+        function show(box) {
+          if (box.querySelector("iframe")) return;
+          while (live.length >= MAX_LIVE) {
+            var far = live.slice().sort(function (a, b) { return distance(b) - distance(a); })[0];
+            unload(far);
+          }
+          var f = document.createElement("iframe");
+          f.src = box.getAttribute("data-src");
+          f.title = box.getAttribute("data-title") + " (basinmap.org)";
+          f.setAttribute("allow", "fullscreen");
+          var o = box.querySelector(".load");
+          if (o) o.remove();
+          box.appendChild(f);
+          live.push(box);
+        }
+        var seen = "IntersectionObserver" in window && !saveData ? new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (!en.isIntersecting) return;
+            var box = en.target;
+            setTimeout(function () { // only maps the visitor stops at, not every one scrolled past
+              var r = box.getBoundingClientRect();
+              if (r.bottom > 0 && r.top < window.innerHeight) show(box);
+            }, 350);
+          });
+        }, { rootMargin: "120px 0px" }) : null;
+        function loader(box) {
+          overlay(box);
+          previewBehind(box);
+          if (seen) seen.observe(box);
+        }
+        // The map's link-preview picture behind each frame while it loads (releases/previews/<id>.png)
+        var previewsReady = fetch("/api/config").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+          .then(function (cfg) {
+            var base = String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "");
+            return fetch(base + "/releases/previews/index.json").then(function (r) { return r.ok ? r.json() : {}; })
+              .then(function (ix) { return { base: base, maps: (ix && ix.maps) || {} }; });
+          }).catch(function () { return { base: "", maps: {} }; });
+        function previewBehind(box) {
+          var src = box.getAttribute("data-src") || "";
+          var m = /[?&]dataset=([a-z0-9-]+)/.exec(src);
+          var id = m ? m[1] : /[?&]species=/.test(src) ? "" : "default";
+          if (!id) return;
+          previewsReady.then(function (p) {
+            var pv = p.maps[id];
+            if (pv) box.style.backgroundImage = 'url("' + p.base + "/releases/previews/" + id + ".png?v=" + encodeURIComponent(pv.updated || "") + '")';
+          });
         }
         var CLUB_EXAMPLES = [
           { id: "club-species", title: "Species of the month", tags: "Fill the width · taxon=species:… · caption=…",
-            view: "/?dataset=default&taxon=species:Aphyosemion%20australe&controls=layers&caption=Our%20species%20of%20the%20month",
-            name: "Aphyosemion australe, our species of the month", text: "The lyretail killifish, Aphyosemion australe, with its records and river basins. Click a dot for the records there, or a basin for its other species. Change the species by changing the name after taxon=species: (use %20 for the space), or use any species link from Share view. In WordPress: [basinmap species=\"…\"].",
-            wp: '[basinmap view="https://basinmap.org/?controls=layers&caption=Our%20species%20of%20the%20month" dataset="default" species="Aphyosemion australe" title="Aphyosemion australe"]' },
+            view: "/?dataset=default&taxon=species:Aphyosemion%20australe&controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4",
+            name: "Aphyosemion australe, our species of the month", text: "The lyretail killifish, Aphyosemion australe, with its records over the river basins of Gabon and Congo, each basin coloured by its annual air temperature: the warmth of the place it lives, at a glance. Click a dot for the records there, or a basin for its other species. v= opens the map on its range (without it, the map fits every record, and one far-off specimen record can pull it out to the whole continent). Change the species by changing the name after taxon=species: (use %20 for the space), or use any species link from Share view. In WordPress: [basinmap species=\"…\"].",
+            wp: '[basinmap view="https://basinmap.org/?controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4" dataset="default" species="Aphyosemion australe" title="Aphyosemion australe"]' },
           { id: "club-biotope", title: "Biotope tank: the Rio Negro at Barcelos", tags: "Fill the width · lat=…&lon=… · ov=…",
             view: "/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos",
-            name: "Rio Negro at Barcelos (biotope)", text: "The river basin around Barcelos on the Rio Negro opens with its cichlid species in the details panel; tetras and their relatives from the Characiformes map are shown too (ov=characiformes), and the panel lists what other maps have in this basin. GBIF has about fifty cichlid records of some two dozen species around Barcelos. Change lat= and lon= to the river your biotope is based on.",
+            name: "Rio Negro at Barcelos (biotope)", text: "The river basin around Barcelos on the Rio Negro opens with its cichlid species in the details panel, the basins coloured by annual air temperature; tetras and their relatives from the Characiformes map are shown too (ov=characiformes), and the panel lists what other maps have in this basin. GBIF has about fifty cichlid records of some two dozen species around Barcelos. Change lat= and lon= to the river your biotope is based on.",
             wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos" layout="responsive" title="Rio Negro at Barcelos"]' },
           { id: "club-release", title: "Never release: aquarium fish in the wild near Miami", tags: "Fill the width · invasive watch list · caption=…",
             view: "/?dataset=invasive-watch&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants",
@@ -414,7 +471,7 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           b.addEventListener("click", function () {
             var f = ctlBox.querySelector("iframe");
             var p = b.getAttribute("data-fly").split(",").map(Number);
-            if (!f) { ctlBox.setAttribute("data-src", "/?dataset=invasive-watch&m=none&embed=1&v=" + p.join(",")); ctlBox.querySelector(".load button").click(); return; }
+            if (!f) { ctlBox.setAttribute("data-src", "/?dataset=invasive-watch&m=none&embed=1&v=" + p.join(",")); show(ctlBox); return; }
             f.contentWindow.postMessage({ type: "basinmap:setView", lng: p[0], lat: p[1], zoom: p[2] }, location.origin);
           });
         });

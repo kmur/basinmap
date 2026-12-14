@@ -382,6 +382,28 @@ function displayMetric(): MetricDef {
     unit: mm.unit, kind: "bands", ramp: [], group: "Climate by month", bands: monthlyBands(mm), source: CLIMATE_SOURCE, about: CLIMATE_ABOUT };
 }
 
+/** 2026-12-13: dot rings are drawn thicker over coloured basins, so dots stay clear on warm or dark colours. */
+function dotRing(): number {
+  return metricById(state.selectedMetric).kind !== "none" || Boolean(selectedMonthly()) ? 1.8 : 1;
+}
+
+// 2026-12-13: legend titles a visitor can read at a glance (the menu keeps the shorter names)
+const LEGEND_TITLES: Record<string, string> = {
+  occurrence_count: "GBIF records per river basin",
+  species_count: "Species recorded per river basin",
+  threatened_count: "Threatened-species records per river basin",
+  env_air_temp_c: "Air temperature, annual mean (°C)",
+  env_precip_mm: "Rainfall, annual (mm)",
+};
+const LEGEND_NOTES: Record<string, string> = {
+  env_air_temp_c: "The climate of each river basin, not water temperature",
+  env_precip_mm: "Average rainfall over each river basin",
+};
+
+function legendTitle(metric: MetricDef): string {
+  return LEGEND_TITLES[metric.id] || `${metric.label}${metric.unit && metric.kind !== "count" ? ` (${metric.unit})` : ""}`;
+}
+
 /** Choropleth for one HydroBASINS level: colours stretch to the basins in view (Stage 10). */
 function levelFillExpression(levelKey: string): any {
   if (state.spread.on) {
@@ -3145,10 +3167,10 @@ function renderChoroplethLegend(): void {
     }
     return;
   }
-  el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}${metric.unit && metric.kind !== "count" ? ` (${escapeHtml(metric.unit)})` : ""}</div>
+  el.innerHTML = `<div class="legend-title">${escapeHtml(legendTitle(metric))}</div>
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
-    <div class="legend-sub">${metric.kind === "count" ? "log scale, " : ""}basins in view</div>
+    <div class="legend-sub">${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? "log scale, " : ""}basins in view</div>
     ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
     ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
 }
@@ -4368,6 +4390,8 @@ function viewLink(withReport: boolean, embed?: boolean): string {
 // --- Stage 19 part 1: share dialog and embedded maps ------------------------------------------------
 
 let embedMode = false;
+let embedClimateDefault = false; // 2026-12-13: lighter basin colours under the dots for the default climate colouring
+const EMBED_CLIMATE_METRIC = "env_air_temp_c";
 let embedCompact = false;
 let embedLayers = false;
 let embedCaptionText = ""; // 2026-12-13: caption=...
@@ -4425,7 +4449,15 @@ function colourNote(shown: MetricDef): string {
 /** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
 function setupEmbed(): void {
   embedMode = true;
-  if (!new URLSearchParams(location.search).get("m")) state.selectedMetric = LEGACY_METRIC; // embeds made before 2026-12-13
+  // 2026-12-13: an embed without m= opens on annual air temperature when it shows a species or group, a caption, a place
+  // or the Layers button (the climate where the fish live, readable at a glance), otherwise on outlines (the dots are
+  // the story). Was: records per basin (LEGACY_METRIC). A release without climate layers falls back to outlines.
+  const ep = new URLSearchParams(location.search);
+  if (!ep.get("m")) {
+    const focused = ["taxon", "species", "caption", "lat"].some((k) => ep.has(k)) || hasLayerControls(location.search);
+    state.selectedMetric = focused ? EMBED_CLIMATE_METRIC : "none";
+    embedClimateDefault = focused;
+  }
   document.body.classList.add("embed");
   // 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: the map, its dot key, the full-map link and the credit
   embedCompact = isCompactEmbed(location.search);
@@ -4562,7 +4594,9 @@ function updateEmbedBar(): void {
     const what = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${state.selection.label}` : ""}${state.placeFilter ? ` (${placeFilterText()})` : ""}`;
     // 2026-12-13: a caption leads; the map's own title follows (alone in compact frames)
     if (embedCaptionText) {
-      title.innerHTML = embedCompact ? escapeHtml(embedCaptionText) : `${escapeHtml(embedCaptionText)} <span class="embed-title-sub">· ${escapeHtml(what)}</span>`;
+      // 2026-12-13: one line: the caption, then the species or group shown (else the map); the full title on hover
+      const short = state.selection ? state.selection.label : state.dataset ? state.dataset.title : "basinmap.org";
+      title.innerHTML = embedCompact ? escapeHtml(embedCaptionText) : `${escapeHtml(embedCaptionText)} <span class="embed-title-sub">· ${escapeHtml(short)}</span>`;
       title.setAttribute("title", what);
     } else title.textContent = what;
   }
@@ -6475,7 +6509,7 @@ function syncMapFiltersAndLayers(): void {
         const lc = labelColourExpression(dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view, dots.mode);
         map.setPaintProperty(layerId, "circle-color", lc);
         map.setPaintProperty(layerId, "circle-stroke-color", DOT_OUTLINE);
-        map.setPaintProperty(layerId, "circle-stroke-width", 0.8);
+        map.setPaintProperty(layerId, "circle-stroke-width", 0.8 * dotRing());
         map.setFilter(layerId, withPlace(labelFilter(dots.only, dots.mode)));
       }
     }
@@ -6488,7 +6522,7 @@ function syncMapFiltersAndLayers(): void {
           // Type specimens get a brown ring so they stand out (Stage 13 part 3).
           // Coloured by family or genus: a dark ring, so vivid dots read on light and dark basins alike.
           map.setPaintProperty(layerId, "circle-stroke-color", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], "#92400e", grouping ? DOT_OUTLINE : "#ffffff"]);
-          map.setPaintProperty(layerId, "circle-stroke-width", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], 2.5, grouping ? 0.9 : 1.2]);
+          map.setPaintProperty(layerId, "circle-stroke-width", ["case", ["!=", ["to-string", ["get", "typeStatus"]], ""], 2.5, (grouping ? 0.9 : 1.2) * dotRing()]);
         }
         map.setPaintProperty(layerId, "circle-radius", keyed
           ? ["interpolate", ["linear"], ["zoom"], 4, 3.5, 9, 6, 13, 8]
@@ -6514,7 +6548,7 @@ function syncMapFiltersAndLayers(): void {
         map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
         map.setPaintProperty(layerId, "circle-stroke-color", grouping ? DOT_OUTLINE : "#ffffff");
-        map.setPaintProperty(layerId, "circle-stroke-width", 0.8);
+        map.setPaintProperty(layerId, "circle-stroke-width", 0.8 * dotRing());
       }
     }
     // Aggregated bins carry counts only; hide them while a species/taxon filter is active.
@@ -8729,6 +8763,8 @@ async function bootstrap(): Promise<void> {
   } catch (_err) {
     // Storage unavailable: keep the default basemap.
   }
+  // 2026-12-13: an embed's default climate colouring is drawn lighter so the record dots stay clear (op= still wins)
+  if (embedClimateDefault && !new URLSearchParams(location.search).get("op")) state.opacity.basins = 0.45;
   renderBasemapSelector();
   bindReliefControls();
 
