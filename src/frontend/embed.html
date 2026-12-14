@@ -234,9 +234,10 @@ Jordanella floridae</textarea>
           <tr><td><code>basinmap:ready</code></td><td>The map has loaded</td><td><code>version</code>, <code>dataset</code>, <code>release</code>, <code>doi</code></td></tr>
           <tr><td><code>basinmap:basin</code></td><td>A visitor opens a basin</td><td><code>level</code>, <code>hybas_id</code>, <code>name</code>, <code>records</code>, <code>species</code>, <code>threatened_records</code>, <code>stand_in</code></td></tr>
           <tr><td><code>basinmap:view</code></td><td>The map is moved or zoomed</td><td><code>lng</code>, <code>lat</code>, <code>zoom</code></td></tr>
+          <tr><td><code>basinmap:drawn</code></td><td>The map has drawn and the frame is shown (until then the frame is see-through, so a picture behind it can stand in)</td><td><code>version</code></td></tr>
         </tbody>
       </table>
-      <p>The page can move the map with <code>basinmap:setView</code>. The map accepts it only from the page that holds the frame.</p>
+      <p>The page can move the map with <code>basinmap:setView</code>, and stop a playing tour with <code>{type: "basinmap:stop-tour"}</code> (for example when the frame scrolls out of view). The map accepts these only from the page that holds the frame.</p>
       <pre>const frame = document.querySelector("iframe[src*='basinmap.org']");
 window.addEventListener("message", (e) =&gt; {
   if (e.origin !== "https://basinmap.org" || !e.data || !e.data.type) return;

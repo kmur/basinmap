@@ -229,11 +229,27 @@ export function legendStops(metric: MetricDef, domain: number[]): any[] {
   const r = metric.ramp;
   if (metric.kind === "count") {
     const top = Math.log(1 + Math.max(1, domain[1]));
-    return [0, 0.4, 0.7, 1].map((f, i) => ({ color: r[i], label: formatNumber(Math.round(Math.exp(top * f) - 1)) }));
+    return distinctLabels([0, 0.4, 0.7, 1].map((f, i) => ({ color: r[i], label: formatNumber(Math.round(Math.exp(top * f) - 1)) })));
   }
   const lo = domain[0];
   const hi = domain[1] > lo ? domain[1] : lo + 1;
-  return [0, 1, 2, 3].map((i) => ({ color: r[i], label: formatNumber(lo + ((hi - lo) * i) / 3) }));
+  return distinctLabels([0, 1, 2, 3].map((i) => ({ color: r[i], label: formatNumber(lo + ((hi - lo) * i) / 3) })));
+}
+
+/** 2026-12-14: a narrow range rounds to repeated labels (0 0 1 1, 25.6 25.6 25.7 25.7): keep the two ends, and an
+ * inner label only when it differs from both ends and from the inner label kept before it. */
+export function distinctLabels(stops: { color: string; label: string }[]): { color: string; label: string }[] {
+  if (stops.length < 3) return stops;
+  const first = stops[0].label;
+  const last = stops[stops.length - 1].label;
+  if (first === last) return stops.map((s, i) => ({ ...s, label: i === 0 ? s.label : "" }));
+  let prev = first;
+  return stops.map((s, i) => {
+    if (i === 0 || i === stops.length - 1) return s;
+    const keep = s.label !== prev && s.label !== last;
+    if (keep) prev = s.label;
+    return { ...s, label: keep ? s.label : "" };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------

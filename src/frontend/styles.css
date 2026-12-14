@@ -934,6 +934,10 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .cl-warn { background: #fdf0d9; color: #8a5300; }
 #share-embed-code { width: 100%; font: 0.75rem/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.4rem; resize: vertical; }
 .embed-bar, .embed-close { display: none; }
+/* 2026-12-14: hidden until the map has drawn (index.html, app.ts revealEmbedWhenDrawn); transparent, so a host's
+   preview behind the frame shows meanwhile */
+html.embed-boot, html.embed-boot body { background: transparent !important; }
+html.embed-boot body > * { visibility: hidden; }
 body.embed .top-bar, body.embed .sidebar, body.embed .map-tools, body.embed #hud-engine { display: none !important; }
 body.embed .map-overlay-hud .hud-box:not(#hud-legend):not(#hud-dotkey) { display: none; } /* 2026-12-13: the metric legend and the live dot key stay */
 body.embed .app-shell { height: 100vh; overflow: hidden; }

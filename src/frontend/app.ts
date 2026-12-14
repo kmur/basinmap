@@ -986,7 +986,21 @@ function addTourButton(bar: Element): void {
 function demoReveal(id: string): void {
   const el = getEl(id);
   const card = el ? (el.closest(".panel-card, .card, section") as HTMLElement | null) || el : null;
-  if (card) card.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (card) scrollWithin(card);
+}
+
+/** 2026-12-14: scroll the panel holding ``el`` so it shows, without scrolling the page around it. scrollIntoView
+ * also scrolls every page above an embed's frame, which pulled the Stories page back up to a playing story. */
+function scrollWithin(el: HTMLElement): void {
+  let box: HTMLElement | null = el.parentElement;
+  while (box && box !== document.body) {
+    const oy = getComputedStyle(box).overflowY;
+    if ((oy === "auto" || oy === "scroll") && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  if (!box || box === document.body) return;
+  const top = box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  box.scrollTo({ top, behavior: "smooth" });
 }
 
 const demoSleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
@@ -1025,6 +1039,9 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   if (!fromButton) await demoIdle(map, 10000);
   // the species list arrives after the map: wait a little for it when the release has one
   for (let i = 0; i < 20 && !state.speciesRows.length && (state.manifest?.layers as any)?.species_index; i++) await demoSleep(250);
+  // 2026-12-14: a link with rk= works out its downstream trace after the map loads: wait for it, or the tour describes
+  // the colouring underneath
+  for (let i = 0; i < 40 && /[?&]rk=/.test(location.search) && state.trace.kind !== "risk"; i++) await demoSleep(250);
   const run = ++demoRun;
   const alive = () => run === demoRun;
   // 2026-12-13: a tour of the map as it is: its view, colouring and group stay, and it comes back at the end
@@ -1124,7 +1141,9 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       demoCaption(step.caption, i + 1, steps.length, step.id === "end");
       let waited = false;
       if (step.id === "layer") {
-        layersPanel(true);
+        // 2026-12-14: first records by year and the downstream trace are not in the Layers list; opening it showed the
+        // colouring underneath (temperature) highlighted
+        layersPanel(!(state.spread.on || riskOn));
       } else if (step.id === "play") {
         layersPanel(true);
         await play(step.ms);
@@ -4871,6 +4890,26 @@ function colourNote(shown: MetricDef): string {
   return shown.kind === "none" ? "basins drawn as outlines" : `basin colours show “${shown.label}”`;
 }
 
+/** 2026-12-14: index.html hides an embed (html.embed-boot) until its map has drawn, so the frame shows the host page's
+ * preview, not the full site's panels or an empty map; then the host hears basinmap:drawn. Shown anyway after 9 s. */
+function revealEmbedWhenDrawn(): void {
+  let shown = false;
+  const reveal = () => {
+    if (shown) return;
+    shown = true;
+    document.documentElement.classList.remove("embed-boot");
+    postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION });
+  };
+  setTimeout(reveal, 9000);
+  const wait = setInterval(() => {
+    const m: any = state.mapInstance;
+    if (!m) return;
+    clearInterval(wait);
+    if (!state.usingMapLibre) { reveal(); return; }
+    m.once("idle", reveal);
+  }, 100);
+}
+
 /** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
 function setupEmbed(): void {
   embedMode = true;
@@ -4879,11 +4918,15 @@ function setupEmbed(): void {
   // the story). Was: records per basin (LEGACY_METRIC). A release without climate layers falls back to outlines.
   const ep = new URLSearchParams(location.search);
   if (!ep.get("m")) {
-    const focused = ["taxon", "species", "caption", "lat"].some((k) => ep.has(k)) || hasLayerControls(location.search);
+    // 2026-12-14: under first records by year (sp=) or a downstream trace (rk=) the basins are outlines, so the trace
+    // or the years are the colouring (temperature underneath read as the story's layer)
+    const traced = ep.has("sp") || ep.has("rk");
+    const focused = !traced && (["taxon", "species", "caption", "lat"].some((k) => ep.has(k)) || hasLayerControls(location.search));
     state.selectedMetric = focused ? EMBED_CLIMATE_METRIC : "none";
     embedClimateDefault = focused;
   }
   document.body.classList.add("embed");
+  revealEmbedWhenDrawn();
   // 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: the map, its dot key, the full-map link and the credit
   embedCompact = isCompactEmbed(location.search);
   embedCaptionText = embedCaption(location.search); // 2026-12-13: a club's caption leads the top bar
@@ -5095,6 +5138,11 @@ let lastViewMessage = "";
 function listenToHost(): void {
   window.addEventListener("message", (e: any) => {
     if (!window.parent || e.source !== window.parent) return; // only the page that holds the frame
+    // 2026-12-14: the page holding the frame stops the tour (the Stories page, when the story scrolls out of view)
+    if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
+      if (demoRunning() && !getEl("demo-caption")?.querySelector('[data-demo="replay"]')) { stopPlayback(); stopDemo("Demo stopped: the map is yours."); }
+      return;
+    }
     const cmd = parseEmbedCommand(e.data);
     const map = state.mapInstance;
     if (!cmd || !map || !state.usingMapLibre) return;

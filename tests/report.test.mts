@@ -17,6 +17,7 @@ import {
   habitatIndicators,
   aridityClass,
   legendStops,
+  distinctLabels,
   LITHOLOGY_LABELS,
   levelAtZoom,
   levelZoomRanges,
@@ -77,6 +78,16 @@ test("metrics: environment options only with BasinATLAS; domains and expressions
   assert.equal(stops[0].label, "0");
   assert.equal(stops[3].label, "100");
   assert.equal(legendStops(metricById("env_air_temp_c"), [-6, 24])[1].label, "4");
+  // 2026-12-14: a narrow range does not repeat labels (0 0 1 1, 25.6 25.6 25.7 25.7)
+  assert.deepEqual(legendStops(metricById("species_count"), [0, 1]).map((s: any) => s.label), ["0", "", "", "1"]);
+  const narrow = legendStops(metricById("env_air_temp_c"), [25.6, 25.7]).map((s: any) => s.label);
+  assert.equal(narrow[0], "25.6");
+  assert.equal(narrow[3], "25.7");
+  assert.equal(new Set(narrow.filter(Boolean)).size, narrow.filter(Boolean).length);
+  const lab = (xs: string[]) => distinctLabels(xs.map((label) => ({ color: "#000", label }))).map((s) => s.label);
+  assert.deepEqual(lab(["0", "1", "1", "2"]), ["0", "1", "", "2"]);
+  assert.deepEqual(lab(["5", "5", "5", "5"]), ["5", "", "", ""]);
+  assert.deepEqual(lab(["0", "4", "14", "24"]), ["0", "4", "14", "24"]);
 });
 
 test("HydroBASINS levels: auto switches L3 -> L6 -> L8 by zoom; a chosen level shows at every zoom", () => {

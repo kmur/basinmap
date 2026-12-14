@@ -23,3 +23,7 @@ test("the Stories page lists the four questions and links each story to its embe
   assert.match(html, /href="\/embed\.html#ex-cons-pupfish"/);
   assert.ok(!/<script/i.test(html));
 });
+
+test("every story plays in the same wide frame (no tall frame on the Stories page)", () => {
+  assert.ok(!/story-frame tall/.test(storiesHtml()));
+});

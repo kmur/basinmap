@@ -23,6 +23,14 @@
     <!-- 2026-12-13: for name-highlighting tools (the Fish Taxonomy Highlighter): this page already links its
          species names, from Catalogue of Life XR; tools may skip highlighting it. -->
     <meta name="basinmap-taxonomy" content="col-xr" />
+    <!-- 2026-12-14: an embed stays hidden until its map has drawn (app.ts revealEmbedWhenDrawn), so the full site's
+         panels never flash inside a frame; shown after 10 s whatever happens -->
+    <script>
+      if (/[?&]embed=1(&|$)/.test(location.search)) {
+        document.documentElement.classList.add("embed-boot");
+        setTimeout(function () { document.documentElement.classList.remove("embed-boot"); }, 10000);
+      }
+    </script>
     <link rel="stylesheet" href="/assets/styles.css" />
     <link id="oembed-link" rel="alternate" type="application/json+oembed" href="/api/oembed?url=https%3A%2F%2Fbasinmap.org%2F&amp;format=json" title="basinmap.org map" />
     <link

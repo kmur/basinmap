@@ -1,6 +1,9 @@
 // 2026-12-14: the Stories page (/stories): the map stories grouped by the question they answer, each played full
 // size with its tour. One map plays at a time (browsers allow only a few live maps). Code to embed a story stays on
 // /embed. Runs only in a browser (build_dist loads modules in Node).
+// 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
+// preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
+// scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
 import { STORY_GROUPS, storyById, storyFullUrl, storyPlayUrl } from "./storydata.ts";
 
 function esc(s: unknown): string {
@@ -16,7 +19,7 @@ export function storiesHtml(): string {
       return `<article class="story" id="${esc(s.id)}">
         <h3>${esc(ex.title)}</h3>
         <p class="lede">${esc(s.lede)}</p>
-        <div class="story-frame${ex.tall ? " tall" : ""}" data-src="${esc(storyPlayUrl(ex.view))}" data-title="${esc(ex.name || ex.title)}">
+        <div class="story-frame" data-src="${esc(storyPlayUrl(ex.view))}" data-title="${esc(ex.name || ex.title)}">
           <button type="button" class="btn play">▶ Play the story</button>
         </div>
         <details><summary>Read the story</summary><p>${esc(ex.text)}</p></details>
@@ -36,8 +39,35 @@ function play(frame: HTMLElement): void {
     f.innerHTML = '<button type="button" class="btn play">▶ Play the story</button>';
   });
   const src = frame.getAttribute("data-src") || "";
-  frame.classList.add("playing");
-  frame.innerHTML = `<iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
+  frame.classList.add("playing", "loading");
+  frame.innerHTML = `<span class="story-loading" role="status">Loading the map…</span><iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
+  setTimeout(() => frame.classList.remove("loading"), 12000);
+  watchOutOfView(frame);
+}
+
+/** The frame a message came from. */
+function frameOf(source: any): HTMLElement | null {
+  for (const f of document.querySelectorAll<HTMLElement>(".story-frame.playing")) {
+    const ifr = f.querySelector("iframe");
+    if (ifr && ifr.contentWindow === source) return f;
+  }
+  return null;
+}
+
+let outObserver: any = null;
+function watchOutOfView(frame: HTMLElement): void {
+  if (typeof IntersectionObserver === "undefined") return;
+  if (!outObserver) {
+    outObserver = new IntersectionObserver((entries: any[]) => {
+      for (const e of entries) {
+        if (e.isIntersecting) continue;
+        const ifr = (e.target as HTMLElement).querySelector("iframe");
+        try { ifr?.contentWindow?.postMessage({ type: "basinmap:stop-tour" }, location.origin); } catch (_err) { /* gone */ }
+      }
+    });
+  }
+  outObserver.disconnect();
+  outObserver.observe(frame);
 }
 
 function previewBehind(): void {
@@ -64,6 +94,10 @@ if (typeof document !== "undefined") {
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;
       if (b) play(b.closest(".story-frame"));
+    });
+    window.addEventListener("message", (e: any) => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== "basinmap:drawn") return;
+      frameOf(e.source)?.classList.remove("loading");
     });
     previewBehind();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
