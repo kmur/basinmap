@@ -134,6 +134,7 @@ import {
   recordFilterClauses,
 } from "./recordfilters.js";
 import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, overviewTotals, pickerGroups, sortElsewhere, speciesInMaps, statsLine } from "./mappicker.js";
+import { busiestGenus, demoSteps, parseDemo } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
@@ -864,21 +865,173 @@ function showGbifPoint(lon: number, lat: number): void {
 
 /** 2026-12-13: /?lat=<lat>&lon=<lon>: fly there, mark the spot and open the river basin it lies in (the map's own
  * basin level). The parameters are then dropped from the address so the shared view stays tidy. */
+// --- 2026-12-13: autoplay demo (demo=1 or demo=genus:…) ---------------------------------------------------------
+
+let demoRun = 0;
+let demoChanging = false; // the demo's own changes are not saved as the visitor's choices
+
+function demoBox(): HTMLElement | null {
+  let el = getEl("demo-caption");
+  const host = document.querySelector(".map-viewport");
+  if (!el && host) {
+    el = document.createElement("div");
+    el.id = "demo-caption";
+    el.className = "demo-caption";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    host.appendChild(el);
+  }
+  return el;
+}
+
+function demoCaption(text: string, n: number, total: number, done: boolean): void {
+  const el = demoBox();
+  if (!el) return;
+  el.innerHTML = `<span class="demo-step">${done ? "Demo" : `${n} / ${total}`}</span><span class="demo-text">${escapeHtml(text)}</span>`
+    + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">✕</button>`
+      : `<button type="button" class="btn btn-small btn-ghost" data-demo="stop">Stop</button>`);
+  el.querySelector('[data-demo="replay"]')?.addEventListener("click", () => { window.location.href = demoStartHref; });
+  el.querySelector('[data-demo="close"]')?.addEventListener("click", () => el.remove());
+  el.querySelector('[data-demo="stop"]')?.addEventListener("click", () => stopDemo("Demo stopped: the map is yours."));
+}
+
+function stopDemo(text: string): void {
+  if (!getEl("demo-caption")) return;
+  demoRun++;
+  demoCaption(text, 0, 0, true);
+}
+
+/** Scroll the details panel to a card the demo just filled (it may sit below the group's card). */
+function demoReveal(id: string): void {
+  const el = getEl(id);
+  const card = el ? (el.closest(".panel-card, .card, section") as HTMLElement | null) || el : null;
+  if (card) card.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+const demoSleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+
+function demoIdle(map: any, ms = 8000): Promise<void> {
+  return new Promise<void>((res) => {
+    let done = false;
+    const fin = () => { if (!done) { done = true; res(); } };
+    map.once("idle", fin);
+    setTimeout(fin, ms);
+  });
+}
+
+async function startDemo(spec: { taxon: { kind: string; label: string } | null }): Promise<void> {
+  const map = state.mapInstance;
+  if (!map || !state.usingMapLibre) return;
+  await demoIdle(map, 10000);
+  // the species list arrives after the map: wait a little for it when the release has one
+  for (let i = 0; i < 20 && !state.speciesRows.length && (state.manifest?.layers as any)?.species_index; i++) await demoSleep(250);
+  const run = ++demoRun;
+  const alive = () => run === demoRun;
+  const metricSel = getEl("select-metric") as HTMLSelectElement | null;
+  const have = metricSel ? [...metricSel.options].map((o) => o.value) : [];
+  const climate = have.includes("month_air_temp") ? "monthly" : have.includes("env_air_temp_c") ? "annual" : "none";
+  let entry: any = null;
+  if (spec.taxon) {
+    const want = spec.taxon.label.toLowerCase();
+    entry = state.taxonEntries.find((e: any) => e.kind === spec.taxon!.kind && e.label.toLowerCase() === want) || null;
+  }
+  if (!entry && state.speciesRows.length) {
+    const g = busiestGenus(state.speciesRows);
+    entry = state.taxonEntries.find((e: any) => e.kind === "genus" && e.label === g) || null;
+  }
+  const steps = demoSteps({ mapTitle: state.dataset ? state.dataset.title : "basinmap.org", climate: climate as any,
+    taxonLabel: entry ? entry.label : "", taxonKind: entry ? entry.kind : "", satellite: BASEMAPS.some((b) => b.id === "satellite") });
+  // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
+  const takeOver = (e: any) => {
+    if (!e.isTrusted || (e.target && e.target.closest && e.target.closest("#demo-caption"))) return;
+    if (e.type === "wheel" && !(e.ctrlKey || e.metaKey)) return;
+    stopDemo("Demo stopped: the map is yours.");
+  };
+  const events = ["pointerdown", "keydown", "wheel"];
+  events.forEach((t) => window.addEventListener(t, takeOver, { capture: true, passive: true }));
+  const layersBtn = getEl("embed-layers-btn");
+  try {
+    for (let i = 0; i < steps.length; i++) {
+      if (!alive()) return;
+      const step = steps[i];
+      demoCaption(step.caption, i + 1, steps.length, step.id === "end");
+      if (step.id === "intro") {
+        // start from outlines so the climate step shows the change (unless the link chose a colouring)
+        if (metricSel && metricSel.value !== "none" && !new URLSearchParams(demoStartHref.split("?")[1] || "").get("m")) {
+          metricSel.value = "none";
+          metricSel.dispatchEvent(new Event("change"));
+        }
+        fitRecords();
+      } else if (step.id === "climate" && metricSel) {
+        state.monthIndex = 0;
+        metricSel.value = climate === "monthly" ? "month_air_temp" : "env_air_temp_c";
+        metricSel.dispatchEvent(new Event("change"));
+        if (layersBtn && layersBtn.getAttribute("aria-expanded") !== "true") layersBtn.click();
+      } else if (step.id === "taxon" && entry) {
+        if (layersBtn && layersBtn.getAttribute("aria-expanded") === "true") layersBtn.click();
+        applySelection(entry);
+      } else if (step.id === "records") {
+        if (layersBtn && layersBtn.getAttribute("aria-expanded") === "true") layersBtn.click();
+        await demoIdle(map, 4000);
+        if (!alive()) return;
+        // the busiest dot in view, then zoom in until single records show and open the nearest one
+        const ids = state.mapLayerIds;
+        const visible = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
+          .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+        const feats = visible.length ? map.queryRenderedFeatures({ layers: visible }) : [];
+        const best = feats.filter((f: any) => f.geometry && f.geometry.type === "Point")
+          .sort((a: any, b: any) => Number(b.properties.count || 1) - Number(a.properties.count || 1))[0];
+        const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
+        if (best) map.flyTo({ center: best.geometry.coordinates, zoom: Math.max(map.getZoom(), recordsZoom + 0.6), duration: 3000 });
+        await demoSleep(3200);
+        await demoIdle(map, 5000);
+        if (!alive()) return;
+        const occ = ids.occurrences.filter((id) => map.getLayer(id));
+        const c = map.project(map.getCenter());
+        const near = occ.length ? nearestDots(map, map.queryRenderedFeatures([[c.x - 120, c.y - 120], [c.x + 120, c.y + 120]], { layers: occ }), c) : [];
+        if (near[0]) {
+          const xy = near[0].geometry.coordinates;
+          showGbifPoint(xy[0], xy[1]);
+          state.lastPointLngLat = xy;
+          renderOccurrenceDetails(near[0].properties as OccurrenceProperties, false);
+          demoReveal("occurrence-details");
+        }
+      } else if (step.id === "basin") {
+        const ctr = map.getCenter();
+        if (await openBasinAt(ctr.lng, ctr.lat)) setTimeout(() => demoReveal("basin-scalars"), 400);
+      } else if (step.id === "background") {
+        const bm = getEl("select-basemap") as HTMLSelectElement | null;
+        if (bm) { demoChanging = true; bm.value = "satellite"; bm.dispatchEvent(new Event("change")); demoChanging = false; }
+      }
+      if (step.ms) await demoSleep(step.ms);
+    }
+  } finally {
+    events.forEach((t) => window.removeEventListener(t, takeOver, { capture: true } as any));
+  }
+}
+
+/** The basin drawn at a point opens in the details: the level shown at this zoom first, else any level drawn there. */
+async function openBasinAt(lon: number, lat: number): Promise<boolean> {
+  const map = state.mapInstance;
+  if (!map) return false;
+  const at = map.project([lon, lat]);
+  const order = [activeLevelKey(), ...Object.keys(state.levelLayers)].filter((k, i, a) => k && a.indexOf(k) === i);
+  for (const level of order) {
+    const entry = state.levelLayers[level];
+    const layers = entry ? entry.fill.filter((id: string) => map.getLayer(id)) : [];
+    const hit = layers.length ? map.queryRenderedFeatures(at, { layers })[0] : null;
+    if (hit && hit.properties && hit.properties.hybas_id) { await loadAndRenderBasinShard(hit.properties, level); return true; }
+  }
+  return false;
+}
+
 async function openPointFromLink(): Promise<void> {
   const pt = pointFromLink(window.location.search);
   const map = state.mapInstance;
   if (!pt || !map) return;
   showGbifPoint(pt.lon, pt.lat);
   await new Promise<void>((res) => { map.once("idle", () => res()); setTimeout(res, 6000); });
-  // the basin level shown at this zoom (6 or 8 in automatic mode), else any level drawn there
-  const at = map.project([pt.lon, pt.lat]);
-  const order = [activeLevelKey(), ...Object.keys(state.levelLayers)].filter((k, i, a) => k && a.indexOf(k) === i);
-  for (const level of order) {
-    const entry = state.levelLayers[level];
-    const layers = entry ? entry.fill.filter((id: string) => map.getLayer(id)) : [];
-    const hit = layers.length ? map.queryRenderedFeatures(at, { layers })[0] : null;
-    if (hit && hit.properties && hit.properties.hybas_id) { await loadAndRenderBasinShard(hit.properties, level); break; }
-  }
+  await openBasinAt(pt.lon, pt.lat);
   try {
     const p = new URLSearchParams(window.location.search);
     p.delete("lat"); p.delete("lon"); p.delete("lng");
@@ -8681,7 +8834,7 @@ function renderBasemapSelector(): void {
   select.addEventListener("change", () => {
     state.basemap = select.value;
     try {
-      if (!embedMode) window.localStorage.setItem("bm.basemap", state.basemap); // 2026-12-13: an embed's choice stays in the embed
+      if (!embedMode && !demoChanging) window.localStorage.setItem("bm.basemap", state.basemap); // 2026-12-13: an embed's (or the demo's) choice stays put
     } catch (_err) {
       // Storage can be unavailable (private mode); the choice still applies for this visit.
     }
@@ -8734,7 +8887,10 @@ async function reloadApprovedOverlay(): Promise<void> {
   }
 }
 
+let demoStartHref = typeof window !== "undefined" ? window.location.href : ""; // 2026-12-13: the address the page opened with (Replay goes back to it)
+
 async function bootstrap(): Promise<void> {
+  demoStartHref = window.location.href;
   if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
   // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.
   if (!embedMode) setupPanels(() => { if (state.mapInstance && state.usingMapLibre) state.mapInstance.resize(); });
@@ -8929,6 +9085,8 @@ async function bootstrap(): Promise<void> {
   const openedSearch = window.location.search;
   await applyViewLate(state.initialView);
   if (!openedReport) void openPointFromLink(); // 2026-12-13: /?lat=..&lon=.. opens the basin there
+  const demoSpec = parseDemo(demoStartHref.slice(demoStartHref.indexOf("?") >= 0 ? demoStartHref.indexOf("?") : demoStartHref.length).split("#")[0]);
+  if (demoSpec && !openedReport) void startDemo(demoSpec); // 2026-12-13: autoplay demo
   state.viewReady = true;
   scheduleUrlSync();
   if (embedMode) {

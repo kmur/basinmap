@@ -1413,3 +1413,15 @@ body.embed-preview .hud-dotkey .mk-fold, body.embed-preview .tour-prompt { displ
 /* 2026-12-13: the record's species name links to its species page */
 .occ-species-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin: 0.35rem 0; }
 .occ-species-head > a:first-child { color: inherit; text-decoration: underline; text-decoration-color: var(--accent, #0f766e); text-underline-offset: 3px; }
+/* 2026-12-13: autoplay demo caption (demo=1) */
+.demo-caption { position: absolute; left: 50%; top: 3.1rem; transform: translateX(-50%); z-index: 36; display: flex; align-items: center; gap: 0.6rem;
+  width: max-content; max-width: min(680px, calc(100% - 1.5rem)); padding: 0.55rem 0.7rem 0.55rem 0.9rem; border-radius: 10px;
+  background: rgba(11, 37, 56, 0.93); color: #fff; font-size: 0.95rem; line-height: 1.35; box-shadow: 0 6px 22px rgba(11, 37, 56, 0.35); }
+.demo-caption .demo-step { flex: 0 0 auto; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; color: #99f6e4; }
+.demo-caption .demo-text { flex: 1 1 auto; }
+.demo-caption .btn { flex: 0 0 auto; }
+.demo-caption .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.6); background: transparent; }
+@media (max-width: 560px) { .demo-caption { top: auto; bottom: 2.8rem; font-size: 0.85rem; } }
+body:not(.embed) .demo-caption { top: 3.6rem; } /* below the map's tool buttons on the full site */
+body.embed.embed-details:not(.embed-details-min) .demo-caption { left: calc(50% + min(170px, 25%)); max-width: min(520px, calc(100% - min(340px, 50%) - 2rem)); }
+body.embed .inspector .panel-card { scroll-margin-top: 3.2rem; } /* 2026-12-13: cards scrolled to stay clear of the details header */

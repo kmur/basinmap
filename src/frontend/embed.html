@@ -87,7 +87,7 @@
         <div class="resource"><h3>Species of the month</h3><p>One species, its records and the river basins it lives in, beside your article.</p><a class="btn btn-small btn-ghost" href="#ex-club-species">Example</a></div>
         <div class="resource"><h3>Our members' fish</h3><p>Paste your fish-room, show or breeding list and get one map of all of them.</p><a class="btn btn-small btn-ghost" href="#club-list-tool">Make yours</a></div>
         <div class="resource"><h3>Biotope tank</h3><p>What lives together in one river: the species list of a basin, for planning a biotope aquarium.</p><a class="btn btn-small btn-ghost" href="#ex-club-biotope">Example</a></div>
-        <div class="resource"><h3>Never release</h3><p>Plecos, cichlids, gouramis, snakeheads and characins in the wild around Miami, for responsible-keeping pages.</p><a class="btn btn-small btn-ghost" href="#ex-club-release">Example</a></div>
+        <div class="resource"><h3>Never release</h3><p>Plecos, cichlids, gouramis, snakeheads and characins in the wild in Florida, over January temperatures, for responsible-keeping pages.</p><a class="btn btn-small btn-ghost" href="#ex-club-release">Example</a></div>
       </div>
       <div id="club-list"></div>
 
@@ -123,6 +123,7 @@ Jordanella floridae</textarea>
         <div class="resource"><h3>WordPress plugin</h3><p>A block, a shortcode and pasted links, for WordPress 6 and later.</p><a class="btn btn-small" href="/downloads/basinmap-embed.zip">Download (.zip)</a></div>
         <div class="resource"><h3>Code for your view</h3><p>Open the map, set it up, then press <strong>Share view</strong>: the dialog writes the code.</p><a class="btn btn-small btn-ghost" href="/">Open basinmap.org</a></div>
         <div class="resource"><h3>Examples</h3><p>Ready-made embeds, from a whole map to one visitors can re-colour or steer with buttons on your page.</p><a class="btn btn-small btn-ghost" href="#examples">See the examples</a></div>
+        <div class="resource"><h3>Autoplay demo</h3><p>A map that shows what it can do, step by step, until a visitor takes over.</p><a class="btn btn-small btn-ghost" href="#ex-demo">Watch it</a></div>
         <div class="resource"><h3>oEmbed</h3><p>For editors that turn a pasted link into a map by themselves.</p><a class="btn btn-small btn-ghost" href="#oembed">Endpoint</a></div>
       </div>
 
@@ -241,6 +242,10 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
       (function () {
         var SITE = "https://basinmap.org";
         var EXAMPLES = [
+          { id: "demo", title: "Autoplay demo: what a visitor can do", tags: "Fill the width · demo=1 or demo=genus:…",
+            view: "/?dataset=cichlidae&demo=genus:Apistogramma&controls=layers",
+            name: "basinmap.org demo: Apistogramma", text: "The map shows itself, step by step with a caption: river basins coloured by climate (with the Layers panel), a genus picked (here the dwarf cichlids, Apistogramma), a zoom to single records with one opened, a river basin's species list and a change of background. Any click or key press hands the map to the visitor; Replay starts again. demo=1 picks the map's most recorded genus; demo=genus:…, family:… or species:… picks one. It works on the full site too, for a talk or a stand at a show.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&demo=genus:Apistogramma&controls=layers" layout="responsive" title="basinmap.org demo"]' },
           { id: "whole", title: "A whole map", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&m=none&controls=layers&v=22,-3,2.2",
             name: "Cichlids", text: "Every record of one map, opening on Africa, where most cichlid species live. The key in the corner names the dot colours (here genera; click one to hide or show it). Click a dot for the species recorded there, with links to their species pages; click a river basin for its species list. The Layers button lets visitors colour the basins and change the background. The dataset, the GBIF download DOI and a link to the full map stay in the frame.",
             wp: '[basinmap view="https://basinmap.org/?m=none&controls=layers&v=22,-3,2.2" dataset="cichlidae" layout="responsive" title="Cichlids"]' },
@@ -285,17 +290,21 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           return '<div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">'
             + frameTag(ex, "position:absolute;inset:0;width:100%;height:100%;border:0", "") + "</div>\n" + credit(ex);
         }
-        // Live maps open by themselves as they come into view, over the map's preview picture; at most MAX_LIVE stay
-        // open (browsers allow only so many maps on one page), the one furthest from view closing first. A visitor
-        // who asked their browser to save data gets the button instead.
+        // Live maps open by themselves: after each pause in scrolling (and on load), the maps on screen open, nearest
+        // the middle first, up to MAX_LIVE; maps that have left the screen close to make room (browsers allow only so
+        // many maps on one page). A visitor who asked their browser to save data gets the button instead.
         var MAX_LIVE = 4, live = [];
         var saveData = Boolean(navigator.connection && navigator.connection.saveData);
         function overlay(box) {
           var b = document.createElement("div");
           b.className = "load";
-          b.innerHTML = '<span class="load-card"><button type="button" class="btn">Show the live map</button><span>' + (saveData ? "Loads the map from basinmap.org" : "Opens by itself as you scroll") + "</span></span>";
-          b.querySelector("button").addEventListener("click", function () { show(box); });
+          b.innerHTML = '<span class="load-card"><button type="button" class="btn">Show the live map</button><span>' + (saveData ? "Loads the map from basinmap.org" : "Opens by itself when you stop here") + "</span></span>";
+          b.querySelector("button").addEventListener("click", function () { show(box, true); });
           box.appendChild(b);
+        }
+        function onScreen(box) {
+          var r = box.getBoundingClientRect();
+          return r.bottom > 40 && r.top < window.innerHeight - 40 && r.width > 0;
         }
         function distance(box) {
           var r = box.getBoundingClientRect(), mid = window.innerHeight / 2;
@@ -307,10 +316,14 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           live = live.filter(function (x) { return x !== box; });
           if (!box.querySelector(".load")) overlay(box);
         }
-        function show(box) {
-          if (box.querySelector("iframe")) return;
-          while (live.length >= MAX_LIVE) {
-            var far = live.slice().sort(function (a, b) { return distance(b) - distance(a); })[0];
+        function show(box, asked) {
+          if (box.querySelector("iframe")) return true;
+          if (!box.getAttribute("data-src")) return false;
+          if (live.length >= MAX_LIVE) {
+            // close the furthest map that is off screen; if every open map is on screen, close the furthest only when asked
+            var offs = live.filter(function (x) { return !onScreen(x); }).sort(function (a, b) { return distance(b) - distance(a); });
+            var far = offs[0] || (asked ? live.slice().sort(function (a, b) { return distance(b) - distance(a); })[0] : null);
+            if (!far) return false;
             unload(far);
           }
           var f = document.createElement("iframe");
@@ -321,21 +334,29 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           if (o) o.remove();
           box.appendChild(f);
           live.push(box);
+          return true;
         }
-        var seen = "IntersectionObserver" in window && !saveData ? new IntersectionObserver(function (entries) {
-          entries.forEach(function (en) {
-            if (!en.isIntersecting) return;
-            var box = en.target;
-            setTimeout(function () { // only maps the visitor stops at, not every one scrolled past
-              var r = box.getBoundingClientRect();
-              if (r.bottom > 0 && r.top < window.innerHeight) show(box);
-            }, 350);
-          });
-        }, { rootMargin: "120px 0px" }) : null;
+        var boxes = [];
+        function settle() {
+          if (saveData) return;
+          boxes.filter(onScreen).sort(function (a, b) { return distance(a) - distance(b); })
+            .slice(0, MAX_LIVE).forEach(function (box) { show(box, false); });
+        }
+        var settleTimer = null;
+        function scheduleSettle() {
+          if (settleTimer) clearTimeout(settleTimer);
+          settleTimer = setTimeout(settle, 300); // after the visitor stops scrolling
+        }
+        window.addEventListener("scroll", scheduleSettle, { passive: true });
+        window.addEventListener("resize", scheduleSettle);
+        window.addEventListener("load", scheduleSettle);
         function loader(box) {
+          box.innerHTML = ""; // (re)starting a frame, e.g. the members' map made again
+          live = live.filter(function (x) { return x !== box; });
           overlay(box);
           previewBehind(box);
-          if (seen) seen.observe(box);
+          if (boxes.indexOf(box) < 0) boxes.push(box);
+          scheduleSettle();
         }
         // The map's link-preview picture behind each frame while it loads (releases/previews/<id>.png)
         var previewsReady = fetch("/api/config").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
@@ -363,10 +384,10 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
             view: "/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos",
             name: "Rio Negro at Barcelos (biotope)", text: "The river basin around Barcelos on the Rio Negro opens with its cichlid species in the details panel, the basins coloured by annual air temperature; tetras and their relatives from the Characiformes map are shown too (ov=characiformes), and the panel lists what other maps have in this basin. GBIF has about fifty cichlid records of some two dozen species around Barcelos. Change lat= and lon= to the river your biotope is based on.",
             wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&ov=characiformes&lat=-0.97&lon=-62.93&controls=layers&caption=Biotope%3A%20Rio%20Negro%20at%20Barcelos" layout="responsive" title="Rio Negro at Barcelos"]' },
-          { id: "club-release", title: "Never release: aquarium fish in the wild around Miami", tags: "Fill the width · taxon=family:… · ov=… · caption=…",
-            view: "/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants",
-            name: "Aquarium fish in the wild around Miami", text: "Plecos (suckermouth armoured catfishes, family Loricariidae) from the catfish map, with every cichlid, gourami, snakehead and characin record overlaid (ov=, up to four maps, each in its own ring colour). None of these groups is native to Florida, so every dot is an introduced fish; many came from home aquariums and from the ornamental fish farms of South Florida. Florida's native catfishes and livebearers are left out on purpose. Put it on a page about responsible keeping and rehoming, and change v= (longitude, latitude, zoom) to your own area, checking which groups are native there.",
-            wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=none&controls=layers&v=-80.4,25.9,8&caption=Never%20release%20aquarium%20fish%20or%20plants" layout="responsive" title="Aquarium fish in the wild around Miami"]' }
+          { id: "club-release", title: "Never release: tropical aquarium fish in the wild in Florida", tags: "Fill the width · m=month_air_temp&mo=1 · ov=… · caption=…",
+            view: "/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=month_air_temp&mo=1&op=basins:55&controls=layers&v=-82.6,27.8,6.4&caption=Never%20release%20aquarium%20fish%20or%20plants",
+            name: "Tropical aquarium fish in the wild in Florida", text: "Plecos (suckermouth armoured catfishes, family Loricariidae) from the catfish map, with every cichlid, gourami, snakehead and characin record overlaid (ov=, up to four maps, each in its own ring colour), over river basins coloured by their January air temperature (m=month_air_temp&mo=1). None of these groups is native to Florida, so every dot is an introduced fish; many came from home aquariums and from the ornamental fish farms of South Florida. Compare the dots with the winter colours: tropical fish released where winters are mild can survive and spread. Florida's native catfishes and livebearers are left out on purpose. Visitors can step through the months with Layers. For your own area, change v= (longitude, latitude, zoom) and check which groups are native there.",
+            wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&taxon=family:Loricariidae&ov=cichlidae,gouramis-snakeheads,characiformes&m=month_air_temp&mo=1&op=basins:55&controls=layers&v=-82.6,27.8,6.4&caption=Never%20release%20aquarium%20fish%20or%20plants" layout="responsive" title="Tropical aquarium fish in the wild in Florida"]' }
         ];
         function renderExample(ex, list) {
           var d = document.createElement("div");
@@ -471,7 +492,7 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           b.addEventListener("click", function () {
             var f = ctlBox.querySelector("iframe");
             var p = b.getAttribute("data-fly").split(",").map(Number);
-            if (!f) { ctlBox.setAttribute("data-src", "/?dataset=invasive-watch&m=none&embed=1&v=" + p.join(",")); show(ctlBox); return; }
+            if (!f) { ctlBox.setAttribute("data-src", "/?dataset=invasive-watch&m=none&embed=1&v=" + p.join(",")); show(ctlBox, true); return; }
             f.contentWindow.postMessage({ type: "basinmap:setView", lng: p[0], lat: p[1], zoom: p[2] }, location.origin);
           });
         });
