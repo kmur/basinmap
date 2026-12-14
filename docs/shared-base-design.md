@@ -109,10 +109,14 @@ writes well under $1 instead of about $15.
 
 ## Owner decisions (2026-12-14)
 
-- **Islands go in the shared base.** Island stand-in basins are numbered by their GSHHG outline (`island_ids`),
-  so the number is the same in every build. The base includes every GSHHG island HydroBASINS leaves out, above a
-  minimum area chosen when the base is built (measured first, so the base stays a sensible size). A map whose
-  records fall on a smaller island not in the base still adds that island itself, as today; the next base
-  version takes it in.
+- **Islands go in the shared base.** The base includes every GSHHG island HydroBASINS leaves out, above a
+  minimum area chosen when the base is built (measured first with the workflow's islands report, so the base
+  stays a sensible size). Correction (2026-12-14): map builds number island stand-ins in the order the build
+  first meets them (`landmask.containing_islands`), so the same island can get different numbers in different
+  builds. The base therefore numbers its own islands 1..N in GSHHG file order, which is stable for a given base,
+  and lists them in `islands.json` (number, GSHHG ring, area). A map built against the base uses the base's
+  numbers; a map whose records fall on a smaller island not in the base adds that island itself under a
+  separate id prefix, so it can never collide with a base island (decided in step 2); the next base version
+  takes it in.
 - **Every map offers level 8 (small catchments).** The base carries level 8 for all maps.
 - **Production base**: published to production when the first thin map is promoted, not before.

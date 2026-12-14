@@ -1,0 +1,171 @@
+name: Build shared base
+
+# Large-maps plan, stage 1 (docs/shared-base-design.md): the world basin data every map repeats today, built once
+# under base/<base id>/. Staging only for now; nothing on the site reads the base yet. A base is immutable: the
+# run refuses a base id that is already in the bucket.
+#
+# Run it first with "islands_only" ticked: it builds nothing and reports how many islands HydroBASINS leaves out
+# at each minimum size, so island_min_km2 can be chosen before the full build.
+
+run-name: "base ${{ inputs.base_id }}${{ inputs.islands_only && ' (islands report only)' || '' }}${{ !inputs.publish && !inputs.islands_only && ' (not published)' || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_id:
+        description: "Base id (lower case, e.g. hb-v1c-ha-v10-1); a new id for every new build"
+        required: true
+        default: "hb-v1c-ha-v10-1"
+      islands_only:
+        description: "Only report the islands HydroBASINS leaves out (builds and uploads nothing)"
+        type: boolean
+        default: true
+      island_min_km2:
+        description: "Smallest island kept, in km2"
+        default: "1"
+      publish:
+        description: "Upload to the staging bucket (base/<id>/)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: build-base
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      BASE_ID: ${{ inputs.base_id }}
+      BUCKET: basinmap-public-data-staging
+      WORK: data-pipeline/work
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Node dependencies (wrangler) and boto3
+        run: |
+          npm install
+          python3 -m pip install --quiet boto3
+
+      - name: Check the base id
+        run: |
+          echo "$BASE_ID" | grep -Eq '^[a-z0-9][a-z0-9.-]{2,60}$' || { echo "::error::bad base id '$BASE_ID'"; exit 1; }
+          if [ "${{ inputs.islands_only }}" != "true" ] && [ "${{ inputs.publish }}" = "true" ]; then
+            if npx wrangler r2 object get "$BUCKET/base/$BASE_ID/base_manifest.json" --remote --file /tmp/existing.json >/dev/null 2>&1; then
+              echo "::error::base/$BASE_ID already exists in $BUCKET (a base is immutable; choose a new id)"
+              exit 1
+            fi
+          fi
+
+      - name: Pipeline unit tests
+        run: python3 -m unittest discover -s data-pipeline/tests
+
+      # The same cache keys as the main map's build (all regions, level 6 plus 3 and 8), so the files are reused.
+      - name: Cache HydroBASINS
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/hydrobasins
+          key: hydrobasins-v1c-all-lev6-extra-3 8
+          restore-keys: |
+            hydrobasins-v1c-all-
+
+      - name: Fetch HydroBASINS (levels 3, 6 and 8, all regions)
+        run: |
+          for L in 6 3 8; do
+            python3 data-pipeline/ingest_gbif_download.py --workdir "$WORK" fetch-hydrobasins --region all --level "$L"
+          done
+          ls -l "$WORK/hydrobasins"
+
+      - name: Cache the BasinATLAS extracts
+        id: atlas_cache
+        if: ${{ !inputs.islands_only }}
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/hydroatlas
+          key: basinatlas-v10-lev6-extra-3 8-${{ hashFiles('data-pipeline/hydroatlas.py') }}
+
+      - name: Fetch and extract BasinATLAS (4.3 GB)
+        if: ${{ !inputs.islands_only && steps.atlas_cache.outputs.cache-hit != 'true' }}
+        run: |
+          python3 data-pipeline/hydroatlas.py fetch --workdir "$WORK/hydroatlas"
+          python3 data-pipeline/hydroatlas.py extract --source "$WORK/hydroatlas/BasinATLAS_Data_v10_shp.zip" \
+            --levels 6 3 8 --out-dir "$WORK/hydroatlas" > "$WORK/hydroatlas/extract_summary.json"
+          rm -f "$WORK/hydroatlas/BasinATLAS_Data_v10_shp.zip"
+          ls -l "$WORK/hydroatlas"
+
+      - name: Cache the GSHHG shoreline
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/work/gshhg
+          key: gshhg-shp-2.3.7
+
+      - name: Fetch the GSHHG shoreline (islands need it)
+        run: |
+          mkdir -p "$WORK/gshhg"
+          ZIP="$WORK/gshhg/gshhg-shp-2.3.7.zip"
+          MIRROR="basinmap-public-data-staging/vendor/gshhg/gshhg-shp-2.3.7.zip"
+          ok() { python3 -c "import sys,zipfile; sys.exit(0 if 'GSHHS_shp/h/GSHHS_h_L1.shp' in zipfile.ZipFile(sys.argv[1]).namelist() else 1)" "$1" 2>/dev/null; }
+          if [ -s "$ZIP" ] && ok "$ZIP"; then
+            echo "GSHHG from the Actions cache"
+          else
+            rm -f "$ZIP"
+            npx wrangler r2 object get "$MIRROR" --remote --file "$ZIP" >/dev/null 2>&1 && ok "$ZIP" \
+              || { echo "::error::GSHHG not available from $MIRROR"; exit 1; }
+            echo "GSHHG from our R2 copy ($MIRROR)"
+          fi
+          sha256sum "$ZIP"
+
+      - name: Build the base
+        run: |
+          MODE=()
+          [ "${{ inputs.islands_only }}" = "true" ] && MODE=(--islands-only)
+          ATLAS=()
+          [ "${{ inputs.islands_only }}" != "true" ] && ATLAS=(--basinatlas-dir "$WORK/hydroatlas")
+          TIME=()
+          [ -x /usr/bin/time ] && TIME=(/usr/bin/time -v)
+          "${TIME[@]}" python3 data-pipeline/base_build.py build \
+            --hydrobasins "$WORK"/hydrobasins/hybas_*_lev0[368]_v1c.zip \
+            "${ATLAS[@]}" \
+            --landmask "$WORK/gshhg/gshhg-shp-2.3.7.zip" --landmask-member GSHHS_shp/h/GSHHS_h_L1.shp \
+            --island-min-km2 "${{ inputs.island_min_km2 }}" "${MODE[@]}" \
+            --base-id "$BASE_ID" --output-root build-base --max-archive-mb 290 2> >(tee /tmp/build.log >&2) | tee /tmp/summary.json
+          {
+            echo "## Base $BASE_ID"
+            if [ "${{ inputs.islands_only }}" = "true" ]; then
+              echo "Islands HydroBASINS leaves out (nothing built):"
+              echo '| min km² | islands | outline points | total km² |'
+              echo '|---:|---:|---:|---:|'
+              python3 -c "import json,sys; r=json.load(open(sys.argv[1]))['report']; [print(f\"| {x['min_area_km2']:g} | {x['islands']:,} | {x['outline_points']:,} | {x['total_area_km2']:,.0f} |\") for x in r['by_min_area']]" /tmp/summary.json
+            else
+              echo '```json'; cat /tmp/summary.json; echo '```'
+              du -sh "build-base/base/$BASE_ID"
+            fi
+            grep -q 'Maximum resident' /tmp/build.log && echo && echo "Peak memory: $(grep 'Maximum resident' /tmp/build.log | awk '{print int($NF/1024)}') MB" || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to staging (base/${{ inputs.base_id }}/)
+        if: ${{ inputs.publish && !inputs.islands_only }}
+        run: |
+          if [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ]; then
+            python3 data-pipeline/base_build.py publish --root build-base --base-id "$BASE_ID" --bucket "$BUCKET" --mode s3 --jobs 32
+          else
+            echo "::warning::R2 S3 keys not set; slow wrangler uploads"
+            python3 data-pipeline/base_build.py publish --root build-base --base-id "$BASE_ID" --bucket "$BUCKET" --mode wrangler --jobs 12
+          fi
+          echo "Published base/$BASE_ID/ to $BUCKET" >> "$GITHUB_STEP_SUMMARY"
