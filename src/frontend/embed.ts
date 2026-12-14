@@ -44,6 +44,27 @@ export function compactEmbedUrl(viewUrl: string): string {
   return `${parts[0]}?${parts[1] ? `${parts[1]}&` : ""}embed=1&compact=1${parts[2]}`;
 }
 
+/**
+ * 2026-12-13: an embed address with visitor controls: controls=layers gives the frame a Layers button (how basins are
+ * coloured, the background map). The parameter is added or kept once; other parameters and the "#" part are untouched.
+ */
+export function withLayerControls(viewUrl: string, on: boolean): string {
+  const hashAt = viewUrl.indexOf("#");
+  const hash = hashAt >= 0 ? viewUrl.slice(hashAt) : "";
+  const rest = hashAt >= 0 ? viewUrl.slice(0, hashAt) : viewUrl;
+  const q = rest.indexOf("?");
+  const base = q >= 0 ? rest.slice(0, q) : rest;
+  const params = q >= 0 ? rest.slice(q + 1).split("&").filter((x) => x && x.split("=")[0] !== "controls") : [];
+  if (on) params.push("controls=layers");
+  return `${base}${params.length ? `?${params.join("&")}` : ""}${hash}`;
+}
+
+/** Whether an embed address asks for the Layers button. */
+export function hasLayerControls(search: string): boolean {
+  const p = new URLSearchParams(search || "");
+  return String(p.get("controls") || "").split(",").includes("layers");
+}
+
 /** Whether an address asks for the compact embed (compact only counts inside an embed). */
 export function isCompactEmbed(search: string): boolean {
   const p = new URLSearchParams(search || "");

@@ -101,3 +101,18 @@ test("the compact flag survives the frame's own address updates (2026-12-13)", (
   assert.match(encodeView(v), /embed=1&compact=1/);
   assert.equal(parseView("?compact=1", "2026-12-13").compact, undefined, "not without embed");
 });
+
+test("Layers button in embeds: controls=layers (2026-12-13)", async () => {
+  const E = await import("../src/frontend/embed.ts");
+  assert.equal(E.withLayerControls("https://basinmap.org/?d=x&v=1,2,3", true), "https://basinmap.org/?d=x&v=1,2,3&controls=layers");
+  assert.equal(E.withLayerControls("https://basinmap.org/?controls=layers&d=x#species=a,b", true), "https://basinmap.org/?d=x&controls=layers#species=a,b", "kept once");
+  assert.equal(E.withLayerControls("https://basinmap.org/?d=x&controls=layers", false), "https://basinmap.org/?d=x");
+  assert.equal(E.withLayerControls("https://basinmap.org/", true), "https://basinmap.org/?controls=layers");
+  assert.equal(E.hasLayerControls("?embed=1&controls=layers"), true);
+  assert.equal(E.hasLayerControls("?embed=1"), false);
+  assert.match(E.embedUrl(E.withLayerControls("https://basinmap.org/?d=x", true)), /controls=layers&embed=1$/);
+  const v = parseView("?embed=1&controls=layers&v=1,2,3", "2026-12-13");
+  assert.equal(v.layerControls, true);
+  assert.match(encodeView(v), /embed=1&controls=layers/);
+  assert.equal(parseView("?controls=layers", "2026-12-13").layerControls, undefined, "only in an embed");
+});

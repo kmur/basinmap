@@ -353,11 +353,13 @@ launch-day steps: [DEPLOYMENT.md](DEPLOYMENT.md#shipping-code-changes).
 The **Share view** button gives a link and ready-made code for each platform, and its **Map embed resources**
 button opens [`/embed.html`](https://basinmap.org/embed.html): the plugin download, step-by-step iframe and WordPress
 instructions, and live examples to copy (a whole map, one genus, basins coloured by species richness, one region,
-the basin at a point, the compact version, the full site in a frame, and a map steered by buttons on your own page).
+the basin at a point, a genus map visitors can re-colour, the compact version, the full site in a frame, and a map steered by buttons on your own page).
 
 - **Any site** (HTML, Wix, Squarespace and others): an iframe, responsive (16:10, at least 400 px high), a fixed
   height, or **compact** (`embed=1&compact=1`, 360–400 px wide, for a side panel or a browser extension: the map, its
   dot key, a link to the full map and the data credit). In the iframe the map runs alone, with a credit bar.
+  `controls=layers` (a tick box in Share view) adds a **Layers** button so visitors can colour basins by records,
+  species, rainfall, temperature, forest cover and the other basin layers, and change the background map.
 - **WordPress:** the **basinmap.org map embeds** plugin (download it from the site's `/downloads/basinmap-embed.zip`;
   source in [`integrations/wordpress/basinmap-embed/`](integrations/wordpress/basinmap-embed)). It offers a
   shortcode, a block, and pasted links that turn into maps:
@@ -517,7 +519,7 @@ Each release has its own GBIF download DOI, so cite the release you used.
   elsewhere on the continent" flag, the USGS HUC-8 cross-reference, the live map key and dot colours by species, the
   taxon card with its lineage and In view switch, Few GBIF records, the species taxonomy block and Records on GBIF;
   then links for other tools (genus, family and place links that need no map, species lists of up to 200 that point
-  to the other maps having them, and species-details.json), the compact embed and the map embed resources page.
+  to the other maps having them, and species-details.json), the compact embed, the Layers button for embeds and the map embed resources page.
 - **Next map rebuilds:** class and order for every species (the site already shows them once a build carries them).
 - **Possible later:** record markers by how certain a location is, a photo grid for a species or basin, Records on
   GBIF for basins, and records by month and year in each map's own data (needs a data build; species pages already

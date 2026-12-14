@@ -103,7 +103,7 @@ import { revealPanel, setupPanels } from "./panels.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationText } from "./citation.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCode, embedUrl, fullMapUrl, isCompactEmbed, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -4359,6 +4359,7 @@ function viewLink(withReport: boolean, embed?: boolean): string {
   const v = collectView(withReport);
   if (embed) v.embed = true;
   if (embed && embedCompact) v.compact = true; // 2026-12-13
+  if (embed && embedLayers) v.layerControls = true; // 2026-12-13
   const q = encodeView(v);
   return `${window.location.origin}${window.location.pathname}${q ? `?${q}` : ""}`;
 }
@@ -4367,6 +4368,42 @@ function viewLink(withReport: boolean, embed?: boolean): string {
 
 let embedMode = false;
 let embedCompact = false;
+let embedLayers = false;
+
+/**
+ * 2026-12-13: controls=layers: a Layers button in the embed bar opens a panel holding the site's own "Colour basins by"
+ * row (with its month and season controls) and the background map row, moved out of the hidden side panel, so every
+ * colouring and background works as on the full site.
+ */
+function setupEmbedLayers(bar: Element): void {
+  const panel = document.createElement("div");
+  panel.id = "embed-layers";
+  panel.className = "embed-layers hidden";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Map layers");
+  const head = document.createElement("div");
+  head.className = "embed-layers-head";
+  head.innerHTML = `<strong>Map layers</strong><button type="button" class="btn btn-small btn-ghost" id="embed-layers-close" aria-label="Close map layers">✕</button>`;
+  panel.appendChild(head);
+  const colour = document.querySelector(".form-row.layer-colour");
+  const basemapRow = getEl("select-basemap")?.closest(".form-row");
+  for (const el of [colour, getEl("climate-controls"), basemapRow, getEl("imagery-row")]) if (el) panel.appendChild(el);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "embed-layers-btn";
+  btn.className = "embed-layers-btn";
+  btn.textContent = "Layers";
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-controls", "embed-layers");
+  const toggle = (open: boolean) => {
+    panel.classList.toggle("hidden", !open);
+    btn.setAttribute("aria-expanded", String(open));
+  };
+  btn.addEventListener("click", () => toggle(panel.classList.contains("hidden")));
+  head.querySelector("#embed-layers-close")?.addEventListener("click", () => toggle(false));
+  bar.insertBefore(btn, bar.firstChild);
+  bar.parentElement?.appendChild(panel);
+}
 let overlayParent: string | null = null;
 let hostTaxonMatched = false;
 
@@ -4402,6 +4439,11 @@ function setupEmbed(): void {
     bar.innerHTML = `<strong id="embed-title">basinmap.org</strong><a id="embed-doi" class="hidden" target="_blank" rel="noopener noreferrer"></a><span id="embed-also"></span>`
       + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener">Open full map ↗</a>`;
     viewport.appendChild(bar);
+    embedLayers = hasLayerControls(location.search); // 2026-12-13
+    if (embedLayers) {
+      document.body.classList.add("embed-layer-controls");
+      setupEmbedLayers(bar);
+    }
   }
   const inspector = document.querySelector(".inspector");
   if (inspector && !inspector.querySelector(".embed-close")) {
@@ -4526,7 +4568,7 @@ let sharePlatform = "html";
 
 function refreshEmbedCode(): void {
   // an embed states its colouring: embeds without one are taken as made before outlines were the default
-  const link = withMetric(String(getEl("share-link")?.value || ""));
+  const link = withLayerControls(withMetric(String(getEl("share-link")?.value || "")), Boolean((getEl("share-embed-controls") as any)?.checked));
   const height = getEl("share-embed-height")?.value || EMBED_DEFAULT_HEIGHT;
   const layoutEl: any = document.querySelector('input[name="share-layout"]:checked');
   const layout = layoutEl ? layoutEl.value : "responsive";
@@ -5505,6 +5547,7 @@ function bindStage10Controls(): void {
   });
   getEl("share-embed-height")?.addEventListener("change", () => refreshEmbedCode());
   document.querySelectorAll('input[name="share-layout"]').forEach((r: any) => r.addEventListener("change", () => refreshEmbedCode()));
+  getEl("share-embed-controls")?.addEventListener("change", () => refreshEmbedCode()); // 2026-12-13
   document.querySelectorAll("[data-platform]").forEach((b: any) => b.addEventListener("click", () => {
     sharePlatform = b.getAttribute("data-platform") || "html";
     const status = getEl("share-status");
@@ -8443,7 +8486,7 @@ function renderBasemapSelector(): void {
   select.addEventListener("change", () => {
     state.basemap = select.value;
     try {
-      window.localStorage.setItem("bm.basemap", state.basemap);
+      if (!embedMode) window.localStorage.setItem("bm.basemap", state.basemap); // 2026-12-13: an embed's choice stays in the embed
     } catch (_err) {
       // Storage can be unavailable (private mode); the choice still applies for this visit.
     }

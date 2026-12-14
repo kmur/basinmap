@@ -1369,3 +1369,17 @@ body.embed-compact .maplibregl-ctrl-top-right .maplibregl-ctrl:not(.maplibregl-c
 /* 2026-12-13: Map embed resources button beside the share dialog's embed heading */
 .share-embed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 0.6rem; }
 .share-embed-head .share-sub { margin-bottom: 0.2rem; }
+/* 2026-12-13: Layers button and panel in embeds (controls=layers) */
+.embed-layers-btn { display: none; }
+body.embed-layer-controls .embed-layers-btn { display: inline-block; border: 1px solid var(--accent, #0b5f8a); background: #fff; color: var(--accent, #0b5f8a); border-radius: 4px; font: inherit; font-weight: 600; padding: 0 0.45rem; cursor: pointer; }
+body.embed-layer-controls .embed-layers-btn[aria-expanded="true"] { background: var(--accent, #0b5f8a); color: #fff; }
+.embed-layers { position: absolute; top: 2.6rem; left: 0.5rem; z-index: 31; width: min(300px, calc(100% - 3.6rem)); max-height: calc(100% - 3.6rem); overflow-y: auto;
+  background: #fff; border: 1px solid var(--border-color, #d3dfe8); border-radius: 8px; box-shadow: 0 4px 16px rgba(15, 30, 45, 0.18); padding: 0.5rem 0.65rem 0.65rem; font-size: 0.85rem; }
+.embed-layers.hidden { display: none; }
+.embed-layers-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem; }
+.embed-layers .form-row { margin: 0.35rem 0; }
+.embed-layers label { display: block; font-weight: 600; margin-bottom: 0.15rem; }
+.embed-layers select, .embed-layers input[type="range"] { width: 100%; }
+.embed-layers .colour-quick { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.3rem; }
+body.embed-compact .embed-layers { top: 2.4rem; }
+.share-controls { display: block; margin: 0.4rem 0; font-size: 0.88rem; }

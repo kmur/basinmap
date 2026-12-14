@@ -37,6 +37,7 @@ export interface ViewState {
   risk?: string; // Stage 15 downstream at risk for the selected taxon: "intro" or "all"
   embed?: boolean; // Stage 19: the map alone, for an iframe on a partner's site
   compact?: boolean; // 2026-12-13: the compact embed for a narrow side panel (only with embed)
+  layerControls?: boolean; // 2026-12-13: controls=layers, a Layers button in the embed (only with embed)
   dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
   dotsOnly?: string; // only this family or genus
   place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
@@ -101,6 +102,7 @@ export function encodeView(v: ViewState): string {
   if (v.trace) add("tr", `${v.trace.kind}:${v.trace.level}:${v.trace.id}${v.trace.main ? `:${v.trace.main}` : ""}`);
   if (v.embed) add("embed", "1");
   if (v.embed && v.compact) add("compact", "1");
+  if (v.embed && v.layerControls) add("controls", "layers");
   if (v.camera) {
     const c = v.camera;
     const parts = [round(c.lng, 4), round(c.lat, 4), round(c.zoom, 2)];
@@ -122,6 +124,7 @@ export function parseView(search: string, today: string): ViewState {
   if (dataset && ID.test(dataset)) v.dataset = dataset;
   if (bool(p.get("embed"))) v.embed = true;
   if (v.embed && bool(p.get("compact"))) v.compact = true;
+  if (v.embed && String(p.get("controls") || "").split(",").includes("layers")) v.layerControls = true;
   const report = p.get("report");
   if (report === "basin" || report === "country" || report === "countries" || report === "species" || report === "maps") {
     const r: Record<string, string> = { report };

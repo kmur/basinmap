@@ -81,7 +81,7 @@
       <div class="resources">
         <div class="resource"><h3>WordPress plugin</h3><p>A block, a shortcode and pasted links, for WordPress 6 and later.</p><a class="btn btn-small" href="/downloads/basinmap-embed.zip">Download (.zip)</a></div>
         <div class="resource"><h3>Code for your view</h3><p>Open the map, set it up, then press <strong>Share view</strong>: the dialog writes the code.</p><a class="btn btn-small btn-ghost" href="/">Open basinmap.org</a></div>
-        <div class="resource"><h3>Examples</h3><p>Seven ready-made embeds, from a whole map to one with buttons on your page.</p><a class="btn btn-small btn-ghost" href="#examples">See the examples</a></div>
+        <div class="resource"><h3>Examples</h3><p>Ready-made embeds, from a whole map to one visitors can re-colour or steer with buttons on your page.</p><a class="btn btn-small btn-ghost" href="#examples">See the examples</a></div>
         <div class="resource"><h3>oEmbed</h3><p>For editors that turn a pasted link into a map by themselves.</p><a class="btn btn-small btn-ghost" href="#oembed">Endpoint</a></div>
       </div>
 
@@ -92,6 +92,7 @@
         <li>Under <em>Embed on a website</em>, choose where the map goes: <strong>Any website (HTML)</strong>, <strong>WordPress</strong>, or <strong>Wix, Google Sites</strong>. Copy what the dialog shows.</li>
       </ol>
       <p>Choose <strong>Fill the width</strong> for a map that keeps its shape on phones, or <strong>Fixed height</strong> to set the height yourself. <strong>Compact</strong> suits a narrow side panel (360–400 pixels wide, for example a browser extension's): the map with its key to the dots, a link to the full map and the data credit, without the title bar or the details panel. Its address ends in <code>embed=1&amp;compact=1</code>.</p>
+      <p>Tick <strong>Let visitors change the basin colouring and the background map</strong> to give the map a <strong>Layers</strong> button: visitors can then colour river basins by records, species, rainfall, temperature, forest cover and the other basin layers, and switch the background map. It adds <code>controls=layers</code> to the address, which works with every size, including compact, and in the WordPress plugin.</p>
 
       <h2 id="examples">Examples to copy</h2>
       <p>Each example is a real map. Press <strong>Show the live map</strong> to load it here, then copy its HTML or WordPress code. Change the address in the code to show another map, group or place: any link from <strong>Share view</strong> works.</p>
@@ -148,6 +149,7 @@
           <tr><th><code>layout</code></th><td><code>responsive</code> (fills the width, the default) or <code>fixed</code>.</td></tr>
           <tr><th><code>height</code></th><td>Height in pixels for the fixed layout, 300 to 1200.</td></tr>
           <tr><th><code>title</code></th><td>A title for the credit line and for screen readers.</td></tr>
+          <tr><th>Layers button</th><td>Put <code>controls=layers</code> in the <code>view</code> link, for example <code>[basinmap view="https://basinmap.org/?controls=layers" genus="Tropheus"]</code>: visitors can change the basin colouring and the background map.</td></tr>
           <tr><th><code>species</code>, <code>genus</code>, <code>family</code></th><td>Show only that group, for example <code>[basinmap genus="Fundulopanchax"]</code> or <code>[basinmap species="Aphyosemion australe"]</code>. The map zooms to its records unless <code>view</code> sets a position.</td></tr>
           <tr><th><code>dataset</code></th><td>Which map: <code>default</code> (killifishes), <code>cichlidae</code>, <code>invasive-watch</code>, <code>dendrobatidae</code> or <code>melanotaeniidae</code>.</td></tr>
           <tr><th><code>colour</code></th><td>How record dots are coloured: <code>family</code>, <code>genus</code> (the 10 most recorded genera in view) or <code>one</code>. Left out, the map's own default is used.</td></tr>
@@ -159,7 +161,7 @@
       <p>The share dialog writes this for you. A map that fills the width looks like this:</p>
       <pre>&lt;div style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px"&gt;&lt;iframe src="https://basinmap.org/?d=cichlidae&amp;amp;embed=1" title="Cichlids (basinmap.org)" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"&gt;&lt;/iframe&gt;&lt;/div&gt;
 &lt;p style="font-size:12px;margin:4px 0 0"&gt;Map: &lt;a href="https://basinmap.org/?d=cichlidae"&gt;Cichlids on basinmap.org&lt;/a&gt; · Occurrence data: &lt;a href="https://doi.org/…"&gt;GBIF.org, DOI …&lt;/a&gt;&lt;/p&gt;</pre>
-      <p>Adding <code>embed=1</code> to any basinmap.org link gives the map without the side panels. Please keep the credit line: the records come from many institutions through GBIF, and the line links back to the data and its DOI.</p>
+      <p>Adding <code>embed=1</code> to any basinmap.org link gives the map without the side panels; <code>controls=layers</code> adds the Layers button, <code>compact=1</code> the side-panel version. Please keep the credit line: the records come from many institutions through GBIF, and the line links back to the data and its DOI.</p>
 
       <h2 id="oembed">Other platforms (oEmbed)</h2>
       <p>Editors that read <a href="https://oembed.com/">oEmbed</a> can turn a basinmap.org link into a map by themselves. The endpoint is
@@ -200,6 +202,9 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
           { id: "genus", title: "One genus", tags: "Fill the width · taxon=genus:…", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=none",
             name: "Apistogramma (dwarf cichlids)", text: "Only one genus, zoomed to its records. Use taxon=genus:…, taxon=family:… or taxon=species:… with any map; a genus or family link without a map picks the map with most of it.",
             wp: '[basinmap view="https://basinmap.org/?m=none" dataset="cichlidae" genus="Apistogramma" title="Apistogramma"]' },
+          { id: "layers", title: "A genus map visitors can re-colour", tags: "Fill the width · controls=layers", view: "/?dataset=cichlidae&taxon=genus:Apistogramma&m=env_forest_pc&controls=layers",
+            name: "Apistogramma and forest cover", text: "A Layers button in the map lets visitors choose how river basins are coloured (records, species, rainfall, temperature, forest cover, elevation, human footprint and the other basin layers, with month controls for monthly climate) and change the background map (terrain, streets, satellite or none). Add controls=layers to any embed, or tick the box in Share view. This one opens on forest cover; m= sets the first colouring.",
+            wp: '[basinmap view="https://basinmap.org/?m=env_forest_pc&controls=layers" dataset="cichlidae" genus="Apistogramma" title="Apistogramma and forest cover"]' },
           { id: "richness", title: "Basins coloured by species richness", tags: "Fill the width · m=species_count", view: "/?dataset=default&m=species_count&v=12,2,3.6",
             name: "Killifish species richness in West and Central Africa", text: "River basins shaded by the number of species recorded, with the colour key in the frame. Other colourings: m=occurrence_count (records), m=threatened_count, m=introduced_species, and the basin environment layers (for example m=env_forest_pc).",
             wp: '[basinmap view="https://basinmap.org/?dataset=default&m=species_count&v=12,2,3.6" layout="responsive" title="Killifish species richness"]' },
