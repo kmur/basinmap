@@ -447,6 +447,15 @@ jobs:
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file /tmp/datasets.new.json \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
 
+      # 2026-12-13: a build of a map that is already live goes live here, without Switch live release, so the shared
+      # files that switch-release republishes (species-maps.json, species-names.json, species-details.json) are
+      # republished here too. Failures only warn: the map itself is already live.
+      - name: Republish the shared species files
+        if: inputs.publish
+        run: |
+          if [ ! -f /tmp/datasets.new.json ]; then echo "Not live yet: Switch live release republishes them."; exit 0; fi
+          bash scripts/publish_species_maps.sh "$BUCKET" /tmp/datasets.new.json || echo "::warning::shared species files not republished"
+
       - name: Publish the taxonomy pack (packs/col-xr)
         if: inputs.publish && inputs.taxonomy == 'col' && env.TAXON_KEY != ''
         run: |

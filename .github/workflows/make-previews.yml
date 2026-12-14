@@ -19,7 +19,7 @@ on:
         description: "Map id, or blank for every live map"
         default: ""
   workflow_run:
-    workflows: ["Switch live release"]
+    workflows: ["Switch live release", "Build data release"]
     types: [completed]
 
 permissions:
@@ -48,9 +48,18 @@ jobs:
           RUN_TITLE: ${{ github.event.workflow_run.display_title }}
         run: |
           if [ -n "$RUN_TITLE" ]; then
-            # "switch <dataset> <version> on <target>" (switch-release.yml's run-name)
-            TARGET=$(echo "$RUN_TITLE" | sed -n 's/.* on \(staging\|production\)$/\1/p')
-            DATASET=$(echo "$RUN_TITLE" | sed -n 's/^switch \([a-z0-9-]*\) .*/\1/p')
+            # "switch <dataset> <version> on <target>" (switch-release.yml) or "<dataset> <version> to <target>"
+            # (build-release.yml; a build of a live map goes live by itself). Unpublished builds are skipped.
+            case "$RUN_TITLE" in *"(not published)"*) echo "Build not published: no pictures."; exit 0;; esac
+            if [[ "$RUN_TITLE" == switch\ * ]]; then
+              TARGET=$(echo "$RUN_TITLE" | sed -n 's/.* on \(staging\|production\)$/\1/p')
+              DATASET=$(echo "$RUN_TITLE" | sed -n 's/^switch \([a-z0-9-]*\) .*/\1/p')
+            else
+              TARGET=$(echo "$RUN_TITLE" | sed -n 's/.* to \(staging\|production\)$/\1/p')
+              DATASET=$(echo "$RUN_TITLE" | sed -n 's/^\([a-z0-9-]*\) .*/\1/p')
+              [ "$DATASET" = "main" ] && DATASET=default
+              [ -n "$TARGET" ] || { echo "Not a published build of a live map: no pictures."; exit 0; }
+            fi
             sleep 75  # manifests are cached for 60 seconds: let the switched map show first
           else
             TARGET="$IN_TARGET"; DATASET="$IN_DATASET"
