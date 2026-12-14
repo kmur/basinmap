@@ -5616,6 +5616,29 @@ function bindStage10Controls(): void {
   });
 }
 
+/** 2026-12-13: the record's species row in this map (by species key, else by name), or null. */
+function occurrenceRow(props: any): any {
+  const sk = props && props.speciesKey ? String(props.speciesKey) : "";
+  if (sk && state.rowByKey.has(sk)) return state.rowByKey.get(sk);
+  const sci = String((props && props.scientificName) || "");
+  if (!sci) return null;
+  return state.speciesRows.find((r: any) => r && r.name && (sci === r.name || sci.startsWith(`${r.name} `))) || null;
+}
+
+/** 2026-12-13: the record's species name as a link to its species page (a new tab from an embed), with a button. */
+function occSpeciesHeadingHtml(props: any): string {
+  const name = `<strong><em>${escapeHtml(props.scientificName)}</em></strong>`;
+  const row = occurrenceRow(props);
+  if (!row) return `<p style="margin:0.35rem 0;">${name}</p>`;
+  if (embedMode) {
+    const href = `${window.location.origin}/?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(row.key))}`;
+    return `<p class="occ-species-head"><a href="${escapeHtml(href)}" target="_blank" rel="noopener" title="Species page on basinmap.org">${name}</a>`
+      + ` <a class="btn btn-small btn-ghost" href="${escapeHtml(href)}" target="_blank" rel="noopener">Species page ↗</a></p>`;
+  }
+  return `<p class="occ-species-head"><a href="#" data-occ-species="${escapeHtml(String(row.key))}" title="Open the species page">${name}</a>`
+    + ` <button type="button" class="btn btn-small" data-occ-species="${escapeHtml(String(row.key))}">Species page</button></p>`;
+}
+
 function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boolean): void {
   const el = getEl("occurrence-details");
   if (!el) return;
@@ -5627,7 +5650,7 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
 
   el.innerHTML = `
     <div style="margin-bottom:0.5rem;">${badge}</div>
-    <p style="margin:0.35rem 0;"><strong><em>${escapeHtml(props.scientificName)}</em></strong></p>
+    ${occSpeciesHeadingHtml(props)}
     <div class="muted-note">
       ${Number((props as any).count || 1) > 1 ? `<div><strong>${escapeHtml((props as any).count)} records at this location</strong> (showing one)</div>` : ""}
       <div><strong>occurrenceID:</strong> <code>${escapeHtml(props.occurrenceID)}</code></div>
@@ -5656,6 +5679,11 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       String((state.rowByKey.get(String((props as any).speciesKey)) || {}).name || props.scientificName || ""));
   }
   getEl("occ-range-check")?.addEventListener("click", () => void showRecordRange(props));
+  el.querySelectorAll("[data-occ-species]").forEach((b: any) => b.addEventListener("click", (ev: any) => { // 2026-12-13
+    ev.preventDefault();
+    const row = state.rowByKey.get(String(b.getAttribute("data-occ-species")));
+    if (row) openSpeciesReport(row, true);
+  }));
 }
 
 function confidenceLineHtml(props: any): string {

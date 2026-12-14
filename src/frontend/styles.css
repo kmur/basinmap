@@ -1093,10 +1093,11 @@ body.embed .drawer { top: 0; }
   .panel-resizer-left { left: calc(var(--left-w, 280px) - 5px); }
   .panel-resizer-right { right: calc(var(--right-w, 360px) - 5px); }
   .drawer-resizer { left: -5px; }
+  /* 2026-12-13: dark like the top bar, so the tabs stand out on light map backgrounds */
   .panel-tab { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; transform: translateY(-50%);
-    z-index: 12; width: 18px; height: 52px; padding: 0; border: 1px solid var(--border-color); background: var(--bg-surface);
-    color: var(--text-muted); font-size: 1rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(11, 37, 56, 0.15); }
-  .panel-tab:hover, .panel-tab:focus-visible { color: var(--accent); border-color: var(--accent); }
+    z-index: 12; width: 22px; height: 64px; padding: 0; border: 1px solid #0b2538; background: #0b2538;
+    color: #fff; font-size: 1.1rem; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(11, 37, 56, 0.35); }
+  .panel-tab:hover, .panel-tab:focus-visible { background: var(--accent, #0f766e); border-color: var(--accent, #0f766e); color: #fff; }
   .panel-tab-left { left: 0; border-left: none; border-radius: 0 6px 6px 0; }
   .panel-tab-right { right: 0; border-right: none; border-radius: 6px 0 0 6px; }
   body.panel-resizing { cursor: col-resize; user-select: none; }
@@ -1409,3 +1410,6 @@ body.embed-compact.embed-captioned #embed-title { display: inline !important; }
 /* 2026-12-13: link-preview pictures (embed=1&preview=1): no buttons or links that cannot be pressed in a picture */
 body.embed-preview .maplibregl-ctrl-top-right, body.embed-preview #embed-open, body.embed-preview #hud-legend,
 body.embed-preview .hud-dotkey .mk-fold, body.embed-preview .tour-prompt { display: none !important; }
+/* 2026-12-13: the record's species name links to its species page */
+.occ-species-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin: 0.35rem 0; }
+.occ-species-head > a:first-child { color: inherit; text-decoration: underline; text-decoration-color: var(--accent, #0f766e); text-underline-offset: 3px; }
