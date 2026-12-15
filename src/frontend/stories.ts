@@ -118,8 +118,10 @@ export function setExpanded(frame: HTMLElement, on: boolean): void {
   if (on) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "btn story-close";
-    b.textContent = "✕ Close full screen";
+    b.className = "story-close";
+    b.textContent = "✕";
+    b.setAttribute("aria-label", "Close full screen");
+    b.title = "Close full screen";
     b.addEventListener("click", () => setExpanded(frame, false));
     frame.appendChild(b);
   }

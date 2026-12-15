@@ -58,10 +58,15 @@
       .story-share .share-note { font-size: 0.85rem; color: #4b5b68; margin: 0.4rem 0 0.2rem; }
       /* 2026-12-14: full screen where the browser cannot (Safari on iPhone): the frame fills the window */
       .story-frame.expanded { position: fixed; inset: 0; z-index: 1000; width: 100vw; height: 100vh; height: 100dvh;
-        aspect-ratio: auto !important; min-height: 0; margin: 0; border-radius: 0; }
+        aspect-ratio: auto !important; min-height: 0; max-height: none; margin: 0; border-radius: 0; }
+      /* 2026-12-14 (iPhone review): max-height none, else the frame keeps the page's 80vh cap and the card shows below */
       html.story-expanded, html.story-expanded body { overflow: hidden; }
-      .story-close { position: absolute; z-index: 3; left: 50%; bottom: 0.4rem; transform: translateX(-50%);
-        background: rgba(11, 37, 56, 0.9); color: #fff; border: 0; border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.85rem; }
+      /* a small round close button, bottom left, clear of the details sheet's Close and the phone's home bar; the
+         map's own shrink button (top right) closes full screen too */
+      .story-close { position: absolute; z-index: 3; left: 0.5rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+        width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center;
+        background: rgba(11, 37, 56, 0.8); color: #fff; border: 0; border-radius: 50%; font-size: 1.1rem; line-height: 1;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); cursor: pointer; }
       .story-frame.loading .story-loading { display: block; position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(11, 37, 56, 0.85); color: #fff; padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.9rem; pointer-events: none; }
       .btn { display: inline-block; background: var(--accent); color: #fff; padding: 0.6rem 1.1rem; border-radius: 6px; border: 0; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); }
       details { margin-top: 0.6rem; }
