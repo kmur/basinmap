@@ -468,6 +468,11 @@ function selectedTaxon(name: string): any {
   return suggestions.find((s: any) => s.canonicalName === name || s.scientificName === name) || null;
 }
 
+/** 2026-12-15: the signed-in user's role ("contributor", "reviewer", "admin"), or "" when nobody is signed in. */
+export function signedInRole(): string {
+  return cs.user && cs.user.role ? String(cs.user.role) : "";
+}
+
 // ---- coordinates
 export function isPickingCoordinates(): boolean {
   return cs.picking;

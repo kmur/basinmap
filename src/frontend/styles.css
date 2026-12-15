@@ -841,6 +841,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 /* Stage 15 part 2: downstream basins at risk */
 .risk-box { margin-top: 0.6rem; padding: 0.5rem; border: 1px solid #fed7aa; border-radius: 6px; background: #fff7ed; }
 .risk-box select { font-size: 0.78rem; max-width: 100%; }
+.risk-box.cm-box { background: #fffbeb; border-color: #fde68a; }
 .risk-list { margin: 0.3rem 0 0.3rem 1.1rem; padding: 0; font-size: 0.8rem; max-height: 12rem; overflow: auto; }
 .link-button { background: none; border: 0; padding: 0; color: #1d4ed8; text-decoration: underline; cursor: pointer; font: inherit; }
 .risk-legend { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.72rem; color: #475569; margin: 0.3rem 0; }

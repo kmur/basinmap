@@ -146,7 +146,7 @@ class LocalBasinmapHandler(http.server.BaseHTTPRequestHandler):
 
         if path.startswith("/api/r2/") and self.command in ("GET", "HEAD"):
             rel_path = path[len("/api/r2") :]
-            if any(rel_path.startswith(p) for p in ("/releases/", "/overlays/", "/media/", "/exports/")):
+            if any(rel_path.startswith(p) for p in ("/releases/", "/overlays/", "/media/", "/exports/", "/base/")):
                 if self._serve_r2_object(rel_path):
                     return
             self._send_json(404, {"error": "Object not found", "path": path}, "private, no-store")
@@ -425,6 +425,7 @@ class LocalBasinmapHandler(http.server.BaseHTTPRequestHandler):
             or req_path.startswith("/overlays/")
             or req_path.startswith("/media/")
             or req_path.startswith("/exports/")
+            or req_path.startswith("/base/")
         ):
             if self._serve_r2_object(req_path):
                 return

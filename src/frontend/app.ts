@@ -13,7 +13,7 @@ import {
   parsePmtilesHeaderBytes,
   resolveDataUrl,
 } from "./types.js";
-import { handleMapClickForContrib, initContributions } from "./contrib.js";
+import { handleMapClickForContrib, initContributions, signedInRole } from "./contrib.js";
 import {
   BASEMAPS,
   DEFAULT_BASEMAP,
@@ -128,6 +128,7 @@ import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
+import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
@@ -5271,7 +5272,7 @@ function collectView(withReport: boolean): ViewState {
     place: state.placeFilter ? state.placeFilter.codes : undefined,
     overlays: state.overlaySel.length ? [...state.overlaySel] : undefined,
     placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
-    trace: state.trace.kind && state.trace.kind !== "risk" && state.trace.kind !== "upsp" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
+    trace: state.trace.kind && state.trace.kind !== "risk" && state.trace.kind !== "upsp" && state.trace.kind !== "climate" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
       main: /^\d{6,12}$/.test(state.trace.main) ? state.trace.main : "" } : undefined,
   };
   if (state.selection && ["family", "genus", "species", "synonym", "common", "subspecies"].includes(state.selection.kind)) {
@@ -8761,7 +8762,7 @@ function renderSpeciesKey(): void {
   const card = getEl("species-key-card");
   const body = getEl("species-key");
   if (!state.selection && state.spread.on) setSpread(false);
-  if (!state.selection && state.trace.kind === "risk") clearTrace();
+  if (!state.selection && (state.trace.kind === "risk" || state.trace.kind === "climate")) clearTrace();
   if (!card || !body) return;
   if (!state.selection) {
     card.classList.add("hidden");
@@ -8836,7 +8837,7 @@ function renderSpeciesKey(): void {
     </div>
     <div id="spread-box"></div>
     <div id="risk-box"></div>
-    ${single ? `<div id="co-box"></div><div id="profile-box"></div>` : ""}`;
+    ${single ? `<div id="cm-box"></div><div id="co-box"></div><div id="profile-box"></div>` : ""}`;
   getEl("key-inview")?.addEventListener("change", (e: any) => {
     keyView.on = Boolean(e.target.checked);
     keyView.counts = null;
@@ -8878,6 +8879,7 @@ function renderSpeciesKey(): void {
   }));
   renderSpreadBox();
   renderRiskBox();
+  renderClimateBox(single);
   if (single) void renderCoBox(single);
   if (single) void renderProfileBox(single);
   if (single) void loadSpeciesPhotos(single);
@@ -9076,6 +9078,153 @@ function riskResultHtml(): string {
       <button type="button" class="btn btn-small btn-ghost" id="risk-csv">Download CSV</button>
       <button type="button" class="btn btn-small btn-ghost" id="risk-clear">Clear</button></div>
     <p class="muted-note">${escapeHtml(RISK_ABOUT)} Shown on ${escapeHtml(levelLabel(Number(state.trace.level)).toLowerCase())}.</p>`;
+}
+
+// --- 2026-12-15: basins with a similar climate (climatematch.ts) ---------------------------------------------
+
+const cm: any = { url: "", table: null, loading: null, key: "", basis: "native", min: 8, res: null, rows: [], label: "", error: "" };
+
+function climateAvailable(): any {
+  const layers: any = state.manifest ? state.manifest.layers : null;
+  const sb = layers ? layers.species_basins : null;
+  if (!sb || Number(sb.level) !== 6) return null; // the climate table is level 6
+  return { level: "06" };
+}
+
+function climateUrl(): string {
+  const base = manifestBase(state.manifest);
+  return resolveDataUrl(state.publicDataUrl, `/base/${base ? base.id : DEFAULT_BASE}/${CLIMATE_PATH}`);
+}
+
+async function ensureClimateTable(): Promise<any> {
+  const url = climateUrl();
+  if (cm.table && cm.url === url) return cm.table;
+  if (!cm.loading || cm.url !== url) {
+    cm.url = url;
+    cm.loading = fetchJsonWithTimeout(url, 60000).then((doc: any) => (cm.table = parseClimate(doc)));
+  }
+  return cm.loading;
+}
+
+/** Sensitive species: the list of unrecorded basins with a suitable climate is for signed-in reviewers only (AGENTS.md). */
+function climateHidden(key: any): boolean {
+  if (!sensitiveInfo(state.sensitive, key)) return false;
+  const role = signedInRole();
+  return role !== "reviewer" && role !== "admin";
+}
+
+function climateTitle(key: any): string {
+  const intro = (state.spread.doc && state.spread.doc.species ? state.spread.doc.species[String(key)] || [] : []).some((r: any) => Number(r[3]) > 0);
+  const griis = state.griis && state.griis.species && state.griis.species[String(key)];
+  return intro || griis || /invasive/i.test(String((state.dataset as any)?.theme || "")) ? "Climate match for invasion screening" : "Basins with a similar climate";
+}
+
+function renderClimateBox(single: any): void {
+  const box = getEl("cm-box");
+  if (state.trace.kind === "climate" && (!single || String(single.key) !== cm.key)) { cm.res = null; clearTrace(); }
+  if (!box || !single) return;
+  if (!climateAvailable()) { box.innerHTML = ""; return; }
+  if (climateHidden(single.key)) {
+    box.innerHTML = `<div class="risk-box cm-box"><strong>${escapeHtml(climateTitle(single.key))}</strong>
+      <p class="muted-note">Not shown for sensitive species: a list of places with the right climate could point collectors to new sites. Signed-in reviewers can see it.</p></div>`;
+    return;
+  }
+  const on = state.trace.kind === "climate" && cm.res && cm.key === String(single.key);
+  box.innerHTML = `<div class="risk-box cm-box">
+      <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>
+        <select id="cm-basis" aria-label="Climate from">
+          <option value="native"${cm.basis !== "all" ? " selected" : ""}>from basins with no record stated as introduced</option>
+          <option value="all"${cm.basis === "all" ? " selected" : ""}>from every basin with records</option>
+        </select>
+        <select id="cm-min" aria-label="Lowest score shown">
+          ${[9, 8, 7, 6].map((v) => `<option value="${v}"${cm.min === v ? " selected" : ""}>score ${v} or more</option>`).join("")}
+        </select></div>
+      ${cm.error ? `<p class="muted-note">${escapeHtml(cm.error)}</p>` : on ? climateResultHtml() : `<p class="muted-note">Scores every river basin in the world by how close its air temperature and rainfall through the year are to the basins where it has been recorded, and colours the ones with no record yet.</p>`}
+    </div>`;
+  getEl("cm-run")?.addEventListener("click", () => {
+    cm.basis = String((getEl("cm-basis") as any)?.value || "native");
+    cm.min = Number((getEl("cm-min") as any)?.value || 8);
+    void runClimateMatch(single);
+  });
+  getEl("cm-clear")?.addEventListener("click", () => { cm.res = null; clearTrace(); renderClimateBox(single); });
+  getEl("cm-zoom")?.addEventListener("click", () => zoomToClimate());
+  getEl("cm-csv")?.addEventListener("click", () => {
+    const net = state.networks["06"] ? state.networks["06"].net : null;
+    const csv = matchCsv(cm.rows, cm.label, (id) => {
+      const b = net ? net.byId.get(id) : null;
+      return b ? [b.lon, b.lat] : null;
+    });
+    downloadBlob(new Blob([csv], { type: "text/csv" }), `climate-match-${String(cm.label).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.csv`);
+  });
+  box.querySelectorAll("[data-cm-basin]").forEach((el: any) => el.addEventListener("click", () => {
+    const net = state.networks["06"] ? state.networks["06"].net : null;
+    const b = net ? net.byId.get(String(el.dataset.cmBasin)) : null;
+    const map = state.mapInstance;
+    if (!b || !map) return;
+    map.flyTo({ center: [b.lon, b.lat], zoom: Math.max(map.getZoom(), 6.5) });
+    map.once("moveend", () => { void openBasinAt(b.lon, b.lat); });
+  }));
+}
+
+async function runClimateMatch(single: any): Promise<void> {
+  const av = climateAvailable();
+  const box = getEl("cm-box");
+  if (!av || !single) return;
+  cm.error = "";
+  if (box) box.innerHTML = `<div class="risk-box cm-box"><p class="muted-note">Loading the climate of every basin (about 2 MB) and its basins…</p></div>`;
+  try {
+    const [table, doc] = await Promise.all([ensureClimateTable(), ensureSpeciesBasins(), loadNetwork(av.level, "").catch(() => null)]);
+    if (box) box.innerHTML = `<div class="risk-box cm-box"><p class="muted-note">Comparing ${escapeHtml(table.ids.length.toLocaleString("en-US"))} basins…</p></div>`;
+    await new Promise((r) => setTimeout(r, 30));
+    const rows: any[] = doc && doc.species ? doc.species[String(single.key)] || [] : [];
+    const src = sourceBasins(rows, cm.basis);
+    if (!src.ids.length && cm.basis !== "all") throw new Error("Every basin with records has records stated as introduced; choose every basin with records.");
+    cm.res = climateMatch(table, src.ids, src.recorded, src.left);
+    cm.rows = matchRows(table, cm.res, cm.min);
+    cm.key = String(single.key);
+    cm.label = String(single.name || state.selection?.label || single.key);
+    const layer = matchLayer(cm.res, cm.rows);
+    state.trace = { kind: "climate", level: av.level, id: "", main: "", ids: layer.ids, depth: null,
+      summary: matchSummary(cm.res, cm.rows, cm.min, cm.basis), color: layer.color };
+  } catch (err: any) {
+    cm.res = null;
+    cm.error = /404|not found/i.test(String(err?.message || err)) ? "The climate table is not published yet for this map's basins." : `Could not work this out: ${err?.message || err}`;
+    renderClimateBox(single);
+    return;
+  }
+  applyTraceLayers();
+  renderClimateBox(single);
+}
+
+function climateResultHtml(): string {
+  const res = cm.res;
+  if (!res) return "";
+  const top = cm.rows.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-cm-basin="${escapeHtml(r.id)}">Basin ${escapeHtml(r.id)}</button>
+      <span class="muted">${escapeHtml(regionOf(r.id))} · score ${escapeHtml(r.score)}</span></li>`).join("");
+  const regions = regionCounts(cm.rows).slice(0, 6).map((g) => `${escapeHtml(g.region)} ${escapeHtml(g.n.toLocaleString("en-US"))}`).join(" · ");
+  const left: string[] = [];
+  if (res.left.introduced) left.push(`${res.left.introduced} with records stated as introduced`);
+  if (res.left.single) left.push(`${res.left.single} with a single record`);
+  if (res.left.noClimate) left.push(`${res.left.noClimate} without climate values`);
+  return `<p class="muted-note risk-summary">${escapeHtml(state.trace.summary)}${left.length ? ` Left out: ${escapeHtml(left.join(", "))}.` : ""}</p>
+    ${res.sources.length && res.sources.length < 5 ? `<p class="muted-note">Only ${escapeHtml(res.sources.length)} basin${res.sources.length === 1 ? "" : "s"}: its real range of climates is probably wider.</p>` : ""}
+    ${regions ? `<p class="muted-note">By region: ${regions}</p>` : ""}
+    ${top ? `<ol class="risk-list">${top}</ol>${cm.rows.length > 12 ? `<p class="muted-note">…and ${escapeHtml((cm.rows.length - 12).toLocaleString("en-US"))} more in the CSV.</p>` : ""}` : ""}
+    <div class="legend-bands risk-legend"><span><i style="background:${SOURCE_COLOR}"></i>its climate from</span><span><i style="background:${RECORDED_COLOR}"></i>other basins with records</span>
+      <span><i style="background:${SCORE_COLORS[10]}"></i>10</span><span><i style="background:${SCORE_COLORS[8]}"></i>8</span><span><i style="background:${SCORE_COLORS[6]}"></i>6</span></div>
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="cm-zoom">Zoom to the best matches</button>
+      <button type="button" class="btn btn-small btn-ghost" id="cm-csv">Download CSV</button>
+      <button type="button" class="btn btn-small btn-ghost" id="cm-clear">Clear</button></div>
+    <p class="muted-note">${escapeHtml(MATCH_ABOUT)} Shown on ${escapeHtml(levelLabel(6).toLowerCase())}.</p>`;
+}
+
+function zoomToClimate(): void {
+  const net = state.networks["06"] ? state.networks["06"].net : null;
+  const map = state.mapInstance;
+  if (!net || !map) return;
+  const ids = [...cm.res.sources, ...cm.rows.slice(0, 200).map((r: any) => r.id)];
+  const b = traceBounds(net, ids);
+  if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, maxZoom: 8, duration: 600 });
 }
 
 // --- Stage 18 part 4: "introduced?" for submissions outside a species' known basins -------------

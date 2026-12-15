@@ -6,8 +6,13 @@ name: Build shared base
 #
 # Run it first with "islands_only" ticked: it builds nothing and reports how many islands HydroBASINS leaves out
 # at each minimum size, so island_min_km2 can be chosen before the full build.
+#
+# 2026-12-15: "addon" = climate builds only the climate table (addons/climate_l06.json, about 2 MB, for the
+# species page's "Basins with a similar climate") for a base that is already published, and uploads it to the
+# bucket chosen in addon_target. It adds one new key; nothing of the base changes. Run it for staging, check, then
+# production. The other inputs (islands_only, publish) are ignored then.
 
-run-name: "base ${{ inputs.base_id }}${{ inputs.islands_only && ' (islands report only)' || '' }}${{ !inputs.publish && !inputs.islands_only && ' (not published)' || '' }}"
+run-name: "base ${{ inputs.base_id }}${{ inputs.addon != 'none' && format(' (addon {0} to {1})', inputs.addon, inputs.addon_target) || '' }}${{ inputs.addon == 'none' && inputs.islands_only && ' (islands report only)' || '' }}${{ inputs.addon == 'none' && !inputs.publish && !inputs.islands_only && ' (not published)' || '' }}"
 
 on:
   workflow_dispatch:
@@ -27,6 +32,16 @@ on:
         description: "Upload to the staging bucket (base/<id>/)"
         type: boolean
         default: true
+      addon:
+        description: "Only build an addon for an already published base (none = build the whole base)"
+        type: choice
+        options: [none, climate]
+        default: none
+      addon_target:
+        description: "Where the addon goes (the base must already be there)"
+        type: choice
+        options: [staging, production]
+        default: staging
 
 concurrency:
   group: build-base
@@ -66,7 +81,7 @@ jobs:
       - name: Check the base id
         run: |
           echo "$BASE_ID" | grep -Eq '^[a-z0-9][a-z0-9.-]{2,60}$' || { echo "::error::bad base id '$BASE_ID'"; exit 1; }
-          if [ "${{ inputs.islands_only }}" != "true" ] && [ "${{ inputs.publish }}" = "true" ]; then
+          if [ "${{ inputs.addon }}" = "none" ] && [ "${{ inputs.islands_only }}" != "true" ] && [ "${{ inputs.publish }}" = "true" ]; then
             if npx wrangler r2 object get "$BUCKET/base/$BASE_ID/base_manifest.json" --remote --file /tmp/existing.json >/dev/null 2>&1; then
               echo "::error::base/$BASE_ID already exists in $BUCKET (a base is immutable; choose a new id)"
               exit 1
@@ -78,6 +93,7 @@ jobs:
 
       # The same cache keys as the main map's build (all regions, level 6 plus 3 and 8), so the files are reused.
       - name: Cache HydroBASINS
+        if: ${{ inputs.addon == 'none' }}
         uses: actions/cache@v4
         with:
           path: data-pipeline/work/hydrobasins
@@ -86,6 +102,7 @@ jobs:
             hydrobasins-v1c-all-
 
       - name: Fetch HydroBASINS (levels 3, 6 and 8, all regions)
+        if: ${{ inputs.addon == 'none' }}
         run: |
           for L in 6 3 8; do
             python3 data-pipeline/ingest_gbif_download.py --workdir "$WORK" fetch-hydrobasins --region all --level "$L"
@@ -94,14 +111,14 @@ jobs:
 
       - name: Cache the BasinATLAS extracts
         id: atlas_cache
-        if: ${{ !inputs.islands_only }}
+        if: ${{ !inputs.islands_only || inputs.addon != 'none' }}
         uses: actions/cache@v4
         with:
           path: data-pipeline/work/hydroatlas
           key: basinatlas-v10-lev6-extra-3 8-${{ hashFiles('data-pipeline/hydroatlas.py') }}
 
       - name: Fetch and extract BasinATLAS (4.3 GB)
-        if: ${{ !inputs.islands_only && steps.atlas_cache.outputs.cache-hit != 'true' }}
+        if: ${{ (!inputs.islands_only || inputs.addon != 'none') && steps.atlas_cache.outputs.cache-hit != 'true' }}
         run: |
           python3 data-pipeline/hydroatlas.py fetch --workdir "$WORK/hydroatlas"
           python3 data-pipeline/hydroatlas.py extract --source "$WORK/hydroatlas/BasinATLAS_Data_v10_shp.zip" \
@@ -110,12 +127,14 @@ jobs:
           ls -l "$WORK/hydroatlas"
 
       - name: Cache the GSHHG shoreline
+        if: ${{ inputs.addon == 'none' }}
         uses: actions/cache@v4
         with:
           path: data-pipeline/work/gshhg
           key: gshhg-shp-2.3.7
 
       - name: Fetch the GSHHG shoreline (islands need it)
+        if: ${{ inputs.addon == 'none' }}
         run: |
           mkdir -p "$WORK/gshhg"
           ZIP="$WORK/gshhg/gshhg-shp-2.3.7.zip"
@@ -132,6 +151,7 @@ jobs:
           sha256sum "$ZIP"
 
       - name: Build the base
+        if: ${{ inputs.addon == 'none' }}
         run: |
           MODE=()
           [ "${{ inputs.islands_only }}" = "true" ] && MODE=(--islands-only)
@@ -160,7 +180,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish to staging (base/${{ inputs.base_id }}/)
-        if: ${{ inputs.publish && !inputs.islands_only }}
+        if: ${{ inputs.addon == 'none' && inputs.publish && !inputs.islands_only }}
         run: |
           if [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ]; then
             python3 data-pipeline/base_build.py publish --root build-base --base-id "$BASE_ID" --bucket "$BUCKET" --mode s3 --jobs 32
@@ -169,3 +189,18 @@ jobs:
             python3 data-pipeline/base_build.py publish --root build-base --base-id "$BASE_ID" --bucket "$BUCKET" --mode wrangler --jobs 12
           fi
           echo "Published base/$BASE_ID/ to $BUCKET" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Climate table addon (addons/climate_l06.json) to ${{ inputs.addon_target }}
+        if: ${{ inputs.addon == 'climate' }}
+        run: |
+          [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "::error::R2 S3 keys are needed"; exit 1; }
+          TARGET=basinmap-public-data-staging
+          [ "${{ inputs.addon_target }}" = "production" ] && TARGET=basinmap-public-data
+          python3 data-pipeline/base_build.py climate --basinatlas-dir "$WORK/hydroatlas" --base-id "$BASE_ID" \
+            --output-root build-base | tee /tmp/climate.json
+          python3 data-pipeline/base_build.py publish-addons --root build-base --base-id "$BASE_ID" --bucket "$TARGET" \
+            | tee /tmp/addons.json
+          {
+            echo "## Climate table for base $BASE_ID in $TARGET"
+            python3 -c "import json,sys; c=json.load(open(sys.argv[1])); a=json.load(open(sys.argv[2])); print(f\"{c['basins']:,} basins, {c['bytes']/1e6:.1f} MB; uploaded: {', '.join(a['to_upload']) or 'nothing (already there)'}\")" /tmp/climate.json /tmp/addons.json
+          } >> "$GITHUB_STEP_SUMMARY"

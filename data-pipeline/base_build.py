@@ -42,6 +42,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import climate_table as climate_mod  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
 from basin_levels import DEFAULT_LEVEL_ZOOMS, build_level_outputs, load_level, write_shards  # noqa: E402
 from hydroatlas import load_attributes as load_basinatlas, tile_monthly_spec  # noqa: E402
@@ -226,6 +227,11 @@ def build_base(
             del feats
         del out
 
+    addons: Dict[str, Any] = {}
+    if PRIMARY_LEVEL in atlas_by_level:
+        climate = write_climate_addon(staging, atlas_by_level[PRIMARY_LEVEL], base_id)
+        addons["climate"] = {**climate, "path": f"{url_prefix}/{climate_mod.ADDON_PATH}"}
+
     sources = {p.name: {"sha256": sha256_file(p), "bytes": p.stat().st_size}
                for paths in hydrobasins.values() for p in paths}
     manifest = {
@@ -238,6 +244,7 @@ def build_base(
         "islands": island_doc,
         "tile_monthly": tile_monthly_spec() if atlas_by_level else None,
         "basin_fields": BASIN_SCALAR_FIELDS,
+        "addons": addons,
         "sources": {"hydrobasins": sources,
                     "basinatlas": sorted(f"basinatlas_lev{l:02d}.json" for l in atlas_by_level),
                     "hydrobasins_citation": ("Lehner, B., Grill G. (2013): Global river hydrography and network routing: "
@@ -258,6 +265,69 @@ def build_base(
                "seconds": round(time.time() - t0, 1)}
     log(json.dumps(summary))
     return summary
+
+
+# --- addons (2026-12-15) ------------------------------------------------------------------------------------------
+# Files added to a base after it was published, under base/<id>/addons/. A base stays immutable: an addon is a new
+# key, never a changed one, and publishing one refuses a key that is already there with other content.
+
+def write_climate_addon(base_dir: Path, atlas: Dict[str, Any], base_id: str) -> Dict[str, Any]:
+    """addons/climate_l06.json from the level 6 BasinATLAS extract; returns {basins, bytes, sha256}."""
+    from build_release import sha256_file
+    doc = climate_mod.climate_table(atlas, base_id)
+    out = Path(base_dir) / climate_mod.ADDON_PATH
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(doc, separators=(",", ":")) + "\n", "utf-8")
+    return {"level": climate_mod.LEVEL, "basins": doc["basins"], "bytes": out.stat().st_size, "sha256": sha256_file(out)}
+
+
+def build_climate_addon(basinatlas_dir: Path, base_id: str, output_root: Path) -> Dict[str, Any]:
+    """The climate table for an existing base: written to <output-root>/base/<id>/addons/ (nothing else)."""
+    import re
+    if not re.match(BASE_ID_RE, base_id):
+        raise ValueError(f"bad base id {base_id!r}")
+    f = Path(basinatlas_dir) / f"basinatlas_lev{PRIMARY_LEVEL:02d}.json"
+    if not f.exists():
+        raise FileNotFoundError(f"missing {f}")
+    info = write_climate_addon(Path(output_root) / "base" / base_id, load_basinatlas(f), base_id)
+    log(f"climate table: {info['basins']:,} basins, {info['bytes'] / 1e6:.1f} MB")
+    return {"base_id": base_id, "addon": climate_mod.ADDON_PATH, **info}
+
+
+def addon_plan(root: Path, base_id: str, existing: Dict[str, int]) -> List[Dict[str, Any]]:
+    """The base's addon files to upload. ``existing``: key -> size already in the bucket under base/<id>/.
+    Refuses when the bucket has no finished base of that id, or holds an addon key with a different size."""
+    manifest = f"base/{base_id}/base_manifest.json"
+    if manifest not in existing:
+        raise ValueError(f"{manifest} is not in the bucket: publish or copy the base there first")
+    folder = Path(root) / "base" / base_id / "addons"
+    files = sorted(p for p in folder.rglob("*") if p.is_file() and not p.name.startswith(".")) if folder.exists() else []
+    if not files:
+        raise FileNotFoundError(f"no addon files in {folder}")
+    plan: List[Dict[str, Any]] = []
+    for p in files:
+        key = p.relative_to(root).as_posix()
+        size = p.stat().st_size
+        if key in existing:
+            if existing[key] != size:
+                raise ValueError(f"{key} is already in the bucket with other content (a base is immutable)")
+            continue
+        plan.append({"key": key, "local_path": str(p), "bytes": size})
+    return plan
+
+
+def publish_addons(root: Path, base_id: str, bucket: str, client: Any, dry_run: bool = False) -> Dict[str, Any]:
+    from publish_release import IMMUTABLE_CACHE_CONTROL
+    plan = addon_plan(root, base_id, list_keys(client, bucket, f"base/{base_id}/"))
+    out = {"base_id": base_id, "bucket": bucket, "to_upload": [i["key"] for i in plan]}
+    if dry_run:
+        return {**out, "dry_run": True}
+    for i in plan:
+        with open(i["local_path"], "rb") as fh:
+            client.put_object(Bucket=bucket, Key=i["key"], Body=fh.read(), CacheControl=IMMUTABLE_CACHE_CONTROL,
+                              ContentType="application/json")
+        log(f"[addons] {i['key']} ({i['bytes']:,} bytes) -> {bucket}")
+    return out
 
 
 # --- publish ------------------------------------------------------------------------------------------------------
@@ -417,7 +487,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     c.add_argument("--to-bucket", required=True)
     c.add_argument("--jobs", type=int, default=32)
     c.add_argument("--dry-run", action="store_true")
+    k = sub.add_parser("climate", help="Write the climate table addon for an existing base (addons/climate_l06.json)")
+    k.add_argument("--basinatlas-dir", type=Path, required=True)
+    k.add_argument("--base-id", required=True)
+    k.add_argument("--output-root", type=Path, default=Path("build-base"))
+    a = sub.add_parser("publish-addons", help="Upload a base's addons/ files to a bucket that already has the base")
+    a.add_argument("--root", type=Path, default=Path("build-base"))
+    a.add_argument("--base-id", required=True)
+    a.add_argument("--bucket", required=True)
+    a.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "climate":
+        print(json.dumps(build_climate_addon(args.basinatlas_dir, args.base_id, args.output_root), indent=1))
+        return 0
+    if args.cmd == "publish-addons":
+        import publish_release as pub
+        print(json.dumps(publish_addons(args.root, args.base_id, args.bucket, pub.r2_s3_client(jobs=4),
+                                        dry_run=args.dry_run), indent=1))
+        return 0
     if args.cmd == "copy":
         import publish_release as pub
         out = copy_base(args.base_id, args.from_bucket, args.to_bucket, pub.r2_s3_client(jobs=args.jobs),
