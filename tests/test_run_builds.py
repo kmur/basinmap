@@ -209,3 +209,32 @@ class TestSharedBase(unittest.TestCase):
     def test_base_needs_new(self):
         with self.assertRaises(SystemExit):
             rb.main(["--base", "hb-v1c-ha-v10-1", "--dry-run"])
+
+
+class TestRerunAfterAStop(unittest.TestCase):
+    """2026-12-14: running the same --new queue again skips what an earlier run finished."""
+
+    def test_skip_built(self):
+        rows = rb.new_map_rows(["catostomidae", "gasterosteidae", "esociformes"], base_id="hb-v1c-ha-v10-1")
+        live = {"catostomidae": "v0.1.0-catostomidae"}
+        out = rb.skip_built(rows, live, lambda v: v == "v0.1.0-gasterosteidae", say=lambda s: None)
+        self.assertEqual([r["dataset"] for r in out], ["gasterosteidae", "esociformes"])
+        self.assertTrue(out[0].get("skip_build"))
+        self.assertFalse(out[1].get("skip_build"))
+
+    def test_an_already_built_map_is_only_switched(self):
+        calls = []
+
+        def run(args):
+            calls.append(args)
+            if args[:2] == ["run", "list"]:
+                dispatched = any(a[:2] == ["workflow", "run"] for a in calls)
+                return json.dumps([{"databaseId": 5, "displayTitle": "switch gasterosteidae v0.1.0-gasterosteidae on staging", "status": "queued"}]) if dispatched else "[]"
+            if args[:2] == ["run", "view"]:
+                return json.dumps({"status": "completed", "conclusion": "success"})
+            return ""
+        rows = rb.new_map_rows(["gasterosteidae"])
+        rows[0]["skip_build"] = True
+        self.assertEqual(rb.run_all(rows, run=run, poll=0, wait=lambda s: None, say=lambda s: None), 0)
+        started = [a for a in calls if a[:2] == ["workflow", "run"]]
+        self.assertEqual([a[2] for a in started], ["switch-release.yml"], "no second build, only the switch")

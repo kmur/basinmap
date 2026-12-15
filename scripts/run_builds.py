@@ -249,6 +249,30 @@ def drop_already_there(rows: List[Dict[str, Any]], live: Dict[str, str], say: Ca
     return keep
 
 
+def data_root(site: str, get: Callable[[str], Any] = pp.fetch_json) -> str:
+    site = site.rstrip("/")
+    pub = str(get(site + "/api/config").get("public_data_url") or "/api/r2").rstrip("/")
+    return pub if pub.startswith("http") else site + pub
+
+
+def skip_built(rows: List[Dict[str, Any]], live: Dict[str, str], built: Callable[[str], bool],
+               say: Callable[[str], None] = print) -> List[Dict[str, Any]]:
+    """2026-12-14: a queue run again after it stopped part way: new maps already live at their version are left out;
+    one whose release is built but not yet live only gets its Switch live release (a release is immutable, so
+    building it again would fail)."""
+    keep = []
+    for r in rows:
+        v = r["inputs"]["version"]
+        if live.get(r["dataset"]) == v:
+            say(f"  {r['dataset']:20} {v:30} already built and live: left out")
+            continue
+        if built(v):
+            r["skip_build"] = True
+            r["switch"] = True
+        keep.append(r)
+    return keep
+
+
 def run_all(rows: List[Dict[str, Any]], run: Runner = gh, poll: float = 60, wait: Callable[[float], None] = time.sleep,
             say: Callable[[str], None] = print, queues: Callable[[], List[int]] = lambda: []) -> int:
     target = rows[0]["inputs"]["target"] if rows else ""
@@ -265,13 +289,17 @@ def run_all(rows: List[Dict[str, Any]], run: Runner = gh, poll: float = 60, wait
     for n, r in enumerate(rows, 1):
         i = r["inputs"]
         title = run_title(i)
-        say(f"\n[{n}/{len(rows)}] {datetime.now().strftime('%H:%M')}  starting {title}")
-        before = run_ids(run)
-        run(dispatch_args(i))
-        run_id = find_run(run, title, before, wait=wait)
-        say(f"      run {run_id}: https://github.com/kmur/basinmap/actions/runs/{run_id}")
-        conclusion = wait_for(run, run_id, poll, wait, say)
-        say(f"      {datetime.now().strftime('%H:%M')}  {title}: {conclusion}")
+        if r.get("skip_build"):  # built by an earlier run; only the switch is left
+            say(f"\n[{n}/{len(rows)}] {datetime.now().strftime('%H:%M')}  {i['version']} is already built: switching it live")
+            conclusion = "success"
+        else:
+            say(f"\n[{n}/{len(rows)}] {datetime.now().strftime('%H:%M')}  starting {title}")
+            before = run_ids(run)
+            run(dispatch_args(i))
+            run_id = find_run(run, title, before, wait=wait)
+            say(f"      run {run_id}: https://github.com/kmur/basinmap/actions/runs/{run_id}")
+            conclusion = wait_for(run, run_id, poll, wait, say)
+            say(f"      {datetime.now().strftime('%H:%M')}  {title}: {conclusion}")
         if conclusion == "success" and r.get("switch"):
             conclusion = switch_live(run, i, poll, wait, say)
             say(f"      {datetime.now().strftime('%H:%M')}  {r['dataset']} live on {i['target']}: {conclusion}")
@@ -298,6 +326,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         ap.error("--base goes with --new (production builds take the base from the staging release)")
     if args.new:
         rows = new_map_rows([x.strip() for x in args.new.split(",") if x.strip()], base_id=args.base)
+        root = data_root(args.site)
+
+        def built(version: str) -> bool:
+            try:
+                pp.fetch_json(f"{root}/releases/{version}/release_manifest.json")
+                return True
+            except Exception:
+                return False
+        rows = skip_built(rows, site_versions(args.site), built)
     else:
         rows = order(pp.plan(args.site, args.dataset, [s for s in args.skip.split(",") if s], rebuild=args.rebuild), args.dataset)
         if not args.rebuild:  # production: maps new to basinmap.org also need their switch there
@@ -310,7 +347,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     kind = "New maps on staging" if args.new else "Staging rebuilds" if args.rebuild else "Production builds"
     print(kind + ", one after another:")
     for r in rows:
-        if r.get("switch") and not r["inputs"].get("download_key"):
+        if r.get("skip_build"):
+            print(f"  {r['dataset']:20} {r['inputs']['version']:30} already built: Switch live release only")
+        elif r.get("switch") and not r["inputs"].get("download_key"):
             on = f" on base {r['inputs']['base_id']}" if r["inputs"].get("base_id") else ""
             print(f"  {r['dataset']:20} {r['inputs']['version']:30} new GBIF download{on}, then Switch live release")
         elif r.get("switch"):
