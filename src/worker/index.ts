@@ -927,6 +927,32 @@ async function publicationAdmin(request: Request, env: Env, db: D1Database, acti
   return jsonResponse({ runs: runs.results, exports: exportsRes.results }, 200);
 }
 
+/** 2026-12-15: security headers on every response over https: browsers keep to https for basinmap.org and its
+ * subdomains (HSTS, six months; no preload), files are read as the type they are sent as, and other sites see only
+ * our origin as the referrer. No frame restriction: the maps are embedded on other sites. Headers a response already
+ * sets are kept. */
+export const SECURITY_HEADERS: Record<string, string> = {
+  "Strict-Transport-Security": "max-age=15552000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
+export function withSecurityHeaders(res: Response, url: URL): Response {
+  if (url.protocol !== "https:" || res.status === 101) return res;
+  const apply = (h: Headers) => {
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!h.has(k)) h.set(k, v);
+  };
+  try {
+    apply(res.headers);
+    return res;
+  } catch (_err) {
+    // a response from the asset store or Response.redirect has fixed headers: copy it
+    const copy = new Response(res.body, { status: res.status, statusText: res.statusText, headers: new Headers(res.headers) });
+    apply(copy.headers);
+    return copy;
+  }
+}
+
 export default {
   /** Cron trigger (wrangler.jsonc `triggers.crons`): quiet-hours publication pipeline. */
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -934,6 +960,12 @@ export default {
   },
 
   async fetch(request: Request, env: Env): Promise<Response> {
+    return withSecurityHeaders(await routeRequest(request, env), new URL(request.url));
+  },
+};
+
+// The routes (the former fetch handler, unchanged; its body keeps its indentation)
+async function routeRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -1044,5 +1076,4 @@ export default {
     }
 
     return jsonResponse({ error: "Not found", path: pathname }, 404);
-  },
-};
+}

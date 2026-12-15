@@ -813,3 +813,19 @@ test("a shared story's address has the story's own link preview; unknown ones ge
   const other = await (await call(env, "/stories/no-such-story")).text();
   assert.match(other, /<title>Stories: basinmap.org<\/title>/);
 });
+
+test("2026-12-15: security headers on https responses (HSTS, nosniff, referrer policy), none over http", async () => {
+  const env = makeEnv();
+  const api = await call(env, "/api/health");
+  assert.equal(api.headers.get("strict-transport-security"), "max-age=15552000; includeSubDomains");
+  assert.equal(api.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(api.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.equal(api.headers.get("x-frame-options"), null, "maps are embedded on other sites");
+  // a page from the asset store (fixed headers) gets them too
+  const asset = await worker.fetch(new Request(`${ORIGIN}/stories.html`), env);
+  assert.equal(asset.headers.get("strict-transport-security"), "max-age=15552000; includeSubDomains");
+  assert.equal(asset.headers.get("content-type"), "text/html");
+  // local development over http: none
+  const local = await worker.fetch(new Request("http://127.0.0.1:8787/api/health"), env);
+  assert.equal(local.headers.get("strict-transport-security"), null);
+});

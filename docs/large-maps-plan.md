@@ -166,3 +166,36 @@ tag each segment with the coarsest level it separates (3, 6 or 8; coastlines and
 it as one line layer (`borders`), and let the site style it by that tag (Level 3 bold, 6 medium, 8 light). Lines then
 always coincide, the parent-outline layers go, and the border tiles are small (each edge stored once). Build and
 measure it together with the deeper Level 8 tiles, in a test base first.
+
+## Roadmap: after the fishes (owner, 2026-12-15)
+
+Start once the fish families above are done (small families, freshwater-species-only maps, Salmonidae, Cyprinidae).
+
+### Clawed frogs and Surinam toads (Pipidae)
+
+- One family map, theme Amphibians: Catalogue of Life ID `625NM` (Pipidae Gray, 1825; order Anura), about 40
+  species: Pipa in the Amazon, Orinoco, Guiana and coastal Brazilian rivers; Xenopus, Hymenochirus and
+  Pseudhymenochirus in sub-Saharan Africa. Fully aquatic frogs that spread along rivers and floodplains, so their
+  ranges follow watersheds as fishes' do.
+- Definition `data-pipeline/datasets/pipidae.json`, title "Clawed frogs and Surinam toads (Pipidae)", usual
+  settings (offshore 10 km, land snap 2 km), built on the shared base. Small and quick.
+- Notes from the evaluation: introduced Xenopus laevis records are told apart by their publishers' statements and
+  the far-records check, not by GRIIS (country-level only, never marks a basin); public GBIF records stay mapped;
+  threatened Xenopus get the Sensitive badge automatically from IUCN; laboratory and pet-trade records are expected
+  and are flagged, not removed.
+
+### Story: the African clawed frog (Xenopus laevis)
+
+- Group "Where did it come from?". Draft outline (to write once the Pipidae map is live, checking each fact and
+  record against the map and sources first):
+  1. Native range: Xenopus laevis across southern Africa's basins, coloured by annual air temperature.
+  2. Why it travelled: from the 1930s it was shipped worldwide for pregnancy testing and later as a laboratory
+     animal, then through the pet trade; released and escaped frogs founded wild populations.
+  3. Established populations: California, central Chile, western France and other places (step to each with
+     records stated as introduced).
+  4. Climate match from its native region (climatematch.ts): Mediterranean-climate regions score high, which is
+     where it established.
+  5. Why it matters: a predator and competitor of native amphibians, and a carrier of the chytrid fungus
+     (Batrachochytrium dendrobatidis) that has driven amphibian declines worldwide.
+  6. Hand over: Downstream basins at risk from the introduced records, and the record filters to show only stated
+     introductions.
