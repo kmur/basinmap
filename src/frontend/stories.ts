@@ -4,7 +4,9 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
-import { STORY_GROUPS, storyById, storyFullUrl, storyHeadline, storyPlayUrl, storyReaderText } from "./storydata.ts";
+import { STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl, storyReaderText,
+  storyShareUrl } from "./storydata.ts";
+import { embedCode, wordpressShortcode } from "./embed.ts";
 
 function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -23,7 +25,8 @@ export function storiesHtml(): string {
           <button type="button" class="btn play">▶ Play the story</button>
         </div>
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
-        <p class="story-links"><a href="${esc(storyFullUrl(ex.view))}">Open on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+        <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share</button> · <a href="${esc(storyFullUrl(ex.view))}">Open on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+        <div class="story-share" hidden></div>
       </article>`;
     }).join("");
     return `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${cards}</section>`;
@@ -44,6 +47,66 @@ function play(frame: HTMLElement): void {
   frame.innerHTML = `<span class="story-loading" role="status">Loading the map…</span><iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
   setTimeout(() => frame.classList.remove("loading"), 12000);
   watchOutOfView(frame);
+}
+
+/** 2026-12-14: the Share panel under a story: its link (copy, or the phone's share sheet), an email, and code to
+ * embed it with its own tour. */
+export function shareHtml(id: string, origin: string): string {
+  const ex = storyById(id);
+  if (!ex) return "";
+  const head = storyHeadline(id);
+  const lede = (STORY_GROUPS.flatMap((g) => g.stories).find((x) => x.id === id) || { lede: "" }).lede;
+  const url = storyShareUrl(origin, id);
+  const view = `${String(origin).replace(/\/+$/, "")}${storyEmbedView(ex.view, id)}`;
+  const code = embedCode(view, ex.name || head, "responsive", 520);
+  const wp = wordpressShortcode(view, ex.name || head, "responsive", 520);
+  return `<p class="share-row"><label>Link <input type="text" readonly value="${esc(url)}" /></label>
+      <button type="button" class="btn btn-small" data-copy="${esc(url)}">Copy link</button>
+      <a class="btn btn-small" href="${esc(storyMailto(head, lede, url))}">Email</a>
+      <button type="button" class="btn btn-small native-share" hidden>Share…</button></p>
+    <p class="share-note">The link opens this story and plays it; shared, it shows the story's own title and picture.</p>
+    <details><summary>Embed it on a website</summary>
+      <p class="share-note">Plays this story's own tour. Any website (HTML):</p>
+      <textarea readonly rows="4">${esc(code)}</textarea>
+      <button type="button" class="btn btn-small" data-copy="${esc(code)}">Copy the code</button>
+      <p class="share-note">WordPress, with the basinmap plugin:</p>
+      <textarea readonly rows="2">${esc(wp)}</textarea>
+      <button type="button" class="btn btn-small" data-copy="${esc(wp)}">Copy the shortcode</button>
+    </details>`;
+}
+
+function toggleShare(btn: HTMLElement): void {
+  const card = btn.closest("article.story") as HTMLElement | null;
+  const box = card ? (card.querySelector(".story-share") as HTMLElement | null) : null;
+  if (!card || !box) return;
+  const open = box.hidden;
+  if (open && !box.innerHTML) {
+    box.innerHTML = shareHtml(card.id, location.origin);
+    const nav: any = navigator;
+    const native = box.querySelector(".native-share") as HTMLElement | null;
+    if (native && typeof nav.share === "function") {
+      native.hidden = false;
+      native.addEventListener("click", () => {
+        const h = card.querySelector("h3")?.textContent || "basinmap.org story";
+        nav.share({ title: h, text: card.querySelector(".lede")?.textContent || "", url: storyShareUrl(location.origin, card.id) }).catch(() => undefined);
+      });
+    }
+  }
+  box.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+}
+
+async function copyText(btn: HTMLElement, text: string): Promise<void> {
+  const label = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Copied";
+  } catch (_err) {
+    const input = btn.parentElement?.querySelector("input, textarea") as HTMLInputElement | null;
+    input?.select();
+    btn.textContent = "Press Ctrl+C / ⌘C";
+  }
+  setTimeout(() => { btn.textContent = label; }, 1800);
 }
 
 /** 2026-12-14: the frame fills the screen (or goes back), with a Close button; the map is told either way. */
@@ -126,6 +189,10 @@ if (typeof document !== "undefined") {
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;
       if (b) play(b.closest(".story-frame"));
+      const sh = e.target && e.target.closest ? e.target.closest(".share-toggle") : null;
+      if (sh) toggleShare(sh);
+      const cp = e.target && e.target.closest ? e.target.closest("[data-copy]") : null;
+      if (cp) void copyText(cp, cp.getAttribute("data-copy") || "");
     });
     window.addEventListener("message", (e: any) => {
       if (e.origin !== location.origin || !e.data) return;
@@ -140,5 +207,13 @@ if (typeof document !== "undefined") {
     });
     previewBehind();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    // 2026-12-14: /stories/<id> (a shared story): scroll to it and play it
+    const shared = storyIdFromPath(location.pathname);
+    const card = shared ? document.getElementById(shared) : null;
+    if (card) {
+      card.scrollIntoView({ block: "start" });
+      const f = card.querySelector<HTMLElement>(".story-frame");
+      if (f) play(f);
+    }
   }
 }

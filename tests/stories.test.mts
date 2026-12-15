@@ -1,7 +1,8 @@
 // 2026-12-14: the Stories page and the stories in Featured views.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURED_STORIES, STORY_GROUPS, fillStep, readerText, storyById, storyFullUrl, storyHeadline, storyPlayUrl, storyReaderText, storyScript } from "../src/frontend/storydata.ts";
+import { FEATURED_STORIES, STORY_GROUPS, fillStep, readerText, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl,
+  storyReaderText, storyScript, storyShareUrl } from "../src/frontend/storydata.ts";
 import { storiesHtml } from "../src/frontend/stories.ts";
 
 test("every story on the Stories page and in Featured views exists", () => {
@@ -98,4 +99,22 @@ test("the Stories page can fill the window with a story when the map asks (2026-
   assert.match(src, /basinmap:fullscreen-state/);
   const html = (await import("node:fs")).readFileSync(new URL("../src/frontend/stories.html", import.meta.url), "utf8");
   assert.match(html, /\.story-frame\.expanded \{ position: fixed; inset: 0/);
+});
+
+test("sharing a story: its own address, an email, and embed code that plays its own tour (2026-12-14)", async () => {
+  assert.equal(storyShareUrl("https://basinmap.org/", "cons-pupfish"), "https://basinmap.org/stories/cons-pupfish");
+  assert.equal(storyIdFromPath("/stories/cons-pupfish"), "cons-pupfish");
+  assert.equal(storyIdFromPath("/stories/cons-pupfish/"), "cons-pupfish");
+  assert.equal(storyIdFromPath("/stories"), "");
+  assert.equal(storyIdFromPath("/stories/../x"), "");
+  assert.equal(storyEmbedView("/?dataset=default&demo=1&v=1,2,3", "club-species"), "/?dataset=default&v=1,2,3&demo=story&story=club-species");
+  const mail = storyMailto("Three lakes", "Cichlids & more", "https://basinmap.org/stories/club-riftlakes");
+  assert.match(mail, /^mailto:\?subject=Three%20lakes&body=/);
+  assert.ok(decodeURIComponent(mail.split("body=")[1]).includes("https://basinmap.org/stories/club-riftlakes"));
+  const { shareHtml } = await import("../src/frontend/stories.ts");
+  const html = shareHtml("club-riftlakes", "https://basinmap.org");
+  assert.match(html, /value="https:\/\/basinmap.org\/stories\/club-riftlakes"/);
+  assert.match(html, /demo=story&amp;story=club-riftlakes/);
+  assert.match(html, /\[basinmap view=/);
+  assert.match(storiesHtml(), /class="linklike share-toggle"/);
 });

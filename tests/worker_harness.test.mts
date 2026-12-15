@@ -790,3 +790,26 @@ test("the shared base is served from base/, cached as immutable; other prefixes 
   await env.PUBLIC_BUCKET.put("secret/x.json", "{}");
   assert.equal((await call(env, "/api/r2/secret/x.json")).status, 404);
 });
+
+test("a shared story's address has the story's own link preview; unknown ones get the plain page (2026-12-14)", async () => {
+  const { resetStoryCache } = await import("../src/worker/storylink.ts");
+  resetStoryCache();
+  const page = '<html><head><title>Stories: basinmap.org</title><meta property="og:title" content="Map stories · basinmap.org" /></head><body></body></html>';
+  const stories = { schema: "basinmap-stories/1", stories: [{ id: "cons-pupfish", title: "Desert pupfish", view: "/?dataset=default&taxon=species:Cyprinodon%20macularius",
+    headline: "Desert pupfish and the livebearers in its last streams", lede: "The endangered desert pupfish at the Salton Sea." }] };
+  const env = makeEnv({
+    ASSETS: { fetch: async (req: Request) => new URL(req.url).pathname === "/stories.json"
+      ? new Response(JSON.stringify(stories), { headers: { "content-type": "application/json" } })
+      : new Response(page, { headers: { "content-type": "text/html" } }) },
+  });
+  await env.PUBLIC_BUCKET.put("releases/previews/index.json", JSON.stringify({ stories: { "cons-pupfish": { updated: "T1" } }, maps: {} }));
+  const r = await call(env, "/stories/cons-pupfish");
+  assert.equal(r.status, 200);
+  const html = await r.text();
+  assert.match(html, /<title>Desert pupfish and the livebearers in its last streams · basinmap.org<\/title>/);
+  assert.match(html, /og:image" content="[^"]*\/releases\/previews\/stories\/cons-pupfish\.png\?v=T1"/);
+  assert.match(html, /og:url" content="[^"]*\/stories\/cons-pupfish"/);
+  assert.match(html, /The endangered desert pupfish at the Salton Sea\. A one-minute map story/);
+  const other = await (await call(env, "/stories/no-such-story")).text();
+  assert.match(other, /<title>Stories: basinmap.org<\/title>/);
+});

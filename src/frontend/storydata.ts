@@ -313,6 +313,30 @@ export function storyPlayUrl(view: string, id = ""): string {
   return `${v}${v.includes("?") ? "&" : "?"}embed=1&demo=story${id && /^[a-z0-9-]+$/.test(id) ? `&story=${id}` : ""}`;
 }
 
+/** 2026-12-14: a story's own address: opens the Stories page at it and plays it; shared, it shows the story's own
+ * title, summary and picture (the Worker's /stories/<id> preview). */
+export function storyShareUrl(origin: string, id: string): string {
+  return `${String(origin || "https://basinmap.org").replace(/\/+$/, "")}/stories/${encodeURIComponent(id)}`;
+}
+
+/** The view an embed of a story uses: its map, with its own tour played from the start. */
+export function storyEmbedView(view: string, id: string): string {
+  const v = view.replace(/[?&](demo|embed|story)=[^&#]*/g, (m) => (m[0] === "?" ? "?" : "")).replace("?&", "?");
+  return `${v}${v.includes("?") ? "&" : "?"}demo=story&story=${encodeURIComponent(id)}`;
+}
+
+/** An email with the story's title, summary and address (mailto: opens the reader's own email program). */
+export function storyMailto(headline: string, lede: string, url: string): string {
+  const body = `${lede}\n\n${url}\n\nA map story from basinmap.org, made from GBIF records.`;
+  return `mailto:?subject=${encodeURIComponent(headline)}&body=${encodeURIComponent(body)}`;
+}
+
+/** The story id in a /stories/<id> address, else "". */
+export function storyIdFromPath(pathname: string): string {
+  const m = /^\/stories\/([a-z0-9][a-z0-9-]{0,63})\/?$/.exec(String(pathname || ""));
+  return m ? m[1] : "";
+}
+
 /** 2026-12-14: a story's script for its tour ([] when it has none: the general story tour plays). */
 export function storyScript(id: string): ScriptStep[] {
   for (const g of STORY_GROUPS) {

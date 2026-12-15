@@ -8,6 +8,17 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- 2026-12-14: link previews; a shared story (/stories/<id>) gets its own (src/worker/storylink.ts) -->
+    <meta name="description" content="One-minute map stories from GBIF records and river basins: press play and the map shows the place, the fishes and what the colours mean." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Map stories · basinmap.org" />
+    <meta property="og:description" content="One-minute map stories from GBIF records and river basins: press play and the map shows the place, the fishes and what the colours mean." />
+    <meta property="og:url" content="https://basinmap.org/stories" />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta property="og:image:alt" content="basinmap.org map of freshwater species records" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Map stories · basinmap.org" />
     <meta name="theme-color" content="#0b2538" />
     <style>
       :root { --bg: #f4f7f9; --surface: #fff; --head: #0b2538; --text: #13222e; --muted: #4b6173; --border: #d3dfe8; --accent: #0f766e; }
@@ -33,6 +44,14 @@
         .story-frame.playing { aspect-ratio: 4 / 5; min-height: 380px; } }
       .story-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
       .story-loading { display: none; }
+      /* 2026-12-14: Share panel */
+      .linklike { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+      .story-share { margin: 0.4rem 0 0; padding: 0.6rem 0.75rem; border: 1px solid #d5dde3; border-radius: 8px; background: #f7fafb; }
+      .story-share .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; }
+      .story-share label { display: flex; align-items: center; gap: 0.35rem; flex: 1 1 16rem; }
+      .story-share input, .story-share textarea { flex: 1; width: 100%; font: 0.85rem ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0.3rem 0.4rem; border: 1px solid #cbd5dd; border-radius: 6px; }
+      .story-share textarea { display: block; margin: 0.2rem 0 0.35rem; }
+      .story-share .share-note { font-size: 0.85rem; color: #4b5b68; margin: 0.4rem 0 0.2rem; }
       /* 2026-12-14: full screen where the browser cannot (Safari on iPhone): the frame fills the window */
       .story-frame.expanded { position: fixed; inset: 0; z-index: 1000; width: 100vw; height: 100vh; height: 100dvh;
         aspect-ratio: auto !important; min-height: 0; margin: 0; border-radius: 0; }

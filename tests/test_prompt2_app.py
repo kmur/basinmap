@@ -95,7 +95,7 @@ class TestPrompt2App(unittest.TestCase):
         self.assertEqual(cfg["main"], "src/worker/index.ts")
         self.assertEqual(cfg["routes"][0]["pattern"], "basinmap.org")
         self.assertEqual(cfg["assets"]["directory"], "./dist")
-        self.assertEqual(cfg["assets"]["run_worker_first"], ["/api/*", "/", "/index.html"])  # 2026-12-13: link previews on the home page
+        self.assertEqual(cfg["assets"]["run_worker_first"], ["/api/*", "/", "/index.html", "/stories/*"])  # 2026-12-13: link previews on the home page; 2026-12-14: and on a shared story
         self.assertEqual(cfg["d1_databases"][0]["binding"], "DB")
         self.assertEqual(cfg["d1_databases"][0]["database_name"], "basinmap-db")
 

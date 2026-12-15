@@ -9,6 +9,7 @@
  */
 
 import { homeWithPreview } from "./linkpreview.ts";
+import { STORY_PATH, storyPage } from "./storylink.ts";
 import { oembedResponse } from "./oembed.ts";
 import { generalise, sensitiveReason, sensitiveSpeciesNames } from "./sensitive.ts";
 import type { AuthContext, AuthEnv, UserRow } from "./auth.ts";
@@ -939,6 +940,9 @@ export default {
     if (!pathname.startsWith("/api/")) {
       // 2026-12-13: shared views get their own link preview (title, description, map picture)
       if (pathname === "/" || pathname === "/index.html") return homeWithPreview(request, env);
+      // 2026-12-14: a shared story: the Stories page, playing it, with its own link preview
+      const story = STORY_PATH.exec(pathname);
+      if (story && request.method === "GET") return storyPage(request, env, story[1]);
       return env.ASSETS.fetch(request);
     }
 
