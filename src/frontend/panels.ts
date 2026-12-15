@@ -47,7 +47,10 @@ function load(): any {
   try { return readSettings(window.localStorage.getItem(STORE_KEY)); } catch (_e) { return readSettings(null); }
 }
 
+let remember = true; // 2026-12-15: a tour in a frame changes the panels without saving them
+
 function save(s: any): void {
+  if (!remember) return;
   try { window.localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (_e) { /* private mode: not remembered */ }
 }
 
@@ -58,7 +61,7 @@ function wide(): boolean {
 /**
  * Set up handles and tabs. ``onLayout`` is called after any change (the map needs map.resize()).
  */
-export function setupPanels(onLayout: any): void {
+export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; remember?: boolean } = {}): void {
   const root = document.documentElement;
   const workspace = document.querySelector(".workspace") as any;
   const sidebar = document.querySelector(".sidebar") as any;
@@ -66,6 +69,10 @@ export function setupPanels(onLayout: any): void {
   const viewport = document.querySelector(".map-viewport") as any;
   if (!workspace || !sidebar || !inspector || !viewport) return;
   const s = load();
+  // 2026-12-15: a How do I…? tour in a story frame starts with the controls panel hidden, so the map gets the room
+  // (the tour shows the panel again when a step uses it), and never changes what this browser remembers.
+  if (opts.remember === false) remember = false;
+  if (opts.hideLeft) s.hideLeft = true;
   let raf = 0;
   const notify = () => {
     if (raf) return;

@@ -49,6 +49,8 @@ function play(frame: HTMLElement): void {
   frame.innerHTML = `<span class="story-loading" role="status">Loading the map…</span><iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
   setTimeout(() => frame.classList.remove("loading"), 12000);
   watchOutOfView(frame);
+  // 2026-12-15: on a phone a How do I…? tour (the whole site, with its panels and dialogs) opens filling the screen
+  if (frame.classList.contains("full-site") && window.innerWidth <= 700) setExpanded(frame, true);
 }
 
 /** 2026-12-14: the Share panel under a story: its link (copy, or the phone's share sheet), an email, and code to

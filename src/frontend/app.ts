@@ -969,6 +969,11 @@ async function runTourUi(actions: UiAction[], alive: () => boolean): Promise<str
     const sel = "click" in a ? a.click : "select" in a ? a.select : a.fill;
     const node = document.querySelector(sel) as HTMLElement | null;
     if (!node) return "this tool is not on this page";
+    // 2026-12-15: a step that uses the controls panel shows it first (a framed tour starts with it hidden)
+    if (node.closest(".sidebar") && document.body.classList.contains("hide-left")) {
+      revealPanel("left");
+      await tourWait(450, alive);
+    }
     node.scrollIntoView({ block: "nearest", behavior: "smooth" });
     node.classList.add("demo-press");
     await tourWait(700, alive);
@@ -10411,7 +10416,12 @@ async function bootstrap(): Promise<void> {
   if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
   setupDetailsSheet(); // 2026-12-14: bottom sheet on narrow screens (full site and embeds)
   // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.
-  if (!embedMode) setupPanels(() => { if (state.mapInstance && state.usingMapLibre) state.mapInstance.resize(); });
+  // 2026-12-15: the full site playing a story inside a frame (a How do I…? tour on the Stories page): the controls
+  // panel starts hidden and the page hears when the map has drawn, as it does from an embed
+  const framedTour = !embedMode && window.parent !== window && new URLSearchParams(location.search).get("demo") === "story";
+  if (!embedMode) setupPanels(() => { if (state.mapInstance && state.usingMapLibre) state.mapInstance.resize(); },
+    framedTour ? { hideLeft: true, remember: false } : {});
+  if (framedTour) revealEmbedWhenDrawn();
   bindControls();
   bindStage10Controls();
   bindClimateControls();
