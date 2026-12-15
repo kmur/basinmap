@@ -6,6 +6,7 @@ maps in their own sites, and submit their own observations for publication to GB
 Challenge**.
 
 - **Production:** https://basinmap.org (public data: https://data.basinmap.org)
+- **Map stories and how-to tours:** https://basinmap.org/stories
 - **Staging:** https://staging.basinmap.org
 - **Source:** https://github.com/kmur/basinmap (code under the MIT licence)
 - **For coding agents and maintainers:** [AGENTS.md](AGENTS.md) holds every rule, decision and detail. This README is
@@ -19,6 +20,19 @@ Challenge**.
 
 ### What's new
 
+- **December 2026: map stories and how-to tours.** A [Stories page](https://basinmap.org/stories) of one-minute
+  tours told with the map: press play and the map moves, colours, filters and opens records while a caption tells the
+  story, then hands over. 17 stories in four questions (Where does it live? Where did it come from? What is at risk?
+  Where should we look?) and a fifth section, **How do I…?**, of eight tours that use the site's own tools as a
+  visitor would. Every story has its own link with a preview picture, can be emailed or embedded, and plays in full
+  screen on phones. See [Map stories and tours](#map-stories-and-tours).
+- **December 2026: Your localities reads more.** Excel workbooks (.xlsx), USGS NAS search results, and tables copied
+  from web pages whose cells hold a latitude above its longitude (as on killifishcollections.net). Columns are found
+  by words in their headings in several languages, by their values (coordinates, dates, codes, places), or from your
+  own earlier choice for a list with the same headings; guesses are marked for checking.
+- **December 2026: a shared basin base and two new maps.** The world's river basin data (outlines, climate,
+  environment and river network) is now built once and shared; new maps carry only the basins with records, about
+  a third of the size. Suckers and sticklebacks are the first maps built this way (19 maps in all).
 - **December 2026: species pages, map keys and sampling gaps.** Species pages list their **records on GBIF** (type
   specimens, collectors, records by decade and a paged table, including records without coordinates) and a ranked
   **taxonomy** block. A **live key on the map** says what the dot colours mean, and dots can now be coloured **by
@@ -64,7 +78,7 @@ record counts](docs/images/cichlids-tanganyika-malawi.jpg)
 
 ### Maps, basins and records
 
-**Maps.** 17 maps share one site, chosen from the searchable map menu (see [Maps](#maps)). Each is a versioned release
+**Maps.** 19 maps share one site, chosen from the searchable map menu (see [Maps](#maps)). Each is a versioned release
 built from one GBIF download with its own DOI.
 
 **Basins.** HydroBASINS polygons at three levels (3, 6 and 8) switch automatically as you zoom. They are shaded by
@@ -213,8 +227,22 @@ citation, how it was placed and an uncertainty in metres, and exports as a mater
 names and marks, never the image) can be saved to a file and opened again. The figure never leaves the browser: the PDF
 reader and text recognition are downloaded from a public code site (jsDelivr) only when used, and nothing is sent back.
 
-**Your localities.** People can upload their own locality lists to see which basin each falls in, fix positions, and
-export the result as CSV or a Darwin Core Archive.
+**Your localities.** People can paste or open their own locality lists to see which basin each falls in, fix
+positions, and export the result as CSV or a Darwin Core Archive. Everything stays in the browser. It reads:
+
+- pasted text, a table copied from a web page (a cell holding a latitude above its longitude, or two species, keeps
+  its lines apart), or the same table pasted as plain text with one cell per line;
+- files: Excel workbooks (.xlsx; every sheet read, the one with coordinates kept, dates as dates), CSV, TSV, text,
+  GeoJSON, GBIF or USGS NAS search results (JSON), and saved projects;
+- coordinates in decimal degrees or degrees, minutes and seconds, with or without minute marks, run together or on
+  separate lines.
+
+Columns are matched in three passes: exact heading names, then words in the headings in several languages
+("Breite", "Fundort", "Latitud (S)", "Collecting site", "Valid species name"), then the values themselves
+(coordinates in range with decimals, dates, short codes, uncertainty in m or km, place names). Of two species
+columns the valid or accepted one is preferred; whole-number columns (ids, altitudes, years) are never taken for
+coordinates. Columns found only from their values are marked "guessed from the values: check it", and a column you
+choose by hand is remembered in your browser for lists with the same headings.
 
 **Observations.** Signed-in contributors (ORCID) submit observations with photos. Reviewers approve them, and approved
 records are published to GBIF as a Darwin Core Archive (see
@@ -229,7 +257,72 @@ and an Atom feed, with possible introductions first.
 and anywhere that reads oEmbed (see [Embedding](#embedding-maps-in-other-sites)).
 
 **Layout.** On wide screens the side panels can be resized by dragging their edge or hidden. A one-minute tour
-introduces the map.
+introduces the map, and the [Stories page](https://basinmap.org/stories) has 25 more (see
+[Map stories and tours](#map-stories-and-tours)).
+
+---
+
+## Map stories and tours
+
+The [Stories page](https://basinmap.org/stories) (`/stories.html`, also the **▶ Map stories** button in the header and
+the **Map stories** card on the map) holds one-minute stories told with the map. Press **▶ Play the story** and the map
+plays it in place: it flies to each place, recolours the basins, filters the records, opens a record or a basin, and
+captions each step, then hands the map over ("Your turn"). Each card also has **Read the story** (the same story as
+text), **Open on the full map**, **Put it on your site** and **Share**.
+
+**The stories,** grouped by the question they answer:
+
+| Question | Stories |
+|---|---|
+| Where does it live? | Why the lyretail killifish needs a warm tank · Africa's killifishes: every region its own genera · Why some killifish eggs spend months in peat · Three lakes, three cichlid flocks · A biotope tank from the records: the Rio Negro at Barcelos |
+| Where did it come from? | How two Florida killifishes reached Texas · Tilapias: native to Africa, escaped worldwide · The northern snakehead's spread, year by year · Never release: where aquarium fish survive Florida's winters |
+| What is at risk? | Desert pupfish and the livebearers in its last streams · Africa's threatened killifishes: small streams, high stakes · The dorado: the longest migration in fresh water · Where introduced snakeheads could reach next |
+| Where should we look? | Where to survey next: gaps along Amazon rivers · Old records, no recent surveys: Congo basin cichlids · Retracing a 2002 fish survey in Gabon's coastal forest · A century of collecting the blackspotted topminnow |
+
+Stories play in the embedded map, so they look as they would on another website. **Retracing a 2002 fish survey** is
+an expedition story: it draws the survey's route through six numbered stops, filters the records to that team and
+year at each stop (the filter comes off at the end), and lights the stops in turn.
+
+**How do I…? tours.** A fifth section shows the site's tools at work. These tours play the whole site rather than an
+embed, because they use its tools as a visitor would: they press the real buttons and fill the real boxes, outlining
+each one in amber a moment before it is pressed, and end with the tool left open to try (**▶ Show me**, then
+**Try it yourself**).
+
+| Tour | What it does |
+|---|---|
+| Put records from another source on the map | Opens Your localities and loads the USGS NAS records of the bluefin killifish in Texas (a dated copy in `src/frontend/samples/`), which are read, checked and placed in their basins beside the GBIF records |
+| Check a species list | Pastes a killifish auction list with an old genus name and a common misspelling into Paste a species list, and finds the names |
+| Trace a river | Opens the Potomac basin and traces downstream, upstream and the whole river system |
+| Compare two basins | Pins Gabon's coastal forest as the reference, opens the Everglades, and compares them side by side |
+| See a year of rain or temperature | Colours Africa's basins by monthly rainfall and plays the year |
+| Show only old or recent records | Filters South Florida's records to before 1950, then to since 2010 |
+| Make a map picture for a talk or paper | Opens Export map and gives the picture a title |
+| Share this view or put it on a website | Opens Share view: the link, the embed code and its options |
+
+**Playing a tour.** Every tour has **‹ Back**, **Pause**, **Next ›** and **Stop**. Any click, tap or key on the map
+takes it over; pressing the full-screen button does not, so a tour carries on in full screen. A story scrolled out
+of view is stopped. On phones the caption sits at the top, clear of the map's buttons and the details sheet, and full
+screen fills the whole screen (on an iPhone, where Safari has no full screen for pages, the Stories page stretches
+the story over the page, with a ✕ to close).
+
+**Sharing a story.** `https://basinmap.org/stories/<id>` (for example `/stories/club-species`) opens the Stories page at
+that story and plays it; shared, the link shows the story's own title, summary and picture. **Share** under a story
+copies that link, writes an email, opens the phone's share sheet, or gives embed code that plays the story's tour on
+another site (`demo=story&story=<id>`). Each story's preview picture shows its own place and colouring, made by the
+**Make link preview pictures** workflow with "Stories" ticked (`releases/previews/stories/<id>.png`).
+
+**Tours in any map.** Every embedded map has a **▶ Tour** button; `demo=1` (or `demo=genus:Apistogramma`) plays a
+general tour by itself and `demo=0` turns the button off. The full site's **Tour** button does the same.
+
+**Writing a story.** Stories live in [`src/frontend/storydata.ts`](src/frontend/storydata.ts): a view (the map link
+it opens), a headline, a one-line lede, the text for Read the story, and a script of up to eight steps. A step has a
+caption (`say`) and any of: a place to fly to (`at`: longitude, latitude, zoom), the groups to show (`only`), a basin
+colouring and month (`metric`, `month`, `play` to run through the year), something to open (`open`: a record or the
+basin), a place to find from the data (`find`: a sampling gap, an old record, a threatened species, a basin
+downstream), years and a collector to filter by (`years`, `collector`), the route stops to light (`stops`), a step
+length (`ms`), and, for How do I…? tours, actions on the site's own controls (`ui`: press, fill a box from text or a
+sample file, choose from a list, wait). A story with `full: true` plays on the whole site. The tests check every
+story's places, captions and step count, and that every button a tour presses exists on the site.
 
 ---
 
@@ -295,6 +388,8 @@ download, a title, a theme, and its limits.
 | Fishes | `gouramis-snakeheads` | Gouramis, climbing perches and snakeheads | families Osphronemidae, Anabantidae, Channidae |
 | Fishes | `ancient-fishes` | Ancient fishes | orders Acipenseriformes, Lepisosteiformes, Amiiformes, Polypteriformes, Osteoglossiformes |
 | Fishes | `petromyzontiformes` | Lampreys | order Petromyzontiformes |
+| Fishes | `catostomidae` | Suckers | family Catostomidae |
+| Fishes | `gasterosteidae` | Sticklebacks | family Gasterosteidae |
 | Amphibians | `dendrobatidae` | Poison dart frogs | family Dendrobatidae |
 | Invertebrates | `crayfish` | Freshwater crayfish | families Astacidae, Cambaridae, Parastacidae |
 | Invertebrates | `unionida` | Freshwater mussels | order Unionida |
@@ -334,7 +429,17 @@ existing release (also how to roll back) and check GBIF monthly for changes wort
 
 The settings for each step are in [DEPLOYMENT.md](DEPLOYMENT.md#building-and-publishing-a-map).
 
-`python3 scripts/run_builds.py` queues several builds from a terminal and waits for each. The USGS HUC-8
+**Shared basin base.** The world's basin data (HydroBASINS outlines at levels 3, 6 and 8, BasinATLAS climate and
+environment, the river network and island stand-ins) is built once by **Build shared base** into `base/<id>/`
+(currently `hb-v1c-ha-v10-1`, about 942 MB) and copied unchanged to production by **Publish shared base to
+production** (a dry run first; it only adds files and sends the base's manifest last). A map built with `base_id`
+carries only the basins with records (the catfish map: 5,814 level-6 basins instead of 16,422, and basin tiles a
+third of the size); the site draws the rest from the base. Existing maps move to the base when they are next rebuilt.
+Design: [docs/shared-base-design.md](docs/shared-base-design.md).
+
+`python3 scripts/run_builds.py` queues several builds from a terminal and waits for each: `--new id,id --base <base
+id>` builds new maps on staging and makes each live, and with `--dataset id` the same maps are built for production
+from their staging releases (same GBIF download, same base). A queue run again skips maps already built. The USGS HUC-8
 cross-reference is built once for all maps by its own workflow, **Build HUC-8 cross-reference**;
 `bash scripts/run_huc8.sh` runs it on staging and then, when you confirm, on production. After each map switch,
 **Make link preview pictures** opens that map in headless Chrome and saves the picture shown when a link to it is
@@ -406,6 +511,8 @@ The [map embed resources page](src/frontend/embed.html) (`/embed.html`) has the 
    - `/releases/species-maps.json`, `/releases/species-names.json`, `/releases/species-details.json` and
      `/releases/huc8/`: shared by every map (which maps have each species, names and synonyms to species, each
      species' habitat, extent and top countries, and the US HUC-8 cross-reference; see [DATA_ACCESS.md](DATA_ACCESS.md)).
+   - `/base/<id>/`: the shared basin base (outlines, environment, river network), immutable.
+   - `/releases/previews/`: link preview pictures for maps and stories.
    - `/overlays/approved.geojson`: approved observations waiting for GBIF.
    - `/media/`: published observation photos, with location data (EXIF) removed.
    - `/exports/`: the Darwin Core Archive (`dwca-latest.zip`, `eml.xml`, `status.json`) for GBIF.
@@ -418,7 +525,8 @@ The [map embed resources page](src/frontend/embed.html) (`/embed.html`) has the 
 
 ```text
 .
-├── .github/workflows/          # deploy, build-release, switch-release, scheduled-refresh, d1-backup, build-huc8, make-previews
+├── .github/workflows/          # deploy, build-release, switch-release, scheduled-refresh, d1-backup, build-huc8,
+│                               #   make-previews, build-base, publish-base, measure-r2, retire-map
 ├── ops/github-workflows/       # copies of the workflows (keep them the same)
 ├── AGENTS.md                   # the maintainer and agent handbook: rules, decisions, details
 ├── DEPLOYMENT.md               # operator's guide: shipping, builds, secrets, GBIF publishing, backups
@@ -432,6 +540,7 @@ The [map embed resources page](src/frontend/embed.html) (`/embed.html`) has the 
 │   ├── taxonomy.py, col_taxonomy.py           # species index from the Catalogue of Life
 │   ├── locality_index.py, alerts.py, spread.py, network.py, countries.py, admin1.py, sensitive.py, griis.py
 │   ├── far_records.py, species_maps.py, huc.py   # far-off records, shared species files, USGS HUC-8
+│   ├── base_build.py           # the shared basin base: build, publish, copy to production
 │   ├── exclusions.py, record_drops.py, release_summary.py, publish_release.py, refresh_plan.py
 │   └── tests/
 ├── integrations/wordpress/     # the WordPress plugin and its test checklist
@@ -448,8 +557,9 @@ The [map embed resources page](src/frontend/embed.html) (`/embed.html`) has the 
 ├── src/
 │   ├── frontend/               # app.ts plus one module per feature (dotcolor, photos, locsearch, confidence,
 │   │                           #   panels, leftout, embed, fullreport, upstream, viewspecies, huc8, gbifrecords,
-│   │                           #   tour, …),
-│   │                           #   index.html, embed.html, styles.css,
+│   │                           #   tour, stories, storydata, storyroute, fullscreen, basemerge, xlsx, …),
+│   │                           #   index.html, embed.html, stories.html, styles.css,
+│   │                           #   samples/ (sample files the How do I…? tours load),
 │   │                           #   static/ (icons and the link-preview image, served from the site root)
 │   └── worker/                 # index.ts, auth.ts, media.ts, oembed.ts, publication.ts, overlay.ts, sensitive.ts
 ├── tests/                      # front-end (*.test.mts), back end, Worker harness, release check, browser tests
@@ -520,7 +630,7 @@ Each release has its own GBIF download DOI, so cite the release you used.
 
 ## Status (December 2026)
 
-- **Live on basinmap.org:** all features above and 17 maps, each built from its own GBIF download. Five maps launched
+- **Live on basinmap.org:** all features above and 19 maps, each built from its own GBIF download. Five maps launched
   on 12 December 2026 (the Willamette Basin pilot map was retired the same day) and the other twelve followed in
   December 2026.
 - **Done after launch:** places shown alone, several maps at once, the searchable map menu, basins across maps, the
@@ -529,7 +639,11 @@ Each release has its own GBIF download DOI, so cite the release you used.
   elsewhere on the continent" flag, the USGS HUC-8 cross-reference, the live map key and dot colours by species, the
   taxon card with its lineage and In view switch, Few GBIF records, the species taxonomy block and Records on GBIF;
   then links for other tools (genus, family and place links that need no map, species lists of up to 200 that point
-  to the other maps having them, and species-details.json), the compact embed, the Layers button for embeds and the map embed resources page.
+  to the other maps having them, and species-details.json), the compact embed, the Layers button for embeds and the map embed resources page; then the Stories page with 17 map
+  stories and eight How do I…? tours, story links, sharing and full screen on phones, Excel and USGS NAS files and
+  automatic column matching in Your localities, and the shared basin base.
+- **Next maps:** gudgeons (Gobionidae) and stone loaches (Nemacheilidae), then the other small families of the
+  large-maps plan, each built on the shared base.
 - **Next map rebuilds:** class and order for every species (the site already shows them once a build carries them).
 - **Possible later:** record markers by how certain a location is, a photo grid for a species or basin, Records on
   GBIF for basins, and records by month and year in each map's own data (needs a data build; species pages already
@@ -551,6 +665,7 @@ Each release has its own GBIF download DOI, so cite the release you used.
 | Natural Earth (countries, states and provinces) | Public domain |
 | USGS Watershed Boundary Dataset (HUC-8) | Public domain (U.S. Geological Survey) |
 | GRIIS country checklists | CC BY 4.0 |
+| USGS Nonindigenous Aquatic Species records (tour sample) | Public domain (U.S. Geological Survey) |
 | GSHHG shoreline (land check in builds) | LGPL |
 | Catalogue of Life (names) | CC BY 4.0 |
 | Observations published by basinmap.org to GBIF | CC BY 4.0 or CC0, chosen by each contributor |
