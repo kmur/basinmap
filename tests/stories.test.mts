@@ -119,3 +119,11 @@ test("sharing a story: its own address, an email, and embed code that plays its 
   assert.match(html, /\[basinmap view=/);
   assert.match(storiesHtml(), /class="linklike share-toggle"/);
 });
+
+test("a story is stopped when scrolled away, never because it went full screen (2026-12-14)", async () => {
+  const { shouldStopOutOfView } = await import("../src/frontend/stories.ts");
+  assert.equal(shouldStopOutOfView(10000, 0, false, true), true, "scrolled away");
+  assert.equal(shouldStopOutOfView(10000, 0, true, true), false, "full screen");
+  assert.equal(shouldStopOutOfView(10000, 8000, false, true), false, "just left full screen");
+  assert.equal(shouldStopOutOfView(10000, 0, false, false), false, "back in view");
+});

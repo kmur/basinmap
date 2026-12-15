@@ -18,3 +18,11 @@ test("a browser that cannot (iPhone): ask the holding page, else a new tab; the 
   assert.equal(fullscreenPlan({ ...no, narrow: true }), "stretch");
   assert.ok(HOST_ANSWER_MS >= 200 && HOST_ANSWER_MS <= 1000);
 });
+
+test("the full-screen button keeps the mark that lets a running tour go on (2026-12-14)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/frontend/app.ts", import.meta.url), "utf8");
+  const sync = src.slice(src.indexOf("function syncFullscreenButton"), src.indexOf("function fullScreenControl"));
+  assert.match(sync, /className = .*bm-fullscreen-btn/, "the button's state change must not drop bm-fullscreen-btn");
+  assert.match(src, /closest\("#demo-caption, \.bm-fullscreen-btn"\)/);
+});

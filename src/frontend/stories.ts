@@ -138,20 +138,38 @@ function frameOf(source: any): HTMLElement | null {
 
 let outObserver: any = null;
 let lastFullscreen = 0;
+let outTimer: any = null;
 if (typeof document !== "undefined") {
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { lastFullscreen = Date.now(); });
 }
+
+/** 2026-12-14: whether a story that has left the view should be stopped: not while anything is full screen or just
+ * after it changed (going full screen takes the frame out of the page's layout), and only when it is still out of
+ * view after a pause (a moment off screen while the page reflows is not scrolling away). */
+export function shouldStopOutOfView(now: number, lastFullscreenAt: number, fullscreen: boolean, stillOut: boolean): boolean {
+  return stillOut && !fullscreen && now - lastFullscreenAt >= 4000;
+}
+
+function anyFullscreen(): boolean {
+  const d: any = document;
+  return Boolean(d.fullscreenElement || d.webkitFullscreenElement || document.querySelector(".story-frame.expanded"));
+}
+
 function watchOutOfView(frame: HTMLElement): void {
   if (typeof IntersectionObserver === "undefined") return;
   if (!outObserver) {
     outObserver = new IntersectionObserver((entries: any[]) => {
-      // 2026-12-14: going full screen takes the frame out of the page for a moment: not a reason to stop the story
-      const d: any = document;
-      if (d.fullscreenElement || d.webkitFullscreenElement || document.querySelector(".story-frame.expanded") || Date.now() - lastFullscreen < 2000) return;
       for (const e of entries) {
+        const f = e.target as HTMLElement;
+        clearTimeout(outTimer);
         if (e.isIntersecting) continue;
-        const ifr = (e.target as HTMLElement).querySelector("iframe");
-        try { ifr?.contentWindow?.postMessage({ type: "basinmap:stop-tour" }, location.origin); } catch (_err) { /* gone */ }
+        outTimer = setTimeout(() => {
+          const r = f.getBoundingClientRect();
+          const stillOut = r.bottom <= 0 || r.top >= window.innerHeight;
+          if (!shouldStopOutOfView(Date.now(), lastFullscreen, anyFullscreen(), stillOut)) return;
+          const ifr = f.querySelector("iframe");
+          try { ifr?.contentWindow?.postMessage({ type: "basinmap:stop-tour" }, location.origin); } catch (_err) { /* gone */ }
+        }, 1500);
       }
     });
   }

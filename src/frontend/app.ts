@@ -2206,7 +2206,8 @@ function nativeFullscreenElement(): Element | null {
 function syncFullscreenButton(): void {
   const on = Boolean(nativeFullscreenElement()) || hostFullscreen || stretched;
   if (!fullscreenBtn) return;
-  fullscreenBtn.className = on ? "maplibregl-ctrl-shrink" : "maplibregl-ctrl-fullscreen";
+  // 2026-12-14: keeps bm-fullscreen-btn, which tells a running tour that this press is not the viewer taking over
+  fullscreenBtn.className = `${on ? "maplibregl-ctrl-shrink" : "maplibregl-ctrl-fullscreen"} bm-fullscreen-btn`;
   fullscreenBtn.title = on ? "Exit full screen" : "Full screen";
   fullscreenBtn.setAttribute("aria-label", fullscreenBtn.title);
   fullscreenBtn.setAttribute("aria-pressed", String(on));
@@ -2214,6 +2215,7 @@ function syncFullscreenButton(): void {
 
 function fullScreenControl(map: any): any {
   const toggle = async () => {
+    lastFullscreenChange = Date.now(); // 2026-12-14: from the press, before the browser reports the change
     const d: any = document;
     if (nativeFullscreenElement()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
     if (hostFullscreen) { postToHost({ type: "basinmap:fullscreen", on: false, version: EMBED_API_VERSION }); return; }
@@ -5567,7 +5569,7 @@ function listenToHost(): void {
     }
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
       // 2026-12-14: not while full screen or just after it changed (the frame leaves the page's layout then)
-      if (document.fullscreenElement || (document as any).webkitFullscreenElement || hostFullscreen || Date.now() - lastFullscreenChange < 2000) return;
+      if (document.fullscreenElement || (document as any).webkitFullscreenElement || hostFullscreen || Date.now() - lastFullscreenChange < 4000) return;
       if (demoRunning() && !getEl("demo-caption")?.querySelector('[data-demo="replay"]')) { stopPlayback(); stopDemo("Demo stopped: the map is yours."); }
       return;
     }
