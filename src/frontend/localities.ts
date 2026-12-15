@@ -447,64 +447,179 @@ function norm(h: string): string {
 }
 
 /** Suggested columns for each field (-1 = none), by header name, then by content. */
-export function suggestMapping(t: LocTable): LocMapping {
+export function suggestMapping(t: LocTable, remembered?: LocMapping | null): LocMapping {
+  return suggestMappingDetailed(t, remembered).mapping;
+}
+
+/** How each field's column was found: its heading's exact name, a word in its heading, its values, or the
+ * visitor's own choice for a list with the same headings (remembered). */
+export type MappingHow = "name" | "heading" | "content" | "remembered";
+
+// 2026-12-14: words in a heading, in several languages, for headings the exact names miss ("Lat. (N)", "Fundort",
+// "Collecting site", "Valid species name"). Matched on the lower-cased heading; checked against the values where
+// a wrong guess would matter (coordinates, species).
+const HEADING_WORDS: any = {
+  lat: /(^|[^a-z])(lat|lats|latitude|latitud|breite|breitengrad|northing)([^a-z]|$)/,
+  lon: /(^|[^a-z])(lon|long|lng|longitude|longitud|laenge|länge|längengrad|easting)([^a-z]|$)/,
+  coords: /(^|[^a-z])(coord|coords|coordinates|coordenadas|koordinaten|coordonnées|gps|position|wgs ?84)([^a-z]|$)/,
+  species: /(^|[^a-z])(species|espèce|espece|especie|especies|art|taxon|taxa|scientific|binomial|fish|organism)([^a-z]|$)/,
+  locality: /(^|[^a-z])(locality|localities|location|site|place|fundort|fundstelle|localidad|lieu|lugar|localité|station|river|stream|creek|lake|pond|population|waterbody|drainage|collecting)([^a-z]|$)/,
+  date: /(^|[^a-z])(date|datum|fecha|year|jahr|año|ano|collected|when|day)([^a-z]|$)/,
+  id: /(^|[^a-z])(id|code|no|nr|number|catalog|catalogue|field|accession|voucher|specimen|sample)([^a-z]|$)/,
+  notes: /(^|[^a-z])(notes?|remarks?|comments?|bemerkungen?|observaciones|observations?|habitat)([^a-z]|$)/,
+  uncertainty: /(^|[^a-z])(uncertainty|accuracy|precision|error)([^a-z]|$)/,
+  reference: /(^|[^a-z])(reference|references|source|citation|literature|quelle|fuente|publication)([^a-z]|$)/,
+  georef: /(^|[^a-z])(georef|georeference|georeferencing|method)([^a-z]|$)/,
+};
+// Of two species columns, the current name rather than the name as first published or a common name
+const SPECIES_PREFER = /valid|accepted|current|correct|revised|today|now/;
+const SPECIES_AVOID = /original|verbatim|published|as given|common|vernacular|trade|local|english/;
+// Columns of numbers that are never coordinates
+const NOT_COORD = /(^|[^a-z])(alt|altitude|elev|elevation|height|depth|tiefe|höhe|hoehe|id|no|nr|number|code|year|count|n|temp|ph|m|km)([^a-z]|$)/;
+const DATE_VALUE = /^(\d{4}-\d{1,2}(-\d{1,2})?|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}\s+[A-Za-zé]{3,}\.?\s+\d{4}|[A-Za-zé]{3,}\.?\s+\d{1,2},?\s+\d{4}|(1[6-9]|20)\d{2})$/;
+const CODE_VALUE = /^(?=.*\d)[A-Za-z0-9][A-Za-z0-9._\/ -]{0,24}$/;
+const UNCERTAINTY_VALUE = /^[±+]?\s*\d+(\.\d+)?\s*(m|km|metres|meters|mètres)$/i;
+
+export function suggestMappingDetailed(t: LocTable, remembered?: LocMapping | null): { mapping: LocMapping; how: Record<string, MappingHow> } {
   const m: LocMapping = { lat: -1, lon: -1, coords: -1, species: -1, locality: -1, date: -1, id: -1, notes: -1, uncertainty: -1, reference: -1, georef: -1 };
+  const how: Record<string, MappingHow> = {};
+  // 2026-12-14: a list with the same headings as one the visitor mapped by hand before maps the same way
+  if (remembered && t.hasHeader) {
+    const ok = FIELDS.every((f) => ((remembered as any)[f] ?? -1) < t.headers.length)
+      && ((remembered.lat >= 0 && remembered.lon >= 0) || remembered.coords >= 0);
+    if (ok) {
+      for (const f of FIELDS) { (m as any)[f] = (remembered as any)[f] ?? -1; if ((m as any)[f] >= 0) how[f] = "remembered"; }
+      return { mapping: m, how };
+    }
+  }
   const used: number[] = [];
-  const take = (field: string, i: number) => { (m as any)[field] = i; used.push(i); };
-  if (t.headers.length && t.format !== "bracketed" && t.format !== "text") {
+  const take = (field: string, i: number, why: MappingHow) => { (m as any)[field] = i; used.push(i); how[field] = why; };
+  const free = (i: number) => used.indexOf(i) < 0;
+  const sample = t.rows.slice(0, 100);
+  const valuesOf = (i: number) => sample.map((r) => String(r[i] || "").trim()).filter((v) => v);
+  const share = (i: number, test: any) => {
+    const vals = valuesOf(i);
+    return vals.length ? vals.filter((v) => test(v)).length / vals.length : 0;
+  };
+  // a species name, not a place that starts like one ("Kumba road, small stream")
+  const placeWords = /,\s*[a-z]|\b(road|rd|river|stream|creek|lake|near|km|bridge|village|route|forest|swamp|pond|north|south|east|west)\b/i;
+  const binomialShare = (i: number) => share(i, (v: string) => BINOMIAL.test(v) && !placeWords.test(v));
+  const latOk = (v: string) => { const c = parseCoordinate(v, "lat"); return c.value !== null && Math.abs(c.value) <= 90 && !c.error; };
+  const lonOk = (v: string) => { const c = parseCoordinate(v, "lon"); return c.value !== null && Math.abs(c.value) <= 180 && !c.error; };
+  const headed = t.headers.length && t.format !== "bracketed" && t.format !== "text";
+  // 1. exact names
+  if (headed) {
     for (const f of FIELDS) {
-      const i = t.headers.findIndex((h, k) => used.indexOf(k) < 0 && NAME_RULES[f].test(norm(h)));
-      if (i >= 0) take(f, i);
+      const i = t.headers.findIndex((h, k) => free(k) && NAME_RULES[f].test(norm(h)));
+      if (i >= 0) take(f, i, "name");
     }
   }
   // A column headed just "name" holds species in some lists and places in others: decide by its values.
-  if (m.species >= 0 && norm(t.headers[m.species]) === "name") {
-    const vals = t.rows.slice(0, 100).map((r) => String(r[m.species] || "").trim()).filter((v) => v);
-    const binomials = vals.filter((v) => BINOMIAL.test(v)).length;
-    if (vals.length && binomials / vals.length < 0.5) {
-      const i = m.species;
-      m.species = -1;
-      if (m.locality < 0) m.locality = i;
-    }
+  if (m.species >= 0 && norm(t.headers[m.species]) === "name" && valuesOf(m.species).length && binomialShare(m.species) < 0.5) {
+    const i = m.species;
+    m.species = -1;
+    delete how.species;
+    if (m.locality < 0) { m.locality = i; how.locality = "name"; }
   }
   // 2026-12-14: a "species" column that holds only the second word (USGS NAS: genus and species in their own
   // columns): take a column of whole names instead, such as scientificName
-  if (m.species >= 0 && t.headers.length) {
-    const binomialShare = (i: number) => {
-      const vals = t.rows.slice(0, 100).map((r) => String(r[i] || "").trim()).filter((v) => v);
-      return vals.length ? vals.filter((v) => BINOMIAL.test(v)).length / vals.length : 0;
-    };
-    if (binomialShare(m.species) < 0.5) {
-      const better = t.headers.findIndex((h, k) => k !== m.species && /scientific|taxon|name/.test(norm(h)) && binomialShare(k) >= 0.8);
-      if (better >= 0) m.species = better;
+  if (m.species >= 0 && t.headers.length && binomialShare(m.species) < 0.5) {
+    const better = t.headers.findIndex((h, k) => k !== m.species && /scientific|taxon|name/.test(norm(h)) && binomialShare(k) >= 0.8);
+    if (better >= 0) m.species = better;
+  }
+  if (t.format === "bracketed") { take("species", 0, "content"); take("locality", 1, "content"); take("coords", 2, "content"); return { mapping: m, how }; }
+  if (t.format === "text" && t.headers.length === 2) { take("species", 0, "content"); take("coords", 1, "content"); return { mapping: m, how }; }
+  // 2. words in the headings (coordinates and species checked against their values)
+  if (headed) {
+    const low = t.headers.map((h) => String(h || "").toLowerCase());
+    const byWord = (f: string, ok: (i: number) => boolean) => low.map((h, i) => i).filter((i) => free(i) && HEADING_WORDS[f].test(low[i]) && ok(i));
+    if ((m.lat < 0 || m.lon < 0) && m.coords < 0) {
+      const la = m.lat >= 0 ? [m.lat] : byWord("lat", (i) => share(i, latOk) >= 0.8);
+      const lo = m.lon >= 0 ? [m.lon] : byWord("lon", (i) => share(i, lonOk) >= 0.8 && !la.includes(i));
+      if (la.length && lo.length) {
+        if (m.lat < 0) take("lat", la[0], "heading");
+        if (m.lon < 0) take("lon", lo[0], "heading");
+      } else {
+        const pc = byWord("coords", (i) => share(i, (v: string) => parsePair(v).ok) >= 0.6);
+        if (pc.length) take("coords", pc[0], "heading");
+      }
+    }
+    if (m.species < 0) {
+      const sp = byWord("species", (i) => binomialShare(i) >= 0.3 || share(i, (v: string) => /^[A-Z][a-z]+\s+(sp|spp|cf|aff)\b/.test(v)) >= 0.3);
+      const best = sp.find((i) => SPECIES_PREFER.test(low[i])) ?? sp.find((i) => !SPECIES_AVOID.test(low[i])) ?? sp[0];
+      if (best !== undefined) take("species", best, "heading");
+    } else if (how.species === "name") {
+      // an exact "species" name, but another species column says it holds the current names
+      const alt = low.map((h, i) => i).find((i) => free(i) && HEADING_WORDS.species.test(low[i]) && SPECIES_PREFER.test(low[i]) && binomialShare(i) >= 0.3);
+      if (alt !== undefined && !SPECIES_PREFER.test(low[m.species])) { used.splice(used.indexOf(m.species), 1); take("species", alt, "heading"); }
+    }
+    for (const f of ["date", "id", "locality", "uncertainty", "reference", "georef", "notes"]) {
+      if ((m as any)[f] >= 0) continue;
+      const c = byWord(f, (i) => f !== "date" || share(i, (v: string) => DATE_VALUE.test(v) || /\d{4}/.test(v)) >= 0.5);
+      if (c.length) take(f, c[0], "heading");
     }
   }
-  if (t.format === "bracketed") { take("species", 0); take("locality", 1); take("coords", 2); return m; }
-  if (t.format === "text" && t.headers.length === 2) { take("species", 0); take("coords", 1); return m; }
-  const sample = t.rows.slice(0, 100);
-  const share = (i: number, test: any) => {
-    const vals = sample.map((r) => r[i] || "").filter((v) => v.trim());
-    return vals.length ? vals.filter((v) => test(v)).length / vals.length : 0;
-  };
-  const cols = t.headers.map((_, i) => i).filter((i) => used.indexOf(i) < 0);
+  // 3. the values
+  const cols = t.headers.map((_, i) => i).filter(free);
+  const low = t.headers.map((h) => String(h || "").toLowerCase());
   if ((m.lat < 0 || m.lon < 0) && m.coords < 0) {
-    // Two number columns first (a cell such as "48,1" is a decimal comma, not a pair), then one pair column.
-    const numeric = cols.filter((i) => share(i, (v: string) => /\d/.test(v) && parseCoordinate(v, "").value !== null) >= 0.6);
-    const latCol = m.lat >= 0 ? m.lat : numeric.find((i) => share(i, (v: string) => { const c = parseCoordinate(v, "lat"); return c.value !== null && Math.abs(c.value) <= 90 && !c.error; }) >= 0.9);
-    const lonCol = m.lon >= 0 ? m.lon : numeric.find((i) => i !== latCol);
+    // Two number columns first (a cell such as "48,1" is a decimal comma, not a pair), then one pair column. Whole
+    // numbers (ids, altitudes, years) and columns headed as something else are not coordinates.
+    const decimals = (i: number) => share(i, (v: string) => /[.,]\d|[°º'′"″]|^[NSEW]|[NSEW]$/i.test(v));
+    const numeric = cols.filter((i) => !(headed && NOT_COORD.test(low[i]))
+      && share(i, (v: string) => /\d/.test(v) && parseCoordinate(v, "").value !== null) >= 0.6 && decimals(i) >= 0.5);
+    const latCol = m.lat >= 0 ? m.lat : numeric.find((i) => share(i, latOk) >= 0.9);
+    const lonCol = m.lon >= 0 ? m.lon : (numeric.find((i) => i === (latCol ?? -2) + 1 && share(i, lonOk) >= 0.9)
+      ?? numeric.find((i) => i !== latCol && share(i, lonOk) >= 0.9));
     if (latCol !== undefined && lonCol !== undefined) {
-      if (m.lat < 0) take("lat", latCol);
-      if (m.lon < 0) take("lon", lonCol);
+      if (m.lat < 0) take("lat", latCol, "content");
+      if (m.lon < 0) take("lon", lonCol, "content");
     } else {
-      const pairCol = cols.find((i) => share(i, (v: string) => parsePair(v).ok) >= 0.6);
-      if (pairCol !== undefined) { m.lat = -1; m.lon = -1; take("coords", pairCol); }
+      const pairCol = cols.find((i) => free(i) && share(i, (v: string) => parsePair(v).ok) >= 0.6);
+      if (pairCol !== undefined) { m.lat = -1; m.lon = -1; delete how.lat; delete how.lon; take("coords", pairCol, "content"); }
     }
   }
   if (m.species < 0) {
-    const sp = t.headers.map((_, i) => i).find((i) => used.indexOf(i) < 0 && share(i, (v: string) => BINOMIAL.test(v.trim())) >= 0.5);
-    if (sp !== undefined) take("species", sp);
+    const sp = t.headers.map((_, i) => i).filter((i) => free(i) && binomialShare(i) >= 0.5);
+    const best = sp.find((i) => SPECIES_PREFER.test(low[i])) ?? sp.find((i) => !SPECIES_AVOID.test(low[i])) ?? sp[0];
+    if (best !== undefined) take("species", best, "content");
   }
-  return m;
+  const rest = () => t.headers.map((_, i) => i).filter(free);
+  if (m.date < 0) {
+    const d = rest().find((i) => share(i, (v: string) => DATE_VALUE.test(v)) >= 0.7);
+    if (d !== undefined) take("date", d, "content");
+  }
+  if (m.uncertainty! < 0) {
+    const u = rest().find((i) => share(i, (v: string) => UNCERTAINTY_VALUE.test(v)) >= 0.7);
+    if (u !== undefined) take("uncertainty", u, "content");
+  }
+  if (m.id < 0) {
+    // short codes with a digit, almost all different, and not dates or coordinates
+    const idc = rest().find((i) => {
+      const vals = valuesOf(i);
+      return vals.length >= 2 && share(i, (v: string) => CODE_VALUE.test(v) && !DATE_VALUE.test(v) && parseCoordinate(v, "").value === null) >= 0.9
+        && new Set(vals).size >= vals.length * 0.9;
+    });
+    if (idc !== undefined) take("id", idc, "content");
+  }
+  if (m.locality < 0) {
+    // words, mostly not species names, the longest such column
+    // (a species name is the whole cell: "Kumba road, small stream" is a place)
+    const speciesOnly = /^[A-Z][a-z]+\s+(\([A-Z][a-z]+\)\s+)?[a-z-]{2,}(\s+[a-z-]{2,})?\.?$/;
+    const loc = rest().filter((i) => share(i, (v: string) => /[A-Za-zÀ-ÿ]{3,}/.test(v) && !speciesOnly.test(v)) >= 0.7)
+      .sort((a, b) => avgLen(valuesOf(b)) - avgLen(valuesOf(a)))[0];
+    if (loc !== undefined) take("locality", loc, "content");
+  }
+  return { mapping: m, how };
+}
+
+function avgLen(vals: string[]): number {
+  return vals.length ? vals.reduce((n, v) => n + v.length, 0) / vals.length : 0;
+}
+
+/** 2026-12-14: the key under which a visitor's own column choices are remembered: the list's headings. */
+export function headingsKey(t: LocTable): string {
+  return t.hasHeader ? t.headers.map((h) => norm(h)).join("|") : "";
 }
 
 // --- Checking rows -------------------------------------------------------------------------

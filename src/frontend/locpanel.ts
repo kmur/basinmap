@@ -10,7 +10,7 @@ import { openFigureWorkspace } from "./figurepanel.ts";
 import { KEY_PALETTE, LETTER_FONT, normalizeAlias, searchTaxa } from "./explore.ts";
 import {
   FIELDS, FIELD_LABELS, acceptedRows, cleanName, matchName, speciesGroups, editRow, parsePair, pickTable, rowsAsTable,
-  readTable, reviewRows, suggestMapping, summarize, swapRow, tableToText,
+  readTable, reviewRows, suggestMapping, suggestMappingDetailed, headingsKey, summarize, swapRow, tableToText,
 } from "./localities.ts";
 
 const MAX_ROWS_SHOWN = 300;
@@ -44,6 +44,26 @@ interface LocState {
   text: string; // the full text last read (a large file is shortened in the text box)
   shown: string; // what was put in the text box for it
   suggest: any; // 2026-12-11: row number -> {loading, list, error} places suggested from GBIF locality text
+}
+
+// 2026-12-14: how each column was found (heading, values, or the visitor's own earlier choice), and the visitor's
+// own choices, kept in this browser by the list's headings so the next list from the same source maps itself
+let columnHow: Record<string, string> = {};
+const COLUMN_MEMORY = "bm.locColumns";
+function rememberedColumns(key: string): any {
+  if (!key) return null;
+  try { return (JSON.parse(localStorage.getItem(COLUMN_MEMORY) || "{}") || {})[key] || null; } catch (_err) { return null; }
+}
+function rememberColumns(key: string, mapping: any): void {
+  if (!key) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(COLUMN_MEMORY) || "{}") || {};
+    delete all[key];
+    all[key] = mapping;
+    const keys = Object.keys(all);
+    for (const k of keys.slice(0, Math.max(0, keys.length - 40))) delete all[k]; // the 40 most recent lists
+    localStorage.setItem(COLUMN_MEMORY, JSON.stringify(all));
+  } catch (_err) { /* storage off: nothing remembered */ }
 }
 
 const st: LocState = { table: null, mapping: null, rows: [], saved: {}, fixes: {}, onlyProblems: false, editing: -1, listeners: [],
@@ -192,6 +212,8 @@ function render(): void {
   el("loc-columns").innerHTML = FIELDS.map((f) => `
     <label class="loc-col"><span>${esc(FIELD_LABELS[f])}</span>
       <select data-field="${f}">${opts(m[f])}</select>
+      ${m[f] >= 0 && columnHow[f] === "content" ? `<small class="loc-guess">guessed from the values: check it</small>` : ""}
+      ${m[f] >= 0 && columnHow[f] === "remembered" ? `<small class="muted-note">as you chose before</small>` : ""}
       <small class="muted-note">${esc(sample(m[f]).slice(0, 80))}</small>
     </label>`).join("");
   const s = summarize(st.rows);
@@ -267,11 +289,15 @@ function load(text: string): void {
     changed();
     return;
   }
-  st.mapping = suggestMapping(st.table);
+  const found = suggestMappingDetailed(st.table, rememberedColumns(headingsKey(st.table)));
+  st.mapping = found.mapping;
+  columnHow = found.how;
   const m = st.mapping;
   status.textContent = (m.lat < 0 || m.lon < 0) && m.coords < 0
     ? "No coordinate columns were recognised: choose them below."
-    : "";
+    : Object.values(columnHow).includes("remembered")
+      ? "Columns as you chose them before for a list with these headings."
+      : Object.values(columnHow).includes("content") ? "Some columns were recognised from their values: check the ones marked below." : "";
   review();
 }
 
@@ -616,6 +642,8 @@ export function initLocalities(): void {
     m[f] = v;
     if (f === "coords" && v >= 0) { m.lat = -1; m.lon = -1; }
     if ((f === "lat" || f === "lon") && v >= 0) m.coords = -1;
+    columnHow[f] = "yours";
+    if (st.table) rememberColumns(headingsKey(st.table), { ...m }); // 2026-12-14
     review();
   });
   el("loc-only-problems").addEventListener("change", () => { st.onlyProblems = Boolean(el("loc-only-problems").checked); render(); });

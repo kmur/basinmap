@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   parseCoordinate, parsePair, readTable, suggestMapping, reviewRows, swapRow, editRow, summarize,
-  acceptedRows, rowsToCsv, pickTable, tableToText, trailingPair,
+  acceptedRows, rowsToCsv, pickTable, tableToText, trailingPair, suggestMappingDetailed, headingsKey,
 } from "../src/frontend/localities.ts";
 
 const near = (a: number | null, b: number, d = 1e-5) => assert.ok(a !== null && Math.abs(a - b) < d, `${a} != ${b}`);
@@ -311,4 +311,53 @@ test("the same table copied from the page (HTML): cells with their lines kept ap
   const t = readTable(tableToText(tables[pickTable(tables)]));
   const rows = reviewRows(t, suggestMapping(t));
   assert.deepEqual(rows.map((r) => r.status), ["ok", "ok"]);
+});
+
+// 2026-12-14: columns found in lists laid out in other ways: headings in other languages or with extra words, no
+// headings at all, numbers that are not coordinates, and two species columns.
+test("auto-mapping: a German ledger (semicolons, decimal commas, Fundort, Breite, Länge, Datum)", () => {
+  const t = readTable("Nr.;Art;Fundort;Breite;Länge;Datum\n12;Aphyosemion australe;Bach bei Rabi;-1,897;9,853;11.07.2002\n13;Epiplatys sexfasciatus;Echira;-1,941;9,988;12.07.2002");
+  const m = suggestMapping(t);
+  const at = (f: string) => t.headers[(m as any)[f]];
+  assert.deepEqual([at("lat"), at("lon"), at("species"), at("locality"), at("date"), at("id")], ["Breite", "Länge", "Art", "Fundort", "Datum", "Nr."]);
+  assert.deepEqual(reviewRows(t, m).map((r) => r.status), ["ok", "ok"]);
+});
+
+test("auto-mapping: Spanish headings with extra words", () => {
+  const t = readTable("Código,Especie,Localidad (río),Latitud (S),Longitud (W),Fecha de colecta\nP-1,Hyphessobrycon eques,Río Negro cerca de Barcelos,-0.97,-62.93,2019-03-01\nP-2,Paracheirodon axelrodi,Igarapé Daraquá,-0.95,-62.90,2019-03-02");
+  const m = suggestMapping(t);
+  const at = (f: string) => t.headers[(m as any)[f]];
+  assert.deepEqual([at("lat"), at("lon"), at("species"), at("locality"), at("date"), at("id")],
+    ["Latitud (S)", "Longitud (W)", "Especie", "Localidad (río)", "Fecha de colecta", "Código"]);
+});
+
+test("auto-mapping: of two species columns, the valid name; ids and altitudes are not coordinates", () => {
+  const t = readTable("Field no\tCollecting site\tAlt (m)\tS\tE\tOriginal species name\tValid species name\n"
+    + "1\tStream near Olem\t45\t-2.7479\t10.2470\tChromaphyosemion melanogaster\tAphyosemion melanogaster\n"
+    + "2\tRoute de Déhané\t30\t-3.4651\t10.1261\tChromaphyosemion sp.\tAphyosemion sp.\n"
+    + "3\tKompina\t12\t-4.3627\t9.6271\tChromaphyosemion loennbergii\tAphyosemion loennbergii");
+  const { mapping: m, how } = suggestMappingDetailed(t);
+  const at = (f: string) => t.headers[(m as any)[f]];
+  assert.equal(at("lat"), "S");
+  assert.equal(at("lon"), "E");
+  assert.equal(at("species"), "Valid species name");
+  assert.equal(at("locality"), "Collecting site");
+  assert.equal(at("id"), "Field no");
+  assert.equal(how.lat, "content", "found from its values: marked as a guess to check");
+});
+
+test("auto-mapping: no heading row at all, every column found from its values", () => {
+  const t = readTable("AD-1\tLake Barombi Mbo, west shore\t2019-03-01\t4.6612\t9.3980\t250 m\nAD-2\tKumba road, small stream\t2019-03-02\t4.6401\t9.4410\t1 km");
+  const m = suggestMapping(t);
+  assert.deepEqual([m.id, m.locality, m.date, m.lat, m.lon, m.uncertainty], [0, 1, 2, 3, 4, 5]);
+});
+
+test("auto-mapping: a visitor's own column choices come back for a list with the same headings", () => {
+  const t = readTable("Station\tA\tB\tNote\nRabi\t-1.9\t9.85\tx\nEchira\t-1.94\t9.99\ty");
+  const mine = { ...suggestMapping(t), lat: 1, lon: 2, locality: 0, notes: 3 };
+  const again = suggestMappingDetailed(readTable("Station\tA\tB\tNote\nOlem\t-2.7\t10.2\tz"), mine);
+  assert.equal(again.mapping.locality, 0);
+  assert.equal(again.how.lat, "remembered");
+  assert.equal(headingsKey(t), "station|a|b|note");
+  assert.equal(headingsKey(readTable("1.5 2.5\n3.5 4.5")), "", "no headings: nothing to remember by");
 });
