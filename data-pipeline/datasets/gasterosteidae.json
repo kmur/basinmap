@@ -1,0 +1,17 @@
+{
+  "id": "gasterosteidae",
+  "title": "Sticklebacks (Gasterosteidae)",
+  "theme": "Fishes",
+  "description": "Sticklebacks of the northern hemisphere's fresh, brackish and coastal waters. The three-spined stickleback lives both in rivers and at sea; the fifteen-spined stickleback is marine.",
+  "taxa": [
+    {
+      "key": "KV98H",
+      "name": "Gasterosteidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Sea-run three-spined sticklebacks and the marine fifteen-spined stickleback: expect many records more than 10 km offshore to be left out. Limit chosen before the first build (2026-12-14); check the at-sea counts in its run summary."
+}

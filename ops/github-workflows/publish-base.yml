@@ -1,0 +1,66 @@
+name: Publish shared base to production
+
+# Large-maps plan (docs/shared-base-design.md): copies a shared base that was built and checked on staging
+# (Build shared base) to the production bucket unchanged, byte for byte, with the same headers. Nothing is rebuilt
+# and nothing is deleted: it only adds base/<id>/. The manifest goes last, after every other file is checked in
+# place, so no map can use a half-copied base. A run that stops part way can be run again; it skips what is there.
+# Run it once with "dry_run" ticked to see what it would copy. Maps built with base_id can go to production only
+# after this.
+
+run-name: "publish base ${{ inputs.base_id }} to production${{ inputs.dry_run && ' (dry run)' || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_id:
+        description: "Base id already on staging (e.g. hb-v1c-ha-v10-1)"
+        required: true
+        default: "hb-v1c-ha-v10-1"
+      dry_run:
+        description: "Only report what would be copied"
+        type: boolean
+        default: true
+
+concurrency:
+  group: publish-base
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      BASE_ID: ${{ inputs.base_id }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install boto3
+        run: python3 -m pip install --quiet boto3
+
+      - name: Check the base id and keys
+        run: |
+          echo "$BASE_ID" | grep -Eq '^[a-z0-9][a-z0-9.-]{2,60}$' || { echo "::error::bad base id '$BASE_ID'"; exit 1; }
+          [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "::error::R2 S3 keys are needed to copy between buckets"; exit 1; }
+
+      - name: Copy test
+        run: python3 -m unittest data-pipeline/tests/test_base_copy.py
+
+      - name: Copy base/${{ inputs.base_id }}/ from staging to production
+        run: |
+          DRY=()
+          [ "${{ inputs.dry_run }}" = "true" ] && DRY=(--dry-run)
+          python3 data-pipeline/base_build.py copy --base-id "$BASE_ID" \
+            --from-bucket basinmap-public-data-staging --to-bucket basinmap-public-data --jobs 32 "${DRY[@]}" | tee /tmp/copy.json
+          {
+            echo "## Base $BASE_ID to production${{ inputs.dry_run && ' (dry run: nothing copied)' || '' }}"
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(f\"| files | size | to copy | already there |\n|---:|---:|---:|---:|\n| {d['objects']:,} | {d['bytes']/1e6:,.0f} MB | {d['to_copy']:,} | {d['already_there']:,} |\")" /tmp/copy.json
+          } >> "$GITHUB_STEP_SUMMARY"

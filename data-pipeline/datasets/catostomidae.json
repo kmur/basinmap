@@ -1,0 +1,17 @@
+{
+  "id": "catostomidae",
+  "title": "Suckers (Catostomidae)",
+  "theme": "Fishes",
+  "description": "Suckers and buffalofishes: almost all North American, with one species across Siberia and one in China's Yangtze. Several desert suckers are endangered.",
+  "taxa": [
+    {
+      "key": "KV2DH",
+      "name": "Catostomidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater family; few at-sea records expected. Limit chosen before the first build (2026-12-14, first map on the shared base); check the at-sea counts in its run summary."
+}

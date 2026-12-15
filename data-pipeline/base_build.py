@@ -305,6 +305,90 @@ def publish_base(root: Path, base_id: str, bucket: str, mode: str = "s3", jobs: 
     return {"base_id": base_id, "bucket": bucket, "objects": len(plan)}
 
 
+# --- copy (staging -> production) --------------------------------------------------------------------------------
+
+def list_keys(client: Any, bucket: str, prefix: str) -> Dict[str, int]:
+    """Every object under ``prefix`` in ``bucket``: key -> size in bytes."""
+    out: Dict[str, int] = {}
+    token = None
+    while True:
+        kw: Dict[str, Any] = {"Bucket": bucket, "Prefix": prefix, "MaxKeys": 1000}
+        if token:
+            kw["ContinuationToken"] = token
+        page = client.list_objects_v2(**kw)
+        for o in page.get("Contents", []) or []:
+            out[o["Key"]] = int(o.get("Size", 0))
+        if not page.get("IsTruncated"):
+            return out
+        token = page.get("NextContinuationToken")
+
+
+def copy_plan(source: Dict[str, int], target: Dict[str, int], base_id: str) -> List[str]:
+    """The keys still to copy, ``base_manifest.json`` last. Keys already in the target with the same size (an earlier
+    run that stopped part way) are skipped. Refuses when the target already has the base's manifest (a base is
+    immutable) or the source has none (not a finished base)."""
+    manifest = f"base/{base_id}/base_manifest.json"
+    if manifest not in source:
+        raise ValueError(f"{manifest} is not in the source bucket: publish the base there first")
+    if manifest in target:
+        raise ValueError(f"{manifest} is already in the target bucket (a base is immutable)")
+    keys = sorted(k for k, n in source.items() if k != manifest and target.get(k) != n)
+    return keys + [manifest]
+
+
+def copy_base(base_id: str, source_bucket: str, target_bucket: str, client: Any, jobs: int = 32, retries: int = 4,
+              dry_run: bool = False, sleep: Callable[[float], None] = None) -> Dict[str, Any]:
+    """Copy a published base from one bucket to another unchanged (2026-12-14: the base tested on staging goes to
+    production byte for byte, with its cache and content headers). Only adds objects; deletes nothing. The manifest
+    goes last, after every other object is in place, and the copy is checked by listing the target afterwards."""
+    import concurrent.futures
+    import time
+    sleep = sleep or time.sleep
+    prefix = f"base/{base_id}/"
+    source = list_keys(client, source_bucket, prefix)
+    target = list_keys(client, target_bucket, prefix)
+    plan = copy_plan(source, target, base_id)
+    summary: Dict[str, Any] = {"base_id": base_id, "source": source_bucket, "target": target_bucket,
+                               "objects": len(source), "bytes": sum(source.values()), "to_copy": len(plan),
+                               "already_there": len(source) - len(plan)}
+    if dry_run:
+        return {**summary, "dry_run": True}
+
+    def one(key: str) -> None:
+        for attempt in range(retries + 1):
+            try:
+                try:
+                    client.copy_object(Bucket=target_bucket, Key=key, CopySource={"Bucket": source_bucket, "Key": key},
+                                       MetadataDirective="COPY")
+                except Exception:  # no copy between these buckets: read it and write it
+                    got = client.get_object(Bucket=source_bucket, Key=key)
+                    extra = {k: got[h] for k, h in (("CacheControl", "CacheControl"), ("ContentType", "ContentType"))
+                             if got.get(h)}
+                    client.put_object(Bucket=target_bucket, Key=key, Body=got["Body"].read(), **extra)
+                return
+            except Exception:
+                if attempt == retries:
+                    raise
+                sleep(min(60.0, 2.0 * 2 ** attempt))
+
+    body, last = plan[:-1], plan[-1]
+    done = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        for fut in concurrent.futures.as_completed([pool.submit(one, k) for k in body]):
+            fut.result()
+            done += 1
+            if done % 2000 == 0 or done == len(body):
+                log(f"[copy] {done}/{len(body)} objects")
+    after = list_keys(client, target_bucket, prefix)
+    missing = [k for k, n in source.items() if k != last and after.get(k) != n]
+    if missing:
+        raise RuntimeError(f"{len(missing)} objects missing or different in {target_bucket}, e.g. {missing[:3]}; "
+                           "the manifest was not copied, so no map can use the base there yet: run again")
+    one(last)
+    log(f"[copy] base_manifest.json copied: base/{base_id}/ is complete in {target_bucket}")
+    return {**summary, "copied": len(plan)}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     from ingest_gbif_download import group_hydrobasins_by_level
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -327,7 +411,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--jobs", type=int, default=32)
     p.add_argument("--retries", type=int, default=5)
     p.add_argument("--dry-run", action="store_true")
+    c = sub.add_parser("copy", help="Copy a published base to another bucket unchanged (staging -> production)")
+    c.add_argument("--base-id", required=True)
+    c.add_argument("--from-bucket", required=True)
+    c.add_argument("--to-bucket", required=True)
+    c.add_argument("--jobs", type=int, default=32)
+    c.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "copy":
+        import publish_release as pub
+        out = copy_base(args.base_id, args.from_bucket, args.to_bucket, pub.r2_s3_client(jobs=args.jobs),
+                        jobs=args.jobs, dry_run=args.dry_run)
+        print(json.dumps(out, indent=1))
+        return 0
     if args.cmd == "build":
         out = build_base(group_hydrobasins_by_level(args.hydrobasins), args.base_id, args.output_root,
                          basinatlas_dir=args.basinatlas_dir, landmask=args.landmask, landmask_member=args.landmask_member,
