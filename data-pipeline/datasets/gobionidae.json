@@ -1,0 +1,17 @@
+{
+  "id": "gobionidae",
+  "title": "Gudgeons (Gobionidae)",
+  "theme": "Fishes",
+  "description": "Gudgeons of Europe and Asia, from the European gudgeon to East Asia's many genera. The topmouth gudgeon, native to East Asia, has spread through Europe with fish stocking.",
+  "taxa": [
+    {
+      "key": "D5DGL",
+      "name": "Gobionidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater family; few at-sea records expected. Limit chosen before the first build (2026-12-14, on the shared base); check the at-sea counts in its run summary."
+}

@@ -1,0 +1,17 @@
+{
+  "id": "nemacheilidae",
+  "title": "Stone loaches (Nemacheilidae)",
+  "theme": "Fishes",
+  "description": "Stone loaches of Europe, Asia and northeast Africa, from the stone loach of European streams to the many species of Asian mountain rivers and caves.",
+  "taxa": [
+    {
+      "key": "KVJR4",
+      "name": "Nemacheilidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater family; few at-sea records expected. Limit chosen before the first build (2026-12-14, on the shared base); check the at-sea counts in its run summary."
+}
