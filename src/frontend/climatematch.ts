@@ -22,7 +22,7 @@ export interface MatchResult {
   recorded: Set<string>; // every basin with records
   dist: Float32Array; // per table row, in units of the spread (root mean square over the features)
   nearest: Int32Array; // per table row, index (in the table) of the closest source basin
-  left: { introduced: number; single: number; noClimate: number };
+  left: { introduced: number; single: number; region: number; noClimate: number };
 }
 
 export interface MatchRow {
@@ -103,27 +103,72 @@ export function parseClimate(doc: any): ClimateTable {
 /** The species' basins whose climate counts. "native": basins with no record stated as introduced (publishers'
  * statements only; most records state nothing). With 10 or more such basins, basins holding a single record are
  * left out too, so one stray or mislabelled record does not widen the climate. "all": every basin with records. */
-export function sourceBasins(rows: any[], basis: string): { ids: string[]; recorded: Set<string>; left: { introduced: number; single: number } } {
+export function sourceBasins(rows: any[], basis: string, regions: Set<string> | null = null): { ids: string[]; recorded: Set<string>; left: { introduced: number; single: number; region: number } } {
   const recorded = new Set<string>();
   const all: { id: string; records: number; introduced: number }[] = [];
+  let outside = 0;
   for (const r of rows || []) {
     if (!Array.isArray(r) || !/^\d{6,12}$/.test(String(r[0]))) continue;
     const id = String(r[0]);
     if (recorded.has(id)) continue;
     recorded.add(id);
+    if (regions && !regions.has(id.charAt(0))) { outside++; continue; }
     all.push({ id, records: Number(r[2]) || 0, introduced: Number(r[3]) || 0 });
   }
-  if (basis === "all") return { ids: all.map((b) => b.id), recorded, left: { introduced: 0, single: 0 } };
+  if (basis === "all") return { ids: all.map((b) => b.id), recorded, left: { introduced: 0, single: 0, region: outside } };
   const native = all.filter((b) => b.introduced === 0);
   const introduced = all.length - native.length;
   const multi = native.filter((b) => b.records > 1);
   const useMulti = multi.length >= 10;
   return { ids: (useMulti ? multi : native).map((b) => b.id), recorded,
-    left: { introduced, single: useMulti ? native.length - multi.length : 0 } };
+    left: { introduced, single: useMulti ? native.length - multi.length : 0, region: outside } };
+}
+
+export interface RegionStat {
+  code: string; // first digit of HYBAS_ID
+  name: string;
+  basins: number;
+  onset: number; // year by which it had records in 3 basins (fewer dated basins: the last of them); 0 = undated
+}
+
+export const ONSET_BASINS = 3;
+export const ONSET_WINDOW = 30;
+export const REGION_DEFAULT_NOTE =
+  `Ticked at first: the regions where it was recorded earliest (in ${ONSET_BASINS} basins within ${ONSET_WINDOW} years of the first region), a guess at its native range from the records' dates, not a published range.`;
+
+/** Per HydroBASINS region: basins with records and when records began there. Using the third basin's first year,
+ * not the earliest record, keeps one misdated or fossil record from moving a region forward. */
+export function regionStats(rows: any[]): RegionStat[] {
+  const by = new Map<string, number[]>();
+  const seen = new Set<string>();
+  for (const r of rows || []) {
+    if (!Array.isArray(r) || !/^\d{6,12}$/.test(String(r[0]))) continue;
+    const id = String(r[0]);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const g = id.charAt(0);
+    if (!by.has(g)) by.set(g, []);
+    by.get(g)!.push(Number(r[1]) > 0 ? Math.floor(Number(r[1])) : 0);
+  }
+  const out: RegionStat[] = [];
+  for (const [code, years] of by) {
+    const dated = years.filter((y) => y > 0).sort((a, b) => a - b);
+    out.push({ code, name: regionOf(code) || "Other", basins: years.length,
+      onset: dated.length ? dated[Math.min(ONSET_BASINS, dated.length) - 1] : 0 });
+  }
+  return out.sort((a, b) => (a.onset || 9999) - (b.onset || 9999) || b.basins - a.basins || a.code.localeCompare(b.code));
+}
+
+/** The regions ticked at first: records began within ONSET_WINDOW years of the earliest region (all, if undated). */
+export function defaultRegions(stats: RegionStat[]): Set<string> {
+  const dated = stats.filter((s) => s.onset > 0);
+  if (!dated.length) return new Set(stats.map((s) => s.code));
+  const first = Math.min(...dated.map((s) => s.onset));
+  return new Set(dated.filter((s) => s.onset <= first + ONSET_WINDOW).map((s) => s.code));
 }
 
 /** Distance of every basin in the table to the closest source basin. */
-export function climateMatch(table: ClimateTable, sources: string[], recorded: Set<string>, left = { introduced: 0, single: 0 }): MatchResult {
+export function climateMatch(table: ClimateTable, sources: string[], recorded: Set<string>, left = { introduced: 0, single: 0, region: 0 }): MatchResult {
   const n = table.ids.length;
   const src: number[] = [];
   let noClimate = 0;
@@ -188,7 +233,7 @@ export function matchLayer(res: MatchResult, rows: MatchRow[], cap = 6000): { id
 }
 
 const REGIONS: Record<string, string> = {
-  "1": "Africa", "2": "Europe and the Middle East", "3": "Siberia", "4": "Asia", "5": "Australia and the Pacific",
+  "1": "Africa", "2": "Europe and the Middle East", "3": "Siberia", "4": "Asia", "5": "Australasia and island Southeast Asia",
   "6": "South America", "7": "North and Central America", "8": "Arctic North America", "9": "Greenland",
 };
 
@@ -204,9 +249,10 @@ export function regionCounts(rows: MatchRow[]): { region: string; n: number }[] 
   return [...m.entries()].map(([region, n]) => ({ region, n })).sort((a, b) => b.n - a.n || a.region.localeCompare(b.region));
 }
 
-export function matchSummary(res: MatchResult, rows: MatchRow[], minScore: number, basis: string): string {
-  if (!res.sources.length) return "None of its basins has climate values (islands HydroBASINS leaves out have none).";
-  const from = basis === "all" ? "every basin with records" : "its basins with no record stated as introduced";
+export function matchSummary(res: MatchResult, rows: MatchRow[], minScore: number, basis: string, regionNames: string[] = []): string {
+  if (!res.sources.length) return "None of the chosen basins has climate values (islands HydroBASINS leaves out have none).";
+  const where = regionNames.length ? ` in ${regionNames.join(", ")}` : "";
+  const from = basis === "all" ? `every basin with records${where}` : `its basins${where} with no record stated as introduced`;
   const n = rows.length;
   return `From ${res.sources.length.toLocaleString("en-US")} basin${res.sources.length === 1 ? "" : "s"} (${from}): ` +
     `${n.toLocaleString("en-US")} basin${n === 1 ? "" : "s"} with no record yet score ${minScore} or more.`;

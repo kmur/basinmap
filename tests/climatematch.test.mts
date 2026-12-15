@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { basinMonths, climateFeatures, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate,
+import { defaultRegions, regionStats, basinMonths, climateFeatures, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate,
   regionCounts, regionOf, scoreOf, sourceBasins, SOURCE_COLOR, RECORDED_COLOR, SCORE_STEP } from "../src/frontend/climatematch.ts";
 
 // Monthly climates in the table's units: tenths of a degree C, mm.
@@ -79,7 +79,7 @@ test("no climate for the sources, regions, layer colours", () => {
   const res = climateMatch(table, ["555"], new Set(["555"]));
   assert.equal(res.sources.length, 0);
   assert.equal(res.left.noClimate, 1);
-  assert.match(matchSummary(res, [], 7, "all"), /None of its basins has climate values/);
+  assert.match(matchSummary(res, [], 7, "all"), /None of the chosen basins has climate values/);
   assert.equal(regionOf("4060000001"), "Asia");
   assert.equal(regionOf("x"), "");
   assert.deepEqual(regionCounts([{ id: "4", score: 9, dist: 0, nearest: "", recorded: false }, { id: "41", score: 9, dist: 0, nearest: "", recorded: false },
@@ -88,4 +88,23 @@ test("no climate for the sources, regions, layer colours", () => {
   const layer = matchLayer(two, []);
   assert.equal(layer.color[5], RECORDED_COLOR);
   assert.deepEqual(matchLayer({ ...two, sources: [], recorded: new Set() }, []), { ids: [], color: "rgba(0,0,0,0)" });
+});
+
+test("regions: records began earliest, robust to one misdated record; a chosen set limits the sources", () => {
+  // Asia from 1904 (three basins by 1910); North America: one record dated 1880, then 2001 on.
+  const rows = [["4060000001", 1904, 9, 0], ["4060000002", 1908, 3, 0], ["4060000003", 1910, 2, 0], ["4060000004", 1990, 2, 0],
+    ["7060000001", 1880, 1, 0], ["7060000002", 2001, 4, 0], ["7060000003", 2003, 6, 1], ["7060000004", 2005, 2, 0],
+    ["5060000001", 0, 1, 0]];
+  const stats = regionStats(rows);
+  assert.deepEqual(stats.map((s) => [s.code, s.basins, s.onset]), [["4", 4, 1910], ["7", 4, 2003], ["5", 1, 0]]);
+  assert.deepEqual([...defaultRegions(stats)], ["4"]);
+  assert.deepEqual([...defaultRegions([{ code: "1", name: "Africa", basins: 2, onset: 0 }])], ["1"]);
+  const src = sourceBasins(rows, "native", defaultRegions(stats));
+  assert.deepEqual(src.ids, ["4060000001", "4060000002", "4060000003", "4060000004"]);
+  assert.equal(src.left.region, 5);
+  assert.equal(src.recorded.size, 9);
+  assert.equal(sourceBasins(rows, "all", new Set(["4", "7"])).ids.length, 8);
+  const table = parseClimate(doc);
+  const res = climateMatch(table, ["7060000001"], new Set(["7060000001"]));
+  assert.match(matchSummary(res, [], 8, "native", ["Asia"]), /its basins in Asia with no record stated/);
 });

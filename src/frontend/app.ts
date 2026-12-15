@@ -128,7 +128,7 @@ import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
-import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins } from "./climatematch.js";
+import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
@@ -9084,7 +9084,35 @@ function riskResultHtml(): string {
 
 // --- 2026-12-15: basins with a similar climate (climatematch.ts) ---------------------------------------------
 
-const cm: any = { url: "", table: null, loading: null, key: "", basis: "native", min: 8, res: null, rows: [], label: "", error: "" };
+const cm: any = { url: "", table: null, loading: null, key: "", basis: "native", min: 8, res: null, rows: [], label: "", error: "",
+  regions: null, regionsKey: "", sbLoading: false };
+
+/** The species' rows in species_basins.json, or null until the file is loaded. */
+function climateSpeciesRows(key: any): any[] | null {
+  const doc = state.spread.doc;
+  return doc && doc.species ? doc.species[String(key)] || [] : null;
+}
+
+/** The regions ticked for this species: the reader's choice, else the regions with its earliest records. */
+function climateRegions(key: any, rows: any[]): Set<string> {
+  if (cm.regionsKey !== String(key) || !cm.regions) {
+    cm.regions = defaultRegions(regionStats(rows));
+    cm.regionsKey = String(key);
+  }
+  return cm.regions;
+}
+
+function climateRegionsHtml(key: any): string {
+  const rows = climateSpeciesRows(key);
+  if (!rows) return `<p class="muted-note">Loading where it has been recorded…</p>`;
+  const stats = regionStats(rows);
+  if (stats.length < 2) return "";
+  const ticked = climateRegions(key, rows);
+  return `<fieldset class="cm-regions"><legend>Climate from</legend>
+    ${stats.map((r) => `<label><input type="checkbox" data-cm-region="${escapeHtml(r.code)}"${ticked.has(r.code) ? " checked" : ""} />
+      ${escapeHtml(r.name)} <small>${escapeHtml(r.basins.toLocaleString("en-US"))} basin${r.basins === 1 ? "" : "s"}${r.onset ? ` · records from ${escapeHtml(r.onset)}` : ""}</small></label>`).join("")}
+    <p class="muted-note">${escapeHtml(REGION_DEFAULT_NOTE)}</p></fieldset>`;
+}
 
 function climateAvailable(): any {
   const layers: any = state.manifest ? state.manifest.layers : null;
@@ -9132,6 +9160,10 @@ function renderClimateBox(single: any): void {
     return;
   }
   const on = state.trace.kind === "climate" && cm.res && cm.key === String(single.key);
+  if (!climateSpeciesRows(single.key) && !cm.sbLoading) {
+    cm.sbLoading = true;
+    ensureSpeciesBasins().catch(() => null).then(() => { cm.sbLoading = false; if (getEl("cm-box") && climateSpeciesRows(single.key)) renderClimateBox(single); });
+  }
   box.innerHTML = `<div class="risk-box cm-box">
       <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>
         <select id="cm-basis" aria-label="Climate from">
@@ -9141,6 +9173,7 @@ function renderClimateBox(single: any): void {
         <select id="cm-min" aria-label="Lowest score shown">
           ${[9, 8, 7, 6].map((v) => `<option value="${v}"${cm.min === v ? " selected" : ""}>score ${v} or more</option>`).join("")}
         </select></div>
+      ${climateRegionsHtml(single.key)}
       ${cm.error ? `<p class="muted-note">${escapeHtml(cm.error)}</p>` : on ? climateResultHtml() : `<p class="muted-note">Scores every river basin in the world by how close its air temperature and rainfall through the year are to the basins where it has been recorded, and colours the ones with no record yet.</p>`}
     </div>`;
   getEl("cm-run")?.addEventListener("click", () => {
@@ -9149,6 +9182,18 @@ function renderClimateBox(single: any): void {
     void runClimateMatch(single);
   });
   getEl("cm-clear")?.addEventListener("click", () => { cm.res = null; clearTrace(); renderClimateBox(single); });
+  box.querySelectorAll("[data-cm-region]").forEach((el: any) => el.addEventListener("change", () => {
+    const set = new Set<string>(cm.regions || []);
+    if (el.checked) set.add(String(el.dataset.cmRegion));
+    else set.delete(String(el.dataset.cmRegion));
+    cm.regions = set;
+    cm.regionsKey = String(single.key);
+    if (on) {
+      cm.basis = String((getEl("cm-basis") as any)?.value || cm.basis);
+      cm.min = Number((getEl("cm-min") as any)?.value || cm.min);
+      void runClimateMatch(single);
+    }
+  }));
   getEl("cm-zoom")?.addEventListener("click", () => zoomToClimate());
   getEl("cm-csv")?.addEventListener("click", () => {
     const net = state.networks["06"] ? state.networks["06"].net : null;
@@ -9179,18 +9224,25 @@ async function runClimateMatch(single: any): Promise<void> {
     if (box) box.innerHTML = `<div class="risk-box cm-box"><p class="muted-note">Comparing ${escapeHtml(table.ids.length.toLocaleString("en-US"))} basins…</p></div>`;
     await new Promise((r) => setTimeout(r, 30));
     const rows: any[] = doc && doc.species ? doc.species[String(single.key)] || [] : [];
-    const src = sourceBasins(rows, cm.basis);
-    if (!src.ids.length && cm.basis !== "all") throw new Error("Every basin with records has records stated as introduced; choose every basin with records.");
+    const stats = regionStats(rows);
+    const regions = climateRegions(single.key, rows);
+    const all = stats.every((r) => regions.has(r.code));
+    const names = all ? [] : stats.filter((r) => regions.has(r.code)).map((r) => r.name);
+    if (!regions.size) throw new Error("Tick at least one region under Climate from.");
+    const src = sourceBasins(rows, cm.basis, all ? null : regions);
+    if (!src.ids.length && cm.basis !== "all") throw new Error("Every basin with records in the ticked regions has records stated as introduced; tick another region or choose every basin with records.");
     cm.res = climateMatch(table, src.ids, src.recorded, src.left);
     cm.rows = matchRows(table, cm.res, cm.min);
     cm.key = String(single.key);
     cm.label = String(single.name || state.selection?.label || single.key);
     const layer = matchLayer(cm.res, cm.rows);
     state.trace = { kind: "climate", level: av.level, id: "", main: "", ids: layer.ids, depth: null,
-      summary: matchSummary(cm.res, cm.rows, cm.min, cm.basis), color: layer.color };
+      summary: matchSummary(cm.res, cm.rows, cm.min, cm.basis, names), color: layer.color };
   } catch (err: any) {
     cm.res = null;
-    cm.error = /404|not found/i.test(String(err?.message || err)) ? "The climate table is not published yet for this map's basins." : `Could not work this out: ${err?.message || err}`;
+    const msg = String(err?.message || err);
+    cm.error = /404|not found/i.test(msg) ? "The climate table is not published yet for this map's basins." : /^(Tick|Every basin)/.test(msg) ? msg : `Could not work this out: ${msg}`;
+    if (state.trace.kind === "climate") clearTrace();
     renderClimateBox(single);
     return;
   }
@@ -9205,6 +9257,7 @@ function climateResultHtml(): string {
       <span class="muted">${escapeHtml(regionOf(r.id))} · score ${escapeHtml(r.score)}</span></li>`).join("");
   const regions = regionCounts(cm.rows).slice(0, 6).map((g) => `${escapeHtml(g.region)} ${escapeHtml(g.n.toLocaleString("en-US"))}`).join(" · ");
   const left: string[] = [];
+  if (res.left.region) left.push(`${res.left.region} in regions not ticked`);
   if (res.left.introduced) left.push(`${res.left.introduced} with records stated as introduced`);
   if (res.left.single) left.push(`${res.left.single} with a single record`);
   if (res.left.noClimate) left.push(`${res.left.noClimate} without climate values`);
