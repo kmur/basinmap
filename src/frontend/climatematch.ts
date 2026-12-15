@@ -2,8 +2,8 @@
 // of Rural Sciences). Every level 6 basin in the world is compared with the basins where a species has been
 // recorded, on eight yearly summaries of its monthly air temperature and rainfall (so hemispheres compare by
 // season, not by calendar month), each divided by its spread across all basins. A basin's distance is to the
-// closest of the species' basins; the score is 10 for a near-identical climate, falling by 1 for every 0.15 of
-// that spread, 0 from 1.5 on. It says where the air climate is like where the species lives: not water
+// closest of the species' basins; the score is 10 for a near-identical climate, falling by 1 for every 0.1 of
+// that spread, 0 from 1.0 on. It says where the air climate is like where the species lives: not water
 // temperature, habitat, a way in or the species already there, so it is a first screen, not a prediction.
 // Pure functions (unit-tested in tests/climatematch.test.mts); data from the base's addons/climate_l06.json
 // (data-pipeline/climate_table.py) and the map's species_basins.json.
@@ -38,7 +38,7 @@ export const FEATURE_LABELS = [
   "yearly rainfall", "wettest month", "driest month", "rainfall seasonality",
 ];
 const FEATURES = FEATURE_LABELS.length;
-export const SCORE_STEP = 0.15;
+export const SCORE_STEP = 0.1; // calibrated 2026-12-15 on the invasive watch list (see AGENTS.md)
 export const DEFAULT_BASE = "hb-v1c-ha-v10-1"; // the shared base with the climate table; level 6 IDs are the same in every HydroBASINS v1c map
 export const CLIMATE_PATH = "addons/climate_l06.json";
 
