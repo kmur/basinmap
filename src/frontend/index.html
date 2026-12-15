@@ -393,7 +393,7 @@
           <button id="loc-close" class="btn btn-ghost" type="button" aria-label="Close your localities">&times;</button>
         </div>
         <section id="loc-body" class="drawer-panel">
-          <p class="muted-note">Paste a list, a table copied from a web page, or open a file (CSV, TSV, text, GeoJSON, GBIF search results or a saved project). Coordinates can be decimal degrees or degrees, minutes and seconds. <strong>Your points stay in this browser: nothing is uploaded.</strong></p>
+          <p class="muted-note">Paste a list, a table copied from a web page, or open a file (Excel .xlsx, CSV, TSV, text, GeoJSON, GBIF or USGS NAS search results, or a saved project). Coordinates can be decimal degrees or degrees, minutes and seconds. <strong>Your points stay in this browser: nothing is uploaded.</strong></p>
           <label for="loc-text" class="sr-only">Locality list</label>
           <textarea id="loc-text" rows="7" spellcheck="false" placeholder="species, latitude, longitude, locality
 Aphyosemion australe, 0.62, 9.35, Cap Esterias
@@ -402,7 +402,7 @@ Nothobranchius guentheri	6°48'S	39°13'E
 Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
           <div class="btn-row">
             <button id="loc-read" class="btn btn-small btn-primary" type="button">Read list</button>
-            <label class="btn btn-small btn-ghost loc-file-label">Open file<input id="loc-file" type="file" accept=".csv,.tsv,.txt,.tab,.json,.geojson,text/csv,text/plain,application/json" class="sr-only" /></label>
+            <label class="btn btn-small btn-ghost loc-file-label">Open file<input id="loc-file" type="file" accept=".csv,.tsv,.txt,.tab,.json,.geojson,.xlsx,text/csv,text/plain,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" /></label>
             <button id="loc-clear" class="btn btn-small btn-ghost" type="button">Clear</button>
             <button id="loc-figure" class="btn btn-small btn-ghost" type="button" title="Turn the locality symbols on a map from a paper into cited points">Digitise a published map</button>
           </div>

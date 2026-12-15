@@ -7,6 +7,7 @@ import { buildDwca, zipStore } from "./dwca.ts";
 import { sensitiveBadgeHtml, sensitiveText } from "./sensitive.ts";
 import { localitiesTable, parseProject, printableHtml, projectJson, tableCsv } from "./locexport.ts";
 import { openFigureWorkspace } from "./figurepanel.ts";
+import { readXlsx } from "./xlsx.ts"; // 2026-12-14: Excel workbooks
 import { KEY_PALETTE, LETTER_FONT, normalizeAlias, searchTaxa } from "./explore.ts";
 import {
   FIELDS, FIELD_LABELS, acceptedRows, cleanName, matchName, speciesGroups, editRow, parsePair, pickTable, rowsAsTable,
@@ -375,6 +376,27 @@ function onTableClick(ev: any): void {
 }
 
 /** A table copied from a web page: keep the table that holds the coordinates. */
+/** 2026-12-14: an Excel workbook: the sheet with the most coordinates, as text, then read like any list. */
+async function openWorkbook(f: any): Promise<void> {
+  const status = el("loc-status");
+  status.textContent = `Reading ${f.name}…`;
+  try {
+    const sheets = await readXlsx(await f.arrayBuffer());
+    const filled = sheets.filter((s) => s.rows.length);
+    if (!filled.length) { status.textContent = `${f.name}: the workbook has no rows.`; return; }
+    const i = Math.max(0, pickTable(filled.map((s) => s.rows)));
+    const text = tableToText(filled[i].rows);
+    showText(text);
+    load(text);
+    if (!status.textContent || /^Reading/.test(status.textContent)) status.textContent = "";
+    status.textContent = `Opened ${f.name}${filled.length > 1 ? `, sheet "${filled[i].name}" (of ${filled.length})` : ""}. ` + status.textContent;
+  } catch (err: any) {
+    status.textContent = typeof (globalThis as any).DecompressionStream === "undefined"
+      ? "This browser cannot open Excel files: save the sheet as CSV and open that, or update the browser."
+      : `${f.name} could not be read (${String(err && err.message || err)}). Save it as CSV and open that instead.`;
+  }
+}
+
 /** 2026-12-14: a pasted table cell's text with its own lines kept apart ("; "): a latitude above its longitude, or
  * two species, would otherwise run together ("N 03º 27.9077′E 10º 07.5646′"). */
 function cellLines(cell: any): string {
@@ -622,6 +644,12 @@ export function initLocalities(): void {
     const f = el("loc-file").files && el("loc-file").files[0];
     if (!f) return;
     if (f.size > MAX_FILE_BYTES) { el("loc-status").textContent = "That file is over 20 MB; split it into smaller lists."; return; }
+    // 2026-12-14: Excel workbooks (.xlsx): every sheet read, the one with coordinates kept
+    if (/\.xlsx$/i.test(f.name) || f.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") { void openWorkbook(f); return; }
+    if (/\.(xls|ods|numbers)$/i.test(f.name)) {
+      el("loc-status").textContent = `${f.name}: this kind of spreadsheet cannot be read here. Save it as Excel (.xlsx) or CSV and open that.`;
+      return;
+    }
     const r = new FileReader();
     r.onload = () => {
       const text = String(r.result || "");
