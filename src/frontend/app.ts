@@ -116,7 +116,8 @@ import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
-import { FEATURED_STORIES, fillStep, storyById, storyLede, storyPlayUrl, storyScript } from "./storydata.js";
+import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
+import { FEATURED_STORIES, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
@@ -1080,7 +1081,9 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   // 2026-12-14: the address the page opened with (the map rewrites its own address as it moves)
   const q0 = (() => { try { return new URL(demoStartHref).search; } catch (_err) { return location.search; } })();
   const storyMode = !fromButton && demoIsStory(q0);
-  const script = storyMode ? storyScript(new URLSearchParams(q0).get("story") || "") : [];
+  const storyId = new URLSearchParams(q0).get("story") || "";
+  const script = storyMode ? storyScript(storyId) : [];
+  const route = script.length ? storyRoute(storyId) : null; // 2026-12-14: expedition stories
   // the species list arrives after the map: wait a little for it when the release has one
   for (let i = 0; i < 20 && !state.speciesRows.length && (state.manifest?.layers as any)?.species_index; i++) await demoSleep(250);
   // 2026-12-14: a link with rk= works out its downstream trace after the map loads: wait for it, or the tour describes
@@ -1297,6 +1300,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     }
     return null;
   };
+  const startYears: [number, number] = [state.minYear, state.maxYear];
+  const startCollector = state.recordFilters.collector;
   const runScriptStep = async (k: number, n: number, total: number) => {
     const sc = script[k];
     layersPanel(false);
@@ -1304,6 +1309,16 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     const month = sc.month ?? startMonth;
     if (state.selectedMetric !== metric || state.monthIndex !== month) setMetric(metric, month);
     showOnly(sc.only);
+    // 2026-12-14: expedition steps: the step's years and collector (records only), and its route stops lit
+    const years = sc.years || startYears;
+    const collector = sc.collector || "";
+    if (state.minYear !== years[0] || state.maxYear !== years[1] || state.recordFilters.collector !== collector) {
+      state.minYear = years[0];
+      state.maxYear = years[1];
+      state.recordFilters = { ...state.recordFilters, collector };
+      syncMapFiltersAndLayers();
+    }
+    if (route) drawStoryRoute(map, route, sc.stops);
     // the step's place: its own, else the last one before it, else where the story opened
     let at: any = null;
     for (let j = k; j >= 0 && !at; j--) at = script[j].at || null;
@@ -1452,6 +1467,13 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     demoPaused = false;
     demoMonthPlaying = false;
     if (script.length && state.hiddenSpecies.size) { state.hiddenSpecies = new Set(); syncMapFiltersAndLayers(); renderSpeciesKey(); }
+    if (script.length && (state.minYear !== startYears[0] || state.maxYear !== startYears[1] || state.recordFilters.collector !== startCollector)) {
+      state.minYear = startYears[0];
+      state.maxYear = startYears[1];
+      state.recordFilters = { ...state.recordFilters, collector: startCollector };
+      syncMapFiltersAndLayers();
+    }
+    if (route) drawStoryRoute(map, route, undefined); // the route stays, every stop lit, for the visitor
     events.forEach((t) => window.removeEventListener(t, takeOver, { capture: true } as any));
     if (savedHidden) { state.hiddenSpecies = savedHidden; syncMapFiltersAndLayers(); renderSpeciesKey(); }
   }
@@ -2139,6 +2161,26 @@ function withBaseExclusion(filter: any, fillId: string, levelKey: string): any {
   if (!fillId.startsWith("base-")) return filter;
   const excl = state.baseExclude ? state.baseExclude[levelKey] : null;
   return excl ? ["all", filter, excl] : filter;
+}
+
+/** 2026-12-14: an expedition story's route (storyroute.ts): a dashed line through numbered stops above the records;
+ * the step's own stops lit, the others dimmed. Added on first use, updated after. */
+function drawStoryRoute(map: any, route: any, active: number[] | undefined): void {
+  const sid = "story-route";
+  if (!map.getSource(sid)) {
+    map.addSource(sid, { type: "geojson", data: routeGeoJSON(route) });
+    map.addLayer({ id: "story-route-line", type: "line", source: sid, filter: ["==", ["get", "kind"], "line"],
+      paint: { "line-color": "#0b2538", "line-width": 2.2, "line-dasharray": [2, 1.5], "line-opacity": 0.85 } });
+    map.addLayer({ id: "story-route-stop", type: "circle", source: sid, filter: ["==", ["get", "kind"], "stop"],
+      paint: { "circle-radius": 10, "circle-color": "#ffffff", "circle-stroke-color": "#0b2538", "circle-stroke-width": 2 } });
+    map.addLayer({ id: "story-route-num", type: "symbol", source: sid, filter: ["==", ["get", "kind"], "stop"],
+      layout: { "text-field": ["to-string", ["get", "n"]], "text-size": 12, "text-font": LETTER_FONT, "text-allow-overlap": true, "icon-allow-overlap": true },
+      paint: { "text-color": "#0b2538" } });
+  }
+  map.setPaintProperty("story-route-stop", "circle-color", activeStopsExpr(active, "#f59e0b", "#ffffff"));
+  map.setPaintProperty("story-route-stop", "circle-opacity", activeStopsExpr(active, 1, 0.55));
+  map.setPaintProperty("story-route-stop", "circle-stroke-opacity", activeStopsExpr(active, 1, 0.55));
+  map.setPaintProperty("story-route-num", "text-opacity", activeStopsExpr(active, 1, 0.55));
 }
 
 // --- 2026-12-14: full screen on phones and in embeds (fullscreen.ts) ------------------------------------------------

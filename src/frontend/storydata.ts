@@ -92,9 +92,14 @@ export const SCI_EXAMPLES: StoryExample[] = [
         wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&m=sparse_records&lvl=06&controls=layers&v=22,-2,4.6&caption=Old%20records%20or%20recent%20surveys" layout="responsive" title="Old records or recent surveys: what a quiet basin means"]' },
       { id: "sci-firstyear", title: "When each basin first recorded a species: the blackspotted topminnow", tags: "Fill the width · taxon=species:… · sp=all", view: "/?dataset=default&taxon=species:Fundulus%20olivaceus&sp=all&controls=layers&v=-88.5,34,5",
         name: "When each basin first recorded a species: the blackspotted topminnow", text: "Fundulus olivaceus, a native killifish of the southeastern United States, with each basin coloured by the year of its first record there. For a native species this shows the history of sampling rather than spread: where collecting began, and which basins were only reached recently.",
-        wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Fundulus%20olivaceus&sp=all&controls=layers&v=-88.5,34,5" layout="responsive" title="When each basin first recorded a species: the blackspotted topminnow"]' }
+        wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Fundulus%20olivaceus&sp=all&controls=layers&v=-88.5,34,5" layout="responsive" title="When each basin first recorded a species: the blackspotted topminnow"]' },
+      { id: "sci-expedition", title: "Retracing a 2002 fish survey at Rabi, Gabon", tags: "Fill the width · v=… · caption=… · a story route", view: "/?dataset=default&v=9.916,-1.907,11.2&controls=layers&caption=Retracing%20a%202002%20fish%20survey%20at%20Rabi%2C%20Gabon",
+        name: "A 2002 fish survey at Rabi, Gabon", text: "In July 2002 a museum team (the records name Lavoué, Mamonekene and Pauwels) collected fishes in small rivers around Rabi, in the coastal forest of south-west Gabon; the specimens are in the Muséum national d'Histoire naturelle in Paris, and their records are on GBIF. Played as a story, the map follows the survey stop by stop in date order, along a numbered route, showing only that team's records of that year, then shows every record in the same streams. A route like this works for any collecting trip whose records are on GBIF: the stops are the records' own places and dates.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=default&v=9.916,-1.907,11.2&controls=layers&caption=Retracing%20a%202002%20fish%20survey%20at%20Rabi%2C%20Gabon" layout="responsive" title="A 2002 fish survey at Rabi, Gabon"]' }
 ];
 /** 2026-12-14: the Stories page: the stories grouped by the question they answer, each with a plain one-line lede. */
+import type { StoryRoute } from "./storyroute.ts";
+
 /**
  * 2026-12-14: a story's own script (the Stories page plays it instead of the general tour). Each step says what the
  * map shows and sets the map whole, so ‹ Back and Next land on the same picture every time:
@@ -110,6 +115,11 @@ export const SCI_EXAMPLES: StoryExample[] = [
  */
 export interface ScriptStep {
   say: string;
+  // 2026-12-14 (expedition stories): only the records of these years and of this collector (part of recordedBy,
+  // any case); the story's route stops lit for this step (numbers from 1); the others dimmed
+  years?: [number, number];
+  collector?: string;
+  stops?: number[];
   at?: [number, number, number];
   only?: string[];
   metric?: string;
@@ -124,7 +134,7 @@ export interface ScriptStep {
 // 2026-12-14: reader: the story's text for the Stories page when the embed text cannot be trimmed to it (readerText);
 // headline: the Stories page's title for it (the embed examples keep their plain titles); script: its own tour
 export interface StoryGroup { id: string; question: string; blurb: string;
-  stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[] }[] }
+  stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[]; route?: StoryRoute }[] }
 
 export const STORY_GROUPS: StoryGroup[] = [
   { id: "where", question: "Where does it live?", blurb: "A fish in its home waters, and what those waters are like.", stories: [
@@ -265,6 +275,26 @@ export const STORY_GROUPS: StoryGroup[] = [
         { find: "historic", say: "A gap in time: {records} records here, the last in {year}. Before calling a species lost from this basin, check when anyone last looked.", otherwise: "Purple basins hold a historic baseline with no recent survey. Before calling a species lost from one, check when anyone last looked." },
         { say: "Much of the region's record comes from museum collections made decades ago. The purple basins are the case for resurveys." },
       ]},
+    { id: "sci-expedition", lede: "Six stops in nine days of July 2002: a museum fish survey in Gabon's coastal forest, retraced from its GBIF records.",
+      headline: "Retracing a 2002 fish survey in Gabon's coastal forest",
+      reader: "In July 2002 a museum team, named in the records as Lavoué, Mamonekene and Pauwels, collected fishes in small rivers around Rabi, in the coastal forest of south-west Gabon. Their specimens are in the Muséum national d'Histoire naturelle in Paris and their records are on GBIF, each with its place, date and field notes. Retraced stop by stop, the records show the survey's route: a pumping-station bridge, the Echira, streams along the oil-field roads and the M'bari, over nine days. Filtered to that team and that year, the map shows what they found; unfiltered, every record in the same streams, from before and since.",
+      route: { stops: [
+        { at: [9.853, -1.897], label: "Near the water pumping station bridge", date: "11 July 2002" },
+        { at: [9.988, -1.941], label: "The Echira", date: "12 July 2002" },
+        { at: [9.875, -1.947], label: "A small river along the main north-south road", date: "16 July 2002" },
+        { at: [9.844, -1.932], label: "A small river along a road between oil-field sites", date: "18 July 2002" },
+        { at: [9.845, -1.879], label: "A small river near another oil-field road", date: "18 July 2002" },
+        { at: [9.85, -1.868], label: "The M'bari", date: "19 July 2002" },
+      ] },
+      script: [
+        { years: [2002, 2002], collector: "lavou", say: "July 2002: a museum fish survey around Rabi in Gabon's coastal forest. The numbered route follows its records in date order; only that team's 2002 records are shown." },
+        { at: [9.853, -1.897, 13], stops: [1], years: [2002, 2002], collector: "lavou", open: "record", say: "Stop 1, 11 July: a stream near the bridge of the water pumping station. Each record names the collectors and links to the specimen's page on GBIF." },
+        { at: [9.988, -1.941, 13], stops: [2], years: [2002, 2002], collector: "lavou", open: "record", say: "Stop 2, 12 July: the Echira, on the eastern edge of the survey." },
+        { at: [9.875, -1.947, 13], stops: [3], years: [2002, 2002], collector: "lavou", say: "Stop 3, 16 July: a small river beside the main north-south road." },
+        { at: [9.845, -1.905, 12.3], stops: [4, 5], years: [2002, 2002], collector: "lavou", say: "Stops 4 and 5, 18 July: two small rivers along the oil-field roads, sampled the same day." },
+        { at: [9.85, -1.868, 13], stops: [6], years: [2002, 2002], collector: "lavou", open: "record", say: "Stop 6, 19 July: the M'bari, the last stream of the survey." },
+        { say: "The filter off: every record in these streams, from every collector and year, to set the survey beside what came before and since." },
+      ] },
     { id: "sci-firstyear", lede: "When each basin first recorded a native killifish: the history of collecting, drawn on a map." ,
       headline: "A century of collecting the blackspotted topminnow",
       script: [
@@ -344,6 +374,15 @@ export function storyScript(id: string): ScriptStep[] {
     if (s && s.script) return s.script;
   }
   return [];
+}
+
+/** 2026-12-14: an expedition story's route (none for most stories). */
+export function storyRoute(id: string): StoryRoute | null {
+  for (const g of STORY_GROUPS) {
+    const s = g.stories.find((x) => x.id === id);
+    if (s && s.route) return s.route;
+  }
+  return null;
 }
 
 /** 2026-12-14: the story's title on the Stories page. */

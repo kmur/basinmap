@@ -63,7 +63,7 @@ test("every story has its own script: places on the map, names in the story, wor
   const ALLOWED: Record<string, string[]> = { gap: ["here", "records"], historic: ["records", "year"], threatened: ["name", "iucn"], downstream: ["steps"] };
   for (const g of STORY_GROUPS) for (const st of g.stories) {
     const script = storyScript(st.id);
-    assert.ok(script.length >= 3 && script.length <= 6, `${st.id}: ${script.length} steps`);
+    assert.ok(script.length >= 3 && script.length <= 8, `${st.id}: ${script.length} steps`);
     assert.ok(storyHeadline(st.id).length > 10, st.id);
     const ex = storyById(st.id)!;
     const view = decodeURIComponent(ex.view);
@@ -71,7 +71,7 @@ test("every story has its own script: places on the map, names in the story, wor
       assert.ok(sc.say.length > 20 && sc.say.length < 330, `${st.id} step ${k + 1}`);
       if (sc.at) {
         const [lon, lat, z] = sc.at;
-        assert.ok(lon >= -180 && lon <= 180 && lat >= -85 && lat <= 85 && z >= 1 && z <= 12, `${st.id} step ${k + 1}`);
+        assert.ok(lon >= -180 && lon <= 180 && lat >= -85 && lat <= 85 && z >= 1 && z <= 14, `${st.id} step ${k + 1}`);
       }
       const keys = [...sc.say.matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]);
       if (sc.find) {
