@@ -1286,7 +1286,11 @@ body.fig-open { overflow: hidden; }
 details.overlay-row { margin: 0.2rem 0 0.6rem; }
 details.overlay-row > summary { display: list-item; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
 .legend-outline { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; margin: 0.15rem 0; }
-.legend-outline-swatch { width: 16px; height: 12px; border: 1.5px solid #3d5a73; border-radius: 2px; background: transparent; }
+/* 2026-12-15: a short line, like the outlines on the map (a square read as a checkbox) */
+.legend-outline-swatch { flex: none; width: 18px; height: 0; border-top: 2px solid #3d5a73; border-radius: 1px; }
+body:not(.embed) #hud-legend.outline-key { flex: none; }
+body:not(.embed) #hud-legend.outline-key .legend-outline > span:last-child { white-space: nowrap; }
+@media (max-width: 700px) { body:not(.embed) #hud-legend.outline-key { display: none; } }
 /* 2026-12-13: Fit records button; message when the browser drops the map's graphics */
 .maplibregl-ctrl .fit-records-btn { display: flex; align-items: center; justify-content: center; color: #333; }
 .map-lost { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;

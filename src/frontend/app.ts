@@ -4186,11 +4186,14 @@ function renderChoroplethLegend(): void {
     return;
   }
   const metric = displayMetric();
-  if (metric.kind === "none") { // 2026-12-13: outlines only: a small key and where to colour them
+  el.classList.toggle("outline-key", metric.kind === "none");
+  if (metric.kind === "none") {
+    // 2026-12-13: outlines only: a small key and where to colour them. 2026-12-15: one line, a line sample (the square
+    // read as a checkbox); hidden on phones, where the outlines need no key (styles.css .outline-key)
+    const where = !embedMode ? "Map layers" : embedLayers ? "Layers" : ""; // embeds without Layers have no panel to point to
     el.classList.remove("hidden");
-    el.innerHTML = `<div class="legend-title">River basins</div>
-      <div class="legend-outline"><span class="legend-outline-swatch"></span>Outlines over the terrain</div>
-      ${!embedMode ? `<div class="legend-sub">Choose a colouring under Map layers</div>` : embedLayers ? `<div class="legend-sub">Choose a colouring under Layers</div>` : ""}`; // 2026-12-13: embeds have no Map layers panel
+    el.innerHTML = `<div class="legend-outline"><span class="legend-outline-swatch" aria-hidden="true"></span>
+      <span><strong>River basins</strong>: outlines${where ? ` · colour them under ${escapeHtml(where)}` : ""}</span></div>`;
     return;
   }
   const key = activeLevelKey();
