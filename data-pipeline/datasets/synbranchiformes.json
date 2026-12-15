@@ -1,0 +1,17 @@
+{
+  "id": "synbranchiformes",
+  "title": "Swamp eels and spiny eels (Synbranchiformes)",
+  "theme": "Fishes",
+  "description": "Eel-shaped fishes of tropical fresh water: the swamp eels of Asia, Africa and the Americas, among them the Asian swamp eel introduced in the southeastern United States, and the spiny eels of Africa and Asia, some kept by aquarists.",
+  "taxa": [
+    {
+      "key": "46Q",
+      "name": "Synbranchiformes",
+      "rank": "order"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Mostly freshwater; a few swamp eels enter brackish water: records more than 10 km offshore are left out. Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}

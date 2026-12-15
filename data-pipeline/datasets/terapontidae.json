@@ -1,0 +1,17 @@
+{
+  "id": "terapontidae",
+  "title": "Grunters (Terapontidae)",
+  "theme": "Fishes",
+  "description": "Grunters and tigerperches of the Indo-Pacific: freshwater species of Australia and New Guinea, such as the silver perch and spangled perch, and coastal species such as the jarbua.",
+  "taxa": [
+    {
+      "key": "KVV3V",
+      "name": "Terapontidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Several grunters live in estuaries and along coasts: records more than 10 km offshore are left out. Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}

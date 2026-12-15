@@ -1,0 +1,17 @@
+{
+  "id": "atherinopsidae",
+  "title": "New World silversides (Atherinopsidae)",
+  "theme": "Fishes",
+  "description": "New World silversides of fresh, brackish and coastal waters of the Americas: the Atlantic and inland silversides, the grunion of California's beaches, Mexico's pescado blanco and the Chirostoma of its highland lakes, and the Odontesthes of South America. Inland silverside is introduced far beyond its range.",
+  "taxa": [
+    {
+      "key": "KTYBK",
+      "name": "Atherinopsidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Many silversides live along sea coasts and in estuaries: records more than 10 km offshore are left out, so the map shows their freshwater and coastal range. Expect a large at-sea count. Limit chosen before the first build (2026-12-15, on the shared base)."
+}

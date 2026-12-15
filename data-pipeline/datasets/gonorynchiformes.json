@@ -1,0 +1,17 @@
+{
+  "id": "gonorynchiformes",
+  "title": "Milkfish and relatives (Gonorynchiformes)",
+  "theme": "Fishes",
+  "description": "The milkfish of Indo-Pacific coasts, estuaries and fish ponds, the beaked sandfishes of the sea, and Africa's small freshwater shellears and knerias.",
+  "taxa": [
+    {
+      "key": "6223X",
+      "name": "Gonorynchiformes",
+      "rank": "order"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Milkfish lives mostly along coasts and in brackish ponds, and the beaked sandfishes are marine: records more than 10 km offshore are left out, so the map shows the freshwater and coastal range. Expect a large at-sea count. Limit chosen before the first build (2026-12-15, on the shared base)."
+}

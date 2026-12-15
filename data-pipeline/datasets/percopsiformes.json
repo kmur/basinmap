@@ -1,0 +1,17 @@
+{
+  "id": "percopsiformes",
+  "title": "Trout-perches, pirate perch and cavefishes (Percopsiformes)",
+  "theme": "Fishes",
+  "description": "Small North American freshwater fishes: the trout-perches, the pirate perch and the cavefishes of limestone caves and springs, several of them threatened.",
+  "taxa": [
+    {
+      "key": "3SB",
+      "name": "Percopsiformes",
+      "rank": "order"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater order: few at-sea records expected. Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}
