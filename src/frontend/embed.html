@@ -234,6 +234,7 @@ Jordanella floridae</textarea>
           <tr><td><code>basinmap:ready</code></td><td>The map has loaded</td><td><code>version</code>, <code>dataset</code>, <code>release</code>, <code>doi</code></td></tr>
           <tr><td><code>basinmap:basin</code></td><td>A visitor opens a basin</td><td><code>level</code>, <code>hybas_id</code>, <code>name</code>, <code>records</code>, <code>species</code>, <code>threatened_records</code>, <code>stand_in</code></td></tr>
           <tr><td><code>basinmap:view</code></td><td>The map is moved or zoomed</td><td><code>lng</code>, <code>lat</code>, <code>zoom</code></td></tr>
+          <tr><td><code>basinmap:fullscreen</code></td><td>The reader pressed full screen where the browser cannot put the page full screen (Safari on iPhone). Fill the window with the frame (<code>on: true</code>) or put it back (<code>on: false</code>), then answer <code>{type: "basinmap:fullscreen-state", on}</code>; with no answer, the map opens in a new tab</td><td><code>on</code></td></tr>
           <tr><td><code>basinmap:drawn</code></td><td>The map has drawn and the frame is shown (until then the frame is see-through, so a picture behind it can stand in)</td><td><code>version</code></td></tr>
         </tbody>
       </table>

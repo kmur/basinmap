@@ -114,6 +114,7 @@ import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMo
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
+import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { FEATURED_STORIES, fillStep, storyById, storyLede, storyPlayUrl, storyScript } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -2138,6 +2139,74 @@ function withBaseExclusion(filter: any, fillId: string, levelKey: string): any {
   if (!fillId.startsWith("base-")) return filter;
   const excl = state.baseExclude ? state.baseExclude[levelKey] : null;
   return excl ? ["all", filter, excl] : filter;
+}
+
+// --- 2026-12-14: full screen on phones and in embeds (fullscreen.ts) ------------------------------------------------
+let hostFullscreen = false;
+let hostAnswered = false;
+let stretched = false;
+let fullscreenBtn: HTMLButtonElement | null = null;
+
+function nativeFullscreenElement(): Element | null {
+  const d: any = document;
+  return d.fullscreenElement || d.webkitFullscreenElement || null;
+}
+
+function syncFullscreenButton(): void {
+  const on = Boolean(nativeFullscreenElement()) || hostFullscreen || stretched;
+  if (!fullscreenBtn) return;
+  fullscreenBtn.className = on ? "maplibregl-ctrl-shrink" : "maplibregl-ctrl-fullscreen";
+  fullscreenBtn.title = on ? "Exit full screen" : "Full screen";
+  fullscreenBtn.setAttribute("aria-label", fullscreenBtn.title);
+  fullscreenBtn.setAttribute("aria-pressed", String(on));
+}
+
+function fullScreenControl(map: any): any {
+  const toggle = async () => {
+    const d: any = document;
+    if (nativeFullscreenElement()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    if (hostFullscreen) { postToHost({ type: "basinmap:fullscreen", on: false, version: EMBED_API_VERSION }); return; }
+    if (stretched) { stretched = false; map.getContainer().classList.remove("maplibregl-pseudo-fullscreen"); map.resize(); syncFullscreenButton(); return; }
+    const root: any = document.documentElement;
+    const plan = fullscreenPlan({
+      canNative: Boolean((d.fullscreenEnabled || d.webkitFullscreenEnabled) && (root.requestFullscreen || root.webkitRequestFullscreen)),
+      embed: embedMode, framed: window.parent !== window, narrow: window.innerWidth <= SHEET_MAX_WIDTH, hostAnswered,
+    });
+    if (plan === "native-page" || plan === "native-map") {
+      const el: any = plan === "native-page" ? root : map.getContainer();
+      try { await (el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen()); return; } catch (_err) { /* below */ }
+    }
+    if (plan === "ask-host" || (embedMode && window.parent !== window)) {
+      postToHost({ type: "basinmap:fullscreen", on: true, version: EMBED_API_VERSION });
+      await new Promise((r) => setTimeout(r, HOST_ANSWER_MS));
+      if (hostFullscreen) return;
+      window.open(fullMapUrl(window.location.href), "_blank", "noopener");
+      return;
+    }
+    if (plan === "new-tab") { window.open(fullMapUrl(window.location.href), "_blank", "noopener"); return; }
+    stretched = true; // the full site where the browser cannot: the map over the page, as before
+    map.getContainer().classList.add("maplibregl-pseudo-fullscreen");
+    map.resize();
+    syncFullscreenButton();
+  };
+  return {
+    onAdd() {
+      const box = document.createElement("div");
+      box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.innerHTML = '<span class="maplibregl-ctrl-icon" aria-hidden="true"></span>';
+      btn.addEventListener("click", () => { void toggle(); });
+      box.appendChild(btn);
+      fullscreenBtn = btn;
+      syncFullscreenButton();
+      const onChange = () => { syncFullscreenButton(); setTimeout(() => map.resize(), 50); };
+      document.addEventListener("fullscreenchange", onChange);
+      document.addEventListener("webkitfullscreenchange", onChange);
+      return box;
+    },
+    onRemove() { fullscreenBtn = null; },
+  };
 }
 
 function setPinnedHighlight(): void {
@@ -5422,6 +5491,13 @@ function listenToHost(): void {
   window.addEventListener("message", (e: any) => {
     if (!window.parent || e.source !== window.parent) return; // only the page that holds the frame
     // 2026-12-14: the page holding the frame stops the tour (the Stories page, when the story scrolls out of view)
+    // 2026-12-14: the holding page filled the screen with the frame, or put it back (fullscreen.ts)
+    if (e.data && typeof e.data === "object" && e.data.type === "basinmap:fullscreen-state") {
+      hostFullscreen = Boolean(e.data.on);
+      hostAnswered = true;
+      syncFullscreenButton();
+      return;
+    }
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
       if (demoRunning() && !getEl("demo-caption")?.querySelector('[data-demo="replay"]')) { stopPlayback(); stopDemo("Demo stopped: the map is yours."); }
       return;
@@ -7279,7 +7355,7 @@ function initMapLibreIfAvailable(): boolean {
     });
 
     map.addControl(new maplibre.NavigationControl({ visualizePitch: false }), "top-right");
-    map.addControl(new maplibre.FullscreenControl(), "top-right");
+    map.addControl(fullScreenControl(map), "top-right"); // 2026-12-14: works on phones too (fullscreen.ts)
     map.addControl(fitRecordsControl(), "top-right"); // 2026-12-13
     if (embedCompact || window.innerWidth <= SHEET_MAX_WIDTH) { // 2026-12-13: compact embed (2026-12-14: and phones): the credits fold to their (i) button (MapLibre opens them at first); a click opens them
       map.once("idle", () => document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));

@@ -91,3 +91,11 @@ test("a story plays its own script; filling the found values (2026-12-14)", () =
   assert.deepEqual(storyScript("no-such-story"), []);
   assert.match(storiesHtml(), /data-src="[^"]*&amp;story=club-species"/);
 });
+
+test("the Stories page can fill the window with a story when the map asks (2026-12-14)", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/frontend/stories.ts", import.meta.url), "utf8");
+  assert.match(src, /basinmap:fullscreen"/);
+  assert.match(src, /basinmap:fullscreen-state/);
+  const html = (await import("node:fs")).readFileSync(new URL("../src/frontend/stories.html", import.meta.url), "utf8");
+  assert.match(html, /\.story-frame\.expanded \{ position: fixed; inset: 0/);
+});

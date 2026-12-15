@@ -35,6 +35,7 @@ function play(frame: HTMLElement): void {
   // close any other playing story first
   document.querySelectorAll<HTMLElement>(".story-frame.playing").forEach((f) => {
     if (f === frame) return;
+    if (f.classList.contains("expanded")) setExpanded(f, false);
     f.classList.remove("playing");
     f.innerHTML = '<button type="button" class="btn play">▶ Play the story</button>';
   });
@@ -43,6 +44,23 @@ function play(frame: HTMLElement): void {
   frame.innerHTML = `<span class="story-loading" role="status">Loading the map…</span><iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
   setTimeout(() => frame.classList.remove("loading"), 12000);
   watchOutOfView(frame);
+}
+
+/** 2026-12-14: the frame fills the screen (or goes back), with a Close button; the map is told either way. */
+export function setExpanded(frame: HTMLElement, on: boolean): void {
+  frame.classList.toggle("expanded", on);
+  document.documentElement.classList.toggle("story-expanded", on);
+  frame.querySelector(".story-close")?.remove();
+  if (on) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn story-close";
+    b.textContent = "✕ Close full screen";
+    b.addEventListener("click", () => setExpanded(frame, false));
+    frame.appendChild(b);
+  }
+  const ifr = frame.querySelector("iframe");
+  try { ifr?.contentWindow?.postMessage({ type: "basinmap:fullscreen-state", on }, location.origin); } catch (_err) { /* gone */ }
 }
 
 /** The frame a message came from. */
@@ -110,8 +128,15 @@ if (typeof document !== "undefined") {
       if (b) play(b.closest(".story-frame"));
     });
     window.addEventListener("message", (e: any) => {
-      if (e.origin !== location.origin || !e.data || e.data.type !== "basinmap:drawn") return;
-      frameOf(e.source)?.classList.remove("loading");
+      if (e.origin !== location.origin || !e.data) return;
+      if (e.data.type === "basinmap:drawn") frameOf(e.source)?.classList.remove("loading");
+      // 2026-12-14: a map that cannot go full screen itself (Safari on iPhone) asks the page to fill the screen with it
+      if (e.data.type === "basinmap:fullscreen") { const f = frameOf(e.source); if (f) setExpanded(f, Boolean(e.data.on)); }
+    });
+    document.addEventListener("keydown", (e: any) => {
+      if (e.key !== "Escape") return;
+      const f = document.querySelector<HTMLElement>(".story-frame.expanded");
+      if (f) setExpanded(f, false);
     });
     previewBehind();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
