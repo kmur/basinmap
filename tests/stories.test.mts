@@ -33,7 +33,9 @@ test("Read the story has the story only: no link parameters or embed instruction
   for (const g of STORY_GROUPS) for (const st of g.stories) {
     const t = storyReaderText(st.id);
     assert.ok(t.length > 80, st.id);
-    assert.ok(!/[a-z]=|\[basinmap|%20|WordPress|embed/i.test(t), `${st.id}: ${t}`);
+    // How do I…? tours explain the tools, sharing and embedding included; they still carry no link parameters
+    const banned = (st as any).full ? /[a-z]=|\[basinmap|%20/i : /[a-z]=|\[basinmap|%20|WordPress|embed/i;
+    assert.ok(!banned.test(t), `${st.id}: ${t}`);
   }
   assert.equal(readerText("Fish live here (m=env). Change v= to move it. In WordPress: [basinmap]. Warm all year."), "Fish live here. Warm all year.");
   const read = [...storiesHtml().matchAll(/<summary>Read the story<\/summary><p>([^<]*)<\/p>/g)].map((m) => m[1]);
@@ -141,12 +143,12 @@ test("How do I…? tours: they play on the whole site and press only buttons tha
     assert.doesNotMatch(url, /embed=1/, `${s.id} plays on the whole site`);
     assert.match(url, new RegExp(`demo=story&story=${s.id}`));
     for (const sc of s.script || []) for (const a of sc.ui || []) {
-      const sel = "click" in a ? a.click : "fill" in a ? a.fill : "";
+      const sel = "click" in a ? a.click : "fill" in a ? a.fill : "select" in a ? a.select : "";
       if (!sel) continue;
       const id = /^#([\w-]+)$/.exec(sel);
       const data = /^\[data-trace="(\w+)"\]$/.exec(sel);
       assert.ok(id || data, `${s.id}: selector ${sel} is an id or a trace button`);
-      if (id) assert.match(html, new RegExp(`id="${id[1]}"`), `${s.id}: #${id[1]} is on the page`);
+      if (id) assert.ok(new RegExp(`id="${id[1]}"`).test(html) || new RegExp(`id="${id[1]}"`).test(app), `${s.id}: #${id[1]} is on the page`);
       if (data) assert.match(app, new RegExp(`data-trace="${data[1]}"`), `${s.id}: trace ${data[1]} exists`);
     }
   }

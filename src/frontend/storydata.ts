@@ -112,6 +112,26 @@ export const HOW_EXAMPLES: StoryExample[] = [
     view: "/?dataset=invasive-watch&taxon=species:Channa%20argus&lvl=06&v=-77.4,39.2,7",
     name: "Trace a river: downstream, upstream and the whole system",
     text: "Open any river basin and trace where its water goes (downstream to the sea), where it comes from (every basin upstream), or the whole river system. With a level 6 basin open, the panel lists the species recorded up- and downstream." },
+  { id: "how-compare", title: "Compare two basins", tags: "Pin as reference, Compare with pinned", full: true,
+    view: "/?dataset=default&v=9.85,-1.9,6",
+    name: "Compare two river basins side by side",
+    text: "Pin one basin as the reference, open another, and Compare with pinned opens the basin report with the two side by side: species, records, climate and habitat." },
+  { id: "how-seasons", title: "See a year of rain or temperature", tags: "Colour basins by, month, Play", full: true,
+    view: "/?dataset=default&v=25,2,3",
+    name: "Monthly climate: colour the basins by month and play the year",
+    text: "Colour basins by rainfall or temperature month by month, then press Play to run through the year: the wet and dry seasons that decide where annual killifishes live." },
+  { id: "how-years", title: "Show only old or recent records", tags: "Years filter", full: true,
+    view: "/?dataset=default&v=-81.2,27,6.2",
+    name: "Filter the records by year",
+    text: "The year boxes under the map's filters keep only the records of those years: the oldest records against the most recent, the same map read as history." },
+  { id: "how-export", title: "Make a map picture for a talk or paper", tags: "Export map", full: true,
+    view: "/?dataset=default&m=species_count&v=12,2,3.6",
+    name: "Export the map as a picture with its legend and source",
+    text: "Export map makes a picture of the view with a title, scale bar, legend, the data's source and DOI, and an optional QR code back to the live map, with a written description to go with it." },
+  { id: "how-share", title: "Share this view or put it on a website", tags: "Share view", full: true,
+    view: "/?dataset=default&m=species_count&v=12,2,3.6",
+    name: "Share view: a link or code for another website",
+    text: "Share view gives a link that opens exactly this view, and code that puts the live map on another website, with a size, its own caption and an optional tour." },
 ];
 /** 2026-12-14: the Stories page: the stories grouped by the question they answer, each with a plain one-line lede. */
 import type { StoryRoute } from "./storyroute.ts";
@@ -132,7 +152,8 @@ import type { StoryRoute } from "./storyroute.ts";
 /** 2026-12-14 (How do I…? tours): the tour uses the site's own tools, as a visitor would. click: press the element
  * (CSS selector; it is outlined first so the viewer sees what is pressed); fill: put text in a box, written here or
  * read from one of the site's sample files (/samples/<file>); wait: a pause in ms. */
-export type UiAction = { click: string } | { fill: string; text?: string; sample?: string } | { wait: number };
+export type UiAction = { click: string } | { fill: string; text?: string; sample?: string } | { select: string; value: string }
+  | { wait: number };
 
 export interface ScriptStep {
   say: string;
@@ -360,6 +381,49 @@ export const STORY_GROUPS: StoryGroup[] = [
         { say: "Upstream: every basin that drains into this one.", ui: [{ wait: 800 }, { click: "[data-trace=\"up\"]" }], ms: 8000 },
         { say: "River system: the whole catchment, from the headwaters to the mouth.", ui: [{ wait: 800 }, { click: "[data-trace=\"system\"]" }], ms: 8000 },
         { say: "With a level 6 basin open, the panel also lists the species recorded up- and downstream: what could arrive, and what could spread. Try another basin." },
+      ]},
+    { id: "how-compare", full: true, lede: "Two river basins side by side: their species, records, climate and habitat.",
+      headline: "Compare two basins",
+      reader: "Is one river warmer, wetter or richer in species than another? Open a basin and press Pin as reference: it stays as the reference while you look elsewhere. Open a second basin and press Compare with pinned: the basin report opens with the two side by side, from species and records to climate month by month and habitat, and it can be printed. Here: the coastal forest of Gabon, home of the lyretail killifish, against the Everglades in Florida.",
+      script: [
+        { at: [9.85, -1.9, 8], open: "basin", say: "Open a river basin: the coastal forest of Gabon, home of the lyretail killifish." },
+        { say: "Pin as reference keeps it while you look elsewhere.", ui: [{ wait: 1000 }, { click: "#btn-pin-basin" }], ms: 7000 },
+        { at: [-80.8, 25.76, 8], open: "basin", say: "Now another basin: the Everglades in Florida." },
+        { say: "Compare with pinned opens the basin report with the two side by side.", ui: [{ wait: 1000 }, { click: "#btn-pin-basin" }], ms: 9000 },
+        { say: "Species, records, climate month by month and habitat, side by side; print the report or copy its link. Try two basins of your own." },
+      ]},
+    { id: "how-seasons", full: true, lede: "River basins coloured by rainfall month by month, played through the year.",
+      headline: "See a year of rain or temperature",
+      reader: "Annual averages hide the seasons. Colour basins by, in Map layers, offers rainfall and air temperature month by month; Play then runs through the year. In Africa the rain belt moves north in the northern summer and south in the northern winter, and the savanna pools that annual killifishes need fill and dry with it. Any monthly colouring can be played, and a month can be chosen with the slider.",
+      script: [
+        { say: "Africa, with its killifish records. Colour basins by, in Map layers, can show rainfall month by month.", ui: [{ wait: 1000 }, { select: "#select-metric", value: "month_precip" }], ms: 8000 },
+        { say: "Play runs through the year: watch the rain belt move north in the northern summer and back south in winter.", ui: [{ click: "#month-play" }], ms: 16000 },
+        { say: "The savanna pools that annual killifishes live in fill with the rains and dry with them. Pick any month with the slider, or try temperature." },
+      ]},
+    { id: "how-years", full: true, lede: "The same map read as history: the oldest records against the most recent.",
+      headline: "Show only old or recent records",
+      reader: "Every record has a year. The year boxes, under the map's filters, keep only the records of those years: the oldest collections against the most recent surveys. Basins with old records and none since are where nobody has looked lately; recent records far from old ones can mean a fish has moved, or that someone new is looking. Here: killifishes and livebearers in South Florida.",
+      script: [
+        { say: "Killifishes and livebearers in South Florida: every record, whatever its year." },
+        { say: "Records up to 1950 only: where the early collectors went.", ui: [{ fill: "#filter-year-min", text: "1800" }, { fill: "#filter-year-max", text: "1950" }], ms: 8000 },
+        { say: "Records since 2010 only: where people record fish now.", ui: [{ fill: "#filter-year-min", text: "2010" }, { fill: "#filter-year-max", text: "2026" }], ms: 8000 },
+        { say: "Clear the boxes to see every year again. Old records with nothing since mark places worth a new look." },
+      ]},
+    { id: "how-export", full: true, lede: "A picture of the map with its title, scale, legend and source, for a talk, a poster or a paper.",
+      headline: "Make a map picture for a talk or paper",
+      reader: "Export map makes a picture of the view on screen: with a title, a scale bar, the legend, the data's source and GBIF DOI, and, if wanted, a QR code that opens the live map. It also writes a description of the map to paste under the picture as a caption or alt text. Here: killifish species richness in West and Central Africa.",
+      script: [
+        { say: "Killifish species richness in West and Central Africa. Export map makes a picture of this view.", ui: [{ wait: 1000 }, { click: "#btn-export" }] },
+        { say: "Give it a title. The scale bar, legend and the data's source and DOI go on the picture.", ui: [{ fill: "#export-map-title", text: "Killifish species per river basin, West and Central Africa" }], ms: 9000 },
+        { say: "A QR code can open the live map from a printed page, and the description can go under the picture as a caption or alt text. Choose the size and save it." },
+      ]},
+    { id: "how-share", full: true, lede: "A link that opens exactly this view, or the live map on another website.",
+      headline: "Share this view or put it on a website",
+      reader: "Share view gives a link that opens exactly what is on screen, with its place, colouring, species and filters. Below it is code that puts the live map on another website or blog: choose a size, a caption, the Layers button and a tour, and preview it before copying. WordPress sites can use the basinmap plugin instead. Here: killifish species richness in West and Central Africa.",
+      script: [
+        { say: "Any view can be shared: its place, colouring, species and filters.", ui: [{ wait: 1000 }, { click: "#btn-share-view" }] },
+        { say: "The link opens exactly this view. Below it, code that puts the live map on another website.", ms: 9000 },
+        { say: "Choose the size, a caption, the Layers button and a tour, preview it, and copy the code. WordPress sites can use the basinmap plugin." },
       ]},
   ] },
 ];

@@ -957,7 +957,7 @@ async function runTourUi(actions: UiAction[], alive: () => boolean): Promise<str
   for (const a of actions) {
     if (!alive()) return "";
     if ("wait" in a) { await tourWait(a.wait, alive); continue; }
-    const sel = "click" in a ? a.click : a.fill;
+    const sel = "click" in a ? a.click : "select" in a ? a.select : a.fill;
     const node = document.querySelector(sel) as HTMLElement | null;
     if (!node) return "this tool is not on this page";
     node.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -966,6 +966,11 @@ async function runTourUi(actions: UiAction[], alive: () => boolean): Promise<str
     node.classList.remove("demo-press");
     if ("click" in a) {
       node.click();
+    } else if ("select" in a) {
+      const box = node as unknown as HTMLSelectElement;
+      if (![...box.options].some((o) => o.value === a.value)) return "this map has no such layer";
+      box.value = a.value;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
     } else {
       let text = a.text || "";
       if (a.sample) {
@@ -979,6 +984,7 @@ async function runTourUi(actions: UiAction[], alive: () => boolean): Promise<str
       }
       (node as HTMLTextAreaElement).value = text;
       node.dispatchEvent(new Event("input", { bubbles: true }));
+      node.dispatchEvent(new Event("change", { bubbles: true })); // year boxes act on change
     }
     await tourWait(500, alive);
   }
@@ -1349,17 +1355,23 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   };
   const startYears: [number, number] = [state.minYear, state.maxYear];
   const startCollector = state.recordFilters.collector;
+  const scriptSetsColour = script.some((s) => s.metric !== undefined || s.month !== undefined);
+  const scriptSetsFilters = script.some((s) => s.years !== undefined || s.collector !== undefined);
   const runScriptStep = async (k: number, n: number, total: number) => {
     const sc = script[k];
     layersPanel(false);
-    const metric = sc.metric || startMetric;
-    const month = sc.month ?? startMonth;
-    if (state.selectedMetric !== metric || state.monthIndex !== month) setMetric(metric, month);
+    // 2026-12-14: the colouring and the year and collector filters are the story's only where its script sets them;
+    // a How do I…? tour changes them with the site's own controls, and the next step must not put them back
+    if (scriptSetsColour) {
+      const metric = sc.metric || startMetric;
+      const month = sc.month ?? startMonth;
+      if (state.selectedMetric !== metric || state.monthIndex !== month) setMetric(metric, month);
+    }
     showOnly(sc.only);
     // 2026-12-14: expedition steps: the step's years and collector (records only), and its route stops lit
     const years = sc.years || startYears;
     const collector = sc.collector || "";
-    if (state.minYear !== years[0] || state.maxYear !== years[1] || state.recordFilters.collector !== collector) {
+    if (scriptSetsFilters && (state.minYear !== years[0] || state.maxYear !== years[1] || state.recordFilters.collector !== collector)) {
       state.minYear = years[0];
       state.maxYear = years[1];
       state.recordFilters = { ...state.recordFilters, collector };
