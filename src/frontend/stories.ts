@@ -111,6 +111,7 @@ async function copyText(btn: HTMLElement, text: string): Promise<void> {
 
 /** 2026-12-14: the frame fills the screen (or goes back), with a Close button; the map is told either way. */
 export function setExpanded(frame: HTMLElement, on: boolean): void {
+  lastFullscreen = Date.now();
   frame.classList.toggle("expanded", on);
   document.documentElement.classList.toggle("story-expanded", on);
   frame.querySelector(".story-close")?.remove();
@@ -136,10 +137,17 @@ function frameOf(source: any): HTMLElement | null {
 }
 
 let outObserver: any = null;
+let lastFullscreen = 0;
+if (typeof document !== "undefined") {
+  for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { lastFullscreen = Date.now(); });
+}
 function watchOutOfView(frame: HTMLElement): void {
   if (typeof IntersectionObserver === "undefined") return;
   if (!outObserver) {
     outObserver = new IntersectionObserver((entries: any[]) => {
+      // 2026-12-14: going full screen takes the frame out of the page for a moment: not a reason to stop the story
+      const d: any = document;
+      if (d.fullscreenElement || d.webkitFullscreenElement || document.querySelector(".story-frame.expanded") || Date.now() - lastFullscreen < 2000) return;
       for (const e of entries) {
         if (e.isIntersecting) continue;
         const ifr = (e.target as HTMLElement).querySelector("iframe");

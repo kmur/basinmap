@@ -965,6 +965,14 @@ function demoReplayHref(): string {
   }
 }
 
+/** 2026-12-14: the other maps shown on this one (ov=), each with its GBIF download DOI, in the Cite panel. */
+function overlayCiteHtml(): string {
+  const ovs = state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean) as any[];
+  if (!ovs.length) return "";
+  return `<p class="muted-note"><strong>Also on this map:</strong></p><ul class="cite-overlays">${ovs.map((ov) => `<li>${overlaySwatch(ov.colour, escapeHtml)}${escapeHtml(ov.title)}${ov.doi
+    ? ` <a href="https://doi.org/${escapeHtml(ov.doi)}" target="_blank" rel="noopener noreferrer">GBIF DOI ${escapeHtml(ov.doi)}</a>` : ""}</li>`).join("")}</ul>`;
+}
+
 /** 2026-12-13: Cite in every embed's bar: the citation for this view (release, GBIF DOI, sources, date), to copy. */
 function addCiteButton(bar: Element): void {
   if (embedCompact) return;
@@ -987,7 +995,7 @@ function addCiteButton(bar: Element): void {
     const text = citationText(state.manifest, state.dataset ? state.dataset.title : "", fullMapUrl(viewLink(false)), isoDate(new Date()));
     panel.innerHTML = `<div class="embed-layers-head"><strong>Cite this map</strong><button type="button" class="btn btn-small btn-ghost" data-cite="close" aria-label="Close">✕</button></div>
       <pre class="embed-cite-text">${escapeHtml(text)}</pre>
-      <p class="muted-note">The GBIF download DOI identifies the exact records behind this release.</p>
+      <p class="muted-note">The GBIF download DOI identifies the exact records behind this release.</p>${overlayCiteHtml()}
       <button type="button" class="btn btn-small" data-cite="copy">Copy</button> <span class="muted-note" data-cite="status" aria-live="polite"></span>
       <p class="cite-files">${citeFilesHtml(state.manifest, state.dataset ? state.dataset.title : "", fullMapUrl(viewLink(false)), isoDate(new Date()))}</p>`;
     panel.querySelector('[data-cite="close"]')?.addEventListener("click", () => open(false));
@@ -2244,7 +2252,7 @@ function fullScreenControl(map: any): any {
       box.appendChild(btn);
       fullscreenBtn = btn;
       syncFullscreenButton();
-      const onChange = () => { syncFullscreenButton(); setTimeout(() => map.resize(), 50); };
+      const onChange = () => { lastFullscreenChange = Date.now(); syncFullscreenButton(); setTimeout(() => map.resize(), 50); };
       document.addEventListener("fullscreenchange", onChange);
       document.addEventListener("webkitfullscreenchange", onChange);
       return box;
@@ -5543,6 +5551,7 @@ function monitorInitialEmbedMap(): void {
 }
 
 let lastViewMessage = "";
+let lastFullscreenChange = 0; // 2026-12-14
 
 function listenToHost(): void {
   window.addEventListener("message", (e: any) => {
@@ -5551,11 +5560,14 @@ function listenToHost(): void {
     // 2026-12-14: the holding page filled the screen with the frame, or put it back (fullscreen.ts)
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:fullscreen-state") {
       hostFullscreen = Boolean(e.data.on);
+      lastFullscreenChange = Date.now();
       hostAnswered = true;
       syncFullscreenButton();
       return;
     }
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
+      // 2026-12-14: not while full screen or just after it changed (the frame leaves the page's layout then)
+      if (document.fullscreenElement || (document as any).webkitFullscreenElement || hostFullscreen || Date.now() - lastFullscreenChange < 2000) return;
       if (demoRunning() && !getEl("demo-caption")?.querySelector('[data-demo="replay"]')) { stopPlayback(); stopDemo("Demo stopped: the map is yours."); }
       return;
     }
@@ -5603,7 +5615,17 @@ function updateEmbedBar(): void {
     fitEmbedBar();
   }
   const also = getEl("embed-also");
-  if (also) {
+  const ovCount = state.overlaySel.filter((id) => state.overlays.get(id)).length;
+  if (also && ovCount >= 2) {
+    // 2026-12-14: two or more other maps: a count in the bar (names on hover; titles and DOIs under Cite), so the
+    // map's own title stays readable
+    const names = state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean).map((ov: any) => ov.title).join(", ");
+    also.innerHTML = ` + <button type="button" class="link-btn embed-also-more" title="${escapeHtml(names)}">${ovCount} more maps</button>`;
+    also.querySelector(".embed-also-more")?.addEventListener("click", () => {
+      const cite = getEl("embed-cite-btn");
+      if (cite && getEl("embed-cite")?.classList.contains("hidden")) cite.click();
+    });
+  } else if (also) {
     also.innerHTML = state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean).map((ov: any) =>
       ` + ${overlaySwatch(ov.colour, escapeHtml)}${escapeHtml(ov.title)}${ov.doi
         ? ` <a href="https://doi.org/${escapeHtml(ov.doi)}" target="_blank" rel="noopener noreferrer">DOI ${escapeHtml(ov.doi)}</a>` : ""}`).join("");
