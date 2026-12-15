@@ -279,3 +279,15 @@ test("2026-12-15: tile archives draw only within their own zooms", async () => {
   assert.deepEqual(intersectZoom([4, 7], [0, 24]), [4, 7]);
   assert.deepEqual(intersectZoom([0, 30], [2, 26]), [2, 24]);
 });
+
+test("2026-12-15: nested outlines: coarser borders where a finer level shows, until past their detail", async () => {
+  const { parentOutlineRanges, levelZoomRanges } = await import("../src/frontend/report.ts");
+  const lv = (key: string, level: number, minZoom: number, maxZoom: number) => ({ key, level, primary: level === 6, minZoom, maxZoom, sourceLayer: "basins", pmtiles: [] });
+  const levels = [lv("03", 3, 0, 5), lv("06", 6, 0, 7), lv("08", 8, 5, 9)];
+  const auto = levelZoomRanges(levels as any, "auto"); // 03 [0,4], 06 [4,7], 08 [7,24]
+  assert.deepEqual(parentOutlineRanges(levels as any, auto), { "03": [4, 7], "06": [7, 9] });
+  // a colouring without Level 8 (monthly climate): only Level 3 borders over Level 6
+  assert.deepEqual(parentOutlineRanges(levels as any, { "03": [0, 4], "06": [4, 24], "08": [0, 0] }), { "03": [4, 7] });
+  // one level only: nothing nested
+  assert.deepEqual(parentOutlineRanges([lv("06", 6, 0, 10)] as any, { "06": [0, 24] }), {});
+});

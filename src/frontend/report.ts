@@ -331,6 +331,24 @@ export function partZoomRanges(parts: any[]): number[][] {
   });
 }
 
+/** 2026-12-15: nested outlines. Where a finer level is shown, the coarser levels' borders are drawn over it, darker:
+ * for each coarser level shown at some zoom, [from, to) = from where a finer level takes over until two zooms past
+ * the coarser level's last tile zoom (beyond that its stretched shapes would no longer lie on the finer borders).
+ * Only levels the colouring uses (a range with to > from) take part. */
+export function parentOutlineRanges(levels: BasinLevel[], ranges: Record<string, number[]>): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  const used = [...(levels || [])].sort((a, b) => a.level - b.level).filter((l) => ranges[l.key] && ranges[l.key][1] > ranges[l.key][0]);
+  used.forEach((parent, i) => {
+    const finer = used.slice(i + 1).map((l) => ranges[l.key]);
+    if (!finer.length) return;
+    const from = Math.min(...finer.map((r) => r[0]));
+    const last = Number.isFinite(Number(parent.maxZoom)) ? Number(parent.maxZoom) : 14;
+    const to = Math.min(24, Math.max(...finer.map((r) => r[1])), last + 2);
+    if (to > from) out[parent.key] = [from, to];
+  });
+  return out;
+}
+
 /** The overlap of two [from, to) zoom ranges; to <= from when they do not overlap. */
 export function intersectZoom(a: number[], b: number[]): number[] {
   return [Math.max(a[0], b[0]), Math.min(a[1], b[1], 24)];

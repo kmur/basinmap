@@ -186,6 +186,7 @@ import {
   levelZoomRanges,
   partZoomRanges,
   intersectZoom,
+  parentOutlineRanges,
   metricById,
   DEFAULT_METRIC,
   LEGACY_METRIC,
@@ -2425,6 +2426,7 @@ async function loadRecordBasins(map: any, base: any): Promise<void> {
       for (const id of entry.base || []) if (map.getLayer(id)) map.setFilter(id, excl);
     }
     if (state.trace && state.trace.kind) applyTraceLayers();
+    applyParentOutlines(); // 2026-12-15: their filters follow the base's
   };
   if (map.loaded()) apply(); else map.once("load", apply);
 }
@@ -4090,8 +4092,18 @@ function bareBasins(): boolean {
   return !state.spread.on && !selectedMonthly() && metricById(state.selectedMetric).kind === "none";
 }
 
+/** 2026-12-15: whether coarser levels' borders are drawn over the finer level (automatic level switching, two or
+ * more levels): the finest level's own outlines are then lighter, nested inside the darker ones. */
+function nestedOutlines(): boolean {
+  return state.showBasins && metricLevelMode() === "auto" && Object.keys(parentOutlineRanges(state.levels, state.levelRanges)).length > 0;
+}
+
 function outlinePaint(level: number): { color: string; width: any } {
   const bare = bareBasins();
+  if (level >= 7 && nestedOutlines()) {
+    // small catchments inside the darker sub-basin and major-basin borders
+    return { color: bare ? "#7d93a6" : "#4b6478", width: ["interpolate", ["linear"], ["zoom"], 6, 0.3, 12, 0.9] };
+  }
   // 2026-12-15: under a colouring thinner (the colours already show where basins meet); was up to 1.4
   const lo = level <= 3 ? 0.8 : 0.3, hi = level <= 3 ? 2.2 : bare ? 1.4 : 1.0;
   return bare
@@ -4110,6 +4122,41 @@ function outlineOpacity(levelKey: string): any {
   const last = lvl && Number.isFinite(Number(lvl.maxZoom)) ? Number(lvl.maxZoom) : 10;
   const top = base * (bare ? 1 : 0.6);
   return ["interpolate", ["linear"], ["zoom"], last + 1, top, last + 3, top * (bare ? 0.35 : 0)];
+}
+
+/** 2026-12-15: the darker borders of the coarser levels over the finer one (nested outlines, front-end version;
+ * a cleaner version from one set of border lines is planned for the next shared base). Drawn from each coarser
+ * level's own tiles and filters, only at the zooms parentOutlineRanges gives, fading out past their detail. */
+function applyParentOutlines(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  for (const l of (map.getStyle().layers || []).filter((x: any) => /^parent-line-/.test(x.id))) map.removeLayer(l.id);
+  if (!state.showBasins || metricLevelMode() !== "auto") return;
+  const ranges = parentOutlineRanges(state.levels, state.levelRanges);
+  const before = (map.getStyle().layers || []).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  const bare = bareBasins();
+  const o = Number(state.opacity.outlines);
+  const top = (Number.isFinite(o) ? o : 1) * (bare ? 0.9 : 0.75);
+  for (const key of Object.keys(ranges)) {
+    const lvl = state.levels.find((l) => l.key === key);
+    const entry = state.levelLayers[key];
+    if (!lvl || !entry) continue;
+    const last = Number.isFinite(Number(lvl.maxZoom)) ? Number(lvl.maxZoom) : 14;
+    const wide = lvl.level <= 3;
+    entry.outline.forEach((outlineId: string, i: number) => {
+      const layer = map.getLayer(outlineId);
+      if (!layer) return;
+      const z = intersectZoom(ranges[key], state.partZoom[outlineId] || [0, 24]);
+      if (z[1] <= z[0]) return;
+      const filter = map.getFilter(outlineId);
+      map.addLayer({ id: `parent-line-${key}-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
+        minzoom: z[0], maxzoom: z[1], ...(filter ? { filter } : {}),
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": bare ? "#2c4a63" : "#0b2538",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 4, wide ? 1.6 : 1.0, 10, wide ? 3.0 : 1.8],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], last + 1, top, last + 2, 0] } }, before);
+    });
+  }
 }
 
 function applyOutlineStyle(): void {
@@ -5027,6 +5074,7 @@ function applyOpacity(): void {
     for (const id of state.levelLayers[key].fill) set(id, "fill-opacity", o.basins);
     for (const id of state.levelLayers[key].outline) set(id, "line-opacity", outlineOpacity(key));
   }
+  applyParentOutlines(); // 2026-12-15
   for (const b of BASEMAPS) set(`basemap-${b.id}`, "raster-opacity", (b.id === "satellite" ? 0.95 : 1) * o.background);
   set("basemap-gibs", "raster-opacity", o.background);
   set("relief-elevation", "raster-opacity", o.elevation);
@@ -7890,6 +7938,8 @@ function syncMapFiltersAndLayers(): void {
         if (map.getLayer(layerId)) map.setPaintProperty(layerId, "fill-color", levelFillExpression(levelKey));
       }
     }
+    applyOutlineStyle(); // 2026-12-15: the finest level is lighter when nested
+    applyParentOutlines();
     renderLevelNote();
     renderChoroplethLegend();
 

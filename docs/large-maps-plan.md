@@ -156,3 +156,13 @@ deeper for Level 8 (and Level 6 where a map has no Level 8), with simplification
   is already about 285 MB per map without the base. Build a test base with Level 8 to zoom 10 and 11, compare size
   and the look at zoom 11 to 13, then decide.
 - Nothing already uploaded changes or is deleted.
+
+## Roadmap: nested basin borders from one geometry (owner wants this; with the item above)
+
+Added 2026-12-15. The site now draws the coarser levels' borders darker over the finer level (front-end version),
+but each level's tiles are simplified separately, so the same border can sit a few pixels apart in different levels.
+The clean version: when the next shared base is built, derive one set of border lines from the Level 8 polygons and
+tag each segment with the coarsest level it separates (3, 6 or 8; coastlines and island edges tagged as such), tile
+it as one line layer (`borders`), and let the site style it by that tag (Level 3 bold, 6 medium, 8 light). Lines then
+always coincide, the parent-outline layers go, and the border tiles are small (each edge stored once). Build and
+measure it together with the deeper Level 8 tiles, in a test base first.
