@@ -117,7 +117,9 @@ import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
-import { FEATURED_STORIES, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
+import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
+import { arrange, mapHits, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.js";
+import type { GsItem } from "./globalsearch.js";
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
@@ -1094,6 +1096,133 @@ function demoReveal(id: string): void {
  * Search and Layers buttons on the map go straight to those controls below it; a "Back to the map" button shows while
  * the map is scrolled away. The CSS decides when these show (max-width 700px).
  */
+// --- 2026-12-15: one search box in the header (globalsearch.ts) ------------------------------------------------
+
+let gsReady = false;
+
+function initGlobalSearch(): void {
+  const input: any = getEl("gsearch-q");
+  const box = getEl("gsearch-results");
+  const wrap = getEl("gsearch");
+  const btn = getEl("gsearch-btn");
+  if (!input || !box || !wrap || gsReady) return;
+  gsReady = true;
+  let items: GsItem[] = [];
+  let active = -1;
+  let seq = 0;
+  let timer: any = null;
+  const currentId = () => (state.dataset ? state.dataset.id : "default");
+  const setPhone = (on: boolean) => {
+    document.body.classList.toggle("gsearch-open", on);
+    btn?.setAttribute("aria-expanded", on ? "true" : "false");
+    if (on) setTimeout(() => input.focus(), 0);
+  };
+  const close = () => {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    input.setAttribute("aria-expanded", "false");
+    active = -1;
+  };
+  const render = (q: string, pending: boolean) => {
+    if (!q.trim()) { close(); return; }
+    let i = 0;
+    const html = arrange(items).map((g) => `<div class="gs-group" role="presentation"><div class="gs-group-title">${escapeHtml(g.title)}</div>${g.items.map((it) => {
+      const n = i++;
+      return `<button type="button" role="option" class="gs-item${n === active ? " active" : ""}" data-gi="${n}" aria-selected="${n === active}">
+        <span class="gs-label">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}</span>
+        <span class="gs-detail">${escapeHtml(it.detail)}</span></button>`;
+    }).join("")}</div>`).join("");
+    box.innerHTML = html + (pending ? `<p class="gs-note">Looking in the other maps…</p>`
+      : html ? "" : `<p class="gs-note">Nothing called “${escapeHtml(q.trim())}” in the maps, countries or stories.</p>`);
+    box.classList.remove("hidden");
+    input.setAttribute("aria-expanded", "true");
+    box.querySelectorAll("[data-gi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => {
+      ev.preventDefault();
+      choose(Number(el.getAttribute("data-gi")));
+    }));
+  };
+  const compute = (q: string, groups: any[] | null) => {
+    const cur = currentId();
+    const here = searchTaxa(state.taxonEntries, q, 8).map((h: any) => ({ datasetId: cur, datasetTitle: "this map", kind: h.kind, label: h.label, detail: "" }));
+    const rows = speciesInMaps([...here, ...(groups ? otherHits(groups, searchTaxa, q, 3, 40) : [])], 6);
+    const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, window.location.href);
+    const qt = q.trim();
+    const places = state.countries && qt.length >= 2
+      ? placeItems(browsePlaces(placesDoc(), "", qt, (code: string) => countryName(code, navigator.language || "en")), 4) : [];
+    const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in this map's record localities`,
+      detail: "the place text publishers wrote on its GBIF records", act: { type: "locality", q: qt } }] : [];
+    const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places,
+      ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
+    items = arrange(all).flatMap((g) => g.items);
+    if (active >= items.length || active < 0) active = items.length ? 0 : -1;
+  };
+  const choose = (n: number) => {
+    const it = items[n];
+    if (!it) return;
+    close();
+    input.blur();
+    setPhone(false);
+    const a = it.act || {};
+    if (a.type === "taxon") {
+      const entry = state.taxonEntries.find((e: any) => e.label === a.label);
+      if (entry) applySelection(entry);
+    } else if (a.type === "url") {
+      const url = safeUrl(String(a.url), window.location.origin);
+      if (url) window.location.assign(url);
+    } else if (a.type === "map") {
+      goToMap(String(a.id));
+    } else if (a.type === "country") {
+      openCountryReport(String(a.code));
+    } else if (a.type === "locality") {
+      const go: any = getEl("btn-go-search");
+      if (go && go.offsetParent) go.click(); // phones: open the panel at Search
+      const field: any = getEl("loc-search");
+      if (field) {
+        field.value = String(a.q);
+        field.dispatchEvent(new Event("input"));
+        getEl("loc-search-row")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }
+  };
+  input.addEventListener("input", () => {
+    const q = String(input.value || "");
+    const mine = ++seq;
+    clearTimeout(timer);
+    const wantOthers = q.trim().length >= 3 && state.datasets.length > 1;
+    compute(q, otherIndexes);
+    render(q, wantOthers && !otherIndexes);
+    if (wantOthers && !otherIndexes) {
+      timer = setTimeout(() => {
+        void loadOtherIndexes().then((groups) => {
+          if (mine !== seq) return;
+          compute(q, groups);
+          render(q, false);
+        });
+      }, 200);
+    }
+  });
+  input.addEventListener("keydown", (ev: any) => {
+    const n = items.length;
+    if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(String(input.value), false); ev.preventDefault(); }
+    else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(String(input.value), false); ev.preventDefault(); }
+    else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
+    else if (ev.key === "Escape") { close(); setPhone(false); input.blur(); }
+  });
+  input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  btn?.addEventListener("click", () => setPhone(!document.body.classList.contains("gsearch-open")));
+  // "/" anywhere outside a text field jumps to the search box
+  document.addEventListener("keydown", (ev: any) => {
+    if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const t: any = ev.target;
+    if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(String(t.tagName || "")))) return;
+    if (document.body.classList.contains("embed")) return;
+    ev.preventDefault();
+    if (btn && (btn as any).offsetParent) setPhone(true);
+    else input.focus();
+  });
+}
+
 function setupPhoneLayout(): void {
   if (embedMode) return;
   const btn = getEl("header-menu-btn");
@@ -6810,6 +6939,7 @@ function bindStage10Controls(): void {
   getEl("btn-tour")?.addEventListener("click", () => startTour());
   getEl("btn-fit")?.addEventListener("click", () => fitRecords()); // 2026-12-13
   setupPhoneLayout(); // 2026-12-15
+  initGlobalSearch(); // 2026-12-15
   getEl("btn-species-view")?.addEventListener("click", () => void openViewSpecies()); // 2026-12-13
   getEl("records-away")?.addEventListener("click", () => fitRecords());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());

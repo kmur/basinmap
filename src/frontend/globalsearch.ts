@@ -1,0 +1,107 @@
+// 2026-12-15: one search box in the header for the whole site: species, genera and families (this map, then the
+// other maps), maps, countries and states, map stories, and the record localities of this map. Pure helpers
+// (unit-tested in tests/globalsearch.test.mts); app.ts wires the box, loads the other maps' species lists once three
+// letters are typed, and carries out the chosen result.
+
+export interface GsItem {
+  group: "species" | "maps" | "places" | "stories" | "localities";
+  label: string;
+  detail: string;
+  italic?: boolean;
+  act: any; // what choosing it does: {type: "taxon", label} | {type: "url", url} | {type: "map", id} | {type: "country", code} | {type: "locality", q}
+}
+
+export const GROUP_TITLES: Record<string, string> = {
+  species: "Species, genera and families", maps: "Maps", places: "Countries and states", stories: "Map stories",
+  localities: "Places in this map's records",
+};
+const ORDER = ["species", "maps", "places", "stories", "localities"];
+
+/** Lower case, accents removed, punctuation to spaces. */
+export function fold(text: any): string {
+  return String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/** How well `text` matches the query: 3 the whole text, 2 every query word starts a word of the text, 1 the
+ * query appears inside it, 0 no match. */
+export function matchLevel(text: any, query: string): number {
+  const t = fold(text);
+  const q = fold(query);
+  if (!q || !t) return 0;
+  if (t === q) return 3;
+  const words = t.split(" ");
+  const qw = q.split(" ");
+  if (qw.every((w) => words.some((x) => x.startsWith(w)))) return 2;
+  // plural or singular: "loach" finds "loaches", "loaches" finds "loach"
+  const stem = (w: string) => w.replace(/(es|s)$/, "");
+  if (qw.every((w) => words.some((x) => stem(x) === stem(w) && stem(w).length >= 3))) return 2;
+  return t.includes(q) ? 1 : 0;
+}
+
+/** Maps of the catalog matching the query by title (best), id, theme or description. */
+export function mapHits(datasets: any[], query: string, currentId: string, limit: number): GsItem[] {
+  const scored: [number, any][] = [];
+  for (const d of datasets || []) {
+    if (!d || !d.id) continue;
+    const s = Math.max(matchLevel(d.title, query) * 3, matchLevel(d.id, query) * 2, matchLevel(d.theme, query),
+      matchLevel(d.description, query) >= 2 ? 1 : 0);
+    if (s > 0) scored.push([s, d]);
+  }
+  scored.sort((a, b) => b[0] - a[0] || String(a[1].title).localeCompare(String(b[1].title)));
+  return scored.slice(0, limit).map(([, d]) => ({ group: "maps", label: String(d.title || d.id),
+    detail: d.id === currentId ? "this map" : String(d.theme || ""), act: { type: "map", id: String(d.id) } }));
+}
+
+/** Stories by headline or title (best), then by their one-line lede. `titleOf(id)` gives a story's plain title. */
+export function storyHits(groups: any[], titleOf: (id: string) => string, query: string, limit: number): GsItem[] {
+  const scored: [number, GsItem][] = [];
+  for (const g of groups || []) {
+    for (const s of (g && g.stories) || []) {
+      const title = String(s.headline || titleOf(String(s.id)) || s.id);
+      const sc = Math.max(matchLevel(title, query) * 2, matchLevel(s.lede, query) >= 2 ? 1 : 0);
+      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: String(g.question || ""), act: { type: "url", url: `/stories.html#${encodeURIComponent(String(s.id))}` } }]);
+    }
+  }
+  scored.sort((a, b) => b[0] - a[0] || a[1].label.localeCompare(b[1].label));
+  return scored.slice(0, limit).map(([, it]) => it);
+}
+
+/** Species, genera and families: one row per name, the maps that have it in the detail. On this map it selects
+ * the taxon; otherwise it opens the first other map with it selected (`linkOf` builds that address). */
+export function speciesItems(rows: { label: string; kind: string; maps: { id: string; title: string }[] }[], currentId: string,
+  linkOf: (mapId: string, kind: string, label: string) => string, limit: number): GsItem[] {
+  const out: GsItem[] = [];
+  for (const r of rows || []) {
+    if (out.length >= limit) break;
+    const here = r.maps.some((m) => m.id === currentId);
+    const others = r.maps.filter((m) => m.id !== currentId);
+    const names = others.slice(0, 3).map((m) => m.title).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "");
+    const detail = here ? `${r.kind} · this map${others.length ? `; also on ${names}` : ""}` : `${r.kind} · on ${names}`;
+    const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
+    out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act });
+  }
+  return out;
+}
+
+/** Countries and states with records on this map (rows from countrymulti.browsePlaces). */
+export function placeItems(rows: any[], limit: number): GsItem[] {
+  return (rows || []).slice(0, limit).map((c: any) => ({ group: "places", label: String(c.name),
+    detail: `${c.kind === "state" ? `${c.type || "State"} · ${c.countryName || ""} · ` : ""}${Number(c.species_count || 0).toLocaleString("en-US")} species on this map`,
+    act: { type: "country", code: String(c.code) } }));
+}
+
+/** Results in display order, each group under its title; the flat list is what the arrow keys walk. */
+export function arrange(items: GsItem[]): { title: string; items: GsItem[] }[] {
+  return ORDER.map((g) => ({ title: GROUP_TITLES[g], items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
+}
+
+/** The address of the shared Stories page, a map or a taxon link: kept on this site, never another one. */
+export function safeUrl(url: string, origin: string): string {
+  try {
+    const u = new URL(url, origin);
+    return u.origin === origin ? u.toString() : "";
+  } catch (_err) {
+    return "";
+  }
+}

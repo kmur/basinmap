@@ -45,9 +45,17 @@
         <div class="brand-group">
           <h1 class="brand-title"><a class="brand-home" href="/" title="basinmap.org home: the default map, no filters">basinmap.org</a></h1>
           <span class="brand-subtitle">Open Hydrological Basin Web-GIS &amp; GBIF Portal</span>
-          <a class="brand-stories" href="/stories.html" title="One-minute map stories: press play and the map tells it">▶ Map stories</a>
+          <a class="brand-stories" href="/stories.html" title="One-minute map stories: press play and the map tells it">▶ <span class="bs-long">Map stories</span><span class="bs-short">Stories</span></a>
           <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
+          <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search fishes, maps, countries and stories">🔍</button>
           <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: release, citation, submit and sign in">☰</button>
+        </div>
+        <!-- 2026-12-15: one search for the whole site (globalsearch.ts); on phones it opens from 🔍 -->
+        <div id="gsearch" class="gsearch" role="search">
+          <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search fishes, maps, countries, stories…"
+                 aria-label="Search basinmap.org: fishes, maps, countries and stories" role="combobox" aria-autocomplete="list"
+                 aria-expanded="false" aria-controls="gsearch-results" title="Search (press / to jump here)" />
+          <div id="gsearch-results" class="gsearch-results hidden" role="listbox" aria-label="Search results"></div>
         </div>
         <div id="header-menu" class="header-menu">
         <div class="status-pills">
