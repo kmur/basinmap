@@ -9085,7 +9085,7 @@ function riskResultHtml(): string {
 // --- 2026-12-15: basins with a similar climate (climatematch.ts) ---------------------------------------------
 
 const cm: any = { url: "", table: null, loading: null, key: "", basis: "native", min: 8, res: null, rows: [], label: "", error: "",
-  regions: null, regionsKey: "", sbLoading: false };
+  regions: null, regionsKey: "" };
 
 /** The species' rows in species_basins.json, or null until the file is loaded. */
 function climateSpeciesRows(key: any): any[] | null {
@@ -9104,7 +9104,7 @@ function climateRegions(key: any, rows: any[]): Set<string> {
 
 function climateRegionsHtml(key: any): string {
   const rows = climateSpeciesRows(key);
-  if (!rows) return `<p class="muted-note">Loading where it has been recorded…</p>`;
+  if (!rows) return ""; // shown once the basin list is loaded (by the first run, not on selection: it can be several MB)
   const stats = regionStats(rows);
   if (stats.length < 2) return "";
   const ticked = climateRegions(key, rows);
@@ -9160,10 +9160,6 @@ function renderClimateBox(single: any): void {
     return;
   }
   const on = state.trace.kind === "climate" && cm.res && cm.key === String(single.key);
-  if (!climateSpeciesRows(single.key) && !cm.sbLoading) {
-    cm.sbLoading = true;
-    ensureSpeciesBasins().catch(() => null).then(() => { cm.sbLoading = false; if (getEl("cm-box") && climateSpeciesRows(single.key)) renderClimateBox(single); });
-  }
   box.innerHTML = `<div class="risk-box cm-box">
       <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>
         <select id="cm-basis" aria-label="Climate from">
