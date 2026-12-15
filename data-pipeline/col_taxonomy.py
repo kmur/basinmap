@@ -37,6 +37,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
+
+from common_names import ORDER as NAMES_ORDER, PER_TAXON, rank_names
 from zipfile import ZipFile
 
 COL_XR_CHECKLIST_KEY = "7ddf754f-d193-4cc9-b351-99906754a03b"
@@ -162,7 +164,9 @@ def iter_chordate_usages(z: ZipFile, extra_ids: Optional[Set[str]] = None) -> It
             yield row
 
 
-def iter_vernacular(z: ZipFile, wanted: set, languages: Sequence[str] = ("eng", "en")) -> Iterator[Tuple[str, str]]:
+def iter_vernacular(z: ZipFile, wanted: set, languages: Sequence[str] = ("eng", "en")) -> Iterator[Tuple[str, str, bool]]:
+    """(taxon ID, name, preferred) for the English names of the wanted taxa; preferred from ColDP's ``preferred``
+    column when the file has it (2026-12-15)."""
     member = _member(z, "VernacularName")
     if member is None:
         return
@@ -172,6 +176,7 @@ def iter_vernacular(z: ZipFile, wanted: set, languages: Sequence[str] = ("eng", 
         tid = cols.get("taxonid")
         name = cols.get("name")
         lang = cols.get("language")
+        pref = cols.get("preferred")
         if tid is None or name is None:
             return
         for line in raw:
@@ -185,8 +190,10 @@ def iter_vernacular(z: ZipFile, wanted: set, languages: Sequence[str] = ("eng", 
             if language and language not in languages:
                 continue
             text = parts[name].decode("utf-8").strip() if name < len(parts) else ""
+            preferred = (pref is not None and pref < len(parts)
+                         and parts[pref].decode("utf-8").strip().lower() in ("true", "t", "1", "yes"))
             if text:
-                yield key, text
+                yield key, text, preferred
 
 
 def iter_reference_citations(z: ZipFile, wanted: Set[str]) -> Iterator[Tuple[str, List[str]]]:
@@ -329,13 +336,14 @@ def build_pack(usages: Iterable[Dict[str, str]], roots: Sequence[Tuple[str, str]
     }
 
 
-def add_vernacular(pack: Dict[str, Any], pairs: Iterable[Tuple[str, str]], per_taxon: int = 5) -> None:
-    seen: Dict[str, List[str]] = defaultdict(list)
-    for key, text in pairs:
-        names = seen[key]
-        if text not in names and len(names) < per_taxon:
-            names.append(text)
-    pack["vernacular"] = {k: sorted(v) for k, v in sorted(seen.items()) if k in pack["taxa"]}
+def add_vernacular(pack: Dict[str, Any], pairs: Iterable[Tuple], per_taxon: int = PER_TAXON) -> None:
+    """2026-12-15: every English name is read, then each taxon keeps up to ``per_taxon``, main name first
+    (common_names.rank_names); was the first five in file order, sorted alphabetically."""
+    seen: Dict[str, List[Tuple[str, bool]]] = defaultdict(list)
+    for p in pairs:
+        seen[p[0]].append((p[1], bool(p[2]) if len(p) > 2 else False))
+    pack["vernacular"] = {k: rank_names(v, per_taxon) for k, v in sorted(seen.items()) if k in pack["taxa"]}
+    pack["vernacular_order"] = NAMES_ORDER
 
 
 def add_references(pack: Dict[str, Any], fish_index: Dict[str, Any]) -> int:
@@ -446,6 +454,7 @@ def checklist_from_pack(pack: Dict[str, Any], root: str) -> Dict[str, Any]:
         "source_dataset_key": COL_XR_CHECKLIST_KEY,
         "source_doi": src.get("doi", ""),
         "key_type": "col",
+        **({"vernacular_order": pack["vernacular_order"]} if pack.get("vernacular_order") else {}),
         "fetched_at": pack.get("built_at"),
         "taxon": ({"key": roots[0], "name": entry[2], "rank": entry[1].upper()} if len(roots) == 1 else
                   {"key": ",".join(roots), "name": " + ".join(taxa[r][2] for r in roots), "rank": "MIXED"}),

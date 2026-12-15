@@ -176,7 +176,15 @@ function capitalize(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
+/** 2026-12-15: a species' common names. Indexes built with ranked names (vernacular_order "ranked") list the main
+ * common name first; older ones list them alphabetically, so they have no main name. */
+export function commonNames(row: any, ranked: boolean): { main: string; others: string[] } {
+  const all: string[] = Array.isArray(row && row.vernacular) ? row.vernacular.filter((v: any) => typeof v === "string" && v.trim()) : [];
+  return ranked && all.length ? { main: all[0], others: all.slice(1) } : { main: "", others: all };
+}
+
 export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
+  const ranked = Boolean(index && index.vernacular_order === "ranked");
   const rows: SpeciesRow[] = (index && Array.isArray(index.species) ? index.species : []).filter(
     // Backbone releases use integer keys, Catalogue of Life XR releases (Stage 11) alphanumeric IDs.
     (r: any) => r && (typeof r.key === "number" || (typeof r.key === "string" && r.key !== "")) && typeof r.name === "string"
@@ -204,7 +212,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
     entries.push({
       kind: "species",
       label: r.name,
-      detail: [r.family, r.iucn ? `IUCN ${r.iucn}` : "", recs].filter(Boolean).join(" · "),
+      detail: [commonNames(r, ranked).main, r.family, r.iucn ? `IUCN ${r.iucn}` : "", recs].filter(Boolean).join(" · "),
       speciesKeys: [r.key],
       norm: normalizeAlias(r.name),
     });

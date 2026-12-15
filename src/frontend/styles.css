@@ -1749,3 +1749,6 @@ body.embed .gsearch, body.embed .gsearch-btn { display: none !important; }
   body.gsearch-open:not(.embed) .gsearch input { font-size: 16px; padding: 0.6rem 0.75rem; } /* 16px: no zoom on iPhone */
   body.gsearch-open:not(.embed) .gsearch-results { position: static; width: 100%; margin-top: 0.4rem; max-height: 65svh; }
 }
+
+/* 2026-12-15: the species' main common name under its scientific name */
+.species-common { font-size: 0.95rem; font-weight: 600; color: var(--text-main, #13222e); margin: 0.1rem 0 0.2rem; }

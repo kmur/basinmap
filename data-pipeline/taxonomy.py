@@ -28,6 +28,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence
 
+from common_names import ORDER as NAMES_ORDER, rank_names
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
@@ -76,8 +78,10 @@ def fetch_checklist(client: Any, taxon_key: int) -> Dict[str, Any]:
             "familyKey": rec.get("familyKey"),
             "genus": rec.get("genus", ""),
             "genusKey": rec.get("genusKey"),
-            "vernacularNames": sorted({v.get("vernacularName", "") for v in rec.get("vernacularNames") or []
-                                       if v.get("language") in ("eng", "en", "") and v.get("vernacularName")})[:5],
+            # 2026-12-15: main common name first (common_names.rank_names); was sorted alphabetically, first five
+            "vernacularNames": rank_names([(v.get("vernacularName", ""), bool(v.get("preferred")))
+                                           for v in rec.get("vernacularNames") or []
+                                           if v.get("language") in ("eng", "en", "") and v.get("vernacularName")]),
         })
     accepted = {s["key"] for s in species}
     synonyms: List[Dict[str, Any]] = []
@@ -102,6 +106,7 @@ def fetch_checklist(client: Any, taxon_key: int) -> Dict[str, Any]:
         "taxon": {"key": int(taxon_key), "name": root.get("canonicalName") or root.get("scientificName", ""),
                   "rank": root.get("rank", "")},
         "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "vernacular_order": NAMES_ORDER,
         "species": species,
         "synonyms": synonyms,
     }
@@ -203,6 +208,8 @@ def build_species_outputs(
             "taxon": checklist.get("taxon", {}),
             "source": checklist.get("source", "GBIF Backbone Taxonomy"),
             "key_type": "col" if col_keys else "gbif_backbone",
+            # 2026-12-15: "ranked": each species' vernacular list has its main common name first
+            **({"vernacular_order": checklist["vernacular_order"]} if checklist.get("vernacular_order") else {}),
             **({"group": checklist["group"]} if checklist.get("group") else {}),
             **({"source_doi": checklist["source_doi"]} if checklist.get("source_doi") else {}),
             "checklist_fetched_at": checklist.get("fetched_at"),

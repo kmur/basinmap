@@ -1,6 +1,7 @@
 // Stage 9 unit tests for src/frontend/explore.ts (pure helpers; run with Node >= 22.18 type stripping).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { commonNames as cn15, buildTaxonEntries as bte15 } from "../src/frontend/explore.ts";
 import {
   BASEMAPS,
   KEY_LETTERS,
@@ -240,4 +241,16 @@ test("large families are coloured by genus; small ones and genera keep species l
   assert.equal(expr[0], "case");
   assert.equal(expr.length, 1 + 2 * 12 + 1, "every species of a coloured genus is matched");
   assert.equal(X.letterExpression(k, true), "", "no letters on the dots");
+});
+
+// 2026-12-15: ranked common names
+test("common names: the main name only from ranked indexes, and in the species search detail", () => {
+  const row = { key: 1, name: "Lepisosteus osseus", family: "Lepisosteidae", vernacular: ["Longnose gar", "Billy Gar", "Champy"], occurrence_count: 3 };
+  assert.deepEqual(cn15(row, true), { main: "Longnose gar", others: ["Billy Gar", "Champy"] });
+  assert.deepEqual(cn15(row, false), { main: "", others: ["Longnose gar", "Billy Gar", "Champy"] });
+  assert.deepEqual(cn15({ name: "x" }, true), { main: "", others: [] });
+  const ranked = bte15({ vernacular_order: "ranked", species: [row] }, null).find((e: any) => e.kind === "species");
+  assert.match(ranked!.detail, /^Longnose gar · Lepisosteidae/);
+  const old = bte15({ species: [row] }, null).find((e: any) => e.kind === "species");
+  assert.match(old!.detail, /^Lepisosteidae/);
 });

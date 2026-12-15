@@ -15,6 +15,7 @@ import {
 } from "./types.js";
 import { handleMapClickForContrib, initContributions, signedInRole } from "./contrib.js";
 import {
+  commonNames,
   BASEMAPS,
   DEFAULT_BASEMAP,
   DatasetEntry,
@@ -3581,7 +3582,7 @@ function speciesCountries(key: any): any[] {
 
 function renderSpeciesReport(body: any, title: any, r: any): void {
   const row = r.row;
-  if (title) title.textContent = row.name;
+  if (title) title.textContent = speciesTitle(row);
   const doi = state.manifest?.provenance?.gbif_doi || "";
   const countries = speciesCountries(row.key);
   const years = row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated";
@@ -6615,7 +6616,7 @@ async function openFullReport(): Promise<void> {
   if (reportCancelled) return;
   const title = r.kind === "country" ? placeName(r.country.code, r.country.kind === "state")
     : r.kind === "countries" ? countriesReportTitle(r.codes, 3)
-    : r.kind === "species" ? r.row.name : (r.props.basin_name || `Basin ${r.props.hybas_id}`);
+    : r.kind === "species" ? speciesTitle(r.row) : (r.props.basin_name || `Basin ${r.props.hybas_id}`);
   const shots = await captureReportMap(title, reportProgress);
   const mapImage = shots.main;
   if (reportCancelled) return;
@@ -8605,6 +8606,20 @@ function synonymHtml(name: string): string {
   return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(name)} in the Biodiversity Heritage Library"><em>${escapeHtml(name)}</em></a>` : `<em>${escapeHtml(name)}</em>`;
 }
 
+/** 2026-12-15: the main common name (maps built with ranked names), then the others; older maps: the list as before. */
+let namesRanked = false;
+function commonNamesHtml(row: any): string {
+  const c = commonNames(row, namesRanked);
+  if (c.main) return `<div class="species-common">${escapeHtml(c.main)}</div>${c.others.length
+    ? `<div class="muted-note">Also called: ${escapeHtml(c.others.slice(0, 6).join(", "))}</div>` : ""}`;
+  return c.others.length ? `<div class="muted-note">Common names: ${escapeHtml(c.others.slice(0, 4).join(", "))}</div>` : "";
+}
+
+function speciesTitle(row: any): string {
+  const main = commonNames(row, namesRanked).main;
+  return main ? `${row.name} · ${main}` : String(row.name);
+}
+
 function speciesInfoHtml(row: any, withPageButton = true): string {
   const syn = (state.synonyms.get(row.key) || []).slice(0, 6);
   const pageBtn = `<button type="button" class="btn btn-small btn-primary species-page-btn" data-sp-page="${escapeHtml(String(row.key))}">Species page</button>`;
@@ -8616,7 +8631,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       ${taxonomyBlockHtml(row)}
       ${originalDescriptionHtml(row.key)}
       ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. GBIF records stay mapped.</div>` : ""}
-      ${(row.vernacular || []).length ? `<div class="muted-note">Common names: ${escapeHtml((row.vernacular || []).slice(0, 4).join(", "))}</div>` : ""}
+      ${commonNamesHtml(row)}
       ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => synonymHtml(n)).join(", ")}${syn.some((n: string) => bhlNameUrl(n)) ? ` <span class="syn-note">(each links to old literature in the Biodiversity Heritage Library)</span>` : ""}</div>` : ""}
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}</div>` : ""}
@@ -10075,6 +10090,7 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   ]);
   if (!index) return;
   state.speciesRows = Array.isArray(index.species) ? index.species : [];
+  namesRanked = index.vernacular_order === "ranked";
   indexTaxo = { root: index.taxon && typeof index.taxon === "object" ? index.taxon : null, lineage: index.lineage && typeof index.lineage === "object" ? index.lineage : null };
   state.keyType = index.key_type === "col" ? "col" : "gbif_backbone";
   state.speciesGroup = indexGroup(index);
