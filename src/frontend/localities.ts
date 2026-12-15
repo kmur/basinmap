@@ -181,6 +181,15 @@ function splitPair(t: string): string[] {
 
 /** Both coordinates from one string: "0.62N 9.35E", "-12.5, 45.2", "12d30m S 45d12m E". Latitude first unless letters say otherwise. */
 export function parsePair(input: string): PairResult {
+  const first = parsePairOnce(input);
+  if (first.ok) return first;
+  // 2026-12-14: a latitude and longitude run together, as when a web page's two-line cell is copied without its line
+  // break ("N 03º 27.9077′E 10º 07.5646′"): try again with a space before the second hemisphere letter
+  const spaced = String(input || "").replace(/([′’'"″\d])\s*([NSEW]\s*\d)/g, "$1 $2");
+  return spaced !== input ? parsePairOnce(spaced) : first;
+}
+
+function parsePairOnce(input: string): PairResult {
   const t = markSymbols(input);
   const parts = splitPair(t);
   const none: PairResult = { lat: fail("not a coordinate pair"), lon: fail("not a coordinate pair"), ok: false };
@@ -319,6 +328,11 @@ export function readTable(text: string): LocTable {
     const j = readJson(trimmed);
     if (j) return j;
   }
+  // 2026-12-14: a table copied as plain text, one cell per line, latitude and longitude on lines of their own
+  if (src.indexOf("\t") < 0) {
+    const stacked = stackedCells(src);
+    if (stacked) return readTable(stacked);
+  }
   const lines = src.split(/\r?\n/).filter((l) => l.trim());
   const delim = pickDelimiter(lines);
   if (delim) {
@@ -336,6 +350,56 @@ export function readTable(text: string): LocTable {
   const ft = readFreeText(lines);
   if (ft) return { headers: ["Text", "Coordinates"], rows: ft, format: "text", hasHeader: false };
   return { headers: ["Text"], rows: lines.map((l) => [l.trim()]), format: "text", hasHeader: false };
+}
+
+/** A line holding one coordinate alone, with its hemisphere letter: "N 03º 27.9077′", "10.12 E". */
+function loneCoordinate(line: string, axis: "lat" | "lon"): boolean {
+  const l = line.trim();
+  const letters = axis === "lat" ? "NS" : "EW";
+  if (!new RegExp(`^[${letters}]\\s*\\d|\\d.*[${letters}]$`).test(l) || /[A-Za-z]{2,}/.test(l)) return false;
+  const c = parseCoordinate(l, axis);
+  return c.value !== null && !c.error && axisOf(c.hemi) === axis;
+}
+
+/**
+ * 2026-12-14: a web table copied as plain text comes one cell per line, with a cell's own lines (two species, or a
+ * latitude above its longitude) as further lines (killifishcollections.net expedition lists). Each latitude line and
+ * the longitude line after it make a record's coordinates; the header names its columns. The lines before the
+ * coordinates (as many as there are header columns before "Coordinates") are the record's first cells; the lines after
+ * them, up to the next record, go together in one last cell. Returns the table as tab-separated text, or null when the
+ * text is not laid out like that (fewer than two such records, or a line already holds a whole pair).
+ */
+export function stackedCells(text: string): string | null {
+  const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l);
+  if (lines.some((l) => parsePair(l).ok && !loneCoordinate(l, "lat"))) return null;
+  const pairs: number[] = []; // index of each latitude line (its longitude is the next line)
+  for (let i = 0; i + 1 < lines.length; i++) {
+    if (loneCoordinate(lines[i], "lat") && loneCoordinate(lines[i + 1], "lon")) { pairs.push(i); i++; }
+  }
+  if (pairs.length < 2) return null;
+  const before = lines.slice(0, pairs[0]);
+  const head = before.findIndex((l) => /\b(coord|lat\b|latitude|position|gps|location)/i.test(l) && !/\d/.test(l)); // not "Population"
+  let k: number;
+  let headers: string[];
+  if (head >= 0 && before.slice(0, head + 1).every((l) => !/\d/.test(l))) {
+    k = head; // header lines before the coordinates' name are the cells before the coordinates
+    let n = head + 1;
+    while (n < before.length - k && !/\d/.test(before[n])) n++; // the header's later names
+    headers = before.slice(0, n);
+  } else {
+    k = before.length;
+    headers = [...Array(k)].map((_, i) => "Column " + (i + 1)).concat(["Coordinates", "Notes"]);
+  }
+  const after = headers.slice(k + 1);
+  const out = [[...headers.slice(0, k), headers[k] || "Coordinates", after.join(" / ") || "Notes"]];
+  for (let j = 0; j < pairs.length; j++) {
+    const p = pairs[j];
+    const pre = lines.slice(Math.max(0, p - k), p);
+    const end = j + 1 < pairs.length ? pairs[j + 1] - k : lines.length;
+    const post = lines.slice(p + 2, Math.max(p + 2, end));
+    out.push([...pre, `${lines[p]}; ${lines[p + 1]}`, post.join("; ")]);
+  }
+  return out.map((r) => r.map((c) => c.replace(/\t/g, " ")).join("\t")).join("\n");
 }
 
 function mappingFound(t: LocTable): boolean {
@@ -367,7 +431,7 @@ const NAME_RULES: any = {
   lon: /^(lon|lng|long|longitude|longitud|lnge|laenge|decimallongitude|londd|x|xcoord)$|^(lon|lng)/,
   coords: /^(coordinates|coords|coordinate|latlon|latlong|latlng|position|gps|gpscoordinates|location coordinates)$/,
   species: /^(species|art|especie|espece|scientificname|speciesname|taxon|taxonname|name|binomial|scientific|acceptedscientificname|verbatimscientificname)$/,
-  locality: /^(locality|location|site|place|sitename|localityname|verbatimlocality|collectionlocality|waterbody|river)$/,
+  locality: /^(locality|location|site|place|sitename|localityname|verbatimlocality|collectionlocality|waterbody|river|population)$/, // population: killifish collection codes
   date: /^(date|eventdate|year|collected|datecollected|collectiondate|observed|observedon)$/,
   id: /^(id|code|catalognumber|catalogno|fieldnumber|fieldno|collectioncode|ref|reference|number|no|recordnumber|occurrenceid)$/,
   notes: /^(notes|note|remarks|comment|comments|occurrenceremarks)$/,

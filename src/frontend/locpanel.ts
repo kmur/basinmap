@@ -349,6 +349,15 @@ function onTableClick(ev: any): void {
 }
 
 /** A table copied from a web page: keep the table that holds the coordinates. */
+/** 2026-12-14: a pasted table cell's text with its own lines kept apart ("; "): a latitude above its longitude, or
+ * two species, would otherwise run together ("N 03º 27.9077′E 10º 07.5646′"). */
+function cellLines(cell: any): string {
+  const c = cell.cloneNode(true);
+  c.querySelectorAll("br").forEach((b: any) => b.replaceWith("\n"));
+  c.querySelectorAll("p,div,li").forEach((b: any) => b.append("\n"));
+  return String(c.textContent || "").split("\n").map((l: string) => l.trim()).filter((l: string) => l).join("; ");
+}
+
 function onPaste(ev: any): void {
   const html = ev.clipboardData && ev.clipboardData.getData ? ev.clipboardData.getData("text/html") : "";
   if (!html || html.indexOf("<table") < 0) return;
@@ -356,7 +365,7 @@ function onPaste(ev: any): void {
   try { doc = new DOMParser().parseFromString(html, "text/html"); } catch (e) { return; }
   const tables: string[][][] = Array.from(doc.querySelectorAll("table")).map((tb: any) =>
     Array.from(tb.querySelectorAll("tr")).map((tr: any) =>
-      Array.from(tr.querySelectorAll("th,td")).map((c: any) => String(c.textContent || "").trim())));
+      Array.from(tr.querySelectorAll("th,td")).map((c: any) => cellLines(c))));
   const i = pickTable(tables);
   if (i < 0) return;
   ev.preventDefault();
