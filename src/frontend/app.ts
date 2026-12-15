@@ -120,6 +120,7 @@ import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin,
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.js";
+import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import type { GsItem } from "./globalsearch.js";
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -8705,6 +8706,25 @@ function synonymHtml(name: string): string {
   return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(name)} in the Biodiversity Heritage Library"><em>${escapeHtml(name)}</em></a>` : `<em>${escapeHtml(name)}</em>`;
 }
 
+/** 2026-12-15: iNaturalist (and Wikipedia) links for the species cards on the page: one lookup per name, kept for
+ * the visit; no exact match or no answer gives iNaturalist's search for the name (inatlink.ts). */
+const inatCache = new Map<string, Promise<any>>();
+function fillInatSlots(): void {
+  document.querySelectorAll(".inat-slot:not([data-done])").forEach((slot: any) => {
+    slot.setAttribute("data-done", "1");
+    const name = String(slot.getAttribute("data-inat-name") || "");
+    const id = String(slot.getAttribute("data-inat-id") || "");
+    const key = id ? `id:${id}` : `name:${name.toLowerCase()}`;
+    if (!inatCache.has(key)) {
+      const url = id ? inatTaxonUrl(id) : inatQueryUrl(name);
+      inatCache.set(key, fetchJsonWithTimeout(url, 8000).then((doc: any) => pickInatTaxon(doc, name, id || null)).catch(() => null));
+    }
+    void (inatCache.get(key) as Promise<any>).then((t: any) => {
+      slot.innerHTML = inatLinks(t, name).map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(l.title)}">${escapeHtml(l.label)} ↗</a>`).join("");
+    });
+  });
+}
+
 /** 2026-12-15: the main common name (maps built with ranked names), then the others; older maps: the list as before. */
 let namesRanked = false;
 function commonNamesHtml(row: any): string {
@@ -8722,7 +8742,11 @@ function speciesTitle(row: any): string {
 function speciesInfoHtml(row: any, withPageButton = true): string {
   const syn = (state.synonyms.get(row.key) || []).slice(0, 6);
   const pageBtn = `<button type="button" class="btn btn-small btn-primary species-page-btn" data-sp-page="${escapeHtml(String(row.key))}">Species page</button>`;
-  const links = speciesLinks(row, state.keyType, state.speciesGroup);
+  // 2026-12-15: the iNaturalist link (and Wikipedia) is filled in after an iNaturalist lookup (fillInatSlots)
+  const links = speciesLinks(row, state.keyType, state.speciesGroup).filter((l: any) => l.label !== "iNaturalist");
+  const inatSlot = /^[A-Z][a-z-]+ [a-z-]+/.test(String(row.name || ""))
+    ? `<span class="inat-slot" data-inat-name="${escapeHtml(String(row.name))}" data-inat-id="${escapeHtml(String(row.inat_taxon_id || ""))}"></span>` : "";
+  if (inatSlot) setTimeout(fillInatSlots, 0);
   const flags = [row.provisional ? "provisionally accepted" : "", row.extinct ? "extinct" : ""].filter(Boolean);
   return `<div class="species-info">
       <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span></div>
@@ -8733,7 +8757,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       ${commonNamesHtml(row)}
       ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => synonymHtml(n)).join(", ")}${syn.some((n: string) => bhlNameUrl(n)) ? ` <span class="syn-note">(each links to old literature in the Biodiversity Heritage Library)</span>` : ""}</div>` : ""}
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
-      ${links.length ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}</div>` : ""}
+      ${links.length || inatSlot ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}${inatSlot}</div>` : ""}
       <div class="muted-note species-source">${escapeHtml(taxonomySource())}</div>
       ${withPageButton ? `<div class="btn-row">${pageBtn}</div>` : ""}
     </div>`;

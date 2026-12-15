@@ -1756,3 +1756,4 @@ body.embed .gsearch, body.embed .gsearch-btn { display: none !important; }
 
 /* 2026-12-15: the species' main common name under its scientific name */
 .species-common { font-size: 0.95rem; font-weight: 600; color: var(--text-main, #13222e); margin: 0.1rem 0 0.2rem; }
+.inat-slot { display: contents; } /* 2026-12-15: its links sit in the species links row */
