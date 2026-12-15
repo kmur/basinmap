@@ -1,0 +1,17 @@
+{
+  "id": "percichthyidae",
+  "title": "Temperate perches (Percichthyidae)",
+  "theme": "Fishes",
+  "description": "Temperate perches of Australia and southern South America: the Murray cod and its relatives, golden perch and Australian bass, and the perches of Chile and Argentina. Several Australian species are threatened.",
+  "taxa": [
+    {
+      "key": "KVM9Z",
+      "name": "Percichthyidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater family (Australian bass and estuary perch also use estuaries): few at-sea records expected. Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}

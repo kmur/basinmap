@@ -1,0 +1,17 @@
+{
+  "id": "eleotridae",
+  "title": "Sleepers (Eleotridae)",
+  "theme": "Fishes",
+  "description": "Sleepers of tropical and warm rivers, lagoons and coasts worldwide: the gudgeons of Australia and New Guinea, New Zealand's bullies and the fat sleepers of the Americas. Many species spend their first weeks at sea and climb back into rivers as juveniles.",
+  "taxa": [
+    {
+      "key": "KV76P",
+      "name": "Eleotridae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Many sleepers drift to sea as larvae and live in estuaries and mangroves: records more than 10 km offshore are left out, so the map shows their freshwater and coastal range. Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}
