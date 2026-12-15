@@ -18,14 +18,16 @@ export function storiesHtml(): string {
     const cards = g.stories.map((s) => {
       const ex = storyById(s.id);
       if (!ex) return "";
-      return `<article class="story" id="${esc(s.id)}">
+      // 2026-12-14: a How do I…? tour plays the whole site (its tools), in a taller frame; it is not an embed
+      const full = Boolean(s.full);
+      return `<article class="story${full ? " story-how" : ""}" id="${esc(s.id)}">
         <h3>${esc(storyHeadline(s.id))}</h3>
         <p class="lede">${esc(s.lede)}</p>
-        <div class="story-frame" data-src="${esc(storyPlayUrl(ex.view, s.id))}" data-title="${esc(ex.name || ex.title)}">
-          <button type="button" class="btn play">▶ Play the story</button>
+        <div class="story-frame${full ? " full-site" : ""}" data-src="${esc(storyPlayUrl(ex.view, s.id))}" data-title="${esc(ex.name || ex.title)}">
+          <button type="button" class="btn play">▶ ${full ? "Show me" : "Play the story"}</button>
         </div>
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
-        <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">Open on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+        <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
         <div class="story-share" hidden></div>
       </article>`;
     }).join("");
@@ -58,6 +60,7 @@ export function shareHtml(id: string, origin: string): string {
   const lede = (STORY_GROUPS.flatMap((g) => g.stories).find((x) => x.id === id) || { lede: "" }).lede;
   const url = storyShareUrl(origin, id);
   const view = `${String(origin).replace(/\/+$/, "")}${storyEmbedView(ex.view, id)}`;
+  const full = Boolean(STORY_GROUPS.flatMap((g) => g.stories).find((x) => x.id === id)?.full);
   const code = embedCode(view, ex.name || head, "responsive", 520);
   const wp = wordpressShortcode(view, ex.name || head, "responsive", 520);
   return `<p class="share-row"><label>Link <input type="text" readonly value="${esc(url)}" /></label>
@@ -65,14 +68,14 @@ export function shareHtml(id: string, origin: string): string {
       <a class="btn btn-small" href="${esc(storyMailto(head, lede, url))}">Email</a>
       <button type="button" class="btn btn-small native-share" hidden>Share…</button></p>
     <p class="share-note">The link opens this story and plays it; shared, it shows the story's own title and picture.</p>
-    <details><summary>Embed it on a website</summary>
+    ${full ? "" : `<details><summary>Embed it on a website</summary>
       <p class="share-note">Plays this story's own tour. Any website (HTML):</p>
       <textarea readonly rows="4">${esc(code)}</textarea>
       <button type="button" class="btn btn-small" data-copy="${esc(code)}">Copy the code</button>
       <p class="share-note">WordPress, with the basinmap plugin:</p>
       <textarea readonly rows="2">${esc(wp)}</textarea>
       <button type="button" class="btn btn-small" data-copy="${esc(wp)}">Copy the shortcode</button>
-    </details>`;
+    </details>`}`;
 }
 
 function toggleShare(btn: HTMLElement): void {

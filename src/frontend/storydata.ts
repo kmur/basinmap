@@ -97,6 +97,22 @@ export const SCI_EXAMPLES: StoryExample[] = [
         name: "A 2002 fish survey at Rabi, Gabon", text: "In July 2002 a museum team (the records name Lavoué, Mamonekene and Pauwels) collected fishes in small rivers around Rabi, in the coastal forest of south-west Gabon; the specimens are in the Muséum national d'Histoire naturelle in Paris, and their records are on GBIF. Played as a story, the map follows the survey stop by stop in date order, along a numbered route, showing only that team's records of that year, then shows every record in the same streams. A route like this works for any collecting trip whose records are on GBIF: the stops are the records' own places and dates.",
         wp: '[basinmap view="https://basinmap.org/?dataset=default&v=9.916,-1.907,11.2&controls=layers&caption=Retracing%20a%202002%20fish%20survey%20at%20Rabi%2C%20Gabon" layout="responsive" title="A 2002 fish survey at Rabi, Gabon"]' }
 ];
+
+/** 2026-12-14: the How do I…? tours: the whole site with its tools (not embeds, so not on the embed resources page). */
+export const HOW_EXAMPLES: StoryExample[] = [
+  { id: "how-localities", title: "Put records from another source on the map", tags: "Your localities", full: true,
+    view: "/?dataset=default&taxon=species:Lucania%20goodei&v=-97.6,30.2,5.6",
+    name: "Your localities: USGS NAS records of the bluefin killifish in Texas",
+    text: "Your localities reads a list of places from anywhere: pasted text, a CSV or spreadsheet, GeoJSON, GBIF search results or other JSON records. It finds the coordinate columns, checks every row, and puts the points on the map in their river basins, beside the GBIF records. The points stay in the visitor's browser." },
+  { id: "how-checklist", title: "Check a species list", tags: "Paste a species list", full: true,
+    view: "/?dataset=default&v=12,0,3.4",
+    name: "Paste a species list: names matched to the Catalogue of Life",
+    text: "Paste any text with species names, such as a paper's table, a club's auction list or a museum ledger. The names are found, matched to the Catalogue of Life (accepted names, synonyms, likely misspellings) and linked to the maps that have them." },
+  { id: "how-trace", title: "Trace a river", tags: "Downstream, Upstream, River system", full: true,
+    view: "/?dataset=invasive-watch&taxon=species:Channa%20argus&lvl=06&v=-77.4,39.2,7",
+    name: "Trace a river: downstream, upstream and the whole system",
+    text: "Open any river basin and trace where its water goes (downstream to the sea), where it comes from (every basin upstream), or the whole river system. With a level 6 basin open, the panel lists the species recorded up- and downstream." },
+];
 /** 2026-12-14: the Stories page: the stories grouped by the question they answer, each with a plain one-line lede. */
 import type { StoryRoute } from "./storyroute.ts";
 
@@ -113,8 +129,14 @@ import type { StoryRoute } from "./storyroute.ts";
  *     {iucn} {steps}; when nothing is found the step says otherwise instead.
  * Facts in the steps come from the story's text (checked when it was written) or from the map's own data.
  */
+/** 2026-12-14 (How do I…? tours): the tour uses the site's own tools, as a visitor would. click: press the element
+ * (CSS selector; it is outlined first so the viewer sees what is pressed); fill: put text in a box, written here or
+ * read from one of the site's sample files (/samples/<file>); wait: a pause in ms. */
+export type UiAction = { click: string } | { fill: string; text?: string; sample?: string } | { wait: number };
+
 export interface ScriptStep {
   say: string;
+  ui?: UiAction[];
   // 2026-12-14 (expedition stories): only the records of these years and of this collector (part of recordedBy,
   // any case); the story's route stops lit for this step (numbers from 1); the others dimmed
   years?: [number, number];
@@ -134,7 +156,8 @@ export interface ScriptStep {
 // 2026-12-14: reader: the story's text for the Stories page when the embed text cannot be trimmed to it (readerText);
 // headline: the Stories page's title for it (the embed examples keep their plain titles); script: its own tour
 export interface StoryGroup { id: string; question: string; blurb: string;
-  stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[]; route?: StoryRoute }[] }
+  stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[]; route?: StoryRoute;
+    full?: boolean }[] } // 2026-12-14: full: plays on the whole site (its tools), not the embed
 
 export const STORY_GROUPS: StoryGroup[] = [
   { id: "where", question: "Where does it live?", blurb: "A fish in its home waters, and what those waters are like.", stories: [
@@ -305,6 +328,40 @@ export const STORY_GROUPS: StoryGroup[] = [
         { open: "record", say: "Each record says who collected the fish and when: the history of collecting, one dot at a time." },
       ]},
   ] },
+  { id: "how", question: "How do I…?", blurb: "The site's tools, each shown working in under a minute, then left open for you.", stories: [
+    { id: "how-localities", full: true, lede: "Records that are not on GBIF, from a survey, a paper or another database, put on the map beside the GBIF records.",
+      headline: "Put records from another source on the map",
+      reader: "Not every record is on GBIF. The US Geological Survey keeps its own database of fishes found outside their native range (Nonindigenous Aquatic Species, NAS), and its records can be downloaded as a file. Your localities reads a list like that: pasted text, a CSV or spreadsheet, GeoJSON, GBIF search results or JSON records such as NAS's. It finds the latitude and longitude columns, checks every row (impossible values, swapped coordinates, points at sea) and puts the points on the map in their river basins, beside the GBIF records. Here: the NAS records of the bluefin killifish, Lucania goodei, a Florida fish now living in Texas. Your points stay in your browser; download them with their basins, print a page, or save the list to open again. NAS records: U.S. Geological Survey, Nonindigenous Aquatic Species Database, Gainesville, Florida (copy of 14 December 2026).",
+      script: [
+        { say: "The bluefin killifish, a Florida fish now living in Texas: the dots are its GBIF records. Records from other sources can join them.", ui: [{ wait: 1500 }, { click: "#btn-localities" }] },
+        { say: "Your localities takes a list of places from anywhere. Here, the USGS Nonindigenous Aquatic Species (NAS) records for Lucania goodei in Texas, as NAS sends them (copy of 14 December 2026).",
+          ui: [{ fill: "#loc-text", sample: "nas-lucania-goodei-tx.json" }, { wait: 1800 }, { click: "#loc-read" }] },
+        { say: "It finds the coordinate columns by itself and checks every row: accepted, accepted with a note, or rejected, with the reason.", ms: 9000 },
+        { say: "The points go on the map in their river basins, beside the GBIF dots: places where NAS has the fish and GBIF does not stand out.", ms: 9000 },
+        { say: "Your points stay in this browser. Download them with their basins, print a page, or save the list to open again. Try your own: paste a list or open a file." },
+      ]},
+    { id: "how-checklist", full: true, lede: "A species list from a paper, a club's auction or a museum ledger, checked against the Catalogue of Life and found on the maps.",
+      headline: "Check a species list",
+      reader: "Species lists come from everywhere: a table in a paper, a club's auction list, a museum ledger, an old stock list. Paste a species list, under Search, finds the names in any text, even written with an abbreviated genus, and matches each to the Catalogue of Life: accepted names, old names that are now synonyms, and likely misspellings, with a one-click correction. Each name links to the maps that have it, with its records and basins, and the table can be copied. Here: a killifish auction list with an old genus name and a common misspelling.",
+      script: [
+        { say: "A species list from anywhere: a table in a paper, a club's auction list, a museum ledger. Paste a species list is under Search.", ui: [{ wait: 1200 }, { click: "#checklist-open" }] },
+        { say: "Paste the text as it is. This one is a killifish auction list, with an old genus name and a common misspelling.",
+          ui: [{ fill: "#checklist-text", text: "Spring auction, killifish: Aphyosemion australe (pair); Fundulopanchax gardneri; A. striatum; Roloffia ogoensis Radda, 1971; Nothobranchius rachowi; Nothobranchius guentheri; Epiplatys annulatus; Aplocheilus lineatus" },
+            { wait: 1800 }, { click: "#checklist-find" }] },
+        { say: "Every name is matched to the Catalogue of Life: accepted names, old names now synonyms, and likely misspellings with a correction to accept.", ms: 10000 },
+        { say: "Each name links to the maps that have it, with its records and basins; copy the table for your own list. Try your own list now." },
+      ]},
+    { id: "how-trace", full: true, lede: "Where a river's water goes, where it comes from, and the whole river system, from any basin.",
+      headline: "Trace a river",
+      reader: "Every river basin on the map knows where its water flows. Open a basin and the details panel offers three traces: Downstream lights each basin the water passes through on its way to the sea; Upstream lights every basin that drains into it; River system shows the whole catchment, from the headwaters to the mouth. With a level 6 basin open, the panel also lists the species recorded up- and downstream. Here: the Potomac above Washington, on the invasive watch list map, where the northern snakehead was first found in the river.",
+      script: [
+        { at: [-77.25, 39.15, 7.2], open: "basin", say: "Open any river basin: here the Potomac above Washington, on the invasive watch list map." },
+        { say: "Downstream: every basin the water passes through on its way to the sea.", ui: [{ wait: 1200 }, { click: "[data-trace=\"down\"]" }], ms: 8000 },
+        { say: "Upstream: every basin that drains into this one.", ui: [{ wait: 800 }, { click: "[data-trace=\"up\"]" }], ms: 8000 },
+        { say: "River system: the whole catchment, from the headwaters to the mouth.", ui: [{ wait: 800 }, { click: "[data-trace=\"system\"]" }], ms: 8000 },
+        { say: "With a level 6 basin open, the panel also lists the species recorded up- and downstream: what could arrive, and what could spread. Try another basin." },
+      ]},
+  ] },
 ];
 
 /**
@@ -331,7 +388,7 @@ export function storyReaderText(id: string): string {
 
 /** Every story example by id (all lists). */
 export function storyById(id: string): StoryExample | null {
-  for (const list of [CLUB_EXAMPLES, CONS_EXAMPLES, SCI_EXAMPLES, EXAMPLES]) {
+  for (const list of [CLUB_EXAMPLES, CONS_EXAMPLES, SCI_EXAMPLES, HOW_EXAMPLES, EXAMPLES]) {
     const hit = list.find((e) => e.id === id);
     if (hit) return hit;
   }
@@ -341,8 +398,10 @@ export function storyById(id: string): StoryExample | null {
 /** The link that plays a story: the embed view, full window, with its tour starting by itself. */
 export function storyPlayUrl(view: string, id = ""): string {
   const v = view.replace(/[?&](demo|embed|story)=[^&#]*/g, (m) => (m[0] === "?" ? "?" : "")).replace("?&", "?");
-  // 2026-12-14: the story's own tour (demo.ts story); story= names its script (storyScript)
-  return `${v}${v.includes("?") ? "&" : "?"}embed=1&demo=story${id && /^[a-z0-9-]+$/.test(id) ? `&story=${id}` : ""}`;
+  // 2026-12-14: the story's own tour (demo.ts story); story= names its script (storyScript); a How do I…? tour plays on
+  // the whole site, whose tools it uses
+  const embed = storyIsFull(id) ? "" : "embed=1&";
+  return `${v}${v.includes("?") ? "&" : "?"}${embed}demo=story${id && /^[a-z0-9-]+$/.test(id) ? `&story=${id}` : ""}`;
 }
 
 /** 2026-12-14: a story's own address: opens the Stories page at it and plays it; shared, it shows the story's own
@@ -367,6 +426,11 @@ export function storyMailto(headline: string, lede: string, url: string): string
 export function storyIdFromPath(pathname: string): string {
   const m = /^\/stories\/([a-z0-9][a-z0-9-]{0,63})\/?$/.exec(String(pathname || ""));
   return m ? m[1] : "";
+}
+
+/** 2026-12-14: a story that plays on the whole site (a How do I…? tour). */
+export function storyIsFull(id: string): boolean {
+  return STORY_GROUPS.some((g) => g.stories.some((x) => x.id === id && x.full));
 }
 
 /** 2026-12-14: a story's script for its tour ([] when it has none: the general story tour plays). */

@@ -255,3 +255,16 @@ test("a list as a table, to add figure points to it (2026-12-12)", async () => {
   assert.equal(again.length, 1, "rejected and left-out rows are dropped");
   assert.deepEqual([again[0].species, again[0].lat, again[0].lon, again[0].locality, again[0].date], ["Aa bb", 7.5, -9, "Kenema", "2001"]);
 });
+
+test("USGS NAS search results (the How do I…? sample): whole names, not the species column's second word (2026-12-14)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { readTable, suggestMapping, reviewRows } = await import("../src/frontend/localities.ts");
+  const t = readTable(readFileSync(new URL("../src/frontend/samples/nas-lucania-goodei-tx.json", import.meta.url), "utf8"));
+  const m = suggestMapping(t);
+  assert.equal(t.headers[m.lat], "decimalLatitude");
+  assert.equal(t.headers[m.lon], "decimalLongitude");
+  assert.equal(t.headers[m.species], "scientificName", "genus and species are separate columns in NAS");
+  const rows = reviewRows(t, m);
+  assert.equal(rows.length, 21);
+  assert.equal(rows.filter((r) => r.status === "rejected").length, 0);
+});

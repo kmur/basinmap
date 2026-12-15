@@ -127,3 +127,29 @@ test("a story is stopped when scrolled away, never because it went full screen (
   assert.equal(shouldStopOutOfView(10000, 8000, false, true), false, "just left full screen");
   assert.equal(shouldStopOutOfView(10000, 0, false, false), false, "back in view");
 });
+
+test("How do I…? tours: they play on the whole site and press only buttons that exist (2026-12-14)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { STORY_GROUPS, storyPlayUrl, storyIsFull, storyById } = await import("../src/frontend/storydata.ts");
+  const html = readFileSync(new URL("../src/frontend/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/frontend/app.ts", import.meta.url), "utf8");
+  const how = STORY_GROUPS.find((g) => g.id === "how")!;
+  assert.equal(how.question, "How do I…?");
+  for (const s of how.stories) {
+    assert.ok(storyIsFull(s.id), s.id);
+    const url = storyPlayUrl(storyById(s.id)!.view, s.id);
+    assert.doesNotMatch(url, /embed=1/, `${s.id} plays on the whole site`);
+    assert.match(url, new RegExp(`demo=story&story=${s.id}`));
+    for (const sc of s.script || []) for (const a of sc.ui || []) {
+      const sel = "click" in a ? a.click : "fill" in a ? a.fill : "";
+      if (!sel) continue;
+      const id = /^#([\w-]+)$/.exec(sel);
+      const data = /^\[data-trace="(\w+)"\]$/.exec(sel);
+      assert.ok(id || data, `${s.id}: selector ${sel} is an id or a trace button`);
+      if (id) assert.match(html, new RegExp(`id="${id[1]}"`), `${s.id}: #${id[1]} is on the page`);
+      if (data) assert.match(app, new RegExp(`data-trace="${data[1]}"`), `${s.id}: trace ${data[1]} exists`);
+    }
+  }
+  assert.ok(!storyIsFull("club-species"));
+  assert.match(storyPlayUrl(storyById("club-species")!.view, "club-species"), /embed=1/);
+});

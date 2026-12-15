@@ -403,6 +403,18 @@ export function suggestMapping(t: LocTable): LocMapping {
       if (m.locality < 0) m.locality = i;
     }
   }
+  // 2026-12-14: a "species" column that holds only the second word (USGS NAS: genus and species in their own
+  // columns): take a column of whole names instead, such as scientificName
+  if (m.species >= 0 && t.headers.length) {
+    const binomialShare = (i: number) => {
+      const vals = t.rows.slice(0, 100).map((r) => String(r[i] || "").trim()).filter((v) => v);
+      return vals.length ? vals.filter((v) => BINOMIAL.test(v)).length / vals.length : 0;
+    };
+    if (binomialShare(m.species) < 0.5) {
+      const better = t.headers.findIndex((h, k) => k !== m.species && /scientific|taxon|name/.test(norm(h)) && binomialShare(k) >= 0.8);
+      if (better >= 0) m.species = better;
+    }
+  }
   if (t.format === "bracketed") { take("species", 0); take("locality", 1); take("coords", 2); return m; }
   if (t.format === "text" && t.headers.length === 2) { take("species", 0); take("coords", 1); return m; }
   const sample = t.rows.slice(0, 100);

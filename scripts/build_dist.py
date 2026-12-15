@@ -129,6 +129,13 @@ def build_dist() -> Dict[str, Path]:
         for f in sorted(static_dir.iterdir()):
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
+    # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
+    samples_dir = FRONTEND_DIR / "samples"
+    if samples_dir.exists():
+        (DIST_DIR / "samples").mkdir(parents=True, exist_ok=True)
+        for f in sorted(samples_dir.iterdir()):
+            if f.is_file() and f.suffix.lower() in (".json", ".csv", ".txt", ".png", ".jpg") and f.stat().st_size <= 2_000_000:
+                shutil.copy2(f, DIST_DIR / "samples" / f.name)
     if WORDPRESS_PLUGIN_DIR.exists():
         build_wordpress_zip(WORDPRESS_PLUGIN_DIR, DIST_DIR / "downloads" / "basinmap-embed.zip")
 

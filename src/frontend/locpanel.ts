@@ -18,7 +18,7 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 const FORMAT_NAMES: any = {
   delimited: "a table", bracketed: "a list with places in brackets", text: "lines of text",
-  geojson: "GeoJSON points", gbif: "GBIF occurrence search results", json: "JSON records",
+  geojson: "GeoJSON points", gbif: "occurrence search results (GBIF, USGS NAS and others)", json: "JSON records",
 };
 
 // Interfaces from localities.ts are not imported (the build strips types, not imports), hence "any".

@@ -118,6 +118,7 @@ import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { FEATURED_STORIES, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
+import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
 import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
@@ -947,6 +948,43 @@ async function tourWait(ms: number, alive: () => boolean): Promise<void> {
   }
 }
 
+/**
+ * 2026-12-14 (How do I…? tours): press the site's own buttons and fill its own boxes, as a visitor would. Each element
+ * is outlined a moment before it is pressed, so the viewer sees what was used. Returns a short note when something
+ * could not be done (an element not on the page, a sample file missing), else "".
+ */
+async function runTourUi(actions: UiAction[], alive: () => boolean): Promise<string> {
+  for (const a of actions) {
+    if (!alive()) return "";
+    if ("wait" in a) { await tourWait(a.wait, alive); continue; }
+    const sel = "click" in a ? a.click : a.fill;
+    const node = document.querySelector(sel) as HTMLElement | null;
+    if (!node) return "this tool is not on this page";
+    node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    node.classList.add("demo-press");
+    await tourWait(700, alive);
+    node.classList.remove("demo-press");
+    if ("click" in a) {
+      node.click();
+    } else {
+      let text = a.text || "";
+      if (a.sample) {
+        try {
+          const r = await fetch(`/samples/${encodeURIComponent(a.sample)}`);
+          if (!r.ok) throw new Error(String(r.status));
+          text = await r.text();
+        } catch (_err) {
+          return "the sample file could not be loaded";
+        }
+      }
+      (node as HTMLTextAreaElement).value = text;
+      node.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    await tourWait(500, alive);
+  }
+  return "";
+}
+
 function stopDemo(text: string): void {
   if (!getEl("demo-caption")) return;
   demoRun++;
@@ -1344,7 +1382,13 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     }
     if (sc.open === "record") await openRecordNear();
     else if (sc.open === "basin") { const cc = map.getCenter(); await openBasinAt(cc.lng, cc.lat); }
+    if (sc.ui && sc.ui.length) {
+      const missing = await runTourUi(sc.ui, alive);
+      if (missing && alive()) demoCaption(`${sc.say} (${missing})`, n, total, false);
+    }
   };
+  // 2026-12-14: How do I…? tours use the site's tools: the caption sits above their drawers and dialogs
+  document.body.classList.toggle("demo-how", script.some((s) => Boolean(s.ui && s.ui.length)));
   try {
     const recordsAt = steps.findIndex((x) => x.id === "records");
     for (let i = 0; i < steps.length; i++) {

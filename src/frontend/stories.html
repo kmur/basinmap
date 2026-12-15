@@ -42,6 +42,9 @@
          the map has room on a phone */
       @media (max-width: 700px) { .story-frame { aspect-ratio: 16 / 9; min-height: 0; }
         .story-frame.playing { aspect-ratio: 4 / 5; min-height: 380px; } }
+      /* 2026-12-14: How do I…? tours play the whole site: a taller frame */
+      .story-frame.full-site { aspect-ratio: 4 / 3; max-height: 85vh; }
+      @media (max-width: 700px) { .story-frame.full-site.playing { aspect-ratio: 3 / 5; max-height: 85vh; } }
       .story-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
       .story-loading { display: none; }
       /* 2026-12-14: Share panel */
