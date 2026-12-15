@@ -199,3 +199,35 @@ Start once the fish families above are done (small families, freshwater-species-
      (Batrachochytrium dendrobatidis) that has driven amphibian declines worldwide.
   6. Hand over: Downstream basins at risk from the introduced records, and the record filters to show only stated
      introductions.
+
+## Roadmap: warm water in winter (owner, 2026-12-15)
+
+Shared reference layers under `releases/`, like HUC-8 (not the shared base, which holds only basin data that
+does not change). Labels stay factual: what was listed, measured or reported, never "refuge" or "refugia".
+
+1. **Hydrothermal springs (built 2026-12-15).** NOAA 1980 Thermal Springs List for the United States (PANGAEA,
+   CC BY 4.0) and OpenStreetMap hot springs (ODbL), kept apart. `data-pipeline/springs.py`, workflow "Build
+   thermal springs", front end `springs.ts`. Run on staging, check, then production with source=staging.
+2. **Springs with measured water temperature (US; next).** USGS spring sites with logged water temperature
+   (public domain): the median and coldest recorded month, as a third source in the same file. Fills the gap the
+   NOAA list leaves: Barton, San Marcos and Comal (Edwards Aquifer, Texas) and the Floridan Aquifer springs
+   (Blue Spring, Silver, Wekiwa, Alexander, Juniper, Salt) are not in it. Confirm USGS's current water-data API
+   first (the legacy NWIS services are being retired). Stories once live: the Edwards Aquifer springs (annual
+   against January mean air temperature, with the records stated as introduced), and a Nevada warm springs story.
+   Skip OSM natural=spring and place-name lists (no temperatures, mostly seeps) and the Springs Stewardship
+   Institute database (not openly downloadable as far as checked).
+3. **Parked (owner, 2026-12-15): not before the Ebbe Nielsen submission (June 2027).** A power-plant layer is
+   US-only infrastructure on a global atlas, needs a yearly refresh, and matters for a handful of reservoirs.
+   Meanwhile a story that needs one says it in its caption: one sentence with a source (for example, that Lake
+   Braunig near San Antonio is a power-plant cooling reservoir), no new layer. Notes kept for later:
+   **Power plants cooled by a lake, river or pond (US).** EIA-860 (public domain), cooling
+   equipment table: cooling types OC (once through with cooling pond), ON (once through without), RC
+   (recirculating with pond or canal) and HRC (pond hybrid); leave out OS (once through, saline: coastal, warms the
+   sea, not a basin) and the tower types (RF, RI, RN). Plant coordinates from the plant table; the receiving water
+   as EIA names it; operating status, with recently retired plants in grey and the year they closed; the EIA data
+   year on every label. Toggle "Power plants cooled by a lake, river or pond (EIA-860, <year> data)", popup (plant,
+   cooling type, receiving water, status, data year), basin-card line ("Power plant warm-water outflow: N
+   plants"). Not used: the USGS HUC-12 heat model (modelled, one past year) and Global Energy Monitor (cooling
+   fields not confirmed). Check each example before use (Braunig and Calaveras near San Antonio are cooling
+   reservoirs; Richland-Chambers is not). A possible story: tilapias in Texas cooling lakes, once sources for the
+   fish side are checked; the claim that populations collapse after a plant closes needs a published source.
