@@ -2255,7 +2255,9 @@ function applyTraceLayers(attempt = 0): void {
     const layer = map.getLayer(fillId);
     if (!layer) return;
     const zooms: any = {};
-    if (typeof layer.minzoom === "number") zooms.minzoom = layer.minzoom;
+    // 2026-12-15: a climate match is worldwide, so it shows from zoom 0 (level 6 tiles start at zoom 0), not only
+    // where the map switches to level 6.
+    if (typeof layer.minzoom === "number" && t.kind !== "climate") zooms.minzoom = layer.minzoom;
     if (typeof layer.maxzoom === "number") zooms.maxzoom = layer.maxzoom;
     // 2026-12-14: from the shared base, only the basins the map does not have (no basin traced twice)
     const f = withBaseExclusion(filter, fillId, t.level);
