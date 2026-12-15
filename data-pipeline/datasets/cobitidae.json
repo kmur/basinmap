@@ -1,0 +1,17 @@
+{
+  "id": "cobitidae",
+  "title": "Spined loaches (Cobitidae)",
+  "theme": "Fishes",
+  "description": "Spined loaches of Europe, Asia and North Africa, from the spined loach of European rivers to the kuhli loaches of Southeast Asia. The weather loach, native to East Asia, is introduced in North America, Europe and Australia.",
+  "taxa": [
+    {
+      "key": "KV2G2",
+      "name": "Cobitidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater family; few at-sea records expected. Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}

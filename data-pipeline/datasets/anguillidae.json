@@ -1,0 +1,17 @@
+{
+  "id": "anguillidae",
+  "title": "Freshwater eels (Anguillidae)",
+  "theme": "Fishes",
+  "description": "Freshwater eels, which grow up in rivers and lakes and return to the ocean to spawn: the European, American and Japanese eels and the tropical eels of the Indo-Pacific. The European eel is critically endangered.",
+  "taxa": [
+    {
+      "key": "KTX7H",
+      "name": "Anguillidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Eels spawn at sea and cross estuaries as glass eels and as adults heading back to the ocean: records more than 10 km offshore (sea surveys, larvae) are left out, so the map shows their freshwater and coastal range. Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}
