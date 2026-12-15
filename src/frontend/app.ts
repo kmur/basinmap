@@ -1163,7 +1163,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     : generic;
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
-    if (!e.isTrusted || (e.target && e.target.closest && e.target.closest("#demo-caption"))) return;
+    // 2026-12-14: the full-screen button does not stop it either (the tour goes on full screen)
+    if (!e.isTrusted || (e.target && e.target.closest && e.target.closest("#demo-caption, .bm-fullscreen-btn"))) return;
     if (e.type === "wheel" && !(e.ctrlKey || e.metaKey)) return;
     stopPlayback();
     stopDemo("Demo stopped: the map is yours.");
@@ -2238,6 +2239,7 @@ function fullScreenControl(map: any): any {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.innerHTML = '<span class="maplibregl-ctrl-icon" aria-hidden="true"></span>';
+      btn.classList.add("bm-fullscreen-btn");
       btn.addEventListener("click", () => { void toggle(); });
       box.appendChild(btn);
       fullscreenBtn = btn;
@@ -5334,8 +5336,9 @@ function setupEmbed(): void {
     bar.id = "embed-bar";
     bar.className = "embed-bar";
     bar.innerHTML = `<strong id="embed-title">basinmap.org</strong><a id="embed-doi" class="hidden" target="_blank" rel="noopener noreferrer"></a><span id="embed-also"></span>`
-      + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener">Open full map ↗</a>`;
+      + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener"><span class="eb-long">Open full map</span><span class="eb-short">Full map</span> ↗</a>`;
     viewport.appendChild(bar);
+    window.addEventListener("resize", () => fitEmbedBar());
     addTourButton(bar); // 2026-12-13: ▶ Tour in every embed
     addCiteButton(bar); // 2026-12-13: Cite in every embed
     embedLayers = hasLayerControls(location.search); // 2026-12-13
@@ -5343,6 +5346,7 @@ function setupEmbed(): void {
       document.body.classList.add("embed-layer-controls");
       setupEmbedLayers(bar);
     }
+    requestAnimationFrame(() => fitEmbedBar());
   }
   const inspector = document.querySelector(".inspector");
   if (inspector && !inspector.querySelector(".embed-close")) {
@@ -5390,6 +5394,17 @@ function setupEmbed(): void {
  * moved by dragging its handle, closed with Close. On wide screens nothing changes. Works on the full site and in
  * embeds (whose Details header it reuses).
  */
+/**
+ * 2026-12-14 (mobile review 3): the embed bar must not run under the zoom buttons. When its buttons still do not fit
+ * (a phone with a species page link), the species page link goes (the details panel and the dot key link to it too).
+ */
+function fitEmbedBar(): void {
+  const bar = getEl("embed-bar");
+  if (!bar) return;
+  bar.classList.remove("eb-tight");
+  if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add("eb-tight");
+}
+
 /** A tour is on screen (its caption is showing). */
 function demoRunning(): boolean {
   const el = getEl("demo-caption");
@@ -5583,8 +5598,9 @@ function updateEmbedBar(): void {
     let sp = getEl("embed-sp-page");
     if (one && !embedCompact) {
       if (!sp) { sp = document.createElement("span"); sp.id = "embed-sp-page"; title.insertAdjacentElement("afterend", sp); }
-      sp.innerHTML = speciesPageLinkHtml(one.key, "Species page ↗", "embed-sp-link");
+      sp.innerHTML = speciesPageLinkHtml(one.key, '<span class="eb-long">Species page</span><span class="eb-short">Species</span> ↗', "embed-sp-link");
     } else if (sp) sp.remove();
+    fitEmbedBar();
   }
   const also = getEl("embed-also");
   if (also) {

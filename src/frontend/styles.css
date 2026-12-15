@@ -1606,3 +1606,26 @@ body.embed .embed-bar { max-width: calc(100% - 3.4rem); }
 @media (min-width: 561px) and (min-height: 521px) {
   body.embed .inspector { bottom: calc(var(--credits-h, 1.2rem) + 0.9rem); }
 }
+
+/* 2026-12-14 (mobile review 3). Phones: the embed bar uses short labels (Full map, Species) and drops the species link
+   when it still does not fit (app.ts fitEmbedBar), so nothing runs under the zoom buttons. The tour caption keeps clear
+   of the map's buttons on the right (their column: 29 px buttons, 44 px on touch screens, plus margins), and stays in
+   place when the details sheet opens (on phones the sheet is at the bottom, not on the left). */
+.embed-bar .eb-short { display: none; }
+@media (max-width: 520px) {
+  body.embed .embed-bar .eb-long { display: none; }
+  body.embed .embed-bar .eb-short { display: inline; }
+  body.embed .embed-bar { gap: 0.15rem 0.35rem; }
+  body.embed .embed-tour-btn, body.embed.embed-layer-controls .embed-layers-btn { padding: 0 0.35rem; }
+}
+body.embed .embed-bar.eb-tight #embed-sp-page { display: none; }
+body.embed { --ctrl-col: 2.9rem; }
+@media (pointer: coarse) { body.embed { --ctrl-col: 3.85rem; } }
+@media (max-width: 700px) {
+  body.embed .demo-caption, body.embed.embed-details:not(.embed-details-min) .demo-caption {
+    left: 0.5rem; right: var(--ctrl-col); transform: none; width: auto; max-width: none; }
+}
+@media (max-width: 560px) {
+  body.embed .demo-caption, body.embed.embed-details:not(.embed-details-min) .demo-caption { top: 2.5rem; bottom: auto; }
+  body.embed.embed-layers-open .demo-caption { top: auto; bottom: 2.8rem; right: 0.5rem; }
+}

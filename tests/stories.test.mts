@@ -53,6 +53,7 @@ test("a story picture fills the frame; a map's wider link picture is shown whole
   const { previewFits } = await import("../src/frontend/stories.ts");
   assert.equal(previewFits("https://d/releases/previews/stories/cons-risk.png?v=1"), "cover");
   assert.equal(previewFits("https://d/releases/previews/cichlidae.png?v=1"), "contain");
+  assert.equal(previewFits("https://d/releases/previews/cichlidae.png?v=1", true), "cover", "phones: no grey bands");
 });
 
 test("the downstream snakehead story keeps the basins its trace is drawn on (2026-12-14)", () => {

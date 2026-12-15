@@ -25,7 +25,7 @@ export function storiesHtml(): string {
           <button type="button" class="btn play">▶ Play the story</button>
         </div>
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
-        <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share</button> · <a href="${esc(storyFullUrl(ex.view))}">Open on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+        <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">Open on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
         <div class="story-share" hidden></div>
       </article>`;
     }).join("");
@@ -162,8 +162,9 @@ export function previewFor(p: { base: string; maps: any; stories: any }, storyId
 }
 
 /** 2026-12-14: a story's own picture has the frame's shape and fills it; a map's link picture (wider) is shown whole. */
-export function previewFits(url: string): "cover" | "contain" {
-  return /\/releases\/previews\/stories\//.test(url) ? "cover" : "contain";
+export function previewFits(url: string, narrow = false): "cover" | "contain" {
+  // 2026-12-14 (mobile review 3): on a phone a map's own picture also fills the frame (no grey bands above and below)
+  return narrow || /\/releases\/previews\/stories\//.test(url) ? "cover" : "contain";
 }
 
 function previewBehind(): void {
@@ -176,7 +177,7 @@ function previewBehind(): void {
     .then((p: any) => {
       document.querySelectorAll<HTMLElement>(".story-frame").forEach((f) => {
         const url = previewFor(p, f.closest("article")?.id || "", f.getAttribute("data-src") || "");
-        if (url) { f.style.backgroundImage = `url("${url}")`; f.style.backgroundSize = previewFits(url); }
+        if (url) { f.style.backgroundImage = `url("${url}")`; f.style.backgroundSize = previewFits(url, window.innerWidth <= 700); }
       });
     })
     .catch(() => undefined);
