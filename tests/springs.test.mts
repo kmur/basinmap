@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings } from "../src/frontend/springs.ts";
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const doc: any = {
+  schema: "basinmap-springs/1",
+  sources: { noaa: { title: "NOAA", url: "u", licence: "CC BY 4.0" }, osm: { title: "OSM", url: "u", licence: "ODbL" } },
+  springs: [
+    [-105.315, 30.823, "noaa", "Indian Hot Springs, TX", 47, "noaa:77"],
+    [-105.34, 30.861, "noaa", "Red Bull Spring, TX", 37, "noaa:78"],
+    [-21, 64, "osm", "<b>Hver</b>", null, "osm:node/1"],
+  ],
+  basins: { "06": { "7060": [0, 1] } },
+};
+
+test("validSprings checks the schema", () => {
+  assert.ok(validSprings(doc));
+  assert.equal(validSprings({ schema: "x", springs: [] }), null);
+});
+
+test("geojson carries source, name and temperature", () => {
+  const g = springsGeojson(doc);
+  assert.equal(g.features.length, 3);
+  assert.deepEqual(g.features[2].properties, { src: "osm", name: "<b>Hver</b>", t: -999, i: 2 });
+});
+
+test("popup is escaped and says the 1980 date", () => {
+  assert.match(springPopupHtml(doc.springs[0], esc), /47 °C, as listed in 1980/);
+  const h = springPopupHtml(doc.springs[2], esc);
+  assert.match(h, /&lt;b>Hver/);
+  assert.match(h, /openstreetmap.org\/node\/1/);
+  assert.match(h, /no temperature given/);
+});
+
+test("basin line: count and warmest", () => {
+  const s = basinSprings(doc, "6", "7060");
+  assert.equal(s.count, 2);
+  assert.equal(s.warmest?.[3], "Indian Hot Springs, TX");
+  assert.match(basinSpringsLine(s, esc), /2 listed or mapped.*47 °C/);
+  assert.equal(basinSpringsLine(basinSprings(doc, "08", "7060"), esc), "");
+});
+
+test("nearest spring within 5 km", () => {
+  const hit = nearestSpring(doc, -105.33, 30.84);
+  assert.equal(hit?.row[3], "Indian Hot Springs, TX");
+  assert.ok(hit && hit.km < 5);
+  assert.equal(nearestSpring(doc, -100, 30.8), null);
+  assert.match(nearSpringNote(hit, esc), /Nearest listed thermal spring:.*km away \(47 °C\), from NOAA/);
+  assert.equal(nearSpringNote(null, esc), "");
+});

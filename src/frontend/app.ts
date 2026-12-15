@@ -121,6 +121,7 @@ import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
+import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import type { GsItem } from "./globalsearch.js";
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -578,6 +579,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
         ${isStandIn(props) ? standInIdHtml(props, lvl) : `${lvl ? `${escapeHtml(levelLabel(lvl.level))} &middot; ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> &middot; Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>`}
       </div>
       <div id="huc8-card" class="muted-note huc8-box"></div>
+      <div id="springs-card" class="muted-note huc8-box"></div>
       ${isStandIn(props) ? `<p class="muted-note stand-in-note">${escapeHtml(STAND_IN_NOTE)}</p>` : ""}
     </div>
     <div class="metric-grid">
@@ -2010,6 +2012,102 @@ function initHucUi(): void {
   });
 }
 
+// --- 2026-12-15: thermal springs (releases/springs/springs.json; springs.ts) ------------------------------
+
+let springsShared: any = null; // releases/datasets.json shared.springs ({path, levels}), once the file is published
+let springsDoc: Promise<SpringsDoc | null> | null = null;
+
+function springsPath(): string {
+  const p = springsShared && typeof springsShared.path === "string" ? springsShared.path : "";
+  return /^\/releases\/springs\/[a-z0-9_.-]+\.json$/.test(p) ? p : "";
+}
+
+/** The springs file once; null when it is not published on this site. */
+function loadSprings(): Promise<SpringsDoc | null> {
+  const path = springsPath();
+  if (!path) return Promise.resolve(null);
+  if (!springsDoc) {
+    springsDoc = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 20000)
+      .then((d: any) => validSprings(d))
+      .catch(() => { springsDoc = null; return null; });
+  }
+  return springsDoc;
+}
+
+/** Points and labels (added once, under the record dots); visibility from the toggle. */
+async function ensureSpringLayers(): Promise<boolean> {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return false;
+  const doc = await loadSprings();
+  if (!doc) return false;
+  if (!map.getSource("springs")) {
+    map.addSource("springs", { type: "geojson", data: springsGeojson(doc), attribution: SPRINGS_ATTRIBUTION });
+  }
+  const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  if (!map.getLayer("springs-dot")) {
+    map.addLayer({ id: "springs-dot", type: "circle", source: "springs",
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.6, 10, 6],
+        "circle-color": ["case", ["<", ["get", "t"], -100], "#fdba74", ["interpolate", ["linear"], ["get", "t"], 20, "#fdba74", 40, "#f97316", 70, "#b91c1c"]],
+        "circle-stroke-color": "#7c2d12",
+        "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, 0.8],
+      } }, before);
+    map.addLayer({ id: "springs-label", type: "symbol", source: "springs", minzoom: 9,
+      layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "text-offset": [0, 1.1], "text-anchor": "top", "text-max-width": 9 },
+      paint: { "text-color": "#7c2d12", "text-halo-color": "#ffffff", "text-halo-width": 1.4 } });
+    map.on("click", "springs-dot", (e: any) => {
+      const f = e.features && e.features[0];
+      const lib = (window as any).maplibregl;
+      const row = f && doc.springs[Number(f.properties.i)];
+      if (!row || !lib) return;
+      new lib.Popup({ maxWidth: "260px" }).setLngLat([row[0], row[1]]).setHTML(springPopupHtml(row, escapeHtml)).addTo(map);
+    });
+    map.on("mouseenter", "springs-dot", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "springs-dot", () => { map.getCanvas().style.cursor = ""; });
+  }
+  syncSpringLayers();
+  return true;
+}
+
+function syncSpringLayers(): void {
+  const map = state.mapInstance;
+  if (!map || !map.getLayer("springs-dot")) return;
+  const on = Boolean((getEl("toggle-springs") as any)?.checked);
+  map.setLayoutProperty("springs-dot", "visibility", on ? "visible" : "none");
+  map.setLayoutProperty("springs-label", "visibility", on ? "visible" : "none");
+}
+
+/** Show the toggle once the springs file is published on this site. */
+function initSpringsUi(): void {
+  const ok = Boolean(springsPath());
+  getEl("springs-toggle-row")?.classList.toggle("hidden", !ok);
+  if (!ok || (initSpringsUi as any).bound) return;
+  (initSpringsUi as any).bound = true;
+  getEl("toggle-springs")?.addEventListener("change", () => { void ensureSpringLayers(); });
+}
+
+/** A basin's springs line in element `elId` (empty, taking no room, when it has none). */
+async function fillSprings(elId: string, hybasId: string, levelKey: string): Promise<void> {
+  const el = getEl(elId);
+  if (!el) return;
+  el.innerHTML = "";
+  const lv = Number(levelKey);
+  if (!springsShared || !Array.isArray(springsShared.levels) || !springsShared.levels.map(Number).includes(lv)) return;
+  const doc = await loadSprings();
+  if (!doc || getEl(elId) !== el) return;
+  el.innerHTML = basinSpringsLine(basinSprings(doc, String(lv), hybasId), escapeHtml);
+}
+
+/** On a record stated as introduced, or far from its species' others: the nearest listed spring within 5 km. */
+async function fillRecordSpring(props: any): Promise<void> {
+  const el = getEl("occ-spring");
+  const xy: any = state.lastPointLngLat;
+  if (!el || !Array.isArray(xy) || !(isIntroducedRecord(props) || props?.far === true || props?.far === 1 || props?.far === "1")) return;
+  const doc = await loadSprings();
+  if (!doc || getEl("occ-spring") !== el) return;
+  el.innerHTML = nearSpringNote(nearestSpring(doc, Number(xy[0]), Number(xy[1])), escapeHtml);
+}
+
 async function runHucSearch(query: string): Promise<void> {
   const box = getEl("huc-search-results");
   if (!box) return;
@@ -2236,6 +2334,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     fillElsewhere("basin-elsewhere", props, level, false); // 2026-12-12: the same basin in the other maps
     void fillUpstream(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""));
     if (!isStandIn(props)) void fillHuc("huc8-card", String(props.hybas_id), level, shard.bbox);
+    void fillSprings("springs-card", String(props.hybas_id), level); // 2026-12-15
     void fillRiverRecords(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""), samplingEffort(shard, props.occurrence_count).records);
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
@@ -7136,6 +7235,7 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       ${(props as any).issues ? `<div><strong>GBIF data checks:</strong> ${escapeHtml(issueText((props as any).issues))}</div>` : ""}
       ${!isProvisional && recordFieldsAvailable() ? confidenceLineHtml(props) : ""}
       ${!isProvisional ? farNoteHtml((props as any).far, escapeHtml) : ""}
+      <div id="occ-spring"></div>
       ${!isProvisional && (props as any).hybas_id && (state.manifest?.layers as any)?.species_basins ? `<div id="occ-range"><button type="button" class="link-btn" id="occ-range-check">How often is this species recorded in this basin?</button></div>` : ""}
       <div id="occ-elevation" aria-live="polite"></div>
     </div>
@@ -7147,6 +7247,7 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       String((state.rowByKey.get(String((props as any).speciesKey)) || {}).name || props.scientificName || ""));
   }
   getEl("occ-range-check")?.addEventListener("click", () => void showRecordRange(props));
+  if (!isProvisional) void fillRecordSpring(props); // 2026-12-15
   el.querySelectorAll("[data-occ-species]").forEach((b: any) => b.addEventListener("click", (ev: any) => { // 2026-12-13
     ev.preventDefault();
     const row = state.rowByKey.get(String(b.getAttribute("data-occ-species")));
@@ -10616,6 +10717,8 @@ async function bootstrap(): Promise<void> {
   state.datasets = normalizeCatalog(catalog);
   hucShared = catalog && catalog.shared && catalog.shared.huc8 && typeof catalog.shared.huc8 === "object" ? catalog.shared.huc8 : null; // 2026-12-13
   initHucUi();
+  springsShared = catalog && catalog.shared && catalog.shared.springs && typeof catalog.shared.springs === "object" ? catalog.shared.springs : null; // 2026-12-15
+  initSpringsUi();
   // 2026-12-13: a long species list may come after "#" (/#species=K1,K2,...): read it as ?species=
   const fromHash = hashSpeciesSearch(window.location.search, window.location.hash);
   if (fromHash) {

@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Thermal springs as a shared reference layer (2026-12-15).
+
+Two sources, kept apart and credited apart:
+
+* NOAA: "Thermal Springs List for the United States" (Berry, Grim and Ikelman 1980, NOAA Key to Geophysical
+  Records Documentation 12), 1,661 springs with a listed water temperature of 20 degrees C or more. NOAA's
+  NCEI decommissioned its copy on 2025-05-05; the table is kept at PANGAEA (doi:10.1594/PANGAEA.981233,
+  CC BY 4.0). Temperatures are as listed in 1980.
+* OSM: features tagged natural=hot_spring in OpenStreetMap, worldwide, via the Overpass API
+  (c) OpenStreetMap contributors, ODbL 1.0. Temperatures only where a mapper added temperature=*.
+
+Steps, run by the "Build thermal springs" workflow, not by map builds (one file for every map):
+
+    python3 springs.py fetch-noaa --out noaa.tab
+    python3 springs.py fetch-osm --out osm.json
+    python3 springs.py build --noaa noaa.tab --osm osm.json --out springs.json \
+        --hydrobasins 6:hybas_af_lev06_v1c.zip 6:hybas_na_lev06_v1c.zip ... 8:hybas_na_lev08_v1c.zip ...
+
+springs.json (schema basinmap-springs/1):
+    sources: {noaa: {...}, osm: {...}}   title, url, licence, note, retrieved
+    springs: [[lon, lat, "noaa"|"osm", name, temp_c|null, id], ...]
+    basins:  {"06": {HYBAS_ID: [spring index, ...]}, "08": {...}}
+
+Labels stay factual: these are springs someone listed or mapped, with the temperature given. Nothing here says
+a spring is a refuge for any fish.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+SCHEMA = "basinmap-springs/1"
+NOAA_URL = "https://doi.pangaea.de/10.1594/PANGAEA.981233?format=textfile"
+OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+OVERPASS_QUERY = '[out:json][timeout:600];nwr["natural"="hot_spring"];out center tags;'
+USER_AGENT = "basinmap.org springs layer (https://basinmap.org)"
+
+SOURCES = {
+    "noaa": {
+        "title": "Thermal Springs List for the United States (NOAA, Berry, Grim and Ikelman 1980)",
+        "url": "https://doi.org/10.1594/PANGAEA.981233",
+        "licence": "CC BY 4.0 (PANGAEA)",
+        "note": "Springs listed at 20 °C or warmer; temperatures as listed in 1980.",
+    },
+    "osm": {
+        "title": "Hot springs in OpenStreetMap (natural=hot_spring)",
+        "url": "https://www.openstreetmap.org/copyright",
+        "licence": "© OpenStreetMap contributors, ODbL 1.0",
+        "note": "Mapped by volunteers; a temperature only where a mapper added one.",
+    },
+}
+
+
+def _get(url: str, data: Optional[bytes] = None, opener=urllib.request.urlopen, attempts: int = 4,
+         timeout: int = 900, log=print) -> bytes:
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})
+    for i in range(attempts):
+        try:
+            with opener(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:  # network errors and HTTP 429/504 from Overpass
+            if i == attempts - 1:
+                raise
+            log(f"  {url[:60]}: {e}; retrying")
+            time.sleep(30 * (i + 1))
+    raise RuntimeError("unreachable")
+
+
+# --- NOAA (PANGAEA tab-delimited text) -----------------------------------------------------------------
+
+def _num(v: Any) -> Optional[float]:
+    try:
+        x = float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+    return x if x == x else None
+
+
+def parse_noaa(text: str) -> List[List[Any]]:
+    """Rows [lon, lat, "noaa", name, temp_c, id] from a PANGAEA textfile (header comment, then a tab table)."""
+    lines = text.splitlines()
+    start = 0
+    if lines and lines[0].startswith("/*"):
+        for i, ln in enumerate(lines):
+            if ln.strip().endswith("*/"):
+                start = i + 1
+                break
+    if start >= len(lines):
+        return []
+    head = lines[start].split("\t")
+
+    def col(pred) -> int:
+        for i, h in enumerate(head):
+            if pred(h.strip()):
+                return i
+        return -1
+
+    c_lat = col(lambda h: h.startswith("Latitude"))
+    c_lon = col(lambda h: h.startswith("Longitude"))
+    c_name = col(lambda h: h == "Name" or h.startswith("Name "))
+    c_state = col(lambda h: h == "State" or h.startswith("State "))
+    c_temp = col(lambda h: h.startswith("Temp [") or h == "Temp")
+    c_id = -1
+    for i, h in enumerate(head):  # the NOAA number is the last of the three ID columns
+        if h.strip().startswith("ID"):
+            c_id = i
+    if c_lat < 0 or c_lon < 0:
+        raise ValueError("NOAA table: no Latitude/Longitude columns")
+    out: List[List[Any]] = []
+    for ln in lines[start + 1:]:
+        if not ln.strip():
+            continue
+        f = ln.split("\t")
+        get = lambda c: f[c].strip() if 0 <= c < len(f) else ""
+        lat, lon = _num(get(c_lat)), _num(get(c_lon))
+        if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            continue
+        name = get(c_name)
+        if not name or name.upper() == "NA":
+            name = ""
+        state = get(c_state)
+        t = _num(get(c_temp))
+        sid = get(c_id) or f"{state}-{len(out) + 1}"
+        label = name.title() if name.isupper() else name
+        if state:
+            label = f"{label}, {state}" if label else f"Unnamed spring, {state}"
+        out.append([round(lon, 4), round(lat, 4), "noaa", label or "Unnamed spring",
+                    round(t, 1) if t is not None else None, f"noaa:{sid}"])
+    return out
+
+
+# --- OSM (Overpass JSON) -------------------------------------------------------------------------------
+
+def osm_temperature(v: Any) -> Optional[float]:
+    """temperature=* as degrees C: '40', '40 °C', '104 °F' (converted); None when unreadable or implausible."""
+    s = str(v or "").strip()
+    m = re.match(r"^\s*(-?\d+(?:[.,]\d+)?)", s)
+    if not m:
+        return None
+    x = float(m.group(1).replace(",", "."))
+    if re.search(r"°?\s*F\b", s, re.I) and not re.search(r"°?\s*C\b", s):
+        x = (x - 32) * 5 / 9
+    return round(x, 1) if 0 <= x <= 110 else None
+
+
+def parse_osm(doc: Dict[str, Any]) -> List[List[Any]]:
+    out: List[List[Any]] = []
+    for el in doc.get("elements", []) or []:
+        if "lat" in el and "lon" in el:
+            lat, lon = el["lat"], el["lon"]
+        elif isinstance(el.get("center"), dict):
+            lat, lon = el["center"].get("lat"), el["center"].get("lon")
+        else:
+            continue
+        lat, lon = _num(lat), _num(lon)
+        if lat is None or lon is None:
+            continue
+        tags = el.get("tags") or {}
+        name = str(tags.get("name:en") or tags.get("name") or "").strip()[:120]
+        out.append([round(lon, 4), round(lat, 4), "osm", name or "Unnamed hot spring",
+                    osm_temperature(tags.get("temperature")), f"osm:{el.get('type', 'node')}/{el.get('id')}"])
+    return out
+
+
+# --- basins --------------------------------------------------------------------------------------------
+
+def assign_basins(springs: Sequence[Sequence[Any]], paths_by_level: Dict[int, List[Path]],
+                  loader=None, log=print) -> Dict[str, Dict[str, List[int]]]:
+    """{"06": {hybas_id: [spring index]}} region by region (one region's polygons in memory at a time)."""
+    from hydrobasins import BasinIndex  # noqa: E402
+    if loader is None:
+        from basin_levels import load_level
+        loader = lambda p, lvl: load_level([p], lvl)
+    out: Dict[str, Dict[str, List[int]]] = {}
+    for level, paths in sorted(paths_by_level.items()):
+        key = f"{level:02d}"
+        found: Dict[str, List[int]] = {}
+        todo = set(range(len(springs)))
+        for p in paths:
+            if not todo:
+                break
+            feats = loader(p, level)
+            idx = BasinIndex(feats)
+            for i in sorted(todo):
+                hit = idx.lookup(float(springs[i][0]), float(springs[i][1]))
+                if hit is not None:
+                    found.setdefault(str(feats[hit]["properties"]["hybas_id"]), []).append(i)
+                    todo.discard(i)
+            log(f"  level {key} {Path(p).name}: {len(springs) - len(todo)} springs placed so far")
+            del feats, idx
+        out[key] = found
+    return out
+
+
+def build_doc(noaa: List[List[Any]], osm: List[List[Any]], basins: Dict[str, Dict[str, List[int]]],
+              retrieved: str) -> Dict[str, Any]:
+    sources = {k: dict(v, retrieved=retrieved, count=len(noaa if k == "noaa" else osm)) for k, v in SOURCES.items()}
+    return {"schema": SCHEMA, "generated": retrieved, "sources": sources, "springs": noaa + osm, "basins": basins}
+
+
+def _level_paths(specs: Iterable[str]) -> Dict[int, List[Path]]:
+    out: Dict[int, List[Path]] = {}
+    for s in specs:
+        lvl, _, path = s.partition(":")
+        if not lvl.isdigit() or not path:
+            raise SystemExit(f"--hydrobasins wants LEVEL:PATH, got {s!r}")
+        out.setdefault(int(lvl), []).append(Path(path))
+    return out
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("fetch-noaa"); s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("fetch-osm"); s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("build")
+    s.add_argument("--noaa", type=Path, required=True)
+    s.add_argument("--osm", type=Path, required=True)
+    s.add_argument("--hydrobasins", nargs="*", default=[], help="LEVEL:path to a hybas_*_levNN_v1c.zip")
+    s.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args(argv)
+
+    if a.cmd == "fetch-noaa":
+        body = _get(NOAA_URL)
+        rows = parse_noaa(body.decode("utf-8", "replace"))
+        if len(rows) < 1000:
+            raise SystemExit(f"NOAA table: only {len(rows)} springs read; expected about 1,661")
+        a.out.write_bytes(body)
+        print(f"NOAA: {len(rows)} springs")
+        return 0
+    if a.cmd == "fetch-osm":
+        body = _get(OVERPASS_URL, data=urllib.parse.urlencode({"data": OVERPASS_QUERY}).encode())
+        rows = parse_osm(json.loads(body))
+        if len(rows) < 500:
+            raise SystemExit(f"OSM: only {len(rows)} hot springs; the Overpass answer looks incomplete")
+        a.out.write_bytes(body)
+        print(f"OSM: {len(rows)} hot springs")
+        return 0
+    noaa = parse_noaa(a.noaa.read_text(encoding="utf-8", errors="replace"))
+    osm = parse_osm(json.loads(a.osm.read_text(encoding="utf-8")))
+    springs = noaa + osm
+    basins = assign_basins(springs, _level_paths(a.hydrobasins))
+    doc = build_doc(noaa, osm, basins, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"))
+    a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{len(noaa)} NOAA + {len(osm)} OSM springs; " +
+          ", ".join(f"level {k}: {len(v)} basins" for k, v in basins.items()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
