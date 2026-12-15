@@ -186,3 +186,26 @@ class TestRunBuilds(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSharedBase(unittest.TestCase):
+    """2026-12-14: new maps on a shared base, and their production copies keeping it."""
+
+    def test_new_maps_on_a_base(self):
+        rows = rb.new_map_rows(["catostomidae", "gasterosteidae"], base_id="hb-v1c-ha-v10-1")
+        self.assertEqual([r["inputs"]["base_id"] for r in rows], ["hb-v1c-ha-v10-1"] * 2)
+        self.assertEqual(rb.run_title(rows[0]["inputs"]), "catostomidae v0.1.0-catostomidae on base to staging")
+        self.assertNotIn("base_id", rb.new_map_rows(["catostomidae"])[0]["inputs"])
+
+    def test_production_keeps_the_base_of_the_staging_release(self):
+        import production_plan as pp
+        m = {"current_version": "v0.1.0-catostomidae", "layers": {"base": {"id": "hb-v1c-ha-v10-1"}},
+             "provenance": {"gbif_download_key": "0016490-261203113834103", "hydrobasins": {"level": 6}}}
+        i = pp.build_inputs("catostomidae", m)
+        self.assertEqual((i["base_id"], i["basinatlas"], i["target"]), ("hb-v1c-ha-v10-1", "true", "production"))
+        self.assertEqual(rb.run_title(i), "catostomidae v0.1.0-catostomidae on base to production")
+        self.assertNotIn("base_id", pp.build_inputs("x", {**m, "layers": {}}))
+
+    def test_base_needs_new(self):
+        with self.assertRaises(SystemExit):
+            rb.main(["--base", "hb-v1c-ha-v10-1", "--dry-run"])

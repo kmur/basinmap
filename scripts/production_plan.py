@@ -51,6 +51,7 @@ def build_inputs(dataset_id: str, manifest: Dict[str, Any]) -> Dict[str, str]:
     tax = prov.get("taxonomy") or {}
     col = COL_DATE.search(str(tax.get("source") or ""))
     levels = sorted({str(k) for k in (manifest.get("layers") or {}).get("basin_levels", {}) or {}} - {f"{int(hb.get('level', 6)):02d}"})
+    base_id = str(((manifest.get("layers") or {}).get("base") or {}).get("id") or "")  # 2026-12-14: built on a shared base
     return {
         "version": str(manifest.get("current_version") or ""),
         "dataset": dataset_id,
@@ -59,11 +60,12 @@ def build_inputs(dataset_id: str, manifest: Dict[str, Any]) -> Dict[str, str]:
         "hydrobasins_level": str(hb.get("level", 6)),
         "hydrobasins_region": "all",
         "extra_levels": " ".join(str(int(x)) for x in levels) if levels else "3 8",
-        "basinatlas": "true" if manifest.get("environment") else "false",
+        "basinatlas": "true" if manifest.get("environment") or base_id else "false",
         "basin_max_zoom": "7",
         "download_key": download_key(prov),
         "target": "production",
         "publish": "true",
+        **({"base_id": base_id} if base_id else {}),
     }
 
 

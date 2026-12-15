@@ -11,10 +11,13 @@ cancelled by the queue (GitHub keeps one running and one waiting per target).
     python3 scripts/run_builds.py --rebuild --dry-run               # only list what would run
     python3 scripts/run_builds.py --rebuild --dataset cichlidae --dataset default
     caffeinate -i python3 scripts/run_builds.py --new siluriformes,characiformes   # 2026-12-12: brand-new maps
+    caffeinate -i python3 scripts/run_builds.py --new catostomidae,gasterosteidae --base hb-v1c-ha-v10-1   # 2026-12-14
 
 New maps (--new) are built from their definitions in data-pipeline/datasets/ (a fresh GBIF download, version
 v0.1.0-<id>) on staging, and each is then made live there with "Switch live release", which adds it to the menu.
-The definitions must already be on the staging branch (ship first).
+The definitions must already be on the staging branch (ship first). With --base they are built on that shared base
+(only basins with records); production builds of such a map (no option) keep the base its staging release names, so
+the base must be in production first ("Publish shared base to production").
 
 The script waits while another run_builds.py for the same site (staging or production) is running on this Mac, so a
 second queue can be started at any time and begins when that one has finished. Queues for different sites run side by
@@ -55,8 +58,9 @@ def gh(args: List[str]) -> str:
 
 def run_title(inputs: Dict[str, str]) -> str:
     """The run name build-release.yml gives a run (its run-name line)."""
-    dataset = inputs.get("dataset") or "main map"
-    return f"{dataset} {inputs['version']} to {inputs['target']}" + ("" if inputs.get("publish") == "true" else " (not published)")
+    dataset = inputs.get("publish_as") or inputs.get("dataset") or "main map"
+    on_base = " on base" if inputs.get("base_id") else ""  # 2026-12-14
+    return f"{dataset} {inputs['version']}{on_base} to {inputs['target']}" + ("" if inputs.get("publish") == "true" else " (not published)")
 
 
 def dispatch_args(inputs: Dict[str, str]) -> List[str]:
@@ -175,15 +179,17 @@ def other_queues(own: Sequence[int], target: str = "",
     return pids
 
 
-def new_map_rows(ids: List[str], defs: Path = DATASETS) -> List[Dict[str, Any]]:
-    """Build rows for brand-new maps from their definitions: fresh GBIF download, v0.1.0-<id>, then switch live."""
+def new_map_rows(ids: List[str], defs: Path = DATASETS, base_id: str = "") -> List[Dict[str, Any]]:
+    """Build rows for brand-new maps from their definitions: fresh GBIF download, v0.1.0-<id>, then switch live.
+    With ``base_id`` (2026-12-14) each map is built on that shared base: only basins with records."""
     sys.path.insert(0, str(defs.parent))
     import datasets as ds  # noqa: E402
     rows = []
     for mid in ids:
         d = ds.load(mid, defs)
         rows.append({"dataset": mid, "title": d["title"], "records": 0, "problems": [], "switch": True,
-                     "inputs": {"version": f"v0.1.0-{mid}", "dataset": mid, "download_key": "", "target": "staging", "publish": "true"}})
+                     "inputs": {"version": f"v0.1.0-{mid}", "dataset": mid, "download_key": "", "target": "staging", "publish": "true",
+                                **({"base_id": base_id} if base_id else {})}})
     return rows
 
 
@@ -286,9 +292,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--skip", default="", help="Comma-separated map ids to leave out")
     ap.add_argument("--dry-run", action="store_true", help="List the builds and stop")
     ap.add_argument("--poll", type=float, default=60, help="Seconds between status checks")
+    ap.add_argument("--base", default="", help="With --new: build the new maps on this shared base (e.g. hb-v1c-ha-v10-1)")
     args = ap.parse_args(argv)
+    if args.base and not args.new:
+        ap.error("--base goes with --new (production builds take the base from the staging release)")
     if args.new:
-        rows = new_map_rows([x.strip() for x in args.new.split(",") if x.strip()])
+        rows = new_map_rows([x.strip() for x in args.new.split(",") if x.strip()], base_id=args.base)
     else:
         rows = order(pp.plan(args.site, args.dataset, [s for s in args.skip.split(",") if s], rebuild=args.rebuild), args.dataset)
         if not args.rebuild:  # production: maps new to basinmap.org also need their switch there
@@ -302,7 +311,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(kind + ", one after another:")
     for r in rows:
         if r.get("switch") and not r["inputs"].get("download_key"):
-            print(f"  {r['dataset']:20} {r['inputs']['version']:30} new GBIF download, then Switch live release")
+            on = f" on base {r['inputs']['base_id']}" if r["inputs"].get("base_id") else ""
+            print(f"  {r['dataset']:20} {r['inputs']['version']:30} new GBIF download{on}, then Switch live release")
         elif r.get("switch"):
             print(f"  {r['dataset']:18} {r['inputs']['version']:26} {int(r['records']):>9,} records  download {r['inputs']['download_key']}, then Switch live release (new there)")
         else:
