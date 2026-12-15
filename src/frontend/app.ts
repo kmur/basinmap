@@ -471,6 +471,24 @@ function escapeHtml(raw: unknown): string {
     .replace(/"/g, "&quot;");
 }
 
+/** 2026-12-15: the compass (a red and dark needle with N, styles.css) only while the map is rotated or tilted: on a
+ * north-up, flat map it had nothing to do and read as a dead "up" button. Pressing it straightens the map. */
+function setupCompass(map: any): void {
+  const btn: any = map.getContainer ? map.getContainer().querySelector(".maplibregl-ctrl-compass") : null;
+  if (!btn) return;
+  const update = () => {
+    const bearing = Number(map.getBearing()) || 0;
+    const pitch = Number(map.getPitch()) || 0;
+    const off = Math.abs(bearing) < 0.5 && pitch < 0.5;
+    btn.classList.toggle("bm-compass-off", off);
+    const label = pitch >= 0.5 ? "Reset to north and flatten the map" : "Reset to north";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  };
+  for (const ev of ["rotate", "pitch", "moveend", "load"]) map.on(ev, update);
+  update();
+}
+
 async function fetchJsonWithTimeout(url: string, timeoutMs: number): Promise<any> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -7796,7 +7814,9 @@ function initMapLibreIfAvailable(): boolean {
       switchToSvgFallback("MapLibre runtime error — interactive SVG active");
     });
 
-    map.addControl(new maplibre.NavigationControl({ visualizePitch: false }), "top-right");
+    // 2026-12-15: the compass resets north and tilt (visualizePitch), and shows only while the map is rotated or tilted
+    map.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "top-right");
+    setupCompass(map);
     map.addControl(fullScreenControl(map), "top-right"); // 2026-12-14: works on phones too (fullscreen.ts)
     map.addControl(fitRecordsControl(), "top-right"); // 2026-12-13
     if (embedCompact || window.innerWidth <= SHEET_MAX_WIDTH) { // 2026-12-13: compact embed (2026-12-14: and phones): the credits fold to their (i) button (MapLibre opens them at first); a click opens them

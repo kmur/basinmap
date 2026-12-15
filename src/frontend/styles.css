@@ -1757,3 +1757,10 @@ body.embed .gsearch, body.embed .gsearch-btn { display: none !important; }
 /* 2026-12-15: the species' main common name under its scientific name */
 .species-common { font-size: 0.95rem; font-weight: 600; color: var(--text-main, #13222e); margin: 0.1rem 0 0.2rem; }
 .inat-slot { display: contents; } /* 2026-12-15: its links sit in the species links row */
+
+/* 2026-12-15: the compass: a red north half with N and a dark south half, like a paper map's; shown only while the map
+   is rotated or tilted (setupCompass) */
+.maplibregl-ctrl-group button.maplibregl-ctrl-compass.bm-compass-off { display: none; }
+body .maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Ctext x='14.5' y='5.9' font-family='Arial,Helvetica,sans-serif' font-size='6.4' font-weight='700' text-anchor='middle' fill='%23c62828'%3EN%3C/text%3E%3Cpath d='M14.5 6.9 L19 14.5 L10 14.5Z' fill='%23d32f2f'/%3E%3Cpath d='M10 14.5 L19 14.5 L14.5 22.1Z' fill='%23263238'/%3E%3C/svg%3E");
+}
