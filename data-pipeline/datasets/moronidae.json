@@ -1,0 +1,17 @@
+{
+  "id": "moronidae",
+  "title": "Temperate basses (Moronidae)",
+  "theme": "Fishes",
+  "description": "Temperate basses: the striped bass, white bass, white perch and yellow bass of North America, and the European and spotted sea basses of the Atlantic and Mediterranean coasts. Striped bass, native to the Atlantic coast, is introduced on the Pacific coast and stocked in reservoirs far inland.",
+  "taxa": [
+    {
+      "key": "KVH3M",
+      "name": "Moronidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Striped bass runs between the sea and rivers, and the European sea bass is mostly coastal and marine: records more than 10 km offshore are left out, so the map shows their freshwater and coastal range. Expect a large at-sea count in the run summary. Limit chosen before the first build (2026-12-15, on the shared base)."
+}

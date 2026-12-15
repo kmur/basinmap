@@ -1,0 +1,17 @@
+{
+  "id": "osmeridae",
+  "title": "Smelts (Osmeridae)",
+  "theme": "Fishes",
+  "description": "Smelts of northern rivers, lakes and coasts: the rainbow and European smelts, the eulachon of the North Pacific and the delta smelt, critically endangered in California's Sacramento-San Joaquin Delta. Rainbow smelt is introduced in the Great Lakes. The capelin lives at sea.",
+  "taxa": [
+    {
+      "key": "KVKJP",
+      "name": "Osmeridae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Many smelts run between the sea and rivers, and the capelin is marine: records more than 10 km offshore (fishery and sea surveys) are left out, so the map shows their freshwater and coastal range. Expect a large at-sea count in the run summary. Limit chosen before the first build (2026-12-15, on the shared base)."
+}
