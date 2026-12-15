@@ -310,8 +310,8 @@ export const STORY_GROUPS: StoryGroup[] = [
       script: [
         { say: "The dorado, or gilded catfish, and its GBIF records across the Amazon. The basins are coloured by elevation: the Andes in the west, the lowlands it crosses." },
         { at: [-49.8, -0.8, 6], say: "The Amazon estuary: the nursery where the young grow up." },
-        { at: [-66, -12.5, 6], open: "record", say: "Adults swim thousands of kilometres upriver to spawn in or near the Andes, as in these upper Madeira rivers in Bolivia; the young drift back down to the estuary." },
-        { at: [-64.3, -9.05, 7.5], say: "Two dams on the Madeira, Santo Antônio and Jirau, now stand across the route. Fishers about 1,500 km upstream in Bolivia have caught far fewer gilded catfish since the river was closed." },
+        { at: [-66.6, -14.2, 5.9], open: "record", say: "Adults swim thousands of kilometres upriver to spawn in or near the Andes, as in the Beni and Mamoré, upper Madeira rivers in Bolivia; the young drift back down to the estuary. Many records here are fishers' catches logged in the Ictio app, placed at the centre of their sub-basin." },
+        { at: [-64.6, -9.35, 7.3], say: "Two dams on the Madeira, Santo Antônio and Jirau, now stand across the route. Fishers about 1,500 km upstream in Bolivia have caught far fewer gilded catfish since the river was closed." },
         { say: "A life cycle spanning nearly the width of South America: the longest known migration of any fish that lives only in fresh water." },
       ] },
     { id: "cons-risk", lede: "The rivers downstream of introduced snakeheads: where they could reach next without help." ,
