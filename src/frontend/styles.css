@@ -1421,7 +1421,8 @@ body.embed-compact.embed-captioned #embed-title { display: inline !important; }
 .brand-title .brand-home:hover, .brand-title .brand-home:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 /* 2026-12-13: link-preview pictures (embed=1&preview=1): no buttons or links that cannot be pressed in a picture */
 body.embed-preview .maplibregl-ctrl-top-right, body.embed-preview #embed-open, body.embed-preview #hud-legend,
-body.embed-preview .hud-dotkey .mk-fold, body.embed-preview .tour-prompt { display: none !important; }
+body.embed-preview .hud-dotkey .mk-fold, body.embed-preview .tour-prompt,
+body.embed-preview #embed-layers-btn { display: none !important; } /* 2026-12-14: no Layers button in preview pictures */
 /* 2026-12-13: the record's species name links to its species page */
 .occ-species-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin: 0.35rem 0; }
 .occ-species-head > a:first-child { color: inherit; text-decoration: underline; text-decoration-color: var(--accent, #0f766e); text-underline-offset: 3px; }
@@ -1582,7 +1583,26 @@ body.embed .embed-bar #embed-doi, body.embed .embed-bar #embed-also { flex: 0 1 
 }
 /* the metric legend and the dot key: side by side when they fit, else the key above the legend; both clear of the
    map credits along the bottom */
-body.embed .map-overlay-hud { bottom: calc(var(--credits-h, 1.2rem) + 0.45rem); flex-wrap: wrap-reverse; align-items: flex-end; max-width: calc(100% - 1.5rem); }
+body.embed .map-overlay-hud { bottom: calc(var(--credits-h, 1.2rem) + 0.75rem); flex-wrap: wrap-reverse; align-items: flex-end; max-width: calc(100% - 1.5rem); }
 /* the map credits' height (several maps' credits wrap to more lines), measured in app.ts (watchCredits) */
 body.embed.embed-details:not(.embed-details-min) .map-overlay-hud { max-width: calc(100% - min(340px, 100% - 3.6rem) - 2rem); }
 body.embed .hud-dotkey { max-height: min(34vh, calc(100vh - var(--credits-h, 1.2rem) - 9rem)); }
+
+/* 2026-12-14 (mobile review). The embed bar keeps clear of the zoom buttons (top right); on a phone it drops the
+   title and the citation link (the story or page around the frame names it), so the buttons fit on one line. */
+body.embed .embed-bar { max-width: calc(100% - 3.4rem); }
+@media (max-width: 520px) {
+  body.embed .embed-bar #embed-title, body.embed .embed-bar #embed-doi, body.embed .embed-bar #embed-also { display: none; }
+  body.embed .embed-bar { font-size: 0.78rem; padding: 0.2rem 0.45rem; }
+}
+/* On a phone the tour caption sits at the top, under the bar: the legends and the details sheet stay at the bottom,
+   so neither covers the other or the tour's buttons. With Layers open (top), it goes to the bottom instead. */
+@media (max-width: 560px) {
+  body.embed .demo-caption { top: 2.5rem; bottom: auto; left: 50%; transform: translateX(-50%); width: calc(100% - 1rem);
+    max-height: 40vh; overflow-y: auto; z-index: 45; }
+  body.embed.embed-layers-open .demo-caption { top: auto; bottom: 2.8rem; }
+}
+/* the details panel ends above the map credits however many lines they take (wide frames) */
+@media (min-width: 561px) and (min-height: 521px) {
+  body.embed .inspector { bottom: calc(var(--credits-h, 1.2rem) + 0.9rem); }
+}
