@@ -1108,12 +1108,33 @@ function setupPhoneLayout(): void {
   document.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); });
   // a button or link pressed in the menu does its job and the menu closes (a list such as the dev sign-in stays)
   menu?.addEventListener("click", (e: any) => { if (e.target && e.target.closest && e.target.closest("button, a")) setMenu(false); });
+  // the search, layers and filters slide over the map from the left on phones (the panel is below the map otherwise)
+  const side = getEl("sidebar");
+  const phone = () => window.matchMedia(`(max-width: ${SHEET_MAX_WIDTH}px)`).matches;
+  const setSide = (open: boolean) => {
+    document.body.classList.toggle("side-open", open);
+    getEl("btn-go-search")?.setAttribute("aria-expanded", String(open));
+    getEl("btn-go-layers")?.setAttribute("aria-expanded", String(open));
+  };
+  getEl("side-close")?.addEventListener("click", () => setSide(false));
+  document.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape" && document.body.classList.contains("side-open")) setSide(false); });
+  // choosing something to see (a species, a featured view, a story, a place found) closes the panel to show the map
+  side?.addEventListener("click", (e: any) => {
+    if (!phone() || !e.target || !e.target.closest) return;
+    if (e.target.closest(".taxon-results li, .taxon-results button, .featured-link, .story-link, .loc-search-results li, .loc-search-results button, .loc-search-results a")) setTimeout(() => setSide(false), 120);
+  });
   const go = (id: string, focus?: string) => {
     const el = getEl(id);
     if (!el) return;
     el.classList.remove("hidden");
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (focus) setTimeout(() => (getEl(focus) as HTMLInputElement | null)?.focus({ preventScroll: true }), 450);
+    if (phone() && side) {
+      setSide(true);
+      // just below the panel's own title bar
+      requestAnimationFrame(() => { side.scrollTop = Math.max(0, el.offsetTop - side.offsetTop - 84); });
+    } else {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (focus) setTimeout(() => (getEl(focus) as HTMLInputElement | null)?.focus({ preventScroll: true }), 300);
   };
   getEl("btn-go-search")?.addEventListener("click", () => go("taxon-search-row", "taxon-search"));
   getEl("btn-go-layers")?.addEventListener("click", () => go("layers-card"));
@@ -7349,7 +7370,8 @@ function initMapLibreIfAvailable(): boolean {
       },
     };
 
-    // 2026-12-15: on a phone the map credits fold behind an (i) button (they took four lines over the map)
+    // 2026-12-15: on a phone the credits are always the compact (i) kind, whatever MapLibre measures (they took four
+    // lines over the map); they start folded (below, on idle)
     const phoneCredits = !embedMode && typeof window !== "undefined" && window.innerWidth <= 700;
     const map = new maplibre.Map({
       container: "maplibre-container",
@@ -7505,7 +7527,6 @@ function initMapLibreIfAvailable(): boolean {
 
     if (base) void loadRecordBasins(map, base); // 2026-12-14
     map.on("load", () => {
-      if (phoneCredits) document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"); // starts folded
       mapLoaded = true;
       markReady();
       syncMapFiltersAndLayers();
@@ -8600,6 +8621,8 @@ function scheduleKeyInView(): void {
 let mapKeyFolded = false;
 let mapKeyAutoFolded = false; // 2026-12-14: folded while an embed's details panel is open (setupEmbed)
 try { mapKeyFolded = localStorage.getItem("bm.mapKeyFolded") === "1"; } catch (_err) { mapKeyFolded = false; }
+// 2026-12-15: on a small phone the dot key starts folded to its title (a tap opens it), unless the visitor has chosen
+try { if (typeof window !== "undefined" && window.innerWidth < 560 && localStorage.getItem("bm.mapKeyFolded") === null) mapKeyFolded = true; } catch (_err) { /* private mode */ }
 
 interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string }
 

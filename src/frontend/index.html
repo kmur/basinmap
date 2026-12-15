@@ -72,7 +72,12 @@
       </div>
 
       <div class="workspace">
-        <aside class="sidebar" aria-label="Map Layers and Filters">
+        <aside class="sidebar" id="sidebar" aria-label="Map Layers and Filters">
+          <!-- 2026-12-15: on phones this panel slides over the map; this bar closes it -->
+          <div class="side-close-bar phone-only">
+            <strong>Search, layers and filters</strong>
+            <button id="side-close" class="btn btn-small" type="button">✕ Map</button>
+          </div>
           <!-- 2026-12-14: map stories lead the sidebar -->
           <section class="panel-card stories-card hidden" id="stories-card">
             <h2>Map stories</h2>

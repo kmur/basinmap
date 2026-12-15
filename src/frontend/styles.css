@@ -1685,3 +1685,19 @@ body.env-production #badge-range, body.env-production #badge-api { display: none
   /* the map credits fold behind their (i); the legends keep above it */
   body:not(.embed) .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) { min-height: 24px; }
 }
+
+/* 2026-12-15: phones: the search, map layers and filters are a panel that slides over the map from the left (🔍 Search
+   and Layers open it at those sections; ✕ Map, Esc or choosing something to see closes it), so the page itself does
+   not scroll below the map */
+@media (max-width: 700px) {
+  body.sheet:not(.embed) .workspace > .sidebar { position: fixed; inset: 0; z-index: 58; width: auto; max-width: none;
+    padding-top: 0; border-right: 0; transform: translateX(-102%); visibility: hidden;
+    transition: transform 0.22s ease, visibility 0s linear 0.22s; box-shadow: 4px 0 18px rgba(0, 0, 0, 0.25); }
+  body.sheet.side-open:not(.embed) .workspace > .sidebar { transform: none; visibility: visible; transition: transform 0.22s ease; }
+  body.sheet:not(.embed) .side-close-bar { display: flex; position: sticky; top: 0; z-index: 2; align-items: center;
+    justify-content: space-between; gap: 0.5rem; margin: 0 -0.9rem; padding: 0.6rem 0.9rem; background: var(--bg-header);
+    color: #f8fafc; }
+  body.sheet:not(.embed) .side-close-bar .btn { min-height: 40px; }
+  body.sheet:not(.embed) .workspace { grid-template-rows: calc(100svh - 3.6rem) auto; }
+}
+@media (prefers-reduced-motion: reduce) { body.sheet .workspace > .sidebar { transition: none !important; } }
