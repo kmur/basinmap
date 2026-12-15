@@ -1,0 +1,176 @@
+// 2026-12-15: the header search on pages without a map (the Stories page, the embed resources page): map stories
+// first, then species, genera and families in every map (each opens the map with it selected) and the maps
+// themselves. Countries and record localities belong to one map's data and stay in the map's own search. The same
+// ranking as the map page (globalsearch.ts); the box and its styles are added to the page's own <header>.
+import { buildTaxonEntries, searchTaxa } from "./explore.ts";
+import { otherHits, otherLink } from "./crosssearch.ts";
+import { arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
+import type { GsItem } from "./globalsearch.ts";
+import { speciesInMaps } from "./mappicker.ts";
+import { STORY_GROUPS, storyById } from "./storydata.ts";
+
+const CSS = `
+.psearch { position: relative; margin-left: auto; flex: 0 1 22rem; min-width: 9rem; }
+.psearch input { width: 100%; box-sizing: border-box; padding: 0.38rem 0.65rem; border-radius: 6px; font: inherit; font-size: 0.88rem;
+  color: #f8fafc; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(157, 192, 216, 0.45); }
+.psearch input::placeholder { color: #9dc0d8; }
+.psearch input:focus { outline: 2px solid #fbbf24; outline-offset: 1px; }
+.psearch input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 0.7rem; height: 0.7rem; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1L1 9' stroke='%23e2e8f0' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.psearch-results { position: absolute; top: calc(100% + 6px); right: 0; z-index: 90; width: min(32rem, 92vw); max-height: 72vh; overflow-y: auto;
+  padding: 0.35rem 0; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+  font-size: 0.9rem; line-height: 1.35; }
+.psearch-results[hidden] { display: none; }
+.ps-group + .ps-group { border-top: 1px solid #e2e8f0; margin-top: 0.25rem; padding-top: 0.25rem; }
+.ps-title { padding: 0.3rem 0.85rem 0.15rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+.ps-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0.4rem 0.85rem; border: 0; background: none;
+  text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ps-item:hover, .ps-item.active { background: #eff6ff; }
+.ps-label { font-weight: 600; }
+.ps-detail { font-size: 0.78rem; color: #64748b; }
+.ps-note { margin: 0.3rem 0.85rem; font-size: 0.8rem; color: #64748b; }
+@media (max-width: 600px) { header:has(.psearch) { flex-wrap: wrap; } .psearch { flex: 1 1 100%; order: 9; margin-left: 0; }
+  .psearch input { font-size: 16px; } .psearch-results { left: 0; right: 0; width: auto; } }
+`;
+
+const NO_MAP = "\u0000"; // these pages have no current map
+
+function esc(v: any): string {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+}
+
+async function getJson(url: string): Promise<any> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
+/** The page's results for a query: stories first, then species in any map, then maps. */
+export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string): GsItem[] {
+  const qt = String(q || "").trim();
+  if (qt.length < 2) return [];
+  const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5)
+    .map((it) => (onStoriesPage ? { ...it, act: { type: "story", id: decodeURIComponent(String(it.act.url).split("#")[1] || "") } } : it));
+  const hits = groups && qt.length >= 3 ? otherHits(groups, searchTaxa, qt, 3, 40) : [];
+  const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
+  const species = speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6);
+  const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
+  // stories lead on these pages
+  const order = ["stories", "species", "maps"];
+  const all = [...stories, ...species, ...maps];
+  return arrange(all).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items))).flatMap((g) => g.items);
+}
+
+function groupOf(items: GsItem[]): string {
+  return items.length ? items[0].group : "";
+}
+
+/** Add the search box to the page's <header> and wire it. */
+export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
+  const header = document.querySelector("header");
+  if (!header || document.getElementById("psearch")) return;
+  const style = document.createElement("style");
+  style.textContent = CSS;
+  document.head.appendChild(style);
+  header.style.display = "flex";
+  header.style.alignItems = "center";
+  header.style.gap = header.style.gap || "1.2rem";
+  const wrap = document.createElement("div");
+  wrap.className = "psearch";
+  wrap.id = "psearch";
+  wrap.setAttribute("role", "search");
+  wrap.innerHTML = `<input id="psearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search fishes, maps, stories…"
+      aria-label="Search basinmap.org: fishes, maps and stories" aria-autocomplete="list" aria-expanded="false" aria-controls="psearch-results"
+      title="Search (press / to jump here)" />
+    <div id="psearch-results" class="psearch-results" role="listbox" aria-label="Search results" hidden></div>`;
+  header.appendChild(wrap);
+  const input = wrap.querySelector("input") as HTMLInputElement;
+  const box = wrap.querySelector(".psearch-results") as HTMLElement;
+  let datasets: any[] = [];
+  let groups: any[] | null = null;
+  let loading: Promise<any> | null = null;
+  let items: GsItem[] = [];
+  let active = -1;
+  let seq = 0;
+  // The map list now (small); every map's species list once a name is typed (about 2 MB for all maps).
+  const base = getJson("/api/config").then((cfg: any) => String((cfg && cfg.public_data_url) || "/api/r2").replace(/\/+$/, ""))
+    .catch(() => "/api/r2");
+  const join = (b: string, p: string) => `${b}${p.startsWith("/") ? p : `/${p}`}`;
+  void base.then((b) => getJson(join(b, "/releases/datasets.json"))).then((doc: any) => {
+    datasets = Array.isArray(doc && doc.datasets) ? doc.datasets : [];
+    if (input.value.trim()) update();
+  }).catch(() => undefined);
+  const loadSpecies = (): Promise<any> => {
+    if (loading) return loading;
+    loading = base.then((b) => Promise.all(datasets.slice(0, 40).map(async (d: any) => {
+      try {
+        const man = await getJson(join(b, String(d.manifest_path || "/releases/manifest.json")));
+        const layers = (man && man.layers) || {};
+        if (!layers.species_index) return null;
+        const [index, aliases] = await Promise.all([getJson(join(b, layers.species_index)),
+          layers.taxonomy_aliases ? getJson(join(b, layers.taxonomy_aliases)).catch(() => null) : null]);
+        return { id: String(d.id), title: String(d.title || d.id), entries: buildTaxonEntries(index, aliases) };
+      } catch (_err) {
+        return null;
+      }
+    }))).then((list) => { groups = list.filter(Boolean); });
+    return loading;
+  };
+  const close = () => { box.hidden = true; box.innerHTML = ""; input.setAttribute("aria-expanded", "false"); active = -1; };
+  const render = (pending: boolean) => {
+    const q = input.value.trim();
+    if (!q) { close(); return; }
+    let i = 0;
+    const order = ["stories", "species", "maps"];
+    const grouped = arrange(items).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items)));
+    const html = grouped.map((g) => `<div class="ps-group"><div class="ps-title">${esc(g.title)}</div>${g.items.map((it) => {
+      const n = i++;
+      return `<button type="button" role="option" class="ps-item${n === active ? " active" : ""}" data-pi="${n}" aria-selected="${n === active}">
+        <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
+    }).join("")}</div>`).join("");
+    box.innerHTML = html + (pending ? `<p class="ps-note">Looking in every map…</p>` : html ? "" : `<p class="ps-note">No story, map or fish called “${esc(q)}”.</p>`);
+    box.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    box.querySelectorAll("[data-pi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => { ev.preventDefault(); choose(Number(el.getAttribute("data-pi"))); }));
+  };
+  const update = () => {
+    const q = input.value;
+    const mine = ++seq;
+    items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin);
+    if (active >= items.length || active < 0) active = items.length ? 0 : -1;
+    const want = q.trim().length >= 3 && !groups && datasets.length > 0;
+    render(want);
+    if (want) void loadSpecies().then(() => { if (mine === seq) update(); });
+  };
+  const choose = (n: number) => {
+    const it = items[n];
+    if (!it) return;
+    close();
+    input.blur();
+    const a = it.act || {};
+    if (a.type === "story") {
+      const card = document.getElementById(String(a.id));
+      if (card) { card.scrollIntoView({ block: "start", behavior: "smooth" }); history.replaceState(null, "", `#${a.id}`); }
+      return;
+    }
+    const url = safeUrl(String(a.url || ""), location.origin);
+    if (url) location.assign(url);
+  };
+  input.addEventListener("input", update);
+  input.addEventListener("keydown", (ev: any) => {
+    const n = items.length;
+    if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(false); ev.preventDefault(); }
+    else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(false); ev.preventDefault(); }
+    else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
+    else if (ev.key === "Escape") { close(); input.blur(); }
+  });
+  input.addEventListener("focus", () => { if (input.value.trim()) update(); });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  document.addEventListener("keydown", (ev: any) => {
+    if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const t: any = ev.target;
+    if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(String(t.tagName || "")))) return;
+    ev.preventDefault();
+    input.focus();
+  });
+}

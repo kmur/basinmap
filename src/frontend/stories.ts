@@ -7,6 +7,7 @@
 import { STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
+import { initPageSearch } from "./pagesearch.ts";
 
 function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -219,6 +220,7 @@ function previewBehind(): void {
 if (typeof document !== "undefined") {
   const root = document.getElementById("stories");
   if (root) {
+    initPageSearch({ storiesPage: true }); // 2026-12-15: the header search
     root.innerHTML = storiesHtml();
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;

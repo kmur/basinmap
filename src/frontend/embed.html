@@ -255,6 +255,8 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
       <h2 id="privacy">Privacy</h2>
       <p>The embedded map loads from basinmap.org when a visitor views the page. It sets no advertising or tracking cookies. A visitor who signs in to suggest a record does so on basinmap.org, not on your site.</p>
     </main>
+    <!-- 2026-12-15: the header search (pagesearch.ts) -->
+    <script type="module">import("/assets/pagesearch.js").then(function (m) { m.initPageSearch({}); }).catch(function () {});</script>
     <script>
       // 2026-12-13: live examples. Previews load from this site (so they work on staging too); the code shows basinmap.org.
       // 2026-12-14: the examples live in /assets/storydata.js (shared with the Stories page)
