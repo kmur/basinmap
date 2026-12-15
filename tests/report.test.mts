@@ -266,3 +266,16 @@ test("Few GBIF records: bands from record count and last year, evaluated like Ma
   assert.equal(ev(expr, { occurrence_count: 500, max_year: y }), c[4]);
   assert.equal(R.legendStops(m, [0, 1]).length, 5);
 });
+
+test("2026-12-15: tile archives draw only within their own zooms", async () => {
+  const { partZoomRanges, intersectZoom } = await import("../src/frontend/report.ts");
+  // one archive: every zoom
+  assert.deepEqual(partZoomRanges([{ min_zoom: 0, max_zoom: 10 }]), [[0, 24]]);
+  // an overview archive (z0-6) and regional archives (z7-10): the overview stops where they start
+  assert.deepEqual(partZoomRanges([{ min_zoom: 0, max_zoom: 6 }, { min_zoom: 7, max_zoom: 10 }, { min_zoom: 7, max_zoom: 10 }]),
+    [[0, 7], [7, 24], [7, 24]]);
+  assert.deepEqual(partZoomRanges([]), []);
+  assert.deepEqual(intersectZoom([7, 24], [0, 7]), [7, 7]);
+  assert.deepEqual(intersectZoom([4, 7], [0, 24]), [4, 7]);
+  assert.deepEqual(intersectZoom([0, 30], [2, 26]), [2, 24]);
+});

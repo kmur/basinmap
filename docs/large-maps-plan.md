@@ -141,3 +141,18 @@ their freshwater species through the freshwater-species-only map type.
   its map. Everything else stays.
 - A dry-run report lists what would go, the space freed and the monthly saving. Nothing is deleted without the
   owner's explicit approval, production and staging separately.
+
+## Roadmap: more basin detail at high zoom (possible, not scheduled)
+
+Added 2026-12-15 at the owner's request. Basin tiles stop adding detail at their last zoom (small catchments,
+Level 8: zoom 9; sub-basins, Level 6: zoom 10); zoomed in further, MapLibre stretches the last tiles, so edges
+look cut straight. The front end now draws each tile archive only within its own zooms and fades outlines past a
+level's last zoom (AGENTS.md, "Basin outlines"), which hides most of it. The real fix is tiles one or two zooms
+deeper for Level 8 (and Level 6 where a map has no Level 8), with simplification matched to each zoom.
+
+- Where: in the next shared base version (a new base id; a base is immutable), so every map built on it gets the
+  detail without storing it again. Maps move to the new base when they are next rebuilt.
+- Cost to measure first: each extra zoom roughly multiplies a level's tile count by four in dense regions; Level 8
+  is already about 285 MB per map without the base. Build a test base with Level 8 to zoom 10 and 11, compare size
+  and the look at zoom 11 to 13, then decide.
+- Nothing already uploaded changes or is deleted.

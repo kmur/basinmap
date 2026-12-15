@@ -184,6 +184,8 @@ import {
   levelAtZoom,
   levelLabel,
   levelZoomRanges,
+  partZoomRanges,
+  intersectZoom,
   metricById,
   DEFAULT_METRIC,
   LEGACY_METRIC,
@@ -245,6 +247,7 @@ interface AppState {
   levels: BasinLevel[];
   levelMode: string;
   levelRanges: Record<string, number[]>;
+  partZoom: Record<string, number[]>; // 2026-12-15: basin layer id -> the zooms its tile archive draws at
   levelLayers: Record<string, any>;
   baseExclude: Record<string, any>; // 2026-12-14: per level, the filter that leaves the map's basins out of the base
   metricDomains: Record<string, number[]>;
@@ -323,6 +326,7 @@ const state: AppState = {
   levels: [],
   levelMode: "auto",
   levelRanges: {},
+  partZoom: {},
   levelLayers: {},
   baseExclude: {},
   metricDomains: {},
@@ -4082,12 +4086,30 @@ function updateMonthlyChoropleth(mm: any): void {
 /** Re-apply the basin fill for every level (cheap; used by month steps and playback). */
 /** Basin outlines: dark over a colouring; softer and thinner when basins are outlines only (2026-12-13), so the
  * terrain and rivers underneath stay readable. */
+function bareBasins(): boolean {
+  return !state.spread.on && !selectedMonthly() && metricById(state.selectedMetric).kind === "none";
+}
+
 function outlinePaint(level: number): { color: string; width: any } {
-  const bare = !state.spread.on && !selectedMonthly() && metricById(state.selectedMetric).kind === "none";
-  const lo = level <= 3 ? 0.8 : 0.3, hi = level <= 3 ? 2.2 : 1.4;
+  const bare = bareBasins();
+  // 2026-12-15: under a colouring thinner (the colours already show where basins meet); was up to 1.4
+  const lo = level <= 3 ? 0.8 : 0.3, hi = level <= 3 ? 2.2 : bare ? 1.4 : 1.0;
   return bare
     ? { color: "#3d5a73", width: ["interpolate", ["linear"], ["zoom"], 2, lo * 0.8, 10, hi * 0.65] }
     : { color: "#0b2538", width: ["interpolate", ["linear"], ["zoom"], 2, lo, 10, hi] };
+}
+
+/** 2026-12-15: outline opacity: the reader's setting (Layer transparency), softer under a colouring, and fading
+ * past the last zoom the level's tiles have detail for, where its shapes would be stretched into straight cuts
+ * (to nothing under a colouring, whose fills still show the basins; to a faint line for outlines only). */
+function outlineOpacity(levelKey: string): any {
+  const o = Number(state.opacity.outlines);
+  const base = Number.isFinite(o) ? o : 1;
+  const bare = bareBasins();
+  const lvl = state.levels.find((l) => l.key === levelKey);
+  const last = lvl && Number.isFinite(Number(lvl.maxZoom)) ? Number(lvl.maxZoom) : 10;
+  const top = base * (bare ? 1 : 0.6);
+  return ["interpolate", ["linear"], ["zoom"], last + 1, top, last + 3, top * (bare ? 0.35 : 0)];
 }
 
 function applyOutlineStyle(): void {
@@ -4100,6 +4122,7 @@ function applyOutlineStyle(): void {
       if (!map.getLayer(id)) continue;
       map.setPaintProperty(id, "line-color", o.color);
       map.setPaintProperty(id, "line-width", o.width);
+      map.setPaintProperty(id, "line-opacity", outlineOpacity(levelKey));
     }
   }
 }
@@ -5002,7 +5025,7 @@ function applyOpacity(): void {
   };
   for (const key of Object.keys(state.levelLayers)) {
     for (const id of state.levelLayers[key].fill) set(id, "fill-opacity", o.basins);
-    for (const id of state.levelLayers[key].outline) set(id, "line-opacity", o.outlines);
+    for (const id of state.levelLayers[key].outline) set(id, "line-opacity", outlineOpacity(key));
   }
   for (const b of BASEMAPS) set(`basemap-${b.id}`, "raster-opacity", (b.id === "satellite" ? 0.95 : 1) * o.background);
   set("basemap-gibs", "raster-opacity", o.background);
@@ -7357,6 +7380,7 @@ function initMapLibreIfAvailable(): boolean {
     // (3 and 8), each with its own fill/outline layers so they can switch by zoom.
     state.levels = basinLevels(manifest);
     state.levelLayers = {};
+    state.partZoom = {};
     state.baseExclude = {};
     const base = manifestBase(manifest);
     state.levels.forEach((lvl) => {
@@ -7364,7 +7388,9 @@ function initMapLibreIfAvailable(): boolean {
       state.levelLayers[lvl.key] = entry;
       // 2026-12-14: a map on the shared base: the base's basins underneath, without the map's own (basemerge.ts);
       // nothing is drawn from the base until the map's list of basins has arrived (loadRecordBasins)
-      if (base) baseLevelParts(base, lvl.key).forEach((part: any, i: number) => {
+      const baseParts = base ? baseLevelParts(base, lvl.key) : [];
+      const baseZooms = partZoomRanges(baseParts);
+      baseParts.forEach((part: any, i: number) => {
         const sid = `base-l${lvl.key}-${i}`;
         sources[sid] = { type: "vector", ...sourceSpec(part.path, part) };
         const fillId = `base-l${lvl.key}-fill-${i}`;
@@ -7372,7 +7398,8 @@ function initMapLibreIfAvailable(): boolean {
         entry.fill.push(fillId);
         entry.outline.push(outlineId);
         entry.base.push(fillId, outlineId);
-        const layer = base.levels[lvl.key];
+        state.partZoom[fillId] = state.partZoom[outlineId] = baseZooms[i];
+        const layer = base ? base.levels[lvl.key] : null;
         basinLayers.push(
           { id: fillId, type: "fill", source: sid, "source-layer": (layer && layer.source_layer) || "basins", metadata: { level: lvl.key, base: true },
             filter: HIDE_ALL, paint: { "fill-color": levelFillExpression(lvl.key), "fill-opacity": state.opacity.basins } },
@@ -7381,6 +7408,7 @@ function initMapLibreIfAvailable(): boolean {
         );
       });
       const parts = lvl.primary ? layerPartitions(manifest.layers.basins) : lvl.pmtiles;
+      const partZooms = partZoomRanges(parts);
       parts.forEach((part: any, i: number) => {
         const sid = lvl.primary ? `basins-${i}` : `basins-l${lvl.key}-${i}`;
         sources[sid] = { type: "vector", ...sourceSpec(part.path, part) };
@@ -7390,6 +7418,7 @@ function initMapLibreIfAvailable(): boolean {
         ids.basinsOutline.push(outlineId);
         entry.fill.push(fillId);
         entry.outline.push(outlineId);
+        state.partZoom[fillId] = state.partZoom[outlineId] = partZooms[i];
         basinLayers.push(
           {
             id: fillId,
@@ -7850,8 +7879,12 @@ function syncMapFiltersAndLayers(): void {
       const entry = state.levelLayers[levelKey];
       for (const layerId of [...entry.fill, ...entry.outline]) {
         if (!map.getLayer(layerId)) continue;
-        map.setLayoutProperty(layerId, "visibility", shown ? "visible" : "none");
-        if (shown) map.setLayerZoomRange(layerId, range[0], Math.min(24, range[1]));
+        // 2026-12-15: each tile archive only within its own zooms (an overview archive is not stretched under the
+        // detailed ones: the doubled, sketchy-looking outlines)
+        const z = intersectZoom(range, state.partZoom[layerId] || [0, 24]);
+        const on = shown && z[1] > z[0];
+        map.setLayoutProperty(layerId, "visibility", on ? "visible" : "none");
+        if (on) map.setLayerZoomRange(layerId, z[0], z[1]);
       }
       for (const layerId of entry.fill) {
         if (map.getLayer(layerId)) map.setPaintProperty(layerId, "fill-color", levelFillExpression(levelKey));

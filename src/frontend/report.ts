@@ -317,6 +317,25 @@ export function levelZoomRanges(levels: BasinLevel[], mode: string): Record<stri
   return out;
 }
 
+/** 2026-12-15: the zooms each tile archive of one level should draw at. A large level is split into an overview
+ * archive (the low zooms) and regional archives (the high zooms); MapLibre stretches the overview's coarse shapes
+ * past its last zoom, so drawn on its own range only it no longer doubles the regional archives' detailed lines.
+ * [from, to) per part, in the parts' order; 24 = no upper limit. */
+export function partZoomRanges(parts: any[]): number[][] {
+  const list = Array.isArray(parts) ? parts : [];
+  return list.map((p) => {
+    const lo = Number(p && p.min_zoom) || 0;
+    const hi = Number(p && p.max_zoom);
+    const finer = Number.isFinite(hi) && list.some((q) => Number(q && q.min_zoom) > hi);
+    return [lo, finer ? hi + 1 : 24];
+  });
+}
+
+/** The overlap of two [from, to) zoom ranges; to <= from when they do not overlap. */
+export function intersectZoom(a: number[], b: number[]): number[] {
+  return [Math.max(a[0], b[0]), Math.min(a[1], b[1], 24)];
+}
+
 export function levelAtZoom(ranges: Record<string, number[]>, zoom: number): string {
   for (const key of Object.keys(ranges)) {
     const r = ranges[key];
