@@ -711,7 +711,7 @@ async function syncGapLayer(): Promise<void> {
     const filter = ["in", ["to-string", ["get", "hybas_id"]], ["literal", ids]];
     if (map.getLayer(id)) { map.setFilter(id, filter); return; }
     const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
-    map.addLayer({ id, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter,
+    map.addLayer({ id, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter, ...partZoomProps(fillId),
       paint: { "line-color": "#c2410c", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1.6, 8, 3.4], "line-dasharray": [2, 1.2], "line-opacity": 0.95 } }, before);
   });
   const li = getEl("gap-list")?.parentElement;
@@ -2394,11 +2394,13 @@ function applyTraceLayers(attempt = 0): void {
   entry.fill.forEach((fillId: string, i: number) => {
     const layer = map.getLayer(fillId);
     if (!layer) return;
-    const zooms: any = {};
-    // 2026-12-15: a climate match is worldwide, so it shows from zoom 0 (level 6 tiles start at zoom 0), not only
-    // where the map switches to level 6.
-    if (typeof layer.minzoom === "number" && t.kind !== "climate") zooms.minzoom = layer.minzoom;
-    if (typeof layer.maxzoom === "number") zooms.maxzoom = layer.maxzoom;
+    // 2026-12-15: a climate match is worldwide, so it shows at every zoom its tile archive covers, not only where the
+    // map switches to level 6; other traces follow their level's layer (its level and archive zooms).
+    const zooms: any = t.kind === "climate" ? partZoomProps(fillId) : {};
+    if (t.kind !== "climate") {
+      if (typeof layer.minzoom === "number") zooms.minzoom = layer.minzoom;
+      if (typeof layer.maxzoom === "number") zooms.maxzoom = layer.maxzoom;
+    }
     // 2026-12-14: from the shared base, only the basins the map does not have (no basin traced twice)
     const f = withBaseExclusion(filter, fillId, t.level);
     map.addLayer({ id: `trace-fill-${i}`, type: "fill", source: layer.source, "source-layer": layer.sourceLayer,
@@ -2432,6 +2434,17 @@ async function loadRecordBasins(map: any, base: any): Promise<void> {
 }
 
 /** A derived layer's filter, with the base's exclusion when the layer is drawn from a base source. */
+/** 2026-12-15: the zooms a basin layer's tile archive draws at, for a highlight drawn from the same tiles (an
+ * overview archive stretched under the detailed ones gave a selected basin a rough double outline). */
+function partZoomProps(layerId: string): any {
+  const z = state.partZoom[layerId];
+  const out: any = {};
+  if (!z) return out;
+  if (z[0] > 0) out.minzoom = z[0];
+  if (z[1] < 24) out.maxzoom = z[1];
+  return out;
+}
+
 function withBaseExclusion(filter: any, fillId: string, levelKey: string): any {
   if (!fillId.startsWith("base-")) return filter;
   const excl = state.baseExclude ? state.baseExclude[levelKey] : null;
@@ -2541,7 +2554,7 @@ function setPinnedHighlight(): void {
     const layer = map.getLayer(fillId);
     if (!layer) return;
     map.addLayer({
-      id: `pinned-outline-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
+      id: `pinned-outline-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer, ...partZoomProps(fillId),
       filter: ["==", ["to-string", ["get", "hybas_id"]], p.id],
       paint: { "line-color": "#7c3aed", "line-width": 3, "line-dasharray": [2, 1.2] },
     });
@@ -6286,9 +6299,9 @@ function syncBasinHighlight(): void {
     const layer = map.getLayer(fillId);
     if (!layer) return;
     const filter = withBaseExclusion(["==", ["to-string", ["get", "hybas_id"]], String(r.props.hybas_id)], fillId, r.level);
-    map.addLayer({ id: `basin-sel-fill-${i}`, type: "fill", source: layer.source, "source-layer": layer.sourceLayer, filter,
+    map.addLayer({ id: `basin-sel-fill-${i}`, type: "fill", source: layer.source, "source-layer": layer.sourceLayer, filter, ...partZoomProps(fillId),
       paint: { "fill-color": "#f97316", "fill-opacity": 0.14 } }, before);
-    map.addLayer({ id: `basin-sel-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter,
+    map.addLayer({ id: `basin-sel-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter, ...partZoomProps(fillId),
       paint: { "line-color": "#f97316", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 2.5, 10, 4] } }, before);
   });
 }
@@ -6303,7 +6316,7 @@ function addReportHighlight(map: any, levelKey: string, hybasId: string): string
     const id = `report-highlight-${i}`;
     if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer({
-      id, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
+      id, type: "line", source: layer.source, "source-layer": layer.sourceLayer, ...partZoomProps(fillId),
       filter: ["==", ["to-string", ["get", "hybas_id"]], String(hybasId)],
       paint: { "line-color": "#f97316", "line-width": 3.5 },
     });
@@ -6325,7 +6338,7 @@ function addReportMask(map: any, levelKey: string, hybasId: string): string[] {
     const id = `report-mask-${i}`;
     if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer({
-      id, type: "fill", source: layer.source, "source-layer": layer.sourceLayer,
+      id, type: "fill", source: layer.source, "source-layer": layer.sourceLayer, ...partZoomProps(fillId),
       filter: withBaseExclusion(["!=", ["to-string", ["get", "hybas_id"]], String(hybasId)], fillId, levelKey),
       paint: { "fill-color": "#ffffff", "fill-opacity": 0.62 },
     }, before);
