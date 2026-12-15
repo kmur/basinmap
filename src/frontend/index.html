@@ -46,7 +46,10 @@
           <h1 class="brand-title"><a class="brand-home" href="/" title="basinmap.org home: the default map, no filters">basinmap.org</a></h1>
           <span class="brand-subtitle">Open Hydrological Basin Web-GIS &amp; GBIF Portal</span>
           <a class="brand-stories" href="/stories.html" title="One-minute map stories: press play and the map tells it">▶ Map stories</a>
+          <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
+          <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: release, citation, submit and sign in">☰</button>
         </div>
+        <div id="header-menu" class="header-menu">
         <div class="status-pills">
           <span id="badge-version" class="pill">Release: loading...</span>
           <a id="badge-doi" class="pill pill-link" href="https://www.gbif.org" target="_blank" rel="noopener noreferrer">
@@ -56,6 +59,7 @@
           <span id="badge-api" class="pill">API: checking...</span>
         </div>
         <div id="auth-area" class="auth-area" aria-live="polite"></div>
+        </div>
       </header>
 
       <div id="auth-banner" class="banner hidden" role="alert"></div>
@@ -322,6 +326,9 @@
           <div id="maplibre-container"></div>
           <div id="svg-map-container" class="hidden"></div>
           <div class="map-tools">
+            <!-- 2026-12-15: phones: the search and the map layers sit below the map; these go straight to them -->
+            <button id="btn-go-search" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="taxon-search-row">🔍 Search</button>
+            <button id="btn-go-layers" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="layers-card">Layers</button>
             <button id="btn-export" class="btn btn-small map-tool-btn" type="button" aria-haspopup="dialog">Export map</button>
             <button id="btn-share-view" class="btn btn-small map-tool-btn" type="button" title="A link, or code for another website, that opens this exact view: position, layers, filters, selection and any open report" aria-haspopup="dialog">Share view</button>
             <button id="btn-localities" class="btn btn-small map-tool-btn" type="button" aria-controls="loc-drawer" aria-expanded="false" title="Paste or open your own locality list and check it. Your points stay in this browser.">Your localities</button>
@@ -330,6 +337,7 @@
             <button id="btn-tour" class="btn btn-small map-tool-btn" type="button" title="A one-minute tour of what the site does">Tour</button>
             <a id="btn-stories" class="btn btn-small map-tool-btn map-tool-stories" href="/stories.html" title="One-minute map stories: where fishes live, where people moved them, what is at risk">▶ Stories</a>
           </div>
+          <button id="back-to-map" class="back-to-map phone-only hidden" type="button">↑ Back to the map</button>
           <button id="records-away" class="records-away hidden" type="button">No records in view · <strong>Back to the records</strong></button>
           <div id="place-bar" class="place-bar hidden" role="status" aria-live="polite">
             <strong id="place-bar-label">Records in a place</strong>

@@ -248,8 +248,12 @@ class TestStage5BrowserFlows(unittest.TestCase):
             ctx, page = new_page(browser, {"width": 390, "height": 844}, mobile=True)
             page.goto(BASE + "/")
             expect(page.locator("#hud-engine")).to_contain_text("MapLibre GL JS + PMTiles", timeout=20000)
+            # 2026-12-15: on phones sign-in and Submit Observation are in the header's menu
+            expect(page.locator("#dev-token-select")).to_be_hidden()
+            page.click("#header-menu-btn")
             page.select_option("#dev-token-select", "dev-contributor-orcid")
             page.click("#btn-open-drawer")
+            expect(page.locator("#header-menu")).to_be_hidden()  # pressing a button in the menu closes it
             drawer = page.locator("#contrib-drawer").bounding_box()
             assert drawer["width"] >= 385 and drawer["y"] == 0, drawer
             expect(page.locator("#tab-mine")).to_be_visible()

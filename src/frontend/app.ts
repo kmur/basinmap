@@ -488,6 +488,7 @@ async function probeApiStatus(): Promise<{ online: boolean; publicDataUrl: strin
     const config: ApiConfigResponse = await fetchJsonWithTimeout("/api/config", 2500);
     resolvedDataUrl = config.public_data_url || health.public_data_url || "";
 
+    document.body.classList.toggle("env-production", health.environment === "production"); // 2026-12-15
     if (apiBadge) {
       apiBadge.textContent = `API: online (${health.environment})`;
       apiBadge.className = "pill ok";
@@ -530,6 +531,11 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   if (!container) return;
   if (!embedMode) revealPanel("right");
   if (embedMode) postToHost(basinMessage(props, levelKey));
+  // 2026-12-15: with a species or group card open above it, the basin's details start below the fold: bring them
+  // into view, or a click on the map seems to do nothing
+  if (!embedMode && !getEl("species-key-card")?.classList.contains("hidden")) {
+    setTimeout(() => { const card = getEl("basin-inspector"); if (card) scrollWithin(card); }, 80);
+  }
   const lvl = state.levels.find((l) => l.key === levelKey);
   const p: any = props;
   const temp = p.env_air_temp_c;
@@ -1080,6 +1086,45 @@ function demoReveal(id: string): void {
   const el = getEl(id);
   const card = el ? (el.closest(".panel-card, .card, section") as HTMLElement | null) || el : null;
   if (card) scrollWithin(card);
+}
+
+/**
+ * 2026-12-15 (phones, the main site): the header's release, DOI, Submit Observation and sign-in fold into a ☰ menu;
+ * Search and Layers buttons on the map go straight to those controls below it; a "Back to the map" button shows while
+ * the map is scrolled away. The CSS decides when these show (max-width 700px).
+ */
+function setupPhoneLayout(): void {
+  if (embedMode) return;
+  const btn = getEl("header-menu-btn");
+  const menu = getEl("header-menu");
+  const setMenu = (open: boolean) => {
+    document.body.classList.toggle("header-menu-open", open);
+    btn?.setAttribute("aria-expanded", String(open));
+  };
+  btn?.addEventListener("click", (e: Event) => { e.stopPropagation(); setMenu(!document.body.classList.contains("header-menu-open")); });
+  document.addEventListener("click", (e: any) => {
+    if (document.body.classList.contains("header-menu-open") && menu && !menu.contains(e.target)) setMenu(false);
+  });
+  document.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); });
+  // a button or link pressed in the menu does its job and the menu closes (a list such as the dev sign-in stays)
+  menu?.addEventListener("click", (e: any) => { if (e.target && e.target.closest && e.target.closest("button, a")) setMenu(false); });
+  const go = (id: string, focus?: string) => {
+    const el = getEl(id);
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (focus) setTimeout(() => (getEl(focus) as HTMLInputElement | null)?.focus({ preventScroll: true }), 450);
+  };
+  getEl("btn-go-search")?.addEventListener("click", () => go("taxon-search-row", "taxon-search"));
+  getEl("btn-go-layers")?.addEventListener("click", () => go("layers-card"));
+  const back = getEl("back-to-map");
+  const viewport = document.querySelector(".map-viewport") as HTMLElement | null;
+  back?.addEventListener("click", () => viewport?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  if (back && viewport && typeof IntersectionObserver !== "undefined") {
+    new IntersectionObserver((entries) => {
+      for (const e of entries) back.classList.toggle("hidden", e.intersectionRatio > 0.25);
+    }, { threshold: [0, 0.25, 0.5] }).observe(viewport);
+  }
 }
 
 /** 2026-12-14: scroll the panel holding ``el`` so it shows, without scrolling the page around it. scrollIntoView
@@ -6740,6 +6785,7 @@ function bindStage10Controls(): void {
   }));
   getEl("btn-tour")?.addEventListener("click", () => startTour());
   getEl("btn-fit")?.addEventListener("click", () => fitRecords()); // 2026-12-13
+  setupPhoneLayout(); // 2026-12-15
   getEl("btn-species-view")?.addEventListener("click", () => void openViewSpecies()); // 2026-12-13
   getEl("records-away")?.addEventListener("click", () => fitRecords());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
@@ -7303,8 +7349,11 @@ function initMapLibreIfAvailable(): boolean {
       },
     };
 
+    // 2026-12-15: on a phone the map credits fold behind an (i) button (they took four lines over the map)
+    const phoneCredits = !embedMode && typeof window !== "undefined" && window.innerWidth <= 700;
     const map = new maplibre.Map({
       container: "maplibre-container",
+      ...(phoneCredits ? { attributionControl: { compact: true } } : {}),
       cooperativeGestures: embedMode, // Stage 19: in a partner's page, scroll the page; Ctrl/⌘ + scroll zooms
       bounds: manifest.spatial_coverage.bbox,
       fitBoundsOptions: { padding: 36 },
@@ -7456,6 +7505,7 @@ function initMapLibreIfAvailable(): boolean {
 
     if (base) void loadRecordBasins(map, base); // 2026-12-14
     map.on("load", () => {
+      if (phoneCredits) document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"); // starts folded
       mapLoaded = true;
       markReady();
       syncMapFiltersAndLayers();
@@ -7499,7 +7549,7 @@ function initMapLibreIfAvailable(): boolean {
       map.once("idle", () => document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
     }
     watchGraphics(map); // 2026-12-13
-    if (embedMode) watchCredits(); // 2026-12-14: the legends keep above the map credits however many lines they take
+    watchCredits(); // 2026-12-14 (embeds), 2026-12-15 (full site): the legends keep above the map credits however many lines they take
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
     // 2026-12-13: a click near a dot belongs to the dot. Records open their details; summary dots (one species, or one
@@ -8422,6 +8472,13 @@ let indexTaxo: { root: any; lineage: any } = { root: null, lineage: null };
 
 interface TaxoRow { rank: string; name: string; note: string; kind?: string; italic?: boolean }
 
+/** 2026-12-15: species of a group with records on this map (a name with none, kept for its synonyms or the
+ * checklist, is not counted), so the taxon card and the species page's taxonomy block give the same number. */
+function speciesWithRecords(rows: any[]): number {
+  const counted = rows.filter((r: any) => r && r.occurrence_count !== undefined);
+  return counted.length ? counted.filter((r: any) => Number(r.occurrence_count || 0) > 0).length : rows.length;
+}
+
 /** Class, order (from the map's own top taxon, or ``lineage`` in builds that carry it), family and genus with the
  * number of this map's species in each, then the species with its authority. */
 function taxonomyRows(row: any): TaxoRow[] {
@@ -8744,7 +8801,7 @@ function renderSpeciesKey(): void {
     ${single ? speciesInfoHtml(single) : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
-      ${rows.length} species on the map${inView ? `, <strong>${shownSpecies}</strong> in view` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
+      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> in view` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
     ${keyViewAvailable() && rows.length > 1 ? `<label class="layer-toggle key-inview"><input type="checkbox" id="key-inview"${keyView.on ? " checked" : ""} />
       <span>In view only <small>${keyView.on && !keyView.counts ? "counting…" : "species with records in the basins on screen, with their records there"}</small></span></label>` : ""}
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}

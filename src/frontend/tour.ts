@@ -12,7 +12,7 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   { id: "map", target: ".map-viewport", title: "Species by river basin",
-    text: "Every shape on the map is a river basin from HydroBASINS, coloured by the GBIF records inside it. Zoom in for smaller basins; click one to see its species." },
+    text: "The outlines are river basins from HydroBASINS; the dots are GBIF records. Colour basins by (Map layers) shades them by records, species or climate. Click a basin to see its species." },
   { id: "search", target: "#taxon-search-row", title: "Find a species, genus or family",
     text: "Type a scientific or common name, or an old synonym: the map shows only that group. Any species name you see opens its own species page, with photos and the basins it lives in." },
   { id: "locality", target: "#loc-search-row", title: "Find a locality",
