@@ -155,3 +155,19 @@ test("How do I…? tours: they play on the whole site and press only buttons tha
   assert.ok(!storyIsFull("club-species"));
   assert.match(storyPlayUrl(storyById("club-species")!.view, "club-species"), /embed=1/);
 });
+
+test("a story's photo: credit and licence from its GBIF record; a link when the licence does not allow showing it", async () => {
+  const { storyPhotoHtml } = await import("../src/frontend/stories.ts");
+  const occ = { key: 6469796133, media: [{ type: "StillImage", identifier: "https://inaturalist-open-data.s3.amazonaws.com/photos/704028136/original.jpg",
+    license: "http://creativecommons.org/licenses/by-nc/4.0/", creator: "H.Grenier", rightsHolder: "H.Grenier", references: "https://www.inaturalist.org/photos/704028136" }] };
+  const h = storyPhotoHtml(occ, 0, "From Gabon.");
+  assert.match(h, /api\.gbif\.org\/v1\/image\/cache\/500x\/occurrence\/6469796133\/media\//);
+  assert.match(h, /© H\.Grenier/);
+  assert.match(h, /CC BY-NC 4\.0/);
+  assert.match(h, /inaturalist\.org\/photos\/704028136/);
+  assert.match(h, /From Gabon\./);
+  const nd = { ...occ, media: [{ ...occ.media[0], license: "http://creativecommons.org/licenses/by-nd/4.0/" }] };
+  assert.doesNotMatch(storyPhotoHtml(nd, 0, ""), /<img/);
+  assert.equal(storyPhotoHtml(occ, 3, ""), "");
+  assert.match(storiesHtml(), /class="story-photo" data-occ="6469796133"/);
+});

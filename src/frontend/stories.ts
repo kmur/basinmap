@@ -8,6 +8,7 @@ import { STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, s
   storyShareUrl } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
+import { gbifImageCacheUrl, photoCreditHtml, photosFromOccurrence } from "./photos.ts";
 
 function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -27,6 +28,7 @@ export function storiesHtml(): string {
         <div class="story-frame${full ? " full-site" : ""}" data-src="${esc(storyPlayUrl(ex.view, s.id))}" data-title="${esc(ex.name || ex.title)}">
           <button type="button" class="btn play">▶ ${full ? "Show me" : "Play the story"}</button>
         </div>
+        ${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
         <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
         <div class="story-share" hidden></div>
@@ -217,11 +219,37 @@ function previewBehind(): void {
     .catch(() => undefined);
 }
 
+/** 2026-12-15: a story's photo (StoryPhoto) from its GBIF record: shown with its credit when its licence allows it
+ * on this site (photos.ts; not an embed, so non-commercial licences are allowed), else a link; nothing on failure. */
+export function storyPhotoHtml(occ: any, media: number, caption: string): string {
+  const p = photosFromOccurrence(occ, false)[media];
+  if (!p) return "";
+  const cap = caption ? `${esc(caption)} ` : "";
+  if (!p.show) return `<figcaption>${cap}<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Photo at its source</a> (${esc(p.reason)})</figcaption>`;
+  const alt = `Photo${p.creator ? ` by ${p.creator}` : ""}`;
+  return `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer"><img src="${esc(gbifImageCacheUrl(p.occurrenceKey, p.identifier, "500x"))}"
+    alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer" width="500" /></a><figcaption>${cap}${photoCreditHtml(p)}</figcaption>`;
+}
+
+function loadStoryPhotos(): void {
+  document.querySelectorAll<HTMLElement>(".story-photo[data-occ]").forEach((fig) => {
+    const key = fig.getAttribute("data-occ") || "";
+    fetch(`https://api.gbif.org/v1/occurrence/${encodeURIComponent(key)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((occ) => {
+        const html = occ ? storyPhotoHtml(occ, Number(fig.getAttribute("data-media") || 0), fig.getAttribute("data-caption") || "") : "";
+        if (html) { fig.innerHTML = html; fig.hidden = false; }
+      })
+      .catch(() => undefined);
+  });
+}
+
 if (typeof document !== "undefined") {
   const root = document.getElementById("stories");
   if (root) {
     initPageSearch({ storiesPage: true }); // 2026-12-15: the header search
     root.innerHTML = storiesHtml();
+    loadStoryPhotos();
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;
       if (b) play(b.closest(".story-frame"));

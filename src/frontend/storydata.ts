@@ -181,11 +181,17 @@ export interface ScriptStep {
 // headline: the Stories page's title for it (the embed examples keep their plain titles); script: its own tour
 export interface StoryGroup { id: string; question: string; blurb: string;
   stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[]; route?: StoryRoute;
-    full?: boolean }[] } // 2026-12-14: full: plays on the whole site (its tools), not the embed
+    full?: boolean; photo?: StoryPhoto }[] } // 2026-12-14: full: plays on the whole site (its tools), not the embed
+
+/** 2026-12-15: a photo beside a story on the Stories page: one photo of one GBIF record, chosen once so its credit
+ * stays the same; its licence is read from GBIF each time (photos.ts), and one that no longer allows showing it
+ * becomes a link. Never in embeds or preview pictures. */
+export interface StoryPhoto { occurrence: string; media?: number; caption?: string }
 
 export const STORY_GROUPS: StoryGroup[] = [
   { id: "where", question: "Where does it live?", blurb: "A fish in its home waters, and what those waters are like.", stories: [
     { id: "club-species", lede: "The lyretail killifish in the warm coastal forest of Gabon: a species of the month, placed on the map.",
+      photo: { occurrence: "6469796133", caption: "Aphyosemion australe from Gabon, photographed in 2026 (iNaturalist research-grade observation)." },
       reader: "The lyretail killifish, Aphyosemion australe, also sold as the Cape Lopez lyretail after the coast of Gabon where it was described, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each basin is coloured by its annual air temperature, and every basin with records is warm all year: the reason it needs a heated tank, told by the map rather than a care sheet. Click a dot for who found the fish there and when, or a basin for the other species that share its water." ,
       headline: "Why the lyretail killifish needs a warm tank",
       script: [
