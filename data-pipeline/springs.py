@@ -126,7 +126,9 @@ SOURCES = {
 
 def _get(url: str, data: Optional[bytes] = None, opener=urllib.request.urlopen, attempts: int = 4,
          timeout: int = 900, log=print, headers: Optional[Dict[str, str]] = None) -> bytes:
-    req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    # a header given as None is left out (2026-12-16: USGS requests send Python's default User-Agent, as USGS advised)
+    hdrs = {k: v for k, v in {"User-Agent": USER_AGENT, **(headers or {})}.items() if v is not None}
+    req = urllib.request.Request(url, data=data, headers=hdrs)
     for i in range(attempts):
         try:
             with opener(req, timeout=timeout) as r:
@@ -259,10 +261,11 @@ STATE_FIPS = ["01", "02", "04", "05", "06", "08", "09", "10", "11", "12", "13", 
               "40", "41", "42", "44", "45", "46", "47", "48", "49", "50", "51", "53", "54", "55", "56", "72", "78"]
 
 
-# 2026-12-16: USGS's web filter answers 403 to our usual User-Agent (a web address in brackets): from the owner's
-# Mac, curl's own User-Agent got 200 and "basinmap.org springs layer (https://basinmap.org)" 403, whatever the page
-# size. USGS requests carry a plain product token like curl's instead.
-USGS_USER_AGENT = "basinmap-springs/1.0"
+# 2026-12-16: USGS's web filter answers 403 to custom User-Agents: from the owner's Mac curl's own got 200, while
+# "basinmap.org springs layer (https://basinmap.org)" and "basinmap-springs/1.0" got 403. The USGS Water Data team
+# (WDFN, reply to the owner 2026-12-16) advised sending the client's default User-Agent, or none, with the API key.
+# So USGS requests send no User-Agent of our own: Python's urllib then sends its default.
+USGS_USER_AGENT: Optional[str] = None
 
 
 def _usgs_headers() -> Dict[str, str]:
@@ -551,12 +554,15 @@ def assign_basins(springs: Sequence[Sequence[Any]], paths_by_level: Dict[int, Li
 
 def build_doc(noaa: List[List[Any]], osm: List[List[Any]], basins: Dict[str, Dict[str, List[int]]],
               retrieved: str, usgs: Optional[List[List[Any]]] = None,
-              states: Optional[Dict[str, List[List[Any]]]] = None) -> Dict[str, Any]:
-    """Springs in the order noaa, usgs, state lists (fl, tx), osm; a source is listed only when it was fetched."""
+              states: Optional[Dict[str, List[List[Any]]]] = None,
+              retrieved_by: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    """Springs in the order noaa, usgs, state lists (fl, tx), osm; a source is listed only when it was fetched.
+    retrieved_by: a source's own date when its rows were kept from the previous file (its download failed)."""
     states = states or {}
     lists = {"noaa": noaa, "osm": osm, "usgs": usgs or [], **states}
     have = {"noaa", "osm"} | ({"usgs"} if usgs else set()) | {k for k, v in states.items() if v}
-    sources = {k: dict(v, retrieved=retrieved, count=len(lists[k])) for k, v in SOURCES.items() if k in have}
+    when = retrieved_by or {}
+    sources = {k: dict(v, retrieved=when.get(k, retrieved), count=len(lists[k])) for k, v in SOURCES.items() if k in have}
     springs = noaa + (usgs or []) + [r for k in ("fl", "tx") for r in states.get(k) or []] + osm
     return {"schema": SCHEMA, "generated": retrieved, "sources": sources, "springs": springs, "basins": basins}
 
@@ -585,6 +591,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--usgs", type=Path, default=None, help="fetch-usgs output (optional)")
     s.add_argument("--fl", type=Path, default=None, help="fetch-fl output (optional)")
     s.add_argument("--tx", type=Path, default=None, help="fetch-tx output (optional)")
+    s.add_argument("--previous", type=Path, default=None,
+                   help="the springs.json now published: a source whose download failed keeps its rows from it")
     s.add_argument("--hydrobasins", nargs="*", default=[], help="LEVEL:path to a hybas_*_levNN_v1c.zip")
     s.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
@@ -626,16 +634,34 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"{a.cmd[6:].upper()}: {len(rows)} springs")
         return 0
     noaa = parse_noaa(a.noaa.read_text(encoding="utf-8", errors="replace"))
-    # 2026-12-15: without the OSM file (every Overpass server down) the layer still builds from NOAA and USGS
-    osm = parse_osm(json.loads(a.osm.read_text(encoding="utf-8"))) if a.osm.exists() else []
-    if not a.osm.exists():
-        print("::warning::no OpenStreetMap hot springs this time (Overpass unreachable); run again later to add them")
-    usgs = usgs_rows(json.loads(a.usgs.read_text(encoding="utf-8"))) if a.usgs and a.usgs.exists() else None
+    # 2026-12-16: a source whose download failed this time keeps its rows (and their date) from the file now published;
+    # before, the layer was rebuilt without it (a run with Overpass down lost all 7,467 OpenStreetMap hot springs)
+    prev: Dict[str, Any] = {}
+    if a.previous and a.previous.exists() and a.previous.stat().st_size:
+        try:
+            prev = json.loads(a.previous.read_text(encoding="utf-8"))
+        except ValueError:
+            print("::warning::the published springs file could not be read; nothing is kept from it")
+    kept: Dict[str, str] = {}
+
+    def previous_rows(src: str) -> List[List[Any]]:
+        rows = [r for r in prev.get("springs") or [] if isinstance(r, list) and len(r) > 2 and r[2] == src]
+        if rows:
+            kept[src] = str((prev.get("sources") or {}).get(src, {}).get("retrieved") or prev.get("generated") or "")
+            print(f"::warning::{src}: download failed; kept {len(rows)} springs from the published file ({kept[src]})")
+        else:
+            print(f"::warning::{src}: download failed and the published file has none; the layer is built without them")
+        return rows
+
+    osm = parse_osm(json.loads(a.osm.read_text(encoding="utf-8"))) if a.osm.exists() else previous_rows("osm")
+    usgs = usgs_rows(json.loads(a.usgs.read_text(encoding="utf-8"))) if a.usgs and a.usgs.exists() else (previous_rows("usgs") or None)
     states: Dict[str, List[List[Any]]] = {}
     for key, path, parse in (("fl", a.fl, parse_fl), ("tx", a.tx, parse_tx)):
         if path and path.exists():  # 2026-12-16: a state list repeating a NOAA or USGS spring is left out
             states[key] = drop_near(parse(json.loads(path.read_text(encoding="utf-8"))), noaa + (usgs or []))
-    doc = build_doc(noaa, osm, {}, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), usgs, states)
+        elif path:
+            states[key] = previous_rows(key)
+    doc = build_doc(noaa, osm, {}, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), usgs, states, kept)
     basins = assign_basins(doc["springs"], _level_paths(a.hydrobasins))
     doc["basins"] = basins
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

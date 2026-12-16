@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -98,14 +99,24 @@ class Springs(unittest.TestCase):
         self.assertEqual(tried, ["https://a/api", "https://a/api", "https://overpass.kumi.systems/api"])
 
     def test_usgs_headers_plain_agent(self):
-        # 2026-12-16: USGS refuses the usual User-Agent; its requests carry a plain one, and the key when set
+        # 2026-12-16: USGS refuses custom User-Agents; as USGS advised, its requests send the client's default one
         import os
         old = os.environ.pop("USGS_API_KEY", None)
         try:
-            self.assertEqual(springs._usgs_headers(), {"User-Agent": "basinmap-springs/1.0"})
+            self.assertEqual(springs._usgs_headers(), {"User-Agent": None})
             os.environ["USGS_API_KEY"] = " k1 "
             self.assertEqual(springs._usgs_headers()["X-Api-Key"], "k1")
-            self.assertNotIn("(", springs._usgs_headers()["User-Agent"])
+            seen = {}
+            def op(req, timeout):
+                seen.update(req.header_items())
+                class R:
+                    def __enter__(self): return self
+                    def __exit__(self, *a): return False
+                    def read(self): return b"{}"
+                return R()
+            springs._get("https://x/y", opener=op, headers=springs._usgs_headers())
+            self.assertNotIn("User-agent", seen)  # urllib adds its own default when the request goes out
+            self.assertEqual(seen.get("X-api-key"), "k1")
         finally:
             os.environ.pop("USGS_API_KEY", None)
             if old is not None:
@@ -149,6 +160,32 @@ class Springs(unittest.TestCase):
         self.assertIn("returnDistinctValues=true", urls[0])
         with self.assertRaises(RuntimeError):
             springs.arcgis_rows("https://x/query", "a", getter=lambda u: {"error": {"code": 400}})
+
+    def test_build_keeps_previous_rows(self):
+        # 2026-12-16: a download that failed keeps that source's rows (and date) from the published file
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "noaa.tab").write_text("", encoding="utf-8")
+            (d / "fl.json").write_text(json.dumps([{"OBJECTID": 7, "SPRING_NAME": "SILVER GLEN SPRINGS", "COUNTY": "Marion",
+                                                  "MAGNITUDE": "1", "LAT_DD": 29.2458, "LON_DD": -81.6431}]), encoding="utf-8")
+            prev = {"schema": springs.SCHEMA, "generated": "2026-12-15",
+                    "sources": {"osm": {"retrieved": "2026-12-15"}, "tx": {"retrieved": "2026-12-14"}},
+                    "springs": [[1.0, 2.0, "osm", "A hot spring", 40.0, "osm:node/1"],
+                                [-97.77, 30.26, "tx", "Barton Springs", None, "tx:08155500", {"site": "08155500"}]]}
+            (d / "previous.json").write_text(json.dumps(prev), encoding="utf-8")
+            springs.main(["build", "--noaa", str(d / "noaa.tab"), "--osm", str(d / "missing-osm.json"),
+                          "--fl", str(d / "fl.json"), "--tx", str(d / "missing-tx.json"),
+                          "--previous", str(d / "previous.json"), "--out", str(d / "out.json")])
+            out = json.loads((d / "out.json").read_text(encoding="utf-8"))
+            self.assertEqual(sorted(r[2] for r in out["springs"]), ["fl", "osm", "tx"])
+            self.assertEqual(out["sources"]["osm"]["retrieved"], "2026-12-15")  # kept, with its own date
+            self.assertEqual(out["sources"]["tx"]["retrieved"], "2026-12-14")
+            self.assertNotEqual(out["sources"]["fl"]["retrieved"], "2026-12-15")  # fresh
+            (d / "previous.json").write_text("", encoding="utf-8")  # an empty download keeps nothing, and does not fail
+            springs.main(["build", "--noaa", str(d / "noaa.tab"), "--osm", str(d / "missing-osm.json"),
+                          "--previous", str(d / "previous.json"), "--out", str(d / "out2.json")])
+            self.assertEqual(json.loads((d / "out2.json").read_text(encoding="utf-8"))["springs"], [])
 
 if __name__ == "__main__":
     unittest.main()
