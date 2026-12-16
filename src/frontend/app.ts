@@ -2072,8 +2072,10 @@ async function ensureSpringLayers(): Promise<boolean> {
     map.addLayer({ id: "springs-dot", type: "circle", source: "springs",
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.6, 10, 6],
-        "circle-color": ["case", ["<", ["get", "t"], -100], "#fdba74", ["interpolate", ["linear"], ["get", "t"], 20, "#fdba74", 40, "#f97316", 70, "#b91c1c"]],
-        "circle-stroke-color": ["match", ["get", "src"], "usgs", "#1d4ed8", "#7c2d12"], // 2026-12-15: USGS measured in blue
+        // 2026-12-16 (owner): cold springs too, so a cool-to-warm scale; no temperature given: grey
+        "circle-color": ["case", ["<", ["get", "t"], -100], "#d6d3d1", ["interpolate", ["linear"], ["get", "t"],
+          6, "#1e40af", 12, "#60a5fa", 17, "#f1f5f9", 22, "#fdba74", 40, "#f97316", 70, "#b91c1c"]],
+        "circle-stroke-color": ["match", ["get", "src"], "usgs", "#0f766e", "#7c2d12"], // USGS measured: teal ring
         "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, "usgs", 2.2, 0.8],
       } }, before);
     map.addLayer({ id: "springs-label", type: "symbol", source: "springs", minzoom: 9,

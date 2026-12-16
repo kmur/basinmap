@@ -81,11 +81,11 @@ export function basinSprings(doc: SpringsDoc, levelKey: string, hybasId: string)
   return { count: ids.length, warmest };
 }
 
-/** "Thermal springs: 3 listed (warmest: Indian Hot Springs, 47 °C)"; "" when none. */
+/** "Springs: 3 listed, measured or mapped in this basin (warmest listed: Indian Hot Springs, 47 °C)"; "" when none. */
 export function basinSpringsLine(s: { count: number; warmest: SpringRow | null }, esc: (s: string) => string): string {
   if (!s.count) return "";
   const w = s.warmest ? ` (warmest listed: ${esc(s.warmest[3])}, ${esc(fmtT(s.warmest[4]))})` : "";
-  return `<strong>Warm and thermal springs:</strong> ${s.count} listed, measured or mapped in this basin${w}`;
+  return `<strong>Springs:</strong> ${s.count} listed, measured or mapped in this basin${w}`; // 2026-12-16: cold ones too
 }
 
 export function distanceKm(lon1: number, lat1: number, lon2: number, lat2: number): number {
@@ -107,10 +107,10 @@ export function nearestSpring(doc: SpringsDoc, lon: number, lat: number, maxKm =
   return best;
 }
 
-/** Record note: "Nearest listed thermal spring: X, 2.3 km (47 °C, NOAA ...)"; "" when none within reach. */
+/** Record note: "Nearest listed spring: X, 2.3 km (47 °C, NOAA ...)"; "" when none within reach. */
 export function nearSpringNote(hit: { row: SpringRow; km: number } | null, esc: (s: string) => string): string {
   if (!hit) return "";
   const t = fmtT(hit.row[4]);
   const km = hit.km < 1 ? "under 1 km" : `${hit.km.toFixed(1)} km`;
-  return `<strong>Nearest listed warm or thermal spring:</strong> ${esc(hit.row[3])}, ${esc(km)} away${t ? ` (${esc(t)})` : ""}, from ${esc(sourceLabel(hit.row[2]))}.`;
+  return `<strong>Nearest listed spring:</strong> ${esc(hit.row[3])}, ${esc(km)} away${t ? ` (${esc(t)})` : ""}, from ${esc(sourceLabel(hit.row[2]))}.`;
 }

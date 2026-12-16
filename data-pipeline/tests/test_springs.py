@@ -79,10 +79,11 @@ class Springs(unittest.TestCase):
         self.assertEqual(by["USGS-2"]["how"], "samples")
         self.assertAlmostEqual(by["USGS-2"]["median"], 22.6, places=1)
         rows = springs.usgs_rows(doc)
-        self.assertEqual(sorted(r[5] for r in rows), ["usgs:USGS-08155500", "usgs:USGS-2"])  # the 9 °C spring is left out
+        self.assertEqual(sorted(r[5] for r in rows), ["usgs:USGS-08155500", "usgs:USGS-1", "usgs:USGS-2"])  # 2026-12-16: cold springs too
+        self.assertEqual(sorted(r[5] for r in springs.usgs_rows(doc, 18.0)), ["usgs:USGS-08155500", "usgs:USGS-2"])
         self.assertEqual(next(r for r in rows if r[5] == "usgs:USGS-08155500")[3], "Barton Springs at Austin, TX")
         built = springs.build_doc([], [], {}, "2026-12-15", rows)
-        self.assertEqual(built["sources"]["usgs"]["count"], 2)
+        self.assertEqual(built["sources"]["usgs"]["count"], 3)
         self.assertNotIn("usgs", springs.build_doc([], [], {}, "2026-12-15")["sources"])
 
     def test_overpass_fallback(self):

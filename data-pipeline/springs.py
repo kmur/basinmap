@@ -96,8 +96,8 @@ SOURCES = {
         "title": "USGS spring sites with measured water temperature",
         "url": "https://waterdata.usgs.gov/",
         "licence": "Public domain (U.S. Geological Survey)",
-        "note": "Springs whose median measured water temperature is 18 °C or warmer: daily means where the spring has a "
-                "temperature sensor, else field samples.",
+        "note": "Every USGS spring site with a measured water temperature, cold and warm: the median of daily means where "
+                "the spring has a temperature sensor, else of field samples.",
     },
     "osm": {
         "title": "Hot springs in OpenStreetMap (natural=hot_spring)",
@@ -228,7 +228,7 @@ def parse_osm(doc: Dict[str, Any]) -> List[List[Any]]:
 
 USGS_OGC = "https://api.waterdata.usgs.gov/ogcapi/v0"
 USGS_SAMPLES = "https://api.waterdata.usgs.gov/samples-data/results/narrow"
-USGS_MIN_C = 18.0  # the warm springs: median measured water temperature at or above this
+USGS_MIN_C: Optional[float] = None  # 2026-12-16 (owner): every spring with a measured temperature, cold ones too (was 18 °C)
 USGS_DAILY_YEARS = 10
 STATE_FIPS = ["01", "02", "04", "05", "06", "08", "09", "10", "11", "12", "13", "15", "16", "17", "18", "19", "20", "21",
               "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39",
@@ -355,11 +355,12 @@ def sample_temperatures(state: str, getter=None) -> Dict[str, List[Tuple[str, fl
     return parse_samples_csv(getter(f"{USGS_SAMPLES}?{q}"))
 
 
-def usgs_rows(doc: Dict[str, Any], min_c: float = USGS_MIN_C) -> List[List[Any]]:
-    """Rows [lon, lat, "usgs", name, median °C, id, {cold, cold_month, n, from, to, how}] for the warm springs."""
+def usgs_rows(doc: Dict[str, Any], min_c: Optional[float] = USGS_MIN_C) -> List[List[Any]]:
+    """Rows [lon, lat, "usgs", name, median °C, id, {cold, cold_month, n, from, to, how}]: every spring with a measured
+    temperature, or only those at min_c or warmer when given."""
     out = []
     for s in doc.get("sites") or []:
-        if s.get("median") is None or s["median"] < min_c:
+        if s.get("median") is None or (min_c is not None and s["median"] < min_c):
             continue
         name = re.sub(r"\bSpgs?\b", "Springs", str(s.get("name") or "")).strip() or "USGS spring site"
         extra = {k: s.get(k) for k in ("cold", "cold_month", "n", "from", "to", "how")}
@@ -482,8 +483,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if not doc["sites"]:
             raise SystemExit("USGS: no spring with a water temperature came back; the service may have changed")
         a.out.write_text(json.dumps(doc), encoding="utf-8")
-        warm = usgs_rows(doc)
-        print(f"USGS: {len(doc['sites'])} springs with a measured temperature, {len(warm)} at {USGS_MIN_C:g} °C or warmer")
+        warm = usgs_rows(doc, 18.0)
+        print(f"USGS: {len(doc['sites'])} springs with a measured temperature, {len(warm)} of them at 18 °C or warmer")
         return 0
     noaa = parse_noaa(a.noaa.read_text(encoding="utf-8", errors="replace"))
     # 2026-12-15: without the OSM file (every Overpass server down) the layer still builds from NOAA and USGS

@@ -46,7 +46,7 @@ test("nearest spring within 5 km", () => {
   assert.equal(hit?.row[3], "Indian Hot Springs, TX");
   assert.ok(hit && hit.km < 5);
   assert.equal(nearestSpring(doc, -100, 30.8), null);
-  assert.match(nearSpringNote(hit, esc), /Nearest listed warm or thermal spring:.*km away \(47 °C\), from NOAA/);
+  assert.match(nearSpringNote(hit, esc), /Nearest listed spring:.*km away \(47 °C\), from NOAA/);
   assert.equal(nearSpringNote(null, esc), "");
 });
 
