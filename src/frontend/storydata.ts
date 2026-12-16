@@ -254,7 +254,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       headline: "Tilapias: native to Africa, escaped worldwide",
       script: [
         { say: "Tilapias are native to the rivers and lakes of Africa and the Middle East, and one of the world's most farmed fishes. Basins are coloured by cichlid records their publishers state as introduced." },
-        { at: [31.3, 27.5, 5], say: "The Nile: tilapia records on uncoloured basins, the native range." },
+        { at: [31.3, 27.5, 5], say: "The Nile: tilapia records on the palest basins, with few or no records stated as introduced: the native range." },
         { at: [-81.4, 27, 6], say: "Florida: escapes from farms and aquariums, in basins coloured by records stated as introduced, aquarium cichlids among them." },
         { at: [121.5, 13, 5.5], say: "The Philippines: one of many places in Asia where farmed tilapias have escaped." },
         { say: "Pale does not always mean native: many records do not say either way. Zoom to a region you know to see which basins they have reached." },

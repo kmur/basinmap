@@ -943,6 +943,23 @@ let demoSkips = 0;
 let demoBackRequested = false; // 2026-12-14: ‹ Back: the step before this one
 let demoMonthPlaying = false; // the tour is pressing Play on the months (paused with the tour)
 
+/** 2026-12-15: a How do I…? tour's caption is a bar along the bottom; the page above it (map, panels, drawers,
+ * dialogs) ends at the bar, so the caption covers none of the tools the tour opens. */
+let demoBarObserver: ResizeObserver | null = null;
+function setDemoBar(el: HTMLElement | null): void {
+  const set = () => {
+    const h = el && el.isConnected && document.body.classList.contains("demo-how") ? Math.ceil(el.getBoundingClientRect().height) : 0;
+    const was = document.documentElement.style.getPropertyValue("--demo-bar");
+    document.documentElement.style.setProperty("--demo-bar", `${h}px`);
+    if (was !== `${h}px` && state.mapInstance && state.usingMapLibre) { try { state.mapInstance.resize(); } catch (_e) { /* not ready */ } }
+  };
+  if (el && !demoBarObserver && typeof ResizeObserver !== "undefined") {
+    demoBarObserver = new ResizeObserver(set);
+    demoBarObserver.observe(el);
+  }
+  set();
+}
+
 function demoCaption(text: string, n: number, total: number, done: boolean): void {
   const el = demoBox();
   if (!el) return;
@@ -956,7 +973,8 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
     + `<span class="demo-text">${escapeHtml(text)}</span>`
     + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">✕</button>` : "");
   el.querySelector('[data-demo="replay"]')?.addEventListener("click", () => { window.location.href = demoReplayHref(); });
-  el.querySelector('[data-demo="close"]')?.addEventListener("click", () => el.remove());
+  if (document.body.classList.contains("demo-how")) setDemoBar(el); // 2026-12-15: the page ends above the bar
+  el.querySelector('[data-demo="close"]')?.addEventListener("click", () => { el.remove(); setDemoBar(null); });
   el.querySelector('[data-demo="stop"]')?.addEventListener("click", () => { demoPaused = false; stopPlayback(); stopDemo("Demo stopped: the map is yours."); });
   el.querySelector('[data-demo="next"]')?.addEventListener("click", () => { demoSkips++; });
   el.querySelector('[data-demo="back"]')?.addEventListener("click", () => { demoBackRequested = true; demoSkips++; });
@@ -1439,7 +1457,9 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   // 2026-12-14: a story with its own script plays that instead (storydata.ts ScriptStep)
   const steps = script.length
     ? [...script.map((sc) => ({ id: "script" as const, caption: sc.find ? sc.otherwise || "" : sc.say, ms: scriptStepMs(sc.say, sc.ms, sc.play) })),
-      { id: "end" as const, ms: 0, caption: "Your turn: zoom, click dots and basins, and try the Layers button." }]
+      { id: "end" as const, ms: 0, caption: script.some((s) => Boolean(s.ui && s.ui.length))
+        ? "Your turn: the tool is still open. Try it with your own choices, or close it to explore the map." // 2026-12-15
+        : "Your turn: zoom, click dots and basins, and try the Layers button." }]
     : generic;
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
@@ -1629,6 +1649,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   };
   // 2026-12-14: How do I…? tours use the site's tools: the caption sits above their drawers and dialogs
   document.body.classList.toggle("demo-how", script.some((s) => Boolean(s.ui && s.ui.length)));
+  setDemoBar(getEl("demo-caption"));
   try {
     const recordsAt = steps.findIndex((x) => x.id === "records");
     for (let i = 0; i < steps.length; i++) {
@@ -10680,7 +10701,7 @@ async function bootstrap(): Promise<void> {
   // panel starts hidden and the page hears when the map has drawn, as it does from an embed
   const framedTour = !embedMode && window.parent !== window && new URLSearchParams(location.search).get("demo") === "story";
   if (!embedMode) setupPanels(() => { if (state.mapInstance && state.usingMapLibre) state.mapInstance.resize(); },
-    framedTour ? { hideLeft: true, remember: false } : {});
+    framedTour ? { hideLeft: true, hideRight: true, onePanel: true, remember: false } : {});
   if (framedTour) revealEmbedWhenDrawn();
   bindControls();
   bindStage10Controls();

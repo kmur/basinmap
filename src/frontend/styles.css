@@ -1647,9 +1647,15 @@ body.embed { --ctrl-col: 2.9rem; }
 
 /* 2026-12-14: How do I…? tours. The caption sits above the tools' drawers and dialogs (fixed, bottom left), and each
    element the tour presses is outlined first. */
-body.demo-how .demo-caption { position: fixed; top: auto; bottom: 1rem; left: 1rem; right: auto; transform: none;
-  width: min(520px, calc(100vw - 2rem)); z-index: 95; }
-@media (max-width: 700px) { body.demo-how .demo-caption { left: 0.5rem; width: calc(100vw - 1rem); bottom: 0.5rem; } }
+/* 2026-12-15: the caption is a bar along the bottom of the window, and the page above it ends at the bar (--demo-bar,
+   its height, set by setDemoBar), so it covers none of the tools, drawers and dialogs the tour opens */
+body.demo-how .demo-caption { position: fixed; top: auto; bottom: 0; left: 0; right: 0; transform: none;
+  width: auto; max-width: none; border-radius: 0; z-index: 95; padding: 0.5rem 1rem; justify-content: center; }
+body.demo-how .demo-caption:not(.demo-done) .demo-text { flex: 0 1 60rem; }
+body.demo-how .app-shell { height: calc(100vh - var(--demo-bar, 0px)); height: calc(100dvh - var(--demo-bar, 0px)); }
+body.demo-how .drawer, body.demo-how .report-drawer { bottom: var(--demo-bar, 0px); height: auto; }
+body.demo-how .modal { bottom: var(--demo-bar, 0px); }
+body.demo-how .checklist-card { max-height: 100%; }
 .demo-press { outline: 3px solid #f59e0b !important; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35) !important;
   transition: outline-color 0.2s; }
 
@@ -1764,3 +1770,9 @@ body.embed .gsearch, body.embed .gsearch-btn { display: none !important; }
 body .maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Ctext x='14.5' y='5.9' font-family='Arial,Helvetica,sans-serif' font-size='6.4' font-weight='700' text-anchor='middle' fill='%23c62828'%3EN%3C/text%3E%3Cpath d='M14.5 6.9 L19 14.5 L10 14.5Z' fill='%23d32f2f'/%3E%3Cpath d='M10 14.5 L19 14.5 L14.5 22.1Z' fill='%23263238'/%3E%3C/svg%3E");
 }
+
+/* 2026-12-15: Gemini review of the stories: a key's names never shrink to a letter; preview pictures leave out the key's
+   hint (the scale bar cut it off); long record identifiers and licence links wrap in a narrow details panel */
+.hud-dotkey .mk-name { min-width: 6.5rem; }
+body.embed-preview .hud-dotkey .mk-note { display: none; }
+#occurrence-details code, #occurrence-details div { overflow-wrap: anywhere; }
