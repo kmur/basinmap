@@ -208,7 +208,7 @@ does not change). Labels stay factual: what was listed, measured or reported, ne
 1. **Hydrothermal springs (built 2026-12-15).** NOAA 1980 Thermal Springs List for the United States (PANGAEA,
    CC BY 4.0) and OpenStreetMap hot springs (ODbL), kept apart. `data-pipeline/springs.py`, workflow "Build
    thermal springs", front end `springs.ts`. Run on staging, check, then production with source=staging.
-2. **Springs with measured water temperature (US; next).** USGS spring sites with logged water temperature
+2. **Springs with measured water temperature (US; built 2026-12-15, a third source in the same file).** USGS spring sites with logged water temperature
    (public domain): the median and coldest recorded month, as a third source in the same file. Fills the gap the
    NOAA list leaves: Barton, San Marcos and Comal (Edwards Aquifer, Texas) and the Floridan Aquifer springs
    (Blue Spring, Silver, Wekiwa, Alexander, Juniper, Salt) are not in it. Confirm USGS's current water-data API

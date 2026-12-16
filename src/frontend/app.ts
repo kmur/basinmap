@@ -2070,8 +2070,8 @@ async function ensureSpringLayers(): Promise<boolean> {
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.6, 10, 6],
         "circle-color": ["case", ["<", ["get", "t"], -100], "#fdba74", ["interpolate", ["linear"], ["get", "t"], 20, "#fdba74", 40, "#f97316", 70, "#b91c1c"]],
-        "circle-stroke-color": "#7c2d12",
-        "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, 0.8],
+        "circle-stroke-color": ["match", ["get", "src"], "usgs", "#1d4ed8", "#7c2d12"], // 2026-12-15: USGS measured in blue
+        "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, "usgs", 2.2, 0.8],
       } }, before);
     map.addLayer({ id: "springs-label", type: "symbol", source: "springs", minzoom: 9,
       layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "text-offset": [0, 1.1], "text-anchor": "top", "text-max-width": 9 },

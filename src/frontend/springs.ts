@@ -3,7 +3,9 @@
 // PANGAEA, CC BY 4.0) and OpenStreetMap hot springs (ODbL). Pure functions, unit-tested in tests/springs.test.mts.
 // Labels stay factual: a listed or mapped spring and its stated temperature, never a claim about fish.
 
-export type SpringRow = [number, number, string, string, number | null, string];
+export type SpringRow = [number, number, string, string, number | null, string, UsgsExtra?];
+/** 2026-12-15: USGS rows carry how the temperature was measured: coldest calendar month's mean, count, years. */
+export interface UsgsExtra { cold?: number | null; cold_month?: number | null; n?: number; from?: number | null; to?: number | null; how?: string }
 
 export interface SpringsDoc {
   schema: string;
@@ -14,7 +16,7 @@ export interface SpringsDoc {
 
 export const SPRINGS_SCHEMA = "basinmap-springs/1";
 export const SPRING_NEAR_KM = 5;
-export const SPRINGS_ATTRIBUTION = "Thermal springs: NOAA 1980 list via PANGAEA (CC BY 4.0); © OpenStreetMap contributors (ODbL)";
+export const SPRINGS_ATTRIBUTION = "Springs: NOAA 1980 list via PANGAEA (CC BY 4.0); USGS (public domain); © OpenStreetMap contributors (ODbL)";
 
 export function validSprings(d: any): SpringsDoc | null {
   return d && d.schema === SPRINGS_SCHEMA && Array.isArray(d.springs) && d.sources && typeof d.sources === "object" ? d as SpringsDoc : null;
@@ -33,7 +35,8 @@ export function springsGeojson(doc: SpringsDoc): any {
 }
 
 export function sourceLabel(src: string): string {
-  return src === "noaa" ? "NOAA thermal springs list (1980)" : src === "osm" ? "OpenStreetMap" : src;
+  return src === "noaa" ? "NOAA thermal springs list (1980)" : src === "osm" ? "OpenStreetMap"
+    : src === "usgs" ? "USGS water data, measured" : src;
 }
 
 function fmtT(t: number | null | undefined): string {
@@ -41,11 +44,28 @@ function fmtT(t: number | null | undefined): string {
 }
 
 /** Popup text for one spring. */
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** 2026-12-15: "median 21.9 °C over 3,640 daily means, 2016–2026; coldest month January, 20.6 °C". */
+export function usgsTempText(row: SpringRow): string {
+  const x = row[6] || {};
+  const t = typeof row[4] === "number" ? `${(row[4] as number).toFixed(1)} °C` : "";
+  if (!t) return "no temperature given";
+  const n = typeof x.n === "number" ? x.n.toLocaleString("en-US") : "";
+  const what = x.how === "daily" ? `${n} daily means` : `${n} field ${x.n === 1 ? "measurement" : "measurements"}`;
+  const years = x.from && x.to ? (x.from === x.to ? `, ${x.from}` : `, ${x.from}–${x.to}`) : "";
+  const cold = typeof x.cold === "number" && x.cold_month ? `; coldest month ${MONTHS[x.cold_month - 1] || ""}, ${x.cold.toFixed(1)} °C` : "";
+  return `median ${t} over ${what}${years}${cold}`;
+}
+
 export function springPopupHtml(row: SpringRow, esc: (s: string) => string): string {
   const t = fmtT(row[4]);
-  const temp = t ? (row[2] === "noaa" ? `${t}, as listed in 1980` : `${t}, as mapped`) : "no temperature given";
+  const temp = row[2] === "usgs" ? usgsTempText(row)
+    : t ? (row[2] === "noaa" ? `${t}, as listed in 1980` : `${t}, as mapped`) : "no temperature given";
   const link = row[2] === "osm" && /^osm:(node|way|relation)\/\d+$/.test(row[5])
-    ? ` · <a href="https://www.openstreetmap.org/${esc(row[5].slice(4))}" target="_blank" rel="noopener noreferrer">OSM</a>` : "";
+    ? ` · <a href="https://www.openstreetmap.org/${esc(row[5].slice(4))}" target="_blank" rel="noopener noreferrer">OSM</a>`
+    : row[2] === "usgs" && /^usgs:USGS-\d+$/.test(row[5])
+      ? ` · <a href="https://waterdata.usgs.gov/monitoring-location/${esc(row[5].slice(5))}/" target="_blank" rel="noopener noreferrer">USGS site</a>` : "";
   return `<strong>${esc(row[3])}</strong><br><span class="muted-note">${esc(temp)}<br>${esc(sourceLabel(row[2]))}${link}</span>`;
 }
 
@@ -65,7 +85,7 @@ export function basinSprings(doc: SpringsDoc, levelKey: string, hybasId: string)
 export function basinSpringsLine(s: { count: number; warmest: SpringRow | null }, esc: (s: string) => string): string {
   if (!s.count) return "";
   const w = s.warmest ? ` (warmest listed: ${esc(s.warmest[3])}, ${esc(fmtT(s.warmest[4]))})` : "";
-  return `<strong>Thermal springs:</strong> ${s.count} listed or mapped in this basin${w}`;
+  return `<strong>Warm and thermal springs:</strong> ${s.count} listed, measured or mapped in this basin${w}`;
 }
 
 export function distanceKm(lon1: number, lat1: number, lon2: number, lat2: number): number {
@@ -92,5 +112,5 @@ export function nearSpringNote(hit: { row: SpringRow; km: number } | null, esc: 
   if (!hit) return "";
   const t = fmtT(hit.row[4]);
   const km = hit.km < 1 ? "under 1 km" : `${hit.km.toFixed(1)} km`;
-  return `<strong>Nearest listed thermal spring:</strong> ${esc(hit.row[3])}, ${esc(km)} away${t ? ` (${esc(t)})` : ""}, from ${esc(sourceLabel(hit.row[2]))}.`;
+  return `<strong>Nearest listed warm or thermal spring:</strong> ${esc(hit.row[3])}, ${esc(km)} away${t ? ` (${esc(t)})` : ""}, from ${esc(sourceLabel(hit.row[2]))}.`;
 }

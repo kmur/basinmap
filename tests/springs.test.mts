@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings } from "../src/frontend/springs.ts";
+import { usgsTempText, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings } from "../src/frontend/springs.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const doc: any = {
@@ -37,7 +37,7 @@ test("basin line: count and warmest", () => {
   const s = basinSprings(doc, "6", "7060");
   assert.equal(s.count, 2);
   assert.equal(s.warmest?.[3], "Indian Hot Springs, TX");
-  assert.match(basinSpringsLine(s, esc), /2 listed or mapped.*47 °C/);
+  assert.match(basinSpringsLine(s, esc), /2 listed, measured or mapped.*47 °C/);
   assert.equal(basinSpringsLine(basinSprings(doc, "08", "7060"), esc), "");
 });
 
@@ -46,6 +46,16 @@ test("nearest spring within 5 km", () => {
   assert.equal(hit?.row[3], "Indian Hot Springs, TX");
   assert.ok(hit && hit.km < 5);
   assert.equal(nearestSpring(doc, -100, 30.8), null);
-  assert.match(nearSpringNote(hit, esc), /Nearest listed thermal spring:.*km away \(47 °C\), from NOAA/);
+  assert.match(nearSpringNote(hit, esc), /Nearest listed warm or thermal spring:.*km away \(47 °C\), from NOAA/);
   assert.equal(nearSpringNote(null, esc), "");
+});
+
+test("USGS measured springs: how the temperature was measured, and a link to the site", () => {
+  const row: any = [-97.77, 30.26, "usgs", "Barton Springs at Austin, TX", 21.9, "usgs:USGS-08155500", { cold: 20.6, cold_month: 1, n: 3640, from: 2016, to: 2026, how: "daily" }];
+  assert.equal(usgsTempText(row), "median 21.9 °C over 3,640 daily means, 2016–2026; coldest month January, 20.6 °C");
+  const h = springPopupHtml(row, esc);
+  assert.match(h, /waterdata\.usgs\.gov\/monitoring-location\/USGS-08155500\//);
+  assert.match(h, /USGS water data, measured/);
+  const one: any = [-81, 28, "usgs", "X", 22, "usgs:USGS-1", { n: 1, from: 1990, to: 1990, how: "samples" }];
+  assert.equal(usgsTempText(one), "median 22.0 °C over 1 field measurement, 1990");
 });

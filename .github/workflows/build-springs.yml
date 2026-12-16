@@ -73,6 +73,13 @@ jobs:
           python3 data-pipeline/springs.py fetch-noaa --out "$WORK/springs/noaa.tab"
           python3 data-pipeline/springs.py fetch-osm --out "$WORK/springs/osm.json"
 
+      - name: Fetch USGS springs with measured water temperature
+        if: ${{ inputs.source != 'staging' }}
+        continue-on-error: true  # the layer still builds from NOAA and OSM if the USGS service is down
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}  # optional: a higher rate limit
+        run: python3 data-pipeline/springs.py fetch-usgs --out "$WORK/springs/usgs.json"
+
       - name: Fetch HydroBASINS (all regions, levels 6 and 8)
         if: ${{ inputs.source != 'staging' }}
         run: |
@@ -85,6 +92,7 @@ jobs:
         if: ${{ inputs.source != 'staging' }}
         run: |
           python3 data-pipeline/springs.py build --noaa "$WORK/springs/noaa.tab" --osm "$WORK/springs/osm.json" \
+            --usgs "$WORK/springs/usgs.json" \
             --hydrobasins $(for f in "$WORK"/hydrobasins/hybas_*_lev06_v1c.zip; do echo "6:$f"; done) \
                           $(for f in "$WORK"/hydrobasins/hybas_*_lev08_v1c.zip; do echo "8:$f"; done) \
             --out "$WORK/springs/springs.json"
@@ -103,5 +111,5 @@ jobs:
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
           {
             echo "### Thermal springs uploaded to ${BUCKET}/releases/springs/springs.json"
-            python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));s=d["sources"];print("- NOAA 1980 list: %d springs\n- OpenStreetMap hot springs: %d\n- %s" % (s["noaa"]["count"], s["osm"]["count"], ", ".join("level %s: %d basins with springs" % (k, len(v)) for k, v in d["basins"].items())))' "$WORK/springs/springs.json"
+            python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));s=d["sources"];print("- NOAA 1980 list: %d springs\n- USGS measured, 18 °C or warmer: %d\n- OpenStreetMap hot springs: %d\n- %s" % (s["noaa"]["count"], s.get("usgs", {}).get("count", 0), s["osm"]["count"], ", ".join("level %s: %d basins with springs" % (k, len(v)) for k, v in d["basins"].items())))' "$WORK/springs/springs.json"
           } >> "$GITHUB_STEP_SUMMARY"

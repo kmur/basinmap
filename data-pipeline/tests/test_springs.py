@@ -54,6 +54,37 @@ class Springs(unittest.TestCase):
         self.assertEqual(doc["schema"], "basinmap-springs/1")
         self.assertEqual(doc["sources"]["noaa"]["count"], 3)
 
+    def test_usgs(self):
+        pages = {
+            "loc": {"features": [
+                {"id": "USGS-08155500", "properties": {"monitoring_location_name": "Barton Spgs at Austin, TX"}, "geometry": {"coordinates": [-97.77, 30.26]}},
+                {"id": "USGS-1", "properties": {"monitoring_location_name": "Cold Spg"}, "geometry": {"coordinates": [-110, 40]}},
+                {"id": "USGS-2", "properties": {"monitoring_location_name": "Blue Spg nr Orange City, FL"}, "geometry": {"coordinates": [-81.34, 28.94]}}],
+                "links": []},
+            "ts": {"features": [{"id": "ts1", "properties": {"monitoring_location_id": "USGS-08155500"}},
+                                {"id": "ts9", "properties": {"monitoring_location_id": "USGS-river"}}], "links": []},
+            "daily": {"features": [{"properties": {"time": "2020-01-15", "value": "20.5"}},
+                                   {"properties": {"time": "2020-07-15", "value": "21.9"}},
+                                   {"properties": {"time": "2021-01-15", "value": "20.7"}}], "links": []},
+        }
+        def gj(url):
+            return pages["loc" if "monitoring-locations" in url else "ts" if "time-series" in url else "daily"]
+        csv_text = "Location_Identifier,Activity_StartDate,Result_Measure,Result_MeasureUnit\n" \
+                   "USGS-2,2019-02-01,72,deg F\nUSGS-2,2019-08-01,23,deg C\nUSGS-1,2019-08-01,9,deg C\nUSGS-08155500,2019-01-01,5,deg C\n"
+        doc = springs.fetch_usgs(log=lambda *_: None, getter_json=gj, getter_text=lambda u: csv_text, states=["12"])
+        by = {s["id"]: s for s in doc["sites"]}
+        self.assertEqual(by["USGS-08155500"]["how"], "daily")  # the daily series wins over samples
+        self.assertEqual(by["USGS-08155500"]["median"], 20.7)
+        self.assertEqual(by["USGS-08155500"]["cold_month"], 1)
+        self.assertEqual(by["USGS-2"]["how"], "samples")
+        self.assertAlmostEqual(by["USGS-2"]["median"], 22.6, places=1)
+        rows = springs.usgs_rows(doc)
+        self.assertEqual(sorted(r[5] for r in rows), ["usgs:USGS-08155500", "usgs:USGS-2"])  # the 9 °C spring is left out
+        self.assertEqual(next(r for r in rows if r[5] == "usgs:USGS-08155500")[3], "Barton Springs at Austin, TX")
+        built = springs.build_doc([], [], {}, "2026-12-15", rows)
+        self.assertEqual(built["sources"]["usgs"]["count"], 2)
+        self.assertNotIn("usgs", springs.build_doc([], [], {}, "2026-12-15")["sources"])
+
 
 if __name__ == "__main__":
     unittest.main()

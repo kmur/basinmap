@@ -54,6 +54,13 @@ SOURCES = {
         "licence": "CC BY 4.0 (PANGAEA)",
         "note": "Springs listed at 20 °C or warmer; temperatures as listed in 1980.",
     },
+    "usgs": {
+        "title": "USGS spring sites with measured water temperature",
+        "url": "https://waterdata.usgs.gov/",
+        "licence": "Public domain (U.S. Geological Survey)",
+        "note": "Springs whose median measured water temperature is 18 °C or warmer: daily means where the spring has a "
+                "temperature sensor, else field samples.",
+    },
     "osm": {
         "title": "Hot springs in OpenStreetMap (natural=hot_spring)",
         "url": "https://www.openstreetmap.org/copyright",
@@ -64,8 +71,8 @@ SOURCES = {
 
 
 def _get(url: str, data: Optional[bytes] = None, opener=urllib.request.urlopen, attempts: int = 4,
-         timeout: int = 900, log=print) -> bytes:
-    req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})
+         timeout: int = 900, log=print, headers: Optional[Dict[str, str]] = None) -> bytes:
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, **(headers or {})})
     for i in range(attempts):
         try:
             with opener(req, timeout=timeout) as r:
@@ -174,6 +181,186 @@ def parse_osm(doc: Dict[str, Any]) -> List[List[Any]]:
     return out
 
 
+
+# --- USGS spring sites with measured water temperature (2026-12-15) ----------------------------------------------
+# Water Data APIs (api.waterdata.usgs.gov; the legacy NWIS services are being retired): spring monitoring locations
+# (site_type_code SP), daily mean water temperature (parameter 00010, statistic 00003) where a spring has a sensor,
+# else discrete field samples ("Temperature, water") from the samples-data API. An API key in USGS_API_KEY raises the
+# rate limit; without one the fetch is slower but works.
+
+USGS_OGC = "https://api.waterdata.usgs.gov/ogcapi/v0"
+USGS_SAMPLES = "https://api.waterdata.usgs.gov/samples-data/results/narrow"
+USGS_MIN_C = 18.0  # the warm springs: median measured water temperature at or above this
+USGS_DAILY_YEARS = 10
+STATE_FIPS = ["01", "02", "04", "05", "06", "08", "09", "10", "11", "12", "13", "15", "16", "17", "18", "19", "20", "21",
+              "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39",
+              "40", "41", "42", "44", "45", "46", "47", "48", "49", "50", "51", "53", "54", "55", "56", "72", "78"]
+
+
+def _usgs_headers() -> Dict[str, str]:
+    import os
+    key = os.environ.get("USGS_API_KEY", "").strip()
+    return {"X-Api-Key": key} if key else {}
+
+
+def _ogc_pages(url: str, getter=None, log=print, max_pages: int = 200) -> Iterable[Dict[str, Any]]:
+    """Every feature of an OGC API items query, following rel=next."""
+    getter = getter or (lambda u: json.loads(_get(u, headers=_usgs_headers(), timeout=300)))
+    n = 0
+    while url and n < max_pages:
+        doc = getter(url)
+        for f in doc.get("features") or []:
+            yield f
+        url = next((l.get("href") for l in doc.get("links") or [] if l.get("rel") == "next"), "")
+        n += 1
+
+
+# Springs that USGS files as stream sites (a gauge at the spring's outflow): named springs, added by id.
+EXTRA_SPRING_IDS = ["USGS-08170000"]  # San Marcos Springs at San Marcos, Texas
+
+
+def spring_locations(getter=None, log=print) -> Dict[str, Dict[str, Any]]:
+    """{monitoring_location_id: {name, lon, lat}} for every USGS spring site (and EXTRA_SPRING_IDS)."""
+    out: Dict[str, Dict[str, Any]] = {}
+    url = f"{USGS_OGC}/collections/monitoring-locations/items?site_type_code=SP&limit=10000&f=json" \
+          "&properties=monitoring_location_name"
+    extra = f"{USGS_OGC}/collections/monitoring-locations/items?id={','.join(EXTRA_SPRING_IDS)}&f=json" \
+            "&properties=monitoring_location_name"
+    for f in [*_ogc_pages(url, getter, log), *_ogc_pages(extra, getter, log)]:
+        g = f.get("geometry") or {}
+        c = g.get("coordinates") or []
+        if len(c) < 2 or _num(c[0]) is None or _num(c[1]) is None:
+            continue
+        out[str(f.get("id"))] = {"name": str((f.get("properties") or {}).get("monitoring_location_name") or ""),
+                                 "lon": float(c[0]), "lat": float(c[1])}
+    return out
+
+
+def temperature_series(springs: Dict[str, Any], getter=None, log=print) -> Dict[str, str]:
+    """{monitoring_location_id: time_series_id} for springs with a daily mean water temperature series."""
+    url = f"{USGS_OGC}/collections/time-series-metadata/items?parameter_code=00010&statistic_id=00003&limit=10000&f=json" \
+          "&properties=monitoring_location_id"
+    out: Dict[str, str] = {}
+    for f in _ogc_pages(url, getter, log):
+        mid = str((f.get("properties") or {}).get("monitoring_location_id") or "")
+        if mid in springs and mid not in out:
+            out[mid] = str(f.get("id"))
+    return out
+
+
+def summarise(values: Sequence[Tuple[str, float]]) -> Optional[Dict[str, Any]]:
+    """Median, the coldest calendar month's mean, count and years of (YYYY-MM-DD, °C) values; None when empty."""
+    vals = [(d, v) for d, v in values if d and v is not None and -5 <= v <= 110]
+    if not vals:
+        return None
+    xs = sorted(v for _, v in vals)
+    mid = len(xs) // 2
+    median = xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
+    by_month: Dict[int, List[float]] = {}
+    for d, v in vals:
+        try:
+            by_month.setdefault(int(d[5:7]), []).append(v)
+        except ValueError:
+            continue
+    cold = min(((sum(v) / len(v), m) for m, v in by_month.items()), default=(None, None))
+    years = sorted(int(d[:4]) for d, _ in vals if d[:4].isdigit())
+    return {"median": round(median, 1), "cold": round(cold[0], 1) if cold[0] is not None else None,
+            "cold_month": cold[1], "n": len(vals), "from": years[0] if years else None, "to": years[-1] if years else None}
+
+
+def daily_values(mid: str, getter=None, since_year: Optional[int] = None) -> List[Tuple[str, float]]:
+    since = since_year or (dt.date.today().year - USGS_DAILY_YEARS)
+    url = (f"{USGS_OGC}/collections/daily/items?monitoring_location_id={urllib.parse.quote(mid)}&parameter_code=00010"
+           f"&statistic_id=00003&time={since}-01-01T00:00:00Z/..&limit=10000&f=json&properties=time,value")
+    out = []
+    for f in _ogc_pages(url, getter):
+        p = f.get("properties") or {}
+        v = _num(p.get("value"))
+        if v is not None:
+            out.append((str(p.get("time") or "")[:10], v))
+    return out
+
+
+def parse_samples_csv(text: str) -> Dict[str, List[Tuple[str, float]]]:
+    """{monitoring_location_id: [(date, °C)]} from a samples-data narrow CSV (°F converted; other units skipped)."""
+    import csv
+    import io
+    rows = list(csv.DictReader(io.StringIO(text)))
+    if not rows:
+        return {}
+    cols = list(rows[0].keys())
+    pick = lambda *names: next((c for n in names for c in cols if c == n), next((c for n in names for c in cols if c.startswith(n)), None))
+    c_id = pick("Location_Identifier", "MonitoringLocationIdentifier")
+    c_date = pick("Activity_StartDate", "ActivityStartDate")
+    c_val = next((c for c in cols if c == "Result_Measure"), None) or pick("ResultMeasureValue", "Result_Measure")
+    c_unit = pick("Result_MeasureUnit", "ResultMeasure/MeasureUnitCode")
+    if not (c_id and c_date and c_val):
+        raise ValueError(f"samples CSV: unexpected columns {cols[:12]}")
+    out: Dict[str, List[Tuple[str, float]]] = {}
+    for r in rows:
+        v = _num(r.get(c_val))
+        if v is None:
+            continue
+        unit = (r.get(c_unit) or "deg C").lower() if c_unit else "deg c"
+        if "f" in unit.replace("deg", "").strip() and "c" not in unit.replace("deg", "").strip():
+            v = (v - 32) * 5 / 9
+        elif "c" not in unit:
+            continue
+        out.setdefault(str(r.get(c_id) or ""), []).append((str(r.get(c_date) or "")[:10], round(v, 2)))
+    return out
+
+
+def sample_temperatures(state: str, getter=None) -> Dict[str, List[Tuple[str, float]]]:
+    getter = getter or (lambda u: _get(u, headers=_usgs_headers(), timeout=600).decode("utf-8", "replace"))
+    q = urllib.parse.urlencode({"mimeType": "text/csv", "siteTypeCode": "SP", "stateFips": f"US:{state}",
+                                "characteristicUserSupplied": "Temperature, water"})
+    return parse_samples_csv(getter(f"{USGS_SAMPLES}?{q}"))
+
+
+def usgs_rows(doc: Dict[str, Any], min_c: float = USGS_MIN_C) -> List[List[Any]]:
+    """Rows [lon, lat, "usgs", name, median °C, id, {cold, cold_month, n, from, to, how}] for the warm springs."""
+    out = []
+    for s in doc.get("sites") or []:
+        if s.get("median") is None or s["median"] < min_c:
+            continue
+        name = re.sub(r"\bSpgs?\b", "Springs", str(s.get("name") or "")).strip() or "USGS spring site"
+        extra = {k: s.get(k) for k in ("cold", "cold_month", "n", "from", "to", "how")}
+        out.append([round(s["lon"], 4), round(s["lat"], 4), "usgs", name, s["median"], f"usgs:{s['id']}", extra])
+    return out
+
+
+def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[str] = STATE_FIPS) -> Dict[str, Any]:
+    springs = spring_locations(getter_json, log)
+    log(f"USGS: {len(springs)} spring sites")
+    sites: Dict[str, Dict[str, Any]] = {}
+    series = temperature_series(springs, getter_json, log)
+    log(f"USGS: {len(series)} springs with daily water temperature")
+    for i, mid in enumerate(sorted(series)):
+        try:
+            summ = summarise(daily_values(mid, getter_json))
+        except Exception as e:
+            log(f"  {mid}: daily values failed ({e}); skipped")
+            continue
+        if summ:
+            sites[mid] = dict(springs[mid], id=mid, how="daily", **summ)
+    for st in states:
+        try:
+            got = sample_temperatures(st, getter_text)
+        except Exception as e:
+            log(f"  state {st}: samples failed ({e}); skipped")
+            continue
+        added = 0
+        for mid, vals in got.items():
+            if mid in sites or mid not in springs:
+                continue
+            summ = summarise(vals)
+            if summ:
+                sites[mid] = dict(springs[mid], id=mid, how="samples", **summ)
+                added += 1
+        log(f"  state {st}: {added} springs with field samples")
+    return {"schema": "basinmap-usgs-springs/1", "fetched": dt.date.today().isoformat(), "spring_sites": len(springs),
+            "sites": sorted(sites.values(), key=lambda s: s["id"])}
+
 # --- basins --------------------------------------------------------------------------------------------
 
 def assign_basins(springs: Sequence[Sequence[Any]], paths_by_level: Dict[int, List[Path]],
@@ -205,9 +392,11 @@ def assign_basins(springs: Sequence[Sequence[Any]], paths_by_level: Dict[int, Li
 
 
 def build_doc(noaa: List[List[Any]], osm: List[List[Any]], basins: Dict[str, Dict[str, List[int]]],
-              retrieved: str) -> Dict[str, Any]:
-    sources = {k: dict(v, retrieved=retrieved, count=len(noaa if k == "noaa" else osm)) for k, v in SOURCES.items()}
-    return {"schema": SCHEMA, "generated": retrieved, "sources": sources, "springs": noaa + osm, "basins": basins}
+              retrieved: str, usgs: Optional[List[List[Any]]] = None) -> Dict[str, Any]:
+    lists = {"noaa": noaa, "osm": osm, "usgs": usgs or []}
+    sources = {k: dict(v, retrieved=retrieved, count=len(lists[k])) for k, v in SOURCES.items() if k != "usgs" or usgs}
+    return {"schema": SCHEMA, "generated": retrieved, "sources": sources, "springs": noaa + (usgs or []) + osm,
+            "basins": basins}
 
 
 def _level_paths(specs: Iterable[str]) -> Dict[int, List[Path]]:
@@ -225,9 +414,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("fetch-noaa"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("fetch-osm"); s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("fetch-usgs"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("build")
     s.add_argument("--noaa", type=Path, required=True)
     s.add_argument("--osm", type=Path, required=True)
+    s.add_argument("--usgs", type=Path, default=None, help="fetch-usgs output (optional)")
     s.add_argument("--hydrobasins", nargs="*", default=[], help="LEVEL:path to a hybas_*_levNN_v1c.zip")
     s.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
@@ -248,13 +439,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         a.out.write_bytes(body)
         print(f"OSM: {len(rows)} hot springs")
         return 0
+    if a.cmd == "fetch-usgs":
+        doc = fetch_usgs()
+        if not doc["sites"]:
+            raise SystemExit("USGS: no spring with a water temperature came back; the service may have changed")
+        a.out.write_text(json.dumps(doc), encoding="utf-8")
+        warm = usgs_rows(doc)
+        print(f"USGS: {len(doc['sites'])} springs with a measured temperature, {len(warm)} at {USGS_MIN_C:g} °C or warmer")
+        return 0
     noaa = parse_noaa(a.noaa.read_text(encoding="utf-8", errors="replace"))
     osm = parse_osm(json.loads(a.osm.read_text(encoding="utf-8")))
-    springs = noaa + osm
+    usgs = usgs_rows(json.loads(a.usgs.read_text(encoding="utf-8"))) if a.usgs and a.usgs.exists() else None
+    springs = noaa + (usgs or []) + osm
     basins = assign_basins(springs, _level_paths(a.hydrobasins))
-    doc = build_doc(noaa, osm, basins, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"))
+    doc = build_doc(noaa, osm, basins, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), usgs)
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{len(noaa)} NOAA + {len(osm)} OSM springs; " +
+    print(f"{len(noaa)} NOAA + {len(usgs or [])} USGS + {len(osm)} OSM springs; " +
           ", ".join(f"level {k}: {len(v)} basins" for k, v in basins.items()))
     return 0
 
