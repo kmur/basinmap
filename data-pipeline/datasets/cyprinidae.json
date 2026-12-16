@@ -1,0 +1,17 @@
+{
+  "id": "cyprinidae",
+  "title": "Carps and minnows (Cyprinidae)",
+  "theme": "Fishes",
+  "description": "Carps, barbs, minnows, daces, roaches and their relatives of Europe, Asia, Africa and North America: the largest family of freshwater fishes. The Catalogue of Life keeps in Cyprinidae the minnows, daces and chubs that some classifications place in Leuciscidae. Common carp, goldfish and several Asian carps are introduced far beyond their native ranges.",
+  "taxa": [
+    {
+      "key": "KV2GM",
+      "name": "Cyprinidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater family; a few species enter brackish water (the Baltic, the Caspian). About 7.5 million GBIF records (December 2026), the largest map: built on GitHub Actions with swap like Salmonidae (docs/large-maps-plan.md) and published to staging directly: a build that runs out of memory stops before uploading anything. Limit chosen before the first build (2026-12-16, on the shared base); check the at-sea counts in its run summary."
+}

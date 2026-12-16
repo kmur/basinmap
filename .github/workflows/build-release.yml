@@ -112,11 +112,12 @@ jobs:
           # 2026-12-15: preinstalled toolchains the build never uses (about 25 GB)
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
           # 2026-12-16: the Salmonidae trial (6.86 M records) lost its runner (out of memory, 16 GB) an hour into the
-          # build, after the state counts: 24 GB of swap on the largest free disk lets it go on, slower
+          # build, after the state counts: swap on the largest free disk lets it go on, slower. Trial 2 peaked at
+          # 16 GB of memory + 12.3 GB of swap; 32 GB of swap leaves room for Cyprinidae (7.5 M records)
           SW=/swapfile
-          if [ -d /mnt ] && [ "$(df -BG --output=avail /mnt | tail -1 | tr -dc 0-9)" -gt 40 ]; then SW=/mnt/basinmap.swap; fi
+          if [ -d /mnt ] && [ "$(df -BG --output=avail /mnt | tail -1 | tr -dc 0-9)" -gt 45 ]; then SW=/mnt/basinmap.swap; fi
           sudo swapoff -a || true
-          sudo fallocate -l 24G "$SW" && sudo chmod 600 "$SW" && sudo mkswap "$SW" >/dev/null && sudo swapon "$SW"
+          sudo fallocate -l 32G "$SW" && sudo chmod 600 "$SW" && sudo mkswap "$SW" >/dev/null && sudo swapon "$SW"
           swapon --show; free -m; df -h / /mnt 2>/dev/null || df -h /
 
       - name: Start the resource log

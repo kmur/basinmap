@@ -147,6 +147,15 @@ their freshwater species through the freshwater-species-only map type.
   far-record flags (6.5 min), country (13 min) and state counts (2 min); 3 minutes later GitHub lost the runner
   (out of memory, 16 GB), 61 minutes into the build. Trial 2 reuses the download key, adds 24 GB of swap, and logs
   memory and swap every minute in the build step's own log (`[resources]` lines).
+- Trial 2 (2026-12-16, run 49821822999, 24 GB of swap): succeeded in 2 h 10 min without publishing (release
+  artifact 421 MB). Peak use about 28 GB: all 16 GB of memory plus 12.3 GB of swap. So Salmonidae builds on
+  GitHub Actions; the laptop runner is not needed for it. Published to staging by run 49871207494 with the same
+  download key.
+- Cyprinidae next, the same way: `data-pipeline/datasets/cyprinidae.json` (COL KV2GM, 7,536,678 records counted
+  with the build's filters, Europe 5.81 M, North America 1.05 M, Asia 0.48 M; COL keeps the leuciscine minnows in
+  Cyprinidae, its Leuciscidae holds no species). Expected peak about 30–31 GB, so swap is now 32 GB (48 GB in
+  all). The laptop build (stages 4–5) would need the same 28–31 GB, far over its 8 GB ceiling, so it is parked:
+  only needed if a map outgrows GitHub Actions with swap.
 
 ### 7. Review, then any cleanup (owner approval only)
 
