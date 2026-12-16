@@ -111,6 +111,17 @@ def shoot(browser: Any, url: str, path: Path, size: tuple, wait: int, label: str
                 raise
             print(f"::warning::{label}: the map was still loading; picture taken anyway")
         page.wait_for_timeout(2500)  # record dots and the key settle after the first idle
+        # 2026-12-15: a picture never keeps a loading error (a species list that timed out): reload once and wait again
+        for _ in range(2):
+            if not page.query_selector("text=Unable to load"):
+                break
+            print(f"::warning::{label}: a part of the page did not load; trying again")
+            page.reload(wait_until="load", timeout=wait * 1000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=wait * 1000)
+            except Exception:  # noqa: BLE001
+                pass
+            page.wait_for_timeout(4000)
         page.screenshot(path=str(path))
         print(f"{label}: picture saved")
         return True
