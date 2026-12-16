@@ -85,6 +85,17 @@ class Springs(unittest.TestCase):
         self.assertEqual(built["sources"]["usgs"]["count"], 2)
         self.assertNotIn("usgs", springs.build_doc([], [], {}, "2026-12-15")["sources"])
 
+    def test_overpass_fallback(self):
+        tried = []
+        def get(url, data):
+            tried.append(url)
+            if "kumi" not in url:
+                raise OSError(101, "Network is unreachable")
+            return b'{"elements": []}'
+        body = springs.fetch_overpass(get=get, urls=["https://a/api", "https://overpass.kumi.systems/api"], log=lambda *_: None)
+        self.assertEqual(body, b'{"elements": []}')
+        self.assertEqual(tried, ["https://a/api", "https://a/api", "https://overpass.kumi.systems/api"])
+
 
 if __name__ == "__main__":
     unittest.main()

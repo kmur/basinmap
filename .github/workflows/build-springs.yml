@@ -67,11 +67,14 @@ jobs:
           npx wrangler r2 object get "basinmap-public-data-staging/releases/springs/springs.json" --remote --file "$WORK/springs/springs.json" >/dev/null
           [ -s "$WORK/springs/springs.json" ] || { echo "::error::staging has no releases/springs/springs.json: run this workflow on staging first"; exit 1; }
 
-      - name: Fetch NOAA list and OSM hot springs
+      - name: Fetch the NOAA list
         if: ${{ inputs.source != 'staging' }}
-        run: |
-          python3 data-pipeline/springs.py fetch-noaa --out "$WORK/springs/noaa.tab"
-          python3 data-pipeline/springs.py fetch-osm --out "$WORK/springs/osm.json"
+        run: python3 data-pipeline/springs.py fetch-noaa --out "$WORK/springs/noaa.tab"
+
+      - name: Fetch OpenStreetMap hot springs
+        if: ${{ inputs.source != 'staging' }}
+        continue-on-error: true  # every Overpass server down: the layer still builds from NOAA and USGS
+        run: python3 data-pipeline/springs.py fetch-osm --out "$WORK/springs/osm.json"
 
       - name: Fetch USGS springs with measured water temperature
         if: ${{ inputs.source != 'staging' }}

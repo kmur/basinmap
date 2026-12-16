@@ -44,6 +44,44 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 SCHEMA = "basinmap-springs/1"
 NOAA_URL = "https://doi.pangaea.de/10.1594/PANGAEA.981233?format=textfile"
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# 2026-12-15: the first staging run could not reach overpass-api.de from GitHub ("Network is unreachable"): the
+# public mirrors are tried in turn, each first as usual, then over IPv4 only
+OVERPASS_URLS = [OVERPASS_URL, "https://overpass.kumi.systems/api/interpreter",
+                 "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+
+
+def _ipv4_only():
+    """A context in which new connections use IPv4 addresses only (some runners have no IPv6 route)."""
+    import contextlib
+    import socket
+
+    @contextlib.contextmanager
+    def ctx():
+        orig = socket.getaddrinfo
+        socket.getaddrinfo = lambda host, port, family=0, *a, **k: orig(host, port, socket.AF_INET, *a, **k)
+        try:
+            yield
+        finally:
+            socket.getaddrinfo = orig
+    return ctx()
+
+
+def fetch_overpass(get=None, urls: Sequence[str] = OVERPASS_URLS, log=print) -> bytes:
+    """The Overpass answer from the first server that gives one."""
+    get = get or (lambda u, d: _get(u, data=d, attempts=2, log=log))
+    data = urllib.parse.urlencode({"data": OVERPASS_QUERY}).encode()
+    last: Optional[Exception] = None
+    for url in urls:
+        for v4 in (False, True):
+            try:
+                if v4:
+                    with _ipv4_only():
+                        return get(url, data)
+                return get(url, data)
+            except Exception as e:  # noqa: BLE001 - try the next way
+                last = e
+                log(f"  {url}{' (IPv4)' if v4 else ''}: {e}")
+    raise RuntimeError(f"no Overpass server answered: {last}")
 OVERPASS_QUERY = '[out:json][timeout:600];nwr["natural"="hot_spring"];out center tags;'
 USER_AGENT = "basinmap.org springs layer (https://basinmap.org)"
 
@@ -432,7 +470,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"NOAA: {len(rows)} springs")
         return 0
     if a.cmd == "fetch-osm":
-        body = _get(OVERPASS_URL, data=urllib.parse.urlencode({"data": OVERPASS_QUERY}).encode())
+        body = fetch_overpass()
         rows = parse_osm(json.loads(body))
         if len(rows) < 500:
             raise SystemExit(f"OSM: only {len(rows)} hot springs; the Overpass answer looks incomplete")
@@ -448,7 +486,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"USGS: {len(doc['sites'])} springs with a measured temperature, {len(warm)} at {USGS_MIN_C:g} °C or warmer")
         return 0
     noaa = parse_noaa(a.noaa.read_text(encoding="utf-8", errors="replace"))
-    osm = parse_osm(json.loads(a.osm.read_text(encoding="utf-8")))
+    # 2026-12-15: without the OSM file (every Overpass server down) the layer still builds from NOAA and USGS
+    osm = parse_osm(json.loads(a.osm.read_text(encoding="utf-8"))) if a.osm.exists() else []
+    if not a.osm.exists():
+        print("::warning::no OpenStreetMap hot springs this time (Overpass unreachable); run again later to add them")
     usgs = usgs_rows(json.loads(a.usgs.read_text(encoding="utf-8"))) if a.usgs and a.usgs.exists() else None
     springs = noaa + (usgs or []) + osm
     basins = assign_basins(springs, _level_paths(a.hydrobasins))
