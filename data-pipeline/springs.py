@@ -35,6 +35,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -116,9 +117,17 @@ def _get(url: str, data: Optional[bytes] = None, opener=urllib.request.urlopen, 
             with opener(req, timeout=timeout) as r:
                 return r.read()
         except Exception as e:  # network errors and HTTP 429/504 from Overpass
+            # 2026-12-16: say why a server refused (USGS answers 403 with a reason: no key, invalid key, rate limit)
+            why = ""
+            if isinstance(e, urllib.error.HTTPError):
+                try:
+                    why = " " + e.read(400).decode("utf-8", "replace").replace("\n", " ").strip()
+                except Exception:
+                    why = ""
             if i == attempts - 1:
+                log(f"  {url[:60]}: {e}{why}")
                 raise
-            log(f"  {url[:60]}: {e}; retrying")
+            log(f"  {url[:60]}: {e}{why}; retrying")
             time.sleep(30 * (i + 1))
     raise RuntimeError("unreachable")
 
