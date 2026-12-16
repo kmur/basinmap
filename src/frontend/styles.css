@@ -1649,13 +1649,13 @@ body.embed { --ctrl-col: 2.9rem; }
    element the tour presses is outlined first. */
 /* 2026-12-15: the caption is a bar along the bottom of the window, and the page above it ends at the bar (--demo-bar,
    its height, set by setDemoBar), so it covers none of the tools, drawers and dialogs the tour opens */
-body.demo-how .demo-caption { position: fixed; top: auto; bottom: 0; left: 0; right: 0; transform: none;
+body.demo-dock #demo-caption { position: fixed; top: auto; bottom: 0; left: 0; right: 0; transform: none;
   width: auto; max-width: none; border-radius: 0; z-index: 95; padding: 0.5rem 1rem; justify-content: center; }
-body.demo-how .demo-caption:not(.demo-done) .demo-text { flex: 0 1 60rem; }
-body.demo-how .app-shell { height: calc(100vh - var(--demo-bar, 0px)); height: calc(100dvh - var(--demo-bar, 0px)); }
-body.demo-how .drawer, body.demo-how .report-drawer { bottom: var(--demo-bar, 0px); height: auto; }
-body.demo-how .modal { bottom: var(--demo-bar, 0px); }
-body.demo-how .checklist-card { max-height: 100%; }
+body.demo-dock #demo-caption:not(.demo-done) .demo-text { flex: 0 1 60rem; }
+body.demo-dock .app-shell { height: calc(100vh - var(--demo-bar, 0px)); height: calc(100dvh - var(--demo-bar, 0px)); }
+body.demo-dock .drawer, body.demo-dock .report-drawer { bottom: var(--demo-bar, 0px); height: auto; }
+body.demo-dock .modal { bottom: var(--demo-bar, 0px); }
+body.demo-dock .checklist-card { max-height: 100%; }
 .demo-press { outline: 3px solid #f59e0b !important; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35) !important;
   transition: outline-color 0.2s; }
 
@@ -1788,3 +1788,8 @@ body.embed-preview .hud-dotkey .mk-note { display: none; }
   body.embed .demo-caption .demo-ctl .btn { padding: 0.1rem 0.35rem; font-size: 0.72rem; min-height: 0; }
   body.embed .demo-caption .demo-step { font-size: 0.68rem; }
 }
+/* 2026-12-15 (third review): on a phone a story's caption docks below the map too (body.demo-dock, set in
+   demoCaption for embeds 480 px wide or less), so it no longer covers most of a small map */
+body.demo-dock.embed #demo-caption { max-height: 40vh; overflow-y: auto; }
+body.embed.demo-dock .inspector { bottom: var(--demo-bar, 0px); }
+body.embed.demo-dock .map-viewport { height: calc(100vh - var(--demo-bar, 0px)); height: calc(100dvh - var(--demo-bar, 0px)); }

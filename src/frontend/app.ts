@@ -948,7 +948,7 @@ let demoMonthPlaying = false; // the tour is pressing Play on the months (paused
 let demoBarObserver: ResizeObserver | null = null;
 function setDemoBar(el: HTMLElement | null): void {
   const set = () => {
-    const h = el && el.isConnected && document.body.classList.contains("demo-how") ? Math.ceil(el.getBoundingClientRect().height) : 0;
+    const h = el && el.isConnected && document.body.classList.contains("demo-dock") ? Math.ceil(el.getBoundingClientRect().height) : 0;
     const was = document.documentElement.style.getPropertyValue("--demo-bar");
     document.documentElement.style.setProperty("--demo-bar", `${h}px`);
     if (was !== `${h}px` && state.mapInstance && state.usingMapLibre) { try { state.mapInstance.resize(); } catch (_e) { /* not ready */ } }
@@ -973,8 +973,11 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
     + `<span class="demo-text">${escapeHtml(text)}</span>`
     + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">✕</button>` : "");
   el.querySelector('[data-demo="replay"]')?.addEventListener("click", () => { window.location.href = demoReplayHref(); });
-  if (document.body.classList.contains("demo-how")) setDemoBar(el); // 2026-12-15: the page ends above the bar
-  el.querySelector('[data-demo="close"]')?.addEventListener("click", () => { el.remove(); setDemoBar(null); });
+  // 2026-12-15: How do I…? tours, and stories on a phone, dock the caption as a bar the page ends above
+  const dock = document.body.classList.contains("demo-how") || (embedMode && window.innerWidth <= 480);
+  document.body.classList.toggle("demo-dock", dock);
+  setDemoBar(dock ? el : null);
+  el.querySelector('[data-demo="close"]')?.addEventListener("click", () => { el.remove(); document.body.classList.remove("demo-dock"); setDemoBar(null); });
   el.querySelector('[data-demo="stop"]')?.addEventListener("click", () => { demoPaused = false; stopPlayback(); stopDemo("Demo stopped: the map is yours."); });
   el.querySelector('[data-demo="next"]')?.addEventListener("click", () => { demoSkips++; });
   el.querySelector('[data-demo="back"]')?.addEventListener("click", () => { demoBackRequested = true; demoSkips++; });
