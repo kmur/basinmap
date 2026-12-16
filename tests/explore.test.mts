@@ -254,3 +254,18 @@ test("common names: the main name only from ranked indexes, and in the species s
   const old = bte15({ species: [row] }, null).find((e: any) => e.kind === "species");
   assert.match(old!.detail, /^Lepisosteidae/);
 });
+
+test("common names: the query as the last word ranks with prefixes; ties go to the species with more records", async () => {
+  const { buildTaxonEntries, searchTaxa } = await import("../src/frontend/explore.ts");
+  const species = [
+    { key: 1, name: "Channa argus", family: "Channidae", genus: "Channa", occurrence_count: 7727, vernacular: ["Northern snakehead"] },
+    { key: 2, name: "Channa micropeltes", family: "Channidae", genus: "Channa", occurrence_count: 900, vernacular: ["Giant snakehead"] },
+    { key: 3, name: "Betta channoides", family: "Osphronemidae", genus: "Betta", occurrence_count: 12, vernacular: ["Snakehead betta"] },
+    { key: 4, name: "Channa bleheri", family: "Channidae", genus: "Channa", occurrence_count: 30, vernacular: ["Blotched snakehead"] },
+  ];
+  const aliases = { aliases: { "northern snakehead": 1, "giant snakehead": 2, "snakehead betta": 3, "blotched snakehead": 4 } };
+  const hits = searchTaxa(buildTaxonEntries({ species }, aliases), "snakehead", 3).map((e: any) => e.label);
+  assert.deepEqual(hits, ["northern snakehead", "giant snakehead", "blotched snakehead"]);
+  // a prefix of a word still counts as before, after the whole-word matches
+  assert.ok(searchTaxa(buildTaxonEntries({ species }, aliases), "snakehead", 6).map((e: any) => e.label).includes("snakehead betta"));
+});

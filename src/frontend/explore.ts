@@ -158,6 +158,7 @@ export interface TaxonEntry {
   speciesKeys: any[];
   norm: string;
   hint?: string; // set on fallback matches: reviewed spelling, Latin ending, spelling suggestion
+  records?: number; // 2026-12-15: GBIF records of the species (species and their common names, synonyms): breaks ties in search
 }
 
 export function normalizeAlias(name: string): string {
@@ -215,6 +216,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
       detail: [commonNames(r, ranked).main, r.family, r.iucn ? `IUCN ${r.iucn}` : "", recs].filter(Boolean).join(" · "),
       speciesKeys: [r.key],
       norm: normalizeAlias(r.name),
+      ...(r.occurrence_count ? { records: Number(r.occurrence_count) } : {}),
     });
   }
   const vernacular = new Set<string>();
@@ -231,6 +233,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
       detail: `${isCommon ? "common name" : "synonym"} of ${target.name}`,
       speciesKeys: [key],
       norm,
+      ...(target.occurrence_count ? { records: Number(target.occurrence_count) } : {}),
     });
   }
   return entries;
@@ -315,6 +318,9 @@ function queryForms(q: string, raw: string): string[] {
 function matchScore(e: TaxonEntry, q: string): number {
   if (e.norm === q) return 0;
   if (e.norm.startsWith(q)) return 1;
+  // 2026-12-15: in a common name the last word says what kind of fish it is: "snakehead" finds the northern
+  // snakehead as readily as the snakehead betta (a betta)
+  if (e.kind === "common" && (e.norm.endsWith(` ${q}`) || e.norm.endsWith(` ${q}s`))) return 1;
   if (e.norm.split(" ").some((w) => w.startsWith(q))) return 2;
   if (e.norm.includes(q)) return 3;
   return -1;
@@ -339,7 +345,7 @@ export function searchTaxa(entries: TaxonEntry[], query: string, limit: number):
     }
   }
   const finish = (pairs: any[], hint: string) => {
-    pairs.sort((a, b) => a[0] - b[0] || a[1].label.localeCompare(b[1].label));
+    pairs.sort((a, b) => a[0] - b[0] || (b[1].records || 0) - (a[1].records || 0) || a[1].label.localeCompare(b[1].label));
     const seen = new Set<string>();
     const out: TaxonEntry[] = [];
     for (const [, e] of pairs) {

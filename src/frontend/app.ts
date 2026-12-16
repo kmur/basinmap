@@ -2521,6 +2521,7 @@ function applyTraceLayers(attempt = 0): void {
     if (map.getLayer(`trace-fill-${i}`)) map.removeLayer(`trace-fill-${i}`);
   }
   const t = state.trace;
+  if (attempt === 0) renderChoroplethLegend(); // 2026-12-15: the key follows the trace
   if (!t.kind || !t.ids.length) return;
   const entry = state.levelLayers[t.level];
   const ready = entry && entry.fill.some((id: string) => map.getLayer(id));
@@ -4398,6 +4399,20 @@ function updateChoropleth(): void {
   renderChoroplethLegend();
 }
 
+/** 2026-12-15: what a climate match or the downstream screen shades, for the on-map key, map pictures and reports
+ * (they said "basins: Outlines only" over an orange climate match). Null when neither is shown. */
+function traceKey(): { label: string; stops: { color: string; label: string }[]; caption: string } | null {
+  const t = state.trace;
+  if (!t.ids.length) return null;
+  if (t.kind === "climate") return { label: "Climate match", stops: [{ color: SOURCE_COLOR, label: "climate from" }, { color: RECORDED_COLOR, label: "other records" },
+    { color: SCORE_COLORS[10], label: "10" }, { color: SCORE_COLORS[8], label: "8" }, { color: SCORE_COLORS[6], label: "6" }],
+    caption: `Shaded: basins with no record yet scored by how close their climate is to the basins it was taken from (dark blue), ${cm.min} or more out of 10; other basins with records in purple.` };
+  if (t.kind === "risk") return { label: "Downstream at risk", stops: [{ color: RISK_SOURCE, label: "source" }, { color: RISK_COLORS[0], label: "next" },
+    { color: RISK_COLORS[4], label: "far" }, { color: RISK_RECORDED, label: "already recorded" }],
+    caption: "Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour." };
+  return null;
+}
+
 function renderChoroplethLegend(): void {
   const el = getEl("hud-legend");
   if (!el) return;
@@ -4408,6 +4423,14 @@ function renderChoroplethLegend(): void {
   if (state.spread.on) {
     el.classList.remove("hidden");
     el.innerHTML = spreadLegendHtml();
+    return;
+  }
+  // 2026-12-15: while a climate match or the downstream screen colours basins, the key says so (it read "outlines")
+  const tk = traceKey();
+  if (tk) {
+    el.classList.remove("hidden", "outline-key");
+    el.innerHTML = `<div class="legend-trace"><strong>${escapeHtml(tk.label)}</strong> <span class="risk-legend">${tk.stops.map((st) =>
+      `<span><i style="background:${st.color}"></i>${escapeHtml(st.label)}</span>`).join("")}</span></div>`;
     return;
   }
   const metric = displayMetric();
@@ -4871,7 +4894,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   ctx.fillStyle = "#4b6173";
   const metric = displayMetric();
   const rf = describeFilters(state.recordFilters);
-  const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${metric.label}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
+  const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${traceKey()?.label || metric.label}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
   if (qrText) {
@@ -4905,9 +4928,10 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     const x0 = pad;
     ctx.fillStyle = "#13222e";
     ctx.font = font(11, "600");
-    ctx.fillText(`${metric.label}${metric.kind !== "count" && metric.unit ? ` (${metric.unit})` : ""}`, x0, y);
-    if (domain && state.showBasins && metric.kind === "bands") {
-      const stops = legendStops(metric, domain);
+    const tkey = traceKey(); // 2026-12-15: a climate match or downstream screen on the map is what its key shows
+    ctx.fillText(tkey ? tkey.label : `${metric.label}${metric.kind !== "count" && metric.unit ? ` (${metric.unit})` : ""}`, x0, y);
+    if (tkey || (domain && state.showBasins && metric.kind === "bands")) {
+      const stops: { color: string; label: string }[] = tkey ? tkey.stops : legendStops(metric, domain);
       ctx.font = font(9.5, "400");
       let bx = x0;
       const sw = Math.round(9 * r);
@@ -4923,7 +4947,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
         ctx.fillText(st.label, bx + sw + 4 * r, y + Math.round(17 * r));
         bx += sw + 4 * r + tw + 10 * r;
       }
-      if (metric.source) {
+      if (!tkey && metric.source) {
         ctx.font = font(8.5, "400");
         ctx.fillText(metric.source, x0, y + Math.round(31 * r), out.width - 2 * pad - Math.round(140 * r));
       }
@@ -6851,6 +6875,8 @@ async function openFullReport(): Promise<void> {
   if (reportCancelled) return;
   reportProgress(92, "Putting the report together…");
   const report = buildFullReport(mapImage);
+  const tkey = traceKey();
+  if (report && tkey) report.mapCaption = `${report.mapCaption || ""} ${tkey.caption}`.trim(); // 2026-12-15: the map shows it, so the caption says so
   if (report && shots.context) {
     report.contextImage = shots.context;
     report.contextCaption = r.kind === "species"
@@ -7945,7 +7971,19 @@ function initMapLibreIfAvailable(): boolean {
     map.addControl(fullScreenControl(map), "top-right"); // 2026-12-14: works on phones too (fullscreen.ts)
     map.addControl(fitRecordsControl(), "top-right"); // 2026-12-13
     if (embedCompact || window.innerWidth <= SHEET_MAX_WIDTH) { // 2026-12-13: compact embed (2026-12-14: and phones): the credits fold to their (i) button (MapLibre opens them at first); a click opens them
-      map.once("idle", () => document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
+      // 2026-12-15: and they stay folded when a layer adds a credit later (MapLibre unfolds them again, e.g. when the
+      // HUC-8 outlines load); only the reader's own click on (i) opens them
+      const attrib = document.querySelector<HTMLElement>(".maplibregl-ctrl-attrib");
+      if (attrib) {
+        let readerOpened = false;
+        attrib.addEventListener("click", (e) => {
+          if ((e.target as HTMLElement).closest(".maplibregl-ctrl-attrib-button")) readerOpened = !attrib.classList.contains("maplibregl-compact-show");
+        }, { capture: true }); // before MapLibre's own toggle, so the observer below never undoes the reader's click
+        new MutationObserver(() => {
+          if (!readerOpened && attrib.classList.contains("maplibregl-compact-show")) attrib.classList.remove("maplibregl-compact-show");
+        }).observe(attrib, { attributes: true, attributeFilter: ["class"] });
+        attrib.classList.remove("maplibregl-compact-show");
+      }
     }
     watchGraphics(map); // 2026-12-13
     watchCredits(); // 2026-12-14 (embeds), 2026-12-15 (full site): the legends keep above the map credits however many lines they take
@@ -9203,7 +9241,7 @@ function renderSpeciesKey(): void {
   const lettered = state.keyEntries.filter((k) => k.letter && visible(k));
   const others = state.keyEntries.filter((k) => !k.letter && !k.genus && visible(k));
   const truncated = state.keyEntries.some((k) => !k.letter && !k.genus);
-  const pageLink = (k: any) => state.rowByKey.has(String(k.key)) ? `<button type="button" class="link-btn key-page" data-sp-page="${escapeHtml(String(k.key))}" title="Species page for ${escapeHtml(k.name)}" aria-label="Species page for ${escapeHtml(k.name)}">page</button>` : "";
+  const pageLink = (k: any) => state.rowByKey.has(String(k.key)) ? `<button type="button" class="link-btn key-page" data-sp-page="${escapeHtml(String(k.key))}" title="Species page for ${escapeHtml(k.name)}" aria-label="Species page for ${escapeHtml(k.name)}">Species page</button>` : ""; // 2026-12-15: "page" alone read as cut off
   const speciesLi = (k: any) => {
     const off = state.hiddenSpecies.has(k.key);
     return `<li class="key-li"><button type="button" class="key-row${off ? " off" : ""}" data-key="${k.key}" aria-pressed="${!off}">
@@ -9579,7 +9617,7 @@ function renderClimateBox(single: any): void {
   }
   const on = state.trace.kind === "climate" && cm.res && cm.key === String(single.key);
   box.innerHTML = `<div class="risk-box cm-box">
-      <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>
+      <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>${on ? `<button type="button" class="btn btn-small btn-ghost" id="cm-clear-top">Clear</button>` : ""}
         <select id="cm-basis" aria-label="Climate from">
           <option value="native"${cm.basis !== "all" ? " selected" : ""}>from basins with no record stated as introduced</option>
           <option value="all"${cm.basis === "all" ? " selected" : ""}>from every basin with records</option>
@@ -9595,7 +9633,7 @@ function renderClimateBox(single: any): void {
     cm.min = Number((getEl("cm-min") as any)?.value || 8);
     void runClimateMatch(single);
   });
-  getEl("cm-clear")?.addEventListener("click", () => { cm.res = null; clearTrace(); renderClimateBox(single); });
+  ["cm-clear", "cm-clear-top"].forEach((id) => getEl(id)?.addEventListener("click", () => { cm.res = null; clearTrace(); renderClimateBox(single); })); // 2026-12-15: also beside Update
   box.querySelectorAll("[data-cm-region]").forEach((el: any) => el.addEventListener("change", () => {
     const set = new Set<string>(cm.regions || []);
     if (el.checked) set.add(String(el.dataset.cmRegion));
