@@ -141,6 +141,12 @@ their freshwater species through the freshwater-species-only map type.
   trial fits (16 GB runner, 340 minutes), Salmonidae can be published from Actions with its GBIF download key and
   the laptop runner waits for Cyprinidae; if not, the summary gives the memory and time the laptop build must plan
   for, and the download (with its DOI) is reused there.
+- Trial 1 (2026-12-16, run 49717341117): GBIF prepared download 0004206-261214114630708 (6,934,928 records) in
+  18 minutes, fetched in 1.5. The build kept 6,860,454 records (74,474 at sea beyond 10 km left out; 380,350
+  outside basins; 8,026 flagged as far from their species' other records) and finished basin assignment (36 min),
+  far-record flags (6.5 min), country (13 min) and state counts (2 min); 3 minutes later GitHub lost the runner
+  (out of memory, 16 GB), 61 minutes into the build. Trial 2 reuses the download key, adds 24 GB of swap, and logs
+  memory and swap every minute in the build step's own log (`[resources]` lines).
 
 ### 7. Review, then any cleanup (owner approval only)
 

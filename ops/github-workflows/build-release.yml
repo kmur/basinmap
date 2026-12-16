@@ -111,7 +111,13 @@ jobs:
         run: |
           # 2026-12-15: preinstalled toolchains the build never uses (about 25 GB)
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-          df -h /
+          # 2026-12-16: the Salmonidae trial (6.86 M records) lost its runner (out of memory, 16 GB) an hour into the
+          # build, after the state counts: 24 GB of swap on the largest free disk lets it go on, slower
+          SW=/swapfile
+          if [ -d /mnt ] && [ "$(df -BG --output=avail /mnt | tail -1 | tr -dc 0-9)" -gt 40 ]; then SW=/mnt/basinmap.swap; fi
+          sudo swapoff -a || true
+          sudo fallocate -l 24G "$SW" && sudo chmod 600 "$SW" && sudo mkswap "$SW" >/dev/null && sudo swapon "$SW"
+          swapon --show; free -m; df -h / /mnt 2>/dev/null || df -h /
 
       - name: Start the resource log
         run: |
@@ -456,6 +462,9 @@ jobs:
           [ -s "$WORK/admin1/ne_10m_admin_1_states_provinces.dbf" ] && ADMIN1=(--admin1 "$WORK/admin1/ne_10m_admin_1_states_provinces.shp")
           TIMER=()
           [ -x /usr/bin/time ] && TIMER=(/usr/bin/time -v -o /tmp/build-time.txt)   # 2026-12-15: peak memory of the build
+          # 2026-12-16: memory and swap every minute in this step's own log, so it is kept if the runner is lost
+          ( while sleep 60; do echo "[resources] $(date -u +%H:%M) $(free -m | awk '/Mem:/{m=$3" of "$2}/Swap:/{s=$3" of "$2} END{print "memory used " m " MB, swap used " s " MB"}')"; done ) &
+          SAMPLER=$!
           "${TIMER[@]}" python3 data-pipeline/ingest_gbif_download.py build \
             --gbif-dir "$WORK/gbif-${{ steps.request.outputs.key }}" \
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
@@ -467,6 +476,7 @@ jobs:
             --version "$VERSION" --output-root build-r2 \
             --basin-zooms 0 "${{ inputs.basin_max_zoom }}" \
             --max-archive-mb 290 | tee /tmp/summary.json
+          kill "$SAMPLER" 2>/dev/null || true
           du -sh "build-r2/releases/$VERSION"
           ls -l "build-r2/releases/$VERSION"
 
