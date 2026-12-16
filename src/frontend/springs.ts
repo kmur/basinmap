@@ -3,9 +3,14 @@
 // PANGAEA, CC BY 4.0) and OpenStreetMap hot springs (ODbL). Pure functions, unit-tested in tests/springs.test.mts.
 // Labels stay factual: a listed or mapped spring and its stated temperature, never a claim about fish.
 
-export type SpringRow = [number, number, string, string, number | null, string, UsgsExtra?];
+export type SpringRow = [number, number, string, string, number | null, string, (UsgsExtra & StateExtra)?];
 /** 2026-12-15: USGS rows carry how the temperature was measured: coldest calendar month's mean, count, years. */
 export interface UsgsExtra { cold?: number | null; cold_month?: number | null; n?: number; from?: number | null; to?: number | null; how?: string }
+/** 2026-12-16: state lists: Florida's county and flow magnitude class, Texas's USGS site number. */
+export interface StateExtra { county?: string | null; magnitude?: string | null; site?: string | null }
+/** Florida's spring magnitude classes (flow), as data-pipeline/springs.py FL_MAGNITUDE. */
+const FL_MAGNITUDE: Record<string, string> = { "1": "over 2.8 m³/s", "2": "0.28–2.8 m³/s", "3": "28–280 L/s", "4": "6.3–28 L/s",
+  "5": "0.63–6.3 L/s", "6": "63–630 mL/s", "7": "8–63 mL/s", "8": "under 8 mL/s" };
 
 export interface SpringsDoc {
   schema: string;
@@ -16,7 +21,7 @@ export interface SpringsDoc {
 
 export const SPRINGS_SCHEMA = "basinmap-springs/1";
 export const SPRING_NEAR_KM = 5;
-export const SPRINGS_ATTRIBUTION = "Springs: NOAA 1980 list via PANGAEA (CC BY 4.0); USGS (public domain); © OpenStreetMap contributors (ODbL)";
+export const SPRINGS_ATTRIBUTION = "Springs: NOAA 1980 list via PANGAEA (CC BY 4.0); USGS (public domain); Florida Geological Survey; USGS and Texas Water Development Board; © OpenStreetMap contributors (ODbL)";
 
 export function validSprings(d: any): SpringsDoc | null {
   return d && d.schema === SPRINGS_SCHEMA && Array.isArray(d.springs) && d.sources && typeof d.sources === "object" ? d as SpringsDoc : null;
@@ -36,7 +41,8 @@ export function springsGeojson(doc: SpringsDoc): any {
 
 export function sourceLabel(src: string): string {
   return src === "noaa" ? "NOAA thermal springs list (1980)" : src === "osm" ? "OpenStreetMap"
-    : src === "usgs" ? "USGS water data, measured" : src;
+    : src === "usgs" ? "USGS water data, measured" : src === "fl" ? "Florida Geological Survey springs list"
+    : src === "tx" ? "Springs of Texas (USGS and Texas Water Development Board)" : src;
 }
 
 function fmtT(t: number | null | undefined): string {
@@ -62,11 +68,17 @@ export function springPopupHtml(row: SpringRow, esc: (s: string) => string): str
   const t = fmtT(row[4]);
   const temp = row[2] === "usgs" ? usgsTempText(row)
     : t ? (row[2] === "noaa" ? `${t}, as listed in 1980` : `${t}, as mapped`) : "no temperature given";
+  const x = row[6] || {};
+  const usgsSite = row[2] === "usgs" && /^usgs:USGS-\d+$/.test(row[5]) ? row[5].slice(5)
+    : row[2] === "tx" && typeof x.site === "string" && /^\d{8,15}$/.test(x.site) ? `USGS-${x.site}` : ""; // 2026-12-16
   const link = row[2] === "osm" && /^osm:(node|way|relation)\/\d+$/.test(row[5])
     ? ` · <a href="https://www.openstreetmap.org/${esc(row[5].slice(4))}" target="_blank" rel="noopener noreferrer">OSM</a>`
-    : row[2] === "usgs" && /^usgs:USGS-\d+$/.test(row[5])
-      ? ` · <a href="https://waterdata.usgs.gov/monitoring-location/${esc(row[5].slice(5))}/" target="_blank" rel="noopener noreferrer">USGS site</a>` : "";
-  return `<strong>${esc(row[3])}</strong><br><span class="muted-note">${esc(temp)}<br>${esc(sourceLabel(row[2]))}${link}</span>`;
+    : usgsSite ? ` · <a href="https://waterdata.usgs.gov/monitoring-location/${esc(usgsSite)}/" target="_blank" rel="noopener noreferrer">USGS site</a>` : "";
+  // 2026-12-16: Florida's list gives the county and a flow class instead of a temperature
+  const flow = row[2] === "fl" && x.magnitude && FL_MAGNITUDE[x.magnitude] ? `magnitude ${x.magnitude} spring (flow ${FL_MAGNITUDE[x.magnitude]})` : "";
+  const place = row[2] === "fl" && x.county ? `${x.county} County` : "";
+  const facts = [flow, place].filter(Boolean).join(", ");
+  return `<strong>${esc(row[3])}</strong><br><span class="muted-note">${esc(temp)}${facts ? `<br>${esc(facts)}` : ""}<br>${esc(sourceLabel(row[2]))}${link}</span>`;
 }
 
 /** The springs listed in one basin: count, warmest stated temperature and that spring. */

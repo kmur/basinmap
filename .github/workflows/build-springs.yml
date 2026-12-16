@@ -1,5 +1,7 @@
-name: Build thermal springs
-run-name: "thermal springs on ${{ inputs.target }}"
+name: Build springs
+run-name: "springs on ${{ inputs.target }}"
+# 2026-12-16: renamed from "Build thermal springs": the layer now has springs of every temperature (USGS measured,
+# the Florida and Texas state lists) besides the thermal ones.
 # 2026-12-15: thermal springs as a shared reference layer. Writes releases/springs/springs.json: the NOAA 1980
 # Thermal Springs List for the United States (from PANGAEA, CC BY 4.0) and OpenStreetMap hot springs (ODbL),
 # kept apart, with the level 6 and 8 HydroBASINS basin of each. Shared by every map: no map needs rebuilding.
@@ -83,6 +85,13 @@ jobs:
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}  # optional: a higher rate limit
         run: python3 data-pipeline/springs.py fetch-usgs --out "$WORK/springs/usgs.json"
 
+      - name: Fetch the Florida and Texas spring lists
+        if: ${{ inputs.source != 'staging' }}
+        continue-on-error: true  # 2026-12-16: either list down: the layer still builds without it
+        run: |
+          python3 data-pipeline/springs.py fetch-fl --out "$WORK/springs/fl.json" || echo "::warning::Florida springs list not fetched"
+          python3 data-pipeline/springs.py fetch-tx --out "$WORK/springs/tx.json" || echo "::warning::Texas springs list not fetched"
+
       - name: Fetch HydroBASINS (all regions, levels 6 and 8)
         if: ${{ inputs.source != 'staging' }}
         run: |
@@ -95,7 +104,7 @@ jobs:
         if: ${{ inputs.source != 'staging' }}
         run: |
           python3 data-pipeline/springs.py build --noaa "$WORK/springs/noaa.tab" --osm "$WORK/springs/osm.json" \
-            --usgs "$WORK/springs/usgs.json" \
+            --usgs "$WORK/springs/usgs.json" --fl "$WORK/springs/fl.json" --tx "$WORK/springs/tx.json" \
             --hydrobasins $(for f in "$WORK"/hydrobasins/hybas_*_lev06_v1c.zip; do echo "6:$f"; done) \
                           $(for f in "$WORK"/hydrobasins/hybas_*_lev08_v1c.zip; do echo "8:$f"; done) \
             --out "$WORK/springs/springs.json"
@@ -113,6 +122,6 @@ jobs:
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.new.json" \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
           {
-            echo "### Thermal springs uploaded to ${BUCKET}/releases/springs/springs.json"
-            python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));s=d["sources"];print("- NOAA 1980 list: %d springs\n- USGS measured, 18 °C or warmer: %d\n- OpenStreetMap hot springs: %d\n- %s" % (s["noaa"]["count"], s.get("usgs", {}).get("count", 0), s["osm"]["count"], ", ".join("level %s: %d basins with springs" % (k, len(v)) for k, v in d["basins"].items())))' "$WORK/springs/springs.json"
+            echo "### Springs uploaded to ${BUCKET}/releases/springs/springs.json"
+            python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));s=d["sources"];c=lambda k: s.get(k, {}).get("count", 0);print("- NOAA 1980 thermal springs list: %d\n- USGS springs with measured temperature: %d\n- Florida springs list: %d\n- Texas springs list: %d\n- OpenStreetMap hot springs: %d\n- %s" % (c("noaa"), c("usgs"), c("fl"), c("tx"), c("osm"), ", ".join("level %s: %d basins with springs" % (k, len(v)) for k, v in d["basins"].items())))' "$WORK/springs/springs.json"
           } >> "$GITHUB_STEP_SUMMARY"

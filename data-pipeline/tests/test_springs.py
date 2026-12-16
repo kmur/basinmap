@@ -97,6 +97,58 @@ class Springs(unittest.TestCase):
         self.assertEqual(body, b'{"elements": []}')
         self.assertEqual(tried, ["https://a/api", "https://a/api", "https://overpass.kumi.systems/api"])
 
+    def test_usgs_headers_plain_agent(self):
+        # 2026-12-16: USGS refuses the usual User-Agent; its requests carry a plain one, and the key when set
+        import os
+        old = os.environ.pop("USGS_API_KEY", None)
+        try:
+            self.assertEqual(springs._usgs_headers(), {"User-Agent": "basinmap-springs/1.0"})
+            os.environ["USGS_API_KEY"] = " k1 "
+            self.assertEqual(springs._usgs_headers()["X-Api-Key"], "k1")
+            self.assertNotIn("(", springs._usgs_headers()["User-Agent"])
+        finally:
+            os.environ.pop("USGS_API_KEY", None)
+            if old is not None:
+                os.environ["USGS_API_KEY"] = old
+
+
+    def test_state_lists(self):
+        # 2026-12-16: Florida and Texas spring lists, any temperature
+        fl = springs.parse_fl([
+            {"OBJECTID": 1, "SPRING_NAME": "VOLUSIA BLUE SPRING", "COUNTY": "Volusia", "MAGNITUDE": "1",
+             "LAT_DD": 28.9473, "LON_DD": -81.3394},
+            {"OBJECTID": 2, "SPRING_NAME": "", "STATION_NAME": "JOHN'S SPRING", "COUNTY": "Leon", "MAGNITUDE": "Unknown",
+             "LAT_DD": 30.4, "LON_DD": -84.3},
+            {"OBJECTID": 3, "SPRING_NAME": "OFFSHORE", "LAT_DD": None, "LON_DD": -84.3}])
+        self.assertEqual([r[3] for r in fl], ["Volusia Blue Spring", "John's Spring"])
+        self.assertEqual(fl[0][2:7], ["fl", "Volusia Blue Spring", None, "fl:1", {"county": "Volusia", "magnitude": "1"}])
+        self.assertIsNone(fl[1][6]["magnitude"])
+        tx = springs.parse_tx([
+            {"site_no": "08155500", "spring_nm": "Barton Springs", "dec_lat_va": 30.2635, "dec_long_va": -97.7714},
+            {"site_no": "08155500", "spring_nm": "Barton Springs", "dec_lat_va": 30.2635, "dec_long_va": -97.7714},
+            {"site_no": "08155395", "spring_nm": "Upper Barton Springs", "dec_lat_va": 30.2637, "dec_long_va": -97.7742}])
+        self.assertEqual([r[5] for r in tx], ["tx:08155500", "tx:08155395"])  # one row per site
+        # a state-list spring within 150 m of a NOAA or USGS spring is the same spring
+        usgs = [[-97.7713, 30.2636, "usgs", "Barton Springs at Austin, TX", 21.9, "usgs:USGS-08155500", {}]]
+        self.assertEqual([r[5] for r in springs.drop_near(tx, usgs)], ["tx:08155395"])
+        doc = springs.build_doc([], [], {}, "2026-12-16", usgs, {"fl": fl, "tx": springs.drop_near(tx, usgs)})
+        self.assertEqual([r[2] for r in doc["springs"]], ["usgs", "fl", "fl", "tx"])
+        self.assertEqual({k: v["count"] for k, v in doc["sources"].items()}, {"noaa": 0, "usgs": 1, "fl": 2, "tx": 1, "osm": 0})
+        self.assertNotIn("fl", springs.build_doc([], [], {}, "2026-12-16")["sources"])
+
+    def test_arcgis_paging(self):
+        pages = [{"features": [{"attributes": {"a": 1}}, {"attributes": {"a": 2}}], "exceededTransferLimit": True},
+                 {"features": [{"attributes": {"a": 3}}]}]
+        urls = []
+        def get(u):
+            urls.append(u)
+            return pages[len(urls) - 1]
+        rows = springs.arcgis_rows("https://x/query", "a,b", getter=get, distinct=True, page=2)
+        self.assertEqual([r["a"] for r in rows], [1, 2, 3])
+        self.assertIn("resultOffset=2", urls[1])
+        self.assertIn("returnDistinctValues=true", urls[0])
+        with self.assertRaises(RuntimeError):
+            springs.arcgis_rows("https://x/query", "a", getter=lambda u: {"error": {"code": 400}})
 
 if __name__ == "__main__":
     unittest.main()

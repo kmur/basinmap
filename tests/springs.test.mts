@@ -59,3 +59,16 @@ test("USGS measured springs: how the temperature was measured, and a link to the
   const one: any = [-81, 28, "usgs", "X", 22, "usgs:USGS-1", { n: 1, from: 1990, to: 1990, how: "samples" }];
   assert.equal(usgsTempText(one), "median 22.0 °C over 1 field measurement, 1990");
 });
+
+test("state-list springs: Florida's flow class and county, Texas's USGS site link, no temperature", () => {
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const fl = springPopupHtml([-81.3394, 28.9473, "fl", "Volusia Blue Spring", null, "fl:1", { county: "Volusia", magnitude: "1" }] as any, esc);
+  assert.match(fl, /no temperature given/);
+  assert.match(fl, /magnitude 1 spring \(flow over 2\.8 m³\/s\), Volusia County/);
+  assert.match(fl, /Florida Geological Survey springs list/);
+  const tx = springPopupHtml([-97.7742, 30.2637, "tx", "Upper Barton Springs", null, "tx:08155395", { site: "08155395" }] as any, esc);
+  assert.match(tx, /monitoring-location\/USGS-08155395\//);
+  assert.match(tx, /Springs of Texas \(USGS and Texas Water Development Board\)/);
+  const bad = springPopupHtml([-97, 30, "tx", "X", null, "tx:1", { site: "javascript:x" }] as any, esc);
+  assert.doesNotMatch(bad, /href/);
+});

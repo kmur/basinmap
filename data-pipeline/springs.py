@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import re
 import sys
 import time
@@ -99,6 +100,20 @@ SOURCES = {
         "licence": "Public domain (U.S. Geological Survey)",
         "note": "Every USGS spring site with a measured water temperature, cold and warm: the median of daily means where "
                 "the spring has a temperature sensor, else of field samples.",
+    },
+    # 2026-12-16 (owner): state spring lists, any temperature: locations only, shown grey (no temperature given)
+    "fl": {
+        "title": "Florida Springs (Florida Geological Survey, Florida Department of Environmental Protection)",
+        "url": "https://geodata.dep.state.fl.us/",
+        "licence": "Public record of the State of Florida; credit the Florida Geological Survey (Florida DEP)",
+        "note": "Spring vents and related features with their flow magnitude class; no water temperature.",
+    },
+    "tx": {
+        "title": "Springs of Texas (U.S. Geological Survey and Texas Water Development Board, Open-File Report 03-315)",
+        "url": "https://pubs.usgs.gov/of/2003/ofr03-315/",
+        "licence": "Public domain (U.S. Geological Survey)",
+        "note": "Springs with USGS site numbers, from Brune's surveys and USGS and TWDB records; locations only, no water "
+                "temperature. Read from the copy Data Basin serves on ArcGIS.",
     },
     "osm": {
         "title": "Hot springs in OpenStreetMap (natural=hot_spring)",
@@ -244,10 +259,16 @@ STATE_FIPS = ["01", "02", "04", "05", "06", "08", "09", "10", "11", "12", "13", 
               "40", "41", "42", "44", "45", "46", "47", "48", "49", "50", "51", "53", "54", "55", "56", "72", "78"]
 
 
+# 2026-12-16: USGS's web filter answers 403 to our usual User-Agent (a web address in brackets): from the owner's
+# Mac, curl's own User-Agent got 200 and "basinmap.org springs layer (https://basinmap.org)" 403, whatever the page
+# size. USGS requests carry a plain product token like curl's instead.
+USGS_USER_AGENT = "basinmap-springs/1.0"
+
+
 def _usgs_headers() -> Dict[str, str]:
     import os
     key = os.environ.get("USGS_API_KEY", "").strip()
-    return {"X-Api-Key": key} if key else {}
+    return {"User-Agent": USGS_USER_AGENT, **({"X-Api-Key": key} if key else {})}
 
 
 def _ogc_pages(url: str, getter=None, log=print, max_pages: int = 200) -> Iterable[Dict[str, Any]]:
@@ -411,6 +432,95 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
 
 # --- basins --------------------------------------------------------------------------------------------
 
+# --- State spring lists, any temperature (2026-12-16) ------------------------------------------------------------
+# Florida: the Florida Geological Survey's springs layer (about 1,100 vents, karst windows and related features), one
+# request. Texas: the USGS and TWDB springs database (OFR 03-315), one row per flow measurement in the copy Data Basin
+# serves, so distinct sites are asked for (about 1,900). Neither gives a water temperature.
+
+FL_SPRINGS = "https://ca.dep.state.fl.us/arcgis/rest/services/OpenData/SPRINGS/MapServer/1/query"
+TX_SPRINGS = "https://services1.arcgis.com/lDFzr3JyGEn5Eymu/ArcGIS/rest/services/Springs_of_Texas/FeatureServer/0/query"
+NEAR_DUPLICATE_M = 150  # a state-list spring this close to a NOAA or USGS spring is the same spring: left out
+FL_MAGNITUDE = {"1": "over 2.8 m³/s", "2": "0.28–2.8 m³/s", "3": "28–280 L/s", "4": "6.3–28 L/s", "5": "0.63–6.3 L/s",
+                "6": "63–630 mL/s", "7": "8–63 mL/s", "8": "under 8 mL/s"}
+
+
+def arcgis_rows(url: str, fields: str, getter=None, distinct: bool = False, page: int = 1000,
+                log=print) -> List[Dict[str, Any]]:
+    """Attribute dicts from an ArcGIS REST layer query, page by page (no geometry; the lists carry lat/lon fields)."""
+    getter = getter or (lambda u: json.loads(_get(u, timeout=300)))
+    out: List[Dict[str, Any]] = []
+    offset = 0
+    while True:
+        q = urllib.parse.urlencode({"where": "1=1", "outFields": fields, "returnGeometry": "false", "f": "json",
+                                    "orderByFields": fields.split(",")[0], "resultOffset": offset,
+                                    "resultRecordCount": page, **({"returnDistinctValues": "true"} if distinct else {})})
+        doc = getter(f"{url}?{q}")
+        if "error" in doc:
+            raise RuntimeError(f"{url}: {doc['error']}")
+        feats = [f.get("attributes") or {} for f in doc.get("features") or []]
+        out.extend(feats)
+        if not feats or not doc.get("exceededTransferLimit"):
+            return out
+        offset += len(feats)
+        if offset > 100000:
+            log(f"  {url}: stopped after {offset} rows")
+            return out
+
+
+def _title(name: str) -> str:
+    t = " ".join(str(name or "").split()).title()
+    return re.sub(r"'S\b", "'s", t)
+
+
+def parse_fl(attrs: Iterable[Dict[str, Any]]) -> List[List[Any]]:
+    out = []
+    for a in attrs:
+        lat, lon = _num(a.get("LAT_DD")), _num(a.get("LON_DD"))
+        if lat is None or lon is None or not (24 < lat < 31.5 and -88 < lon < -79.5):
+            continue
+        mag = str(a.get("MAGNITUDE") or "").strip()
+        extra = {"county": str(a.get("COUNTY") or "").strip() or None, "magnitude": mag if mag in FL_MAGNITUDE else None}
+        out.append([round(lon, 5), round(lat, 5), "fl", _title(a.get("SPRING_NAME") or a.get("STATION_NAME")) or "Spring",
+                    None, f"fl:{a.get('OBJECTID')}", extra])
+    return out
+
+
+def parse_tx(attrs: Iterable[Dict[str, Any]]) -> List[List[Any]]:
+    out, seen = [], set()
+    for a in attrs:
+        lat, lon = _num(a.get("dec_lat_va")), _num(a.get("dec_long_va"))
+        site = str(a.get("site_no") or "").strip()
+        key = site or f"{lat},{lon}"
+        if lat is None or lon is None or key in seen or not (25 < lat < 37 and -107 < lon < -93):
+            continue
+        seen.add(key)
+        name = " ".join(str(a.get("spring_nm") or "").split()) or "Unnamed spring"
+        out.append([round(lon, 5), round(lat, 5), "tx", name, None, f"tx:{key}", {"site": site or None}])
+    return out
+
+
+def drop_near(rows: List[List[Any]], keep: Sequence[Sequence[Any]], metres: float = NEAR_DUPLICATE_M) -> List[List[Any]]:
+    """rows without those within `metres` of a spring in `keep` (a state list repeating a NOAA or USGS spring)."""
+    cell = 0.01
+    grid: Dict[Tuple[int, int], List[Tuple[float, float]]] = {}
+    for r in keep:
+        grid.setdefault((int(r[0] // cell), int(r[1] // cell)), []).append((r[0], r[1]))
+    out = []
+    for r in rows:
+        cx, cy = int(r[0] // cell), int(r[1] // cell)
+        near = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for x, y in grid.get((cx + dx, cy + dy), ()):
+                    dlon = (r[0] - x) * 111320 * math.cos(math.radians(r[1]))
+                    if math.hypot(dlon, (r[1] - y) * 110574) <= metres:
+                        near = True
+                        break
+        if not near:
+            out.append(r)
+    return out
+
+
 def assign_basins(springs: Sequence[Sequence[Any]], paths_by_level: Dict[int, List[Path]],
                   loader=None, log=print) -> Dict[str, Dict[str, List[int]]]:
     """{"06": {hybas_id: [spring index]}} region by region (one region's polygons in memory at a time)."""
@@ -440,11 +550,15 @@ def assign_basins(springs: Sequence[Sequence[Any]], paths_by_level: Dict[int, Li
 
 
 def build_doc(noaa: List[List[Any]], osm: List[List[Any]], basins: Dict[str, Dict[str, List[int]]],
-              retrieved: str, usgs: Optional[List[List[Any]]] = None) -> Dict[str, Any]:
-    lists = {"noaa": noaa, "osm": osm, "usgs": usgs or []}
-    sources = {k: dict(v, retrieved=retrieved, count=len(lists[k])) for k, v in SOURCES.items() if k != "usgs" or usgs}
-    return {"schema": SCHEMA, "generated": retrieved, "sources": sources, "springs": noaa + (usgs or []) + osm,
-            "basins": basins}
+              retrieved: str, usgs: Optional[List[List[Any]]] = None,
+              states: Optional[Dict[str, List[List[Any]]]] = None) -> Dict[str, Any]:
+    """Springs in the order noaa, usgs, state lists (fl, tx), osm; a source is listed only when it was fetched."""
+    states = states or {}
+    lists = {"noaa": noaa, "osm": osm, "usgs": usgs or [], **states}
+    have = {"noaa", "osm"} | ({"usgs"} if usgs else set()) | {k for k, v in states.items() if v}
+    sources = {k: dict(v, retrieved=retrieved, count=len(lists[k])) for k, v in SOURCES.items() if k in have}
+    springs = noaa + (usgs or []) + [r for k in ("fl", "tx") for r in states.get(k) or []] + osm
+    return {"schema": SCHEMA, "generated": retrieved, "sources": sources, "springs": springs, "basins": basins}
 
 
 def _level_paths(specs: Iterable[str]) -> Dict[int, List[Path]]:
@@ -463,10 +577,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s = sub.add_parser("fetch-noaa"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("fetch-osm"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("fetch-usgs"); s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("fetch-fl"); s.add_argument("--out", type=Path, required=True)  # 2026-12-16
+    s = sub.add_parser("fetch-tx"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("build")
     s.add_argument("--noaa", type=Path, required=True)
     s.add_argument("--osm", type=Path, required=True)
     s.add_argument("--usgs", type=Path, default=None, help="fetch-usgs output (optional)")
+    s.add_argument("--fl", type=Path, default=None, help="fetch-fl output (optional)")
+    s.add_argument("--tx", type=Path, default=None, help="fetch-tx output (optional)")
     s.add_argument("--hydrobasins", nargs="*", default=[], help="LEVEL:path to a hybas_*_levNN_v1c.zip")
     s.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
@@ -495,17 +613,34 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         warm = usgs_rows(doc, 18.0)
         print(f"USGS: {len(doc['sites'])} springs with a measured temperature, {len(warm)} of them at 18 °C or warmer")
         return 0
+    if a.cmd in ("fetch-fl", "fetch-tx"):
+        if a.cmd == "fetch-fl":
+            attrs = arcgis_rows(FL_SPRINGS, "OBJECTID,SPRING_NAME,STATION_NAME,COUNTY,MAGNITUDE,LAT_DD,LON_DD")
+            rows, least = parse_fl(attrs), 800
+        else:
+            attrs = arcgis_rows(TX_SPRINGS, "site_no,spring_nm,dec_lat_va,dec_long_va", distinct=True)
+            rows, least = parse_tx(attrs), 1200
+        if len(rows) < least:
+            raise SystemExit(f"{a.cmd}: only {len(rows)} springs read; expected more than {least}")
+        a.out.write_text(json.dumps(attrs), encoding="utf-8")
+        print(f"{a.cmd[6:].upper()}: {len(rows)} springs")
+        return 0
     noaa = parse_noaa(a.noaa.read_text(encoding="utf-8", errors="replace"))
     # 2026-12-15: without the OSM file (every Overpass server down) the layer still builds from NOAA and USGS
     osm = parse_osm(json.loads(a.osm.read_text(encoding="utf-8"))) if a.osm.exists() else []
     if not a.osm.exists():
         print("::warning::no OpenStreetMap hot springs this time (Overpass unreachable); run again later to add them")
     usgs = usgs_rows(json.loads(a.usgs.read_text(encoding="utf-8"))) if a.usgs and a.usgs.exists() else None
-    springs = noaa + (usgs or []) + osm
-    basins = assign_basins(springs, _level_paths(a.hydrobasins))
-    doc = build_doc(noaa, osm, basins, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), usgs)
+    states: Dict[str, List[List[Any]]] = {}
+    for key, path, parse in (("fl", a.fl, parse_fl), ("tx", a.tx, parse_tx)):
+        if path and path.exists():  # 2026-12-16: a state list repeating a NOAA or USGS spring is left out
+            states[key] = drop_near(parse(json.loads(path.read_text(encoding="utf-8"))), noaa + (usgs or []))
+    doc = build_doc(noaa, osm, {}, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), usgs, states)
+    basins = assign_basins(doc["springs"], _level_paths(a.hydrobasins))
+    doc["basins"] = basins
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{len(noaa)} NOAA + {len(usgs or [])} USGS + {len(osm)} OSM springs; " +
+    print(f"{len(noaa)} NOAA + {len(usgs or [])} USGS + {len(states.get('fl', []))} Florida + "
+          f"{len(states.get('tx', []))} Texas + {len(osm)} OSM springs; " +
           ", ".join(f"level {k}: {len(v)} basins" for k, v in basins.items()))
     return 0
 

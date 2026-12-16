@@ -2075,8 +2075,8 @@ async function ensureSpringLayers(): Promise<boolean> {
         // 2026-12-16 (owner): cold springs too, so a cool-to-warm scale; no temperature given: grey
         "circle-color": ["case", ["<", ["get", "t"], -100], "#d6d3d1", ["interpolate", ["linear"], ["get", "t"],
           6, "#1e40af", 12, "#60a5fa", 17, "#f1f5f9", 22, "#fdba74", 40, "#f97316", 70, "#b91c1c"]],
-        "circle-stroke-color": ["match", ["get", "src"], "usgs", "#0f766e", "#7c2d12"], // USGS measured: teal ring
-        "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, "usgs", 2.2, 0.8],
+        "circle-stroke-color": ["match", ["get", "src"], "usgs", "#0f766e", "fl", "#475569", "tx", "#475569", "#7c2d12"], // USGS measured: teal ring; state lists: slate
+        "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, "usgs", 2.2, "fl", 1.2, "tx", 1.2, 0.8],
       } }, before);
     map.addLayer({ id: "springs-label", type: "symbol", source: "springs", minzoom: 9,
       layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "text-offset": [0, 1.1], "text-anchor": "top", "text-max-width": 9 },
