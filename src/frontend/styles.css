@@ -1796,3 +1796,10 @@ body.embed-preview .hud-dotkey .mk-note { display: none; }
 body.demo-dock.embed #demo-caption { max-height: 40vh; overflow-y: auto; }
 body.embed.demo-dock .inspector { bottom: var(--demo-bar, 0px); }
 body.embed.demo-dock .map-viewport { height: calc(100vh - var(--demo-bar, 0px)); height: calc(100dvh - var(--demo-bar, 0px)); }
+
+/* 2026-12-15: in How do I…? tours (the layers panel open beside the map) a month's rainfall or temperature key is a
+   short block of wrapped bands, not a tall column over the middle of the map */
+body.demo-how #hud-legend { max-width: min(330px, 46vw); }
+body.demo-how #hud-legend .legend-bands { display: flex; flex-wrap: wrap; gap: 0.1rem 0.55rem; }
+body.demo-how #hud-legend .legend-bands li { line-height: 1.25; }
+body.demo-how #hud-legend .legend-about { display: none; }

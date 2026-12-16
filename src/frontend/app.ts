@@ -5901,14 +5901,21 @@ function setupEmbed(): void {
     }
     // 2026-12-14: while the details panel is open beside it, the dot key folds to its title (the panel lists the same
     // species); it unfolds when the panel closes. Not saved as the visitor's choice; + unfolds it at once.
+    // 2026-12-15: only while the panel shows its species key: over a basin or a record it explains no dot colours
+    // (stories with dots by genus or family lost their key)
     let detailsOpen = false;
-    new MutationObserver(() => {
-      const open = document.body.classList.contains("embed-details") && !document.body.classList.contains("embed-details-min");
+    const keyCard = getEl("species-key-card");
+    const refold = () => {
+      const open = document.body.classList.contains("embed-details") && !document.body.classList.contains("embed-details-min")
+        && Boolean(keyCard && !keyCard.classList.contains("hidden"));
       if (open === detailsOpen) return;
       detailsOpen = open;
       mapKeyAutoFolded = open;
       renderMapKey();
-    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    };
+    const mo = new MutationObserver(refold);
+    mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    if (keyCard) mo.observe(keyCard, { attributes: true, attributeFilter: ["class"] });
   }
 }
 
@@ -9169,7 +9176,7 @@ function renderMapKey(): void {
     const count = it.count !== undefined ? `<span class="mk-n">${escapeHtml(it.count.toLocaleString("en-US"))}</span>` : "";
     const page = it.page ? speciesPageLinkHtml(it.page, it.action ? "↗" : "Species page ↗", "mk-page") : "";
     if (it.action) return `<li class="mk-li"><button type="button" class="mk-item${it.off ? " off" : ""}${it.active ? " active" : ""}" data-mk="${escapeHtml(it.action)}" aria-pressed="${it.off ? "false" : "true"}">${dot}${name}${count}</button>${page}</li>`;
-    if (it.page) return `<li class="mk-li"><span class="mk-item">${dot}${speciesPageLinkHtml(it.page, it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label), "mk-name mk-name-link")}${count}</span>${page}</li>`;
+    if (it.page) return `<li class="mk-li"><span class="mk-item">${dot}${speciesPageLinkHtml(it.page, it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label), "mk-name mk-name-link")}${count}</span></li>`; // 2026-12-15: the name is the link; a second "Species page" line made the key taller than its box
     return `<li><span class="mk-item">${dot}${name}${count}</span></li>`;
   };
   const folded = mapKeyFolded || mapKeyAutoFolded;
