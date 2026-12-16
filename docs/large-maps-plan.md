@@ -133,6 +133,14 @@ their freshwater species through the freshwater-species-only map type.
 
 - Salmonidae first (at most about 7 M records, 1.5–2 GB per environment), then Cyprinidae (7.5 M records, about
   2.1 GB per environment). Staging, owner check, promotion.
+- 2026-12-15: first, a trial on GitHub Actions, not published: Salmonidae (`data-pipeline/datasets/salmonidae.json`,
+  COL FWM, 6.94 M records counted with the build's filters: Europe 4.83 M, North America 1.89 M; 2.1 M machine
+  observations). "Build data release" has a `max_records` input for a download over 2 million; with it the run frees
+  about 25 GB of runner disk, and every run now ends with "Resources used" (peak memory of the build, wall time,
+  memory and free disk every minute). Freshwater eels (1.26 M) took 66 minutes on staging, uploads included. If the
+  trial fits (16 GB runner, 340 minutes), Salmonidae can be published from Actions with its GBIF download key and
+  the laptop runner waits for Cyprinidae; if not, the summary gives the memory and time the laptop build must plan
+  for, and the download (with its DOI) is reused there.
 
 ### 7. Review, then any cleanup (owner approval only)
 

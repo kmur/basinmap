@@ -1,0 +1,17 @@
+{
+  "id": "salmonidae",
+  "title": "Salmon, trout and whitefishes (Salmonidae)",
+  "theme": "Fishes",
+  "description": "Salmon, trout, charrs, graylings and whitefishes of the northern hemisphere's rivers, lakes and coasts. Many salmon and trout spend years at sea and return to rivers to spawn. Brown trout and rainbow trout are introduced far beyond their native ranges, in the southern hemisphere too.",
+  "taxa": [
+    {
+      "key": "FWM",
+      "name": "Salmonidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Salmon and sea trout feed at sea for years: records more than 10 km offshore (sea surveys, fisheries) are left out, so the map shows their river, lake and coastal range. About 6.9 million GBIF records (December 2026), five times the largest map before it: first built as a trial, not published (docs/large-maps-plan.md). Limit chosen before the first build (2026-12-15, on the shared base); check the at-sea counts in its run summary."
+}
