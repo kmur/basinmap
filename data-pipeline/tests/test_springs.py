@@ -72,7 +72,8 @@ class Springs(unittest.TestCase):
             return pages["loc" if "monitoring-locations" in url else "ts" if "time-series" in url else "daily"]
         csv_text = "Location_Identifier,Activity_StartDate,Result_Measure,Result_MeasureUnit\n" \
                    "USGS-2,2019-02-01,72,deg F\nUSGS-2,2019-08-01,23,deg C\nUSGS-1,2019-08-01,9,deg C\nUSGS-08155500,2019-01-01,5,deg C\n"
-        doc = springs.fetch_usgs(log=lambda *_: None, getter_json=gj, getter_text=lambda u: csv_text, states=["12"])
+        doc = springs.fetch_usgs(log=lambda *_: None, getter_json=gj, getter_text=lambda u: csv_text, states=["12"],
+                                 getter_wqp=lambda u: csv_text)
         by = {s["id"]: s for s in doc["sites"]}
         self.assertEqual(by["USGS-08155500"]["how"], "daily")  # the daily series wins over samples
         self.assertEqual(by["USGS-08155500"]["median"], 20.7)
@@ -287,11 +288,25 @@ class Springs(unittest.TestCase):
             if "activityStartDate" not in u:
                 raise TimeoutError("The read operation timed out")
             return csv_.format(d="1990-06-01" if "Lower=1980" in u else "2015-06-01")
-        got = springs.sample_temperatures("13", getter, log=lambda *_: None)
+        def wqp_down(u):
+            raise TimeoutError("WQP down")
+        got = springs.sample_temperatures("13", getter, log=lambda *_: None, wqp_getter=wqp_down)
         self.assertEqual(len(urls), 5)
         self.assertIn("activityStartDateUpper=1979-12-31", urls[1])
         self.assertNotIn("activityStartDateUpper", urls[4])
         self.assertEqual(len(got.get("USGS-1", [])), 4)
+
+    def test_usgs_samples_from_the_water_quality_portal_first(self):
+        # 2026-12-17: USGS field measurements come from the Water Quality Portal's NWIS copy; the samples service is not asked
+        asked = []
+        res = ("MonitoringLocationIdentifier,ActivityStartDate,CharacteristicName,ResultMeasureValue,ResultMeasure/MeasureUnitCode\n"
+               "USGS-354512085123401,2001-07-01,\"Temperature, water\",14.5,deg C\n")
+        got = springs.sample_temperatures("47", lambda u: asked.append(u) or "", log=lambda *_: None,
+                                          wqp_getter=lambda u: asked.append(u) or res)
+        self.assertEqual(list(got), ["USGS-354512085123401"])
+        self.assertEqual(len(asked), 1)
+        self.assertIn("providers=NWIS", asked[0])
+        self.assertIn("statecode=US%3A47", asked[0])
 
 if __name__ == "__main__":
     unittest.main()

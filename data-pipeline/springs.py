@@ -395,7 +395,19 @@ def parse_samples_csv(text: str) -> Dict[str, List[Tuple[str, float]]]:
 USGS_SAMPLE_WINDOWS = ((None, "1979-12-31"), ("1980-01-01", "1999-12-31"), ("2000-01-01", "2012-12-31"), ("2013-01-01", None))
 
 
-def sample_temperatures(state: str, getter=None, log=print) -> Dict[str, List[Tuple[str, float]]]:
+def sample_temperatures(state: str, getter=None, log=print, wqp_getter=None) -> Dict[str, List[Tuple[str, float]]]:
+    """USGS field measurements of spring water temperature in one state.
+    2026-12-17: first from the Water Quality Portal's copy of USGS's data (provider NWIS: seconds a state, but nothing
+    USGS added after 11 March 2024); only if that fails, from the USGS samples service (minutes a state, often timing
+    out: after four runs 22 states done and 6 failed)."""
+    wqp_getter = wqp_getter or (lambda u: _get(u, timeout=300, attempts=2).decode("utf-8", "replace"))
+    try:
+        q = urllib.parse.urlencode({"statecode": f"US:{state}", "siteType": "Spring", "characteristicName": "Temperature, water",
+                                    "providers": "NWIS", "mimeType": "csv", "zip": "no", "sorted": "no",
+                                    "dataProfile": "narrowResult"})
+        return parse_samples_csv(wqp_getter(f"{WQP_RESULT}?{q}"))
+    except Exception as e:
+        log(f"  state {state}: Water Quality Portal copy failed ({e}); asking the USGS samples service")
     # 2026-12-16: 3 minutes per request (was 10 minutes with retries: slow states could use up the run)
     getter = getter or (lambda u: _get(u, headers=_usgs_headers(), timeout=180, attempts=1).decode("utf-8", "replace"))
     base = {"mimeType": "text/csv", "siteTypeCode": "SP", "stateFips": f"US:{state}",
@@ -428,7 +440,7 @@ def usgs_rows(doc: Dict[str, Any], min_c: Optional[float] = USGS_MIN_C) -> List[
 USGS_BUDGET_S = 40 * 60  # 2026-12-16: a run that took over 2 hours was cancelled with nothing kept (2026-12-17: 40 min, room for WQP)
 
 
-def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[str] = STATE_FIPS,
+def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[str] = STATE_FIPS, getter_wqp=None,
                budget_s: float = USGS_BUDGET_S, clock=time.monotonic,
                previous: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Spring sites, then daily temperatures where a spring has a sensor, then field samples state by state.
@@ -476,7 +488,7 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
             budget_hit = True
             break
         try:
-            got = sample_temperatures(st, getter_text, log=log)
+            got = sample_temperatures(st, getter_text, log=log, wqp_getter=getter_wqp)
         except Exception as e:
             log(f"  state {st}: samples failed ({e}); skipped ({clock() - t0:.0f} s)")
             failed[st] = today
