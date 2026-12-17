@@ -187,5 +187,29 @@ class Springs(unittest.TestCase):
                           "--previous", str(d / "previous.json"), "--out", str(d / "out2.json")])
             self.assertEqual(json.loads((d / "out2.json").read_text(encoding="utf-8"))["springs"], [])
 
+    def test_usgs_time_budget(self):
+        # 2026-12-16: the USGS fetch stops starting requests once its time budget is used, and keeps what it has
+        import inspect
+        self.assertIn("budget_s", inspect.signature(springs.fetch_usgs).parameters)
+        t = [0.0]
+        def clock():
+            t[0] += 400.0  # every check moves the clock on
+            return t[0]
+        orig = (springs.spring_locations, springs.temperature_series, springs.daily_values, springs.sample_temperatures)
+        try:
+            springs.spring_locations = lambda g, log: {f"USGS-{i}": {"lon": -97.0, "lat": 30.0, "name": f"S{i}"} for i in range(5)}
+            springs.temperature_series = lambda sp, g, log: {k: "ts" for k in sp}
+            springs.daily_values = lambda mid, g: [("2025-01-15", 21.0), ("2025-07-15", 22.0)]
+            states_asked = []
+            springs.sample_temperatures = lambda st, g: states_asked.append(st) or {}
+            logs = []
+            doc = springs.fetch_usgs(log=logs.append, states=["48", "12"], budget_s=2000, clock=clock)
+        finally:
+            springs.spring_locations, springs.temperature_series, springs.daily_values, springs.sample_temperatures = orig
+        self.assertFalse(doc["complete"])
+        self.assertTrue(0 < len(doc["sites"]) < 5)
+        self.assertEqual(states_asked, [])
+        self.assertTrue(any("time budget used" in m for m in logs))
+
 if __name__ == "__main__":
     unittest.main()

@@ -276,7 +276,7 @@ def _usgs_headers() -> Dict[str, str]:
 
 def _ogc_pages(url: str, getter=None, log=print, max_pages: int = 200) -> Iterable[Dict[str, Any]]:
     """Every feature of an OGC API items query, following rel=next."""
-    getter = getter or (lambda u: json.loads(_get(u, headers=_usgs_headers(), timeout=300)))
+    getter = getter or (lambda u: json.loads(_get(u, headers=_usgs_headers(), timeout=180, attempts=3)))  # 2026-12-16: was 300 s x 4
     n = 0
     while url and n < max_pages:
         doc = getter(url)
@@ -382,7 +382,8 @@ def parse_samples_csv(text: str) -> Dict[str, List[Tuple[str, float]]]:
 
 
 def sample_temperatures(state: str, getter=None) -> Dict[str, List[Tuple[str, float]]]:
-    getter = getter or (lambda u: _get(u, headers=_usgs_headers(), timeout=600).decode("utf-8", "replace"))
+    # 2026-12-16: 3 minutes and 2 tries per state (was 10 minutes with retries: slow states could use up the run)
+    getter = getter or (lambda u: _get(u, headers=_usgs_headers(), timeout=180, attempts=2).decode("utf-8", "replace"))
     q = urllib.parse.urlencode({"mimeType": "text/csv", "siteTypeCode": "SP", "stateFips": f"US:{state}",
                                 "characteristicUserSupplied": "Temperature, water"})
     return parse_samples_csv(getter(f"{USGS_SAMPLES}?{q}"))
@@ -401,13 +402,28 @@ def usgs_rows(doc: Dict[str, Any], min_c: Optional[float] = USGS_MIN_C) -> List[
     return out
 
 
-def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[str] = STATE_FIPS) -> Dict[str, Any]:
+USGS_BUDGET_S = 50 * 60  # 2026-12-16: a run that took over 2 hours was cancelled with nothing kept
+
+
+def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[str] = STATE_FIPS,
+               budget_s: float = USGS_BUDGET_S, clock=time.monotonic) -> Dict[str, Any]:
+    """Spring sites, then daily temperatures where a spring has a sensor, then field samples state by state.
+    Stops starting new requests once budget_s has passed and returns what it has ("complete": false)."""
+    t0 = clock()
+    over = lambda: clock() - t0 > budget_s
+    complete = True
     springs = spring_locations(getter_json, log)
-    log(f"USGS: {len(springs)} spring sites")
+    log(f"USGS: {len(springs)} spring sites ({clock() - t0:.0f} s)")
     sites: Dict[str, Dict[str, Any]] = {}
     series = temperature_series(springs, getter_json, log)
-    log(f"USGS: {len(series)} springs with daily water temperature")
+    log(f"USGS: {len(series)} springs with daily water temperature ({clock() - t0:.0f} s)")
     for i, mid in enumerate(sorted(series)):
+        if over():
+            log(f"USGS: time budget used after {i} of {len(series)} springs with daily values; stopping")
+            complete = False
+            break
+        if i and i % 25 == 0:
+            log(f"  daily values: {i} of {len(series)} springs ({clock() - t0:.0f} s)")
         try:
             summ = summarise(daily_values(mid, getter_json))
         except Exception as e:
@@ -416,6 +432,11 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
         if summ:
             sites[mid] = dict(springs[mid], id=mid, how="daily", **summ)
     for st in states:
+        if not complete or over():
+            if complete:
+                log(f"USGS: time budget used before state {st}; stopping")
+            complete = False
+            break
         try:
             got = sample_temperatures(st, getter_text)
         except Exception as e:
@@ -429,9 +450,10 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
             if summ:
                 sites[mid] = dict(springs[mid], id=mid, how="samples", **summ)
                 added += 1
-        log(f"  state {st}: {added} springs with field samples")
+        log(f"  state {st}: {added} springs with field samples ({clock() - t0:.0f} s)")
+    log(f"USGS: {len(sites)} springs with a measured temperature{'' if complete else ' (incomplete: time budget)'}")
     return {"schema": "basinmap-usgs-springs/1", "fetched": dt.date.today().isoformat(), "spring_sites": len(springs),
-            "sites": sorted(sites.values(), key=lambda s: s["id"])}
+            "complete": complete, "sites": sorted(sites.values(), key=lambda s: s["id"])}
 
 # --- basins --------------------------------------------------------------------------------------------
 
