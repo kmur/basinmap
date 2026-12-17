@@ -115,6 +115,15 @@ SOURCES = {
         "note": "Springs with USGS site numbers, from Brune's surveys and USGS and TWDB records; locations only, no water "
                 "temperature. Read from the copy Data Basin serves on ArcGIS.",
     },
+    # 2026-12-17: state, tribal and other agencies' measurements, so listed springs get a temperature
+    "wqp": {
+        "title": "Spring water temperatures from the Water Quality Portal (state, tribal and other agencies)",
+        "url": "https://www.waterqualitydata.us/",
+        "licence": "Public data (Water Quality Portal: National Water Quality Monitoring Council, USGS, EPA); "
+                   "credit the agency named with each spring",
+        "note": "Field measurements at spring stations reported to EPA's WQX by agencies other than USGS: the median, "
+                "given to a listed spring within 300 m or shown as its own spring.",
+    },
     "osm": {
         "title": "Hot springs in OpenStreetMap (natural=hot_spring)",
         "url": "https://www.openstreetmap.org/copyright",
@@ -402,25 +411,33 @@ def usgs_rows(doc: Dict[str, Any], min_c: Optional[float] = USGS_MIN_C) -> List[
     return out
 
 
-USGS_BUDGET_S = 50 * 60  # 2026-12-16: a run that took over 2 hours was cancelled with nothing kept
+USGS_BUDGET_S = 40 * 60  # 2026-12-16: a run that took over 2 hours was cancelled with nothing kept (2026-12-17: 40 min, room for WQP)
 
 
 def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[str] = STATE_FIPS,
-               budget_s: float = USGS_BUDGET_S, clock=time.monotonic) -> Dict[str, Any]:
+               budget_s: float = USGS_BUDGET_S, clock=time.monotonic,
+               previous: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Spring sites, then daily temperatures where a spring has a sensor, then field samples state by state.
-    Stops starting new requests once budget_s has passed and returns what it has ("complete": false)."""
+    Stops starting new requests once budget_s has passed and returns what it has ("complete": false).
+    2026-12-17: previous is the last run's output. Its sites are kept, states it never reached go first and then those
+    fetched longest ago, so runs that each stop at the time budget between them cover every state."""
     t0 = clock()
     over = lambda: clock() - t0 > budget_s
-    complete = True
+    budget_hit = False
+    prev = previous if isinstance(previous, dict) else {}
+    done: Dict[str, str] = {k: str(v) for k, v in (prev.get("states") or {}).items() if k in states}
+    sites: Dict[str, Dict[str, Any]] = {str(x["id"]): x for x in prev.get("sites") or [] if isinstance(x, dict) and x.get("id")}
+    if prev:
+        log(f"USGS: {len(sites)} springs and {len(done)} of {len(states)} states kept from the previous run")
     springs = spring_locations(getter_json, log)
     log(f"USGS: {len(springs)} spring sites ({clock() - t0:.0f} s)")
-    sites: Dict[str, Dict[str, Any]] = {}
     series = temperature_series(springs, getter_json, log)
     log(f"USGS: {len(series)} springs with daily water temperature ({clock() - t0:.0f} s)")
+    daily: set = set()
     for i, mid in enumerate(sorted(series)):
         if over():
             log(f"USGS: time budget used after {i} of {len(series)} springs with daily values; stopping")
-            complete = False
+            budget_hit = True
             break
         if i and i % 25 == 0:
             log(f"  daily values: {i} of {len(series)} springs ({clock() - t0:.0f} s)")
@@ -431,29 +448,167 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
             continue
         if summ:
             sites[mid] = dict(springs[mid], id=mid, how="daily", **summ)
-    for st in states:
-        if not complete or over():
-            if complete:
+            daily.add(mid)
+    today = dt.date.today().isoformat()
+    order = sorted(states, key=lambda st: (done.get(st, ""), list(states).index(st)))  # never fetched, then oldest
+    for st in order:
+        if budget_hit or over():
+            if not budget_hit:
                 log(f"USGS: time budget used before state {st}; stopping")
-            complete = False
+            budget_hit = True
             break
         try:
             got = sample_temperatures(st, getter_text)
         except Exception as e:
-            log(f"  state {st}: samples failed ({e}); skipped")
+            log(f"  state {st}: samples failed ({e}); skipped ({clock() - t0:.0f} s)")
             continue
         added = 0
         for mid, vals in got.items():
-            if mid in sites or mid not in springs:
+            if mid in daily or mid not in springs:
                 continue
             summ = summarise(vals)
             if summ:
                 sites[mid] = dict(springs[mid], id=mid, how="samples", **summ)
                 added += 1
+        done[st] = today
         log(f"  state {st}: {added} springs with field samples ({clock() - t0:.0f} s)")
-    log(f"USGS: {len(sites)} springs with a measured temperature{'' if complete else ' (incomplete: time budget)'}")
-    return {"schema": "basinmap-usgs-springs/1", "fetched": dt.date.today().isoformat(), "spring_sites": len(springs),
-            "complete": complete, "sites": sorted(sites.values(), key=lambda s: s["id"])}
+    complete = not budget_hit and all(st in done for st in states)
+    log(f"USGS: {len(sites)} springs with a measured temperature; {len(done)} of {len(states)} states fetched"
+        f"{'' if complete else ' (incomplete: the next run carries on)'}")
+    return {"schema": "basinmap-usgs-springs/1", "fetched": today, "spring_sites": len(springs),
+            "complete": complete, "states": dict(sorted(done.items())),
+            "sites": sorted(sites.values(), key=lambda s: s["id"])}
+
+# --- Water Quality Portal (2026-12-17) ------------------------------------------------------------------------
+# Spring stations with water temperature that state, tribal and other agencies report to EPA's WQX (provider STORET;
+# USGS's own are fetched above). Florida's DEP, water management districts and counties measure most Florida springs.
+
+WQP_STATION = "https://www.waterqualitydata.us/data/Station/search"
+WQP_RESULT = "https://www.waterqualitydata.us/data/Result/search"
+WQP_NEAR_M = 300  # a listed spring this close to a measured station takes its temperature
+WQP_BUDGET_S = 25 * 60
+WQP_FIRST = ["12", "48"]  # Florida and Texas first: their spring lists have no temperatures
+
+
+def _wqp_query(state: str, **extra: str) -> str:
+    return urllib.parse.urlencode({"statecode": f"US:{state}", "siteType": "Spring", "characteristicName": "Temperature, water",
+                                   "providers": "STORET", "mimeType": "csv", "zip": "no", "sorted": "no", **extra})
+
+
+def parse_wqp_stations(text: str) -> Dict[str, Dict[str, Any]]:
+    """{MonitoringLocationIdentifier: {name, org, lon, lat}} from a WQP Station CSV."""
+    import csv
+    import io
+    out: Dict[str, Dict[str, Any]] = {}
+    for r in csv.DictReader(io.StringIO(text)):
+        mid = str(r.get("MonitoringLocationIdentifier") or "").strip()
+        lat, lon = _num(r.get("LatitudeMeasure")), _num(r.get("LongitudeMeasure"))
+        if not mid or lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+            continue
+        out[mid] = {"name": " ".join(str(r.get("MonitoringLocationName") or "").split()) or "Spring station",
+                    "org": " ".join(str(r.get("OrganizationFormalName") or r.get("OrganizationIdentifier") or "").split()),
+                    "lon": lon, "lat": lat}
+    return out
+
+
+def wqp_state(state: str, getter=None) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Tuple[str, float]]]]:
+    getter = getter or (lambda u: _get(u, timeout=600, attempts=2).decode("utf-8", "replace"))
+    stations = parse_wqp_stations(getter(f"{WQP_STATION}?{_wqp_query(state)}"))
+    if not stations:
+        return {}, {}
+    return stations, parse_samples_csv(getter(f"{WQP_RESULT}?{_wqp_query(state, dataProfile='narrowResult')}"))
+
+
+def fetch_wqp(log=print, getter=None, states: Sequence[str] = tuple(WQP_FIRST + [s for s in STATE_FIPS if s not in WQP_FIRST]),
+              budget_s: float = WQP_BUDGET_S, clock=time.monotonic, previous: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Measured spring stations, state by state, carrying on from the previous run like fetch_usgs."""
+    t0 = clock()
+    prev = previous if isinstance(previous, dict) else {}
+    done: Dict[str, str] = {k: str(v) for k, v in (prev.get("states") or {}).items() if k in states}
+    sites: Dict[str, Dict[str, Any]] = {str(x["id"]): x for x in prev.get("sites") or [] if isinstance(x, dict) and x.get("id")}
+    today = dt.date.today().isoformat()
+    budget_hit = False
+    for st in sorted(states, key=lambda st: (done.get(st, ""), list(states).index(st))):
+        if clock() - t0 > budget_s:
+            log(f"WQP: time budget used before state {st}; stopping")
+            budget_hit = True
+            break
+        try:
+            stations, vals = wqp_state(st, getter)
+        except Exception as e:
+            log(f"  state {st}: Water Quality Portal failed ({e}); skipped ({clock() - t0:.0f} s)")
+            continue
+        added = 0
+        for mid, info in stations.items():
+            summ = summarise(vals.get(mid) or [])
+            if summ:
+                sites[mid] = dict(info, id=mid, state=st, **summ)
+                added += 1
+        done[st] = today
+        log(f"  state {st}: {added} measured spring stations ({clock() - t0:.0f} s)")
+    complete = not budget_hit and all(st in done for st in states)
+    log(f"WQP: {len(sites)} spring stations with a measured temperature; {len(done)} of {len(states)} states fetched"
+        f"{'' if complete else ' (incomplete: the next run carries on)'}")
+    return {"schema": "basinmap-wqp-springs/1", "fetched": today, "complete": complete, "states": dict(sorted(done.items())),
+            "sites": sorted(sites.values(), key=lambda s: s["id"])}
+
+
+def wqp_rows(doc: Dict[str, Any]) -> List[List[Any]]:
+    """Rows [lon, lat, "wqp", name, median °C, id, {cold, cold_month, n, from, to, how, org}]."""
+    out = []
+    for s in doc.get("sites") or []:
+        if s.get("median") is None:
+            continue
+        extra = {k: s.get(k) for k in ("cold", "cold_month", "n", "from", "to")}
+        extra.update(how="samples", org=s.get("org") or None)
+        out.append([round(s["lon"], 5), round(s["lat"], 5), "wqp", str(s.get("name") or "Spring station"), s["median"],
+                    f"wqp:{s['id']}", extra])
+    return out
+
+
+def _metres(a: Sequence[Any], b: Sequence[Any]) -> float:
+    return math.hypot((a[0] - b[0]) * 111320 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 110574)
+
+
+def one_per_place(rows: List[List[Any]], metres: float = 150.0) -> List[List[Any]]:
+    """Of stations within `metres` of each other (a spring boil and points along its run), the most measured one."""
+    cell = 0.01
+    grid: Dict[Tuple[int, int], List[List[Any]]] = {}
+    out = []
+    for r in sorted(rows, key=lambda r: -int((r[6] or {}).get("n") or 0)):
+        cx, cy = int(r[0] // cell), int(r[1] // cell)
+        if any(_metres(r, k) <= metres for dx in (-1, 0, 1) for dy in (-1, 0, 1) for k in grid.get((cx + dx, cy + dy), ())):
+            continue
+        grid.setdefault((cx, cy), []).append(r)
+        out.append(r)
+    return out
+
+
+def give_temperatures(listed: List[List[Any]], measured: List[List[Any]], metres: float = WQP_NEAR_M) -> List[List[Any]]:
+    """A listed spring with no temperature takes the nearest measured station's within `metres` (extra["t"] says whose);
+    returns the stations no listed spring took, to be shown as springs of their own."""
+    cell = 0.01
+    grid: Dict[Tuple[int, int], List[int]] = {}
+    for i, m in enumerate(measured):
+        grid.setdefault((int(m[0] // cell), int(m[1] // cell)), []).append(i)
+    used = set()
+    for r in listed:
+        if r[4] is not None:
+            continue
+        cx, cy = int(r[0] // cell), int(r[1] // cell)
+        near = [(_metres(r, measured[i]), i) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for i in grid.get((cx + dx, cy + dy), ())]
+        near = [x for x in near if x[0] <= metres]
+        if not near:
+            continue
+        d, i = min(near)
+        m = measured[i]
+        used.add(i)
+        r[4] = m[4]
+        if len(r) < 7 or not isinstance(r[6], dict):
+            r[6:] = [{}]
+        r[6]["t"] = dict({k: m[6].get(k) for k in ("cold", "cold_month", "n", "from", "to", "org")}, station=m[3], id=m[5][4:], m=round(d))
+    return [m for i, m in enumerate(measured) if i not in used]
+
 
 # --- basins --------------------------------------------------------------------------------------------
 
@@ -578,14 +733,21 @@ def build_doc(noaa: List[List[Any]], osm: List[List[Any]], basins: Dict[str, Dic
               retrieved: str, usgs: Optional[List[List[Any]]] = None,
               states: Optional[Dict[str, List[List[Any]]]] = None,
               retrieved_by: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-    """Springs in the order noaa, usgs, state lists (fl, tx), osm; a source is listed only when it was fetched.
+    """Springs in the order noaa, usgs, state lists (fl, tx), wqp, osm; a source is listed only when it was fetched.
     retrieved_by: a source's own date when its rows were kept from the previous file (its download failed)."""
     states = states or {}
-    lists = {"noaa": noaa, "osm": osm, "usgs": usgs or [], **states}
+    lists = {"noaa": noaa, "osm": osm, "usgs": usgs or [], "wqp": [], **states}
     have = {"noaa", "osm"} | ({"usgs"} if usgs else set()) | {k for k, v in states.items() if v}
+    # 2026-12-17: WQP is credited when it gave a listed spring its temperature, even with no station of its own left
+    gave = sum(1 for k in ("fl", "tx") for r in states.get(k) or [] if len(r) > 6 and isinstance(r[6], dict) and r[6].get("t"))
+    gave += sum(1 for r in osm if len(r) > 6 and isinstance(r[6], dict) and r[6].get("t"))
+    if gave:
+        have.add("wqp")
     when = retrieved_by or {}
     sources = {k: dict(v, retrieved=when.get(k, retrieved), count=len(lists[k])) for k, v in SOURCES.items() if k in have}
-    springs = noaa + (usgs or []) + [r for k in ("fl", "tx") for r in states.get(k) or []] + osm
+    if "wqp" in sources:
+        sources["wqp"]["gave"] = gave  # listed springs that took a WQP temperature
+    springs = noaa + (usgs or []) + [r for k in ("fl", "tx", "wqp") for r in states.get(k) or []] + osm
     return {"schema": SCHEMA, "generated": retrieved, "sources": sources, "springs": springs, "basins": basins}
 
 
@@ -605,6 +767,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s = sub.add_parser("fetch-noaa"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("fetch-osm"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("fetch-usgs"); s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--previous", type=Path, default=None, help="the last run's fetch-usgs output: carry on from it")
+    s = sub.add_parser("fetch-wqp"); s.add_argument("--out", type=Path, required=True)  # 2026-12-17
+    s.add_argument("--previous", type=Path, default=None, help="the last run's fetch-wqp output: carry on from it")
     s = sub.add_parser("fetch-fl"); s.add_argument("--out", type=Path, required=True)  # 2026-12-16
     s = sub.add_parser("fetch-tx"); s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("build")
@@ -613,6 +778,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--usgs", type=Path, default=None, help="fetch-usgs output (optional)")
     s.add_argument("--fl", type=Path, default=None, help="fetch-fl output (optional)")
     s.add_argument("--tx", type=Path, default=None, help="fetch-tx output (optional)")
+    s.add_argument("--wqp", type=Path, default=None, help="fetch-wqp output (optional)")
     s.add_argument("--previous", type=Path, default=None,
                    help="the springs.json now published: a source whose download failed keeps its rows from it")
     s.add_argument("--hydrobasins", nargs="*", default=[], help="LEVEL:path to a hybas_*_levNN_v1c.zip")
@@ -635,8 +801,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         a.out.write_bytes(body)
         print(f"OSM: {len(rows)} hot springs")
         return 0
+    previous = None
+    if a.cmd in ("fetch-usgs", "fetch-wqp") and a.previous and a.previous.exists():  # 2026-12-17: carry on from the last run
+        try:
+            previous = json.loads(a.previous.read_text(encoding="utf-8"))
+        except ValueError:
+            print(f"::warning::{a.cmd}: the previous fetch file is not JSON; starting afresh")
+    if a.cmd == "fetch-wqp":
+        doc = fetch_wqp(previous=previous)
+        if not doc["sites"]:
+            raise SystemExit("WQP: no spring station with a water temperature came back; the service may have changed")
+        a.out.write_text(json.dumps(doc), encoding="utf-8")
+        return 0
     if a.cmd == "fetch-usgs":
-        doc = fetch_usgs()
+        doc = fetch_usgs(previous=previous)
         if not doc["sites"]:
             raise SystemExit("USGS: no spring with a water temperature came back; the service may have changed")
         a.out.write_text(json.dumps(doc), encoding="utf-8")
@@ -683,12 +861,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             states[key] = drop_near(parse(json.loads(path.read_text(encoding="utf-8"))), noaa + (usgs or []))
         elif path:
             states[key] = previous_rows(key)
+    # 2026-12-17: agencies' measured spring stations: a station at a NOAA or USGS spring is left out (measured already);
+    # a listed spring with no temperature within 300 m takes the station's; the rest are shown as springs of their own
+    if a.wqp and a.wqp.exists():
+        wqp = one_per_place(drop_near(wqp_rows(json.loads(a.wqp.read_text(encoding="utf-8"))), noaa + (usgs or [])))
+        before = len(wqp)
+        wqp = give_temperatures([r for k in ("fl", "tx") for r in states.get(k) or []] + osm, wqp)
+        print(f"WQP: {before} measured spring stations; {before - len(wqp)} gave a listed spring its temperature")
+        states["wqp"] = wqp
+    elif a.wqp:
+        states["wqp"] = previous_rows("wqp")
     doc = build_doc(noaa, osm, {}, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), usgs, states, kept)
     basins = assign_basins(doc["springs"], _level_paths(a.hydrobasins))
     doc["basins"] = basins
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(noaa)} NOAA + {len(usgs or [])} USGS + {len(states.get('fl', []))} Florida + "
-          f"{len(states.get('tx', []))} Texas + {len(osm)} OSM springs; " +
+          f"{len(states.get('tx', []))} Texas + {len(states.get('wqp', []))} WQP + {len(osm)} OSM springs; " +
           ", ".join(f"level {k}: {len(v)} basins" for k, v in basins.items()))
     return 0
 

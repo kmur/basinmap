@@ -7,7 +7,9 @@ export type SpringRow = [number, number, string, string, number | null, string, 
 /** 2026-12-15: USGS rows carry how the temperature was measured: coldest calendar month's mean, count, years. */
 export interface UsgsExtra { cold?: number | null; cold_month?: number | null; n?: number; from?: number | null; to?: number | null; how?: string }
 /** 2026-12-16: state lists: Florida's county and flow magnitude class, Texas's USGS site number. */
-export interface StateExtra { county?: string | null; magnitude?: string | null; site?: string | null }
+export interface StateExtra { county?: string | null; magnitude?: string | null; site?: string | null; org?: string | null; t?: WqpTemp }
+/** 2026-12-17: a listed spring's temperature from the nearest Water Quality Portal station (within 300 m). */
+export interface WqpTemp { cold?: number | null; cold_month?: number | null; n?: number; from?: number | null; to?: number | null; org?: string | null; station?: string; id?: string; m?: number }
 /** Florida's spring magnitude classes (flow), as data-pipeline/springs.py FL_MAGNITUDE. */
 const FL_MAGNITUDE: Record<string, string> = { "1": "over 2.8 m³/s", "2": "0.28–2.8 m³/s", "3": "28–280 L/s", "4": "6.3–28 L/s",
   "5": "0.63–6.3 L/s", "6": "63–630 mL/s", "7": "8–63 mL/s", "8": "under 8 mL/s" };
@@ -21,7 +23,7 @@ export interface SpringsDoc {
 
 export const SPRINGS_SCHEMA = "basinmap-springs/1";
 export const SPRING_NEAR_KM = 5;
-export const SPRINGS_ATTRIBUTION = "Springs: NOAA 1980 list via PANGAEA (CC BY 4.0); USGS (public domain); Florida Geological Survey; USGS and Texas Water Development Board; © OpenStreetMap contributors (ODbL)";
+export const SPRINGS_ATTRIBUTION = "Springs: NOAA 1980 list via PANGAEA (CC BY 4.0); USGS (public domain); Florida Geological Survey; USGS and Texas Water Development Board; Water Quality Portal; © OpenStreetMap contributors (ODbL)";
 
 export function validSprings(d: any): SpringsDoc | null {
   return d && d.schema === SPRINGS_SCHEMA && Array.isArray(d.springs) && d.sources && typeof d.sources === "object" ? d as SpringsDoc : null;
@@ -42,7 +44,8 @@ export function springsGeojson(doc: SpringsDoc): any {
 export function sourceLabel(src: string): string {
   return src === "noaa" ? "NOAA thermal springs list (1980)" : src === "osm" ? "OpenStreetMap"
     : src === "usgs" ? "USGS water data, measured" : src === "fl" ? "Florida Geological Survey springs list"
-    : src === "tx" ? "Springs of Texas (USGS and Texas Water Development Board)" : src;
+    : src === "tx" ? "Springs of Texas (USGS and Texas Water Development Board)"
+    : src === "wqp" ? "Water Quality Portal, measured" : src;
 }
 
 function fmtT(t: number | null | undefined): string {
@@ -53,8 +56,8 @@ function fmtT(t: number | null | undefined): string {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** 2026-12-15: "median 21.9 °C over 3,640 daily means, 2016–2026; coldest month January, 20.6 °C". */
-export function usgsTempText(row: SpringRow): string {
-  const x = row[6] || {};
+export function usgsTempText(row: SpringRow, measured?: UsgsExtra): string {
+  const x: UsgsExtra = measured || row[6] || {};
   const t = typeof row[4] === "number" ? `${(row[4] as number).toFixed(1)} °C` : "";
   if (!t) return "no temperature given";
   const n = typeof x.n === "number" ? x.n.toLocaleString("en-US") : "";
@@ -66,9 +69,15 @@ export function usgsTempText(row: SpringRow): string {
 
 export function springPopupHtml(row: SpringRow, esc: (s: string) => string): string {
   const t = fmtT(row[4]);
-  const temp = row[2] === "usgs" ? usgsTempText(row)
-    : t ? (row[2] === "noaa" ? `${t}, as listed in 1980` : `${t}, as mapped`) : "no temperature given";
   const x = row[6] || {};
+  // 2026-12-17: Water Quality Portal stations, and listed springs that took a station's temperature, name the agency
+  const wqpT = x.t && typeof row[4] === "number" ? x.t : null;
+  const temp = row[2] === "usgs" || row[2] === "wqp" ? usgsTempText(row)
+    : wqpT ? usgsTempText(row, { ...wqpT, how: "samples" })
+    : t ? (row[2] === "noaa" ? `${t}, as listed in 1980` : `${t}, as mapped`) : "no temperature given";
+  const org = row[2] === "wqp" ? x.org : wqpT ? wqpT.org : null;
+  const by = row[2] === "wqp" ? (org ? `Measured by ${org}` : "")
+    : wqpT ? `Temperature measured by ${wqpT.org || "an agency"} at ${wqpT.station || "a station"}${typeof wqpT.m === "number" ? `, ${wqpT.m} m away` : ""} (Water Quality Portal)` : "";
   const usgsSite = row[2] === "usgs" && /^usgs:USGS-\d+$/.test(row[5]) ? row[5].slice(5)
     : row[2] === "tx" && typeof x.site === "string" && /^\d{8,15}$/.test(x.site) ? `USGS-${x.site}` : ""; // 2026-12-16
   const link = row[2] === "osm" && /^osm:(node|way|relation)\/\d+$/.test(row[5])
@@ -78,7 +87,10 @@ export function springPopupHtml(row: SpringRow, esc: (s: string) => string): str
   const flow = row[2] === "fl" && x.magnitude && FL_MAGNITUDE[x.magnitude] ? `magnitude ${x.magnitude} spring (flow ${FL_MAGNITUDE[x.magnitude]})` : "";
   const place = row[2] === "fl" && x.county ? `${x.county} County` : "";
   const facts = [flow, place].filter(Boolean).join(", ");
-  return `<strong>${esc(row[3])}</strong><br><span class="muted-note">${esc(temp)}${facts ? `<br>${esc(facts)}` : ""}<br>${esc(sourceLabel(row[2]))}${link}</span>`;
+  const wqpId = row[2] === "wqp" ? row[5].slice(4) : wqpT && typeof wqpT.id === "string" ? wqpT.id : "";
+  const wqpLink = /^[A-Za-z0-9_.]+-[A-Za-z0-9_.\-]+$/.test(wqpId)
+    ? ` · <a href="https://www.waterqualitydata.us/provider/STORET/${esc(wqpId.split("-")[0])}/${esc(wqpId)}/" target="_blank" rel="noopener noreferrer">WQP station</a>` : "";
+  return `<strong>${esc(row[3])}</strong><br><span class="muted-note">${esc(temp)}${facts ? `<br>${esc(facts)}` : ""}${by ? `<br>${esc(by)}` : ""}<br>${esc(sourceLabel(row[2]))}${link}${wqpLink}</span>`;
 }
 
 /** The springs listed in one basin: count, warmest stated temperature and that spring. */

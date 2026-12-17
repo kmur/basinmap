@@ -211,5 +211,50 @@ class Springs(unittest.TestCase):
         self.assertEqual(states_asked, [])
         self.assertTrue(any("time budget used" in m for m in logs))
 
+    def test_usgs_carries_on_from_previous(self):
+        # 2026-12-17: a run keeps the last run's springs and fetches the states it never reached first
+        orig = (springs.spring_locations, springs.temperature_series, springs.daily_values, springs.sample_temperatures)
+        try:
+            springs.spring_locations = lambda g, log: {f"USGS-{i}": {"lon": -97.0, "lat": 30.0, "name": f"S{i}"} for i in range(3)}
+            springs.temperature_series = lambda sp, g, log: {}
+            asked = []
+            springs.sample_temperatures = lambda st, g: asked.append(st) or {"USGS-2": [("2025-01-15", 12.0)]}
+            prev = {"states": {"01": "2026-12-16", "02": "2026-12-10"},
+                    "sites": [{"id": "USGS-0", "lon": -97.0, "lat": 30.0, "name": "S0", "how": "samples", "median": 15.0}]}
+            doc = springs.fetch_usgs(log=lambda *_: None, states=["01", "02", "04"], previous=prev)
+        finally:
+            springs.spring_locations, springs.temperature_series, springs.daily_values, springs.sample_temperatures = orig
+        self.assertEqual(asked, ["04", "02", "01"])  # never fetched, then oldest
+        self.assertEqual({s["id"] for s in doc["sites"]}, {"USGS-0", "USGS-2"})
+        self.assertTrue(doc["complete"])
+        self.assertEqual(set(doc["states"]), {"01", "02", "04"})
+
+    def test_wqp_stations_and_temperatures(self):
+        # 2026-12-17: Water Quality Portal stations give listed springs a temperature, or show as their own springs
+        st_csv = ("OrganizationIdentifier,OrganizationFormalName,MonitoringLocationIdentifier,MonitoringLocationName,LatitudeMeasure,LongitudeMeasure\n"
+                  "21FLGW_WQX,Florida Dept. of Environmental Protection,21FLGW_WQX-1,FALMOUTH SPRING,30.36116,-83.13499\n"
+                  "21FLBRA,FL DEP Bureau,21FLBRA-2,Wakulla Springs - 70m dwnstr of dock,30.2358,-84.3007\n"
+                  "21FLBRA,FL DEP Bureau,21FLBRA-3,Wakulla Springs boil,30.2352,-84.3010\n")
+        res_csv = ("MonitoringLocationIdentifier,ActivityStartDate,CharacteristicName,ResultMeasureValue,ResultMeasure/MeasureUnitCode\n"
+                   "21FLGW_WQX-1,2010-01-10,\"Temperature, water\",21.0,deg C\n"
+                   "21FLGW_WQX-1,2012-07-10,\"Temperature, water\",71.6,deg F\n"
+                   "21FLBRA-2,2015-03-01,\"Temperature, water\",20.5,deg C\n"
+                   "21FLBRA-3,2015-03-01,\"Temperature, water\",20.7,deg C\n"
+                   "21FLBRA-3,2016-03-01,\"Temperature, water\",20.9,deg C\n")
+        doc = springs.fetch_wqp(log=lambda *_: None, getter=lambda u: st_csv if "/Station/" in u else res_csv, states=["12"])
+        self.assertTrue(doc["complete"])
+        by = {s["id"]: s for s in doc["sites"]}
+        self.assertEqual(by["21FLGW_WQX-1"]["median"], 21.5)  # 71.6 °F is 22 °C
+        rows = springs.one_per_place(springs.wqp_rows(doc))
+        self.assertEqual(sorted(r[5] for r in rows), ["wqp:21FLBRA-3", "wqp:21FLGW_WQX-1"])  # one per spring: most measured
+        listed = [[-83.1352, 30.3613, "fl", "Falmouth Spring", None, "fl:1", {"county": "Suwannee"}],
+                  [-82.0, 29.0, "fl", "Far Spring", None, "fl:2", {}]]
+        left = springs.give_temperatures(listed, rows)
+        self.assertEqual(listed[0][4], 21.5)
+        self.assertEqual(listed[0][6]["t"]["org"], "Florida Dept. of Environmental Protection")
+        self.assertEqual(listed[0][6]["county"], "Suwannee")
+        self.assertIsNone(listed[1][4])
+        self.assertEqual([r[5] for r in left], ["wqp:21FLBRA-3"])
+
 if __name__ == "__main__":
     unittest.main()

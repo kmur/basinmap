@@ -52,6 +52,14 @@ class TestProductionPlan(unittest.TestCase):
         self.assertTrue(cmd.startswith("gh workflow run build-release.yml --ref main -f version=v0.1.2-cichlidae"))
         self.assertIn("'extra_levels=3 8'", cmd)
 
+    def test_large_map_gets_max_records(self) -> None:  # 2026-12-16: swap and disk for maps over 1.5 M records
+        m = manifest("v0.1.0-salmonidae", "0004206-261214114630708", offshore=10)
+        m["counts"]["occurrences"] = 6_860_454
+        self.assertEqual(pp.build_inputs("salmonidae", m)["max_records"], "9000000")
+        self.assertEqual(pp.build_inputs("salmonidae", m)["download_key"], "0004206-261214114630708")
+        m["counts"]["occurrences"] = 1_400_000
+        self.assertNotIn("max_records", pp.build_inputs("siluriformes", m))
+
     def test_problems(self) -> None:
         old = dict(FILES)
         try:

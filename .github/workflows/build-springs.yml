@@ -31,7 +31,7 @@ concurrency:
 jobs:
   springs:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150  # 2026-12-17: USGS (40 min) and Water Quality Portal (25 min) fetches, then the build
     env:
       PYTHONUNBUFFERED: "1"  # 2026-12-16: progress lines reach the log at once (a cancelled run had shown none)
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -81,11 +81,28 @@ jobs:
 
       - name: Fetch USGS springs with measured water temperature
         if: ${{ inputs.source != 'staging' }}
-        timeout-minutes: 60  # 2026-12-16: the fetch stops itself after 50 minutes; this is the hard stop
+        timeout-minutes: 50  # 2026-12-17: the fetch stops itself after 40 minutes; this is the hard stop
         continue-on-error: true  # the layer still builds from NOAA and OSM if the USGS service is down
         env:
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}  # optional: a higher rate limit
-        run: python3 data-pipeline/springs.py fetch-usgs --out "$WORK/springs/usgs.json"
+        run: |
+          # 2026-12-17: one run gets through about 14 states in its 50 minutes, so each run carries on from the last
+          # run's fetch (releases/springs/usgs.json): states never fetched first, then those fetched longest ago
+          npx wrangler r2 object get "${BUCKET}/releases/springs/usgs.json" --remote --file "$WORK/springs/usgs-previous.json" >/dev/null 2>&1 \
+            || echo "no earlier USGS fetch: starting from the first state"
+          python3 data-pipeline/springs.py fetch-usgs --previous "$WORK/springs/usgs-previous.json" --out "$WORK/springs/usgs.json"
+
+      - name: Fetch spring temperatures from the Water Quality Portal
+        if: ${{ inputs.source != 'staging' }}
+        timeout-minutes: 35  # 2026-12-17: the fetch stops itself after 25 minutes and carries on next run
+        continue-on-error: true
+        run: |
+          # state, tribal and other agencies' spring measurements (releases/springs/wqp.json keeps the last fetch)
+          npx wrangler r2 object get "${BUCKET}/releases/springs/wqp.json" --remote --file "$WORK/springs/wqp-previous.json" >/dev/null 2>&1 \
+            || echo "no earlier Water Quality Portal fetch: starting with Florida and Texas"
+          python3 data-pipeline/springs.py fetch-wqp --previous "$WORK/springs/wqp-previous.json" --out "$WORK/springs/wqp.json" \
+            || { [ -s "$WORK/springs/wqp-previous.json" ] && cp "$WORK/springs/wqp-previous.json" "$WORK/springs/wqp.json" \
+                 && echo "::warning::Water Quality Portal fetch failed; using the last fetch"; }
 
       - name: Fetch the Florida and Texas spring lists
         if: ${{ inputs.source != 'staging' }}
@@ -109,7 +126,7 @@ jobs:
           npx wrangler r2 object get "${BUCKET}/releases/springs/springs.json" --remote --file "$WORK/springs/previous.json" >/dev/null 2>&1 \
             || echo "no published springs file yet"
           python3 data-pipeline/springs.py build --previous "$WORK/springs/previous.json" --noaa "$WORK/springs/noaa.tab" --osm "$WORK/springs/osm.json" \
-            --usgs "$WORK/springs/usgs.json" --fl "$WORK/springs/fl.json" --tx "$WORK/springs/tx.json" \
+            --usgs "$WORK/springs/usgs.json" --fl "$WORK/springs/fl.json" --tx "$WORK/springs/tx.json" --wqp "$WORK/springs/wqp.json" \
             --hydrobasins $(for f in "$WORK"/hydrobasins/hybas_*_lev06_v1c.zip; do echo "6:$f"; done) \
                           $(for f in "$WORK"/hydrobasins/hybas_*_lev08_v1c.zip; do echo "8:$f"; done) \
             --out "$WORK/springs/springs.json"
@@ -119,6 +136,12 @@ jobs:
           python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));assert d["schema"]=="basinmap-springs/1" and d["springs"]' "$WORK/springs/springs.json"
           npx wrangler r2 object put "${BUCKET}/releases/springs/springs.json" --remote --file "$WORK/springs/springs.json" \
             --cache-control "public, max-age=86400" --content-type application/json
+          for F in usgs wqp; do  # 2026-12-17: the next run carries on from these fetches
+            if [ -s "$WORK/springs/$F.json" ]; then
+              npx wrangler r2 object put "${BUCKET}/releases/springs/$F.json" --remote --file "$WORK/springs/$F.json" \
+                --cache-control "no-cache" --content-type application/json
+            fi
+          done
           # tell the site the file exists (releases/datasets.json "shared"): before this, it never asks for it
           RETRIEVED=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["generated"])' "$WORK/springs/springs.json")
           npx wrangler r2 object get "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.json" >/dev/null
@@ -128,5 +151,10 @@ jobs:
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
           {
             echo "### Springs uploaded to ${BUCKET}/releases/springs/springs.json"
+            for F in usgs wqp; do
+              [ -s "$WORK/springs/$F.json" ] || continue
+              python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print("- %s states fetched: %d of 53%s" % (sys.argv[2], len(d.get("states") or {}), "" if d.get("complete") else " (run again to carry on)"))' "$WORK/springs/$F.json" "$([ $F = usgs ] && echo USGS || echo 'Water Quality Portal')"
+            done
+            python3 -c 'import json,sys;w=json.load(open(sys.argv[1]))["sources"].get("wqp") or {};print("- Water Quality Portal: %d stations shown, %d listed springs given a measured temperature" % (w.get("count", 0), w.get("gave", 0)))' "$WORK/springs/springs.json"
             python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));s=d["sources"];c=lambda k: s.get(k, {}).get("count", 0);print("- NOAA 1980 thermal springs list: %d\n- USGS springs with measured temperature: %d\n- Florida springs list: %d\n- Texas springs list: %d\n- OpenStreetMap hot springs: %d\n- %s" % (c("noaa"), c("usgs"), c("fl"), c("tx"), c("osm"), ", ".join("level %s: %d basins with springs" % (k, len(v)) for k, v in d["basins"].items())))' "$WORK/springs/springs.json"
           } >> "$GITHUB_STEP_SUMMARY"

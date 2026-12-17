@@ -66,7 +66,20 @@ def build_inputs(dataset_id: str, manifest: Dict[str, Any]) -> Dict[str, str]:
         "target": "production",
         "publish": "true",
         **({"base_id": base_id} if base_id else {}),
+        **large_map_inputs(manifest),
     }
+
+
+LARGE_MAP_RECORDS = 1_500_000  # 2026-12-16: above this a build needs the large-map settings (swap, more disk)
+
+
+def large_map_inputs(manifest: Dict[str, Any]) -> Dict[str, str]:
+    """max_records for maps over 1.5 million records: it turns on the build's swap and disk clean-up, without which
+    Salmonidae (6.9 M) ran out of memory (docs/large-maps-plan.md). With a download key no new download is asked for."""
+    n = int((manifest.get("counts") or {}).get("occurrences") or 0)
+    if n <= LARGE_MAP_RECORDS:
+        return {}
+    return {"max_records": str(max(2_000_000, -(-int(n * 1.2) // 1_000_000) * 1_000_000))}
 
 
 VERSION = re.compile(r"^(v\d+\.\d+\.)(\d+)(.*)$")

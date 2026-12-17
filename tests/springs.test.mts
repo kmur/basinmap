@@ -72,3 +72,18 @@ test("state-list springs: Florida's flow class and county, Texas's USGS site lin
   const bad = springPopupHtml([-97, 30, "tx", "X", null, "tx:1", { site: "javascript:x" }] as any, esc);
   assert.doesNotMatch(bad, /href/);
 });
+
+test("Water Quality Portal: a listed spring's measured temperature names the agency and links the station", () => {
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const fl = springPopupHtml([-82.5933, 29.8503, "fl", "Hornsby Spring", 22.4, "fl:9", { county: "Alachua", magnitude: "1",
+    t: { n: 12, from: 1998, to: 1999, org: "Alachua County Environmental Protection Department (Florida)", station: "Hornsby Spring", id: "21FLACEP-HORNSBY", m: 40 } }] as any, esc);
+  assert.match(fl, /median 22\.4 °C over 12 field measurements, 1998–1999/);
+  assert.match(fl, /Temperature measured by Alachua County Environmental Protection Department \(Florida\) at Hornsby Spring, 40 m away/);
+  assert.match(fl, /waterqualitydata\.us\/provider\/STORET\/21FLACEP\/21FLACEP-HORNSBY\//);
+  assert.match(fl, /Alachua County/);
+  const own = springPopupHtml([-84.3, 30.2, "wqp", "Wakulla Springs boil", 20.8, "wqp:21FLBRA-3", { n: 2, from: 2015, to: 2016, how: "samples", org: "FL DEP" }] as any, esc);
+  assert.match(own, /Measured by FL DEP/);
+  assert.match(own, /Water Quality Portal, measured/);
+  const bad = springPopupHtml([-84.3, 30.2, "wqp", "X", 20, "wqp:a\"b", { n: 1 }] as any, esc);
+  assert.doesNotMatch(bad, /href/);
+});
