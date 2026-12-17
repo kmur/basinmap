@@ -390,12 +390,26 @@ def parse_samples_csv(text: str) -> Dict[str, List[Tuple[str, float]]]:
     return out
 
 
-def sample_temperatures(state: str, getter=None) -> Dict[str, List[Tuple[str, float]]]:
-    # 2026-12-16: 3 minutes and 2 tries per state (was 10 minutes with retries: slow states could use up the run)
-    getter = getter or (lambda u: _get(u, headers=_usgs_headers(), timeout=180, attempts=2).decode("utf-8", "replace"))
-    q = urllib.parse.urlencode({"mimeType": "text/csv", "siteTypeCode": "SP", "stateFips": f"US:{state}",
-                                "characteristicUserSupplied": "Temperature, water"})
-    return parse_samples_csv(getter(f"{USGS_SAMPLES}?{q}"))
+# 2026-12-17: Georgia, Illinois, Iowa, Kansas and Louisiana timed out as whole states (no answer in 3 minutes, twice);
+# such a state is asked for again in these date ranges, each a smaller query
+USGS_SAMPLE_WINDOWS = ((None, "1979-12-31"), ("1980-01-01", "1999-12-31"), ("2000-01-01", "2012-12-31"), ("2013-01-01", None))
+
+
+def sample_temperatures(state: str, getter=None, log=print) -> Dict[str, List[Tuple[str, float]]]:
+    # 2026-12-16: 3 minutes per request (was 10 minutes with retries: slow states could use up the run)
+    getter = getter or (lambda u: _get(u, headers=_usgs_headers(), timeout=180, attempts=1).decode("utf-8", "replace"))
+    base = {"mimeType": "text/csv", "siteTypeCode": "SP", "stateFips": f"US:{state}",
+            "characteristicUserSupplied": "Temperature, water"}
+    try:
+        return parse_samples_csv(getter(f"{USGS_SAMPLES}?{urllib.parse.urlencode(base)}"))
+    except Exception as e:
+        log(f"  state {state}: the whole state failed ({e}); asking by date range")
+    out: Dict[str, List[Tuple[str, float]]] = {}
+    for lo, hi in USGS_SAMPLE_WINDOWS:  # any failure here fails the state; the caller records it
+        q = dict(base, **({"activityStartDateLower": lo} if lo else {}), **({"activityStartDateUpper": hi} if hi else {}))
+        for mid, vals in parse_samples_csv(getter(f"{USGS_SAMPLES}?{urllib.parse.urlencode(q)}")).items():
+            out.setdefault(mid, []).extend(vals)
+    return out
 
 
 def usgs_rows(doc: Dict[str, Any], min_c: Optional[float] = USGS_MIN_C) -> List[List[Any]]:
@@ -427,6 +441,7 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
     prev = previous if isinstance(previous, dict) else {}
     done: Dict[str, str] = {k: str(v) for k, v in (prev.get("states") or {}).items() if k in states}
     sites: Dict[str, Dict[str, Any]] = {str(x["id"]): x for x in prev.get("sites") or [] if isinstance(x, dict) and x.get("id")}
+    failed: Dict[str, str] = {k: str(v) for k, v in (prev.get("failed") or {}).items() if k in states and k not in done}
     if prev:
         log(f"USGS: {len(sites)} springs and {len(done)} of {len(states)} states kept from the previous run")
     springs = spring_locations(getter_json, log)
@@ -450,7 +465,10 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
             sites[mid] = dict(springs[mid], id=mid, how="daily", **summ)
             daily.add(mid)
     today = dt.date.today().isoformat()
-    order = sorted(states, key=lambda st: (done.get(st, ""), list(states).index(st)))  # never fetched, then oldest
+    # never tried, then states whose request failed before (2026-12-17: retried first, five failing states used up
+    # each run's budget at 6 minutes each), then those fetched longest ago
+    order = sorted(states, key=lambda st: (1 if st in done else 0, 1 if st in failed else 0, done.get(st, ""),
+                                           failed.get(st, ""), list(states).index(st)))
     for st in order:
         if budget_hit or over():
             if not budget_hit:
@@ -458,10 +476,12 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
             budget_hit = True
             break
         try:
-            got = sample_temperatures(st, getter_text)
+            got = sample_temperatures(st, getter_text, log=log)
         except Exception as e:
             log(f"  state {st}: samples failed ({e}); skipped ({clock() - t0:.0f} s)")
+            failed[st] = today
             continue
+        failed.pop(st, None)
         added = 0
         for mid, vals in got.items():
             if mid in daily or mid not in springs:
@@ -476,7 +496,7 @@ def fetch_usgs(log=print, getter_json=None, getter_text=None, states: Sequence[s
     log(f"USGS: {len(sites)} springs with a measured temperature; {len(done)} of {len(states)} states fetched"
         f"{'' if complete else ' (incomplete: the next run carries on)'}")
     return {"schema": "basinmap-usgs-springs/1", "fetched": today, "spring_sites": len(springs),
-            "complete": complete, "states": dict(sorted(done.items())),
+            "complete": complete, "states": dict(sorted(done.items())), "failed": dict(sorted(failed.items())),
             "sites": sorted(sites.values(), key=lambda s: s["id"])}
 
 # --- Water Quality Portal (2026-12-17) ------------------------------------------------------------------------

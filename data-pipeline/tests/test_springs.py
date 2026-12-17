@@ -201,7 +201,7 @@ class Springs(unittest.TestCase):
             springs.temperature_series = lambda sp, g, log: {k: "ts" for k in sp}
             springs.daily_values = lambda mid, g: [("2025-01-15", 21.0), ("2025-07-15", 22.0)]
             states_asked = []
-            springs.sample_temperatures = lambda st, g: states_asked.append(st) or {}
+            springs.sample_temperatures = lambda st, g, **kw: states_asked.append(st) or {}
             logs = []
             doc = springs.fetch_usgs(log=logs.append, states=["48", "12"], budget_s=2000, clock=clock)
         finally:
@@ -218,7 +218,7 @@ class Springs(unittest.TestCase):
             springs.spring_locations = lambda g, log: {f"USGS-{i}": {"lon": -97.0, "lat": 30.0, "name": f"S{i}"} for i in range(3)}
             springs.temperature_series = lambda sp, g, log: {}
             asked = []
-            springs.sample_temperatures = lambda st, g: asked.append(st) or {"USGS-2": [("2025-01-15", 12.0)]}
+            springs.sample_temperatures = lambda st, g, **kw: asked.append(st) or {"USGS-2": [("2025-01-15", 12.0)]}
             prev = {"states": {"01": "2026-12-16", "02": "2026-12-10"},
                     "sites": [{"id": "USGS-0", "lon": -97.0, "lat": 30.0, "name": "S0", "how": "samples", "median": 15.0}]}
             doc = springs.fetch_usgs(log=lambda *_: None, states=["01", "02", "04"], previous=prev)
@@ -255,6 +255,43 @@ class Springs(unittest.TestCase):
         self.assertEqual(listed[0][6]["county"], "Suwannee")
         self.assertIsNone(listed[1][4])
         self.assertEqual([r[5] for r in left], ["wqp:21FLBRA-3"])
+
+    def test_usgs_failed_states_go_after_new_ones(self):
+        # 2026-12-17: a state whose request failed is retried only after the states never tried
+        orig = (springs.spring_locations, springs.temperature_series, springs.sample_temperatures)
+        try:
+            springs.spring_locations = lambda g, log: {}
+            springs.temperature_series = lambda sp, g, log: {}
+            asked = []
+            def samples(st, g, **kw):
+                asked.append(st)
+                if st == "04":
+                    raise TimeoutError("slow")
+                return {}
+            springs.sample_temperatures = samples
+            prev = {"states": {"01": "2026-12-16"}, "failed": {"02": "2026-12-16"}}
+            doc = springs.fetch_usgs(log=lambda *_: None, states=["01", "02", "04", "05"], previous=prev)
+        finally:
+            springs.spring_locations, springs.temperature_series, springs.sample_temperatures = orig
+        self.assertEqual(asked, ["04", "05", "02", "01"])
+        self.assertEqual(set(doc["failed"]), {"04"})
+        self.assertFalse(doc["complete"])
+
+    def test_usgs_samples_by_date_range_when_the_state_times_out(self):
+        # 2026-12-17: a state with no answer in 3 minutes is asked for again in four date ranges
+        urls = []
+        csv_ = ("Location_Identifier,Activity_StartDate,Result_Measure,Result_MeasureUnit\n"
+                "USGS-1,{d},20.0,deg C\n")
+        def getter(u):
+            urls.append(u)
+            if "activityStartDate" not in u:
+                raise TimeoutError("The read operation timed out")
+            return csv_.format(d="1990-06-01" if "Lower=1980" in u else "2015-06-01")
+        got = springs.sample_temperatures("13", getter, log=lambda *_: None)
+        self.assertEqual(len(urls), 5)
+        self.assertIn("activityStartDateUpper=1979-12-31", urls[1])
+        self.assertNotIn("activityStartDateUpper", urls[4])
+        self.assertEqual(len(got.get("USGS-1", [])), 4)
 
 if __name__ == "__main__":
     unittest.main()
