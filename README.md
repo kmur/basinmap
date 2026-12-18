@@ -626,6 +626,13 @@ Names: Catalogue of Life 2026-10-16 XR. https://doi.org/10.48580/dgzlf
 
 Each release has its own GBIF download DOI, so cite the release you used.
 
+The **Rivers** layer (2026-12-18) comes from RiverATLAS v1.0 (Linke et al. 2019, above; CC BY 4.0), whose river reaches
+are HydroRIVERS (Lehner & Grill 2013, above) from HydroSHEDS (Lehner, B., Verdin, K., Jarvis, A. (2008). New global
+hydrography derived from spaceborne elevation data. Eos, Transactions 89(10): 93-94; https://www.hydrosheds.org).
+This product incorporates data from the HydroSHEDS version 1 database which is © World Wildlife Fund, Inc.
+(2006-2022) and has been used herein under license. Stream gradient: EarthEnv-DEM90 (Robinson et al. 2014); degree of
+regulation: GRanD (Lehner et al. 2011); catchment air temperature: WorldClim v1.4 (Hijmans et al. 2005).
+
 ---
 
 ## Status (December 2026)

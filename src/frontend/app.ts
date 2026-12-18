@@ -121,6 +121,7 @@ import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
+import { RIVERS_ATTRIBUTION, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import type { GsItem } from "./globalsearch.js";
 import type { UiAction } from "./storydata.js";
@@ -2110,6 +2111,51 @@ function initSpringsUi(): void {
   if (!ok || (initSpringsUi as any).bound) return;
   (initSpringsUi as any).bound = true;
   getEl("toggle-springs")?.addEventListener("change", () => { void ensureSpringLayers(); });
+}
+
+// --- 2026-12-18 rivers (HydroRIVERS roadmap step 3): RiverATLAS lines, a shared layer like the HUC-8 outlines ---
+
+let riversShared: any = null; // releases/datasets.json shared.rivers ({tiles, layer, source, retrieved}), once published
+
+/** Line layer (added once, under the record dots and springs); visibility from the toggle. */
+function ensureRiverLayers(): boolean {
+  const map = state.mapInstance;
+  const path = riversTilesPath(riversShared);
+  if (!state.usingMapLibre || !map || !path) return false;
+  if (!map.getSource("rivers")) {
+    map.addSource("rivers", { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`, attribution: RIVERS_ATTRIBUTION });
+  }
+  if (!map.getLayer("rivers-line")) {
+    const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+    map.addLayer({ id: "rivers-line", type: "line", source: "rivers", "source-layer": "rivers",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#1d4ed8", "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.55, 8, 0.8], "line-width": RIVER_WIDTH } }, before);
+    map.on("click", "rivers-line", (e: any) => {
+      const f = e.features && e.features[0];
+      const lib = (window as any).maplibregl;
+      if (!f || !lib) return;
+      new lib.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(riverPopupHtml(f.properties || {}, escapeHtml)).addTo(map);
+    });
+    map.on("mouseenter", "rivers-line", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "rivers-line", () => { map.getCanvas().style.cursor = ""; });
+  }
+  syncRiverLayers();
+  return true;
+}
+
+function syncRiverLayers(): void {
+  const map = state.mapInstance;
+  if (!map || !map.getLayer("rivers-line")) return;
+  map.setLayoutProperty("rivers-line", "visibility", (getEl("toggle-rivers") as any)?.checked ? "visible" : "none");
+}
+
+/** Show the toggle once the rivers file is published on this site. */
+function initRiversUi(): void {
+  const ok = Boolean(riversTilesPath(riversShared));
+  getEl("rivers-toggle-row")?.classList.toggle("hidden", !ok);
+  if (!ok || (initRiversUi as any).bound) return;
+  (initRiversUi as any).bound = true;
+  getEl("toggle-rivers")?.addEventListener("change", () => { if (ensureRiverLayers()) syncRiverLayers(); });
 }
 
 /** A basin's springs line in element `elId` (empty, taking no room, when it has none). */
@@ -10790,6 +10836,8 @@ async function bootstrap(): Promise<void> {
   initHucUi();
   springsShared = catalog && catalog.shared && catalog.shared.springs && typeof catalog.shared.springs === "object" ? catalog.shared.springs : null; // 2026-12-15
   initSpringsUi();
+  riversShared = catalog && catalog.shared && catalog.shared.rivers && typeof catalog.shared.rivers === "object" ? catalog.shared.rivers : null; // 2026-12-18
+  initRiversUi();
   // 2026-12-13: a long species list may come after "#" (/#species=K1,K2,...): read it as ?species=
   const fromHash = hashSpeciesSearch(window.location.search, window.location.hash);
   if (fromHash) {

@@ -1,0 +1,150 @@
+name: Build rivers
+run-name: "rivers ${{ inputs.build }} on ${{ inputs.target }}"
+# 2026-12-18: HydroRIVERS roadmap step 3. River lines for every map, from RiverATLAS v1.0 (every HydroRIVERS reach
+# and column plus HydroATLAS attributes; CC BY 4.0; Linke et al. 2019, doi:10.6084/m9.figshare.9890531). One PMTiles
+# file, releases/rivers/rivers-riveratlas-v10-<build>.pmtiles, listed in releases/datasets.json "shared.rivers".
+# All 8.48 M reaches (owner, 2026-12-17, after the trial: 1.09 GB), more rivers as you zoom in. Shared by every
+# map: no map needs rebuilding. Writes datasets.json: don't run it at the same time as a build or switch on the
+# same site.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which site"
+        type: choice
+        options: [staging, production]
+        default: staging
+      source:
+        description: "build = from RiverATLAS; staging = copy staging's finished file (for production)"
+        type: choice
+        options: [build, staging]
+        default: build
+      build:
+        description: "Build number in the file name (r1, r2, ...): a new number for a rebuild"
+        default: "r1"
+      max_zoom:
+        description: "Deepest tile zoom"
+        default: "10"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-rivers-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  rivers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PYTHONUNBUFFERED: "1"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      W: /mnt/rivers
+      WORK: data-pipeline/work
+    steps:
+      - name: Check inputs and choose bucket
+        run: |
+          [[ "${{ inputs.build }}" =~ ^r[0-9]{1,3}$ ]] || { echo "::error::build must look like r1"; exit 1; }
+          [[ "${{ inputs.max_zoom }}" =~ ^[0-9]{1,2}$ ]] || { echo "::error::bad max_zoom"; exit 1; }
+          if [ "${{ inputs.source }}" = "staging" ] && [ "${{ inputs.target }}" != "production" ]; then
+            echo "::error::source=staging only makes sense for production"; exit 1
+          fi
+          [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "::error::R2 S3 keys are needed (the file is over 1 GB)"; exit 1; }
+          if [ "${{ inputs.target }}" = "production" ]; then echo "BUCKET=basinmap-public-data" >> "$GITHUB_ENV"
+          else echo "BUCKET=basinmap-public-data-staging" >> "$GITHUB_ENV"; fi
+          echo "KEY=releases/rivers/rivers-riveratlas-v10-${{ inputs.build }}.pmtiles" >> "$GITHUB_ENV"
+
+      - name: Free runner disk and set up a work folder
+        if: ${{ inputs.source == 'build' }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo mkdir -p "$W/tmp" && sudo chown -R "$USER" "$W"
+          df -h / /mnt
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install wrangler and boto3
+        run: |
+          npm install
+          python3 -m pip install --quiet boto3
+
+      - name: Install GDAL and tippecanoe
+        if: ${{ inputs.source == 'build' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdal-bin libsqlite3-dev zlib1g-dev build-essential >/dev/null
+          git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" >/dev/null && sudo make -C /tmp/tippecanoe install >/dev/null
+          ogrinfo --version; tippecanoe --version
+
+      - name: Download RiverATLAS (geodatabase, 2.5 GB)
+        if: ${{ inputs.source == 'build' }}
+        run: |
+          cd "$W"
+          curl -sSfL --retry 3 -o RiverATLAS_Data_v10.gdb.zip "https://ndownloader.figshare.com/files/20087321"
+          echo "f6f1cbf80b422710b78947137f7fd4e8  RiverATLAS_Data_v10.gdb.zip" | md5sum -c -
+          unzip -q RiverATLAS_Data_v10.gdb.zip && rm RiverATLAS_Data_v10.gdb.zip
+          GDB=$(dirname "$(find "$W" -name '*.gdbtable' | head -1)"); echo "GDB=$GDB" >> "$GITHUB_ENV"
+          NAMES=$(ogrinfo -ro "$GDB" | sed -n -E 's/^([0-9]+|Layer): ([A-Za-z0-9_]+).*/\2/p')
+          LAYER=$(echo "$NAMES" | grep -i river | head -1 || true)
+          [ -n "$LAYER" ] || { echo "::error::no river layer in $GDB"; exit 1; }
+          echo "LAYER=$LAYER" >> "$GITHUB_ENV"; echo "layer $LAYER"
+
+      - name: Export the reaches
+        if: ${{ inputs.source == 'build' }}
+        run: |
+          # the columns the map uses (all checked present by the trial, 2026-12-18)
+          ogr2ogr -f GeoJSONSeq /vsistdout/ "$GDB" "$LAYER" -t_srs EPSG:4326 \
+            -select ORD_STRA,DIS_AV_CMS,DIST_DN_KM,UPLAND_SKM,sgr_dk_rav,dor_pc_pva,tmp_dc_cmn,tmp_dc_cmx,tmp_dc_cyr \
+            | python3 data-pipeline/rivers_trial.py round > "$W/rivers.geojsonl"
+          ls -lh "$W/rivers.geojsonl"
+
+      - name: Make the tiles
+        if: ${{ inputs.source == 'build' }}
+        run: |
+          # More rivers as you zoom in (as in the trial): mean flow 1000 m³/s or more from zoom 0, 100 from 2, 10
+          # from 4, 1 from 6, 0.1 from 8, every reach from 9. Tiles are kept under 500 KB (tippecanoe's default)
+          # by leaving out the shortest reaches where a tile is too full, so dense regions still load quickly.
+          ZOOMS='["any",[">=","DIS_AV_CMS",1000],["all",[">=","$zoom",2],[">=","DIS_AV_CMS",100]],["all",[">=","$zoom",4],[">=","DIS_AV_CMS",10]],["all",[">=","$zoom",6],[">=","DIS_AV_CMS",1]],["all",[">=","$zoom",8],[">=","DIS_AV_CMS",0.1]],[">=","$zoom",9]]'
+          tippecanoe -q -P -o "$W/rivers.pmtiles" -l rivers -Z0 -z"${{ inputs.max_zoom }}" -t "$W/tmp" --force \
+            --no-feature-limit --drop-smallest-as-needed --simplification=4 \
+            -n "Rivers (RiverATLAS v1.0)" \
+            -A "Rivers: RiverATLAS v1.0 (Linke et al. 2019, CC BY 4.0); HydroSHEDS © World Wildlife Fund, Inc. (2006-2022)" \
+            -j "{\"*\":$ZOOMS}" "$W/rivers.geojsonl"
+          python3 data-pipeline/rivers_trial.py report "$W/rivers.pmtiles"
+
+      - name: Upload the tiles
+        if: ${{ inputs.source == 'build' }}
+        run: python3 data-pipeline/rivers.py upload --file "$W/rivers.pmtiles" --bucket "$BUCKET" --key "$KEY"
+
+      - name: Copy the tiles from staging
+        if: ${{ inputs.source == 'staging' }}
+        run: python3 data-pipeline/rivers.py copy --from-bucket basinmap-public-data-staging --to-bucket "$BUCKET" --key "$KEY"
+
+      - name: List the rivers in datasets.json
+        run: |
+          mkdir -p "$WORK"
+          npx wrangler r2 object get "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.json" >/dev/null
+          python3 data-pipeline/publish_release.py catalog-shared --catalog "$WORK/datasets.json" --key rivers \
+            --value "{\"tiles\": \"/${KEY}\", \"layer\": \"rivers\", \"source\": \"RiverATLAS v1.0\", \"retrieved\": \"$(date -u +%F)\"}" \
+            --out "$WORK/datasets.new.json"
+          npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.new.json" \
+            --cache-control "public, max-age=60, must-revalidate" --content-type application/json
+          echo "### Rivers on ${BUCKET}: /${KEY}" >> "$GITHUB_STEP_SUMMARY"
+          [ -f "$W/rivers.pmtiles" ] && python3 data-pipeline/rivers_trial.py report "$W/rivers.pmtiles" >> "$GITHUB_STEP_SUMMARY" || true
