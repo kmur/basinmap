@@ -1,6 +1,7 @@
 name: Lakes trial (measure only)
-# 2026-12-18: HydroLAKES roadmap step 1. Downloads HydroLAKES v1.0 lake polygons (about 1.4 M lakes of 10 ha or more;
-# Messager et al. 2016, Nature Communications 7: 13603; CC BY 4.0), prints its columns, and makes lake tiles at three
+# 2026-12-18: HydroLAKES roadmap step 1. Downloads LakeATLAS v1.0 (every HydroLAKES lake, about 1.4 M of 10 ha or
+# more, with HydroATLAS attributes; Lehner et al. 2022; HydroLAKES: Messager et al. 2016, Nature Communications 7:
+# 13603; CC BY 4.0), prints its columns, and makes lake tiles at three
 # cut-offs to measure their size. Publishes nothing and writes nothing to R2.
 run-name: "lakes trial (measure only)"
 
@@ -40,17 +41,19 @@ jobs:
           make -C /tmp/tippecanoe -j"$(nproc)" >/dev/null && sudo make -C /tmp/tippecanoe install >/dev/null
           ogrinfo --version; tippecanoe --version
 
-      - name: Download HydroLAKES polygons (geodatabase, about 760 MB)
+      - name: Download LakeATLAS (geodatabase, 1.5 GB)
         run: |
+          # 2026-12-18: run 1 got HTTP 403 from data.hydrosheds.org (scripted downloads refused); LakeATLAS v1.0 on
+          # Figshare (Lehner et al. 2022, doi:10.6084/m9.figshare.19312001; CC BY 4.0) holds every HydroLAKES lake
           cd "$W"
-          curl -sSfL --retry 3 -o lakes.zip "https://data.hydrosheds.org/file/hydrolakes/HydroLAKES_polys_v10.gdb.zip"
-          ls -l lakes.zip; unzip -q lakes.zip && rm lakes.zip
+          curl -sSfL --retry 3 -o lakes.zip "https://ndownloader.figshare.com/files/35959544"
+          echo "952e0724afc96d3a5899f08935d4a094  lakes.zip" | md5sum -c -
+          unzip -q lakes.zip && rm lakes.zip
           GDB=$(dirname "$(find "$W" -name '*.gdbtable' | head -1)"); echo "GDB=$GDB" >> "$GITHUB_ENV"
           ogrinfo -ro "$GDB"
-          NAMES=$(ogrinfo -ro "$GDB" | sed -n -E 's/^([0-9]+|Layer): ([A-Za-z0-9_]+).*/\2/p')
-          LAYER=$(echo "$NAMES" | grep -i lake | head -1 || true)
-          [ -n "$LAYER" ] || LAYER=$(echo "$NAMES" | head -1)
-          [ -n "$LAYER" ] || { echo "::error::no layer found in $GDB"; exit 1; }
+          # the polygon layer (LakeATLAS also has a pour-point layer)
+          LAYER=$(ogrinfo -ro "$GDB" | sed -n -E 's/^([0-9]+|Layer): ([A-Za-z0-9_]+) \((Multi )?Polygon.*/\2/p' | head -1)
+          [ -n "$LAYER" ] || { echo "::error::no polygon layer found in $GDB"; exit 1; }
           echo "LAYER=$LAYER" >> "$GITHUB_ENV"; echo "layer $LAYER"
 
       - name: Print the columns
@@ -62,7 +65,7 @@ jobs:
           done
           echo "KEEP=${KEEP#,}" >> "$GITHUB_ENV"
           {
-            echo "### HydroLAKES layer \`$LAYER\`"; grep -E "Feature Count" "$W/schema.txt" || true; echo
+            echo "### LakeATLAS layer \`$LAYER\`"; grep -E "Feature Count" "$W/schema.txt" || true; echo
             echo "Columns kept: \`${KEEP#,}\`"; echo
             echo "<details><summary>All columns</summary>"; echo; echo '```'
             grep -E '^[A-Za-z0-9_]+: ' "$W/schema.txt"; echo '```'; echo "</details>"
