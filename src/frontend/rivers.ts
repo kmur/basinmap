@@ -4,6 +4,10 @@
 // (m³/s), ORD_STRA Strahler order, DIST_DN_KM km to the sea or inland sink, UPLAND_SKM upstream area (km²),
 // sgr_dk_rav stream gradient (dm/km), dor_pc_pva degree of regulation (tenths of a percent), tmp_dc_cmn/cmx/cyr
 // catchment air temperature, coldest month, warmest month, year (°C, already converted from tenths).
+// 2026-12-18: US reaches along a USGS Geospatial Fabric reach also carry the USGS modelled water temperature range
+// (data-pipeline/streamtemp_rivers.py): wt_min (coldest month's mean daily minimum, °C), wt_max (warmest month's mean
+// daily maximum, °C), 1991-2021 (Diaz and Oliver 2025, CC0), and wt_cls (r reservoir, g groundwater, a atmospheric,
+// t thermoelectric, o other).
 // Pure functions, unit-tested in tests/rivers.test.mts. Labels stay factual: modelled flow and catchment values.
 
 export const RIVERS_ATTRIBUTION = "Rivers: RiverATLAS v1.0 (Linke et al. 2019, CC BY 4.0) from HydroSHEDS (Lehner & Grill 2013; © World Wildlife Fund, Inc. 2006-2022)";
@@ -15,6 +19,12 @@ export function riversTilesPath(shared: any): string {
   const t = shared && typeof shared.tiles === "string" ? shared.tiles : "";
   return /^\/releases\/rivers\/[a-z0-9_.-]+\.pmtiles$/.test(t) ? t : "";
 }
+
+export const RIVER_BLUE = "#1d4ed8";
+/** 2026-12-18: line colour by modelled warmest-month water temperature where the USGS model covers the reach, grey elsewhere. */
+export const RIVER_TEMP_COLOR: any = ["case", ["has", "wt_max"],
+  ["interpolate", ["linear"], ["get", "wt_max"], 8, "#1e3a8a", 14, "#3b82f6", 18, "#93c5fd", 21, "#fde68a", 24, "#fb923c", 27, "#dc2626", 31, "#7f1d1d"],
+  "#94a3b8"];
 
 /** Line width by mean flow, wider as you zoom in. */
 export const RIVER_WIDTH: any = ["interpolate", ["linear"], ["zoom"],
@@ -51,5 +61,16 @@ export function riverPopupHtml(p: Record<string, any>, esc: (s: string) => strin
   const t = [num(p.tmp_dc_cmn), num(p.tmp_dc_cmx), num(p.tmp_dc_cyr)].map((v) => (v !== null && v > -100 ? v : null));
   if (t[0] !== null && t[1] !== null) rows.push(`Catchment air temperature: coldest month ${t[0].toFixed(1)} °C, warmest ${t[1].toFixed(1)} °C${t[2] !== null ? `, year ${t[2].toFixed(1)} °C` : ""} (air, not water)`);
   else if (t[2] !== null) rows.push(`Catchment air temperature: year ${t[2].toFixed(1)} °C (air, not water)`);
-  return `<strong>River reach</strong><br><span class="muted-note">${rows.map(esc).join("<br>")}${rows.length ? "<br>" : ""}${esc("RiverATLAS v1.0 (HydroSHEDS)")}</span>`;
+  // 2026-12-18: USGS modelled water temperature (US rivers only)
+  const wmin = num(p.wt_min), wmax = num(p.wt_max);
+  let source = "RiverATLAS v1.0 (HydroSHEDS)";
+  if (wmax !== null) {
+    rows.push(`Water temperature, modelled: warmest month about ${wmax.toFixed(1)} °C (mean daily maximum)${wmin !== null ? `, coldest month about ${wmin.toFixed(1)} °C (mean daily minimum)` : ""}, 1991–2021, within about 2 °C`);
+    const cls = String(p.wt_cls || "");
+    if (cls === "r") rows.push("Reservoir-influenced reach: the model is less reliable here");
+    else if (cls === "g") rows.push("Groundwater-fed reach: the model is less reliable here");
+    else if (cls === "t") rows.push("Reach with power-plant cooling water: the model is less reliable here");
+    source += "; water temperature: USGS model (Diaz and Oliver 2025)";
+  }
+  return `<strong>River reach</strong><br><span class="muted-note">${rows.map(esc).join("<br>")}${rows.length ? "<br>" : ""}${esc(source)}</span>`;
 }

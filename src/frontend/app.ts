@@ -121,7 +121,7 @@ import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
-import { RIVERS_ATTRIBUTION, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
+import { RIVERS_ATTRIBUTION, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
 import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import type { GsItem } from "./globalsearch.js";
@@ -2130,7 +2130,7 @@ function ensureRiverLayers(): boolean {
     const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
     map.addLayer({ id: "rivers-line", type: "line", source: "rivers", "source-layer": "rivers",
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#1d4ed8", "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.55, 8, 0.8], "line-width": RIVER_WIDTH } }, before);
+      paint: { "line-color": RIVER_BLUE, "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.55, 8, 0.8], "line-width": RIVER_WIDTH } }, before);
     map.on("click", "rivers-line", (e: any) => {
       const f = e.features && e.features[0];
       const lib = (window as any).maplibregl;
@@ -2148,15 +2148,24 @@ function syncRiverLayers(): void {
   const map = state.mapInstance;
   if (!map || !map.getLayer("rivers-line")) return;
   map.setLayoutProperty("rivers-line", "visibility", (getEl("toggle-rivers") as any)?.checked ? "visible" : "none");
+  // 2026-12-18: colour by USGS modelled warmest-month water temperature (US rivers), grey where there is none
+  map.setPaintProperty("rivers-line", "line-color", (getEl("toggle-river-temp") as any)?.checked ? RIVER_TEMP_COLOR : RIVER_BLUE);
 }
 
 /** Show the toggle once the rivers file is published on this site. */
 function initRiversUi(): void {
   const ok = Boolean(riversTilesPath(riversShared));
   getEl("rivers-toggle-row")?.classList.toggle("hidden", !ok);
+  // 2026-12-18: the water temperature colouring only when this site's rivers file carries it
+  getEl("river-temp-toggle-row")?.classList.toggle("hidden", !(ok && riversShared && riversShared.water_temperature));
   if (!ok || (initRiversUi as any).bound) return;
   (initRiversUi as any).bound = true;
   getEl("toggle-rivers")?.addEventListener("change", () => { if (ensureRiverLayers()) syncRiverLayers(); });
+  getEl("toggle-river-temp")?.addEventListener("change", () => {
+    const t = getEl("toggle-river-temp") as any, r = getEl("toggle-rivers") as any;
+    if (t?.checked && r && !r.checked) r.checked = true; // colouring needs the rivers on
+    if (ensureRiverLayers()) syncRiverLayers();
+  });
 }
 
 // --- 2026-12-18 lakes (HydroLAKES roadmap step 2): LakeATLAS outlines, a shared layer like the rivers ---

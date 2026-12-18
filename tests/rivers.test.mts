@@ -1,7 +1,7 @@
 // 2026-12-18: river lines (HydroRIVERS roadmap step 3).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { riverPopupHtml, riversTilesPath, RIVER_WIDTH } from "../src/frontend/rivers.ts";
+import { riverPopupHtml, riversTilesPath, RIVER_WIDTH, RIVER_TEMP_COLOR } from "../src/frontend/rivers.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
@@ -29,4 +29,13 @@ test("river popup: values in plain units, no-data left out", () => {
 test("river width grows with zoom", () => {
   assert.equal(RIVER_WIDTH[0], "interpolate");
   assert.deepEqual(RIVER_WIDTH[2], ["zoom"]);
+});
+
+test("river popup: USGS modelled water temperature where the reach has one (2026-12-18)", () => {
+  const html = riverPopupHtml({ DIS_AV_CMS: 30, wt_min: 3.1, wt_max: 24.6, wt_cls: "g" }, esc);
+  assert.match(html, /warmest month about 24\.6 °C \(mean daily maximum\), coldest month about 3\.1 °C \(mean daily minimum\), 1991–2021, within about 2 °C/);
+  assert.match(html, /Groundwater-fed reach: the model is less reliable here/);
+  assert.match(html, /USGS model \(Diaz and Oliver 2025\)/);
+  assert.doesNotMatch(riverPopupHtml({ DIS_AV_CMS: 30 }, esc), /Water temperature/);
+  assert.equal(RIVER_TEMP_COLOR[0], "case");
 });

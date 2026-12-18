@@ -639,6 +639,14 @@ Communications 7: 13603. https://doi.org/10.1038/ncomms13603. Read from LakeATLA
 Korver, M.C., Linke, S. (2022). Global hydro-environmental lake characteristics at high spatial resolution. Scientific
 Data 9: 351. https://doi.org/10.1038/s41597-022-01425-z (data: https://doi.org/10.6084/m9.figshare.19312001; CC BY 4.0).
 
+**Modelled water temperature** on US rivers (2026-12-18): Diaz, J.A., Oliver, S.K. (2025). Daily predictions of water
+temperature for streams across the contiguous United States (1979-2021). U.S. Geological Survey data release.
+https://doi.org/10.5066/P13DG5CA (CC0); methods: Diaz, J.A., Oliver, S.K., Gorski, G. (2025), Environmental Modelling &
+Software 193: 106655, https://doi.org/10.1016/j.envsoft.2025.106655. Reaches: Bock, A.R. et al. (2020) Geospatial
+Fabric for National Hydrologic Modeling, version 1.1, https://doi.org/10.5066/P971JAGF (CC0). Each HydroRIVERS reach
+takes the range of the USGS reach it runs along (coldest month's mean daily minimum, warmest month's mean daily
+maximum, 1991-2021).
+
 ---
 
 ## Status (December 2026)

@@ -26,6 +26,9 @@ on:
       max_zoom:
         description: "Deepest tile zoom"
         default: "10"
+      streamtemp:
+        description: "GitHub release tag holding GFv1.1.gdb.zip and streamtemp_reaches.csv (USGS modelled stream temperatures for US rivers); blank = none"
+        default: ""
 
 permissions:
   contents: read
@@ -51,6 +54,7 @@ jobs:
         run: |
           [[ "${{ inputs.build }}" =~ ^r[0-9]{1,3}$ ]] || { echo "::error::build must look like r1"; exit 1; }
           [[ "${{ inputs.max_zoom }}" =~ ^[0-9]{1,2}$ ]] || { echo "::error::bad max_zoom"; exit 1; }
+          [[ -z "${{ inputs.streamtemp }}" || "${{ inputs.streamtemp }}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad streamtemp tag"; exit 1; }
           if [ "${{ inputs.source }}" = "staging" ] && [ "${{ inputs.target }}" != "production" ]; then
             echo "::error::source=staging only makes sense for production"; exit 1
           fi
@@ -106,6 +110,25 @@ jobs:
           [ -n "$LAYER" ] || { echo "::error::no river layer in $GDB"; exit 1; }
           echo "LAYER=$LAYER" >> "$GITHUB_ENV"; echo "layer $LAYER"
 
+      - name: Get the USGS stream temperatures (Geospatial Fabric reaches and their range)
+        if: ${{ inputs.source == 'build' && inputs.streamtemp != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 2026-12-18: ScienceBase serves these only to a signed-in browser, so the owner put them on a release
+          mkdir -p "$W/st" && cd "$W/st"
+          gh release download "${{ inputs.streamtemp }}" -R "${{ github.repository }}" -p 'GFv1.1.gdb.zip' -p 'streamtemp_reaches.csv'
+          unzip -q GFv1.1.gdb.zip && rm GFv1.1.gdb.zip
+          GF=$(dirname "$(find "$W/st" -name '*.gdbtable' | head -1)")
+          ogrinfo -ro "$GF" | head -20
+          ogrinfo -ro -so "$GF" nsegment_v1_1 | grep -E '^[A-Za-z0-9_]+: ' | head -30
+          IDF=$(ogrinfo -ro -so "$GF" nsegment_v1_1 | sed -n -E 's/^(nsegment_v1_1|seg_id_nat|nsegment|seg_id): .*/\1/p' | head -1)
+          [ -n "$IDF" ] || { echo "::error::no reach id field in nsegment_v1_1"; exit 1; }
+          echo "reach id field: $IDF"; echo "STREAMTEMP_IDF=$IDF" >> "$GITHUB_ENV"
+          ogr2ogr -f GeoJSONSeq "$W/st/gf.geojsonl" "$GF" nsegment_v1_1 -t_srs EPSG:4326 -select "$IDF"
+          wc -l "$W/st/gf.geojsonl" streamtemp_reaches.csv
+          python3 -m pip install --quiet numpy scipy
+
       - name: Export the reaches
         if: ${{ inputs.source == 'build' }}
         run: |
@@ -114,6 +137,12 @@ jobs:
             -select ORD_STRA,DIS_AV_CMS,DIST_DN_KM,UPLAND_SKM,sgr_dk_rav,dor_pc_pva,tmp_dc_cmn,tmp_dc_cmx,tmp_dc_cyr \
             | python3 data-pipeline/rivers_trial.py round > "$W/rivers.geojsonl"
           ls -lh "$W/rivers.geojsonl"
+          if [ -n "${{ inputs.streamtemp }}" ]; then
+            # US reaches along a Geospatial Fabric reach take its modelled water temperature range (wt_min, wt_max, wt_cls)
+            python3 data-pipeline/streamtemp_rivers.py join --segments "$W/st/gf.geojsonl" \
+              --temps "$W/st/streamtemp_reaches.csv" --id-field "$STREAMTEMP_IDF" < "$W/rivers.geojsonl" > "$W/rivers-t.geojsonl"
+            mv "$W/rivers-t.geojsonl" "$W/rivers.geojsonl"
+          fi
 
       - name: Make the tiles
         if: ${{ inputs.source == 'build' }}
@@ -125,7 +154,7 @@ jobs:
           tippecanoe -q -P -o "$W/rivers.pmtiles" -l rivers -Z0 -z"${{ inputs.max_zoom }}" -t "$W/tmp" --force \
             --no-feature-limit --drop-smallest-as-needed --simplification=4 \
             -n "Rivers (RiverATLAS v1.0)" \
-            -A "Rivers: RiverATLAS v1.0 (Linke et al. 2019, CC BY 4.0); HydroSHEDS © World Wildlife Fund, Inc. (2006-2022)" \
+            -A "Rivers: RiverATLAS v1.0 (Linke et al. 2019, CC BY 4.0); HydroSHEDS © World Wildlife Fund, Inc. (2006-2022)${{ inputs.streamtemp != '' && '; US water temperature: USGS (Diaz and Oliver 2025)' || '' }}" \
             -j "{\"*\":$ZOOMS}" "$W/rivers.geojsonl"
           python3 data-pipeline/rivers_trial.py report "$W/rivers.pmtiles"
 
@@ -141,9 +170,14 @@ jobs:
         run: |
           mkdir -p "$WORK"
           npx wrangler r2 object get "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.json" >/dev/null
+          VALUE="{\"tiles\": \"/${KEY}\", \"layer\": \"rivers\", \"source\": \"RiverATLAS v1.0\", \"retrieved\": \"$(date -u +%F)\"${{ inputs.streamtemp != '' && ', \"water_temperature\": \"USGS modelled 1991-2021\"' || '' }}}"
+          if [ "${{ inputs.source }}" = "staging" ]; then
+            # 2026-12-18: production gets staging's entry for the same file (water_temperature included)
+            npx wrangler r2 object get "basinmap-public-data-staging/releases/datasets.json" --remote --file "$WORK/staging-datasets.json" >/dev/null
+            VALUE=$(python3 -c 'import json,sys;v=json.load(open(sys.argv[1]))["shared"]["rivers"];assert v["tiles"]=="/"+sys.argv[2], "staging lists another rivers file";print(json.dumps(v))' "$WORK/staging-datasets.json" "$KEY")
+          fi
           python3 data-pipeline/publish_release.py catalog-shared --catalog "$WORK/datasets.json" --key rivers \
-            --value "{\"tiles\": \"/${KEY}\", \"layer\": \"rivers\", \"source\": \"RiverATLAS v1.0\", \"retrieved\": \"$(date -u +%F)\"}" \
-            --out "$WORK/datasets.new.json"
+            --value "$VALUE" --out "$WORK/datasets.new.json"
           npx wrangler r2 object put "${BUCKET}/releases/datasets.json" --remote --file "$WORK/datasets.new.json" \
             --cache-control "public, max-age=60, must-revalidate" --content-type application/json
           echo "### Rivers on ${BUCKET}: /${KEY}" >> "$GITHUB_STEP_SUMMARY"

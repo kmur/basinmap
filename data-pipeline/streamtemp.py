@@ -39,7 +39,8 @@ def _connect():
     try:
         import duckdb  # type: ignore
     except ImportError:
-        raise SystemExit("DuckDB is not installed: python3 -m pip install --user duckdb")
+        raise SystemExit("DuckDB is not installed. On a Homebrew Python: python3 -m venv ~/basinmap-work/venv && "
+                         "~/basinmap-work/venv/bin/pip install duckdb, then run this with ~/basinmap-work/venv/bin/python")
     con = duckdb.connect()
     con.execute(f"SET threads={THREADS}; SET memory_limit='{MEMORY_LIMIT}'; SET preserve_insertion_order=false")
     return con
