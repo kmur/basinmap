@@ -1,0 +1,17 @@
+{
+  "id": "tincidae",
+  "title": "Tench (Tincidae)",
+  "theme": "Fishes",
+  "description": "The tench, the only species of its family: a fish of slow, weedy lowland rivers, lakes and ponds of Europe and western Siberia. Kept in fish ponds for centuries, it is introduced in North America, southern Africa, Australia and New Zealand.",
+  "taxa": [
+    {
+      "key": "D5DGG",
+      "name": "Tincidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater family (COL environments: freshwater, brackish); few at-sea records expected. Limit chosen before the first build (2026-12-18, on the shared base); check the at-sea counts in its run summary."
+}

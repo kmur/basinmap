@@ -179,16 +179,18 @@ def other_queues(own: Sequence[int], target: str = "",
     return pids
 
 
-def new_map_rows(ids: List[str], defs: Path = DATASETS, base_id: str = "") -> List[Dict[str, Any]]:
+def new_map_rows(ids: List[str], defs: Path = DATASETS, base_id: str = "", version: str = "v0.1.0") -> List[Dict[str, Any]]:
     """Build rows for brand-new maps from their definitions: fresh GBIF download, v0.1.0-<id>, then switch live.
-    With ``base_id`` (2026-12-14) each map is built on that shared base: only basins with records."""
+    With ``base_id`` (2026-12-14) each map is built on that shared base: only basins with records.
+    ``version`` (2026-12-18): another version for a map whose definition changed (new taxa, so a new download),
+    e.g. v0.2.0 when gouramis-snakeheads became the whole order Anabantiformes."""
     sys.path.insert(0, str(defs.parent))
     import datasets as ds  # noqa: E402
     rows = []
     for mid in ids:
         d = ds.load(mid, defs)
         rows.append({"dataset": mid, "title": d["title"], "records": 0, "problems": [], "switch": True,
-                     "inputs": {"version": f"v0.1.0-{mid}", "dataset": mid, "download_key": "", "target": "staging", "publish": "true",
+                     "inputs": {"version": f"{version}-{mid}", "dataset": mid, "download_key": "", "target": "staging", "publish": "true",
                                 **({"base_id": base_id} if base_id else {})}})
     return rows
 
@@ -321,11 +323,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="List the builds and stop")
     ap.add_argument("--poll", type=float, default=60, help="Seconds between status checks")
     ap.add_argument("--base", default="", help="With --new: build the new maps on this shared base (e.g. hb-v1c-ha-v10-1)")
+    ap.add_argument("--new-version", default="v0.1.0", help="With --new: version for these builds, e.g. v0.2.0 for a map whose taxa changed (2026-12-18)")
     args = ap.parse_args(argv)
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", args.new_version):
+        ap.error("--new-version looks like v0.2.0")
+    if args.new_version != "v0.1.0" and not args.new:
+        ap.error("--new-version goes with --new")
     if args.base and not args.new:
         ap.error("--base goes with --new (production builds take the base from the staging release)")
     if args.new:
-        rows = new_map_rows([x.strip() for x in args.new.split(",") if x.strip()], base_id=args.base)
+        rows = new_map_rows([x.strip() for x in args.new.split(",") if x.strip()], base_id=args.base, version=args.new_version)
         root = data_root(args.site)
 
         def built(version: str) -> bool:

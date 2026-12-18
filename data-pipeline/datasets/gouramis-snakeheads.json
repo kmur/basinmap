@@ -1,27 +1,17 @@
 {
   "id": "gouramis-snakeheads",
-  "title": "Gouramis, climbing perches and snakeheads",
+  "title": "Gouramis, snakeheads and leaffishes (Anabantiformes)",
   "theme": "Fishes",
-  "description": "Air-breathing fishes of Africa and Asia: gouramis and bettas (Osphronemidae), climbing perches (Anabantidae) and snakeheads (Channidae), several of them invasive.",
+  "description": "Air-breathing fishes of Africa and Asia, the whole order: gouramis and bettas (Osphronemidae), the kissing gourami (Helostomatidae), climbing perches (Anabantidae), snakeheads (Channidae) and the gollum snakeheads of India's Western Ghats aquifers (Aenigmachannidae), with the leaffishes (Nandidae), badis (Badidae) and Pristolepididae. Several snakeheads and gouramis are invasive.",
   "taxa": [
     {
-      "key": "KVKJQ",
-      "name": "Osphronemidae",
-      "rank": "family"
-    },
-    {
-      "key": "KTXY7",
-      "name": "Anabantidae",
-      "rank": "family"
-    },
-    {
-      "key": "KV2F7",
-      "name": "Channidae",
-      "rank": "family"
+      "key": "KTXY8",
+      "name": "Anabantiformes",
+      "rank": "order"
     }
   ],
   "coastal_snap_km": 0,
   "land_snap_km": 2,
   "offshore_max_km": 10,
-  "offshore_note": "Rough coastal coordinates. Limit chosen before the first build (2026-12-12); check the at-sea counts in its run summary."
+  "offshore_note": "Rough coastal coordinates. Limit chosen before the first build (2026-12-12); check the at-sea counts in its run summary. 2026-12-18: widened from three families to the whole order (COL KTXY8; eight families, all freshwater), owner; same id, so links and stories keep working."
 }

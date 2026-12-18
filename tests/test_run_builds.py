@@ -197,6 +197,16 @@ class TestSharedBase(unittest.TestCase):
         self.assertEqual(rb.run_title(rows[0]["inputs"]), "catostomidae v0.1.0-catostomidae on base to staging")
         self.assertNotIn("base_id", rb.new_map_rows(["catostomidae"])[0]["inputs"])
 
+    def test_new_version_for_a_widened_map(self):  # 2026-12-18: gouramis-snakeheads became the whole order
+        rows = rb.new_map_rows(["gouramis-snakeheads", "tincidae"], base_id="hb-v1c-ha-v10-1", version="v0.2.0")
+        self.assertEqual(rows[0]["inputs"]["version"], "v0.2.0-gouramis-snakeheads")
+        self.assertEqual(rows[0]["title"], "Gouramis, snakeheads and leaffishes (Anabantiformes)")
+        self.assertEqual(rb.new_map_rows(["tincidae"])[0]["inputs"]["version"], "v0.1.0-tincidae")
+        with self.assertRaises(SystemExit):
+            rb.main(["--new-version", "v0.2.0", "--dry-run"])
+        with self.assertRaises(SystemExit):
+            rb.main(["--new", "tincidae", "--new-version", "0.2", "--dry-run"])
+
     def test_production_keeps_the_base_of_the_staging_release(self):
         import production_plan as pp
         m = {"current_version": "v0.1.0-catostomidae", "layers": {"base": {"id": "hb-v1c-ha-v10-1"}},
