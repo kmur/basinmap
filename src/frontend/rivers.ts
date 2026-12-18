@@ -21,10 +21,19 @@ export function riversTilesPath(shared: any): string {
 }
 
 export const RIVER_BLUE = "#1d4ed8";
-/** 2026-12-18: line colour by modelled warmest-month water temperature where the USGS model covers the reach, grey elsewhere. */
+/** 2026-12-18: line colour by modelled warmest-month water temperature where the USGS model covers the reach, grey elsewhere.
+ *  Re-centred the same day (owner: "mostly looks red"): across the 57,810 USGS reaches the warmest month's mean daily
+ *  maximum has median 23.9 °C, quartiles 21.1 and 26.3, so the scale turns at fish-relevant thresholds: blues below
+ *  20 °C (cold water: trout and salmon), teal to yellow 20-25 °C (cool), orange to red above 25 °C (warm). */
 export const RIVER_TEMP_COLOR: any = ["case", ["has", "wt_max"],
-  ["interpolate", ["linear"], ["get", "wt_max"], 8, "#1e3a8a", 14, "#3b82f6", 18, "#93c5fd", 21, "#fde68a", 24, "#fb923c", 27, "#dc2626", 31, "#7f1d1d"],
+  ["interpolate", ["linear"], ["get", "wt_max"], 12, "#1e3a8a", 16, "#2563eb", 19.9, "#60a5fa", 20, "#14b8a6", 22.5, "#a3e635", 25, "#facc15", 25.1, "#fb923c", 27.5, "#ea580c", 30, "#b91c1c"],
   "#94a3b8"];
+/** The colour bands of RIVER_TEMP_COLOR, for the toggle's key. */
+export const RIVER_TEMP_BANDS = [
+  { label: "below 20 °C: cold water (trout, salmon)", color: "#2563eb" },
+  { label: "20–25 °C: cool", color: "#a3e635" },
+  { label: "above 25 °C: warm", color: "#ea580c" },
+];
 
 /** Line width by mean flow, wider as you zoom in. */
 export const RIVER_WIDTH: any = ["interpolate", ["linear"], ["zoom"],
