@@ -122,6 +122,7 @@ import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPl
 import { arrange, mapHits, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { RIVERS_ATTRIBUTION, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
+import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import type { GsItem } from "./globalsearch.js";
 import type { UiAction } from "./storydata.js";
@@ -2156,6 +2157,58 @@ function initRiversUi(): void {
   if (!ok || (initRiversUi as any).bound) return;
   (initRiversUi as any).bound = true;
   getEl("toggle-rivers")?.addEventListener("change", () => { if (ensureRiverLayers()) syncRiverLayers(); });
+}
+
+// --- 2026-12-18 lakes (HydroLAKES roadmap step 2): LakeATLAS outlines, a shared layer like the rivers ---
+
+let lakesShared: any = null; // releases/datasets.json shared.lakes ({tiles, layer, source, retrieved}), once published
+
+/** Fill and outline (added once, under the rivers, records and springs); visibility from the toggle. */
+function ensureLakeLayers(): boolean {
+  const map = state.mapInstance;
+  const path = lakesTilesPath(lakesShared);
+  if (!state.usingMapLibre || !map || !path) return false;
+  if (!map.getSource("lakes")) {
+    map.addSource("lakes", { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`, attribution: LAKES_ATTRIBUTION });
+  }
+  if (!map.getLayer("lakes-fill")) {
+    const layers = map.getStyle().layers;
+    const before = (map.getLayer("rivers-line") ? "rivers-line" : undefined) || layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+    // reservoirs a little greyer than natural lakes
+    map.addLayer({ id: "lakes-fill", type: "fill", source: "lakes", "source-layer": "lakes",
+      paint: { "fill-color": ["match", ["get", "Lake_type"], 2, "#93a8c4", "#7cb3e6"], "fill-opacity": 0.35 } }, before);
+    map.addLayer({ id: "lakes-line", type: "line", source: "lakes", "source-layer": "lakes",
+      paint: { "line-color": "#1e40af", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.3, 10, 1], "line-opacity": 0.7 } }, before);
+    map.on("click", "lakes-fill", (e: any) => {
+      const f = e.features && e.features[0];
+      const lib = (window as any).maplibregl;
+      if (!f || !lib) return;
+      // a click on a river inside a lake shows the river's popup only
+      if (map.getLayer("rivers-line") && map.queryRenderedFeatures(e.point, { layers: ["rivers-line"] }).length) return;
+      new lib.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(lakePopupHtml(f.properties || {}, escapeHtml)).addTo(map);
+    });
+    map.on("mouseenter", "lakes-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "lakes-fill", () => { map.getCanvas().style.cursor = ""; });
+  }
+  syncLakeLayers();
+  return true;
+}
+
+function syncLakeLayers(): void {
+  const map = state.mapInstance;
+  if (!map || !map.getLayer("lakes-fill")) return;
+  const vis = (getEl("toggle-lakes") as any)?.checked ? "visible" : "none";
+  map.setLayoutProperty("lakes-fill", "visibility", vis);
+  map.setLayoutProperty("lakes-line", "visibility", vis);
+}
+
+/** Show the toggle once the lakes file is published on this site. */
+function initLakesUi(): void {
+  const ok = Boolean(lakesTilesPath(lakesShared));
+  getEl("lakes-toggle-row")?.classList.toggle("hidden", !ok);
+  if (!ok || (initLakesUi as any).bound) return;
+  (initLakesUi as any).bound = true;
+  getEl("toggle-lakes")?.addEventListener("change", () => { if (ensureLakeLayers()) syncLakeLayers(); });
 }
 
 /** A basin's springs line in element `elId` (empty, taking no room, when it has none). */
@@ -10838,6 +10891,8 @@ async function bootstrap(): Promise<void> {
   initSpringsUi();
   riversShared = catalog && catalog.shared && catalog.shared.rivers && typeof catalog.shared.rivers === "object" ? catalog.shared.rivers : null; // 2026-12-18
   initRiversUi();
+  lakesShared = catalog && catalog.shared && catalog.shared.lakes && typeof catalog.shared.lakes === "object" ? catalog.shared.lakes : null; // 2026-12-18
+  initLakesUi();
   // 2026-12-13: a long species list may come after "#" (/#species=K1,K2,...): read it as ?species=
   const fromHash = hashSpeciesSearch(window.location.search, window.location.hash);
   if (fromHash) {

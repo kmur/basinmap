@@ -26,7 +26,9 @@ class RiversTest(unittest.TestCase):
     def test_key_checked(self):
         self.assertEqual(rivers.check_key("releases/rivers/rivers-riveratlas-v10-r1.pmtiles"),
                          "releases/rivers/rivers-riveratlas-v10-r1.pmtiles")
-        for bad in ("releases/datasets.json", "releases/rivers/x/y.pmtiles", "releases/rivers/a.json", "x.pmtiles"):
+        self.assertEqual(rivers.check_key("releases/lakes/lakes-lakeatlas-v10-r1.pmtiles"),
+                         "releases/lakes/lakes-lakeatlas-v10-r1.pmtiles")
+        for bad in ("releases/lakes/x/y.pmtiles", "releases/datasets.json", "releases/rivers/x/y.pmtiles", "releases/rivers/a.json", "x.pmtiles"):
             with self.assertRaises(SystemExit):
                 rivers.check_key(bad)
 

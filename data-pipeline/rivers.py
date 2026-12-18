@@ -4,7 +4,8 @@
 RiverATLAS v1.0 (Linke et al. 2019, CC BY 4.0; every HydroRIVERS reach and column plus HydroATLAS attributes) is
 turned into one PMTiles file by ops/github-workflows/build-rivers.yml (export and rounding: rivers_trial.py round;
 tiles: tippecanoe). This module uploads that file to R2 through the S3 API (multipart: the file is over 1 GB,
-beyond wrangler's 300 MiB limit) and copies it from staging to production.
+beyond wrangler's 300 MiB limit) and copies it from staging to production. 2026-12-18: lakes
+(ops/github-workflows/build-lakes.yml, releases/lakes/) use the same two commands.
 
   upload  --file F --bucket B --key K
   copy    --from-bucket A --to-bucket B --key K
@@ -19,14 +20,18 @@ from typing import Optional, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 RIVERS_PREFIX = "releases/rivers/"
+# 2026-12-18: lakes (HydroLAKES via LakeATLAS) use the same upload and copy
+SHARED_TILE_PREFIXES = (RIVERS_PREFIX, "releases/lakes/")
 # The file name carries the source and a build number, so it can be cached for a long time and a rebuild
 # gets a new name (datasets.json "shared.rivers.tiles" says which one is live).
 CACHE_CONTROL = "public, max-age=2592000, immutable"
 
 
 def check_key(key: str) -> str:
-    if not key.startswith(RIVERS_PREFIX) or not key.endswith(".pmtiles") or "/" in key[len(RIVERS_PREFIX):]:
-        raise SystemExit(f"refusing key {key!r}: rivers files live directly under {RIVERS_PREFIX} and end in .pmtiles")
+    prefix = next((p for p in SHARED_TILE_PREFIXES if key.startswith(p)), None)
+    if not prefix or not key.endswith(".pmtiles") or "/" in key[len(prefix):]:
+        raise SystemExit(f"refusing key {key!r}: shared tile files live directly under one of "
+                         f"{', '.join(SHARED_TILE_PREFIXES)} and end in .pmtiles")
     return key
 
 

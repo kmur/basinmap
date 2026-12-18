@@ -633,6 +633,12 @@ This product incorporates data from the HydroSHEDS version 1 database which is Â
 (2006-2022) and has been used herein under license. Stream gradient: EarthEnv-DEM90 (Robinson et al. 2014); degree of
 regulation: GRanD (Lehner et al. 2011); catchment air temperature: WorldClim v1.4 (Hijmans et al. 2005).
 
+The **Lakes** layer (2026-12-18) is HydroLAKES v1.0: Messager, M.L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O.
+(2016). Estimating the volume and age of water stored in global lakes using a geo-statistical approach. Nature
+Communications 7: 13603. https://doi.org/10.1038/ncomms13603. Read from LakeATLAS v1.0: Lehner, B., Messager, M.L.,
+Korver, M.C., Linke, S. (2022). Global hydro-environmental lake characteristics at high spatial resolution. Scientific
+Data 9: 351. https://doi.org/10.1038/s41597-022-01425-z (data: https://doi.org/10.6084/m9.figshare.19312001; CC BY 4.0).
+
 ---
 
 ## Status (December 2026)
