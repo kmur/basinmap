@@ -55,8 +55,10 @@ jobs:
       - name: Print the columns
         run: |
           ogrinfo -ro "$GDB"
-          LAYER=$(ogrinfo -ro "$GDB" | sed -n 's/^[0-9]*: \([A-Za-z0-9_]*\).*/\1/p' | grep -i river | head -1 || true)
-          [ -n "$LAYER" ] || LAYER=$(ogrinfo -ro "$GDB" | sed -n 's/^1: \([A-Za-z0-9_]*\).*/\1/p')
+          # GDAL lists layers as "1: name (type)" or, in newer versions, "Layer: name (type)"
+          NAMES=$(ogrinfo -ro "$GDB" | sed -n -E 's/^([0-9]+|Layer): ([A-Za-z0-9_]+).*/\2/p')
+          LAYER=$(echo "$NAMES" | grep -i river | head -1 || true)
+          [ -n "$LAYER" ] || LAYER=$(echo "$NAMES" | head -1)
           [ -n "$LAYER" ] || { echo "::error::no layer found in $GDB"; exit 1; }
           echo "layer: $LAYER"; echo "LAYER=$LAYER" >> "$GITHUB_ENV"
           ogrinfo -ro -so "$GDB" "$LAYER" > "$W/schema.txt"
