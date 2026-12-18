@@ -1,0 +1,103 @@
+name: Rivers trial (measure only)
+# 2026-12-17: HydroRIVERS roadmap step 2. Downloads RiverATLAS v1.0 (every HydroRIVERS reach and column plus the
+# HydroATLAS attributes; CC BY 4.0; Linke et al. 2019, doi:10.6084/m9.figshare.9890531), prints its columns, and
+# makes river tiles at three cut-offs to measure their size. Publishes nothing and writes nothing to R2.
+run-name: "rivers trial (measure only)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_zoom:
+        description: "Deepest tile zoom"
+        default: "10"
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      PYTHONUNBUFFERED: "1"
+      W: /mnt/rivers
+    steps:
+      - name: Free runner disk and set up a work folder
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo mkdir -p "$W/tmp" && sudo chown -R "$USER" "$W"
+          df -h / /mnt; free -m; nproc
+          ( while true; do echo "$(date -u +%H:%M) $(free -m | awk '/Mem:/{print "memory used " $3 " of " $2 " MB"}'), $(df -BG --output=avail /mnt | tail -1 | tr -d ' ') free on /mnt"; sleep 60; done ) > /tmp/resources.log 2>&1 &
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GDAL and tippecanoe
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdal-bin libsqlite3-dev zlib1g-dev build-essential >/dev/null
+          git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" >/dev/null && sudo make -C /tmp/tippecanoe install >/dev/null
+          ogrinfo --version; tippecanoe --version
+
+      - name: Download RiverATLAS (geodatabase, 2.5 GB)
+        run: |
+          cd "$W"
+          curl -sSfL --retry 3 -o RiverATLAS_Data_v10.gdb.zip "https://ndownloader.figshare.com/files/20087321"
+          echo "f6f1cbf80b422710b78947137f7fd4e8  RiverATLAS_Data_v10.gdb.zip" | md5sum -c -
+          unzip -q RiverATLAS_Data_v10.gdb.zip && rm RiverATLAS_Data_v10.gdb.zip
+          GDB=$(find "$W" -maxdepth 3 -name '*.gdb' -type d | head -1); echo "GDB=$GDB" >> "$GITHUB_ENV"
+          du -sh "$GDB"; ogrinfo -ro "$GDB" | head -20
+
+      - name: Print the columns
+        run: |
+          LAYER=$(ogrinfo -ro "$GDB" | sed -n 's/^[0-9]*: \([A-Za-z0-9_]*\).*/\1/p' | grep -i river | head -1)
+          echo "LAYER=$LAYER" >> "$GITHUB_ENV"
+          ogrinfo -ro -so "$GDB" "$LAYER" > "$W/schema.txt"
+          grep -E "Feature Count|Extent" "$W/schema.txt"
+          # the columns basinmap would keep, if they exist under these names
+          KEEP=""
+          for c in ORD_STRA DIS_AV_CMS DIST_DN_KM UPLAND_SKM sgr_dk_rav dor_pc_pva tmp_dc_cmn tmp_dc_cmx tmp_dc_cyr; do
+            if grep -q "^$c: " "$W/schema.txt"; then KEEP="$KEEP,$c"; else echo "::warning::column $c not found"; fi
+          done
+          echo "KEEP=${KEEP#,}" >> "$GITHUB_ENV"
+          {
+            echo "### RiverATLAS layer \`$LAYER\`"; grep -E "Feature Count" "$W/schema.txt"; echo
+            echo "Columns kept: \`${KEEP#,}\`"; echo
+            echo "<details><summary>All $(grep -cE '^[A-Za-z0-9_]+: ' "$W/schema.txt") columns</summary>"; echo; echo '```'
+            grep -E '^[A-Za-z0-9_]+: ' "$W/schema.txt"; echo '```'; echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for c in sgr_dk_rav dor_pc_pva tmp_dc_cmn tmp_dc_cmx tmp_dc_cyr; do grep "^$c" "$W/schema.txt" || true; done
+
+      - name: Export the reaches with the kept columns
+        run: |
+          START=$(date +%s)
+          ogr2ogr -f GeoJSONSeq /vsistdout/ "$GDB" "$LAYER" -select "$KEEP" -t_srs EPSG:4326 \
+            | python3 data-pipeline/rivers_trial.py round > "$W/rivers.geojsonl"
+          ls -lh "$W/rivers.geojsonl"; echo "export took $(( $(date +%s) - START )) s"
+
+      - name: Make tiles at three cut-offs
+        run: |
+          # More rivers as you zoom in: mean flow 1000 m³/s or more from zoom 0, 100 from 2, 10 from 4, 1 from 6,
+          # 0.1 from 8, every reach from 9. The cut-off variants then drop reaches below 1 or 10 m³/s altogether.
+          Z="${{ inputs.max_zoom }}"
+          ZOOMS='["any",[">=","DIS_AV_CMS",1000],["all",[">=","$zoom",2],[">=","DIS_AV_CMS",100]],["all",[">=","$zoom",4],[">=","DIS_AV_CMS",10]],["all",[">=","$zoom",6],[">=","DIS_AV_CMS",1]],["all",[">=","$zoom",8],[">=","DIS_AV_CMS",0.1]],[">=","$zoom",9]]'
+          for v in all:0 q1:1 q10:10; do
+            name=${v%%:*}; min=${v##*:}; START=$(date +%s)
+            tippecanoe -q -P -o "$W/rivers-$name.pmtiles" -l rivers -Z0 -z"$Z" -t "$W/tmp" --force \
+              --no-feature-limit --no-tile-size-limit --simplification=4 \
+              -j "{\"*\":[\"all\",[\">=\",\"DIS_AV_CMS\",$min],$ZOOMS]}" "$W/rivers.geojsonl"
+            echo "$name: $(( $(date +%s) - START )) s"
+          done
+          ls -l "$W"/*.pmtiles
+
+      - name: Report sizes
+        if: always()
+        run: |
+          {
+            echo "### River tile sizes (zoom 0-${{ inputs.max_zoom }}, nothing published)"
+            python3 data-pipeline/rivers_trial.py report "$W"/rivers-*.pmtiles 2>/dev/null || echo "(no tiles)"
+            echo; echo "all = every reach; q1 = mean flow 1 m³/s or more; q10 = 10 m³/s or more."
+            echo; echo "<details><summary>Memory and disk</summary>"; echo; echo '```'; cat /tmp/resources.log; echo '```'; echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY" | tail -12
