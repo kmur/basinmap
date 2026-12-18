@@ -46,15 +46,21 @@ jobs:
           curl -sSfL --retry 3 -o RiverATLAS_Data_v10.gdb.zip "https://ndownloader.figshare.com/files/20087321"
           echo "f6f1cbf80b422710b78947137f7fd4e8  RiverATLAS_Data_v10.gdb.zip" | md5sum -c -
           unzip -q RiverATLAS_Data_v10.gdb.zip && rm RiverATLAS_Data_v10.gdb.zip
-          GDB=$(find "$W" -maxdepth 3 -name '*.gdb' -type d | head -1); echo "GDB=$GDB" >> "$GITHUB_ENV"
-          du -sh "$GDB"; ogrinfo -ro "$GDB" | head -20
+          find "$W" -maxdepth 3 -not -name '*.gdbtable*' -not -name '*.gdbindexes' -not -name '*.atx' -not -name '*.spx' -not -name '*.freelist' -not -name '*.horizon' | head -20
+          # 2026-12-18: run 1 failed here or just after: the geodatabase may sit inside a folder of the same name, so
+          # take the folder that holds its .gdbtable files
+          GDB=$(dirname "$(find "$W" -name '*.gdbtable' | head -1)"); echo "GDB=$GDB" >> "$GITHUB_ENV"
+          du -sh "$GDB"; ogrinfo -ro "$GDB"
 
       - name: Print the columns
         run: |
-          LAYER=$(ogrinfo -ro "$GDB" | sed -n 's/^[0-9]*: \([A-Za-z0-9_]*\).*/\1/p' | grep -i river | head -1)
-          echo "LAYER=$LAYER" >> "$GITHUB_ENV"
+          ogrinfo -ro "$GDB"
+          LAYER=$(ogrinfo -ro "$GDB" | sed -n 's/^[0-9]*: \([A-Za-z0-9_]*\).*/\1/p' | grep -i river | head -1 || true)
+          [ -n "$LAYER" ] || LAYER=$(ogrinfo -ro "$GDB" | sed -n 's/^1: \([A-Za-z0-9_]*\).*/\1/p')
+          [ -n "$LAYER" ] || { echo "::error::no layer found in $GDB"; exit 1; }
+          echo "layer: $LAYER"; echo "LAYER=$LAYER" >> "$GITHUB_ENV"
           ogrinfo -ro -so "$GDB" "$LAYER" > "$W/schema.txt"
-          grep -E "Feature Count|Extent" "$W/schema.txt"
+          head -40 "$W/schema.txt"
           # the columns basinmap would keep, if they exist under these names
           KEEP=""
           for c in ORD_STRA DIS_AV_CMS DIST_DN_KM UPLAND_SKM sgr_dk_rav dor_pc_pva tmp_dc_cmn tmp_dc_cmx tmp_dc_cyr; do
@@ -62,7 +68,7 @@ jobs:
           done
           echo "KEEP=${KEEP#,}" >> "$GITHUB_ENV"
           {
-            echo "### RiverATLAS layer \`$LAYER\`"; grep -E "Feature Count" "$W/schema.txt"; echo
+            echo "### RiverATLAS layer \`$LAYER\`"; grep -E "Feature Count" "$W/schema.txt" || true; echo
             echo "Columns kept: \`${KEEP#,}\`"; echo
             echo "<details><summary>All $(grep -cE '^[A-Za-z0-9_]+: ' "$W/schema.txt") columns</summary>"; echo; echo '```'
             grep -E '^[A-Za-z0-9_]+: ' "$W/schema.txt"; echo '```'; echo "</details>"
