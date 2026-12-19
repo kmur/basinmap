@@ -737,7 +737,7 @@ async function syncGapLayer(): Promise<void> {
     const id = `gap-line-${i}`;
     const filter = ["in", ["to-string", ["get", "hybas_id"]], ["literal", ids]];
     if (map.getLayer(id)) { map.setFilter(id, filter); return; }
-    const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+    const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
     map.addLayer({ id, type: "line", source: layer.source, "source-layer": layer.sourceLayer, filter, ...partZoomProps(fillId),
       paint: { "line-color": "#c2410c", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1.6, 8, 3.4], "line-dasharray": [2, 1.2], "line-opacity": 0.95 } }, before);
   });
@@ -1989,7 +1989,7 @@ function ensureHucLayers(): boolean {
   if (!map.getSource("huc8")) {
     map.addSource("huc8", { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`, attribution: "USGS WBD (HUC-8)" });
   }
-  const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
   if (!map.getLayer("huc8-line")) {
     map.addLayer({ id: "huc8-line", type: "line", source: "huc8", "source-layer": "huc8", minzoom: 4,
       paint: { "line-color": "#6d28d9", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.4, 10, 1.2], "line-dasharray": [3, 2] } }, before);
@@ -2073,7 +2073,7 @@ async function ensureSpringLayers(): Promise<boolean> {
   if (!map.getSource("springs")) {
     map.addSource("springs", { type: "geojson", data: springsGeojson(doc), attribution: SPRINGS_ATTRIBUTION });
   }
-  const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
   if (!map.getLayer("springs-dot")) {
     map.addLayer({ id: "springs-dot", type: "circle", source: "springs",
       paint: {
@@ -2131,7 +2131,7 @@ function ensureRiverLayers(): boolean {
     map.addSource("rivers", { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`, attribution: RIVERS_ATTRIBUTION });
   }
   if (!map.getLayer("rivers-line")) {
-    const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+    const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
     map.addLayer({ id: "rivers-line", type: "line", source: "rivers", "source-layer": "rivers",
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": RIVER_BLUE, "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.55, 8, 0.8], "line-width": RIVER_WIDTH } }, before);
@@ -2185,7 +2185,7 @@ function ensureLakeLayers(): boolean {
     map.addSource("lakes", { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`, attribution: LAKES_ATTRIBUTION });
   }
   if (!map.getLayer("lakes-fill")) {
-    const layers = map.getStyle().layers;
+    const layers = styleLayers(map);
     const before = (map.getLayer("rivers-line") ? "rivers-line" : undefined) || layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
     // reservoirs a little greyer than natural lakes
     map.addLayer({ id: "lakes-fill", type: "fill", source: "lakes", "source-layer": "lakes",
@@ -2644,10 +2644,11 @@ function applyTraceLayers(attempt = 0): void {
     if (attempt < 30) setTimeout(() => applyTraceLayers(attempt + 1), 500);
     return;
   }
+  if (!map.getStyle()) { if (attempt < 30) setTimeout(() => applyTraceLayers(attempt + 1), 500); return; } // 2026-12-19
   const color = t.color || traceExpression(t.kind, t.ids, t.depth, t.id);
   const filter = ["in", ["to-string", ["get", "hybas_id"]], ["literal", t.ids]];
   // Under the record dots, so tracing never hides records.
-  const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
   entry.fill.forEach((fillId: string, i: number) => {
     const layer = map.getLayer(fillId);
     if (!layer) return;
@@ -3443,9 +3444,11 @@ function renderPlaceBar(): void {
   if (!bar) return;
   const pf = state.placeFilter;
   bar.classList.toggle("hidden", !pf);
+  document.body.classList.toggle("embed-place", embedMode && Boolean(pf)); // 2026-12-19: the tour caption goes below it
   renderOverlayPicker();
   if (!pf) return;
   placeBarBelowTools();
+  if (embedMode) requestAnimationFrame(() => document.body.style.setProperty("--place-bar-h", `${bar.offsetHeight}px`));
   const label = getEl("place-bar-label");
   if (label) label.textContent = `Records in ${countriesTitle(pf.codes.map((c) => placeName(c)), 3)}`;
   const sel: any = getEl("place-bar-mode");
@@ -3460,6 +3463,7 @@ function placeBarBelowTools(): void {
   const tools: any = document.querySelector(".map-tools");
   const host: any = bar && bar.offsetParent;
   if (!bar || !tools || !host) return;
+  if (embedMode) { bar.style.top = ""; return; } // 2026-12-19: an embed places it under its bar (styles.css)
   const visible = [...tools.querySelectorAll("button, a")].filter((b: any) => b.offsetParent);
   if (!visible.length) return;
   const bottom = Math.max(...visible.map((b: any) => b.getBoundingClientRect().bottom));
@@ -4449,10 +4453,11 @@ function outlineOpacity(levelKey: string): any {
 function applyParentOutlines(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
-  for (const l of (map.getStyle().layers || []).filter((x: any) => /^parent-line-/.test(x.id))) map.removeLayer(l.id);
+  if (!styleReady(map, "parent-outlines", applyParentOutlines)) return; // 2026-12-19
+  for (const l of styleLayers(map).filter((x: any) => /^parent-line-/.test(x.id))) map.removeLayer(l.id);
   if (!state.showBasins || metricLevelMode() !== "auto") return;
   const ranges = parentOutlineRanges(state.levels, state.levelRanges);
-  const before = (map.getStyle().layers || []).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
   const bare = bareBasins();
   const o = Number(state.opacity.outlines);
   const top = (Number.isFinite(o) ? o : 1) * (bare ? 0.9 : 0.75);
@@ -6135,6 +6140,8 @@ function fitEmbedBar(): void {
   if (!bar) return;
   bar.classList.remove("eb-tight");
   if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add("eb-tight");
+  // 2026-12-19: what sits at the top of the frame (place bar, Layers panel, tour caption) starts below the bar
+  document.body.style.setProperty("--embed-bar-bottom", `${Math.ceil(bar.offsetTop + bar.offsetHeight)}px`);
 }
 
 /** A tour is on screen (its caption is showing). */
@@ -6673,14 +6680,34 @@ async function applyViewLate(v: ViewState): Promise<void> {
 }
 
 // 2026-12-13: the basin shown in the side panel or report, outlined in orange with a light tint on the map
+/** 2026-12-19: MapLibre's getStyle() is undefined while a style loads (at start, and after a background change), and
+ * adding layers then throws. A species link opened before the style had loaded crashed the start-up here
+ * ("Cannot read properties of undefined (reading 'layers')") and left the map at world view. */
+function styleLayers(map: any): any[] {
+  const st = map && map.getStyle ? map.getStyle() : null;
+  return st && Array.isArray(st.layers) ? st.layers : [];
+}
+
+/** True when the style is ready; else runs fn once the map is next idle (once per key) and returns false. */
+const styleWaits = new Set<string>();
+function styleReady(map: any, key: string, fn: () => void): boolean {
+  if (map && map.getStyle && map.getStyle()) return true;
+  if (map && !styleWaits.has(key)) {
+    styleWaits.add(key);
+    map.once("idle", () => { styleWaits.delete(key); fn(); });
+  }
+  return false;
+}
+
 let basinHighlightKey = "";
 function syncBasinHighlight(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  if (!styleReady(map, "basin-highlight", syncBasinHighlight)) return; // 2026-12-19
   const r = state.report;
   const want = r && r.kind === "basin" && r.props ? `${r.level}:${r.props.hybas_id}` : "";
   if (want === basinHighlightKey && (!want || map.getLayer("basin-sel-line-0"))) return;
-  for (const l of (map.getStyle().layers || []).filter((x: any) => /^basin-sel-(fill|line)-/.test(x.id))) map.removeLayer(l.id);
+  for (const l of styleLayers(map).filter((x: any) => /^basin-sel-(fill|line)-/.test(x.id))) map.removeLayer(l.id);
   basinHighlightKey = want;
   if (!want) return;
   const entry = state.levelLayers[r.level];

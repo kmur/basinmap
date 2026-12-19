@@ -945,7 +945,7 @@ async function updateOverlay(): Promise<void> {
   if (src && src.updateImage) src.updateImage({ url, coordinates: coords });
   else {
     map.addSource("fig-overlay", { type: "image", url, coordinates: coords });
-    const before = map.getStyle().layers.find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+    const before = (map.getStyle()?.layers || []).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
     map.addLayer({ id: "fig-overlay", type: "raster", source: "fig-overlay", paint: { "raster-opacity": ws.overlay.opacity, "raster-fade-duration": 0 } }, before);
   }
   map.setPaintProperty("fig-overlay", "raster-opacity", ws.overlay.opacity);

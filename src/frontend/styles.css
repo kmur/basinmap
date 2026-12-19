@@ -1807,3 +1807,10 @@ body.demo-how #hud-legend { max-width: min(330px, 46vw); }
 body.demo-how #hud-legend .legend-bands { display: flex; flex-wrap: wrap; gap: 0.1rem 0.55rem; }
 body.demo-how #hud-legend .legend-bands li { line-height: 1.25; }
 body.demo-how #hud-legend .legend-about { display: none; }
+/* 2026-12-19: in an embed, the place bar (a country's or basin's records), the Layers panel and the tour caption start
+ * below the embed bar (--embed-bar-bottom, set by fitEmbedBar); the place bar sat under the bar and showed
+ * clipped when it wrapped in a narrow frame */
+body.embed .place-bar { top: calc(var(--embed-bar-bottom, 2.2rem) + 0.35rem); max-width: calc(100% - 4rem); }
+body.embed .embed-layers { top: calc(var(--embed-bar-bottom, 2.2rem) + 0.35rem); max-height: calc(100% - var(--embed-bar-bottom, 2.2rem) - 1.2rem); }
+body.embed .demo-caption { top: max(2.5rem, calc(var(--embed-bar-bottom, 0px) + 0.35rem)); }
+body.embed.embed-place .demo-caption { top: max(2.5rem, calc(var(--embed-bar-bottom, 0px) + var(--place-bar-h, 0px) + 0.7rem)); }
