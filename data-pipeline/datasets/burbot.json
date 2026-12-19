@@ -1,0 +1,17 @@
+{
+  "id": "burbot",
+  "title": "Burbot (Lota, Lotidae)",
+  "theme": "Fishes",
+  "description": "The burbot, the only freshwater member of the cod order: a bottom-living fish of cold rivers and deep lakes across northern Europe, Asia and North America. It spawns under the ice in midwinter. It has disappeared from Britain and from parts of central Europe. The map shows the genus Lota only; the rest of its family, Lotidae (cusk, lings and rocklings), lives in the sea.",
+  "taxa": [
+    {
+      "key": "KVHQR",
+      "name": "Lota",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater genus (also the brackish northern Baltic); the marine genera of Lotidae (Brosme, Ciliata, Enchelyopus, Molva) are left out so the map stays freshwater. Limit chosen before the first build (2026-12-18, on the shared base); check the at-sea counts in its run summary."
+}
