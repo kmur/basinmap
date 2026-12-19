@@ -34,6 +34,24 @@ export function parseHostOverlay(data: any): any {
   return { visible: data.visible, fit: data.fit, points: { type: "FeatureCollection", features } };
 }
 
+/**
+ * 2026-12-18: the view for a host's fit request: its points together with the records of the taxon the embed shows
+ * (`records`, [west, south, east, north] or null), so records outside the host's points (Lucania goodei: Texas and
+ * California beyond the Florida localities) are in view. Host longitudes are unwrapped around the first point.
+ */
+export function hostFitBounds(coordinates: number[][], records: number[] | null): [[number, number], [number, number]] | null {
+  if (!coordinates.length) return null;
+  const anchor = coordinates[0][0];
+  const longitudes = coordinates.map((c) => c[0] + 360 * Math.round((anchor - c[0]) / 360));
+  const latitudes = coordinates.map((c) => c[1]);
+  let w = Math.min(...longitudes), s = Math.min(...latitudes), e = Math.max(...longitudes), n = Math.max(...latitudes);
+  if (Array.isArray(records) && records.length === 4 && records.every(Number.isFinite) && records[0] <= records[2] && records[1] <= records[3]) {
+    w = Math.min(w, records[0]); s = Math.min(s, records[1]); e = Math.max(e, records[2]); n = Math.max(n, records[3]);
+  }
+  if (w === e && s === n) { w -= 0.5; e += 0.5; s -= 0.5; n += 0.5; }
+  return [[w, s], [e, n]];
+}
+
 function diamond(): ImageData {
   const size = 18;
   const image = new ImageData(size, size);
@@ -47,7 +65,7 @@ function diamond(): ImageData {
   return image;
 }
 
-export function bindHostOverlay(parentOrigin: string, readMap: any): void {
+export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null): void {
   let active: any = null;
   let attached: any = null;
   const send = (type: string, fields: any) => window.parent.postMessage({ type, version: 1, ...fields }, parentOrigin);
@@ -66,12 +84,8 @@ export function bindHostOverlay(parentOrigin: string, readMap: any): void {
     map.setLayoutProperty(LAYER, "visibility", active.visible ? "visible" : "none");
     if (active.fit && active.points.features.length) {
       active.fit = false;
-      const coordinates = active.points.features.map((f: any) => f.geometry.coordinates);
-      const anchor = coordinates[0][0];
-      const longitudes = coordinates.map((c: any) => c[0] + 360 * Math.round((anchor - c[0]) / 360));
-      const latitudes = coordinates.map((c: any) => c[1]);
-      map.fitBounds([[Math.min(...longitudes), Math.min(...latitudes)], [Math.max(...longitudes), Math.max(...latitudes)]],
-        { padding: 45, maxZoom: 9, duration: 0 });
+      const bounds = hostFitBounds(active.points.features.map((f: any) => f.geometry.coordinates), readRecordBounds());
+      if (bounds) map.fitBounds(bounds, { padding: 45, maxZoom: 9, duration: 0 });
     }
     send("basinmap:overlayReady", { count: active.points.features.length });
   };

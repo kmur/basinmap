@@ -5862,6 +5862,15 @@ function setupEmbedLayers(bar: Element): void {
 let overlayParent: string | null = null;
 let hostTaxonMatched = false;
 
+/** 2026-12-18: the records of the taxon an embed shows, for a host's fit request; none when the host set the camera
+ * in the address (v=) or the taxon's records are not drawn. */
+function hostRecordBounds(): number[] | null {
+  if (state.initialView.camera || !hostTaxonMatched || !state.selection) return null; // v=lon,lat,zoom in the address wins
+  const own: any = (state.selection as any).bbox;
+  const bb = Array.isArray(own) && own.length === 4 ? own : selectionBounds(selectedRows());
+  return Array.isArray(bb) && bb.length === 4 ? bb.map(Number) : null;
+}
+
 /** A view address with its basin colouring stated (m=none when outlines only), for embeds. */
 function withMetric(link: string): string {
   if (!link || /[?&]m=/.test(link)) return link;
@@ -5962,7 +5971,7 @@ function setupEmbed(): void {
   if (embedCompact) document.body.classList.add("embed-compact");
   listenToHost();
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
-  if (overlayParent) bindHostOverlay(overlayParent, () => state.usingMapLibre ? state.mapInstance : null);
+  if (overlayParent) bindHostOverlay(overlayParent, () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds); // 2026-12-18: fit takes in the records too
   const viewport = document.querySelector(".map-viewport");
   if (viewport && !getEl("embed-bar")) {
     const bar = document.createElement("div");

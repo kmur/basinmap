@@ -19,7 +19,7 @@ export const BASEMAPS: Basemap[] = [
     tileSize: 256,
     maxzoom: 16,
     attribution:
-      'Terrain Light { Data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and others, Rendering &copy; <a href="https://maps.eox.at">EOX</a> }',
+      'Terrain Light (Data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and others, Rendering &copy; <a href="https://maps.eox.at">EOX</a>)', // 2026-12-18: EOX's wording, in parentheses (braces read as a template slip)
   },
   {
     id: "streets",
