@@ -2,6 +2,37 @@
 const SOURCE = "embed-host-points";
 const LAYER = SOURCE;
 const ICON = "embed-host-diamond";
+const UNMATCHED = "#7f377b";
+
+export interface HostOverlayTaxon {
+  key: string;
+  name: string;
+}
+
+type TaxonColour = (taxon: HostOverlayTaxon) => string | null;
+
+function parsePointTaxa(value: unknown): HostOverlayTaxon[] {
+  if (!Array.isArray(value) || value.length > 16) return [];
+  const taxa: HostOverlayTaxon[] = [];
+  for (const taxon of value) {
+    const key = typeof taxon?.key === "string" && /^[A-Za-z0-9]{1,12}$/.test(taxon.key) ? taxon.key.toUpperCase() : "";
+    const name = typeof taxon?.name === "string" && /^[\p{L} .'’\-]{1,80}$/u.test(taxon.name)
+      ? taxon.name.trim().replace(/ +/g, " ").toLowerCase() : "";
+    if (!key && !name) return [];
+    taxa.push({ key, name });
+  }
+  return taxa;
+}
+
+export function hostDiamondColour(taxa: HostOverlayTaxon[], colourOf: TaxonColour): string {
+  let shared: string | undefined;
+  for (const taxon of taxa) {
+    const colour = colourOf(taxon)?.toLowerCase();
+    if (!colour || !/^#[0-9a-f]{6}$/.test(colour) || (shared && shared !== colour)) return UNMATCHED;
+    shared = colour;
+  }
+  return shared || UNMATCHED;
+}
 
 export function overlayParentOrigin(value: string | null): string | null {
   if (!value) return null;
@@ -29,7 +60,7 @@ export function parseHostOverlay(data: any): any {
         !Array.isArray(coords) || coords.length !== 2 || !coords.every(Number.isFinite) ||
         Math.abs(coords[0]) > 180 || Math.abs(coords[1]) > 85) return null;
     ids.add(id);
-    features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] }, properties: { point_id: id } });
+    features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] }, properties: { point_id: id, taxa: parsePointTaxa(feature.properties?.taxa) } });
   }
   return { visible: data.visible, fit: data.fit, points: { type: "FeatureCollection", features } };
 }
@@ -52,34 +83,56 @@ export function hostFitBounds(coordinates: number[][], records: number[] | null)
   return [[w, s], [e, n]];
 }
 
-function diamond(): ImageData {
+function diamond(colour: string): ImageData {
+  const rgb = [1, 3, 5].map(offset => parseInt(colour.slice(offset, offset + 2), 16));
   const size = 18;
   const image = new ImageData(size, size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const distance = Math.abs(x - 8.5) + Math.abs(y - 8.5);
       if (distance > 9) continue;
-      image.data.set(distance >= 7 ? [255, 255, 255, 255] : [127, 55, 123, 255], (y * size + x) * 4);
+      image.data.set(distance >= 7 ? [255, 255, 255, 255] : [...rgb, 255], (y * size + x) * 4);
     }
   }
   return image;
 }
 
-export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null): void {
+export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
+  readTaxonColour: TaxonColour = () => null): () => void {
   let active: any = null;
   let attached: any = null;
+  let lastSource: any = null;
+  let lastIcons = "";
+  let lastPoints: any = null;
   const send = (type: string, fields: any) => window.parent.postMessage({ type, version: 1, ...fields }, parentOrigin);
+
+  const updatePoints = (map: any) => {
+    const source = map.getSource(SOURCE);
+    const icons: string[] = active.points.features.map((feature: any) => {
+      const colour = hostDiamondColour(feature.properties.taxa, readTaxonColour);
+      const icon = ICON + colour;
+      if (!map.hasImage(icon)) map.addImage(icon, diamond(colour));
+      return icon;
+    });
+    const signature = icons.join(",");
+    if (source && source === lastSource && active.points === lastPoints && signature === lastIcons) return;
+    const points = { type: "FeatureCollection", features: active.points.features.map((feature: any, i: number) => ({
+      ...feature, properties: { point_id: feature.properties.point_id, icon: icons[i] }
+    })) };
+    if (source) source.setData(points);
+    else map.addSource(SOURCE, { type: "geojson", data: points });
+    lastSource = map.getSource(SOURCE);
+    lastPoints = active.points;
+    lastIcons = signature;
+  };
 
   const render = () => {
     const map = readMap();
     if (!map || !active || !map.isStyleLoaded()) return;
-    const source = map.getSource(SOURCE);
-    if (source) source.setData(active.points);
-    else map.addSource(SOURCE, { type: "geojson", data: active.points });
-    if (!map.hasImage(ICON)) map.addImage(ICON, diamond());
+    updatePoints(map);
     if (!map.getLayer(LAYER)) map.addLayer({
       id: LAYER, type: "symbol", source: SOURCE,
-      layout: { "icon-image": ICON, "icon-allow-overlap": true }
+      layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true }
     });
     map.setLayoutProperty(LAYER, "visibility", active.visible ? "visible" : "none");
     if (active.fit && active.points.features.length) {
@@ -107,4 +160,9 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
     if (map.isStyleLoaded()) render();
     else map.once("idle", render);
   });
+
+  return () => {
+    const map = readMap();
+    if (map && active && map.isStyleLoaded() && map.getSource(SOURCE)) updatePoints(map);
+  };
 }

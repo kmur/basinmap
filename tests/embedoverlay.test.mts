@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hostFitBounds } from "../src/frontend/embed-overlay.ts";
+import { bindHostOverlay, hostDiamondColour, hostFitBounds, parseHostOverlay } from "../src/frontend/embed-overlay.ts";
 
 test("a host fit takes in the taxon's records as well as the host's points", () => {
   const florida = [[-82.4, 28.5], [-81.6, 29.1], [-80.9, 26.2]];
@@ -17,4 +17,73 @@ test("bad record boxes are ignored and a single point gets a small box", () => {
 
 test("host longitudes are unwrapped around the first point", () => {
   assert.deepEqual(hostFitBounds([[179, 0], [-179, 1]], null), [[179, 0], [181, 1]]);
+});
+
+const orange = "#d97706";
+const blue = "#0284c7";
+const neutral = "#7f377b";
+const first = { key: "A12", name: "test first" };
+const second = { key: "B34", name: "test second" };
+
+function pointMessage(taxa?: unknown) {
+  return { type: "basinmap:setOverlay", version: 1, visible: true, fit: false, points: {
+    type: "FeatureCollection", features: [{ type: "Feature", id: "test-1",
+      geometry: { type: "Point", coordinates: [10, 20] }, properties: { taxa } }]
+  } };
+}
+
+test("host metadata preserves exact identities and tolerates older callers", () => {
+  const parsed = parseHostOverlay(pointMessage([{ key: "a12", name: " Test  first " }]));
+  assert.deepEqual(parsed.points.features[0].properties.taxa, [first]);
+  for (const invalid of [undefined, [{ key: "?" }], Array(17).fill(first)]) {
+    assert.deepEqual(parseHostOverlay(pointMessage(invalid)).points.features[0].properties.taxa, []);
+  }
+});
+
+test("a shared diamond uses its group colour only if all taxa have that colour", () => {
+  assert.equal(hostDiamondColour([first], () => blue), blue);
+  assert.equal(hostDiamondColour([first, second], () => orange), orange);
+  assert.equal(hostDiamondColour([first, second], taxon => taxon.key === first.key ? blue : orange), neutral);
+  assert.equal(hostDiamondColour([first, second], taxon => taxon.key === first.key ? blue : null), neutral);
+  assert.equal(hostDiamondColour([], () => orange), neutral);
+});
+
+test("changing the active dot colours updates icons without refitting or re-acknowledging", () => {
+  let listen: (event: any) => void = () => {};
+  let data: any;
+  let fits = 0;
+  const images = new Set();
+  const acks: any[] = [];
+  const source = { setData(value: any) { data = value; } };
+  const parent = { postMessage(message: any) { acks.push(message); } };
+  const globals = globalThis as any;
+  globals.window = { parent, addEventListener(_: string, callback: typeof listen) { listen = callback; } };
+  globals.ImageData = class { data = new Uint8ClampedArray(18 * 18 * 4); };
+  const mockMap = {
+    isStyleLoaded: () => true,
+    getSource: () => data ? source : null,
+    addSource(_: string, next: any) { data = next.data; },
+    hasImage: (id: string) => images.has(id),
+    addImage: (id: string) => images.add(id),
+    getLayer: () => false,
+    addLayer() {}, setLayoutProperty() {}, on() {},
+    fitBounds() { fits += 1; }
+  };
+  let colour = orange;
+  const origin = "https://example.org";
+  try {
+    const refresh = bindHostOverlay(origin, () => mockMap, () => null, () => colour);
+    listen({ origin, source: {}, data: pointMessage([first]) });
+    assert.equal(data, undefined);
+    listen({ origin, source: parent, data: { ...pointMessage([first]), fit: true } });
+    assert.match(data.features[0].properties.icon, /#d97706$/);
+    colour = blue;
+    refresh();
+    assert.match(data.features[0].properties.icon, /#0284c7$/);
+    assert.equal(fits, 1);
+    assert.equal(acks.length, 1);
+  } finally {
+    delete globals.window;
+    delete globals.ImageData;
+  }
 });

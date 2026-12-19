@@ -114,6 +114,8 @@ import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
+import type { HostOverlayTaxon } from "./embed-overlay.js";
+import type { DotGroup } from "./dotcolor.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
@@ -5965,6 +5967,36 @@ function setupEmbedLayers(bar: Element): void {
   bar.parentElement?.appendChild(panel);
 }
 let overlayParent: string | null = null;
+let refreshHostOverlayColours: (() => void) | null = null;
+let hostColourPalette: { entries: KeyEntry[]; groups: DotGroup[] | null; colours: Map<string, string> } | null = null;
+let hostSpeciesNames: { rows: SpeciesRow[]; keys: Map<string, string | null> } | null = null;
+
+function hostLocalityColour({ key, name }: HostOverlayTaxon): string | null {
+  const entries = state.keyEntries;
+  const groups = dotsGrouping() ? dots.view : null;
+  const rows = state.speciesRows;
+  if (!hostSpeciesNames || hostSpeciesNames.rows !== rows) {
+    const keys = new Map<string, string | null>();
+    for (const row of rows) {
+      if (typeof row.name !== "string") continue;
+      const label = row.name.trim().replace(/ +/g, " ").toLowerCase();
+      const id = String(row.key);
+      keys.set(label, keys.has(label) && keys.get(label) !== id ? null : id);
+    }
+    hostSpeciesNames = { rows, keys };
+  }
+  if (!hostColourPalette || hostColourPalette.entries !== entries || hostColourPalette.groups !== groups) {
+    const colours = new Map<string, string>();
+    for (const entry of entries) colours.set(String(entry.key), entry.color);
+    for (const group of groups || []) for (const id of group.keys) colours.set(String(id), group.colour);
+    hostColourPalette = { entries, groups, colours };
+  }
+  const resolved = key && state.rowByKey.has(key) ? key : hostSpeciesNames.keys.get(name);
+  if (!resolved) return null;
+  const fallback = entries.length ? null : groups ? OTHER_GROUP_COLOUR : OCCURRENCE_COLOR;
+  return hostColourPalette.colours.get(resolved) || fallback;
+}
+
 let hostTaxonMatched = false;
 
 /** 2026-12-18: the records of the taxon an embed shows, for a host's fit request; none when the host set the camera
@@ -6077,7 +6109,8 @@ function setupEmbed(): void {
   if (isInOverlay(location.search)) document.body.classList.add("embed-in-overlay"); // 2026-12-18: already the host's large map
   listenToHost();
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
-  if (overlayParent) bindHostOverlay(overlayParent, () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds); // 2026-12-18: fit takes in the records too
+  if (overlayParent) refreshHostOverlayColours = bindHostOverlay(overlayParent,
+    () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds, hostLocalityColour);
   const viewport = document.querySelector(".map-viewport");
   if (viewport && !getEl("embed-bar")) {
     const bar = document.createElement("div");
@@ -9435,6 +9468,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
 }
 
 function renderMapKey(): void {
+  refreshHostOverlayColours?.();
   const box = getEl("hud-dotkey");
   if (!box) return;
   const m = mapKeyModel();
