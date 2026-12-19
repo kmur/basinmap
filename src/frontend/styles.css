@@ -1819,4 +1819,8 @@ body.embed.embed-place .demo-caption { top: max(2.5rem, calc(var(--embed-bar-bot
 .embed-layers .layer-toggle { display: flex; gap: 0.35rem; align-items: flex-start; margin: 0.25rem 0; font-weight: 400; }
 .embed-layers .layer-toggle small { display: none; }
 .embed-layers #river-temp-toggle-row small { display: block; font-size: 0.72rem; }
+/* 2026-12-19: a key row's ↗ (species page, or the host's genus page) stays beside its name: the row's button was 100%
+ * wide, so with the rows allowed to wrap every ↗ went to a line of its own and doubled the key's height. The name now
+ * takes the room left and wraps the ↗ only when the row is narrower than about 8rem. */
+.hud-dotkey .mk-li > .mk-item { width: auto; flex: 1 1 8rem; }
 
