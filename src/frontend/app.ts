@@ -2877,7 +2877,8 @@ function reportToHost(): boolean {
   const r: any = state.report;
   if (!embedMode || !hostOpensReports || !r || (r.kind !== "species" && r.kind !== "basin")) return false;
   const title = r.kind === "species" ? String(r.row?.name || "") : String(r.props?.basin_name || (r.props?.hybas_id ? `Basin ${r.props.hybas_id}` : "Basin"));
-  postToHost(openReportMessage(viewLink(true), r.kind, title));
+  const key = r.kind === "species" ? String(r.row?.key ?? "") : String(r.props?.hybas_id ?? ""); // 2026-12-19
+  postToHost(openReportMessage(viewLink(true), r.kind, title, key, r.kind === "species" ? String(r.row?.name || "") : title));
   return true;
 }
 
@@ -2890,7 +2891,18 @@ function bindReportLinksToHost(): void {
     if (!hit) return;
     e.preventDefault();
     e.stopPropagation();
-    postToHost(openReportMessage(hit.url, hit.kind, a.textContent || ""));
+    const name = hit.kind === "species" ? String(state.rowByKey.get(hit.key)?.name || a.textContent || "") : String(a.textContent || "");
+    postToHost(openReportMessage(hit.url, hit.kind, a.textContent || "", hit.key, name));
+  }, true);
+  // 2026-12-19: a genus's ↗ in the dot key (only when the host offered openReport) goes to the host as kind "genus"
+  document.addEventListener("click", (e: any) => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-host-genus]") : null;
+    if (!b || !embedMode || !hostOpensReports) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const genus = String(b.getAttribute("data-host-genus") || "");
+    const url = `${siteHome()}?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&taxon=${encodeURIComponent(`genus:${genus}`)}`;
+    postToHost(openReportMessage(url, "genus", genus, "", genus));
   }, true);
 }
 
@@ -6309,7 +6321,7 @@ function listenToHost(): void {
       return;
     }
     if (hostSaysInOverlay(e.data)) document.body.classList.add("embed-in-overlay"); // 2026-12-18: no Open full map link
-    if (hostOffersReports(e.data)) hostOpensReports = true; // 2026-12-18: species and basin pages in the host's overlay
+    if (hostOffersReports(e.data)) { hostOpensReports = true; renderMapKey(); } // 2026-12-18: species and basin pages in the host's overlay (2026-12-19: the key gains genus ↗)
     if (hostOffersFullMap(e.data)) { hostOpensFull = true; syncOpenFullLabel(); return; } // 2026-12-18
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:host") return;
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
@@ -9340,7 +9352,7 @@ try { mapKeyFolded = localStorage.getItem("bm.mapKeyFolded") === "1"; } catch (_
 // 2026-12-15: on a small phone the dot key starts folded to its title (a tap opens it), unless the visitor has chosen
 try { if (typeof window !== "undefined" && window.innerWidth < 560 && localStorage.getItem("bm.mapKeyFolded") === null) mapKeyFolded = true; } catch (_err) { /* private mode */ }
 
-interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string }
+interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string; genus?: string }
 
 /** A link to a species page, opened in place (2026-12-18: in an embed too, inside the frame). */
 function speciesPageLinkHtml(key: any, text: string, cls: string): string {
@@ -9379,7 +9391,8 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
     const gens = keyGenera(state.keyEntries).map((g) => pc ? { ...g, count: inPlace(g.keys) } : g).filter((g) => !pc || g.count > 0);
     const named = gens.filter((g) => g.color !== OTHER_SPECIES_COLOR);
     const rest = gens.filter((g) => g.color === OTHER_SPECIES_COLOR);
-    for (const g of named) items.push({ colour: g.color, label: g.genus, italic: true, count: g.count, action: `gen:${g.genus}`, off: g.keys.every((k) => state.hiddenSpecies.has(k)) });
+    for (const g of named) items.push({ colour: g.color, label: g.genus, italic: true, count: g.count, action: `gen:${g.genus}`, off: g.keys.every((k) => state.hiddenSpecies.has(k)),
+      genus: embedMode && hostOpensReports ? g.genus : undefined }); // 2026-12-19: ↗ to the host's genus page
     if (rest.length) items.push({ colour: OTHER_SPECIES_COLOR, label: `${rest.length} other genera`, count: rest.reduce((t, g) => t + g.count, 0) });
     note = `${pc ? `Records in ${placeFilterPlaces()}. ` : ""}Click a genus to hide or show it.`;
   } else if (state.showOccurrences && state.selection && state.keyEntries.length) {
@@ -9438,7 +9451,8 @@ function renderMapKey(): void {
     const common = it.italic ? genusCommonName(it.label) : ""; // 2026-12-14: Oreochromis (tilapias)
     const name = `<span class="mk-name">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}${common ? ` <span class="mk-common">(${escapeHtml(common)})</span>` : ""}</span>`;
     const count = it.count !== undefined ? `<span class="mk-n">${escapeHtml(it.count.toLocaleString("en-US"))}</span>` : "";
-    const page = it.page ? speciesPageLinkHtml(it.page, it.action ? "↗" : "Species page ↗", "mk-page") : "";
+    const page = it.page ? speciesPageLinkHtml(it.page, it.action ? "↗" : "Species page ↗", "mk-page")
+      : it.genus ? `<button type="button" class="link-btn mk-page" data-host-genus="${escapeHtml(it.genus)}" title="Open the genus page" aria-label="Open the page for ${escapeHtml(it.genus)}">↗</button>` : "";
     if (it.action) return `<li class="mk-li"><button type="button" class="mk-item${it.off ? " off" : ""}${it.active ? " active" : ""}" data-mk="${escapeHtml(it.action)}" aria-pressed="${it.off ? "false" : "true"}">${dot}${name}${count}</button>${page}</li>`;
     if (it.page) return `<li class="mk-li"><span class="mk-item">${dot}${speciesPageLinkHtml(it.page, it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label), "mk-name mk-name-link")}${count}</span></li>`; // 2026-12-15: the name is the link; a second "Species page" line made the key taller than its box
     return `<li><span class="mk-item">${dot}${name}${count}</span></li>`;

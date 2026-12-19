@@ -259,20 +259,26 @@ export function hostOffersReports(data: any): boolean {
 }
 
 /** A species or basin page on basinmap's address, from a link's href; null for anything else. */
-export function reportOfLink(href: string): { url: string; kind: "species" | "basin" } | null {
+export function reportOfLink(href: string): { url: string; kind: "species" | "basin"; key: string } | null {
   try {
     const u = new URL(href);
     const kind = u.searchParams.get("report");
     if (!isSiteOrigin(u.origin) || (kind !== "species" && kind !== "basin")) return null;
-    return { url: u.href, kind };
+    return { url: u.href, kind, key: String(u.searchParams.get(kind) || "") };
   } catch (_err) {
     return null;
   }
 }
 
-/** The message for the host; the title is plain text, at most 120 characters. */
-export function openReportMessage(url: string, kind: "species" | "basin", title: string): any {
-  return { type: "basinmap:openReport", version: EMBED_API_VERSION, url: onSite(url), kind, title: String(title || "").replace(/\s+/g, " ").trim().slice(0, 120) };
+/**
+ * The message for the host; title and name are plain text, at most 120 characters. 2026-12-19: key and name say
+ * what was opened without reading the url: a species' Catalogue of Life ID and scientific name, a basin's HydroBASINS
+ * ID and name, or (kind "genus", from the dot key's ↗ when the host offered openReport) the genus name.
+ */
+export function openReportMessage(url: string, kind: "species" | "basin" | "genus", title: string, key = "", name = ""): any {
+  const plain = (s: any) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  return { type: "basinmap:openReport", version: EMBED_API_VERSION, url: onSite(url), kind, title: plain(title),
+    key: String(key || "").slice(0, 40), name: plain(name || title) };
 }
 
 /** The embed bar's link text: [long, short]. */

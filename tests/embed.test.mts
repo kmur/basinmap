@@ -153,13 +153,17 @@ test("2026-12-18: the host can show species and basin pages in its own overlay",
   assert.equal(hostOffersReports({ type: "basinmap:host", version: 1, openReport: true, inOverlay: true }), true);
   assert.equal(hostOffersReports({ type: "basinmap:host", version: 1, openFull: true }), false);
   assert.deepEqual(reportOfLink("https://basinmap.org/?dataset=default&report=species&species=72PBS"),
-    { url: "https://basinmap.org/?dataset=default&report=species&species=72PBS", kind: "species" });
+    { url: "https://basinmap.org/?dataset=default&report=species&species=72PBS", kind: "species", key: "72PBS" });
   assert.equal(reportOfLink("https://basinmap.org/?dataset=default&report=basin&basin=7060")?.kind, "basin");
   assert.equal(reportOfLink("https://host.example.org/?report=species&species=1"), null);
   assert.equal(reportOfLink("https://basinmap.org/?dataset=default"), null);
   assert.equal(reportOfLink("not a url"), null);
   const m = openReportMessage("https://host.example.org/?dataset=default&report=species&species=72PBS", "species", "  Lucania\n goodei ");
-  assert.deepEqual(m, { type: "basinmap:openReport", version: 1, url: "https://basinmap.org/?dataset=default&report=species&species=72PBS", kind: "species", title: "Lucania goodei" });
+  assert.deepEqual(m, { type: "basinmap:openReport", version: 1, url: "https://basinmap.org/?dataset=default&report=species&species=72PBS", kind: "species", title: "Lucania goodei", key: "", name: "Lucania goodei" });
+  const s = openReportMessage("https://basinmap.org/?report=species&species=72PBS", "species", "Lucania goodei", "72PBS", "Lucania goodei");
+  assert.equal(s.key, "72PBS");
+  const g = openReportMessage("https://basinmap.org/?dataset=default&taxon=genus:Rivulus", "genus", "Rivulus", "", "Rivulus");
+  assert.deepEqual([g.kind, g.name, g.key], ["genus", "Rivulus", ""]);
 });
 
 test("2026-12-18: an embed inside the host's own overlay has no Open full map link", () => {
