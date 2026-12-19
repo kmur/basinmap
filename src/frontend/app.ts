@@ -447,7 +447,11 @@ function levelFillExpression(levelKey: string): any {
     return monthlyExpression(mm.prefix, state.monthIndex, monthlyBands(mm));
   }
   const metric = metricById(state.selectedMetric);
-  const domain = state.metricDomains[`${levelKey}:${metric.id}`] || (metric.kind === "count" ? [0, 100] : [0, 1]);
+  const known = state.metricDomains[`${levelKey}:${metric.id}`];
+  // 2026-12-18: a value colouring (air temperature and the like) waits, see-through, for the view's own range: on a
+  // fallback 0-1 scale every basin showed the top colour (solid red) for a moment before the legend appeared
+  if (!known && metric.kind === "value" && !metric.expression) return "rgba(0,0,0,0)";
+  const domain = known || (metric.kind === "count" ? [0, 100] : [0, 1]);
   return choroplethExpression(metric, domain, metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1);
 }
 
