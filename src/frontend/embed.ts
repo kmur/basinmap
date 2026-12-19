@@ -249,6 +249,32 @@ export function hostSaysInOverlay(data: any): boolean {
   return Boolean(data && typeof data === "object" && data.type === "basinmap:host" && data.version === EMBED_API_VERSION && data.inOverlay === true);
 }
 
+/**
+ * 2026-12-18: the host shows species and basin pages in its own overlay: {type: "basinmap:host", version: 1,
+ * openReport: true}. Then the embed posts {type: "basinmap:openReport", version: 1, url, kind, title} instead of
+ * opening the page in the frame; url is the page on basinmap's own address (never the frame's).
+ */
+export function hostOffersReports(data: any): boolean {
+  return Boolean(data && typeof data === "object" && data.type === "basinmap:host" && data.version === EMBED_API_VERSION && data.openReport === true);
+}
+
+/** A species or basin page on basinmap's address, from a link's href; null for anything else. */
+export function reportOfLink(href: string): { url: string; kind: "species" | "basin" } | null {
+  try {
+    const u = new URL(href);
+    const kind = u.searchParams.get("report");
+    if (!isSiteOrigin(u.origin) || (kind !== "species" && kind !== "basin")) return null;
+    return { url: u.href, kind };
+  } catch (_err) {
+    return null;
+  }
+}
+
+/** The message for the host; the title is plain text, at most 120 characters. */
+export function openReportMessage(url: string, kind: "species" | "basin", title: string): any {
+  return { type: "basinmap:openReport", version: EMBED_API_VERSION, url: onSite(url), kind, title: String(title || "").replace(/\s+/g, " ").trim().slice(0, 120) };
+}
+
 /** The embed bar's link text: [long, short]. */
 export function openFullLabels(hostOffers: boolean): [string, string] {
   return hostOffers ? ["Open full map", "Full map"] : ["Open map on basinmap.org ↗", "basinmap.org ↗"];

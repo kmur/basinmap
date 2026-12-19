@@ -112,7 +112,7 @@ import { breakdownHtml } from "./breakdown.js";
 import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
@@ -2867,9 +2867,36 @@ function placeDrawersUnderHeader(): void {
   if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`);
 }
 
+/** 2026-12-18: the host shows species and basin pages itself (basinmap:host openReport). */
+let hostOpensReports = false;
+
+/** In an embed whose host offered it, a species or basin page goes to the host (basinmap:openReport) instead of
+ * opening in the frame; true when it did. */
+function reportToHost(): boolean {
+  const r: any = state.report;
+  if (!embedMode || !hostOpensReports || !r || (r.kind !== "species" && r.kind !== "basin")) return false;
+  const title = r.kind === "species" ? String(r.row?.name || "") : String(r.props?.basin_name || (r.props?.hybas_id ? `Basin ${r.props.hybas_id}` : "Basin"));
+  postToHost(openReportMessage(viewLink(true), r.kind, title));
+  return true;
+}
+
+/** In such an embed, any link to a species or basin page on basinmap.org goes to the host too. */
+function bindReportLinksToHost(): void {
+  document.addEventListener("click", (e: any) => {
+    if (!embedMode || !hostOpensReports) return;
+    const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    const hit = a ? reportOfLink(a.href) : null;
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    postToHost(openReportMessage(hit.url, hit.kind, a.textContent || ""));
+  }, true);
+}
+
 function openReportDrawer(): void {
   const drawer = getEl("report-drawer");
   if (!drawer) return;
+  if (reportToHost()) return; // 2026-12-18
   placeDrawersUnderHeader();
   scheduleUrlSync();
   getEl("contrib-drawer")?.classList.add("hidden");
@@ -6263,6 +6290,7 @@ function listenToHost(): void {
       return;
     }
     if (hostSaysInOverlay(e.data)) document.body.classList.add("embed-in-overlay"); // 2026-12-18: no Open full map link
+    if (hostOffersReports(e.data)) hostOpensReports = true; // 2026-12-18: species and basin pages in the host's overlay
     if (hostOffersFullMap(e.data)) { hostOpensFull = true; syncOpenFullLabel(); return; } // 2026-12-18
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:host") return;
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
@@ -8720,6 +8748,7 @@ function bindControls(): void {
     applySelection(entry);
   });
   bindSpeciesPageLinks();
+  bindReportLinksToHost(); // 2026-12-18
   getEl("dot-mode")?.addEventListener("change", (e: any) => {
     dots.mode = String(e.target.value || "one");
     dots.chosen = true;

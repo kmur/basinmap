@@ -147,7 +147,20 @@ test("several groups in one link (2026-12-13)", () => {
   assert.deepEqual(parseView("?taxon=common:catfish, armoured", "2026-12-13").taxon, { kind: "common", label: "catfish, armoured" }, "a comma inside one name stays one group");
 });
 
-import { SITE_ORIGIN, hostOffersFullMap, hostSaysInOverlay, isInOverlay, isSiteOrigin, onSite, openFullLabels, siteBase } from "../src/frontend/embed.ts";
+import { SITE_ORIGIN, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase } from "../src/frontend/embed.ts";
+
+test("2026-12-18: the host can show species and basin pages in its own overlay", () => {
+  assert.equal(hostOffersReports({ type: "basinmap:host", version: 1, openReport: true, inOverlay: true }), true);
+  assert.equal(hostOffersReports({ type: "basinmap:host", version: 1, openFull: true }), false);
+  assert.deepEqual(reportOfLink("https://basinmap.org/?dataset=default&report=species&species=72PBS"),
+    { url: "https://basinmap.org/?dataset=default&report=species&species=72PBS", kind: "species" });
+  assert.equal(reportOfLink("https://basinmap.org/?dataset=default&report=basin&basin=7060")?.kind, "basin");
+  assert.equal(reportOfLink("https://host.example.org/?report=species&species=1"), null);
+  assert.equal(reportOfLink("https://basinmap.org/?dataset=default"), null);
+  assert.equal(reportOfLink("not a url"), null);
+  const m = openReportMessage("https://host.example.org/?dataset=default&report=species&species=72PBS", "species", "  Lucania\n goodei ");
+  assert.deepEqual(m, { type: "basinmap:openReport", version: 1, url: "https://basinmap.org/?dataset=default&report=species&species=72PBS", kind: "species", title: "Lucania goodei" });
+});
 
 test("2026-12-18: an embed inside the host's own overlay has no Open full map link", () => {
   assert.equal(isInOverlay("?embed=1&compact=1&inOverlay=1"), true);
