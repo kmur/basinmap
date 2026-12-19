@@ -112,7 +112,7 @@ import { breakdownHtml } from "./breakdown.js";
 import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, isCompactEmbed, isSiteOrigin, onSite, openFullLabels, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
@@ -6018,6 +6018,7 @@ function setupEmbed(): void {
   // 2026-12-13: the dot key shows in every embed; on narrow frames it starts folded unless the visitor has chosen
   try { if (window.innerWidth < 560 && localStorage.getItem("bm.mapKeyFolded") === null) mapKeyFolded = true; } catch (_err) { mapKeyFolded = window.innerWidth < 560; }
   if (embedCompact) document.body.classList.add("embed-compact");
+  if (isInOverlay(location.search)) document.body.classList.add("embed-in-overlay"); // 2026-12-18: already the host's large map
   listenToHost();
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
   if (overlayParent) bindHostOverlay(overlayParent, () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds); // 2026-12-18: fit takes in the records too
@@ -6261,7 +6262,9 @@ function listenToHost(): void {
       syncFullscreenButton();
       return;
     }
+    if (hostSaysInOverlay(e.data)) document.body.classList.add("embed-in-overlay"); // 2026-12-18: no Open full map link
     if (hostOffersFullMap(e.data)) { hostOpensFull = true; syncOpenFullLabel(); return; } // 2026-12-18
+    if (e.data && typeof e.data === "object" && e.data.type === "basinmap:host") return;
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
       // 2026-12-14: not while full screen or just after it changed (the frame leaves the page's layout then)
       if (document.fullscreenElement || (document as any).webkitFullscreenElement || hostFullscreen || Date.now() - lastFullscreenChange < 4000) return;

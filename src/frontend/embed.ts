@@ -237,6 +237,18 @@ export function hostOffersFullMap(data: any): boolean {
   return Boolean(data && typeof data === "object" && data.type === "basinmap:host" && data.version === EMBED_API_VERSION && data.openFull === true);
 }
 
+/**
+ * 2026-12-18: the embed is already the large map on the host's page (its own full-window overlay): no "Open full
+ * map" link. Said by the address (inOverlay=1) or by the host ({type: "basinmap:host", version: 1, inOverlay: true}).
+ */
+export function isInOverlay(search: string): boolean {
+  return new URLSearchParams(search).get("inOverlay") === "1";
+}
+
+export function hostSaysInOverlay(data: any): boolean {
+  return Boolean(data && typeof data === "object" && data.type === "basinmap:host" && data.version === EMBED_API_VERSION && data.inOverlay === true);
+}
+
 /** The embed bar's link text: [long, short]. */
 export function openFullLabels(hostOffers: boolean): [string, string] {
   return hostOffers ? ["Open full map", "Full map"] : ["Open map on basinmap.org ↗", "basinmap.org ↗"];

@@ -147,7 +147,16 @@ test("several groups in one link (2026-12-13)", () => {
   assert.deepEqual(parseView("?taxon=common:catfish, armoured", "2026-12-13").taxon, { kind: "common", label: "catfish, armoured" }, "a comma inside one name stays one group");
 });
 
-import { SITE_ORIGIN, hostOffersFullMap, isSiteOrigin, onSite, openFullLabels, siteBase } from "../src/frontend/embed.ts";
+import { SITE_ORIGIN, hostOffersFullMap, hostSaysInOverlay, isInOverlay, isSiteOrigin, onSite, openFullLabels, siteBase } from "../src/frontend/embed.ts";
+
+test("2026-12-18: an embed inside the host's own overlay has no Open full map link", () => {
+  assert.equal(isInOverlay("?embed=1&compact=1&inOverlay=1"), true);
+  assert.equal(isInOverlay("?embed=1&inOverlay=true"), false);
+  assert.equal(isInOverlay("?embed=1"), false);
+  assert.equal(hostSaysInOverlay({ type: "basinmap:host", version: 1, inOverlay: true }), true);
+  assert.equal(hostSaysInOverlay({ type: "basinmap:host", version: 1, openFull: true }), false);
+  assert.equal(hostOffersFullMap({ type: "basinmap:host", version: 1, inOverlay: true }), false);
+});
 
 test("2026-12-18: links leaving an embed go to basinmap's own address", () => {
   assert.equal(isSiteOrigin("https://basinmap.org"), true);

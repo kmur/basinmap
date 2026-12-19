@@ -1422,6 +1422,8 @@ body.embed-layer-controls .embed-layers-btn[aria-expanded="true"] { background: 
 body.embed-compact .embed-layers { top: 2.4rem; }
 /* 2026-12-18: while the Map layers panel is open, the bottom-left legend and dot key step aside (they showed half-covered under it) */
 body.embed.embed-layers-open .map-overlay-hud { display: none !important; }
+/* 2026-12-18: inside the host's own full-window overlay (inOverlay=1 or basinmap:host inOverlay) the embed is the full map already */
+body.embed-in-overlay #embed-open { display: none !important; }
 .share-controls { display: block; margin: 0.4rem 0; font-size: 0.88rem; }
 /* 2026-12-13: pinned list for a clicked summary dot */
 .dot-pick .tip-list a { color: inherit; text-decoration: underline; text-decoration-color: rgba(15, 30, 45, 0.35); }
