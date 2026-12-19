@@ -191,3 +191,53 @@ export function basinMessage(props: any, level: string): any {
   };
 }
 
+
+// --- 2026-12-18: links that leave an embed, and the full map on the host's page ---------------------------
+// A host may serve the embed from its own address (a proxy, or a frame whose page has the host's origin), so links
+// built from window.location pointed at pages that do not exist on the host. Links that leave the frame go to
+// basinmap's own address: this page's when it is basinmap's, else https://basinmap.org.
+
+export const SITE_ORIGIN = "https://basinmap.org";
+
+/** basinmap's own addresses: basinmap.org and its subdomains (staging), and local development. */
+export function isSiteOrigin(origin: string): boolean {
+  try {
+    const u = new URL(origin);
+    if (u.origin !== origin) return false;
+    const h = u.hostname;
+    if (u.protocol === "https:") return h === "basinmap.org" || h.endsWith(".basinmap.org");
+    return u.protocol === "http:" && (h === "localhost" || h === "127.0.0.1");
+  } catch (_err) {
+    return false;
+  }
+}
+
+/** The page address that links leaving the frame start from (ends before "?"). */
+export function siteBase(origin: string, pathname: string): string {
+  return isSiteOrigin(origin) ? `${origin}${pathname || "/"}` : `${SITE_ORIGIN}/`;
+}
+
+/** The same view on basinmap's own address: an address on another site keeps its query and hash only. */
+export function onSite(url: string): string {
+  try {
+    const u = new URL(url);
+    return isSiteOrigin(u.origin) ? url : `${SITE_ORIGIN}/${u.search}${u.hash}`;
+  } catch (_err) {
+    return url;
+  }
+}
+
+/**
+ * The host page offers to show the full map itself: {type: "basinmap:host", version: 1, openFull: true}.
+ * Then "Open full map" sends {type: "basinmap:openFull", version: 1, url} (the full view on basinmap's address,
+ * without embed) and the host shows it in a large frame or a page of its own. Without the offer the link opens
+ * basinmap.org in a new tab and says so.
+ */
+export function hostOffersFullMap(data: any): boolean {
+  return Boolean(data && typeof data === "object" && data.type === "basinmap:host" && data.version === EMBED_API_VERSION && data.openFull === true);
+}
+
+/** The embed bar's link text: [long, short]. */
+export function openFullLabels(hostOffers: boolean): [string, string] {
+  return hostOffers ? ["Open full map", "Full map"] : ["Open map on basinmap.org ↗", "basinmap.org ↗"];
+}

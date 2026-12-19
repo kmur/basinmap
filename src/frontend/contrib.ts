@@ -10,6 +10,7 @@
  */
 
 import { ESTABLISHMENT_CHOICES, rangeReviewText } from "./rangecheck.ts";
+import { siteBase } from "./embed.ts";
 
 export interface ContribHooks {
   getMap: () => any;
@@ -163,9 +164,16 @@ function renderAuthArea(): void {
       </label>`;
   } else if (cfg && cfg.auth && cfg.auth.orcid_login_enabled) {
     const back = encodeURIComponent(location.pathname + location.search);
+    // 2026-12-18: in a frame on another site's page (the full map shown by a host) sign-in cannot keep its cookie: it opens on
+    // basinmap's own address in a new tab
+    let framed = window.parent !== window;
+    try { if (framed && window.parent.location.origin === location.origin) framed = false; } catch (_err) { /* another site's page */ }
+    const signIn = framed
+      ? `<a id="btn-sign-in" class="btn btn-orcid" href="${siteBase(location.origin, "/")}" target="_blank" rel="noopener" title="Opens basinmap.org in a new tab">Sign in on basinmap.org ↗</a>`
+      : `<a id="btn-sign-in" class="btn btn-orcid" href="/api/auth/login?return_to=${back}">Sign in with ORCID</a>`;
     area.innerHTML = `
-      <button id="btn-open-drawer" class="btn btn-ghost" type="button">Submit Observation</button>
-      <a id="btn-sign-in" class="btn btn-orcid" href="/api/auth/login?return_to=${back}">Sign in with ORCID</a>`;
+      ${framed ? "" : `<button id="btn-open-drawer" class="btn btn-ghost" type="button">Submit Observation</button>`}
+      ${signIn}`;
   } else {
     area.innerHTML = `<span class="pill warn" title="ORCID sign-in is not configured in this environment">Sign-in unavailable</span>`;
   }

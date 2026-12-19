@@ -235,10 +235,11 @@ Jordanella floridae</textarea>
           <tr><td><code>basinmap:basin</code></td><td>A visitor opens a basin</td><td><code>level</code>, <code>hybas_id</code>, <code>name</code>, <code>records</code>, <code>species</code>, <code>threatened_records</code>, <code>stand_in</code></td></tr>
           <tr><td><code>basinmap:view</code></td><td>The map is moved or zoomed</td><td><code>lng</code>, <code>lat</code>, <code>zoom</code></td></tr>
           <tr><td><code>basinmap:fullscreen</code></td><td>The reader pressed full screen where the browser cannot put the page full screen (Safari on iPhone). Fill the window with the frame (<code>on: true</code>) or put it back (<code>on: false</code>), then answer <code>{type: "basinmap:fullscreen-state", on}</code>; with no answer, the map opens in a new tab</td><td><code>on</code></td></tr>
+          <tr><td><code>basinmap:openFull</code></td><td>The reader pressed "Open full map", after the page offered to show it (below). Show <code>url</code> (the full map, without <code>embed</code>) in a large frame or a page of your own</td><td><code>url</code></td></tr>
           <tr><td><code>basinmap:drawn</code></td><td>The map has drawn and the frame is shown (until then the frame is see-through, so a picture behind it can stand in)</td><td><code>version</code></td></tr>
         </tbody>
       </table>
-      <p>The page can move the map with <code>basinmap:setView</code>, and stop a playing tour with <code>{type: "basinmap:stop-tour"}</code> (for example when the frame scrolls out of view). The map accepts these only from the page that holds the frame.</p>
+      <p>The page can move the map with <code>basinmap:setView</code>, and stop a playing tour with <code>{type: "basinmap:stop-tour"}</code> (for example when the frame scrolls out of view). A page that can show the full map itself sends <code>{type: "basinmap:host", version: 1, openFull: true}</code>; the map's link then reads "Open full map" and sends <code>basinmap:openFull</code> instead of opening a new tab. Without that offer the link reads "Open map on basinmap.org" and opens basinmap.org in a new tab. The map accepts these only from the page that holds the frame.</p>
       <pre>const frame = document.querySelector("iframe[src*='basinmap.org']");
 window.addEventListener("message", (e) =&gt; {
   if (e.origin !== "https://basinmap.org" || !e.data || !e.data.type) return;

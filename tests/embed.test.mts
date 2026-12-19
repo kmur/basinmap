@@ -146,3 +146,28 @@ test("several groups in one link (2026-12-13)", () => {
   assert.deepEqual(parseView("?taxon=genus:Apistogramma", "2026-12-13").moreTaxa, undefined);
   assert.deepEqual(parseView("?taxon=common:catfish, armoured", "2026-12-13").taxon, { kind: "common", label: "catfish, armoured" }, "a comma inside one name stays one group");
 });
+
+import { SITE_ORIGIN, hostOffersFullMap, isSiteOrigin, onSite, openFullLabels, siteBase } from "../src/frontend/embed.ts";
+
+test("2026-12-18: links leaving an embed go to basinmap's own address", () => {
+  assert.equal(isSiteOrigin("https://basinmap.org"), true);
+  assert.equal(isSiteOrigin("https://staging.basinmap.org"), true);
+  assert.equal(isSiteOrigin("http://localhost:8787"), true);
+  assert.equal(isSiteOrigin("https://test.example.org"), false);
+  assert.equal(isSiteOrigin("https://basinmap.org.example.com"), false);
+  assert.equal(isSiteOrigin("null"), false);
+  assert.equal(siteBase("https://staging.basinmap.org", "/"), "https://staging.basinmap.org/");
+  assert.equal(siteBase("https://host.example.org", "/species/x/"), `${SITE_ORIGIN}/`);
+  assert.equal(siteBase("null", ""), `${SITE_ORIGIN}/`);
+  assert.equal(onSite("https://host.example.org/?dataset=default&report=species&species=72PBS"), "https://basinmap.org/?dataset=default&report=species&species=72PBS");
+  assert.equal(onSite("https://staging.basinmap.org/?dataset=x#a"), "https://staging.basinmap.org/?dataset=x#a");
+});
+
+test("2026-12-18: the host's offer to show the full map, and the link's label", () => {
+  assert.equal(hostOffersFullMap({ type: "basinmap:host", version: 1, openFull: true }), true);
+  assert.equal(hostOffersFullMap({ type: "basinmap:host", version: 1, openFull: "yes" }), false);
+  assert.equal(hostOffersFullMap({ type: "basinmap:host", version: 2, openFull: true }), false);
+  assert.equal(hostOffersFullMap(null), false);
+  assert.deepEqual(openFullLabels(false), ["Open map on basinmap.org ↗", "basinmap.org ↗"]);
+  assert.deepEqual(openFullLabels(true), ["Open full map", "Full map"]);
+});

@@ -112,7 +112,7 @@ import { breakdownHtml } from "./breakdown.js";
 import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, isCompactEmbed, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, isCompactEmbed, isSiteOrigin, onSite, openFullLabels, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
 import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
@@ -2871,7 +2871,27 @@ function openReportDrawer(): void {
   getEl("contrib-drawer")?.classList.add("hidden");
   drawer.classList.remove("hidden");
   renderReport();
+  if (embedMode) syncEmbedReportHead();
   getEl("report-close")?.focus();
+}
+
+/** 2026-12-18: an embed opens species and basin pages inside the frame: the close button says it goes back to the
+ * map, and one link opens the same page on basinmap.org. */
+function syncEmbedReportHead(): void {
+  const close = getEl("report-close");
+  if (close) { close.textContent = "← Map"; close.setAttribute("aria-label", "Back to the map"); }
+  let link = getEl("report-onsite") as HTMLAnchorElement | null;
+  if (!link && close) {
+    link = document.createElement("a");
+    link.id = "report-onsite";
+    link.className = "btn btn-small btn-ghost";
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "basinmap.org ↗";
+    link.title = "Open this page on basinmap.org in a new tab";
+    close.parentElement?.insertBefore(link, close);
+  }
+  if (link) link.href = viewLink(true);
 }
 
 function closeReportDrawer(): void {
@@ -3573,7 +3593,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
   };
   const basinLink = (hid: string) => {
     const shard = shardRel(hid);
-    return shard ? reportLink(`${window.location.origin}${window.location.pathname}`, { dataset: state.dataset ? state.dataset.id : "default",
+    return shard ? reportLink(siteHome(), { dataset: state.dataset ? state.dataset.id : "default",
       report: "basin", level: String(lvl).padStart(2, "0"), basin: hid, shard }) : undefined;
   };
   // 2026-12-13: the species panel's picture: range bars across its basins and the median month by month
@@ -3765,7 +3785,7 @@ async function loadSpeciesReportExtras(r: any): Promise<void> {
     const byKey = state.keyType !== "col" && /^\d{1,10}$/.test(String(row.key));
     const q = byKey ? `taxonKey=${encodeURIComponent(String(row.key))}` : `scientificName=${encodeURIComponent(String(row.name))}`;
     const json = await gbifJson(`https://api.gbif.org/v1/occurrence/search?mediaType=StillImage&limit=24&${q}`);
-    r.photos = photosFromSearch(json, false, 3).filter((ph: any) => ph.show && ph.thumb);
+    r.photos = photosFromSearch(json, photoEmbedRule(), 3).filter((ph: any) => ph.show && ph.thumb);
   } catch (_err) {
     r.photos = [];
   }
@@ -3774,7 +3794,7 @@ async function loadSpeciesReportExtras(r: any): Promise<void> {
 /** 2026-12-13: absolute link to this map's species report, for species names in printed/saved reports. */
 function speciesReportUrl(key: any): string | undefined {
   if (key == null || key === "") return undefined;
-  return `${window.location.origin}${window.location.pathname}?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(key))}`;
+  return `${siteHome()}?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(key))}`;
 }
 
 function speciesNameLink(key: any, name: string): string {
@@ -3958,7 +3978,9 @@ async function fillAlsoIn(row: any, r: any): Promise<void> {
   if (!idx || !box || state.report !== r) return;
   const key = String(row.key);
   const maps = mapsForSpecies(idx, key, state.datasets.map((d) => d.id));
-  box.innerHTML = alsoInHtml(maps, state.dataset.id, (id) => `?dataset=${encodeURIComponent(id)}&report=species&species=${encodeURIComponent(key)}`, escapeHtml);
+  // 2026-12-18: from an embed, another map's page opens on basinmap.org in a new tab
+  box.innerHTML = alsoInHtml(maps, state.dataset.id, (id) => `${embedMode ? siteHome() : ""}?dataset=${encodeURIComponent(id)}&report=species&species=${encodeURIComponent(key)}`, escapeHtml);
+  if (embedMode) box.querySelectorAll("a").forEach((a: any) => { a.target = "_blank"; a.rel = "noopener"; });
 }
 
 async function renderSpeciesBasins(row: any, r: any): Promise<void> {
@@ -5801,7 +5823,30 @@ function pinParam(): { level: string; id: string; shard: string } | undefined {
   return p && pinnedShard ? { level: p.level, id: p.id, shard: pinnedShard } : undefined;
 }
 
-function viewLink(withReport: boolean, embed?: boolean): string {
+/** 2026-12-18: where links that leave the frame start: this page's address on basinmap, else https://basinmap.org/
+ * (a host may serve the embed from its own address; embed.ts siteBase). */
+function siteHome(): string {
+  return siteBase(window.location.origin, window.location.pathname);
+}
+
+/** 2026-12-18: in a frame on another site, or served from another site's address: photos follow the embed rule
+ * (non-commercial ones as links only) also when the frame shows the full site. */
+function offsiteFrame(): boolean {
+  if (window.parent === window) return false;
+  if (!isSiteOrigin(window.location.origin)) return true;
+  try {
+    return !isSiteOrigin(window.parent.location.origin);
+  } catch (_err) {
+    return true; // another site's page: its address cannot be read
+  }
+}
+
+function photoEmbedRule(): boolean {
+  return embedMode || offsiteFrame();
+}
+
+/** A view link on basinmap's address; local: on this page's own address (the frame's history only). */
+function viewLink(withReport: boolean, embed?: boolean, local = false): string {
   const v = collectView(withReport);
   if (embed) v.embed = true;
   if (embed && embedCompact) v.compact = true; // 2026-12-13
@@ -5810,7 +5855,7 @@ function viewLink(withReport: boolean, embed?: boolean): string {
   if (embed && embedTourAt) v.tourAt = embedTourAt; // 2026-12-14
   if (embed && embedTourText) v.tourText = embedTourText;
   const q = encodeView(v);
-  return `${window.location.origin}${window.location.pathname}${q ? `?${q}` : ""}`;
+  return `${local ? `${window.location.origin}${window.location.pathname}` : siteHome()}${q ? `?${q}` : ""}`;
 }
 
 // --- Stage 19 part 1: share dialog and embedded maps ------------------------------------------------
@@ -5978,8 +6023,14 @@ function setupEmbed(): void {
     bar.id = "embed-bar";
     bar.className = "embed-bar";
     bar.innerHTML = `<strong id="embed-title">basinmap.org</strong><a id="embed-doi" class="hidden" target="_blank" rel="noopener noreferrer"></a><span id="embed-also"></span>`
-      + `<a id="embed-open" href="${escapeHtml(fullMapUrl(window.location.href))}" target="_blank" rel="noopener"><span class="eb-long">Open full map</span><span class="eb-short">Full map</span> ↗</a>`;
+      + `<a id="embed-open" href="${escapeHtml(onSite(fullMapUrl(window.location.href)))}" target="_blank" rel="noopener"></a>`;
     viewport.appendChild(bar);
+    syncOpenFullLabel();
+    getEl("embed-open")?.addEventListener("click", (e: any) => { // 2026-12-18: the host shows the full map on its page
+      if (!hostOpensFull) return;
+      e.preventDefault();
+      postToHost({ type: "basinmap:openFull", version: EMBED_API_VERSION, url: (e.currentTarget as HTMLAnchorElement).href });
+    });
     window.addEventListener("resize", () => fitEmbedBar());
     addTourButton(bar); // 2026-12-13: ▶ Tour in every embed
     addCiteButton(bar); // 2026-12-13: Cite in every embed
@@ -6206,6 +6257,7 @@ function listenToHost(): void {
       syncFullscreenButton();
       return;
     }
+    if (hostOffersFullMap(e.data)) { hostOpensFull = true; syncOpenFullLabel(); return; } // 2026-12-18
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:stop-tour") {
       // 2026-12-14: not while full screen or just after it changed (the frame leaves the page's layout then)
       if (document.fullscreenElement || (document as any).webkitFullscreenElement || hostFullscreen || Date.now() - lastFullscreenChange < 4000) return;
@@ -6281,7 +6333,19 @@ function updateEmbedBar(): void {
   }
   const open = getEl("embed-open");
   if (open) open.setAttribute("href", fullMapUrl(viewLink(!getEl("report-drawer")?.classList.contains("hidden"))));
-  if (open && embedCompact) open.textContent = "Open full map ↗";
+  syncOpenFullLabel();
+}
+
+/** 2026-12-18: "Open full map" when the host page shows it, else "Open map on basinmap.org ↗" (a new tab). */
+let hostOpensFull = false;
+function syncOpenFullLabel(): void {
+  const open = getEl("embed-open");
+  if (!open) return;
+  const [long, short] = openFullLabels(hostOpensFull);
+  open.innerHTML = embedCompact ? escapeHtml(long) : `<span class="eb-long">${escapeHtml(long)}</span><span class="eb-short">${escapeHtml(short)}</span>`;
+  if (hostOpensFull) { open.removeAttribute("target"); open.setAttribute("title", "Open the full map on this page"); }
+  else { open.setAttribute("target", "_blank"); open.setAttribute("title", "Opens basinmap.org in a new tab"); }
+  fitEmbedBar();
 }
 
 function shareTitle(): string {
@@ -6379,7 +6443,7 @@ function scheduleUrlSync(): void {
   urlTimer = setTimeout(() => {
     try {
       const drawerOpen = !getEl("report-drawer")?.classList.contains("hidden");
-      window.history.replaceState(null, "", viewLink(drawerOpen, embedMode));
+      window.history.replaceState(null, "", viewLink(drawerOpen, embedMode, true));
       const oe = getEl("oembed-link"); // 2026-12-11: oEmbed discovery for the view on screen
       if (oe) oe.setAttribute("href", `/api/oembed?url=${encodeURIComponent(viewLink(false, false))}&format=json`);
       updateEmbedBar();
@@ -7368,16 +7432,12 @@ function occurrenceRow(props: any): any {
   return state.speciesRows.find((r: any) => r && r.name && (sci === r.name || sci.startsWith(`${r.name} `))) || null;
 }
 
-/** 2026-12-13: the record's species name as a link to its species page (a new tab from an embed), with a button. */
+/** 2026-12-13: the record's species name as a link to its species page (in place, embeds too since 2026-12-18), with a button. */
 function occSpeciesHeadingHtml(props: any): string {
   const name = `<strong><em>${escapeHtml(props.scientificName)}</em></strong>`;
   const row = occurrenceRow(props);
   if (!row) return `<p style="margin:0.35rem 0;">${name}</p>`;
-  if (embedMode) {
-    const href = `${window.location.origin}/?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(row.key))}`;
-    return `<p class="occ-species-head"><a href="${escapeHtml(href)}" target="_blank" rel="noopener" title="Species page on basinmap.org">${name}</a>`
-      + ` <a class="btn btn-small btn-ghost" href="${escapeHtml(href)}" target="_blank" rel="noopener">Species page ↗</a></p>`;
-  }
+  // 2026-12-18: embeds too open the species page in place (the frame), not a new tab
   return `<p class="occ-species-head"><a href="#" data-occ-species="${escapeHtml(String(row.key))}" title="Open the species page">${name}</a>`
     + ` <button type="button" class="btn btn-small" data-occ-species="${escapeHtml(String(row.key))}">Species page</button></p>`;
 }
@@ -7521,7 +7581,7 @@ async function loadRecordPhotos(gbifID: string, title = ""): Promise<void> {
   try {
     const occ = await gbifJson(`https://api.gbif.org/v1/occurrence/${gbifID}`);
     if (getEl("occ-photos") !== box) return; // another record was opened meanwhile
-    const photos = photosFromOccurrence(occ, embedMode);
+    const photos = photosFromOccurrence(occ, photoEmbedRule());
     if (!photos.length) {
       box.innerHTML = "";
       return;
@@ -7545,7 +7605,7 @@ async function loadSpeciesPhotos(row: any, boxId = "species-photos"): Promise<vo
   try {
     const json = await gbifJson(`https://api.gbif.org/v1/occurrence/search?mediaType=StillImage&limit=24&${q}`);
     if (getEl(boxId) !== box) return;
-    const photos = photosFromSearch(json, embedMode, 6);
+    const photos = photosFromSearch(json, photoEmbedRule(), 6);
     const total = Number(json && json.count) || 0;
     const gallery = byKey ? `https://www.gbif.org/occurrence/gallery?taxon_key=${encodeURIComponent(String(row.key))}` : "";
     if (!photos.length) {
@@ -8806,10 +8866,6 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
   const nameHtml = (g: any) => {
     const name = `<em>${escapeHtml(g.label)}</em>${g.sub ? ` <span class="muted">(${escapeHtml(g.sub)})</span>` : ""}`;
     if (!g.key) return name;
-    if (embedMode) {
-      const href = `${window.location.origin}/?dataset=${encodeURIComponent(ds)}&report=species&species=${encodeURIComponent(g.key)}`;
-      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" title="Species page on basinmap.org">${name}</a>`;
-    }
     return g.row ? `<a href="#" data-dot-species="${escapeHtml(g.key)}" title="Species page">${name}</a>` : name;
   };
   const html = `<div class="tip-head">${total} record${total === 1 ? "" : "s"} here</div>
@@ -8947,7 +9003,7 @@ function watchGraphics(map: any): void {
     host.appendChild(box);
     getEl("map-lost-reload")?.addEventListener("click", () => {
       state.terrain3d = false; // the heaviest layer: leave it off after a graphics failure
-      try { window.history.replaceState(null, "", viewLink(!getEl("report-drawer")?.classList.contains("hidden"), embedMode)); } catch (_e) { /* keep */ }
+      try { window.history.replaceState(null, "", viewLink(!getEl("report-drawer")?.classList.contains("hidden"), embedMode, true)); } catch (_e) { /* keep */ }
       window.location.reload();
     });
   });
@@ -9211,17 +9267,10 @@ try { if (typeof window !== "undefined" && window.innerWidth < 560 && localStora
 
 interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string }
 
-/** 2026-12-14: the species page on basinmap.org (embeds open it in a new tab). */
-function speciesPageHref(key: any): string {
-  return `${window.location.origin}/?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(key))}`;
-}
-
-/** A link to a species page: a new tab from an embed, the page in place on the site. */
+/** A link to a species page, opened in place (2026-12-18: in an embed too, inside the frame). */
 function speciesPageLinkHtml(key: any, text: string, cls: string): string {
   if (!state.rowByKey.has(String(key))) return "";
-  return embedMode
-    ? `<a class="${cls}" href="${escapeHtml(speciesPageHref(key))}" target="_blank" rel="noopener" title="Species page on basinmap.org">${text}</a>`
-    : `<button type="button" class="link-btn ${cls}" data-sp-page="${escapeHtml(String(key))}" title="Open the species page">${text}</button>`;
+  return `<button type="button" class="link-btn ${cls}" data-sp-page="${escapeHtml(String(key))}" title="Open the species page">${text}</button>`;
 }
 
 /** What the dots mean now: the chosen taxon's species (letters), or families/genera, or one colour; then approved
