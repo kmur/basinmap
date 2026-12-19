@@ -3243,7 +3243,7 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
       const statesDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, stSpec.path), 15000);
       state.places = mergePlaces(state.countries, statesDoc);
       placeCountCache = null; // 2026-12-19
-      if (state.placeFilter) renderMapKey();
+      if (state.placeFilter) renderSpeciesKey();
       if (state.report && state.report.kind === "species") renderReport(); // an open species page gains its states
       const search: any = getEl("country-search");
       if (search) search.placeholder = "Find a country, state or province";
@@ -3467,6 +3467,7 @@ function renderPlaceBar(): void {
   const pf = state.placeFilter;
   bar.classList.toggle("hidden", !pf);
   document.body.classList.toggle("embed-place", embedMode && Boolean(pf)); // 2026-12-19: the tour caption goes below it
+  if (state.selection) renderSpeciesKey(); // 2026-12-19: the taxon card counts the place's records (or the map's again)
   renderOverlayPicker();
   if (!pf) return;
   placeBarBelowTools();
@@ -9554,7 +9555,10 @@ function renderSpeciesKey(): void {
     : "Species key";
   const genusMode = state.keyEntries.some((k) => k.genus);
   // 2026-12-13: "In view" counts (basins on screen) replace the map totals and hide species with none in view
-  const inView = keyView.on && keyView.counts ? keyView.counts : null;
+  // 2026-12-19: so do the place's own counts while the map shows one place's records only ("records in Panama
+  // only" listed all 413 species of the group with their worldwide totals)
+  const placeOnly = keyView.on && keyView.counts ? null : placeCounts();
+  const inView = keyView.on && keyView.counts ? keyView.counts : placeOnly;
   const countOf = (k: any) => (inView ? inView.get(String(k.key)) || 0 : k.count);
   const visible = (k: any) => !inView || countOf(k) > 0;
   const lettered = state.keyEntries.filter((k) => k.letter && visible(k));
@@ -9602,7 +9606,7 @@ function renderSpeciesKey(): void {
     ${single ? speciesInfoHtml(single) : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
-      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> in view` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
+      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
     ${keyViewAvailable() && rows.length > 1 ? `<label class="layer-toggle key-inview"><input type="checkbox" id="key-inview"${keyView.on ? " checked" : ""} />
       <span>In view only <small>${keyView.on && !keyView.counts ? "counting…" : "species with records in the basins on screen, with their records there"}</small></span></label>` : ""}
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}

@@ -1823,4 +1823,8 @@ body.embed.embed-place .demo-caption { top: max(2.5rem, calc(var(--embed-bar-bot
  * wide, so with the rows allowed to wrap every ↗ went to a line of its own and doubled the key's height. The name now
  * takes the room left and wraps the ↗ only when the row is narrower than about 8rem. */
 .hud-dotkey .mk-li > .mk-item { width: auto; flex: 1 1 8rem; }
+/* 2026-12-19: with the embed's Details panel open, the place bar moves right of it, as the legends do (the panel
+ * covered "Records in Panama" and its Zoom to it) */
+body.embed.embed-details:not(.embed-details-min) .place-bar { left: calc(min(340px, 100% - 3.6rem) + 1.1rem); max-width: calc(100% - min(340px, 100% - 3.6rem) - 2rem); }
+@media (max-width: 620px) { body.embed.embed-details:not(.embed-details-min) .place-bar { display: none; } }
 
