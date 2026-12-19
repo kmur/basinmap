@@ -3,7 +3,7 @@
  * Plugin Name:       basinmap.org map embeds
  * Plugin URI:        https://basinmap.org/embed.html
  * Description:       Puts basinmap.org freshwater fish maps on your pages: a block, the [basinmap] shortcode, and maps from pasted basinmap.org links.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 5.8
  * Requires PHP:      7.2
  * Author:            basinmap.org
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BASINMAP_EMBED_VERSION', '1.3.0' );
+define( 'BASINMAP_EMBED_VERSION', '1.4.0' );
 
 /** The only hosts a map may come from. */
 function basinmap_embed_hosts() {
@@ -102,6 +102,35 @@ function basinmap_embed_frame_url( $full ) {
 	return $full . ( false === strpos( $full, '?' ) ? '?' : '&' ) . 'embed=1' . $hash;
 }
 
+/**
+ * 1.4.0: the picture shown behind the frame while the map loads: the map's own preview picture on
+ * data.basinmap.org (the whole map, chosen by the link's dataset=, else the killifish map). An embedded map stays
+ * see-through until it has drawn, so the picture and a "Loading the map…" label show through, then the map covers them.
+ */
+function basinmap_embed_preview_url( $full ) {
+	$id    = 'default';
+	$query = (string) wp_parse_url( $full, PHP_URL_QUERY );
+	foreach ( explode( '&', $query ) as $pair ) {
+		if ( 0 === strpos( $pair, 'dataset=' ) ) {
+			$v = strtolower( rawurldecode( substr( $pair, 8 ) ) );
+			if ( preg_match( '/^[a-z0-9][a-z0-9_-]{0,47}$/', $v ) ) {
+				$id = $v;
+			}
+		}
+	}
+	return 'https://data.basinmap.org/releases/previews/' . $id . '.png';
+}
+
+/** The box's background and the loading label behind the frame (1.4.0). */
+function basinmap_embed_loading( $full ) {
+	return array(
+		'background:#e3ebf1 url(' . esc_url( basinmap_embed_preview_url( $full ) ) . ') center/cover no-repeat;',
+		'<span class="basinmap-embed-loading" aria-hidden="true" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);'
+			. 'background:rgba(255,255,255,0.92);color:#1f2937;padding:0.35em 0.8em;border-radius:4px;font-size:0.9em;white-space:nowrap">'
+			. esc_html__( 'Loading the map…', 'basinmap-embed' ) . '</span>',
+	);
+}
+
 /** Heights the map site offers; anything else is clamped into 300–1200. */
 function basinmap_embed_height( $height ) {
 	$h = absint( $height );
@@ -178,6 +207,8 @@ function basinmap_embed_render( $atts ) {
 
 	$frame_attrs = 'src="' . esc_url( $src ) . '" title="' . esc_attr( $frame_title ) . '" loading="lazy"'
 		. ' referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; clipboard-write" allowfullscreen';
+	list( $bg, $label ) = basinmap_embed_loading( $full ); // 1.4.0: a picture of the map while it loads
+	$over               = 'z-index:1;background:transparent;color-scheme:normal;'; // the frame sits over the picture
 
 	// resizable="1" (1.3.0): handles on the bottom, right and corner let the reader change the map's size; the
 	// size is remembered in that browser (resize.js). Without JavaScript the map is the same, just not resizable.
@@ -189,14 +220,15 @@ function basinmap_embed_render( $atts ) {
 		$h     = 'fixed' === $layout ? basinmap_embed_height( $atts['height'] ) : 0;
 		$size  = $h ? 'height:' . $h . 'px' : 'aspect-ratio:16/10;min-height:400px';
 		$frame = '<div class="basinmap-embed-box basinmap-embed-resizable" data-basinmap-resize="1"' . ( $h ? ' data-basinmap-height="' . $h . '"' : '' )
-			. ' style="position:relative;width:100%;max-width:100%;' . $size . '">'
-			. '<iframe ' . $frame_attrs . ' style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
+			. ' style="position:relative;width:100%;max-width:100%;' . $size . ';' . $bg . '">' . $label
+			. '<iframe ' . $frame_attrs . ' style="position:absolute;inset:0;width:100%;height:100%;border:0;' . $over . '"></iframe></div>';
 	} elseif ( 'fixed' === $layout ) {
-		$frame = '<iframe ' . $frame_attrs . ' width="100%" height="' . basinmap_embed_height( $atts['height'] ) . '"'
-			. ' style="display:block;border:0;width:100%;max-width:100%"></iframe>';
+		$frame = '<div class="basinmap-embed-box" style="position:relative;' . $bg . '">' . $label
+			. '<iframe ' . $frame_attrs . ' width="100%" height="' . basinmap_embed_height( $atts['height'] ) . '"'
+			. ' style="position:relative;display:block;border:0;width:100%;max-width:100%;' . $over . '"></iframe></div>';
 	} else {
-		$frame = '<div class="basinmap-embed-box" style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px">'
-			. '<iframe ' . $frame_attrs . ' style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
+		$frame = '<div class="basinmap-embed-box" style="position:relative;width:100%;aspect-ratio:16/10;min-height:400px;' . $bg . '">' . $label
+			. '<iframe ' . $frame_attrs . ' style="position:absolute;inset:0;width:100%;height:100%;border:0;' . $over . '"></iframe></div>';
 	}
 
 	$align = in_array( $atts['align'], array( 'wide', 'full' ), true ) ? ' align' . $atts['align'] : '';

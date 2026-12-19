@@ -125,6 +125,26 @@ class PluginColourTest(unittest.TestCase):
 
 
 @unittest.skipUnless(PHP, "php is not installed here")
+class PluginLoadingTest(unittest.TestCase):
+    def test_picture_behind_the_frame(self):
+        resp, fixed, ds, bad, url = run_php([
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a"}]},
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a", "height": "650"}]},
+            {"fn": "basinmap_embed_render", "args": [{"dataset": "cichlidae", "genus": "Tropheus"}]},
+            {"fn": "basinmap_embed_preview_url", "args": ["https://basinmap.org/?dataset=../../x"]},
+            {"fn": "basinmap_embed_preview_url", "args": ["https://staging.basinmap.org/?taxon=genus:X&dataset=melanotaeniidae#b"]},
+        ])
+        self.assertIn("url(https://data.basinmap.org/releases/previews/default.png) center/cover", resp)
+        self.assertIn("Loading the map…", resp)
+        self.assertIn("z-index:1;background:transparent", resp)
+        self.assertIn('height="650"', fixed)
+        self.assertIn("previews/default.png", fixed)
+        self.assertIn("previews/cichlidae.png", ds)
+        self.assertEqual(bad, "https://data.basinmap.org/releases/previews/default.png")
+        self.assertEqual(url, "https://data.basinmap.org/releases/previews/melanotaeniidae.png")
+
+
+@unittest.skipUnless(PHP, "php is not installed here")
 class PluginResizeTest(unittest.TestCase):
     def test_resizable_option(self):
         resp, fixed, off, block = run_php([

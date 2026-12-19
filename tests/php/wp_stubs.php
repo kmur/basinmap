@@ -3,7 +3,7 @@
 define( 'ABSPATH', __DIR__ );
 $GLOBALS['bm_shortcodes'] = array();
 $GLOBALS['bm_can_edit']   = false;
-function wp_parse_url( $u ) { return parse_url( $u ); }
+function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function esc_url( $u ) { return htmlspecialchars( (string) $u, ENT_QUOTES ); }
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }

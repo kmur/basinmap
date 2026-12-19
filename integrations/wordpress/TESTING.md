@@ -16,7 +16,7 @@ plus a screenshot if it helps.
 2. Open `https://playground.wordpress.net/` and wait for the dashboard (top-left "My WordPress Website").
 3. In the left menu (sign in with **admin / password** if asked): **Plugins → Add New Plugin → Upload Plugin**, choose
    the zip, **Install Now**, then **Activate Plugin**.
-   - Expect: "basinmap.org map embeds" listed as active, version 1.3.0, with no warning banner.
+   - Expect: "basinmap.org map embeds" listed as active, version 1.4.0, with no warning banner.
 
 ## 3. The shortcode
 
@@ -74,12 +74,19 @@ plus a screenshot if it helps.
       than 300 px or wider than the column; after the reload it keeps the size you left it at; the double-click puts it
       back to the original size. With a handle selected (Tab), the arrow keys change the size too.
 
-## 8. Tidy up
+## 8. While a map loads
 
-12. Deactivate and **Delete** the plugin (Plugins page).
+12. Reload the "Shortcode test" preview and watch the map's box.
+    - Expect: until the map appears, the box shows a picture of the whole killifish map with "Loading the map…" in the
+      middle, not a white box; then the live map covers it. (To see it longer, open the browser's developer tools,
+      Network tab, and choose a slow connection such as "Slow 4G" before reloading.)
+
+## 9. Tidy up
+
+13. Deactivate and **Delete** the plugin (Plugins page).
     - Expect: it is removed without errors. Closing the Playground tab discards everything.
 
 ## What to send back
 
 The step numbers that did not match, what you saw instead, and the WordPress version shown at the bottom right of the
-dashboard. If everything matched, "all 12 OK" is enough.
+dashboard. If everything matched, "all 13 OK" is enough.
