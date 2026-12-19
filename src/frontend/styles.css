@@ -1814,3 +1814,9 @@ body.embed .place-bar { top: calc(var(--embed-bar-bottom, 2.2rem) + 0.35rem); ma
 body.embed .embed-layers { top: calc(var(--embed-bar-bottom, 2.2rem) + 0.35rem); max-height: calc(100% - var(--embed-bar-bottom, 2.2rem) - 1.2rem); }
 body.embed .demo-caption { top: max(2.5rem, calc(var(--embed-bar-bottom, 0px) + 0.35rem)); }
 body.embed.embed-place .demo-caption { top: max(2.5rem, calc(var(--embed-bar-bottom, 0px) + var(--place-bar-h, 0px) + 0.7rem)); }
+/* 2026-12-19: layer switches in the embed's Layers panel: one line each (the long notes stay on the full site; the
+ * water-temperature key stays) */
+.embed-layers .layer-toggle { display: flex; gap: 0.35rem; align-items: flex-start; margin: 0.25rem 0; font-weight: 400; }
+.embed-layers .layer-toggle small { display: none; }
+.embed-layers #river-temp-toggle-row small { display: block; font-size: 0.72rem; }
+

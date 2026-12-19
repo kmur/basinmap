@@ -5922,7 +5922,11 @@ function setupEmbedLayers(bar: Element): void {
   panel.appendChild(head);
   const colour = document.querySelector(".form-row.layer-colour");
   const basemapRow = getEl("select-basemap")?.closest(".form-row");
-  for (const el of [colour, getEl("climate-controls"), basemapRow, getEl("imagery-row")]) if (el) panel.appendChild(el);
+  // 2026-12-19: also the basin detail (Level 3, 6 or 8 instead of automatic) and the shared layers (rivers, lakes,
+  // springs, US watersheds) with the basins switch; each row keeps its own shown/hidden state
+  const extra = ["basin-level-row", "toggle-basins", "rivers-toggle-row", "river-temp-toggle-row", "lakes-toggle-row", "springs-toggle-row", "huc8-toggle-row"]
+    .map((id) => { const el = getEl(id); return el && el.tagName === "INPUT" ? el.closest("label") : el; });
+  for (const el of [colour, getEl("climate-controls"), getEl("basin-level-row") ? extra[0] : null, basemapRow, getEl("imagery-row"), ...extra.slice(1)]) if (el) panel.appendChild(el);
   const btn = document.createElement("button");
   btn.type = "button";
   btn.id = "embed-layers-btn";
