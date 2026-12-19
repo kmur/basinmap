@@ -4,7 +4,7 @@ Tags: map, biodiversity, fish, gbif, embed
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.2
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,12 +33,13 @@ Shortcode options:
 * `species`, `genus` or `family` – show only that group, as the map's own search does, for example `genus="Fundulopanchax"` or `species="Aphyosemion australe"`. The map zooms to where it was recorded unless the `view` link sets a position.
 * `dataset` – which map, by its id: `default` (killifishes), `cichlidae`, `invasive-watch`, `dendrobatidae`, `melanotaeniidae`.
 * `colour` – how record dots are coloured: `family`, `genus` (the 10 most recorded genera in view) or `one`. Left out, the map's own default is used.
+* `resizable` – `1` lets readers resize the map by dragging its bottom edge, right edge or corner (or with the arrow keys on a focused handle; double-click a handle to reset). The size is remembered in that reader's browser for that page. The map is never narrower than 280 px or shorter than 300 px, and never wider than the column it sits in.
 
 Every map keeps a credit line under it that links to the full map and to GBIF.org, and the frame shows the dataset and its GBIF download DOI.
 
 = Privacy =
 
-The plugin stores nothing and sends nothing. The map itself is loaded from basinmap.org in an iframe when a visitor views the page, and a visitor who signs in to the map does so on basinmap.org.
+The plugin stores nothing and sends nothing. A resizable map remembers its size in the reader's own browser (localStorage) and nowhere else. The map itself is loaded from basinmap.org in an iframe when a visitor views the page, and a visitor who signs in to the map does so on basinmap.org.
 
 == Installation ==
 
@@ -59,6 +60,9 @@ The plugin writes frames for basinmap.org links only, so it cannot be used to pu
 Yes. Unlike a Custom HTML block, the block and the shortcode need no permission to post HTML.
 
 == Changelog ==
+
+= 1.3.0 =
+* `resizable` option (shortcode and block): readers can drag the map's bottom, right or corner to resize it; remembered in their browser.
 
 = 1.2.0 =
 * `species`, `genus`, `family` and `dataset` options (shortcode and block): put a map of one group on its own page without building a link.

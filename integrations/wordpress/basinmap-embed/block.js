@@ -24,7 +24,8 @@
 			align: { type: 'string', default: '' },
 			colour: { type: 'string', default: '' },
 			taxonKind: { type: 'string', default: 'genus' },
-			taxonName: { type: 'string', default: '' }
+			taxonName: { type: 'string', default: '' },
+			resizable: { type: 'boolean', default: false }
 		},
 		edit: function ( props ) {
 			var a = props.attributes;
@@ -81,6 +82,12 @@
 							{ label: __( 'One colour', 'basinmap-embed' ), value: 'one' }
 						],
 						onChange: function ( v ) { set( { colour: v } ); }
+					} ),
+					el( c.ToggleControl, {
+						label: __( 'Readers can resize the map', 'basinmap-embed' ),
+						help: __( 'Handles on the bottom, right and corner; the size is remembered in their browser.', 'basinmap-embed' ),
+						checked: Boolean( a.resizable ),
+						onChange: function ( v ) { set( { resizable: Boolean( v ) } ); }
 					} ),
 					a.layout === 'fixed' ? el( c.RangeControl, {
 						label: __( 'Height (pixels)', 'basinmap-embed' ),

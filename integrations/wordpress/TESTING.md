@@ -16,7 +16,7 @@ plus a screenshot if it helps.
 2. Open `https://playground.wordpress.net/` and wait for the dashboard (top-left "My WordPress Website").
 3. In the left menu (sign in with **admin / password** if asked): **Plugins → Add New Plugin → Upload Plugin**, choose
    the zip, **Install Now**, then **Activate Plugin**.
-   - Expect: "basinmap.org map embeds" listed as active, version 1.2.0, with no warning banner.
+   - Expect: "basinmap.org map embeds" listed as active, version 1.3.0, with no warning banner.
 
 ## 3. The shortcode
 
@@ -65,12 +65,21 @@ plus a screenshot if it helps.
     narrow.
     - Expect: the map keeps at least 400 px height, the details panel fits inside it and the credit line wraps.
 
-## 7. Tidy up
+## 7. A map readers can resize
 
-11. Deactivate and **Delete** the plugin (Plugins page).
+11. New post "Resize test". Add a Shortcode block with
+    `[basinmap view="https://staging.basinmap.org/" genus="Aphyosemion" resizable="1"]`, save and preview. Drag the map's
+    bottom-right corner up and left, then down and right; drag the bottom edge; reload the preview; double-click the corner.
+    - Expect: the map follows the pointer even when it passes over the map; it never gets narrower than 280 px, shorter
+      than 300 px or wider than the column; after the reload it keeps the size you left it at; the double-click puts it
+      back to the original size. With a handle selected (Tab), the arrow keys change the size too.
+
+## 8. Tidy up
+
+12. Deactivate and **Delete** the plugin (Plugins page).
     - Expect: it is removed without errors. Closing the Playground tab discards everything.
 
 ## What to send back
 
 The step numbers that did not match, what you saw instead, and the WordPress version shown at the bottom right of the
-dashboard. If everything matched, "all 11 OK" is enough.
+dashboard. If everything matched, "all 12 OK" is enough.

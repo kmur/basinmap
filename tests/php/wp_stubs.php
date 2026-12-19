@@ -19,6 +19,8 @@ function shortcode_atts( $pairs, $atts, $sc = '' ) {
 }
 function add_shortcode( $tag, $fn ) { $GLOBALS['bm_shortcodes'][ $tag ] = $fn; }
 function add_action( $hook, $fn ) {}
+$GLOBALS['bm_enqueued'] = array();
+function wp_enqueue_script( $h ) { $GLOBALS['bm_enqueued'][] = $h; }
 function plugins_url( $p, $f ) { return 'https://example.org/wp-content/plugins/basinmap-embed/' . $p; }
 require __DIR__ . '/../../integrations/wordpress/basinmap-embed/basinmap-embed.php';
 $in  = json_decode( stream_get_contents( STDIN ), true );

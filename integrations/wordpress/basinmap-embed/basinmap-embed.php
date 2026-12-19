@@ -3,7 +3,7 @@
  * Plugin Name:       basinmap.org map embeds
  * Plugin URI:        https://basinmap.org/embed.html
  * Description:       Puts basinmap.org freshwater fish maps on your pages: a block, the [basinmap] shortcode, and maps from pasted basinmap.org links.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 5.8
  * Requires PHP:      7.2
  * Author:            basinmap.org
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BASINMAP_EMBED_VERSION', '1.2.0' );
+define( 'BASINMAP_EMBED_VERSION', '1.3.0' );
 
 /** The only hosts a map may come from. */
 function basinmap_embed_hosts() {
@@ -114,7 +114,7 @@ function basinmap_embed_height( $height ) {
 /**
  * Write the map: a frame (responsive or fixed) and a credit line linking to the full map.
  *
- * @param array $atts view, layout (responsive|fixed), height, title, align.
+ * @param array $atts view, layout (responsive|fixed), height, title, align, resizable (1.3.0).
  */
 function basinmap_embed_render( $atts ) {
 	$atts = shortcode_atts(
@@ -130,6 +130,7 @@ function basinmap_embed_render( $atts ) {
 			'species' => '',
 			'genus'   => '',
 			'family'  => '',
+			'resizable' => '',
 		),
 		is_array( $atts ) ? $atts : array(),
 		'basinmap'
@@ -178,7 +179,19 @@ function basinmap_embed_render( $atts ) {
 	$frame_attrs = 'src="' . esc_url( $src ) . '" title="' . esc_attr( $frame_title ) . '" loading="lazy"'
 		. ' referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; clipboard-write" allowfullscreen';
 
-	if ( 'fixed' === $layout ) {
+	// resizable="1" (1.3.0): handles on the bottom, right and corner let the reader change the map's size; the
+	// size is remembered in that browser (resize.js). Without JavaScript the map is the same, just not resizable.
+	$resizable = in_array( strtolower( trim( (string) $atts['resizable'] ) ), array( '1', 'true', 'yes', 'on' ), true );
+	if ( $resizable ) {
+		if ( function_exists( 'wp_enqueue_script' ) ) {
+			wp_enqueue_script( 'basinmap-embed-resize' );
+		}
+		$h     = 'fixed' === $layout ? basinmap_embed_height( $atts['height'] ) : 0;
+		$size  = $h ? 'height:' . $h . 'px' : 'aspect-ratio:16/10;min-height:400px';
+		$frame = '<div class="basinmap-embed-box basinmap-embed-resizable" data-basinmap-resize="1"' . ( $h ? ' data-basinmap-height="' . $h . '"' : '' )
+			. ' style="position:relative;width:100%;max-width:100%;' . $size . '">'
+			. '<iframe ' . $frame_attrs . ' style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
+	} elseif ( 'fixed' === $layout ) {
 		$frame = '<iframe ' . $frame_attrs . ' width="100%" height="' . basinmap_embed_height( $atts['height'] ) . '"'
 			. ' style="display:block;border:0;width:100%;max-width:100%"></iframe>';
 	} else {
@@ -218,6 +231,8 @@ function basinmap_embed_register() {
 		'basinmap_embed_handler'
 	);
 
+	wp_register_script( 'basinmap-embed-resize', plugins_url( 'resize.js', __FILE__ ), array(), BASINMAP_EMBED_VERSION, true );
+
 	wp_register_script(
 		'basinmap-embed-block',
 		plugins_url( 'block.js', __FILE__ ),
@@ -242,6 +257,7 @@ function basinmap_embed_register() {
 				'colour' => array( 'type' => 'string', 'default' => '' ),
 				'taxonKind' => array( 'type' => 'string', 'default' => 'genus' ),
 				'taxonName' => array( 'type' => 'string', 'default' => '' ),
+				'resizable' => array( 'type' => 'boolean', 'default' => false ),
 			),
 		)
 	);
@@ -261,6 +277,7 @@ function basinmap_embed_block_render( $attributes ) {
 			'title'  => isset( $a['title'] ) ? $a['title'] : '',
 			'align'  => isset( $a['align'] ) ? $a['align'] : '',
 			'colour' => isset( $a['colour'] ) ? $a['colour'] : '',
+			'resizable' => ! empty( $a['resizable'] ) ? '1' : '',
 			( isset( $a['taxonKind'] ) && in_array( $a['taxonKind'], array( 'species', 'genus', 'family' ), true ) ? $a['taxonKind'] : 'genus' )
 				=> isset( $a['taxonName'] ) ? $a['taxonName'] : '',
 		)

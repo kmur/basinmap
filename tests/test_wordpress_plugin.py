@@ -24,7 +24,7 @@ def run_php(cases):
 
 class PluginFilesTest(unittest.TestCase):
     def test_files_and_header(self):
-        for name in ("basinmap-embed.php", "block.js", "readme.txt"):
+        for name in ("basinmap-embed.php", "block.js", "readme.txt", "resize.js"):
             self.assertTrue((PLUGIN / name).is_file(), name)
         php = (PLUGIN / "basinmap-embed.php").read_text(encoding="utf-8")
         version = re.search(r"\* Version:\s+(\S+)", php).group(1)
@@ -40,7 +40,7 @@ class PluginFilesTest(unittest.TestCase):
             b = build_wordpress_zip(PLUGIN, Path(tmp) / "b.zip").read_bytes()
             self.assertEqual(a, b)
             names = zipfile.ZipFile(Path(tmp) / "a.zip").namelist()
-            self.assertEqual(names, ["basinmap-embed/basinmap-embed.php", "basinmap-embed/block.js", "basinmap-embed/readme.txt"])
+            self.assertEqual(names, ["basinmap-embed/basinmap-embed.php", "basinmap-embed/block.js", "basinmap-embed/readme.txt", "basinmap-embed/resize.js"])
 
 
 @unittest.skipUnless(PHP, "php is not installed here")
@@ -122,6 +122,28 @@ class PluginColourTest(unittest.TestCase):
         self.assertNotIn("dc=one", gen_over_link)
         self.assertNotIn("dc=", bad)
         self.assertEqual(frag, "https://basinmap.org/?d=a&dc=family#x")
+
+
+@unittest.skipUnless(PHP, "php is not installed here")
+class PluginResizeTest(unittest.TestCase):
+    def test_resizable_option(self):
+        resp, fixed, off, block = run_php([
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a", "resizable": "1"}]},
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a", "height": "650", "resizable": "yes"}]},
+            {"fn": "basinmap_embed_render", "args": [{"view": "https://basinmap.org/?d=a", "resizable": "maybe"}]},
+            {"fn": "basinmap_embed_block_render", "args": [{"view": "https://basinmap.org/?d=a", "resizable": True}]},
+        ])
+        self.assertIn('data-basinmap-resize="1"', resp)
+        self.assertIn("aspect-ratio:16/10;min-height:400px", resp)
+        self.assertIn('data-basinmap-height="650"', fixed)
+        self.assertIn("height:650px", fixed)
+        self.assertNotIn("data-basinmap-resize", off)
+        self.assertIn('data-basinmap-resize="1"', block)
+
+    def test_script_has_the_guards(self):
+        js = (PLUGIN / "resize.js").read_text(encoding="utf-8")
+        for needle in ("MIN_W = 280", "MIN_H = 300", "setPointerCapture", "shield", "localStorage", "keydown"):
+            self.assertIn(needle, js)
 
 
 @unittest.skipUnless(PHP, "php is not installed here")
