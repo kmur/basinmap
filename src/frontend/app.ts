@@ -3228,6 +3228,8 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
     try {
       const statesDoc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, stSpec.path), 15000);
       state.places = mergePlaces(state.countries, statesDoc);
+      placeCountCache = null; // 2026-12-19
+      if (state.placeFilter) renderMapKey();
       if (state.report && state.report.kind === "species") renderReport(); // an open species page gains its states
       const search: any = getEl("country-search");
       if (search) search.placeholder = "Find a country, state or province";
@@ -3429,6 +3431,12 @@ function clearPlaceFilter(): void {
   applyOpacity();
   renderPlaceBar();
   scheduleUrlSync();
+}
+
+/** 2026-12-19: the place or places of the place filter, by name. */
+function placeFilterPlaces(): string {
+  const pf = state.placeFilter;
+  return pf ? countriesTitle(pf.codes.map((c) => placeName(c)), 3) : "";
 }
 
 function placeFilterText(): string {
@@ -9340,6 +9348,23 @@ function speciesPageLinkHtml(key: any, text: string, cls: string): string {
   return `<button type="button" class="link-btn ${cls}" data-sp-page="${escapeHtml(String(key))}" title="Open the species page">${text}</button>`;
 }
 
+/** 2026-12-19: with "records in <place> only", the key counts that place's records (from the places file's species
+ * counts) instead of the whole map's; null otherwise. A host's Panama map listed worldwide genus totals. */
+let placeCountCache: { sig: string; counts: Map<string, number> } | null = null;
+function placeCounts(): Map<string, number> | null {
+  const pf = state.placeFilter;
+  if (!pf || pf.mode !== "only" || !pf.codes.length || !placesDoc()) return null;
+  const sig = pf.codes.join(",");
+  if (placeCountCache && placeCountCache.sig === sig) return placeCountCache.counts;
+  const counts = new Map<string, number>();
+  for (const code of pf.codes) {
+    const c = placeEntry(code);
+    for (const sp of (c && c.species) || []) counts.set(String(sp.key), (counts.get(String(sp.key)) || 0) + (Number(sp.count) || 0));
+  }
+  placeCountCache = { sig, counts };
+  return counts;
+}
+
 /** What the dots mean now: the chosen taxon's species (letters), or families/genera, or one colour; then approved
  * observations and other maps' rings. Same reading as the key drawn under exported maps. */
 function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
@@ -9349,22 +9374,26 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
   const n = (v: any) => Number(v) || 0;
   if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
     title = `Dots: ${state.selection.label}, by genus`;
-    const gens = keyGenera(state.keyEntries);
+    const pc = placeCounts(); // 2026-12-19: the place's records when the map shows one place only
+    const inPlace = (keys: any[]) => keys.reduce((t: number, k: any) => t + (pc!.get(String(k)) || 0), 0);
+    const gens = keyGenera(state.keyEntries).map((g) => pc ? { ...g, count: inPlace(g.keys) } : g).filter((g) => !pc || g.count > 0);
     const named = gens.filter((g) => g.color !== OTHER_SPECIES_COLOR);
     const rest = gens.filter((g) => g.color === OTHER_SPECIES_COLOR);
     for (const g of named) items.push({ colour: g.color, label: g.genus, italic: true, count: g.count, action: `gen:${g.genus}`, off: g.keys.every((k) => state.hiddenSpecies.has(k)) });
     if (rest.length) items.push({ colour: OTHER_SPECIES_COLOR, label: `${rest.length} other genera`, count: rest.reduce((t, g) => t + g.count, 0) });
-    note = "Click a genus to hide or show it.";
+    note = `${pc ? `Records in ${placeFilterPlaces()}. ` : ""}Click a genus to hide or show it.`;
   } else if (state.showOccurrences && state.selection && state.keyEntries.length) {
     title = `Dots: ${state.selection.label}`;
     const lettered = state.keyEntries.filter((k) => k.letter);
     const others = state.keyEntries.filter((k) => !k.letter);
     // 2026-12-14: one species: nothing to hide it among, so no toggle; every species links to its page
     const one = state.keyEntries.length === 1;
-    for (const k of lettered) items.push({ colour: k.color, label: k.name, italic: true, count: n(k.count), letter: k.letter,
+    const pc = placeCounts(); // 2026-12-19
+    const cnt = (k: any) => pc ? (pc.get(String(k.key)) || 0) : n(k.count);
+    for (const k of lettered) items.push({ colour: k.color, label: k.name, italic: true, count: cnt(k), letter: k.letter,
       action: one ? undefined : `sp:${k.key}`, off: !one && state.hiddenSpecies.has(k.key), page: String(k.key) });
-    if (others.length) items.push({ colour: others[0].color, label: `${others.length} other species`, count: others.reduce((t, k) => t + n(k.count), 0) });
-    note = one ? "" : "Click a species to hide or show it; ↗ opens its page.";
+    if (others.length) items.push({ colour: others[0].color, label: `${others.length} other species`, count: others.reduce((t, k) => t + cnt(k), 0) });
+    note = `${pc ? `Records in ${placeFilterPlaces()}. ` : ""}${one ? "" : "Click a species to hide or show it; ↗ opens its page."}`.trim();
   } else if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
     title = `Dots: by ${dotNoun(dots.mode, false)}${dots.counts && dots.counts.size ? " (records in view)" : ""}`;
     const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;

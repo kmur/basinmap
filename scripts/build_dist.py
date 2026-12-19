@@ -136,6 +136,13 @@ def build_dist() -> Dict[str, Path]:
         for f in sorted(samples_dir.iterdir()):
             if f.is_file() and f.suffix.lower() in (".json", ".csv", ".txt", ".png", ".jpg") and f.stat().st_size <= 2_000_000:
                 shutil.copy2(f, DIST_DIR / "samples" / f.name)
+    # 2026-12-19: the site's scripts and stylesheet are revalidated on every load. Their names do not change between
+    # releases, and without a Cache-Control header browsers guessed a lifetime: a frame on another site (its own
+    # cache partition) kept running a copy from the night before, with fixes already live on basinmap.org.
+    (DIST_DIR / "_headers").write_text(
+        "/assets/*\n  Cache-Control: no-cache\n/*.html\n  Cache-Control: no-cache\n/downloads/*\n  Cache-Control: no-cache\n",
+        encoding="utf-8",
+    )
     if WORDPRESS_PLUGIN_DIR.exists():
         build_wordpress_zip(WORDPRESS_PLUGIN_DIR, DIST_DIR / "downloads" / "basinmap-embed.zip")
 
