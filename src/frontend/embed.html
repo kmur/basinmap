@@ -222,6 +222,17 @@ Jordanella floridae</textarea>
 &lt;p style="font-size:12px;margin:4px 0 0"&gt;Map: &lt;a href="https://basinmap.org/?d=cichlidae"&gt;Cichlids on basinmap.org&lt;/a&gt; · Occurrence data: &lt;a href="https://doi.org/…"&gt;GBIF.org, DOI …&lt;/a&gt;&lt;/p&gt;</pre>
       <p>Adding <code>embed=1</code> to any basinmap.org link gives the map without the side panels; <code>controls=layers</code> adds the Layers button, <code>compact=1</code> the side-panel version. Please keep the credit line: the records come from many institutions through GBIF, and the line links back to the data and its DOI.</p>
 
+      <h2 id="points">Your own points on the map</h2>
+      <p>A club can show its own localities (collection sites, members' finds) as diamonds over the GBIF records, with no script on its page: put a GeoJSON file of points on the web and add <code>points=&lt;its https address&gt;</code> to the map link, and <code>pointsLabel=</code> to say what they are, for example
+        <code>https://basinmap.org/?dataset=killifish&amp;taxon=species:Lucania%20goodei&amp;embed=1&amp;points=https%3A%2F%2Fexample.org%2Flocalities.geojson&amp;pointsLabel=Club%20localities</code>.</p>
+      <ul>
+        <li>The file is a <code>FeatureCollection</code> of <code>Point</code> features (longitude, latitude), at most 2,000 points and 5 MB. Each point may have a <code>name</code> (shown when clicked, as plain text) and a <code>species</code> name or BasinMap <code>speciesKey</code>; a point of a species on the map takes its dot colour.</li>
+        <li>The file's site must allow other sites to read it (the <code>Access-Control-Allow-Origin</code> header). Files on GitHub (raw.githubusercontent.com) and GitHub Gist allow this already.</li>
+        <li>The map reads the file in each visitor's browser and keeps no copy. The key names the site the points come from, and a switch there hides them. The map fits to the points and the species' records, unless the link sets the view (<code>v=</code>).</li>
+        <li>Only publish what may be public: leave out the localities of sensitive species.</li>
+        <li>An example file to copy: <a href="/samples/points-example.json">points-example.json</a> (three made-up points).</li>
+      </ul>
+
       <h2 id="oembed">Other platforms (oEmbed)</h2>
       <p>Editors that read <a href="https://oembed.com/">oEmbed</a> can turn a basinmap.org link into a map by themselves. The endpoint is
         <code>https://basinmap.org/api/oembed?url=&lt;map link&gt;</code> (JSON; optional <code>maxwidth</code> and <code>maxheight</code>).</p>

@@ -113,7 +113,8 @@ import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet }
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
-import { bindHostOverlay, overlayParentOrigin } from "./embed-overlay.js";
+import { POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointsFileHost } from "./embed-overlay.js";
+import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
 import type { DotGroup } from "./dotcolor.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
@@ -5877,6 +5878,7 @@ function collectView(withReport: boolean): ViewState {
     v.species = ((state.selection as any).linkKeys || state.selection.speciesKeys).map(String); // 2026-12-13: the whole linked list, so the address still names the species on other maps
     if ((state.selection as any).groupLabel) v.groupLabel = (state.selection as any).groupLabel; // 2026-12-19
   }
+  if (pointsFile) { v.pointsUrl = pointsFile.url; if (pointsFile.label) v.pointsLabel = pointsFile.label; } // 2026-12-19
   const span = state.manifest ? (state.manifest as any).temporal_coverage : null;
   const y0 = span && span.min_year > 0 ? span.min_year : 1900;
   const y1 = span && span.max_year > 0 ? span.max_year : new Date().getFullYear();
@@ -6011,6 +6013,83 @@ function hostLocalityColour({ key, name }: HostOverlayTaxon): string | null {
 }
 
 let hostTaxonMatched = false;
+
+// --- 2026-12-19: points= : a club's own points from a GeoJSON file named in the address --------------------------
+// Read in the visitor's browser each time (never stored by basinmap); drawn as diamonds coloured like the dots, with a
+// switch and a "from <site>" line in the map key and the site in the map credits. Works in embeds and on the full map.
+
+interface PointsFileState {
+  url: string; host: string; label: string; status: "loading" | "ready" | "error";
+  count: number; skipped: number; capped: number; visible: boolean; error: string;
+}
+let pointsFile: PointsFileState | null = null;
+let pointsLayer: PointLayer | null = null;
+const POINTS_FILE_BYTES = 5_000_000;
+
+/** The records of the taxon shown, for fitting the view to a points file; none when the address sets the camera. */
+function pointsRecordBounds(): number[] | null {
+  if (state.initialView.camera || !state.selection) return null;
+  const own: any = (state.selection as any).bbox;
+  const bb = Array.isArray(own) && own.length === 4 ? own : selectionBounds(selectedRows());
+  return Array.isArray(bb) && bb.length === 4 ? bb.map(Number) : null;
+}
+
+async function startPointsFile(): Promise<void> {
+  const v = state.initialView;
+  if (!v.pointsUrl || !state.usingMapLibre) return;
+  const host = pointsFileHost(v.pointsUrl);
+  pointsFile = { url: v.pointsUrl, host, label: v.pointsLabel || "", status: "loading", count: 0, skipped: 0, capped: 0, visible: true, error: "" };
+  renderMapKey();
+  let doc: any = null;
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12000);
+    const res = await fetch(v.pointsUrl, { credentials: "omit", referrerPolicy: "no-referrer", mode: "cors", signal: ctl.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`the file answered ${res.status}`);
+    if (Number(res.headers.get("content-length") || 0) > POINTS_FILE_BYTES) throw new Error("the file is larger than 5 MB");
+    const text = await res.text();
+    if (text.length > POINTS_FILE_BYTES) throw new Error("the file is larger than 5 MB");
+    doc = JSON.parse(text);
+  } catch (err: any) {
+    pointsFile.status = "error";
+    pointsFile.error = err && /answered|larger/.test(String(err.message)) ? String(err.message)
+      : "the file could not be read (its site must allow other sites to read it, and it must be GeoJSON)";
+    renderMapKey();
+    return;
+  }
+  const parsed = parsePointsFile(doc);
+  if (!parsed) {
+    pointsFile.status = "error";
+    pointsFile.error = "the file is not a GeoJSON FeatureCollection";
+    renderMapKey();
+    return;
+  }
+  Object.assign(pointsFile, { status: "ready", count: parsed.count, skipped: parsed.skipped, capped: parsed.capped });
+  pointsLayer = createPointLayer(POINTS_LAYER, () => state.usingMapLibre ? state.mapInstance : null, pointsRecordBounds, hostLocalityColour, {
+    attribution: `Points: ${escapeHtml(host)}`,
+    click: (props, lngLat) => {
+      const lib = (window as any).maplibregl;
+      if (!props || !props.name || !state.mapInstance || !lib) return;
+      new lib.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip", maxWidth: "260px" })
+        .setLngLat(lngLat).setText(`${props.name} (from ${host})`).addTo(state.mapInstance);
+    },
+  });
+  pointsLayer.set({ visible: true, fit: !state.initialView.camera, points: parsed.points });
+  renderMapKey();
+}
+
+/** The points file's line in the map key: a switch, its count and where the points come from. */
+function pointsKeyHtml(): string {
+  const pf = pointsFile;
+  if (!pf) return "";
+  const what = escapeHtml(pf.label || "Points");
+  const from = `<span class="mk-pts-src">from ${escapeHtml(pf.host)}, not basinmap.org</span>`;
+  if (pf.status === "loading") return `<div class="mk-pts"><span class="mk-pts-diamond"></span>${what}: loading… ${from}</div>`;
+  if (pf.status === "error") return `<div class="mk-pts mk-pts-error"><span class="mk-pts-diamond"></span>${what}: ${escapeHtml(pf.error)}. ${from}</div>`;
+  const extra = pf.capped ? ` (first ${pf.count.toLocaleString("en-US")} shown)` : "";
+  return `<div class="mk-pts"><label><input type="checkbox" data-mk-pts${pf.visible ? " checked" : ""}> <span class="mk-pts-diamond"></span>${what} <span class="mk-n">${pf.count.toLocaleString("en-US")}</span>${extra}</label> ${from}</div>`;
+}
 
 /** 2026-12-18: the records of the taxon an embed shows, for a host's fit request; none when the host set the camera
  * in the address (v=) or the taxon's records are not drawn. */
@@ -9488,15 +9567,18 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
 
 function renderMapKey(): void {
   refreshHostOverlayColours?.();
+  pointsLayer?.refresh();
   const box = getEl("hud-dotkey");
   if (!box) return;
   const m = mapKeyModel();
-  if (!m.items.length) { box.classList.add("hidden"); return; }
+  const pts = pointsKeyHtml(); // 2026-12-19
+  if (!m.items.length && !pts) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
+  if (!m.items.length) { box.innerHTML = pts; return; }
   const multi = m.items.length > 1 || m.title !== "Dots";
   if (!multi) {
     const it = m.items[0];
-    box.innerHTML = `<span class="legend-swatch" style="background:${escapeHtml(it.colour)};border-radius:50%"></span>${escapeHtml(it.label)}`;
+    box.innerHTML = `<span class="legend-swatch" style="background:${escapeHtml(it.colour)};border-radius:50%"></span>${escapeHtml(it.label)}${pts}`;
     return;
   }
   const item = (it: MapKeyItem) => {
@@ -9513,10 +9595,16 @@ function renderMapKey(): void {
   const folded = mapKeyFolded || mapKeyAutoFolded;
   box.innerHTML = `<div class="mk-head"><span>${escapeHtml(m.title)}</span>
       <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!folded}" title="${folded ? "Show the key" : "Fold the key away"}">${folded ? "+" : "–"}</button></div>
-    ${folded ? "" : `<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}`}`;
+    ${folded ? "" : `<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}${pts}`}`;
 }
 
 function bindMapKey(): void {
+  getEl("hud-dotkey")?.addEventListener("change", (e: any) => { // 2026-12-19: the points file's switch
+    const c = e.target && e.target.closest ? e.target.closest("[data-mk-pts]") : null;
+    if (!c || !pointsFile) return;
+    pointsFile.visible = Boolean(c.checked);
+    pointsLayer?.setVisible(pointsFile.visible);
+  });
   getEl("hud-dotkey")?.addEventListener("click", (e: any) => {
     const b = e.target && e.target.closest ? e.target.closest("[data-mk]") : null;
     if (!b) return;
@@ -11287,6 +11375,7 @@ async function bootstrap(): Promise<void> {
   if (!openedReport) void openPointFromLink(); // 2026-12-13: /?lat=..&lon=.. opens the basin there
   const demoSpec = parseDemo(demoStartHref.slice(demoStartHref.indexOf("?") >= 0 ? demoStartHref.indexOf("?") : demoStartHref.length).split("#")[0]);
   if (demoSpec && !openedReport) void startDemo(demoSpec); // 2026-12-13: autoplay demo
+  void startPointsFile(); // 2026-12-19: points=
   state.viewReady = true;
   scheduleUrlSync();
   if (embedMode) {

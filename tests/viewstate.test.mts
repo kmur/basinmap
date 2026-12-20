@@ -1,7 +1,7 @@
 // Stage 13 unit tests for src/frontend/viewstate.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encodeView, hasView, opacityDiff, parseView } from "../src/frontend/viewstate.ts";
+import { encodeView, hasView, opacityDiff, parseView, pointsFileUrl } from "../src/frontend/viewstate.ts";
 
 const TODAY = "2026-12-09";
 
@@ -139,4 +139,17 @@ test("2026-12-19: label= names a species list and survives the round trip", () =
   assert.equal(parseView(`?${encodeView(v)}`, "2026-12-19").groupLabel, "Rivulus (AKA catalogue) b");
   assert.equal(parseView("?label=Rivulus", "2026-12-19").groupLabel, undefined); // only with a species list
   assert.equal(parseView(`?species=A1,B2&label=${"x".repeat(90)}`, "2026-12-19").groupLabel?.length, 60);
+});
+
+test("points= takes an https file and its label, and stays in the address", () => {
+  const v = parseView("?dataset=killifish&points=https%3A%2F%2Fclub.example.org%2Fkmi.geojson&pointsLabel=Club%20%3Cb%3Elocalities%3C%2Fb%3E");
+  assert.equal(v.pointsUrl, "https://club.example.org/kmi.geojson");
+  assert.equal(v.pointsLabel, "Club b localities /b");
+  const again = parseView(`?${encodeView(v)}`);
+  assert.equal(again.pointsUrl, v.pointsUrl);
+  assert.equal(again.pointsLabel, v.pointsLabel);
+  for (const bad of ["http://club.example.org/a.json", "https://user:pw@club.example.org/a.json", "javascript:alert(1)", "https://localhost/a.json", "x".repeat(1001)]) {
+    assert.equal(pointsFileUrl(bad), null, bad);
+  }
+  assert.equal(parseView("?pointsLabel=Only").pointsLabel, undefined);
 });

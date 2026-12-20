@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bindHostOverlay, hostDiamondColour, hostFitBounds, parseHostOverlay } from "../src/frontend/embed-overlay.ts";
+import { bindHostOverlay, hostDiamondColour, hostFitBounds, parseHostOverlay, parsePointsFile, pointsFileHost } from "../src/frontend/embed-overlay.ts";
 
 test("a host fit takes in the taxon's records as well as the host's points", () => {
   const florida = [[-82.4, 28.5], [-81.6, 29.1], [-80.9, 26.2]];
@@ -86,4 +86,36 @@ test("changing the active dot colours updates icons without refitting or re-ackn
     delete globals.window;
     delete globals.ImageData;
   }
+});
+
+test("a points file keeps valid points, skips the rest and caps the count", () => {
+  const pt = (x: number, y: number, properties: any = {}, id?: any) => ({ type: "Feature", ...(id !== undefined ? { id } : {}), geometry: { type: "Point", coordinates: [x, y] }, properties });
+  const doc = { type: "FeatureCollection", features: [
+    pt(10, 20, { name: "Stream <b>A</b>", species: "Lucania goodei" }, "a"),
+    pt(11, 21, { title: "B", speciesKey: "339q4" }, "a"),
+    pt(200, 0),
+    { type: "Feature", geometry: { type: "LineString", coordinates: [[0, 0], [1, 1]] } },
+    pt(12, 22, { taxa: [{ key: "FL4R", name: "Aphyosemion batesii" }] }),
+  ] };
+  const r: any = parsePointsFile(doc);
+  assert.equal(r.count, 3);
+  assert.equal(r.skipped, 2);
+  assert.equal(r.capped, 0);
+  const f = r.points.features;
+  assert.equal(f[0].properties.name, "Stream b A /b");
+  assert.deepEqual(f[0].properties.taxa, [{ key: "", name: "lucania goodei" }]);
+  assert.equal(f[1].id, "p1"); // a repeated id gets its own
+  assert.deepEqual(f[1].properties.taxa, [{ key: "339Q4", name: "" }]);
+  assert.deepEqual(f[2].properties.taxa, [{ key: "FL4R", name: "aphyosemion batesii" }]);
+  const many = { type: "FeatureCollection", features: Array.from({ length: 5 }, (_, i) => pt(i, i)) };
+  const c: any = parsePointsFile(many, 3);
+  assert.equal(c.count, 3);
+  assert.equal(c.capped, 2);
+  assert.equal(parsePointsFile({ type: "Feature" }), null);
+  assert.equal(parsePointsFile(null), null);
+});
+
+test("a points file's site is its host name", () => {
+  assert.equal(pointsFileHost("https://www.example.org/data/points.geojson"), "example.org");
+  assert.equal(pointsFileHost("nonsense"), "");
 });

@@ -1,0 +1,11 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "id": "ex1", "geometry": { "type": "Point", "coordinates": [-82.08, 29.22] },
+      "properties": { "name": "Example point 1 (not a record)", "species": "Lucania goodei" } },
+    { "type": "Feature", "id": "ex2", "geometry": { "type": "Point", "coordinates": [-81.46, 28.75] },
+      "properties": { "name": "Example point 2 (not a record)", "species": "Lucania goodei" } },
+    { "type": "Feature", "id": "ex3", "geometry": { "type": "Point", "coordinates": [-80.70, 26.95] },
+      "properties": { "name": "Example point 3, no species (not a record)" } }
+  ]
+}

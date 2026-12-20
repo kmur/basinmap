@@ -97,17 +97,29 @@ function diamond(colour: string): ImageData {
   return image;
 }
 
-export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
-  readTaxonColour: TaxonColour = () => null): () => void {
+/** 2026-12-19: one layer of diamonds (the host's points, or a points file named in the address). */
+export interface PointLayer {
+  set(overlay: any): void;
+  setVisible(visible: boolean): void;
+  refresh(): void;
+}
+
+interface PointLayerHooks {
+  ready?: (count: number) => void;
+  click?: (properties: any, lngLat: any) => void;
+  attribution?: string;
+}
+
+export function createPointLayer(id: string, readMap: any, readRecordBounds: () => number[] | null,
+  readTaxonColour: TaxonColour, hooks: PointLayerHooks = {}): PointLayer {
   let active: any = null;
   let attached: any = null;
   let lastSource: any = null;
   let lastIcons = "";
   let lastPoints: any = null;
-  const send = (type: string, fields: any) => window.parent.postMessage({ type, version: 1, ...fields }, parentOrigin);
 
   const updatePoints = (map: any) => {
-    const source = map.getSource(SOURCE);
+    const source = map.getSource(id);
     const icons: string[] = active.points.features.map((feature: any) => {
       const colour = hostDiamondColour(feature.properties.taxa, readTaxonColour);
       const icon = ICON + colour;
@@ -117,11 +129,12 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
     const signature = icons.join(",");
     if (source && source === lastSource && active.points === lastPoints && signature === lastIcons) return;
     const points = { type: "FeatureCollection", features: active.points.features.map((feature: any, i: number) => ({
-      ...feature, properties: { point_id: feature.properties.point_id, icon: icons[i] }
+      ...feature, properties: { point_id: feature.properties.point_id, icon: icons[i],
+        ...(typeof feature.properties.name === "string" ? { name: feature.properties.name } : {}) }
     })) };
     if (source) source.setData(points);
-    else map.addSource(SOURCE, { type: "geojson", data: points });
-    lastSource = map.getSource(SOURCE);
+    else map.addSource(id, { type: "geojson", data: points, ...(hooks.attribution ? { attribution: hooks.attribution } : {}) });
+    lastSource = map.getSource(id);
     lastPoints = active.points;
     lastIcons = signature;
   };
@@ -130,39 +143,111 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
     const map = readMap();
     if (!map || !active || !map.isStyleLoaded()) return;
     updatePoints(map);
-    if (!map.getLayer(LAYER)) map.addLayer({
-      id: LAYER, type: "symbol", source: SOURCE,
+    if (!map.getLayer(id)) map.addLayer({
+      id, type: "symbol", source: id,
       layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true }
     });
-    map.setLayoutProperty(LAYER, "visibility", active.visible ? "visible" : "none");
+    map.setLayoutProperty(id, "visibility", active.visible ? "visible" : "none");
     if (active.fit && active.points.features.length) {
       active.fit = false;
       const bounds = hostFitBounds(active.points.features.map((f: any) => f.geometry.coordinates), readRecordBounds());
       if (bounds) map.fitBounds(bounds, { padding: 45, maxZoom: 9, duration: 0 });
     }
-    send("basinmap:overlayReady", { count: active.points.features.length });
+    hooks.ready?.(active.points.features.length);
   };
 
+  return {
+    set(overlay: any) {
+      const map = readMap();
+      if (!overlay || !map) return;
+      active = overlay;
+      if (attached !== map) {
+        attached = map;
+        map.on("style.load", render);
+        map.on("click", id, (e: any) => {
+          const f = e.features?.[0];
+          if (f && hooks.click) hooks.click(f.properties || {}, e.lngLat);
+        });
+      }
+      if (map.isStyleLoaded()) render();
+      else map.once("idle", render);
+    },
+    setVisible(visible: boolean) {
+      if (!active) return;
+      active.visible = visible;
+      const map = readMap();
+      if (map && map.getLayer && map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    },
+    refresh() {
+      const map = readMap();
+      if (map && active && map.isStyleLoaded() && map.getSource(id)) updatePoints(map);
+    },
+  };
+}
+
+export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
+  readTaxonColour: TaxonColour = () => null): () => void {
+  const send = (type: string, fields: any) => window.parent.postMessage({ type, version: 1, ...fields }, parentOrigin);
+  const layer = createPointLayer(SOURCE, readMap, readRecordBounds, readTaxonColour, {
+    ready: (count) => send("basinmap:overlayReady", { count }),
+    click: (properties) => {
+      const id = properties.point_id;
+      if (typeof id === "string") send("basinmap:overlayClick", { id });
+    },
+  });
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.origin !== parentOrigin || event.source !== window.parent || window.parent === window) return;
-    const overlay = parseHostOverlay(event.data);
-    const map = readMap();
-    if (!overlay || !map) return;
-    active = overlay;
-    if (attached !== map) {
-      attached = map;
-      map.on("style.load", render);
-      map.on("click", LAYER, (e: any) => {
-        const id = e.features?.[0]?.properties?.point_id;
-        if (typeof id === "string") send("basinmap:overlayClick", { id });
-      });
-    }
-    if (map.isStyleLoaded()) render();
-    else map.once("idle", render);
+    layer.set(parseHostOverlay(event.data));
   });
+  return () => layer.refresh();
+}
 
-  return () => {
-    const map = readMap();
-    if (map && active && map.isStyleLoaded() && map.getSource(SOURCE)) updatePoints(map);
-  };
+// --- 2026-12-19: points= : a club's own points from a GeoJSON file, with no script on its page --------------------
+
+export const POINTS_FILE_MAX = 2000;
+export const POINTS_LAYER = "embed-file-points";
+
+const plain = (value: unknown, max: number) => typeof value === "string"
+  ? value.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
+
+/**
+ * A GeoJSON FeatureCollection of points from a club's file: points outside the map's range or not points are
+ * skipped, at most `max` kept. Each point's name (properties name, title or locality) is kept as plain text; its
+ * species (properties taxa as in basinmap:setOverlay, or species / speciesKey) colour its diamond as the dots do.
+ */
+export function parsePointsFile(doc: any, max = POINTS_FILE_MAX): { points: any; count: number; skipped: number; capped: number } | null {
+  if (!doc || doc.type !== "FeatureCollection" || !Array.isArray(doc.features)) return null;
+  const features: any[] = [];
+  const ids = new Set<string>();
+  let skipped = 0;
+  let capped = 0;
+  doc.features.forEach((feature: any, i: number) => {
+    const coords = feature?.geometry?.coordinates;
+    if (feature?.type !== "Feature" || feature?.geometry?.type !== "Point" || !Array.isArray(coords) || coords.length < 2 ||
+        !Number.isFinite(coords[0]) || !Number.isFinite(coords[1]) || Math.abs(coords[0]) > 180 || Math.abs(coords[1]) > 85) {
+      skipped += 1;
+      return;
+    }
+    if (features.length >= max) { capped += 1; return; }
+    let id = typeof feature.id === "string" || typeof feature.id === "number" ? String(feature.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48) : "";
+    if (!id || ids.has(id)) id = `p${i}`;
+    ids.add(id);
+    const pr = feature.properties && typeof feature.properties === "object" ? feature.properties : {};
+    let taxa = parsePointTaxa(pr.taxa);
+    if (!taxa.length) {
+      const names = (Array.isArray(pr.species) ? pr.species : [pr.species]).filter((x: unknown) => typeof x === "string").slice(0, 16);
+      const key = typeof pr.speciesKey === "string" || typeof pr.speciesKey === "number" ? String(pr.speciesKey) : "";
+      taxa = parsePointTaxa(names.length ? names.map((name: string, j: number) => ({ name, ...(j === 0 && key ? { key } : {}) }))
+        : key ? [{ key }] : []);
+    }
+    const name = plain(pr.name, 120) || plain(pr.title, 120) || plain(pr.locality, 120);
+    features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] },
+      properties: { point_id: id, taxa, ...(name ? { name } : {}) } });
+  });
+  return { points: { type: "FeatureCollection", features }, count: features.length, skipped, capped };
+}
+
+/** The site a points file comes from, as shown beside the points ("from example.org"). */
+export function pointsFileHost(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return ""; }
 }

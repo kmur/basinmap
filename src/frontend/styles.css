@@ -1828,3 +1828,11 @@ body.embed.embed-place .demo-caption { top: max(2.5rem, calc(var(--embed-bar-bot
 body.embed.embed-details:not(.embed-details-min) .place-bar { left: calc(min(340px, 100% - 3.6rem) + 1.1rem); max-width: calc(100% - min(340px, 100% - 3.6rem) - 2rem); }
 @media (max-width: 620px) { body.embed.embed-details:not(.embed-details-min) .place-bar { display: none; } }
 
+
+/* 2026-12-19: points= : a club's own points, in the map key */
+.hud-dotkey .mk-pts { margin-top: 0.3rem; padding-top: 0.3rem; border-top: 1px solid rgba(15, 23, 42, 0.12); font-size: 0.78rem; line-height: 1.35; }
+.hud-dotkey .mk-pts label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.hud-dotkey .mk-pts .mk-n { margin-left: 0.2rem; }
+.hud-dotkey .mk-pts-src { display: block; color: #64748b; font-size: 0.72rem; }
+.hud-dotkey .mk-pts-error { color: #9a3412; }
+.mk-pts-diamond { display: inline-block; width: 8px; height: 8px; margin: 0 0.2rem; background: #7f377b; transform: rotate(45deg); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #7f377b; flex: none; }

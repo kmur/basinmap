@@ -42,6 +42,8 @@ export interface ViewState {
   layerControls?: boolean; // 2026-12-13: controls=layers, a Layers button in the embed (only with embed)
   caption?: string; // 2026-12-13: a club's caption in the embed's top bar (only with embed)
   groupLabel?: string; // 2026-12-19: label= names a species list (?species=K1,K2,...) as its sender groups it, e.g. a genus in an older sense
+  pointsUrl?: string; // 2026-12-19: points=<https GeoJSON file>: a club's own points, as diamonds
+  pointsLabel?: string; // pointsLabel=: what they are (plain, at most 60 characters)
   tourAt?: number[]; // 2026-12-14: tb=lon,lat: where the tour zooms in and which basin it opens (only with embed)
   tourText?: string; // 2026-12-14: tt=: what the tour says there
   dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
@@ -61,6 +63,17 @@ function round(v: number, d: number): number {
   return Math.round(v * f) / f;
 }
 
+/** 2026-12-19: a points file's address: https only, no user name or password in it, at most 1000 characters. */
+export function pointsFileUrl(value: string | null | undefined): string | null {
+  if (!value || value.length > 1000) return null;
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && !u.username && !u.password && u.hostname.includes(".") ? u.href : null;
+  } catch (_err) {
+    return null;
+  }
+}
+
 /** Query string (without "?") for a view; empty values and defaults are left out. */
 export function encodeView(v: ViewState): string {
   const p: [string, string][] = [];
@@ -72,6 +85,8 @@ export function encodeView(v: ViewState): string {
   if (v.taxon && v.taxon.label) add("taxon", [v.taxon, ...(v.moreTaxa || [])].map((t) => `${t.kind}:${t.label}`).join(","));
   if (!v.report && v.species && v.species.length >= 2) add("species", v.species.join(","));
   if (!v.report && v.species && v.species.length >= 2 && v.groupLabel) add("label", v.groupLabel);
+  add("points", v.pointsUrl);
+  if (v.pointsUrl) add("pointsLabel", v.pointsLabel);
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
   if (v.level && v.level !== "auto") add("lvl", v.level);
   add("m", v.metric);
@@ -176,6 +191,12 @@ export function parseView(search: string, today: string): ViewState {
     if (spKeys.length >= 2) v.species = spKeys;
     const gl = String(p.get("label") || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
     if (spKeys.length >= 2 && gl) v.groupLabel = gl;
+  }
+  const pts = pointsFileUrl(p.get("points"));
+  if (pts) {
+    v.pointsUrl = pts;
+    const pl = String(p.get("pointsLabel") || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (pl) v.pointsLabel = pl;
   }
   const hide = p.get("hide");
   if (hide) {
