@@ -27,6 +27,7 @@ import {
   TaxonEntry,
   assignSpeciesKey,
   assignGenusKey,
+  MAX_KEY_SPECIES,
   OTHER_SPECIES_COLOR,
   keyGenera,
   useGenusKey,
@@ -3434,6 +3435,7 @@ function setPlaceFilter(codes: string[], mode: string, fit: boolean): void {
   }
   const combined = doc ? combineCountries(doc, kept) : null;
   state.placeFilter = { codes: kept, mode: mode === "fade" ? "fade" : "only", bbox: combined ? combined.bbox : null };
+  if (state.selection) buildKeyEntries(); // 2026-12-19: the place's species may get their own colours
   syncMapFiltersAndLayers();
   applyOpacity();
   renderPlaceBar();
@@ -3449,6 +3451,7 @@ function setPlaceFilter(codes: string[], mode: string, fit: boolean): void {
 function clearPlaceFilter(): void {
   if (!state.placeFilter) return;
   state.placeFilter = null;
+  if (state.selection) buildKeyEntries();
   syncMapFiltersAndLayers();
   applyOpacity();
   renderPlaceBar();
@@ -9168,14 +9171,38 @@ function selectedRows(): SpeciesRow[] {
   return state.speciesRows.filter((r) => keys.has(r.key));
 }
 
+/**
+ * The dot key's entries for the selection. A large family, or several groups from a link, is coloured by genus
+ * (letters cannot tell more than a dozen colours apart). 2026-12-19: with records in one place only, the place's
+ * species decide: when no more than MAX_KEY_SPECIES of the selection's species have records there, each gets its own
+ * letter and colour, most recorded there first (a host's Panama map of Rivulidae had shown "Cynodonichthys + 1 other
+ * genera" for 14 species); the selection's other species keep entries, grey and unlettered, for the map's filter.
+ */
+function buildKeyEntries(): void {
+  const entry = state.selection;
+  if (!entry) { state.keyEntries = []; return; }
+  const rows = selectedRows();
+  const keyKind = (entry as any).taxaFromLink ? "family" : String(entry.kind || "");
+  const pc = placeCounts();
+  if (pc) {
+    const here = (r: SpeciesRow) => (pc.get(String(r.key)) || 0) > 0;
+    const inPlace = rows.filter(here);
+    if (inPlace.length && inPlace.length <= MAX_KEY_SPECIES) {
+      const total = new Map(rows.map((r) => [String(r.key), r.occurrence_count || 0]));
+      const lettered = assignSpeciesKey(inPlace.map((r) => ({ ...r, occurrence_count: pc.get(String(r.key)) || 0 })), state.synonyms)
+        .map((e) => ({ ...e, count: total.get(String(e.key)) || 0 }));
+      const rest = assignSpeciesKey(rows.filter((r) => !here(r)), state.synonyms).map((e) => ({ ...e, letter: "", color: OTHER_SPECIES_COLOR }));
+      state.keyEntries = [...lettered, ...rest];
+      return;
+    }
+  }
+  state.keyEntries = useGenusKey(keyKind, rows) ? assignGenusKey(rows, state.synonyms) : assignSpeciesKey(rows, state.synonyms);
+}
+
 function applySelection(entry: TaxonEntry | null): void {
   state.selection = entry;
   state.hiddenSpecies = new Set<any>();
-  const rows = selectedRows();
-  // 2026-12-13: a large family is coloured by genus (letters cannot tell more than a dozen colours apart)
-  // 2026-12-13: several groups from a link (taxon=family:A,genus:B) are coloured by genus, like a big family
-  const keyKind = entry && (entry as any).taxaFromLink ? "family" : String(entry ? entry.kind : "");
-  state.keyEntries = !entry ? [] : useGenusKey(keyKind, rows) ? assignGenusKey(rows, state.synonyms) : assignSpeciesKey(rows, state.synonyms);
+  buildKeyEntries();
   keyView.counts = null;
   if (keyView.on && entry) void refreshKeyInView();
   const input = getEl("taxon-search");
