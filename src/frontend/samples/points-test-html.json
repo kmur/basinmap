@@ -1,0 +1,68 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "h1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -81.5,
+     28.5
+    ]
+   },
+   "properties": {
+    "name": "<img src=x onerror=alert(1)> Script test 1 (not a record)",
+    "species": "Lucania goodei"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "h2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.3,
+     29.6
+    ]
+   },
+   "properties": {
+    "name": "<b>Bold?</b> &amp; <script>alert(2)</script> test 2"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "h3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     400,
+     95
+    ]
+   },
+   "properties": {
+    "name": "Out of range: should be skipped"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "h4",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "properties": {
+    "name": "Not a point: should be skipped"
+   }
+  }
+ ]
+}

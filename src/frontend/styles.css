@@ -1840,3 +1840,8 @@ body.embed.embed-details:not(.embed-details-min) .place-bar { left: calc(min(340
 /* 2026-12-19: the share dialog's phpBB setup */
 .phpbb-setup pre { white-space: pre-wrap; word-break: break-all; font-size: 0.72rem; background: #f1f5f9; padding: 0.4rem; border-radius: 4px; user-select: all; }
 .phpbb-setup hr { border: 0; border-top: 1px solid #e2e8f0; margin: 0.5rem 0; }
+
+/* 2026-12-19: in embeds the dot key sits at the bottom right (the metric legend stays bottom left), so it no longer
+   covers the middle of the map. The HUD spans the map's width; the key is pushed to its right end. */
+body.embed .map-overlay-hud { right: 0.75rem; }
+body.embed .map-overlay-hud #hud-dotkey { margin-left: auto; }
