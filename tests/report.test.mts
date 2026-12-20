@@ -304,3 +304,18 @@ test("colourings follow what the basin tiles carry (2026-12-19)", async () => {
   const now = ids({ environment: { scalars, tile_scalars: ["air_temp_c", "forest_pc", "wetland_pc", "groundwater_cm", "lithology"] } });
   assert.ok(now.includes("env_wetland_pc") && now.includes("env_groundwater_cm") && now.includes("env_lithology"));
 });
+
+test("water, land use and ecoregion colourings and details (2026-12-19)", async () => {
+  const { availableMetrics, contextValues, habitatIndicators, choroplethExpression, METRICS } = await import("../src/frontend/report.ts");
+  const env = { scalars: { soil_water_pc: { scale: 1 }, runoff_mm: { scale: 1 }, cropland_pc: { scale: 1 }, urban_pc: { scale: 1 }, pasture_pc: { scale: 1 } },
+    tile_scalars: ["soil_water_pc", "soil_water_min_pc", "runoff_mm", "cropland_pc", "urban_pc", "ecoregion"] };
+  const ids = availableMetrics({ environment: env }).map((m: any) => m.id);
+  for (const id of ["env_soil_water_min_pc", "env_soil_water_pc", "env_runoff_mm", "env_cropland_pc", "env_urban_pc", "env_ecoregion"]) assert.ok(ids.includes(id), id);
+  const ctx = contextValues({ environment: env }, { runoff_mm: 412, soil_water_pc: 38 }, { freshwater_ecoregion_class: 101 });
+  const eco = ctx.find((c: any) => c.key === "freshwater_ecoregion");
+  assert.equal(eco.url, "https://www.feow.org/ecoregions/details/101");
+  assert.ok(ctx.some((c: any) => c.key === "runoff_mm" && /412 mm/.test(c.display)));
+  assert.ok(habitatIndicators({ environment: env }, { cropland_pc: 20 }).some((i: any) => i.key === "cropland_pc"));
+  const m = METRICS.find((x: any) => x.id === "env_ecoregion");
+  assert.equal(JSON.stringify(choroplethExpression(m, [0, 1], 1)).includes('"at"'), true);
+});

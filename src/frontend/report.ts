@@ -55,11 +55,15 @@ export interface MetricDef {
   needs?: string;
   /** 2026-12-19: envKey names a class field (integer codes), not a scalar. */
   classField?: boolean;
+  /** 2026-12-19: envKey names a value worked out for the tiles (e.g. the driest month), listed only in tile_scalars. */
+  derived?: boolean;
   /** 2026-12-13: a fill expression of its own (bands drawn from several fields), instead of one field. */
   expression?: () => any;
 }
 
 const GREENS = ["#d8f3dc", "#95d5b2", "#52b788", "#1b4332"];
+/** 2026-12-19: colours for freshwater ecoregions, picked by ecoregion number (neighbours mostly differ). */
+export const ECOREGION_COLOURS = ["#8dd3c7", "#ffffb3", "#bebada", "#fb8072", "#80b1d3", "#fdb462", "#b3de69", "#fccde5", "#bc80bd", "#ccebc5", "#ffed6f"];
 const REDS = ["#fde2e4", "#f4978e", "#e5383b", "#7f1d1d"];
 const ORANGES = ["#feedde", "#fdbe85", "#fd8d3c", "#a63603"];
 
@@ -120,6 +124,33 @@ export const METRICS: MetricDef[] = [
         "Pyroclastics", "Intermediate plutonic rocks", "Evaporites", "No data", "Ice and glaciers"] },
     source: "Global Lithological Map (GLiM, Hartmann & Moosdorf 2012) via BasinATLAS v1.0 · CC BY 4.0",
     about: "The rock type covering most of the sub-basin, on a coarse 30′ grid. Carbonate rock often means harder, more alkaline water, but this does not measure water chemistry." },
+  // 2026-12-19: water through the year, land use, freshwater ecoregions
+  { id: "env_soil_water_min_pc", envKey: "soil_water_min_pc", label: "Soil water, driest month", unit: "%", kind: "value", derived: true,
+    ramp: ["#8c510a", "#dfc27d", "#80cdc1", "#01665e"], group: "Water through the year",
+    source: "Global Soil-Water Balance (Trabucco & Zomer 2010) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Modelled soil moisture in the sub-basin's driest month: low values mark land that dries out each year. Not pool depth or how long pools last." },
+  { id: "env_soil_water_pc", envKey: "soil_water_pc", label: "Soil water, annual mean", unit: "%", kind: "value",
+    ramp: ["#8c510a", "#dfc27d", "#80cdc1", "#01665e"], group: "Water through the year",
+    source: "Global Soil-Water Balance (Trabucco & Zomer 2010) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Modelled yearly mean soil moisture of the sub-basin." },
+  { id: "env_runoff_mm", envKey: "runoff_mm", label: "Land surface runoff", unit: "mm/yr", kind: "value",
+    ramp: ["#f7fbff", "#9ecae1", "#3182bd", "#08306b"], group: "Water through the year",
+    source: "WaterGAP v2.2 (Döll et al. 2003) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Modelled water the sub-basin itself sheds each year (not the river's flow from upstream)." },
+  { id: "env_cropland_pc", envKey: "cropland_pc", label: "Cropland", unit: "%", kind: "bands", ramp: [], group: "Land use",
+    bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#fff7bc", "#fee391", "#fec44f", "#ec7014", "#8c2d04"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
+    source: "EarthStat (Ramankutty et al. 2008), around 2000, via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Share of the sub-basin in cropland around 2000; it may have changed since." },
+  { id: "env_urban_pc", envKey: "urban_pc", label: "Urban area", unit: "%", kind: "bands", ramp: [], group: "Land use",
+    bands: { edges: [0, 0.001, 1, 5, 15, 30], colors: ["#f7f7f7", "#efedf5", "#bcbddc", "#807dba", "#54278f", "#3f007d"], labels: ["0%", ">0–<1%", "1–<5%", "5–<15%", "15–<30%", "≥30%"] },
+    source: "Global Human Settlement layer via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Share of the sub-basin that is built-up urban area (around 2014)." },
+  { id: "env_ecoregion", envKey: "ecoregion", label: "Freshwater ecoregions (FEOW)", unit: "", kind: "bands", ramp: [], group: "Land use", classField: true,
+    bands: { edges: [0], colors: ECOREGION_COLOURS, labels: ["Each colour is one freshwater ecoregion; colours repeat, so click a basin for its name"] },
+    source: "Freshwater Ecoregions of the World (Abell et al. 2008) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Regions with distinct freshwater fish faunas. A sub-basin takes the ecoregion covering most of it.",
+    expression: () => ["case", ["all", ["has", "env_ecoregion"], [">", ["to-number", ["get", "env_ecoregion"], 0], 0]],
+      ["to-color", ["at", ["%", ["to-number", ["get", "env_ecoregion"], 0], ECOREGION_COLOURS.length], ["literal", ECOREGION_COLOURS]]], "#e5e7eb"] },
   // 2026-12-13: where this map's GBIF records are thin; from fields every basin tile has
   sparseMetric(),
 ];
@@ -194,7 +225,7 @@ export function availableMetrics(manifest: any): MetricDef[] {
     if (m.needs && !(m.needs in fields)) return false;
     if (!m.envKey) return true;
     if (!hasEnv || !onTiles.includes(m.envKey)) return false;
-    return m.classField ? true : Boolean(env.scalars[m.envKey]);
+    return m.classField || m.derived ? true : Boolean(env.scalars[m.envKey]);
   });
 }
 
@@ -496,6 +527,11 @@ export const HABITAT_INDICATORS = [
   { key: "human_footprint", label: "Human footprint", unit: "of 50", max: 50, note: "Human Footprint v2, 2009" },
   { key: "karst_pc", label: "Exposed carbonate rock (karst)", unit: "%", max: 100, note: "Carbonate rock outcrops v3.0 (Williams & Ford 2006); not water hardness" },
   { key: "inundation_pc", label: "Floodplain inundation, long-term maximum", unit: "%", max: 100, note: "GIEMS-D15, 1993–2004; local sub-basin, not current floods" },
+  // 2026-12-19: land use
+  { key: "cropland_pc", label: "Cropland", unit: "%", max: 100, note: "EarthStat, around 2000" },
+  { key: "pasture_pc", label: "Pasture", unit: "%", max: 100, note: "EarthStat, around 2000" },
+  { key: "irrigated_pc", label: "Area equipped for irrigation", unit: "%", max: 100, note: "HID v1.0 (Siebert et al. 2015)" },
+  { key: "urban_pc", label: "Urban area", unit: "%", max: 100, note: "Global Human Settlement layer" },
 ];
 
 export function habitatIndicators(manifest: any, scalars: any): Indicator[] {
@@ -534,6 +570,13 @@ export function contextValues(manifest: any, scalars: any, classes?: any): any[]
   if (lo !== null && hi !== null) out.push({ key: "inundation_annual", label: "Inundation, mean annual minimum–maximum", display: `${formatNumber(lo)}–${formatNumber(hi)}%` });
   const gw = envValue(manifest, "groundwater_cm", s.groundwater_cm);
   if (gw !== null) out.push({ key: "groundwater_cm", label: "Groundwater depth, modeled mean (Fan et al. 2013)", display: `${formatNumber(gw / 100)} m below ground` });
+  const run = envValue(manifest, "runoff_mm", s.runoff_mm); // 2026-12-19
+  if (run !== null) out.push({ key: "runoff_mm", label: "Land surface runoff, modelled (WaterGAP)", display: `${formatNumber(run)} mm per year` });
+  const swc = envValue(manifest, "soil_water_pc", s.soil_water_pc);
+  if (swc !== null) out.push({ key: "soil_water_pc", label: "Soil water, modelled annual mean", display: `${formatNumber(swc)}%` });
+  const fec = classes && classes.freshwater_ecoregion_class !== undefined && classes.freshwater_ecoregion_class !== null ? Number(classes.freshwater_ecoregion_class) : NaN;
+  if (Number.isFinite(fec) && fec > 0) out.push({ key: "freshwater_ecoregion", label: "Freshwater ecoregion (FEOW)", display: `no. ${fec}`,
+    url: `https://www.feow.org/ecoregions/details/${encodeURIComponent(String(fec))}` });
   const lit = classes && classes.lithology_class !== undefined && classes.lithology_class !== null ? Number(classes.lithology_class) : NaN;
   if (Number.isFinite(lit) && LITHOLOGY_LABELS[lit]) out.push({ key: "lithology_class", label: "Dominant surface material (GLiM, 30′ grid)", display: LITHOLOGY_LABELS[lit] });
   return out;

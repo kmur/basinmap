@@ -3060,7 +3060,7 @@ function renderReport(): void {
     const ctx = contextValues(manifest, env.scalars || {}, env.classes || {});
     context = ctx.length
       ? `<section class="report-section"><h3>Other basin values</h3><dl class="context-list">${ctx
-          .map((c: any) => `<dt>${escapeHtml(c.label)}</dt><dd>${escapeHtml(c.display)}</dd>`).join("")}</dl></section>`
+          .map((c: any) => `<dt>${escapeHtml(c.label)}</dt><dd>${c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.display)} ↗</a>` : escapeHtml(c.display)}</dd>`).join("")}</dl></section>`
       : "";
   }
 
@@ -4654,6 +4654,14 @@ function renderChoroplethLegend(): void {
   }
   const stops = legendStops(metric, domain);
   el.classList.remove("hidden");
+  if (metric.id === "env_ecoregion" && metric.bands) { // 2026-12-19: one strip of the repeating colours, not a list
+    setTimeout(keepKeyClear, 0);
+    el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}</div>
+      <div class="legend-strip">${metric.bands.colors.map((c) => `<span class="legend-swatch" style="background:${escapeHtml(c)}"></span>`).join("")}</div>
+      <div class="legend-about">${escapeHtml(metric.bands.labels[0])}. ${escapeHtml(metric.about || "")}</div>
+      ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
+    return;
+  }
   if (metric.kind === "bands") {
     const sparse = metric.id === "sparse_records";
     setTimeout(keepKeyClear, 0); // 2026-12-14

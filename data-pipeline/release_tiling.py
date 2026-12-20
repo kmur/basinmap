@@ -74,6 +74,12 @@ BASIN_SCALAR_FIELDS = {
     "env_wetland_pc": "Number",
     "env_groundwater_cm": "Number",
     "env_lithology": "Number",
+    "env_runoff_mm": "Number",
+    "env_soil_water_pc": "Number",
+    "env_soil_water_min_pc": "Number",
+    "env_cropland_pc": "Number",
+    "env_urban_pc": "Number",
+    "env_ecoregion": "Number",
     # Stage 12b: monthly air temperature (degrees C) and precipitation (mm), Levels 3 and 6 only
     **{f"env_{k}{m:02d}": "Number" for k in ("t", "p") for m in range(1, 13)},
 }

@@ -1845,3 +1845,7 @@ body.embed.embed-details:not(.embed-details-min) .place-bar { left: calc(min(340
    covers the middle of the map. The HUD spans the map's width; the key is pushed to its right end. */
 body.embed .map-overlay-hud { right: 0.75rem; }
 body.embed .map-overlay-hud #hud-dotkey { margin-left: auto; }
+
+/* 2026-12-19: freshwater ecoregions legend: one strip of the repeating colours */
+.legend-strip { display: flex; gap: 2px; margin: 0.25rem 0; }
+.legend-strip .legend-swatch { width: 14px; height: 10px; }

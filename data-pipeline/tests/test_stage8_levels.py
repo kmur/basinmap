@@ -61,6 +61,7 @@ def atlas_row(hybas_id: int, seed: int) -> Dict[str, Any]:
     for m in range(1, 13):
         row[f"tmp_dc_s{m:02d}"] = 100 + m * 10 + seed  # tenths of a degree
         row[f"pre_mm_s{m:02d}"] = 20 * m
+        row[f"swc_pc_s{m:02d}"] = 10 + m  # 2026-12-19: soil water by month (driest: January, 11)
     row["tmp_dc_syr"] = 125
     return row
 
@@ -120,7 +121,9 @@ class TestBasinAtlas(unittest.TestCase):
                              {"env_air_temp_c", "env_precip_mm", "env_elevation_m", "env_forest_pc", "env_lake_pc",
                               "env_protected_pc", "env_human_footprint", "env_slope_deg", "env_aridity_index",
                               "env_karst_pc", "env_inundation_pc", "env_wetland_pc", "env_groundwater_cm",
-                              "env_lithology"})
+                              "env_lithology", "env_runoff_mm", "env_soil_water_pc", "env_cropland_pc", "env_urban_pc",
+                              "env_ecoregion", "env_soil_water_min_pc"})
+            self.assertEqual(hydroatlas.tile_scalars(data, "7060041240")["env_soil_water_min_pc"], 11)
             self.assertEqual(env["scalars"]["aridity_index"], 0.0)
             self.assertEqual(row["c"]["lithology_class"], 3)
             self.assertIn("groundwater_cm", env["scalars"])
@@ -317,3 +320,21 @@ class TestMultiLevelRelease(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestOptionalAtlasColumns(unittest.TestCase):
+    """2026-12-19: a BasinATLAS file without the columns added later still extracts (those values None)."""
+
+    def test_missing_optional_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            z = Path(tmp) / "BasinATLAS_Data_v10_shp.zip"
+            fields = [f for f in atlas_fields() if f[0] not in hydroatlas.OPTIONAL_COLUMNS]
+            with zipfile.ZipFile(z, "w") as zf:
+                zf.writestr("BasinATLAS_v10_shp/BasinATLAS_v10_lev06.dbf", write_dbf([atlas_row(7060041230, 1)], fields))
+            data = hydroatlas.extract_level(z, 6)
+            row = data["basins"]["7060041230"]
+            self.assertIsNone(row["s"]["runoff_mm"])
+            self.assertIsNone(row["c"]["freshwater_ecoregion_class"])
+            self.assertNotIn("env_runoff_mm", hydroatlas.tile_scalars(data, "7060041230"))
+            self.assertIn("env_forest_pc", hydroatlas.tile_scalars(data, "7060041230"))

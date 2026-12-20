@@ -32,7 +32,7 @@ import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, BinaryIO, Dict, Iterator, List, Optional, Sequence, Tuple
+from typing import Any, BinaryIO, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
@@ -78,6 +78,15 @@ SCALAR_FIELDS: List[Tuple[str, str, str, Optional[int], str]] = [
     ("inundation_min_pc", "inu_pc_smn", "percent of sub-basin, mean annual minimum", 1, "GIEMS-D15 (1993-2004)"),
     ("inundation_max_pc", "inu_pc_smx", "percent of sub-basin, mean annual maximum", 1, "GIEMS-D15 (1993-2004)"),
     ("groundwater_cm", "gwt_cm_sav", "cm below ground (modeled mean water-table depth)", 1, "Global groundwater table depth (Fan et al. 2013)"),
+    # 2026-12-19 (layers a host's older map offered, and seasonal water for annual killifish). Runoff and soil water
+    # are read as stored (factor 1); confirm with observed_ranges after the first extract (soil water must stay
+    # within 0-100, runoff within a few thousand mm), as was done for the Stage 10 and 12a factors.
+    ("runoff_mm", "run_mm_syr", "mm per year (land surface runoff)", 1, "WaterGAP v2.2 (Döll et al. 2003)"),
+    ("soil_water_pc", "swc_pc_syr", "percent (soil water content, annual mean)", 1, "Global Soil-Water Balance (Trabucco & Zomer 2010)"),
+    ("cropland_pc", "crp_pc_sse", "percent cover", 1, "EarthStat (Ramankutty et al. 2008)"),
+    ("pasture_pc", "pst_pc_sse", "percent cover", 1, "EarthStat (Ramankutty et al. 2008)"),
+    ("irrigated_pc", "ire_pc_sse", "percent of area equipped for irrigation", 1, "HID v1.0 (Siebert et al. 2015)"),
+    ("urban_pc", "urb_pc_sse", "percent cover (urban extent)", 1, "GHS (Global Human Settlement)"),
 ]
 CLASS_FIELDS: List[Tuple[str, str, str]] = [
     ("land_cover_class", "glc_cl_smj", "GLC2000 class (spatial majority)"),
@@ -85,11 +94,18 @@ CLASS_FIELDS: List[Tuple[str, str, str]] = [
     ("biome_class", "tbi_cl_smj", "TEOW terrestrial biome (spatial majority)"),
     ("ecoregion_class", "tec_cl_smj", "TEOW terrestrial ecoregion (spatial majority)"),
     ("lithology_class", "lit_cl_smj", "GLiM lithological class (spatial majority, 30 arc-minute grid)"),
+    ("freshwater_ecoregion_class", "fec_cl_smj", "FEOW freshwater ecoregion ID (spatial majority; Abell et al. 2008)"),  # 2026-12-19
 ]
 MONTHLY_FIELDS: List[Tuple[str, str, str, Optional[int]]] = [
     ("air_temp_c", "tmp_dc_s", "degrees C", 10),
     ("precip_mm", "pre_mm_s", "mm per month", 1),
+    ("soil_water_pc", "swc_pc_s", "percent (soil water content)", 1),  # 2026-12-19: driest month on tiles
 ]
+
+# 2026-12-19: columns added after the first builds. A BasinATLAS file without one of them extracts without it
+# (None) instead of failing the whole base build.
+OPTIONAL_COLUMNS = {"run_mm_syr", "swc_pc_syr", "crp_pc_sse", "pst_pc_sse", "ire_pc_sse", "urb_pc_sse", "fec_cl_smj",
+                    *[f"swc_pc_s{m:02d}" for m in range(1, 13)]}
 
 
 def wanted_columns() -> List[str]:
@@ -106,7 +122,7 @@ def field_spec() -> Dict[str, Any]:
         "classes": {k: {"column": c, "description": d} for k, c, d in CLASS_FIELDS},
         "monthly": {k: {"columns": f"{p}01..{p}12", "unit": u, "scale": s} for k, p, u, s in MONTHLY_FIELDS},
         # 2026-12-19: which values the basin tiles carry (env_<key>), so the map offers only colourings it can draw
-        "tile_scalars": list(TILE_SCALARS) + list(TILE_CLASSES.values()),
+        "tile_scalars": list(TILE_SCALARS) + list(TILE_CLASSES.values()) + list(TILE_DERIVED),
         "scale_note": ("value / scale gives the unit; scale null means the storage factor is not stated in the "
                        "HydroATLAS TechDoc and must be checked in the BasinATLAS Catalog sheet before display"),
         "spatial_note": "s = whole sub-basin, p = at the sub-basin pour point (HydroATLAS TechDoc v1.0, Table 3)",
@@ -118,7 +134,7 @@ def field_spec() -> Dict[str, Any]:
 
 # --- Streaming dBASE reader (only the requested columns, constant memory) ---------------------
 
-def iter_dbf_columns(fh: BinaryIO, columns: Sequence[str]) -> Iterator[Dict[str, Any]]:
+def iter_dbf_columns(fh: BinaryIO, columns: Sequence[str], optional: Iterable[str] = ()) -> Iterator[Dict[str, Any]]:
     """Yield {column: value} for each record of a dBASE III file, parsing only ``columns``.
 
     Column matching is case-insensitive; numeric fields become int/float, blanks become None.
@@ -139,7 +155,7 @@ def iter_dbf_columns(fh: BinaryIO, columns: Sequence[str]) -> Iterator[Dict[str,
             picks.append((want[name.lower()], ftype, offset, flen, fdec))
         offset += flen
         pos += 32
-    missing = set(want.values()) - {p[0] for p in picks}
+    missing = set(want.values()) - {p[0] for p in picks} - set(optional)
     if missing:
         raise KeyError(f"DBF is missing columns: {sorted(missing)}")
     for _ in range(num_records):
@@ -190,13 +206,13 @@ def extract_level(source: Path, level: int) -> Dict[str, Any]:
     nodata: Dict[str, int] = {}
 
     def consume(stream: BinaryIO) -> None:
-        for rec in iter_dbf_columns(stream, cols):
+        for rec in iter_dbf_columns(stream, cols, OPTIONAL_COLUMNS):
             hid = rec.get("HYBAS_ID")
             if hid is None:
                 continue
-            scalars = {k: _value(rec[c], k, nodata) for k, c, _, _, _ in SCALAR_FIELDS}
-            classes = {k: _value(rec[c], k, nodata) for k, c, _ in CLASS_FIELDS}
-            monthly = {k: [_value(rec[f"{p}{m}"], k, nodata) for m in MONTHS] for k, p, _, _ in MONTHLY_FIELDS}
+            scalars = {k: _value(rec.get(c), k, nodata) for k, c, _, _, _ in SCALAR_FIELDS}
+            classes = {k: _value(rec.get(c), k, nodata) for k, c, _ in CLASS_FIELDS}
+            monthly = {k: [_value(rec.get(f"{p}{m}"), k, nodata) for m in MONTHS] for k, p, _, _ in MONTHLY_FIELDS}
             for k, v in scalars.items():
                 if isinstance(v, (int, float)):
                     r = ranges.setdefault(k, [v, v])
@@ -247,9 +263,11 @@ def basin_environment(attrs: Dict[str, Any], hybas_id: str) -> Optional[Dict[str
 TILE_SCALARS = ("air_temp_c", "precip_mm", "elevation_m", "forest_pc", "lake_pc", "protected_pc", "human_footprint",
                 "slope_deg", "aridity_index", "karst_pc", "inundation_pc",
                 # 2026-12-19: colourings a host's older map offered (wetland, modelled groundwater depth)
-                "wetland_pc", "groundwater_cm")
+                "wetland_pc", "groundwater_cm", "runoff_mm", "soil_water_pc", "cropland_pc", "urban_pc")
 # 2026-12-19: class fields carried on tiles, as env_<name> (integer class codes)
-TILE_CLASSES = {"lithology_class": "lithology"}
+TILE_CLASSES = {"lithology_class": "lithology", "freshwater_ecoregion_class": "ecoregion"}
+# 2026-12-19: values worked out from the monthly series, as env_<name>
+TILE_DERIVED = ("soil_water_min_pc",)  # soil water content in the driest month
 
 
 # Stage 12b: monthly climate as tile properties on the coarser levels only (measured on v0.8.0: each
@@ -279,6 +297,9 @@ def tile_scalars(attrs: Optional[Dict[str, Any]], hybas_id: str, monthly: bool =
         v = (env.get("classes") or {}).get(key)
         if isinstance(v, (int, float)) and v > 0:
             out[f"env_{name}"] = int(v)
+    swc = [v for v in (env.get("monthly") or {}).get("soil_water_pc") or [] if isinstance(v, (int, float))]
+    if len(swc) == 12:
+        out["env_soil_water_min_pc"] = min(swc)
     if monthly:
         for key, prefix in MONTHLY_TILE_PREFIX.items():
             vals = env["monthly"].get(key) or []
