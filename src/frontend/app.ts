@@ -6084,7 +6084,8 @@ function pointsKeyHtml(): string {
   const pf = pointsFile;
   if (!pf) return "";
   const what = escapeHtml(pf.label || "Points");
-  const from = `<span class="mk-pts-src">from ${escapeHtml(pf.host)}, not basinmap.org</span>`;
+  const own = /(^|\.)basinmap\.org$/.test(pf.host); // 2026-12-19: the site's own sample file
+  const from = `<span class="mk-pts-src">from ${escapeHtml(pf.host)}${own ? "" : ", not basinmap.org"}</span>`;
   if (pf.status === "loading") return `<div class="mk-pts"><span class="mk-pts-diamond"></span>${what}: loading… ${from}</div>`;
   if (pf.status === "error") return `<div class="mk-pts mk-pts-error"><span class="mk-pts-diamond"></span>${what}: ${escapeHtml(pf.error)}. ${from}</div>`;
   const extra = pf.capped ? ` (first ${pf.count.toLocaleString("en-US")} shown)` : "";
