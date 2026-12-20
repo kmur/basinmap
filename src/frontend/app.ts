@@ -3338,7 +3338,7 @@ async function setOverlay(id: string, on: boolean): Promise<void> {
   layerPartitions(m.layers.occurrences).forEach((part: any, i: number) => {
     const sid = `ov-${id}-${i}`;
     map.addSource(sid, { type: "vector", url: `pmtiles://${resolveDataUrl(state.publicDataUrl, part.path)}`,
-      minzoom: part.min_zoom, maxzoom: part.max_zoom, ...(part.bounds ? { bounds: part.bounds } : {}), attribution: m.attribution });
+      minzoom: part.min_zoom, maxzoom: part.max_zoom, ...(part.bounds ? { bounds: part.bounds } : {}), attribution: basinCredit(m.attribution) });
     ov.sources.push(sid);
     map.addLayer({ id: `${sid}-bins`, type: "circle", source: sid, "source-layer": "occurrence_bins",
       paint: { "circle-radius": BIN_RADIUS, "circle-color": "#ffffff", "circle-opacity": 0.55, "circle-stroke-color": colour,
@@ -5791,6 +5791,12 @@ function ensureLatestImageryDate(): void {
 // --- Stage 12d: printable basin and country reports -------------------------------------------------
 
 /** Attribution HTML as plain text (tags removed, common entities decoded) for canvas and print. */
+/** 2026-12-19: the map credit names HydroBASINS without a level: one release's sources serve every level, so a fixed
+ *  "Level 6" was wrong once the map drew level 8 (the Layers panel names the level shown). */
+function basinCredit(text: unknown): string {
+  return String(text ?? "").replace(/(HydroBASINS v1c) Level \d+/g, "$1");
+}
+
 function plainAttribution(html: unknown): string {
   return String(html || "")
     .replace(/<[^>]+>/g, "")
@@ -7543,6 +7549,10 @@ function bindStage10Controls(): void {
     else if (!getEl("share-modal")?.classList.contains("hidden")) closeShareModal();
     else if (checklistOpen()) closeChecklist();
     else if (!getEl("report-drawer")?.classList.contains("hidden")) closeReportDrawer();
+    // 2026-12-19: in an embed, Escape closes the Details panel like its Close button
+    else if (embedMode && document.body.classList.contains("embed-details")) {
+      (document.querySelector('.embed-details-head [data-ed="close"]') as HTMLElement | null)?.click();
+    }
   });
 }
 
@@ -7902,7 +7912,7 @@ function initMapLibreIfAvailable(): boolean {
         url: `pmtiles://${resolveDataUrl(state.publicDataUrl, path)}`,
         minzoom: part.min_zoom,
         maxzoom: part.max_zoom,
-        attribution: manifest.attribution,
+        attribution: basinCredit(manifest.attribution),
       };
       if (part.bounds) spec.bounds = part.bounds;
       return spec;
