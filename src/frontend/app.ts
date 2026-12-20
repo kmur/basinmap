@@ -5864,6 +5864,7 @@ function collectView(withReport: boolean): ViewState {
     if (t.length > 1) v.moreTaxa = t.slice(1);
   } else if (state.selection && state.selection.kind === "group" && (state.selection as any).fromSpeciesLink && ((state.selection as any).linkKeys || state.selection.speciesKeys).length >= 2) {
     v.species = ((state.selection as any).linkKeys || state.selection.speciesKeys).map(String); // 2026-12-13: the whole linked list, so the address still names the species on other maps
+    if ((state.selection as any).groupLabel) v.groupLabel = (state.selection as any).groupLabel; // 2026-12-19
   }
   const span = state.manifest ? (state.manifest as any).temporal_coverage : null;
   const y0 = span && span.min_year > 0 ? span.min_year : 1900;
@@ -6686,8 +6687,10 @@ async function applyViewLate(v: ViewState): Promise<void> {
       const bb = selectionBounds(rows);
       applySelection({
         kind: "group",
-        label: `${matched.length} species from link`,
+        // 2026-12-19: label= (the sender's name for the list, e.g. a genus in an older sense) leads; species keep their CoL names
+        label: v.groupLabel || `${matched.length} species from link`,
         detail: matched.length < v.species.length ? `${matched.length} of ${v.species.length} in this map` : `${matched.length} species`,
+        groupLabel: v.groupLabel || "",
         speciesKeys: matched,
         norm: "",
         bbox: bb || undefined,

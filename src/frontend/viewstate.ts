@@ -41,6 +41,7 @@ export interface ViewState {
   compact?: boolean; // 2026-12-13: the compact embed for a narrow side panel (only with embed)
   layerControls?: boolean; // 2026-12-13: controls=layers, a Layers button in the embed (only with embed)
   caption?: string; // 2026-12-13: a club's caption in the embed's top bar (only with embed)
+  groupLabel?: string; // 2026-12-19: label= names a species list (?species=K1,K2,...) as its sender groups it, e.g. a genus in an older sense
   tourAt?: number[]; // 2026-12-14: tb=lon,lat: where the tour zooms in and which basin it opens (only with embed)
   tourText?: string; // 2026-12-14: tt=: what the tour says there
   dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
@@ -70,6 +71,7 @@ export function encodeView(v: ViewState): string {
   if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "countries", "species"]) add(k, v.report[k]);
   if (v.taxon && v.taxon.label) add("taxon", [v.taxon, ...(v.moreTaxa || [])].map((t) => `${t.kind}:${t.label}`).join(","));
   if (!v.report && v.species && v.species.length >= 2) add("species", v.species.join(","));
+  if (!v.report && v.species && v.species.length >= 2 && v.groupLabel) add("label", v.groupLabel);
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
   if (v.level && v.level !== "auto") add("lvl", v.level);
   add("m", v.metric);
@@ -172,6 +174,8 @@ export function parseView(search: string, today: string): ViewState {
   if (!v.report) {
     const spKeys = parseSpeciesKeys(p.get("species"));
     if (spKeys.length >= 2) v.species = spKeys;
+    const gl = String(p.get("label") || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (spKeys.length >= 2 && gl) v.groupLabel = gl;
   }
   const hide = p.get("hide");
   if (hide) {
