@@ -2872,12 +2872,17 @@ function placeDrawersUnderHeader(): void {
 
 /** 2026-12-18: the host shows species and basin pages itself (basinmap:host openReport). */
 let hostOpensReports = false;
+/** 2026-12-19: true while the frame opens the report named in its own address (?report=…). That report is the
+ * host's page already, so it is never sent to the host (a host following it moved its visitor to another page, or
+ * opened a dialog, with no click). */
+let reportFromAddress = false;
 
 /** In an embed whose host offered it, a species or basin page goes to the host (basinmap:openReport) instead of
  * opening in the frame; true when it did. */
 function reportToHost(): boolean {
   const r: any = state.report;
   if (!embedMode || !hostOpensReports || !r || (r.kind !== "species" && r.kind !== "basin")) return false;
+  if (reportFromAddress) { state.report = null; return true; } // the map stays; nothing goes to the host
   const title = r.kind === "species" ? String(r.row?.name || "") : String(r.props?.basin_name || (r.props?.hybas_id ? `Basin ${r.props.hybas_id}` : "Basin"));
   const key = r.kind === "species" ? String(r.row?.key ?? "") : String(r.props?.hybas_id ?? ""); // 2026-12-19
   postToHost(openReportMessage(viewLink(true), r.kind, title, key, r.kind === "species" ? String(r.row?.name || "") : title));
@@ -11274,7 +11279,9 @@ async function bootstrap(): Promise<void> {
 
   // A shared link restores its view (Stage 13) and opens its report (?report=...); otherwise auto-select
   // the first basin of small demo releases.
-  const openedReport = await openReportFromLink();
+  reportFromAddress = true;
+  let openedReport = false;
+  try { openedReport = await openReportFromLink(); } finally { reportFromAddress = false; }
   const openedSearch = window.location.search;
   await applyViewLate(state.initialView);
   if (!openedReport) void openPointFromLink(); // 2026-12-13: /?lat=..&lon=.. opens the basin there
