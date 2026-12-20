@@ -269,3 +269,13 @@ test("common names: the query as the last word ranks with prefixes; ties go to t
   // a prefix of a word still counts as before, after the whole-word matches
   assert.ok(searchTaxa(buildTaxonEntries({ species }, aliases), "snakehead", 6).map((e: any) => e.label).includes("snakehead betta"));
 });
+
+test("fits leave out a few-record species' stray records", async () => {
+  const { mainRecordsBounds } = await import("../src/frontend/explore.ts");
+  const row = (n: number, bbox: number[]) => ({ key: n, name: "", family: "", genus: "", iucn: "", occurrence_count: n, vernacular: [], bbox });
+  const wa = [row(101, [-13, 6, -9, 10]), row(60, [-14, 7, -10, 9.5]), row(17, [-11, 5, -7, 7]), row(3, [-12, 7, 20, 52]), row(1, [-11, 7, -11, 7])];
+  assert.deepEqual(mainRecordsBounds(wa as any), [-14, 5, -7, 10]); // Europe left out
+  assert.deepEqual(mainRecordsBounds([row(3, [-12, 7, 20, 52])] as any), [-12, 7, 20, 52]); // one species: its box
+  assert.deepEqual(mainRecordsBounds([row(0, [0, 0, 1, 1]), row(0, [2, 2, 3, 3])] as any), [0, 0, 3, 3]);
+  assert.equal(mainRecordsBounds([] as any), null);
+});

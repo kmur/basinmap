@@ -40,6 +40,7 @@ import {
   pickDataset,
   searchTaxa,
   selectionBounds,
+  mainRecordsBounds,
   selectionFilter,
   synonymsByKey,
   environmentLabels,
@@ -6029,8 +6030,15 @@ const POINTS_FILE_BYTES = 5_000_000;
 /** The records of the taxon shown, for fitting the view to a points file; none when the address sets the camera. */
 function pointsRecordBounds(): number[] | null {
   if (state.initialView.camera || !state.selection) return null;
-  const own: any = (state.selection as any).bbox;
-  const bb = Array.isArray(own) && own.length === 4 ? own : selectionBounds(selectedRows());
+  return fitRecordBounds();
+}
+
+/** 2026-12-19: the records box for fitting beside a host's or file's points: several species -> the main ones only
+ * (mainRecordsBounds); one species -> its box (far-flagged records already left out). */
+function fitRecordBounds(): number[] | null {
+  const rows = selectedRows();
+  const own: any = (state.selection as any)?.bbox;
+  const bb = rows.length > 1 ? mainRecordsBounds(rows) : Array.isArray(own) && own.length === 4 ? own : selectionBounds(rows);
   return Array.isArray(bb) && bb.length === 4 ? bb.map(Number) : null;
 }
 
@@ -6096,9 +6104,7 @@ function pointsKeyHtml(): string {
  * in the address (v=) or the taxon's records are not drawn. */
 function hostRecordBounds(): number[] | null {
   if (state.initialView.camera || !hostTaxonMatched || !state.selection) return null; // v=lon,lat,zoom in the address wins
-  const own: any = (state.selection as any).bbox;
-  const bb = Array.isArray(own) && own.length === 4 ? own : selectionBounds(selectedRows());
-  return Array.isArray(bb) && bb.length === 4 ? bb.map(Number) : null;
+  return fitRecordBounds();
 }
 
 /** A view address with its basin colouring stated (m=none when outlines only), for embeds. */
@@ -6761,7 +6767,7 @@ async function applyViewLate(v: ViewState): Promise<void> {
         detail: `${keys.length} species`,
         speciesKeys: keys,
         norm: "",
-        bbox: selectionBounds(rows as any) || undefined,
+        bbox: mainRecordsBounds(rows as any) || undefined, // 2026-12-19: main species only
         taxaFromLink: parts.map((x) => ({ kind: x.e.kind, label: x.e.label })),
       } as any);
     }
@@ -6785,7 +6791,7 @@ async function applyViewLate(v: ViewState): Promise<void> {
     const matched = v.species.filter((k) => state.rowByKey.has(String(k)));
     if (matched.length) {
       const rows = matched.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
-      const bb = selectionBounds(rows);
+      const bb = mainRecordsBounds(rows); // 2026-12-19: a few-record species' stray record does not widen the view
       applySelection({
         kind: "group",
         // 2026-12-19: label= (the sender's name for the list, e.g. a genus in an older sense) leads; species keep their CoL names
@@ -9172,7 +9178,7 @@ function fitRecords(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
   const own: any = state.selection ? (state.selection as any).bbox : null;
-  const sel = Array.isArray(own) && own.length === 4 ? own : state.selection ? selectionBounds(selectedRows()) : null;
+  const sel = Array.isArray(own) && own.length === 4 ? own : state.selection ? mainRecordsBounds(selectedRows()) : null;
   const all: any = state.manifest && (state.manifest as any).spatial_coverage ? (state.manifest as any).spatial_coverage.bbox : null;
   const bb = sel || (Array.isArray(all) && all.length === 4 ? all : null);
   if (!bb) return;
@@ -9245,7 +9251,7 @@ function fitToSelection(): void {
   // Only move when the release knows where the selection occurs (species_index bbox, Stage 9 builds);
   // falling back to the whole release extent would zoom the user out of the area they are studying.
   const own: any = state.selection ? (state.selection as any).bbox : null; // country or basin selections
-  const bb = Array.isArray(own) && own.length === 4 ? own : state.selection ? selectionBounds(selectedRows()) : null;
+  const bb = Array.isArray(own) && own.length === 4 ? own : state.selection ? mainRecordsBounds(selectedRows()) : null;
   if (!bb) return;
   const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
   map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });

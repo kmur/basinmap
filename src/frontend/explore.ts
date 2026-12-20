@@ -596,6 +596,19 @@ export function selectionBounds(rows: SpeciesRow[]): number[] | null {
   ];
 }
 
+/**
+ * 2026-12-19: the records box to fit a view to beside a host's points: the boxes of the species that hold at least
+ * `share` of the records (all species when none does). A species with a handful of records, one of them far away and
+ * not flagged (a Callopanchax with 3 records, one in Europe), no longer pulls the view from West Africa to Europe.
+ */
+export function mainRecordsBounds(rows: SpeciesRow[], share = 0.05): number[] | null {
+  const withBox = rows.filter((r) => Array.isArray(r.bbox) && r.bbox.length === 4);
+  if (withBox.length < 2) return selectionBounds(withBox);
+  const total = withBox.reduce((n, r) => n + (Number(r.occurrence_count) || 0), 0);
+  const main = total > 0 ? withBox.filter((r) => (Number(r.occurrence_count) || 0) >= share * total) : withBox;
+  return selectionBounds(main.length ? main : withBox);
+}
+
 /** Group features under the pointer by species for the hover tooltip. */
 export function groupBySpecies(features: any[], entries: KeyEntry[]): any[] {
   const groups = new Map<string, any>();
