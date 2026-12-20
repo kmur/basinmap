@@ -609,6 +609,43 @@ export function mainRecordsBounds(rows: SpeciesRow[], share = 0.05): number[] | 
   return selectionBounds(main.length ? main : withBox);
 }
 
+/**
+ * 2026-12-19: keep a fit on the selection's home region. With countries.json (records per species per country, each
+ * country's continent and box): when one region holds at least `share` of the selection's records, the records box is
+ * clipped to the box of that region's countries with records, so introduced or stray records on other continents
+ * (Fundulus heteroclitus in Iberia, a Callopanchax record in Europe) do not widen the view. The Americas count as one
+ * region (Rivulus and its relatives span Central and South America). No clip without the file, or when records are
+ * spread over regions.
+ */
+export function regionFitBounds(keys: Iterable<string>, countriesDoc: any, box: number[] | null, share = 0.85): number[] | null {
+  const want = new Set([...keys].map(String));
+  const list = countriesDoc && Array.isArray(countriesDoc.countries) ? countriesDoc.countries : null;
+  if (!list || !want.size) return box;
+  const region = (c: string) => (c === "NA" || c === "SA" ? "AM" : c || "");
+  const byRegion = new Map<string, { n: number; boxes: number[][] }>();
+  let total = 0;
+  for (const c of list) {
+    if (!c || !Array.isArray(c.species)) continue;
+    let n = 0;
+    for (const sp of c.species) if (sp && want.has(String(sp.key))) n += Number(sp.count) || 0;
+    if (!n) continue;
+    total += n;
+    const r = region(String(c.continent || ""));
+    const cur = byRegion.get(r) || { n: 0, boxes: [] };
+    cur.n += n;
+    if (Array.isArray(c.bbox) && c.bbox.length === 4 && c.bbox.every(Number.isFinite)) cur.boxes.push(c.bbox);
+    byRegion.set(r, cur);
+  }
+  if (!total || byRegion.size < 2) return box;
+  const [name, main] = [...byRegion.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+  if (!name || main.n < share * total || !main.boxes.length) return box;
+  const ext = [Math.min(...main.boxes.map((b) => b[0])), Math.min(...main.boxes.map((b) => b[1])),
+    Math.max(...main.boxes.map((b) => b[2])), Math.max(...main.boxes.map((b) => b[3]))];
+  if (!box) return ext;
+  const cut = [Math.max(box[0], ext[0]), Math.max(box[1], ext[1]), Math.min(box[2], ext[2]), Math.min(box[3], ext[3])];
+  return cut[0] <= cut[2] && cut[1] <= cut[3] ? cut : ext;
+}
+
 /** Group features under the pointer by species for the hover tooltip. */
 export function groupBySpecies(features: any[], entries: KeyEntry[]): any[] {
   const groups = new Map<string, any>();

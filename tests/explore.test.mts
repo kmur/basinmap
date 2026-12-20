@@ -279,3 +279,24 @@ test("fits leave out a few-record species' stray records", async () => {
   assert.deepEqual(mainRecordsBounds([row(0, [0, 0, 1, 1]), row(0, [2, 2, 3, 3])] as any), [0, 0, 3, 3]);
   assert.equal(mainRecordsBounds([] as any), null);
 });
+
+test("fits keep to the home region", async () => {
+  const { regionFitBounds } = await import("../src/frontend/explore.ts");
+  const doc = { countries: [
+    { code: "US", continent: "NA", bbox: [-125, 24, -66, 49], species: [{ key: "FH", count: 9000 }, { key: "LG", count: 3000 }] },
+    { code: "CA", continent: "NA", bbox: [-80, 42, -52, 50], species: [{ key: "FH", count: 500 }] },
+    { code: "ES", continent: "EU", bbox: [-9, 36, 3, 43], species: [{ key: "FH", count: 300 }] },
+    { code: "BR", continent: "SA", bbox: [-73, -33, -35, 5], species: [{ key: "RV", count: 400 }] },
+    { code: "PA", continent: "NA", bbox: [-83, 7, -77, 10], species: [{ key: "RV", count: 300 }] },
+    { code: "TR", continent: "AS", bbox: [26, 36, 44, 42], species: [{ key: "AP", count: 500 }] },
+    { code: "GR", continent: "EU", bbox: [20, 35, 28, 41], species: [{ key: "AP", count: 500 }] },
+  ] };
+  // Fundulus: Iberia left out
+  assert.deepEqual(regionFitBounds(["FH"], doc, [-100, 24, 3, 50]), [-100, 24, -52, 50]);
+  // the Americas are one region: Panama and Brazil stay together
+  assert.deepEqual(regionFitBounds(["RV"], doc, [-83, -33, -35, 10]), [-83, -33, -35, 10]);
+  // spread over regions: no clip
+  assert.deepEqual(regionFitBounds(["AP"], doc, [20, 35, 44, 42]), [20, 35, 44, 42]);
+  // no file: unchanged
+  assert.deepEqual(regionFitBounds(["FH"], null, [1, 2, 3, 4]), [1, 2, 3, 4]);
+});

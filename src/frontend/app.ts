@@ -41,6 +41,7 @@ import {
   searchTaxa,
   selectionBounds,
   mainRecordsBounds,
+  regionFitBounds,
   selectionFilter,
   synonymsByKey,
   environmentLabels,
@@ -6024,6 +6025,7 @@ interface PointsFileState {
   count: number; skipped: number; capped: number; visible: boolean; error: string;
 }
 let pointsFile: PointsFileState | null = null;
+let userMovedMap = false; // 2026-12-19: the visitor moved the map (a late fit then leaves it alone)
 let pointsLayer: PointLayer | null = null;
 const POINTS_FILE_BYTES = 5_000_000;
 
@@ -6038,7 +6040,16 @@ function pointsRecordBounds(): number[] | null {
 function fitRecordBounds(): number[] | null {
   const rows = selectedRows();
   const own: any = (state.selection as any)?.bbox;
-  const bb = rows.length > 1 ? mainRecordsBounds(rows) : Array.isArray(own) && own.length === 4 ? own : selectionBounds(rows);
+  return speciesFitBox(rows, own);
+}
+
+/** 2026-12-19: where to fit for these species: the main species' records (mainRecordsBounds), kept to their home
+ * region (regionFitBounds, from countries.json). A country or basin selection's own box (`own`) is used as it is. */
+function speciesFitBox(rows: SpeciesRow[], own?: any): number[] | null {
+  const kind = state.selection ? String((state.selection as any).kind || "") : "";
+  if (Array.isArray(own) && own.length === 4 && (kind === "country" || kind === "basin")) return own.map(Number);
+  const base = rows.length > 1 ? mainRecordsBounds(rows) : Array.isArray(own) && own.length === 4 ? own.map(Number) : selectionBounds(rows);
+  const bb = regionFitBounds(rows.map((r) => String(r.key)), state.countries, base);
   return Array.isArray(bb) && bb.length === 4 ? bb.map(Number) : null;
 }
 
@@ -8451,6 +8462,7 @@ function initMapLibreIfAvailable(): boolean {
     });
 
     state.mapInstance = map;
+    map.on("movestart", (e: any) => { if (e && e.originalEvent) userMovedMap = true; }); // 2026-12-19
     state.usingMapLibre = true;
     renderOverlayPicker(); // 2026-12-12: the map menu is drawn before the map engine starts
     // Read-only handle for diagnostics and browser tests (e.g. basinmap.map.queryRenderedFeatures()).
@@ -9178,7 +9190,7 @@ function fitRecords(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
   const own: any = state.selection ? (state.selection as any).bbox : null;
-  const sel = Array.isArray(own) && own.length === 4 ? own : state.selection ? mainRecordsBounds(selectedRows()) : null;
+  const sel = state.selection ? speciesFitBox(selectedRows(), own) : null; // 2026-12-19
   const all: any = state.manifest && (state.manifest as any).spatial_coverage ? (state.manifest as any).spatial_coverage.bbox : null;
   const bb = sel || (Array.isArray(all) && all.length === 4 ? all : null);
   if (!bb) return;
@@ -9251,7 +9263,7 @@ function fitToSelection(): void {
   // Only move when the release knows where the selection occurs (species_index bbox, Stage 9 builds);
   // falling back to the whole release extent would zoom the user out of the area they are studying.
   const own: any = state.selection ? (state.selection as any).bbox : null; // country or basin selections
-  const bb = Array.isArray(own) && own.length === 4 ? own : state.selection ? mainRecordsBounds(selectedRows()) : null;
+  const bb = state.selection ? speciesFitBox(selectedRows(), own) : null; // 2026-12-19
   if (!bb) return;
   const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
   map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
@@ -11407,7 +11419,12 @@ async function bootstrap(): Promise<void> {
   let openedReport = false;
   try { openedReport = await openReportFromLink(); } finally { reportFromAddress = false; }
   const openedSearch = window.location.search;
+  const countriesBeforeView = Boolean(state.countries);
   await applyViewLate(state.initialView);
+  // 2026-12-19: the fit's home-region clip needs countries.json; when it came after the view, fit again once
+  if (!countriesBeforeView && !state.initialView.camera && !openedReport) {
+    void state.countriesReady.then(() => { if (state.countries && state.selection && !userMovedMap) fitToSelection(); });
+  }
   if (!openedReport) void openPointFromLink(); // 2026-12-13: /?lat=..&lon=.. opens the basin there
   const demoSpec = parseDemo(demoStartHref.slice(demoStartHref.indexOf("?") >= 0 ? demoStartHref.indexOf("?") : demoStartHref.length).split("#")[0]);
   if (demoSpec && !openedReport) void startDemo(demoSpec); // 2026-12-13: autoplay demo

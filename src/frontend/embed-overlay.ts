@@ -117,6 +117,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
   let lastSource: any = null;
   let lastIcons = "";
   let lastPoints: any = null;
+  let waitingForSize = false;
 
   const updatePoints = (map: any) => {
     const source = map.getSource(id);
@@ -149,6 +150,12 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     });
     map.setLayoutProperty(id, "visibility", active.visible ? "visible" : "none");
     if (active.fit && active.points.features.length) {
+      // 2026-12-19: a frame in a hidden tab has no size yet; a fit then lands at world zoom. Fit once it has one.
+      const box = typeof map.getContainer === "function" ? map.getContainer() : null;
+      if (box && (!box.clientWidth || !box.clientHeight)) {
+        if (!waitingForSize) { waitingForSize = true; map.once("resize", () => { waitingForSize = false; render(); }); }
+        return;
+      }
       active.fit = false;
       const bounds = hostFitBounds(active.points.features.map((f: any) => f.geometry.coordinates), readRecordBounds());
       if (bounds) map.fitBounds(bounds, { padding: 45, maxZoom: 9, duration: 0 });

@@ -119,3 +119,28 @@ test("a points file's site is its host name", () => {
   assert.equal(pointsFileHost("https://www.example.org/data/points.geojson"), "example.org");
   assert.equal(pointsFileHost("nonsense"), "");
 });
+
+test("a fit waits until the frame has a size (a map in a hidden tab)", async () => {
+  const { createPointLayer } = await import("../src/frontend/embed-overlay.ts");
+  const globals = globalThis as any;
+  globals.ImageData = class { data = new Uint8ClampedArray(18 * 18 * 4); };
+  const box = { clientWidth: 0, clientHeight: 0 };
+  let onResize: () => void = () => {};
+  let fits = 0;
+  let data: any;
+  const map = {
+    getContainer: () => box, isStyleLoaded: () => true,
+    getSource: () => (data ? { setData(v: any) { data = v; } } : null), addSource(_: string, n: any) { data = n.data; },
+    hasImage: () => true, addImage() {}, getLayer: () => true, addLayer() {}, setLayoutProperty() {}, on() {},
+    once(ev: string, cb: () => void) { if (ev === "resize") onResize = cb; }, fitBounds() { fits += 1; },
+  };
+  try {
+    const layer = createPointLayer("t", () => map, () => null, () => null);
+    layer.set({ visible: true, fit: true, points: { type: "FeatureCollection", features: [
+      { type: "Feature", id: "a", geometry: { type: "Point", coordinates: [31.5, 3.6] }, properties: { point_id: "a", taxa: [] } }] } });
+    assert.equal(fits, 0);
+    box.clientWidth = 800; box.clientHeight = 500;
+    onResize();
+    assert.equal(fits, 1);
+  } finally { delete globals.ImageData; }
+});
