@@ -8375,6 +8375,7 @@ function initMapLibreIfAvailable(): boolean {
     map.on("moveend", scheduleChoropleth);
     map.on("moveend", () => scheduleUrlSync());
     map.on("moveend", () => scheduleKeyInView()); // 2026-12-13: the taxon card's "In view only"
+    map.on("moveend", () => scheduleMapKeyView()); // 2026-12-19: the dot key counts what is on screen
     let idleCount = 0;
     let domainRetries = 0;
     map.on("idle", () => {
@@ -9497,6 +9498,57 @@ async function refreshKeyInView(): Promise<void> {
   renderSpeciesKey();
 }
 
+// 2026-12-19: the dot key on the map lists the selection's species (or genera) with records on screen, and their
+// records there, by default. Counted from species_basins (records per species per basin) and the basins whose centre
+// is in view, as "In view only" does; whole-map totals while the files load or where a map has none.
+const mapView: { counts: Map<string, number> | null; sig: string; timer: any } = { counts: null, sig: "", timer: null };
+
+function mapViewSig(): string {
+  const map = state.mapInstance;
+  const sel = state.selection ? `${state.selection.kind}:${state.selection.label}:${state.keyEntries.length}` : "";
+  if (!map || !sel) return "";
+  const b = map.getBounds();
+  return `${sel}|${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((x: number) => x.toFixed(3)).join(",")}`;
+}
+
+async function refreshMapKeyView(): Promise<void> {
+  const map = state.mapInstance;
+  const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  const sig = mapViewSig();
+  if (!map || !sb || !sig || !state.keyEntries.length) { mapView.counts = null; mapView.sig = sig; return; }
+  if (sig === mapView.sig) return;
+  mapView.sig = sig;
+  try {
+    const level = String(sb.level).padStart(2, "0");
+    const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(level, "")]);
+    if (!doc || !net || mapView.sig !== sig) return;
+    const bb = map.getBounds();
+    const pts = function* () { for (const b of net.byId.values()) yield [b.id, Number(b.lon), Number(b.lat)] as [string, number, number]; };
+    const ids = basinsInBounds(pts(), { west: bb.getWest(), south: bb.getSouth(), east: bb.getEast(), north: bb.getNorth() });
+    const want: any = {};
+    for (const k of state.keyEntries) if (doc.species && doc.species[String(k.key)]) want[String(k.key)] = doc.species[String(k.key)];
+    mapView.counts = new Map(speciesInBasins(want, ids).map((x) => [String(x.key), x.records]));
+  } catch (_err) {
+    mapView.counts = null;
+  }
+  renderMapKey();
+}
+
+function scheduleMapKeyView(): void {
+  if (!state.selection || !keyViewAvailable()) return;
+  clearTimeout(mapView.timer);
+  mapView.timer = setTimeout(() => void refreshMapKeyView(), 400);
+}
+
+/** The dot key's counts: the place's (records in one place only), else what is on screen, else null (whole map). */
+function mapKeyCounts(): { counts: Map<string, number>; why: string } | null {
+  const pc = placeCounts();
+  if (pc) return { counts: pc, why: `Records in ${placeFilterPlaces()}.` };
+  if (mapView.counts && mapView.sig && mapView.sig === mapViewSig()) return { counts: mapView.counts, why: "Records in the basins on screen." };
+  if (mapView.sig !== mapViewSig()) scheduleMapKeyView();
+  return null;
+}
+
 /** While "In view only" is on, recount after the map stops moving. */
 function scheduleKeyInView(): void {
   if (!keyView.on || !state.selection) return;
@@ -9546,27 +9598,34 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
   const n = (v: any) => Number(v) || 0;
   if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
     title = `Dots: ${state.selection.label}, by genus`;
-    const pc = placeCounts(); // 2026-12-19: the place's records when the map shows one place only
+    const kc = mapKeyCounts(); // 2026-12-19: the place's records, or those on screen
+    const pc = kc ? kc.counts : null;
     const inPlace = (keys: any[]) => keys.reduce((t: number, k: any) => t + (pc!.get(String(k)) || 0), 0);
-    const gens = keyGenera(state.keyEntries).map((g) => pc ? { ...g, count: inPlace(g.keys) } : g).filter((g) => !pc || g.count > 0);
+    const gens = keyGenera(state.keyEntries).map((g) => pc ? { ...g, count: inPlace(g.keys) } : g).filter((g) => !pc || g.count > 0)
+      .sort((a, b) => (pc ? b.count - a.count : 0));
     const named = gens.filter((g) => g.color !== OTHER_SPECIES_COLOR);
     const rest = gens.filter((g) => g.color === OTHER_SPECIES_COLOR);
     for (const g of named) items.push({ colour: g.color, label: g.genus, italic: true, count: g.count, action: `gen:${g.genus}`, off: g.keys.every((k) => state.hiddenSpecies.has(k)),
       genus: embedMode && hostOpensReports ? g.genus : undefined }); // 2026-12-19: ↗ to the host's genus page
     if (rest.length) items.push({ colour: OTHER_SPECIES_COLOR, label: `${rest.length} other genera`, count: rest.reduce((t, g) => t + g.count, 0) });
-    note = `${pc ? `Records in ${placeFilterPlaces()}. ` : ""}Click a genus to hide or show it.`;
+    note = `${kc ? `${kc.why} ` : ""}Click a genus to hide or show it.`;
   } else if (state.showOccurrences && state.selection && state.keyEntries.length) {
     title = `Dots: ${state.selection.label}`;
     const lettered = state.keyEntries.filter((k) => k.letter);
     const others = state.keyEntries.filter((k) => !k.letter);
     // 2026-12-14: one species: nothing to hide it among, so no toggle; every species links to its page
     const one = state.keyEntries.length === 1;
-    const pc = placeCounts(); // 2026-12-19
+    const kc = mapKeyCounts(); // 2026-12-19: the place's records, or those on screen
+    const pc = kc ? kc.counts : null;
     const cnt = (k: any) => pc ? (pc.get(String(k.key)) || 0) : n(k.count);
-    for (const k of lettered) items.push({ colour: k.color, label: k.name, italic: true, count: cnt(k), letter: k.letter,
+    const shown = (k: any) => !pc || one || cnt(k) > 0 || state.hiddenSpecies.has(k.key);
+    const byCount = (a: any, b: any) => (pc ? cnt(b) - cnt(a) : 0);
+    for (const k of lettered.filter(shown).sort(byCount)) items.push({ colour: k.color, label: k.name, italic: true, count: cnt(k), letter: k.letter,
       action: one ? undefined : `sp:${k.key}`, off: !one && state.hiddenSpecies.has(k.key), page: String(k.key) });
-    if (others.length) items.push({ colour: others[0].color, label: `${others.length} other species`, count: others.reduce((t, k) => t + cnt(k), 0) });
-    note = `${pc ? `Records in ${placeFilterPlaces()}. ` : ""}${one ? "" : "Click a species to hide or show it; ↗ opens its page."}`.trim();
+    const othersShown = others.filter(shown);
+    if (othersShown.length) items.push({ colour: othersShown[0].color, label: `${othersShown.length} other species`, count: othersShown.reduce((t, k) => t + cnt(k), 0) });
+    if (pc && !items.length && lettered.length) items.push({ colour: OTHER_SPECIES_COLOR, label: "None on screen", count: 0 });
+    note = `${kc ? `${kc.why} ` : ""}${one ? "" : "Click a species to hide or show it; ↗ opens its page."}`.trim();
   } else if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
     title = `Dots: by ${dotNoun(dots.mode, false)}${dots.counts && dots.counts.size ? " (records in view)" : ""}`;
     const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
