@@ -116,6 +116,7 @@ import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet }
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
+import { ecoregionLabelPoints } from "./feow.js";
 import { POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
@@ -4546,9 +4547,46 @@ function applyBasinPaint(): void {
   scheduleUrlSync();
 }
 
+/** 2026-12-19: with "Freshwater ecoregions" chosen, each ecoregion among the basins on screen is named at the centre
+ * of its basins in view (recomputed as the map moves); hidden for every other colouring. */
+function syncEcoregionLabels(map: any): void {
+  const on = state.selectedMetric === "env_ecoregion" && !state.spread.on;
+  const empty = { type: "FeatureCollection", features: [] as any[] };
+  if (!on) {
+    const src = map.getSource && map.getSource("feow-labels");
+    if (src) src.setData(empty);
+    return;
+  }
+  const layers = (state.mapLayerIds.basinsFill || []).filter((id: string) => map.getLayer(id));
+  if (!layers.length) return;
+  let feats: any[] = [];
+  try { feats = map.queryRenderedFeatures(undefined, { layers }); } catch (_err) { feats = []; }
+  if (!feats.length) { map.once("idle", () => { if (state.selectedMetric === "env_ecoregion") syncEcoregionLabels(map); }); }
+  const items: { id: number; box: number[] }[] = [];
+  for (const f of feats) {
+    const id = Number(f.properties && f.properties.env_ecoregion);
+    if (!id || !f.geometry) continue;
+    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+    const walk = (c: any) => { if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); } else c.forEach(walk); };
+    walk(f.geometry.coordinates);
+    if (Number.isFinite(w)) items.push({ id, box: [w, s, e, n] });
+  }
+  const data = { type: "FeatureCollection", features: ecoregionLabelPoints(items).map((p) => ({
+    type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: { name: p.name } })) };
+  if (!map.getSource("feow-labels")) map.addSource("feow-labels", { type: "geojson", data });
+  else map.getSource("feow-labels").setData(data);
+  if (!map.getLayer("feow-labels")) {
+    map.addLayer({ id: "feow-labels", type: "symbol", source: "feow-labels",
+      layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 2, 11, 7, 14], "text-font": LETTER_FONT,
+        "text-max-width": 9, "text-padding": 6 },
+      paint: { "text-color": "#1f2937", "text-halo-color": "#ffffff", "text-halo-width": 1.8 } });
+  }
+}
+
 function updateChoropleth(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  syncEcoregionLabels(map); // 2026-12-19
   if (state.selectedMetric !== "sparse_records" || state.spread.on) clearGapLayer();
   else void syncGapLayer();
   applyOutlineStyle();

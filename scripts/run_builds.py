@@ -376,7 +376,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif r.get("switch"):
             print(f"  {r['dataset']:18} {r['inputs']['version']:26} {int(r['records']):>9,} records  download {r['inputs']['download_key']}, then Switch live release (new there)")
         else:
-            print(f"  {r['dataset']:18} {r['inputs']['version']:26} {int(r['records']):>9,} records  download {r['inputs']['download_key']}")
+            on = f"  on base {r['inputs']['base_id']}" if r["inputs"].get("base_id") else "  own basins"  # 2026-12-19
+            print(f"  {r['dataset']:18} {r['inputs']['version']:26} {int(r['records']):>9,} records  download {r['inputs']['download_key']}{on}")
     for did, p in problems:
         print(f"  PROBLEM {did}: {p}")
     if problems:

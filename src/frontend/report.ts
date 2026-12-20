@@ -1,3 +1,4 @@
+import { feowAbout, feowName } from "./feow.ts";
 import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE } from "./establishment.ts";
 import { liftPale } from "./ramps.ts";
 // Stage 10 pure helpers: zoom-adaptive HydroBASINS levels, choropleth metrics and legends,
@@ -146,7 +147,7 @@ export const METRICS: MetricDef[] = [
     source: "Global Human Settlement layer via BasinATLAS v1.0 · CC BY 4.0",
     about: "Share of the sub-basin that is built-up urban area (around 2014)." },
   { id: "env_ecoregion", envKey: "ecoregion", label: "Freshwater ecoregions (FEOW)", unit: "", kind: "bands", ramp: [], group: "Land use", classField: true,
-    bands: { edges: [0], colors: ECOREGION_COLOURS, labels: ["Each colour is one freshwater ecoregion; colours repeat, so click a basin for its name"] },
+    bands: { edges: [0], colors: ECOREGION_COLOURS, labels: ["Each colour is one freshwater ecoregion, named on the map; colours repeat"] },
     source: "Freshwater Ecoregions of the World (Abell et al. 2008) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Regions with distinct freshwater fish faunas. A sub-basin takes the ecoregion covering most of it.",
     expression: () => ["case", ["all", ["has", "env_ecoregion"], [">", ["to-number", ["get", "env_ecoregion"], 0], 0]],
@@ -575,7 +576,8 @@ export function contextValues(manifest: any, scalars: any, classes?: any): any[]
   const swc = envValue(manifest, "soil_water_pc", s.soil_water_pc);
   if (swc !== null) out.push({ key: "soil_water_pc", label: "Soil water, modelled annual mean", display: `${formatNumber(swc)}%` });
   const fec = classes && classes.freshwater_ecoregion_class !== undefined && classes.freshwater_ecoregion_class !== null ? Number(classes.freshwater_ecoregion_class) : NaN;
-  if (Number.isFinite(fec) && fec > 0) out.push({ key: "freshwater_ecoregion", label: "Freshwater ecoregion (FEOW)", display: `no. ${fec}`,
+  if (Number.isFinite(fec) && fec > 0) out.push({ key: "freshwater_ecoregion", label: "Freshwater ecoregion (FEOW)",
+    display: feowName(fec) ? `${feowName(fec)} (${feowAbout(fec)}, no. ${fec})` : `no. ${fec}`,
     url: `https://www.feow.org/ecoregions/details/${encodeURIComponent(String(fec))}` });
   const lit = classes && classes.lithology_class !== undefined && classes.lithology_class !== null ? Number(classes.lithology_class) : NaN;
   if (Number.isFinite(lit) && LITHOLOGY_LABELS[lit]) out.push({ key: "lithology_class", label: "Dominant surface material (GLiM, 30′ grid)", display: LITHOLOGY_LABELS[lit] });
