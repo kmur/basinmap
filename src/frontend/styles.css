@@ -1836,3 +1836,7 @@ body.embed.embed-details:not(.embed-details-min) .place-bar { left: calc(min(340
 .hud-dotkey .mk-pts-src { display: block; color: #64748b; font-size: 0.72rem; }
 .hud-dotkey .mk-pts-error { color: #9a3412; }
 .mk-pts-diamond { display: inline-block; width: 8px; height: 8px; margin: 0 0.2rem; background: #7f377b; transform: rotate(45deg); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #7f377b; flex: none; }
+
+/* 2026-12-19: the share dialog's phpBB setup */
+.phpbb-setup pre { white-space: pre-wrap; word-break: break-all; font-size: 0.72rem; background: #f1f5f9; padding: 0.4rem; border-radius: 4px; user-select: all; }
+.phpbb-setup hr { border: 0; border-top: 1px solid #e2e8f0; margin: 0.5rem 0; }

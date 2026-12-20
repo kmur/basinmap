@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMBED_DEFAULT_HEIGHT, basinMessage, embedCode, embedHeight, embedSnippet, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode } from "../src/frontend/embed.ts";
+import { EMBED_DEFAULT_HEIGHT, basinMessage, embedCode, embedHeight, embedSnippet, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "../src/frontend/embed.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const VIEW = "https://basinmap.org/?dataset=cichlidae&taxon=genus:Oreochromis&v=-155.5,19.6,7";
@@ -196,4 +196,14 @@ test("2026-12-18: the host's offer to show the full map, and the link's label", 
   assert.equal(hostOffersFullMap(null), false);
   assert.deepEqual(openFullLabels(false), ["Open map on basinmap.org ↗", "basinmap.org ↗"]);
   assert.deepEqual(openFullLabels(true), ["Open full map", "Full map"]);
+});
+
+test("phpBB: view and name codes, and BBCodes that keep the frame on basinmap.org", () => {
+  assert.equal(phpbbViewCode("https://basinmap.org/?dataset=killifish&taxon=species:Lucania%20goodei&caption=%5Bx%5D#a"),
+    "[basinmapview]dataset=killifish&taxon=species:Lucania%20goodei&caption=%5Bx%5D&embed=1[/basinmapview]");
+  assert.equal(phpbbNameCode(" Lucania  goodei "), "[basinmap]Lucania goodei[/basinmap]");
+  assert.equal(phpbbNameCode("Aphyosemion sp. Bayanga"), "[basinmap]Aphyosemion sp. Bayanga[/basinmap]");
+  assert.equal(phpbbNameCode("Lucania goodei<script>"), "");
+  for (const b of PHPBB_BBCODES) assert.match(b.html, /<iframe src="https:\/\/basinmap\.org\/\?/);
+  assert.match(PHPBB_BBCODES[0].html, /\{SIMPLETEXT\}/);
 });

@@ -112,7 +112,7 @@ import { breakdownHtml } from "./breakdown.js";
 import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode } from "./embed.js";
+import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
 import { POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
@@ -165,7 +165,7 @@ import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySw
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
-import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
+import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { FEW_RECORDS, RiverGap, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -6566,13 +6566,14 @@ function refreshEmbedCode(): void {
   document.querySelectorAll("[data-platform]").forEach((b: any) => b.setAttribute("aria-pressed", String(b.getAttribute("data-platform") === sharePlatform)));
   if (code && link) {
     if (sharePlatform === "wordpress") code.value = wordpressShortcode(link, shareTitle(), layout, height);
+    else if (sharePlatform === "phpbb") code.value = phpbbViewCode(link); // 2026-12-19
     else if (sharePlatform === "site") code.value = layout === "compact" ? compactEmbedUrl(link) : embedUrl(link);
     else code.value = embedCode(link, shareTitle(), layout, height, doi);
   }
-  if (label) label.textContent = sharePlatform === "wordpress" ? "Shortcode for the basinmap.org plugin"
+  if (label) label.textContent = sharePlatform === "phpbb" ? "BBCode to paste into a post" : sharePlatform === "wordpress" ? "Shortcode for the basinmap.org plugin"
     : sharePlatform === "site" ? "Address to paste into the site builder" : "Code to paste into the page";
   if (help) {
-    help.innerHTML = sharePlatform === "wordpress"
+    help.innerHTML = sharePlatform === "phpbb" ? phpbbHelpHtml() : sharePlatform === "wordpress"
       ? 'Install the <a href="/downloads/basinmap-embed.zip">basinmap.org plugin</a> (Plugins → Add New → Upload), then paste the shortcode, or add the <em>basinmap.org map</em> block and paste the link. Administrators can also paste the HTML code into a Custom HTML block.'
       : sharePlatform === "site"
         ? '<strong>Wix:</strong> Add → Embed code → Embed a site, then paste the address. <strong>Google Sites:</strong> Insert → Embed → By URL, then choose Whole page. <strong>Squarespace:</strong> use the HTML code in a Code block (Business plan or higher).'
@@ -6580,6 +6581,15 @@ function refreshEmbedCode(): void {
   }
   const preview = getEl("share-embed-preview");
   if (preview && link) preview.setAttribute("href", embedUrl(link));
+}
+
+/** 2026-12-19: the phpBB tab's help: a quick name code for the species or genus shown, and the administrator's one-time setup. */
+function phpbbHelpHtml(): string {
+  const sel: any = state.selection;
+  const quick = sel && (sel.kind === "species" || sel.kind === "genus") ? phpbbNameCode(String(sel.label || "")) : "";
+  const defs = PHPBB_BBCODES.map((b) => `<p><strong>BBCode usage:</strong></p><pre>${escapeHtml(b.usage)}</pre><p><strong>HTML replacement:</strong></p><pre>${escapeHtml(b.html)}</pre><p><strong>Help line:</strong> ${escapeHtml(b.help)}</p>`).join("<hr>");
+  return `${quick ? `Quicker, for the ${escapeHtml(sel.kind)} alone: <code>${escapeHtml(quick)}</code>. ` : ""}A board administrator adds two BBCodes once: <em>ACP → Posting → BBCodes → Add a new BBCode</em>, tick <em>Display on posting page</em>. Both keep the map on basinmap.org whatever members type.`
+    + `<details class="phpbb-setup"><summary>BBCodes for the administrator</summary>${defs}</details>`;
 }
 
 function openShareModal(): void {
@@ -7586,7 +7596,7 @@ function bindStage10Controls(): void {
     void copyFrom("share-link", "Link copied.");
   });
   getEl("share-copy-embed")?.addEventListener("click", () => {
-    void copyFrom("share-embed-code", sharePlatform === "wordpress" ? "Shortcode copied: paste it into a WordPress page or post."
+    void copyFrom("share-embed-code", sharePlatform === "phpbb" ? "BBCode copied: paste it into a post (the board needs the basinmap BBCodes once)." : sharePlatform === "wordpress" ? "Shortcode copied: paste it into a WordPress page or post."
       : sharePlatform === "site" ? "Address copied: paste it into your site builder's embed element." : "Embed code copied: paste it into your page's HTML.");
   });
   getEl("share-embed-height")?.addEventListener("change", () => refreshEmbedCode());
@@ -11221,6 +11231,12 @@ async function bootstrap(): Promise<void> {
   }
   // 2026-12-19: a link by name alone (?taxon=Lucania goodei) opens the map with most records of the species the name
   // belongs to (/api/resolve: synonyms, authors and subspecies handled), with its accepted name
+  const byGenus = genusOnlyLink(window.location.search); // 2026-12-19: ?taxon=Aphyosemion
+  if (byGenus) {
+    const p = new URLSearchParams(window.location.search);
+    p.set("taxon", `genus:${byGenus}`);
+    try { window.history.replaceState(null, "", `${window.location.pathname}?${p.toString().replace(/%3A/g, ":")}${window.location.hash}`); } catch (_err) { /* keep */ }
+  }
   const byName = nameOnlyLink(window.location.search);
   if (byName) {
     let found: any = null;

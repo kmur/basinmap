@@ -279,3 +279,11 @@ export function withResolvedName(search: string, datasetId: string, name: string
   p.set("taxon", `species:${name}`);
   return `?${p.toString().replace(/%3A/g, ":").replace(/%2C/g, ",")}`;
 }
+
+/** 2026-12-19: ?taxon=<Genus> (one word, no kind, as [basinmap]Aphyosemion[/basinmap] sends it): the genus, else "". */
+export function genusOnlyLink(search: string): string {
+  const p = new URLSearchParams(search || "");
+  if (p.get("report") || p.get("species")) return "";
+  const raw = String(p.get("taxon") || "").trim();
+  return /^[A-Z][a-z]+(-[a-z]+)?$/.test(raw) ? raw : "";
+}

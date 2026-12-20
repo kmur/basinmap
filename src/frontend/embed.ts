@@ -285,3 +285,36 @@ export function openReportMessage(url: string, kind: "species" | "basin" | "genu
 export function openFullLabels(hostOffers: boolean): [string, string] {
   return hostOffers ? ["Open full map", "Full map"] : ["Open map on basinmap.org ↗", "basinmap.org ↗"];
 }
+
+// --- 2026-12-19: phpBB forums -------------------------------------------------------------------------------------
+// phpBB has no plugin step: a board administrator adds two custom BBCodes once (ACP → Posting → BBCodes), then any
+// member can post a map. [basinmap] takes a species or genus name only ({SIMPLETEXT}: letters, digits, spaces and
+// .,-+_), so it cannot point the frame anywhere but basinmap.org; [basinmapview] takes a copied view (the part after
+// "?"), put after a fixed https://basinmap.org/? so the frame stays on basinmap.org too.
+
+const PHPBB_FRAME = (src: string, title: string) =>
+  `<div style="position:relative;width:100%;max-width:960px;aspect-ratio:16/10;min-height:360px">`
+  + `<iframe src="${src}" title="${title}" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+  + `<div style="font-size:11px">Map: <a href="https://basinmap.org/">basinmap.org</a> · Occurrence data: GBIF.org</div>`;
+
+export const PHPBB_BBCODES = [
+  { usage: "[basinmap]{SIMPLETEXT}[/basinmap]",
+    html: PHPBB_FRAME("https://basinmap.org/?taxon={SIMPLETEXT}&amp;embed=1&amp;controls=layers", "{SIMPLETEXT} (basinmap.org)"),
+    help: "A map of a species or genus: [basinmap]Lucania goodei[/basinmap] or [basinmap]Aphyosemion[/basinmap]" },
+  { usage: "[basinmapview]{TEXT}[/basinmapview]",
+    html: PHPBB_FRAME("https://basinmap.org/?{TEXT}", "basinmap.org map"),
+    help: "A map view copied from basinmap.org (Share view → phpBB)" },
+];
+
+/** The post code for a view: [basinmapview]<query>[/basinmapview] (the embed address after "?", without "#..."). */
+export function phpbbViewCode(viewUrl: string): string {
+  const u = embedUrl(viewUrl).split("#")[0];
+  const q = u.slice(u.indexOf("?") + 1).replace(/\[/g, "%5B").replace(/\]/g, "%5D");
+  return `[basinmapview]${q}[/basinmapview]`;
+}
+
+/** The post code for a species or genus by name, or "" when the name has characters [basinmap] does not take. */
+export function phpbbNameCode(name: string): string {
+  const n = String(name || "").replace(/\s+/g, " ").trim();
+  return n && /^[A-Za-z0-9 .,+_-]{1,80}$/.test(n) ? `[basinmap]${n}[/basinmap]` : "";
+}

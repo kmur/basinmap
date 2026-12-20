@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey, nameOnlyLink, withResolvedName } from "../src/frontend/specieslink.ts";
+import { alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey, nameOnlyLink, withResolvedName, genusOnlyLink } from "../src/frontend/specieslink.ts";
 
 const esc = (s: any) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const index = {
@@ -123,4 +123,11 @@ test("links by name alone", () => {
   assert.equal(nameOnlyLink("?taxon=Lucania"), "");
   assert.equal(withResolvedName("?taxon=Chriopeops%20goodei&embed=1", "default", "Lucania goodei"),
     "?taxon=species:Lucania+goodei&embed=1&dataset=default");
+});
+
+test("a genus by name alone", () => {
+  assert.equal(genusOnlyLink("?taxon=Aphyosemion&embed=1"), "Aphyosemion");
+  assert.equal(genusOnlyLink("?taxon=genus:Aphyosemion"), "");
+  assert.equal(genusOnlyLink("?taxon=aphyosemion"), "");
+  assert.equal(genusOnlyLink("?taxon=Lucania%20goodei"), "");
 });
