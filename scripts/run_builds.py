@@ -179,6 +179,17 @@ def other_queues(own: Sequence[int], target: str = "",
     return pids
 
 
+def rebase_rows(rows: List[Dict[str, Any]], base_id: str) -> List[Dict[str, Any]]:
+    """2026-12-19: the rebuild rows with every map already on a shared base moved to ``base_id``."""
+    out = []
+    for r in rows:
+        inputs = dict(r.get("inputs") or {})
+        if inputs.get("base_id"):
+            inputs["base_id"] = base_id
+        out.append({**r, "inputs": inputs})
+    return out
+
+
 def new_map_rows(ids: List[str], defs: Path = DATASETS, base_id: str = "", version: str = "v0.1.0") -> List[Dict[str, Any]]:
     """Build rows for brand-new maps from their definitions: fresh GBIF download, v0.1.0-<id>, then switch live.
     With ``base_id`` (2026-12-14) each map is built on that shared base: only basins with records.
@@ -322,15 +333,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--skip", default="", help="Comma-separated map ids to leave out")
     ap.add_argument("--dry-run", action="store_true", help="List the builds and stop")
     ap.add_argument("--poll", type=float, default=60, help="Seconds between status checks")
-    ap.add_argument("--base", default="", help="With --new: build the new maps on this shared base (e.g. hb-v1c-ha-v10-1)")
+    ap.add_argument("--base", default="", help="With --new: build the new maps on this shared base (e.g. hb-v1c-ha-v10-1). "
+                    "With --rebuild (2026-12-19): move the maps already on a shared base to this one")
     ap.add_argument("--new-version", default="v0.1.0", help="With --new: version for these builds, e.g. v0.2.0 for a map whose taxa changed (2026-12-18)")
     args = ap.parse_args(argv)
     if not re.fullmatch(r"v\d+\.\d+\.\d+", args.new_version):
         ap.error("--new-version looks like v0.2.0")
     if args.new_version != "v0.1.0" and not args.new:
         ap.error("--new-version goes with --new")
-    if args.base and not args.new:
-        ap.error("--base goes with --new (production builds take the base from the staging release)")
+    if args.base and not (args.new or args.rebuild):
+        ap.error("--base goes with --new or --rebuild (production builds take the base from the staging release)")
     if args.new:
         rows = new_map_rows([x.strip() for x in args.new.split(",") if x.strip()], base_id=args.base, version=args.new_version)
         root = data_root(args.site)
@@ -344,6 +356,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         rows = skip_built(rows, site_versions(args.site), built)
     else:
         rows = order(pp.plan(args.site, args.dataset, [s for s in args.skip.split(",") if s], rebuild=args.rebuild), args.dataset)
+        if args.rebuild and args.base:  # 2026-12-19: maps on a shared base move to the new one; others rebuild as they are
+            rows = rebase_rows(rows, args.base)
         if not args.rebuild:  # production: maps new to basinmap.org also need their switch there
             live = site_versions("https://basinmap.org")
             rows = mark_new_on(drop_already_there(rows, live), set(live))

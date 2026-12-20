@@ -105,6 +105,8 @@ def field_spec() -> Dict[str, Any]:
         "scalars": {k: {"column": c, "unit": u, "scale": s, "source": src} for k, c, u, s, src in SCALAR_FIELDS},
         "classes": {k: {"column": c, "description": d} for k, c, d in CLASS_FIELDS},
         "monthly": {k: {"columns": f"{p}01..{p}12", "unit": u, "scale": s} for k, p, u, s in MONTHLY_FIELDS},
+        # 2026-12-19: which values the basin tiles carry (env_<key>), so the map offers only colourings it can draw
+        "tile_scalars": list(TILE_SCALARS) + list(TILE_CLASSES.values()),
         "scale_note": ("value / scale gives the unit; scale null means the storage factor is not stated in the "
                        "HydroATLAS TechDoc and must be checked in the BasinATLAS Catalog sheet before display"),
         "spatial_note": "s = whole sub-basin, p = at the sub-basin pour point (HydroATLAS TechDoc v1.0, Table 3)",
@@ -243,7 +245,11 @@ def basin_environment(attrs: Dict[str, Any], hybas_id: str) -> Optional[Dict[str
 
 # Scalars carried as vector-tile properties (choropleth metrics). Everything else stays in shards.
 TILE_SCALARS = ("air_temp_c", "precip_mm", "elevation_m", "forest_pc", "lake_pc", "protected_pc", "human_footprint",
-                "slope_deg", "aridity_index", "karst_pc", "inundation_pc")
+                "slope_deg", "aridity_index", "karst_pc", "inundation_pc",
+                # 2026-12-19: colourings a host's older map offered (wetland, modelled groundwater depth)
+                "wetland_pc", "groundwater_cm")
+# 2026-12-19: class fields carried on tiles, as env_<name> (integer class codes)
+TILE_CLASSES = {"lithology_class": "lithology"}
 
 
 # Stage 12b: monthly climate as tile properties on the coarser levels only (measured on v0.8.0: each
@@ -269,6 +275,10 @@ def tile_scalars(attrs: Optional[Dict[str, Any]], hybas_id: str, monthly: bool =
         return {}
     keep = TILE_SCALARS
     out = {f"env_{k}": env["scalars"][k] for k in keep if env["scalars"].get(k) is not None}
+    for key, name in TILE_CLASSES.items():
+        v = (env.get("classes") or {}).get(key)
+        if isinstance(v, (int, float)) and v > 0:
+            out[f"env_{name}"] = int(v)
     if monthly:
         for key, prefix in MONTHLY_TILE_PREFIX.items():
             vals = env["monthly"].get(key) or []

@@ -119,11 +119,14 @@ class TestBasinAtlas(unittest.TestCase):
             self.assertEqual(set(hydroatlas.tile_scalars(data, "7060041240")),
                              {"env_air_temp_c", "env_precip_mm", "env_elevation_m", "env_forest_pc", "env_lake_pc",
                               "env_protected_pc", "env_human_footprint", "env_slope_deg", "env_aridity_index",
-                              "env_karst_pc", "env_inundation_pc"})
+                              "env_karst_pc", "env_inundation_pc", "env_wetland_pc", "env_groundwater_cm",
+                              "env_lithology"})
             self.assertEqual(env["scalars"]["aridity_index"], 0.0)
             self.assertEqual(row["c"]["lithology_class"], 3)
             self.assertIn("groundwater_cm", env["scalars"])
-            self.assertNotIn("env_groundwater_cm", hydroatlas.tile_scalars(data, "7060041240"))
+            self.assertIn("env_groundwater_cm", hydroatlas.tile_scalars(data, "7060041240"))  # 2026-12-19
+            self.assertEqual(hydroatlas.tile_scalars(data, "7060041240")["env_lithology"], data["basins"]["7060041240"]["c"]["lithology_class"])
+            self.assertIn("lithology", data["fields"]["tile_scalars"])
             monthly = hydroatlas.tile_scalars(data, "7060041240", monthly=True)
             self.assertEqual((monthly["env_t01"], monthly["env_t12"]), (11.1, 22.1))  # (100 + m*10 + 1) / 10
             self.assertEqual((monthly["env_p01"], monthly["env_p12"]), (20, 240))

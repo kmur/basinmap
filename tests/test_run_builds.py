@@ -248,3 +248,15 @@ class TestRerunAfterAStop(unittest.TestCase):
         self.assertEqual(rb.run_all(rows, run=run, poll=0, wait=lambda s: None, say=lambda s: None), 0)
         started = [a for a in calls if a[:2] == ["workflow", "run"]]
         self.assertEqual([a[2] for a in started], ["switch-release.yml"], "no second build, only the switch")
+
+
+class RebaseTest(unittest.TestCase):
+    """2026-12-19: --rebuild --base moves maps already on a shared base; others keep building their own basins."""
+
+    def test_rebase(self):
+        rows = [{"dataset": "a", "inputs": {"base_id": "hb-v1c-ha-v10-1", "version": "v1"}},
+                {"dataset": "b", "inputs": {"version": "v2"}}]
+        out = rb.rebase_rows(rows, "hb-v1c-ha-v10-2")
+        self.assertEqual(out[0]["inputs"]["base_id"], "hb-v1c-ha-v10-2")
+        self.assertNotIn("base_id", out[1]["inputs"])
+        self.assertEqual(rows[0]["inputs"]["base_id"], "hb-v1c-ha-v10-1")  # input left alone

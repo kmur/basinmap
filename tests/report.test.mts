@@ -291,3 +291,16 @@ test("2026-12-15: nested outlines: coarser borders where a finer level shows, un
   // one level only: nothing nested
   assert.deepEqual(parentOutlineRanges([lv("06", 6, 0, 10)] as any, { "06": [0, 24] }), {});
 });
+
+test("colourings follow what the basin tiles carry (2026-12-19)", async () => {
+  const { availableMetrics } = await import("../src/frontend/report.ts");
+  const scalars = { air_temp_c: {}, wetland_pc: {}, groundwater_cm: {}, forest_pc: {} };
+  const ids = (m: any) => availableMetrics(m).map((x: any) => x.id);
+  // an older release: no tile list -> wetland, groundwater and lithology stay hidden
+  const old = ids({ environment: { scalars } });
+  assert.ok(old.includes("env_air_temp_c") && old.includes("env_forest_pc"));
+  assert.ok(!old.includes("env_wetland_pc") && !old.includes("env_groundwater_cm") && !old.includes("env_lithology"));
+  // a release on the new base lists them
+  const now = ids({ environment: { scalars, tile_scalars: ["air_temp_c", "forest_pc", "wetland_pc", "groundwater_cm", "lithology"] } });
+  assert.ok(now.includes("env_wetland_pc") && now.includes("env_groundwater_cm") && now.includes("env_lithology"));
+});

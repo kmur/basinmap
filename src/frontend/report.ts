@@ -53,6 +53,8 @@ export interface MetricDef {
   about?: string;
   /** Offered only when the release defines this basin field (manifest.field_definitions). */
   needs?: string;
+  /** 2026-12-19: envKey names a class field (integer codes), not a scalar. */
+  classField?: boolean;
   /** 2026-12-13: a fill expression of its own (bands drawn from several fields), instead of one field. */
   expression?: () => any;
 }
@@ -101,6 +103,23 @@ export const METRICS: MetricDef[] = [
     bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#d0e6f5", "#92c5de", "#4393c3", "#2166ac", "#053061"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
     source: "GIEMS-D15 (1993–2004 satellite inputs) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Largest flooded share of this sub-basin seen in the record (local, not the upstream watershed). Not a calendar of wet months, not current floods, and it does not identify individual pools." },
+  // 2026-12-19: colourings a host's older map offered; on basin tiles from the base built after this date
+  { id: "env_wetland_pc", envKey: "wetland_pc", label: "Wetland extent", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+    bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#d9f0d3", "#a6dba0", "#5aae61", "#1b7837", "#00441b"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
+    source: "Global Lakes and Wetlands Database (GLWD, class group 1) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Share of the sub-basin mapped as wetland around 2004 at 1 km. Small, seasonal or temporary pools are mostly missing." },
+  { id: "env_groundwater_cm", envKey: "groundwater_cm", label: "Groundwater depth (modelled)", unit: "cm", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+    bands: { edges: [0, 100, 200, 500, 1000, 2000, 5000], colors: ["#08519c", "#3182bd", "#6baed6", "#c6dbef", "#f6e8c3", "#dfc27d", "#8c510a"], labels: ["<1 m", "1–<2 m", "2–<5 m", "5–<10 m", "10–<20 m", "20–<50 m", "≥50 m"] },
+    source: "Global groundwater table depth (Fan et al. 2013, modelled) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "Modelled mean depth of the water table below the ground, sub-basin average: an estimate, not a measurement, and not the depth of pools." },
+  { id: "env_lithology", envKey: "lithology", label: "Dominant surface rock (GLiM)", unit: "class", kind: "bands", ramp: [], group: "Terrain, geology & flooding", classField: true,
+    bands: { edges: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      colors: ["#f3e6b3", "#c0392b", "#d4a76a", "#6a3d9a", "#a6761d", "#4393c3", "#f4a582", "#8c8c8c", "#e7298a", "#d6604d", "#c6dbef", "#fdae61", "#9e9ac8", "#fff7bc", "#e0e0e0", "#eef6fb"],
+      labels: ["Unconsolidated sediments", "Basic volcanic rocks", "Siliciclastic sedimentary rocks", "Basic plutonic rocks", "Mixed sedimentary rocks",
+        "Carbonate sedimentary rocks", "Acid volcanic rocks", "Metamorphic rocks", "Acid plutonic rocks", "Intermediate volcanic rocks", "Water bodies",
+        "Pyroclastics", "Intermediate plutonic rocks", "Evaporites", "No data", "Ice and glaciers"] },
+    source: "Global Lithological Map (GLiM, Hartmann & Moosdorf 2012) via BasinATLAS v1.0 · CC BY 4.0",
+    about: "The rock type covering most of the sub-basin, on a coarse 30′ grid. Carbonate rock often means harder, more alkaline water, but this does not measure water chemistry." },
   // 2026-12-13: where this map's GBIF records are thin; from fields every basin tile has
   sparseMetric(),
 ];
@@ -161,10 +180,22 @@ export function metricById(id: string): MetricDef {
 }
 
 /** Metrics this release can show (environment metrics need BasinATLAS values in the tiles). */
+/** The values basin tiles carried before releases listed them (manifest.environment.tile_scalars, 2026-12-19). */
+export const LEGACY_TILE_SCALARS = ["air_temp_c", "precip_mm", "elevation_m", "forest_pc", "lake_pc", "protected_pc", "human_footprint",
+  "slope_deg", "aridity_index", "karst_pc", "inundation_pc"];
+
 export function availableMetrics(manifest: any): MetricDef[] {
-  const hasEnv = Boolean(manifest && manifest.environment && manifest.environment.scalars);
+  const env = manifest && manifest.environment;
+  const hasEnv = Boolean(env && env.scalars);
   const fields = (manifest && manifest.field_definitions) || {};
-  return METRICS.filter((m) => (!m.envKey || (hasEnv && manifest.environment.scalars[m.envKey])) && (!m.needs || m.needs in fields));
+  // 2026-12-19: only colourings the basin tiles can draw: the release's list, else the values every older release had
+  const onTiles: string[] = env && Array.isArray(env.tile_scalars) ? env.tile_scalars : LEGACY_TILE_SCALARS;
+  return METRICS.filter((m) => {
+    if (m.needs && !(m.needs in fields)) return false;
+    if (!m.envKey) return true;
+    if (!hasEnv || !onTiles.includes(m.envKey)) return false;
+    return m.classField ? true : Boolean(env.scalars[m.envKey]);
+  });
 }
 
 /** Colour domain for the values in view: counts from 0 to the maximum, others from the 2nd to 98th percentile. */
