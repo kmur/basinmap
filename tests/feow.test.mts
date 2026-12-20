@@ -16,4 +16,5 @@ test("one label per ecoregion, at the area-weighted centre of its basins in view
   ]);
   assert.equal(pts.length, 1);
   assert.deepEqual([pts[0].name, pts[0].lon, pts[0].lat], ["Ozark Highlands", -92, 37]);
+  assert.equal(pts[0].area, 8);
 });

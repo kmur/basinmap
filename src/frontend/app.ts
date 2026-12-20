@@ -116,7 +116,7 @@ import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet }
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
-import { ecoregionLabelPoints } from "./feow.js";
+import { ecoregionLabelPoints, feowAbout, feowName } from "./feow.js";
 import { POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
@@ -189,6 +189,7 @@ import {
   filterChecklist,
   formatNumber,
   METRICS,
+  ECOREGION_COLOURS,
   envValue,
   habitatIndicators,
   legendStops,
@@ -591,6 +592,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
       <div class="muted-note">
         ${isStandIn(props) ? standInIdHtml(props, lvl) : `${lvl ? `${escapeHtml(levelLabel(lvl.level))} &middot; ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> &middot; Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>`}
       </div>
+      ${ecoregionLineHtml((props as any).env_ecoregion)}
       <div id="huc8-card" class="muted-note huc8-box"></div>
       <div id="springs-card" class="muted-note huc8-box"></div>
       ${isStandIn(props) ? `<p class="muted-note stand-in-note">${escapeHtml(STAND_IN_NOTE)}</p>` : ""}
@@ -4547,6 +4549,17 @@ function applyBasinPaint(): void {
   scheduleUrlSync();
 }
 
+/** 2026-12-20: the basin card's freshwater ecoregion line (from the tiles' env_ecoregion), linked to feow.org. */
+function ecoregionLineHtml(id: unknown): string {
+  const name = feowName(id);
+  if (!name) return "";
+  const url = `https://www.feow.org/ecoregions/details/${encodeURIComponent(String(Number(id)))}`;
+  return `<div class="muted-note huc8-box">Freshwater ecoregion: <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)} ↗</a> <span class="muted">(${escapeHtml(feowAbout(id))})</span></div>`;
+}
+
+/** 2026-12-20: the ecoregions on screen, largest first, for the legend (set by syncEcoregionLabels). */
+let ecoregionsInView: { id: number; name: string }[] = [];
+
 /** 2026-12-19: with "Freshwater ecoregions" chosen, each ecoregion among the basins on screen is named at the centre
  * of its basins in view (recomputed as the map moves); hidden for every other colouring. */
 function syncEcoregionLabels(map: any): void {
@@ -4571,7 +4584,10 @@ function syncEcoregionLabels(map: any): void {
     walk(f.geometry.coordinates);
     if (Number.isFinite(w)) items.push({ id, box: [w, s, e, n] });
   }
-  const data = { type: "FeatureCollection", features: ecoregionLabelPoints(items).map((p) => ({
+  const pts = ecoregionLabelPoints(items);
+  ecoregionsInView = pts.map((p) => ({ id: p.id, name: p.name }));
+  renderEcoregionLegend();
+  const data = { type: "FeatureCollection", features: pts.map((p) => ({
     type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: { name: p.name } })) };
   if (!map.getSource("feow-labels")) map.addSource("feow-labels", { type: "geojson", data });
   else map.getSource("feow-labels").setData(data);
@@ -4581,6 +4597,26 @@ function syncEcoregionLabels(map: any): void {
         "text-max-width": 9, "text-padding": 6 },
       paint: { "text-color": "#1f2937", "text-halo-color": "#ffffff", "text-halo-width": 1.8 } });
   }
+}
+
+function ecoregionLegendHtml(metric: any): string {
+  const colours: string[] = ECOREGION_COLOURS; // the colours the map draws with (report.ts), not the lifted legend copy
+  const shown = ecoregionsInView.slice(0, 10);
+  const more = ecoregionsInView.length - shown.length;
+  const list = shown.length
+    ? `<ul class="legend-bands">${shown.map((e) => `<li><span class="legend-swatch" style="background:${escapeHtml(colours[e.id % colours.length])}"></span><a href="https://www.feow.org/ecoregions/details/${e.id}" target="_blank" rel="noopener noreferrer">${escapeHtml(e.name)}</a></li>`).join("")}${more > 0 ? `<li class="muted">and ${more} more on screen</li>` : ""}</ul>`
+    : `<div class="legend-strip">${colours.map((c) => `<span class="legend-swatch" style="background:${escapeHtml(c)}"></span>`).join("")}</div>`;
+  return `<div class="legend-title">${escapeHtml(metric.label)}${shown.length ? " on screen" : ""}</div>${list}
+    <div class="legend-about">${escapeHtml(metric.about || "")}</div>
+    ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
+}
+
+/** Refresh the legend's ecoregion list in place (labels move with the map; the rest of the legend does not). */
+function renderEcoregionLegend(): void {
+  const el = getEl("hud-legend");
+  const metric = METRICS.find((m) => m.id === "env_ecoregion");
+  if (!el || !metric || state.selectedMetric !== "env_ecoregion" || el.classList.contains("hidden")) return;
+  el.innerHTML = ecoregionLegendHtml(metric);
 }
 
 function updateChoropleth(): void {
@@ -4692,12 +4728,9 @@ function renderChoroplethLegend(): void {
   }
   const stops = legendStops(metric, domain);
   el.classList.remove("hidden");
-  if (metric.id === "env_ecoregion" && metric.bands) { // 2026-12-19: one strip of the repeating colours, not a list
+  if (metric.id === "env_ecoregion" && metric.bands) { // 2026-12-20: the ecoregions on screen, by name and colour
     setTimeout(keepKeyClear, 0);
-    el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}</div>
-      <div class="legend-strip">${metric.bands.colors.map((c) => `<span class="legend-swatch" style="background:${escapeHtml(c)}"></span>`).join("")}</div>
-      <div class="legend-about">${escapeHtml(metric.bands.labels[0])}. ${escapeHtml(metric.about || "")}</div>
-      ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
+    el.innerHTML = ecoregionLegendHtml(metric);
     return;
   }
   if (metric.kind === "bands") {

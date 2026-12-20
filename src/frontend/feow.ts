@@ -450,7 +450,7 @@ export function feowAbout(id: unknown): string {
  * Where to label each ecoregion on screen: for every ecoregion among the basins drawn, the area-weighted centre of
  * those basins' boxes (each feature: {id, box: [w, s, e, n]}). Labels follow what is in view as the map moves.
  */
-export function ecoregionLabelPoints(features: { id: number; box: number[] }[]): { id: number; name: string; lon: number; lat: number }[] {
+export function ecoregionLabelPoints(features: { id: number; box: number[] }[]): { id: number; name: string; lon: number; lat: number; area: number }[] {
   const acc = new Map<number, { w: number; x: number; y: number }>();
   for (const f of features) {
     if (!FEOW[f.id] || !Array.isArray(f.box) || f.box.length !== 4) continue;
@@ -460,5 +460,6 @@ export function ecoregionLabelPoints(features: { id: number; box: number[] }[]):
     a.w += area; a.x += area * (w + e) / 2; a.y += area * (s + n) / 2;
     acc.set(f.id, a);
   }
-  return [...acc.entries()].map(([id, a]) => ({ id, name: FEOW[id][0], lon: a.x / a.w, lat: a.y / a.w }));
+  return [...acc.entries()].map(([id, a]) => ({ id, name: FEOW[id][0], lon: a.x / a.w, lat: a.y / a.w, area: a.w }))
+    .sort((p, q) => q.area - p.area);
 }
