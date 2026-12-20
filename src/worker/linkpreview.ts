@@ -139,7 +139,7 @@ export function applyMeta(html: string, m: PreviewMeta): string {
 const cache = new Map<string, { at: number; value: any }>();
 const TTL_MS = 5 * 60 * 1000;
 
-async function bucketJson(bucket: any, key: string): Promise<any> {
+export async function bucketJson(bucket: any, key: string): Promise<any> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
   let value: any = null;

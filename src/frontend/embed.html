@@ -233,6 +233,10 @@ Jordanella floridae</textarea>
         <li>An example file to copy: <a href="/samples/points-example.json">points-example.json</a> (three made-up points).</li>
       </ul>
 
+      <h2 id="names">Links by species name, and matching your own names</h2>
+      <p>A link can name a species with no map: <code>https://basinmap.org/?taxon=Lucania%20goodei&amp;embed=1</code> opens the map with most records of it, under its accepted name, even when the link uses a synonym or adds the author or a subspecies.</p>
+      <p>To match a list of names yourself (a club catalogue, a show list), ask <code>https://basinmap.org/api/resolve?name=&lt;scientific name&gt;</code>. It answers any site with JSON: the BasinMap species key, the accepted name (Catalogue of Life, as the maps use it), how the name matched (<code>exact</code>, <code>without author</code>, or <code>species level</code> for a subspecies), whether it was the accepted name or a synonym, the maps with records, and ready <code>map_url</code> and <code>embed_url</code> links. <code>status</code> is <code>found</code>, <code>several</code> (a name of more than one species: choose), or <code>not_found</code>. Only species with records on basinmap.org are listed.</p>
+
       <h2 id="oembed">Other platforms (oEmbed)</h2>
       <p>Editors that read <a href="https://oembed.com/">oEmbed</a> can turn a basinmap.org link into a map by themselves. The endpoint is
         <code>https://basinmap.org/api/oembed?url=&lt;map link&gt;</code> (JSON; optional <code>maxwidth</code> and <code>maxheight</code>).</p>

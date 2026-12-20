@@ -255,3 +255,27 @@ export function speciesListLink(path: string, datasetId: string, keys: string[])
   const q = `dataset=${encodeURIComponent(datasetId)}`;
   return keys.length <= 40 ? `${path}?${q}&species=${keys.join(",")}` : `${path}?${q}#species=${keys.join(",")}`;
 }
+
+// --- 2026-12-19: links by name alone (?taxon=Lucania goodei, or ?taxon=species:<name> without dataset=) --------
+
+/** The species name of a link that names a species but no map (or names it with no kind), else "". Two words or more. */
+export function nameOnlyLink(search: string): string {
+  const p = new URLSearchParams(search || "");
+  if (p.get("report") || p.get("species")) return "";
+  const raw = String(p.get("taxon") || "").trim();
+  if (!raw || raw.includes(",")) return "";
+  const i = raw.indexOf(":");
+  const kind = i >= 0 ? raw.slice(0, i) : "";
+  const name = (i >= 0 ? raw.slice(i + 1) : raw).replace(/\s+/g, " ").trim();
+  if (!name.includes(" ") || name.length > 200) return "";
+  if (i >= 0 && (kind !== "species" || p.get("dataset"))) return "";
+  return name;
+}
+
+/** The address with the resolved map and accepted name: dataset=<id> (when given) and taxon=species:<name>. */
+export function withResolvedName(search: string, datasetId: string, name: string): string {
+  const p = new URLSearchParams(search || "");
+  if (datasetId) p.set("dataset", datasetId);
+  p.set("taxon", `species:${name}`);
+  return `?${p.toString().replace(/%3A/g, ":").replace(/%2C/g, ",")}`;
+}

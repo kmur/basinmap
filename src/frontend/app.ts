@@ -165,7 +165,7 @@ import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySw
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
-import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
+import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { FEW_RECORDS, RiverGap, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -11218,6 +11218,19 @@ async function bootstrap(): Promise<void> {
   const fromHash = hashSpeciesSearch(window.location.search, window.location.hash);
   if (fromHash) {
     try { window.history.replaceState(null, "", `${window.location.pathname}${fromHash.search}${fromHash.hash}`); } catch (_err) { /* keep the address */ }
+  }
+  // 2026-12-19: a link by name alone (?taxon=Lucania goodei) opens the map with most records of the species the name
+  // belongs to (/api/resolve: synonyms, authors and subspecies handled), with its accepted name
+  const byName = nameOnlyLink(window.location.search);
+  if (byName) {
+    let found: any = null;
+    try {
+      const r = await fetchJsonWithTimeout(`${window.location.origin}/api/resolve?name=${encodeURIComponent(byName)}`, 5000);
+      found = r && (r.status === "found" || r.status === "several") && Array.isArray(r.matches) ? r.matches.find((m: any) => m && m.accepted_name && m.maps && m.maps.length) : null;
+    } catch (_err) { found = null; }
+    const mapId = found && !new URLSearchParams(window.location.search).get("dataset") ? String(found.maps[0].id) : "";
+    const next = withResolvedName(window.location.search, mapId, found ? String(found.accepted_name) : byName);
+    try { window.history.replaceState(null, "", `${window.location.pathname}${next}${window.location.hash}`); } catch (_err) { /* keep the address */ }
   }
   // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
   let multiSpeciesPlan: MultiSpeciesLinkPlan | null = null;

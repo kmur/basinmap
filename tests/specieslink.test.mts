@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey } from "../src/frontend/specieslink.ts";
+import { alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, speciesLinkKey, nameOnlyLink, withResolvedName } from "../src/frontend/specieslink.ts";
 
 const esc = (s: any) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const index = {
@@ -112,4 +112,15 @@ test("species lists after #, species on other maps, and list links (2026-12-13)"
   assert.deepEqual(r.none, ["x"]);
   assert.equal(S.speciesListLink("/", "cichlidae", ["b", "c"]), "/?dataset=cichlidae&species=b,c");
   assert.match(S.speciesListLink("/", "cichlidae", Array.from({ length: 41 }, (_, i) => `k${i}`)), /^\/\?dataset=cichlidae#species=k0,/);
+});
+
+test("links by name alone", () => {
+  assert.equal(nameOnlyLink("?taxon=Lucania%20goodei&embed=1"), "Lucania goodei");
+  assert.equal(nameOnlyLink("?taxon=species:Lucania%20goodei"), "Lucania goodei");
+  assert.equal(nameOnlyLink("?dataset=default&taxon=species:Lucania%20goodei"), "");
+  assert.equal(nameOnlyLink("?dataset=default&taxon=Lucania%20goodei"), "Lucania goodei"); // no kind: still tidied
+  assert.equal(nameOnlyLink("?taxon=genus:Lucania"), "");
+  assert.equal(nameOnlyLink("?taxon=Lucania"), "");
+  assert.equal(withResolvedName("?taxon=Chriopeops%20goodei&embed=1", "default", "Lucania goodei"),
+    "?taxon=species:Lucania+goodei&embed=1&dataset=default");
 });

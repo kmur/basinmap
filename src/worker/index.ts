@@ -11,6 +11,7 @@
 import { homeWithPreview } from "./linkpreview.ts";
 import { STORY_PATH, storyPage } from "./storylink.ts";
 import { oembedResponse } from "./oembed.ts";
+import { resolveResponse } from "./resolve.ts";
 import { generalise, sensitiveReason, sensitiveSpeciesNames } from "./sensitive.ts";
 import type { AuthContext, AuthEnv, UserRow } from "./auth.ts";
 import {
@@ -1021,6 +1022,9 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
       );
     }
 
+    if (pathname === "/api/resolve" && (request.method === "GET" || request.method === "HEAD")) {
+      return resolveResponse(url, env); // 2026-12-19: a scientific name -> the BasinMap species (CORS *)
+    }
     if (pathname === "/api/oembed" && (request.method === "GET" || request.method === "HEAD")) {
       return oembedResponse(url.searchParams, url.hostname); // 2026-12-11
     }
