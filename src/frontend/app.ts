@@ -122,7 +122,7 @@ import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, c
 import { ecoregionLabelPoints, feowAbout, feowName } from "./feow.js";
 import { LAYER_HINTS, pickerHtml, swatchCss } from "./layerpicker.js";
 import type { PickerGroup } from "./layerpicker.js";
-import { POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointsFileHost } from "./embed-overlay.js";
+import { HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
 import type { DotGroup } from "./dotcolor.js";
@@ -2156,6 +2156,7 @@ async function ensureSpringLayers(): Promise<boolean> {
       layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "text-offset": [0, 1.1], "text-anchor": "top", "text-max-width": 9 },
       paint: { "text-color": "#7c2d12", "text-halo-color": "#ffffff", "text-halo-width": 1.4 } });
     map.on("click", "springs-dot", (e: any) => {
+      if (onHostPoint(map, e)) return; // 2026-12-21: the host's marker takes the click
       const f = e.features && e.features[0];
       const lib = (window as any).maplibregl;
       const row = f && doc.springs[Number(f.properties.i)];
@@ -2204,6 +2205,7 @@ function ensureRiverLayers(): boolean {
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": RIVER_BLUE, "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.55, 8, 0.8], "line-width": RIVER_WIDTH } }, before);
     map.on("click", "rivers-line", (e: any) => {
+      if (onHostPoint(map, e)) return; // 2026-12-21: the host's marker takes the click
       const f = e.features && e.features[0];
       const lib = (window as any).maplibregl;
       if (!f || !lib) return;
@@ -2261,6 +2263,7 @@ function ensureLakeLayers(): boolean {
     map.addLayer({ id: "lakes-line", type: "line", source: "lakes", "source-layer": "lakes",
       paint: { "line-color": "#1e40af", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.3, 10, 1], "line-opacity": 0.7 } }, before);
     map.on("click", "lakes-fill", (e: any) => {
+      if (onHostPoint(map, e)) return; // 2026-12-21: the host's marker takes the click
       const f = e.features && e.features[0];
       const lib = (window as any).maplibregl;
       if (!f || !lib) return;
@@ -3542,6 +3545,7 @@ async function setOverlay(id: string, on: boolean): Promise<void> {
                "circle-stroke-color": colour, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 1.8, 13, 2.6] } }, before);
     ov.layers.push(`${sid}-bins`, `${sid}-records`);
     map.on("click", `${sid}-records`, (e: any) => {
+      if (onHostPoint(map, e)) return; // 2026-12-21: the host's marker takes the click
       const f = e.features && e.features[0];
       const lib = (window as any).maplibregl;
       if (!f || !lib) return;
@@ -6543,6 +6547,8 @@ async function startPointsFile(): Promise<void> {
   Object.assign(pointsFile, { status: "ready", count: parsed.count, skipped: parsed.skipped, capped: parsed.capped });
   pointsLayer = createPointLayer(POINTS_LAYER, () => state.usingMapLibre ? state.mapInstance : null, pointsRecordBounds, hostLocalityColour, {
     attribution: `Points: ${escapeHtml(host)}`,
+    labelFont: LETTER_FONT,
+    grace: dotGrace,
     click: (props, lngLat) => {
       const lib = (window as any).maplibregl;
       if (!props || !props.name || !state.mapInstance || !lib) return;
@@ -6706,7 +6712,8 @@ function setupEmbed(): void {
   setupEmbedHudFold(); // 2026-12-20: one legend card, foldable to a pill
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
   if (overlayParent) refreshHostOverlayColours = bindHostOverlay(overlayParent,
-    () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds, hostLocalityColour);
+    () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds, hostLocalityColour,
+    { labelFont: LETTER_FONT, grace: dotGrace }); // 2026-12-21: letter labels; the click grace the dots use
   const viewport = document.querySelector(".map-viewport");
   if (viewport && !getEl("embed-bar")) {
     const bar = document.createElement("div");
@@ -8732,7 +8739,9 @@ function initMapLibreIfAvailable(): boolean {
     map.on("click", (e: any) => {
       if ((figureMapClick(e) || handleMapClickForContrib(e)) && e.originalEvent) e.originalEvent.bmConsumed = true;
     });
-    const consumed = (e: any) => Boolean(e.originalEvent && e.originalEvent.bmConsumed);
+    // 2026-12-21: a click on a host's or a points file's marker belongs to that marker (the host gets
+    // basinmap:overlayClick): no basin, record or dot opens under it, whichever listener runs first.
+    const consumed = (e: any) => Boolean(e.originalEvent && e.originalEvent.bmConsumed) || onHostPoint(map, e);
 
     Object.keys(state.levelLayers).forEach((levelKey) => {
       state.levelLayers[levelKey].fill.forEach((layerId: string) => {
@@ -9556,9 +9565,23 @@ let dotPopup: any = null;
 
 /** The box searched for dots around a click: a few pixels each way, more on touch screens. */
 function dotBox(pt: any): any {
-  let grace = DOT_GRACE_MOUSE;
-  try { if (window.matchMedia("(pointer: coarse)").matches) grace = DOT_GRACE_TOUCH; } catch (_err) { /* old browsers */ }
+  const grace = dotGrace();
   return [[pt.x - grace, pt.y - grace], [pt.x + grace, pt.y + grace]];
+}
+
+/** Pixels around a dot or marker that still count as a click on it: more on touch screens. */
+function dotGrace(): number {
+  try { if (window.matchMedia("(pointer: coarse)").matches) return DOT_GRACE_TOUCH; } catch (_err) { /* old browsers */ }
+  return DOT_GRACE_MOUSE;
+}
+
+/** 2026-12-21: is this click on a visible host marker or points-file marker? Worked out once per click. */
+function onHostPoint(map: any, e: any): boolean {
+  const ev = e && e.originalEvent;
+  if (ev && typeof ev.bmHostPoint === "boolean") return ev.bmHostPoint;
+  const hit = Boolean(e && e.point && [HOST_LAYER, POINTS_LAYER].some((id) => pointLayerHit(map, id, e.point, dotGrace())));
+  if (ev) ev.bmHostPoint = hit;
+  return hit;
 }
 
 /** 2026-12-14: a record its publisher states as introduced (feature property establishmentMeans). */
@@ -12114,6 +12137,7 @@ async function bootstrap(): Promise<void> {
     const m: any = state.manifest;
     postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, dataset: state.dataset ? state.dataset.id : "default",
       release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
+      ...(overlayParent && state.usingMapLibre ? { overlay: OVERLAY_CAPABILITIES } : {}), // 2026-12-21: styles, selection, click precedence
       hostTaxonMatched, doi: m && m.provenance ? m.provenance.gbif_doi : "" });
     monitorInitialEmbedMap();
   }

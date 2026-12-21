@@ -131,7 +131,7 @@ test("a fit waits until the frame has a size (a map in a hidden tab)", async () 
   const map = {
     getContainer: () => box, isStyleLoaded: () => true,
     getSource: () => (data ? { setData(v: any) { data = v; } } : null), addSource(_: string, n: any) { data = n.data; },
-    hasImage: () => true, addImage() {}, getLayer: () => true, addLayer() {}, setLayoutProperty() {}, on() {},
+    hasImage: () => true, addImage() {}, getLayer: () => true, addLayer() {}, setLayoutProperty() {}, setFilter() {}, on() {},
     once(ev: string, cb: () => void) { if (ev === "resize") onResize = cb; }, fitBounds() { fits += 1; },
   };
   try {
@@ -143,4 +143,237 @@ test("a fit waits until the frame has a size (a map in a hidden tab)", async () 
     onResize();
     assert.equal(fits, 1);
   } finally { delete globals.ImageData; }
+});
+
+
+// --- 2026-12-21: host point styles, a host-selected point, and markers taking the click from the basins -------------
+
+import { HOST_LAYER, OVERLAY_CAPABILITIES, POINT_SHAPES, labelColourFor, parsePointStyle, parseSelectPoint, pointLayerHit, styledMarker } from "../src/frontend/embed-overlay.ts";
+
+class SizedImageData { width: number; height: number; data: Uint8ClampedArray;
+  constructor(w: number, h: number) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } }
+
+function styledMessage(features: any[], extra: any = {}) {
+  return { type: "basinmap:setOverlay", version: 1, visible: true, fit: false, ...extra, points: { type: "FeatureCollection", features } };
+}
+const pt = (id: string, x: number, y: number, properties: any = {}) => ({ type: "Feature", id, geometry: { type: "Point", coordinates: [x, y] }, properties });
+
+/** A small stand-in for a MapLibre map: layers, sources, images, filters, visibility, click listeners and a 1:1 projection. */
+function fakeMap() {
+  const layers = new Map<string, any>();
+  const images = new Map<string, any>();
+  const listeners: Record<string, Function[]> = {};
+  let data: any = null;
+  const m: any = {
+    layers, images, listeners, filters: new Map<string, any>(), visibility: new Map<string, string>(), fits: 0,
+    get data() { return data; },
+    isStyleLoaded: () => true,
+    getSource: () => (data ? { setData(v: any) { data = v; } } : null),
+    addSource(_: string, n: any) { data = n.data; },
+    hasImage: (id: string) => images.has(id),
+    addImage(id: string, img: any, opts: any) { images.set(id, { img, opts }); },
+    getLayer: (id: string) => layers.get(id),
+    addLayer(l: any) { layers.set(l.id, l); },
+    setLayoutProperty(id: string, k: string, v: any) { if (k === "visibility") m.visibility.set(id, v); },
+    getLayoutProperty: (id: string, k: string) => (k === "visibility" ? m.visibility.get(id) : undefined),
+    setFilter(id: string, f: any) { m.filters.set(id, f); },
+    on(ev: string, a: any, b?: any) { (listeners[ev] ||= []).push(typeof a === "function" ? a : b); },
+    once() {}, fitBounds() { m.fits += 1; },
+    project: (c: number[]) => ({ x: c[0], y: c[1] }),
+    queryRenderedFeatures(box: number[][], opts: any) {
+      if (!opts.layers.every((id: string) => layers.has(id)) || !data) return [];
+      return data.features.filter((f: any) => {
+        const [x, y] = f.geometry.coordinates;
+        return x >= box[0][0] && x <= box[1][0] && y >= box[0][1] && y <= box[1][1];
+      });
+    },
+    click(x: number, y: number) { for (const fn of listeners.click || []) fn({ point: { x, y }, lngLat: { lng: x, lat: y }, originalEvent: {} }); },
+  };
+  return m;
+}
+
+function withHost(run: (send: (data: any, opts?: any) => void, map: any, sent: any[], refresh: () => void) => void, colour: string | null = null) {
+  const globals = globalThis as any;
+  let listen: (event: any) => void = () => {};
+  const sent: any[] = [];
+  const parent = { postMessage(message: any, origin: string) { sent.push({ message, origin }); } };
+  globals.window = { parent, addEventListener(_: string, cb: typeof listen) { listen = cb; } };
+  globals.ImageData = SizedImageData;
+  const map = fakeMap();
+  const origin = "https://club.example";
+  try {
+    const refresh = bindHostOverlay(origin, () => map, () => null, () => colour);
+    run((data, opts = {}) => listen({ origin: opts.origin ?? origin, source: opts.source ?? parent, data }), map, sent, refresh);
+  } finally { delete globals.window; delete globals.ImageData; }
+}
+
+test("old payloads parse exactly as before: no style, diamond icons", () => {
+  const parsed = parseHostOverlay(styledMessage([pt("a", 10, 20, { taxa: [{ key: "A12" }] })]));
+  assert.deepEqual(parsed.points.features[0].properties, { point_id: "a", taxa: [{ key: "A12", name: "" }] });
+  withHost((send, map) => {
+    send(styledMessage([pt("a", 10, 20)]));
+    assert.match(map.data.features[0].properties.icon, /^embed-host-diamond#7f377b$/);
+    assert.equal(map.data.features[0].properties.label, undefined);
+  });
+});
+
+test("each style field is checked on its own; a bad field is dropped, the point kept", () => {
+  assert.deepEqual(parsePointStyle({ color: "#1A2b3C", shape: "triangle", label: " K " }), { color: "#1a2b3c", shape: "triangle", label: "K" });
+  assert.deepEqual(parsePointStyle({ color: "red", shape: "triangle", label: "AB" }), { shape: "triangle", label: "AB" });
+  assert.deepEqual(parsePointStyle({ color: "#12345", shape: "hexagon", label: "ABC" }), {});
+  assert.deepEqual(parsePointStyle({ color: "#123456", label: "<b>" }), { color: "#123456" });
+  assert.deepEqual(parsePointStyle({ label: "Ä1" }), { label: "Ä1" });
+  assert.deepEqual(parsePointStyle("#123456"), {});
+  assert.deepEqual(parsePointStyle(null), {});
+  const parsed = parseHostOverlay(styledMessage([pt("a", 1, 2, { style: { color: "url(x)", shape: "circle" } })]));
+  assert.equal(parsed.points.features.length, 1);
+  assert.deepEqual(parsed.points.features[0].properties.style, { shape: "circle" });
+});
+
+test("the host's colour wins over the taxon colour; without one the taxon colour or purple stays", () => {
+  withHost((send, map) => {
+    send(styledMessage([
+      pt("a", 10, 20, { taxa: [{ key: "A12" }], style: { color: "#0284c7", shape: "circle", label: "A" } }),
+      pt("b", 11, 21, { taxa: [{ key: "A12" }], style: { shape: "square", label: "B" } }),
+      pt("c", 12, 22, { taxa: [{ key: "A12" }] }),
+    ]));
+    const [a, b, c] = map.data.features.map((f: any) => f.properties);
+    assert.equal(a.icon, "embed-host-circle-#0284c7");
+    assert.equal(b.icon, "embed-host-square-#d97706"); // taxon colour, host's shape
+    assert.equal(c.icon, "embed-host-diamond#d97706"); // unstyled: as before
+    assert.equal(a.label, "A");
+    assert.equal(a.label_color, "#ffffff"); // dark-ish blue: white letters
+    assert.equal(map.images.get("embed-host-circle-#0284c7").opts.pixelRatio, 2);
+  }, "#d97706");
+});
+
+test("letters are dark on light markers and white on dark ones", () => {
+  assert.equal(labelColourFor("#ffffff"), "#111827");
+  assert.equal(labelColourFor("#facc15"), "#111827");
+  assert.equal(labelColourFor("#1e3a8a"), "#ffffff");
+  assert.equal(labelColourFor("#7f377b"), "#ffffff");
+});
+
+test("every shape draws a filled marker with a see-through corner", () => {
+  (globalThis as any).ImageData = SizedImageData;
+  try {
+    for (const shape of POINT_SHAPES) {
+      const img: any = styledMarker(shape, "#0284c7");
+      const w = img.width;
+      const at = (x: number, y: number) => img.data.slice((y * w + x) * 4, (y * w + x) * 4 + 4);
+      const c = Math.floor(w / 2);
+      assert.equal(at(0, 0)[3], 0, `${shape}: corner`);
+      assert.equal(at(c, c + 1)[3], 255, `${shape}: centre`);
+      assert.deepEqual([...at(c, c + 1)].slice(0, 3), [2, 132, 199], `${shape}: fill colour`);
+    }
+  } finally { delete (globalThis as any).ImageData; }
+});
+
+test("icons stay bounded at the 500-point limit", () => {
+  withHost((send, map) => {
+    const colours = ["#111111", "#222222", "#333333"];
+    send(styledMessage(Array.from({ length: 500 }, (_, i) => pt(`p${i}`, i % 50, Math.floor(i / 50),
+      { style: { color: colours[i % 3], shape: POINT_SHAPES[i % POINT_SHAPES.length], label: String(i % 10) } }))));
+    assert.equal(map.data.features.length, 500);
+    assert.ok(map.images.size <= colours.length * POINT_SHAPES.length);
+  });
+  assert.equal(parseHostOverlay(styledMessage(Array.from({ length: 501 }, (_, i) => pt(`p${i}`, 0, 0)))), null);
+});
+
+test("selection: highlighted without moving the map, kept through refreshes, cleared when its point goes", () => {
+  withHost((send, map, sent, refresh) => {
+    send({ type: "basinmap:selectOverlayPoint", version: 1, id: "b" }); // before any points: applied when they come
+    send(styledMessage([pt("a", 10, 20), pt("b", 30, 40)], { fit: true }));
+    const fitsAfterLoad = map.fits;
+    const ring = `${HOST_LAYER}-sel-inner`;
+    assert.deepEqual(map.filters.get(ring), ["==", ["get", "point_id"], "b"]);
+    assert.equal(map.visibility.get(ring), "visible");
+    send({ type: "basinmap:selectOverlayPoint", version: 1, id: "a" });
+    assert.deepEqual(map.filters.get(ring), ["==", ["get", "point_id"], "a"]);
+    assert.equal(map.fits, fitsAfterLoad, "no fit or move on selection");
+    send({ type: "basinmap:selectOverlayPoint", version: 1, id: "zzz" }); // not shown: ignored
+    assert.deepEqual(map.filters.get(ring), ["==", ["get", "point_id"], "a"]);
+    send(styledMessage([pt("a", 10, 20, { style: { color: "#112233" } }), pt("c", 1, 1)])); // refresh still has a
+    assert.deepEqual(map.filters.get(ring), ["==", ["get", "point_id"], "a"]);
+    for (const fn of map.listeners["style.load"]) fn(); // a basemap change: the rings come back with the selection
+    assert.deepEqual(map.filters.get(ring), ["==", ["get", "point_id"], "a"]);
+    refresh();
+    send(styledMessage([pt("c", 1, 1)])); // filtered out: cleared
+    assert.deepEqual(map.filters.get(ring), ["==", ["get", "point_id"], ""]);
+    assert.equal(map.visibility.get(ring), "none");
+    send(styledMessage([pt("a", 10, 20)]));
+    assert.equal(map.visibility.get(ring), "none", "a cleared selection does not come back by itself");
+    send({ type: "basinmap:selectOverlayPoint", version: 1, id: "a" });
+    send({ type: "basinmap:selectOverlayPoint", version: 1, id: null });
+    assert.equal(map.visibility.get(ring), "none");
+  });
+});
+
+test("a selection made while tiles still load is applied at once", () => {
+  withHost((send, map) => {
+    send(styledMessage([pt("a", 10, 20)]));
+    map.isStyleLoaded = () => false; // MapLibre says so while tiles load
+    send({ type: "basinmap:selectOverlayPoint", version: 1, id: "a" });
+    assert.deepEqual(map.filters.get(`${HOST_LAYER}-sel-inner`), ["==", ["get", "point_id"], "a"]);
+    assert.equal(map.visibility.get(`${HOST_LAYER}-sel-inner`), "visible");
+  });
+});
+
+test("select messages: version 1, a valid id or null", () => {
+  assert.deepEqual(parseSelectPoint({ type: "basinmap:selectOverlayPoint", version: 1, id: "k-12_a" }), { id: "k-12_a" });
+  assert.deepEqual(parseSelectPoint({ type: "basinmap:selectOverlayPoint", version: 1, id: null }), { id: null });
+  for (const bad of [{ type: "basinmap:selectOverlayPoint", version: 2, id: "a" }, { type: "basinmap:selectOverlayPoint", version: 1, id: "a b" },
+    { type: "basinmap:selectOverlayPoint", version: 1 }, { type: "basinmap:selectOverlayPoint", version: 1, id: 5 }, null]) {
+    assert.equal(parseSelectPoint(bad), null);
+  }
+});
+
+test("commands from another origin or window are ignored", () => {
+  withHost((send, map) => {
+    send(styledMessage([pt("a", 10, 20)]), { origin: "https://evil.example" });
+    send(styledMessage([pt("a", 10, 20)]), { source: {} });
+    assert.equal(map.data, null);
+    send(styledMessage([pt("a", 10, 20)]));
+    send({ type: "basinmap:selectOverlayPoint", version: 1, id: "a" }, { origin: "https://evil.example" });
+    assert.notEqual(map.visibility.get(`${HOST_LAYER}-sel-inner`), "visible");
+  });
+});
+
+test("a click on a marker sends one overlayClick with its id; hidden markers and misses send none", () => {
+  withHost((send, map, sent) => {
+    send(styledMessage([pt("a", 10, 10), pt("b", 60, 60)]));
+    const clicks = () => sent.filter((s) => s.message.type === "basinmap:overlayClick");
+    map.click(13, 8);
+    assert.deepEqual(clicks().map((s) => s.message), [{ type: "basinmap:overlayClick", version: 1, id: "a" }]);
+    assert.equal(clicks()[0].origin, "https://club.example");
+    map.click(35, 35); // off the markers
+    assert.equal(clicks().length, 1);
+    send(styledMessage([pt("a", 10, 10), pt("b", 60, 60)], { visible: false }));
+    map.click(60, 60);
+    assert.equal(clicks().length, 1);
+    assert.equal(pointLayerHit(map, HOST_LAYER, { x: 60, y: 60 }, 6), null, "a hidden overlay never takes a basin click");
+  });
+});
+
+test("the basin handlers' test: a marker under the click wins; coincident points give one stable id", () => {
+  withHost((send, map, sent) => {
+    send(styledMessage([pt("first", 50, 50), pt("second", 50, 50), pt("near", 58, 50)]));
+    const hit = pointLayerHit(map, HOST_LAYER, { x: 51, y: 50 }, 6);
+    assert.equal(hit.properties.point_id, "first");
+    assert.equal(pointLayerHit(map, HOST_LAYER, { x: 51, y: 50 }, 6).properties.point_id, "first", "the same each time");
+    assert.equal(pointLayerHit(map, HOST_LAYER, { x: 57, y: 50 }, 6).properties.point_id, "near", "the nearest");
+    assert.equal(pointLayerHit(map, HOST_LAYER, { x: 90, y: 90 }, 6), null, "away from the markers: the basin's click");
+    map.click(50, 50);
+    assert.equal(sent.filter((s) => s.message.type === "basinmap:overlayClick").length, 1);
+  });
+});
+
+test("overlayReady announces what the map supports; older hosts can ignore it", () => {
+  withHost((send, map, sent) => {
+    send(styledMessage([pt("a", 10, 20)]));
+    const ready = sent.find((s) => s.message.type === "basinmap:overlayReady").message;
+    assert.equal(ready.count, 1);
+    assert.deepEqual(ready.overlay, OVERLAY_CAPABILITIES);
+    assert.deepEqual(OVERLAY_CAPABILITIES.style.shapes, ["circle", "square", "diamond", "triangle", "triangle-down", "star"]);
+  });
 });

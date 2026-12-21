@@ -270,6 +270,46 @@ window.addEventListener("message", (e) =&gt; {
 // Fly to Lake Malawi
 frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.2, zoom: 7 }, "https://basinmap.org");</pre>
 
+      <h2 id="host-points">A page's own points: <code>overlayParent</code></h2>
+      <p>A page can draw up to 500 points of its own on the map, style them, mark one as selected and hear when a visitor clicks one. Add <code>overlayParent=</code> with the page's exact origin (<code>https://</code> only, no path) to the frame's address, for example <code>https://basinmap.org/?dataset=killifish&amp;embed=1&amp;overlayParent=https%3A%2F%2Fexample.org</code>. The map then accepts these messages only from the window that holds the frame and only from that origin, and sends its answers only to that origin. Points stay in the visitor's browser: they are not stored or sent anywhere else. Send public coordinates, opaque IDs and display fields only; the map needs no names, localities, collectors or notes.</p>
+      <h3>Points: <code>basinmap:setOverlay</code></h3>
+      <p>Each message replaces the points shown. <code>visible</code> shows or hides them; <code>fit: true</code> fits the map to them (and to the records of the taxon shown) once. Each point is a GeoJSON <code>Feature</code> with a <code>Point</code> geometry (longitude −180 to 180, latitude −85 to 85) and a unique <code>id</code> of 1–48 letters, digits, <code>_</code> or <code>-</code>; one bad point, a repeated ID or more than 500 points and the whole message is ignored. Optional <code>properties.taxa</code> (up to 16 of <code>{key, name}</code>) colours an unstyled diamond with the dot key's colour when all its taxa share one; otherwise the diamond is purple.</p>
+      <p><strong>Styles</strong> (2026-12): optional <code>properties.style</code> with any of:</p>
+      <ul>
+        <li><code>color</code>: <code>#rrggbb</code> (six hex digits). It takes precedence over the taxon colour for that point.</li>
+        <li><code>shape</code>: <code>circle</code>, <code>square</code>, <code>diamond</code>, <code>triangle</code>, <code>triangle-down</code> or <code>star</code> (default <code>diamond</code>).</li>
+        <li><code>label</code>: one or two letters or digits, drawn on the marker in dark or white, whichever reads better on its colour.</li>
+      </ul>
+      <p>Each field is checked on its own: an invalid one is ignored and the point is drawn without it. A point with no valid style field looks as before. Styled markers are 22 px; the overlay stays at 500 points.</p>
+      <h3>Selection: <code>basinmap:selectOverlayPoint</code></h3>
+      <p><code>{type: "basinmap:selectOverlayPoint", version: 1, id: "k-2"}</code> rings that point (a dark outer ring and a yellow inner ring) without moving the map, fitting or changing its colour. <code>id: null</code> clears it. An ID not among the points shown is ignored; a selection sent before the first points is applied when they arrive. The ring stays while later <code>setOverlay</code> messages still contain that ID, and after a change of background map; it is cleared when a message no longer contains it, and hidden while the points are hidden.</p>
+      <h3>Messages back</h3>
+      <ul>
+        <li><code>basinmap:ready</code> gains <code>hostOverlay: true</code> and <code>overlay</code> (below) when the frame was opened with <code>overlayParent</code> and the map can draw points.</li>
+        <li><code>basinmap:overlayReady</code> after each <code>setOverlay</code> is drawn: <code>{type, version: 1, count, overlay}</code>.</li>
+        <li><code>basinmap:overlayClick</code> when a visitor clicks or taps a visible point: <code>{type, version: 1, id}</code>, once per click. A click on (or within a few pixels of) a point belongs to the point: the basin, record or river under it does not open and no <code>basinmap:basin</code> is sent. Where points share a spot, the click returns one of them (the same one each time). Clicks away from the points, and all clicks while the points are hidden, work as usual.</li>
+      </ul>
+      <h3>Checking support</h3>
+      <p>Maps with styles, selection and click precedence send <code>overlay: {version: 2, style: {color: "#rrggbb", shapes: ["circle", "square", "diamond", "triangle", "triangle-down", "star"], labelMax: 2}, select: true, clickPrecedence: true}</code> in <code>basinmap:ready</code> and <code>basinmap:overlayReady</code>. Without it (an older map) send the same points: styles are ignored there and the points draw as diamonds; do not rely on selection.</p>
+      <pre>// Two styled points, then select one, then clear the selection
+frame.contentWindow.postMessage({
+  type: "basinmap:setOverlay", version: 1, visible: true, fit: true,
+  points: { type: "FeatureCollection", features: [
+    { type: "Feature", id: "loc-101", geometry: { type: "Point", coordinates: [9.45, 0.39] },
+      properties: { style: { color: "#d62728", shape: "circle", label: "A" } } },
+    { type: "Feature", id: "loc-102", geometry: { type: "Point", coordinates: [10.12, -0.71] },
+      properties: { style: { color: "#1f77b4", shape: "triangle", label: "B2" } } }
+  ] }
+}, "https://basinmap.org");
+frame.contentWindow.postMessage({ type: "basinmap:selectOverlayPoint", version: 1, id: "loc-102" }, "https://basinmap.org");
+frame.contentWindow.postMessage({ type: "basinmap:selectOverlayPoint", version: 1, id: null }, "https://basinmap.org");
+
+window.addEventListener("message", (e) =&gt; {
+  if (e.origin !== "https://basinmap.org" || e.source !== frame.contentWindow || !e.data) return;
+  if (e.data.type === "basinmap:ready") styled = Boolean(e.data.overlay &amp;&amp; e.data.overlay.version &gt;= 2);
+  if (e.data.type === "basinmap:overlayClick") showDetails(e.data.id);
+});</pre>
+
       <h2 id="newsletters">Print and PDF newsletters</h2>
       <p>A printed or PDF newsletter cannot hold a live map, but it can hold a picture of one. On basinmap.org, set up the view, then press <strong>Export map</strong> above the map: choose PNG for a picture or PDF for a page, and a paper size. The export carries the key to the dots, a scale, the GBIF download DOI and the data credits, which must stay with the picture. Add the view's link (from <strong>Share view</strong>) under it so readers can open the live map; the PDF export can add a QR code for that.</p>
 

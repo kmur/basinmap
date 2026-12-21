@@ -1,8 +1,92 @@
 /** Transient point overlays supplied by the page hosting an embed. */
 const SOURCE = "embed-host-points";
-const LAYER = SOURCE;
+export const HOST_LAYER = SOURCE;
 const ICON = "embed-host-diamond";
 const UNMATCHED = "#7f377b";
+
+// 2026-12-21: host point styles (colour, shape, a short letter label) and a host-selected point. Documented in
+// embed.html#host-points; announced to the host in basinmap:ready and basinmap:overlayReady as `overlay`.
+export const POINT_SHAPES = ["circle", "square", "diamond", "triangle", "triangle-down", "star"] as const;
+export type PointShape = typeof POINT_SHAPES[number];
+export const LABEL_MAX = 2;
+/** What this map supports, for a host to check before sending styles or selections (absent: an older map). */
+export const OVERLAY_CAPABILITIES = { version: 2, style: { color: "#rrggbb", shapes: [...POINT_SHAPES], labelMax: LABEL_MAX }, select: true, clickPrecedence: true };
+
+export interface PointStyle { color?: string; shape?: PointShape; label?: string }
+
+/** A point's style: each field kept only when valid (a strict #rrggbb colour, a known shape, 1–2 letters or digits);
+ * anything else is dropped and the point keeps its usual look. */
+export function parsePointStyle(value: unknown): PointStyle {
+  const v: any = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const out: PointStyle = {};
+  if (typeof v.color === "string" && /^#[0-9a-fA-F]{6}$/.test(v.color)) out.color = v.color.toLowerCase();
+  if (typeof v.shape === "string" && (POINT_SHAPES as readonly string[]).includes(v.shape)) out.shape = v.shape as PointShape;
+  if (typeof v.label === "string") {
+    const label = v.label.trim();
+    if (label && [...label].length <= LABEL_MAX && /^[\p{L}\p{N}]+$/u.test(label)) out.label = label;
+  }
+  return out;
+}
+
+/** Dark text on light markers, white on dark ones (WCAG relative luminance). */
+export function labelColourFor(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#111827" : "#ffffff";
+}
+
+const STYLED_SIZE = 44; // drawn at twice the size, shown at 22 px (pixelRatio 2)
+
+function shapePolygon(shape: PointShape, r: number): number[][] | null {
+  if (shape === "square") { const a = r * 0.84; return [[-a, -a], [a, -a], [a, a], [-a, a]]; }
+  if (shape === "diamond") return [[0, -r], [r, 0], [0, r], [-r, 0]];
+  if (shape === "triangle") return [[0, -r], [r * 0.95, r * 0.72], [-r * 0.95, r * 0.72]];
+  if (shape === "triangle-down") return [[0, r], [r * 0.95, -r * 0.72], [-r * 0.95, -r * 0.72]];
+  if (shape === "star") return Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.6 : r; // a plump star: room for a letter
+    return [rr * Math.cos(a), rr * Math.sin(a)];
+  });
+  return null; // circle
+}
+
+function inside(poly: number[][] | null, x: number, y: number, r: number): boolean {
+  if (!poly) return x * x + y * y <= r * r;
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/** A filled marker with a white rim, smoothed (4 samples a pixel). */
+export function styledMarker(shape: PointShape, colour: string): ImageData {
+  const size = STYLED_SIZE;
+  const rgb = [1, 3, 5].map((o) => parseInt(colour.slice(o, o + 2), 16));
+  const outerR = size / 2 - 1.5;
+  const rim = 3.2;
+  const outer = shapePolygon(shape, outerR);
+  const inner = shapePolygon(shape, shape === "star" || shape.startsWith("triangle") ? outerR - rim * 1.7 : outerR - rim);
+  const innerR = outerR - rim;
+  const image = new ImageData(size, size);
+  const offs = [0.25, 0.75];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let a = 0, rs = 0, gs = 0, bs = 0;
+      for (const oy of offs) for (const ox of offs) {
+        const px = x + ox - size / 2, py = y + oy - size / 2;
+        if (!inside(outer, px, py, outerR)) continue;
+        a += 1;
+        const c = inside(inner, px, py, innerR) ? rgb : [255, 255, 255];
+        rs += c[0]; gs += c[1]; bs += c[2];
+      }
+      if (!a) continue;
+      image.data.set([Math.round(rs / a), Math.round(gs / a), Math.round(bs / a), Math.round((255 * a) / 4)], (y * size + x) * 4);
+    }
+  }
+  return image;
+}
 
 export interface HostOverlayTaxon {
   key: string;
@@ -60,9 +144,36 @@ export function parseHostOverlay(data: any): any {
         !Array.isArray(coords) || coords.length !== 2 || !coords.every(Number.isFinite) ||
         Math.abs(coords[0]) > 180 || Math.abs(coords[1]) > 85) return null;
     ids.add(id);
-    features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] }, properties: { point_id: id, taxa: parsePointTaxa(feature.properties?.taxa) } });
+    const style = parsePointStyle(feature.properties?.style); // 2026-12-21
+    features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] },
+      properties: { point_id: id, taxa: parsePointTaxa(feature.properties?.taxa), ...(Object.keys(style).length ? { style } : {}) } });
   }
   return { visible: data.visible, fit: data.fit, points: { type: "FeatureCollection", features } };
+}
+
+/** basinmap:selectOverlayPoint: { id } of a point (or null to clear); null when the message is not one. */
+export function parseSelectPoint(data: any): { id: string | null } | null {
+  if (!data || data.type !== "basinmap:selectOverlayPoint" || data.version !== 1) return null;
+  if (data.id === null) return { id: null };
+  return typeof data.id === "string" && /^[A-Za-z0-9_-]{1,48}$/.test(data.id) ? { id: data.id } : null;
+}
+
+/** The host point nearest a click (within `grace` px), on a visible point layer; null when none. Used by the layer's
+ * own click and by every basin and dot click handler, so a click on a host point is never also a basin click,
+ * whichever listener MapLibre calls first. */
+export function pointLayerHit(map: any, layerId: string, point: { x: number; y: number }, grace: number): any {
+  if (!map || !map.getLayer || !map.getLayer(layerId) || map.getLayoutProperty(layerId, "visibility") === "none") return null;
+  const hits = map.queryRenderedFeatures([[point.x - grace, point.y - grace], [point.x + grace, point.y + grace]], { layers: [layerId] }) || [];
+  let best: any = null;
+  let bestD = Infinity;
+  for (const f of hits) {
+    const c = f && f.geometry && f.geometry.coordinates;
+    if (!Array.isArray(c) || typeof f.properties?.point_id !== "string") continue;
+    const p = map.project(c);
+    const d = (p.x - point.x) ** 2 + (p.y - point.y) ** 2;
+    if (d < bestD) { best = f; bestD = d; } // the first of equally near (coincident) points: one stable visible id
+  }
+  return best;
 }
 
 /**
@@ -102,12 +213,16 @@ export interface PointLayer {
   set(overlay: any): void;
   setVisible(visible: boolean): void;
   refresh(): void;
+  select(id: string | null): void; // 2026-12-21
+  selected(): string | null;
 }
 
 interface PointLayerHooks {
   ready?: (count: number) => void;
   click?: (properties: any, lngLat: any) => void;
   attribution?: string;
+  labelFont?: string[]; // 2026-12-21: the style's font for letter labels
+  grace?: () => number; // px around a marker that still counts as a click on it
 }
 
 export function createPointLayer(id: string, readMap: any, readRecordBounds: () => number[] | null,
@@ -118,21 +233,43 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
   let lastIcons = "";
   let lastPoints: any = null;
   let waitingForSize = false;
+  let selected: string | null = null; // 2026-12-21: the host-selected point's id
+  let wanted: string | null = null; // a selection asked for before its points arrived
+  const ringIds = [`${id}-sel-outer`, `${id}-sel-inner`];
+  const hasPoint = (pid: string | null) => Boolean(pid && active && active.points.features.some((f: any) => f.properties.point_id === pid));
+  const applySelection = (map: any) => {
+    const filter: any = ["==", ["get", "point_id"], selected || ""];
+    for (const rid of ringIds) if (map.getLayer(rid)) {
+      map.setFilter(rid, filter);
+      map.setLayoutProperty(rid, "visibility", active && active.visible && selected ? "visible" : "none");
+    }
+  };
 
   const updatePoints = (map: any) => {
     const source = map.getSource(id);
-    const icons: string[] = active.points.features.map((feature: any) => {
-      const colour = hostDiamondColour(feature.properties.taxa, readTaxonColour);
-      const icon = ICON + colour;
-      if (!map.hasImage(icon)) map.addImage(icon, diamond(colour));
-      return icon;
+    const looks: { icon: string; colour: string }[] = active.points.features.map((feature: any) => {
+      const st: PointStyle = feature.properties.style || {};
+      // the host's own colour first; else the dot key's colour for its taxa, or purple
+      const colour = st.color || hostDiamondColour(feature.properties.taxa, readTaxonColour);
+      if (!st.color && !st.shape && !st.label) { // unstyled: the diamond as before
+        const icon = ICON + colour;
+        if (!map.hasImage(icon)) map.addImage(icon, diamond(colour));
+        return { icon, colour };
+      }
+      const shape: PointShape = st.shape || "diamond";
+      const icon = `embed-host-${shape}-${colour}`;
+      if (!map.hasImage(icon)) map.addImage(icon, styledMarker(shape, colour), { pixelRatio: 2 });
+      return { icon, colour };
     });
-    const signature = icons.join(",");
+    const signature = looks.map((l) => l.icon).join(",");
     if (source && source === lastSource && active.points === lastPoints && signature === lastIcons) return;
-    const points = { type: "FeatureCollection", features: active.points.features.map((feature: any, i: number) => ({
-      ...feature, properties: { point_id: feature.properties.point_id, icon: icons[i],
-        ...(typeof feature.properties.name === "string" ? { name: feature.properties.name } : {}) }
-    })) };
+    const points = { type: "FeatureCollection", features: active.points.features.map((feature: any, i: number) => {
+      const st: PointStyle = feature.properties.style || {};
+      return { ...feature, properties: { point_id: feature.properties.point_id, icon: looks[i].icon,
+        shape: st.shape || (st.color || st.label ? "diamond" : ""),
+        ...(st.label ? { label: st.label, label_color: labelColourFor(looks[i].colour), label_halo: labelColourFor(looks[i].colour) === "#ffffff" ? "rgba(17,24,39,0.55)" : "rgba(255,255,255,0.6)" } : {}),
+        ...(typeof feature.properties.name === "string" ? { name: feature.properties.name } : {}) } };
+    }) };
     if (source) source.setData(points);
     else map.addSource(id, { type: "geojson", data: points, ...(hooks.attribution ? { attribution: hooks.attribution } : {}) });
     lastSource = map.getSource(id);
@@ -144,11 +281,22 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     const map = readMap();
     if (!map || !active || !map.isStyleLoaded()) return;
     updatePoints(map);
+    // 2026-12-21: the selection's halo (dark outer ring, yellow inner ring) under the markers; added again after a style change
+    if (!map.getLayer(ringIds[0])) map.addLayer({ id: ringIds[0], type: "circle", source: id,
+      paint: { "circle-radius": 16, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#0f172a", "circle-stroke-width": 2.5 } });
+    if (!map.getLayer(ringIds[1])) map.addLayer({ id: ringIds[1], type: "circle", source: id,
+      paint: { "circle-radius": 13.5, "circle-color": "rgba(250,204,21,0.25)", "circle-stroke-color": "#facc15", "circle-stroke-width": 3 } });
     if (!map.getLayer(id)) map.addLayer({
       id, type: "symbol", source: id,
-      layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true }
+      layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true, "icon-ignore-placement": true,
+        // letters on the marker; colour chosen against the marker's own fill, so they read on any background
+        "text-field": ["coalesce", ["get", "label"], ""], "text-font": hooks.labelFont || ["Noto Sans Regular"], "text-size": ["match", ["get", "shape"], ["triangle", "triangle-down", "star"], 9, 11],
+        "text-allow-overlap": true, "text-ignore-placement": true,
+        "text-offset": ["case", ["==", ["get", "shape"], "triangle"], ["literal", [0, 0.2]], ["==", ["get", "shape"], "triangle-down"], ["literal", [0, -0.25]], ["literal", [0, 0.05]]] },
+      paint: { "text-color": ["coalesce", ["get", "label_color"], "#111827"], "text-halo-color": ["coalesce", ["get", "label_halo"], "rgba(255,255,255,0)"], "text-halo-width": 0.8 }
     });
     map.setLayoutProperty(id, "visibility", active.visible ? "visible" : "none");
+    applySelection(map);
     if (active.fit && active.points.features.length) {
       // 2026-12-19: a frame in a hidden tab has no size yet; a fit then lands at world zoom. Fit once it has one.
       const box = typeof map.getContainer === "function" ? map.getContainer() : null;
@@ -168,11 +316,17 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       const map = readMap();
       if (!overlay || !map) return;
       active = overlay;
+      // a selection stays while its point is still there; a pending one applies once its point arrives
+      if (!hasPoint(selected)) selected = null;
+      if (!selected && hasPoint(wanted)) selected = wanted;
+      wanted = null;
       if (attached !== map) {
         attached = map;
         map.on("style.load", render);
-        map.on("click", id, (e: any) => {
-          const f = e.features?.[0];
+        // one click handler on the whole map with the same hit test the basin handlers use (pointLayerHit), so a
+        // click near a marker reaches the host once, with the nearest visible point
+        map.on("click", (e: any) => {
+          const f = e && e.point ? pointLayerHit(map, id, e.point, hooks.grace ? hooks.grace() : 6) : null;
           if (f && hooks.click) hooks.click(f.properties || {}, e.lngLat);
         });
       }
@@ -184,7 +338,18 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       active.visible = visible;
       const map = readMap();
       if (map && map.getLayer && map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+      if (map && map.getLayer) applySelection(map);
     },
+    select(pid: string | null) {
+      if (pid === null) { selected = null; wanted = null; }
+      else if (hasPoint(pid)) selected = pid;
+      else if (!active) wanted = pid; // before the first points: keep it for them
+      else return; // not among the points shown: ignored
+      const map = readMap();
+      // not isStyleLoaded(): it is false while tiles load, and the selection was then lost (fixture test)
+      if (map && map.getLayer && map.getLayer(ringIds[0])) applySelection(map);
+    },
+    selected: () => selected,
     refresh() {
       const map = readMap();
       if (map && active && map.isStyleLoaded() && map.getSource(id)) updatePoints(map);
@@ -193,18 +358,23 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
 }
 
 export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
-  readTaxonColour: TaxonColour = () => null): () => void {
+  readTaxonColour: TaxonColour = () => null, options: { labelFont?: string[]; grace?: () => number } = {}): () => void {
   const send = (type: string, fields: any) => window.parent.postMessage({ type, version: 1, ...fields }, parentOrigin);
   const layer = createPointLayer(SOURCE, readMap, readRecordBounds, readTaxonColour, {
-    ready: (count) => send("basinmap:overlayReady", { count }),
+    ready: (count) => send("basinmap:overlayReady", { count, overlay: OVERLAY_CAPABILITIES }), // 2026-12-21: capabilities added
     click: (properties) => {
       const id = properties.point_id;
       if (typeof id === "string") send("basinmap:overlayClick", { id });
     },
+    labelFont: options.labelFont,
+    grace: options.grace,
   });
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.origin !== parentOrigin || event.source !== window.parent || window.parent === window) return;
-    layer.set(parseHostOverlay(event.data));
+    const sel = parseSelectPoint(event.data);
+    if (sel) { layer.select(sel.id); return; }
+    const overlay = parseHostOverlay(event.data);
+    if (overlay) layer.set(overlay);
   });
   return () => layer.refresh();
 }
@@ -248,8 +418,9 @@ export function parsePointsFile(doc: any, max = POINTS_FILE_MAX): { points: any;
         : key ? [{ key }] : []);
     }
     const name = plain(pr.name, 120) || plain(pr.title, 120) || plain(pr.locality, 120);
+    const style = parsePointStyle(pr.style); // 2026-12-21: a file may style its points as a host does
     features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] },
-      properties: { point_id: id, taxa, ...(name ? { name } : {}) } });
+      properties: { point_id: id, taxa, ...(name ? { name } : {}), ...(Object.keys(style).length ? { style } : {}) } });
   });
   return { points: { type: "FeatureCollection", features }, count: features.length, skipped, capped };
 }
