@@ -1898,3 +1898,28 @@ body.embed.embed-hud-folded .hud-hide { display: none !important; }
 body.embed.embed-hud-folded .hud-fold { display: block; align-self: flex-end; cursor: pointer; font: inherit; font-size: 0.78rem; }
 body.embed.embed-hud-folded .map-overlay-hud { width: auto; }
 body.embed.layer-picker-open .map-overlay-hud { display: none !important; }
+
+/* 2026-12-20: active filter chips (filterchips.ts) in the place bar's spot; the strip lets the map be dragged between chips */
+.place-bar.filter-chips { background: none; border: 0; box-shadow: none; padding: 0; gap: 0.35rem; pointer-events: none; font-size: 0.78rem; }
+.filter-chips > * { pointer-events: auto; }
+.fc-chip { display: inline-flex; align-items: center; height: 26px; border-radius: 999px; background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.18); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  max-width: 100%; white-space: nowrap; }
+.fc-label { display: inline-flex; align-items: center; gap: 0.35rem; border: 0; background: none; font: inherit; color: inherit; padding: 0 0.15rem 0 0.65rem;
+  overflow: hidden; text-overflow: ellipsis; max-width: 260px; height: 100%; }
+button.fc-label { cursor: pointer; }
+button.fc-label:hover { text-decoration: underline; }
+.fc-x { border: 0; background: none; font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; color: #475569; padding: 0 0.55rem 0 0.35rem; height: 100%;
+  border-radius: 0 999px 999px 0; }
+.fc-x:hover, .fc-x:focus-visible { background: #fee2e2; color: #991b1b; }
+.fc-swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(15, 23, 42, 0.2); }
+.fc-swatch.fc-ring { border-radius: 50%; border: 2.5px solid; background: transparent; }
+.fc-place .fc-label::before { content: "⌖"; color: var(--accent, #0f766e); }
+.fc-taxon .fc-label { font-style: italic; }
+.fc-all, .fc-zoom { background: rgba(255, 255, 255, 0.85); border-radius: 999px; padding: 0.15rem 0.55rem; font-size: 0.75rem; }
+@media (max-width: 767px) {
+  .place-bar.filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; right: 0.75rem; max-width: none; }
+  .place-bar.filter-chips::-webkit-scrollbar { display: none; }
+  .fc-chip, .fc-all, .fc-zoom { flex: none; }
+  body.layer-picker-open .place-bar.filter-chips { display: none; }
+}

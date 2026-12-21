@@ -109,6 +109,7 @@ import { figureMapClick, figureState } from "./figurepanel.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
+import { buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationBibtex, citationRis, citationText } from "./citation.js";
 import { breakdownHtml } from "./breakdown.js";
@@ -486,6 +487,7 @@ function setLegendFocus(value: number | null): void {
     ? null : { metric: state.selectedMetric, value };
   repaintBasinFills();
   renderChoroplethLegend();
+  renderFilterChips(); // 2026-12-20
 }
 
 function focusedValue(): number | null {
@@ -3310,6 +3312,7 @@ interface OverlayMap { id: string; title: string; colour: string; doi: string; m
 
 /** Tick boxes under the map menu, one per other map; each ticked map shows its colour and records in view. */
 function renderOverlayPicker(): void {
+  renderFilterChips(); // 2026-12-20: each map shown on top is a chip
   const box = getEl("overlay-row");
   if (!box) return;
   const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
@@ -3503,26 +3506,68 @@ function placeFilterText(): string {
   return pf.mode === "fade" ? `records in ${names} highlighted` : `records in ${names} only`;
 }
 
-/** The bar over the map while a place is shown: its name, alone/faded, a zoom hint and Clear. */
+/** The place filter changed: the taxon card's counts, the overlay picker and the chips follow. */
 function renderPlaceBar(): void {
-  const bar = getEl("place-bar");
-  if (!bar) return;
-  const pf = state.placeFilter;
-  bar.classList.toggle("hidden", !pf);
-  document.body.classList.toggle("embed-place", embedMode && Boolean(pf)); // 2026-12-19: the tour caption goes below it
   if (state.selection) renderSpeciesKey(); // 2026-12-19: the taxon card counts the place's records (or the map's again)
-  renderOverlayPicker();
-  if (!pf) return;
-  placeBarBelowTools();
-  if (embedMode) requestAnimationFrame(() => document.body.style.setProperty("--place-bar-h", `${bar.offsetHeight}px`));
-  const label = getEl("place-bar-label");
-  if (label) label.textContent = `Records in ${countriesTitle(pf.codes.map((c) => placeName(c)), 3)}`;
-  const sel: any = getEl("place-bar-mode");
-  if (sel) sel.value = pf.mode;
-  updatePlaceZoomHint();
+  renderOverlayPicker(); // also redraws the chips
 }
 
-/** Keep the place bar just under the map's tool buttons, however many rows they wrap into (2026-12-12: on a phone
+/** 2026-12-20: the release's own year span (the year filter's default). */
+let releaseYears: [number, number] = [1900, new Date().getFullYear()];
+/** 2026-12-20: an embed shows chips only for what its viewer changed: the chips it opened with are left out. */
+let chipBaseline: Set<string> | null = null;
+
+/** The legend entry in focus, by name and colour, for its chip. */
+function focusChipInfo(): { label: string; swatch?: string } | null {
+  const v = focusedValue();
+  if (v === null) return null;
+  const metric: any = metricById(state.selectedMetric);
+  if (metric.id === "env_ecoregion") return { label: feowName(v) || `Ecoregion ${v}`, swatch: ECOREGION_COLOURS[v % ECOREGION_COLOURS.length] };
+  const el = document.querySelector(`#hud-legend [data-lfocus="${v}"]`);
+  const sw: any = el && el.querySelector(".legend-swatch");
+  return { label: (el && el.textContent ? el.textContent.trim() : "") || metric.label, swatch: sw ? sw.style.background : undefined };
+}
+
+function allFilterChips(): FilterChip[] {
+  const pf = state.placeFilter;
+  return buildFilterChips({
+    taxon: !embedMode && state.selection ? (state.selection as any).label : null,
+    species: state.selectedSpecies || "",
+    place: pf ? { names: placeFilterPlaces(), mode: pf.mode === "fade" ? "fade" : "only" } : null,
+    years: { min: state.minYear, max: state.maxYear, defaultMin: releaseYears[0], defaultMax: releaseYears[1] },
+    records: state.recordFilters,
+    focus: focusChipInfo(),
+    overlays: state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean).map((o: any) => ({ id: o.id, title: o.title, colour: o.colour })),
+  });
+}
+
+function currentFilterChips(): FilterChip[] {
+  const chips = allFilterChips();
+  if (!embedMode) return chips;
+  if (embedCompact) return [];
+  return chipBaseline ? chips.filter((c) => !chipBaseline!.has(chipKey(c))) : [];
+}
+
+/** 2026-12-20: the chip strip over the map (it took the place bar's spot and replaced it). */
+function renderFilterChips(): void {
+  const bar = getEl("place-bar");
+  if (!bar) return;
+  const chips = currentFilterChips();
+  const pf = state.placeFilter;
+  const map = state.mapInstance;
+  const minZ = pf ? placeMinZoom(pf.codes, (state.manifest as any)?.layers?.place_bin_zooms) : 0;
+  const zoomIn = Boolean(chips.some((c) => c.id === "place") && pf && pf.mode === "only" && map && map.getZoom() < minZ);
+  const extra = zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>` : "";
+  const html = chipsHtml(chips, extra);
+  bar.classList.toggle("hidden", !html);
+  document.body.classList.toggle("embed-place", embedMode && Boolean(html)); // 2026-12-19: the tour caption goes below it
+  if (bar.innerHTML !== html) bar.innerHTML = html;
+  if (!html) return;
+  placeBarBelowTools();
+  if (embedMode) requestAnimationFrame(() => document.body.style.setProperty("--place-bar-h", `${bar.offsetHeight}px`));
+}
+
+/** Keep the chip strip just under the map's tool buttons, however many rows they wrap into (2026-12-12: on a phone
  * the fourth button wraps to a second row and the bar covered it). */
 function placeBarBelowTools(): void {
   const bar: any = getEl("place-bar");
@@ -3537,23 +3582,64 @@ function placeBarBelowTools(): void {
 }
 
 function updatePlaceZoomHint(): void {
-  const hint = getEl("place-bar-hint");
-  const pf = state.placeFilter;
-  const map = state.mapInstance;
-  if (!hint) return;
-  const minZ = pf ? placeMinZoom(pf.codes, (state.manifest as any)?.layers?.place_bin_zooms) : 0;
-  const show = Boolean(pf && pf.mode === "only" && map && map.getZoom() < minZ);
-  hint.classList.toggle("hidden", !show);
-  if (show) hint.textContent = "Zoom in to see the records";
+  if (state.placeFilter) renderFilterChips();
+}
+
+function openFiltersCard(): void {
+  if (embedMode) return;
+  revealPanel("left");
+  const card = getEl("filters-card");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function removeFilterChip(id: string): void {
+  if (id === "taxon") applySelection(null);
+  else if (id === "species") {
+    state.selectedSpecies = "";
+    const sel: any = getEl("filter-species");
+    if (sel) sel.value = "";
+    syncMapFiltersAndLayers();
+  } else if (id === "place") clearPlaceFilter();
+  else if (id === "years") {
+    [state.minYear, state.maxYear] = releaseYears;
+    const a: any = getEl("filter-year-min");
+    const b: any = getEl("filter-year-max");
+    if (a) a.value = String(state.minYear);
+    if (b) b.value = String(state.maxYear);
+    syncMapFiltersAndLayers();
+  } else if (id.startsWith("record:")) {
+    state.recordFilters = withoutRecordFilter(state.recordFilters, id.slice(7));
+    renderRecordFilters();
+    syncMapFiltersAndLayers();
+  } else if (id === "focus") setLegendFocus(null);
+  else if (id.startsWith("overlay:")) void setOverlay(id.slice(8), false);
+  scheduleUrlSync();
 }
 
 function bindPlaceBar(): void {
-  getEl("place-bar-mode")?.addEventListener("change", (e: any) => {
-    if (state.placeFilter) setPlaceFilter(state.placeFilter.codes, e.target.value, false);
-  });
-  getEl("place-bar-clear")?.addEventListener("click", () => clearPlaceFilter());
-  getEl("place-bar-fit")?.addEventListener("click", () => {
-    if (state.placeFilter) setPlaceFilter(state.placeFilter.codes, state.placeFilter.mode, true);
+  const bar = getEl("place-bar");
+  bar?.addEventListener("click", (e: any) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const rm = btn.getAttribute("data-chip-remove");
+    if (rm) {
+      removeFilterChip(rm);
+      return;
+    }
+    const act = btn.getAttribute("data-chip-act");
+    const pf = state.placeFilter;
+    if (act === "all") {
+      for (const c of currentFilterChips()) if (c.removable) removeFilterChip(c.id);
+    } else if (act === "place" && pf) setPlaceFilter(pf.codes, pf.mode === "fade" ? "only" : "fade", false);
+    else if (act === "zoomplace" && pf) setPlaceFilter(pf.codes, pf.mode, true);
+    else if (act === "focus") document.body.classList.remove("embed-hud-folded");
+    else if (act === "taxon") {
+      revealPanel("right");
+      (getEl("taxon-search") as any)?.focus();
+    } else if (act === "overlay" || act?.startsWith("overlay:")) {
+      if (!embedMode) revealPanel("left");
+      getEl("overlay-row")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else if (act) openFiltersCard();
   });
 }
 
@@ -6370,6 +6456,8 @@ function revealEmbedWhenDrawn(): void {
     if (shown) return;
     shown = true;
     document.documentElement.classList.remove("embed-boot");
+    chipBaseline = new Set(allFilterChips().map(chipKey)); // 2026-12-20: what the host set up gets no chip
+    renderFilterChips();
     postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION });
   };
   setTimeout(reveal, 9000);
@@ -8760,6 +8848,7 @@ function applyReleaseYearRange(manifest: ReleaseManifest): void {
   const thisYear = new Date().getFullYear();
   state.minYear = span && span.min_year > 0 ? span.min_year : 1900;
   state.maxYear = span && span.max_year > 0 ? span.max_year : thisYear;
+  releaseYears = [state.minYear, state.maxYear]; // 2026-12-20: the years chip shows only a narrower range
   const yearMin = getEl("filter-year-min");
   const yearMax = getEl("filter-year-max");
   if (yearMin) yearMin.value = String(state.minYear);
@@ -8768,6 +8857,7 @@ function applyReleaseYearRange(manifest: ReleaseManifest): void {
 
 function syncMapFiltersAndLayers(): void {
   renderMapKey(); // 2026-12-13
+  renderFilterChips(); // 2026-12-20
   if (state.usingMapLibre && state.mapInstance) {
     const map = state.mapInstance;
     const occVis = state.showOccurrences ? "visible" : "none";

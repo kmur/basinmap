@@ -304,7 +304,7 @@
             </details>
           </section>
 
-          <section class="panel-card">
+          <section class="panel-card" id="filters-card">
             <h2>Filters</h2>
             <div class="form-row" id="filter-species-row">
               <label for="filter-species">Filter Species</label>
@@ -380,16 +380,7 @@
           </div>
           <button id="back-to-map" class="back-to-map phone-only hidden" type="button">↑ Back to the map</button>
           <button id="records-away" class="records-away hidden" type="button">No records in view · <strong>Back to the records</strong></button>
-          <div id="place-bar" class="place-bar hidden" role="status" aria-live="polite">
-            <strong id="place-bar-label">Records in a place</strong>
-            <select id="place-bar-mode" aria-label="Other places' records">
-              <option value="only">Only these records</option>
-              <option value="fade">Others faded</option>
-            </select>
-            <button id="place-bar-fit" class="btn btn-small btn-ghost" type="button">Zoom to it</button>
-            <button id="place-bar-clear" class="btn btn-small btn-ghost" type="button" aria-label="Show all records again">Clear</button>
-            <span id="place-bar-hint" class="muted-note hidden"></span>
-          </div>
+          <div id="place-bar" class="place-bar filter-chips hidden" role="region" aria-label="Active map filters"></div>
           <div class="map-overlay-hud">
             <div class="hud-box" id="hud-engine">Map engine: initializing...</div>
             <div class="hud-box hidden" id="hud-legend" aria-live="polite"></div>
