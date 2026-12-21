@@ -49,11 +49,29 @@ DATASETS = Path(__file__).resolve().parents[1] / "data-pipeline" / "datasets"
 Runner = Callable[[List[str]], str]
 
 
-def gh(args: List[str]) -> str:
-    out = subprocess.run(["gh", *args], capture_output=True, text=True)
-    if out.returncode != 0:
-        raise RuntimeError(f"gh {' '.join(args[:3])} failed: {out.stderr.strip() or out.stdout.strip()}")
-    return out.stdout
+# 2026-12-20: the queue stopped twice on a passing network drop ("error connecting to api.github.com"). Such errors
+# are retried every 30 s for up to 30 minutes. A dispatch ("workflow run") is retried only when the request never
+# reached GitHub (could not connect), so a build is never started twice.
+NETWORK_ERRORS = ("error connecting", "could not resolve host", "connection reset", "connection refused", "timeout",
+                  "timed out", "tls handshake", "502", "503", "504", "eof")
+NOT_SENT = ("error connecting", "could not resolve host", "connection refused")
+
+
+def gh(args: List[str], tries: int = 60, pause: float = 30, sleep: Callable[[float], None] = time.sleep,
+       runner: Callable[..., Any] = subprocess.run) -> str:
+    dispatch = args[:2] == ["workflow", "run"]
+    for attempt in range(tries):
+        out = runner(["gh", *args], capture_output=True, text=True)
+        if out.returncode == 0:
+            return out.stdout
+        msg = (out.stderr or out.stdout or "").strip()
+        low = msg.lower()
+        transient = any(k in low for k in (NOT_SENT if dispatch else NETWORK_ERRORS))
+        if not transient or attempt == tries - 1:
+            raise RuntimeError(f"gh {' '.join(args[:3])} failed: {msg}")
+        print(f"      network problem ({msg.splitlines()[0][:80]}); trying again in {int(pause)} s", flush=True)
+        sleep(pause)
+    raise RuntimeError(f"gh {' '.join(args[:3])} failed")
 
 
 def run_title(inputs: Dict[str, str]) -> str:
@@ -97,12 +115,17 @@ def run_ids(run: Runner, workflow: str = WORKFLOW) -> set:
     return {int(r["databaseId"]) for r in runs}
 
 
-def find_run(run: Runner, title: Optional[str], before: set, tries: int = 30, wait: Callable[[float], None] = time.sleep,
+def find_run(run: Runner, title: Optional[str], before: set, tries: int = 120, wait: Callable[[float], None] = time.sleep,
              workflow: str = WORKFLOW) -> int:
-    """The id of the new run with this name (any name when None) that was not listed before it was started."""
+    """The id of the new run with this name (any name when None) that was not listed before it was started.
+    2026-12-20: up to 10 minutes (was 2.5): GitHub sometimes lists a dispatched run late, and a failed `gh run list`
+    (network) is retried instead of stopping the queue."""
     for _ in range(tries):
-        runs = json.loads(run(["run", "list", "--workflow", workflow, "--limit", "10",
-                               "--json", "databaseId,displayTitle"]) or "[]")
+        try:
+            runs = json.loads(run(["run", "list", "--workflow", workflow, "--limit", "10",
+                                   "--json", "databaseId,displayTitle"]) or "[]")
+        except Exception:  # noqa: BLE001 - a passing network or API error
+            runs = []
         for r in runs:
             if (title is None or r.get("displayTitle") == title) and int(r["databaseId"]) not in before:
                 return int(r["databaseId"])

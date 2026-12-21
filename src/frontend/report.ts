@@ -754,3 +754,30 @@ export function exportFileName(title: string, ext: string, date: Date): string {
 export function escapeText(s: any): string {
   return esc(s);
 }
+
+// --- 2026-12-20: a legend entry in focus: its basins keep their colour, the others fade -------------------------------
+
+export const FOCUS_DIM = "rgba(226, 232, 240, 0.55)";
+
+/** Whether a colouring's legend entries can be clicked to pick out their basins (fixed bands and classes). */
+export function focusable(metric: MetricDef): boolean {
+  return Boolean(metric && metric.bands && metric.kind === "bands" && metric.id !== "sparse_records");
+}
+
+/**
+ * The fill with one legend entry in focus: band `focus` (by its index in metric.bands) or, for freshwater ecoregions,
+ * the ecoregion with ID `focus`. Basins outside it fade to FOCUS_DIM; null leaves the fill as it is.
+ */
+export function focusExpression(metric: MetricDef, focus: number | null, expr: any, divisor = 1): any {
+  if (focus === null || focus === undefined || !focusable(metric)) return expr;
+  if (metric.id === "env_ecoregion") return ["case", ["==", ["to-number", ["get", "env_ecoregion"], 0], focus], expr, FOCUS_DIM];
+  const e = (metric.bands as any).edges as number[];
+  if (!Number.isInteger(focus) || focus < 0 || focus >= e.length) return expr;
+  const raw: any = ["to-number", ["get", metric.id], ENV_NODATA];
+  const val: any = divisor && divisor !== 1 ? ["/", raw, divisor] : raw;
+  const has: any = [">", raw, ENV_NODATA];
+  const cond: any = focus === e.length - 1 ? ["all", has, [">=", val, e[focus]]]
+    : focus === 0 ? ["all", has, ["<", val, e[1]]]
+    : ["all", has, [">=", val, e[focus]], ["<", val, e[focus + 1]]];
+  return ["case", cond, expr, FOCUS_DIM];
+}

@@ -1849,3 +1849,52 @@ body.embed .map-overlay-hud #hud-dotkey { margin-left: auto; }
 /* 2026-12-19: freshwater ecoregions legend: one strip of the repeating colours */
 .legend-strip { display: flex; gap: 2px; margin: 0.25rem 0; }
 .legend-strip .legend-swatch { width: 14px; height: 10px; }
+
+/* 2026-12-20: the "Colour basins by" picker (layerpicker.ts): a popover, a bottom sheet on phones, inline in embeds */
+.layer-colour { position: relative; }
+.layer-picker-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; margin-top: 0.35rem;
+  padding: 0.4rem 0.6rem; border: 1px solid var(--border-color, #cbd5e1); border-radius: 6px; background: #fff; font: inherit; cursor: pointer; text-align: left; }
+.layer-picker-btn:hover { border-color: var(--accent, #0f766e); }
+.layer-picker { position: absolute; left: 0; right: 0; z-index: 1200; max-height: 70vh; overflow-y: auto; background: #fff;
+  border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); padding: 0 0.3rem 0.4rem; }
+.lp-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 0.45rem 0.4rem 0.3rem; background: #fff; }
+.lp-group-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin: 0.5rem 0.4rem 0.15rem; }
+.lp-item { display: flex; gap: 0.55rem; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; padding: 0.35rem 0.4rem;
+  border-radius: 4px; cursor: pointer; font: inherit; color: inherit; }
+.lp-item:hover, .lp-item:focus-visible { background: #f1f5f9; outline: none; }
+.lp-item.active { background: #e6f4f1; box-shadow: inset 3px 0 0 var(--accent, #0f766e); }
+.lp-swatch { flex: none; width: 44px; height: 10px; margin-top: 0.3rem; border-radius: 2px; border: 1px solid rgba(15, 23, 42, 0.15); }
+.lp-swatch.lp-outline { background: transparent !important; border: 1.5px solid #475569; }
+.lp-text { display: flex; flex-direction: column; min-width: 0; }
+.lp-name { font-size: 0.86rem; }
+.lp-hint { font-size: 0.72rem; color: var(--text-muted, #4b6173); }
+@media (max-width: 767px) {
+  body:not(.embed) .layer-picker { position: fixed; left: 0; right: 0; bottom: 0; top: auto !important; max-height: 62vh; border-radius: 12px 12px 0 0; z-index: 5000; }
+}
+body.embed .layer-picker { position: static; max-height: 260px; margin-top: 0.3rem; box-shadow: none; }
+
+/* 2026-12-20: legend entries pick out their basins */
+.lf-item { cursor: pointer; border-radius: 3px; padding: 0 0.15rem; }
+.lf-item:hover, .lf-item:focus-visible { background: #f1f5f9; outline: none; }
+.lf-item.active { font-weight: 600; background: #e6f4f1; }
+.lf-item.dim { opacity: 0.55; }
+.lf-all { font-size: 0.72rem; margin-left: 0.4rem; }
+
+/* 2026-12-20: why the key shows no dots of the chosen taxon */
+.hud-dotkey .mk-empty { margin: 0.3rem 0; padding: 0.3rem 0.45rem; background: #fff7ed; border-radius: 4px; color: #9a3412; font-size: 0.74rem; line-height: 1.35; }
+
+/* 2026-12-20: in embeds the legend and the dot key are one card at the bottom right, foldable to a pill */
+body.embed .map-overlay-hud { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; left: auto; right: 0.75rem;
+  width: min(300px, calc(100% - 1.5rem)); }
+body.embed .map-overlay-hud #hud-dotkey { margin-left: 0; max-width: none; }
+body.embed .map-overlay-hud #hud-legend { max-height: 32vh; overflow-y: auto; }
+body.embed .map-overlay-hud #hud-legend:not(.hidden):has(+ #hud-dotkey:not(.hidden)) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-width: 0; }
+body.embed .map-overlay-hud #hud-legend:not(.hidden) + #hud-dotkey:not(.hidden) { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid rgba(15, 23, 42, 0.1); }
+.hud-fold, .hud-hide { display: none; }
+body.embed .hud-hide { display: block; align-self: flex-end; order: -1; pointer-events: auto; border: 0; background: rgba(255, 255, 255, 0.9);
+  border-radius: 6px 6px 0 0; font: inherit; font-size: 0.72rem; padding: 0.1rem 0.5rem; cursor: pointer; color: var(--text-muted, #4b6173); }
+body.embed.embed-hud-folded .map-overlay-hud #hud-legend, body.embed.embed-hud-folded .map-overlay-hud #hud-dotkey,
+body.embed.embed-hud-folded .hud-hide { display: none !important; }
+body.embed.embed-hud-folded .hud-fold { display: block; align-self: flex-end; cursor: pointer; font: inherit; font-size: 0.78rem; }
+body.embed.embed-hud-folded .map-overlay-hud { width: auto; }
+body.embed.layer-picker-open .map-overlay-hud { display: none !important; }

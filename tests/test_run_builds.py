@@ -260,3 +260,25 @@ class RebaseTest(unittest.TestCase):
         self.assertEqual(out[0]["inputs"]["base_id"], "hb-v1c-ha-v10-2")
         self.assertNotIn("base_id", out[1]["inputs"])
         self.assertEqual(rows[0]["inputs"]["base_id"], "hb-v1c-ha-v10-1")  # input left alone
+
+
+
+class GhRetryTest(unittest.TestCase):
+    """2026-12-20: passing network errors are retried; a dispatch only when it never reached GitHub."""
+
+    class Out:
+        def __init__(self, code, err=""):
+            self.returncode, self.stderr, self.stdout = code, err, "ok" if code == 0 else ""
+
+    def test_network_error_retried(self):
+        outs = [self.Out(1, "error connecting to api.github.com"), self.Out(0)]
+        self.assertEqual(rb.gh(["run", "list"], sleep=lambda s: None, runner=lambda *a, **k: outs.pop(0)), "ok")
+
+    def test_dispatch_not_retried_after_a_timeout(self):
+        outs = [self.Out(1, "net/http: request canceled (timeout)"), self.Out(0)]
+        with self.assertRaises(RuntimeError):
+            rb.gh(["workflow", "run", "x"], sleep=lambda s: None, runner=lambda *a, **k: outs.pop(0))
+
+    def test_other_errors_stop(self):
+        with self.assertRaises(RuntimeError):
+            rb.gh(["run", "list"], sleep=lambda s: None, runner=lambda *a, **k: self.Out(1, "HTTP 404: Not Found"))

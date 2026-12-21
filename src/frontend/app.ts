@@ -117,6 +117,8 @@ import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
 import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
 import { ecoregionLabelPoints, feowAbout, feowName } from "./feow.js";
+import { LAYER_HINTS, pickerHtml, swatchCss } from "./layerpicker.js";
+import type { PickerGroup } from "./layerpicker.js";
 import { POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
@@ -181,6 +183,8 @@ import {
   browseCountries,
   checklistCsv,
   choroplethExpression,
+  focusExpression,
+  focusable,
   climateChartSvg,
   contextValues,
   countryName,
@@ -460,7 +464,32 @@ function levelFillExpression(levelKey: string): any {
   // fallback 0-1 scale every basin showed the top colour (solid red) for a moment before the legend appeared
   if (!known && metric.kind === "value" && !metric.expression) return "rgba(0,0,0,0)";
   const domain = known || (metric.kind === "count" ? [0, 100] : [0, 1]);
-  return choroplethExpression(metric, domain, metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1);
+  const divisor = metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1;
+  const base = choroplethExpression(metric, domain, divisor);
+  // 2026-12-20: a legend entry in focus keeps its basins' colour and fades the rest
+  return legendFocus && legendFocus.metric === metric.id ? focusExpression(metric, legendFocus.value, base, divisor) : base;
+}
+
+/** 2026-12-20: the legend entry picked out on the map (a band's index, or an ecoregion's ID), or null. */
+let legendFocus: { metric: string; value: number } | null = null;
+
+function repaintBasinFills(): void {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  for (const levelKey of Object.keys(state.levelLayers || {})) {
+    for (const id of state.levelLayers[levelKey]?.fill || []) if (map.getLayer(id)) map.setPaintProperty(id, "fill-color", levelFillExpression(levelKey));
+  }
+}
+
+function setLegendFocus(value: number | null): void {
+  legendFocus = value === null || (legendFocus && legendFocus.metric === state.selectedMetric && legendFocus.value === value)
+    ? null : { metric: state.selectedMetric, value };
+  repaintBasinFills();
+  renderChoroplethLegend();
+}
+
+function focusedValue(): number | null {
+  return legendFocus && legendFocus.metric === state.selectedMetric ? legendFocus.value : null;
 }
 
 // 2026-12-11: islands HydroBASINS leaves out are counted in stand-in basins drawn from the GSHHG coastline.
@@ -4601,12 +4630,13 @@ function syncEcoregionLabels(map: any): void {
 
 function ecoregionLegendHtml(metric: any): string {
   const colours: string[] = ECOREGION_COLOURS; // the colours the map draws with (report.ts), not the lifted legend copy
+  const fv = focusedValue();
   const shown = ecoregionsInView.slice(0, 10);
   const more = ecoregionsInView.length - shown.length;
   const list = shown.length
-    ? `<ul class="legend-bands">${shown.map((e) => `<li><span class="legend-swatch" style="background:${escapeHtml(colours[e.id % colours.length])}"></span><a href="https://www.feow.org/ecoregions/details/${e.id}" target="_blank" rel="noopener noreferrer">${escapeHtml(e.name)}</a></li>`).join("")}${more > 0 ? `<li class="muted">and ${more} more on screen</li>` : ""}</ul>`
+    ? `<ul class="legend-bands lf-list">${shown.map((e) => `<li class="lf-item${fv === e.id ? " active" : fv !== null ? " dim" : ""}" data-lfocus="${e.id}" role="button" tabindex="0" aria-pressed="${fv === e.id}" title="Show only this ecoregion"><span class="legend-swatch" style="background:${escapeHtml(colours[e.id % colours.length])}"></span>${escapeHtml(e.name)} <a href="https://www.feow.org/ecoregions/details/${e.id}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(e.name)} on feow.org">↗</a></li>`).join("")}${more > 0 ? `<li class="muted">and ${more} more on screen</li>` : ""}</ul>`
     : `<div class="legend-strip">${colours.map((c) => `<span class="legend-swatch" style="background:${escapeHtml(c)}"></span>`).join("")}</div>`;
-  return `<div class="legend-title">${escapeHtml(metric.label)}${shown.length ? " on screen" : ""}</div>${list}
+  return `<div class="legend-title">${escapeHtml(metric.label)}${shown.length ? " on screen" : ""}${fv !== null ? ` <button type="button" class="link-btn lf-all" data-lfocus="all">Show all</button>` : ""}</div>${list}
     <div class="legend-about">${escapeHtml(metric.about || "")}</div>
     ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
 }
@@ -4736,8 +4766,12 @@ function renderChoroplethLegend(): void {
   if (metric.kind === "bands") {
     const sparse = metric.id === "sparse_records";
     setTimeout(keepKeyClear, 0); // 2026-12-14
-    el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}</div>
-      <ul class="legend-bands">${stops.map((st: any) => `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
+    const canFocus = focusable(metric); // 2026-12-20: click a band or class to pick out its basins
+    const fv = focusedValue();
+    el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}${canFocus && fv !== null ? ` <button type="button" class="link-btn lf-all" data-lfocus="all">Show all</button>` : ""}</div>
+      <ul class="legend-bands${canFocus ? " lf-list" : ""}">${stops.map((st: any, i: number) => canFocus
+        ? `<li class="lf-item${fv === i ? " active" : fv !== null ? " dim" : ""}" data-lfocus="${i}" role="button" tabindex="0" aria-pressed="${fv === i}" title="Show only these basins"><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`
+        : `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
         ${sparse ? gapLegendHtml() : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
       ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
       ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
@@ -4777,7 +4811,88 @@ function renderLevelNote(): void {
 const QUICK_COLOURS: [string, string][] = [["none", "Outlines"], ["env_precip_mm", "Rainfall"], ["env_air_temp_c", "Temperature"],
   ["env_elevation_m", "Elevation"], ["occurrence_count", "Records"], ["species_count", "Species"]];
 
+// --- 2026-12-20: the "Colour basins by" picker (layerpicker.ts) -----------------------------------------------------
+
+/** The picker's groups, read from the <select> (its optgroups and options, as populateBasinControls built them). */
+function layerPickerGroups(sel: HTMLSelectElement): PickerGroup[] {
+  const item = (o: HTMLOptionElement) => {
+    const m: any = METRICS.find((x) => x.id === o.value);
+    const mm: any = MONTHLY_METRICS.find((x) => x.id === o.value);
+    const colors: string[] = m ? (m.bands ? m.bands.colors : m.ramp) : mm ? mm.ramp : [];
+    return { id: o.value, label: o.textContent || o.value, hint: LAYER_HINTS[o.value] || "", swatch: swatchCss(colors, Boolean(m && m.bands)) };
+  };
+  const out: PickerGroup[] = [];
+  for (const child of Array.from(sel.children) as any[]) {
+    if (child.tagName === "OPTGROUP") out.push({ label: child.label, items: (Array.from(child.children) as HTMLOptionElement[]).map(item) });
+    else if (child.tagName === "OPTION") out.push({ label: "", items: [item(child)] });
+  }
+  return out;
+}
+
+function updateLayerPickerButton(): void {
+  const btn = getEl("layer-picker-btn");
+  const sel = getEl("select-metric") as HTMLSelectElement | null;
+  if (!btn || !sel) return;
+  const o = sel.options[sel.selectedIndex];
+  btn.querySelector(".lp-current")!.textContent = o ? o.textContent || "" : "Choose";
+}
+
+function setupLayerPicker(sel: HTMLSelectElement): void {
+  if (getEl("layer-picker-btn")) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "layer-picker-btn";
+  btn.className = "layer-picker-btn";
+  btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-expanded", "false");
+  btn.innerHTML = `<span class="lp-current">Choose</span><span aria-hidden="true">▾</span>`;
+  const pop = document.createElement("div");
+  pop.id = "layer-picker";
+  pop.className = "layer-picker hidden";
+  pop.setAttribute("role", "listbox");
+  pop.setAttribute("aria-label", "Colour basins by");
+  sel.classList.add("sr-only"); // the select stays for keyboards and screen readers
+  sel.parentElement?.insertBefore(btn, sel);
+  sel.parentElement?.insertBefore(pop, sel);
+  const close = (focusBtn = false) => {
+    pop.classList.add("hidden");
+    btn.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("layer-picker-open");
+    if (focusBtn) btn.focus();
+  };
+  const open = () => {
+    pop.innerHTML = `<div class="lp-head"><strong>Colour basins by</strong><button type="button" class="link-btn" data-lp-close aria-label="Close">✕</button></div>`
+      + pickerHtml(layerPickerGroups(sel), sel.value);
+    pop.classList.remove("hidden");
+    btn.setAttribute("aria-expanded", "true");
+    document.body.classList.add("layer-picker-open"); // folds the embed's legend card while open
+    (pop.querySelector(".lp-item.active") || pop.querySelector(".lp-item"))?.scrollIntoView({ block: "nearest" });
+    (pop.querySelector(".lp-item.active") as HTMLElement | null || pop.querySelector(".lp-item") as HTMLElement | null)?.focus();
+  };
+  btn.addEventListener("click", () => (pop.classList.contains("hidden") ? open() : close()));
+  pop.addEventListener("click", (e: any) => {
+    if (e.target.closest("[data-lp-close]")) { close(true); return; }
+    const it = e.target.closest("[data-lp]");
+    if (!it) return;
+    sel.value = String(it.getAttribute("data-lp"));
+    sel.dispatchEvent(new Event("change"));
+    close(true);
+  });
+  pop.addEventListener("keydown", (e: any) => {
+    const items = Array.from(pop.querySelectorAll(".lp-item")) as HTMLElement[];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); items[Math.min(items.length - 1, i + 1)]?.focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[Math.max(0, i - 1)]?.focus(); }
+  });
+  document.addEventListener("click", (e: any) => {
+    if (!pop.classList.contains("hidden") && !pop.contains(e.target) && !btn.contains(e.target)) close();
+  });
+  updateLayerPickerButton();
+}
+
 function renderColourQuick(): void {
+  updateLayerPickerButton(); // 2026-12-20
   const box = getEl("colour-quick");
   const sel = getEl("select-metric");
   if (!box || !sel) return;
@@ -6268,6 +6383,33 @@ function revealEmbedWhenDrawn(): void {
 }
 
 /** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
+/** 2026-12-20: in an embed the basin legend and the dot key are one card at the bottom right; a pill folds it away
+ * (folded at first on small frames and in compact embeds). Opening Layers or the colour picker hides it meanwhile. */
+function setupEmbedHudFold(): void {
+  const hud = document.querySelector(".map-overlay-hud");
+  if (!hud || getEl("hud-fold")) return;
+  const pill = document.createElement("button");
+  pill.type = "button";
+  pill.id = "hud-fold";
+  pill.className = "hud-box hud-fold";
+  const hide = document.createElement("button");
+  hide.type = "button";
+  hide.id = "hud-unfold";
+  hide.className = "hud-hide";
+  hide.textContent = "Hide ▾";
+  hide.setAttribute("aria-label", "Fold the legend away");
+  hud.appendChild(hide);
+  hud.appendChild(pill);
+  const set = (folded: boolean) => {
+    document.body.classList.toggle("embed-hud-folded", folded);
+    pill.textContent = "Legend ▴";
+    pill.setAttribute("aria-expanded", String(!folded));
+  };
+  set(embedCompact || window.innerWidth < 480 || window.innerHeight < 400);
+  pill.addEventListener("click", () => set(false));
+  hide.addEventListener("click", () => set(true));
+}
+
 function setupEmbed(): void {
   embedMode = true;
   // 2026-12-13: an embed without m= opens on annual air temperature when it shows a species or group, a caption, a place
@@ -6300,6 +6442,7 @@ function setupEmbed(): void {
   if (embedCompact) document.body.classList.add("embed-compact");
   if (isInOverlay(location.search)) document.body.classList.add("embed-in-overlay"); // 2026-12-18: already the host's large map
   listenToHost();
+  setupEmbedHudFold(); // 2026-12-20: one legend card, foldable to a pill
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
   if (overlayParent) refreshHostOverlayColours = bindHostOverlay(overlayParent,
     () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds, hostLocalityColour);
@@ -9086,6 +9229,7 @@ function bindControls(): void {
   if (selectMetric) {
     selectMetric.addEventListener("change", () => {
       state.selectedMetric = selectMetric.value;
+      legendFocus = null; // 2026-12-20
       // 2026-12-13: a colouring chosen while the basin fill is set (nearly) see-through would not show: bring it back
       if (metricById(state.selectedMetric).kind !== "none" || selectedMonthly()) {
         if (state.opacity.basins < 0.15) {
@@ -9100,6 +9244,7 @@ function bindControls(): void {
       updateChoropleth();
       renderClimateControls();
     });
+    setupLayerPicker(selectMetric); // 2026-12-20
   }
   const selectLevel = getEl("select-basin-level");
   if (selectLevel) {
@@ -9697,10 +9842,11 @@ function placeCounts(): Map<string, number> | null {
 
 /** What the dots mean now: the chosen taxon's species (letters), or families/genera, or one colour; then approved
  * observations and other maps' rings. Same reading as the key drawn under exported maps. */
-function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
+function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empty: string } {
   const items: MapKeyItem[] = [];
   let title = "Dots";
   let note = "";
+  let empty = ""; // 2026-12-20: why no dots of the chosen taxon show
   const n = (v: any) => Number(v) || 0;
   if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
     title = `Dots: ${state.selection.label}, by genus`;
@@ -9715,6 +9861,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
       genus: embedMode && hostOpensReports ? g.genus : undefined }); // 2026-12-19: ↗ to the host's genus page
     if (rest.length) items.push({ colour: OTHER_SPECIES_COLOR, label: `${rest.length} other genera`, count: rest.reduce((t, g) => t + g.count, 0) });
     note = `${kc ? `${kc.why} ` : ""}Click a genus to hide or show it.`;
+    empty = keyEmptyReason(pc, state.keyEntries.map((k) => k.key));
   } else if (state.showOccurrences && state.selection && state.keyEntries.length) {
     title = `Dots: ${state.selection.label}`;
     const lettered = state.keyEntries.filter((k) => k.letter);
@@ -9730,8 +9877,8 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
       action: one ? undefined : `sp:${k.key}`, off: !one && state.hiddenSpecies.has(k.key), page: String(k.key) });
     const othersShown = others.filter(shown);
     if (othersShown.length) items.push({ colour: othersShown[0].color, label: `${othersShown.length} other species`, count: othersShown.reduce((t, k) => t + cnt(k), 0) });
-    if (pc && !items.length && lettered.length) items.push({ colour: OTHER_SPECIES_COLOR, label: "None on screen", count: 0 });
     note = `${kc ? `${kc.why} ` : ""}${one ? "" : "Click a species to hide or show it; ↗ opens its page."}`.trim();
+    empty = keyEmptyReason(pc, state.keyEntries.map((k) => k.key));
   } else if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
     title = `Dots: by ${dotNoun(dots.mode, false)}${dots.counts && dots.counts.size ? " (records in view)" : ""}`;
     const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
@@ -9756,7 +9903,27 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string } {
     const ov = state.overlays.get(id);
     if (ov) items.push({ colour: ov.colour, label: `${shortTitle(ov.title)} (records)`, ring: true });
   }
-  return { title, items, note };
+  return { title, items, note, empty };
+}
+
+/** 2026-12-20: "none" (no mapped records at all), "place" (none in the place shown), "screen" (none on screen), or "". */
+function keyEmptyReason(counts: Map<string, number> | null, keys: any[]): string {
+  const rows = selectedRows();
+  if (rows.length && rows.every((r) => !(Number(r.occurrence_count) > 0))) return "none";
+  if (!counts) return "";
+  if (keys.some((k) => (counts.get(String(k)) || 0) > 0)) return "";
+  return state.placeFilter && state.placeFilter.mode === "only" ? "place" : "screen";
+}
+
+function keyEmptyHtml(reason: string): string {
+  if (!reason) return "";
+  const text = reason === "none" ? "No mapped records: coordinates withheld, or none published with coordinates."
+    : reason === "place" ? `No records of these in ${placeFilterPlaces()}.`
+    : "No records of these on screen.";
+  const acts = reason === "none" ? "" : reason === "place"
+    ? `<button type="button" class="link-btn" data-mk="clearplace">Clear the place</button>`
+    : `<button type="button" class="link-btn" data-mk="fitrec">Back to the records</button>`;
+  return `<div class="mk-empty">${escapeHtml(text)} ${acts}</div>`;
 }
 
 function renderMapKey(): void {
@@ -9789,10 +9956,23 @@ function renderMapKey(): void {
   const folded = mapKeyFolded || mapKeyAutoFolded;
   box.innerHTML = `<div class="mk-head"><span>${escapeHtml(m.title)}</span>
       <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!folded}" title="${folded ? "Show the key" : "Fold the key away"}">${folded ? "+" : "–"}</button></div>
-    ${folded ? "" : `<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}${pts}`}`;
+    ${folded ? "" : `${keyEmptyHtml(m.empty)}<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}${pts}`}`;
 }
 
 function bindMapKey(): void {
+  // 2026-12-20: legend entries pick out their basins (click again, or Show all, for every basin)
+  const legend = getEl("hud-legend");
+  const onFocus = (e: any) => {
+    if (e.target && e.target.closest && e.target.closest("a")) return; // the feow.org link
+    const b = e.target && e.target.closest ? e.target.closest("[data-lfocus]") : null;
+    if (!b) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    const v = String(b.getAttribute("data-lfocus"));
+    setLegendFocus(v === "all" ? null : Number(v));
+  };
+  legend?.addEventListener("click", onFocus);
+  legend?.addEventListener("keydown", onFocus);
   getEl("hud-dotkey")?.addEventListener("change", (e: any) => { // 2026-12-19: the points file's switch
     const c = e.target && e.target.closest ? e.target.closest("[data-mk-pts]") : null;
     if (!c || !pointsFile) return;
@@ -9803,6 +9983,8 @@ function bindMapKey(): void {
     const b = e.target && e.target.closest ? e.target.closest("[data-mk]") : null;
     if (!b) return;
     const act = String(b.getAttribute("data-mk"));
+    if (act === "fitrec") { fitRecords(); return; } // 2026-12-20
+    if (act === "clearplace") { clearPlaceFilter(); return; }
     if (act === "fold") {
       if (mapKeyAutoFolded) { mapKeyAutoFolded = false; mapKeyFolded = false; keyUserOpened = true; renderMapKey(); return; } // the visitor wants it back
       mapKeyFolded = !mapKeyFolded;
