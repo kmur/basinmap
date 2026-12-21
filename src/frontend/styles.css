@@ -1891,6 +1891,8 @@ body.embed .map-overlay-hud #hud-legend { max-height: 32vh; overflow-y: auto; }
 body.embed .map-overlay-hud #hud-legend:not(.hidden):has(+ #hud-dotkey:not(.hidden)) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-width: 0; }
 body.embed .map-overlay-hud #hud-legend:not(.hidden) + #hud-dotkey:not(.hidden) { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid rgba(15, 23, 42, 0.1); }
 .hud-fold, .hud-hide { display: none; }
+/* the pill is a .hud-box: the rule hiding other hud boxes in embeds outranked it (staging test G2/G3) */
+body.embed.embed-hud-folded .map-overlay-hud .hud-box.hud-fold { display: block !important; }
 body.embed .hud-hide { display: block; align-self: flex-end; order: -1; pointer-events: auto; border: 0; background: rgba(255, 255, 255, 0.9);
   border-radius: 6px 6px 0 0; font: inherit; font-size: 0.72rem; padding: 0.1rem 0.5rem; cursor: pointer; color: var(--text-muted, #4b6173); }
 body.embed.embed-hud-folded .map-overlay-hud #hud-legend, body.embed.embed-hud-folded .map-overlay-hud #hud-dotkey,
@@ -1929,3 +1931,7 @@ button.fc-label:hover { text-decoration: underline; }
 .spark-head { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.72rem; color: var(--text-muted, #4b6173); margin-bottom: 0.2rem; }
 .spark-mark { color: #0f172a; font-weight: 600; white-space: nowrap; }
 .sparkbar { display: block; width: 100%; max-width: 260px; height: auto; }
+
+/* 2026-12-20: "No records in view" sits below the filter chips (--chips-bottom, set by renderFilterChips) */
+.records-away { top: max(3.3rem, var(--chips-bottom, 0px)); }
+@media (max-width: 700px) { .records-away { top: max(6.2rem, var(--chips-bottom, 0px)); } }

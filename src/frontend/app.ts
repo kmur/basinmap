@@ -3241,6 +3241,7 @@ function renderReport(): void {
   getEl("report-compare-month")?.addEventListener("change", (e: any) => {
     state.monthIndex = Number(e.target.value);
     if (selectedMonthly()) applyBasinPaint();
+    refreshBasinSpark();
     renderReport();
   });
   getEl("report-csv")?.addEventListener("click", () => {
@@ -3581,8 +3582,13 @@ function renderFilterChips(): void {
   bar.classList.toggle("hidden", !html);
   document.body.classList.toggle("embed-place", embedMode && Boolean(html)); // 2026-12-19: the tour caption goes below it
   if (bar.innerHTML !== html) bar.innerHTML = html;
-  if (!html) return;
+  if (!html) {
+    document.body.style.setProperty("--chips-bottom", "0px");
+    return;
+  }
   placeBarBelowTools();
+  // 2026-12-20: "No records in view · Back to the records" goes below the chips, not over them (staging test)
+  document.body.style.setProperty("--chips-bottom", `${bar.offsetTop + bar.offsetHeight + 8}px`);
   if (embedMode) requestAnimationFrame(() => document.body.style.setProperty("--place-bar-h", `${bar.offsetHeight}px`));
 }
 
@@ -4878,7 +4884,7 @@ function renderChoroplethLegend(): void {
       <ul class="legend-bands${canFocus ? " lf-list" : ""}">${stops.map((st: any, i: number) => canFocus
         ? `<li class="lf-item${fv === i ? " active" : fv !== null ? " dim" : ""}" data-lfocus="${i}" role="button" tabindex="0" aria-pressed="${fv === i}" title="Show only these basins"><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`
         : `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
-        ${sparse ? gapLegendHtml() : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
+        ${sparse ? gapLegendHtml() : stops.some((st: any) => st.label === "No data") ? "" : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
       ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
       ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
     if (sparse) {
@@ -5056,6 +5062,7 @@ function setMonth(index: number): void {
   state.monthIndex = ((index % 12) + 12) % 12;
   if (state.monthScale === "month") updateChoropleth(); // the scale follows the month
   else applyBasinPaint();
+  refreshBasinSpark(); // 2026-12-20: the card's marked month follows the map's (staging test E4)
 }
 
 function bindClimateControls(): void {
