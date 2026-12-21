@@ -6952,8 +6952,8 @@ async function exportImageForHost(data: any): Promise<Record<string, any>> {
   } catch (_err) {
     return fail("failed", "The map could not be exported.");
   } finally {
-    resumePointSpread();
     if (ratio !== baseRatio) map.setPixelRatio(baseRatio);
+    resumePointSpread();
     for (const c of temps) { c.width = 0; c.height = 0; } // free the canvases' memory now
     exportingImage = false;
   }

@@ -271,6 +271,7 @@ export interface PointLayer {
   select(id: string | null): void; // 2026-12-21
   selected(): string | null;
   canEdit(id?: string): boolean;
+  collapseSpread(): void;
   cancelFit(): void; // 2026-12-21: drop a fit still waiting (a restored camera comes after it)
 }
 
@@ -296,6 +297,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
   const leadId = id + "-spread-lines";
   let renderedOffsets = offsets;
   let spreadRevision = 0;
+  let spreadCamera: number[] | null = null;
   let wanted: string | null = null; // a selection asked for before its points arrived
   const ringIds = [`${id}-sel-outer`, `${id}-sel-inner`];
   const hasPoint = (pid: string | null) => Boolean(pid && active && active.points.features.some((f: any) => f.properties.point_id === pid));
@@ -385,11 +387,23 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     hooks.ready?.(active.points.features.length);
   };
 
+  function cameraPosition(map: any): number[] {
+    const centre = map.getCenter();
+    return [centre.lng, centre.lat, map.getZoom(), map.getBearing(), map.getPitch()];
+  }
+
   function collapse(map: any) {
     spreadRevision++;
+    spreadCamera = null;
     if (!offsets.size) return;
     offsets = new Map();
     if (active && map.getSource(id)) updatePoints(map);
+  }
+
+  function collapseOnCameraChange(map: any) {
+    if (!spreadCamera) return;
+    const camera = cameraPosition(map);
+    if (spreadCamera.some((value, index) => Math.abs(value - camera[index]) > 1e-8)) collapse(map);
   }
 
   function handlePointClick(map: any, event: any) {
@@ -410,6 +424,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
         const centre = map.project(feature.geometry.coordinates);
         const positions = hostSpreadPositions(centre, nearby.length, map.getContainer?.());
         spreadRevision++;
+        spreadCamera = cameraPosition(map);
         offsets = new Map(nearby.map((point, index) => {
           const at = positions[index];
           const location = map.unproject([at.x, at.y]);
@@ -443,7 +458,10 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
         if (id === SOURCE) hostSpreadForMap.set(map, () => {
           if (!offsets.size) return () => {};
           const previous = offsets;
-          collapse(map);
+          // Keep the fan-out's camera while temporarily drawing the real positions for export.
+          // A resize fires move events even though the camera can remain unchanged.
+          offsets = new Map();
+          updatePoints(map);
           const revision = spreadRevision;
           return () => {
             if (spreadRevision !== revision || offsets.size || !active?.visible || !map.getSource(id)) return;
@@ -454,7 +472,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
         // one click handler on the whole map with the same hit test the basin handlers use (pointLayerHit), so a
         // click near a marker reaches the host once, with the nearest visible point
         map.on("click", (event: any) => handlePointClick(map, event));
-        map.on("movestart", () => collapse(map));
+        map.on("move", () => collapseOnCameraChange(map));
         map.getContainer?.()?.addEventListener?.("keydown", (event: KeyboardEvent) => {
           if (event.key === "Escape") collapse(map);
         });
@@ -480,6 +498,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       if (map && map.getLayer && map.getLayer(ringIds[0])) applySelection(map);
     },
     selected: () => selected,
+    collapseSpread() { const map = readMap(); if (map) collapse(map); },
     canEdit: (pid?: string) => Boolean(active?.visible && (pid === undefined || hasPoint(pid))),
     cancelFit() { if (active) active.fit = false; },
     refresh() {
@@ -563,7 +582,7 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
       return;
     }
     cancelEdit("replaced");
-    suspendHostPointSpread(map); // Collapse the temporary fan-out; the proposed destination is on the map itself.
+    layer.collapseSpread(); // The proposed destination is on the map itself.
     if (!editMaps.has(map)) {
       editMaps.add(map);
       map.on("click", (event: any) => propose(map, event));

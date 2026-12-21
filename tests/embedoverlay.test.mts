@@ -167,6 +167,11 @@ function fakeMap() {
   const m: any = {
     layers, images, listeners, filters: new Map<string, any>(), visibility: new Map<string, string>(), fits: 0,
     get data() { return sources.get(HOST_LAYER) ?? null; },
+    center: {lng:0,lat:0}, zoom:4, bearing:0, pitch:0,
+    getCenter() { return m.center; },
+    getZoom() { return m.zoom; },
+    getBearing() { return m.bearing; },
+    getPitch() { return m.pitch; },
     sources,
     isStyleLoaded: () => true,
     getSource: (id: string) => (sources.has(id) ? { setData(v: any) { sources.set(id, v); } } : null),
@@ -495,12 +500,33 @@ test("opt-in overlapping points spread, preserve true coordinates, and still sel
     resume();
     assert.deepEqual(map.data.features[1].geometry.coordinates, [x,y], "the live spider view is restored");
     const afterPan = suspendHostPointSpread(map);
-    map.listeners.movestart[0]();
+    map.center = {lng:1,lat:0};
+    map.listeners.move[0]();
     afterPan();
     assert.deepEqual(map.data.features[1].geometry.coordinates, [55,52], "panning during export keeps the group collapsed");
-    map.listeners.movestart[0]();
+    map.click(50,50);
+    map.zoom = 5;
+    map.listeners.move[0]();
     assert.deepEqual(map.data.features[1].geometry.coordinates, [55,52]);
     assert.equal(map.sources.get(HOST_LAYER + "-spread-lines").features.length, 0);
+  });
+});
+
+test("a resize while capturing a PNG does not dismiss the live fan-out", () => {
+  withHost((send, map) => {
+    send(styledMessage([pt("a",50,50),pt("b",55,52)], {spread:true}));
+    map.click(50,50);
+    const fanned = map.data.features[1].geometry.coordinates;
+    assert.notDeepEqual(fanned,[55,52]);
+    const resume = suspendHostPointSpread(map);
+    assert.deepEqual(map.data.features[1].geometry.coordinates,[55,52],"PNG sees the true coordinate");
+    // MapLibre resize(), including setPixelRatio(), sends movement notifications even when the camera is unchanged.
+    for (const type of ["movestart","move","resize","moveend"]) {
+      for (const handler of map.listeners[type] || []) handler({type});
+    }
+    resume();
+    assert.deepEqual(map.data.features[1].geometry.coordinates,fanned,"live map restores the same fan-out");
+    assert.equal(map.sources.get(HOST_LAYER+"-spread-lines").features.length,2);
   });
 });
 
