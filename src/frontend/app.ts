@@ -125,7 +125,7 @@ import type { PickerGroup } from "./layerpicker.js";
 import { parseSnapshot, roundCamera, SNAPSHOT_LAYERS, SNAPSHOT_SCHEMA } from "./viewsnapshot.js";
 import { IMAGE_SCHEMA, EXPORT_MAX_PIXELS, EXPORT_MAX_SIDE, blockingStatus, exportFits, isGlyphError, parseExportRequest } from "./imageexport.js";
 import type { ViewSnapshot } from "./viewsnapshot.js";
-import { HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
+import { HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, suspendHostPointSpread, hostPointEditActive, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
 import type { DotGroup } from "./dotcolor.js";
@@ -6922,7 +6922,9 @@ async function exportImageForHost(data: any): Promise<Record<string, any>> {
   const rings = selectionLayerIds(HOST_LAYER).filter((id) => map.getLayer(id));
   const ringVis = rings.map((id) => map.getLayoutProperty(id, "visibility"));
   const temps: HTMLCanvasElement[] = [];
+  let resumePointSpread = () => {};
   try {
+    resumePointSpread = suspendHostPointSpread(map);
     if (ratio !== baseRatio) map.setPixelRatio(ratio);
     if (!(await mapSettled(15000))) return fail("capture_timeout", "The map did not finish drawing in time. Try again, or turn off 3D terrain.");
     const broken = incompleteSources(map);
@@ -6950,6 +6952,7 @@ async function exportImageForHost(data: any): Promise<Record<string, any>> {
   } catch (_err) {
     return fail("failed", "The map could not be exported.");
   } finally {
+    resumePointSpread();
     if (ratio !== baseRatio) map.setPixelRatio(baseRatio);
     for (const c of temps) { c.width = 0; c.height = 0; } // free the canvases' memory now
     exportingImage = false;
@@ -9897,6 +9900,7 @@ function dotGrace(): number {
 /** 2026-12-21: is this click on a visible host marker or points-file marker? Worked out once per click. */
 function onHostPoint(map: any, e: any): boolean {
   const ev = e && e.originalEvent;
+  if (ev?.bmPointEditing || hostPointEditActive(map)) return true;
   if (ev && typeof ev.bmHostPoint === "boolean") return ev.bmHostPoint;
   const hit = Boolean(e && e.point && [HOST_LAYER, POINTS_LAYER].some((id) => pointLayerHit(map, id, e.point, dotGrace())));
   if (ev) ev.bmHostPoint = hit;

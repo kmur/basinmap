@@ -1,6 +1,16 @@
 /** Transient point overlays supplied by the page hosting an embed. */
 import { validRequestId } from "./viewsnapshot.ts";
 const SOURCE = "embed-host-points";
+/** 2026-12-21: each map's point layers and the points they draw now (pointLayerHit tests against these). */
+const shownPoints = new WeakMap<object, Map<string, () => any[]>>();
+const hostSpreadForMap = new WeakMap<object, () => (() => void)>();
+const pointEditMaps = new WeakSet<object>();
+export const hostPointEditActive = (map: object) => pointEditMaps.has(map);
+
+/** Pause visual displacement during PNG capture. Restoring never overwrites a newer interaction. */
+export function suspendHostPointSpread(map: object): () => void {
+  return hostSpreadForMap.get(map)?.() || (() => {});
+}
 export const HOST_LAYER = SOURCE;
 const ICON = "embed-host-diamond";
 const UNMATCHED = "#7f377b";
@@ -11,7 +21,7 @@ export const POINT_SHAPES = ["circle", "square", "diamond", "triangle", "triangl
 export type PointShape = typeof POINT_SHAPES[number];
 export const LABEL_MAX = 2;
 /** What this map supports, for a host to check before sending styles or selections (absent: an older map). */
-export const OVERLAY_CAPABILITIES: Record<string, any> = { version: 2, style: { color: "#rrggbb", shapes: [...POINT_SHAPES], labelMax: LABEL_MAX }, select: true, clickPrecedence: true };
+export const OVERLAY_CAPABILITIES: Record<string, any> = { version: 2, style: { color: "#rrggbb", shapes: [...POINT_SHAPES], labelMax: LABEL_MAX }, select: true, clickPrecedence: true, spread: true, pointEdit: { schema: 1, move: "click" } };
 
 /** 2026-12-21: host commands with a request id (basinmap:getViewState, basinmap:restoreViewState, ...): each answer goes
  * back with the same requestId, only to the host's origin. A handler gives the answer's fields, or null to send none. */
@@ -154,7 +164,7 @@ export function parseHostOverlay(data: any): any {
     features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] },
       properties: { point_id: id, taxa: parsePointTaxa(feature.properties?.taxa), ...(Object.keys(style).length ? { style } : {}) } });
   }
-  return { visible: data.visible, fit: data.fit, points: { type: "FeatureCollection", features } };
+  return { visible: data.visible, fit: data.fit, ...(data.spread === true ? {spread: true} : {}), points: { type: "FeatureCollection", features } };
 }
 
 /** 2026-12-21: the selection rings' layer ids (an image export leaves them out). */
@@ -174,7 +184,16 @@ export function parseSelectPoint(data: any): { id: string | null } | null {
  * whichever listener MapLibre calls first. */
 export function pointLayerHit(map: any, layerId: string, point: { x: number; y: number }, grace: number): any {
   if (!map || !map.getLayer || !map.getLayer(layerId) || map.getLayoutProperty(layerId, "visibility") === "none") return null;
-  const hits = map.queryRenderedFeatures([[point.x - grace, point.y - grace], [point.x + grace, point.y + grace]], { layers: [layerId] }) || [];
+  // 2026-12-21: the layer's own points as drawn (fanned-out positions included), projected: MapLibre's rendered-symbol
+  // search was sometimes empty for a moment (seen on touch taps, and right after a fan-out's setData), so a tap on a
+  // marker fell through to the basin under it. A marker is about 22 px, so a hit is within grace + 11 px either way.
+  const drawn = shownPoints.get(map)?.get(layerId);
+  const hits = drawn ? drawn().filter((f: any) => {
+    const c = f.geometry && f.geometry.coordinates;
+    if (!Array.isArray(c)) return false;
+    const p = map.project(c);
+    return Math.abs(p.x - point.x) <= grace + 11 && Math.abs(p.y - point.y) <= grace + 11;
+  }) : map.queryRenderedFeatures([[point.x - grace, point.y - grace], [point.x + grace, point.y + grace]], { layers: [layerId] }) || [];
   let best: any = null;
   let bestD = Infinity;
   for (const f of hits) {
@@ -185,6 +204,31 @@ export function pointLayerHit(map: any, layerId: string, point: { x: number; y: 
     if (d < bestD) { best = f; bestD = d; } // the first of equally near (coincident) points: one stable visible id
   }
   return best;
+}
+
+type ScreenPoint = { x: number; y: number };
+
+/** Find host records that would overlap the clicked marker, using original coordinates. */
+export function overlappingHostPoints(features: any[], clickedId: string, project: (coordinates: number[]) => ScreenPoint): any[] {
+  const clicked = features.find(f => f.properties.point_id === clickedId);
+  if (!clicked) return [];
+  const centre = project(clicked.geometry.coordinates);
+  return features.filter(f => {
+    const at = project(f.geometry.coordinates);
+    return Math.hypot(at.x - centre.x, at.y - centre.y) <= 24;
+  });
+}
+
+export function hostSpreadPositions(centre: ScreenPoint, count: number, viewport?: {clientWidth: number; clientHeight: number}): ScreenPoint[] {
+  const radius = Math.max(36, count * 5);
+  const margin = radius + 13;
+  const keepInView = (value: number, size = 0) => size > 2 * margin ? Math.max(margin, Math.min(value, size - margin)) : value;
+  const x = keepInView(centre.x, viewport?.clientWidth);
+  const y = keepInView(centre.y, viewport?.clientHeight);
+  return Array.from({length: count}, (_, index) => {
+    const angle = -Math.PI / 2 + index * (2 * Math.PI / count);
+    return {x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius};
+  });
 }
 
 /**
@@ -226,6 +270,7 @@ export interface PointLayer {
   refresh(): void;
   select(id: string | null): void; // 2026-12-21
   selected(): string | null;
+  canEdit(id?: string): boolean;
   cancelFit(): void; // 2026-12-21: drop a fit still waiting (a restored camera comes after it)
 }
 
@@ -234,6 +279,7 @@ interface PointLayerHooks {
   click?: (properties: any, lngLat: any) => void;
   attribution?: string;
   labelFont?: string[]; // 2026-12-21: the style's font for letter labels
+  group?: (ids: string[]) => void;
   grace?: () => number; // px around a marker that still counts as a click on it
 }
 
@@ -246,6 +292,10 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
   let lastPoints: any = null;
   let waitingForSize = false;
   let selected: string | null = null; // 2026-12-21: the host-selected point's id
+  let offsets = new Map<string, number[]>();
+  const leadId = id + "-spread-lines";
+  let renderedOffsets = offsets;
+  let spreadRevision = 0;
   let wanted: string | null = null; // a selection asked for before its points arrived
   const ringIds = [`${id}-sel-outer`, `${id}-sel-inner`];
   const hasPoint = (pid: string | null) => Boolean(pid && active && active.points.features.some((f: any) => f.properties.point_id === pid));
@@ -274,10 +324,11 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       return { icon, colour };
     });
     const signature = looks.map((l) => l.icon).join(",");
-    if (source && source === lastSource && active.points === lastPoints && signature === lastIcons) return;
+    if (source && source === lastSource && active.points === lastPoints && signature === lastIcons && offsets === renderedOffsets) return;
     const points = { type: "FeatureCollection", features: active.points.features.map((feature: any, i: number) => {
       const st: PointStyle = feature.properties.style || {};
-      return { ...feature, properties: { point_id: feature.properties.point_id, icon: looks[i].icon,
+      const offset = offsets.get(feature.properties.point_id);
+      return { ...feature, ...(offset ? {geometry: {type: "Point", coordinates: offset}} : {}), properties: { point_id: feature.properties.point_id, icon: looks[i].icon,
         shape: st.shape || (st.color || st.label ? "diamond" : ""),
         ...(st.label ? { label: st.label, label_color: labelColourFor(looks[i].colour), label_halo: labelColourFor(looks[i].colour) === "#ffffff" ? "rgba(17,24,39,0.55)" : "rgba(255,255,255,0.6)" } : {}),
         ...(typeof feature.properties.name === "string" ? { name: feature.properties.name } : {}) } };
@@ -287,11 +338,22 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     lastSource = map.getSource(id);
     lastPoints = active.points;
     lastIcons = signature;
+    renderedOffsets = offsets;
+    const leads = active.spread ? map.getSource(leadId) : null;
+    if (leads) leads.setData({type: "FeatureCollection", features: active.points.features.flatMap((feature: any) => {
+      const offset = offsets.get(feature.properties.point_id);
+      return offset ? [{type: "Feature", geometry: {type: "LineString", coordinates: [feature.geometry.coordinates, offset]}, properties: {}}] : [];
+    })});
   };
 
   const render = () => {
     const map = readMap();
     if (!map || !active || !map.isStyleLoaded()) return;
+    if (active.spread && !map.getSource(leadId)) map.addSource(leadId, { type: "geojson", data: {type: "FeatureCollection", features: []} });
+    if (active.spread && !map.getLayer(leadId)) map.addLayer({
+      id: leadId, type: "line", source: leadId,
+      paint: {"line-color": "#344957", "line-width": 1.5, "line-opacity": 0.9}
+    }, map.getLayer(ringIds[0]) ? ringIds[0] : undefined);
     updatePoints(map);
     // 2026-12-21: the selection's halo (dark outer ring, yellow inner ring) under the markers; added again after a style change
     if (!map.getLayer(ringIds[0])) map.addLayer({ id: ringIds[0], type: "circle", source: id,
@@ -323,10 +385,48 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     hooks.ready?.(active.points.features.length);
   };
 
+  function collapse(map: any) {
+    spreadRevision++;
+    if (!offsets.size) return;
+    offsets = new Map();
+    if (active && map.getSource(id)) updatePoints(map);
+  }
+
+  function handlePointClick(map: any, event: any) {
+    const feature = event?.point ? pointLayerHit(map, id, event.point, hooks.grace ? hooks.grace() : 6) : null;
+    // Mark the gesture before anything changes the source: a fan-out's setData empties the rendered features until the
+    // next frame, and a basin or dot handler running after this one then found no marker and opened the basin under it
+    // (staging check: the first click on a stack opened a basin). app.ts onHostPoint reads this mark first.
+    if (feature && event?.originalEvent) event.originalEvent.bmHostPoint = true;
+    if (hostPointEditActive(map) || event?.originalEvent?.bmPointEditing) return;
+    if (!feature) { collapse(map); return; }
+    if (active.spread && !offsets.size) {
+      const nearby = overlappingHostPoints(active.points.features, feature.properties.point_id, c => map.project(c));
+      if (nearby.length > 16 && hooks.group) {
+        hooks.group(nearby.map(f => f.properties.point_id));
+        return;
+      }
+      if (nearby.length > 1 && nearby.length <= 16) {
+        const centre = map.project(feature.geometry.coordinates);
+        const positions = hostSpreadPositions(centre, nearby.length, map.getContainer?.());
+        spreadRevision++;
+        offsets = new Map(nearby.map((point, index) => {
+          const at = positions[index];
+          const location = map.unproject([at.x, at.y]);
+          return [point.properties.point_id, [location.lng, location.lat]];
+        }));
+        updatePoints(map);
+        return;
+      }
+    }
+    hooks.click?.(feature.properties || {}, event.lngLat);
+  }
+
   return {
     set(overlay: any) {
       const map = readMap();
       if (!overlay || !map) return;
+      collapse(map);
       active = overlay;
       // a selection stays while its point is still there; a pending one applies once its point arrives
       if (!hasPoint(selected)) selected = null;
@@ -334,12 +434,29 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       wanted = null;
       if (attached !== map) {
         attached = map;
+        if (!shownPoints.has(map)) shownPoints.set(map, new Map());
+        shownPoints.get(map)!.set(id, () => (active && active.visible ? active.points.features.map((f: any) => {
+          const o = offsets.get(f.properties.point_id);
+          return o ? { ...f, geometry: { type: "Point", coordinates: o } } : f;
+        }) : []));
         map.on("style.load", render);
+        if (id === SOURCE) hostSpreadForMap.set(map, () => {
+          if (!offsets.size) return () => {};
+          const previous = offsets;
+          collapse(map);
+          const revision = spreadRevision;
+          return () => {
+            if (spreadRevision !== revision || offsets.size || !active?.visible || !map.getSource(id)) return;
+            offsets = previous;
+            updatePoints(map);
+          };
+        });
         // one click handler on the whole map with the same hit test the basin handlers use (pointLayerHit), so a
         // click near a marker reaches the host once, with the nearest visible point
-        map.on("click", (e: any) => {
-          const f = e && e.point ? pointLayerHit(map, id, e.point, hooks.grace ? hooks.grace() : 6) : null;
-          if (f && hooks.click) hooks.click(f.properties || {}, e.lngLat);
+        map.on("click", (event: any) => handlePointClick(map, event));
+        map.on("movestart", () => collapse(map));
+        map.getContainer?.()?.addEventListener?.("keydown", (event: KeyboardEvent) => {
+          if (event.key === "Escape") collapse(map);
         });
       }
       if (map.isStyleLoaded()) render();
@@ -349,6 +466,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       if (!active) return;
       active.visible = visible;
       const map = readMap();
+      if (map && !visible) collapse(map);
       if (map && map.getLayer && map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
       if (map && map.getLayer) applySelection(map);
     },
@@ -362,6 +480,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       if (map && map.getLayer && map.getLayer(ringIds[0])) applySelection(map);
     },
     selected: () => selected,
+    canEdit: (pid?: string) => Boolean(active?.visible && (pid === undefined || hasPoint(pid))),
     cancelFit() { if (active) active.fit = false; },
     refresh() {
       const map = readMap();
@@ -385,11 +504,86 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
       const id = properties.point_id;
       if (typeof id === "string") send("basinmap:overlayClick", { id });
     },
+    group: (ids) => send("basinmap:overlayGroup", {ids}),
     labelFont: options.labelFont,
     grace: options.grace,
   });
+  let edit: { map: any; requestId: string | number; mode: "add" | "move"; id?: string; priorCursor: string } | null = null;
+  const editMaps = new WeakSet<object>();
+
+  function finishEdit() {
+    const current = edit;
+    if (!current) return null;
+    edit = null;
+    pointEditMaps.delete(current.map);
+    const canvas = current.map.getCanvas?.();
+    if (canvas) canvas.style.cursor = current.priorCursor;
+    return current;
+  }
+
+  function cancelEdit(reason: string) {
+    const current = finishEdit();
+    if (current) send("basinmap:pointEditCancelled", {requestId: current.requestId, reason});
+  }
+
+  function propose(map: any, event: any) {
+    if (edit?.map !== map) return;
+    if (event.originalEvent) event.originalEvent.bmPointEditing = true;
+    const lng = event.lngLat?.lng, lat = event.lngLat?.lat;
+    if (typeof lng !== "number" || typeof lat !== "number" || !Number.isFinite(lng) ||
+        !Number.isFinite(lat) || Math.abs(lat) > 85) {
+      cancelEdit("invalid_coordinate");
+      return;
+    }
+    const current = finishEdit();
+    if (!current) return;
+    send("basinmap:pointEditProposed", {
+      requestId: current.requestId, mode: current.mode, ...(current.id ? {id: current.id} : {}),
+      longitude: ((lng + 180) % 360 + 360) % 360 - 180, latitude: lat,
+    });
+  }
+
+  function setPointEdit(data: any) {
+    const {version, requestId, mode, id} = data;
+    if (version !== 1 || !validRequestId(requestId)) return;
+    const reply = (fields: any) => send("basinmap:pointEditModeSet", {requestId, ...fields});
+    if (mode === "off") {
+      cancelEdit("host");
+      reply({ok: true, mode});
+      return;
+    }
+    if (mode !== "add" && mode !== "move") { reply({ok: false, error: "invalid_mode"}); return; }
+    if (mode === "move" && (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,48}$/.test(id))) {
+      reply({ok: false, error: "invalid_point"});
+      return;
+    }
+    const map = readMap();
+    if (!map || !layer.canEdit(mode === "move" ? id : undefined)) {
+      reply({ok: false, error: "overlay_unavailable"});
+      return;
+    }
+    cancelEdit("replaced");
+    suspendHostPointSpread(map); // Collapse the temporary fan-out; the proposed destination is on the map itself.
+    if (!editMaps.has(map)) {
+      editMaps.add(map);
+      map.on("click", (event: any) => propose(map, event));
+      map.getContainer?.()?.addEventListener?.("keydown", (event: KeyboardEvent) => {
+        if (event.key === "Escape" && edit?.map === map) {
+          event.preventDefault();
+          cancelEdit("escape");
+        }
+      });
+    }
+    const canvas = map.getCanvas?.();
+    edit = {map, requestId, mode, ...(mode === "move" ? {id} : {}), priorCursor: canvas?.style.cursor || ""};
+    pointEditMaps.add(map);
+    if (canvas) { canvas.style.cursor = "crosshair"; canvas.focus?.(); }
+    reply({ok: true, mode});
+  }
+
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.origin !== parentOrigin || event.source !== window.parent || window.parent === window) return;
+    if (event.data?.type === "basinmap:setPointEditMode") { setPointEdit(event.data); return; }
     const sel = parseSelectPoint(event.data);
     if (sel) { layer.select(sel.id); return; }
     const cmd = event.data && typeof event.data.type === "string" && options.commands ? options.commands[event.data.type] : undefined;
@@ -403,7 +597,10 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
       return;
     }
     const overlay = parseHostOverlay(event.data);
-    if (overlay) layer.set(overlay);
+    if (overlay) {
+      layer.set(overlay);
+      if (edit && !layer.canEdit(edit.mode === "move" ? edit.id : undefined)) cancelEdit("point_unavailable");
+    }
   });
   return () => layer.refresh();
 }

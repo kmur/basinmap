@@ -148,7 +148,7 @@ test("a fit waits until the frame has a size (a map in a hidden tab)", async () 
 
 // --- 2026-12-21: host point styles, a host-selected point, and markers taking the click from the basins -------------
 
-import { HOST_LAYER, OVERLAY_CAPABILITIES, POINT_SHAPES, labelColourFor, parsePointStyle, parseSelectPoint, pointLayerHit, styledMarker } from "../src/frontend/embed-overlay.ts";
+import { HOST_LAYER, OVERLAY_CAPABILITIES, suspendHostPointSpread, hostPointEditActive, POINT_SHAPES, labelColourFor, parsePointStyle, parseSelectPoint, pointLayerHit, styledMarker } from "../src/frontend/embed-overlay.ts";
 
 class SizedImageData { width: number; height: number; data: Uint8ClampedArray;
   constructor(w: number, h: number) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } }
@@ -163,13 +163,14 @@ function fakeMap() {
   const layers = new Map<string, any>();
   const images = new Map<string, any>();
   const listeners: Record<string, Function[]> = {};
-  let data: any = null;
+  const sources = new Map<string, any>();
   const m: any = {
     layers, images, listeners, filters: new Map<string, any>(), visibility: new Map<string, string>(), fits: 0,
-    get data() { return data; },
+    get data() { return sources.get(HOST_LAYER) ?? null; },
+    sources,
     isStyleLoaded: () => true,
-    getSource: () => (data ? { setData(v: any) { data = v; } } : null),
-    addSource(_: string, n: any) { data = n.data; },
+    getSource: (id: string) => (sources.has(id) ? { setData(v: any) { sources.set(id, v); } } : null),
+    addSource(id: string, n: any) { sources.set(id, n.data); },
     hasImage: (id: string) => images.has(id),
     addImage(id: string, img: any, opts: any) { images.set(id, { img, opts }); },
     getLayer: (id: string) => layers.get(id),
@@ -180,14 +181,19 @@ function fakeMap() {
     on(ev: string, a: any, b?: any) { (listeners[ev] ||= []).push(typeof a === "function" ? a : b); },
     once() {}, fitBounds() { m.fits += 1; },
     project: (c: number[]) => ({ x: c[0], y: c[1] }),
+    unproject: ([x, y]: number[]) => ({lng: x, lat: y}),
     queryRenderedFeatures(box: number[][], opts: any) {
+      const data = sources.get(opts.layers[0]);
       if (!opts.layers.every((id: string) => layers.has(id)) || !data) return [];
       return data.features.filter((f: any) => {
         const [x, y] = f.geometry.coordinates;
         return x >= box[0][0] && x <= box[1][0] && y >= box[0][1] && y <= box[1][1];
       });
     },
-    click(x: number, y: number) { for (const fn of listeners.click || []) fn({ point: { x, y }, lngLat: { lng: x, lat: y }, originalEvent: {} }); },
+    click(x: number, y: number) {
+      const event = { point: {x,y}, lngLat: {lng:x,lat:y}, originalEvent: {} };
+      for (const fn of listeners.click || []) fn(event);
+    },
   };
   return m;
 }
@@ -466,4 +472,103 @@ test("an answer can hand over binary data: moved with the message, not left in i
     assert.equal(sent[0].message.data, bytes);
     assert.equal("__transfer" in sent[0].message, false);
   } finally { delete globals.window; delete globals.ImageData; }
+});
+
+test("opt-in overlapping points spread, preserve true coordinates, and still select with normal ids", () => {
+  withHost((send, map, sent) => {
+    const msg = styledMessage([pt("a", 50, 50, {style:{label:"A"}}), pt("b", 55, 52), pt("other", 100, 50)], {spread: true});
+    send(msg);
+    map.click(50, 50);
+    assert.deepEqual(map.data.features[2].geometry.coordinates, [100, 50]);
+    const lines = map.sources.get(HOST_LAYER + "-spread-lines").features;
+    assert.equal(lines.length, 2);
+    assert.deepEqual(lines.map((line: any) => line.geometry.coordinates[0]), [[50, 50], [55, 52]]);
+    assert.equal(map.data.features[0].properties.label, "A");
+    assert(!sent.some(s => s.message.type === "basinmap:overlayClick"));
+    const [x,y] = map.data.features[1].geometry.coordinates;
+    map.click(x,y);
+    assert.equal(sent.at(-1).message.id, "b");
+    assert.deepEqual(msg.points.features[1].geometry.coordinates, [55,52]);
+    const resume = suspendHostPointSpread(map);
+    assert.deepEqual(map.data.features[1].geometry.coordinates, [55,52], "export uses true positions");
+    assert.equal(map.sources.get(HOST_LAYER + "-spread-lines").features.length, 0);
+    resume();
+    assert.deepEqual(map.data.features[1].geometry.coordinates, [x,y], "the live spider view is restored");
+    const afterPan = suspendHostPointSpread(map);
+    map.listeners.movestart[0]();
+    afterPan();
+    assert.deepEqual(map.data.features[1].geometry.coordinates, [55,52], "panning during export keeps the group collapsed");
+    map.listeners.movestart[0]();
+    assert.deepEqual(map.data.features[1].geometry.coordinates, [55,52]);
+    assert.equal(map.sources.get(HOST_LAYER + "-spread-lines").features.length, 0);
+  });
+});
+
+test("large overlapping groups send their stable ids for the host record list", () => {
+  withHost((send, map, sent) => {
+    const pts = Array.from({length:17}, (_,i) => pt("p-" + i, 50, 50));
+    send(styledMessage(pts, {spread:true}));
+    map.click(50,50);
+    assert.deepEqual(sent.at(-1), {origin:"https://club.example",message:{type:"basinmap:overlayGroup",version:1,ids:pts.map(p=>p.id)}});
+    assert.equal(map.sources.get(HOST_LAYER + "-spread-lines").features.length,0);
+    send(styledMessage(pts, {spread:true,visible:false}));
+    map.click(50,50);
+    assert.equal(sent.filter(s => s.message.type === "basinmap:overlayGroup").length,1);
+  });
+});
+
+test("host point placement is explicit, one-shot and does not mutate or select source points", () => {
+  withHost((send,map,sent) => {
+    const arm={type:"basinmap:setPointEditMode",version:1,requestId:"place",mode:"add"};
+    send(styledMessage([pt("a",10,20)]));
+    let basinClicks = 0;
+    map.on("click",(event: any) => {
+      if (!hostPointEditActive(map) && !event.originalEvent.bmPointEditing) basinClicks++;
+    });
+    send(arm,{origin:"https://other.example"});
+    send(arm,{source:{}});
+    assert.equal(hostPointEditActive(map),false);
+    send(arm);
+    assert.equal(hostPointEditActive(map),true);
+    map.click(11,21);
+    assert.deepEqual(sent.at(-1).message,{type:"basinmap:pointEditProposed",version:1,requestId:"place",mode:"add",latitude:21,longitude:11});
+    assert.deepEqual(map.data.features[0].geometry.coordinates,[10,20]);
+    assert.equal(basinClicks,0);
+    map.click(11,21);
+    assert.equal(basinClicks,1);
+    assert.equal(sent.filter(s=>s.message.type==="basinmap:pointEditProposed").length,1);
+  });
+});
+
+test("moves require a visible target; cancellation and overlay replacement do not propose a move", () => {
+  withHost((send,map,sent) => {
+    const arm={type:"basinmap:setPointEditMode",version:1,requestId:"move-1",mode:"move",id:"a"};
+    send(styledMessage([pt("a",10,20)],{visible:false}));
+    send(arm);
+    assert.equal(sent.at(-1).message.error,"overlay_unavailable");
+    send(styledMessage([pt("a",10,20)]));
+    send(arm);
+    map.click(15,25);
+    assert.deepEqual(sent.at(-1).message,{type:"basinmap:pointEditProposed",version:1,requestId:"move-1",mode:"move",id:"a",longitude:15,latitude:25});
+    send({...arm,requestId:"move-2"});
+    send({...arm,requestId:"cancel",mode:"off"});
+    assert(sent.some(s=>s.message.type==="basinmap:pointEditCancelled"&&s.message.requestId==="move-2"));
+    send({...arm,requestId:"move-3"});
+    send(styledMessage([pt("b",30,40)]));
+    assert.equal(sent.at(-1).message.type,"basinmap:pointEditCancelled");
+    assert.equal(sent.at(-1).message.reason,"point_unavailable");
+    assert.equal(hostPointEditActive(map),false);
+  });
+});
+
+test("a fan-out click marks the gesture as a host point's, whatever runs after it", () => {
+  withHost((send, map) => {
+    send(styledMessage([pt("a", 50, 50), pt("b", 51, 50)], { spread: true }));
+    const event: any = { point: { x: 50, y: 50 }, lngLat: { lng: 50, lat: 50 }, originalEvent: {} };
+    for (const fn of map.listeners.click || []) fn(event);
+    assert.equal(event.originalEvent.bmHostPoint, true, "a basin handler running later must not open the basin");
+    const away: any = { point: { x: 90, y: 90 }, lngLat: { lng: 90, lat: 90 }, originalEvent: {} };
+    for (const fn of map.listeners.click || []) fn(away);
+    assert.notEqual(away.originalEvent.bmHostPoint, true);
+  });
 });
