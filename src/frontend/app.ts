@@ -110,6 +110,7 @@ import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./lo
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
 import { sparkbarHtml, sparkSeriesFor } from "./sparkbar.js";
+import { jumpLinks, reportIdentity } from "./jumplinks.js";
 import { buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationBibtex, citationRis, citationText } from "./citation.js";
@@ -3071,7 +3072,62 @@ function openBasinReport(): void {
   openReportDrawer();
 }
 
+/** 2026-12-21: what the report drawer last showed; a different report starts scrolled to its top. */
+let reportShown = "";
+
 function renderReport(): void {
+  const id = reportIdentity(state.report);
+  const changed = id !== reportShown;
+  reportShown = id;
+  renderReportBody();
+  const body = getEl("report-body");
+  if (body && changed) body.scrollTop = 0;
+  watchReportSections();
+}
+
+/** 2026-12-21: the sticky row of section links, rebuilt whenever the report's headings change (parts load later). */
+function syncReportJump(): void {
+  const body = getEl("report-body");
+  if (!body) return;
+  const heads = [...body.querySelectorAll("h3")].filter((h: any) => !h.closest(".report-jump") && h.textContent.trim()) as any[];
+  const links = jumpLinks(heads.map((h) => h.textContent));
+  const sig = links.map((l) => `${l.index}:${l.label}`).join("|");
+  const old: any = body.querySelector(":scope > .report-jump");
+  if (old && old.getAttribute("data-sig") === sig) return;
+  if (old) old.remove();
+  if (!links.length) return;
+  const nav = document.createElement("nav");
+  nav.className = "report-jump";
+  nav.setAttribute("aria-label", "Sections of this report");
+  nav.setAttribute("data-sig", sig);
+  nav.innerHTML = links.map((l) => `<button type="button" class="rj-link" data-rj="${l.index}">${escapeHtml(l.label)}</button>`).join("");
+  nav.addEventListener("click", (e: any) => {
+    const b = e.target.closest("[data-rj]");
+    if (!b) return;
+    const i = Number(b.getAttribute("data-rj"));
+    if (i < 0) { body.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const now = [...body.querySelectorAll("h3")].filter((h: any) => !h.closest(".report-jump") && h.textContent.trim()) as any[];
+    now[i]?.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
+  body.insertBefore(nav, body.firstChild);
+}
+
+let reportObserver: MutationObserver | null = null;
+let reportJumpTimer: any = null;
+
+function watchReportSections(): void {
+  const body = getEl("report-body");
+  if (!body) return;
+  syncReportJump();
+  if (reportObserver || typeof MutationObserver === "undefined") return;
+  reportObserver = new MutationObserver(() => {
+    clearTimeout(reportJumpTimer);
+    reportJumpTimer = setTimeout(syncReportJump, 120);
+  });
+  reportObserver.observe(body, { childList: true, subtree: true });
+}
+
+function renderReportBody(): void {
   const body = getEl("report-body");
   const title = getEl("report-title");
   const r = state.report;
@@ -3636,18 +3692,15 @@ function renderFilterChips(): void {
   const map = state.mapInstance;
   const minZ = pf ? placeMinZoom(pf.codes, (state.manifest as any)?.layers?.place_bin_zooms) : 0;
   const zoomIn = Boolean(chips.some((c) => c.id === "place") && pf && pf.mode === "only" && map && map.getZoom() < minZ);
-  const extra = zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>` : "";
+  const extra = (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>` : "")
+    + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Colour basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "");
   const html = chipsHtml(chips, extra);
   bar.classList.toggle("hidden", !html);
   document.body.classList.toggle("embed-place", embedMode && Boolean(html)); // 2026-12-19: the tour caption goes below it
   if (bar.innerHTML !== html) bar.innerHTML = html;
-  if (!html) {
-    document.body.style.setProperty("--chips-bottom", "0px");
-    return;
-  }
-  placeBarBelowTools();
-  // 2026-12-20: "No records in view · Back to the records" goes below the chips, not over them (staging test)
-  document.body.style.setProperty("--chips-bottom", `${bar.offsetTop + bar.offsetHeight + 8}px`);
+  if (html) placeBarBelowTools();
+  // 2026-12-20: "No records in view · Back to the records" goes below the chips (and the time strip), not over them
+  positionTimeStrip();
   if (embedMode) requestAnimationFrame(() => document.body.style.setProperty("--place-bar-h", `${bar.offsetHeight}px`));
 }
 
@@ -3655,14 +3708,20 @@ function renderFilterChips(): void {
  * the fourth button wraps to a second row and the bar covered it). */
 function placeBarBelowTools(): void {
   const bar: any = getEl("place-bar");
-  const tools: any = document.querySelector(".map-tools");
-  const host: any = bar && bar.offsetParent;
-  if (!bar || !tools || !host) return;
+  if (!bar) return;
   if (embedMode) { bar.style.top = ""; return; } // 2026-12-19: an embed places it under its bar (styles.css)
+  const below = toolsBottomPx(bar);
+  if (below > 0) bar.style.top = `${Math.max(8, Math.round(below + 8))}px`;
+}
+
+/** The bottom of the map's tool buttons, in px from the top of `el`'s positioned parent (0 when unknown). */
+function toolsBottomPx(el: any): number {
+  const tools: any = document.querySelector(".map-tools");
+  const host: any = el && el.offsetParent;
+  if (!tools || !host) return 0;
   const visible = [...tools.querySelectorAll("button, a")].filter((b: any) => b.offsetParent);
-  if (!visible.length) return;
-  const bottom = Math.max(...visible.map((b: any) => b.getBoundingClientRect().bottom));
-  bar.style.top = `${Math.max(8, Math.round(bottom - host.getBoundingClientRect().top + 8))}px`;
+  if (!visible.length) return 0;
+  return Math.max(...visible.map((b: any) => b.getBoundingClientRect().bottom)) - host.getBoundingClientRect().top;
 }
 
 function updatePlaceZoomHint(): void {
@@ -3716,6 +3775,7 @@ function bindPlaceBar(): void {
       for (const c of currentFilterChips()) if (c.removable) removeFilterChip(c.id);
     } else if (act === "place" && pf) setPlaceFilter(pf.codes, pf.mode === "fade" ? "only" : "fade", false);
     else if (act === "zoomplace" && pf) setPlaceFilter(pf.codes, pf.mode, true);
+    else if (act === "time") void startSpread(0).then(() => { if (state.spread.on && !state.spread.playing) toggleSpreadPlay(); });
     else if (act === "focus") document.body.classList.remove("embed-hud-folded");
     else if (act === "taxon") {
       revealPanel("right");
@@ -10864,7 +10924,13 @@ function setSpread(on: boolean): void {
   renderSpreadBox();
 }
 
-async function renderSpreadBox(): Promise<void> {
+/** The taxon card's Spread over time box and, on the map, the Through time strip (2026-12-21). */
+function renderSpreadBox(): void {
+  renderSpreadPanel();
+  renderTimeStrip();
+}
+
+function renderSpreadPanel(): void {
   const box = getEl("spread-box");
   const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
   if (!box) return;
@@ -10905,31 +10971,90 @@ async function renderSpreadBox(): Promise<void> {
     </div>`;
   getEl("spread-off")?.addEventListener("click", () => setSpread(false));
   const slider = getEl("spread-year");
-  const setYear = (y: number) => {
-    state.spread.until = y;
-    applyBasinPaint();
-    const lab = getEl("spread-year-label");
-    if (lab) lab.textContent = String(y || "all years");
-    const cnt = getEl("spread-count");
-    const s2 = spreadStats(state.spread.basins, y);
-    if (cnt) cnt.textContent = `${s2.shown} of ${s2.total}`;
-    if (slider) slider.value = String(y || (range ? range[1] : 0));
-  };
-  slider?.addEventListener("input", () => { stopSpreadPlay(); setYear(Number(slider.value)); renderSpreadBox(); });
-  getEl("spread-all")?.addEventListener("click", () => { stopSpreadPlay(); setYear(0); renderSpreadBox(); });
-  getEl("spread-play")?.addEventListener("click", () => {
-    if (!range) return;
-    if (state.spread.playing) { stopSpreadPlay(); renderSpreadBox(); return; }
-    let y = state.spread.until && state.spread.until < range[1] ? state.spread.until : range[0];
-    const step = Math.max(1, Math.round((range[1] - range[0]) / 60));
-    setYear(y);
-    state.spread.playing = setInterval(() => {
-      y = Math.min(range[1], y + step);
-      setYear(y);
-      if (y >= range[1]) { stopSpreadPlay(); renderSpreadBox(); }
-    }, 400);
-    renderSpreadBox();
-  });
+  slider?.addEventListener("input", () => { stopSpreadPlay(); setSpreadYear(Number((slider as any).value)); renderSpreadBox(); });
+  getEl("spread-all")?.addEventListener("click", () => { stopSpreadPlay(); setSpreadYear(0); renderSpreadBox(); });
+  getEl("spread-play")?.addEventListener("click", () => toggleSpreadPlay());
+}
+
+/** 2026-12-21: one year of Spread over time on the map, the panel and the map strip (was inside renderSpreadBox). */
+function setSpreadYear(y: number): void {
+  state.spread.until = y;
+  applyBasinPaint();
+  const range = spreadRange(state.spread.basins);
+  const s2 = spreadStats(state.spread.basins, y);
+  const label = String(y || "all years");
+  const count = `${s2.shown} of ${s2.total}`;
+  const value = String(y || (range ? range[1] : 0));
+  for (const id of ["spread-year-label", "ts-year"]) { const el = getEl(id); if (el) el.textContent = id === "ts-year" ? String(y || "All years") : label; }
+  for (const id of ["spread-count", "ts-count"]) { const el = getEl(id); if (el) el.textContent = id === "ts-count" ? `${count} basins` : count; }
+  for (const id of ["spread-year", "ts-slider"]) { const el: any = getEl(id); if (el) el.value = value; }
+}
+
+/** Play from the year shown (or the first year) to the last, about 60 steps; pause when playing. */
+function toggleSpreadPlay(): void {
+  const range = spreadRange(state.spread.basins);
+  if (!range) return;
+  if (state.spread.playing) { stopSpreadPlay(); renderSpreadBox(); return; }
+  let y = state.spread.until && state.spread.until < range[1] ? state.spread.until : range[0];
+  const step = Math.max(1, Math.round((range[1] - range[0]) / 60));
+  setSpreadYear(y);
+  state.spread.playing = setInterval(() => {
+    y = Math.min(range[1], y + step);
+    setSpreadYear(y);
+    if (y >= range[1]) { stopSpreadPlay(); renderSpreadBox(); }
+  }, 400);
+  renderSpreadBox();
+}
+
+/** 2026-12-21: Spread over time on the map itself, under the filter chips: year, Play, a slider and the basins reached.
+ * Full site only; the taxon card keeps the decade bars and the notes. */
+function renderTimeStrip(): void {
+  const strip = getEl("time-strip");
+  if (!strip) return;
+  const range = state.spread.on && state.selection ? spreadRange(state.spread.basins) : null;
+  if (embedMode || !range) {
+    strip.classList.add("hidden");
+    strip.innerHTML = "";
+    positionTimeStrip();
+    return;
+  }
+  const y = state.spread.until;
+  const st = spreadStats(state.spread.basins, y);
+  strip.innerHTML = `<span class="ts-title">First recorded</span>
+    <button type="button" class="ts-btn" id="ts-play" aria-label="${state.spread.playing ? "Pause" : "Play"}">${state.spread.playing ? "❚❚" : "▶"}</button>
+    <input id="ts-slider" type="range" min="${range[0]}" max="${range[1]}" step="1" value="${y || range[1]}" aria-label="Year" />
+    <strong id="ts-year" class="ts-year">${escapeHtml(y || "All years")}</strong>
+    <span id="ts-count" class="ts-count">${escapeHtml(st.shown)} of ${escapeHtml(st.total)} basins</span>
+    <button type="button" class="ts-btn ts-text" id="ts-all">All</button>
+    <button type="button" class="ts-btn" id="ts-close" aria-label="Back to the basin colours" title="Back to the basin colours">✕</button>`;
+  strip.classList.remove("hidden");
+  const slider: any = getEl("ts-slider");
+  slider?.addEventListener("input", () => { stopSpreadPlay(); setSpreadYear(Number(slider.value)); });
+  slider?.addEventListener("change", () => renderSpreadBox());
+  getEl("ts-play")?.addEventListener("click", () => toggleSpreadPlay());
+  getEl("ts-all")?.addEventListener("click", () => { stopSpreadPlay(); setSpreadYear(0); renderSpreadBox(); });
+  getEl("ts-close")?.addEventListener("click", () => setSpread(false));
+  positionTimeStrip();
+}
+
+/** The strip sits under the chips (or the map tools); "No records in view" goes below whichever is lowest. */
+function positionTimeStrip(): void {
+  const strip: any = getEl("time-strip");
+  const bar: any = getEl("place-bar");
+  const barShown = Boolean(bar && !bar.classList.contains("hidden"));
+  if (!strip || strip.classList.contains("hidden")) {
+    document.body.style.setProperty("--chips-bottom", barShown ? `${bar.offsetTop + bar.offsetHeight + 8}px` : "0px");
+    return;
+  }
+  const top = barShown ? bar.offsetTop + bar.offsetHeight + 6 : toolsBottomPx(strip) + 8;
+  strip.style.top = `${Math.max(8, Math.round(top))}px`;
+  document.body.style.setProperty("--chips-bottom", `${strip.offsetTop + strip.offsetHeight + 8}px`);
+}
+
+/** Should the chip strip offer "▶ Through time"? (a taxon is chosen, the map has first-record years, not yet on) */
+function timePillWanted(): boolean {
+  const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
+  return !embedMode && state.usingMapLibre && Boolean(state.selection) && Boolean(layer && layer.path) && !state.spread.on;
 }
 
 // --- 2026-12-12: "All maps": counts, releases, DOIs and citations of every map ------------------------
