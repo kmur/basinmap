@@ -46,3 +46,10 @@ test("labels are escaped", () => {
   const html = chipsHtml(buildFilterChips({ records: { ...emptyFilters(), collector: '<img src=x onerror="a">' } }));
   assert.ok(!html.includes("<img"));
 });
+
+test("the reference basin is a chip; × unpins it", () => {
+  const chips = buildFilterChips({ reference: { name: "Upper Willamette" }, place: { names: "Oregon", mode: "only" } });
+  assert.deepEqual(chips.map((c) => [c.id, c.label]), [["place", "Oregon only"], ["reference", "Reference: Upper Willamette"]]);
+  assert.match(chipsHtml(chips), /aria-label="Remove filter: Reference: Upper Willamette"/);
+  assert.equal(buildFilterChips({ reference: null }).length, 0);
+});

@@ -2640,6 +2640,7 @@ function togglePin(forceOff?: boolean): void {
   }
   setPinnedHighlight();
   scheduleUrlSync();
+  renderFilterChips(); // 2026-12-21: the reference chip
   if (state.report && state.report.kind === "basin") {
     loadAndRenderBasinShard(state.report.props, state.report.level);
     if (!getEl("report-drawer")?.classList.contains("hidden")) renderReport();
@@ -3672,6 +3673,7 @@ function allFilterChips(): FilterChip[] {
     years: { min: state.minYear, max: state.maxYear, defaultMin: releaseYears[0], defaultMax: releaseYears[1] },
     records: state.recordFilters,
     focus: focusChipInfo(),
+    reference: !embedMode && state.pinned ? { name: state.pinned.name || `Basin ${state.pinned.id}` } : null,
     overlays: state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean).map((o: any) => ({ id: o.id, title: o.title, colour: o.colour })),
   });
 }
@@ -3755,6 +3757,7 @@ function removeFilterChip(id: string): void {
     renderRecordFilters();
     syncMapFiltersAndLayers();
   } else if (id === "focus") setLegendFocus(null);
+  else if (id === "reference") togglePin(true);
   else if (id.startsWith("overlay:")) void setOverlay(id.slice(8), false);
   scheduleUrlSync();
 }
@@ -3777,6 +3780,11 @@ function bindPlaceBar(): void {
     else if (act === "zoomplace" && pf) setPlaceFilter(pf.codes, pf.mode, true);
     else if (act === "time") void startSpread(0).then(() => { if (state.spread.on && !state.spread.playing) toggleSpreadPlay(); });
     else if (act === "focus") document.body.classList.remove("embed-hud-folded");
+    else if (act === "reference" && state.pinned) {
+      // another basin open: its report compares the two; else open the reference basin itself
+      if (state.report && state.report.kind === "basin" && String(state.report.props.hybas_id) !== state.pinned.id) openBasinReport();
+      else void openBasinById(state.pinned.id, state.pinned.level, state.pinned.name);
+    }
     else if (act === "taxon") {
       revealPanel("right");
       (getEl("taxon-search") as any)?.focus();
@@ -8950,6 +8958,8 @@ function renderStoriesCard(ids: string[]): void {
   list.innerHTML = items.map(({ id, ex }) => `<li><a class="story-link" href="${escapeHtml(storyPlayUrl(ex!.view, id))}" title="${escapeHtml(storyLede(id))}">
     <span class="story-play" aria-hidden="true">▶</span><strong>${escapeHtml(ex!.title)}</strong></a></li>`).join("");
   card.classList.toggle("hidden", !items.length);
+  const count = getEl("stories-count");
+  if (count) count.textContent = `· ${items.length} one-minute tour${items.length === 1 ? "" : "s"}`;
 }
 
 /** 2026-12-14: in an embed, a map that cannot start (no WebGL, blocked graphics) says so, instead of a blank blue box. */
@@ -10917,7 +10927,9 @@ async function startSpread(until: number): Promise<void> {
 
 function setSpread(on: boolean): void {
   stopSpreadPlay();
+  const was = state.spread.on;
   state.spread.on = on;
+  if (was !== on) scheduleUrlSync(); // 2026-12-21: ✕ on the strip left sp= in the address (staging test)
   if (on) state.spread.basins = spreadBasins(state.spread.doc, spreadKeys());
   syncMapFiltersAndLayers();
   applyBasinPaint();

@@ -88,11 +88,14 @@
             <button id="side-close" class="btn btn-small" type="button">✕ Map</button>
           </div>
           <!-- 2026-12-14: map stories lead the sidebar -->
+          <!-- 2026-12-21: folded to one line, so Search and Map layers start near the top (the header and the map tools open stories too) -->
           <section class="panel-card stories-card hidden" id="stories-card">
-            <h2>Map stories</h2>
-            <p class="muted-note">One-minute tours: press play, and the map shows the place, the fishes and what the colours mean.</p>
-            <ul id="stories-list" class="stories-list"></ul>
-            <a class="stories-all" href="/stories.html">All map stories →</a>
+            <details id="stories-details">
+              <summary><span class="stories-sum-play" aria-hidden="true">▶</span> <strong>Map stories</strong> <span id="stories-count" class="muted-note"></span></summary>
+              <p class="muted-note">One-minute tours: press play, and the map shows the place, the fishes and what the colours mean.</p>
+              <ul id="stories-list" class="stories-list"></ul>
+              <a class="stories-all" href="/stories.html">All map stories →</a>
+            </details>
           </section>
 
           <section class="panel-card search-card" id="search-card">
