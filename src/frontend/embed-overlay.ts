@@ -219,12 +219,42 @@ export function overlappingHostPoints(features: any[], clickedId: string, projec
   });
 }
 
-export function hostSpreadPositions(centre: ScreenPoint, count: number, viewport?: {clientWidth: number; clientHeight: number}): ScreenPoint[] {
+/** 2026-12-21: room the map's own controls take along each edge (credits and scale bar at the bottom), in px. */
+export type EdgeInsets = { top: number; right: number; bottom: number; left: number };
+const NO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export function mapEdgeInsets(map: any): EdgeInsets {
+  const box = typeof map?.getContainer === "function" ? map.getContainer() : null;
+  if (!box || typeof box.querySelector !== "function") return NO_INSETS;
+  const height = (selector: string) => {
+    const el = box.querySelector(selector);
+    const h = el && typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect().height : 0;
+    return Number.isFinite(h) ? Math.max(0, Math.ceil(h)) : 0;
+  };
+  return { top: 0, right: 0, left: 0, bottom: Math.max(height(".maplibregl-ctrl-bottom-left"), height(".maplibregl-ctrl-bottom-right")) };
+}
+
+/** 2026-12-21: fit padding that leaves room for a group to spread near the edge and keeps clear of the controls;
+ *  never more than a quarter of the frame on a side, so a small frame still fits. */
+export function hostFitPadding(viewport: {clientWidth: number; clientHeight: number} | null, insets: EdgeInsets = NO_INSETS): EdgeInsets {
+  const base = 56;
+  const w = viewport?.clientWidth || 0, h = viewport?.clientHeight || 0;
+  const cap = (value: number, size: number) => size ? Math.max(8, Math.min(Math.round(value), Math.floor(size / 4))) : Math.round(value);
+  return { top: cap(base + insets.top, h), bottom: cap(base + insets.bottom, h), left: cap(base + insets.left, w), right: cap(base + insets.right, w) };
+}
+
+export function hostSpreadPositions(centre: ScreenPoint, count: number, viewport?: {clientWidth: number; clientHeight: number}, insets: EdgeInsets = NO_INSETS): ScreenPoint[] {
   const radius = Math.max(36, count * 5);
-  const margin = radius + 13;
-  const keepInView = (value: number, size = 0) => size > 2 * margin ? Math.max(margin, Math.min(value, size - margin)) : value;
-  const x = keepInView(centre.x, viewport?.clientWidth);
-  const y = keepInView(centre.y, viewport?.clientHeight);
+  const margin = radius + 16; // a marker's half size and its white edge, with a little air
+  // 2026-12-21: keep the whole ring inside the frame and above the credits and scale bar; where the frame is too
+  // small for the ring, centre it in the room there is
+  const keepInView = (value: number, size: number | undefined, low: number, high: number) => {
+    if (!size) return value;
+    const min = low + margin, max = size - high - margin;
+    return min <= max ? Math.max(min, Math.min(value, max)) : (low + size - high) / 2;
+  };
+  const x = keepInView(centre.x, viewport?.clientWidth, insets.left, insets.right);
+  const y = keepInView(centre.y, viewport?.clientHeight, insets.top, insets.bottom);
   return Array.from({length: count}, (_, index) => {
     const angle = -Math.PI / 2 + index * (2 * Math.PI / count);
     return {x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius};
@@ -382,7 +412,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       }
       active.fit = false;
       const bounds = hostFitBounds(active.points.features.map((f: any) => f.geometry.coordinates), readRecordBounds());
-      if (bounds) map.fitBounds(bounds, { padding: 45, maxZoom: 9, duration: 0 });
+      if (bounds) map.fitBounds(bounds, { padding: hostFitPadding(box, mapEdgeInsets(map)), maxZoom: 9, duration: 0 }); // 2026-12-21: room to spread, clear of the credits
     }
     hooks.ready?.(active.points.features.length);
   };
@@ -422,7 +452,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       }
       if (nearby.length > 1 && nearby.length <= 16) {
         const centre = map.project(feature.geometry.coordinates);
-        const positions = hostSpreadPositions(centre, nearby.length, map.getContainer?.());
+        const positions = hostSpreadPositions(centre, nearby.length, map.getContainer?.(), mapEdgeInsets(map));
         spreadRevision++;
         spreadCamera = cameraPosition(map);
         offsets = new Map(nearby.map((point, index) => {

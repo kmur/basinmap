@@ -10,7 +10,10 @@
 // t thermoelectric, o other).
 // Pure functions, unit-tested in tests/rivers.test.mts. Labels stay factual: modelled flow and catchment values.
 
-export const RIVERS_ATTRIBUTION = "Rivers: RiverATLAS v1.0 (Linke et al. 2019, CC BY 4.0) from HydroSHEDS (Lehner & Grill 2013; © World Wildlife Fund, Inc. 2006-2022)";
+// 2026-12-21: names HydroRIVERS, the reaches drawn (a host's users know the layer by that name)
+export const RIVERS_ATTRIBUTION = "Rivers: HydroRIVERS reaches via RiverATLAS v1.0 (Linke et al. 2019, CC BY 4.0), from HydroSHEDS (Lehner & Grill 2013; © World Wildlife Fund, Inc. 2006-2022)";
+/** 2026-12-21: credit for the river colours by modelled water temperature, in exported pictures. */
+export const RIVER_TEMP_CREDIT = "River water temperature: USGS model, 1991-2021 (Diaz and Oliver 2025, CC0)";
 /** HydroSHEDS licence, Exhibit B wording (start), for the credits. */
 export const HYDROSHEDS_STATEMENT = "This product incorporates data from the HydroSHEDS version 1 database which is © World Wildlife Fund, Inc. (2006-2022) and has been used herein under license.";
 

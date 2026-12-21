@@ -136,7 +136,8 @@ import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
-import { RIVERS_ATTRIBUTION, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
+import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
+import { RIVERS_ATTRIBUTION, RIVER_TEMP_CREDIT, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
 import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import type { GsItem } from "./globalsearch.js";
@@ -3106,6 +3107,15 @@ function renderReport(): void {
   watchReportSections();
 }
 
+/** 2026-12-21: the details card says what it holds ("Basin details"), so a host page's own "Details" for its points
+ *  is not mistaken for it. */
+function syncDetailsHeading(kind: string): void {
+  const text = detailsHeading(kind);
+  for (const el of document.querySelectorAll<HTMLElement>(".embed-details-head > strong, .sheet-head > strong")) {
+    if (el.textContent !== text) el.textContent = text;
+  }
+}
+
 /** 2026-12-21: the sticky row of section links, rebuilt whenever the report's headings change (parts load later). */
 function syncReportJump(): void {
   const body = getEl("report-body");
@@ -5433,6 +5443,19 @@ async function exportMap(): Promise<void> {
 }
 
 /** Credit lines for exports and image descriptions (every source drawn on the map). */
+/** 2026-12-21: which reference layers are drawn on the map now (a layer whose toggle is on but whose tiles are not
+ *  published is not drawn, so it is not named). */
+function shownReferenceLayers(): ReferenceLayersShown {
+  const map = state.mapInstance;
+  const drawn = (layer: string) => {
+    try { return Boolean(map && map.getLayer(layer) && map.getLayoutProperty(layer, "visibility") !== "none"); } catch (_err) { return false; }
+  };
+  const on = (input: string) => Boolean((getEl(input) as any)?.checked);
+  const rivers = drawn("rivers-line");
+  return { rivers, riverTemperature: rivers && on("toggle-river-temp"), lakes: styleLayers(map).some((l: any) => l.source === "lakes" && drawn(l.id)),
+    springs: styleLayers(map).some((l: any) => l.source === "springs" && drawn(l.id)), huc8: styleLayers(map).some((l: any) => l.source === "huc8" && drawn(l.id)) };
+}
+
 function exportCredits(manifest: any): string[] {
   const out = [`Data: GBIF.org occurrence download doi:${manifest.provenance?.gbif_doi || ""}`, "HydroBASINS (Lehner & Grill 2013)"];
   if (manifest.environment) out.push("BasinATLAS (Linke et al. 2019, CC BY 4.0)");
@@ -5447,6 +5470,13 @@ function exportCredits(manifest: any): string[] {
     const ov = state.overlays.get(id);
     if (ov) out.push(overlayCredit(ov.title, ov.doi));
   }
+  // 2026-12-21: the reference layers drawn in the picture, credited as the live map credits them
+  const shown = shownReferenceLayers();
+  if (shown.rivers) out.push(plainAttribution(RIVERS_ATTRIBUTION));
+  if (shown.riverTemperature) out.push(RIVER_TEMP_CREDIT);
+  if (shown.lakes) out.push(plainAttribution(LAKES_ATTRIBUTION));
+  if (shown.springs) out.push(plainAttribution(SPRINGS_ATTRIBUTION));
+  if (shown.huc8) out.push("Watersheds: USGS WBD (HUC-8)");
   out.push(`Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`);
   return out;
 }
@@ -5556,7 +5586,8 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   ctx.fillStyle = "#4b6173";
   const metric = displayMetric();
   const rf = describeFilters(state.recordFilters);
-  const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${traceKey()?.label || metric.label}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
+  const refs = referenceLayerNames(shownReferenceLayers()); // 2026-12-21: e.g. "HydroRIVERS rivers"
+  const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${traceKey()?.label || metric.label}${refs.length ? ` · ${refs.join(" · ")}` : ""}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
   if (qrText) {
@@ -5768,6 +5799,7 @@ function exportInfo(title: string): ExportInfo | null {
   if (state.hillshade) layers.push("hillshade");
   if (state.elevationColours) layers.push("elevation colours");
   if (state.terrain3d) layers.push(`3D terrain (${state.exaggeration}× height)`);
+  layers.push(...referenceLayerNames(shownReferenceLayers())); // 2026-12-21
   if (state.pinned) layers.push(`a pinned reference basin, ${state.pinned.name}, outlined in purple`);
   const rf = describeFilters(state.recordFilters);
   if (rf) layers.push(`${rf.replace("GBIF records:", "GBIF records filtered to")}`);
@@ -7063,7 +7095,7 @@ function setupEmbed(): void {
     // 2026-12-13: a header that stays at the top while the details scroll: Hide (fold to the header) and Close.
     const head = document.createElement("div");
     head.className = "embed-close embed-details-head";
-    head.innerHTML = `<strong>Details</strong><span class="embed-details-btns">`
+    head.innerHTML = `<strong>${detailsHeading("")}</strong><span class="embed-details-btns">`
       + `<button type="button" class="btn btn-small btn-ghost" data-ed="fold" aria-expanded="true">Hide ▾</button>`
       + `<button type="button" class="btn btn-small btn-ghost" data-ed="close" aria-label="Close the details panel">Close ✕</button></span>`;
     head.querySelector('[data-ed="close"]')?.addEventListener("click", () => document.body.classList.remove("embed-details", "embed-details-min"));
@@ -7076,7 +7108,11 @@ function setupEmbed(): void {
     });
     inspector.insertBefore(head, inspector.firstChild);
     // The details panel opens over the map whenever a basin or a record is shown in it.
-    const watch = new MutationObserver(() => {
+    const watch = new MutationObserver((records) => {
+      // 2026-12-21: the title names what was shown last, a basin or a record
+      const last = records[records.length - 1]?.target as HTMLElement | undefined;
+      const where = last && (last.id === "basin-scalars" || last.closest?.("#basin-scalars")) ? "basin" : last && (last.id === "occurrence-details" || last.closest?.("#occurrence-details")) ? "record" : "";
+      if (where) syncDetailsHeading(where);
       if (state.viewReady && !embedCompact) {
         document.body.classList.add("embed-details"); // compact: no details panel
         if (document.body.classList.contains("embed-details-min")) (head.querySelector('[data-ed="fold"]') as HTMLElement | null)?.click(); // new details: unfold
@@ -7148,7 +7184,7 @@ function setupDetailsSheet(): void {
   if (!head) {
     head = document.createElement("div");
     head.className = "sheet-head";
-    head.innerHTML = `<strong>Details</strong><button type="button" class="btn btn-small btn-ghost" data-sheet-close aria-label="Close the details">Close ✕</button>`;
+    head.innerHTML = `<strong>${detailsHeading("")}</strong><button type="button" class="btn btn-small btn-ghost" data-sheet-close aria-label="Close the details">Close ✕</button>`;
     head.querySelector("[data-sheet-close]")?.addEventListener("click", () => set("closed"));
     inspector.insertBefore(head, inspector.firstChild);
   } else {
@@ -9021,7 +9057,7 @@ function initMapLibreIfAvailable(): boolean {
     const phoneCredits = !embedMode && typeof window !== "undefined" && window.innerWidth <= 700;
     const map = new maplibre.Map({
       container: "maplibre-container",
-      ...(phoneCredits ? { attributionControl: { compact: true } } : {}),
+      ...(phoneCredits || embedMode ? { attributionControl: { compact: true } } : {}), // 2026-12-21: and every embed (two lines of credits covered a host's points)
       cooperativeGestures: embedMode, // Stage 19: in a partner's page, scroll the page; Ctrl/⌘ + scroll zooms
       bounds: manifest.spatial_coverage.bbox,
       fitBoundsOptions: { padding: 36 },
@@ -9217,7 +9253,7 @@ function initMapLibreIfAvailable(): boolean {
     setupCompass(map);
     map.addControl(fullScreenControl(map), "top-right"); // 2026-12-14: works on phones too (fullscreen.ts)
     map.addControl(fitRecordsControl(), "top-right"); // 2026-12-13
-    if (embedCompact || window.innerWidth <= SHEET_MAX_WIDTH) { // 2026-12-13: compact embed (2026-12-14: and phones): the credits fold to their (i) button (MapLibre opens them at first); a click opens them
+    if (embedMode || embedCompact || window.innerWidth <= SHEET_MAX_WIDTH) { // 2026-12-21: every embed (exports keep the full credits) // 2026-12-13: compact embed (2026-12-14: and phones): the credits fold to their (i) button (MapLibre opens them at first); a click opens them
       // 2026-12-15: and they stay folded when a layer adds a credit later (MapLibre unfolds them again, e.g. when the
       // HUC-8 outlines load); only the reader's own click on (i) opens them
       const attrib = document.querySelector<HTMLElement>(".maplibregl-ctrl-attrib");

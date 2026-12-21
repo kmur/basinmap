@@ -598,3 +598,18 @@ test("a fan-out click marks the gesture as a host point's, whatever runs after i
     assert.notEqual(away.originalEvent.bmHostPoint, true);
   });
 });
+
+test("a spread ring stays inside the frame and above the credits", async () => {
+  const { hostSpreadPositions, hostFitPadding } = await import("../src/frontend/embed-overlay.ts");
+  const view = { clientWidth: 600, clientHeight: 430 };
+  const ring = hostSpreadPositions({ x: 300, y: 420 }, 6, view, { top: 0, right: 0, bottom: 30, left: 0 });
+  for (const p of ring) assert.ok(p.y + 13 <= 430 - 30, `pin at ${p.y} clears the credits`);
+  const corner = hostSpreadPositions({ x: 2, y: 3 }, 6, view);
+  for (const p of corner) assert.ok(p.x >= 13 && p.y >= 13, "pins clear the top-left edges");
+  const free = hostSpreadPositions({ x: 300, y: 200 }, 6, view, { top: 0, right: 0, bottom: 30, left: 0 });
+  assert.equal(Math.round(free[0].x), 300, "a ring with room is not moved");
+  const tiny = hostSpreadPositions({ x: 10, y: 10 }, 6, { clientWidth: 80, clientHeight: 80 });
+  assert.ok(tiny.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), "a frame too small for the ring centres it");
+  assert.deepEqual(hostFitPadding(view, { top: 0, right: 0, bottom: 30, left: 0 }), { top: 56, bottom: 86, left: 56, right: 56 });
+  assert.deepEqual(hostFitPadding({ clientWidth: 200, clientHeight: 160 }), { top: 40, bottom: 40, left: 50, right: 50 }, "never more than a quarter of a small frame");
+});
