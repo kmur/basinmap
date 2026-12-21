@@ -1923,3 +1923,9 @@ button.fc-label:hover { text-decoration: underline; }
   .fc-chip, .fc-all, .fc-zoom { flex: none; }
   body.layer-picker-open .place-bar.filter-chips { display: none; }
 }
+
+/* 2026-12-20: the basin card's twelve monthly bars (sparkbar.ts) */
+.spark-card { margin: 0 0 0.6rem; padding: 0.4rem 0.5rem 0.3rem; border: 1px solid rgba(15, 23, 42, 0.1); border-radius: 6px; background: #f8fafc; }
+.spark-head { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.72rem; color: var(--text-muted, #4b6173); margin-bottom: 0.2rem; }
+.spark-mark { color: #0f172a; font-weight: 600; white-space: nowrap; }
+.sparkbar { display: block; width: 100%; max-width: 260px; height: auto; }

@@ -109,6 +109,7 @@ import { figureMapClick, figureState } from "./figurepanel.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
+import { sparkbarHtml, sparkSeriesFor } from "./sparkbar.js";
 import { buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationBibtex, citationRis, citationText } from "./citation.js";
@@ -2450,7 +2451,23 @@ function effortHtml(shard: any, totalRecords: any): string {
   return `<p class="effort-line"><strong>Sampling:</strong> ${escapeHtml(text)}${note ? `<br><span class="muted-note">${escapeHtml(note)}</span>` : ""}</p>`;
 }
 
+/** 2026-12-20: the open basin's monthly values (its shard's environment), for the card's twelve bars. */
+let cardMonthly: any = null;
+
+/** The card's bars for the colouring shown: soil water, temperature or rainfall; the map's month marked on monthly maps. */
+function basinSparkHtml(): string {
+  const mm = selectedMonthly();
+  const month = mm && mm.kind === "monthly" ? state.monthIndex : null;
+  return cardMonthly ? sparkbarHtml(cardMonthly, sparkSeriesFor(state.selectedMetric), month) : "";
+}
+
+function refreshBasinSpark(): void {
+  const el = getEl("basin-spark");
+  if (el) el.innerHTML = basinSparkHtml();
+}
+
 async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: string): Promise<void> {
+  cardMonthly = null;
   const level = levelKey || (state.levels.find((l) => l.primary)?.key ?? "06");
   renderBasinScalars(props, level);
   const shardEl = getEl("basin-shard-details");
@@ -2483,8 +2500,10 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
          ${introList.length > 6 ? `<p class="muted-note">…and ${introList.length - 6} more in the report.</p>` : ""}
          <p class="muted-note">${escapeHtml(ESTABLISHMENT_ABOUT)}</p>`
       : "";
+    cardMonthly = shard.environment ? shard.environment.monthly || null : null; // 2026-12-20
     shardEl.innerHTML = `
       <div style="margin-top:0.75rem;">
+        <div id="basin-spark">${basinSparkHtml()}</div>
         <div class="btn-row">
           <button id="btn-open-report" class="btn btn-primary btn-small" type="button">Open basin report</button>
           <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Compare with pinned" : "Pin as reference"}</button>
@@ -4736,6 +4755,7 @@ function renderEcoregionLegend(): void {
 }
 
 function updateChoropleth(): void {
+  refreshBasinSpark(); // 2026-12-20: the card's bars follow the colouring and the month
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
   syncEcoregionLabels(map); // 2026-12-19
