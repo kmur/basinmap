@@ -28,10 +28,10 @@ FILES = {
     "/api/r2/releases/datasets.json": {"datasets": [
         {"id": "default", "title": "Killifish", "manifest_path": "/releases/manifest.json"},
         {"id": "cichlidae", "title": "Cichlids", "manifest_path": "/releases/datasets/cichlidae/manifest.json"},
-        {"id": "willamette", "title": "Willamette", "manifest_path": "/releases/datasets/willamette/manifest.json"}]},
+        {"id": "tincidae", "title": "Minnows", "manifest_path": "/releases/datasets/tincidae/manifest.json"}]},
     "/api/r2/releases/manifest.json": manifest("v0.14.1", "0015596-261203113834103", offshore=10),
     "/api/r2/releases/datasets/cichlidae/manifest.json": manifest("v0.1.2-cichlidae", "0015663-261203113834103", offshore=10),
-    "/api/r2/releases/datasets/willamette/manifest.json": {"current_version": "v0.2.0", "provenance": {}, "counts": {}, "layers": {}},
+    "/api/r2/releases/datasets/tincidae/manifest.json": {"current_version": "v0.2.0", "provenance": {}, "counts": {}, "layers": {}},
 }
 
 
@@ -41,7 +41,7 @@ def get(url):
 
 class TestProductionPlan(unittest.TestCase):
     def test_inputs_copy_the_staging_release(self) -> None:
-        rows = pp.plan(SITE, None, ["willamette"], get)
+        rows = pp.plan(SITE, None, ["tincidae"], get)
         self.assertEqual([r["dataset"] for r in rows], ["default", "cichlidae"])
         self.assertEqual(rows[1]["inputs"], {
             "version": "v0.1.2-cichlidae", "dataset": "cichlidae", "taxonomy": "col", "col_release": "2026-10-16",
@@ -70,8 +70,23 @@ class TestProductionPlan(unittest.TestCase):
             FILES.clear(); FILES.update(old)
         self.assertIn("offshore_max_km is 10 in the definition but the staging release used 1", rows["default"][0])
         self.assertEqual(len(rows["cichlidae"]), 3, "no download key, an old build, and built at 1 km (now 10 km)")
-        self.assertTrue(any("before the current build system" in p for p in rows["willamette"]))
+        self.assertTrue(any("before the current build system" in p for p in rows["tincidae"]))
         self.assertEqual([r["dataset"] for r in pp.plan(SITE, ["cichlidae"], [], get)], ["cichlidae"])
+
+    def test_copy_without_definition_left_out(self) -> None:  # 2026-12-21: siluriformes-base stopped the rebuild queue
+        old = dict(FILES)
+        notes = []
+        try:
+            FILES["/api/r2/releases/datasets.json"] = {"datasets": old["/api/r2/releases/datasets.json"]["datasets"] + [
+                {"id": "siluriformes-base", "title": "Catfishes (base trial)", "manifest_path": "/releases/datasets/siluriformes-base/manifest.json"}]}
+            FILES["/api/r2/releases/datasets/siluriformes-base/manifest.json"] = manifest("v0.2.1-siluriformes-base", "1", offshore=10)
+            for rebuild in (False, True):
+                ids = [r["dataset"] for r in pp.plan(SITE, None, [], get, rebuild=rebuild, say=notes.append)]
+                self.assertNotIn("siluriformes-base", ids)
+                self.assertIn("cichlidae", ids)
+        finally:
+            FILES.clear(); FILES.update(old)
+        self.assertTrue(notes and "siluriformes-base" in notes[0])
 
     def test_rebuild_on_staging(self) -> None:  # 2026-12-12
         self.assertEqual(pp.next_version("v0.14.1"), "v0.14.2")

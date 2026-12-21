@@ -115,7 +115,7 @@ def definition_changes(dataset_id: str, counts: Dict[str, Any], defs: Path = DEF
 
 
 def plan(site: str, only: Optional[List[str]], skip: List[str], get: Optional[Callable[[str], Any]] = None,
-         rebuild: bool = False) -> List[Dict[str, Any]]:
+         rebuild: bool = False, defs: Path = DEFS, say: Callable[[str], None] = print) -> List[Dict[str, Any]]:
     get = get or fetch_json
     site = site.rstrip("/")
     cfg = get(site + "/api/config")
@@ -126,6 +126,9 @@ def plan(site: str, only: Optional[List[str]], skip: List[str], get: Optional[Ca
     for d in cat.get("datasets") or []:
         did = str(d.get("id"))
         if (only and did not in only) or (not only and did in skip):
+            continue
+        if not (defs / f"{did}.json").is_file():  # 2026-12-21: e.g. siluriformes-base (publish_as), which no build can make
+            say(f"  leaving out {did}: no map definition {did}.json (a staging-only copy, such as a side-by-side check)")
             continue
         m = get(data + str(d.get("manifest_path")))
         inputs = build_inputs(did, m)
