@@ -5592,7 +5592,9 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     ctx.font = font(11, "600");
     const tkey = traceKey(); // 2026-12-15: a climate match or downstream screen on the map is what its key shows
     // 2026-12-21: with the basin layer off the picture has no basin colours, so its key says so instead of naming one
-    ctx.fillText(tkey ? tkey.label : !state.showBasins ? "River basins: not shown" : `${metric.label}${metric.kind !== "count" && metric.unit ? ` (${metric.unit})` : ""}`, x0, y);
+    // 2026-12-21: monthly colourings already name their unit ("Rainfall, October (mm)"): not twice
+    const unitNote = metric.kind !== "count" && metric.unit && !String(metric.label).includes(`(${metric.unit})`) ? ` (${metric.unit})` : "";
+    ctx.fillText(tkey ? tkey.label : !state.showBasins ? "River basins: not shown" : `${metric.label}${unitNote}`, x0, y);
     if (tkey || (domain && state.showBasins && metric.kind === "bands")) {
       const stops: { color: string; label: string }[] = tkey ? tkey.stops : legendStops(metric, domain);
       ctx.font = font(9.5, "400");
@@ -6842,6 +6844,25 @@ function hostCommands(): Record<string, any> {
 
 // --- 2026-12-21: a host's PNG of the embedded map (imageexport.ts; embed.html#image-export) -------------------------
 
+/** 2026-12-21: a map created while its frame is hidden (display: none, as a host's closed panel) gets MapLibre's
+ * 400 x 300 fallback canvas, and MapLibre does not resize it when the frame is shown: the map then drew in a corner
+ * (found on staging). Resize whenever the container's size and the canvas's differ: on the container's own size
+ * changes, on window resizes and when the page becomes visible. The camera stays as it is. */
+function keepMapSized(map: any): void {
+  const box: any = map.getContainer ? map.getContainer() : null;
+  if (!box) return;
+  const check = () => {
+    const c = map.getCanvas();
+    if (!c || !box.clientWidth || !box.clientHeight) return;
+    if (c.clientWidth !== box.clientWidth || c.clientHeight !== box.clientHeight) {
+      try { map.resize(); } catch (_err) { /* the map is being removed */ }
+    }
+  };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => check()).observe(box);
+  window.addEventListener("resize", check);
+  document.addEventListener("visibilitychange", check);
+}
+
 /** Failed tiles (by source, with their HTTP status) and failed glyph requests, since the map started. */
 const mapErrors = { tiles: new Map<string, Set<number | null>>(), glyphs: false };
 
@@ -6957,9 +6978,20 @@ function setupEmbedHudFold(): void {
     pill.textContent = "Legend ▴";
     pill.setAttribute("aria-expanded", String(!folded));
   };
-  set(embedCompact || window.innerWidth < 480 || window.innerHeight < 400);
-  pill.addEventListener("click", () => set(false));
-  hide.addEventListener("click", () => set(true));
+  const small = () => embedCompact || window.innerWidth < 480 || window.innerHeight < 400;
+  let chosen = false; // the visitor's own fold or unfold wins over the frame's size
+  set(small());
+  // 2026-12-21: a frame loaded hidden has no size yet: decide again when it first gets one (it was always folded)
+  if (!window.innerWidth || !window.innerHeight) {
+    const firstSize = () => {
+      if (!window.innerWidth || !window.innerHeight) return;
+      window.removeEventListener("resize", firstSize);
+      if (!chosen) set(small());
+    };
+    window.addEventListener("resize", firstSize);
+  }
+  pill.addEventListener("click", () => { chosen = true; set(false); });
+  hide.addEventListener("click", () => { chosen = true; set(true); });
 }
 
 function setupEmbed(): void {
@@ -9199,6 +9231,7 @@ function initMapLibreIfAvailable(): boolean {
     }
     watchGraphics(map); // 2026-12-13
     trackMapErrors(map); // 2026-12-21: an image export refuses a picture with failed tiles or fonts
+    keepMapSized(map); // 2026-12-21: a map started in a hidden frame fills it once the frame is shown
     watchCredits(); // 2026-12-14 (embeds), 2026-12-15 (full site): the legends keep above the map credits however many lines they take
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
