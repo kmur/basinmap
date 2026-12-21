@@ -2633,8 +2633,10 @@ function pinnedNoteHtml(currentId: string): string {
 
 function togglePin(forceOff?: boolean): void {
   const snap = currentSnapshot();
-  if (forceOff || (state.pinned && snap && state.pinned.id === snap.id)) state.pinned = null;
-  else if (snap) {
+  if (forceOff || (state.pinned && snap && state.pinned.id === snap.id)) {
+    state.pinned = null;
+    pinnedShard = ""; // 2026-12-21: nothing of the old pin left for the address (staging: pin= stayed after the chip's ×)
+  } else if (snap) {
     state.pinned = snap;
     pinnedShard = (reportParams() || {}).shard || "";
   }
@@ -2642,8 +2644,20 @@ function togglePin(forceOff?: boolean): void {
   scheduleUrlSync();
   renderFilterChips(); // 2026-12-21: the reference chip
   if (state.report && state.report.kind === "basin") {
-    loadAndRenderBasinShard(state.report.props, state.report.level);
+    void loadAndRenderBasinShard(state.report.props, state.report.level).then(() => writeUrlNow());
     if (!getEl("report-drawer")?.classList.contains("hidden")) renderReport();
+  }
+  writeUrlNow();
+}
+
+/** 2026-12-21: the address at once, not after scheduleUrlSync's half second (for changes people check in the address bar). */
+function writeUrlNow(): void {
+  if (!state.viewReady) return;
+  if (urlTimer) { clearTimeout(urlTimer); urlTimer = null; }
+  try {
+    window.history.replaceState(null, "", viewLink(!getEl("report-drawer")?.classList.contains("hidden"), embedMode, true));
+  } catch (_err) {
+    // Some embedded contexts refuse history changes.
   }
 }
 
@@ -3782,8 +3796,13 @@ function bindPlaceBar(): void {
     else if (act === "focus") document.body.classList.remove("embed-hud-folded");
     else if (act === "reference" && state.pinned) {
       // another basin open: its report compares the two; else open the reference basin itself
-      if (state.report && state.report.kind === "basin" && String(state.report.props.hybas_id) !== state.pinned.id) openBasinReport();
-      else void openBasinById(state.pinned.id, state.pinned.level, state.pinned.name);
+      if (state.report && state.report.kind === "basin" && String(state.report.props.hybas_id) !== state.pinned.id) {
+        openBasinReport(); // also when the report is open already: go to its comparison
+        setTimeout(() => {
+          const h = [...(getEl("report-body")?.querySelectorAll("h3") || [])].find((x: any) => /^compared with/i.test(x.textContent.trim())) as any;
+          h?.scrollIntoView({ block: "start", behavior: "smooth" });
+        }, 250);
+      } else void openBasinById(state.pinned.id, state.pinned.level, state.pinned.name);
     }
     else if (act === "taxon") {
       revealPanel("right");
@@ -8959,7 +8978,7 @@ function renderStoriesCard(ids: string[]): void {
     <span class="story-play" aria-hidden="true">▶</span><strong>${escapeHtml(ex!.title)}</strong></a></li>`).join("");
   card.classList.toggle("hidden", !items.length);
   const count = getEl("stories-count");
-  if (count) count.textContent = `· ${items.length} one-minute tour${items.length === 1 ? "" : "s"}`;
+  if (count) count.textContent = `· ${items.length} tour${items.length === 1 ? "" : "s"}`; // short: one line in the sidebar
 }
 
 /** 2026-12-14: in an embed, a map that cannot start (no WebGL, blocked graphics) says so, instead of a blank blue box. */

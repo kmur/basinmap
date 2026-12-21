@@ -1978,7 +1978,7 @@ body.printing-report .report-jump { display: none !important; }
 @media print { .time-strip, .fc-time { display: none !important; } }
 
 /* 2026-12-21: Map stories folded to one line at the top of the sidebar */
-.stories-card #stories-details > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.4rem; }
+.stories-card #stories-details > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .stories-card #stories-details > summary::-webkit-details-marker { display: none; }
 .stories-card #stories-details > summary::after { content: "▸"; margin-left: auto; color: var(--text-muted, #4b6173); }
 .stories-card #stories-details[open] > summary::after { content: "▾"; }
