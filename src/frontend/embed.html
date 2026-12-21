@@ -310,6 +310,55 @@ window.addEventListener("message", (e) =&gt; {
   if (e.data.type === "basinmap:overlayClick") showDetails(e.data.id);
 });</pre>
 
+      <h3 id="view-state">Saving and restoring the view (<code>overlay.viewState</code>)</h3>
+      <p>A page that saves its own maps can ask for the view the visitor has made (camera and layer settings) and put it back later in a fresh frame. Both commands need <code>overlayParent</code>, <code>version: 1</code> and a <code>requestId</code> (1–64 letters, digits, <code>_ . : -</code>, or a whole number), which the answer repeats; a command without a valid <code>requestId</code> or with another version is ignored. The map answers only when asked: moving or zooming sends no view state.</p>
+      <pre>// ask                                                  // answer
+{ type: "basinmap:getViewState", version: 1,             { type: "basinmap:viewState", version: 1, requestId: "save-7",
+  requestId: "save-7" }                                    ok: true, state: { ...see below } }
+
+{ type: "basinmap:restoreViewState", version: 1,         { type: "basinmap:viewStateRestored", version: 1, requestId: "open-7",
+  requestId: "open-7", state: { ...a saved state } }       ok: true, applied: ["background", "metric", "month", "camera"],
+                                                           skipped: [{ setting: "layers.rivers", reason: "not_available" }],
+                                                           ignored: [], rendered: true }</pre>
+      <p>The <code>state</code> (schema 1; every field but <code>schema</code> is optional, and a field left out is left as it is):</p>
+      <pre>{ "schema": 1,
+  "dataset": "killifish", "release": "v0.14.4",                 // the map it was made on (for reference)
+  "camera": { "lng": 10.5, "lat": -1.2, "zoom": 6.4, "bearing": 0, "pitch": 0 },
+  "background": "terrain",                                      // a basemap id, "gibs" (satellite by date) or "none"
+  "date": "2026-11-30",                                         // only with "gibs"
+  "hillshade": true, "elevation": false, "terrain": 0,          // terrain: 3D exaggeration, 0 = off
+  "basins": true, "level": "auto",                              // basin layer shown; detail: "auto" or a level ("06")
+  "metric": "month_precip", "month": 6, "monthScale": "auto",   // colouring; month 0–11 and scale for monthly ones
+  "threshold": 100, "seasonTotal": false,                       // wet/dry season colourings only
+  "opacity": { "basins": 0.65, "outlines": 1, "background": 1, "hillshade": 0.55, "elevation": 0.6, "records": 1, "approved": 1 },
+  "layers": { "records": true, "approved": true, "rivers": false, "riverTemperature": false, "lakes": false, "springs": false, "huc8": false } }</pre>
+      <p>Not in it: points (send them with <code>setOverlay</code>), selections, filters, the taxon shown, reports, tours, menus, the address and anything about the visitor. <code>layers</code> lists only the layers this map offers; the GIBS comparison slider is not saved.</p>
+      <p><strong>Restoring</strong> applies each setting through the map's own controls (so the Layers panel matches the map), waits for the map to settle (up to 8 s), then sets the camera, waits again (up to 8 s) and answers. <code>applied</code> lists what was set; <code>skipped</code> lists settings this map cannot use, with a reason: <code>not_available</code> (a layer, colouring, basemap or level this map lacks), <code>not_used</code> (a month for a colouring without months, a date without satellite imagery), <code>other_map</code> (the state was made on another map: the rest still applies where it fits) or <code>failed</code>. <code>ignored</code> lists fields this version does not know (a newer snapshot). <code>rendered: false</code> means the map had not finished drawing in time, for example while the frame is hidden; the settings and camera are set all the same. A restore also cancels a <code>fit</code> still waiting for the frame to get a size.</p>
+      <p><strong>Errors</strong> (<code>ok: false</code>, nothing changed): <code>invalid_state</code> (not an object, larger than 8 KB, or a known field with a wrong type or range; <code>message</code> names the field), <code>unsupported_schema</code>, <code>busy</code> (another restore is running), <code>not_ready</code> (the map has not loaded), <code>failed</code>.</p>
+      <p><strong>Order for opening a saved project:</strong> wait for <code>basinmap:ready</code> and check <code>overlay.viewState.schema === 1</code>; send <code>setOverlay</code> with <code>fit: false</code>; send <code>restoreViewState</code>; open the project when <code>basinmap:viewStateRestored</code> arrives. Without <code>overlay.viewState</code> (an older map), send the points with <code>fit: true</code> instead.</p>
+
+      <h3 id="image-export">A PNG of the map (<code>overlay.imageExport</code>)</h3>
+      <p>A page can ask for a picture of the map as the visitor sees it, made in the visitor's browser and handed to the page: nothing is uploaded, stored or put in an address, and no sign-in is needed (the origin check above decides which page may ask, not who is signed in). The map does not download anything itself.</p>
+      <pre>// ask
+{ type: "basinmap:exportImage", version: 1, requestId: "png-3", scale: 1, title: "Aphyosemion localities" }   // scale 1 or 2; title optional plain text, 120 characters
+// answer: the PNG's bytes as an ArrayBuffer, moved (transferred) with the message
+{ type: "basinmap:imageExported", version: 1, requestId: "png-3", ok: true, mime: "image/png", width: 900, height: 770, scale: 1, data: ArrayBuffer }
+// or
+{ type: "basinmap:imageExported", version: 1, requestId: "png-3", ok: false, error: { code: "imagery_unavailable", message: "Some map tiles could not be loaded, …" } }</pre>
+      <p><strong>The picture</strong> is the same as the site's own Export map: a heading (the title and what the map shows), the map exactly as framed in the frame at its own pixel size (scale 1 follows the screen's pixel density; scale 2 doubles it with the same framing and labels), then the basin colour key, the dot key, a scale bar and the data credits. It includes the background map, hillshade or terrain, the basin colouring at its opacity, rivers, lakes and other layers that are on, the record dots, and the page's points with their colours, shapes and letters. It leaves out the map's buttons, panels, popups, the on-map legend card (the key under the map replaces it) and the selection ring. Points are drawn at their own coordinates (this map does not fan out points that share a spot). The page's own key to its points is not drawn: add it on the page's side. Making the picture does not move the map or change any setting; at scale 2 the map redraws once at double density and returns.</p>
+      <p><strong>Limits:</strong> at most 4096 px a side and 12 million pixels in all (about 48 MB while it is made); one picture at a time; up to 15 s for the map to finish drawing and 10 s to copy it.</p>
+      <p><strong>Errors</strong> (the map stays usable; a page can fall back to its own image export): <code>not_ready</code> (asked before the map loaded), <code>not_visible</code> (the frame is hidden), <code>busy</code> (another picture is being made), <code>invalid_request</code> (scale or title), <code>too_large</code>, <code>capture_timeout</code>, <code>imagery_unavailable</code> (map tiles that are on screen failed to load or are refused across origins: the picture would have gaps; tiles that simply hold nothing, HTTP 404, do not count), <code>fonts_unavailable</code> (lettering on screen could not be loaded), <code>unsupported_renderer</code> (a browser without WebGL shows a simplified map), <code>encode_failed</code>, <code>failed</code>.</p>
+      <pre>// a download on the page's side
+window.addEventListener("message", (e) =&gt; {
+  if (e.origin !== "https://basinmap.org" || e.source !== frame.contentWindow) return;
+  if (e.data.type !== "basinmap:imageExported" || e.data.requestId !== "png-3") return;
+  if (!e.data.ok) { useOwnExport(e.data.error.message); return; }
+  const url = URL.createObjectURL(new Blob([e.data.data], { type: e.data.mime }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: "map.png" });
+  a.click();
+  setTimeout(() =&gt; URL.revokeObjectURL(url), 1000);
+});</pre>
+
       <h2 id="newsletters">Print and PDF newsletters</h2>
       <p>A printed or PDF newsletter cannot hold a live map, but it can hold a picture of one. On basinmap.org, set up the view, then press <strong>Export map</strong> above the map: choose PNG for a picture or PDF for a page, and a paper size. The export carries the key to the dots, a scale, the GBIF download DOI and the data credits, which must stay with the picture. Add the view's link (from <strong>Share view</strong>) under it so readers can open the live map; the PDF export can add a QR code for that.</p>
 

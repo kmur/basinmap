@@ -377,3 +377,93 @@ test("overlayReady announces what the map supports; older hosts can ignore it", 
     assert.deepEqual(OVERLAY_CAPABILITIES.style.shapes, ["circle", "square", "diamond", "triangle", "triangle-down", "star"]);
   });
 });
+
+// --- 2026-12-21: host commands with request ids (saved views use them) ------------------------------------------------
+
+test("commands answer with the same requestId, only to the host's origin; others are ignored", async () => {
+  const globals = globalThis as any;
+  let listen: (event: any) => void = () => {};
+  const sent: any[] = [];
+  const parent = { postMessage(message: any, origin: string) { sent.push({ message, origin }); } };
+  globals.window = { parent, addEventListener(_: string, cb: typeof listen) { listen = cb; } };
+  globals.ImageData = SizedImageData;
+  const origin = "https://club.example";
+  let runs = 0;
+  try {
+    bindHostOverlay(origin, () => fakeMap(), () => null, () => null, {
+      commands: {
+        "basinmap:getViewState": { reply: "basinmap:viewState", run: () => { runs += 1; return { ok: true, state: { schema: 1 } }; } },
+        "basinmap:boom": { reply: "basinmap:boomed", run: () => { throw new Error("x"); } },
+      },
+      capabilities: { viewState: { schema: 1 } },
+    });
+    const ask = (data: any, opts: any = {}) => listen({ origin: opts.origin ?? origin, source: opts.source ?? parent, data });
+    ask({ type: "basinmap:getViewState", version: 1, requestId: "r-1" });
+    ask({ type: "basinmap:getViewState", version: 1, requestId: 7 });
+    ask({ type: "basinmap:getViewState", version: 1, requestId: "r-2" }, { origin: "https://evil.example" });
+    ask({ type: "basinmap:getViewState", version: 1, requestId: "r-3" }, { source: {} });
+    ask({ type: "basinmap:getViewState", version: 2, requestId: "r-4" });
+    ask({ type: "basinmap:getViewState", version: 1, requestId: "bad id" });
+    ask({ type: "basinmap:getViewState", version: 1 });
+    ask({ type: "basinmap:boom", version: 1, requestId: "b-1" });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(runs, 2);
+    assert.deepEqual(sent.map((s) => [s.message.type, s.message.requestId]), [["basinmap:viewState", "r-1"], ["basinmap:viewState", 7], ["basinmap:boomed", "b-1"]]);
+    assert.ok(sent.every((s) => s.origin === origin));
+    assert.deepEqual(sent[2].message.error, { code: "failed", message: "the map could not do this" });
+    ask({ type: "basinmap:setOverlay", version: 1, visible: true, fit: false, points: { type: "FeatureCollection", features: [] } });
+    const ready = sent.find((s) => s.message.type === "basinmap:overlayReady");
+    assert.deepEqual(ready.message.overlay.viewState, { schema: 1 }, "each feature is announced on its own key");
+    assert.equal(ready.message.overlay.select, true);
+  } finally { delete globals.window; delete globals.ImageData; }
+});
+
+test("a command that cancels fits stops a host fit still waiting for the frame's size", async () => {
+  const globals = globalThis as any;
+  let listen: (event: any) => void = () => {};
+  const parent = { postMessage() {} };
+  globals.window = { parent, addEventListener(_: string, cb: typeof listen) { listen = cb; } };
+  globals.ImageData = SizedImageData;
+  const map = fakeMap();
+  const box = { clientWidth: 0, clientHeight: 0 };
+  let onResize: () => void = () => {};
+  map.getContainer = () => box;
+  map.once = (ev: string, cb: () => void) => { if (ev === "resize") onResize = cb; };
+  const origin = "https://club.example";
+  try {
+    bindHostOverlay(origin, () => map, () => null, () => null, {
+      commands: { "basinmap:restoreViewState": { reply: "basinmap:viewStateRestored", cancelsFit: true, run: () => ({ ok: true }) } },
+    });
+    listen({ origin, source: parent, data: { type: "basinmap:setOverlay", version: 1, visible: true, fit: true,
+      points: { type: "FeatureCollection", features: [pt("a", 10, 20)] } } });
+    listen({ origin, source: parent, data: { type: "basinmap:restoreViewState", version: 1, requestId: "x", state: { schema: 1 } } });
+    box.clientWidth = 800; box.clientHeight = 500;
+    onResize();
+    assert.equal(map.fits, 0, "the saved camera is not replaced by the waiting fit");
+    await new Promise((r) => setTimeout(r, 10)); // let the reply go out before the window stand-in is removed
+  } finally { delete globals.window; delete globals.ImageData; }
+});
+
+test("an answer can hand over binary data: moved with the message, not left in its fields", async () => {
+  const globals = globalThis as any;
+  let listen: (event: any) => void = () => {};
+  const sent: any[] = [];
+  const parent = { postMessage(message: any, origin: string, transfer: any[]) { sent.push({ message, origin, transfer }); } };
+  globals.window = { parent, addEventListener(_: string, cb: typeof listen) { listen = cb; } };
+  globals.ImageData = SizedImageData;
+  const origin = "https://club.example";
+  const bytes = new ArrayBuffer(8);
+  try {
+    bindHostOverlay(origin, () => fakeMap(), () => null, () => null, {
+      commands: { "basinmap:exportImage": { reply: "basinmap:imageExported", run: () => ({ ok: true, mime: "image/png", data: bytes, __transfer: [bytes] }) } },
+    });
+    listen({ origin, source: parent, data: { type: "basinmap:exportImage", version: 1, requestId: "png-1" } });
+    listen({ origin: "https://evil.example", source: parent, data: { type: "basinmap:exportImage", version: 1, requestId: "png-2" } });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].origin, origin);
+    assert.deepEqual(sent[0].transfer, [bytes]);
+    assert.equal(sent[0].message.data, bytes);
+    assert.equal("__transfer" in sent[0].message, false);
+  } finally { delete globals.window; delete globals.ImageData; }
+});

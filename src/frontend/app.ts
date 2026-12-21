@@ -122,7 +122,10 @@ import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, c
 import { ecoregionLabelPoints, feowAbout, feowName } from "./feow.js";
 import { LAYER_HINTS, pickerHtml, swatchCss } from "./layerpicker.js";
 import type { PickerGroup } from "./layerpicker.js";
-import { HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
+import { parseSnapshot, roundCamera, SNAPSHOT_LAYERS, SNAPSHOT_SCHEMA } from "./viewsnapshot.js";
+import { IMAGE_SCHEMA, EXPORT_MAX_PIXELS, EXPORT_MAX_SIDE, blockingStatus, exportFits, isGlyphError, parseExportRequest } from "./imageexport.js";
+import type { ViewSnapshot } from "./viewsnapshot.js";
+import { HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
 import type { DotGroup } from "./dotcolor.js";
@@ -5588,7 +5591,8 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     ctx.fillStyle = "#13222e";
     ctx.font = font(11, "600");
     const tkey = traceKey(); // 2026-12-15: a climate match or downstream screen on the map is what its key shows
-    ctx.fillText(tkey ? tkey.label : `${metric.label}${metric.kind !== "count" && metric.unit ? ` (${metric.unit})` : ""}`, x0, y);
+    // 2026-12-21: with the basin layer off the picture has no basin colours, so its key says so instead of naming one
+    ctx.fillText(tkey ? tkey.label : !state.showBasins ? "River basins: not shown" : `${metric.label}${metric.kind !== "count" && metric.unit ? ` (${metric.unit})` : ""}`, x0, y);
     if (tkey || (domain && state.showBasins && metric.kind === "bands")) {
       const stops: { color: string; label: string }[] = tkey ? tkey.stops : legendStops(metric, domain);
       ctx.font = font(9.5, "400");
@@ -6650,6 +6654,287 @@ function revealEmbedWhenDrawn(): void {
 }
 
 /** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
+// --- 2026-12-21: a host's saved view (viewsnapshot.ts; embed.html#view-state) ---------------------------------------
+
+/** What this map adds to the host bridge's capabilities, each feature on its own key. */
+const HOST_EXTRA_CAPABILITIES: Record<string, any> = { viewState: { schema: SNAPSHOT_SCHEMA },
+  imageExport: { schema: IMAGE_SCHEMA, formats: ["png"], scales: [1, 2], maxSide: EXPORT_MAX_SIDE, maxPixels: EXPORT_MAX_PIXELS } }; // 2026-12-21: stage 2
+
+const SNAPSHOT_TOGGLES: Record<string, { input: string; row?: string }> = {
+  records: { input: "toggle-occurrences" }, approved: { input: "toggle-approved" },
+  rivers: { input: "toggle-rivers", row: "rivers-toggle-row" }, riverTemperature: { input: "toggle-river-temp", row: "rivers-toggle-row" },
+  lakes: { input: "toggle-lakes", row: "lakes-toggle-row" }, springs: { input: "toggle-springs", row: "springs-toggle-row" },
+  huc8: { input: "toggle-huc8", row: "huc8-toggle-row" },
+};
+
+function snapshotToggleAvailable(key: string): boolean {
+  const t = SNAPSHOT_TOGGLES[key];
+  const input: any = t ? getEl(t.input) : null;
+  if (!input) return false;
+  const row = t.row ? getEl(t.row) : null;
+  return !row || !row.classList.contains("hidden");
+}
+
+/** The view as the visitor sees it now: from the renderer (camera) and the map's controls (everything else). */
+function captureSnapshot(): ViewSnapshot | null {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map || !state.manifest) return null;
+  const c = map.getCenter().wrap();
+  const mm = selectedMonthly();
+  const snap: ViewSnapshot = {
+    schema: SNAPSHOT_SCHEMA,
+    dataset: state.dataset ? state.dataset.id : "default",
+    release: String(state.manifest.current_version || "") || undefined,
+    camera: roundCamera({ lng: c.lng, lat: c.lat, zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }),
+    background: state.basemap,
+    ...(state.basemap === "gibs" && state.gibsDate ? { date: state.gibsDate } : {}),
+    hillshade: Boolean(state.hillshade),
+    elevation: Boolean(state.elevationColours),
+    terrain: state.terrain3d ? Number(state.exaggeration) || 1 : 0,
+    basins: Boolean(state.showBasins),
+    ...(/^(auto|\d{2})$/.test(state.levelMode || "auto") ? { level: state.levelMode || "auto" } : {}),
+    ...(/^[a-z0-9_]{1,48}$/.test(state.selectedMetric || "") ? { metric: state.selectedMetric } : {}), // never an empty or odd value
+    ...(mm && mm.kind === "monthly" ? { month: state.monthIndex, monthScale: state.monthScale } : {}),
+    ...(mm && mm.season ? { threshold: state.seasonThreshold[mm.season], seasonTotal: state.seasonMeasure === "total" } : {}),
+    opacity: Object.fromEntries(Object.entries(state.opacity).map(([k, v]) => [k, Math.round(Number(v) * 100) / 100])),
+    layers: {},
+  };
+  for (const key of SNAPSHOT_LAYERS) if (snapshotToggleAvailable(key)) (snap.layers as any)[key] = Boolean((getEl(SNAPSHOT_TOGGLES[key].input) as any).checked);
+  return snap;
+}
+
+/** Resolves once the map has drawn everything it is loading, or after `ms` (false then). */
+function mapSettled(ms: number): Promise<boolean> {
+  const map = state.mapInstance;
+  if (!map) return Promise.resolve(false);
+  return new Promise((done) => {
+    let finished = false;
+    const end = (v: boolean) => { if (!finished) { finished = true; done(v); } };
+    const timer = setTimeout(() => end(false), ms);
+    map.once("idle", () => { clearTimeout(timer); end(true); });
+    map.triggerRepaint();
+  });
+}
+
+let restoringView = false;
+
+/** Apply a checked snapshot through the controls, so the panel and the map agree; the camera last, once the map has
+ * settled. Each setting this map lacks (an older or other map's layer, colouring or level) is skipped and reported;
+ * a failure in one setting does not stop the others. */
+async function restoreSnapshot(s: ViewSnapshot): Promise<{ applied: string[]; skipped: { setting: string; reason: string }[]; rendered: boolean }> {
+  const applied: string[] = [];
+  const skipped: { setting: string; reason: string }[] = [];
+  const step = (name: string, fn: () => boolean | string) => {
+    try {
+      const r = fn();
+      if (r === true) applied.push(name);
+      else skipped.push({ setting: name, reason: typeof r === "string" ? r : "not_available" });
+    } catch (_err) {
+      skipped.push({ setting: name, reason: "failed" });
+    }
+  };
+  const setSelect = (id: string, value: string) => {
+    const el: any = getEl(id);
+    if (!el || ![...el.options].some((o: any) => o.value === value)) return false;
+    if (el.value !== value) { el.value = value; el.dispatchEvent(new Event("change")); }
+    return true;
+  };
+  const setCheck = (id: string, on: boolean) => {
+    const el: any = getEl(id);
+    if (!el) return false;
+    if (Boolean(el.checked) !== on) { el.checked = on; el.dispatchEvent(new Event("change")); }
+    return true;
+  };
+  const here = state.dataset ? state.dataset.id : "default";
+  if (s.dataset && s.dataset !== here) skipped.push({ setting: "dataset", reason: "other_map" }); // the rest still applies where it can
+  if (s.background !== undefined) step("background", () => setSelect("select-basemap", s.background!));
+  if (s.date !== undefined) step("date", () => {
+    if (state.basemap !== "gibs") return "not_used";
+    state.gibsDate = s.date!;
+    renderImageryControls();
+    syncMapFiltersAndLayers();
+    return true;
+  });
+  if (s.hillshade !== undefined) step("hillshade", () => setCheck("toggle-hillshade", s.hillshade!));
+  if (s.elevation !== undefined) step("elevation", () => setCheck("toggle-elevation", s.elevation!));
+  if (s.terrain !== undefined) step("terrain", () => {
+    if (s.terrain) state.exaggeration = s.terrain;
+    return setCheck("toggle-terrain3d", Boolean(s.terrain));
+  });
+  if (s.level !== undefined) step("level", () => setSelect("select-basin-level", s.level!));
+  if (s.basins !== undefined) step("basins", () => setCheck("toggle-basins", s.basins!));
+  if (s.metric !== undefined) step("metric", () => setSelect("select-metric", s.metric!));
+  const mm = selectedMonthly();
+  if (s.monthScale !== undefined) step("monthScale", () => {
+    if (!mm || mm.kind !== "monthly") return "not_used";
+    state.monthScale = s.monthScale!;
+    renderClimateControls();
+    updateChoropleth();
+    return true;
+  });
+  if (s.month !== undefined) step("month", () => {
+    if (!mm || mm.kind !== "monthly") return "not_used";
+    stopPlayback();
+    setMonth(s.month!);
+    renderClimateControls();
+    return true;
+  });
+  if (s.threshold !== undefined || s.seasonTotal !== undefined) step("season", () => {
+    if (!mm || !mm.season) return "not_used";
+    if (s.threshold !== undefined) state.seasonThreshold[mm.season] = s.threshold;
+    if (s.seasonTotal !== undefined) state.seasonMeasure = s.seasonTotal ? "total" : "longest";
+    renderClimateControls();
+    updateChoropleth();
+    return true;
+  });
+  for (const [key, on] of Object.entries(s.layers || {})) {
+    step(`layers.${key}`, () => (snapshotToggleAvailable(key) ? setCheck(SNAPSHOT_TOGGLES[key].input, Boolean(on)) : false));
+  }
+  if (s.opacity && Object.keys(s.opacity).length) step("opacity", () => {
+    state.opacity = { ...state.opacity, ...s.opacity };
+    applyOpacity();
+    renderOpacityControls();
+    return true;
+  });
+  // the camera after the layers: a terrain or style change has had its say, then the saved view stands
+  await mapSettled(8000);
+  if (s.camera) step("camera", () => {
+    const map = state.mapInstance;
+    map.stop();
+    map.jumpTo({ center: [s.camera!.lng, s.camera!.lat], zoom: s.camera!.zoom, bearing: s.camera!.bearing, pitch: s.camera!.pitch });
+    return true;
+  });
+  const rendered = await mapSettled(8000);
+  scheduleUrlSync();
+  return { applied, skipped, rendered };
+}
+
+/** The host bridge's commands for saved views. */
+function hostCommands(): Record<string, any> {
+  return {
+    "basinmap:getViewState": {
+      reply: "basinmap:viewState",
+      run: () => {
+        const snap = captureSnapshot();
+        return snap ? { ok: true, state: snap } : { ok: false, error: { code: "not_ready", message: "the map has not loaded" } };
+      },
+    },
+    "basinmap:restoreViewState": {
+      reply: "basinmap:viewStateRestored",
+      cancelsFit: true,
+      run: async (data: any) => {
+        if (!state.usingMapLibre || !state.mapInstance || !state.manifest) return { ok: false, error: { code: "not_ready", message: "the map has not loaded" } };
+        if (restoringView) return { ok: false, error: { code: "busy", message: "another restore is running" } };
+        const parsed = parseSnapshot(data.state);
+        if (!parsed.ok) return { ok: false, error: { code: parsed.code, message: parsed.message } };
+        restoringView = true;
+        try {
+          const r = await restoreSnapshot(parsed.state);
+          return { ok: true, applied: r.applied, skipped: r.skipped, ignored: parsed.ignored, rendered: r.rendered };
+        } finally {
+          restoringView = false;
+        }
+      },
+    },
+    "basinmap:exportImage": { reply: "basinmap:imageExported", run: (data: any) => exportImageForHost(data) },
+  };
+}
+
+// --- 2026-12-21: a host's PNG of the embedded map (imageexport.ts; embed.html#image-export) -------------------------
+
+/** Failed tiles (by source, with their HTTP status) and failed glyph requests, since the map started. */
+const mapErrors = { tiles: new Map<string, Set<number | null>>(), glyphs: false };
+
+function trackMapErrors(map: any): void {
+  map.on("error", (e: any) => {
+    if (isGlyphError(e)) { mapErrors.glyphs = true; return; }
+    const id = e && typeof e.sourceId === "string" ? e.sourceId : "";
+    if (!id) return;
+    const status = e.error && typeof e.error.status === "number" ? e.error.status : null;
+    if (!mapErrors.tiles.has(id)) mapErrors.tiles.set(id, new Set());
+    mapErrors.tiles.get(id)!.add(status);
+  });
+}
+
+/** Sources drawn on screen with a tile that failed for a reason other than "nothing here" (404). MapLibre keeps a
+ * failed tile as "errored"; the source's recorded statuses tell a blocked tile from an empty one. */
+function incompleteSources(map: any): string[] {
+  const caches: any = map && map.style && map.style.sourceCaches ? map.style.sourceCaches : {};
+  const out: string[] = [];
+  for (const [id, sc] of Object.entries<any>(caches)) {
+    if (!sc || sc.used === false) continue;
+    const errored = Object.values<any>(sc._tiles || {}).some((t) => t && t.state === "errored");
+    if (!errored) continue;
+    const statuses = mapErrors.tiles.get(id);
+    if (!statuses || [...statuses].some((st) => blockingStatus(st === null ? undefined : st))) out.push(id);
+  }
+  return out;
+}
+
+/** Does anything on screen need letters (host labels, place or ecoregion labels)? */
+function textOnScreen(map: any): boolean {
+  const style = map.getStyle ? map.getStyle() : null;
+  return Boolean(style && (style.layers || []).some((l: any) => l.type === "symbol" && l.layout && l.layout["text-field"]
+    && map.getLayoutProperty(l.id, "visibility") !== "none" && map.queryRenderedFeatures({ layers: [l.id] }).some((f: any) => f.properties && (f.properties.label || f.properties.name))));
+}
+
+let exportingImage = false;
+
+/** The map as shown, composed like Export map (heading, legend, scale, credits), as PNG bytes for the host.
+ * The camera, layers and selection are left as they were; the selection rings are hidden for the one frame copied. */
+async function exportImageForHost(data: any): Promise<Record<string, any>> {
+  const fail = (code: string, message: string) => ({ ok: false, error: { code, message } });
+  const map = state.mapInstance;
+  const manifest: any = state.manifest;
+  if (!map || !manifest) return fail("not_ready", "The map has not loaded yet.");
+  if (!state.usingMapLibre) return fail("unsupported_renderer", "This browser shows a simplified map that cannot be exported.");
+  const parsed = parseExportRequest(data);
+  if (!parsed.ok) return fail(parsed.code, parsed.message);
+  if (exportingImage) return fail("busy", "Another image is being made.");
+  const canvasEl = map.getCanvas();
+  const cssW = canvasEl.clientWidth, cssH = canvasEl.clientHeight;
+  if (!cssW || !cssH) return fail("not_visible", "The map is hidden, so there is nothing to export.");
+  const baseRatio = typeof map.getPixelRatio === "function" ? map.getPixelRatio() : window.devicePixelRatio || 1;
+  const ratio = Math.min(4, baseRatio * parsed.req.scale);
+  if (!exportFits(cssW, cssH, 320, ratio).ok) return fail("too_large", `The picture would exceed ${EXPORT_MAX_SIDE} px a side or ${Math.round(EXPORT_MAX_PIXELS / 1e6)} million pixels. Use scale 1 or a smaller frame.`);
+  exportingImage = true;
+  const rings = selectionLayerIds(HOST_LAYER).filter((id) => map.getLayer(id));
+  const ringVis = rings.map((id) => map.getLayoutProperty(id, "visibility"));
+  const temps: HTMLCanvasElement[] = [];
+  try {
+    if (ratio !== baseRatio) map.setPixelRatio(ratio);
+    if (!(await mapSettled(15000))) return fail("capture_timeout", "The map did not finish drawing in time. Try again, or turn off 3D terrain.");
+    const broken = incompleteSources(map);
+    if (broken.length) return fail("imagery_unavailable", "Some map tiles could not be loaded, so the picture would be incomplete. Try another background map.");
+    if (mapErrors.glyphs && textOnScreen(map)) return fail("fonts_unavailable", "The map's lettering could not be loaded, so labels would be missing.");
+    rings.forEach((id) => map.setLayoutProperty(id, "visibility", "none"));
+    let mapCanvas: HTMLCanvasElement;
+    try {
+      mapCanvas = await Promise.race([captureMapCanvas(map), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+    } catch (_err) {
+      return fail("capture_timeout", "The map did not finish drawing in time. Try again, or turn off 3D terrain.");
+    } finally {
+      rings.forEach((id, i) => map.setLayoutProperty(id, "visibility", ringVis[i] || "visible"));
+    }
+    temps.push(mapCanvas);
+    const out = composeExport(mapCanvas, mapCanvas.width / cssW, parsed.req.title, true, manifest);
+    temps.push(out);
+    if (out.width > EXPORT_MAX_SIDE || out.height > EXPORT_MAX_SIDE || out.width * out.height > EXPORT_MAX_PIXELS) {
+      return fail("too_large", `The picture would exceed ${EXPORT_MAX_SIDE} px a side or ${Math.round(EXPORT_MAX_PIXELS / 1e6)} million pixels. Use scale 1 or a smaller frame.`);
+    }
+    const blob: Blob | null = await new Promise((res) => out.toBlob((b) => res(b), "image/png"));
+    if (!blob) return fail("encode_failed", "The browser could not make the PNG.");
+    const bytes = await blob.arrayBuffer();
+    return { ok: true, mime: "image/png", width: out.width, height: out.height, scale: parsed.req.scale, data: bytes, __transfer: [bytes] };
+  } catch (_err) {
+    return fail("failed", "The map could not be exported.");
+  } finally {
+    if (ratio !== baseRatio) map.setPixelRatio(baseRatio);
+    for (const c of temps) { c.width = 0; c.height = 0; } // free the canvases' memory now
+    exportingImage = false;
+  }
+}
+
 /** 2026-12-20: in an embed the basin legend and the dot key are one card at the bottom right; a pill folds it away
  * (folded at first on small frames and in compact embeds). Opening Layers or the colour picker hides it meanwhile. */
 function setupEmbedHudFold(): void {
@@ -6713,7 +6998,7 @@ function setupEmbed(): void {
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
   if (overlayParent) refreshHostOverlayColours = bindHostOverlay(overlayParent,
     () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds, hostLocalityColour,
-    { labelFont: LETTER_FONT, grace: dotGrace }); // 2026-12-21: letter labels; the click grace the dots use
+    { labelFont: LETTER_FONT, grace: dotGrace, commands: hostCommands(), capabilities: HOST_EXTRA_CAPABILITIES }); // 2026-12-21: letter labels; the click grace the dots use; saved views
   const viewport = document.querySelector(".map-viewport");
   if (viewport && !getEl("embed-bar")) {
     const bar = document.createElement("div");
@@ -8913,6 +9198,7 @@ function initMapLibreIfAvailable(): boolean {
       }
     }
     watchGraphics(map); // 2026-12-13
+    trackMapErrors(map); // 2026-12-21: an image export refuses a picture with failed tiles or fonts
     watchCredits(); // 2026-12-14 (embeds), 2026-12-15 (full site): the legends keep above the map credits however many lines they take
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
@@ -12137,7 +12423,7 @@ async function bootstrap(): Promise<void> {
     const m: any = state.manifest;
     postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, dataset: state.dataset ? state.dataset.id : "default",
       release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
-      ...(overlayParent && state.usingMapLibre ? { overlay: OVERLAY_CAPABILITIES } : {}), // 2026-12-21: styles, selection, click precedence
+      ...(overlayParent && state.usingMapLibre ? { overlay: { ...OVERLAY_CAPABILITIES, ...HOST_EXTRA_CAPABILITIES } } : {}), // 2026-12-21: styles, selection, click precedence, saved views
       hostTaxonMatched, doi: m && m.provenance ? m.provenance.gbif_doi : "" });
     monitorInitialEmbedMap();
   }

@@ -1,4 +1,5 @@
 /** Transient point overlays supplied by the page hosting an embed. */
+import { validRequestId } from "./viewsnapshot.ts";
 const SOURCE = "embed-host-points";
 export const HOST_LAYER = SOURCE;
 const ICON = "embed-host-diamond";
@@ -10,7 +11,12 @@ export const POINT_SHAPES = ["circle", "square", "diamond", "triangle", "triangl
 export type PointShape = typeof POINT_SHAPES[number];
 export const LABEL_MAX = 2;
 /** What this map supports, for a host to check before sending styles or selections (absent: an older map). */
-export const OVERLAY_CAPABILITIES = { version: 2, style: { color: "#rrggbb", shapes: [...POINT_SHAPES], labelMax: LABEL_MAX }, select: true, clickPrecedence: true };
+export const OVERLAY_CAPABILITIES: Record<string, any> = { version: 2, style: { color: "#rrggbb", shapes: [...POINT_SHAPES], labelMax: LABEL_MAX }, select: true, clickPrecedence: true };
+
+/** 2026-12-21: host commands with a request id (basinmap:getViewState, basinmap:restoreViewState, ...): each answer goes
+ * back with the same requestId, only to the host's origin. A handler gives the answer's fields, or null to send none. */
+export type HostCommand = (data: any) => Promise<Record<string, any> | null> | Record<string, any> | null;
+export interface HostCommandSpec { reply: string; run: HostCommand; cancelsFit?: boolean }
 
 export interface PointStyle { color?: string; shape?: PointShape; label?: string }
 
@@ -151,6 +157,11 @@ export function parseHostOverlay(data: any): any {
   return { visible: data.visible, fit: data.fit, points: { type: "FeatureCollection", features } };
 }
 
+/** 2026-12-21: the selection rings' layer ids (an image export leaves them out). */
+export function selectionLayerIds(layerId: string): string[] {
+  return [`${layerId}-sel-outer`, `${layerId}-sel-inner`];
+}
+
 /** basinmap:selectOverlayPoint: { id } of a point (or null to clear); null when the message is not one. */
 export function parseSelectPoint(data: any): { id: string | null } | null {
   if (!data || data.type !== "basinmap:selectOverlayPoint" || data.version !== 1) return null;
@@ -215,6 +226,7 @@ export interface PointLayer {
   refresh(): void;
   select(id: string | null): void; // 2026-12-21
   selected(): string | null;
+  cancelFit(): void; // 2026-12-21: drop a fit still waiting (a restored camera comes after it)
 }
 
 interface PointLayerHooks {
@@ -350,6 +362,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       if (map && map.getLayer && map.getLayer(ringIds[0])) applySelection(map);
     },
     selected: () => selected,
+    cancelFit() { if (active) active.fit = false; },
     refresh() {
       const map = readMap();
       if (map && active && map.isStyleLoaded() && map.getSource(id)) updatePoints(map);
@@ -358,10 +371,16 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
 }
 
 export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
-  readTaxonColour: TaxonColour = () => null, options: { labelFont?: string[]; grace?: () => number } = {}): () => void {
-  const send = (type: string, fields: any) => window.parent.postMessage({ type, version: 1, ...fields }, parentOrigin);
+  readTaxonColour: TaxonColour = () => null,
+  options: { labelFont?: string[]; grace?: () => number; commands?: Record<string, HostCommandSpec>; capabilities?: Record<string, any> } = {}): () => void {
+  const capabilities = { ...OVERLAY_CAPABILITIES, ...(options.capabilities || {}) };
+  const send = (type: string, fields: any) => {
+    // 2026-12-21: a command's answer may hand over binary data (an exported PNG): listed in __transfer, moved, not copied
+    const { __transfer, ...rest } = fields || {};
+    window.parent.postMessage({ type, version: 1, ...rest }, parentOrigin, Array.isArray(__transfer) ? __transfer : []);
+  };
   const layer = createPointLayer(SOURCE, readMap, readRecordBounds, readTaxonColour, {
-    ready: (count) => send("basinmap:overlayReady", { count, overlay: OVERLAY_CAPABILITIES }), // 2026-12-21: capabilities added
+    ready: (count) => send("basinmap:overlayReady", { count, overlay: capabilities }), // 2026-12-21: capabilities added
     click: (properties) => {
       const id = properties.point_id;
       if (typeof id === "string") send("basinmap:overlayClick", { id });
@@ -373,6 +392,16 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
     if (event.origin !== parentOrigin || event.source !== window.parent || window.parent === window) return;
     const sel = parseSelectPoint(event.data);
     if (sel) { layer.select(sel.id); return; }
+    const cmd = event.data && typeof event.data.type === "string" && options.commands ? options.commands[event.data.type] : undefined;
+    if (cmd) { // 2026-12-21: version 1 and a request id, or the command is ignored (no answer can be matched to it)
+      const requestId = event.data.requestId;
+      if (event.data.version !== 1 || !validRequestId(requestId)) return;
+      if (cmd.cancelsFit) layer.cancelFit(); // a saved camera wins over a host fit still waiting for the frame's size
+      Promise.resolve().then(() => cmd.run(event.data))
+        .then((fields) => { if (fields) send(cmd.reply, { requestId, ...fields }); })
+        .catch(() => send(cmd.reply, { requestId, ok: false, error: { code: "failed", message: "the map could not do this" } }));
+      return;
+    }
     const overlay = parseHostOverlay(event.data);
     if (overlay) layer.set(overlay);
   });
