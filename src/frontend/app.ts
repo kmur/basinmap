@@ -828,7 +828,7 @@ function renderGapList(body: any, title: any, r: any): void {
   body.querySelectorAll("[data-gap]").forEach((b: any) => b.addEventListener("click", async () => {
     const hid = String(b.getAttribute("data-gap"));
     const x = r.rows.find((y: any) => y.id === hid);
-    await loadAndRenderBasinShard({ hybas_id: hid, ...(x && x.name ? { basin_name: x.name } : {}) } as any, r.level);
+    await openBasinById(hid, r.level, x && x.name ? String(x.name) : undefined);
     if (state.report && state.report.kind === "basin") openReportDrawer();
   }));
   getEl("gap-csv")?.addEventListener("click", () => {
@@ -2359,11 +2359,44 @@ function hucBasinName(hid: string): string {
   return info && info[0] ? `${info[0]} (${hid})` : `Basin ${hid}`;
 }
 
+/** 2026-12-21: a basin's own tile properties (counts, area, its shard file), so a basin opened from a list by its ID gets
+ * the same card as a click on the map. Looks among the drawn basins of that level first; else moves the map to the
+ * basin's centre (river network file) at a zoom that draws that level and looks there. null when neither finds it. */
+async function basinPropsById(hid: string, level: string): Promise<any> {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return null;
+  const filter: any = ["==", ["to-string", ["get", "hybas_id"]], String(hid)];
+  const find = (at?: any) => {
+    const entry = state.levelLayers[level];
+    const layers = entry ? entry.fill.filter((id: string) => map.getLayer(id)) : [];
+    if (!layers.length) return null;
+    const hits = at ? map.queryRenderedFeatures(at, { layers, filter }) : map.queryRenderedFeatures({ layers, filter });
+    return hits && hits[0] && hits[0].properties ? hits[0].properties : null;
+  };
+  const here = find();
+  if (here) return here;
+  const entry = networkEntry(level);
+  const net = entry && entry.path ? await loadNetwork(level, "").catch(() => null) : null;
+  const b = net && net.byId ? net.byId.get(String(hid)) : null;
+  if (!b || !Number.isFinite(Number(b.lon)) || !Number.isFinite(Number(b.lat))) return null;
+  const range = state.levelRanges[level];
+  const z = Array.isArray(range) && range[1] > range[0] ? Math.min(Math.max(map.getZoom(), range[0] + 0.2), range[1] - 0.2) : map.getZoom();
+  map.jumpTo({ center: [Number(b.lon), Number(b.lat)], zoom: z });
+  await new Promise<void>((done) => { map.once("idle", () => done()); setTimeout(done, 4000); });
+  return find(map.project([Number(b.lon), Number(b.lat)])) || find();
+}
+
+/** Open a basin named only by its ID (lists in reports and panels), with its full card when it can be found. */
+async function openBasinById(hid: string, level: string, name?: string): Promise<void> {
+  const props = await basinPropsById(hid, level).catch(() => null);
+  await loadAndRenderBasinShard((props || { hybas_id: hid, ...(name ? { basin_name: name } : {}) }) as any, level);
+}
+
 async function openHucBasin(hid: string): Promise<void> {
   const lv = hucPrimaryLevel();
   if (!lv) return;
   const info: any = state.spread && state.spread.doc && state.spread.doc.basin_info ? state.spread.doc.basin_info[hid] : null;
-  await loadAndRenderBasinShard({ hybas_id: hid, ...(info && info[0] ? { basin_name: info[0] } : {}) } as any, lv);
+  await openBasinById(hid, lv, info && info[0] ? String(info[0]) : undefined); // 2026-12-21: was ID only (0 km², no list)
   if (state.report && state.report.kind === "basin") openReportDrawer();
 }
 
@@ -4259,7 +4292,7 @@ async function renderSpeciesBasins(row: any, r: any): Promise<void> {
   box.querySelectorAll("[data-sr-basin]").forEach((b: any) => b.addEventListener("click", async () => {
     const hid = String(b.getAttribute("data-sr-basin"));
     const inf = doc.basin_info ? doc.basin_info[hid] : null;
-    await loadAndRenderBasinShard({ hybas_id: hid, ...(inf && inf[0] ? { basin_name: inf[0] } : {}) } as any, level);
+    await openBasinById(hid, level, inf && inf[0] ? String(inf[0]) : undefined);
     if (state.report && state.report.kind === "basin") openReportDrawer();
   }));
   const csvBtn = getEl("sr-basins-csv");
