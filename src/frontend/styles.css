@@ -1935,3 +1935,11 @@ button.fc-label:hover { text-decoration: underline; }
 /* 2026-12-20: "No records in view" sits below the filter chips (--chips-bottom, set by renderFilterChips) */
 .records-away { top: max(3.3rem, var(--chips-bottom, 0px)); }
 @media (max-width: 700px) { .records-away { top: max(6.2rem, var(--chips-bottom, 0px)); } }
+
+/* 2026-12-21: the keyboard hint in the header search ("/" until app.ts sets ⌘K or Ctrl K); not on touch screens or in embeds */
+.gs-kbd { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); pointer-events: none; font: inherit; font-size: 0.68rem;
+  line-height: 1; padding: 0.18rem 0.35rem; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.35); color: #cfe3f0;
+  background: rgba(255, 255, 255, 0.08); }
+.gsearch:focus-within .gs-kbd, .gsearch input:not(:placeholder-shown) ~ .gs-kbd, body.embed .gs-kbd { display: none; }
+@media (hover: none), (pointer: coarse), (max-width: 700px) { .gs-kbd { display: none; } }
+@media (hover: hover) and (min-width: 701px) { .gsearch input { padding-right: 3.6rem; } }

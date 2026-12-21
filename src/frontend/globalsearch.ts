@@ -4,7 +4,7 @@
 // letters are typed, and carries out the chosen result.
 
 export interface GsItem {
-  group: "species" | "maps" | "places" | "stories" | "localities";
+  group: "species" | "maps" | "places" | "watersheds" | "stories" | "localities";
   label: string;
   detail: string;
   italic?: boolean;
@@ -12,10 +12,10 @@ export interface GsItem {
 }
 
 export const GROUP_TITLES: Record<string, string> = {
-  species: "Species, genera and families", maps: "Maps", places: "Countries and states", stories: "Map stories",
+  species: "Species, genera and families", maps: "Maps", places: "Countries and states", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
   localities: "Places in this map's records",
 };
-const ORDER = ["species", "maps", "places", "stories", "localities"];
+const ORDER = ["species", "maps", "places", "watersheds", "stories", "localities"];
 
 /** Lower case, accents removed, punctuation to spaces. */
 export function fold(text: any): string {
@@ -37,6 +37,26 @@ export function matchLevel(text: any, query: string): number {
   const stem = (w: string) => w.replace(/(es|s)$/, "");
   if (qw.every((w) => words.some((x) => stem(x) === stem(w) && stem(w).length >= 3))) return 2;
   return t.includes(q) ? 1 : 0;
+}
+
+/** 2026-12-21: look for HUC-8 watersheds only on a map that reaches the US, and only for 2–8 digits (a code's start)
+ * or 3+ letters (a name), so that other queries never wait for the watershed list or show an empty group. */
+export function wantsWatersheds(query: string, mapReachesUS: boolean): boolean {
+  if (!mapReachesUS) return false;
+  const q = String(query || "").trim();
+  const digits = q.replace(/[\s-]/g, "");
+  return /^\d{2,8}$/.test(digits) || (/[a-z]/i.test(q) && q.replace(/[^a-z]/gi, "").length >= 3);
+}
+
+/** HUC-8 hits (huc8.ts searchUnits) as search results: name, then code and states. */
+export function watershedItems(hits: { code: string; name: string; states: string; bbox: number[] }[], limit: number): GsItem[] {
+  return (hits || []).slice(0, limit).map((h) => ({ group: "watersheds" as const, label: h.name || h.code,
+    detail: `USGS HUC-8 ${h.code}${h.states ? ` · ${h.states}` : ""}`, act: { type: "huc", hit: h } }));
+}
+
+/** The keyboard hint for the search box: ⌘K on Apple devices, Ctrl K elsewhere. */
+export function searchKeyHint(platform: string): string {
+  return /mac|iphone|ipad|ipod/i.test(String(platform || "")) ? "⌘K" : "Ctrl K";
 }
 
 /** Maps of the catalog matching the query by title (best), id, theme or description. */

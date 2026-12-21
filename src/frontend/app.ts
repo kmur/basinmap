@@ -130,7 +130,7 @@ import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
-import { arrange, mapHits, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.js";
+import { arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { RIVERS_ATTRIBUTION, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
 import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
@@ -1212,6 +1212,11 @@ function initGlobalSearch(): void {
   let seq = 0;
   let timer: any = null;
   const currentId = () => (state.dataset ? state.dataset.id : "default");
+  let hucUnits: any = null; // 2026-12-21: the HUC-8 list, loaded the first time a query may name a watershed
+  const reachesUS = () => Boolean(hucShared && Array.isArray(hucShared.levels) && hucShared.levels.length
+    && mayBeUS((state.manifest as any)?.spatial_coverage?.bbox));
+  const kbd = getEl("gsearch-kbd");
+  if (kbd) kbd.textContent = searchKeyHint((navigator as any).userAgentData?.platform || navigator.platform || navigator.userAgent);
   const setPhone = (on: boolean) => {
     document.body.classList.toggle("gsearch-open", on);
     btn?.setAttribute("aria-expanded", on ? "true" : "false");
@@ -1251,7 +1256,8 @@ function initGlobalSearch(): void {
       ? placeItems(browsePlaces(placesDoc(), "", qt, (code: string) => countryName(code, navigator.language || "en")), 4) : [];
     const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in this map's record localities`,
       detail: "the place text publishers wrote on its GBIF records", act: { type: "locality", q: qt } }] : [];
-    const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places,
+    const sheds = hucUnits && wantsWatersheds(qt, reachesUS()) ? watershedItems(searchUnits(hucUnits, qt, 4), 4) : [];
+    const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
     items = arrange(all).flatMap((g) => g.items);
     if (active >= items.length || active < 0) active = items.length ? 0 : -1;
@@ -1273,6 +1279,14 @@ function initGlobalSearch(): void {
       goToMap(String(a.id));
     } else if (a.type === "country") {
       openCountryReport(String(a.code));
+    } else if (a.type === "huc" && a.hit) { // 2026-12-21: the left panel's watershed search, with this one chosen
+      const go: any = getEl("btn-go-search");
+      if (go && go.offsetParent) go.click();
+      else revealPanel("left");
+      const field: any = getEl("huc-search");
+      if (field) field.value = String(a.hit.name || a.hit.code);
+      void selectHuc(a.hit as HucHit);
+      getEl("huc-search-row")?.scrollIntoView({ block: "center", behavior: "smooth" });
     } else if (a.type === "locality") {
       const go: any = getEl("btn-go-search");
       if (go && go.offsetParent) go.click(); // phones: open the panel at Search
@@ -1291,6 +1305,15 @@ function initGlobalSearch(): void {
     const wantOthers = q.trim().length >= 3 && state.datasets.length > 1;
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
+    if (!hucUnits && wantsWatersheds(q, reachesUS())) {
+      void hucFile("units.json").then((u: any) => {
+        if (!u) return;
+        hucUnits = u;
+        if (mine !== seq) return;
+        compute(q, otherIndexes);
+        render(q, q.trim().length >= 3 && state.datasets.length > 1 && !otherIndexes);
+      });
+    }
     if (wantOthers && !otherIndexes) {
       timer = setTimeout(() => {
         void loadOtherIndexes().then((groups) => {
@@ -1311,15 +1334,18 @@ function initGlobalSearch(): void {
   input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
   input.addEventListener("blur", () => setTimeout(close, 150));
   btn?.addEventListener("click", () => setPhone(!document.body.classList.contains("gsearch-open")));
-  // "/" anywhere outside a text field jumps to the search box
+  // "/" anywhere outside a text field jumps to the search box; 2026-12-21: so does ⌘K / Ctrl+K, from anywhere
   document.addEventListener("keydown", (ev: any) => {
-    if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const t: any = ev.target;
-    if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(String(t.tagName || "")))) return;
     if (document.body.classList.contains("embed")) return;
+    const cmdK = String(ev.key || "").toLowerCase() === "k" && (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey;
+    if (!cmdK) {
+      if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const t: any = ev.target;
+      if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(String(t.tagName || "")))) return;
+    }
     ev.preventDefault();
     if (btn && (btn as any).offsetParent) setPhone(true);
-    else input.focus();
+    else { input.focus(); input.select(); }
   });
 }
 

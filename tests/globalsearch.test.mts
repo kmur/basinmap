@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrange, fold, mapHits, matchLevel, placeItems, safeUrl, speciesItems, storyHits } from "../src/frontend/globalsearch.ts";
+import { arrange, fold, mapHits, matchLevel, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "../src/frontend/globalsearch.ts";
 
 const datasets = [
   { id: "default", title: "Killifish (Cyprinodontiformes): worldwide", theme: "Fishes", description: "Killifishes, livebearers and pupfishes worldwide." },
@@ -71,4 +71,32 @@ test("places, arrange and safe links", () => {
   assert.equal(safeUrl("/stories.html#x", "https://basinmap.org"), "https://basinmap.org/stories.html#x");
   assert.equal(safeUrl("https://evil.example/x", "https://basinmap.org"), "");
   assert.equal(safeUrl("javascript:alert(1)", "https://basinmap.org"), "");
+});
+
+// 2026-12-21: HUC-8 watersheds and the ⌘K hint
+
+test("watersheds only on US maps, and only for a code's digits or a name", () => {
+  assert.equal(wantsWatersheds("1709", true), true);
+  assert.equal(wantsWatersheds("17-09 0003", true), true);
+  assert.equal(wantsWatersheds("Willamette", true), true);
+  assert.equal(wantsWatersheds("Willamette", false), false);
+  assert.equal(wantsWatersheds("ab", true), false);
+  assert.equal(wantsWatersheds("1", true), false);
+  assert.equal(wantsWatersheds("123456789", true), false);
+});
+
+test("watershed results: name, code and states; grouped after places", () => {
+  const items = watershedItems([{ code: "17090003", name: "Upper Willamette", states: "OR", bbox: [-123, 43.5, -122, 44.5] },
+    { code: "17090004", name: "", states: "", bbox: [] }], 4);
+  assert.deepEqual(items.map((i) => [i.label, i.detail]), [["Upper Willamette", "USGS HUC-8 17090003 · OR"], ["17090004", "USGS HUC-8 17090004"]]);
+  assert.equal(items[0].act.type, "huc");
+  const order = arrange([...items, { group: "places", label: "Oregon", detail: "", act: {} }, { group: "stories", label: "S", detail: "", act: {} }]).map((g) => g.title);
+  assert.deepEqual(order, ["Countries and states", "US watersheds (HUC-8)", "Map stories"]);
+});
+
+test("the keyboard hint follows the platform", () => {
+  assert.equal(searchKeyHint("MacIntel"), "⌘K");
+  assert.equal(searchKeyHint("macOS"), "⌘K");
+  assert.equal(searchKeyHint("Win32"), "Ctrl K");
+  assert.equal(searchKeyHint(""), "Ctrl K");
 });
