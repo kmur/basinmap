@@ -96,6 +96,14 @@ export function effortText(e: Effort): string {
   return parts.join(" · ");
 }
 
+/** 2026-12-22: what few or no records mean, for a basin's card and report; "" for a basin with more. */
+export function fewRecordsNote(records: number): string {
+  const n = num(records);
+  if (n > FEW_RECORDS) return "";
+  return n ? "So few records usually mean few surveys, or few published ones, not few species."
+    : "No records on this map here. That often means nobody has surveyed or published here, not that these species are absent.";
+}
+
 /** A short reading of the figures, only when they point to thin sampling. */
 export function effortNote(e: Effort, thisYear: number = new Date().getUTCFullYear()): string {
   if (!e.records) return "";
@@ -153,7 +161,7 @@ export function riverRecordsText(hereRecords: number, near: RiverRecords, hops: 
   const where = near.up && near.down ? "up- or downstream" : near.up ? "upstream" : "downstream";
   const lead = here ? `${here.toLocaleString("en-US")} record${here === 1 ? "" : "s"} here` : "No records of this map here";
   return `${lead}, but ${near.basins.toLocaleString("en-US")} basin${near.basins === 1 ? "" : "s"} within ${hops} ${where} ${near.basins === 1 ? "has" : "have"} records `
-    + `(${near.records.toLocaleString("en-US")}). Few records may mean little sampling or few published records, not absence.`;
+    + `(${near.records.toLocaleString("en-US")}).`;
 }
 
 // --- 2026-12-13 part 2: basins with few records next to recorded ones on the same river ----------------

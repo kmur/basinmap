@@ -61,7 +61,7 @@ test("records nearby on the same river, for basins with few records (2026-12-13)
   const down = new Map([["H", 0], ["D1", 1], ["D2", 2]]);
   const near = E.recordedNearby(up, down, by, "H", 10);
   assert.deepEqual(near, { basins: 2, records: 15, up: 1, down: 1 });
-  assert.match(E.riverRecordsText(2, near, 10), /^2 records here, but 2 basins within 10 up- or downstream have records \(15\)\. Few records may mean/);
+  assert.match(E.riverRecordsText(2, near, 10), /^2 records here, but 2 basins within 10 up- or downstream have records \(15\)\.$/);
   assert.match(E.riverRecordsText(0, near, 10), /^No records of this map here, but/);
   assert.equal(E.riverRecordsText(25, near, 10), "", "only for basins with few records");
   assert.equal(E.riverRecordsText(1, { basins: 0, records: 0, up: 0, down: 0 }, 10), "");
@@ -80,4 +80,11 @@ test("river gaps: few-record basins with recorded neighbours up- or downstream (
   assert.ok(!g.has("A"), "well recorded basins are not gaps");
   assert.equal(g.get("E"), undefined, "within two hops downstream E reaches only D and B, which have none");
   assert.deepEqual(E.riverGaps(net, by, 3, 20).get("E"), { here: 3, basins: 1, records: 100 }, "three hops reach C");
+});
+
+test("few or no records are explained, more are not", async () => {
+  const { fewRecordsNote, FEW_RECORDS } = await import("../src/frontend/effort.ts");
+  assert.match(fewRecordsNote(0), /not that these species are absent/);
+  assert.match(fewRecordsNote(FEW_RECORDS), /few surveys/);
+  assert.equal(fewRecordsNote(FEW_RECORDS + 1), "");
 });

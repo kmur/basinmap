@@ -1000,8 +1000,15 @@ body.embed .drawer { top: 0; }
 .tour-pop .btn-row { display: flex; gap: 0.4rem; align-items: center; }
 .tour-pop .tour-close { margin-left: auto; }
 .tour-count { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.tour-offer { position: absolute; left: 50%; top: 3.1rem; transform: translateX(-50%); z-index: 20; display: flex; gap: 0.5rem; align-items: center;
-  flex-wrap: wrap; justify-content: center; max-width: calc(100% - 1.5rem); background: rgba(255, 255, 255, 0.97); border: 1px solid var(--border-color);
+/* 2026-12-22: the first-visit welcome: a line about the map, three ways to start, and ✕ */
+.tour-offer .welcome-text { margin: 0; padding-right: 1.4rem; line-height: 1.4; }
+.tour-offer .welcome-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tour-offer .welcome-close { position: absolute; top: 0.2rem; right: 0.2rem; width: 1.8rem; height: 1.8rem; border: 0; background: none; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; }
+.basin-tip .maplibregl-popup-content { pointer-events: none; padding: 0.35rem 0.55rem; }
+.basin-ids:empty { display: none; }
+.basin-ids { margin: 0.75rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--border-color); }
+.tour-offer { position: absolute; left: 50%; top: 3.1rem; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start;
+  width: 27rem; max-width: calc(100% - 1.5rem); background: rgba(255, 255, 255, 0.97); border: 1px solid var(--border-color);
   border-radius: 8px; padding: 0.45rem 0.7rem; font-size: 0.82rem; box-shadow: 0 6px 20px rgba(11, 37, 56, 0.2); }
 @media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }
 
@@ -1551,7 +1558,7 @@ body.sheet:not(.embed) .inspector .panel-card:not(#basin-inspector):not(#occurre
   /* the map fills the screen under the header, so the sheet rises over the map, not over the controls below it */
   body.sheet:not(.embed) .workspace { grid-template-rows: calc(100svh - 6.2rem) auto auto; }
   /* the first-visit offer sits under the tools row, not over it */
-  .tour-offer { top: 3.3rem; left: 0.5rem; right: 3.9rem; transform: none; flex-wrap: wrap; }
+  .tour-offer { top: 3.3rem; left: 0.5rem; right: 3.9rem; width: auto; transform: none; }
 }
 body.sheet { overscroll-behavior-y: contain; } /* no pull-to-refresh while dragging the sheet down */
 

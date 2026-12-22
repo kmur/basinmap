@@ -180,7 +180,8 @@ import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.j
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { FEW_RECORDS, RiverGap, effortNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
+import { WELCOME_TEXT, basinHeading, basinSize, hoverHint, mapsButtonText, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import {
   BasinLevel,
@@ -623,12 +624,16 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   const climate = temp !== undefined && temp !== null && temp !== ""
     ? `<div class="metric-tile"><div class="metric-label">Climate (annual)</div><div class="metric-value">${escapeHtml(formatNumber(Number(temp)))} °C${precip !== undefined && precip !== null && precip !== "" ? ` · ${escapeHtml(formatNumber(Number(precip)))} mm` : ""}</div></div>`
     : "";
+  // 2026-12-22: the codes researchers cite, at the end of the card instead of under its name
+  const idsEl = getEl("basin-ids");
+  if (idsEl) {
+    idsEl.innerHTML = isStandIn(props) ? standInIdHtml(props, lvl)
+      : `For reference: HydroBASINS ${lvl ? `level ${escapeHtml(lvl.level)}, ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code>, Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>`;
+  }
   container.innerHTML = `
     <div style="margin-bottom: 0.6rem;">
-      <strong style="font-size: 1rem;">${escapeHtml(props.basin_name)}</strong>
-      <div class="muted-note">
-        ${isStandIn(props) ? standInIdHtml(props, lvl) : `${lvl ? `${escapeHtml(levelLabel(lvl.level))} &middot; ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code> &middot; Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>`}
-      </div>
+      <strong style="font-size: 1rem;">${escapeHtml(basinHeading(props.basin_name))}</strong>
+      <div class="muted-note">${escapeHtml(isStandIn(props) ? "Small island" : basinSize(lvl?.level))}</div>
       ${ecoregionLineHtml((props as any).env_ecoregion)}
       <div id="huc8-card" class="muted-note huc8-box"></div>
       <div id="springs-card" class="muted-note huc8-box"></div>
@@ -636,12 +641,12 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
     </div>
     <div class="metric-grid">
       <div class="metric-tile">
-        <div class="metric-label">Occurrences</div>
+        <div class="metric-label">Records</div>
         <div class="metric-value">${escapeHtml(Number(props.occurrence_count || 0).toLocaleString("en-US"))}</div>
       </div>
       <div class="metric-tile">
         <div class="metric-label">Species</div>
-        <div class="metric-value">${escapeHtml(props.species_count)}</div>
+        <div class="metric-value">${escapeHtml(Number(props.species_count || 0).toLocaleString("en-US"))}</div>
       </div>
       <div class="metric-tile">
         <div class="metric-label">Threatened-species records</div>
@@ -656,7 +661,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
         <div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}&ndash;${escapeHtml(props.max_year)}` : "undated"}</div>
       </div>
       <div class="metric-tile">
-        <div class="metric-label">Sub-basin area</div>
+        <div class="metric-label">Area</div>
         <div class="metric-value">${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km&sup2;</div>
       </div>
       ${climate}
@@ -2513,8 +2518,8 @@ function renderViewSpecies(body: any, title: any, r: any): void {
 function effortHtml(shard: any, totalRecords: any): string {
   const e = samplingEffort(shard, totalRecords);
   const text = effortText(e);
-  if (!text) return "";
-  const note = effortNote(e);
+  if (!text) return `<p class="effort-line">${escapeHtml(fewRecordsNote(e.records))}</p>`; // 2026-12-22
+  const note = effortNote(e) || fewRecordsNote(e.records);
   return `<p class="effort-line"><strong>Sampling:</strong> ${escapeHtml(text)}${note ? `<br><span class="muted-note">${escapeHtml(note)}</span>` : ""}</p>`;
 }
 
@@ -8903,7 +8908,7 @@ function initMapLibreIfAvailable(): boolean {
       const baseZooms = partZoomRanges(baseParts);
       baseParts.forEach((part: any, i: number) => {
         const sid = `base-l${lvl.key}-${i}`;
-        sources[sid] = { type: "vector", ...sourceSpec(part.path, part) };
+        sources[sid] = { type: "vector", ...sourceSpec(part.path, part), promoteId: "hybas_id" }; // 2026-12-22: for the hover outline
         const fillId = `base-l${lvl.key}-fill-${i}`;
         const outlineId = `base-l${lvl.key}-outline-${i}`;
         entry.fill.push(fillId);
@@ -8922,7 +8927,7 @@ function initMapLibreIfAvailable(): boolean {
       const partZooms = partZoomRanges(parts);
       parts.forEach((part: any, i: number) => {
         const sid = lvl.primary ? `basins-${i}` : `basins-l${lvl.key}-${i}`;
-        sources[sid] = { type: "vector", ...sourceSpec(part.path, part) };
+        sources[sid] = { type: "vector", ...sourceSpec(part.path, part), promoteId: "hybas_id" };
         const fillId = lvl.primary ? (i === 0 ? "basins-fill" : `basins-fill-${i}`) : `basins-l${lvl.key}-fill-${i}`;
         const outlineId = lvl.primary ? (i === 0 ? "basins-outline" : `basins-outline-${i}`) : `basins-l${lvl.key}-outline-${i}`;
         ids.basinsFill.push(fillId);
@@ -9274,6 +9279,8 @@ function initMapLibreIfAvailable(): boolean {
     watchCredits(); // 2026-12-14 (embeds), 2026-12-15 (full site): the legends keep above the map credits however many lines they take
     map.addControl(new maplibre.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
+    attachBasinHover(map, maplibre, [...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins, "approved-circle", "user-loc-circle"]); // 2026-12-22
+    map.on("click", () => closeWelcome()); // 2026-12-22: the visitor has started
     // 2026-12-13: a click near a dot belongs to the dot. Records open their details; summary dots (one species, or one
     // family/genus, at a spot) open a pinned list with links to species pages and "Zoom to records"; count bins zoom in.
     map.on("click", (e: any) => {
@@ -9323,7 +9330,8 @@ function initMapLibreIfAvailable(): boolean {
     (window as any).basinmap = { map, state };
     const hud = getEl("hud-engine");
     if (hud) {
-      hud.textContent = `Map engine: MapLibre GL JS + PMTiles (${approvedUrl ? "live" : "ready"})`;
+      hud.textContent = `Map engine: MapLibre GL JS + PMTiles (${approvedUrl ? "live" : "ready"})`; // hidden: for diagnostics and browser tests
+      hud.classList.add("hidden");
     }
     return true;
   } catch (_err) {
@@ -9379,7 +9387,12 @@ function switchToSvgFallback(reason: string): void {
   const hud = getEl("hud-engine");
   if (ml) ml.classList.add("hidden");
   if (svg) svg.classList.remove("hidden");
-  if (hud) hud.textContent = `Map engine: ${reason}`;
+  if (hud) {
+    // 2026-12-22: shown only when the full map cannot run, in plain words
+    hud.textContent = "A simplified map is shown: this browser could not start the full one.";
+    hud.title = reason;
+    hud.classList.remove("hidden");
+  }
   renderSvgMapFallback();
 }
 
@@ -10034,6 +10047,69 @@ function attachSpeciesTooltip(map: any, maplibre: any, layerIds: string[]): void
   };
   map.on("mousemove", onMove);
   map.on("mouseout", () => popup.remove());
+}
+
+/** 2026-12-22: the river basin under a mouse gets a bright outline and a small label saying what a click does. The dots,
+ *  a host's markers and (for the label) rivers, lakes and springs keep their own. No mouse, no hover: touch screens skip it. */
+function attachBasinHover(map: any, maplibre: any, pointLayerIds: string[]): void {
+  try { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return; } catch (_err) { return; }
+  const tip = new maplibre.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "species-tip basin-tip" });
+  let key = "";
+  let marked: any[] = [];
+  let last: any = null;
+  let frame = 0;
+  const clear = () => {
+    for (const m of marked) if (map.getSource(m.source)) map.removeFeatureState(m, "hover");
+    marked = [];
+    if (key) map.getCanvas().style.cursor = "";
+    key = "";
+    tip.remove();
+  };
+  const shown = (id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
+  /** One outline layer per tile source of a level, added when first needed; it draws only the marked basin. */
+  const outline = (level: string) => {
+    const before = state.mapLayerIds.occurrences.find((id: string) => map.getLayer(id));
+    for (const fillId of state.levelLayers[level]?.fill || []) {
+      const layer = map.getLayer(fillId);
+      const id = `basin-hover-${fillId}`;
+      if (!layer || map.getLayer(id)) continue;
+      map.addLayer({ id, type: "line", source: layer.source, "source-layer": layer.sourceLayer, ...partZoomProps(fillId),
+        paint: { "line-color": "#f97316", "line-width": 2.2, "line-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 1, 0] } }, before);
+    }
+  };
+  const run = () => {
+    frame = 0;
+    const e = last;
+    if (!e || map.isMoving() || hostPointEditActive(map) || (dotPopup && dotPopup.isOpen())) { clear(); return; }
+    const dots = pointLayerIds.filter(shown);
+    if (dots.length && map.queryRenderedFeatures(dotBox(e.point), { layers: dots }).length) { clear(); return; }
+    if ([HOST_LAYER, POINTS_LAYER].some((id) => pointLayerHit(map, id, e.point, dotGrace()))) { clear(); return; }
+    const level = activeLevelKey();
+    const fills = (state.levelLayers[level]?.fill || []).filter(shown);
+    const f = fills.length ? map.queryRenderedFeatures(e.point, { layers: fills })[0] : null;
+    if (!f || !f.properties || !f.properties.hybas_id) { clear(); return; }
+    const id = String(f.properties.hybas_id);
+    if (key !== `${level}:${id}`) {
+      clear();
+      key = `${level}:${id}`;
+      outline(level);
+      marked = [...new Set(fills.map((x: string) => map.getLayer(x)))].map((l: any) => ({ source: l.source, sourceLayer: l.sourceLayer, id }));
+      for (const m of marked) map.setFeatureState(m, { hover: true });
+      if (!embedCompact) {
+        tip.setHTML(`<strong>${escapeHtml(basinHeading(f.properties.basin_name))}</strong><div class="muted">${escapeHtml(hoverHint(f.properties.occurrence_count))}</div>`);
+      }
+    }
+    map.getCanvas().style.cursor = "pointer";
+    const other = ["rivers-line", "lakes-fill", "springs-dot"].filter(shown);
+    const open = state.report && state.report.kind === "basin" && String(state.report.props?.hybas_id) === id; // its card says it all
+    if (embedCompact || open || (other.length && map.queryRenderedFeatures(e.point, { layers: other }).length)) { tip.remove(); return; }
+    tip.setLngLat(e.lngLat);
+    if (!tip.isOpen()) tip.addTo(map);
+  };
+  map.on("mousemove", (e: any) => { last = e; if (!frame) frame = requestAnimationFrame(run); });
+  map.on("mouseout", () => { last = null; clear(); });
+  map.on("movestart", clear);
+  map.on("click", () => { tip.remove(); });
 }
 
 function selectedRows(): SpeciesRow[] {
@@ -12046,7 +12122,16 @@ function tourTargetVisible(selector: string): boolean {
   return el.getClientRects().length > 0;
 }
 
-/** Offer the tour once on a first visit (a small note over the map); never in an embedded map. */
+/** 2026-12-22: the welcome note is done with: closed, or the visitor has started using the map. */
+function closeWelcome(): void {
+  const box = getEl("tour-offer");
+  if (!box) return;
+  box.remove();
+  markTourSeen();
+}
+
+/** On a first visit: what the map shows, and three ways to start (2026-12-22; before, only the tour was offered). Never
+ *  in an embedded map. */
 function offerTour(openedSearch: string): void {
   // The address as the page was opened: the URL sync adds the camera (v=) moments later.
   if (embedMode || tour.started || !shouldOfferTour(openedSearch, tourSeen())) return;
@@ -12055,18 +12140,39 @@ function offerTour(openedSearch: string): void {
   const box = document.createElement("div");
   box.id = "tour-offer";
   box.className = "tour-offer";
-  box.setAttribute("role", "status");
-  box.innerHTML = `<span>New here? A one-minute tour shows what the map can do.</span>
-    <button id="tour-offer-start" class="btn btn-small btn-primary" type="button">Take the tour</button>
-    <button id="tour-offer-no" class="btn btn-small btn-ghost" type="button">No thanks</button>`;
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-label", "Welcome");
+  box.innerHTML = `<p class="welcome-text"><strong>${escapeHtml(welcomeLead(state.dataset ? state.dataset.id : "default", state.dataset ? state.dataset.title : ""))}</strong> ${escapeHtml(WELCOME_TEXT)}</p>
+    <div class="welcome-btns">
+      <button id="welcome-find" class="btn btn-small btn-primary" type="button">Find a species</button>
+      ${state.datasets.length > 1 ? `<button id="welcome-maps" class="btn btn-small" type="button">${escapeHtml(mapsButtonText(state.datasets.length))}</button>` : ""}
+      <button id="tour-offer-start" class="btn btn-small" type="button">Take the tour</button>
+    </div>
+    <button id="tour-offer-no" class="welcome-close" type="button" aria-label="Close this note">✕</button>`;
   viewport.appendChild(box);
   getEl("tour-offer-start")?.addEventListener("click", () => {
     box.remove();
     startTour();
   });
-  getEl("tour-offer-no")?.addEventListener("click", () => {
-    box.remove();
-    markTourSeen();
+  getEl("tour-offer-no")?.addEventListener("click", closeWelcome);
+  // After this click has finished: both the search results and the map picker close on a click outside them.
+  getEl("welcome-find")?.addEventListener("click", () => {
+    closeWelcome();
+    setTimeout(() => {
+      const q: any = getEl("gsearch-q");
+      if (q && !q.getClientRects().length) getEl("gsearch-btn")?.click();
+      q?.focus();
+    }, 0);
+  });
+  getEl("welcome-maps")?.addEventListener("click", () => {
+    closeWelcome();
+    setTimeout(() => {
+      const go = getEl("btn-go-layers");
+      if (go && go.getClientRects().length) go.click(); // phones: the panel slides up first
+      const btn = getEl("map-picker-btn");
+      btn?.scrollIntoView({ block: "center" });
+      btn?.click();
+    }, 0);
   });
 }
 
@@ -12517,7 +12623,8 @@ if (typeof document !== "undefined") {
   bootstrap().catch((err) => {
     const hud = getEl("hud-engine");
     if (hud) {
-      hud.textContent = `Initialization error: ${err?.message || err}`;
+      hud.textContent = `The map could not start: ${err?.message || err}`;
+      hud.classList.remove("hidden");
     }
   });
 }

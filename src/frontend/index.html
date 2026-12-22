@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>basinmap.org — Hydrological Basin Biodiversity Atlas</title>
+    <title>basinmap.org — Freshwater life, river basin by river basin</title>
     <!-- 2026-12-11: description, link previews (Open Graph / Twitter cards) and icons -->
     <meta name="description" content="Freshwater fishes and frogs mapped river basin by river basin, from GBIF records and HydroSHEDS basins: species lists, basin reports, species pages, locality search and embeddable maps." />
     <meta property="og:type" content="website" />
@@ -44,7 +44,7 @@
       <header class="top-bar">
         <div class="brand-group">
           <h1 class="brand-title"><a class="brand-home" href="/" title="basinmap.org home: the default map, no filters">basinmap.org</a></h1>
-          <span class="brand-subtitle">Open Hydrological Basin Web-GIS &amp; GBIF Portal</span>
+          <span class="brand-subtitle">Freshwater life, river basin by river basin</span>
           <a class="brand-stories" href="/stories.html" title="One-minute map stories: press play and the map tells it">▶ <span class="bs-long">Map stories</span><span class="bs-short">Stories</span></a>
           <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
           <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search fishes, maps, countries and stories">🔍</button>
@@ -227,8 +227,8 @@
             <label class="layer-toggle">
               <input id="toggle-basins" type="checkbox" checked />
               <span>
-                HydroBASINS river basins
-                <small>Outlines, coloured as chosen under “Colour basins by”</small>
+                River basins
+                <small>Outlines, coloured as chosen under “Colour basins by”. From HydroBASINS</small>
               </span>
             </label>
             <label class="layer-toggle hidden" id="huc8-toggle-row">
@@ -274,8 +274,8 @@
             <label class="layer-toggle">
               <input id="toggle-occurrences" type="checkbox" checked />
               <span>
-                GBIF Snapshot Occurrences
-                <small>Versioned immutable PMTiles layer</small>
+                GBIF records
+                <small>Published sightings and museum specimens, as dots</small>
               </span>
             </label>
             <div class="dot-colour">
@@ -291,8 +291,8 @@
             <label class="layer-toggle">
               <input id="toggle-approved" type="checkbox" checked />
               <span>
-                Approved Local Observations
-                <small>Pending GBIF indexing (deduplicated)</small>
+                Observations sent to basinmap.org
+                <small>Approved by a reviewer, shown until GBIF has them</small>
               </span>
             </label>
             <details class="opacity-panel">
@@ -387,7 +387,7 @@
           <div id="place-bar" class="place-bar filter-chips hidden" role="region" aria-label="Active map filters"></div>
           <div id="time-strip" class="time-strip hidden" role="group" aria-label="Spread over time: the year each basin was first recorded"></div>
           <div class="map-overlay-hud">
-            <div class="hud-box" id="hud-engine">Map engine: initializing...</div>
+            <div class="hud-box hidden" id="hud-engine" role="status">Map engine: initializing...</div>
             <div class="hud-box hidden" id="hud-legend" aria-live="polite"></div>
             <div class="hud-box hud-dotkey" id="hud-dotkey" aria-live="polite">
               <span class="legend-swatch" style="background: #0284c7; border-radius: 50%"></span>GBIF records
@@ -402,17 +402,18 @@
           </section>
 
           <section class="panel-card" id="basin-inspector">
-            <h2>Selected Basin</h2>
+            <h2>River basin</h2>
             <div id="basin-scalars">
-              <p class="muted-note">Click any HydroBASINS polygon to view pre-aggregated counts and load its species shard.</p>
+              <p class="muted-note">Click a river basin on the map to see its species, its records and its habitat.</p>
             </div>
             <div id="basin-shard-details"></div>
+            <p id="basin-ids" class="muted-note basin-ids"></p>
           </section>
 
           <section class="panel-card" id="occurrence-inspector">
-            <h2>Selected Occurrence</h2>
+            <h2>Record</h2>
             <div id="occurrence-details">
-              <p class="muted-note">Click an occurrence point on the map to inspect its verbatim metadata and publication status.</p>
+              <p class="muted-note">Click a dot on the map to see who recorded the species, when and where.</p>
             </div>
           </section>
         </aside>
