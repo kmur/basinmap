@@ -35,6 +35,24 @@ export function recordCountries(counts: any): string[] {
   return rows.filter(([, n]) => n >= all * 0.05).map(([code]) => code);
 }
 
+/** The basin in a sentence or two, above the figures. */
+export function basinSummary(b: { records?: unknown; species?: unknown; threatened?: unknown; introduced?: unknown; minYear?: unknown; maxYear?: unknown }): string {
+  const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.round(x) : 0; };
+  const [records, species, threatened, introduced, from, to] = [b.records, b.species, b.threatened, b.introduced, b.minYear, b.maxYear].map(n);
+  if (!records) return "No records on this map here. That often means nobody has surveyed or published here, not that these species are absent.";
+  const f = (x: number) => x.toLocaleString("en-US");
+  const years = !from || !to ? "" : from === to ? `, from ${to}` : `, ${from} to ${to}`;
+  const out = [`${f(records)} record${records === 1 ? "" : "s"}${species ? ` of ${f(species)} species` : ", not named to species"}${years}.`];
+  if (threatened) out.push(threatened === 1 ? "1 record is of a threatened species." : `${f(threatened)} records are of threatened species.`);
+  if (introduced) out.push(`${f(introduced)} species ${introduced === 1 ? "is" : "are"} stated as introduced.`);
+  return out.join(" ");
+}
+
+/** A position to about 10 km, for the map's middle: the address holds that, and may be shared. */
+export function roughPlace(lon: number, lat: number): [number, number] {
+  return [Math.round(lon * 10) / 10, Math.round(lat * 10) / 10];
+}
+
 /** What size of basin this is, in words. */
 export function basinSize(level: unknown): string {
   const n = Number(level);

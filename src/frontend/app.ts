@@ -180,7 +180,7 @@ import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.j
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { WELCOME_TEXT, basinHeading, basinSize, dotMargin, hoverHint, mapsButtonText, recordCountries, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import { metricFullName,
@@ -635,6 +635,8 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
     <div style="margin-bottom: 0.6rem;">
       <strong id="basin-heading" style="font-size: 1rem;">${escapeHtml(basinHeading(props.basin_name))}</strong>
       <div class="muted-note">${escapeHtml(isStandIn(props) ? "Small island" : basinSize(lvl?.level))}</div>
+      <p class="basin-summary">${escapeHtml(basinSummary({ records: props.occurrence_count, species: props.species_count, threatened: props.threatened_count,
+    introduced: p.introduced_species, minYear: props.min_year, maxYear: props.max_year }))}</p>
       ${ecoregionLineHtml((props as any).env_ecoregion)}
       <div id="huc8-card" class="muted-note huc8-box"></div>
       <div id="springs-card" class="muted-note huc8-box"></div>
@@ -1918,6 +1920,50 @@ async function openBasinAt(lon: number, lat: number): Promise<boolean> {
   return false;
 }
 
+let exploring = false; // while "Explore your area" opens its basin
+let mapNoteTimer: any = null;
+
+/** A short message at the top of the map. */
+function mapNote(text: string, ms = 8000): void {
+  const el = getEl("map-note");
+  if (!el) return;
+  if (mapNoteTimer) clearTimeout(mapNoteTimer);
+  el.textContent = text;
+  el.classList.toggle("hidden", !text);
+  if (text) mapNoteTimer = setTimeout(() => el.classList.add("hidden"), ms);
+}
+
+/** The header's search box, ready to type in (after the click that asked for it has finished). */
+function focusSearch(): void {
+  setTimeout(() => {
+    const q: any = getEl("gsearch-q");
+    if (q && !q.getClientRects().length) getEl("gsearch-btn")?.click();
+    q?.focus();
+  }, 0);
+}
+
+/** 2026-12-22: "Explore your area": the river basin the visitor is in. The browser asks first; the position stays in this
+ *  page (it picks the basin), and the map's middle, which the address holds, is only near it. */
+function exploreArea(): void {
+  closeWelcome();
+  const map = state.mapInstance;
+  const geo = navigator.geolocation;
+  const cannot = (why: string) => { mapNote(`${why} Search for your country or a species instead.`); focusSearch(); };
+  if (!map || !state.usingMapLibre || !geo) { cannot("This browser cannot give your location."); return; }
+  mapNote("Finding your river basin…", 20000);
+  geo.getCurrentPosition(async (pos: any) => {
+    const lon = Number(pos.coords.longitude), lat = Number(pos.coords.latitude);
+    map.jumpTo({ center: roughPlace(lon, lat), zoom: 8 });
+    await new Promise<void>((res) => { map.once("idle", () => res()); setTimeout(res, 8000); });
+    exploring = true;
+    try {
+      const found = await openBasinAt(lon, lat);
+      mapNote(found ? "" : "No river basin is drawn here. Click one nearby.");
+    } finally { exploring = false; }
+  }, (err: any) => cannot(err && err.code === 1 ? "Your location was not shared." : "Your location could not be found."),
+  { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+}
+
 async function openPointFromLink(): Promise<void> {
   const pt = pointFromLink(window.location.search);
   const map = state.mapInstance;
@@ -2575,6 +2621,9 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
          ${introList.length > 6 ? `<p class="muted-note">…and ${introList.length - 6} more in the report.</p>` : ""}
          <p class="muted-note">${escapeHtml(ESTABLISHMENT_ABOUT)}</p>`
       : "";
+    // 2026-12-22: nothing on this map here, or "Explore your area": what the other maps have comes first
+    const elsewhereFirst = exploring || !Number(props.occurrence_count);
+    const elsewhere = `<div id="basin-elsewhere" class="basin-elsewhere"></div>`;
     cardMonthly = shard.environment ? shard.environment.monthly || null : null; // 2026-12-20
     shardEl.innerHTML = `
       <div style="margin-top:0.75rem;">
@@ -2583,17 +2632,18 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
           <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Compare with pinned" : "Pin as reference"}</button>
         </div>
         ${pinnedNoteHtml(String(props.hybas_id))}
+        ${elsewhereFirst ? elsewhere : ""}
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
         ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
         ${onlyHereSummary(shard.species || [], level)}
         ${intro}
-        ${effortHtml(shard, props.occurrence_count)}
+        ${Number(props.occurrence_count) ? effortHtml(shard, props.occurrence_count) : "" /* the summary says it */}
         <p id="river-records" class="effort-line river-records"></p>
         <div id="basin-spark">${basinSparkHtml()}</div>
         ${traceButtonsHtml(level)}
         <div id="upstream-callout" class="upstream-callout"></div>
         <div id="basin-vs-species"></div>
-        <div id="basin-elsewhere" class="basin-elsewhere"></div>
+        ${elsewhereFirst ? "" : elsewhere}
       </div>`;
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
     getEl("btn-pin-basin")?.addEventListener("click", () => {
@@ -9345,6 +9395,10 @@ function initMapLibreIfAvailable(): boolean {
     attachSpeciesTooltip(map, maplibre, [...ids.occurrences, ...ids.speciesBins, "approved-circle"]);
     attachBasinHover(map, maplibre, [...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins, "approved-circle", "user-loc-circle"]); // 2026-12-22
     map.on("click", () => closeWelcome()); // 2026-12-22: the visitor has started
+    map.getCanvasContainer().addEventListener("pointerdown", (e: any) => {
+      const r = map.getCanvas().getBoundingClientRect();
+      lastPress = { at: map.unproject([e.clientX - r.left, e.clientY - r.top]), t: performance.now() };
+    }, true);
     // 2026-12-13: a click near a dot belongs to the dot. Records open their details; summary dots (one species, or one
     // family/genus, at a spot) open a pinned list with links to species pages and "Zoom to records"; count bins zoom in.
     map.on("click", (e: any) => {
@@ -12269,6 +12323,7 @@ function offerTour(openedSearch: string): void {
   box.innerHTML = `<p class="welcome-text"><strong>${escapeHtml(welcomeLead(state.dataset ? state.dataset.id : "default", state.dataset ? state.dataset.title : ""))}</strong> ${escapeHtml(WELCOME_TEXT)}</p>
     <div class="welcome-btns">
       <button id="welcome-find" class="btn btn-small btn-primary" type="button">Find a species</button>
+      ${navigator.geolocation && state.usingMapLibre ? `<button id="welcome-area" class="btn btn-small" type="button" title="Your browser asks first; basinmap.org does not store your location">Explore your area</button>` : ""}
       ${state.datasets.length > 1 ? `<button id="welcome-maps" class="btn btn-small" type="button">${escapeHtml(mapsButtonText(state.datasets.length))}</button>` : ""}
       <button id="tour-offer-start" class="btn btn-small" type="button">Take the tour</button>
     </div>
@@ -12282,12 +12337,9 @@ function offerTour(openedSearch: string): void {
   // After this click has finished: both the search results and the map picker close on a click outside them.
   getEl("welcome-find")?.addEventListener("click", () => {
     closeWelcome();
-    setTimeout(() => {
-      const q: any = getEl("gsearch-q");
-      if (q && !q.getClientRects().length) getEl("gsearch-btn")?.click();
-      q?.focus();
-    }, 0);
+    focusSearch();
   });
+  getEl("welcome-area")?.addEventListener("click", exploreArea);
   getEl("welcome-maps")?.addEventListener("click", () => {
     closeWelcome();
     setTimeout(() => {
@@ -12304,6 +12356,7 @@ function startTour(): void {
   tour.started = true; // no first-visit offer once a tour has begun in this page
   getEl("tour-offer")?.remove();
   endTour(false);
+  if (!embedMode) revealPanel("right"); // 2026-12-22: closed until needed; a step points at it
   tour.steps = activeSteps(TOUR_STEPS, tourTargetVisible);
   if (!tour.steps.length) return;
   tour.i = 0;
@@ -12482,16 +12535,42 @@ async function reloadApprovedOverlay(): Promise<void> {
 
 let demoStartHref = typeof window !== "undefined" ? window.location.href : ""; // 2026-12-13: the address the page opened with (Replay goes back to it)
 
+/** Where the map was last pressed, and when: see onPanelLayout. */
+let lastPress: { at: any; t: number } | null = null;
+let detailsHidden = true;
+
+/** The side panels changed: the map takes its new size. 2026-12-22: when a click on the map opens the details panel,
+ *  what was clicked stays where it was (a resize alone keeps the middle, so it would jump), and out from under the panel. */
+function onPanelLayout(): void {
+  const map = state.mapInstance;
+  if (!map || !state.usingMapLibre) return;
+  const before = map.getCanvas().clientWidth;
+  map.resize();
+  const hidden = document.body.classList.contains("hide-right");
+  if (hidden === detailsHidden) return;
+  detailsHidden = hidden;
+  const width = map.getCanvas().clientWidth;
+  if (hidden || width === before || !lastPress || performance.now() - lastPress.t > 3000) return;
+  map.panBy([(width - before) / 2, 0], { duration: 0 });
+  const x = map.project(lastPress.at).x;
+  if (x > width - 80) map.panBy([x - (width - 160), 0], { duration: 300 });
+}
+
 async function bootstrap(): Promise<void> {
   demoStartHref = window.location.href;
   if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
+  getEl("btn-explore-area")?.addEventListener("click", () => {
+    const back = getEl("back-to-map");
+    if (back && back.getClientRects().length) back.click(); // phones: down to the map
+    exploreArea();
+  });
   setupDetailsSheet(); // 2026-12-14: bottom sheet on narrow screens (full site and embeds)
   // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.
   // 2026-12-15: the full site playing a story inside a frame (a How do I…? tour on the Stories page): the controls
   // panel starts hidden and the page hears when the map has drawn, as it does from an embed
   const framedTour = !embedMode && window.parent !== window && new URLSearchParams(location.search).get("demo") === "story";
-  if (!embedMode) setupPanels(() => { if (state.mapInstance && state.usingMapLibre) state.mapInstance.resize(); },
-    framedTour ? { hideLeft: true, hideRight: true, onePanel: true, remember: false } : {});
+  if (!embedMode) setupPanels(onPanelLayout,
+    framedTour ? { hideLeft: true, onePanel: true, remember: false } : {});
   if (framedTour) revealEmbedWhenDrawn();
   bindControls();
   bindStage10Controls();

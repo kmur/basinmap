@@ -63,7 +63,7 @@ function wide(): boolean {
 /**
  * Set up handles and tabs. ``onLayout`` is called after any change (the map needs map.resize()).
  */
-export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; hideRight?: boolean; onePanel?: boolean; remember?: boolean } = {}): void {
+export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; onePanel?: boolean; remember?: boolean } = {}): void {
   const root = document.documentElement;
   const workspace = document.querySelector(".workspace") as any;
   const sidebar = document.querySelector(".sidebar") as any;
@@ -75,7 +75,9 @@ export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; hideRight
   // (the tour shows the panel again when a step uses it), and never changes what this browser remembers.
   if (opts.remember === false) remember = false;
   if (opts.hideLeft) s.hideLeft = true;
-  if (opts.hideRight) s.hideRight = true; // 2026-12-15: and the details panel, until a step opens a basin or record
+  // 2026-12-22: the details panel starts closed on every visit and opens with the first basin, record or species, so
+  // the map gets its room (2026-12-15: a tour in a frame did so already)
+  s.hideRight = true;
   let raf = 0;
   const notify = () => {
     if (raf) return;
@@ -195,12 +197,14 @@ export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; hideRight
     h.addEventListener("dblclick", () => { delete s.drawers[id]; d.style.width = ""; save(s); });
   });
 
+  // 2026-12-22: at once, not in the next frame: a fit that follows needs the map's new size
+  const now = () => { try { onLayout(); } catch (_e) { /* map not ready */ } };
   reveal = (side: string) => {
     // 2026-12-15: onePanel (a How do I…? tour in a story frame): showing one side panel hides the other below 1400 px,
     // so the map keeps room for its legends
     const one = Boolean(opts.onePanel) && window.innerWidth < ONE_PANEL_BELOW;
-    if (side === "right" && (s.hideRight || (one && !s.hideLeft))) { s.hideRight = false; if (one) s.hideLeft = true; save(s); apply(); }
-    if (side === "left" && (s.hideLeft || (one && !s.hideRight))) { s.hideLeft = false; if (one) s.hideRight = true; save(s); apply(); }
+    if (side === "right" && (s.hideRight || (one && !s.hideLeft))) { s.hideRight = false; if (one) s.hideLeft = true; save(s); apply(); now(); }
+    if (side === "left" && (s.hideLeft || (one && !s.hideRight))) { s.hideLeft = false; if (one) s.hideRight = true; save(s); apply(); now(); }
   };
 
   window.addEventListener("resize", () => {

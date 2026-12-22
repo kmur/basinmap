@@ -28,7 +28,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: "details", target: ".inspector", title: "Basin and record details",
     text: "A clicked basin shows its species, climate and a printable report. A clicked record shows its photos and a confidence label with the reasons." },
   { id: "panels", target: ".panel-tab-right", title: "Make room for the map",
-    text: "Drag the edge of a panel to resize it, or use these tabs to hide the side panels. Your layout is remembered in this browser." },
+    text: "Drag the edge of a panel to resize it, or use these tabs to hide and show the side panels. The details panel opens by itself when you click a basin or a record." },
   { id: "localities", target: "#btn-localities", title: "Your localities",
     text: "Paste or open your own list of places: they are placed in basins and checked against the names, all in your browser. Places without coordinates can be matched to GBIF localities." },
   { id: "share", target: "#btn-share-view", title: "Share or embed",
