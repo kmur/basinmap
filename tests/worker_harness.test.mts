@@ -829,3 +829,16 @@ test("2026-12-15: security headers on https responses (HSTS, nosniff, referrer p
   const local = await worker.fetch(new Request("http://127.0.0.1:8787/api/health"), env);
   assert.equal(local.headers.get("strict-transport-security"), null);
 });
+
+test("/api/where: the connection's rough place, or none", async () => {
+  const at = async (cf: any) => {
+    const req: any = new Request(`${ORIGIN}/api/where`);
+    if (cf) Object.defineProperty(req, "cf", { value: cf });
+    return worker.fetch(req, makeEnv() as any, { waitUntil() {}, passThroughOnException() {} } as any);
+  };
+  const r = await at({ latitude: "45.52345", longitude: "-122.67621", city: "Portland", postalCode: "97201" });
+  assert.equal(r.status, 200);
+  assert.match(String(r.headers.get("cache-control")), /no-store/);
+  assert.deepEqual(await r.json(), { lat: 45.5, lon: -122.7, city: "Portland" }, "rounded, and nothing else");
+  assert.equal((await at(null)).status, 404);
+});

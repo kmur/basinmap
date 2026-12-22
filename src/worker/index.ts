@@ -979,6 +979,14 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
       return env.ASSETS.fetch(request);
     }
 
+    // 2026-12-22: "Explore your area" when the browser cannot find a position (common on Macs): the city Cloudflare gives
+    // for the request's address, to about 10 km. Asked for only after the visitor's click; not stored or logged.
+    if (pathname === "/api/where" && request.method === "GET") {
+      const cf = ((request as any).cf || {}) as Record<string, unknown>;
+      const lat = parseFloat(String(cf.latitude ?? "")), lon = parseFloat(String(cf.longitude ?? ""));
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return errorResponse(404, "No place is known for this connection", "no_place");
+      return jsonResponse({ lat: Math.round(lat * 10) / 10, lon: Math.round(lon * 10) / 10, city: String(cf.city ?? "").slice(0, 80) }, 200);
+    }
     if (pathname === "/api/health" && request.method === "GET") {
       return jsonResponse(
         {

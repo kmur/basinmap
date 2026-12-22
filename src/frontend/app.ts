@@ -1950,18 +1950,25 @@ function exploreArea(): void {
   const geo = navigator.geolocation;
   const cannot = (why: string) => { mapNote(`${why} Search for your country or a species instead.`); focusSearch(); };
   if (!map || !state.usingMapLibre || !geo) { cannot("This browser cannot give your location."); return; }
-  mapNote("Finding your river basin…", 20000);
-  geo.getCurrentPosition(async (pos: any) => {
-    const lon = Number(pos.coords.longitude), lat = Number(pos.coords.latitude);
+  mapNote("Finding your river basin…", 30000);
+  const open = async (lon: number, lat: number, note: string) => {
     map.jumpTo({ center: roughPlace(lon, lat), zoom: 8 });
     await new Promise<void>((res) => { map.once("idle", () => res()); setTimeout(res, 8000); });
     exploring = true;
     try {
       const found = await openBasinAt(lon, lat);
-      mapNote(found ? "" : "No river basin is drawn here. Click one nearby.");
+      mapNote(found ? note : "No river basin is drawn here. Click one nearby.", 12000);
     } finally { exploring = false; }
-  }, (err: any) => cannot(err && err.code === 1 ? "Your location was not shared." : "Your location could not be found."),
-  { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+  };
+  geo.getCurrentPosition((pos: any) => { void open(Number(pos.coords.longitude), Number(pos.coords.latitude), ""); }, async (err: any) => {
+    if (err && err.code === 1) { cannot("Your location was not shared."); return; } // a no is a no: no guess from the address
+    // The browser may ask but fail to answer, often on a Mac: the city of the internet connection will do, and says so
+    try {
+      const w: any = await fetchJsonWithTimeout("/api/where", 6000);
+      if (!Number.isFinite(w.lat) || !Number.isFinite(w.lon)) throw new Error("no place");
+      await open(w.lon, w.lat, `${w.city ? `Near ${w.city}` : "Roughly your area"}, going by your internet connection. Not right? Click your own basin.`);
+    } catch (_err) { cannot("Your location could not be found."); }
+  }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
 }
 
 async function openPointFromLink(): Promise<void> {
