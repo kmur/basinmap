@@ -42,6 +42,7 @@ export interface MetricDef {
   id: string; // vector-tile property
   envKey: string; // BasinATLAS scalar key ("" for record counts)
   label: string;
+  term?: string; // 2026-12-22: the exact term behind a plain label; shown in the legend and written into exports
   unit: string;
   kind: string; // "count" (log ramp from 0), "value" (linear ramp over the values in view), "bands" (fixed classes) or "none" (outlines only)
   ramp: string[];
@@ -76,48 +77,48 @@ export const LEGACY_METRIC = "occurrence_count";
 export const METRICS: MetricDef[] = [
   { id: "none", envKey: "", label: "Outlines only", unit: "", kind: "none", ramp: [], group: "Basins",
     about: "River basins as outlines, so the terrain and the records show through." },
-  { id: "occurrence_count", envKey: "", label: "Total occurrences", unit: "records", kind: "count", ramp: GREENS, group: "GBIF records" },
-  { id: "species_count", envKey: "", label: "Species richness", unit: "species", kind: "count", ramp: GREENS, group: "GBIF records" },
-  { id: "threatened_count", envKey: "", label: "Threatened-species records (CR/EN/VU)", unit: "records", kind: "count", ramp: REDS, group: "GBIF records" },
+  { id: "occurrence_count", envKey: "", label: "Number of records", unit: "records", kind: "count", ramp: GREENS, group: "GBIF records" },
+  { id: "species_count", envKey: "", label: "Number of species", unit: "species", kind: "count", ramp: GREENS, group: "GBIF records" },
+  { id: "threatened_count", envKey: "", label: "Records of threatened species", term: "IUCN CR, EN, VU", unit: "records", kind: "count", ramp: REDS, group: "GBIF records" },
   // Stage 14: publishers' native/introduced statements (offered once a release carries them)
   { id: "introduced_species", envKey: "", label: "Species stated as introduced", unit: "species", kind: "count", ramp: ORANGES, group: "Native or introduced (as stated)",
     needs: "introduced_species", source: ESTABLISHMENT_SOURCE, about: ESTABLISHMENT_ABOUT },
   { id: "introduced_count", envKey: "", label: "Records stated as introduced", unit: "records", kind: "count", ramp: ORANGES, group: "Native or introduced (as stated)",
     needs: "introduced_count", source: ESTABLISHMENT_SOURCE, about: ESTABLISHMENT_ABOUT },
-  { id: "env_air_temp_c", envKey: "air_temp_c", label: "Air temperature, annual mean", unit: "°C", kind: "value", ramp: ["#2c7bb6", "#abd9e9", "#fdae61", "#d7191c"], group: "BasinATLAS environment" },
-  { id: "env_precip_mm", envKey: "precip_mm", label: "Precipitation, annual", unit: "mm", kind: "value", ramp: ["#c6dbef", "#6baed6", "#2171b5", "#08306b"], group: "BasinATLAS environment" },
-  { id: "env_elevation_m", envKey: "elevation_m", label: "Elevation, mean", unit: "m", kind: "value", ramp: ["#e5f5e0", "#c7b98a", "#8c6d31", "#4a3311"], group: "BasinATLAS environment" },
+  { id: "env_air_temp_c", envKey: "air_temp_c", label: "Air temperature, annual average", unit: "°C", kind: "value", ramp: ["#2c7bb6", "#abd9e9", "#fdae61", "#d7191c"], group: "BasinATLAS environment" },
+  { id: "env_precip_mm", envKey: "precip_mm", label: "Rainfall, annual", unit: "mm", kind: "value", ramp: ["#c6dbef", "#6baed6", "#2171b5", "#08306b"], group: "BasinATLAS environment" },
+  { id: "env_elevation_m", envKey: "elevation_m", label: "Elevation, average", unit: "m", kind: "value", ramp: ["#e5f5e0", "#c7b98a", "#8c6d31", "#4a3311"], group: "BasinATLAS environment" },
   { id: "env_forest_pc", envKey: "forest_pc", label: "Forest cover", unit: "%", kind: "value", ramp: GREENS, group: "BasinATLAS environment" },
-  { id: "env_lake_pc", envKey: "lake_pc", label: "Lake area (limnicity)", unit: "%", kind: "value", ramp: ["#c6dbef", "#6baed6", "#3182bd", "#08519c"], group: "BasinATLAS environment" },
+  { id: "env_lake_pc", envKey: "lake_pc", label: "Lake area", term: "limnicity", unit: "%", kind: "value", ramp: ["#c6dbef", "#6baed6", "#3182bd", "#08519c"], group: "BasinATLAS environment" },
   { id: "env_protected_pc", envKey: "protected_pc", label: "Protected area", unit: "%", kind: "value", ramp: ["#f2f0f7", "#bcbddc", "#807dba", "#4a1486"], group: "BasinATLAS environment" },
   { id: "env_human_footprint", envKey: "human_footprint", label: "Human footprint (0–50)", unit: "index", kind: "value", ramp: ["#ffffcc", "#fd8d3c", "#e31a1c", "#800026"], group: "BasinATLAS environment",
     source: "Human Footprint v2 (Venter et al. 2016), 2009 · CC BY 4.0", about: "Historical 2009 pressure index, not a current habitat assessment." },
   // Stage 12a: terrain, karst and flooding (fixed display bands, not official classes unless stated)
-  { id: "env_slope_deg", envKey: "slope_deg", label: "Terrain slope, mean", unit: "°", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+  { id: "env_slope_deg", envKey: "slope_deg", label: "Land slope, average", unit: "°", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
     bands: { edges: [0, 1, 3, 5, 10, 20], colors: ["#f7fcf5", "#c7e9c0", "#74c476", "#31a354", "#006d2c", "#00441b"], labels: ["<1°", "1–<3°", "3–<5°", "5–<10°", "10–<20°", "≥20°"] },
     source: "EarthEnv-DEM90 via BasinATLAS v1.0 · CC BY 4.0", about: "Average land slope of the sub-basin, not river gradient or current speed." },
-  { id: "env_aridity_index", envKey: "aridity_index", label: "Aridity index (P/PET)", unit: "index", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+  { id: "env_aridity_index", envKey: "aridity_index", label: "Climate, dry to humid", term: "aridity index, P/PET", unit: "index", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
     bands: { edges: [0, 0.05, 0.2, 0.5, 0.65], colors: ["#8c510a", "#d8b365", "#f6e8c3", "#c7eae5", "#35978f"], labels: ["Hyper-arid <0.05", "Arid 0.05–<0.2", "Semi-arid 0.2–<0.5", "Dry subhumid 0.5–<0.65", "Humid ≥0.65"] },
     source: "Global Aridity Index v1 (Zomer et al. 2008), WorldClim normals, via BasinATLAS v1.0 · CC BY 4.0",
     about: "Annual precipitation divided by potential evapotranspiration; higher is more humid. Not a measure of pool permanence." },
-  { id: "env_karst_pc", envKey: "karst_pc", label: "Exposed carbonate rock (karst)", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+  { id: "env_karst_pc", envKey: "karst_pc", label: "Limestone and dolomite at the surface", term: "exposed carbonate rock, karst", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
     bands: { edges: [0, 0.001, 10, 25, 50], colors: ["#f5f5f5", "#e0ecf4", "#9ebcda", "#8c96c6", "#6e016b"], labels: ["0%", ">0–<10%", "10–<25%", "25–<50%", "≥50%"] },
     source: "World Map of Carbonate Rock Outcrops v3.0 (Williams & Ford 2006) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Upper limit of exposed limestone/dolomite; buried carbonate and gypsum are not included. It does not measure water hardness or pH, and 0% does not prove soft water." },
-  { id: "env_inundation_pc", envKey: "inundation_pc", label: "Floodplain inundation, long-term maximum", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+  { id: "env_inundation_pc", envKey: "inundation_pc", label: "Flooded land, largest extent", term: "floodplain inundation, long-term maximum", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
     bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#d0e6f5", "#92c5de", "#4393c3", "#2166ac", "#053061"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
     source: "GIEMS-D15 (1993–2004 satellite inputs) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Largest flooded share of this sub-basin seen in the record (local, not the upstream watershed). Not a calendar of wet months, not current floods, and it does not identify individual pools." },
   // 2026-12-19: colourings a host's older map offered; on basin tiles from the base built after this date
-  { id: "env_wetland_pc", envKey: "wetland_pc", label: "Wetland extent", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+  { id: "env_wetland_pc", envKey: "wetland_pc", label: "Wetlands", unit: "%", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
     bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#d9f0d3", "#a6dba0", "#5aae61", "#1b7837", "#00441b"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
     source: "Global Lakes and Wetlands Database (GLWD, class group 1) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Share of the sub-basin mapped as wetland around 2004 at 1 km. Small, seasonal or temporary pools are mostly missing." },
-  { id: "env_groundwater_cm", envKey: "groundwater_cm", label: "Groundwater depth (modelled)", unit: "cm", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
+  { id: "env_groundwater_cm", envKey: "groundwater_cm", label: "Depth to groundwater", term: "modelled", unit: "cm", kind: "bands", ramp: [], group: "Terrain, geology & flooding",
     bands: { edges: [0, 100, 200, 500, 1000, 2000, 5000], colors: ["#08519c", "#3182bd", "#6baed6", "#c6dbef", "#f6e8c3", "#dfc27d", "#8c510a"], labels: ["<1 m", "1–<2 m", "2–<5 m", "5–<10 m", "10–<20 m", "20–<50 m", "≥50 m"] },
     source: "Global groundwater table depth (Fan et al. 2013, modelled) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Modelled mean depth of the water table below the ground, sub-basin average: an estimate, not a measurement, and not the depth of pools." },
-  { id: "env_lithology", envKey: "lithology", label: "Dominant surface rock (GLiM)", unit: "class", kind: "bands", ramp: [], group: "Terrain, geology & flooding", classField: true,
+  { id: "env_lithology", envKey: "lithology", label: "Main rock type", term: "dominant surface rock, GLiM", unit: "class", kind: "bands", ramp: [], group: "Terrain, geology & flooding", classField: true,
     bands: { edges: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
       colors: ["#f3e6b3", "#c0392b", "#d4a76a", "#6a3d9a", "#a6761d", "#4393c3", "#f4a582", "#8c8c8c", "#e7298a", "#d6604d", "#c6dbef", "#fdae61", "#9e9ac8", "#fff7bc", "#e0e0e0", "#eef6fb"],
       labels: ["Unconsolidated sediments", "Basic volcanic rocks", "Siliciclastic sedimentary rocks", "Basic plutonic rocks", "Mixed sedimentary rocks",
@@ -130,11 +131,11 @@ export const METRICS: MetricDef[] = [
     ramp: ["#8c510a", "#dfc27d", "#80cdc1", "#01665e"], group: "Water through the year",
     source: "Global Soil-Water Balance (Trabucco & Zomer 2010) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Modelled soil moisture in the sub-basin's driest month: low values mark land that dries out each year. Not pool depth or how long pools last." },
-  { id: "env_soil_water_pc", envKey: "soil_water_pc", label: "Soil water, annual mean", unit: "%", kind: "value",
+  { id: "env_soil_water_pc", envKey: "soil_water_pc", label: "Soil water, annual average", unit: "%", kind: "value",
     ramp: ["#8c510a", "#dfc27d", "#80cdc1", "#01665e"], group: "Water through the year",
     source: "Global Soil-Water Balance (Trabucco & Zomer 2010) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Modelled yearly mean soil moisture of the sub-basin." },
-  { id: "env_runoff_mm", envKey: "runoff_mm", label: "Land surface runoff", unit: "mm/yr", kind: "value",
+  { id: "env_runoff_mm", envKey: "runoff_mm", label: "Water running off the land", term: "land surface runoff", unit: "mm/yr", kind: "value",
     ramp: ["#f7fbff", "#9ecae1", "#3182bd", "#08306b"], group: "Water through the year",
     source: "WaterGAP v2.2 (Döll et al. 2003) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Modelled water the sub-basin itself sheds each year (not the river's flow from upstream)." },
@@ -142,11 +143,11 @@ export const METRICS: MetricDef[] = [
     bands: { edges: [0, 0.001, 5, 15, 30, 50], colors: ["#f7f7f7", "#fff7bc", "#fee391", "#fec44f", "#ec7014", "#8c2d04"], labels: ["0%", ">0–<5%", "5–<15%", "15–<30%", "30–<50%", "≥50%"] },
     source: "EarthStat (Ramankutty et al. 2008), around 2000, via BasinATLAS v1.0 · CC BY 4.0",
     about: "Share of the sub-basin in cropland around 2000; it may have changed since." },
-  { id: "env_urban_pc", envKey: "urban_pc", label: "Urban area", unit: "%", kind: "bands", ramp: [], group: "Land use",
+  { id: "env_urban_pc", envKey: "urban_pc", label: "Towns and cities", term: "urban area", unit: "%", kind: "bands", ramp: [], group: "Land use",
     bands: { edges: [0, 0.001, 1, 5, 15, 30], colors: ["#f7f7f7", "#efedf5", "#bcbddc", "#807dba", "#54278f", "#3f007d"], labels: ["0%", ">0–<1%", "1–<5%", "5–<15%", "15–<30%", "≥30%"] },
     source: "Global Human Settlement layer via BasinATLAS v1.0 · CC BY 4.0",
     about: "Share of the sub-basin that is built-up urban area (around 2014)." },
-  { id: "env_ecoregion", envKey: "ecoregion", label: "Freshwater ecoregions (FEOW)", unit: "", kind: "bands", ramp: [], group: "Land use", classField: true,
+  { id: "env_ecoregion", envKey: "ecoregion", label: "Freshwater ecoregions", term: "FEOW", unit: "", kind: "bands", ramp: [], group: "Land use", classField: true,
     bands: { edges: [0], colors: ECOREGION_COLOURS, labels: ["Each colour is one freshwater ecoregion, named on the map; colours repeat"] },
     source: "Freshwater Ecoregions of the World (Abell et al. 2008) via BasinATLAS v1.0 · CC BY 4.0",
     about: "Regions with distinct freshwater fish faunas. A sub-basin takes the ecoregion covering most of it.",
@@ -551,7 +552,7 @@ export function habitatIndicators(manifest: any, scalars: any): Indicator[] {
 export function contextValues(manifest: any, scalars: any, classes?: any): any[] {
   const s = scalars || {};
   const rows = [
-    ["air_temp_c", "Air temperature, annual mean", "°C"],
+    ["air_temp_c", "Air temperature, annual average", "°C"],
     ["precip_mm", "Precipitation, annual", "mm"],
     ["elevation_m", "Elevation, mean", "m"],
     ["slope_deg", "Terrain slope, mean (land, not river gradient)", "°"],
@@ -780,4 +781,9 @@ export function focusExpression(metric: MetricDef, focus: number | null, expr: a
     : focus === 0 ? ["all", has, ["<", val, e[1]]]
     : ["all", has, [">=", val, e[focus]], ["<", val, e[focus + 1]]];
   return ["case", cond, expr, FOCUS_DIM];
+}
+
+/** 2026-12-22: a colouring's plain label with its exact term, for exported pictures and their descriptions. */
+export function metricFullName(m: { label: string; term?: string }): string {
+  return m.term ? `${m.label} (${m.term})` : m.label;
 }

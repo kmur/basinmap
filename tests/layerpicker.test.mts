@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LAYER_HINTS, pickerHtml, swatchCss } from "../src/frontend/layerpicker.ts";
-import { METRICS, focusExpression, focusable } from "../src/frontend/report.ts";
+import { METRICS, focusExpression, focusable, metricFullName } from "../src/frontend/report.ts";
 import { MONTHLY_METRICS } from "../src/frontend/climate.ts";
 
 test("every colouring has a hint", () => {
@@ -40,4 +40,13 @@ test("a legend entry in focus fades the other basins", () => {
   assert.ok(last.includes('[">=",["to-number",["get","env_groundwater_cm"],-999],5000]') && !last.includes('"<"'), last);
   assert.deepEqual(focusExpression(eco, 147, base)[1], ["==", ["to-number", ["get", "env_ecoregion"], 0], 147]);
   assert.equal(focusExpression(gw, 99, base), base);
+});
+
+test("a plain label keeps its exact term: in the picker's hint and in exports", () => {
+  const withTerm = METRICS.filter((m) => m.term);
+  assert.ok(withTerm.length >= 9);
+  for (const m of withTerm) assert.ok(LAYER_HINTS[m.id].includes(m.term!), `${m.id}: ${LAYER_HINTS[m.id]}`);
+  assert.equal(metricFullName(METRICS.find((m) => m.id === "env_aridity_index")!), "Climate, dry to humid (aridity index, P/PET)");
+  assert.equal(metricFullName(METRICS.find((m) => m.id === "species_count")!), "Number of species");
+  assert.ok(METRICS.every((m) => !/limnicity|P\/PET|GLiM|FEOW|CR\/EN/.test(m.label)), "no codes in the names people choose from");
 });

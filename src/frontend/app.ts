@@ -183,7 +183,7 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { WELCOME_TEXT, basinHeading, basinSize, hoverHint, mapsButtonText, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
-import {
+import { metricFullName,
   BasinLevel,
   MetricDef,
   availableMetrics,
@@ -442,8 +442,8 @@ function dotRing(): number {
 const LEGEND_TITLES: Record<string, string> = {
   occurrence_count: "GBIF records per river basin",
   species_count: "Species recorded per river basin",
-  threatened_count: "Threatened-species records per river basin",
-  env_air_temp_c: "Air temperature, annual mean (°C)",
+  threatened_count: "Records of threatened species per river basin",
+  env_air_temp_c: "Air temperature, annual average (°C)",
   env_precip_mm: "Rainfall, annual (mm)",
 };
 const LEGEND_NOTES: Record<string, string> = {
@@ -5091,7 +5091,8 @@ function renderChoroplethLegend(): void {
   }
   if (metric.kind === "bands") {
     const sparse = metric.id === "sparse_records";
-    const plain = sparse ? `<div class="legend-sub">${escapeHtml(LAYER_HINTS.sparse_records)}</div>` : ""; // 2026-12-22
+    const term = (metric as any).term;
+    const plain = sparse || term ? `<div class="legend-sub">${escapeHtml(sparse ? LAYER_HINTS.sparse_records : term.charAt(0).toUpperCase() + term.slice(1))}</div>` : ""; // 2026-12-22
     setTimeout(keepKeyClear, 0); // 2026-12-14
     const canFocus = focusable(metric); // 2026-12-20: click a band or class to pick out its basins
     const fv = focusedValue();
@@ -5112,7 +5113,7 @@ function renderChoroplethLegend(): void {
   el.innerHTML = `<div class="legend-title">${escapeHtml(legendTitle(metric))}</div>
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
-    <div class="legend-sub">${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? `darker means more ${escapeHtml(metric.unit)} (log scale), ` : ""}basins in view</div>
+    <div class="legend-sub">${(metric as any).term ? `${escapeHtml((metric as any).term.charAt(0).toUpperCase() + (metric as any).term.slice(1))}; ` : ""}${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? `darker means more ${escapeHtml(metric.unit)} (log scale), ` : ""}basins in view</div>
     ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
     ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
 }
@@ -5324,7 +5325,7 @@ function populateBasinControls(manifest: ReleaseManifest): void {
   if (metricSel) {
     const metrics = availableMetrics(manifest);
     // 2026-12-13: outlines first, then climate (annual, then by month), records, then the rest
-    const CLIMATE_ANNUAL: Record<string, string> = { env_precip_mm: "Rainfall, annual", env_air_temp_c: "Air temperature, annual mean" };
+    const CLIMATE_ANNUAL: Record<string, string> = { env_precip_mm: "Rainfall, annual", env_air_temp_c: "Air temperature, annual average" };
     const groups: Record<string, { id: string; label: string }[]> = { Basins: [], Climate: [] };
     metrics.forEach((m) => {
       const g = CLIMATE_ANNUAL[m.id] ? "Climate" : m.group;
@@ -5677,7 +5678,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     // 2026-12-21: with the basin layer off the picture has no basin colours, so its key says so instead of naming one
     // 2026-12-21: monthly colourings already name their unit ("Rainfall, October (mm)"): not twice
     const unitNote = metric.kind !== "count" && metric.unit && !String(metric.label).includes(`(${metric.unit})`) ? ` (${metric.unit})` : "";
-    ctx.fillText(tkey ? tkey.label : !state.showBasins ? "River basins: not shown" : `${metric.label}${unitNote}`, x0, y);
+    ctx.fillText(tkey ? tkey.label : !state.showBasins ? "River basins: not shown" : `${metricFullName(metric as any)}${unitNote}`, x0, y);
     if (tkey || (domain && state.showBasins && metric.kind === "bands")) {
       const stops: { color: string; label: string }[] = tkey ? tkey.stops : legendStops(metric, domain);
       ctx.font = font(9.5, "400");
@@ -5839,9 +5840,9 @@ function exportInfo(title: string): ExportInfo | null {
   let metricText = "";
   if (state.showBasins) {
     if (metric.kind === "none") metricText = "river basin outlines";
-    else if (metric.kind === "bands" && metric.bands) metricText = `${metric.label}, in bands from ${metric.bands.labels[0]} to ${metric.bands.labels[metric.bands.labels.length - 1]}`;
-    else if (domain) metricText = `${metric.label}${metric.unit && metric.kind !== "count" ? ` (${metric.unit})` : ""}, from ${formatNumber(domain[0])} to ${formatNumber(domain[1])} in view${metric.kind === "count" ? " on a log scale" : ""}`;
-    else metricText = metric.label;
+    else if (metric.kind === "bands" && metric.bands) metricText = `${metricFullName(metric as any)}, in bands from ${metric.bands.labels[0]} to ${metric.bands.labels[metric.bands.labels.length - 1]}`;
+    else if (domain) metricText = `${metricFullName(metric as any)}${metric.unit && metric.kind !== "count" ? ` (${metric.unit})` : ""}, from ${formatNumber(domain[0])} to ${formatNumber(domain[1])} in view${metric.kind === "count" ? " on a log scale" : ""}`;
+    else metricText = metricFullName(metric as any);
   }
   const layers: string[] = [];
   const lvl = state.levels.find((l) => l.key === activeLevelKey());
