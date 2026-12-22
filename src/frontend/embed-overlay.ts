@@ -219,6 +219,24 @@ export function overlappingHostPoints(features: any[], clickedId: string, projec
   });
 }
 
+/**
+ * 2026-12-22: piles of host points for the count badges: each pile's busiest point, its true position and how many
+ * points a click there would spread (or list), counted as the click counts them. Every point belongs to one pile.
+ */
+export function hostStacks(features: any[], project: (coordinates: number[]) => ScreenPoint, reach = 24): {coordinates: number[]; count: number}[] {
+  const at = features.map((f) => project(f.geometry.coordinates));
+  const near = at.map((p) => at.reduce((list: number[], q, j) => { if (Math.hypot(p.x - q.x, p.y - q.y) <= reach) list.push(j); return list; }, []));
+  const order = near.map((_, i) => i).filter((i) => near[i].length > 1).sort((a, b) => near[b].length - near[a].length || a - b);
+  const used = new Set<number>();
+  const out: {coordinates: number[]; count: number}[] = [];
+  for (const i of order) {
+    if (used.has(i)) continue;
+    near[i].forEach((j) => used.add(j));
+    out.push({ coordinates: features[i].geometry.coordinates, count: near[i].length });
+  }
+  return out;
+}
+
 /** 2026-12-21: room the map's own controls take along each edge (credits and scale bar at the bottom), in px. */
 export type EdgeInsets = { top: number; right: number; bottom: number; left: number };
 const NO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -325,6 +343,9 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
   let selected: string | null = null; // 2026-12-21: the host-selected point's id
   let offsets = new Map<string, number[]>();
   const leadId = id + "-spread-lines";
+  const stackId = id + "-stacks"; // 2026-12-22: count badges on piles of points
+  let badgesOff = false; // while a PNG is made
+  let badgesDrawn = false;
   let renderedOffsets = offsets;
   let spreadRevision = 0;
   let spreadCamera: number[] | null = null;
@@ -376,6 +397,18 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       const offset = offsets.get(feature.properties.point_id);
       return offset ? [{type: "Feature", geometry: {type: "LineString", coordinates: [feature.geometry.coordinates, offset]}, properties: {}}] : [];
     })});
+    updateStacks(map);
+  };
+
+  /** The count badges: only where a click spreads (spread: true), not while a pile is spread or a PNG is made. */
+  const updateStacks = (map: any) => {
+    if (!active || (!active.spread && !badgesDrawn)) return;
+    const source = map.getSource(stackId);
+    if (!source) return;
+    badgesDrawn = true;
+    const on = active && active.visible && active.spread && !offsets.size && !badgesOff && typeof map.project === "function";
+    source.setData({ type: "FeatureCollection", features: (on ? hostStacks(active.points.features, (c) => map.project(c)) : [])
+      .map((st) => ({ type: "Feature", geometry: { type: "Point", coordinates: st.coordinates }, properties: { count: String(st.count) } })) });
   };
 
   const render = () => {
@@ -401,7 +434,16 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
         "text-offset": ["case", ["==", ["get", "shape"], "triangle"], ["literal", [0, 0.2]], ["==", ["get", "shape"], "triangle-down"], ["literal", [0, -0.25]], ["literal", [0, 0.05]]] },
       paint: { "text-color": ["coalesce", ["get", "label_color"], "#111827"], "text-halo-color": ["coalesce", ["get", "label_halo"], "rgba(255,255,255,0)"], "text-halo-width": 0.8 }
     });
+    if (active.spread) {
+      if (!map.getSource(stackId)) map.addSource(stackId, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      if (!map.getLayer(stackId)) map.addLayer({ id: stackId, type: "circle", source: stackId,
+        paint: { "circle-radius": 8, "circle-translate": [11, -11], "circle-color": "#0b2538", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 } });
+      if (!map.getLayer(stackId + "-n")) map.addLayer({ id: stackId + "-n", type: "symbol", source: stackId,
+        layout: { "text-field": ["get", "count"], "text-font": hooks.labelFont || ["Noto Sans Regular"], "text-size": 10, "text-allow-overlap": true, "text-ignore-placement": true },
+        paint: { "text-color": "#ffffff", "text-translate": [11, -11] } });
+    }
     map.setLayoutProperty(id, "visibility", active.visible ? "visible" : "none");
+    updateStacks(map);
     applySelection(map);
     if (active.fit && active.points.features.length) {
       // 2026-12-19: a frame in a hidden tab has no size yet; a fit then lands at world zoom. Fit once it has one.
@@ -486,7 +528,10 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
         }) : []));
         map.on("style.load", render);
         if (id === SOURCE) hostSpreadForMap.set(map, () => {
-          if (!offsets.size) return () => {};
+          badgesOff = true; // the picture has the points, not the "click me" counts
+          updateStacks(map);
+          const badges = () => { badgesOff = false; updateStacks(map); };
+          if (!offsets.size) return badges;
           const previous = offsets;
           // Keep the fan-out's camera while temporarily drawing the real positions for export.
           // A resize fires move events even though the camera can remain unchanged.
@@ -494,6 +539,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
           updatePoints(map);
           const revision = spreadRevision;
           return () => {
+            badges();
             if (spreadRevision !== revision || offsets.size || !active?.visible || !map.getSource(id)) return;
             offsets = previous;
             updatePoints(map);
@@ -503,6 +549,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
         // click near a marker reaches the host once, with the nearest visible point
         map.on("click", (event: any) => handlePointClick(map, event));
         map.on("move", () => collapseOnCameraChange(map));
+        map.on("moveend", () => updateStacks(map)); // points pile up or part as the zoom changes
         map.getContainer?.()?.addEventListener?.("keydown", (event: KeyboardEvent) => {
           if (event.key === "Escape") collapse(map);
         });

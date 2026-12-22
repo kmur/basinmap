@@ -90,7 +90,7 @@ function esc(s: string): string {
   return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] as string));
 }
 
-/** The chips as buttons; "Clear all" from two removable chips up. */
+/** The chips as buttons; "Clear filters" from two removable chips up (2026-12-22: "Clear all" read like Reset). */
 export function chipsHtml(chips: FilterChip[], extra = ""): string {
   if (!chips.length) return extra;
   const items = chips.map((c) => {
@@ -101,6 +101,6 @@ export function chipsHtml(chips: FilterChip[], extra = ""): string {
     const x = c.removable ? `<button type="button" class="fc-x" data-chip-remove="${esc(c.id)}" aria-label="Remove filter: ${esc(c.label)}">×</button>` : "";
     return `<span class="fc-chip fc-${c.kind}">${label}${x}</span>`;
   }).join("");
-  const all = chips.filter((c) => c.removable).length >= 2 ? `<button type="button" class="link-btn fc-all" data-chip-act="all">Clear all</button>` : "";
+  const all = chips.filter((c) => c.removable).length >= 2 ? `<button type="button" class="link-btn fc-all" data-chip-act="all">Clear filters</button>` : "";
   return items + all + extra;
 }

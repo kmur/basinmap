@@ -613,3 +613,22 @@ test("a spread ring stays inside the frame and above the credits", async () => {
   assert.deepEqual(hostFitPadding(view, { top: 0, right: 0, bottom: 30, left: 0 }), { top: 56, bottom: 86, left: 56, right: 56 });
   assert.deepEqual(hostFitPadding({ clientWidth: 200, clientHeight: 160 }), { top: 40, bottom: 40, left: 50, right: 50 }, "never more than a quarter of a small frame");
 });
+
+test("piles of points carry the count a click would spread; hidden while spread and in a PNG", async () => {
+  const { hostStacks } = await import("../src/frontend/embed-overlay.ts");
+  const f = (x: number, y: number) => ({ geometry: { coordinates: [x, y] } });
+  const at = (c: number[]) => ({ x: c[0], y: c[1] });
+  assert.deepEqual(hostStacks([f(0, 0), f(10, 0), f(20, 0), f(200, 0)], at), [{ coordinates: [0, 0], count: 3 }]);
+  assert.deepEqual(hostStacks([f(0, 0), f(100, 0)], at), []);
+  withHost((send, map) => {
+    const counts = () => map.sources.get(HOST_LAYER + "-stacks").features.map((x: any) => x.properties.count);
+    send(styledMessage([pt("a", 50, 50), pt("b", 55, 52), pt("c", 120, 60)], { spread: true }));
+    assert.deepEqual(counts(), ["2"]);
+    const resume = suspendHostPointSpread(map);
+    assert.deepEqual(counts(), [], "no counts in the picture");
+    resume();
+    assert.deepEqual(counts(), ["2"]);
+    map.click(50, 50);
+    assert.deepEqual(counts(), [], "none while the pile is spread");
+  });
+});

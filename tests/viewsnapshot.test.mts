@@ -45,3 +45,13 @@ test("cameras are rounded for short, stable snapshots", () => {
   assert.deepEqual(roundCamera({ lng: 10.1234567, lat: -1.9876543, zoom: 6.4321, bearing: 12.345, pitch: 0.04 }),
     { lng: 10.12346, lat: -1.98765, zoom: 6.43, bearing: 12.3, pitch: 0 });
 });
+
+test("a changed look is noticed; the camera and a newly offered layer that is off are not changes", async () => {
+  const { lookChanged } = await import("../src/frontend/viewsnapshot.ts");
+  const a: any = { schema: 1, camera: { lng: 0, lat: 0, zoom: 2 }, metric: "none", basins: true, opacity: { basins: 0.6, records: 1 }, layers: { records: true } };
+  assert.equal(lookChanged(a, { ...a, camera: { lng: 9, lat: 9, zoom: 7 } }), false);
+  assert.equal(lookChanged(a, { ...a, opacity: { records: 1, basins: 0.6 }, layers: { records: true, rivers: false } }), false);
+  assert.equal(lookChanged(a, { ...a, layers: { records: true, rivers: true } }), true);
+  assert.equal(lookChanged(a, { ...a, metric: "env_precip_mm" }), true);
+  assert.equal(lookChanged(a, { ...a, opacity: { basins: 0.3, records: 1 } }), true);
+});

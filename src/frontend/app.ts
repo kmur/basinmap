@@ -122,7 +122,7 @@ import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, c
 import { ecoregionLabelPoints, feowAbout, feowName } from "./feow.js";
 import { LAYER_HINTS, pickerHtml, swatchCss } from "./layerpicker.js";
 import type { PickerGroup } from "./layerpicker.js";
-import { parseSnapshot, roundCamera, SNAPSHOT_LAYERS, SNAPSHOT_SCHEMA } from "./viewsnapshot.js";
+import { lookChanged, parseSnapshot, roundCamera, SNAPSHOT_LAYERS, SNAPSHOT_SCHEMA } from "./viewsnapshot.js";
 import { IMAGE_SCHEMA, EXPORT_MAX_PIXELS, EXPORT_MAX_SIDE, blockingStatus, exportFits, isGlyphError, parseExportRequest } from "./imageexport.js";
 import type { ViewSnapshot } from "./viewsnapshot.js";
 import { HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, suspendHostPointSpread, hostPointEditActive, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
@@ -2575,22 +2575,22 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     cardMonthly = shard.environment ? shard.environment.monthly || null : null; // 2026-12-20
     shardEl.innerHTML = `
       <div style="margin-top:0.75rem;">
-        <div id="basin-spark">${basinSparkHtml()}</div>
         <div class="btn-row">
           <button id="btn-open-report" class="btn btn-primary btn-small" type="button">Open basin report</button>
           <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Compare with pinned" : "Pin as reference"}</button>
         </div>
         ${pinnedNoteHtml(String(props.hybas_id))}
-        ${effortHtml(shard, props.occurrence_count)}
-        <p id="river-records" class="effort-line river-records"></p>
-        ${traceButtonsHtml(level)}
-        <div id="upstream-callout" class="upstream-callout"></div>
-        <div id="basin-vs-species"></div>
-        <div id="basin-elsewhere" class="basin-elsewhere"></div>
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
         ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
         ${onlyHereSummary(shard.species || [], level)}
         ${intro}
+        ${effortHtml(shard, props.occurrence_count)}
+        <p id="river-records" class="effort-line river-records"></p>
+        <div id="basin-spark">${basinSparkHtml()}</div>
+        ${traceButtonsHtml(level)}
+        <div id="upstream-callout" class="upstream-callout"></div>
+        <div id="basin-vs-species"></div>
+        <div id="basin-elsewhere" class="basin-elsewhere"></div>
       </div>`;
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
     getEl("btn-pin-basin")?.addEventListener("click", () => {
@@ -3448,7 +3448,6 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
   }
   getEl("country-search")?.addEventListener("input", () => renderCountryList());
   bindCountryMulti();
-  bindPlaceBar();
   renderCountryList();
   // 2026-12-12: states and provinces (builds with states.json); the list works without them meanwhile.
   const stSpec: any = (manifest.layers as any).states;
@@ -3721,6 +3720,51 @@ function currentFilterChips(): FilterChip[] {
   return chipBaseline ? chips.filter((c) => !chipBaseline!.has(chipKey(c))) : [];
 }
 
+// --- 2026-12-22: "Reset": back to how the map looked before the visitor's first action (full site only) ---------------
+
+let resetTo: { look: ViewSnapshot; chips: Set<string>; trace: string; spread: boolean } | null = null;
+let resetting = false;
+
+const traceId = () => (state.trace && state.trace.kind ? `${state.trace.kind}:${state.trace.level}:${state.trace.id}` : "");
+
+/** Note how the map looks as the visitor first touches anything: a shared link's own colours and filters are kept. */
+function watchFirstAction(): void {
+  if (embedMode) return;
+  const note = () => {
+    if (!state.viewReady || resetTo) return;
+    const look = captureSnapshot();
+    if (!look) return;
+    resetTo = { look, chips: new Set(allFilterChips().map(chipKey)), trace: traceId(), spread: Boolean(state.spread.on) };
+    for (const type of ["pointerdown", "keydown"]) document.removeEventListener(type, note, true);
+  };
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, note, true);
+}
+
+function resetWanted(): boolean {
+  if (!resetTo || resetting) return false;
+  const now = captureSnapshot();
+  return Boolean(now && lookChanged(resetTo.look, now)) || (traceId() !== "" && traceId() !== resetTo.trace) || (Boolean(state.spread.on) && !resetTo.spread)
+    || allFilterChips().some((c) => c.removable && !resetTo!.chips.has(chipKey(c)));
+}
+
+async function resetMap(): Promise<void> {
+  const to = resetTo;
+  if (!to || resetting) return;
+  resetting = true;
+  try {
+    stopPlayback();
+    if (state.spread.on && !to.spread) setSpread(false);
+    if (traceId() && traceId() !== to.trace) clearTrace();
+    for (const c of allFilterChips()) if (c.removable && !to.chips.has(chipKey(c))) removeFilterChip(c.id);
+    const { camera: _camera, dataset: _dataset, ...look } = to.look; // the place stays as it is
+    await restoreSnapshot(look as ViewSnapshot);
+  } finally {
+    resetting = false;
+    renderFilterChips();
+    scheduleUrlSync();
+  }
+}
+
 /** 2026-12-20: the chip strip over the map (it took the place bar's spot and replaced it). */
 function renderFilterChips(): void {
   const bar = getEl("place-bar");
@@ -3731,7 +3775,8 @@ function renderFilterChips(): void {
   const minZ = pf ? placeMinZoom(pf.codes, (state.manifest as any)?.layers?.place_bin_zooms) : 0;
   const zoomIn = Boolean(chips.some((c) => c.id === "place") && pf && pf.mode === "only" && map && map.getZoom() < minZ);
   const extra = (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>` : "")
-    + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Colour basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "");
+    + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Colour basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "")
+    + (resetWanted() ? `<button type="button" class="fc-reset" data-chip-act="reset" title="Undo the colours, layers, filters and tracing you added. The map stays at this place.">↺ Reset map</button>` : "");
   const html = chipsHtml(chips, extra);
   bar.classList.toggle("hidden", !html);
   document.body.classList.toggle("embed-place", embedMode && Boolean(html)); // 2026-12-19: the tour caption goes below it
@@ -3810,7 +3855,8 @@ function bindPlaceBar(): void {
     }
     const act = btn.getAttribute("data-chip-act");
     const pf = state.placeFilter;
-    if (act === "all") {
+    if (act === "reset") void resetMap();
+    else if (act === "all") {
       for (const c of currentFilterChips()) if (c.removable) removeFilterChip(c.id);
     } else if (act === "place" && pf) setPlaceFilter(pf.codes, pf.mode === "fade" ? "only" : "fade", false);
     else if (act === "zoomplace" && pf) setPlaceFilter(pf.codes, pf.mode, true);
@@ -5045,10 +5091,11 @@ function renderChoroplethLegend(): void {
   }
   if (metric.kind === "bands") {
     const sparse = metric.id === "sparse_records";
+    const plain = sparse ? `<div class="legend-sub">${escapeHtml(LAYER_HINTS.sparse_records)}</div>` : ""; // 2026-12-22
     setTimeout(keepKeyClear, 0); // 2026-12-14
     const canFocus = focusable(metric); // 2026-12-20: click a band or class to pick out its basins
     const fv = focusedValue();
-    el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}${canFocus && fv !== null ? ` <button type="button" class="link-btn lf-all" data-lfocus="all">Show all</button>` : ""}</div>
+    el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}${canFocus && fv !== null ? ` <button type="button" class="link-btn lf-all" data-lfocus="all">Show all</button>` : ""}</div>${plain}
       <ul class="legend-bands${canFocus ? " lf-list" : ""}">${stops.map((st: any, i: number) => canFocus
         ? `<li class="lf-item${fv === i ? " active" : fv !== null ? " dim" : ""}" data-lfocus="${i}" role="button" tabindex="0" aria-pressed="${fv === i}" title="Show only these basins"><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`
         : `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
@@ -5065,7 +5112,7 @@ function renderChoroplethLegend(): void {
   el.innerHTML = `<div class="legend-title">${escapeHtml(legendTitle(metric))}</div>
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
-    <div class="legend-sub">${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? "log scale, " : ""}basins in view</div>
+    <div class="legend-sub">${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? `darker means more ${escapeHtml(metric.unit)} (log scale), ` : ""}basins in view</div>
     ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
     ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
 }
@@ -7520,6 +7567,7 @@ function scheduleUrlSync(): void {
       const oe = getEl("oembed-link"); // 2026-12-11: oEmbed discovery for the view on screen
       if (oe) oe.setAttribute("href", `/api/oembed?url=${encodeURIComponent(viewLink(false, false))}&format=json`);
       updateEmbedBar();
+      if (resetTo) renderFilterChips(); // 2026-12-22: "Reset map" comes and goes with the changes
     } catch (_err) {
       // Some embedded contexts refuse history changes; the Share view button still works.
     }
@@ -10083,7 +10131,11 @@ function attachBasinHover(map: any, maplibre: any, pointLayerIds: string[]): voi
     if (!e || map.isMoving() || hostPointEditActive(map) || (dotPopup && dotPopup.isOpen())) { clear(); return; }
     const dots = pointLayerIds.filter(shown);
     if (dots.length && map.queryRenderedFeatures(dotBox(e.point), { layers: dots }).length) { clear(); return; }
-    if ([HOST_LAYER, POINTS_LAYER].some((id) => pointLayerHit(map, id, e.point, dotGrace()))) { clear(); return; }
+    if ([HOST_LAYER, POINTS_LAYER].some((id) => pointLayerHit(map, id, e.point, dotGrace()))) {
+      clear();
+      map.getCanvas().style.cursor = "pointer"; // the pins are clickable too
+      return;
+    }
     const level = activeLevelKey();
     const fills = (state.levelLayers[level]?.fill || []).filter(shown);
     const f = fills.length ? map.queryRenderedFeatures(e.point, { layers: fills })[0] : null;
@@ -12597,6 +12649,8 @@ async function bootstrap(): Promise<void> {
   if (demoSpec && !openedReport) void startDemo(demoSpec); // 2026-12-13: autoplay demo
   void startPointsFile(); // 2026-12-19: points=
   state.viewReady = true;
+  watchFirstAction(); // 2026-12-22
+  bindPlaceBar(); // 2026-12-22: here, not with the country list, so the chips work on maps without countries too
   scheduleUrlSync();
   if (embedMode) {
     const m: any = state.manifest;

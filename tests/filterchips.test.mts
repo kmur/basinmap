@@ -6,7 +6,7 @@ import { emptyFilters, filtersActive } from "../src/frontend/recordfilters.ts";
 
 const years = { min: 1900, max: 2026, defaultMin: 1900, defaultMax: 2026 };
 
-test("nothing active: no chips, no Clear all", () => {
+test("nothing active: no chips, no Clear filters", () => {
   assert.deepEqual(buildFilterChips({ years, records: emptyFilters(), overlays: [] }), []);
   assert.equal(chipsHtml([]), "");
 });
@@ -30,7 +30,7 @@ test("one chip per record filter, and each one undoes alone", () => {
   assert.equal(withoutRecordFilter(f, "collector").typesOnly, true);
 });
 
-test("place, focus and overlays; Clear all from two removable chips", () => {
+test("place, focus and overlays; Clear filters from two removable chips", () => {
   const chips = buildFilterChips({ place: { names: "Panama", mode: "fade" }, focus: { label: "Carbonate sedimentary rocks", swatch: "#4393c3" },
     overlays: [{ id: "cichlidae", title: "Cichlids", colour: "url(evil)" }] });
   assert.deepEqual(chips.map((c) => c.label), ["Panama · others faded", "Carbonate sedimentary rocks", "+ Cichlids"]);
@@ -38,7 +38,7 @@ test("place, focus and overlays; Clear all from two removable chips", () => {
   const html = chipsHtml(chips);
   assert.match(html, /aria-label="Remove filter: Panama · others faded"/);
   assert.match(html, /data-chip-act="all"/);
-  assert.doesNotMatch(chipsHtml(chips.slice(0, 1)), /Clear all/);
+  assert.doesNotMatch(chipsHtml(chips.slice(0, 1)), /Clear filters/);
   assert.equal(chipKey(chips[0]), "place|Panama · others faded");
 });
 

@@ -104,3 +104,15 @@ export function roundCamera(c: { lng: number; lat: number; zoom: number; bearing
   const r = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
   return { lng: r(c.lng, 5), lat: r(c.lat, 5), zoom: r(c.zoom, 2), bearing: r(c.bearing, 1), pitch: r(c.pitch, 1) };
 }
+
+/** 2026-12-22: whether the map's look (colours, layers, background, relief) differs from an earlier snapshot. The
+ *  camera does not count, nor a layer the earlier one did not list, as long as it is off. */
+export function lookChanged(before: ViewSnapshot, now: ViewSnapshot): boolean {
+  const plain = (s: ViewSnapshot) => {
+    const { camera: _c, release: _r, dataset: _d, layers: _l, ...rest } = s as any;
+    return JSON.stringify(Object.keys(rest).sort().map((k) => [k, k === "opacity" ? Object.entries(rest[k] || {}).sort() : rest[k]]));
+  };
+  if (plain(before) !== plain(now)) return true;
+  const a: any = before.layers || {}, b: any = now.layers || {};
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].some((k) => k in b && Boolean(a[k]) !== Boolean(b[k]));
+}
