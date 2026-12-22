@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, readerText, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl,
   storyReaderText, storyScript, storyShareUrl } from "../src/frontend/storydata.ts";
-import { storiesHtml } from "../src/frontend/stories.ts";
+import { scrollToShow, storiesHtml } from "../src/frontend/stories.ts";
 
 test("every story on the Stories page and in Featured views exists", () => {
   for (const g of STORY_GROUPS) for (const s of g.stories) assert.ok(storyById(s.id), s.id);
@@ -170,4 +170,11 @@ test("a story's photo: credit and licence from its GBIF record; a link when the 
   assert.doesNotMatch(storyPhotoHtml(nd, 0, ""), /<img/);
   assert.equal(storyPhotoHtml(occ, 3, ""), "");
   assert.match(storiesHtml(), /class="story-photo" data-occ="6469796133"/);
+});
+
+test("a playing frame is scrolled to where its step bar shows", () => {
+  assert.equal(scrollToShow(211, 976, 900), 88, "just enough");
+  assert.equal(scrollToShow(153, 773, 900), 0, "it fits already");
+  assert.equal(scrollToShow(300, 1300, 600), 288, "taller than the window: its top stays");
+  assert.equal(scrollToShow(-50, 700, 900), -62, "back up to its top");
 });

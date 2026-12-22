@@ -39,6 +39,13 @@ export function storiesHtml(): string {
   return toc + groups;
 }
 
+/** 2026-12-22: how far to scroll so that a playing frame, with the step bar at its foot, is on screen. Its top stays on
+ *  screen too: 0 when it fits already, and less than the whole way when it is taller than the window. */
+export function scrollToShow(top: number, bottom: number, windowHeight: number, gap = 12): number {
+  if (top < gap) return Math.round(top - gap);
+  return Math.max(0, Math.round(Math.min(bottom - windowHeight + gap, top - gap)));
+}
+
 function play(frame: HTMLElement): void {
   // close any other playing story first
   document.querySelectorAll<HTMLElement>(".story-frame.playing").forEach((f) => {
@@ -54,6 +61,12 @@ function play(frame: HTMLElement): void {
   watchOutOfView(frame);
   // 2026-12-15: on a phone a How do I…? tour (the whole site, with its panels and dialogs) opens filling the screen
   if (frame.classList.contains("full-site") && window.innerWidth <= 700) setExpanded(frame, true);
+  else {
+    const r = frame.getBoundingClientRect(); // playing, the frame is taller than its picture was
+    const by = scrollToShow(r.top, r.bottom, window.innerHeight);
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (by) window.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
+  }
 }
 
 /** 2026-12-14: the Share panel under a story: its link (copy, or the phone's share sheet), an email, and code to

@@ -10054,6 +10054,18 @@ function basinAt(map: any, pt: any): { props: any; level: string } | null {
   return f && f.properties && f.properties.hybas_id ? { props: f.properties, level } : null;
 }
 
+/** 2026-12-22: the keys lie over the map's own boxes: move the map up a little when the list would open behind one. */
+function clearOfKeys(map: any, el: HTMLElement): void {
+  const p = el.getBoundingClientRect();
+  let up = 0;
+  for (const id of ["hud-legend", "hud-dotkey"]) {
+    const k = getEl(id)?.getBoundingClientRect();
+    if (k && k.width && k.height && p.right > k.left && p.left < k.right && p.bottom > k.top && p.top < k.bottom) up = Math.max(up, p.bottom - k.top + 8);
+  }
+  up = Math.min(up, p.top - map.getContainer().getBoundingClientRect().top - 4); // its buttons, at the top, stay on the map
+  if (up > 0) map.panBy([0, up], { duration: 250 });
+}
+
 /** The pinned list for summary dots: species (or family/genus) at that spot, with links and "Zoom to records". */
 function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoom: number, basin: { props: any; level: string } | null): void {
   const groups = new Map<string, any>();
@@ -10070,7 +10082,7 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
   }
   const list = [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   const total = list.reduce((t, g) => t + g.count, 0);
-  const shown = list.slice(0, 10);
+  const shown = list.slice(0, 6); // 2026-12-22: was 10: a tall box hung down behind the key
   const ds = state.dataset ? state.dataset.id : "default";
   const nameHtml = (g: any) => {
     const name = `<em>${escapeHtml(g.label)}</em>${g.sub ? ` <span class="muted">(${escapeHtml(g.sub)})</span>` : ""}`;
@@ -10078,14 +10090,15 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
     return g.row ? `<a href="#" data-dot-species="${escapeHtml(g.key)}" title="Species page">${name}</a>` : name;
   };
   const html = `<div class="tip-head">${total} record${total === 1 ? "" : "s"} here</div>
-    <ul class="tip-list">${shown.map((g) => `<li><span class="key-dot" style="background:${escapeHtml(g.colour)}"></span>${nameHtml(g)} <span class="muted">×${g.count}</span></li>`).join("")}</ul>
-    ${list.length > shown.length ? `<div class="muted">and ${list.length - shown.length} more</div>` : ""}
     <div class="dot-pick-actions"><button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>
-    ${basin ? `<button type="button" class="btn btn-small" data-dot-basin>Open this river basin</button>` : ""}</div>`; // 2026-12-22: the basin under a crowd of dots
+    ${basin ? `<button type="button" class="btn btn-small" data-dot-basin>Open this river basin</button>` : ""}</div>
+    <ul class="tip-list">${shown.map((g) => `<li><span class="key-dot" style="background:${escapeHtml(g.colour)}"></span>${nameHtml(g)} <span class="muted">×${g.count}</span></li>`).join("")}</ul>
+    ${list.length > shown.length ? `<div class="muted">and ${list.length - shown.length} more</div>` : ""}`; // 2026-12-22: the basin under a crowd of dots
   if (dotPopup) dotPopup.remove();
   dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick", maxWidth: "280px" })
     .setLngLat(at).setHTML(html).addTo(map);
   const el = dotPopup.getElement();
+  clearOfKeys(map, el);
   el.querySelector("[data-dot-zoom]")?.addEventListener("click", () => {
     dotPopup.remove();
     map.easeTo({ center: at, zoom: Math.max(map.getZoom() + 2, recordsZoom) });
