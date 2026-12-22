@@ -384,6 +384,7 @@
             <a id="btn-stories" class="btn btn-small map-tool-btn map-tool-stories" href="/stories.html" title="One-minute map stories: where fishes live, where people moved them, what is at risk">▶ Stories</a>
           </div>
           <button id="back-to-map" class="back-to-map phone-only hidden" type="button">↑ Back to the map</button>
+          <div id="records-loading" class="records-loading hidden" role="status">Loading records…</div>
           <button id="records-away" class="records-away hidden" type="button">No records in view · <strong>Back to the records</strong></button>
           <div id="place-bar" class="place-bar filter-chips hidden" role="region" aria-label="Active map filters"></div>
           <div id="time-strip" class="time-strip hidden" role="group" aria-label="Spread over time: the year each basin was first recorded"></div>
@@ -528,7 +529,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
           <textarea id="export-description" rows="5" readonly></textarea>
           <div class="btn-row">
             <button id="export-copy-description" class="btn btn-small btn-ghost" type="button">Copy description</button>
-            <label class="check"><input id="export-save-description" type="checkbox" checked /> Also save it as a .txt file</label>
+            <label class="check"><input id="export-save-description" type="checkbox" /> Also save it as a .txt file</label>
           </div>
           <p class="muted-note">Saved to your device; no account needed. The export includes the GBIF download DOI and data attributions, which must be kept when the map is shared.</p>
           <p id="export-status" class="muted-note" aria-live="polite"></p>

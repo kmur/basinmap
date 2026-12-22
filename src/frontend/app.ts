@@ -180,7 +180,7 @@ import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.j
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { WELCOME_TEXT, basinHeading, basinSize, hoverHint, mapsButtonText, recordCountries, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { WELCOME_TEXT, basinHeading, basinSize, dotMargin, hoverHint, mapsButtonText, recordCountries, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import { metricFullName,
@@ -3754,6 +3754,7 @@ async function resetMap(): Promise<void> {
   const to = resetTo;
   if (!to || resetting) return;
   resetting = true;
+  renderFilterChips(); // the button goes at once
   try {
     stopPlayback();
     if (state.spread.on && !to.spread) setSpread(false);
@@ -5680,7 +5681,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     const tkey = traceKey(); // 2026-12-15: a climate match or downstream screen on the map is what its key shows
     // 2026-12-21: with the basin layer off the picture has no basin colours, so its key says so instead of naming one
     // 2026-12-21: monthly colourings already name their unit ("Rainfall, October (mm)"): not twice
-    const unitNote = metric.kind !== "count" && metric.unit && !String(metric.label).includes(`(${metric.unit})`) ? ` (${metric.unit})` : "";
+    const unitNote = metric.kind !== "count" && metric.unit && metric.unit !== "index" && !String(metric.label).includes(`(${metric.unit})`) ? ` (${metric.unit})` : "";
     ctx.fillText(tkey ? tkey.label : !state.showBasins ? "River basins: not shown" : `${metricFullName(metric as any)}${unitNote}`, x0, y);
     if (tkey || (domain && state.showBasins && metric.kind === "bands")) {
       const stops: { color: string; label: string }[] = tkey ? tkey.stops : legendStops(metric, domain);
@@ -5844,7 +5845,7 @@ function exportInfo(title: string): ExportInfo | null {
   if (state.showBasins) {
     if (metric.kind === "none") metricText = "river basin outlines";
     else if (metric.kind === "bands" && metric.bands) metricText = `${metricFullName(metric as any)}, in bands from ${metric.bands.labels[0]} to ${metric.bands.labels[metric.bands.labels.length - 1]}`;
-    else if (domain) metricText = `${metricFullName(metric as any)}${metric.unit && metric.kind !== "count" ? ` (${metric.unit})` : ""}, from ${formatNumber(domain[0])} to ${formatNumber(domain[1])} in view${metric.kind === "count" ? " on a log scale" : ""}`;
+    else if (domain) metricText = `${metricFullName(metric as any)}${metric.unit && metric.unit !== "index" && metric.kind !== "count" ? ` (${metric.unit})` : ""}, from ${formatNumber(domain[0])} to ${formatNumber(domain[1])} in view${metric.kind === "count" ? " on a log scale" : ""}`;
     else metricText = metricFullName(metric as any);
   }
   const layers: string[] = [];
@@ -7560,9 +7561,12 @@ async function copyFrom(id: string, done: string): Promise<void> {
 }
 
 let urlTimer: any = null;
+let chipFrame = 0;
 /** Keep the address bar on the current view, so copying it from the browser shares the view too. */
 function scheduleUrlSync(): void {
   if (!state.viewReady) return;
+  // 2026-12-22: "Reset map" answers the click at once; the address can wait
+  if (resetTo && !chipFrame) chipFrame = requestAnimationFrame(() => { chipFrame = 0; renderFilterChips(); });
   if (urlTimer) clearTimeout(urlTimer);
   urlTimer = setTimeout(() => {
     try {
@@ -8550,6 +8554,14 @@ function bindStage10Controls(): void {
       () => { box.select(); if (status) status.textContent = "Select the description and copy it."; },
     );
   });
+  // 2026-12-22: off at first (a second file makes Chrome ask about "multiple files"); a visitor's own choice is kept
+  const saveTxt: any = getEl("export-save-description");
+  if (saveTxt) {
+    try { saveTxt.checked = window.localStorage.getItem("bm.exportTxt") === "1"; } catch (_err) { /* private mode */ }
+    saveTxt.addEventListener("change", () => {
+      try { window.localStorage.setItem("bm.exportTxt", saveTxt.checked ? "1" : "0"); } catch (_err) { /* private mode */ }
+    });
+  }
   getEl("export-size")?.addEventListener("change", (e: any) => {
     const pdf = document.querySelector('input[name="export-format"][value="pdf"]') as any;
     if (pdf && e.target.value !== "screen" && pdf.checked) {
@@ -9353,7 +9365,7 @@ function initMapLibreIfAvailable(): boolean {
         map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, recordsZoom) });
       } else {
         const same = near.filter((f: any) => (ids.speciesBins.includes(lid) ? ids.speciesBins : ids.groupBins).includes(f.layer.id));
-        showDotPopup(map, maplibre, same, near[0].geometry && near[0].geometry.coordinates ? near[0].geometry.coordinates : e.lngLat, recordsZoom);
+        showDotPopup(map, maplibre, same, near[0].geometry && near[0].geometry.coordinates ? near[0].geometry.coordinates : e.lngLat, recordsZoom, basinAt(map, e.point));
       }
     });
     map.on("moveend", () => {
@@ -9364,6 +9376,7 @@ function initMapLibreIfAvailable(): boolean {
       awayTimer = setTimeout(() => checkRecordsAway(), 900);
     });
     map.on("idle", () => { if (awayDirty) { awayDirty = false; checkRecordsAway(); } });
+    watchRecordsLoading(map);
     // 2026-12-13: a signal for the link-preview pictures (scripts/make_previews.py waits for it)
     map.once("idle", () => { document.documentElement.dataset.mapReady = "1"; });
     map.on("idle", () => { if (state.overlays.size) updateOverlayCounts(); });
@@ -9983,12 +9996,13 @@ function bindControls(): void {
 // --- 2026-12-13: clicking dots -----------------------------------------------------------------------------
 
 const DOT_GRACE_MOUSE = 8;
+const RECORDS_LOADING_AFTER_MS = 600;
 const DOT_GRACE_TOUCH = 14;
 let dotPopup: any = null;
 
 /** The box searched for dots around a click: a few pixels each way, more on touch screens. */
-function dotBox(pt: any): any {
-  const grace = dotGrace();
+function dotBox(pt: any, most = Infinity): any {
+  const grace = Math.min(most, dotMargin(state.mapInstance ? state.mapInstance.getZoom() : 9, dotGrace() === DOT_GRACE_TOUCH));
   return [[pt.x - grace, pt.y - grace], [pt.x + grace, pt.y + grace]];
 }
 
@@ -10032,8 +10046,16 @@ function renderedColour(f: any, fallback: string): string {
   return fallback;
 }
 
+/** The river basin drawn at a point of the map, or null (none there, or the basins are switched off). */
+function basinAt(map: any, pt: any): { props: any; level: string } | null {
+  const level = activeLevelKey();
+  const fills = (state.levelLayers[level]?.fill || []).filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+  const f = fills.length ? map.queryRenderedFeatures(pt, { layers: fills })[0] : null;
+  return f && f.properties && f.properties.hybas_id ? { props: f.properties, level } : null;
+}
+
 /** The pinned list for summary dots: species (or family/genus) at that spot, with links and "Zoom to records". */
-function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoom: number): void {
+function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoom: number, basin: { props: any; level: string } | null): void {
   const groups = new Map<string, any>();
   for (const f of feats) {
     const p = f.properties || {};
@@ -10058,7 +10080,8 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
   const html = `<div class="tip-head">${total} record${total === 1 ? "" : "s"} here</div>
     <ul class="tip-list">${shown.map((g) => `<li><span class="key-dot" style="background:${escapeHtml(g.colour)}"></span>${nameHtml(g)} <span class="muted">×${g.count}</span></li>`).join("")}</ul>
     ${list.length > shown.length ? `<div class="muted">and ${list.length - shown.length} more</div>` : ""}
-    <button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>`;
+    <div class="dot-pick-actions"><button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>
+    ${basin ? `<button type="button" class="btn btn-small" data-dot-basin>Open this river basin</button>` : ""}</div>`; // 2026-12-22: the basin under a crowd of dots
   if (dotPopup) dotPopup.remove();
   dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick", maxWidth: "280px" })
     .setLngLat(at).setHTML(html).addTo(map);
@@ -10066,6 +10089,10 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
   el.querySelector("[data-dot-zoom]")?.addEventListener("click", () => {
     dotPopup.remove();
     map.easeTo({ center: at, zoom: Math.max(map.getZoom() + 2, recordsZoom) });
+  });
+  el.querySelector("[data-dot-basin]")?.addEventListener("click", () => {
+    dotPopup.remove();
+    if (basin) void loadAndRenderBasinShard(basin.props as BasinScalarProperties, basin.level);
   });
   el.querySelectorAll("[data-dot-species]").forEach((a: any) => a.addEventListener("click", (ev: any) => {
     ev.preventDefault();
@@ -10078,9 +10105,8 @@ function attachSpeciesTooltip(map: any, maplibre: any, layerIds: string[]): void
   const popup = new maplibre.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "species-tip" });
   const onMove = (e: any) => {
     if (dotPopup && dotPopup.isOpen()) { popup.remove(); return; } // 2026-12-13: the pinned list is showing
-    const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
     const layers = layerIds.filter((id) => map.getLayer(id));
-    const feats = layers.length ? map.queryRenderedFeatures(box, { layers }) : [];
+    const feats = layers.length ? map.queryRenderedFeatures(dotBox(e.point, 6), { layers }) : [];
     if (!feats.length) {
       popup.remove();
       map.getCanvas().style.cursor = "";
@@ -10229,6 +10255,36 @@ function fitRecords(): void {
   map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
 }
 
+/** The layers of this map's own record dots that are switched on. */
+function recordLayersShown(map: any): string[] {
+  const ids: any = state.mapLayerIds;
+  return [...ids.occurrences, ...(ids.speciesBins || []), ...(ids.groupBins || []), ...(ids.bins || [])]
+    .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+}
+
+/** Whether dots for the place on screen are still on their way. */
+function recordsLoading(map: any): boolean {
+  if (state.showOccurrences === false) return false;
+  try {
+    return [...new Set(recordLayersShown(map).map((id) => map.getLayer(id).source))].some((src: any) => !map.isSourceLoaded(src));
+  } catch (_err) { return false; } // the style is being changed
+}
+
+/** 2026-12-22: "Loading records…" while the dots come in, so a half-filled map does not look like missing data. Only
+ *  after a moment: a quick map would flash it at every move. */
+function watchRecordsLoading(map: any): void {
+  const el = getEl("records-loading");
+  if (!el || embedMode) return;
+  let timer: any = null;
+  const tick = () => {
+    const busy = recordsLoading(map);
+    el.classList.toggle("hidden", !busy);
+    timer = busy ? setTimeout(tick, 200) : null;
+    if (!busy) checkRecordsAway();
+  };
+  map.on("sourcedataloading", () => { if (!timer) timer = setTimeout(tick, RECORDS_LOADING_AFTER_MS); });
+}
+
 // 2026-12-13: "No records in view · Back to the records" when the view has none of the records shown
 let awayDirty = false;
 let awayTimer: any = null;
@@ -10236,9 +10292,8 @@ function checkRecordsAway(): void {
   const map = state.mapInstance;
   const pill = getEl("records-away");
   if (!map || !pill) return;
-  const ids = state.mapLayerIds;
-  const layers = [...ids.occurrences, ...(ids.speciesBins || []), ...((ids as any).groupBins || []), ...(ids.bins || [])]
-    .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+  const layers = recordLayersShown(map);
+  if (recordsLoading(map)) { pill.classList.add("hidden"); return; } // 2026-12-22: not known yet; asked again once they are in
   let n = 1;
   if (state.showOccurrences !== false && layers.length) {
     try { n = map.queryRenderedFeatures({ layers }).length; } catch (_err) { n = 1; }

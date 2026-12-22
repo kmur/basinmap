@@ -1328,6 +1328,11 @@ body:not(.embed) #hud-legend.outline-key .legend-outline > span:last-child { whi
 .records-away:hover { background: #0b5f59; }
 @media (max-width: 700px) { .records-away { top: 6.2rem; font-size: 0.85rem; } }
 .records-away.hidden { display: none; }
+/* 2026-12-22: only when the dots take a moment (watchRecordsLoading) */
+.records-loading { position: absolute; top: max(3.3rem, var(--chips-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 11; pointer-events: none;
+  padding: 0.35rem 0.8rem; border-radius: 999px; background: rgba(11, 37, 56, 0.88); color: #ffffff; font-size: 0.85rem; white-space: nowrap; }
+.records-loading.hidden, body.embed .records-loading { display: none; }
+@media (max-width: 700px) { .records-loading { top: max(6.2rem, var(--chips-bottom, 0px)); } }
 body.embed .records-away { display: none; }
 /* 2026-12-13: a basin's checklist from all maps */
 .checklist-scope { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin: 0.2rem 0 0.5rem; }
@@ -1434,7 +1439,6 @@ body.embed-in-overlay #embed-open { display: none !important; }
 .share-controls { display: block; margin: 0.4rem 0; font-size: 0.88rem; }
 /* 2026-12-13: pinned list for a clicked summary dot */
 .dot-pick .tip-list a { color: inherit; text-decoration: underline; text-decoration-color: rgba(15, 30, 45, 0.35); }
-.dot-pick [data-dot-zoom] { margin-top: 0.35rem; }
 .dot-pick .maplibregl-popup-close-button { font-size: 1rem; padding: 0 0.35rem; }
 /* 2026-12-13: a club's caption in the embed bar */
 body.embed .embed-title-sub { font-weight: 400; color: var(--text-muted, #4b6173); }
@@ -1999,3 +2003,6 @@ body.printing-report .report-jump { display: none !important; }
   background: var(--accent, #0f766e); color: #fff; font-size: 0.6rem; }
 /* the reference basin's chip: the purple dashed outline it has on the map */
 .fc-reference .fc-label::before { content: ""; flex: none; width: 10px; height: 10px; border: 1.5px dashed #7c3aed; border-radius: 2px; }
+
+/* 2026-12-22: the dot list's two buttons */
+.dot-pick-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }

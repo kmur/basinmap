@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { basinHeading, basinSize, hoverHint, mapsButtonText, recordCountries, welcomeLead } from "../src/frontend/firstvisit.ts";
+import { basinHeading, basinSize, dotMargin, hoverHint, mapsButtonText, recordCountries, welcomeLead } from "../src/frontend/firstvisit.ts";
 
 test("the welcome note names the map that is open", () => {
   assert.equal(welcomeLead("default", "Killifish (Cyprinodontiformes): worldwide"), "Killifishes around the world.");
@@ -25,4 +25,10 @@ test("basin sizes and the label under the mouse", () => {
   assert.equal(basinSize(undefined), "");
   assert.equal(hoverHint(12), "Click for species and habitat");
   assert.equal(hoverHint(0), "No records yet · click for habitat");
+});
+
+test("a click margin around dots: narrow when they crowd, wide for single dots and fingers", () => {
+  assert.equal(dotMargin(5, false), 3);
+  assert.equal(dotMargin(9, false), 8);
+  assert.equal(dotMargin(5, true), 14);
 });

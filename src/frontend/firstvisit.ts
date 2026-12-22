@@ -42,6 +42,12 @@ export function basinSize(level: unknown): string {
   return n <= 3 ? "Major river basin" : n <= 6 ? "Medium-sized river basin" : "Small catchment";
 }
 
+/** Pixels around a dot that still count as a click on it. Zoomed out, dots lie so close that a wide margin leaves no
+ *  basin to click; zoomed in, single small dots need it. Fingers always do. */
+export function dotMargin(zoom: number, touch: boolean): number {
+  return touch ? 14 : zoom < 7 ? 3 : 8;
+}
+
 /** The second line of the label under the mouse. */
 export function hoverHint(records: unknown): string {
   const n = Number(records) || 0;
