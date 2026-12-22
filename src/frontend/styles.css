@@ -2014,3 +2014,11 @@ body.printing-report .report-jump { display: none !important; }
   border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #ffffff; border-radius: 50%; animation: busy-turn 0.8s linear infinite; }
 @keyframes busy-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .records-loading.busy::before { animation-duration: 3s; } }
+.rec-pick .tip-head { padding-right: 1rem; }
+.rec-pick a.btn { text-decoration: none; }
+/* 2026-12-22: detailsFirst: a clicked record's card above the species and basin cards, under a sheet's or embed's own head */
+.inspector.record-first > #occurrence-inspector { order: -1; }
+.inspector.record-first > .embed-details-head { order: -2; }
+body.sheet .inspector.record-first:not([data-sheet="closed"]) { display: flex !important; gap: 0.6rem; }
+body.sheet .inspector.record-first > * { flex-shrink: 0; }
+body.sheet .inspector.record-first > .sheet-head { order: -2; }

@@ -607,10 +607,19 @@ async function verifyRangeProbe(url: string): Promise<{ status: number; tiles: n
   };
 }
 
+/** 2026-12-22: the details panel's first card is what was just opened: the record or the basin, the other below it. */
+function detailsFirst(what: "record" | "basin"): void {
+  const panel = document.querySelector(".inspector") as HTMLElement | null;
+  if (!panel) return;
+  panel.classList.toggle("record-first", what === "record");
+  if (what === "record") panel.scrollTo({ top: 0 });
+}
+
 function renderBasinScalars(props: BasinScalarProperties, levelKey: string): void {
   const container = getEl("basin-scalars");
   if (!container) return;
   if (!embedMode) revealPanel("right");
+  detailsFirst("basin");
   if (embedMode) postToHost(basinMessage(props, levelKey));
   // 2026-12-15: with a species or group card open above it, the basin's details start below the fold: bring them
   // into view, or a click on the map seems to do nothing
@@ -9262,14 +9271,18 @@ function initMapLibreIfAvailable(): boolean {
       });
     });
 
+    // 2026-12-22: a clicked record: its card first (a long basin card above hid it), and a box at the dot with
+    // the way to the species page
+    const openRecord = (feats: any[], e: any, provisional: boolean) => {
+      if (!feats || !feats.length || !feats[0].properties) return;
+      state.lastPointLngLat = pointCoords(feats[0], e);
+      renderOccurrenceDetails(feats[0].properties as OccurrenceProperties, provisional);
+      if (!embedMode) showRecordPopup(map, maplibre, feats, state.lastPointLngLat);
+      detailsFirst("record");
+    };
     ids.occurrences.forEach((layerId) => {
       map.on("click", layerId, (e: any) => {
-        if (consumed(e)) return;
-        const feature = e.features && e.features[0];
-        if (feature && feature.properties) {
-          state.lastPointLngLat = pointCoords(feature, e);
-          renderOccurrenceDetails(feature.properties as OccurrenceProperties, false);
-        }
+        if (!consumed(e)) openRecord(e.features, e, false);
       });
     });
 
@@ -9281,12 +9294,7 @@ function initMapLibreIfAvailable(): boolean {
     });
 
     map.on("click", "approved-circle", (e: any) => {
-      if (consumed(e)) return;
-      const feature = e.features && e.features[0];
-      if (feature && feature.properties) {
-        state.lastPointLngLat = pointCoords(feature, e);
-        renderOccurrenceDetails(feature.properties as OccurrenceProperties, true);
-      }
+      if (!consumed(e)) openRecord(e.features, e, true);
     });
 
     // Only a failure before the first render (e.g. no WebGL) switches to the SVG fallback. Tile and
@@ -9440,8 +9448,7 @@ function initMapLibreIfAvailable(): boolean {
       const lid = near[0].layer.id;
       const recordsZoom = (manifest.layers.occurrence_bins_max_zoom ?? 8) + 1;
       if (ids.occurrences.includes(lid)) {
-        state.lastPointLngLat = pointCoords(near[0], e);
-        renderOccurrenceDetails(near[0].properties as OccurrenceProperties, false);
+        openRecord(near.filter((f: any) => ids.occurrences.includes(f.layer.id)), e, false);
       } else if (ids.bins.includes(lid)) {
         map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, recordsZoom) });
       } else {
@@ -10195,8 +10202,46 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
   }));
 }
 
+let dotHoverTip: any = null; // the label under the mouse, which a clicked record's box replaces
+
+/** 2026-12-22: at a clicked record: its species with a button to the species page, or each species when several share the spot. */
+function showRecordPopup(map: any, maplibre: any, feats: any[], at: any): void {
+  if (dotPopup) dotPopup.remove();
+  dotHoverTip?.remove();
+  const seen = new Map<string, any>();
+  for (const f of feats) {
+    const p = f.properties || {};
+    const row = occurrenceRow(p);
+    const id = row ? String(row.key) : String(p.scientificName || "?");
+    const g = seen.get(id) || { row, name: row ? row.name : String(p.scientificName || "Unidentified"), count: 0, date: String(p.eventDate || "").slice(0, 10) };
+    g.count += Number(p.count || 1);
+    seen.set(id, g);
+  }
+  const list = [...seen.values()];
+  const link = (g: any, inner: string, cls: string) => (g.row ? `<a href="#" class="${cls}" data-rec-species="${escapeHtml(String(g.row.key))}">${inner}</a>` : "");
+  const one = list.length === 1 ? list[0] : null;
+  const total = list.reduce((t, g) => t + g.count, 0);
+  const html = one
+    ? `<div class="tip-head"><em>${escapeHtml(one.name)}</em></div>
+      <div class="muted">${total > 1 ? `${escapeHtml(total.toLocaleString("en-US"))} records here` : one.date ? `Recorded ${escapeHtml(one.date)}` : "1 record, no date"}</div>
+      ${one.row ? `<div class="dot-pick-actions">${link(one, "Species page", "btn btn-small btn-primary")}</div>` : ""}`
+    : `<div class="tip-head">${escapeHtml(total.toLocaleString("en-US"))} records here. Species pages:</div>
+      <ul class="tip-list">${list.slice(0, 6).map((g) => `<li>${link(g, `<em>${escapeHtml(g.name)}</em>`, "") || `<em>${escapeHtml(g.name)}</em>`} <span class="muted">×${escapeHtml(g.count)}</span></li>`).join("")}</ul>
+      ${list.length > 6 ? `<div class="muted">and ${list.length - 6} more</div>` : ""}`;
+  dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick rec-pick", maxWidth: "280px", focusAfterOpen: false })
+    .setLngLat(at).setHTML(html).addTo(map);
+  const el = dotPopup.getElement();
+  clearOfKeys(map, el);
+  el.querySelectorAll("[data-rec-species]").forEach((a: any) => a.addEventListener("click", (ev: any) => {
+    ev.preventDefault();
+    const row = state.rowByKey.get(String(a.getAttribute("data-rec-species")));
+    if (row) { dotPopup.remove(); openSpeciesReport(row, true); }
+  }));
+}
+
 function attachSpeciesTooltip(map: any, maplibre: any, layerIds: string[]): void {
   const popup = new maplibre.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "species-tip" });
+  dotHoverTip = popup;
   const onMove = (e: any) => {
     if (dotPopup && dotPopup.isOpen()) { popup.remove(); return; } // 2026-12-13: the pinned list is showing
     const layers = layerIds.filter((id) => map.getLayer(id));
