@@ -1923,12 +1923,13 @@ async function openBasinAt(lon: number, lat: number): Promise<boolean> {
 let exploring = false; // while "Explore your area" opens its basin
 let mapNoteTimer: any = null;
 
-/** A short message at the top of the map. */
-function mapNote(text: string, ms = 8000): void {
+/** A short message at the top of the map; ``busy`` adds a turning ring. */
+function mapNote(text: string, ms = 8000, busy = false): void {
   const el = getEl("map-note");
   if (!el) return;
   if (mapNoteTimer) clearTimeout(mapNoteTimer);
   el.textContent = text;
+  el.classList.toggle("busy", busy);
   el.classList.toggle("hidden", !text);
   if (text) mapNoteTimer = setTimeout(() => el.classList.add("hidden"), ms);
 }
@@ -1942,6 +1943,24 @@ function focusSearch(): void {
   }, 0);
 }
 
+/** Until this zoom's basins are drawn at a place (not the background or the dots), or there is none there; 8 s at most. */
+async function basinDrawnAt(map: any, lon: number, lat: number): Promise<void> {
+  const pause = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+  const start = performance.now();
+  let emptySince = 0;
+  await pause(150); // the move first asks for its tiles
+  while (performance.now() - start < 8000) {
+    const fills = (state.levelLayers[activeLevelKey()]?.fill || []).filter((id: string) => map.getLayer(id));
+    // with its tiles in: before that, a coarser one stands in, and its simpler borders could give the basin next door
+    if (fills.length && fills.every((id: string) => map.isSourceLoaded(map.getLayer(id).source))) {
+      if (map.queryRenderedFeatures(map.project([lon, lat]), { layers: fills }).length) return;
+      if (!emptySince) emptySince = performance.now();
+      else if (performance.now() - emptySince > 2000) return; // at sea
+    } else emptySince = 0;
+    await pause(100);
+  }
+}
+
 /** 2026-12-22: "Explore your area": the river basin the visitor is in. The browser asks first; the position stays in this
  *  page (it picks the basin), and the map's middle, which the address holds, is only near it. */
 function exploreArea(): void {
@@ -1950,10 +1969,11 @@ function exploreArea(): void {
   const geo = navigator.geolocation;
   const cannot = (why: string) => { mapNote(`${why} Search for your country or a species instead.`); focusSearch(); };
   if (!map || !state.usingMapLibre || !geo) { cannot("This browser cannot give your location."); return; }
-  mapNote("Finding your river basin…", 30000);
+  mapNote("Finding your location…", 60000, true); // the browser may be asking: until it is answered
   const open = async (lon: number, lat: number, note: string) => {
+    mapNote("Opening your river basin…", 30000, true);
     map.jumpTo({ center: roughPlace(lon, lat), zoom: 8 });
-    await new Promise<void>((res) => { map.once("idle", () => res()); setTimeout(res, 8000); });
+    await basinDrawnAt(map, lon, lat);
     exploring = true;
     try {
       const found = await openBasinAt(lon, lat);
@@ -1968,7 +1988,7 @@ function exploreArea(): void {
       if (!Number.isFinite(w.lat) || !Number.isFinite(w.lon)) throw new Error("no place");
       await open(w.lon, w.lat, `${w.city ? `Near ${w.city}` : "Roughly your area"}, going by your internet connection. Not right? Click your own basin.`);
     } catch (_err) { cannot("Your location could not be found."); }
-  }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+  }, { enableHighAccuracy: false, timeout: 3000, maximumAge: 600000 }); // counted from the visitor's yes
 }
 
 async function openPointFromLink(): Promise<void> {

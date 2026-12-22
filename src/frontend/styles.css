@@ -2010,3 +2010,7 @@ body.printing-report .report-jump { display: none !important; }
 /* 2026-12-22: the basin card's sentence, and short messages on the map */
 .basin-summary { margin: 0.35rem 0; font-size: 0.92rem; line-height: 1.4; }
 .map-note { white-space: normal; width: max-content; max-width: min(26rem, calc(100% - 7rem)); text-align: center; border-radius: 12px; z-index: 12; }
+.records-loading.busy::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.5em; vertical-align: -0.1em;
+  border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #ffffff; border-radius: 50%; animation: busy-turn 0.8s linear infinite; }
+@keyframes busy-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .records-loading.busy::before { animation-duration: 3s; } }
