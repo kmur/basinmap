@@ -8,7 +8,7 @@ Challenge**.
 - **Production:** https://basinmap.org (public data: https://data.basinmap.org)
 - **Map stories and how-to tours:** https://basinmap.org/stories
 - **Staging:** https://staging.basinmap.org
-- **Source:** https://github.com/kmur/basinmap (code under the MIT licence)
+- **Source:** https://github.com/kmur/basinmap (code under the [MIT licence](LICENSE); exceptions in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
 - **For coding agents and maintainers:** [AGENTS.md](AGENTS.md) holds every rule, decision and detail. This README is
   the overview.
 - **Deploying and running it:** [DEPLOYMENT.md](DEPLOYMENT.md)
@@ -719,6 +719,8 @@ Names: Catalogue of Life 2026-10-16 XR. https://doi.org/10.48580/dgzlf
 
 Each release has its own GBIF download DOI, so cite the release you used.
 
+To cite the software rather than a map, use [CITATION.cff](CITATION.cff) ("Cite this repository" on GitHub).
+
 The **Rivers** layer (2026-12-18) comes from RiverATLAS v1.0 (Linke et al. 2019, above; CC BY 4.0), whose river reaches
 are HydroRIVERS (Lehner & Grill 2013, above) from HydroSHEDS (Lehner, B., Verdin, K., Jarvis, A. (2008). New global
 hydrography derived from spaceborne elevation data. Eos, Transactions 89(10): 93-94; https://www.hydrosheds.org).
@@ -775,7 +777,8 @@ maximum, 1991-2021).
 
 | What | Licence |
 |---|---|
-| basinmap.org code (this repository) | MIT |
+| basinmap.org code (this repository) | MIT ([LICENSE](LICENSE)); exceptions in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
+| WordPress plugin (`integrations/wordpress/basinmap-embed`) | GPL-2.0-or-later |
 | GBIF occurrence records | Each publisher's own licence (CC0, CC BY 4.0 or CC BY-NC 4.0), kept per record in the release information; cite the map's GBIF download DOI |
 | Photos on GBIF records | Each photo's own licence and credit, shown with it (see [Photos and licences](#data-sources-and-rules)) |
 | HydroBASINS v1c and BasinATLAS v1.0 (HydroSHEDS) | CC BY 4.0; cite the papers in [How to cite](#how-to-cite) |
@@ -788,5 +791,5 @@ maximum, 1991-2021).
 | HydroRIVERS / RiverATLAS, HydroLAKES / LakeATLAS (HydroSHEDS) | CC BY 4.0 |
 | USGS modelled stream temperatures | CC0 |
 | Springs: USGS and Water Quality Portal; NOAA 1980 list (PANGAEA); OpenStreetMap | Public domain; CC BY 4.0; ODbL |
-| Freshwater Ecoregions of the World (in BasinATLAS); ecoregion names list (feowR package) | CC BY 4.0 via BasinATLAS; MIT |
+| Freshwater Ecoregions of the World (in BasinATLAS); ecoregion names (feow.org, listed in the feowR package) | CC BY 4.0 via BasinATLAS; © The Nature Conservancy and World Wildlife Fund, non-commercial use with citation and link (feowR itself is CC BY 4.0) |
 | Observations published by basinmap.org to GBIF | CC BY 4.0 or CC0, chosen by each contributor |

@@ -1,0 +1,27 @@
+# What the MIT licence does not cover
+
+The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts of the repository have other terms.
+
+| Part | Terms |
+|---|---|
+| `integrations/wordpress/basinmap-embed/` (the WordPress plugin) | GPL-2.0-or-later, as WordPress asks of plugins; see the [LICENSE](integrations/wordpress/basinmap-embed/LICENSE) there |
+| `src/frontend/feow.ts` (names of freshwater ecoregions) | See below |
+| `src/frontend/samples/nas-lucania-goodei-tx.json` (records for a guide) | Public domain, U.S. Geological Survey, Nonindigenous Aquatic Species database |
+| `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
+
+The maps' data (GBIF records, river basins, rivers, lakes, names, photos) is not in this repository. Each source keeps
+its own licence: see [Licences](README.md#licences) and [How to cite](README.md#how-to-cite).
+
+## Freshwater Ecoregions of the World
+
+The list of 426 ecoregions (ID, name, realm, major habitat type) follows the list in the R package
+[feowR](https://github.com/brunomioto/feowR) by Bruno Mioto (CC BY 4.0), taken from https://www.feow.org. Changes: the
+list is stored as TypeScript, with the habitat types as an index.
+
+> Copyright 2008 by The Nature Conservancy and World Wildlife Fund, Inc. All Rights Reserved.
+
+The source site allows non-commercial, educational or scientific conservation use, with that notice, a citation and a
+link: https://www.feow.org/copyright. Anyone reusing this list should read those terms first.
+
+Cite: Abell, R. et al. (2008). Freshwater Ecoregions of the World: a new map of biogeographic units for freshwater
+biodiversity conservation. BioScience 58(5): 403-414. https://doi.org/10.1641/B580507

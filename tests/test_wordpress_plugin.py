@@ -40,7 +40,7 @@ class PluginFilesTest(unittest.TestCase):
             b = build_wordpress_zip(PLUGIN, Path(tmp) / "b.zip").read_bytes()
             self.assertEqual(a, b)
             names = zipfile.ZipFile(Path(tmp) / "a.zip").namelist()
-            self.assertEqual(names, ["basinmap-embed/basinmap-embed.php", "basinmap-embed/block.js", "basinmap-embed/readme.txt", "basinmap-embed/resize.js"])
+            self.assertEqual(names, ["basinmap-embed/LICENSE", "basinmap-embed/basinmap-embed.php", "basinmap-embed/block.js", "basinmap-embed/readme.txt", "basinmap-embed/resize.js"])
 
 
 @unittest.skipUnless(PHP, "php is not installed here")

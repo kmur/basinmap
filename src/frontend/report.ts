@@ -149,7 +149,7 @@ export const METRICS: MetricDef[] = [
     about: "Share of the sub-basin that is built-up urban area (around 2014)." },
   { id: "env_ecoregion", envKey: "ecoregion", label: "Freshwater ecoregions", term: "FEOW", unit: "", kind: "bands", ramp: [], group: "Land use", classField: true,
     bands: { edges: [0], colors: ECOREGION_COLOURS, labels: ["Each colour is one freshwater ecoregion, named on the map; colours repeat"] },
-    source: "Freshwater Ecoregions of the World (Abell et al. 2008) via BasinATLAS v1.0 · CC BY 4.0",
+    source: "Freshwater Ecoregions of the World (Abell et al. 2008) via BasinATLAS v1.0 · CC BY 4.0; names © 2008 The Nature Conservancy and World Wildlife Fund, feow.org",
     about: "Regions with distinct freshwater fish faunas. A sub-basin takes the ecoregion covering most of it.",
     expression: () => ["case", ["all", ["has", "env_ecoregion"], [">", ["to-number", ["get", "env_ecoregion"], 0], 0]],
       ["to-color", ["at", ["%", ["to-number", ["get", "env_ecoregion"], 0], ECOREGION_COLOURS.length], ["literal", ECOREGION_COLOURS]]], "#e5e7eb"] },

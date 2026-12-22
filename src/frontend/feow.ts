@@ -1,6 +1,7 @@
 // 2026-12-19: names of the Freshwater Ecoregions of the World (Abell et al. 2008; The Nature Conservancy and WWF,
-// feow.org), by FEOW ID as BasinATLAS gives it (fec_cl_smj). 426 ecoregions; list as in the feowR package (MIT),
-// taken from feow.org/ecoregions/list. Generated: do not edit by hand.
+// feow.org), by FEOW ID as BasinATLAS gives it (fec_cl_smj). 426 ecoregions; list as in the feowR package (CC BY 4.0),
+// taken from feow.org/ecoregions/list. Copyright 2008 by The Nature Conservancy and World Wildlife Fund, Inc.: see
+// THIRD_PARTY_NOTICES.md. Generated: do not edit by hand.
 
 export const FEOW_HABITATS: string[] = ["Polar freshwaters", "Temperate coastal rivers", "Temperate floodplain rivers and wetlands", "Temperate upland rivers", "Large lakes", "Xeric freshwaters and endorheic (closed) basins", "Tropical and subtropical coastal rivers", "Tropical and subtropical upland rivers", "Oceanic Islands", "Montane freshwaters", "Tropical and subtropical floodplain rivers and wetland complexes", "large river deltas"];
 

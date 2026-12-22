@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+message: >-
+  To cite the software, use the entry below. To cite a map or its data, use "Cite this map" on
+  https://basinmap.org instead: it names the exact map, its release and its GBIF download DOI.
+title: "basinmap.org: freshwater species mapped by river basin"
+type: software
+authors:
+  - family-names: Murch
+    given-names: Ken
+abstract: >-
+  basinmap.org joins GBIF occurrence records to HydroSHEDS river basins, so that people can explore,
+  compare, export and embed maps of where freshwater species have been recorded, river basin by river
+  basin, and submit their own observations.
+keywords:
+  - GBIF
+  - biodiversity
+  - freshwater
+  - river basins
+  - species occurrence
+  - HydroBASINS
+license: MIT
+url: "https://basinmap.org"
+repository-code: "https://github.com/kmur/basinmap"
+references:
+  - type: article
+    title: "Global river hydrography and network routing: baseline data and new approaches to study the world's large river systems"
+    authors:
+      - family-names: Lehner
+        given-names: Bernhard
+      - family-names: Grill
+        given-names: Günther
+    journal: Hydrological Processes
+    year: 2013
+    volume: 27
+    issue: 15
+    start: 2171
+    end: 2186
+    doi: 10.1002/hyp.9740
+    notes: HydroBASINS, the river basins
+  - type: article
+    title: Global hydro-environmental sub-basin and river reach characteristics at high spatial resolution
+    authors:
+      - family-names: Linke
+        given-names: Simon
+      - family-names: Lehner
+        given-names: Bernhard
+      - family-names: Ouellet Dallaire
+        given-names: Camille
+      - name: others
+    journal: Scientific Data
+    year: 2019
+    volume: 6
+    start: 283
+    doi: 10.1038/s41597-019-0300-6
+    notes: BasinATLAS and RiverATLAS, the climate and landscape of each basin
