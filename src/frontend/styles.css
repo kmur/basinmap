@@ -672,7 +672,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .legend-line { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; font-size: 0.75rem; color: var(--text-muted); margin: 0.2rem 0 0; }
 
 .top-species { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; }
-.top-species li { display: flex; gap: 0.35rem; align-items: baseline; padding: 0.12rem 0; }
+.top-species li { display: flex; flex-wrap: wrap; gap: 0.1rem 0.35rem; align-items: baseline; padding: 0.12rem 0; }
 .top-species .muted { margin-left: auto; }
 
 .report-drawer { width: min(560px, 100vw); z-index: 45; }

@@ -15,13 +15,24 @@ export function mapsButtonText(count: number): string {
   return `Choose from ${count} maps`;
 }
 
-/** A basin's name for people. Most basins have only a code for a name ("HydroBASINS 782913 · Gabon"): the card then
- *  says "River basin · Gabon" and gives the codes at its end. */
-export function basinHeading(name: unknown): string {
+/** A basin's name for people. Most basins have only a code for a name ("HydroBASINS 742679"): the card then says
+ *  "River basin", with the countries its records come from once they are known, and gives the codes at its end. */
+export function basinHeading(name: unknown, places: string[] = []): string {
   const n = String(name ?? "").trim();
-  const m = /^HydroBASINS\s+\S+\s*(?:·\s*(.+))?$/.exec(n);
-  if (m) return m[1] ? `River basin · ${m[1]}` : "River basin";
-  return n || "River basin";
+  if (n && !/^HydroBASINS\s+\S+$/.test(n)) return n;
+  if (!places.length) return "River basin";
+  return `River basin · ${places.length > 3 ? `${places.slice(0, 2).join(", ")} and ${places.length - 2} more` : places.join(", ")}`;
+}
+
+/** The countries a basin's records come from, most records first. A country with under 5% of them is left out: that
+ *  is usually a wrong country code or a point just over a border, not part of the basin. */
+export function recordCountries(counts: any): string[] {
+  const rows = Object.entries(counts && typeof counts === "object" ? counts : {})
+    .map(([code, n]) => [code, Number(n) || 0] as [string, number])
+    .filter(([code, n]) => /^[A-Z]{2}$/.test(code) && code !== "ZZ" && n > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const all = rows.reduce((sum, [, n]) => sum + n, 0);
+  return rows.filter(([, n]) => n >= all * 0.05).map(([code]) => code);
 }
 
 /** What size of basin this is, in words. */

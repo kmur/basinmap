@@ -180,7 +180,7 @@ import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.j
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { WELCOME_TEXT, basinHeading, basinSize, hoverHint, mapsButtonText, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { WELCOME_TEXT, basinHeading, basinSize, hoverHint, mapsButtonText, recordCountries, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import { metricFullName,
@@ -614,7 +614,8 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   if (embedMode) postToHost(basinMessage(props, levelKey));
   // 2026-12-15: with a species or group card open above it, the basin's details start below the fold: bring them
   // into view, or a click on the map seems to do nothing
-  if (!embedMode && !getEl("species-key-card")?.classList.contains("hidden")) {
+  // (2026-12-22: in embeds too)
+  if (!getEl("species-key-card")?.classList.contains("hidden")) {
     setTimeout(() => { const card = getEl("basin-inspector"); if (card) scrollWithin(card); }, 80);
   }
   const lvl = state.levels.find((l) => l.key === levelKey);
@@ -632,7 +633,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   }
   container.innerHTML = `
     <div style="margin-bottom: 0.6rem;">
-      <strong style="font-size: 1rem;">${escapeHtml(basinHeading(props.basin_name))}</strong>
+      <strong id="basin-heading" style="font-size: 1rem;">${escapeHtml(basinHeading(props.basin_name))}</strong>
       <div class="muted-note">${escapeHtml(isStandIn(props) ? "Small island" : basinSize(lvl?.level))}</div>
       ${ecoregionLineHtml((props as any).env_ecoregion)}
       <div id="huc8-card" class="muted-note huc8-box"></div>
@@ -2561,6 +2562,8 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "", scope: "all" };
     syncBasinHighlight();
+    const heading = getEl("basin-heading"); // 2026-12-22: the countries come with the basin's file, not the map tile
+    if (heading) heading.textContent = basinHeading(props.basin_name, recordCountries(shard.countries).map((c) => countryName(c, navigator.language || "en")));
     const top = (shard.species || []).slice(0, 8)
       .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} ${watchBadgeHtml(sp.taxonKey, watchListKeys(speciesMapsDoc), escapeHtml)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} ${farBadgeHtml(sp, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
       .join("");
