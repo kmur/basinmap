@@ -153,3 +153,8 @@ test("points= takes an https file and its label, and stays in the address", () =
   }
   assert.equal(parseView("?pointsLabel=Only").pointsLabel, undefined);
 });
+
+test("fading the other dots travels in the address", () => {
+  assert.equal(parseView("?m=threatened_count&fd=1").fadeOthers, true);
+  assert.equal(parseView("?m=threatened_count&fd=yes").fadeOthers, undefined);
+});

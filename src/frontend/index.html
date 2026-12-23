@@ -180,7 +180,9 @@
                 </select>
               </div>
             </div>
-            <h3 class="layer-subhead">Relief</h3>
+            <!-- 2026-12-22: folded; the summary says what is on inside (renderFolds) -->
+            <details class="layer-fold" id="fold-terrain">
+            <summary>Terrain and background <span class="muted fold-on"></span></summary>
             <div class="relief-row">
             <label class="layer-toggle">
               <input id="toggle-hillshade" type="checkbox" />
@@ -207,11 +209,6 @@
             </div>
             <div class="quick-shade hidden" id="shade-relief"></div>
             <small class="muted-note relief-credit">Hillshade, elevation and 3D: Terrain Tiles on AWS (USGS, SRTM, GMTED2010 and others), open data.</small>
-            <details id="overlay-row" class="overlay-row hidden">
-              <summary class="overlay-label">Also show records from other maps</summary>
-              <ul id="overlay-list" class="overlay-list"></ul>
-              <small class="muted-note" id="overlay-note"></small>
-            </details>
             <div class="form-row">
               <label for="select-basemap">Background map</label>
               <select id="select-basemap"></select>
@@ -229,6 +226,9 @@
               </div>
               <small class="muted-note">NASA Terra MODIS true colour, about 250 m pixels, one day's pass: regional flooding, burn scars and dry-season browning, not individual pools. Clouds and gaps are part of the picture. Published a few days after capture.</small>
             </div>
+            </details>
+            <details class="layer-fold" id="fold-layers">
+            <summary>Rivers, lakes and basin outlines <span class="muted fold-on"></span></summary>
             <label class="layer-toggle">
               <input id="toggle-basins" type="checkbox" checked />
               <span>
@@ -276,6 +276,12 @@
               <select id="select-basin-level"></select>
               <small class="muted-note" id="basin-level-note" aria-live="polite"></small>
             </div>
+            </details>
+            <details id="overlay-row" class="overlay-row hidden">
+              <summary class="overlay-label">Also show records from other maps</summary>
+              <ul id="overlay-list" class="overlay-list"></ul>
+              <small class="muted-note" id="overlay-note"></small>
+            </details>
             <label class="layer-toggle">
               <input id="toggle-occurrences" type="checkbox" checked />
               <span>
@@ -335,7 +341,8 @@
           </section>
 
           <section class="panel-card hidden" id="country-card">
-            <h2>Browse by country</h2>
+            <details class="card-fold" id="fold-country">
+            <summary><h2>Browse by country</h2></summary>
             <div class="form-row">
               <label for="select-continent">Continent</label>
               <select id="select-continent"><option value="">All continents</option></select>
@@ -358,12 +365,15 @@
             </div>
             <ul id="country-list" class="country-list" aria-label="Countries"></ul>
             <small class="muted-note" id="country-note"></small>
+            </details>
           </section>
 
           <section class="panel-card hidden" id="alerts-card">
-            <h2>New records</h2>
+            <details class="card-fold" id="fold-alerts">
+            <summary><h2>New records</h2></summary>
             <p class="muted-note" id="alerts-summary"></p>
             <div id="alerts-body"></div>
+            </details>
           </section>
 
           <section class="panel-card" id="provenance-card">

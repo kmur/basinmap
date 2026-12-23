@@ -155,7 +155,7 @@ import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, 
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
-import { statusOf, ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
+import { statusOf, ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, INTRODUCED_VALUES, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
 import {
   BASIS_OPTIONS,
   ESTABLISHMENT_OPTIONS,
@@ -1064,6 +1064,49 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
   });
 }
 
+// --- 2026-12-22: the left panel's folds -----------------------------------------------------------------------------
+
+const FOLDS_KEY = "bm.folds";
+const FOLD_LAYERS: Record<string, [string, string][]> = {
+  "fold-terrain": [["toggle-hillshade", "hillshade"], ["toggle-terrain3d", "3D"], ["toggle-elevation", "elevation colours"]],
+  "fold-layers": [["toggle-huc8", "US watersheds"], ["toggle-rivers", "rivers"], ["toggle-lakes", "lakes"], ["toggle-springs", "springs"]],
+};
+
+/** Open every fold around an element, for a tour or a button that points into one. */
+function openFolds(el: Element | null): void {
+  for (let d = el ? el.closest("details") : null; d; d = d.parentElement ? d.parentElement.closest("details") : null) d.open = true;
+}
+
+/** What is on inside each fold, beside its title. */
+function renderFolds(): void {
+  for (const id of Object.keys(FOLD_LAYERS)) {
+    const note = getEl(id)?.querySelector(".fold-on");
+    if (!note) continue;
+    const on = FOLD_LAYERS[id].filter(([box]) => (getEl(box) as any)?.checked).map(([, name]) => name);
+    if (id === "fold-terrain" && state.basemap !== BASEMAPS[0].id) {
+      const sel: any = getEl("select-basemap");
+      on.push(sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.replace(/\s*\(.*$/, "").toLowerCase() : "another background");
+    }
+    if (id === "fold-layers" && !state.showBasins) on.unshift("basins off");
+    const text = on.length ? `· ${on.join(", ")}` : "";
+    if (note.textContent !== text) note.textContent = text;
+  }
+}
+
+/** Folds stay as this visitor left them. */
+function bindFolds(): void {
+  let saved: any = {};
+  try { saved = JSON.parse(window.localStorage.getItem(FOLDS_KEY) || "{}") || {}; } catch (_err) { saved = {}; }
+  document.querySelectorAll<HTMLDetailsElement>(".layer-fold, .card-fold").forEach((d) => {
+    if (saved[d.id] === true) d.open = true;
+    d.querySelector("summary")?.addEventListener("click", () => setTimeout(() => { // the visitor's click, not a tour's
+      saved[d.id] = d.open;
+      try { window.localStorage.setItem(FOLDS_KEY, JSON.stringify(saved)); } catch (_err) { /* private mode */ }
+    }, 0));
+  });
+  document.querySelector(".sidebar")?.addEventListener("change", () => setTimeout(renderFolds, 0));
+}
+
 /** Wait ``ms`` of tour time: still while paused, cut short by Next or by the tour ending. */
 async function tourWait(ms: number, alive: () => boolean): Promise<void> {
   const skips = demoSkips;
@@ -1091,6 +1134,7 @@ async function runTourUi(actions: UiAction[], alive: () => boolean): Promise<str
       revealPanel("left");
       await tourWait(450, alive);
     }
+    openFolds(node);
     node.scrollIntoView({ block: "nearest", behavior: "smooth" });
     node.classList.add("demo-press");
     await tourWait(700, alive);
@@ -1209,6 +1253,7 @@ function addTourButton(bar: Element): void {
 /** Scroll the details panel to a card the demo just filled (it may sit below the group's card). */
 function demoReveal(id: string): void {
   const el = getEl(id);
+  openFolds(el);
   const card = el ? (el.closest(".panel-card, .card, section") as HTMLElement | null) || el : null;
   if (card) scrollWithin(card);
 }
@@ -3841,6 +3886,7 @@ async function resetMap(): Promise<void> {
   if (!to || resetting) return;
   resetting = true;
   renderFilterChips(); // the button goes at once
+  fadeOthers = false;
   try {
     stopPlayback();
     if (state.spread.on && !to.spread) setSpread(false);
@@ -3967,6 +4013,7 @@ function bindPlaceBar(): void {
       (getEl("taxon-search") as any)?.focus();
     } else if (act === "overlay" || act?.startsWith("overlay:")) {
       if (!embedMode) revealPanel("left");
+      openFolds(getEl("overlay-row"));
       getEl("overlay-row")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } else if (act) openFiltersCard();
   });
@@ -5204,6 +5251,7 @@ function renderChoroplethLegend(): void {
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
     <div class="legend-sub">${(metric as any).term ? `${escapeHtml((metric as any).term.charAt(0).toUpperCase() + (metric as any).term.slice(1))}; ` : ""}${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? `darker means more ${escapeHtml(metric.unit)} (log scale), ` : ""}basins in view</div>
+    ${fadeSwitchHtml()}
     ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
     ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
 }
@@ -5959,7 +6007,8 @@ function exportInfo(title: string): ExportInfo | null {
   return {
     title, dataset: state.dataset ? state.dataset.title : "", release: manifest.current_version, doi: manifest.provenance?.gbif_doi || "",
     background, layers, metric: metricText, bounds, credits, link: exportLink(),
-    selection: [state.selection ? state.selection.label : "", placeFilterText()].filter(Boolean).join("; "),
+    selection: [state.selection ? state.selection.label : "", placeFilterText(),
+      fadeKind() === "threatened" ? "species that are not threatened faded" : fadeKind() ? "records not stated as introduced faded" : ""].filter(Boolean).join("; "),
   };
 }
 
@@ -6105,9 +6154,14 @@ function applyOpacity(): void {
   // 2026-12-12: "other places faded": records outside the chosen places at a fifth of their opacity.
   const fadeExpr = state.placeFilter && state.placeFilter.mode === "fade" ? placeExpression(state.placeFilter.codes) : null;
   const f = (v: number): any => (fadeExpr ? ["case", fadeExpr, v, v * 0.2] : v);
+  // 2026-12-22: "Fade species that are not threatened": the threatened ones (or records stated as introduced) stay, on top
+  const focus = fadeExpression();
+  const g = (v: number): any => (focus ? ["case", fadeExpr ? ["all", fadeExpr, focus] : focus, v, v * 0.15] : f(v));
+  const onTop = (id: string, on: boolean) => { if (map.getLayer(id)) map.setLayoutProperty(id, "circle-sort-key", on && focus ? ["case", focus, 1, 0] : undefined); };
   for (const id of ids.occurrences) {
-    set(id, "circle-opacity", f(o.records));
-    set(id, "circle-stroke-opacity", f(o.records));
+    set(id, "circle-opacity", g(o.records));
+    set(id, "circle-stroke-opacity", g(o.records));
+    onTop(id, true);
   }
   for (const id of ids.bins) {
     set(id, "circle-opacity", f(0.4 * o.records));
@@ -6119,10 +6173,12 @@ function applyOpacity(): void {
     set(id, "circle-stroke-opacity", f(0.8 * o.records));
   }
   for (const id of ids.speciesBins) {
-    set(id, "circle-opacity", f((keyedNow ? 0.85 : 0.6) * o.records));
-    set(id, "circle-stroke-opacity", f((keyedNow ? 1 : 0.9) * o.records));
+    const h = fadeKind() === "threatened" ? g : f; // overview dots do not say what is introduced
+    set(id, "circle-opacity", h((keyedNow || focus ? 0.85 : 0.6) * o.records));
+    set(id, "circle-stroke-opacity", h((keyedNow ? 1 : 0.9) * o.records));
+    onTop(id, fadeKind() === "threatened");
   }
-  for (const id of ids.letters) set(id, "text-opacity", f(o.records));
+  for (const id of ids.letters) set(id, "text-opacity", g(o.records));
   for (const ov of state.overlays.values()) {
     const fo = (v: number): any => (fadeExpr && ov.placeReady ? ["case", fadeExpr, v, v * 0.2] : v);
     for (const id of ov.layers) {
@@ -6505,6 +6561,7 @@ function collectView(withReport: boolean): ViewState {
     risk: state.trace.kind === "risk" ? state.trace.basis : undefined,
     dots: dots.mode && dots.mode !== dots.def ? dots.mode : undefined,
     dotsOnly: dotsGrouping() && dots.only ? dots.only : undefined,
+    fadeOthers: fadeKind() ? true : undefined,
     place: state.placeFilter ? state.placeFilter.codes : undefined,
     overlays: state.overlaySel.length ? [...state.overlaySel] : undefined,
     placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
@@ -7655,6 +7712,7 @@ function scheduleUrlSync(): void {
   if (resetTo && !chipFrame) chipFrame = requestAnimationFrame(() => { chipFrame = 0; renderFilterChips(); });
   if (urlTimer) clearTimeout(urlTimer);
   urlTimer = setTimeout(() => {
+    renderFolds();
     try {
       const drawerOpen = !getEl("report-drawer")?.classList.contains("hidden");
       window.history.replaceState(null, "", viewLink(drawerOpen, embedMode, true));
@@ -7675,6 +7733,7 @@ function applyViewEarly(v: ViewState): void {
     dots.chosen = true;
   }
   if (v.dotsOnly) dots.only = v.dotsOnly;
+  fadeOthers = Boolean(v.fadeOthers);
   if (v.background && (v.background === "none" || v.background === "gibs" || BASEMAPS.some((b) => b.id === v.background))) {
     state.basemap = v.background;
     const sel = getEl("select-basemap");
@@ -9637,7 +9696,7 @@ function syncMapFiltersAndLayers(): void {
     for (const layerId of groupBinIds) {
       if (!map.getLayer(layerId)) continue;
       // the overview dots per family and genus cannot show species: species mode uses the per-species ones
-      const byLabel = grouping && dots.mode !== "species";
+      const byLabel = grouping && dots.mode !== "species" && !fadeNeedsSpeciesDots();
       map.setLayoutProperty(layerId, "visibility", byLabel && state.showOccurrences && !recordFiltering ? "visible" : "none");
       if (byLabel) {
         const lc = labelColourExpression(dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view, dots.mode);
@@ -9675,7 +9734,7 @@ function syncMapFiltersAndLayers(): void {
       if (map.getLayer(layerId)) {
         // Per-species overview dots summarise all records, so they step aside while record filters are on.
         // Overview colours by family/genus come from group_bins; per-species dots are for searches.
-        const speciesMode = grouping && dots.mode === "species"; // 2026-12-13
+        const speciesMode = (grouping && dots.mode === "species") || fadeNeedsSpeciesDots(); // 2026-12-13
         map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
         map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : onlyFilter));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
@@ -9688,7 +9747,7 @@ function syncMapFiltersAndLayers(): void {
     // Aggregated bins carry counts only; hide them while a species/taxon filter is active.
     for (const layerId of state.mapLayerIds.bins) {
       if (map.getLayer(layerId)) {
-        const covered = grouping && (dots.mode === "species" ? state.mapLayerIds.speciesBins.length > 0 : hasGroupBins);
+        const covered = fadeNeedsSpeciesDots() || (grouping && (dots.mode === "species" ? state.mapLayerIds.speciesBins.length > 0 : hasGroupBins));
         map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering || covered ? "none" : occVis);
         map.setFilter(layerId, placeExpr);
       }
@@ -9847,6 +9906,48 @@ const dots = {
   dirty: false,
   retries: 0,
 };
+
+let fadeOthers = false; // the switch under a threatened or introduced colouring
+
+/** Which dots the shown colouring is about, when it is about some of them. */
+function fadeSubject(): "threatened" | "introduced" | "" {
+  const id = state.selectedMetric;
+  if (id === "threatened_count") return state.useSpeciesKey ? "threatened" : "";
+  return id === "introduced_count" || id === "introduced_species" ? "introduced" : "";
+}
+
+function fadeKind(): "threatened" | "introduced" | "" {
+  return fadeOthers && state.showBasins ? fadeSubject() : ""; // without the basins there is no legend, so no switch
+}
+
+let threatenedKeys: { rows: any; expr: any[] } | null = null;
+
+/** The dots that keep their full strength while the others fade, or null. */
+function fadeExpression(): any[] | null {
+  const kind = fadeKind();
+  if (kind === "introduced") return ["in", ["to-string", ["get", "establishmentMeans"]], ["literal", INTRODUCED_VALUES]];
+  if (kind !== "threatened") return null;
+  if (!threatenedKeys || threatenedKeys.rows !== state.speciesRows) {
+    const keys = state.speciesRows.filter((r: any) => r.threatened).map((r: any) => String(r.key));
+    threatenedKeys = { rows: state.speciesRows, expr: ["in", ["to-string", ["get", "speciesKey"]], ["literal", keys]] };
+  }
+  return threatenedKeys.expr;
+}
+
+/** Overview dots per family carry no species: the per-species ones stand in while the others fade. */
+function fadeNeedsSpeciesDots(): boolean {
+  return fadeKind() === "threatened" && state.keyEntries.length === 0 && state.mapLayerIds.speciesBins.length > 0;
+}
+
+/** The legend's switch, and what it can do at this zoom. */
+function fadeSwitchHtml(): string {
+  const kind = fadeSubject();
+  if (!kind || !state.showOccurrences) return "";
+  const from = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
+  const wait = kind === "introduced" && fadeOthers && state.mapInstance && state.mapInstance.getZoom() < from;
+  return `<label class="legend-fade"><input type="checkbox" data-fade-others${fadeOthers ? " checked" : ""} /> ${kind === "threatened" ? "Fade species that are not threatened" : "Fade records not stated as introduced"}</label>
+    ${wait ? `<div class="legend-sub">Shows from zoom ${from}: zoom in to single records.</div>` : ""}`;
+}
 
 function dotsGrouping(): boolean {
   return (dots.mode === "family" || dots.mode === "genus" || dots.mode === "species") && state.useSpeciesKey && dots.groups.length > 0
@@ -10930,6 +11031,15 @@ function renderMapKey(): void {
   box.innerHTML = `<div class="mk-head"><span>${escapeHtml(m.title)}</span>
       <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!folded}" title="${folded ? "Show the key" : "Fold the key away"}">${folded ? "+" : "–"}</button></div>
     ${folded ? "" : `${keyEmptyHtml(m.empty)}<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}${pts}`}`;
+}
+
+function bindFadeSwitch(): void {
+  getEl("hud-legend")?.addEventListener("change", (e: any) => {
+    if (!e.target || !e.target.matches || !e.target.matches("[data-fade-others]")) return;
+    fadeOthers = Boolean(e.target.checked);
+    syncMapFiltersAndLayers();
+    (document.querySelector("#hud-legend [data-fade-others]") as any)?.focus(); // the legend was drawn again
+  });
 }
 
 function bindMapKey(): void {
@@ -12369,7 +12479,8 @@ function markTourSeen(): void {
 function tourTargetVisible(selector: string): boolean {
   const el: any = document.querySelector(selector);
   if (!el || el.closest(".hidden")) return false;
-  return el.getClientRects().length > 0;
+  const fold = el.closest("details:not([open])"); // the step opens it
+  return (fold || el).getClientRects().length > 0;
 }
 
 /** 2026-12-22: the welcome note is done with: closed, or the visitor has started using the map. */
@@ -12478,6 +12589,7 @@ function showTourStep(i: number): void {
     else endTour(true);
   }));
   const el: any = document.querySelector(step.target);
+  openFolds(el);
   // On a phone the popover is a sheet at the bottom: bring the target to the middle so it stays visible.
   if (el && el.scrollIntoView) el.scrollIntoView({ block: window.innerWidth < 560 ? "center" : "nearest", inline: "nearest" });
   placeTour();
@@ -12644,6 +12756,8 @@ async function bootstrap(): Promise<void> {
   if (!embedMode) setupPanels(onPanelLayout,
     framedTour ? { hideLeft: true, onePanel: true, remember: false } : {});
   if (framedTour) revealEmbedWhenDrawn();
+  bindFolds();
+  bindFadeSwitch();
   bindControls();
   bindStage10Controls();
   bindClimateControls();

@@ -2022,3 +2022,16 @@ body.printing-report .report-jump { display: none !important; }
 body.sheet .inspector.record-first:not([data-sheet="closed"]) { display: flex !important; gap: 0.6rem; }
 body.sheet .inspector.record-first > * { flex-shrink: 0; }
 body.sheet .inspector.record-first > .sheet-head { order: -2; }
+
+/* 2026-12-22: folded parts of the left panel; a closed one says what is on inside */
+.layer-fold { margin-top: 0.6rem; border-top: 1px solid #e5edf3; padding-top: 0.5rem; }
+.layer-fold > summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+.layer-fold > summary .fold-on { font-weight: 400; font-size: 0.75rem; }
+.layer-fold[open] > summary { margin-bottom: 0.45rem; }
+.card-fold > summary { cursor: pointer; }
+.card-fold > summary h2 { display: inline; margin: 0; }
+.card-fold[open] > summary { margin-bottom: 0.6rem; }
+/* the switch under a threatened or introduced colouring */
+.legend-fade { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.4rem; font-size: 0.8rem; cursor: pointer; }
+.layer-fold[open] { padding-bottom: 0.3rem; }
+.layer-fold + .layer-toggle, .overlay-row + .layer-toggle, .layer-fold + .overlay-row { margin-top: 0.6rem; border-top: 1px solid #e5edf3; padding-top: 0.6rem; }
