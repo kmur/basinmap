@@ -2690,7 +2690,10 @@ function renderCardSpecies(): void {
   if (el) el.innerHTML = cardSpeciesHtml();
 }
 
+let cardTicket = 0; // 2026-12-23: which basin was opened last: a slower answer for an earlier one must not fill its card
+
 async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: string): Promise<void> {
+  const ticket = ++cardTicket;
   cardMonthly = null;
   const level = levelKey || (state.levels.find((l) => l.primary)?.key ?? "06");
   renderBasinScalars(props, level);
@@ -2709,6 +2712,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
 
   try {
     const doc = await fetchJsonWithTimeout(shardUrl, 8000);
+    if (ticket !== cardTicket) return;
     const shard: any = shardEntry(doc, props.hybas_id);
     if (!shard) throw new Error("this basin is not in its shard file");
     state.report = { kind: "basin", props, level, shard, url: shardUrl, sort: "count", query: "", iucn: "", scope: "all" };
@@ -2756,7 +2760,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     });
     getEl("btn-unpin-note")?.addEventListener("click", () => togglePin(true));
     wireTraceButtons(level, String(props.hybas_id), String(shard.hydrobasins?.main_bas || ""));
-    void basinVsSpeciesHtml(props).then((html) => { const el = getEl("basin-vs-species"); if (el) el.innerHTML = html; });
+    void basinVsSpeciesHtml(props).then((html) => { const el = getEl("basin-vs-species"); if (el && ticket === cardTicket) el.innerHTML = html; });
     fillElsewhere("basin-elsewhere", props, level, false); // 2026-12-12: the same basin in the other maps
     void fillUpstream(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""));
     if (!isStandIn(props)) void fillHuc("huc8-card", String(props.hybas_id), level, shard.bbox);
@@ -2764,6 +2768,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     void fillRiverRecords(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""), samplingEffort(shard, props.occurrence_count).records);
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
   } catch (err: any) {
+    if (ticket !== cardTicket) return;
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
   }
 }
@@ -3880,7 +3885,7 @@ function currentFilterChips(): FilterChip[] {
 
 // --- 2026-12-22: "Reset": back to how the map looked before the visitor's first action (full site only) ---------------
 
-let resetTo: { look: ViewSnapshot; chips: Set<string>; trace: string; spread: boolean } | null = null;
+let resetTo: { look: ViewSnapshot; chips: Set<string>; trace: string; spread: boolean; fade: boolean } | null = null;
 let resetting = false;
 
 const traceId = () => (state.trace && state.trace.kind ? `${state.trace.kind}:${state.trace.level}:${state.trace.id}` : "");
@@ -3892,7 +3897,7 @@ function watchFirstAction(): void {
     if (!state.viewReady || resetTo) return;
     const look = captureSnapshot();
     if (!look) return;
-    resetTo = { look, chips: new Set(allFilterChips().map(chipKey)), trace: traceId(), spread: Boolean(state.spread.on) };
+    resetTo = { look, chips: new Set(allFilterChips().map(chipKey)), trace: traceId(), spread: Boolean(state.spread.on), fade: Boolean(fadeKind()) };
     for (const type of ["pointerdown", "keydown"]) document.removeEventListener(type, note, true);
   };
   for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, note, true);
@@ -3902,6 +3907,7 @@ function resetWanted(): boolean {
   if (!resetTo || resetting) return false;
   const now = captureSnapshot();
   return Boolean(now && lookChanged(resetTo.look, now)) || (traceId() !== "" && traceId() !== resetTo.trace) || (Boolean(state.spread.on) && !resetTo.spread)
+    || Boolean(fadeKind()) !== resetTo.fade
     || allFilterChips().some((c) => c.removable && !resetTo!.chips.has(chipKey(c)));
 }
 
@@ -3910,7 +3916,7 @@ async function resetMap(): Promise<void> {
   if (!to || resetting) return;
   resetting = true;
   renderFilterChips(); // the button goes at once
-  fadeOthers = false;
+  fadeOthers = to.fade;
   try {
     stopPlayback();
     if (state.spread.on && !to.spread) setSpread(false);
@@ -3918,6 +3924,7 @@ async function resetMap(): Promise<void> {
     for (const c of allFilterChips()) if (c.removable && !to.chips.has(chipKey(c))) removeFilterChip(c.id);
     const { camera: _camera, dataset: _dataset, ...look } = to.look; // the place stays as it is
     await restoreSnapshot(look as ViewSnapshot);
+    syncMapFiltersAndLayers(); // 2026-12-23: the fade too, when nothing else had changed
   } finally {
     resetting = false;
     renderFilterChips();
