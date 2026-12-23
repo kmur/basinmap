@@ -48,6 +48,7 @@ export interface ViewState {
   tourText?: string; // 2026-12-14: tt=: what the tour says there
   dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
   dotsOnly?: string; // only this family or genus
+  hideLivebearers?: boolean; // 2026-12-22: the killifish map without livebearers
   fadeOthers?: boolean; // 2026-12-22: with a threatened or introduced colouring, the other dots faded
   place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
   placeMode?: string; // "fade": other places' records faded instead of hidden (pm=fade)
@@ -119,6 +120,7 @@ export function encodeView(v: ViewState): string {
   add("dc", v.dots);
   add("dg", v.dotsOnly);
   add("fd", v.fadeOthers ? "1" : undefined);
+  add("hl", v.hideLivebearers ? "1" : undefined);
   if (v.place && v.place.length) {
     add("pl", v.place.join(","));
     if (v.placeMode === "fade") add("pm", "fade");
@@ -268,6 +270,7 @@ export function parseView(search: string, today: string): ViewState {
   const dg = (p.get("dg") || "").trim();
   if (dg && dg.length <= 80 && /^[A-Za-z][A-Za-z .-]*$/.test(dg)) v.dotsOnly = dg;
   if (p.get("fd") === "1") v.fadeOthers = true;
+  if (p.get("hl") === "1") v.hideLivebearers = true;
   const pl = parseCountryCodes(p.get("pl") || "");
   if (pl.length) {
     v.place = pl;

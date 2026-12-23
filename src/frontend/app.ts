@@ -111,6 +111,7 @@ import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidenc
 import { revealPanel, setupPanels } from "./panels.js";
 import { sparkbarHtml, sparkSeriesFor } from "./sparkbar.js";
 import { jumpLinks, reportIdentity } from "./jumplinks.js";
+import { isLivebearer, keepGroupBins, keepNames, keepRecords, livebearersOf, type Livebearers } from "./livebearers.js";
 import { buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationBibtex, citationRis, citationText } from "./citation.js";
@@ -2594,7 +2595,8 @@ function renderViewSpecies(body: any, title: any, r: any): void {
   const rowOf = (k: string) => state.rowByKey.get(String(k)) || null;
   const lvlText = levelLabel(Number(r.level)).toLowerCase();
   const q = String(r.query || "").trim().toLowerCase();
-  let list = r.list.filter((s: any) => { const row = rowOf(s.key); return !q || String(row?.name || "").toLowerCase().includes(q) || String(row?.family || "").toLowerCase().includes(q); });
+  const noLive = livebearersHidden();
+  let list = r.list.filter((s: any) => { const row = rowOf(s.key); return !(noLive && isLivebearer(row)) && (!q || String(row?.name || "").toLowerCase().includes(q) || String(row?.family || "").toLowerCase().includes(q)); });
   if (r.sort === "name") list = [...list].sort((a: any, b: any) => String(rowOf(a.key)?.name || a.key).localeCompare(String(rowOf(b.key)?.name || b.key)));
   else if (r.sort === "basins") list = [...list].sort((a: any, b: any) => b.basins - a.basins || b.records - a.records);
   const shown = list.slice(0, 500);
@@ -2666,6 +2668,28 @@ function refreshBasinSpark(): void {
   if (el) el.innerHTML = basinSparkHtml();
 }
 
+let cardSpecies: any[] = [];
+let cardShard: any = null;
+let cardLevel = "";
+
+/** The card's species list; without livebearers while they are hidden on the map. */
+function cardSpeciesHtml(): string {
+  const gone = livebearersHidden() ? new Set(livebearerSet().keys) : null;
+  const list = gone ? cardSpecies.filter((sp: any) => !gone.has(String(sp.taxonKey))) : cardSpecies;
+  const top = list.slice(0, 8)
+    .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} ${watchBadgeHtml(sp.taxonKey, watchListKeys(speciesMapsDoc), escapeHtml)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, cardShard?.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, cardLevel)} ${farBadgeHtml(sp, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
+    .join("");
+  const more = list.length > 8 ? `<p class="muted-note">…and ${list.length - 8} more in the report.</p>` : "";
+  const none = gone && cardSpecies.length ? "No species here other than livebearers." : "No species-level records in this basin.";
+  return `${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">${none}</p>`}
+    ${livebearerNote("The basin's totals and its report still count them.")}`;
+}
+
+function renderCardSpecies(): void {
+  const el = getEl("card-species");
+  if (el) el.innerHTML = cardSpeciesHtml();
+}
+
 async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: string): Promise<void> {
   cardMonthly = null;
   const level = levelKey || (state.levels.find((l) => l.primary)?.key ?? "06");
@@ -2691,10 +2715,9 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     syncBasinHighlight();
     const heading = getEl("basin-heading"); // 2026-12-22: the countries come with the basin's file, not the map tile
     if (heading) heading.textContent = basinHeading(props.basin_name, recordCountries(shard.countries).map((c) => countryName(c, navigator.language || "en")));
-    const top = (shard.species || []).slice(0, 8)
-      .map((sp: any) => `<li>${speciesNameLink(sp.taxonKey, sp.scientificName)} ${watchBadgeHtml(sp.taxonKey, watchListKeys(speciesMapsDoc), escapeHtml)} <span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span> ${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, level)} ${farBadgeHtml(sp, escapeHtml)} <span class="muted">${escapeHtml(sp.count)}</span></li>`)
-      .join("");
-    const more = (shard.species || []).length > 8 ? `<p class="muted-note">…and ${(shard.species || []).length - 8} more in the report.</p>` : "";
+    cardSpecies = shard.species || [];
+    cardShard = shard;
+    cardLevel = level;
     const introList = introducedSpecies(shard.species || []);
     const intro = introList.length
       ? `<h3 style="margin-top:0.75rem;">Stated as introduced here</h3>
@@ -2715,7 +2738,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
         ${pinnedNoteHtml(String(props.hybas_id))}
         ${elsewhereFirst ? elsewhere : ""}
         <h3 style="margin-top:0.75rem;">Most recorded species</h3>
-        ${top ? `<ul class="top-species">${top}</ul>${more}` : `<p class="muted-note">No species-level records in this basin.</p>`}
+        <div id="card-species">${cardSpeciesHtml()}</div>
         ${onlyHereSummary(shard.species || [], level)}
         ${intro}
         ${Number(props.occurrence_count) ? effortHtml(shard, props.occurrence_count) : "" /* the summary says it */}
@@ -3841,6 +3864,7 @@ function allFilterChips(): FilterChip[] {
     place: pf ? { names: placeFilterPlaces(), mode: pf.mode === "fade" ? "fade" : "only" } : null,
     years: { min: state.minYear, max: state.maxYear, defaultMin: releaseYears[0], defaultMax: releaseYears[1] },
     records: state.recordFilters,
+    livebearers: livebearersHidden(),
     focus: focusChipInfo(),
     reference: !embedMode && state.pinned ? { name: state.pinned.name || `Basin ${state.pinned.id}` } : null,
     overlays: state.overlaySel.map((id) => state.overlays.get(id)).filter(Boolean).map((o: any) => ({ id: o.id, title: o.title, colour: o.colour })),
@@ -3973,7 +3997,8 @@ function removeFilterChip(id: string): void {
     state.recordFilters = withoutRecordFilter(state.recordFilters, id.slice(7));
     renderRecordFilters();
     syncMapFiltersAndLayers();
-  } else if (id === "focus") setLegendFocus(null);
+  } else if (id === "livebearers") setLivebearersHidden(false);
+  else if (id === "focus") setLegendFocus(null);
   else if (id === "reference") togglePin(true);
   else if (id.startsWith("overlay:")) void setOverlay(id.slice(8), false);
   scheduleUrlSync();
@@ -5251,6 +5276,7 @@ function renderChoroplethLegend(): void {
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
     <div class="legend-sub">${(metric as any).term ? `${escapeHtml((metric as any).term.charAt(0).toUpperCase() + (metric as any).term.slice(1))}; ` : ""}${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? `darker means more ${escapeHtml(metric.unit)} (log scale), ` : ""}basins in view</div>
+    ${metric.kind === "count" && livebearersHidden() ? `<div class="legend-sub">Basin colours still count livebearers.</div>` : ""}
     ${fadeSwitchHtml()}
     ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
     ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
@@ -6007,7 +6033,7 @@ function exportInfo(title: string): ExportInfo | null {
   return {
     title, dataset: state.dataset ? state.dataset.title : "", release: manifest.current_version, doi: manifest.provenance?.gbif_doi || "",
     background, layers, metric: metricText, bounds, credits, link: exportLink(),
-    selection: [state.selection ? state.selection.label : "", placeFilterText(),
+    selection: [state.selection ? state.selection.label : "", placeFilterText(), livebearersHidden() ? "livebearers hidden" : "",
       fadeKind() === "threatened" ? "species that are not threatened faded" : fadeKind() ? "records not stated as introduced faded" : ""].filter(Boolean).join("; "),
   };
 }
@@ -6562,6 +6588,7 @@ function collectView(withReport: boolean): ViewState {
     dots: dots.mode && dots.mode !== dots.def ? dots.mode : undefined,
     dotsOnly: dotsGrouping() && dots.only ? dots.only : undefined,
     fadeOthers: fadeKind() ? true : undefined,
+    hideLivebearers: hideLivebearers || undefined,
     place: state.placeFilter ? state.placeFilter.codes : undefined,
     overlays: state.overlaySel.length ? [...state.overlaySel] : undefined,
     placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
@@ -7734,6 +7761,7 @@ function applyViewEarly(v: ViewState): void {
   }
   if (v.dotsOnly) dots.only = v.dotsOnly;
   fadeOthers = Boolean(v.fadeOthers);
+  hideLivebearers = Boolean(v.hideLivebearers);
   if (v.background && (v.background === "none" || v.background === "gibs" || BASEMAPS.some((b) => b.id === v.background))) {
     state.basemap = v.background;
     const sel = getEl("select-basemap");
@@ -9623,6 +9651,7 @@ function applyReleaseYearRange(manifest: ReleaseManifest): void {
 }
 
 function syncMapFiltersAndLayers(): void {
+  renderLivebearerSwitch(); // 2026-12-22
   renderMapKey(); // 2026-12-13
   renderFilterChips(); // 2026-12-20
   if (state.usingMapLibre && state.mapInstance) {
@@ -9682,9 +9711,13 @@ function syncMapFiltersAndLayers(): void {
     // the overview bins leave them out already, so this must not switch the bins off)
     const farHide = farFieldAvailable() ? farClause(Boolean(state.recordFilters.showFar)) : null;
     const occBase0 = [...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : [])];
-    const occBase = placeExpr ? [...occBase0, placeExpr] : occBase0;
+    // 2026-12-22: livebearers hidden (the killifish map): records and species dots by key, overview dots by genus
+    const lb = livebearersHidden() ? livebearerSet() : null;
+    const lbRecords = lb ? keepRecords(lb) : null;
+    const both = (a: any, b: any) => (a && b ? ["all", a, b] : a || b || null);
+    const occBase = [...occBase0, ...(placeExpr ? [placeExpr] : []), ...(lbRecords ? [lbRecords] : [])];
     const occFilter = taxonFilter ? [...occBase, taxonFilter] : occBase;
-    const approvedFilter = approvedTaxonFilter ? [...filterExpr, approvedTaxonFilter] : filterExpr;
+    const approvedFilter = [...filterExpr, ...(approvedTaxonFilter ? [approvedTaxonFilter] : []), ...(lb ? [keepNames(lb)] : [])];
     const keyed = state.keyEntries.length > 0;
 
     // 2026-12-11: colour dots by family or genus when no search is active.
@@ -9696,14 +9729,16 @@ function syncMapFiltersAndLayers(): void {
     for (const layerId of groupBinIds) {
       if (!map.getLayer(layerId)) continue;
       // the overview dots per family and genus cannot show species: species mode uses the per-species ones
-      const byLabel = grouping && dots.mode !== "species" && !fadeNeedsSpeciesDots();
+      // (in one colour, the plain overview dots cannot leave livebearers out: these stand in for them)
+      const oneColour = Boolean(lb) && !grouping && !fadeNeedsSpeciesDots();
+      const byLabel = (grouping && dots.mode !== "species" && !fadeNeedsSpeciesDots()) || oneColour;
       map.setLayoutProperty(layerId, "visibility", byLabel && state.showOccurrences && !recordFiltering ? "visible" : "none");
       if (byLabel) {
-        const lc = labelColourExpression(dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view, dots.mode);
+        const lc = oneColour ? OCCURRENCE_COLOR : labelColourExpression(dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view, dots.mode);
         map.setPaintProperty(layerId, "circle-color", lc);
         map.setPaintProperty(layerId, "circle-stroke-color", DOT_OUTLINE);
         map.setPaintProperty(layerId, "circle-stroke-width", 0.8 * dotRing());
-        map.setFilter(layerId, withPlace(labelFilter(dots.only, dots.mode)));
+        map.setFilter(layerId, withPlace(both(oneColour ? null : labelFilter(dots.only, dots.mode), lb ? keepGroupBins() : null)));
       }
     }
     for (const layerId of state.mapLayerIds.occurrences) {
@@ -9736,7 +9771,7 @@ function syncMapFiltersAndLayers(): void {
         // Overview colours by family/genus come from group_bins; per-species dots are for searches.
         const speciesMode = (grouping && dots.mode === "species") || fadeNeedsSpeciesDots(); // 2026-12-13
         map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
-        map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : onlyFilter));
+        map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : both(onlyFilter, lbRecords)));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
         map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
@@ -9747,7 +9782,7 @@ function syncMapFiltersAndLayers(): void {
     // Aggregated bins carry counts only; hide them while a species/taxon filter is active.
     for (const layerId of state.mapLayerIds.bins) {
       if (map.getLayer(layerId)) {
-        const covered = fadeNeedsSpeciesDots() || (grouping && (dots.mode === "species" ? state.mapLayerIds.speciesBins.length > 0 : hasGroupBins));
+        const covered = fadeNeedsSpeciesDots() || (grouping && (dots.mode === "species" ? state.mapLayerIds.speciesBins.length > 0 : hasGroupBins)) || Boolean(lb);
         map.setLayoutProperty(layerId, "visibility", filtering || recordFiltering || covered ? "none" : occVis);
         map.setFilter(layerId, placeExpr);
       }
@@ -9907,6 +9942,46 @@ const dots = {
   retries: 0,
 };
 
+// 2026-12-22: "Hide livebearers" on the killifish map (livebearers.ts)
+let hideLivebearers = false;
+let livebearerCache: { rows: any; set: Livebearers } | null = null;
+
+function livebearerSet(): Livebearers {
+  if (!livebearerCache || livebearerCache.rows !== state.speciesRows) livebearerCache = { rows: state.speciesRows, set: livebearersOf(state.speciesRows) };
+  return livebearerCache.set;
+}
+
+/** Only the killifish map offers it, and only a release whose overview dots carry their genus. */
+function livebearersOffered(): boolean {
+  return state.usingMapLibre && (!state.dataset || state.dataset.id === "default") && state.useSpeciesKey && (state.mapLayerIds.groupBins || []).length > 0
+    && livebearerSet().keys.length > 0;
+}
+
+/** Hidden now: a species, genus or family that was searched for is always shown. */
+function livebearersHidden(): boolean {
+  return hideLivebearers && livebearersOffered() && !state.keyEntries.length && !state.selectedSpecies;
+}
+
+function livebearerNote(where: string): string {
+  return livebearersHidden() ? `<p class="muted-note">Livebearers are hidden. ${escapeHtml(where)}</p>` : "";
+}
+
+function renderLivebearerSwitch(): void {
+  const row = getEl("livebearers-row");
+  const box: any = getEl("toggle-livebearers");
+  if (!row || !box) return;
+  row.classList.toggle("hidden", !livebearersOffered());
+  box.checked = hideLivebearers;
+}
+
+function setLivebearersHidden(on: boolean): void {
+  hideLivebearers = on;
+  rebuildDotGroups();
+  syncMapFiltersAndLayers();
+  renderCardSpecies();
+  if (state.report && (state.report as any).kind === "view") renderReport();
+}
+
 let fadeOthers = false; // the switch under a threatened or introduced colouring
 
 /** Which dots the shown colouring is about, when it is about some of them. */
@@ -9956,6 +10031,15 @@ function dotsGrouping(): boolean {
 
 function rebuildDotGroups(): void {
   dots.groups = dots.mode === "family" || dots.mode === "genus" || dots.mode === "species" ? speciesGroups(state.speciesRows, dots.mode) : [];
+  if (hideLivebearers && livebearersOffered()) { // the key's totals and swatches without them; the order, and so the colours, stay
+    const gone = new Set(livebearerSet().keys);
+    for (const g of dots.groups) {
+      if (!g.keys.some((k: string) => gone.has(k))) continue;
+      g.keys = g.keys.filter((k: string) => !gone.has(k));
+      g.total = g.keys.reduce((t: number, k: string) => t + (Number(state.rowByKey.get(k)?.occurrence_count) || 0), 0);
+    }
+    if (dots.only && !dots.groups.some((g: any) => g.label === dots.only && g.keys.length)) dots.only = "";
+  }
   // Families keep one colour each everywhere; genera start from the release's 10 most recorded.
   dots.view = colourGroups(dots.groups, dots.mode, null);
   dots.sig = colourSignature(dots.view);
@@ -10071,6 +10155,7 @@ function renderDotKey(): void {
 }
 
 function bindControls(): void {
+  getEl("toggle-livebearers")?.addEventListener("change", (e: any) => setLivebearersHidden(Boolean(e.target.checked)));
   bindLocalitySearch();
   bindMapKey(); // 2026-12-13
   // 2026-12-13: family and genus in a species' taxonomy block open that taxon on the map
@@ -10966,7 +11051,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
     for (const g of top) items.push({ colour: g.colour, label: g.label, italic: dots.mode !== "family", count: counted ? n(g.inView) : n(g.total), action: `grp:${g.label}`, active: dots.only === g.label, off: Boolean(dots.only) && dots.only !== g.label });
     if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dotNoun(dots.mode, rest.length !== 1)}`,
       count: rest.reduce((t: number, g: any) => t + (counted ? n(g.inView) : n(g.total)), 0) });
-    note = dots.only ? "Showing one group: click it again for all." : "Click one to show only it.";
+    note = (dots.only ? "Showing one group: click it again for all." : "Click one to show only it.") + (livebearersHidden() ? " Livebearers hidden; their egg-laying relatives stay." : "");
   } else if (state.showOccurrences) {
     items.push({ colour: OCCURRENCE_COLOR, label: "GBIF records" });
   }

@@ -2,7 +2,7 @@
 // or basins, each with × to undo it. Pure data here (tests/filterchips.test.mts); app.ts draws and wires it.
 import { BASIS_OPTIONS, type RecordFilters } from "./recordfilters.ts";
 
-export type ChipKind = "taxon" | "species" | "place" | "years" | "record" | "focus" | "reference" | "overlay";
+export type ChipKind = "taxon" | "species" | "place" | "years" | "record" | "group" | "focus" | "reference" | "overlay";
 
 export interface FilterChip {
   id: string; // "place", "years", "record:collector", "overlay:cichlids", ...
@@ -19,6 +19,7 @@ export interface FilterChipState {
   place?: { names: string; mode: "only" | "fade" } | null;
   years?: { min: number; max: number; defaultMin: number; defaultMax: number } | null;
   records?: RecordFilters | null;
+  livebearers?: boolean; // 2026-12-22: hidden on the killifish map
   focus?: { label: string; swatch?: string } | null;
   reference?: { name: string } | null; // 2026-12-21: the basin pinned as the reference for comparisons
   overlays?: { id: string; title: string; colour?: string }[];
@@ -73,6 +74,7 @@ export function buildFilterChips(s: FilterChipState): FilterChip[] {
   const y = s.years;
   if (y && (y.min > y.defaultMin || y.max < y.defaultMax)) out.push({ id: "years", kind: "years", label: yearsLabel(y), action: "Open the filters", removable: true });
   if (s.records) for (const r of recordFilterChips(s.records)) out.push({ id: `record:${r.key}`, kind: "record", label: r.label, action: "Open the filters", removable: true });
+  if (s.livebearers) out.push({ id: "livebearers", kind: "group", label: "Livebearers hidden", removable: true });
   if (s.focus) out.push({ id: "focus", kind: "focus", label: s.focus.label, swatch: s.focus.swatch && COLOUR.test(s.focus.swatch) ? s.focus.swatch : undefined,
     action: "Show the legend", removable: true });
   if (s.reference) out.push({ id: "reference", kind: "reference", label: `Reference: ${s.reference.name}`, action: "Compare with the reference basin", removable: true });
