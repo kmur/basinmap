@@ -2022,7 +2022,7 @@ function exploreArea(): void {
   closeWelcome();
   const map = state.mapInstance;
   const geo = navigator.geolocation;
-  const cannot = (why: string) => { mapNote(`${why} Search for your country or a species instead.`); focusSearch(); };
+  const cannot = (why: string) => { mapNote(`${why} Or search for your country or a species.`, 12000); focusSearch(); };
   if (!map || !state.usingMapLibre || !geo) { cannot("This browser cannot give your location."); return; }
   mapNote("Finding your location…", 60000, true); // the browser may be asking: until it is answered
   const open = async (lon: number, lat: number, note: string) => {
@@ -2036,7 +2036,10 @@ function exploreArea(): void {
     } finally { exploring = false; }
   };
   geo.getCurrentPosition((pos: any) => { void open(Number(pos.coords.longitude), Number(pos.coords.latitude), ""); }, async (err: any) => {
-    if (err && err.code === 1) { cannot("Your location was not shared."); return; } // a no is a no: no guess from the address
+    if (err && err.code === 1) { // the browser may refuse by itself, without asking: say where that is changed
+      cannot(`Your location was not shared. To allow it, see your ${window.matchMedia("(pointer: coarse)").matches ? "device's" : "browser's"} location settings.`);
+      return;
+    } // a no is a no: no guess from the address
     // The browser may ask but fail to answer, often on a Mac: the city of the internet connection will do, and says so
     try {
       const w: any = await fetchJsonWithTimeout("/api/where", 6000);
@@ -7750,6 +7753,7 @@ function scheduleUrlSync(): void {
     try {
       const drawerOpen = !getEl("report-drawer")?.classList.contains("hidden");
       window.history.replaceState(null, "", viewLink(drawerOpen, embedMode, true));
+      keepWelcomeAddress();
       const oe = getEl("oembed-link"); // 2026-12-11: oEmbed discovery for the view on screen
       if (oe) oe.setAttribute("href", `/api/oembed?url=${encodeURIComponent(viewLink(false, false))}&format=json`);
       updateEmbedBar();
@@ -12575,6 +12579,19 @@ function tourTargetVisible(selector: string): boolean {
   return (fold || el).getClientRects().length > 0;
 }
 
+const WELCOME_AT_KEY = "bm.welcomeAt";
+
+/** 2026-12-23: the address this map last wrote while the note was open. Reloading it, as phones do by themselves, is
+ *  still a first visit; any other address with a view is somebody's link. */
+function welcomeAddress(): string {
+  try { return window.localStorage.getItem(WELCOME_AT_KEY) || ""; } catch (_err) { return ""; }
+}
+
+function keepWelcomeAddress(): void {
+  if (!getEl("tour-offer")) return;
+  try { window.localStorage.setItem(WELCOME_AT_KEY, window.location.search); } catch (_err) { /* private mode */ }
+}
+
 /** 2026-12-22: the welcome note is done with: closed, or the visitor has started using the map. */
 function closeWelcome(): void {
   const box = getEl("tour-offer");
@@ -12587,7 +12604,7 @@ function closeWelcome(): void {
  *  in an embedded map. */
 function offerTour(openedSearch: string): void {
   // The address as the page was opened: the URL sync adds the camera (v=) moments later.
-  if (embedMode || tour.started || !shouldOfferTour(openedSearch, tourSeen())) return;
+  if (embedMode || tour.started || !shouldOfferTour(openedSearch, tourSeen(), welcomeAddress())) return;
   const viewport = document.querySelector(".map-viewport");
   if (!viewport || getEl("tour-offer")) return;
   const box = document.createElement("div");
@@ -12604,6 +12621,7 @@ function offerTour(openedSearch: string): void {
     </div>
     <button id="tour-offer-no" class="welcome-close" type="button" aria-label="Close this note">✕</button>`;
   viewport.appendChild(box);
+  keepWelcomeAddress();
   getEl("tour-offer-start")?.addEventListener("click", () => {
     box.remove();
     startTour();

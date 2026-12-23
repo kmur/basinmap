@@ -57,4 +57,7 @@ test("when to offer the tour", () => {
   assert.equal(shouldOfferTour("?embed=1", false), false);
   assert.equal(shouldOfferTour("?v=1,2,3", false), false, "a shared view");
   assert.equal(shouldOfferTour("?report=basin&basin=1", false), false);
+  assert.equal(shouldOfferTour("?dataset=default&v=1,2,3", false, "?dataset=default&v=1,2,3"), true, "reloaded with the note open");
+  assert.equal(shouldOfferTour("?dataset=default&v=4,5,6", false, "?dataset=default&v=1,2,3"), false, "somebody's link");
+  assert.equal(shouldOfferTour("?v=1,2,3", true, "?v=1,2,3"), false, "closed");
 });

@@ -75,9 +75,10 @@ export function activeSteps(steps: TourStep[], isVisible: any): TourStep[] {
 }
 
 /** Whether to offer the tour: not in an embedded map, not once seen, not when the address opens a shared view. */
-export function shouldOfferTour(search: string, seen: boolean): boolean {
+export function shouldOfferTour(search: string, seen: boolean, ownAddress = ""): boolean {
   const p = new URLSearchParams(search);
   if (p.get("embed") === "1" || seen) return false;
+  if (ownAddress && search === ownAddress) return true; // 2026-12-23: reloaded with the note still open
   for (const k of ["v", "taxon", "report", "pin", "tr"]) if (p.has(k)) return false;
   return true;
 }
