@@ -2035,3 +2035,10 @@ body.sheet .inspector.record-first > .sheet-head { order: -2; }
 .legend-fade { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.4rem; font-size: 0.8rem; cursor: pointer; }
 .layer-fold[open] { padding-bottom: 0.3rem; }
 .layer-fold + .layer-toggle, .overlay-row + .layer-toggle, .layer-fold + .overlay-row { margin-top: 0.6rem; border-top: 1px solid #e5edf3; padding-top: 0.6rem; }
+
+/* 2026-12-23: the basin card without livebearers; a watershed chosen in the header search is listed in the left panel */
+#card-without:empty { display: none; }
+.hud-dotkey .mk-name:has(.mk-common) { white-space: normal; }
+@keyframes just-opened { from { background: #fde68a; } to { background: transparent; } }
+.huc-pick.just-opened { border-radius: 6px; animation: just-opened 3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .huc-pick.just-opened { animation: none; outline: 2px solid var(--accent, #0f766e); } }

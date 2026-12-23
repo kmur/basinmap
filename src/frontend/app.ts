@@ -111,7 +111,7 @@ import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidenc
 import { revealPanel, setupPanels } from "./panels.js";
 import { sparkbarHtml, sparkSeriesFor } from "./sparkbar.js";
 import { jumpLinks, reportIdentity } from "./jumplinks.js";
-import { isLivebearer, keepGroupBins, keepNames, keepRecords, livebearersOf, type Livebearers } from "./livebearers.js";
+import { isLivebearer, keepGroupBins, keptRelatives, withoutLivebearersText, keepNames, keepRecords, livebearersOf, type Livebearers } from "./livebearers.js";
 import { buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationBibtex, citationRis, citationText } from "./citation.js";
@@ -647,6 +647,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
       <div class="muted-note">${escapeHtml(isStandIn(props) ? "Small island" : basinSize(lvl?.level))}</div>
       <p class="basin-summary">${escapeHtml(basinSummary({ records: props.occurrence_count, species: props.species_count, threatened: props.threatened_count,
     introduced: p.introduced_species, minYear: props.min_year, maxYear: props.max_year }))}</p>
+      <p id="card-without" class="basin-summary"></p>
       ${ecoregionLineHtml((props as any).env_ecoregion)}
       <div id="huc8-card" class="muted-note huc8-box"></div>
       <div id="springs-card" class="muted-note huc8-box"></div>
@@ -1353,8 +1354,13 @@ function initGlobalSearch(): void {
       else revealPanel("left");
       const field: any = getEl("huc-search");
       if (field) field.value = String(a.hit.name || a.hit.code);
-      void selectHuc(a.hit as HucHit);
-      getEl("huc-search-row")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      void selectHuc(a.hit as HucHit).then(() => { // 2026-12-23: the list is in the left panel, away from the search box: point at it
+        const pick: any = getEl("huc-search-results")?.querySelector(".huc-pick");
+        if (!pick) return;
+        pick.scrollIntoView({ block: "center", behavior: "smooth" });
+        pick.classList.add("just-opened");
+        mapNote(`${a.hit.name || a.hit.code}: its river basins are listed in the left panel.`, 7000);
+      });
     } else if (a.type === "locality") {
       const go: any = getEl("btn-go-search");
       if (go && go.offsetParent) go.click(); // phones: open the panel at Search
@@ -2688,9 +2694,16 @@ function cardSpeciesHtml(): string {
     ${livebearerNote("The basin's totals and its report still count them.")}`;
 }
 
+/** 2026-12-23: the card's numbers without livebearers, under its summary, while they are hidden on the map. */
+function renderCardWithout(): void {
+  const el = getEl("card-without");
+  if (el) el.textContent = livebearersHidden() ? withoutLivebearersText(cardSpecies, new Set(livebearerSet().keys)) : "";
+}
+
 function renderCardSpecies(): void {
   const el = getEl("card-species");
   if (el) el.innerHTML = cardSpeciesHtml();
+  renderCardWithout();
 }
 
 let cardTicket = 0; // 2026-12-23: which basin was opened last: a slower answer for an earlier one must not fill its card
@@ -2756,6 +2769,7 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
         <div id="basin-vs-species"></div>
         ${elsewhereFirst ? "" : elsewhere}
       </div>`;
+    renderCardWithout();
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
     getEl("btn-pin-basin")?.addEventListener("click", () => {
       if (state.pinned && state.pinned.id !== String(props.hybas_id)) openBasinReport();
@@ -10985,7 +10999,7 @@ try { mapKeyFolded = localStorage.getItem("bm.mapKeyFolded") === "1"; } catch (_
 // 2026-12-15: on a small phone the dot key starts folded to its title (a tap opens it), unless the visitor has chosen
 try { if (typeof window !== "undefined" && window.innerWidth < 560 && localStorage.getItem("bm.mapKeyFolded") === null) mapKeyFolded = true; } catch (_err) { /* private mode */ }
 
-interface MapKeyItem { colour: string; label: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string; genus?: string }
+interface MapKeyItem { colour: string; label: string; common?: string; italic?: boolean; count?: number; letter?: string; ring?: boolean; action?: string; off?: boolean; active?: boolean; page?: string; genus?: string }
 
 /** A link to a species page, opened in place (2026-12-18: in an embed too, inside the frame). */
 function speciesPageLinkHtml(key: any, text: string, cls: string): string {
@@ -11059,10 +11073,11 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
       : colouring.filter((g: any) => g.total > 0);
     const top = rows.filter((g: any) => g.colour !== OTHER_GROUP_COLOUR && (counted ? g.inView > 0 : true));
     const rest = rows.filter((g: any) => g.colour === OTHER_GROUP_COLOUR && (counted ? g.inView > 0 : g.total > 0));
-    for (const g of top) items.push({ colour: g.colour, label: g.label, italic: dots.mode !== "family", count: counted ? n(g.inView) : n(g.total), action: `grp:${g.label}`, active: dots.only === g.label, off: Boolean(dots.only) && dots.only !== g.label });
+    const kept = (g: any) => (dots.mode === "family" && livebearersHidden() ? keptRelatives(g.label) : undefined);
+    for (const g of top) items.push({ colour: g.colour, label: g.label, common: kept(g), italic: dots.mode !== "family", count: counted ? n(g.inView) : n(g.total), action: `grp:${g.label}`, active: dots.only === g.label, off: Boolean(dots.only) && dots.only !== g.label });
     if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dotNoun(dots.mode, rest.length !== 1)}`,
       count: rest.reduce((t: number, g: any) => t + (counted ? n(g.inView) : n(g.total)), 0) });
-    note = (dots.only ? "Showing one group: click it again for all." : "Click one to show only it.") + (livebearersHidden() ? " Livebearers hidden; their egg-laying relatives stay." : "");
+    note = (dots.only ? "Showing one group: click it again for all." : "Click one to show only it.") + (livebearersHidden() ? " Livebearers are hidden." : "");
   } else if (state.showOccurrences) {
     items.push({ colour: OCCURRENCE_COLOR, label: "GBIF records" });
   }
@@ -11114,7 +11129,7 @@ function renderMapKey(): void {
   }
   const item = (it: MapKeyItem) => {
     const dot = `<span class="mk-dot${it.ring ? " ring" : ""}" style="${it.ring ? `border-color:${escapeHtml(it.colour)}` : `background:${escapeHtml(it.colour)}`}">${it.letter ? escapeHtml(it.letter) : ""}</span>`;
-    const common = it.italic ? genusCommonName(it.label) : ""; // 2026-12-14: Oreochromis (tilapias)
+    const common = it.common || (it.italic ? genusCommonName(it.label) : ""); // 2026-12-14: Oreochromis (tilapias)
     const name = `<span class="mk-name">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}${common ? ` <span class="mk-common">(${escapeHtml(common)})</span>` : ""}</span>`;
     const count = it.count !== undefined ? `<span class="mk-n">${escapeHtml(it.count.toLocaleString("en-US"))}</span>` : "";
     const page = it.page ? speciesPageLinkHtml(it.page, it.action ? "↗" : "Species page ↗", "mk-page")

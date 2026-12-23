@@ -55,3 +55,19 @@ export function keepRecords(lb: Livebearers): any[] {
 export function keepNames(lb: Livebearers): any[] {
   return nameKept(lb.names);
 }
+
+/** What is left of a family in the dots key while livebearers are hidden. */
+export function keptRelatives(family: string): string | undefined {
+  return ({ Poeciliidae: "lampeyes", Goodeidae: "springfishes, poolfishes", Anablepidae: "Oxyzygonectes" } as Record<string, string>)[family];
+}
+
+/** "Without livebearers: 42 records of 5 species." Only records named to species can be told apart. "" when the basin
+ *  has none of them. */
+export function withoutLivebearersText(species: any[], gone: Set<string>): string {
+  const rows = Array.isArray(species) ? species : [];
+  const left = rows.filter((sp) => !gone.has(String(sp.taxonKey)));
+  if (left.length === rows.length) return "";
+  if (!left.length) return "Without livebearers: no other species recorded.";
+  const n = left.reduce((t, sp) => t + (Number(sp.count) || 0), 0);
+  return `Without livebearers: ${n.toLocaleString("en-US")} record${n === 1 ? "" : "s"} of ${left.length} species.`;
+}

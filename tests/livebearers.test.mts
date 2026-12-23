@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { isLivebearer, keepGroupBins, keepRecords, livebearersOf } from "../src/frontend/livebearers.ts";
+import { isLivebearer, keepGroupBins, keepRecords, keptRelatives, livebearersOf, withoutLivebearersText } from "../src/frontend/livebearers.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 import { buildFilterChips } from "../src/frontend/filterchips.ts";
 
@@ -47,4 +47,14 @@ test("the address and the chip", () => {
   assert.equal(parseView("?hl=1", "2026-12-22").hideLivebearers, true);
   assert.equal(parseView("", "2026-12-22").hideLivebearers, undefined);
   assert.deepEqual(buildFilterChips({ livebearers: true }).map((c) => [c.id, c.label, c.removable]), [["livebearers", "Livebearers hidden", true]]);
+});
+
+test("the basin card and the key while livebearers are hidden", () => {
+  const sp = [{ taxonKey: "P1", count: 1200 }, { taxonKey: "F1", count: 1041 }, { taxonKey: "P2", count: "1" }];
+  assert.equal(withoutLivebearersText(sp, new Set(["P1"])), "Without livebearers: 1,042 records of 2 species.");
+  assert.equal(withoutLivebearersText(sp.slice(0, 1), new Set(["P1"])), "Without livebearers: no other species recorded.");
+  assert.equal(withoutLivebearersText(sp.slice(1), new Set(["P1"])), "");
+  assert.equal(withoutLivebearersText([], new Set(["P1"])), "");
+  assert.equal(keptRelatives("Poeciliidae"), "lampeyes");
+  assert.equal(keptRelatives("Fundulidae"), undefined);
 });

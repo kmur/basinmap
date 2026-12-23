@@ -2,7 +2,7 @@
   "id": "cichlidae",
   "title": "Cichlids (Cichlidae)",
   "theme": "Fishes",
-  "description": "Cichlids worldwide. The largest group so far: the scaling test for per-group builds.",
+  "description": "Cichlids of Africa, the Americas, Madagascar and southern Asia, among them the hundreds of species found only in single African Great Lakes. Tilapias are introduced across the tropics.",
   "taxa": [{"key": "KV2FP", "name": "Cichlidae", "rank": "family"}],
   "coastal_snap_km": 0,
   "land_snap_km": 2,
