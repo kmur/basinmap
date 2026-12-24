@@ -21,6 +21,10 @@ from pathlib import Path
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
+    "Tenualosa toli": "Toli shad",
+    "Harengula clupeola": "False pilchard",
+    "Nematalosa nasus": "Bloch's gizzard shad",
+    "Opisthonema libertate": "Pacific thread herring",
     "Alosa pseudoharengus": "Alewife",
     "Alosa sapidissima": "American shad",
     "Alosa aestivalis": "Blueback herring",
@@ -298,6 +302,10 @@ def not_its_own(listed: list, countries: Counter) -> list:
     return [c for c in listed if c in LARGE or not n or countries[c] < OWN_SHARE * n]
 
 
+# the Catalogue of Life gives these no fresh water, yet they live in rivers
+FRESH = {"Hypseleotris leuciscus", "Notarius neogranatensis", "Pungitius polyakovi", "Giuris laglaizei", "Kyataphisa nenga", "Eleotris belizianus"}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="the site's public data: an address, or a folder like public-r2")
@@ -337,7 +345,11 @@ def main() -> None:
                     out[s["key"]] = [name, places] if places else [name]
     for k, where in strays({k: p for k, p in basins_of.items() if p and k in names}, names).items():
         out[k] = (out.get(k, [""]) + [""])[:2] + [where]
-    doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive), parts of the world where it is a stray, by HydroBASINS region (! = in five basins or more)]. Made by data-pipeline/species_lite.py.",
+    env = json.loads(Path(__file__).with_name("environments.json").read_text(encoding="utf-8"))["species"]
+    for k, c in env.items():
+        if k in names and "m" in c and "f" not in c and names[k] not in FRESH:
+            out[k] = (out.get(k, [""]) + ["", ""])[:3] + [1]
+    doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive), parts of the world where it is a stray, by HydroBASINS region (! = in five basins or more), 1 = lives only in the sea (environments.py)]. Made by data-pipeline/species_lite.py.",
            "species": dict(sorted(out.items()))}
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8")
     print(len(out), "species", a.out.stat().st_size // 1024, "KB")

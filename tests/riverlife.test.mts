@@ -58,7 +58,7 @@ test("where a species stands", () => {
 
 test("the summary counts what is known to live here and says what was set aside", () => {
   const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
-  assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, doubtful: 1 });
+  assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, sea: 0, doubtful: 1 });
   assert.equal(lifeSummary(life), "5 species recorded: 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
   assert.match(lifeSummary(mergeLife([], lite, POTOMAC, 0, 0)), /nobody has surveyed/);
   assert.deepEqual(groupsHere(life.species).map((g) => [g.id, g.n]), [["bass", 2], ["carp", 2], ["mussel", 1]]);
@@ -100,6 +100,28 @@ test("shads, gobies and stingrays: native in one river, brought to the next", ()
   assert.equal(at("Potamotrygon motoro", "4060000010", "432100", "Potamotrygonidae"), "introduced");
 });
 
+test("sea fishes are listed, not counted", () => {
+  const sp = { scientificName: "Sardinops sagax", taxonKey: "S", family: "Alosidae", count: 20000 };
+  assert.equal(standingOf(sp, "7060000010", ["US"], [], "", "774100", true).standing, "sea");
+  const life = mergeLife(lists, { ...lite, species: { ...lite.species, [lists[1].entry.species[0].taxonKey]: ["x", "", "", 1] } }, POTOMAC, -77, 38.9);
+  const c = countStandings(life.species);
+  assert.ok(c.sea <= 1);
+  if (c.sea) assert.match(lifeSummary(life), /1 fish of the sea, recorded at the coast, is not counted/);
+});
+
+test("publishers who nearly balance settle nothing", () => {
+  const s = (est: any) => standingOf({ scientificName: "Aus bus", taxonKey: "K", count: 500, est }, "7060000010", ["US"], [], "", "731").standing;
+  assert.equal(s({ introduced: 207, native: 204 }), "maybe");
+  assert.equal(s({ introduced: 207, native: 20 }), "introduced");
+});
+
+test("a note on one fish in one river needs its source", () => {
+  assert.match(riverNote("Alosa sapidissima", "731801")!.text, /1982/);
+  assert.equal(riverNote("Alosa sapidissima", "731"), null);
+  assert.equal(riverNote("Alosa alosa", ""), null);
+  for (const n of RIVER_NOTES) assert.match(n.url, /^https:/);
+});
+
 test("every map has a group, and so has every group id used", () => {
   const ids = new Set(LIFE_GROUPS.map((g) => g.id));
   for (const id of ["default", "cyprinidae", "shads", "sculpins", "gobies", "potamotrygonidae", "freshwater-drum"]) assert.ok(ids.has(groupOf(id, "")));
@@ -116,6 +138,7 @@ import { basinFile, levelOfBasin, mapsWith } from "../src/frontend/riverdata.ts"
 import { newsFor, newsText, parseFollowed, snapshot } from "../src/frontend/follow.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
 import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
+import { RIVER_NOTES, riverNote } from "../src/frontend/rivernotes.ts";
 import { GROUP_ABOUT } from "../src/frontend/riverlife.ts";
 
 const esc = (s: any) => String(s).replace(/</g, "&lt;");
