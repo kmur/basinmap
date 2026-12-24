@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from basin_richness import is_stray, richness, studied, study  # noqa: E402
+from basin_richness import is_stray, middle, richness, studied, study  # noqa: E402
 
 
 class TestRichness(unittest.TestCase):
@@ -30,6 +30,10 @@ class TestRichness(unittest.TestCase):
         self.assertEqual(studied([1] * 60), 2)
         self.assertEqual(studied([500, 400, 300, 200, 100]), 4)
         self.assertEqual(studied([40, 40, 10, 5, 1, 1, 1]), 3)
+
+    def test_a_great_river_is_as_well_studied_as_its_middle_basin(self):
+        self.assertEqual(middle({"731801": 4, "731802": 4}, ["731801", "731802", "731803", "922001"]), {"731": 4})
+        self.assertEqual(middle({"731801": 4}, ["731801", "731802", "731803"]), {"731": 1})
 
     def test_narrow_ranges(self):
         far = {str(731800 + i): 1 for i in range(1, 5)}

@@ -54,6 +54,12 @@ export const OVERLAY_EXAMPLES: { href: string; maps: string[]; name: string; why
     why: "Sea lampreys came up the canals and feed on lake trout and whitefishes." },
 ];
 
+/** The example an address opens (its map and the maps over it), for its caption. */
+export function overlayExampleOf(search: string): (typeof OVERLAY_EXAMPLES)[number] | undefined {
+  const p = new URLSearchParams(search);
+  return OVERLAY_EXAMPLES.find((x) => { const q = new URLSearchParams(x.href); return q.get("dataset") === p.get("dataset") && q.get("ov") === p.get("ov") && Boolean(q.get("ov")); });
+}
+
 /** The examples whose maps this site has, as links. */
 export function overlayExamplesHtml(have: string[], escape: (s: any) => string): string {
   const list = OVERLAY_EXAMPLES.filter((x) => x.maps.every((m) => have.includes(m)));

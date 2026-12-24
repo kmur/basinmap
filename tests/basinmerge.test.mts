@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "../src/frontend/basinmerge.ts";
+import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "../src/frontend/basinmerge.ts";
 import { checklistCsv } from "../src/frontend/report.ts";
 
 const own = { id: "default", title: "Killifish (Cyprinodontiformes): worldwide", species: [
@@ -51,4 +51,12 @@ test("species with records on the invasive watch list map get an Invasive tag", 
   assert.equal(watchBadgeHtml("HEM", keys, esc), "");
   assert.equal(watchListKeys(null).size, 0);
   assert.equal(watchListKeys({ maps: [{ id: "cichlidae" }], species: spMaps.species }).size, 0, "no watch-list map: no tags");
+});
+
+test("an earlier name is folded into the present one, as on the basin card", () => {
+  const rows = [{ taxonKey: "S", scientificName: "Micropterus salmoides", count: 5 }, { taxonKey: "N", scientificName: "Micropterus nigricans", count: 2 }, { taxonKey: "B", scientificName: "Esox lucius", count: 9 }];
+  const life = [{ name: "Micropterus nigricans", key: "N", count: 7, first: 1900, last: 2020, joined: [{ key: "S" }] }, { name: "Esox lucius", key: "B", count: 9, first: 0, last: 0, joined: [] }];
+  assert.deepEqual(foldRenamed(rows, life).map((r) => [r.scientificName, r.count]), [["Micropterus nigricans", 7], ["Esox lucius", 9]]);
+  assert.deepEqual(foldRenamed([rows[0]], life).map((r) => [r.scientificName, r.count]), [["Micropterus nigricans", 7]]);
+  assert.equal(foldRenamed(rows, []), rows);
 });

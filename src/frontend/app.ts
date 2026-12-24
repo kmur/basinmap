@@ -182,10 +182,10 @@ import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, ov
 import { genusCommonName } from "./commonnames.js";
 import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
-import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
+import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
-import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
+import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
@@ -1541,6 +1541,11 @@ function initGlobalSearch(): void {
   input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
   input.addEventListener("blur", () => setTimeout(close, 150));
   btn?.addEventListener("click", () => setPhone(!document.body.classList.contains("gsearch-open")));
+  input.dataset.ready = "1";
+  if (String(input.value || "").trim()) { // typed before this code was here (front.ts kept an Enter)
+    if (input.dataset.enter === input.value) enterFor = String(input.value);
+    input.dispatchEvent(new Event("input"));
+  }
   // "/" anywhere outside a text field jumps to the search box; 2026-12-21: so does ⌘K / Ctrl+K, from anywhere
   document.addEventListener("keydown", (ev: any) => {
     if (document.body.classList.contains("embed")) return;
@@ -3260,12 +3265,13 @@ function openVersus(): void {
   const first = currentSnapshot();
   if (!dialog || !body || !first) return;
   const inWords = (cc: string) => countryName(cc, navigator.language || "en");
-  const tried = first.level === "03" ? [] : EXAMPLE_RIVERS.filter((r) => r.id !== first.id && levelOfBasin(r.id) === "06").slice(0, 6);
+  const great = first.level === "03";
+  const tried = EXAMPLE_RIVERS.filter((r) => r.id !== first.id && r.name !== "Tennessee").slice(0, 6); // that one opens as a reservoir's name
   body.innerHTML = `<p class="muted-note">${escapeHtml(first.name)} and a second river: the species they share, those found in only one, climate and habitat.</p>
     <input id="versus-q" type="search" autocomplete="off" spellcheck="false" placeholder="Rhine, Potomac, Mekong…" aria-label="The other river" role="combobox" aria-expanded="false" aria-controls="versus-list" />
     <ul id="versus-list" class="versus-list" role="listbox" aria-label="Rivers"></ul>
     <p class="muted-note" id="versus-note" role="status"></p>
-    <p class="versus-more">${tried.length ? `<span class="muted-note">Or try</span> ` : ""}${tried.map((r) => `<button type="button" class="life-chip" data-versus="${escapeHtml(r.id)}" title="${escapeHtml(r.why)}">${escapeHtml(r.name)}</button>`).join("")}
+    <p class="versus-more">${tried.length ? `<span class="muted-note">Or try</span> ` : ""}${tried.map((r) => `<button type="button" class="life-chip" ${great ? `data-fill="${escapeHtml(r.name)}"` : `data-versus="${escapeHtml(r.id)}"`} title="${escapeHtml(r.why)}">${escapeHtml(r.name)}</button>`).join("")}
       <button type="button" class="link-btn" id="versus-map">Click it on the map instead</button></p>`;
   const input: any = getEl("versus-q");
   const list = getEl("versus-list")!;
@@ -3296,16 +3302,19 @@ function openVersus(): void {
     if (!worldNames) note.textContent = "Loading the river names…";
     await loadWorldNames();
     if (mine !== seq) return;
-    hits = basinItems(basinNames, q, first.level === "08" ? "06" : first.level, 7, inWords).filter((h) => String(h.act.id) !== first.id);
+    // a great river with great rivers first, then with the basins of medium size; the report says when sizes differ
+    const all = [...(great ? basinItems(basinNames, q, "03", 4, inWords).map((h) => ({ ...h, label: `${h.label}: the whole basin` })) : []), ...basinItems(basinNames, q, "06", 7, inWords)];
+    hits = all.filter((h) => String(h.act.id) !== first.id);
+    const own = hits.length < all.length;
     at = 0;
-    note.textContent = hits.length ? "" : `No river called “${q}” found.`;
+    note.textContent = own ? `${first.name} is the river you have open.${hits.length ? " Others of that name:" : ""}` : hits.length ? "" : `No river called “${q}” found.`;
     draw();
   });
   input.addEventListener("keydown", (e: any) => {
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; draw(); }
     else if (e.key === "Enter" && hits[at]) { e.preventDefault(); void pick(String(hits[at].act.id)); }
   });
-  body.onclick = (e: any) => { const b = e.target.closest("[data-versus]"); if (b) void pick(String(b.dataset.versus)); };
+  body.onclick = (e: any) => { const fill = e.target.closest("[data-fill]"); if (fill) { input.value = fill.dataset.fill; input.focus(); input.dispatchEvent(new Event("input")); return; } const b = e.target.closest("[data-versus]"); if (b) void pick(String(b.dataset.versus)); };
   getEl("versus-map")?.addEventListener("click", () => {
     dialog.close();
     if (state.pinned && state.pinned.id !== first.id) togglePin(true);
@@ -3984,7 +3993,7 @@ function renderReportBody(): void {
   if (multi) loadOtherChecklists(r);
   const allMaps = multi && (r.scope || "all") === "all";
   const ownMap = { id: state.dataset ? String(state.dataset.id) : "default", title: state.dataset ? String(state.dataset.title || state.dataset.id) : "This map", species: shard.species || [] };
-  const pool = allMaps && Array.isArray(r.others) ? mergeChecklists(ownMap, r.others) : (shard.species || []);
+  const pool = allMaps && Array.isArray(r.others) ? foldRenamed(mergeChecklists(ownMap, r.others), r.life ? (r.life as LifeRead).life.species : []) : (shard.species || []);
   const doubt = doubtfulOf(r, pool);
   const keyOf = (sp: any) => String(sp.taxonKey);
   const inPool = setApart(pool, keyOf, doubt);
@@ -4001,7 +4010,7 @@ function renderReportBody(): void {
   const wideFish = wide && r.life ? (r.life as LifeRead).life.species.filter((s) => !NOT_FISH_GROUPS.has(s.group) && (r.apart || livesHere(s))).length : 0;
   const threatenedSpecies = ownListed.filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const mapsRead = 1 + (Array.isArray(r.others) ? r.others.filter((o: any) => o.id !== ownMap.id).length : 0);
-  const scopeTitle = !multi ? "" : counts ? `All maps together: ${counts.total.toLocaleString("en-US")} species from the ${mapsRead} map${mapsRead === 1 ? "" : "s"} with records here`
+  const scopeTitle = !multi ? "" : counts ? `All maps together: ${counts.total.toLocaleString("en-US")} species from the ${mapsRead} map${mapsRead === 1 ? "" : "s"} with records here, introduced ones included`
     : `This map only (${shortTitle(ownMap.title)}): ${totalSpecies.toLocaleString("en-US")} species`;
   const otherSensitive = (sp: any) => {
     const e = r.spMaps && r.spMaps.species ? r.spMaps.species[String(sp.taxonKey)] : null;
@@ -9172,7 +9181,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   // every map's species, as in the panel, unless "This map only" is chosen there
   const ownTitle = state.dataset ? String(state.dataset.title || state.dataset.id) : "this map";
   const everyMap = ((r as any).scope || "all") === "all" && Array.isArray((r as any).others) && (r as any).others.length > 0;
-  const inBasin: any[] = everyMap ? mergeChecklists({ id: state.dataset ? String(state.dataset.id) : "default", title: ownTitle, species: shard.species || [] }, (r as any).others) : shard.species || [];
+  const inBasin: any[] = everyMap ? foldRenamed(mergeChecklists({ id: state.dataset ? String(state.dataset.id) : "default", title: ownTitle, species: shard.species || [] }, (r as any).others), (r as any).life ? (r as any).life.life.species : []) : shard.species || [];
   if (everyMap) scope.push(`The species list and its counts join every map of basinmap.org with records here. The dots on the map, the years and the list of source datasets are those of one map: ${shortTitle(ownTitle)}.`);
   const split = setApart(inBasin, (sp) => String(sp.taxonKey), doubtfulOf(r, inBasin));
   const inReport: any[] = (r as any).apart ? inBasin : split.kept;
@@ -13903,6 +13912,8 @@ function bindTools(): void {
     const card = e.target.closest("[data-tool]");
     if (card) { dialog.close(); void runTool(card.dataset.tool); } else if (e.target === dialog) dialog.close(); // beside it
   });
+  const shown = overlayExampleOf(window.location.search);
+  if (shown) toolGuide(`<strong>${escapeHtml(shown.name)}.</strong> ${escapeHtml(shown.why)} Dots: this map. Rings: the maps laid over it.`);
   const asked = toolOfAddress(window.location.search);
   if (!asked) return;
   toolStore(waitingText(asked, Date.now())); // opened when the map is ready
