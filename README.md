@@ -790,6 +790,7 @@ maximum, 1991-2021).
 | Catalogue of Life (names) | CC BY 4.0 |
 | HydroRIVERS / RiverATLAS, HydroLAKES / LakeATLAS (HydroSHEDS) | CC BY 4.0 |
 | USGS modelled stream temperatures | CC0 |
+| River names for basins: GeoNames; Wikidata; Natural Earth | CC BY 4.0; CC0; Public domain |
 | Springs: USGS and Water Quality Portal; NOAA 1980 list (PANGAEA); OpenStreetMap | Public domain; CC BY 4.0; ODbL |
 | Freshwater Ecoregions of the World (in BasinATLAS); ecoregion names (feow.org, listed in the feowR package) | CC BY 4.0 via BasinATLAS; © The Nature Conservancy and World Wildlife Fund, non-commercial use with citation and link (feowR itself is CC BY 4.0) |
 | Observations published by basinmap.org to GBIF | CC BY 4.0 or CC0, chosen by each contributor |

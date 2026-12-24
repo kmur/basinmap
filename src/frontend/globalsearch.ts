@@ -4,7 +4,7 @@
 // letters are typed, and carries out the chosen result.
 
 export interface GsItem {
-  group: "species" | "maps" | "places" | "watersheds" | "stories" | "localities";
+  group: "species" | "maps" | "places" | "basins" | "watersheds" | "stories" | "localities";
   label: string;
   detail: string;
   italic?: boolean;
@@ -12,10 +12,10 @@ export interface GsItem {
 }
 
 export const GROUP_TITLES: Record<string, string> = {
-  species: "Species, genera and families", maps: "Maps", places: "Countries and states", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
+  species: "Species, genera and families", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
   localities: "Places in this map's records",
 };
-const ORDER = ["species", "maps", "places", "watersheds", "stories", "localities"];
+const ORDER = ["species", "maps", "places", "basins", "watersheds", "stories", "localities"];
 
 /** Lower case, accents removed, punctuation to spaces. */
 export function fold(text: any): string {

@@ -150,6 +150,10 @@ def build_dist() -> Dict[str, Path]:
         for f in sorted(static_dir.iterdir()):
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
+    # 2026-12-24: river names for basins (src/frontend/basinnames.ts), at /basin-names.json
+    names_file = FRONTEND_DIR / "data" / "basin-names.json"
+    if names_file.exists():
+        shutil.copy2(names_file, DIST_DIR / "basin-names.json")
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
     samples_dir = FRONTEND_DIR / "samples"
     if samples_dir.exists():

@@ -182,6 +182,7 @@ import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKey
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { basinItems, basinPlaces, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -660,11 +661,12 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   const idsEl = getEl("basin-ids");
   if (idsEl) {
     idsEl.innerHTML = isStandIn(props) ? standInIdHtml(props, lvl)
-      : `For reference: HydroBASINS ${lvl ? `level ${escapeHtml(lvl.level)}, ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code>, Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>`;
+      : `For reference: HydroBASINS ${lvl ? `level ${escapeHtml(lvl.level)}, ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code>, Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>${p.basin_context ? ". River names: GeoNames (CC BY 4.0), Wikidata and Natural Earth" : ""}`;
   }
   container.innerHTML = `
     <div style="margin-bottom: 0.6rem;">
       <strong id="basin-heading" style="font-size: 1rem;">${escapeHtml(basinHeading(props.basin_name))}</strong>
+      ${p.basin_context ? `<div id="basin-context" class="basin-context">${escapeHtml(p.basin_context)}</div>` : ""}
       <div class="muted-note">${escapeHtml(isStandIn(props) ? "Small island" : basinSize(lvl?.level))}</div>
       <p class="basin-summary">${escapeHtml(basinSummary({ records: props.occurrence_count, species: props.species_count, threatened: props.threatened_count,
     introduced: p.introduced_species, minYear: props.min_year, maxYear: props.max_year }))}</p>
@@ -846,6 +848,7 @@ async function openGapList(): Promise<void> {
   const pts = function* () { for (const [id] of g.gaps) { const b = net && net.byId.get(id); if (b) yield [id, Number(b.lon), Number(b.lat)] as [string, number, number]; } };
   const inView = basinsInBounds(pts(), { west: bb.getWest(), south: bb.getSouth(), east: bb.getEast(), north: bb.getNorth() });
   const info: any = state.spread && state.spread.doc ? state.spread.doc.basin_info || {} : {};
+  nameBasinInfo(basinNames, info);
   r.rows = [...inView].map((id) => ({ id, ...g.gaps.get(id), name: info[id] ? info[id][0] : "", country: info[id] && info[id][1] !== "unknown" ? info[id][1] : "" }))
     .sort((a: any, b: any) => b.records - a.records || a.here - b.here);
   r.level = g.level;
@@ -1347,7 +1350,8 @@ function initGlobalSearch(): void {
     const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in this map's record localities`,
       detail: "the place text publishers wrote on its GBIF records", act: { type: "locality", q: qt } }] : [];
     const sheds = hucUnits && wantsWatersheds(qt, reachesUS()) ? watershedItems(searchUnits(hucUnits, qt, 4), 4) : [];
-    const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places, ...sheds,
+    const rivers = basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 5);
+    const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
     items = arrange(all).flatMap((g) => g.items);
     if (active >= items.length || active < 0) active = items.length ? 0 : -1;
@@ -1369,6 +1373,8 @@ function initGlobalSearch(): void {
       goToMap(String(a.id));
     } else if (a.type === "country") {
       openCountryReport(String(a.code));
+    } else if (a.type === "basin") { // 2026-12-24
+      void openBasinById(String(a.id), String(a.level), String(a.name));
     } else if (a.type === "huc" && a.hit) { // 2026-12-21: the left panel's watershed search, with this one chosen
       const go: any = getEl("btn-go-search");
       if (go && go.offsetParent) go.click();
@@ -2727,10 +2733,18 @@ function renderCardSpecies(): void {
   renderCardWithout();
 }
 
+/** 2026-12-24: river names for basins (/basin-names.json); null until loaded, and the codes stay if it cannot be. */
+let basinNames: BasinNames | null = null;
+const basinNamesReady: Promise<void> = typeof window === "undefined" ? Promise.resolve()
+  : fetchJsonWithTimeout("/basin-names.json", 8000).then((doc: any) => { basinNames = parseBasinNames(doc); }).catch(() => undefined);
+
 let cardTicket = 0; // 2026-12-23: which basin was opened last: a slower answer for an earlier one must not fill its card
 
-async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: string): Promise<void> {
+async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey?: string): Promise<void> {
   const ticket = ++cardTicket;
+  if (!basinNames) await Promise.race([basinNamesReady, new Promise<void>((done) => { setTimeout(done, 1500); })]);
+  if (ticket !== cardTicket) return;
+  const props = withBasinName(basinNames, rawProps);
   cardMonthly = null;
   const level = levelKey || (state.levels.find((l) => l.primary)?.key ?? "06");
   renderBasinScalars(props, level);
@@ -2756,6 +2770,9 @@ async function loadAndRenderBasinShard(props: BasinScalarProperties, levelKey?: 
     syncBasinHighlight();
     const heading = getEl("basin-heading"); // 2026-12-22: the countries come with the basin's file, not the map tile
     if (heading) heading.textContent = basinHeading(props.basin_name, recordCountries(shard.countries).map((c) => countryName(c, navigator.language || "en")));
+    const contextEl = getEl("basin-context"); // 2026-12-24: a named basin's second line ends with the countries
+    const context = String((props as any).basin_context || "");
+    if (contextEl) contextEl.textContent = [context, basinPlaces(recordCountries(shard.countries).map((c) => countryName(c, navigator.language || "en")))].filter(Boolean).join(" · ");
     cardSpecies = shard.species || [];
     cardShard = shard;
     cardLevel = level;
@@ -4194,6 +4211,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
   const doc = r.basinsDoc;
   const brows: any[] = doc && doc.species ? doc.species[String(row.key)] || [] : [];
   const info: any = doc && doc.basin_info ? doc.basin_info : {};
+  nameBasinInfo(basinNames, info);
   const lvl = Number(doc && doc.level ? doc.level : 6);
   const basins = [...brows].sort((a, b) => b[2] - a[2] || String(a[0]).localeCompare(String(b[0])));
   const label = (hid: string) => {
@@ -4637,6 +4655,7 @@ async function renderSpeciesBasins(row: any, r: any): Promise<void> {
   const level = String(doc.level || 6).padStart(2, "0");
   // Builds from 2026-12-11: [name, main country] per basin.
   const names: any = {};
+  nameBasinInfo(basinNames, doc.basin_info);
   for (const [hid, inf] of Object.entries(doc.basin_info || {}) as any[]) {
     const country = inf && inf[1] && inf[1] !== "unknown" ? countryName(String(inf[1]), navigator.language || "en") : "";
     names[hid] = [inf && inf[0] ? inf[0] : "", country].filter(Boolean).join(" · ");
@@ -10678,7 +10697,7 @@ function attachBasinHover(map: any, maplibre: any, pointLayerIds: string[]): voi
       marked = [...new Set(fills.map((x: string) => map.getLayer(x)))].map((l: any) => ({ source: l.source, sourceLayer: l.sourceLayer, id }));
       for (const m of marked) map.setFeatureState(m, { hover: true });
       if (!embedCompact) {
-        tip.setHTML(`<strong>${escapeHtml(basinHeading(f.properties.basin_name))}</strong><div class="muted">${escapeHtml(hoverHint(f.properties.occurrence_count))}</div>`);
+        tip.setHTML(`<strong>${escapeHtml(basinHeading(withBasinName(basinNames, f.properties).basin_name))}</strong><div class="muted">${escapeHtml(hoverHint(f.properties.occurrence_count))}</div>`);
       }
     }
     map.getCanvas().style.cursor = "pointer";
