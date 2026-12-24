@@ -222,3 +222,10 @@ test("lakes are found by name, as their shores; a town of the same name is not t
   assert.deepEqual(lakeHits("Victoria"), []);
   assert.deepEqual(lakeHits("Lake Nowhere"), []);
 });
+
+test("a doubtful species is found by its name, and otherwise only under Doubtful", () => {
+  const s = { name: "Lepisosteus platyrhincus", common: "Florida gar", family: "Lepisosteidae", group: "ancient", standing: "doubtful", joined: [] } as any;
+  assert.equal(filterLife([s], { group: "", standing: "", query: "" }).length, 0);
+  assert.equal(filterLife([s], { group: "", standing: "", query: "platyrhincus" }).length, 1);
+  assert.equal(filterLife([s], { group: "", standing: "wild", query: "platyrhincus" }).length, 0);
+});

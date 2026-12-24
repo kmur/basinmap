@@ -8,10 +8,10 @@ export interface LifeFilter { group: string; standing: Standing | ""; query: str
 
 const IUCN_NAMES: Record<string, string> = { CR: "Critically Endangered", EN: "Endangered", VU: "Vulnerable", NT: "Near Threatened", LC: "Least Concern", DD: "Data Deficient", NE: "Not evaluated", EX: "Extinct", EW: "Extinct in the Wild" };
 
-/** The species a filter leaves. Doubtful ones show only when asked for by name. */
+/** The species a filter leaves. Doubtful ones, marked so, show only under their own button or when typed by name. */
 export function filterLife(species: LifeSpecies[], f: LifeFilter): LifeSpecies[] {
   const q = f.query.trim().toLowerCase();
-  return species.filter((s) => (!f.group || s.group === f.group) && (f.standing ? s.standing === f.standing : s.standing !== "doubtful")
+  return species.filter((s) => (!f.group || s.group === f.group) && (f.standing ? s.standing === f.standing : s.standing !== "doubtful" || q.length >= 3)
     && (!q || [s.common, s.name, s.family, ...s.joined.map((j) => j.name)].some((t) => t.toLowerCase().includes(q))));
 }
 
