@@ -88,18 +88,87 @@ export function riskSummary(res: RiskResult, basis: string): string {
 export const RISK_ABOUT =
   "Connected downstream, not yet recorded: basins the water from the source basins flows through. It is a network fact, not a prediction. Upstream spread, moves between river systems by people, and basins nobody has surveyed are not taken into account.";
 
+// --- 2026-12-24: the larger dams on the way (dams.json, data-pipeline/dams.py: level 6 basins only) ---
+
+export interface RiskDam {
+  name: string; // of the reservoir; often empty in the source
+  lon: number;
+  lat: number;
+  basin: string;
+  steps: number; // of its basin from the nearest source
+  beyond: number; // basins without a record further down the same river
+}
+
+export interface RiskDams {
+  before: Map<string, number>; // basin downstream -> the fewest dams on the way there from any source
+  dams: RiskDam[]; // nearest first
+  behind: number; // basins without a record that have at least one such dam on the way
+}
+
+/** Dams between the sources and the basins below them. A dam in a source's own basin is not counted (the records may lie
+ * on either side of it), and one in the basin arrived at is counted only for the basins after it. */
+export function damsOnTheWay(net: any, res: RiskResult, basins: Record<string, any[]>): RiskDams {
+  const sources = new Set(res.sources);
+  const steps = new Map(res.atRisk.map((r) => [r.id, r.steps]));
+  const before: Map<string, number> = new Map();
+  const reached: Map<string, number> = new Map();
+  for (const src of res.sources) {
+    let count = 0;
+    let cur = String((net.byId.get(src) || {}).down || "");
+    const seen: Set<string> = new Set([src]);
+    for (let n = 1; net.byId.has(cur) && !seen.has(cur) && !sources.has(cur); n += 1) {
+      seen.add(cur);
+      before.set(cur, Math.min(count, before.get(cur) ?? Infinity));
+      reached.set(cur, Math.min(n, reached.get(cur) ?? Infinity));
+      count += (basins[cur] || []).length;
+      cur = net.byId.get(cur).down;
+    }
+  }
+  const dams: RiskDam[] = [];
+  reached.forEach((n, basin) => {
+    const here = basins[basin] || [];
+    if (!here.length) return;
+    let beyond = 0;
+    const seen: Set<string> = new Set([basin]);
+    for (let cur = net.byId.get(basin).down; reached.has(cur) && !seen.has(cur); cur = net.byId.get(cur).down) {
+      seen.add(cur);
+      if (steps.has(cur)) beyond += 1;
+    }
+    for (const d of here) dams.push({ name: String(d[0] || ""), lon: Number(d[1]), lat: Number(d[2]), basin, steps: n, beyond });
+  });
+  dams.sort((a, b) => a.steps - b.steps || b.beyond - a.beyond); // a basin's own order, upstream first, stays
+  return { before, dams, behind: res.atRisk.filter((r) => (before.get(r.id) || 0) > 0).length };
+}
+
+export function damsSummary(res: RiskResult, d: RiskDams): string {
+  if (!res.atRisk.length) return "";
+  if (!d.dams.length) return "No larger dam in our list stands on the way.";
+  const n = d.behind;
+  return `${d.dams.length.toLocaleString("en-US")} larger dam${d.dams.length === 1 ? " stands" : "s stand"} on these rivers. ` +
+    (n ? `${n.toLocaleString("en-US")} of the ${res.atRisk.length.toLocaleString("en-US")} basins without a record ${n === 1 ? "lies" : "lie"} beyond at least one.`
+      : "None stands before a basin without a record.");
+}
+
+export const DAMS_ABOUT =
+  "A dam does not make the river below it safe. It can slow or stop some animals, but many pass downstream over or through it, and reservoirs help newcomers to settle (Johnson, Olden and Vander Zanden 2008). Counted are dams with a larger reservoir on a basin's main river. Smaller dams, weirs, dams that hold back little water (such as Bonneville on the Columbia) and recent ones are missing. A dam in a source basin itself is not counted.";
+export const DAMS_CREDIT = "Dams: HydroLAKES (Messager et al. 2016), CC BY 4.0";
+export const DAM_COLOR = "#2563eb";
+
 export function csvCell(v: any): string {
   const s = String(v === undefined || v === null ? "" : v);
   const q = String.fromCharCode(34);
   return s.includes(q) || s.includes(",") || s.includes("\n") ? q + s.split(q).join(q + q) + q : s;
 }
 
-export function riskCsv(res: RiskResult, net: any, label: string): string {
+export function riskCsv(res: RiskResult, net: any, label: string, dams: RiskDams | null = null): string {
   const head = ["species", "hybas_id", "steps_downstream", "from_source_basin", "upstream_area_km2", "lon", "lat", "status"];
+  if (dams) head.push("larger_dams_on_the_way");
   const lines = [head.join(",")];
   const row = (id: string, steps: any, from: string, status: string) => {
     const b: any = net.byId.get(id);
-    lines.push([label, id, steps, from, b ? b.upArea : "", b ? b.lon : "", b ? b.lat : "", status].map(csvCell).join(","));
+    const cells = [label, id, steps, from, b ? b.upArea : "", b ? b.lon : "", b ? b.lat : "", status];
+    if (dams) cells.push(dams.before.get(id) ?? "");
+    lines.push(cells.map(csvCell).join(","));
   };
   for (const r of res.atRisk) row(r.id, r.steps, r.from, "downstream, not yet recorded");
   for (const id of res.recordedDownstream) row(id, "", "", "downstream, already recorded");

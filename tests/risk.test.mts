@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addNetwork } from "../src/frontend/network.ts";
-import { csvCell, downstreamAtRisk, riskColor, riskCsv, riskLayer, riskSummary, RISK_COLORS, RISK_RECORDED, RISK_SOURCE } from "../src/frontend/risk.ts";
+import { csvCell, damsOnTheWay, damsSummary, downstreamAtRisk, riskColor, riskCsv, riskLayer, riskSummary, RISK_COLORS, RISK_RECORDED, RISK_SOURCE } from "../src/frontend/risk.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 // a(1) -> b(2) -> c(3) -> d(4, outlet); e(5) -> c ; f(6) separate outlet
@@ -38,6 +38,28 @@ test("layer colours, summary and CSV", () => {
   assert.equal(csv.split("\n")[1], '"Gambusia, sp.",1000002,1,1000001,20,2,1,"downstream, not yet recorded"');
   assert.equal(csvCell('a"b'), '"a""b"');
   assert.equal(riskLayer({ sources: [], atRisk: [], recordedDownstream: [], outlets: 0 }).color, "rgba(0,0,0,0)");
+});
+
+test("dams on the way: the source's own and the last basin's do not stand before a basin", () => {
+  const res = downstreamAtRisk(net, new Set(["1000001"]), ["1000001"]);
+  const dams = { "1000001": [["Own", 1, 1]], "1000002": [["Upper", 2, 1.2], ["", 2, 1.1]], "1000004": [["Last", 4, 1]], "1000006": [["Elsewhere", 9, 9]] };
+  const d = damsOnTheWay(net, res, dams);
+  assert.deepEqual([...d.before], [["1000002", 0], ["1000003", 2], ["1000004", 2]]);
+  assert.deepEqual(d.dams.map((x) => [x.name, x.steps, x.beyond]), [["Upper", 1, 2], ["", 1, 2], ["Last", 3, 0]]);
+  assert.equal(damsSummary(res, d), "3 larger dams stand on these rivers. 2 of the 3 basins without a record lie beyond at least one.");
+  assert.match(damsSummary(res, damsOnTheWay(net, res, {})), /^No larger dam/);
+  const csv = riskCsv(res, net, "x", d).split("\n");
+  assert.match(csv[0], /status,larger_dams_on_the_way$/);
+  assert.match(csv[2], /,2$/);
+  assert.match(csv[4], /source,$/);
+});
+
+test("dams on the way: the route with the fewest counts", () => {
+  const res = downstreamAtRisk(net, new Set(["1000001", "1000005"]), ["1000001", "1000005"]);
+  const d = damsOnTheWay(net, res, { "1000002": [["Upper", 2, 1]] });
+  assert.equal(d.before.get("1000003"), 0, "from basin 5 no dam is passed");
+  assert.equal(d.behind, 0);
+  assert.match(damsSummary(res, d), /None stands before/);
 });
 
 test("risk travels in links", () => {
