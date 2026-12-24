@@ -126,7 +126,7 @@ import type { PickerGroup } from "./layerpicker.js";
 import { lookChanged, parseSnapshot, roundCamera, SNAPSHOT_LAYERS, SNAPSHOT_SCHEMA } from "./viewsnapshot.js";
 import { IMAGE_SCHEMA, EXPORT_MAX_PIXELS, EXPORT_MAX_SIDE, blockingStatus, exportFits, isGlyphError, parseExportRequest } from "./imageexport.js";
 import type { ViewSnapshot } from "./viewsnapshot.js";
-import { HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, suspendHostPointSpread, hostPointEditActive, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
+import { type HostOverlay, HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, suspendHostPointSpread, hostPointEditActive, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
 import type { DotGroup } from "./dotcolor.js";
@@ -632,6 +632,7 @@ function detailsFirst(what: "record" | "basin"): void {
   const panel = document.querySelector(".inspector") as HTMLElement | null;
   if (!panel) return;
   panel.classList.toggle("record-first", what === "record");
+  panel.classList.toggle("basin-first", embedMode && what === "basin"); // 2026-12-24: an embed's sheet began with the species card
   if (what === "record") panel.scrollTo({ top: 0 });
 }
 
@@ -3849,7 +3850,7 @@ function setPlaceFilter(codes: string[], mode: string, fit: boolean): void {
   scheduleUrlSync();
   const bb = state.placeFilter.bbox;
   const map = state.mapInstance;
-  if (fit && map && Array.isArray(bb) && bb.length === 4) {
+  if (fit && !(openedOnHostPoints && !state.viewReady) && map && Array.isArray(bb) && bb.length === 4) {
     const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
     map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: fitTime() });
   }
@@ -6755,7 +6756,8 @@ function setupEmbedLayers(bar: Element): void {
   bar.parentElement?.appendChild(panel);
 }
 let overlayParent: string | null = null;
-let refreshHostOverlayColours: (() => void) | null = null;
+let refreshHostOverlayColours: HostOverlay | null = null;
+let openedOnHostPoints = false; // 2026-12-24: the map was made at the host's fit: the address's own fits do not move it off
 let hostColourPalette: { entries: KeyEntry[]; groups: DotGroup[] | null; colours: Map<string, string> } | null = null;
 let hostSpeciesNames: { rows: SpeciesRow[]; keys: Map<string, string | null> } | null = null;
 
@@ -6807,18 +6809,27 @@ function opensSomewhere(v: ViewState): boolean {
   return Boolean(v.taxon || (v.species && v.species.length >= 2) || (v.place && v.place.length));
 }
 
+function boxOfSelection(entry: TaxonEntry | null): number[] | null {
+  if (!entry) return null;
+  const keys = new Set<any>(entry.speciesKeys);
+  return speciesFitBox(state.speciesRows.filter((r) => keys.has(r.key)), (entry as any).bbox, entry.kind);
+}
+
 function openingViewOf(v: ViewState): any {
   if (v.camera) return { center: [v.camera.lng, v.camera.lat], zoom: v.camera.zoom, bearing: v.camera.bearing || 0, pitch: v.camera.pitch || 0 };
+  // 2026-12-24: a host's points that are here already, with the records of the one taxon shown (as its fit does later)
+  const one = v.taxon && !(v.moreTaxa && v.moreTaxa.length) ? boxOfSelection(selectionOfView(v)) : null;
+  const host = refreshHostOverlayColours && !new URLSearchParams(window.location.search).get("report")
+    ? refreshHostOverlayColours.openingFit(one, getEl("maplibre-container")) : null;
+  if (host) {
+    openedOnHostPoints = true;
+    return { bounds: host.bounds, fitBoundsOptions: { padding: host.padding, maxZoom: 9 } };
+  }
   if (!opensSomewhere(v)) return null;
   const doc = placesDoc();
   const kept = v.place && v.place.length ? resolveOverlap(parseCountryCodes(v.place.join(",")), doc).codes : [];
   const place = kept.length && doc && placeFilterAvailable(kept) ? combineCountries(doc, kept) : null;
-  const entry = place ? null : selectionOfView(v);
-  let bb: any = place ? place.bbox : null;
-  if (entry) {
-    const keys = new Set<any>(entry.speciesKeys);
-    bb = speciesFitBox(state.speciesRows.filter((r) => keys.has(r.key)), (entry as any).bbox, entry.kind);
-  }
+  const bb: any = place ? place.bbox : boxOfSelection(selectionOfView(v));
   if (!Array.isArray(bb) || bb.length !== 4 || !bb.every((n: any) => Number.isFinite(Number(n)))) return null;
   const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
   return { bounds: [[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], fitBoundsOptions: { padding: 48, maxZoom: 9 } };
@@ -6999,7 +7010,14 @@ function revealEmbedWhenDrawn(): void {
     clearInterval(wait);
     reveal();
   }, 60);
-  drawnAgain = () => { if (shown) postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION }); };
+  // Once, and only to a host that had not said hello before: hosts say hello on hearing drawn, and answering every hello
+  // made the two call each other without end (2026-12-24, staging).
+  let greeted = false;
+  drawnAgain = () => {
+    const late = shown && !greeted;
+    greeted = true;
+    if (late) postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION });
+  };
 }
 
 /** 2026-12-24: a host whose script started after the map had drawn says hello (basinmap:host) and hears it again. */
@@ -10778,7 +10796,7 @@ function watchGraphics(map: any): void {
 function fitToSelection(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
-  if (!state.viewReady && !reportFromAddress && (state.initialView.camera || (state.initialView.place && state.initialView.place.length))) return; // 2026-12-24: the address sets the view
+  if (!state.viewReady && !reportFromAddress && (openedOnHostPoints || state.initialView.camera || (state.initialView.place && state.initialView.place.length))) return; // 2026-12-24: the address sets the view
   // Only move when the release knows where the selection occurs (species_index bbox, Stage 9 builds);
   // falling back to the whole release extent would zoom the user out of the area they are studying.
   const own: any = state.selection ? (state.selection as any).bbox : null; // country or basin selections
@@ -13189,6 +13207,8 @@ async function bootstrap(): Promise<void> {
   if (opensSomewhere(state.initialView)) await Promise.race([Promise.all([taxonomyReady, countriesHere]), new Promise((r) => setTimeout(r, 4000))]);
   openingView = openingViewOf(state.initialView);
   const mlReady = initMapLibreIfAvailable();
+  if (openedOnHostPoints) refreshHostOverlayColours?.opened();
+  refreshHostOverlayColours?.attach();
   await taxonomyReady;
   // The taxon search replaces the old name dropdown when the release has a species index.
   if (speciesRow && state.taxonEntries.length) speciesRow.classList.add("hidden");
@@ -13205,7 +13225,7 @@ async function bootstrap(): Promise<void> {
   const countriesBeforeView = Boolean(state.countries);
   await applyViewLate(state.initialView);
   // 2026-12-19: the fit's home-region clip needs countries.json; when it came after the view, fit again once
-  if (!countriesBeforeView && !state.initialView.camera && !openedReport) {
+  if (!countriesBeforeView && !state.initialView.camera && !openedReport && !openedOnHostPoints) {
     void state.countriesReady.then(() => { if (state.countries && state.selection && !userMovedMap) fitToSelection(); });
   }
   if (!openedReport) void openPointFromLink(); // 2026-12-13: /?lat=..&lon=.. opens the basin there

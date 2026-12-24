@@ -2022,6 +2022,10 @@ body.printing-report .report-jump { display: none !important; }
 body.sheet .inspector.record-first:not([data-sheet="closed"]) { display: flex !important; gap: 0.6rem; }
 body.sheet .inspector.record-first > * { flex-shrink: 0; }
 body.sheet .inspector.record-first > .sheet-head { order: -2; }
+/* 2026-12-24: in an embed's sheet the basin just opened comes before the species card */
+body.embed.sheet .inspector.basin-first:not([data-sheet="closed"]) { display: flex !important; flex-direction: column; gap: 0.6rem; }
+body.embed.sheet .inspector.basin-first > * { flex-shrink: 0; }
+body.embed.sheet .inspector.basin-first > #species-key-card { order: 2; }
 
 /* 2026-12-22: folded parts of the left panel; a closed one says what is on inside */
 .layer-fold { margin-top: 0.6rem; border-top: 1px solid #e5edf3; padding-top: 0.5rem; }

@@ -643,3 +643,70 @@ test("piles of points carry the count a click would spread; hidden while spread 
     assert.deepEqual(counts(), [], "none while the pile is spread");
   });
 });
+
+// --- 2026-12-24: the same points sent again, fitMode, and points that come before the map ----------------------------
+
+test("the same points again are answered but not drawn or fitted again", () => {
+  withHost((send, map, sent) => {
+    let writes = 0;
+    const get = map.getSource;
+    map.getSource = (id: string) => { const s = get(id); return s && { setData(v: any) { writes += 1; s.setData(v); } }; };
+    const message = styledMessage([pt("a", 10, 20)], { fit: true });
+    send(message);
+    const drawn = writes;
+    send(message); send(message);
+    assert.equal(map.fits, 1);
+    assert.equal(writes, drawn);
+    assert.equal(sent.filter((s) => s.message.type === "basinmap:overlayReady").length, 3);
+    map.center = { lng: 50, lat: 5 }; // the visitor moved: a retry while the frame starts leaves the map there
+    send(message);
+    assert.equal(map.fits, 1);
+    send(styledMessage([pt("a", 10, 20), pt("b", 11, 21)], { fit: true })); // other points: drawn and fitted
+    assert.equal(map.fits, 2);
+    assert.ok(writes > drawn);
+  });
+});
+
+test("a fit asked for again later works, and fitMode says it exactly", () => {
+  const now = Date.now;
+  try {
+    withHost((send, map) => {
+      const message = styledMessage([pt("a", 10, 20)], { fit: true });
+      send(message);
+      map.center = { lng: 50, lat: 5 };
+      send({ ...message, fitMode: "never" }); assert.equal(map.fits, 1);
+      send({ ...message, fitMode: "initial" }); assert.equal(map.fits, 1);
+      send({ ...message, fitMode: "sideways" }); assert.equal(map.fits, 1); // unknown: as without it
+      send({ ...message, fitMode: "always" }); assert.equal(map.fits, 2);
+      map.center = { lng: 60, lat: 5 };
+      Date.now = () => now() + 11000;
+      send(message); assert.equal(map.fits, 3);
+      map.center = { lng: 70, lat: 5 };
+      send(styledMessage([pt("c", 1, 2)], { fit: true, fitMode: "initial" })); assert.equal(map.fits, 3);
+    });
+  } finally { Date.now = now; }
+});
+
+test("points sent before the map exists are kept, and say where it should open", async () => {
+  const { createPointLayer } = await import("../src/frontend/embed-overlay.ts");
+  const globals = globalThis as any;
+  const before = globals.ImageData;
+  globals.ImageData = SizedImageData;
+  try {
+    let map: any = null;
+    let ready = 0;
+    const layer = createPointLayer("t", () => map, () => null, () => null, { ready: () => { ready += 1; } } as any);
+    const box = { clientWidth: 800, clientHeight: 500 };
+    assert.equal(layer.openingFit(null, box), null);
+    layer.set(parseHostOverlay(styledMessage([pt("a", 10, 20), pt("b", 12, 24)], { fit: true })));
+    assert.deepEqual(layer.openingFit([9, 19, 13, 22], box)?.bounds, [[9, 19], [13, 24]]);
+    assert.equal(layer.openingFit(null, { clientWidth: 0, clientHeight: 0 }), null); // a hidden tab: fitted once it has a size
+    map = fakeMap();
+    layer.opened();
+    layer.attach();
+    assert.equal(map.fits, 0); // it opened there
+    assert.equal(ready, 1);
+    layer.attach();
+    assert.equal(ready, 1);
+  } finally { globals.ImageData = before; }
+});

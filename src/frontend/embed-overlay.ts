@@ -144,6 +144,10 @@ export function overlayParentOrigin(value: string | null): string | null {
   }
 }
 
+const FIT_MODES = ["initial", "always", "never"];
+/** Hosts repeat their points while a frame starts; a repeat within this time does not move a map the visitor has moved. */
+export const FIT_REPEAT_MS = 10000;
+
 export function parseHostOverlay(data: any): any {
   if (!data || data.type !== "basinmap:setOverlay" || data.version !== 1 ||
       typeof data.visible !== "boolean" || typeof data.fit !== "boolean" ||
@@ -164,7 +168,9 @@ export function parseHostOverlay(data: any): any {
     features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [coords[0], coords[1]] },
       properties: { point_id: id, taxa: parsePointTaxa(feature.properties?.taxa), ...(Object.keys(style).length ? { style } : {}) } });
   }
-  return { visible: data.visible, fit: data.fit, ...(data.spread === true ? {spread: true} : {}), points: { type: "FeatureCollection", features } };
+  // 2026-12-24: optional fitMode ("initial" once, "always" with every message, "never") says it exactly; without it, fit
+  const mode = FIT_MODES.includes(data.fitMode) ? data.fitMode : undefined;
+  return { visible: data.visible, fit: mode ? mode !== "never" : data.fit, ...(mode ? { fitMode: mode } : {}), ...(data.spread === true ? {spread: true} : {}), points: { type: "FeatureCollection", features } };
 }
 
 /** 2026-12-21: the selection rings' layer ids (an image export leaves them out). */
@@ -320,6 +326,9 @@ export interface PointLayer {
   selected(): string | null;
   canEdit(id?: string): boolean;
   collapseSpread(): void;
+  attach(): void; // 2026-12-24: the map is there: show points that came before it
+  openingFit(records: number[] | null, box: any): { bounds: any; padding: EdgeInsets } | null; // where those points want the map to open
+  opened(): void; // the map was made there: no fit to do
   cancelFit(): void; // 2026-12-21: drop a fit still waiting (a restored camera comes after it)
 }
 
@@ -335,6 +344,11 @@ interface PointLayerHooks {
 export function createPointLayer(id: string, readMap: any, readRecordBounds: () => number[] | null,
   readTaxonColour: TaxonColour, hooks: PointLayerHooks = {}): PointLayer {
   let active: any = null;
+  let early: any = null; // 2026-12-24: points that came before the map
+  let shownPrint = "";
+  let firstSet = 0;
+  let fitted = false;
+  let fittedAt: number[] | null = null;
   let attached: any = null;
   let lastSource: any = null;
   let lastIcons = "";
@@ -445,6 +459,13 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     map.setLayoutProperty(id, "visibility", active.visible ? "visible" : "none");
     updateStacks(map);
     applySelection(map);
+    fitNow(map);
+    if (active.fit) return; // waiting for the frame's size
+    hooks.ready?.(active.points.features.length);
+  };
+
+  /** Fit to the points (and the taxon's records) once; a frame without a size yet waits for it. */
+  const fitNow = (map: any) => {
     if (active.fit && active.points.features.length) {
       // 2026-12-19: a frame in a hidden tab has no size yet; a fit then lands at world zoom. Fit once it has one.
       const box = typeof map.getContainer === "function" ? map.getContainer() : null;
@@ -455,8 +476,18 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       active.fit = false;
       const bounds = hostFitBounds(active.points.features.map((f: any) => f.geometry.coordinates), readRecordBounds());
       if (bounds) map.fitBounds(bounds, { padding: hostFitPadding(box, mapEdgeInsets(map)), maxZoom: 9, duration: 0 }); // 2026-12-21: room to spread, clear of the credits
+      fitted = true;
+      fittedAt = typeof map.getCenter === "function" ? cameraPosition(map) : null;
     }
-    hooks.ready?.(active.points.features.length);
+    active.fit = false;
+  };
+
+  /** 2026-12-24: the same message again. A fit is repeated only when it would do something the host asked for: never
+   *  while the map still stands where the last one put it, and not over the visitor's own move while hosts retry. */
+  const repeatFit = (overlay: any, map: any): boolean => {
+    if (!overlay.fit || overlay.fitMode === "initial" && fitted) return false;
+    if (fittedAt && cameraPosition(map).every((v, i) => Math.abs(v - fittedAt![i]) < 1e-6)) return false;
+    return overlay.fitMode === "always" || Date.now() - firstSet > FIT_REPEAT_MS;
   };
 
   function cameraPosition(map: any): number[] {
@@ -512,9 +543,19 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
   return {
     set(overlay: any) {
       const map = readMap();
-      if (!overlay || !map) return;
+      if (!overlay) return;
+      if (!map) { early = overlay; return; } // 2026-12-24: kept until the map is made (was dropped, and the host sent it again)
+      if (!firstSet) firstSet = Date.now();
+      const print = JSON.stringify([overlay.visible, overlay.spread === true, overlay.points.features]);
+      if (active && attached === map && print === shownPrint && map.getSource(id)) { // the same again: answer, rebuild nothing
+        if (repeatFit(overlay, map)) { active.fit = true; fitNow(map); }
+        hooks.ready?.(active.points.features.length);
+        return;
+      }
+      shownPrint = print;
       collapse(map);
       active = overlay;
+      if (active.fitMode === "initial" && fitted) active.fit = false;
       // a selection stays while its point is still there; a pending one applies once its point arrives
       if (!hasPoint(selected)) selected = null;
       if (!selected && hasPoint(wanted)) selected = wanted;
@@ -577,7 +618,19 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     selected: () => selected,
     collapseSpread() { const map = readMap(); if (map) collapse(map); },
     canEdit: (pid?: string) => Boolean(active?.visible && (pid === undefined || hasPoint(pid))),
-    cancelFit() { if (active) active.fit = false; },
+    attach() {
+      if (!early || !readMap()) return;
+      const overlay = early;
+      early = null;
+      this.set(overlay);
+    },
+    openingFit(records, box) {
+      if (!early || !early.fit || !early.visible || !early.points.features.length || (box && (!box.clientWidth || !box.clientHeight))) return null;
+      const bounds = hostFitBounds(early.points.features.map((f: any) => f.geometry.coordinates), records);
+      return bounds ? { bounds, padding: hostFitPadding(box, { top: 0, left: 0, right: 0, bottom: 40 }) } : null; // 40: the folded credits
+    },
+    opened() { if (early) { early.fit = false; fitted = true; } },
+    cancelFit() { if (active) active.fit = false; if (early) early.fit = false; },
     refresh() {
       const map = readMap();
       if (map && active && styleUsable(map) && map.getSource(id)) updatePoints(map);
@@ -591,9 +644,11 @@ export function styleUsable(map: any): boolean {
   return Boolean(map && ((map.style && map.style._loaded) || map.isStyleLoaded()));
 }
 
+export type HostOverlay = (() => void) & Pick<PointLayer, "attach" | "openingFit" | "opened">;
+
 export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
   readTaxonColour: TaxonColour = () => null,
-  options: { labelFont?: string[]; grace?: () => number; commands?: Record<string, HostCommandSpec>; capabilities?: Record<string, any> } = {}): () => void {
+  options: { labelFont?: string[]; grace?: () => number; commands?: Record<string, HostCommandSpec>; capabilities?: Record<string, any> } = {}): HostOverlay {
   const capabilities = { ...OVERLAY_CAPABILITIES, ...(options.capabilities || {}) };
   const send = (type: string, fields: any) => {
     // 2026-12-21: a command's answer may hand over binary data (an exported PNG): listed in __transfer, moved, not copied
@@ -704,7 +759,7 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
       if (edit && !layer.canEdit(edit.mode === "move" ? edit.id : undefined)) cancelEdit("point_unavailable");
     }
   });
-  return () => layer.refresh();
+  return Object.assign(() => layer.refresh(), { attach: () => layer.attach(), openingFit: layer.openingFit, opened: layer.opened });
 }
 
 // --- 2026-12-19: points= : a club's own points from a GeoJSON file, with no script on its page --------------------
