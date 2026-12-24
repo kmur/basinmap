@@ -113,9 +113,9 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
 
 /** The disclaimer on what is native and what is not (the owner asked for it, 2026-12-24). The short form stands by the
  *  labels and in the downloaded table; the long one opens beneath it on the river page. */
-export const NATIVE_SHORT = "“Wild” and “introduced” are our best estimates from published records and lists. They are not an official or expert-reviewed statement of what is native.";
+export const NATIVE_SHORT = "“Wild” and “introduced” are our best estimates, from published records, national lists and our own list, which no expert has reviewed. They are not an official statement of what is native.";
 export const NATIVE_LONG: [string, string][] = [
-  ["How we decide.", "A computer sorts each species by simple rules. It looks at what the publishers of the records say, at the national lists of introduced species (GRIIS), at where else the species is recorded, and at our own list for some rivers."],
+  ["How we decide.", "A computer sorts each species by simple rules. It looks at what the publishers of the records say, at the national lists of introduced species (GRIIS), at where else the species is recorded, and at our own list for some species, rivers and continents. Where our own list has an entry, it comes first. “Perhaps introduced” and “doubtful” are decided the same way."],
   ["What has not been checked.", "Much of our own list was written from general knowledge. Many entries have not been checked against a source, and no ichthyologist has reviewed the list yet."],
   ["“Wild” does not prove native.", "It also covers species that nobody has labelled. A fish can be native in one part of a river and introduced in another, and native fish are stocked too. Experts disagree about some species."],
   ["The totals depend on it.", "The numbers of wild, introduced and threatened species on this page change when a label is corrected."],
