@@ -61,7 +61,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   galaxiid: "Scaleless southern fishes of cool streams in Australia, New Zealand, South America and South Africa.",
   ancient: "Fishes whose lines go back to the dinosaurs: sturgeons, paddlefishes, gars, bowfins, bichirs, arowanas and mooneyes.",
   lamprey: "Jawless fishes with a round, toothed mouth. Young ones live for years buried in river mud, filtering food.",
-  ray: "Rays that left the sea millions of years ago and live only in South American rivers. They bear live young, and the spine on the tail can wound a wader badly.",
+  ray: "Rays that left the sea millions of years ago and live in South American rivers, with two relatives on tropical American coasts. They bear live young, and the spine on the tail can wound a wader badly.",
   otherfish: "Fishes of small families that fit no other group here.",
   crayfish: "Freshwater relatives of the lobster. The south-eastern United States has more kinds than anywhere else.",
   mussel: "Animals that filter the water for decades. Their young must ride on a fish's gills, so a lost fish can mean a lost mussel.",
@@ -182,6 +182,8 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "=227", standing: "maybe", names: ["Neogobius melanostomus"], why: "Native to the Danube below the Iron Gates; above them it came up the river, most likely with ships." },
   { at: "22799", standing: "introduced", names: ["Proterorhinus semilunaris"], why: "Native to the Danube up to about Vienna; in Bavaria since 1985." },
   { at: "2279", standing: "maybe", names: ["Proterorhinus semilunaris"], why: "Experts disagree about how far up the Danube it is native." },
+  { at: "=642", standing: "maybe", names: ["Potamotrygon motoro", "Potamotrygon falkneri"], why: "Native to the Paraná and Paraguay below the old Sete Quedas falls; above them it is a newcomer, since the Itaipu dam drowned them in 1982." },
+  ...["6421", "6422", "6423", "6424", "64251"].map((at) => ({ at, standing: "wild" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri"], why: "Native here. It reached the upper Paraná only after a dam drowned the falls between." })),
   // the Paraná above Itaipu: www.redalyc.org/pdf/1991/199114289023.pdf (2007)
   ...["64254", "64255", "64256", "64257", "64258", "64259", "6426", "6427", "6428", "6429"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri", "Potamotrygon amandae"], why: "Native below the old Sete Quedas falls; it came up the Paraná when the Itaipu dam drowned them in 1982." })),
   // the Ohio with the Tennessee: Page and Burr, Peterson Field Guide to Freshwater Fishes; USGS profiles for the trout

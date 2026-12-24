@@ -22,6 +22,10 @@ from pathlib import Path
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
     "Tenualosa toli": "Toli shad",
+    "Paratrygon aiereba": "Discus ray",
+    "Potamotrygon histrix": "Porcupine river stingray",
+    "Potamotrygon scobina": "Raspy river stingray",
+    "Potamotrygon garmani": "Garman's freshwater stingray",
     "Sicydium plumieri": "Sirajo goby",
     "Sicydium punctatum": "Slashcheek goby",
     "Sicyopterus lagocephalus": "Red-tailed goby",

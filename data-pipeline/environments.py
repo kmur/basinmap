@@ -20,7 +20,7 @@ from species_lite import get
 OUT = Path(__file__).with_name("environments.json")
 API = "https://api.checklistbank.org"
 MAPS = {"shads", "gobies", "sculpins", "eleotridae", "latidae", "terapontidae", "moronidae", "percichthyidae", "gonorynchiformes",
-        "anguillidae", "osmeridae", "atherinopsidae", "gasterosteidae", "synbranchiformes"}
+        "anguillidae", "osmeridae", "atherinopsidae", "gasterosteidae", "synbranchiformes", "potamotrygonidae"}
 FAMILIES = {"Ariidae", "Plotosidae"}  # sea catfishes, on the catfish map
 
 
