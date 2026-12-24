@@ -157,20 +157,41 @@ def split_by_region(dist: Path) -> None:
 
 
 def preload_modules(page: Path, assets: Path) -> None:
-    """2026-12-24: names every module the page's code imports in its head, so that they are fetched together and not one
-    layer of imports after the other (each a round trip, slow on a phone)."""
+    """2026-12-24: names every module the page's code imports, so that they are fetched together and not one layer of
+    imports after the other (each a round trip, slow on a phone). Those of the page's first script go in the head; the
+    rest are asked for by a script at the end of the page, which waits for the stylesheet, so they never delay the
+    first picture."""
     html = page.read_text(encoding="utf-8")
-    found: List[str] = []
-    todo = re.findall(r'<script type="module" src="/assets/([a-z0-9-]+\.js)"', html)
-    while todo:
-        name = todo.pop(0)
-        if name in found:
-            continue
-        found.append(name)
-        code = (assets / name).read_text(encoding="utf-8")
-        todo += re.findall(r'^(?:import|export)\b[^;]*?from\s*"\./([a-z0-9-]+\.js)"', code, re.M) + re.findall(r'^import\s*"\./([a-z0-9-]+\.js)"', code, re.M)
-    links = "".join(f'    <link rel="modulepreload" href="/assets/{name}" />\n' for name in found)
-    page.write_text(html.replace("  </head>", links + "  </head>", 1), encoding="utf-8")
+
+    def imports(start: str, had: List[str]) -> List[str]:
+        found: List[str] = []
+        todo = [start]
+        while todo:
+            name = todo.pop(0)
+            if name in found or name in had:
+                continue
+            found.append(name)
+            todo += re.findall(r'^(?:import|export)\b[^;]*?from\s*"\./([a-z0-9-]+\.js)"', (assets / name).read_text(encoding="utf-8"), re.M)
+        return found
+
+    first, *others = re.findall(r'<script type="module" src="/assets/([a-z0-9-]+\.js)"', html)
+    head = imports(first, [])
+    rest: List[str] = []
+    for name in others:
+        rest += imports(name, head + rest)
+    links = "".join(f'    <link rel="modulepreload" href="/assets/{name}" />\n' for name in head)
+    html = html.replace("  </head>", links + "  </head>", 1)
+    if rest:
+        names = " ".join(name[:-3] for name in rest)
+        html = html.replace("  </body>", f"""    <script>
+      "{names}".split(" ").forEach(function (n) {{
+        var l = document.createElement("link");
+        l.rel = "modulepreload"; l.href = "/assets/" + n + ".js";
+        document.head.appendChild(l);
+      }});
+    </script>
+  </body>""", 1)
+    page.write_text(html, encoding="utf-8")
 
 
 def build_dist() -> Dict[str, Path]:
