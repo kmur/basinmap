@@ -2196,3 +2196,4 @@ body.embed .brand-tools { display: none; }
   .legend-richness .legend-bands { display: grid; grid-template-columns: 1fr 1fr; gap: 0.05rem 0.6rem; }
   .legend-richness > .legend-sub { display: none; }
 }
+@media (max-width: 640px) { .legend-richness .legend-bands li { white-space: nowrap; } .legend-richness .legend-bands { grid-template-columns: auto auto; } }
