@@ -134,6 +134,13 @@ export function countriesTitle(names: string[], maxNamed: number): string {
   return `${names.slice(0, maxNamed - 1).join(", ")} and ${n - maxNamed + 1} more`;
 }
 
+const WITH_THE = /^(United (States|Kingdom|Arab Emirates)|Netherlands|Caribbean Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles|Dominican Republic|Central African Republic|Vatican City|District of Columbia|Northern Territory|Federal District|.* (Islands|Territories|Republic of the Congo))\b/;
+
+/** 2026-12-24: a place's English name as it stands after "in": "the United States", but "Panama". */
+export function placeInSentence(name: string): string {
+  return WITH_THE.test(name) ? `the ${name}` : name;
+}
+
 /** What another map has in these countries: species, records and its most-recorded species. */
 export function otherMapSummary(doc: any, codes: string[], top: number): { species: number; records: number; top: string[]; codes: string[] } | null {
   const c = combineCountries(doc, codes);

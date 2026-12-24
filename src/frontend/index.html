@@ -24,11 +24,19 @@
          species names, from Catalogue of Life XR; tools may skip highlighting it. -->
     <meta name="basinmap-taxonomy" content="col-xr" />
     <!-- 2026-12-14: an embed stays hidden until its map has drawn (app.ts revealEmbedWhenDrawn), so the full site's
-         panels never flash inside a frame; shown after 21 s whatever happens -->
+         panels never flash inside a frame; shown after 21 s on screen whatever happens (out of sight there are no
+         animation frames and the time stands still, as in visibletime.ts) -->
     <script>
       if (/[?&]embed=1(&|$)/.test(location.search)) {
         document.documentElement.classList.add("embed-boot");
-        setTimeout(function () { document.documentElement.classList.remove("embed-boot"); }, 21000);
+        (function (seen, last) {
+          requestAnimationFrame(function tick(now) {
+            seen += Math.max(0, Math.min(now - last, 1000));
+            last = now;
+            if (seen >= 21000) document.documentElement.classList.remove("embed-boot");
+            else if (document.documentElement.classList.contains("embed-boot")) requestAnimationFrame(tick);
+          });
+        })(0, performance.now());
         // 2026-12-23: what the page says before the app is here is kept (memory only) and read once it is (app.ts, replayEarlyMessages)
         window.bmEarly = [];
         addEventListener("message", function (e) {

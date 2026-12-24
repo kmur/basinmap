@@ -2047,3 +2047,15 @@ body.embed.sheet .inspector.basin-first > #species-key-card { order: 2; }
 @keyframes just-opened { from { background: #fde68a; } to { background: transparent; } }
 .huc-pick.just-opened { border-radius: 6px; animation: just-opened 3s ease-out; }
 @media (prefers-reduced-motion: reduce) { .huc-pick.just-opened { animation: none; outline: 2px solid var(--accent, #0f766e); } }
+
+/* 2026-12-24: an embed's legend card in a short frame. It grew over the zoom buttons and the bar at the top; now it ends
+   below the buttons and scrolls, and where that leaves too little (480 px and less) it stands left of them instead */
+body.embed .map-overlay-hud { max-height: calc(100vh - var(--credits-h, 1.2rem) - 11rem); }
+body.embed .map-overlay-hud > * { min-height: 0; flex-shrink: 1; }
+body.embed .map-overlay-hud > button { flex-shrink: 0; }
+body.embed .map-overlay-hud #hud-dotkey { overflow-y: auto; }
+@media (pointer: coarse) { body.embed .map-overlay-hud { max-height: calc(100vh - var(--credits-h, 1.2rem) - 14.5rem); } }
+@media (max-height: 480px) {
+  body.embed .map-overlay-hud { right: calc(var(--ctrl-col) + 0.4rem); width: min(300px, calc(100% - var(--ctrl-col) - 1rem));
+    max-height: calc(100vh - var(--embed-bar-bottom, 2.2rem) - var(--credits-h, 1.2rem) - 1.3rem); }
+}

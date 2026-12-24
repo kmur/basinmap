@@ -71,3 +71,24 @@ export function hoverHint(records: unknown): string {
   const n = Number(records) || 0;
   return n > 0 ? "Click for species and habitat" : "No records yet · click for habitat";
 }
+
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+const LABEL_GAP = 14; // the hover popups' offset in app.ts
+const LABEL_CLEAR = 4;
+
+/** 2026-12-24: the MapLibre anchor ("bottom": the label is above the pointer) that keeps a hover label inside the map and
+ *  off the cards and buttons over it; null when every side covers one. Above first, as MapLibre does. */
+export function freeLabelSide(at: { x: number; y: number }, label: { width: number; height: number }, map: { width: number; height: number }, cards: Box[]): string | null {
+  const { width: w, height: h } = label;
+  const slant = Math.round(LABEL_GAP * Math.SQRT1_2);
+  const sides: [string, number, number][] = [
+    ["bottom", at.x - w / 2, at.y - LABEL_GAP - h], ["top", at.x - w / 2, at.y + LABEL_GAP],
+    ["right", at.x - LABEL_GAP - w, at.y - h / 2], ["left", at.x + LABEL_GAP, at.y - h / 2],
+    ["bottom-right", at.x - slant - w, at.y - slant - h], ["bottom-left", at.x + slant, at.y - slant - h],
+    ["top-right", at.x - slant - w, at.y + slant], ["top-left", at.x + slant, at.y + slant],
+  ];
+  const free = sides.find(([, x, y]) => x >= 0 && y >= 0 && x + w <= map.width && y + h <= map.height
+    && !cards.some((c) => x < c.right + LABEL_CLEAR && c.left - LABEL_CLEAR < x + w && y < c.bottom + LABEL_CLEAR && c.top - LABEL_CLEAR < y + h));
+  return free ? free[0] : null;
+}

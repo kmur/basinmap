@@ -2,7 +2,7 @@
 // see the size, scale or clicks of a frame from another site, so the frame shows its own. Loaded only when asked for;
 // nothing is sent or stored, and no point of the host's is shown: only how many there are.
 
-export interface DiagSources { map(): any; level(): string; overlayCount(): number; onPoint(x: number, y: number): boolean }
+export interface DiagSources { build: string; map(): any; level(): string; overlayCount(): number; onPoint(x: number, y: number): boolean }
 
 const px = (w: number, h: number) => `${Math.round(w)} × ${Math.round(h)}`;
 
@@ -74,7 +74,7 @@ export function startDiagnostics(src: DiagSources, lib: any): void {
     const map = src.map();
     if (map && !made) { made = true; mark("map made"); }
     if (!shown && !document.documentElement.classList.contains("embed-boot")) { shown = true; mark("shown"); }
-    const lines = [`frame ${px(innerWidth, innerHeight)}, scale ${devicePixelRatio}`];
+    const lines = [`frame ${px(innerWidth, innerHeight)}, scale ${devicePixelRatio}`, `build ${src.build}`];
     if (visualViewport && Math.abs(visualViewport.scale - 1) > 0.01) lines.push(`pinch zoom ${visualViewport.scale.toFixed(2)}`);
     if (map) {
       const c = map.getCanvas(), r = c.getBoundingClientRect(), p = map.getCenter();

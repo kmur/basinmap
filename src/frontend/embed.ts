@@ -321,3 +321,15 @@ export function phpbbNameCode(name: string): string {
   const n = String(name || "").replace(/\s+/g, " ").trim();
   return n && /^[A-Za-z0-9 .,+_-]{1,80}$/.test(n) ? `[basinmap]${n}[/basinmap]` : "";
 }
+
+/**
+ * 2026-12-24: the title in an embed's bar: the map, the species or group shown, and the place its records are limited to.
+ * A country page said "Killifish (Cyprinodontiformes): worldwide (records in Panama only)"; it says "Killifish
+ * (Cyprinodontiformes) in Panama" now. With the other places only faded, the map is still the whole one.
+ */
+export function embedTitleText(map: string, shown: string, place: { name: string; mode: string } | null): string {
+  const join = (m: string) => [m, shown].filter(Boolean).join(": ");
+  if (!place || !place.name) return join(map);
+  if (place.mode === "fade") return `${join(map)}, with ${place.name} highlighted`;
+  return `${join(map.replace(/\s*:\s*worldwide$/i, ""))} in ${place.name}`;
+}

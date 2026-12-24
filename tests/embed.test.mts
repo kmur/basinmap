@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMBED_DEFAULT_HEIGHT, basinMessage, embedCode, embedHeight, embedSnippet, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "../src/frontend/embed.ts";
+import { EMBED_DEFAULT_HEIGHT, basinMessage, embedCode, embedHeight, embedSnippet, embedUrl, fullMapUrl, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode, embedTitleText } from "../src/frontend/embed.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const VIEW = "https://basinmap.org/?dataset=cichlidae&taxon=genus:Oreochromis&v=-155.5,19.6,7";
@@ -206,4 +206,15 @@ test("phpBB: view and name codes, and BBCodes that keep the frame on basinmap.or
   assert.equal(phpbbNameCode("Lucania goodei<script>"), "");
   for (const b of PHPBB_BBCODES) assert.match(b.html, /<iframe src="https:\/\/basinmap\.org\/\?/);
   assert.match(PHPBB_BBCODES[0].html, /\{SIMPLETEXT\}/);
+});
+
+test("the bar's title names the place without calling the map worldwide", () => {
+  const map = "Killifish (Cyprinodontiformes): worldwide";
+  assert.equal(embedTitleText(map, "", null), map);
+  assert.equal(embedTitleText(map, "Rivulidae", null), `${map}: Rivulidae`);
+  assert.equal(embedTitleText(map, "", { name: "Panama", mode: "only" }), "Killifish (Cyprinodontiformes) in Panama");
+  assert.equal(embedTitleText(map, "Rivulidae", { name: "Panama", mode: "only" }), "Killifish (Cyprinodontiformes): Rivulidae in Panama");
+  assert.equal(embedTitleText("", "Rivulidae", { name: "Panama", mode: "only" }), "Rivulidae in Panama");
+  assert.equal(embedTitleText(map, "", { name: "Panama", mode: "fade" }), `${map}, with Panama highlighted`);
+  assert.equal(embedTitleText("Fishes of the Willamette", "", { name: "Oregon", mode: "only" }), "Fishes of the Willamette in Oregon");
 });

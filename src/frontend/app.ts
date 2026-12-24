@@ -118,16 +118,18 @@ import { citationBibtex, citationRis, citationText } from "./citation.js";
 import { breakdownHtml } from "./breakdown.js";
 import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
 import type { SheetState } from "./sheet.js";
-import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { INSTANCE_ID, EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
+import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeInSentence, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
+import { INSTANCE_ID, embedTitleText, EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
 import { ecoregionLabelPoints, feowAbout, feowName } from "./feow.js";
 import { LAYER_HINTS, pickerHtml, swatchCss } from "./layerpicker.js";
 import type { PickerGroup } from "./layerpicker.js";
 import { lookChanged, parseSnapshot, roundCamera, SNAPSHOT_LAYERS, SNAPSHOT_SCHEMA } from "./viewsnapshot.js";
 import { IMAGE_SCHEMA, EXPORT_MAX_PIXELS, EXPORT_MAX_SIDE, blockingStatus, exportFits, isGlyphError, parseExportRequest } from "./imageexport.js";
 import type { ViewSnapshot } from "./viewsnapshot.js";
-import { type HostOverlay, HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, suspendHostPointSpread, hostPointEditActive, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost } from "./embed-overlay.js";
+import { type HostOverlay, HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, suspendHostPointSpread, hostPointEditActive, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost, styleUsable } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
+import { BUILD_ID } from "./buildid.js";
+import { MAP_READY_LIMIT_MS, START_LIMIT_MS, STYLE_LIMIT_MS, VIEW_DRAWN_LIMIT_MS, startVisibleClock } from "./visibletime.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
 import type { DotGroup } from "./dotcolor.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
@@ -181,7 +183,7 @@ import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.j
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { freeLabelSide, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { basinItems, basinPlaces, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
@@ -3893,7 +3895,7 @@ function placeFilterPlaces(): string {
 function placeFilterText(): string {
   const pf = state.placeFilter;
   if (!pf) return "";
-  const names = countriesTitle(pf.codes.map((c) => placeName(c)), 3);
+  const names = countriesTitle(pf.codes.map((c) => placeInSentence(placeName(c))), 3);
   return pf.mode === "fade" ? `records in ${names} highlighted` : `records in ${names} only`;
 }
 
@@ -7007,49 +7009,68 @@ function keepKeyClear(): void {
  * preview, not the full site's panels or an empty map; then the host hears basinmap:drawn. */
 function revealEmbedWhenDrawn(): void {
   let shown = false;
-  const reveal = () => {
+  let drawn = false;
+  const show = () => {
     if (shown) return;
     shown = true;
     document.documentElement.classList.remove("embed-boot");
     chipBaseline = new Set(allFilterChips().map(chipKey)); // 2026-12-20: what the host set up gets no chip
     renderFilterChips();
-    postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION, instanceId: INSTANCE_ID });
   };
+  const sendDrawn = () => postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION, instanceId: INSTANCE_ID });
   // 2026-12-24: the asked-for view with its basins and records is what counts; background imagery may still be loading.
-  // (It was the map's first "idle", every tile of everything.) Shown after 9 s once the view is set, 20 s whatever.
-  const since = Date.now();
-  let frames = 0;
+  // (It was the map's first "idle", every tile of everything.) The limits count time on screen only (visibletime.ts): a
+  // frame out of sight draws nothing, and was reported as drawn when they ran out. Without a picture there is no drawn:
+  // a map on screen that has drawn nothing by the last limit is shown as it is and reported as mapUnavailable, and
+  // drawn still follows if it recovers.
+  const clock = startVisibleClock();
+  let hooked: any = null;
+  let frames = 0; // pictures made with the style read (before that MapLibre draws an empty canvas)
+  let framesBefore = -1; // how many of them came before the view was set
   let settled = 0;
   const wait = setInterval(() => {
-    const m: any = state.mapInstance;
-    const late = Date.now() - since;
-    if (late >= 20000 || (state.viewReady && (late >= 9000 || !state.usingMapLibre || !m))) { clearInterval(wait); reveal(); return; }
-    if (!state.viewReady || !m) return;
-    if (!frames++) { m.on("render", () => { frames++; }); m.triggerRepaint(); return; }
-    settled = frames > 2 && askedForDrawn(m) ? settled + 1 : 0;
-    if (settled < 2) { m.triggerRepaint(); return; }
-    clearInterval(wait);
-    reveal();
+    const m: any = state.usingMapLibre ? state.mapInstance : null;
+    const seen = clock.elapsed();
+    if (m && hooked !== m) { hooked = m; m.on("render", () => { if (styleUsable(m)) frames++; }); }
+    if (state.viewReady && framesBefore < 0) framesBefore = frames;
+    const simplified = state.viewReady && !m && seen > 0; // the map without WebGL, or its notice: on screen as it is
+    if (m && state.viewReady) settled = frames - framesBefore >= 2 && askedForDrawn(m) ? settled + 1 : 0;
+    const late = frames > 0 && (seen >= START_LIMIT_MS || (state.viewReady && seen >= VIEW_DRAWN_LIMIT_MS));
+    if (settled >= 2 || late || simplified) {
+      clearInterval(wait);
+      clock.stop();
+      show();
+      drawn = true;
+      sendDrawn();
+      return;
+    }
+    if (seen >= START_LIMIT_MS && !shown) { show(); reportMapStatus("basinmap:mapUnavailable", 0); }
+    if (m && state.viewReady) m.triggerRepaint();
   }, 60);
   // Once, and only to a host that had not said hello before: hosts say hello on hearing drawn, and answering every hello
   // made the two call each other without end (2026-12-24, staging).
   let greeted = false;
   drawnAgain = () => {
-    const late = shown && !greeted;
+    const late = drawn && !greeted;
     greeted = true;
-    if (late) postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION, instanceId: INSTANCE_ID });
+    if (late) sendDrawn();
   };
 }
 
 /** 2026-12-24: a host whose script started after the map had drawn says hello (basinmap:host) and hears it again. */
 let drawnAgain: () => void = () => undefined;
 
+/** The basin layers switched on now. */
+function basinLayersShown(map: any): string[] {
+  return Object.values(state.levelLayers).flatMap((l: any) => [...l.fill, ...l.outline])
+    .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+}
+
 /** The basins and records this view shows are on the map, and it is not moving. */
 function askedForDrawn(map: any): boolean {
   try {
     if (map.isMoving() || recordsLoading(map)) return false;
-    const basins = Object.values(state.levelLayers).flatMap((l: any) => [...l.fill, ...l.outline])
-      .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    const basins = basinLayersShown(map);
     return [...new Set(basins.map((id: string) => map.getLayer(id).source))].every((src: any) => map.isSourceLoaded(src));
   } catch (_err) { return false; }
 }
@@ -7411,6 +7432,7 @@ function setupEmbed(): void {
     embedClimateDefault = focused;
   }
   document.body.classList.add("embed");
+  readStatusOrigin();
   revealEmbedWhenDrawn();
   // 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: the map, its dot key, the full-map link and the credit
   embedCompact = isCompactEmbed(location.search);
@@ -7629,42 +7651,56 @@ function postToHost(msg: any): void {
   }
 }
 
+/** The origin named to hear mapReady and mapUnavailable; null when there is none. Read as the embed starts: the address
+ *  is rewritten once the map is there, without the host's parameters. */
+let statusOrigin: string | null = null;
+function readStatusOrigin(): void {
+  if (window.parent === window) return;
+  const q = new URLSearchParams(location.search);
+  statusOrigin = overlayParentOrigin(q.get("statusParent")) || overlayParentOrigin(q.get("overlayParent")); // 2026-12-24: either names the host
+}
+
+let saidUnavailable = false;
+function reportMapStatus(type: "basinmap:mapReady" | "basinmap:mapUnavailable", basinCount: number): void {
+  if (!statusOrigin || (type === "basinmap:mapUnavailable" && saidUnavailable)) return;
+  if (type === "basinmap:mapUnavailable") saidUnavailable = true; // the start-up and the time limit may both find it
+  window.parent.postMessage({ type, version: EMBED_API_VERSION, instanceId: INSTANCE_ID, dataset: state.dataset?.id || "default", basinCount }, statusOrigin);
+}
+
 /** The embed handshake may precede the vector tiles. Report the first rendered basin to the host. */
 function monitorInitialEmbedMap(): void {
-  const q = new URLSearchParams(location.search);
-  const origin = overlayParentOrigin(q.get("statusParent")) || overlayParentOrigin(q.get("overlayParent")); // 2026-12-24: either names the host
-  if (!origin || window.parent === window) return;
+  if (!statusOrigin) return;
   const map = state.mapInstance;
-  const report = (type: string, basinCount: number) => window.parent.postMessage({
-    type, version: EMBED_API_VERSION, instanceId: INSTANCE_ID, dataset: state.dataset?.id || "default", basinCount,
-  }, origin);
   if (!map || !state.usingMapLibre) {
-    report("basinmap:mapUnavailable", 0);
+    reportMapStatus("basinmap:mapUnavailable", 0);
     return;
   }
-  let nextCheck = 0;
-  const detach = () => map.off("render", check);
+  // Visible basin tiles can render while unrelated background tiles are still loading. Looked for every 150 ms on screen
+  // until found, not at each picture: 2026-12-24, a map that stopped drawing within 150 ms of the last look (one seen
+  // again after its tiles had come out of sight) never said mapReady.
+  const clock = startVisibleClock();
+  let pictures = 0;
+  let lookedAt = -1;
+  const onRender = () => { pictures++; };
+  const stop = () => { clearInterval(timer); clock.stop(); map.off("render", onRender); };
   const check = () => {
-    const now = performance.now();
-    if (now < nextCheck) return;
-    nextCheck = now + 150;
+    // The parent owns the timeout and can always show its local map. Time out of sight does not count (visibletime.ts).
+    if (clock.elapsed() > MAP_READY_LIMIT_MS) { stop(); return; }
+    if (!pictures || clock.elapsed() === lookedAt) return; // nothing drawn yet, or out of sight since the last look
+    lookedAt = clock.elapsed();
     let count = 0;
     try {
-      const ids = Object.values(state.levelLayers).flatMap((level: any) => [...level.fill, ...level.outline])
-        .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      const ids = basinLayersShown(map);
       if (ids.length) count = map.queryRenderedFeatures({ layers: ids }).length;
     } catch (_) {
       return;
     }
     if (!count) return;
-    detach();
-    report("basinmap:mapReady", count);
+    stop();
+    reportMapStatus("basinmap:mapReady", count);
   };
-  // Visible basin tiles can render while unrelated background tiles are still loading.
-  map.on("render", check);
-  check();
-  // The parent owns the timeout and can always show its local map.
-  setTimeout(detach, 15000);
+  const timer = setInterval(check, 150);
+  map.on("render", onRender);
 }
 
 let lastViewMessage = "";
@@ -7727,11 +7763,13 @@ function updateEmbedBar(): void {
   if (title) {
     const selCommon = state.selection ? genusCommonName(state.selection.label) : "";
     const selLabel = state.selection ? `${state.selection.label}${selCommon ? ` (${selCommon})` : ""}` : "";
-    const what = `${state.dataset ? state.dataset.title : "basinmap.org"}${state.selection ? `: ${selLabel}` : ""}${state.placeFilter ? ` (${placeFilterText()})` : ""}`;
+    const place = state.placeFilter ? { name: countriesTitle(state.placeFilter.codes.map((c) => placeInSentence(placeName(c))), 3), mode: state.placeFilter.mode } : null;
+    const mapTitle = state.dataset ? state.dataset.title : "basinmap.org";
+    const what = embedTitleText(mapTitle, selLabel, place);
     // 2026-12-13: a caption leads; the map's own title follows (alone in compact frames)
     if (embedCaptionText) {
       // 2026-12-13: one line: the caption, then the species or group shown (else the map); the full title on hover
-      const short = state.selection ? selLabel : state.dataset ? state.dataset.title : "basinmap.org";
+      const short = state.selection ? embedTitleText("", selLabel, place) : what;
       title.innerHTML = embedCompact ? escapeHtml(embedCaptionText) : `${escapeHtml(embedCaptionText)} <span class="embed-title-sub">· ${escapeHtml(short)}</span>`;
       title.setAttribute("title", what);
     } else { title.textContent = what; title.setAttribute("title", what); } // 2026-12-14: one line, cut short; in full on hover
@@ -8030,15 +8068,26 @@ async function applyViewLate(v: ViewState): Promise<void> {
   if (!state.usingMapLibre || !state.mapInstance) return;
   const map = state.mapInstance;
   // Wait until the style itself is parsed (layers can be added), not for every tile.
+  // MapLibre reads it in an animation frame, so a map out of sight waits here until it is seen (visibletime.ts).
   const styleReady = new Promise<void>((res) => {
-    const t0 = Date.now();
+    const clock = startVisibleClock();
+    let done = false;
     const check = () => {
-      if ((map.style && map.style._loaded) || Date.now() - t0 > 15000) res();
-      else setTimeout(check, 150);
+      if (done || !(styleUsable(map) || clock.elapsed() > STYLE_LIMIT_MS)) return;
+      done = true;
+      clearInterval(timer);
+      clock.stop();
+      map.off("styledata", check);
+      res();
     };
+    const timer = setInterval(check, 150);
+    map.on("styledata", check);
     check();
   });
   await Promise.race([mapLoadedPromise, styleReady]);
+  // A map with one basin level starts with it switched off, until the map's "load" (every tile, imagery too): an embed
+  // was then drawn without its basins.
+  if (embedMode && state.showBasins && styleUsable(map) && !basinLayersShown(map).length) syncMapFiltersAndLayers();
   const taxon = v.taxon;
   const asked = selectionOfView(v);
   if (taxon && v.moreTaxa && v.moreTaxa.length) {
@@ -10637,13 +10686,30 @@ function attachSpeciesTooltip(map: any, maplibre: any, layerIds: string[]): void
     const rows = groups
       .map((g: any) => `<li><span class="key-dot" style="background:${g.color}">${escapeHtml(g.letter)}</span><em>${escapeHtml(g.label)}</em> <span class="muted">×${g.count}</span></li>`)
       .join("");
-    popup
-      .setLngLat(e.lngLat)
-      .setHTML(`<div class="tip-head">${total} record${total === 1 ? "" : "s"} here</div><ul class="tip-list">${rows}</ul>`)
-      .addTo(map);
+    popup.setHTML(`<div class="tip-head">${total} record${total === 1 ? "" : "s"} here</div><ul class="tip-list">${rows}</ul>`);
+    placeHoverLabel(map, popup, e);
   };
   map.on("mousemove", onMove);
   map.on("mouseout", () => popup.remove());
+}
+
+/** 2026-12-24: shows a hover label on a side of the pointer where it covers none of the map's own cards and buttons (in a
+ *  short embed it lay over the legend). False, and MapLibre's own choice of side, when there is no such side. */
+function placeHoverLabel(map: any, tip: any, e: any): boolean {
+  tip.options.anchor = undefined;
+  tip.setLngLat(e.lngLat);
+  if (!tip.isOpen()) tip.addTo(map);
+  const box = map.getContainer().getBoundingClientRect();
+  const el = tip.getElement();
+  if (!el || !box.width) return true;
+  const inTheWay = [...document.querySelectorAll("#hud-legend, #hud-dotkey, #hud-fold, #hud-unfold, #embed-bar, .maplibregl-ctrl-top-right > .maplibregl-ctrl")]
+    .map((x) => x.getBoundingClientRect()).filter((r) => r.width && r.height)
+    .map((r) => ({ left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top }));
+  const side = freeLabelSide(e.point, { width: el.offsetWidth, height: el.offsetHeight }, { width: box.width, height: box.height }, inTheWay);
+  if (!side) return false;
+  tip.options.anchor = side;
+  tip.setLngLat(e.lngLat);
+  return true;
 }
 
 /** 2026-12-22: the river basin under a mouse gets a bright outline and a small label saying what a click does. The dots,
@@ -10704,8 +10770,8 @@ function attachBasinHover(map: any, maplibre: any, pointLayerIds: string[]): voi
     const other = ["rivers-line", "lakes-fill", "springs-dot"].filter(shown);
     const open = state.report && state.report.kind === "basin" && String(state.report.props?.hybas_id) === id; // its card says it all
     if (embedCompact || open || (other.length && map.queryRenderedFeatures(e.point, { layers: other }).length)) { tip.remove(); return; }
-    tip.setLngLat(e.lngLat);
-    if (!tip.isOpen()) tip.addTo(map);
+    // 2026-12-24: beside the legend, the bar and the buttons, never over them; with no free side the outline says it alone
+    if (!placeHoverLabel(map, tip, e)) tip.remove();
   };
   map.on("mousemove", (e: any) => { last = e; if (!frame) frame = requestAnimationFrame(run); });
   map.on("mouseout", () => { last = null; clear(); });
@@ -13112,7 +13178,7 @@ async function bootstrap(): Promise<void> {
   // 2026-12-23: ?diag=1, for people putting the map on their site: the frame shows its own size, scale and clicks
   if (new URLSearchParams(window.location.search).get("diag") === "1") {
     import("./diagnostics.js").then((d) => d.startDiagnostics({
-      map: () => state.mapInstance, level: activeLevelKey,
+      build: BUILD_ID, map: () => state.mapInstance, level: activeLevelKey,
       onPoint: (x, y) => { const m = state.mapInstance; return Boolean(m && onHostPoint(m, { point: { x, y }, lngLat: m.unproject([x, y]), originalEvent: {} })); },
       overlayCount: () => { const src: any = state.mapInstance?.getSource?.("embed-host-points"); return Number(src?._data?.features?.length || 0); },
     }, (window as any).pmtiles)).catch(() => undefined);
@@ -13315,7 +13381,7 @@ async function bootstrap(): Promise<void> {
   scheduleUrlSync();
   if (embedMode) {
     const m: any = state.manifest;
-    postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, instanceId: INSTANCE_ID, dataset: state.dataset ? state.dataset.id : "default",
+    postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, instanceId: INSTANCE_ID, build: BUILD_ID, dataset: state.dataset ? state.dataset.id : "default",
       release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
       ...(overlayParent && state.usingMapLibre ? { overlay: { ...OVERLAY_CAPABILITIES, ...HOST_EXTRA_CAPABILITIES } } : {}), // 2026-12-21: styles, selection, click precedence, saved views
       hostTaxonMatched, doi: m && m.provenance ? m.provenance.gbif_doi : "" });

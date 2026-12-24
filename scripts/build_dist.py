@@ -9,6 +9,7 @@ copies static HTML/CSS, and stages public-r2/releases and public-r2/overlays int
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -53,6 +54,30 @@ def compile_frontend(out_dir: Path) -> Dict[str, Path]:
         raise RuntimeError(f"TypeScript transpile failed:\n{result.stderr}{result.stdout}")
     paths = [Path(p) for p in json.loads(result.stdout.strip().splitlines()[-1])]
     return {p.stem: p for p in paths}
+
+
+def build_id() -> str:
+    """Which code this build is made of: the commit, with a "+" and a hash of the front end when it was changed since,
+    or that hash alone without git. It goes to basinmap:ready and the ?diag=1 panel (src/frontend/buildid.ts)."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in FRONTEND_DIR.rglob("*") if p.is_file() and not p.name.startswith(".")):
+        digest.update(path.relative_to(FRONTEND_DIR).as_posix().encode() + b"\0" + path.read_bytes())
+    content = digest.hexdigest()[:8]
+    try:
+        def git(*args: str) -> str:
+            return subprocess.run(["git", *args], cwd=ROOT_DIR, capture_output=True, text=True, check=True).stdout.strip()
+
+        commit = git("rev-parse", "HEAD")[:10]
+        return f"{commit}+{content}" if git("status", "--porcelain", "--", str(FRONTEND_DIR)) else commit
+    except (OSError, subprocess.CalledProcessError):
+        return f"src-{content}"
+
+
+def write_build_id(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    if text.count('BUILD_ID = "dev"') != 1:
+        raise RuntimeError(f"{path.name}: no BUILD_ID to fill in")
+    path.write_text(text.replace('BUILD_ID = "dev"', f"BUILD_ID = {json.dumps(build_id())}"), encoding="utf-8")
 
 
 def verify_js_module(js_path: Path) -> None:
@@ -123,6 +148,7 @@ def build_dist() -> Dict[str, Path]:
     assets_dir.mkdir(parents=True, exist_ok=True)
 
     modules = compile_frontend(assets_dir)
+    write_build_id(modules["buildid"])
     for module_out in modules.values():
         verify_js_module(module_out)
     types_out = modules["types"]

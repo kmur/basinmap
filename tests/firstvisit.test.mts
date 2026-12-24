@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "../src/frontend/firstvisit.ts";
+import { basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead, freeLabelSide } from "../src/frontend/firstvisit.ts";
 
 test("the welcome note names the map that is open", () => {
   assert.equal(welcomeLead("default", "Killifish (Cyprinodontiformes): worldwide"), "Killifishes around the world.");
@@ -43,4 +43,13 @@ test("a basin in a sentence: counts, years, threatened and introduced; no claim 
 
 test("the shared address holds only a rough place", () => {
   assert.deepEqual(roughPlace(-122.67648, 45.52306), [-122.7, 45.5]);
+});
+
+test("a hover label keeps off the legend, or stays away", () => {
+  const map = { width: 760, height: 300 }, label = { width: 156, height: 61 };
+  const legend = { left: 448, top: 123, right: 748, bottom: 244 };
+  assert.equal(freeLabelSide({ x: 200, y: 150 }, label, map, [legend]), "bottom", "above the pointer when that is free");
+  assert.equal(freeLabelSide({ x: 200, y: 40 }, label, map, [legend]), "top", "not out of the frame");
+  assert.equal(freeLabelSide({ x: 400, y: 200 }, label, map, [legend]), "right", "left of the pointer beside the legend");
+  assert.equal(freeLabelSide({ x: 80, y: 30 }, label, { width: 160, height: 60 }, []), null);
 });
