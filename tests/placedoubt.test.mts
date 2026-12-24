@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, regionsOfCountry, setApart } from "../src/frontend/placedoubt.ts";
+import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, regionsHere, regionsOfCountry, setApart } from "../src/frontend/placedoubt.ts";
 import { OLD_NAMES } from "../src/frontend/oldnames.ts";
 import { rankHits } from "../src/frontend/crosssearch.ts";
 import { checklistCsv, outletMisleads } from "../src/frontend/report.ts";
@@ -90,4 +90,11 @@ test("single-island and single-river fishes elsewhere are doubtful however many 
   const out = doubtfulInBasin([row("Sicyopterus stimpsoni", 21), row("Meda fulgida", 5), row("Vorhisia vulpes", 1), row("Ictiobus bubalus", 400)], "7030047060", "742", { US: 9 }, "x", lite);
   assert.deepEqual([...out.keys()], ["Sicyopterus stimpsoni", "Meda fulgida", "Vorhisia vulpes"]);
   assert.equal(doubtfulInBasin([row("Meda fulgida", 600)], "7060000000", "772510", { US: 9 }, "x", lite).size, 0, "at home in the Gila");
+});
+
+test("a stray in a country of two parts: judged by the part its records are in", () => {
+  const two = { species: { A: ["Arapaima", "PE", "4 7!"] } };
+  const doc = { species: { A: [["7080000010", 1990, 2, 0]] }, basin_info: { "7080000010": ["x", "US"] } };
+  assert.equal(doubtfulInPlace([{ key: "A", count: 2 }], "US", two).size, 0);
+  assert.equal(doubtfulInPlace([{ key: "A", count: 2 }], "US", two, undefined, regionsHere(doc, "US")).size, 1);
 });

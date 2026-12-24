@@ -39,6 +39,8 @@ class TestRichness(unittest.TestCase):
         far = {str(731800 + i): 1 for i in range(1, 5)}
         out = study({"A": {"731801": 1, "731802": 9}, "W": far})
         self.assertEqual(out["narrow"], {"fine": {"731801": 1, "731802": 1}, "wide": {"731": 1}})
+        out = study({"A": {"731801": 1}, "B": {"731801": 2}, "W": far}, threatened={"A", "W"})
+        self.assertEqual(out["threatened"], {"fine": {"731801": 1}, "wide": {"731": 1}})  # W is widespread
 
 
 if __name__ == "__main__":

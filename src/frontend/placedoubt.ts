@@ -34,7 +34,7 @@ export interface PlaceSpecies { key: string; count: number; iucn?: string }
 
 /** A country's or state's species that are only strays there: key -> why. `saidIntroduced`: the share (0 to 1) of a
  *  species' records in the country whose publisher says it was introduced: those are a statement, not a mistake. */
-export function doubtfulInPlace(species: PlaceSpecies[], country: string, lite: any, saidIntroduced: (key: string) => number = () => 0): Map<string, string> {
+export function doubtfulInPlace(species: PlaceSpecies[], country: string, lite: any, saidIntroduced: (key: string) => number = () => 0, regionsOf?: (key: string) => string[]): Map<string, string> {
   const out = new Map<string, string>();
   const regions = regionsOfCountry(country);
   if (!regions || !lite) return out;
@@ -42,9 +42,17 @@ export function doubtfulInPlace(species: PlaceSpecies[], country: string, lite: 
     const { away, griis } = liteOf(lite, String(s.key));
     if (!away || Number(s.count) >= SETTLED || griis.includes(country) || griis.includes(`${country}!`)) continue;
     const from = away.split(" ").map((a) => a[0]);
-    if ([...regions].every((r) => from.includes(r)) && saidIntroduced(String(s.key)) < 0.5) out.set(String(s.key), DOUBT_WHY);
+    // the parts of the world this country reaches into, or, where known, those in which the species has its records there:
+    // an arapaima in Washington is a stray although the United States reach into the Arctic part too
+    const here = regionsOf?.(String(s.key));
+    if ((here?.length ? here : [...regions]).every((r) => from.includes(r)) && saidIntroduced(String(s.key)) < 0.5) out.set(String(s.key), DOUBT_WHY);
   }
   return out;
+}
+
+/** The parts of the world in which a species has its records in one country (species_basins.json). */
+export function regionsHere(doc: any, country: string): (key: string) => string[] {
+  return (key) => [...new Set(((doc && doc.species && doc.species[key]) || []).filter((r: any) => ((doc.basin_info || {})[String(r[0])] || [])[1] === country).map((r: any) => String(r[0])[0]))] as string[];
 }
 
 /** The share of a species' records in one country that are stated as introduced (species_basins.json: rows

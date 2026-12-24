@@ -4,10 +4,11 @@
 // Pfafstetter code. Pure; tested in tests/richness.test.mts.
 
 export const ALL_FISHES = "all_fishes";
-/** The colourings over every map. The last two read /basin-study.json. */
+/** The colourings over every map. The last three read /basin-study.json. */
 export const FISH_STUDIED = "fish_studied";
 export const FISH_NARROW = "fish_narrow";
-export const overEveryMap = (metric: string): boolean => metric === ALL_FISHES || metric === FISH_STUDIED || metric === FISH_NARROW;
+export const FISH_URGENT = "fish_urgent";
+export const overEveryMap = (metric: string): boolean => metric === ALL_FISHES || metric === FISH_STUDIED || metric === FISH_NARROW || metric === FISH_URGENT;
 
 export interface Richness { fine: Record<string, number>; wide: Record<string, number> }
 
@@ -17,8 +18,8 @@ export function parseRichness(doc: any): Richness | null {
 }
 
 export function parseStudy(doc: any): Record<string, Richness> | null {
-  const ok = doc && doc.schema === "basinmap-basin-study/1" && [doc.studied, doc.narrow].every((x) => x && x.fine && x.wide);
-  return ok ? { [FISH_STUDIED]: doc.studied, [FISH_NARROW]: doc.narrow } : null;
+  const ok = doc && doc.schema === "basinmap-basin-study/1" && [doc.studied, doc.narrow, doc.threatened].every((x) => x && x.fine && x.wide);
+  return ok ? { [FISH_STUDIED]: doc.studied, [FISH_NARROW]: doc.narrow, [FISH_URGENT]: doc.threatened } : null;
 }
 
 /** The band of a count: the last edge it reaches. */
