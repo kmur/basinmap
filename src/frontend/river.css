@@ -117,3 +117,4 @@
 .rv-native-more { text-decoration: underline; white-space: nowrap; }
 .rv-native[open] .rv-native-more { display: none; }
 .rv-native p { margin: 0.45rem 0 0; max-width: 70ch; }
+.rv-lead + .complete { max-width: 46rem; margin: 0.6rem 0 0; }
