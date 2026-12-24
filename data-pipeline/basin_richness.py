@@ -49,20 +49,24 @@ def middle(fine: dict, codes) -> dict:
     return {c: median_low(p) for c, p in sorted(parts.items()) if any(code.startswith(c) for code in fine)}
 
 
-def study(records: dict, codes=()) -> dict:
-    """{species: {level 6 code: records}} -> how well studied each basin is, and its number of narrow-ranged species."""
-    out: dict = {"studied": {}, "narrow": {}}
+def study(records: dict, codes=(), threatened=frozenset()) -> dict:
+    """{species: {level 6 code: records}} -> how well studied each basin is, its number of narrow-ranged species, and
+    how many of those the Red List calls threatened."""
+    out: dict = {"studied": {}, "narrow": {}, "threatened": {}}
     for name, width in (("fine", 6), ("wide", 3)):
         by: dict = defaultdict(lambda: defaultdict(int))
         rare: dict = defaultdict(int)
+        worse: dict = defaultdict(int)
         for key, at in records.items():
             for code, n in at.items():
                 by[code[:width]][key] += n
             if len(at) <= NARROW:
                 for code in {c[:width] for c in at}:
                     rare[code] += 1
+                    worse[code] += key in threatened
         out["studied"][name] = {c: studied(list(s.values())) for c, s in sorted(by.items())}
         out["narrow"][name] = dict(sorted(rare.items()))
+        out["threatened"][name] = {c: n for c, n in sorted(worse.items()) if n}
     if codes:
         out["studied"]["wide"] = middle(out["studied"]["fine"], codes)
     return out
@@ -105,9 +109,12 @@ def main() -> None:
     old = set(re.findall(r'^  "(\w+)":', a.out.parent.with_name("oldnames.ts").read_text(encoding="utf-8"), re.M))
     maps = [d for d in get(a.data, "/releases/datasets.json")["datasets"] if d["id"] not in SKIP | NOT_FISH]
 
+    threatened: set = set()
+
     def one(d):
         root = f"/releases/{d['version']}"
         index = {s["key"]: s for s in get(a.data, f"{root}/species_index.json")["species"]}
+        threatened.update(k for k, s in index.items() if s.get("iucn") in ("CR", "EN", "VU"))
         family = {k: s.get("family", "") for k, s in index.items()}
         rows = get(a.data, f"{root}/species_basins.json")["species"]
         return {k: {str(r[0]): int(r[2] or 0) for r in v} for k, v in rows.items() if family.get(k, "") not in NOT_FISH_FAMILIES and k not in old and "×" not in index.get(k, {}).get("name", "")}
@@ -119,7 +126,7 @@ def main() -> None:
     doc = {"schema": "basinmap-basin-richness/1", "about": "Fish species recorded in each basin over all maps, by Pfafstetter code: level 6 (fine) and level 3 (wide). Made by data-pipeline/basin_richness.py.",
            "maps": [[d["id"], d["version"]] for d in maps], "fine": fine, "wide": wide}
     a.out.write_text(json.dumps(doc, separators=(",", ":")).replace(',"', ',\n"') + "\n", encoding="utf-8")
-    more = {"schema": "basinmap-basin-study/1", "about": f"By Pfafstetter code, over every fish map. studied: 1 too few records, 2 little, 3 fairly well, 4 well studied (Chao and Jost 2012); wide: the middle of the level 6 basins inside. narrow: species recorded in at most {NARROW} level 6 basins of the world. Made by data-pipeline/basin_richness.py.", **study(records, {str(p) for p in pfaf.values() if len(str(p)) == 6})}
+    more = {"schema": "basinmap-basin-study/1", "about": f"By Pfafstetter code, over every fish map. studied: 1 too few records, 2 little, 3 fairly well, 4 well studied (Chao and Jost 2012); wide: the middle of the level 6 basins inside. narrow: species recorded in at most {NARROW} level 6 basins of the world; threatened: those of them that the IUCN Red List has as CR, EN or VU. Made by data-pipeline/basin_richness.py.", **study(records, {str(p) for p in pfaf.values() if len(str(p)) == 6}, threatened)}
     a.out.with_name("basin-study.json").write_text(json.dumps(more, separators=(",", ":")).replace(',"', ',\n"') + "\n", encoding="utf-8")
     print(len(maps), "maps", len(fine), "level 6 basins", len(wide), "level 3", len(unnamed), "basins without a code", a.out.stat().st_size // 1024, "KB")
 

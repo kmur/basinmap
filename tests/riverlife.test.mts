@@ -346,3 +346,11 @@ test("a genus moved in 2024 is counted as one fish; Hong Kong's released fishes 
   assert.equal(s.standing, "introduced");
   assert.equal(standingOf({ scientificName: "Neoceratodus forsteri", taxonKey: "x", count: 1 }, "5060000010", ["NZ"], [], "", "571093").standing, "doubtful");
 });
+
+test("a few records of a fish from another part of the world, unlisted here: doubtful, not introduced", () => {
+  const perch = (count: number, est = {}) => ({ scientificName: "Perca fluviatilis", taxonKey: "6V3PB", count, est, map: "percidae" }) as any;
+  assert.equal(standingOf(perch(1), "7060000010", ["US"], [], "7!").standing, "doubtful");
+  assert.equal(standingOf(perch(9), "7060000010", ["US"], [], "7!").standing, "introduced");
+  assert.equal(standingOf(perch(2, { introduced: 1 }), "7060000010", ["US"], [], "7!").standing, "introduced");
+  assert.equal(standingOf(perch(2), "7060000010", ["US"], ["US"], "7!").standing, "introduced", "the country lists it");
+});

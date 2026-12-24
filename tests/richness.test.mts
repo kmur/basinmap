@@ -44,7 +44,7 @@ test("the study colours: the real file, and one band per class", () => {
   assert.ok(Object.values(s.fish_studied.fine).every((x) => x >= 1 && x <= 4));
   assert.ok(Object.keys(s.fish_narrow.fine).length > 1000);
   assert.equal(parseStudy({ schema: "x" }), null);
-  for (const id of ["fish_studied", "fish_narrow"]) {
+  for (const id of ["fish_studied", "fish_narrow", "fish_urgent"]) {
     const m = METRICS.find((x) => x.id === id)!;
     assert.equal(m.bands!.edges.length, m.bands!.labels!.length);
     assert.equal(m.bands!.edges.length, m.bands!.colors.length);

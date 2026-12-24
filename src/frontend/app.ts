@@ -102,7 +102,7 @@ import { completeness, completenessHtml, completenessMethod, completenessText, t
 import { ALL_FISHES, FISH_STUDIED, opensOnAllFishes, overEveryMap, parseRichness, parseStudy, richnessExpression, type Richness } from "./richness.js"; // 2026-12-24
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
-import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, setApart } from "./placedoubt.js";
+import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, regionsHere, setApart } from "./placedoubt.js";
 import { otherHits, otherLink, rankHits, shouldSearchOthers } from "./crosssearch.js";
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
@@ -190,7 +190,7 @@ import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notC
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
-import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, atRisk, counts, counts as livesHere, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
+import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, atRisk, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { addTraits } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
@@ -2914,8 +2914,10 @@ function doubtReady(r: any): any {
 function doubtfulAt(r: any, c: any): Map<string, string> {
   const lite = doubtReady(r);
   const country = c.kind === "state" ? c.country : c.code;
+  // a stray in any part of the country: which part its records are in, the map's own file tells
   const first = doubtfulInPlace(c.species || [], country, lite);
-  if (!first.size) return first;
+  const maybe = doubtfulInPlace(c.species || [], country, lite, undefined, (key) => liteOf(lite, key).away.split(" ").map((a: string) => a[0]).filter(Boolean));
+  if (!maybe.size) return first;
   if (!state.spread.doc) {
     if (!r.saidAsked) {
       r.saidAsked = true;
@@ -2923,8 +2925,8 @@ function doubtfulAt(r: any, c: any): Map<string, string> {
     }
     return first;
   }
-  const doubt = doubtfulInPlace(c.species || [], country, lite, introducedShare(state.spread.doc, country));
-  r.saidIntroduced = new Set([...first.keys()].filter((k) => !doubt.has(k))); // far from home, but its publisher says why
+  const doubt = doubtfulInPlace(c.species || [], country, lite, introducedShare(state.spread.doc, country), regionsHere(state.spread.doc, country));
+  r.saidIntroduced = new Set([...doubtfulInPlace(c.species || [], country, lite, undefined, regionsHere(state.spread.doc, country)).keys()].filter((k) => !doubt.has(k))); // far from home, but its publisher says why
   return doubt;
 }
 
@@ -4774,7 +4776,7 @@ function renderCountryList(): void {
   // without the strays its report leaves out (placedoubt.ts), once the file that knows them is in
   if (!speciesLiteDoc && (list as any).offsetParent) void loadSpeciesLite().then((doc) => { if (doc) renderCountryList(); });
   const kept = (c: any) => Number(c.species_count) - (speciesLiteDoc ? doubtfulInPlace(c.species || [], c.kind === "state" ? c.country : c.code, speciesLiteDoc,
-    state.spread.doc ? introducedShare(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined).size : 0);
+    state.spread.doc ? introducedShare(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined, state.spread.doc ? regionsHere(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined).size : 0);
   const counts = (c: any) => `<span class="muted">${escapeHtml(kept(c))} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
   const label = (c: any) => c.kind === "state"
     ? `<span>${escapeHtml(c.name)} <small class="muted">${escapeHtml(c.type || "State")} · ${escapeHtml(c.countryName)}</small></span>`
@@ -13921,7 +13923,7 @@ function bindTools(): void {
     if (card) { dialog.close(); void runTool(card.dataset.tool); } else if (e.target === dialog) dialog.close(); // beside it
   });
   const shown = overlayExampleOf(window.location.search);
-  if (shown) toolGuide(`<strong>${escapeHtml(shown.name)}.</strong> ${escapeHtml(shown.why)} Dots: this map. Rings: the maps laid over it.`);
+  if (shown) toolGuide(`<strong>${escapeHtml(shown.name)}.</strong> ${escapeHtml(shown.why)}${shown.maps.length > 1 ? " Dots: this map. Rings: the maps laid over it." : ""}`);
   const asked = toolOfAddress(window.location.search);
   if (!asked) return;
   toolStore(waitingText(asked, Date.now())); // opened when the map is ready
