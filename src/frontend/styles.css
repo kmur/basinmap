@@ -853,6 +853,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .risk-legend { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.72rem; color: #475569; margin: 0.3rem 0; }
 .risk-legend i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.2rem; vertical-align: -1px; }
 .legend-trace { font-size: 0.75rem; } /* 2026-12-15: the map key while a climate match or the downstream screen is shown */
+.risk-list .link-button { text-align: left; }
 .risk-legend i.risk-dam-dot { border-radius: 50%; }
 .legend-trace .risk-legend { margin: 0.15rem 0 0; gap: 0.15rem 0.5rem; }
 /* Stage 15 part 3: recorded in the same basins */
