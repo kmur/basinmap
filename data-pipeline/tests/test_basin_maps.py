@@ -26,7 +26,7 @@ class TestBasinMaps(unittest.TestCase):
         self.assertIsNone(basin_maps.home_view({str(i): 100 for i in range(10)}, middle))
 
     def test_a_phone_opens_on_one_part_of_the_world(self):
-        middle = {str(i): (-100 + i, 45) for i in range(20)} | {f"e{i}": (110 + i, 50) for i in range(20)}
+        middle = {f"7{i}": (-100 + i, 45) for i in range(20)} | {f"e{i}": (110 + i, 50) for i in range(20)}
         records = {b: 5 if b[0] == "e" else 50 for b in middle}
         self.assertEqual(basin_maps.narrow_view(records, middle), [-102, 43, -79, 47])
         self.assertIsNone(basin_maps.narrow_view({"1": 5, "2": 5}, middle))

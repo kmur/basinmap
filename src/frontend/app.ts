@@ -10034,7 +10034,7 @@ function initMapLibreIfAvailable(): boolean {
       container: "maplibre-container",
       ...(phoneCredits || embedMode ? { attributionControl: { compact: true } } : {}), // 2026-12-21: and every embed (two lines of credits covered a host's points)
       cooperativeGestures: embedMode, // Stage 19: in a partner's page, scroll the page; Ctrl/⌘ + scroll zooms
-      ...(openingView || { bounds: wholeMapBox() as any, fitBoundsOptions: { padding: 36 } }), // 2026-12-24
+      ...(openingView || { bounds: wholeMapBox(true) as any, fitBoundsOptions: { padding: 36 } }), // 2026-12-24
       style: {
         version: 8,
         glyphs: GLYPHS_URL,
@@ -11348,10 +11348,10 @@ function applySelection(entry: TaxonEntry | null): void {
  *  open it on an ocean, else all its records. */
 let mapViews: any = null;
 let mapViewsLoad: Promise<any> | null = null;
-function wholeMapBox(): number[] | null {
+function wholeMapBox(opening = false): number[] | null {
   const own = mapViews?.schema === "basinmap-map-views/1" ? mapViews.maps?.[state.dataset?.id || "default"] : null;
   if (Array.isArray(own) && own[0] === state.manifest?.current_version) {
-    const box = (typeof window !== "undefined" && window.innerWidth <= 700 && own[2]) || own[1];
+    const box = (opening && window.innerWidth <= 700 && own[2]) || own[1]; // a phone opens on one part of the world
     if (Array.isArray(box) && box.length === 4) return box;
   }
   return (state.manifest as any)?.spatial_coverage?.bbox || null;
