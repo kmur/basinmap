@@ -158,7 +158,7 @@ import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "./viewspecies.j
 import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams, gbifSearchPage, recordRow, recordsParams, searchUrl, taxonParams } from "./gbifrecords.js";
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
-import { RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
+import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
@@ -189,7 +189,7 @@ import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKey
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
-import { basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
+import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
@@ -277,7 +277,7 @@ interface AppState {
   // Stage 11
   keyType: string;
   speciesGroup: string;
-  trace: { kind: string; level: string; id: string; main: string; ids: string[]; depth: any; summary: string; color?: any; risk?: any; basis?: string };
+  trace: { kind: string; level: string; id: string; main: string; ids: string[]; depth: any; summary: string; color?: any; risk?: any; dams?: any; basis?: string };
   networks: Record<string, any>; // Stage 15: per level { net, loaded: Set of files }
   spread: { on: boolean; until: number; playing: any; doc: any; basins: SpreadBasin[]; level: string };
   griis: any; // Stage 14 part 2: GRIIS country checklists (griis.json), or null
@@ -3306,6 +3306,8 @@ function applyTraceLayers(attempt = 0): void {
     if (map.getLayer(`trace-line-${i}`)) map.removeLayer(`trace-line-${i}`);
     if (map.getLayer(`trace-fill-${i}`)) map.removeLayer(`trace-fill-${i}`);
   }
+  if (map.getLayer("trace-dams")) map.removeLayer("trace-dams");
+  if (map.getSource("trace-dams")) map.removeSource("trace-dams");
   const t = state.trace;
   if (attempt === 0) renderChoroplethLegend(); // 2026-12-15: the key follows the trace
   if (!t.kind || !t.ids.length) return;
@@ -3338,6 +3340,13 @@ function applyTraceLayers(attempt = 0): void {
     map.addLayer({ id: `trace-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
       ...zooms, filter: f, paint: { "line-color": color, "line-width": 1.2 } }, before);
   });
+  // 2026-12-24: the larger dams on the way (risk.ts), over everything else
+  if (t.kind === "risk" && t.dams && t.dams.dams.length) {
+    map.addSource("trace-dams", { type: "geojson", data: { type: "FeatureCollection", features: t.dams.dams.map((d: any) => ({
+      type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] }, properties: {} })) } });
+    map.addLayer({ id: "trace-dams", type: "circle", source: "trace-dams", paint: { "circle-color": DAM_COLOR, "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": 2, "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 4, 8, 8] } });
+  }
 }
 
 /** 2026-12-14: the shared base's basins the map has, by level, left out of the base's drawing (basemerge.ts). Until
@@ -5685,8 +5694,9 @@ function traceKey(): { label: string; stops: { color: string; label: string }[];
     { color: SCORE_COLORS[10], label: "10" }, { color: SCORE_COLORS[8], label: "8" }, { color: SCORE_COLORS[6], label: "6" }],
     caption: `Shaded: basins with no record yet scored by how close their climate is to the basins it was taken from (dark blue), ${cm.min} or more out of 10; other basins with records in purple.` };
   if (t.kind === "risk") return { label: "Downstream at risk", stops: [{ color: RISK_SOURCE, label: "source" }, { color: RISK_COLORS[0], label: "next" },
-    { color: RISK_COLORS[4], label: "far" }, { color: RISK_RECORDED, label: "already recorded" }],
-    caption: "Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour." };
+    { color: RISK_COLORS[4], label: "far" }, { color: RISK_RECORDED, label: "already recorded" },
+    ...(t.dams && t.dams.dams.length ? [{ color: DAM_COLOR, label: "larger dam (dot)" }] : [])],
+    caption: `Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour.${t.dams && t.dams.dams.length ? ` Blue dots: larger dams on the way (${DAMS_CREDIT}).` : ""}` };
   return null;
 }
 
@@ -6180,6 +6190,7 @@ function exportCredits(manifest: any): string[] {
   if (shown.riverTemperature) out.push(RIVER_TEMP_CREDIT);
   if (shown.lakes) out.push(plainAttribution(LAKES_ATTRIBUTION));
   if (shown.springs) out.push(plainAttribution(SPRINGS_ATTRIBUTION));
+  if (state.trace.dams && state.trace.dams.dams.length) out.push(DAMS_CREDIT);
   if (shown.huc8) out.push("Watersheds: USGS WBD (HUC-8)");
   out.push(`Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`);
   return out;
@@ -12334,17 +12345,38 @@ function renderRiskBox(): void {
     const b = cache && cache.net ? cache.net.byId.get(String(el.dataset.riskBasin)) : null;
     if (b && state.mapInstance) state.mapInstance.flyTo({ center: [b.lon, b.lat], zoom: Math.max(state.mapInstance.getZoom(), 7) });
   }));
+  box.querySelectorAll("[data-risk-dam]").forEach((el: any) => el.addEventListener("click", () => {
+    const d = state.trace.dams ? state.trace.dams.dams[Number(el.dataset.riskDam)] : null;
+    if (d && state.mapInstance) state.mapInstance.flyTo({ center: [d.lon, d.lat], zoom: Math.max(state.mapInstance.getZoom(), 7) });
+  }));
+}
+
+/** A basin of the screen by its river's name, or its number until the names are loaded. */
+const riskBasinName = (id: string): string => nameOfBasin(basinNames, { hybas_id: id })?.name || `Basin ${id}`;
+
+/** 2026-12-24: the larger dams on the way, under the list of basins. */
+function riskDamsHtml(res: any, dams: any): string {
+  const line = dams ? damsSummary(res, dams) : "";
+  if (!line) return "";
+  const rows = dams.dams.slice(0, 8).map((d: any, i: number) => `<li><button type="button" class="link-button" data-risk-dam="${i}">${escapeHtml(d.name || `Unnamed reservoir, ${riskBasinName(d.basin)}`)}</button>
+      <span class="muted">${d.steps} step${d.steps === 1 ? "" : "s"} downstream${d.beyond ? `, ${d.beyond} basin${d.beyond === 1 ? "" : "s"} without a record beyond it` : ""}</span></li>`).join("");
+  return `<p class="muted-note risk-dams"><strong>Dams on the way.</strong> ${escapeHtml(line)}</p>
+    ${rows ? `<ul class="risk-list">${rows}</ul>${dams.dams.length > 8 ? `<p class="muted-note">…and ${dams.dams.length - 8} more on the map.</p>` : ""}` : ""}
+    <details class="muted-note"><summary>What a dam changes</summary>${escapeHtml(DAMS_ABOUT)} ${escapeHtml(DAMS_CREDIT)}.</details>`;
 }
 
 function riskResultHtml(): string {
   const res = state.trace.risk;
   if (!res) return "";
-  const rows = res.atRisk.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-risk-basin="${escapeHtml(r.id)}">Basin ${escapeHtml(r.id)}</button>
-      <span class="muted">${escapeHtml(r.steps)} step${r.steps === 1 ? "" : "s"} downstream</span></li>`).join("");
+  const dams = state.trace.dams;
+  const passed = (id: string) => { const n = dams ? dams.before.get(id) || 0 : 0; return n ? `, beyond ${n} larger dam${n === 1 ? "" : "s"}` : ""; };
+  const rows = res.atRisk.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-risk-basin="${escapeHtml(r.id)}" title="Basin ${escapeHtml(r.id)}">${escapeHtml(riskBasinName(r.id))}</button>
+      <span class="muted">${escapeHtml(r.steps)} step${r.steps === 1 ? "" : "s"} downstream${passed(String(r.id))}</span></li>`).join("");
   return `<p class="muted-note risk-summary">${escapeHtml(state.trace.summary)}</p>
     ${rows ? `<ol class="risk-list">${rows}</ol>${res.atRisk.length > 12 ? `<p class="muted-note">…and ${res.atRisk.length - 12} more in the CSV.</p>` : ""}` : ""}
     <div class="legend-bands risk-legend"><span><i style="background:${RISK_SOURCE}"></i>source</span><span><i style="background:${RISK_COLORS[0]}"></i>next downstream</span>
-      <span><i style="background:${RISK_COLORS[4]}"></i>far downstream</span><span><i style="background:${RISK_RECORDED}"></i>already recorded</span></div>
+      <span><i style="background:${RISK_COLORS[4]}"></i>far downstream</span><span><i style="background:${RISK_RECORDED}"></i>already recorded</span>${dams && dams.dams.length ? `<span><i class="risk-dam-dot" style="background:${DAM_COLOR}"></i>larger dam</span>` : ""}</div>
+    ${riskDamsHtml(res, dams)}
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="risk-zoom">Zoom to it</button>
       <button type="button" class="btn btn-small btn-ghost" id="risk-csv">Download CSV</button>
       <button type="button" class="btn btn-small btn-ghost" id="risk-clear">Clear</button></div>
@@ -12607,6 +12639,14 @@ async function ensureSpeciesBasins(): Promise<any> {
   return state.spread.doc;
 }
 
+let damBasins: Promise<Record<string, any[]> | null> | null = null;
+/** dams.json, kept once read; null if it cannot be read (the screen then goes without them). Its basins are level 6. */
+function loadDams(level: string): Promise<Record<string, any[]> | null> {
+  if (level !== "06") return Promise.resolve(null);
+  damBasins ??= fetchJsonWithTimeout("/dams.json", 15000).then((doc: any) => (doc && doc.basins) || null).catch(() => { damBasins = null; return null; });
+  return damBasins;
+}
+
 async function runRisk(basis: string): Promise<void> {
   const av = riskAvailable();
   const box = getEl("risk-box");
@@ -12615,14 +12655,18 @@ async function runRisk(basis: string): Promise<void> {
   let net: any = null;
   try {
     const doc = await ensureSpeciesBasins();
+    const damsLoad = loadDams(av.level);
     net = await loadNetwork(av.level, "");
     const basins = spreadBasins(doc, spreadKeys());
     const recorded = new Set(basins.map((b) => b.id));
     const sources = (basis === "all" ? basins : basins.filter((b) => b.introduced > 0)).map((b) => b.id);
     const res = downstreamAtRisk(net, recorded, sources);
+    const damsAt = await damsLoad;
+    const naming = Promise.all([loadWorldNames(), res.sources.some(northAmerican) ? loadHucNames(av.level) : undefined]).catch(() => undefined);
+    await Promise.race([naming, new Promise<void>((done) => { setTimeout(done, 2500); })]);
     const layer = riskLayer(res);
     state.trace = { kind: "risk", level: av.level, id: "", main: "", ids: layer.ids, depth: null,
-      summary: riskSummary(res, basis), color: layer.color, risk: res, basis };
+      summary: riskSummary(res, basis), color: layer.color, risk: res, basis, dams: damsAt ? damsOnTheWay(net, res, damsAt) : null };
   } catch (err: any) {
     if (box) box.innerHTML = `<p class="muted-note">Could not work this out: ${escapeHtml(err?.message || err)}</p>`;
     return;
@@ -12638,7 +12682,7 @@ function downloadRiskCsv(): void {
   const cache = state.networks[t.level];
   if (t.kind !== "risk" || !t.risk || !cache) return;
   const label = state.selection ? state.selection.label : "";
-  const blob = new Blob([riskCsv(t.risk, cache.net, label)], { type: "text/csv" });
+  const blob = new Blob([riskCsv(t.risk, cache.net, label, t.dams || null)], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `downstream-at-risk-${label.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() || "selection"}.csv`;
