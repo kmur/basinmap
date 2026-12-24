@@ -224,7 +224,7 @@ function yearSaid(life: RiverLife, y: number): string {
   const inDecade = Object.entries(life.years).reduce((a, [k, n]) => a + (Math.floor(Number(k) / 10) * 10 === decade ? n : 0), 0);
   if (!known.length) return `Nothing had been recorded here yet. That says who had looked, not what lived here.`;
   const news = that.length ? ` New that year: ${that.slice(0, 3).map((s) => `${s.common || s.name}${s.standing === "introduced" ? " (introduced)" : ""}`).join(", ")}${that.length > 3 ? ` and ${that.length - 3} more` : ""}.` : "";
-  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
+  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date${filter.group || filter.standing ? ", all groups together" : ""}, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
   return `<strong>${num(known.length)}</strong> of today's ${num(real.length)} species had been recorded, ${num(c.introduced)} of them introduced.${esc(news)} <span class="muted-note">${num(inDecade)} record${inDecade === 1 ? "" : "s"} from the ${decade}s.</span>`;
 }
 

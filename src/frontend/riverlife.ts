@@ -55,7 +55,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   rainbow: "Small, shining, schooling fishes: rainbowfishes of Australia and New Guinea, silversides of the Americas.",
   stickleback: "Small fishes with spines on the back. The male builds a nest and guards it.",
   sculpin: "Big-headed fishes that sit on the bottom of cold, clean streams, hidden among stones.",
-  goby: "Small bottom fishes, many of them moving between river and sea. Some travel in ships' ballast water.",
+  goby: "Small bottom fishes, many of them moving between river and sea. Sleepers, gudgeons of Australia and mudskippers belong here. Some travel in ships' ballast water.",
   shad: "Silvery schooling fishes. Many live at sea and come up rivers in spring to spawn, unless a dam stops them.",
   eel: "Long, snake-like fishes. True eels grow up in rivers and swim to the ocean to spawn; spiny and swamp eels stay in fresh water.",
   galaxiid: "Scaleless southern fishes of cool streams in Australia, New Zealand, South America and South Africa.",
@@ -168,6 +168,12 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   ...["=732", "73257", "73258", "73259", "7326", "7327", "7328", "7329"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Dorosoma petenense"], why: "Native to the Gulf coast west of here. Experts are unsure whether it was always here or was brought in the early 1900s." })),
   { at: "725", standing: "introduced", names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; first seen in the Great Lakes in recent years." },
   { at: "725", standing: "maybe", names: ["Alosa chrysochloris"], why: "Native to the Mississippi; seen in the Great Lakes only in recent decades (US Fish and Wildlife Service)." },
+  // fishesofaustralia.net.au (Museums Victoria); Australian Faunal Directory for the crayfish
+  { at: "56238", standing: "introduced", names: ["Cherax quadricarinatus"], why: "Native to the rivers from the Daly east to Cape York; brought to the Ord." },
+  ...["562", "5632", "5634"].map((at) => ({ at, standing: "wild" as Standing, names: ["Lates calcarifer", "Amniataba percoides"], why: "Native to the rivers of northern Australia, and also stocked or moved to others." })),
+  { at: "562", standing: "wild", names: ["Cherax quadricarinatus"], why: "Native to the rivers from the Daly east to Cape York, and brought to others." },
+  { at: "562", standing: "maybe", names: ["Percalates novemaculeatus"], why: "Native to the east coast, from the Mary River in Queensland to Victoria. We do not know why so many records stand here: stocked fish, or wrong places." },
+  { at: "562", standing: "doubtful", names: ["Cherax tenuimanus"], why: "Lives only in the Margaret River, in the south-west of Western Australia." },
   ...["561", "562"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oxyeleotris lineolata"], why: "Native to the rivers of northern Australia, and moved to others." })),
   { at: "2", standing: "doubtful", names: ["Awaous commersoni"], why: "A goby of Madagascar and its neighbouring islands. The records here carry wrong coordinates, most likely." },
   { at: "731", standing: "doubtful", names: ["Cottus immaculatus"], why: "Known otherwise only from the Ozarks. Here it is most likely another sculpin under the wrong name." },
@@ -182,8 +188,8 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "=227", standing: "maybe", names: ["Neogobius melanostomus"], why: "Native to the Danube below the Iron Gates; above them it came up the river, most likely with ships." },
   { at: "22799", standing: "introduced", names: ["Proterorhinus semilunaris"], why: "Native to the Danube up to about Vienna; in Bavaria since 1985." },
   { at: "2279", standing: "maybe", names: ["Proterorhinus semilunaris"], why: "Experts disagree about how far up the Danube it is native." },
-  { at: "=642", standing: "maybe", names: ["Potamotrygon motoro", "Potamotrygon falkneri"], why: "Native to the Paraná and Paraguay below the old Sete Quedas falls; above them it is a newcomer, since the Itaipu dam drowned them in 1982." },
-  ...["6421", "6422", "6423", "6424", "64251"].map((at) => ({ at, standing: "wild" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri"], why: "Native here. It reached the upper Paraná only after a dam drowned the falls between." })),
+  { at: "=642", standing: "wild", names: ["Potamotrygon motoro", "Potamotrygon falkneri", "Potamotrygon amandae"], why: "Native to the Paraná and Paraguay below the old Sete Quedas falls; above them it is a newcomer, since the Itaipu dam drowned them in 1982." },
+  ...["6421", "6422", "6423", "6424", "64251"].map((at) => ({ at, standing: "wild" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri", "Potamotrygon amandae"], why: "Native here. It reached the upper Paraná only after a dam drowned the falls between." })),
   // the Paraná above Itaipu: www.redalyc.org/pdf/1991/199114289023.pdf (2007)
   ...["64254", "64255", "64256", "64257", "64258", "64259", "6426", "6427", "6428", "6429"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri", "Potamotrygon amandae"], why: "Native below the old Sete Quedas falls; it came up the Paraná when the Itaipu dam drowned them in 1982." })),
   // the Ohio with the Tennessee: Page and Burr, Peterson Field Guide to Freshwater Fishes; USGS profiles for the trout
@@ -260,6 +266,10 @@ const BEYOND: Beyond[] = [
   { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Alosa pseudoharengus", "Alosa aestivalis"] }, // the Great Lakes above Niagara Falls
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
+  { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West Africa", names: ["Periophthalmus barbarus", "Pelmatolapia mariae"] },
+  { at: ["5"], from: "the North Pacific and its rivers", names: ["Oncorhynchus nerka", "Oncorhynchus keta", "Oncorhynchus gorbuscha", "Oncorhynchus kisutch"] },
+  { at: ["1", "2", "3", "5", "6", "7", "8"], from: "southern Asia", genera: ["Pethia"] },
+  { at: ["725"], from: "the warm Atlantic and Gulf coasts", names: ["Evorthodus lyricus"] },
   { at: ["3", "4", "5", "6", "7", "8"], from: "Europe and North Africa", names: ["Alosa alosa", "Alosa fallax", "Alosa agone"] },
   { at: ["1", "2", "3", "6", "7", "8"], from: "eastern Asia", genera: ["Clupanodon", "Konosirus", "Rhinogobius", "Tridentiger", "Gymnogobius", "Odontobutis", "Pseudogobius"] },
   { at: ["1", "2", "3", "5", "6", "7", "8"], from: "China", names: ["Tenualosa reevesii"] },
@@ -365,7 +375,7 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   if (stray && intro <= native && listed && stray.endsWith("!")) return { standing: "introduced", why: "Nearly all its records are from another part of the world, and this country lists it as introduced (GRIIS)." };
   if (stray && intro <= native && !native && count >= 100) return { standing: "introduced", why: "Nearly all its other records are from another part of the world, and it is recorded here too often to be a mistake." };
   if (stray && intro <= native && native < count * 0.5) return { standing: "doubtful", why: "Nearly all its records are from another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." };
-  if (sea) return { standing: "sea", why: "Lives in the sea. Recorded here at the coast or in the river's mouth, or under the wrong name or place." };
+  if (sea) return { standing: "sea", why: "Lives in the sea, or in the salt and brackish water of river mouths. Records here come from the coast or the tidal part of the river." };
   // far from its other records, yet in the same part of the world: a little surveyed river is as likely as a mistake
   if (far && far >= count && intro <= native) return { standing: "wild", why: `${count === 1 ? "Its only record here is" : `All ${count.toLocaleString("en-US")} records here are`} far from the others of its kind. ${FAR_NOTE}` };
   // publishers who disagree settle nothing: near-even votes used to make a fish introduced in one stretch and wild in the next
@@ -384,6 +394,10 @@ export interface Rename { from: string; to: string; since: number; where: (hybas
  *  another fish. Plain synonyms need no entry (the Catalogue of Life gives both names one key). Add one only with a
  *  published source and a place rule that leaves disputed areas out. */
 export const RENAMES: Rename[] = [
+  { from: "Proterorhinus marmoratus", to: "Proterorhinus semilunaris", since: 2009,
+    // marmoratus stays the name of the fish of the Black Sea's coasts: joined only where the fish is an incomer
+    where: (id, lon, lat) => id[0] === "7" || (id[0] === "2" && lat > 46.5 && lon < 15),
+    note: "The tubenose goby of rivers was called Proterorhinus marmoratus until studies of its genes (Neilson and Stepien 2009) kept that name for the fish of the Black Sea's coasts. Records under both names here are counted as one fish." },
   { from: "Micropterus salmoides", to: "Micropterus nigricans", since: 2023,
     // The Florida bass keeps salmoides: Florida and the hybrid zone of the south-eastern coastal plain are left out.
     where: (id, lon, lat) => id[0] === "7" && lon < -52 && lat > 26 && !(lat < 34.5 && lon > -89),

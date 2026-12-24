@@ -22,6 +22,14 @@ from pathlib import Path
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
     "Tenualosa toli": "Toli shad",
+    "Dormitator maculatus": "Fat sleeper",
+    "Hypseleotris compressa": "Empire gudgeon",
+    "Eleotris pisonis": "Spinycheek sleeper",
+    "Pseudogobius melanosticta": "Black-spotted snubnose goby",
+    "Bryaninops isis": "Isis goby",
+    "Acipenser huso": "Beluga",
+    "Huso huso": "Beluga",
+    "Poecilia reticulata": "Guppy",
     "Paratrygon aiereba": "Discus ray",
     "Potamotrygon histrix": "Porcupine river stingray",
     "Potamotrygon scobina": "Raspy river stingray",
@@ -242,11 +250,16 @@ def get(base: str, path: str):
         return json.load(r)
 
 
+# names of a whole group say nothing about the species: the next name is used, else none
+BARE = {"tetra", "cichlid", "catfish", "cory", "characin", "squeaker", "killifish", "rivulus", "headstander", "carp", "banjo", "barbel", "knifefish",
+        "silverside", "guppy", "pencilfish", "pencil catfish", "goby", "herring", "sardine", "shad", "sculpin", "minnow", "bumblebee", "mud-skipper", "ornate fish", "spiny-eel", "loach", "eel", "sleeper"}
+
+
 def common_name(names, scientific: str) -> str:
     """The first everyday name, in sentence case ("Largemouth bass"); "" when there is none in Latin letters."""
     for n in names or []:
         n = re.sub(r"\s+", " ", str(n)).strip()
-        if not n or n.lower() == scientific.lower() or not all(ord(c) < 0x250 for c in n) or len(n) > 48:
+        if not n or n.lower() in BARE or n.lower() == scientific.lower() or not all(ord(c) < 0x250 for c in n) or len(n) > 48:
             continue
         words = n.split(" ")
         n = re.sub(r"\s*\[[^\]]*\]", "", n)
@@ -254,7 +267,7 @@ def common_name(names, scientific: str) -> str:
         keep = re.compile(r"^(American|European|African|Asian|Asiatic|Chinese|Japanese|Siberian|Indian|Mexican|Atlantic|Pacific|Danube|Nile|Congo|Amazon|Mississippi|Ohio|Colorado|Florida|Texas|Potomac|Alabama|Tennessee|Carolina|Northern|Eurasian|Mozambique|Malawi|Tanganyika|Victoria|Mekong|Murray|Iberian|Arctic|Baltic|Volga|Caspian|Rio|Lake|River)$")
         out = [words[0][:1].upper() + words[0][1:]]
         out += [w if keep.match(w) or "'" in w and w[:1].isupper() else w.lower() for w in words[1:]]
-        return " ".join(out)
+        return " ".join(out).replace(" River stingray", " river stingray")
     return ""
 
 
@@ -360,7 +373,7 @@ FRESH = {"Eucyclogobius newberryi", "Gobiosoma bosc", "Mugilogobius abei", "Lept
 
 
 # reef and shore gobies that it gives fresh water, for a stray record in a river's mouth
-SEA_TOO = ("Bathygobius ", "Gobiodon ", "Gobius ")
+SEA_TOO = ("Bryaninops ", "Bathygobius ", "Gobiodon ", "Gobius ")
 
 
 def main() -> None:

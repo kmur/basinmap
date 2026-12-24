@@ -85,13 +85,13 @@ def narrow_view(records: dict, middle: dict) -> list | None:
 
 
 def home_view(records: dict, middle: dict) -> list | None:
-    """{basin: records}, {basin: (lon, lat)} -> [west, south, east, north] around the places that hold at least 1% of
+    """{basin: records}, {basin: (lon, lat)} -> [west, south, east, north] around the places that hold at least 2% of
     the records or 3% of the basins (at least five); None when that leaves nothing out, or nearly the same view."""
     places = {b: middle[b] for b in records if b in middle}
     if not places:
         return None
     total = sum(records[b] for b in places)
-    home = [b for c in clusters(places) if sum(records[b] for b in c) >= 0.01 * total or len(c) >= max(5, 0.03 * len(places)) for b in c]
+    home = [b for c in clusters(places) if sum(records[b] for b in c) >= 0.02 * total or len(c) >= max(5, 0.03 * len(places)) for b in c]
 
     def box(ids):
         lon, lat = [places[b][0] for b in ids], [places[b][1] for b in ids]
