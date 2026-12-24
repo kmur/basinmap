@@ -102,7 +102,7 @@ export function faunaRows(a: Fauna, b: Fauna): FaunaRow[] {
     row("wild", "Wild species", inScope(a, "wild").length, inScope(b, "wild").length),
     row("introduced", "Introduced or perhaps introduced", count(a, (s) => s.standing !== "wild"), count(b, (s) => s.standing !== "wild")),
     row("threatened", "Threatened wild species", count(a, threatened), count(b, threatened)),
-    { key: "shared", label: "Species in both basins", a: `${n(all.onlyA.length)} only here`, b: `${n(all.onlyB.length)} only here`, diff: `${n(all.both.length)} shared` },
+    { key: "shared", label: "Species in both basins, introduced ones included", a: `${n(all.onlyA.length)} only here`, b: `${n(all.onlyB.length)} only here`, diff: `${n(all.both.length)} shared` },
     { key: "jaccard", label: "Similarity of wild species (Jaccard / Sørensen / Simpson)", a: "", b: "", diff: wild.jaccard === null ? "–" : `${two(wild.jaccard)} / ${two(wild.sorensen)} / ${two(wild.simpson)}` },
   ];
 }
