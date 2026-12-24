@@ -184,7 +184,7 @@ import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKey
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
-import { basinItems, basinPlaces, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
+import { basinItems, basinPlaces, addHucNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -663,7 +663,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   const idsEl = getEl("basin-ids");
   if (idsEl) {
     idsEl.innerHTML = isStandIn(props) ? standInIdHtml(props, lvl)
-      : `For reference: HydroBASINS ${lvl ? `level ${escapeHtml(lvl.level)}, ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code>, Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>${p.basin_context ? ". River names: GeoNames (CC BY 4.0), Wikidata and Natural Earth" : ""}`;
+      : `For reference: HydroBASINS ${lvl ? `level ${escapeHtml(lvl.level)}, ` : ""}HYBAS_ID <code>${escapeHtml(props.hybas_id)}</code>, Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code>${p.basin_name_source === "huc" ? ". Name: from USGS HUC-8 watersheds" : p.basin_name_source ? ". River names: GeoNames (CC BY 4.0), Wikidata and Natural Earth" : ""}`;
   }
   container.innerHTML = `
     <div style="margin-bottom: 0.6rem;">
@@ -1409,7 +1409,7 @@ function initGlobalSearch(): void {
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
     if (!hucUnits && wantsWatersheds(q, reachesUS())) {
-      void hucFile("units.json").then((u: any) => {
+      void loadHucNames(state.levels.find((l) => l.primary)?.key ?? "06").then(() => hucFile("units.json")).then((u: any) => {
         if (!u) return;
         hucUnits = u;
         if (mine !== seq) return;
@@ -2740,11 +2740,31 @@ let basinNames: BasinNames | null = null;
 const basinNamesReady: Promise<void> = typeof window === "undefined" ? Promise.resolve()
   : fetchJsonWithTimeout("/basin-names.json", 8000).then((doc: any) => { basinNames = parseBasinNames(doc); }).catch(() => undefined);
 
+const hucNameLoads: Record<string, Promise<void>> = {};
+
+/** 2026-12-24: names for US basins from the HUC-8 cross-reference, one level at a time, when a North American basin
+ *  (HYBAS_ID starting 7 or 8) is first pointed at, opened or searched for. */
+function loadHucNames(level: string): Promise<void> {
+  const lv = String(level || "").padStart(2, "0");
+  if (!hucShared || !Array.isArray(hucShared.levels) || !hucShared.levels.map(Number).includes(Number(lv))) return Promise.resolve();
+  if (!hucNameLoads[lv]) {
+    hucNameLoads[lv] = Promise.all([basinNamesReady, hucFile(`l${lv}.json`), hucFile("units.json")]).then(([, cw, units]) => {
+      if (!cw || !units) return;
+      if (!basinNames) basinNames = parseBasinNames(null);
+      addHucNames(basinNames, lv, Object.keys(cw.basins || {}), (id: string) => hucEntries(cw, units, id));
+    });
+  }
+  return hucNameLoads[lv];
+}
+
+const northAmerican = (hybasId: unknown) => /^[78]/.test(String(hybasId ?? ""));
+
 let cardTicket = 0; // 2026-12-23: which basin was opened last: a slower answer for an earlier one must not fill its card
 
 async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey?: string): Promise<void> {
   const ticket = ++cardTicket;
-  if (!basinNames) await Promise.race([basinNamesReady, new Promise<void>((done) => { setTimeout(done, 1500); })]);
+  const naming = northAmerican(rawProps.hybas_id) ? loadHucNames(levelKey || (state.levels.find((l) => l.primary)?.key ?? "06")) : basinNamesReady;
+  await Promise.race([naming, new Promise<void>((done) => { setTimeout(done, 1500); })]);
   if (ticket !== cardTicket) return;
   const props = withBasinName(basinNames, rawProps);
   cardMonthly = null;
@@ -10808,7 +10828,9 @@ function attachBasinHover(map: any, maplibre: any, pointLayerIds: string[]): voi
       marked = [...new Set(fills.map((x: string) => map.getLayer(x)))].map((l: any) => ({ source: l.source, sourceLayer: l.sourceLayer, id }));
       for (const m of marked) map.setFeatureState(m, { hover: true });
       if (!embedCompact) {
-        tip.setHTML(`<strong>${escapeHtml(basinHeading(withBasinName(basinNames, f.properties).basin_name))}</strong><div class="muted">${escapeHtml(hoverHint(f.properties.occurrence_count))}</div>`);
+        const label = () => tip.setHTML(`<strong>${escapeHtml(basinHeading(withBasinName(basinNames, f.properties).basin_name))}</strong><div class="muted">${escapeHtml(hoverHint(f.properties.occurrence_count))}</div>`);
+        label();
+        if (northAmerican(id)) void loadHucNames(level).then(() => { if (key === `${level}:${id}`) label(); });
       }
     }
     map.getCanvas().style.cursor = "pointer";
