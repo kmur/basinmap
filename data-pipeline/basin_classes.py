@@ -4,7 +4,8 @@ These are names with a number, so a species page lists the commonest among its b
 
     python3 data-pipeline/basin_classes.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/basin-classes.json
 
-Reads one file of each basin listed in basin-maps.json (run basin_maps.py first): the first map's, else that of a map with
+Reads only basins that the file does not have yet (--all reads every one: 10,000 requests, a tenth of what the site's
+free plan serves in a day, so not twice a day). Reads one file of each basin listed in basin-maps.json (run basin_maps.py first): the first map's, else that of a map with
 records there (the first map has none for some islands). The values are BasinATLAS's and do not
 change with a release; run it again when new maps bring basins that had no records before.
 """
@@ -38,9 +39,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--all", action="store_true", help="read every basin again")
     a = ap.parse_args()
     table = json.loads(a.out.with_name("basin-maps.json").read_text(encoding="utf-8"))
-    ids = list(table["basins"])
+    had = {} if a.all or not a.out.exists() else json.loads(a.out.read_text(encoding="utf-8"))["basins"]
+    ids = [b for b in table["basins"] if b not in had]
 
     def one(hid: str):
         for version in versions_for(table, hid):
@@ -53,10 +56,10 @@ def main() -> None:
     with ThreadPoolExecutor(24) as ex:
         read = dict(ex.map(one, ids))
     missing = [h for h, r in read.items() if r is None]
-    if len(missing) > 0.01 * len(ids):
+    if len(missing) > max(5, 0.01 * len(table["basins"])):
         raise SystemExit(f"{len(missing)} of {len(ids)} basins could not be read")
     doc = {"schema": "basinmap-basin-classes/1", "about": "basins: level 6 basin: [freshwater ecoregion (FEOW ID), main rock type (GLiM class)], from BasinATLAS v1.0. Made by data-pipeline/basin_classes.py.",
-           "basins": {h: r for h, r in sorted(read.items()) if r and any(r)}}
+           "basins": {h: r for h, r in sorted({**had, **read}.items()) if r and any(r)}}
     a.out.write_text(json.dumps(doc, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8")
     print(len(doc["basins"]), "basins", len(missing), "missing", a.out.stat().st_size // 1024, "KB")
 

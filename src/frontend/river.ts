@@ -26,7 +26,10 @@ function countryName(code: string): string {
 
 let base: Promise<(path: string) => string> | null = null;
 function dataAt(): Promise<(path: string) => string> {
-  base ??= fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((c: any) => {
+  base ??= fetch("/api/config").then((r) => {
+    if (r.status === 429) throw new Error("HTTP 429"); // too many requests: say so, rather than look in the wrong place
+    return r.ok ? r.json() : {};
+  }).catch((e) => { if (/429/.test(String(e))) { base = null; throw e; } return {}; }).then((c: any) => {
     const b = String((c && c.public_data_url) || "").replace(/\/+$/, "");
     return (path: string) => `${b}${path}`;
   });
@@ -663,7 +666,8 @@ async function start(): Promise<void> {
 }
 
 if (typeof document !== "undefined") {
-  start().catch(() => {
-    $("river-body").innerHTML = `<p class="rv-loading">This river could not be opened. Check your connection and <a href="${esc(window.location.pathname + window.location.search)}">try again</a>, or <a href="/river">choose another</a>.</p>`;
+  start().catch((e) => {
+    const busy = /HTTP 429/.test(String(e));
+    $("river-body").innerHTML = `<p class="rv-loading">${busy ? "The site has had too many visits for now and cannot open this river. Wait a little and" : "This river could not be opened. Check your connection and"} <a href="${esc(window.location.pathname + window.location.search)}">try again</a>, or <a href="/river">choose another</a>.</p>`;
   });
 }

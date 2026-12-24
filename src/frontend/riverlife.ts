@@ -107,7 +107,7 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "wild", name: "Wild", about: "Nothing we have, or next to nothing, says people brought it here. Most of these are native, but publishers rarely say so, so this is not proof." },
   { id: "introduced", name: "Introduced", about: "People brought it: most publishers who say anything about it here say so, or it comes from another continent." },
   { id: "maybe", name: "Perhaps introduced", about: "On the national list of introduced species (GRIIS), but no record here says whether it was brought to this river. It can be native in one river and introduced in the next." },
-  { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the river's mouth: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
+  { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the tidal part of a river: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
   { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate, or a fossil." },
 ];
 
@@ -168,6 +168,8 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   ...["=732", "73257", "73258", "73259", "7326", "7327", "7328", "7329"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Dorosoma petenense"], why: "Native to the Gulf coast west of here. Experts are unsure whether it was always here or was brought in the early 1900s." })),
   { at: "725", standing: "introduced", names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; first seen in the Great Lakes in recent years." },
   { at: "725", standing: "maybe", names: ["Alosa chrysochloris"], why: "Native to the Mississippi; seen in the Great Lakes only in recent decades (US Fish and Wildlife Service)." },
+  // Nolte and others 2005, Frontiers in Zoology, doi 10.1186/1742-9994-2-11
+  ...["=232", "2326"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Cottus perifretum"], why: "Native to some streams that join the lower Rhine; since the 1990s a form that spread through canals has filled the main river." })),
   // Ponto-Caspian gobies: reviewed in Reviews in Fish Biology and Fisheries 2023, doi 10.1007/s11160-023-09801-7
   ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris", "Proterorhinus marmoratus"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
   ...["216", "241", "243", "244"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus"], why: "Native to the rivers of the Black and Caspian Seas; ships brought it to the Baltic and the rivers of western Europe." })),

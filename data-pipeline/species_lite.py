@@ -22,6 +22,7 @@ from pathlib import Path
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
     "Tenualosa toli": "Toli shad",
+    "Cottus reinii": "Kajika sculpin",
     "Cottus gobio": "European bullhead",
     "Cottus poecilopus": "Alpine bullhead",
     "Cottus bairdii": "Mottled sculpin",
