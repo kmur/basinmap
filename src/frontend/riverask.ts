@@ -33,10 +33,15 @@ export function askHtml(heading = "h1", nearMe = true): string {
     <div class="ask-examples"><span>Or start with</span> ${EXAMPLE_RIVERS.map((r) => `<button type="button" class="life-chip" data-ask-id="${esc(r.id)}" title="${esc(r.why)}">${esc(r.name)}</button>`).join("")}</div>`;
 }
 
+/** Great rivers as one basin (level 3), for search. */
+export function wholeBasins(names: BasinNames | null, q: string, country: (cc: string) => string, limit = 2): any[] {
+  return basinItems(names, q, "03", limit, country).filter((h) => { const b = names?.world.get(String(h.act.id)); return b ? b.how === "a" || b.how === "b" : true; })
+    .map((h) => ({ ...h, label: `${h.label}: the whole basin` }));
+}
+
 /** Rivers for what was typed: a great river as a whole first, then its parts. */
 export function askHits(names: BasinNames | null, q: string, country: (cc: string) => string): { id: string; label: string; detail: string }[] {
-  const whole = basinItems(names, q, "03", 2, country).filter((h) => { const b = names?.world.get(String(h.act.id)); return b ? b.how === "a" || b.how === "b" : true; })
-    .map((h) => ({ id: String(h.act.id), label: `${h.label}: the whole basin`, detail: h.detail }));
+  const whole = wholeBasins(names, q, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }));
   return [...whole, ...basinItems(names, q, "06", 8, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }))];
 }
 

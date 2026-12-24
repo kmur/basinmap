@@ -113,7 +113,7 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
 const NATIVE_REGIONS: Record<string, string> = {
   "Cyprinus carpio": "234", "Cyprinus rubrofuscus": "34", "Carassius auratus": "34", "Carassius gibelio": "234", "Ctenopharyngodon idella": "34", "Hypophthalmichthys molitrix": "34",
   "Hypophthalmichthys nobilis": "34", "Mylopharyngodon piceus": "34", "Pseudorasbora parva": "34", "Tinca tinca": "234", "Scardinius erythrophthalmus": "234", "Leuciscus idus": "234",
-  "Channa argus": "34", "Channa marulius": "4", "Channa striata": "45", "Channa micropeltes": "45", "Channa maculata": "4", "Misgurnus anguillicaudatus": "34", "Clarias batrachus": "45", "Anguilla bengalensis": "145", "Acipenser baerii": "3",
+  "Channa argus": "34", "Channa marulius": "4", "Channa striata": "45", "Channa micropeltes": "45", "Channa maculata": "4", "Misgurnus anguillicaudatus": "34", "Clarias batrachus": "45", "Anguilla bengalensis": "145", "Esox reichertii": "34", "Silurus soldatovi": "34", "Synodontis clarias": "1", "Acipenser baerii": "3",
   "Clarias gariepinus": "12", "Oreochromis niloticus": "12", "Oreochromis mossambicus": "1", "Oreochromis aureus": "12", "Oreochromis urolepis": "1", "Coptodon zillii": "12", "Coptodon rendalli": "1", "Sarotherodon melanotheron": "1",
   "Lates niloticus": "1", "Salmo trutta": "1234", "Oncorhynchus mykiss": "378", "Oncorhynchus tshawytscha": "378", "Oncorhynchus kisutch": "378", "Salvelinus fontinalis": "78",
   "Micropterus salmoides": "7", "Micropterus nigricans": "7", "Micropterus dolomieu": "7", "Micropterus punctulatus": "7", "Lepomis macrochirus": "7", "Lepomis gibbosus": "7", "Lepomis cyanellus": "7", "Lepomis auritus": "7", "Lepomis microlophus": "7",
@@ -136,6 +136,10 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "731", standing: "maybe", names: ["Sander vitreus", "Lepomis megalotis", "Lepomis microlophus"], why: "Experts disagree: most hold it was brought to these rivers, some that it is native (USGS)." },
   { at: "731", standing: "wild", names: ["Salvelinus fontinalis"], why: "Native to the cold streams here, and also stocked." },
   { at: "564", standing: "wild", names: ["Bidyanus bidyanus", "Cherax destructor"], why: "Native to the Murray–Darling, and moved to other rivers of Australia." },
+  { at: "2", standing: "doubtful", names: ["Coregonus alpenae", "Coregonus hoyi", "Coregonus artedi", "Oncorhynchus apache", "Procambarus alleni", "Anguilla dieffenbachii", "Labidochromis caeruleus"], why: "Lives in another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." },
+  { at: "2", standing: "wild", names: ["Salvelinus umbla"], why: "Native to lakes of the Alps, and also stocked." },
+  { at: "4", standing: "doubtful", names: ["Fusconaia mitchelli"], why: "A mussel of Texas: a mistake, most likely." },
+  { at: "232", standing: "wild", names: ["Leuciscus idus", "Chondrostoma nasus", "Ballerus ballerus"], why: "Native here, and moved to other rivers of these countries." },
   { at: "232", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
   { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
 ];
@@ -181,7 +185,6 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   const native = Math.max(0, Number(sp.est && sp.est.native) || 0);
   const far = Math.max(0, Number(sp.far) || 0);
   if (FOSSIL_GENERA.has(String(sp.scientificName).split(" ")[0])) return { standing: "doubtful", why: "A fossil: this fish died out millions of years ago." };
-  if (far && far >= count) return { standing: "doubtful", why: count === 1 ? "Its only record here is far from the rest of the species' range." : `All ${count} records here are far from the rest of the species' range.` };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world." };
   const local = LOCAL.find((l) => pfaf.startsWith(l.at) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why };
@@ -192,9 +195,11 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   if (stray && intro <= native && listed && stray.endsWith("!")) return { standing: "introduced", why: "Nearly all its records are from another part of the world, and this country lists it as introduced (GRIIS)." };
   if (stray && intro <= native && !native && count >= 100) return { standing: "introduced", why: "Nearly all its other records are from another part of the world, and it is recorded here too often to be a mistake." };
   if (stray && intro <= native && native < count * 0.5) return { standing: "doubtful", why: "Nearly all its records are from another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." };
+  // far from its other records, yet in the same part of the world: a little surveyed river is as likely as a mistake
+  if (far && far >= count && intro <= native) return { standing: "wild", why: `${count === 1 ? "Its only record here is" : `All ${count.toLocaleString("en-US")} records here are`} far from the others of its kind. Either few have looked in between, or it is a mistake.` };
   // one publisher's word does not outweigh hundreds of records that say nothing
-  if (intro > native && (intro >= 10 || intro >= count * 0.05)) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.` };
-  if (!native && listed) return { standing: "maybe", why: "Introduced somewhere in this country (GRIIS); no record here says whether that includes this river." };
+  if (intro > native && intro >= count * 0.05) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.` };
+  if (intro >= native && listed) return { standing: "maybe", why: "Introduced somewhere in this country (GRIIS); the records here do not settle whether that includes this river." };
   return { standing: "wild", why: "" };
 }
 

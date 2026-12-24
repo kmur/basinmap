@@ -29,6 +29,11 @@ class TestStrays(unittest.TestCase):
         species = {"a": {**around("7", -90, 35, 80), **around("2", 7, 51, 6)}, "e": {**around("7", -90, 35, 80), **around("2", 7, 51, 6)}}
         self.assertEqual(species_lite.strays(species, {"a": "Procambarus a", "e": "Anguilla e"}), {"a": "2!"})
 
+    def test_a_country_listing_its_own_fish(self):
+        from collections import Counter
+        where = Counter({"JP": 30, "US": 50, "FR": 2})
+        self.assertEqual(species_lite.not_its_own(["FR", "JP", "US"], where), ["FR", "US"])
+
 
 if __name__ == "__main__":
     unittest.main()

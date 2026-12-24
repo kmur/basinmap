@@ -20,6 +20,15 @@ export function basinFile(version: string, id: string, parent = ""): string {
   return "";
 }
 
+/** The maps worth asking about a level 6 basin, by basin-maps.json (data-pipeline/basin_maps.py): the first one, those
+ *  with records there, and any whose release the table does not know. Everything when there is no table. */
+export function mapsWith<T extends { id: string; version: string }>(table: any, maps: T[], id: string): T[] {
+  if (!table || table.schema !== "basinmap-basin-maps/1" || !table.basins || levelOfBasin(id) !== "06") return maps;
+  const [low, high] = String(table.basins[id] || "0").split(".").map((x) => parseInt(x, 36) || 0);
+  const has = new Map<string, boolean>((table.maps || []).map((m: any, i: number) => [`${m[0]} ${m[1]}`, Boolean(((i < 26 ? low : high || 0) >> (i % 26)) & 1)]));
+  return maps.filter((m, i) => i === 0 || has.get(`${m.id} ${m.version}`) !== false);
+}
+
 /** A JSON file; null when there is none (404). Anything else that goes wrong is thrown. */
 export async function readJson(url: string, ms = 12000): Promise<any> {
   const stop = new AbortController();

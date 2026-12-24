@@ -137,7 +137,7 @@ export function nameBasinInfo(names: BasinNames | null, info: any): void {
 
 /** Great rivers by their names in other languages, for search: what people type -> the name used here. */
 const ALSO_CALLED: Record<string, string> = {
-  themse: "thames", tamise: "thames", tamigi: "thames", theems: "thames", "cooper creek": "cooper", "coopers creek": "cooper", "lake chad": "chari", "lac tchad": "chari",
+  cologne: "köln", themse: "thames", tamise: "thames", tamigi: "thames", theems: "thames", "cooper creek": "cooper", "coopers creek": "cooper", "lake chad": "chari", "lac tchad": "chari",
   donau: "danube", duna: "danube", dunaj: "danube", dunav: "danube", dunarea: "danube", danubio: "danube", "дунай": "danube", "дунав": "danube",
   rhein: "rhine", rhin: "rhine", rijn: "rhine", reno: "rhine", labe: "elbe", laba: "elbe", weichsel: "vistula", wisla: "vistula", odra: "oder", moldau: "vltava", maas: "meuse", schelde: "scheldt", escaut: "scheldt",
   tajo: "tagus", tejo: "tagus", mosel: "moselle", duero: "douro", douro: "duero", theiss: "tisza", tisa: "tisza", dnepr: "dnieper", dnipro: "dnieper", "днепр": "dnieper", "дніпро": "dnieper", dnestr: "dniester", dnister: "dniester",

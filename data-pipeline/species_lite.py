@@ -237,6 +237,11 @@ def strays(species: dict, names: dict) -> dict:
         if g in SEA_GENERA:
             continue
         away = away_regions(places)
+        if g in KEPT_GENERA:  # few basins, some of them museums': where most of the genus is, is home
+            whole = Counter(b[0] for b in genus[g])
+            main = whole.most_common(1)[0][0]
+            away.update({r: n for r, n in Counter(b[0] for b in places).items() if r != main and whole[r] <= whole[main] / 3
+                         and frozenset((r, main)) not in NEIGHBOURS | {frozenset("67")}})
         here = Counter(b[0] for b in places)
         for r, n in here.items():
             # a lone jar of a genus from elsewhere; not a species with no other basins, which may truly be from there,
@@ -248,7 +253,19 @@ def strays(species: dict, names: dict) -> dict:
     return out
 
 
-KEPT_GENERA = {"Aphyosemion", "Fundulopanchax", "Epiplatys", "Scriptaphyosemion", "Nothobranchius", "Callopanchax", "Archiaphyosemion", "Nimbapanchax", "Aplocheilichthys"}
+KEPT_GENERA = {"Nematolebias", "Leptolebias", "Nematobrycon", "Isichthys", "Epipedobates", "Laimosemion", "Cynodonichthys", "Fenerbahce", "Terranatos", "Episemion", "Labidochromis", "Austrolebias", "Melanorivulus", "Pachypanchax", "Aphyosemion", "Fundulopanchax", "Epiplatys", "Scriptaphyosemion", "Nothobranchius", "Callopanchax", "Archiaphyosemion", "Nimbapanchax", "Aplocheilichthys"}
+
+
+# --- countries that list a species of their own --------------------------------------------------------------------
+# GRIIS lists fishes moved within a country too (Japan lists a third of its own). In a small country that holds a
+# quarter or more of a species' basins, the list says little about any one river, and is left out here.
+OWN_SHARE = 0.25
+LARGE = {"US", "CA", "RU", "CN", "BR", "AU", "IN", "MX", "AR", "KZ"}
+
+
+def not_its_own(listed: list, countries: Counter) -> list:
+    n = sum(countries.values())
+    return [c for c in listed if c in LARGE or not n or countries[c] < OWN_SHARE * n]
 
 
 def main() -> None:
@@ -267,7 +284,7 @@ def main() -> None:
             griis = get(a.data, f"{root}/griis.json").get("species", {})
         except Exception:  # noqa: BLE001 - a map without the layer
             griis = {}
-        return d["id"], index["species"], griis, get(a.data, f"{root}/species_basins.json")["species"]
+        return d["id"], index["species"], griis, get(a.data, f"{root}/species_basins.json")
 
     out: dict = {}
     basins_of: dict = {}
@@ -277,14 +294,15 @@ def main() -> None:
             for s in species:
                 names.setdefault(s["key"], s["name"])
             if map_id != "invasive-watch":  # it repeats other maps' records
-                for k, rows in basins.items():
+                for k, rows in basins["species"].items():
                     basins_of.setdefault(k, {str(r[0]): middle[str(r[0])] for r in rows if str(r[0]) in middle})
+            info = basins["basin_info"]
             for s in species:
                 listed = griis.get(s["key"]) or {}
                 if not s.get("occurrence_count") and not listed:
                     continue
                 name = USUAL.get(s["name"]) or common_name(s.get("vernacular"), s["name"])
-                places = " ".join(sorted(cc + ("!" if (listed[cc] or {}).get("invasive") else "") for cc in listed))
+                places = " ".join(sorted(cc + ("!" if (listed[cc] or {}).get("invasive") else "") for cc in not_its_own(list(listed), Counter((info.get(str(r[0])) or ["", ""])[1] for r in basins["species"].get(s["key"], [])))))
                 if (name or places) and (s["key"] not in out or len(places) > len((out[s["key"]] + ["", ""])[1])):
                     out[s["key"]] = [name, places] if places else [name]
     for k, where in strays({k: p for k, p in basins_of.items() if p and k in names}, names).items():

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LIFE_GROUPS, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, timeStory, yearsText } from "../src/frontend/riverlife.ts";
 
-const lite = { species: { A1: ["Bluegill", "US ZA"], B1: ["Large-mouth bass", "US"], B2: ["Large-mouth black bass"], C1: ["Common carp", "US!"], D1: ["Fallfish"], E1: ["Old mussel"] } };
+const lite = { species: { A1: ["Bluegill", "US ZA"], B1: ["Large-mouth bass", "US"], B2: ["Large-mouth black bass"], C1: ["Common carp", "US!"], D1: ["Fallfish"], E1: ["Old mussel"], F1: ["", "", "7"] } };
 const sp = (taxonKey: string, scientificName: string, count: number, firstYear: number | null, lastYear: number | null, more: any = {}) => ({ taxonKey, scientificName, count, firstYear, lastYear, iucnRedListCategory: "LC", family: "F", ...more });
 const entry = (species: any[], n: number, histogram: any = {}) => ({ basin: { occurrence_count: n }, countries: { US: n }, temporal_histogram: histogram, species });
 const POTOMAC = "7060041400";
@@ -38,7 +38,9 @@ test("where a species stands", () => {
   assert.equal(standingOf(s({ est: { native: 3, introduced: 1 } }), POTOMAC, ["US"], ["US"]).standing, "wild", "publishers here say native");
   assert.equal(standingOf(s({}), POTOMAC, ["US"], ["US!"]).standing, "maybe");
   assert.equal(standingOf(s({}), POTOMAC, ["US"], ["CA"]).standing, "wild");
-  assert.equal(standingOf(s({ far: 10, est: { introduced: 5 } }), POTOMAC, ["US"], []).standing, "doubtful");
+  assert.equal(standingOf(s({ far: 10 }), POTOMAC, ["US"], []).standing, "wild", "far, but in its own part of the world");
+  assert.match(standingOf(s({ far: 10 }), POTOMAC, ["US"], []).why, /few have looked/);
+  assert.equal(standingOf(s({ far: 10 }), "2060023010", ["DE"], [], "2").standing, "doubtful");
   // strays: nearly all its records are in another part of the world
   assert.equal(standingOf(s({}), "2060023010", ["DE"], [], "2").standing, "doubtful");
   assert.equal(standingOf(s({}), "2060023010", ["DE"], ["DE"], "2!").standing, "introduced");
@@ -90,7 +92,7 @@ test("every map has a group, and so has every group id used", () => {
 // --- the views, the files and the rivers followed ---------------------------------------------------------------------
 
 import { filterLife, groupChipsHtml, speciesRowHtml, standingChipsHtml } from "../src/frontend/lifeview.ts";
-import { basinFile, levelOfBasin } from "../src/frontend/riverdata.ts";
+import { basinFile, levelOfBasin, mapsWith } from "../src/frontend/riverdata.ts";
 import { newsFor, newsText, parseFollowed, snapshot } from "../src/frontend/follow.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
 import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
@@ -147,4 +149,14 @@ test("the question: the whole of a great river first, then its parts; the exampl
   assert.equal(askHits(names, "nile", () => "Egypt")[0].label, "Nile: the whole basin");
   assert.match(askHits(names, "seine", () => "France")[0].label, /Seine/);
   for (const r of EXAMPLE_RIVERS) assert.match((names.byId.get(r.id) || names.world.get(r.id))!.name, new RegExp(r.name), r.id);
+});
+
+test("only maps with records are asked, and any whose release the table does not know", () => {
+  const maps = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, version: "v1" }));
+  const table = { schema: "basinmap-basin-maps/1", maps: maps.map((m) => [m.id, m.version]), basins: { 7060041400: "2.4" } }; // map 1 and map 28
+  assert.deepEqual(mapsWith(table, maps, "7060041400").map((m) => m.id), ["m0", "m1", "m28"]);
+  assert.deepEqual(mapsWith(table, maps, "7060000010").map((m) => m.id), ["m0"]);
+  assert.equal(mapsWith(table, maps.map((m) => (m.id === "m5" ? { ...m, version: "v2" } : m)), "7060041400").length, 4);
+  assert.equal(mapsWith(null, maps, "7060041400").length, 30);
+  assert.equal(mapsWith(table, maps, "7030000010").length, 30, "level 3 has no table");
 });

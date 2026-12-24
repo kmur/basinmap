@@ -5,7 +5,7 @@ import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, parseBasinNames, 
 import { hucEntries } from "./huc8.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, type LifeFilter } from "./lifeview.ts";
-import { loadBasinLists, levelOfBasin, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
+import { loadBasinLists, levelOfBasin, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
 import { askHtml, bindAsk } from "./riverask.ts";
 import { GROUP_ABOUT, EXTINCT, LIFE_SKIP, NEW, QUIET, STANDINGS, THREATENED, countStandings, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
@@ -58,6 +58,9 @@ function names(): Promise<BasinNames> {
 let liteLoad: Promise<any> | null = null;
 const lite = () => (liteLoad ??= readJson("/species-lite.json").catch(() => null));
 
+let whichLoad: Promise<any> | null = null;
+const which = () => (whichLoad ??= readJson("/basin-maps.json").catch(() => null));
+
 let netLoad: Promise<any[]> | null = null;
 /** The river network at level 6: [id, next down, …, km² upstream]. */
 function network(): Promise<any[]> {
@@ -95,12 +98,15 @@ function middle(lists: MapList[], id: string): [number, number] {
 }
 
 async function readRiver(id: string, parent: string, whole: boolean): Promise<River> {
-  const [at, all_, n, l] = await Promise.all([dataAt(), maps(), names().catch(() => parseBasinNames(null)), lite()]);
+  const [at, all_, n, l, w] = await Promise.all([dataAt(), maps(), names().catch(() => parseBasinNames(null)), lite(), which()]);
   if (!all_.length) throw new Error("no maps");
   let ids = [id];
   if (whole && levelOfBasin(id) === "06") ids = upstreamOf(await network(), id).slice(0, WHOLE_MAX);
   const got: BasinLists[] = [];
-  for (let i = 0; i < ids.length; i += 6) got.push(...await Promise.all(ids.slice(i, i + 6).map((x) => loadBasinLists(all_, x, at, parent)))); // six basins at a time
+  let read = 0;
+  const said = () => { const el = document.querySelector(".rv-loading"); if (el && ids.length > 1) el.textContent = `Reading the river, basin by basin: ${read} of ${ids.length}…`; };
+  said();
+  got.push(...await Promise.all(ids.map((x) => loadBasinLists(mapsWith(w, all_, x), x, at, parent).then((g) => { read++; said(); return g; }))));
   const lists = got.flatMap((g) => g.lists);
   const [lon, lat] = middle(lists, id);
   const life = mergeLife(lists, l, id, lon, lat);

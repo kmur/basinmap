@@ -2109,3 +2109,10 @@ body.embed .map-overlay-hud #hud-dotkey { overflow-y: auto; }
 .ask-other .btn { padding: 0.5rem 1rem; font-size: 0.92rem; }
 .ask-mine { margin: 1rem 0 0; font-weight: 600; }
 html.asking .workspace { visibility: hidden; }
+/* 2026-12-24: the narrowest phones: the header fits, so nothing under it is laid out wider than the screen */
+@media (max-width: 380px) {
+  body:not(.embed) .top-bar { padding-inline: 0.6rem; gap: 0.35rem; }
+  body:not(.embed) .brand-group { gap: 0.4rem; }
+  body:not(.embed) .brand-group > :first-child { font-size: 0.95rem; }
+  body:not(.embed) .brand-stories { padding-inline: 0.55rem; font-size: 0.85rem; }
+}

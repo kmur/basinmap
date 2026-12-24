@@ -534,7 +534,8 @@ python3 data-pipeline/basin_names.py --work /path/to/folder --out src/frontend/d
 
 Everyday species names for the river pages (`src/frontend/data/species-lite.json`) are gathered from the live maps by
 `python3 data-pipeline/species_lite.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/species-lite.json`;
-run it after maps are added.
+run it after maps are
+added, and `data-pipeline/basin_maps.py` (same options, `basin-maps.json`), which tells the pages which maps to ask.
 
 A river name is used only where two sources agree or one stands out; the basin's details say how its name was found.
 

@@ -187,8 +187,8 @@ import { freeLabelSide, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dot
 import { basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
-import { basinFile, levelOfBasin } from "./riverdata.js";
-import { askHtml, bindAsk } from "./riverask.js";
+import { basinFile, levelOfBasin, mapsWith } from "./riverdata.js";
+import { askHtml, bindAsk, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
@@ -1359,7 +1359,9 @@ function initGlobalSearch(): void {
     const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in this map's record localities`,
       detail: "the place text publishers wrote on its GBIF records", act: { type: "locality", q: qt } }] : [];
     const sheds = hucUnits && wantsWatersheds(qt, reachesUS()) ? watershedItems(searchUnits(hucUnits, qt, 4), 4) : [];
-    const rivers = basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6, (cc: string) => countryName(cc, navigator.language || "en"));
+    const inWords = (cc: string) => countryName(cc, navigator.language || "en");
+    const whole = state.levels.some((l) => l.key === "03") ? wholeBasins(basinNames, qt, inWords, 1) : []; // a great river as a whole first
+    const rivers = [...whole, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - whole.length, inWords)];
     const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
     items = arrange(all).flatMap((g) => g.items);
@@ -12538,13 +12540,19 @@ function mapHasLevel(m: any, level: string): boolean {
 
 /** Every other map's own file for this basin: "ok" (its entry), "none" (no records there) or "unread" (it has no
  * basins at this detail, or keeps them in a regional partition the browser does not read). */
+let basinMaps: Promise<any> | null = null;
 function otherShardsFor(props: any, level: string): Promise<OtherShard[]> {
   const hybas = String(props.hybas_id);
   const key = `${level}:${hybas}`;
   let p = otherShardCache.get(key);
   if (!p) {
     const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
-    p = Promise.all(others.map(async (d: any): Promise<OtherShard> => {
+    // 2026-12-24: maps known to have nothing here are not asked (basin-maps.json)
+    basinMaps ??= fetchJsonWithTimeout("/basin-maps.json", 8000).catch(() => null);
+    p = basinMaps.then((table) => {
+    const ask = new Set(isStandIn(props) || levelOfBasin(hybas) !== level ? others : mapsWith(table, [{ id: "", version: "" }, ...others], hybas));
+    return Promise.all(others.map(async (d: any): Promise<OtherShard> => {
+      if (!ask.has(d)) return { d, status: "none", entry: null };
       // 2026-12-24: at levels 3 and 6 a map's list for a basin is always at the same address: no manifest needed (38 of them)
       const at = d.version && !isStandIn(props) && levelOfBasin(hybas) === level && level !== "08" ? basinFile(d.version, hybas) : "";
       if (at) {
@@ -12567,7 +12575,7 @@ function otherShardsFor(props: any, level: string): Promise<OtherShard[]> {
       } catch (_err) {
         return { d, status: "none", entry: null }; // no file: no records of that map in this basin
       }
-    }));
+    })); });
     otherShardCache.set(key, p);
   }
   return p;
