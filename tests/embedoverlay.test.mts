@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bindHostOverlay, hostDiamondColour, hostFitBounds, parseHostOverlay, parsePointsFile, pointsFileHost } from "../src/frontend/embed-overlay.ts";
+import { styleUsable, bindHostOverlay, hostDiamondColour, hostFitBounds, parseHostOverlay, parsePointsFile, pointsFileHost } from "../src/frontend/embed-overlay.ts";
 
 test("a host fit takes in the taxon's records as well as the host's points", () => {
   const florida = [[-82.4, 28.5], [-81.6, 29.1], [-80.9, 26.2]];
@@ -317,6 +317,17 @@ test("selection: highlighted without moving the map, kept through refreshes, cle
     send({ type: "basinmap:selectOverlayPoint", version: 1, id: "a" });
     send({ type: "basinmap:selectOverlayPoint", version: 1, id: null });
     assert.equal(map.visibility.get(ring), "none");
+  });
+});
+
+test("points show as soon as the style is read, not when every tile has come", () => {
+  withHost((send, map) => {
+    map.isStyleLoaded = () => false; // tiles still loading
+    map.style = { _loaded: true };
+    send(styledMessage([pt("a", 10, 20)]));
+    assert.ok(map.getSource(HOST_LAYER));
+    assert.equal(styleUsable({ style: { _loaded: false }, isStyleLoaded: () => false }), false);
+    assert.equal(styleUsable(null), false);
   });
 });
 

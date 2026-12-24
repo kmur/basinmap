@@ -229,6 +229,10 @@ function placeDrawer(): void {
 }
 
 function openDrawer(tab: string): void {
+  if (startContributions) {
+    void startContributions().then(() => openDrawer(tab));
+    return;
+  }
   placeDrawer();
   el("contrib-drawer").classList.remove("hidden");
   showTab(tab === "signin" ? "submit" : tab);
@@ -1199,7 +1203,9 @@ async function decide(o: any, decision: string): Promise<void> {
 // Entry point
 // ---------------------------------------------------------------------------
 
-export async function initContributions(hooks: ContribHooks, apiOnline: boolean): Promise<void> {
+let startContributions: (() => Promise<void>) | null = null; // 2026-12-24: an embed's, not run yet
+
+export async function initContributions(hooks: ContribHooks, apiOnline: boolean, onDemand = false): Promise<void> {
   cs.hooks = hooks;
   cs.apiOnline = apiOnline;
 
@@ -1228,6 +1234,12 @@ export async function initContributions(hooks: ContribHooks, apiOnline: boolean)
     renderAuthArea();
     return;
   }
+  if (onDemand) startContributions = loadContributor;
+  else await loadContributor();
+}
+
+async function loadContributor(): Promise<void> {
+  startContributions = null;
   try {
     const res = await api("/api/config", { method: "GET" });
     cs.config = res.status === 200 ? res.body : null;

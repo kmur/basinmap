@@ -563,11 +563,13 @@ async function probeApiStatus(): Promise<{ online: boolean; publicDataUrl: strin
   let resolvedDataUrl = "";
 
   try {
+    const configAhead = fetchJsonWithTimeout("/api/config", 2500); // 2026-12-24: side by side, not one after the other
+    configAhead.catch(() => undefined);
     const health: ApiHealthResponse = await fetchJsonWithTimeout("/api/health", 2500);
     if (health.status !== "ok") {
       throw new Error(`Unexpected health status: ${health.status}`);
     }
-    const config: ApiConfigResponse = await fetchJsonWithTimeout("/api/config", 2500);
+    const config: ApiConfigResponse = await configAhead;
     resolvedDataUrl = config.public_data_url || health.public_data_url || "";
 
     document.body.classList.toggle("env-production", health.environment === "production"); // 2026-12-15
@@ -606,6 +608,23 @@ async function verifyRangeProbe(url: string): Promise<{ status: number; tiles: n
     tiles: header.numAddressedTiles,
     maxZoom: header.maxZoom,
   };
+}
+
+async function showRangeBadge(manifest: ReleaseManifest): Promise<void> {
+  const rangeBadge = getEl("badge-range");
+  try {
+    const [basinsProbe, occProbe] = await Promise.all([manifest.layers.basins.path, manifest.layers.occurrences.path]
+      .map((path) => verifyRangeProbe(resolveDataUrl(state.publicDataUrl, path))));
+    if (rangeBadge) {
+      rangeBadge.textContent = `Range ${basinsProbe.status}: ${basinsProbe.tiles}+${occProbe.tiles} tiles`;
+      rangeBadge.className = "pill ok";
+    }
+  } catch (err: any) {
+    if (rangeBadge) {
+      rangeBadge.textContent = `Range check: ${err?.message || "failed"}`;
+      rangeBadge.className = "pill warn";
+    }
+  }
 }
 
 /** 2026-12-22: the details panel's first card is what was just opened: the record or the basin, the other below it. */
@@ -3609,11 +3628,14 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
   const spec: any = (manifest.layers as any).countries;
   if (!card || !spec || !spec.path) {
     card?.classList.add("hidden");
+    countriesArrived();
     return;
   }
   try {
     state.countries = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, spec.path), 8000);
+    countriesArrived();
   } catch (_err) {
+    countriesArrived();
     card.classList.add("hidden");
     return;
   }
@@ -3829,7 +3851,7 @@ function setPlaceFilter(codes: string[], mode: string, fit: boolean): void {
   const map = state.mapInstance;
   if (fit && map && Array.isArray(bb) && bb.length === 4) {
     const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
-    map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
+    map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: fitTime() });
   }
 }
 
@@ -6774,6 +6796,39 @@ interface PointsFileState {
   count: number; skipped: number; capped: number; visible: boolean; error: string;
 }
 let pointsFile: PointsFileState | null = null;
+/** 2026-12-24: where the map opens, known before it is made; null: all of this map's records. */
+let openingView: any = null;
+let countriesArrived: () => void = () => undefined;
+const countriesHere: Promise<void> = new Promise((res) => { countriesArrived = res; });
+
+/** An address that shows a place, a taxon or species, with no camera of its own. */
+function opensSomewhere(v: ViewState): boolean {
+  if (v.camera || new URLSearchParams(window.location.search).get("report")) return false;
+  return Boolean(v.taxon || (v.species && v.species.length >= 2) || (v.place && v.place.length));
+}
+
+function openingViewOf(v: ViewState): any {
+  if (v.camera) return { center: [v.camera.lng, v.camera.lat], zoom: v.camera.zoom, bearing: v.camera.bearing || 0, pitch: v.camera.pitch || 0 };
+  if (!opensSomewhere(v)) return null;
+  const doc = placesDoc();
+  const kept = v.place && v.place.length ? resolveOverlap(parseCountryCodes(v.place.join(",")), doc).codes : [];
+  const place = kept.length && doc && placeFilterAvailable(kept) ? combineCountries(doc, kept) : null;
+  const entry = place ? null : selectionOfView(v);
+  let bb: any = place ? place.bbox : null;
+  if (entry) {
+    const keys = new Set<any>(entry.speciesKeys);
+    bb = speciesFitBox(state.speciesRows.filter((r) => keys.has(r.key)), (entry as any).bbox, entry.kind);
+  }
+  if (!Array.isArray(bb) || bb.length !== 4 || !bb.every((n: any) => Number.isFinite(Number(n)))) return null;
+  const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
+  return { bounds: [[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], fitBoundsOptions: { padding: 48, maxZoom: 9 } };
+}
+
+/** Moves made while the page opens do not fly: the map is already there, or goes there at once. */
+function fitTime(): number {
+  return state.viewReady ? 800 : 0;
+}
+
 let userMovedMap = false; // 2026-12-19: the visitor moved the map (a late fit then leaves it alone)
 let pointsLayer: PointLayer | null = null;
 const POINTS_FILE_BYTES = 5_000_000;
@@ -6794,8 +6849,8 @@ function fitRecordBounds(): number[] | null {
 
 /** 2026-12-19: where to fit for these species: the main species' records (mainRecordsBounds), kept to their home
  * region (regionFitBounds, from countries.json). A country or basin selection's own box (`own`) is used as it is. */
-function speciesFitBox(rows: SpeciesRow[], own?: any): number[] | null {
-  const kind = state.selection ? String((state.selection as any).kind || "") : "";
+function speciesFitBox(rows: SpeciesRow[], own?: any, ofKind?: string): number[] | null {
+  const kind = ofKind !== undefined ? ofKind : state.selection ? String((state.selection as any).kind || "") : "";
   if (Array.isArray(own) && own.length === 4 && (kind === "country" || kind === "basin")) return own.map(Number);
   const base = rows.length > 1 ? mainRecordsBounds(rows) : Array.isArray(own) && own.length === 4 ? own.map(Number) : selectionBounds(rows);
   const bb = regionFitBounds(rows.map((r) => String(r.key)), state.countries, base);
@@ -6917,7 +6972,7 @@ function keepKeyClear(): void {
 }
 
 /** 2026-12-14: index.html hides an embed (html.embed-boot) until its map has drawn, so the frame shows the host page's
- * preview, not the full site's panels or an empty map; then the host hears basinmap:drawn. Shown anyway after 9 s. */
+ * preview, not the full site's panels or an empty map; then the host hears basinmap:drawn. */
 function revealEmbedWhenDrawn(): void {
   let shown = false;
   const reveal = () => {
@@ -6928,14 +6983,36 @@ function revealEmbedWhenDrawn(): void {
     renderFilterChips();
     postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION });
   };
-  setTimeout(reveal, 9000);
+  // 2026-12-24: the asked-for view with its basins and records is what counts; background imagery may still be loading.
+  // (It was the map's first "idle", every tile of everything.) Shown after 9 s once the view is set, 20 s whatever.
+  const since = Date.now();
+  let frames = 0;
+  let settled = 0;
   const wait = setInterval(() => {
     const m: any = state.mapInstance;
-    if (!m) return;
+    const late = Date.now() - since;
+    if (late >= 20000 || (state.viewReady && (late >= 9000 || !state.usingMapLibre || !m))) { clearInterval(wait); reveal(); return; }
+    if (!state.viewReady || !m) return;
+    if (!frames++) { m.on("render", () => { frames++; }); m.triggerRepaint(); return; }
+    settled = frames > 2 && askedForDrawn(m) ? settled + 1 : 0;
+    if (settled < 2) { m.triggerRepaint(); return; }
     clearInterval(wait);
-    if (!state.usingMapLibre) { reveal(); return; }
-    m.once("idle", reveal);
-  }, 100);
+    reveal();
+  }, 60);
+  drawnAgain = () => { if (shown) postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION }); };
+}
+
+/** 2026-12-24: a host whose script started after the map had drawn says hello (basinmap:host) and hears it again. */
+let drawnAgain: () => void = () => undefined;
+
+/** The basins and records this view shows are on the map, and it is not moving. */
+function askedForDrawn(map: any): boolean {
+  try {
+    if (map.isMoving() || recordsLoading(map)) return false;
+    const basins = Object.values(state.levelLayers).flatMap((l: any) => [...l.fill, ...l.outline])
+      .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    return [...new Set(basins.map((id: string) => map.getLayer(id).source))].every((src: any) => map.isSourceLoaded(src));
+  } catch (_err) { return false; }
 }
 
 /** The map alone, for an iframe on a partner's site (?embed=1): set up before anything else draws. */
@@ -7513,7 +7590,8 @@ function postToHost(msg: any): void {
 
 /** The embed handshake may precede the vector tiles. Report the first rendered basin to the host. */
 function monitorInitialEmbedMap(): void {
-  const origin = overlayParentOrigin(new URLSearchParams(location.search).get("statusParent"));
+  const q = new URLSearchParams(location.search);
+  const origin = overlayParentOrigin(q.get("statusParent")) || overlayParentOrigin(q.get("overlayParent")); // 2026-12-24: either names the host
   if (!origin || window.parent === window) return;
   const map = state.mapInstance;
   const report = (type: string, basinCount: number) => window.parent.postMessage({
@@ -7564,6 +7642,7 @@ function listenToHost(): void {
       return;
     }
     if (hostSaysInOverlay(e.data)) document.body.classList.add("embed-in-overlay"); // 2026-12-18: no Open full map link
+    if (e.data && typeof e.data === "object" && e.data.type === "basinmap:host") drawnAgain();
     if (hostOffersReports(e.data)) { hostOpensReports = true; renderMapKey(); } // 2026-12-18: species and basin pages in the host's overlay (2026-12-19: the key gains genus ↗)
     if (hostOffersFullMap(e.data)) { hostOpensFull = true; syncOpenFullLabel(); return; } // 2026-12-18
     if (e.data && typeof e.data === "object" && e.data.type === "basinmap:host") return;
@@ -7856,6 +7935,48 @@ const mapLoadedPromise: Promise<void> = new Promise((res) => {
 });
 
 /** Settings that need the map, the names or a basin file: selection, pinned basin, comparison, camera. */
+/** The taxon or species an address names, as a selection; null when this map has none of them (2026-12-24: also read
+ *  before the map is made, for its opening view). */
+function selectionOfView(v: ViewState): TaxonEntry | null {
+  const find = (t: { kind: string; label: string }) => {
+    const w = t.label.toLowerCase();
+    return state.taxonEntries.find((e) => e.kind === t.kind && e.label.toLowerCase() === w) || state.taxonEntries.find((e) => e.label.toLowerCase() === w) || null;
+  };
+  if (v.taxon && v.moreTaxa && v.moreTaxa.length) {
+    // 2026-12-13: several groups together (taxon=family:A,genus:B): one selection of all their species
+    const parts = [v.taxon, ...v.moreTaxa].map((t) => ({ t, e: find(t) })).filter((x) => x.e) as { t: any; e: TaxonEntry }[];
+    const keys = [...new Set(parts.flatMap((x) => x.e.speciesKeys))];
+    if (!keys.length) return null;
+    const rows = keys.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
+    return {
+      kind: "group",
+      label: parts.map((x) => x.e.label).join(" + "),
+      detail: `${keys.length} species`,
+      speciesKeys: keys,
+      norm: "",
+      bbox: mainRecordsBounds(rows as any) || undefined, // 2026-12-19: main species only
+      taxaFromLink: parts.map((x) => ({ kind: x.e.kind, label: x.e.label })),
+    } as any;
+  }
+  if (v.taxon) return find(v.taxon);
+  if (!v.species || v.species.length < 2) return null;
+  const matched = v.species.filter((k) => state.rowByKey.has(String(k)));
+  if (!matched.length) return null;
+  const rows = matched.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
+  return {
+    kind: "group",
+    // 2026-12-19: label= (the sender's name for the list, e.g. a genus in an older sense) leads; species keep their CoL names
+    label: v.groupLabel || `${matched.length} species from link`,
+    detail: matched.length < v.species.length ? `${matched.length} of ${v.species.length} in this map` : `${matched.length} species`,
+    groupLabel: v.groupLabel || "",
+    speciesKeys: matched,
+    norm: "",
+    bbox: mainRecordsBounds(rows as any) || undefined, // 2026-12-19: a few-record species' stray record does not widen the view
+    fromSpeciesLink: true,
+    linkKeys: v.species.map(String),
+  } as any;
+}
+
 async function applyViewLate(v: ViewState): Promise<void> {
   if (!state.usingMapLibre || !state.mapInstance) return;
   const map = state.mapInstance;
@@ -7870,60 +7991,22 @@ async function applyViewLate(v: ViewState): Promise<void> {
   });
   await Promise.race([mapLoadedPromise, styleReady]);
   const taxon = v.taxon;
-  const findEntry = (t: { kind: string; label: string }) => {
-    const w = t.label.toLowerCase();
-    return state.taxonEntries.find((e) => e.kind === t.kind && e.label.toLowerCase() === w) || state.taxonEntries.find((e) => e.label.toLowerCase() === w) || null;
-  };
+  const asked = selectionOfView(v);
   if (taxon && v.moreTaxa && v.moreTaxa.length) {
-    // 2026-12-13: several groups together (taxon=family:A,genus:B): one selection of all their species
-    const parts = [taxon, ...v.moreTaxa].map((t) => ({ t, e: findEntry(t) })).filter((x) => x.e) as { t: any; e: TaxonEntry }[];
-    const keys = [...new Set(parts.flatMap((x) => x.e.speciesKeys))];
-    if (keys.length) {
-      const rows = keys.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
-      applySelection({
-        kind: "group",
-        label: parts.map((x) => x.e.label).join(" + "),
-        detail: `${keys.length} species`,
-        speciesKeys: keys,
-        norm: "",
-        bbox: mainRecordsBounds(rows as any) || undefined, // 2026-12-19: main species only
-        taxaFromLink: parts.map((x) => ({ kind: x.e.kind, label: x.e.label })),
-      } as any);
-    }
+    if (asked) applySelection(asked);
   } else if (taxon) {
-    const want = taxon.label.toLowerCase();
-    const entry = state.taxonEntries.find((e) => e.kind === taxon.kind && e.label.toLowerCase() === want)
-      || state.taxonEntries.find((e) => e.label.toLowerCase() === want);
-    if (entry) {
+    if (asked) {
+      applySelection(asked);
       if (embedMode && overlayParent) {
-        applySelection(entry);
         hostTaxonMatched = Boolean(selectionBounds(selectedRows()));
         state.showOccurrences = hostTaxonMatched;
         syncMapFiltersAndLayers();
-      } else {
-        applySelection(entry);
       }
     }
-    if (entry && v.spread !== undefined) void startSpread(v.spread);
-    if (entry && v.risk) void runRisk(v.risk);
+    if (asked && v.spread !== undefined) void startSpread(v.spread);
+    if (asked && v.risk) void runRisk(v.risk);
   } else if (v.species && v.species.length >= 2) {
-    const matched = v.species.filter((k) => state.rowByKey.has(String(k)));
-    if (matched.length) {
-      const rows = matched.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
-      const bb = mainRecordsBounds(rows); // 2026-12-19: a few-record species' stray record does not widen the view
-      applySelection({
-        kind: "group",
-        // 2026-12-19: label= (the sender's name for the list, e.g. a genus in an older sense) leads; species keep their CoL names
-        label: v.groupLabel || `${matched.length} species from link`,
-        detail: matched.length < v.species.length ? `${matched.length} of ${v.species.length} in this map` : `${matched.length} species`,
-        groupLabel: v.groupLabel || "",
-        speciesKeys: matched,
-        norm: "",
-        bbox: bb || undefined,
-        fromSpeciesLink: true,
-        linkKeys: v.species.map(String),
-      } as any);
-    }
+    if (asked) applySelection(asked);
     // 2026-12-13: the linked species this map does not have: which other maps have them
     linkElsewhere = null;
     const missing = v.species.filter((k) => !state.rowByKey.has(String(k)));
@@ -9326,8 +9409,7 @@ function initMapLibreIfAvailable(): boolean {
       container: "maplibre-container",
       ...(phoneCredits || embedMode ? { attributionControl: { compact: true } } : {}), // 2026-12-21: and every embed (two lines of credits covered a host's points)
       cooperativeGestures: embedMode, // Stage 19: in a partner's page, scroll the page; Ctrl/⌘ + scroll zooms
-      bounds: manifest.spatial_coverage.bbox,
-      fitBoundsOptions: { padding: 36 },
+      ...(openingView || { bounds: manifest.spatial_coverage.bbox as any, fitBoundsOptions: { padding: 36 } }), // 2026-12-24
       style: {
         version: 8,
         glyphs: GLYPHS_URL,
@@ -10696,13 +10778,14 @@ function watchGraphics(map: any): void {
 function fitToSelection(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
+  if (!state.viewReady && !reportFromAddress && (state.initialView.camera || (state.initialView.place && state.initialView.place.length))) return; // 2026-12-24: the address sets the view
   // Only move when the release knows where the selection occurs (species_index bbox, Stage 9 builds);
   // falling back to the whole release extent would zoom the user out of the area they are studying.
   const own: any = state.selection ? (state.selection as any).bbox : null; // country or basin selections
   const bb = state.selection ? speciesFitBox(selectedRows(), own) : null; // 2026-12-19
   if (!bb) return;
   const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
-  map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: 800 });
+  map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: fitTime() });
 }
 
 // --- Stage 11: species facts, reference links and environment tags ---------------------------
@@ -10759,6 +10842,7 @@ function synonymHtml(name: string): string {
 const inatCache = new Map<string, Promise<any>>();
 function fillInatSlots(): void {
   document.querySelectorAll(".inat-slot:not([data-done])").forEach((slot: any) => {
+    if (embedMode && slot.closest(".inspector") && !document.body.classList.contains("embed-details")) return; // 2026-12-24: when the panel opens
     slot.setAttribute("data-done", "1");
     const name = String(slot.getAttribute("data-inat-name") || "");
     const id = String(slot.getAttribute("data-inat-id") || "");
@@ -11116,6 +11200,8 @@ function renderMapKey(): void {
   pointsLayer?.refresh();
   const box = getEl("hud-dotkey");
   if (!box) return;
+  // 2026-12-24: until the address's species or place is applied, the key would list the whole map's families
+  if (!state.viewReady && opensSomewhere(state.initialView || ({} as any)) && !state.selection && !state.placeFilter) { box.classList.add("hidden"); return; }
   const m = mapKeyModel();
   const pts = pointsKeyHtml(); // 2026-12-19
   if (!m.items.length && !pts) { box.classList.add("hidden"); return; }
@@ -11337,9 +11423,31 @@ function renderSpeciesKey(): void {
   renderSpreadBox();
   renderRiskBox();
   renderClimateBox(single);
-  if (single) void renderCoBox(single);
-  if (single) void renderProfileBox(single);
-  if (single) void loadSpeciesPhotos(single);
+  // 2026-12-24: in an embed the card is behind the closed details panel: its photos, profile and neighbours (GBIF,
+  // iNaturalist and two data files) load when the panel first opens
+  if (single) whenCardSeen(() => {
+    if (!getEl("species-photos")) return;
+    fillInatSlots();
+    void renderCoBox(single);
+    void renderProfileBox(single);
+    void loadSpeciesPhotos(single);
+  });
+}
+
+let cardWaiting: (() => void) | null = null;
+let cardWatch: any = null;
+function whenCardSeen(fill: () => void): void {
+  const open = () => document.body.classList.contains("embed-details");
+  if (!embedMode || open()) { cardWaiting = null; fill(); return; }
+  cardWaiting = fill; // the latest card only
+  if (cardWatch) return;
+  cardWatch = new MutationObserver(() => {
+    if (!open() || !cardWaiting) return;
+    const go = cardWaiting;
+    cardWaiting = null;
+    go();
+  });
+  cardWatch.observe(document.body, { attributes: true, attributeFilter: ["class"] });
 }
 
 // --- Stage 15 part 4: environmental profile -------------------------------------------------
@@ -12898,7 +13006,8 @@ async function bootstrap(): Promise<void> {
       sensitiveByName: (name: string) => sensitiveByName(state.sensitive, name),
       rangeCheck: (name: string, lat: number, lon: number) => submissionRangeCheck(name, lat, lon),
     },
-    apiStatus.online
+    apiStatus.online,
+    embedMode // 2026-12-24: an embed asks who is signed in only when its contribution drawer opens
   ).catch(() => undefined);
 
   try {
@@ -12913,6 +13022,11 @@ async function bootstrap(): Promise<void> {
   renderBasemapSelector();
   bindReliefControls();
 
+  // 2026-12-24: the address names the map: its manifest starts now, beside the catalog (the later request reuses it)
+  const named = new URLSearchParams(window.location.search).get("dataset") || "";
+  if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(named)) {
+    fetch(resolveDataUrl(state.publicDataUrl, named === "default" ? "/releases/manifest.json" : `/releases/datasets/${named}/manifest.json`)).catch(() => undefined);
+  }
   // Dataset catalog (optional): several datasets can be offered side by side.
   const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
   state.datasets = normalizeCatalog(catalog);
@@ -13014,25 +13128,9 @@ async function bootstrap(): Promise<void> {
 
   renderAlertsCard(manifest);
 
-  // Probe PMTiles HTTP 206 byte-range delivery directly from R2 / static layer URL.
-  const rangeBadge = getEl("badge-range");
-  try {
-    const basinsProbe = await verifyRangeProbe(
-      resolveDataUrl(state.publicDataUrl, manifest.layers.basins.path)
-    );
-    const occProbe = await verifyRangeProbe(
-      resolveDataUrl(state.publicDataUrl, manifest.layers.occurrences.path)
-    );
-    if (rangeBadge) {
-      rangeBadge.textContent = `Range ${basinsProbe.status}: ${basinsProbe.tiles}+${occProbe.tiles} tiles`;
-      rangeBadge.className = "pill ok";
-    }
-  } catch (err: any) {
-    if (rangeBadge) {
-      rangeBadge.textContent = `Range check: ${err?.message || "failed"}`;
-      rangeBadge.className = "pill warn";
-    }
-  }
+  // Probe PMTiles HTTP 206 byte-range delivery directly from R2 / static layer URL. 2026-12-24: only the full site shows
+  // the badge, and the map no longer waits for the two answers.
+  if (!embedMode) void showRangeBadge(manifest);
 
   // Load GeoJSON inspection mirrors + approved overlay for filtering, deduplication, and SVG fallback.
   // GeoJSON mirrors are only published for small releases (SVG fallback + species filter);
@@ -13086,6 +13184,10 @@ async function bootstrap(): Promise<void> {
   }
 
   if (embedMode && !webglAvailable()) showEmbedNoMap(); // 2026-12-14
+  // 2026-12-24: the opening view first, so the map starts there: it used to open on the world, load its tiles, and fly
+  // (about 60% of an embed's tile requests were dropped on the way)
+  if (opensSomewhere(state.initialView)) await Promise.race([Promise.all([taxonomyReady, countriesHere]), new Promise((r) => setTimeout(r, 4000))]);
+  openingView = openingViewOf(state.initialView);
   const mlReady = initMapLibreIfAvailable();
   await taxonomyReady;
   // The taxon search replaces the old name dropdown when the release has a species index.
@@ -13137,6 +13239,10 @@ async function bootstrap(): Promise<void> {
 
 if (typeof document !== "undefined") {
   bootstrap().catch((err) => {
+    if (embedMode) { // 2026-12-24: the host can show its own map; the frame says why
+      document.documentElement.classList.remove("embed-boot");
+      monitorInitialEmbedMap();
+    }
     const hud = getEl("hud-engine");
     if (hud) {
       hud.textContent = `The map could not start: ${err?.message || err}`;

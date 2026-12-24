@@ -413,7 +413,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
 
   const render = () => {
     const map = readMap();
-    if (!map || !active || !map.isStyleLoaded()) return;
+    if (!map || !active || !styleUsable(map)) return;
     if (active.spread && !map.getSource(leadId)) map.addSource(leadId, { type: "geojson", data: {type: "FeatureCollection", features: []} });
     if (active.spread && !map.getLayer(leadId)) map.addLayer({
       id: leadId, type: "line", source: leadId,
@@ -554,8 +554,8 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
           if (event.key === "Escape") collapse(map);
         });
       }
-      if (map.isStyleLoaded()) render();
-      else map.once("idle", render);
+      if (styleUsable(map)) render();
+      else { map.once("styledata", render); map.once("idle", render); }
     },
     setVisible(visible: boolean) {
       if (!active) return;
@@ -580,9 +580,15 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
     cancelFit() { if (active) active.fit = false; },
     refresh() {
       const map = readMap();
-      if (map && active && map.isStyleLoaded() && map.getSource(id)) updatePoints(map);
+      if (map && active && styleUsable(map) && map.getSource(id)) updatePoints(map);
     },
   };
+}
+
+/** 2026-12-24: sources and layers can be added once the style is read. isStyleLoaded() is false until every tile on
+ *  screen has come, background imagery too, so a host's points waited for all of it. */
+export function styleUsable(map: any): boolean {
+  return Boolean(map && ((map.style && map.style._loaded) || map.isStyleLoaded()));
 }
 
 export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
