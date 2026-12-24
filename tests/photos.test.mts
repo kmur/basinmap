@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { gbifImageCacheUrl, md5, photoCreditHtml, photoHtml, photoLicence, photosFromOccurrence, photosFromSearch } from "../src/frontend/photos.ts";
+import { gbifImageCacheUrl, md5, photoCreditHtml, photoHtml, photoLicence, photosFromOccurrence, photosFromSearch , heroHtml, heroPhoto } from "../src/frontend/photos.ts";
 
 test("md5 matches Node's", () => {
   for (const s of ["", "a", "abc", "message digest", "https://inaturalist-open-data.s3.amazonaws.com/photos/620981592/original.jpg",
@@ -85,4 +85,17 @@ test("search results: one photo per record, up to the limit", () => {
   assert.deepEqual(ph.map((p) => [p.occurrenceKey, p.identifier.split("/").pop()]), [["6178619894", "original.jpg"], ["2", "original.jpg"]]);
   assert.deepEqual(photosFromSearch(res, true, 5).map((p) => p.identifier.split("/").pop()), ["4.jpg", "4.jpg", "4.jpg"]);
   assert.deepEqual(photosFromSearch(null), []);
+});
+
+test("the photo at the top: wild before museum, never one in human care", () => {
+  const occ = (key: number, basisOfRecord: string, more = {}) => ({ key, basisOfRecord, ...more, media: [{ type: "StillImage", identifier: `https://x.org/${key}.jpg`, license: "http://creativecommons.org/licenses/by/4.0/", creator: "Ann" }] });
+  const ph = (list: any[]) => photosFromSearch({ results: list }, false, 24);
+  assert.equal(heroPhoto(ph([occ(1, "PRESERVED_SPECIMEN"), occ(2, "HUMAN_OBSERVATION")]))!.occurrenceKey, "2");
+  assert.equal(heroPhoto(ph([occ(1, "LIVING_SPECIMEN"), occ(2, "HUMAN_OBSERVATION", { degreeOfEstablishment: "captive" })])), null);
+  const page = occ(1, "PRESERVED_SPECIMEN");
+  (page.media[0] as any).title = "Zoology Accessions Register: Fishes: 1937 - 1960: page 61";
+  assert.equal(heroPhoto(ph([page])), null, "a page of a museum's register is no picture of the fish");
+  const html = heroHtml(heroPhoto(ph([occ(2, "HUMAN_OBSERVATION")]))!);
+  assert.match(html, /Wild specimen · photo by Ann \(<a [^>]*>CC BY 4\.0<\/a>\)/);
+  assert.match(heroHtml(heroPhoto(ph([occ(1, "PRESERVED_SPECIMEN")]))!), /Museum specimen/);
 });

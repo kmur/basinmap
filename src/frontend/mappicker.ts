@@ -67,15 +67,18 @@ export function speciesInMaps(hits: any[], limit: number): { label: string; kind
 
 // --- 2026-12-12: the same basin in the other maps ------------------------------------------------------
 
-export interface BasinElsewhere { id: string; title: string; records: number; species: number; threatened: number; top: string[]; link: string }
+export interface BasinElsewhere { id: string; title: string; records: number; species: number; threatened: number; top: string[]; link: string; apart?: number }
 
-/** What another map has in one basin, from its shard of that basin (null when it has no records there). */
-export function basinElsewhere(d: { id: string; title: string }, shard: any, level: string, hybasId: string, top: number): BasinElsewhere | null {
+/** What another map has in one basin, from its shard of that basin (null when it has no records there). `doubt`: its species
+ *  that are only strays there or fishes of the sea (placedoubt.ts): not named, not counted. */
+export function basinElsewhere(d: { id: string; title: string }, shard: any, level: string, hybasId: string, top: number, doubt?: Map<string, string>): BasinElsewhere | null {
   const b = shard && shard.basin;
   if (!b || String(b.hybas_id) !== String(hybasId)) return null;
   const records = Number(b.occurrence_count) || 0;
   if (!records) return null;
-  const species = Array.isArray(shard.species) ? shard.species : [];
+  const all = Array.isArray(shard.species) ? shard.species : [];
+  const out = (s: any) => Boolean(doubt && doubt.has(String(s.taxonKey)));
+  const species = all.filter((s: any) => !out(s)), apart = all.filter(out);
   const params = new URLSearchParams();
   if (d.id !== "default") params.set("dataset", d.id);
   params.set("report", "basin");
@@ -83,9 +86,11 @@ export function basinElsewhere(d: { id: string; title: string }, shard: any, lev
   params.set("basin", String(hybasId));
   if (b.shard_path) params.set("shard", String(b.shard_path));
   return {
-    id: d.id, title: d.title, records, species: Number(b.species_count) || species.length, threatened: Number(b.threatened_count) || 0,
+    id: d.id, title: d.title, records, species: (Number(b.species_count) || all.length) - apart.length,
+    // counted in the list: the file's own threatened_count is a number of records
+    threatened: species.filter((s: any) => ["CR", "EN", "VU"].includes(s.iucnRedListCategory)).length,
     top: species.slice(0, top).map((s: any) => String(s.scientificName || "")).filter(Boolean),
-    link: `?${params.toString()}`,
+    link: `?${params.toString()}`, ...(apart.length ? { apart: apart.length } : {}),
   };
 }
 

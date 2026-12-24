@@ -309,3 +309,32 @@ export function monthlyTableHtml(monthly: any, escape: any): string {
     ${p.length === 12 ? `<tr><th>mm</th>${p.map((v: any) => `<td>${cell(v, 0)}</td>`).join("")}<td>${ap === null ? "–" : escape(String(ap))}</td></tr>` : ""}
   </tbody></table>`;
 }
+
+/** 2026-12-24: the months around the highest (or lowest) one that are nearly as high (or low), at most four in a row;
+ *  null when the year hardly changes. `flat`: the least difference between two months that counts as a season. */
+export function peakMonths(values: any, high: boolean, flat: number): number[] | null {
+  const v = Array.isArray(values) ? values.map((x) => (x === null || x === "" ? NaN : Number(x))) : [];
+  if (v.length !== 12 || v.some((x) => !Number.isFinite(x))) return null;
+  const top = high ? Math.max(...v) : Math.min(...v);
+  const span = Math.max(...v) - Math.min(...v);
+  if (span < flat) return null;
+  const near = (i: number) => Math.abs(v[(i + 12) % 12] - top) <= span * 0.15;
+  let from = v.indexOf(top), to = from;
+  for (let grew = true; grew && to - from < 3;) {
+    grew = false;
+    if (near(to + 1)) { to++; grew = true; }
+    if (to - from < 3 && near(from - 1)) { from--; grew = true; }
+  }
+  return Array.from({ length: to - from + 1 }, (_, i) => (from + i + 12) % 12);
+}
+
+/** "Wettest: Feb–Apr · Driest: Aug–Sep · Coolest: Jun–Jul", from the monthly averages; "" without them. */
+export function seasonsText(monthly: any): string {
+  const span = (m: number[]) => (m.length === 1 ? MONTH_SHORT[m[0]] : `${MONTH_SHORT[m[0]]}–${MONTH_SHORT[m[m.length - 1]]}`);
+  const rain = monthly?.precip_mm, warm = monthly?.air_temp_c;
+  const wet = peakMonths(rain, true, 15), dry = peakMonths(rain, false, 15), cool = peakMonths(warm, false, 1);
+  const whole = (v: any) => Array.isArray(v) && v.length === 12;
+  if (!whole(rain) && !whole(warm)) return "";
+  return [wet && dry ? `Wettest: ${span(wet)} · Driest: ${span(dry)}` : whole(rain) ? "About the same rain all year" : "",
+    cool ? `Coolest: ${span(cool)}` : whole(warm) ? "About the same warmth all year" : ""].filter(Boolean).join(" · ");
+}

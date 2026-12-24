@@ -61,6 +61,9 @@ test("another map's summary for the same countries", () => {
   const s = otherMapSummary(doc, ["CR", "CO"], 2);
   assert.deepEqual(s, { species: 3, records: 55, top: ["Oophaga pumilio", "Oophaga granulifera"], codes: ["CR", "CO"] });
   assert.equal(otherMapSummary(doc, ["ZZ"], 2), null);
+  assert.equal(otherMapSummary(doc, ["CR", "CO"], 2, () => true), null, "nothing but strays");
+  const first = combineCountries(doc, ["CR", "CO"]).species[0];
+  assert.equal(otherMapSummary(doc, ["CR", "CO"], 9, (key) => key === String(first.key))!.species, s!.species - 1);
 });
 
 import { fullReportHtml, parseReportLink } from "../src/frontend/fullreport.ts";

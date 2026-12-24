@@ -10,7 +10,10 @@ export interface FeaturedView {
   caption: string;
   dataset: string; // dataset id ("default" = the killifish map)
   taxon?: { kind: string; label: string };
+  moreTaxa?: { kind: string; label: string }[]; // shown together with taxon
   metric?: string;
+  month?: number; // 0 to 11, for a monthly colouring
+  springs?: boolean; // springs by water temperature
   hide?: string[]; // layers turned off: "records" lets a choropleth show through
   place?: string[]; // 2026-12-12: show only these countries or states (pl=)
   placeMode?: string; // "fade": other places' records faded instead of hidden
@@ -19,6 +22,17 @@ export interface FeaturedView {
 }
 
 export const FEATURED: FeaturedView[] = [
+  // 2026-12-24: four for aquarists, each a whole community or the season or slope it lives by
+  { id: "rio-negro-community", title: "Blackwater community of the Rio Negro", dataset: "characiformes", overlays: ["cichlidae", "siluriformes"],
+    camera: [-62.9, -0.9, 7], caption: "Tetras and their relatives (dots) with cichlids and catfishes (rings) around Barcelos. Click a basin for its whole community." },
+  { id: "west-african-annuals", title: "Seasonal killifishes of West Africa", dataset: "default", taxon: { kind: "genus", label: "Callopanchax" },
+    moreTaxa: [{ kind: "genus", label: "Fundulopanchax" }, { kind: "genus", label: "Pronothobranchius" }], metric: "month_precip", month: 7, camera: [-3.2, 8.4, 4.3],
+    caption: "August rain over their pools and swamps. Play the months to see them fill and dry out; eggs in the mud can wait for the next rains." },
+  { id: "hillstream-slopes", title: "Hillstream loaches on steep land", dataset: "hillstream-loaches", taxon: { kind: "family", label: "Balitoridae" },
+    moreTaxa: [{ kind: "family", label: "Gastromyzontidae" }], metric: "env_slope_deg", camera: [106, 17, 4.6],
+    caption: "Basins of Southeast Asia coloured by the average slope of the land. These loaches cling to rocks in fast mountain streams." },
+  { id: "florida-springs", title: "Florida's springs and tropical fishes gone wild", dataset: "siluriformes", taxon: { kind: "family", label: "Loricariidae" }, overlays: ["cichlidae"],
+    springs: true, camera: [-81.7, 28.6, 7.2], caption: "Springs coloured by water temperature, with introduced plecos (dots) and cichlids (rings). Warm springs help some last the winter." },
   // 2026-12-12: places alone and maps together (codes checked against Natural Earth admin-1 v5.1.2)
   { id: "texas-killifish", title: "Killifishes of Texas", dataset: "default", place: ["US-TX"], camera: [-99.4, 31.2, 5.4],
     caption: "Every killifish record made in Texas, alone: desert pupfishes, Gambusia, topminnows. Choose “Others faded” to see the neighbours." },
@@ -64,7 +78,10 @@ export function featuredQuery(f: FeaturedView): string {
   return encodeView({
     dataset: f.dataset,
     taxon: f.taxon,
+    moreTaxa: f.moreTaxa,
     metric: f.metric,
+    month: f.month,
+    springs: f.springs,
     hide: f.hide,
     place: f.place,
     placeMode: f.placeMode,
@@ -79,14 +96,14 @@ export function availableFeatured(datasetIds: string[]): FeaturedView[] {
   return FEATURED.filter((f) => datasetIds.includes(f.dataset) && (f.overlays || []).every((o) => datasetIds.includes(o)));
 }
 
-/** Which featured view, if any, the current address opens (same dataset, taxon and metric). */
+/** Which featured view, if any, the current address opens (same dataset, taxa, metric, places and maps on top). */
 export function currentFeatured(search: string, list: FeaturedView[]): string {
   const p = new URLSearchParams(search);
   const ds = p.get("dataset") || "default";
   const taxon = p.get("taxon") || "";
   const metric = p.get("m") || "";
   const place = p.get("pl") || "";
-  const hit = list.find((f) => f.dataset === ds && (f.taxon ? `${f.taxon.kind}:${f.taxon.label}` : "") === taxon && (f.metric || "") === metric
-    && (f.place || []).join(",") === place);
+  const hit = list.find((f) => f.dataset === ds && [...(f.taxon ? [f.taxon] : []), ...(f.moreTaxa || [])].map((t) => `${t.kind}:${t.label}`).join(",") === taxon && (f.metric || "") === metric
+    && (f.place || []).join(",") === place && (f.overlays || []).join(",") === (p.get("ov") || ""));
   return hit ? hit.id : "";
 }

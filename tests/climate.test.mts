@@ -17,8 +17,7 @@ import {
   niceEdges,
   sampleRamp,
   seasonExpression,
-  seasonFromMonths,
-} from "../src/frontend/climate.ts";
+  seasonFromMonths, peakMonths, seasonsText } from "../src/frontend/climate.ts";
 
 test("month properties and releases with monthly tiles", () => {
   assert.equal(monthProp("env_t", 0), "env_t01");
@@ -100,4 +99,13 @@ test("report: annual values only with twelve months; table", () => {
 test("2026-12-24: twelve months of ten thousand basins do not overflow the stack", () => {
   const many = Array.from({ length: 200000 }, (_, i) => -40 + (i % 75));
   assert.ok(niceEdges(many)[0] <= -40);
+});
+
+test("the year in one line: wettest, driest and coolest months", () => {
+  const precip_mm = [80, 190, 210, 200, 120, 90, 60, 30, 35, 70, 80, 85], air_temp_c = [27, 27, 26, 26, 25, 22, 22, 24, 25, 26, 27, 27];
+  assert.equal(seasonsText({ precip_mm, air_temp_c }), "Wettest: Feb–Apr · Driest: Aug–Sep · Coolest: Jun–Jul");
+  assert.match(seasonsText({ precip_mm: [300, 200, 100, 50, 10, 5, 5, 10, 60, 100, 200, 290], air_temp_c: Array(12).fill(26) }), /^Wettest: Dec–Jan · Driest: \w+–\w+ · About the same warmth all year$/);
+  assert.equal(seasonsText({ precip_mm: Array(12).fill(100) }), "About the same rain all year");
+  assert.equal(seasonsText({}), "");
+  assert.equal(peakMonths([1, 2, null, 4, 5, 6, 7, 8, 9, 10, 11, 12], true, 1), null);
 });

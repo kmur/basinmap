@@ -2219,3 +2219,28 @@ body.embed .brand-tools { display: none; }
 
 .tools-learn { margin: 0.9rem 0 0; color: var(--text-muted); font-size: 0.92rem; }
 .tools-learn .link-btn { font: inherit; }
+
+/* 2026-12-24: the finished full report, over the map */
+.full-report-view { position: fixed; inset: 0; z-index: 1900; display: flex; flex-direction: column; background: var(--bg-surface); }
+.frv-bar { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--border-color); }
+.frv-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+.full-report-view iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.seasons-line { margin: 0.2rem 0 0.4rem; font-weight: 600; font-size: 0.88rem; }
+
+/* 2026-12-24: one photo and the water at the top of a species */
+.species-hero { margin: 0 0 0.5rem; }
+.species-hero img { display: block; width: 100%; height: 200px; object-fit: contain; border-radius: 8px; background: var(--bg-muted); }
+.species-hero figcaption { margin-top: 0.2rem; font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
+.species-hero-none { margin: 0 0 0.4rem; }
+#report-body .species-hero img { max-height: 260px; object-fit: contain; }
+.fish-water { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.5rem 0.65rem; margin: 0.5rem 0; font-size: 0.84rem; }
+.fish-water dl { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0.3rem 0; }
+.fish-water dt { color: var(--text-muted); font-size: 0.75rem; }
+.fish-water dd { margin: 0; font-weight: 600; }
+.fish-water dd .muted { font-weight: 400; }
+.fish-water p { margin: 0.2rem 0 0; }
+.sr-community { font-size: 0.78rem; }
+.mk-springs { margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--border-color); }
+/* the same steps as the dots (ensureSpringLayers), evenly spaced */
+.mk-springs i { display: block; height: 8px; border-radius: 4px; margin: 0.2rem 0 0.1rem; background: linear-gradient(90deg, #1e40af 0%, #f1f5f9 25%, #fdba74 50%, #f97316 75%, #b91c1c 100%); }
+.mk-springs small { display: flex; justify-content: space-between; color: var(--text-muted); }

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from fish_traits import codes_by_name, food, size, traits  # noqa: E402
+from fish_traits import codes_by_name, food, size, traits, water  # noqa: E402
 
 
 def fish(code, genus, species, **more):
@@ -35,6 +35,13 @@ class TestFishTraits(unittest.TestCase):
         tables = {"species": [fish(1, "Salmo", "salar", Length=150.0, LTypeMaxM="TL", DemersPelag="benthopelagic", AnaCat="anadromous"), fish(2, "Nil", "nil")],
                   "synonyms": [], "estimate": [], "ecology": [eco(1, level=4.4)]}
         self.assertEqual(traits({"K": "Salmo salar", "L": "Nil nil", "M": "Astacus astacus"}, tables), {"K": [150, "a", "n", "u"]})
+
+    def test_water_is_only_what_is_entered_for_the_species(self):
+        def stock(code, level="species in general", **k):
+            return {"SpecCode": code, "Level": level, **dict.fromkeys(("TempMin", "TempMax", "pHMin", "pHMax", "dHMin", "dHMax")), **k}
+        tables = {"species": [fish(c, "Fish", s) for c, s in ((1, "one"), (2, "two"), (3, "three"))], "synonyms": [],
+                  "stocks": [stock(1, TempMin=24.0, TempMax=29.5, dHMin=5.0), stock(2, level="strain", TempMin=1.0), stock(3, TempMin=30.0, TempMax=20.0, pHMin=6.0, pHMax=80.0)]}
+        self.assertEqual(water({"A": "Fish one", "B": "Fish two", "C": "Fish three"}, tables), {"A": [24, 29.5, None, None, 5]})
 
 
 if __name__ == "__main__":

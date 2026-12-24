@@ -98,7 +98,7 @@ export function speciesItems(rows: { label: string; kind: string; detail?: strin
     const others = r.maps.filter((m) => m.id !== currentId);
     const names = others.slice(0, 3).map((m) => m.title).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "");
     // 2026-12-24: a common name or a synonym says whose it is
-    const kind = /^(common name|synonym) of /.test(r.detail || "") ? r.detail : r.kind;
+    const kind = /^((common name|synonym) of|trade\/common name) /.test(r.detail || "") ? r.detail : r.kind;
     const detail = here ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`;
     const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
     out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act });

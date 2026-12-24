@@ -80,6 +80,14 @@ export function samplingEffort(shard: any, totalRecords?: any): Effort {
   };
 }
 
+/** 2026-12-24: the records by year of several maps in one: the years that have any, and never more records than were made
+ *  (a record can stand on two maps, so each year takes the largest of them). */
+export function yearsTogether(hists: any[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const h of hists) for (const [y, n] of Object.entries(h || {})) out[y] = Math.max(out[y] || 0, num(n));
+  return out;
+}
+
 function fmtNum(n: number): string {
   return Number.isInteger(n) ? n.toLocaleString("en-US") : n.toFixed(1);
 }

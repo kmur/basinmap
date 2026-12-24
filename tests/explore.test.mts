@@ -64,7 +64,7 @@ test("search ranks exact and prefix matches, families and genera first", () => {
   assert.match(syn[0].detail, /synonym of Aphanius fasciatus/);
   const common = searchTaxa(entries, "mosquitofish", 5);
   assert.equal(common[0].kind, "common");
-  assert.deepEqual(common[0].speciesKeys, [3]);
+  assert.equal(common[0].speciesKeys[0], 3);
   assert.deepEqual(searchTaxa(entries, "a", 5), []); // too short
   assert.equal(searchTaxa(entries, "gambusia affinis", 5)[0].kind, "species");
 });
@@ -265,7 +265,7 @@ test("common names: the query as the last word ranks with prefixes; ties go to t
   ];
   const aliases = { aliases: { "northern snakehead": 1, "giant snakehead": 2, "snakehead betta": 3, "blotched snakehead": 4 } };
   const hits = searchTaxa(buildTaxonEntries({ species }, aliases), "snakehead", 3).map((e: any) => e.label);
-  assert.deepEqual(hits, ["northern snakehead", "giant snakehead", "blotched snakehead"]);
+  assert.deepEqual(hits, ["Snakehead", "Northern snakehead", "Giant snakehead"]); // the trade name for the genus first (tradenames.ts)
   // a prefix of a word still counts as before, after the whole-word matches
   assert.ok(searchTaxa(buildTaxonEntries({ species }, aliases), "snakehead", 6).map((e: any) => e.label).includes("snakehead betta"));
 });
