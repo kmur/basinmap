@@ -1,0 +1,57 @@
+{
+  "id": "pufferfishes",
+  "title": "Freshwater pufferfishes (Tetraodon, Pao and relatives)",
+  "theme": "Fishes",
+  "description": "Pufferfishes that live in rivers: the Nile and Congo puffers, the small pea puffer of south-west India, the puffers of the Mekong and Borneo, and the South American puffers of the Amazon and its coast. A few live in river mouths as well. The many pufferfishes of the sea are left out.",
+  "taxa": [
+    {
+      "key": "KVV8Y",
+      "name": "Tetraodon",
+      "rank": "genus"
+    },
+    {
+      "key": "KVM7Z",
+      "name": "Pao",
+      "rank": "genus"
+    },
+    {
+      "key": "KVGMK",
+      "name": "Leiodon",
+      "rank": "genus"
+    },
+    {
+      "key": "KV2GC",
+      "name": "Carinotetraodon",
+      "rank": "genus"
+    },
+    {
+      "key": "KV6PV",
+      "name": "Dichotomyctere",
+      "rank": "genus"
+    },
+    {
+      "key": "KTZ4N",
+      "name": "Auriglobus",
+      "rank": "genus"
+    },
+    {
+      "key": "VDPMG",
+      "name": "Sphoeroides asellus",
+      "rank": "species"
+    },
+    {
+      "key": "T2WTC",
+      "name": "Sphoeroides psittacus",
+      "rank": "species"
+    },
+    {
+      "key": "VR27S",
+      "name": "Sphoeroides tocantinensis",
+      "rank": "species"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "River genera, some in estuaries. The Catalogue of Life places Pao with the carps by mistake, so it is listed by genus. Limit chosen before the first build (2026-12-24)."
+}

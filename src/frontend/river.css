@@ -123,3 +123,9 @@
 .rv-jump button { font: inherit; font-size: 0.92rem; min-height: 2.2rem; padding: 0.25rem 0.85rem; border-radius: 999px; border: 1px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; }
 .rv-native > summary { font-weight: 400; }
 .rv-more + .complete { max-width: 46rem; margin: 0.6rem 0 0; }
+.rv-src { color: var(--text-muted); font-size: 0.86rem; }
+
+.rv-known { max-width: 46rem; margin: 1.4rem 0 0; padding: 0.9rem 1.1rem; border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; background: #fff; }
+.rv-known h2 { margin: 0; font-size: 1.2rem; }
+.rv-known p { margin: 0.4rem 0 0; line-height: 1.55; }
+.rv-known .rv-known-fish { margin-top: 0.15rem; font-size: 0.95rem; }

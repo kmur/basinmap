@@ -38,10 +38,10 @@ test("nothing is estimated from very little", () => {
 
 test("the words follow the coverage", () => {
   const potomac = completeness(list(18, 4, 116, 86))!; // about its numbers on 2026-12-24
-  assert.match(completenessText(potomac), /^Well studied: 100 more records would likely add fewer than 1 new species\. An estimated 12 to 141 rare species may still be missing\.$/);
+  assert.match(completenessText(potomac), /^Well studied: the next 100 records would probably show nothing new\. Even so, an estimated 12 to 141 rare species may still be missing\.$/);
   assert.match(completenessText(completeness(list(24, 24, 87, 13))), /^Fairly well studied: 100 more records would likely add about 2 new species\./);
   assert.match(completenessText(completeness(list(13, 13, 24, 7))), /^Little studied: .* about 6 new species.*not few species\.$/);
-  assert.equal(completenessText(completeness(list(0, 3, 10))), "Well studied: 100 more records would likely add no new species.");
+  assert.equal(completenessText(completeness(list(0, 3, 10))), "Well studied: the next 100 records would probably show nothing new.");
   assert.equal(newPerHundred(potomac), "fewer than 1");
 });
 

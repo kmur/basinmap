@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = ROOT_DIR / "src" / "frontend"
@@ -141,6 +142,58 @@ def copy_vendor(out_dir: Path) -> None:
         shutil.copy2(licence, out_dir / "maplibre-gl-LICENSE.txt")
 
 
+def split_by_region(dist: Path) -> None:
+    """2026-12-24: basin-names/<n>.json and basin-maps/<n>.json, the same files for one part of the world (the first digit
+    of a HydroBASINS ID): a river's page needs one part, about a ninth of the whole."""
+    names = json.loads((dist / "basin-names-world.json").read_text(encoding="utf-8"))
+    maps = json.loads((dist / "basin-maps.json").read_text(encoding="utf-8"))
+    for folder in ("basin-names", "basin-maps"):
+        (dist / folder).mkdir(exist_ok=True)
+    for part in sorted({str(row[0])[0] for row in names["basins"]}):
+        mine = {**names, "basins": [row for row in names["basins"] if str(row[0])[0] == part]}
+        (dist / "basin-names" / f"{part}.json").write_text(json.dumps(mine, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        mine = {**maps, **{key: {b: v for b, v in maps[key].items() if b[0] == part} for key in ("basins", "whole")}}
+        (dist / "basin-maps" / f"{part}.json").write_text(json.dumps(mine, separators=(",", ":")), encoding="utf-8")
+
+
+def preload_modules(page: Path, assets: Path) -> None:
+    """2026-12-24: names every module the page's code imports, so that they are fetched together and not one layer of
+    imports after the other (each a round trip, slow on a phone). Those of the page's first script go in the head; the
+    rest are asked for by a script at the end of the page, which waits for the stylesheet, so they never delay the
+    first picture."""
+    html = page.read_text(encoding="utf-8")
+
+    def imports(start: str, had: List[str]) -> List[str]:
+        found: List[str] = []
+        todo = [start]
+        while todo:
+            name = todo.pop(0)
+            if name in found or name in had:
+                continue
+            found.append(name)
+            todo += re.findall(r'^(?:import|export)\b[^;]*?from\s*"\./([a-z0-9-]+\.js)"', (assets / name).read_text(encoding="utf-8"), re.M)
+        return found
+
+    first, *others = re.findall(r'<script type="module" src="/assets/([a-z0-9-]+\.js)"', html)
+    head = imports(first, [])
+    rest: List[str] = []
+    for name in others:
+        rest += imports(name, head + rest)
+    links = "".join(f'    <link rel="modulepreload" href="/assets/{name}" />\n' for name in head)
+    html = html.replace("  </head>", links + "  </head>", 1)
+    if rest:
+        names = " ".join(name[:-3] for name in rest)
+        html = html.replace("  </body>", f"""    <script>
+      "{names}".split(" ").forEach(function (n) {{
+        var l = document.createElement("link");
+        l.rel = "modulepreload"; l.href = "/assets/" + n + ".js";
+        document.head.appendChild(l);
+      }});
+    </script>
+  </body>""", 1)
+    page.write_text(html, encoding="utf-8")
+
+
 def build_dist() -> Dict[str, Path]:
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -180,9 +233,12 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "dams.json", "fish-traits.json"):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "dams.json", "fish-traits.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
+    split_by_region(DIST_DIR)
+    for page in ("index.html", "river.html"):
+        preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
     samples_dir = FRONTEND_DIR / "samples"
     if samples_dir.exists():

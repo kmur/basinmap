@@ -670,8 +670,10 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
     </div>
 
     <!-- 2026-12-23: from this site (build_dist.py): a slow third-party host held up the whole page -->
-    <script src="/vendor/maplibre-gl-4.7.1.js"></script>
-    <script src="/vendor/pmtiles-3.2.1.js"></script>
+    <!-- 2026-12-24: the opening question first (front.ts); all of these run in this order once the page is read -->
+    <script type="module" src="/assets/front.js"></script>
+    <script defer src="/vendor/maplibre-gl-4.7.1.js"></script>
+    <script defer src="/vendor/pmtiles-3.2.1.js"></script>
     <script type="module" src="/assets/app.js"></script>
   </body>
 </html>

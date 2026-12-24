@@ -194,7 +194,8 @@ import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife
 import { addTraits } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
-import { askHtml, bindAsk, wholeBasins } from "./riverask.js";
+import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
+import { bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
@@ -518,6 +519,19 @@ const onOpeningView = (): boolean => state.selectedMetric === ALL_FISHES && !sta
 function showRecordDots(on: boolean): void {
   state.showOccurrences = state.showApproved = on;
   for (const id of ["toggle-occurrences", "toggle-approved"]) { const box = getEl(id); if (box) box.checked = on; }
+}
+
+/** Back to every fish as colours, after the tour. */
+function toOpeningView(): void {
+  if (!richness || selectedRows().length) return;
+  state.selectedMetric = ALL_FISHES;
+  showRecordDots(false);
+  const sel = getEl("select-metric");
+  if (sel) sel.value = ALL_FISHES;
+  syncMapFiltersAndLayers();
+  updateChoropleth();
+  renderClimateControls();
+  scheduleUrlSync();
 }
 
 /** To one map's records: when a species, a group or a map is chosen, or by the button in the key. */
@@ -1403,7 +1417,7 @@ function initGlobalSearch(): void {
     const qt = q.trim();
     const places = state.countries && qt.length >= 2
       ? placeItems(browsePlaces(placesDoc(), "", qt, (code: string) => countryName(code, navigator.language || "en")), 4) : [];
-    const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in this map's record localities`,
+    const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in the place names of ${onOpeningView() ? "the killifish map" : "this map"}'s records`,
       detail: "the place text publishers wrote on its GBIF records", act: { type: "locality", q: qt } }] : [];
     const sheds = hucUnits && wantsWatersheds(qt, reachesUS()) ? watershedItems(searchUnits(hucUnits, qt, 4), 4) : [];
     const inWords = (cc: string) => countryName(cc, navigator.language || "en");
@@ -2831,6 +2845,14 @@ function loadSpeciesLite(): Promise<any> {
 
 let speciesLiteDoc: any = null;
 
+const nativityLoad = new Map<string, Promise<any>>();
+/** What published lists say of native and introduced fishes in one region (nativity.ts; under 150 KB). */
+function loadNativity(region: string): Promise<any> {
+  if (!/^[1-9]$/.test(region)) return Promise.resolve(null);
+  if (!nativityLoad.has(region)) nativityLoad.set(region, fetchJsonWithTimeout(`/nativity-${region}.json`, 15000).catch(() => { nativityLoad.delete(region); return null; }));
+  return nativityLoad.get(region)!;
+}
+
 // 2026-12-24: the species a report sets apart as doubtful (placedoubt.ts): out of its counts and list until asked for
 
 /** Draw the open report again, without taking the focus from where it is. */
@@ -2929,12 +2951,12 @@ interface LifeRead { life: RiverLife; unread: number; downloads: string[] }
 /** A basin's species joined over every map, how many maps could not be read, and the GBIF downloads of those with records. */
 async function readLife(props: any, level: string, shard: any): Promise<LifeRead> {
   const own = { id: state.dataset ? state.dataset.id : "default", title: state.dataset ? state.dataset.title : "", entry: shard };
-  const [others, lite] = await Promise.all([otherShardsFor(props, level), loadSpeciesLite()]);
+  const [others, lite, native] = await Promise.all([otherShardsFor(props, level), loadSpeciesLite(), loadNativity(String(props.hybas_id)[0])]);
   const lists = [own, ...others.filter((o) => o.entry).map((o) => ({ id: String(o.d.id), title: String(o.d.title), entry: o.entry }))];
   const b = Array.isArray(shard.bbox) ? shard.bbox.map(Number) : [];
   const doi = downloadsOf(await basinMaps, state.datasets);
   if (state.manifest?.provenance?.gbif_doi) doi.set(own.id, state.manifest.provenance.gbif_doi);
-  return { life: mergeLife(lists, lite, String(props.hybas_id), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2), unread: others.filter((o) => o.status === "unread").length,
+  return { life: mergeLife(lists, lite, String(props.hybas_id), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, native), unread: others.filter((o) => o.status === "unread").length,
     downloads: lists.map((l) => doi.get(l.id) || "").filter(Boolean) };
 }
 
@@ -13085,6 +13107,7 @@ function goToMap(id: string): void {
   if (id === "default") url.searchParams.delete("dataset");
   else url.searchParams.set("dataset", id);
   url.searchParams.delete("ov"); // the overlays chosen for the old map
+  if (onOpeningView()) for (const k of ["m", "hide", "v"]) url.searchParams.delete(k); // the chosen map shows its records
   window.location.assign(url.toString());
 }
 
@@ -13147,7 +13170,7 @@ function renderMapPicker(): void {
   const q: any = getEl("map-picker-q");
   if (!list) return;
   const groups = pickerGroups(state.datasets, q ? q.value : "");
-  const current = state.dataset ? state.dataset.id : "default";
+  const current = onOpeningView() ? "" : state.dataset ? state.dataset.id : "default"; // no single map is shown there
   const canOverlay = state.usingMapLibre;
   list.innerHTML = groups.map(([theme, maps]) => `
     <div class="map-pick-group">${theme ? `<div class="map-pick-theme">${escapeHtml(theme)}</div>` : ""}
@@ -13455,7 +13478,7 @@ function renderDatasetSelector(): void {
     const url = new URL(window.location.href);
     if (select.value === "default") url.searchParams.delete("dataset");
     else url.searchParams.set("dataset", select.value);
-    if (onOpeningView()) { url.searchParams.delete("m"); url.searchParams.delete("hide"); } // the chosen map shows its records
+    if (onOpeningView()) for (const k of ["m", "hide", "v"]) url.searchParams.delete(k); // the chosen map shows its records
     window.location.assign(url.toString());
   });
 }
@@ -13483,6 +13506,7 @@ function markTourSeen(): void {
 function tourTargetVisible(selector: string): boolean {
   const el: any = document.querySelector(selector);
   if (!el || el.closest(".hidden")) return false;
+  if (el.closest(".sidebar") && getEl("btn-go-layers")?.getClientRects().length) return false; // phones: the panel is closed
   const fold = el.closest("details:not([open])"); // the step opens it
   return (fold || el).getClientRects().length > 0;
 }
@@ -13510,8 +13534,6 @@ function closeWelcome(): void {
 
 // --- 2026-12-24: the opening question ----------------------------------------------------------------------------
 
-const ASKED_KEY = "bm.asked";
-
 /** The bare address opens with "What lives in your river?" over the map. Any link with something in it (a species, a
  *  view, ?map=1) goes straight to the map, and so does the rest of a visit once the question was closed. */
 function asksFirst(search: string, hash: string): boolean {
@@ -13526,31 +13548,22 @@ function closeQuestion(): void {
 }
 
 function askRiver(): void {
-  if (getEl("river-ask")) return;
-  const box = document.createElement("section");
-  box.id = "river-ask";
-  box.className = "river-ask";
-  box.setAttribute("aria-labelledby", "ask-q");
-  const mine = followedRivers();
-  box.innerHTML = `<button type="button" class="ask-close" id="ask-close" aria-label="Close and go to the map" title="Close and go to the map">✕</button><div class="ask-in">${askHtml("h2", Boolean(navigator.geolocation))}
-    ${mine.length ? `<p class="ask-mine"><a href="/river">Your ${mine.length === 1 ? `river, ${escapeHtml(mine[0].name)}` : `${mine.length} rivers`}: see what is new</a></p>` : ""}
-    <div class="ask-other"><button type="button" class="btn" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
-  const header = document.querySelector(".top-bar");
-  const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };
-  below();
-  if (header && typeof ResizeObserver === "function") { // the sign-in buttons arrive later and can make it taller
-    const watch = new ResizeObserver(() => { if (box.isConnected) below(); else watch.disconnect(); });
-    watch.observe(header);
-  }
-  document.body.appendChild(box);
+  const drawn = getEl("river-ask"); // by front.ts, before this code was here
+  if (drawn && drawn.dataset.ready) return;
+  const rivers = followedRivers();
+  const mine = rivers.length ? `<p class="ask-mine"><a href="/river">Your ${rivers.length === 1 ? `river, ${escapeHtml(rivers[0].name)}` : `${rivers.length} rivers`}: see what is new</a></p>` : "";
+  const box = drawn || questionBox(mine);
+  const row = getEl("ask-mine-row");
+  if (drawn && row) row.innerHTML = mine;
+  box.dataset.ready = "1";
   document.documentElement.classList.remove("asking"); // the map shows through
   const usNames = async () => { // the list of maps says whether there are US watershed names: it is on its way
     for (let i = 0; i < 40 && !hucShared && !state.manifest; i++) await new Promise((done) => setTimeout(done, 100));
     await loadHucNames("06").catch(() => undefined);
   };
   let townsLoad: Promise<any> | null = null;
-  bindAsk(box, { towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
-    open: (id) => window.location.assign(`/river?basin=${id}`), nearMe: () => { closeQuestion(); exploreArea(); } });
+  bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
+    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => { closeQuestion(); exploreArea(); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });
@@ -13559,7 +13572,13 @@ function askRiver(): void {
     else if (e.key === "Escape" && !e.defaultPrevented) { closeQuestion(); document.removeEventListener("keydown", onEscape); }
   };
   document.addEventListener("keydown", onEscape);
-  if (!window.matchMedia("(pointer: coarse)").matches) (getEl("ask-input") as any)?.focus({ preventScroll: true });
+  const typed: any = getEl("ask-input");
+  if (drawn && typed && typed.value) typed.dispatchEvent(new Event("input"));
+  if (box.dataset.want) { // pressed before this code was here
+    const note = getEl("ask-note");
+    if (note) note.textContent = "";
+    getEl(box.dataset.want)?.click();
+  }
 }
 
 // --- 2026-12-24: the Tools menu (tools.ts) ------------------------------------------------------------------------
@@ -13753,6 +13772,7 @@ function offerTour(openedSearch: string): void {
 }
 
 function startTour(): void {
+  tour.back = onOpeningView();
   leaveOpeningView(); // its steps speak of the dots
   tour.started = true; // no first-visit offer once a tour has begun in this page
   getEl("tour-offer")?.remove();
@@ -13846,6 +13866,7 @@ function endTour(seen: boolean): void {
   tour.pop = null;
   tour.onKey = null;
   tour.onMove = null;
+  if (seen && tour.back) { tour.back = false; toOpeningView(); }
   if (seen) {
     markTourSeen();
     (getEl("btn-tools")?.getClientRects().length ? getEl("btn-tools") : getEl("btn-tools-phone"))?.focus();

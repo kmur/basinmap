@@ -478,6 +478,7 @@ def build(folder, rv, namer, level, reach_basin, places, islands, countries, sea
                     seen.add(fold(a)); out.append(a)
         return out[:4]
 
+    at_ = {id(b): k for k, b in enumerate(basins)}
     # one river, several basins: Lower, Middle, Upper; more than three: by town
     groups = defaultdict(list)
     for b in basins:
@@ -496,7 +497,14 @@ def build(folder, rv, namer, level, reach_basin, places, islands, countries, sea
             near = [p for p in free if np.min(np.linalg.norm(line - xyz([(p[1], p[2])]), axis=1)) < 10]
             if near: used.add(fold(near[0][0])); b.title = f"{name} at {near[0][0]}"
             elif free: used.add(fold(free[0][0])); b.title = f"{name} near {free[0][0]}"
-            else: b.title = f"{name}, part {n} of {len(g)} from the mouth"
+            else: # nobody lives there: a known side river that joins it here, else how far it is from the nearest town
+                side = next((clean(d["label"]) for d in sorted(mouths.get(at_[id(b)], []), key=lambda d: (-max(d.get("areas") or [0]), -d.get("links", 0)))
+                             if latin(clean(d["label"])) and key(d["label"]) != key(name) and fold(clean(d["label"])) not in used), "")
+                here = rv.mid[b.outlet]
+                town = next(((d, p) for d, p in town_tree.near((float(here[0]), float(here[1])), 400)), None)
+                if side: used.add(fold(side)); b.title = f"{name} at the mouth of {the(side)}"
+                elif town and (far := f"{name}, {max(1, round(town[0]))} km {way(here, town[1][1:3])} of {town[1][0]}") not in used: used.add(far); b.title = far
+                else: b.title = f"{name}, part {n} of {len(g)} from the mouth"
 
     def place(b, k):
         """(words, town) to tell a basin without a river name from its neighbours."""
@@ -539,9 +547,23 @@ def build(folder, rv, namer, level, reach_basin, places, islands, countries, sea
                     town, _ = place(b, k)
                     if town and town not in b.title: b.title += f" near {town}"
             elif g[0][1].how in ("place", "coast", "upper"):
+                taken = set()
                 for n, (_k, b) in enumerate(sorted(g, key=lambda x: -x[1].rec["SUB_AREA"]), 1):
-                    if n > 1: b.title += f" ({n})"
+                    if n == 1: continue
+                    # "60 km west of Gurupá" instead of "near Gurupá (2)"
+                    town, _ = place(b, _k)
+                    c = shapely.point_on_surface(b.geom)
+                    spot = next(((d, p) for d, p in town_tree.near((c.x, c.y), 400) if p[0] == town), None) if town else None
+                    new = b.title.replace(f"near {town}", f"{max(1, round(spot[0]))} km {way((c.x, c.y), spot[1][1:3])} of {town}") if spot and f"near {town}" in b.title else ""
+                    if new and new not in taken: taken.add(new); b.title = new
+                    else: b.title += f" ({n})"
     return basins
+
+
+def way(a, b):
+    """"north-west": the direction from b to a, (lon, lat) each."""
+    dx, dy = ((a[0] - b[0] + 180) % 360 - 180) * np.cos(np.radians((a[1] + b[1]) / 2)), a[1] - b[1]
+    return ("east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east")[int(round(np.degrees(np.arctan2(dy, dx)) / 45)) % 8]
 
 
 def assign_reaches(rv, geoms, least=100.0):
@@ -558,7 +580,7 @@ HOW = {"anchor+line": "a", "anchor": "a", "line+mouth": "a", "line": "a", "mouth
 
 
 def river_of(title):
-    return re.sub(r"^(Lower|Middle|Upper) |(, part | (at|near|between|below|above|basin) ).*$", "", title)
+    return re.sub(r"^(Lower|Middle|Upper) |(, part |, \d+ km | \d+ km | (at|near|between|below|above|basin) ).*$", "", title)
 
 
 def one_river_one_end(named, next_down):
