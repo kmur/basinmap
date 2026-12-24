@@ -115,7 +115,7 @@ class TestEmbedOutOfSight(unittest.TestCase):
         except PlaywrightTimeout:
             pass  # the comparison below says what came
         page.wait_for_timeout(1500)
-        got = page.evaluate("got")
+        got = page.evaluate("got.filter(m => m.type !== 'viewState')")
         types = [m["type"] for m in got]
         self.assertEqual(sorted(types), ["drawn", "mapReady", "overlayReady", "ready"], name)
         by = {m["type"]: m for m in got}
@@ -143,7 +143,12 @@ class TestEmbedOutOfSight(unittest.TestCase):
             later = self.open(browser)  # away once the map has been made
             later[1].wait_for_function("() => window.basinmap && window.basinmap.map", polling=5)
             self.scroll(later[0], 1600)
+            for page, _frame in (below, early):  # a host that hears nothing for long gives up on the map
+                page.wait_for_function("got.some(m => m.type === 'ready')", timeout=15000)
+            below[0].evaluate("""() => { const say = (m) => f.contentWindow.postMessage({ version: 1, ...m }, site);
+                say({ type: "basinmap:setView", lng: -122.5, lat: 44.9, zoom: 9 }); say({ type: "basinmap:getViewState", requestId: 1 }); }""")
             below[0].wait_for_timeout(OUT_OF_SIGHT_MS)
+            self.assertEqual(self.types(below[0]), ["ready"], "the points, the view and the question wait for the reader")
             for name, (page, frame), y in (("below the screen for 45 s", below, 850), ("scrolled away at once", early, 0), ("scrolled away with the map made", later, 0)):
                 with self.subTest(name):
                     if not frame.evaluate("probe.drawnAt"):
@@ -152,6 +157,9 @@ class TestEmbedOutOfSight(unittest.TestCase):
                         self.assertTrue(frame.evaluate("document.documentElement.classList.contains('embed-boot')"), "still see-through")
                     since = self.scroll(page, y) if "drawn" not in self.types(page) else 0
                     self.finished(name, page, frame, since)
+            asked = below[0].evaluate("got.find(m => m.type === 'viewState')")
+            self.assertTrue(asked["ok"])
+            self.assertEqual([asked["state"]["camera"][k] for k in ("lng", "lat", "zoom")], [-122.5, 44.9, 9])
             browser.close()
 
     def test_on_screen_and_failing(self) -> None:

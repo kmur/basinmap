@@ -9,6 +9,9 @@ export const VIEW_DRAWN_LIMIT_MS = 9000; // a view that is set, with some basins
 export const START_LIMIT_MS = 20000; // whatever happens
 export const MAP_READY_LIMIT_MS = 15000; // after ready: how long to look for the first basins (mapReady)
 
+/** Looks in a row, 250 ms apart or more, without an animation frame, that make a frame out of sight: it then says ready. */
+export const OUT_OF_SIGHT_LOOKS = 4;
+
 /** The most that one step between two animation frames counts: the first one after a pause spans the whole pause. */
 export const MAX_STEP_MS = 1000;
 

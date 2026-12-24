@@ -129,7 +129,7 @@ import type { ViewSnapshot } from "./viewsnapshot.js";
 import { type HostOverlay, HOST_LAYER, OVERLAY_CAPABILITIES, POINTS_LAYER, selectionLayerIds, suspendHostPointSpread, hostPointEditActive, bindHostOverlay, createPointLayer, overlayParentOrigin, parsePointsFile, pointLayerHit, pointsFileHost, styleUsable } from "./embed-overlay.js";
 import type { PointLayer } from "./embed-overlay.js";
 import { BUILD_ID } from "./buildid.js";
-import { MAP_READY_LIMIT_MS, START_LIMIT_MS, STYLE_LIMIT_MS, VIEW_DRAWN_LIMIT_MS, startVisibleClock } from "./visibletime.js";
+import { MAP_READY_LIMIT_MS, OUT_OF_SIGHT_LOOKS, START_LIMIT_MS, STYLE_LIMIT_MS, VIEW_DRAWN_LIMIT_MS, startVisibleClock } from "./visibletime.js";
 import type { HostOverlayTaxon } from "./embed-overlay.js";
 import type { DotGroup } from "./dotcolor.js";
 import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js";
@@ -6812,6 +6812,13 @@ function hostLocalityColour({ key, name }: HostOverlayTaxon): string | null {
 
 let hostTaxonMatched = false;
 
+/** Whether the one taxon an address names has records on this map (basinmap:ready says so to a host with points). */
+function viewTaxonMatched(v: ViewState): boolean {
+  if (!overlayParent || !v.taxon || (v.moreTaxa && v.moreTaxa.length)) return false;
+  const keys = new Set<any>(selectionOfView(v)?.speciesKeys || []);
+  return Boolean(selectionBounds(state.speciesRows.filter((r) => keys.has(r.key))));
+}
+
 // --- 2026-12-19: points= : a club's own points from a GeoJSON file named in the address --------------------------
 // Read in the visitor's browser each time (never stored by basinmap); drawn as diamonds coloured like the dots, with a
 // switch and a "from <site>" line in the map key and the site in the map credits. Works in embeds and on the full map.
@@ -7236,15 +7243,15 @@ function hostCommands(): Record<string, any> {
   return {
     "basinmap:getViewState": {
       reply: "basinmap:viewState",
-      run: () => {
+      run: () => afterOpeningView(() => {
         const snap = captureSnapshot();
         return snap ? { ok: true, state: snap } : { ok: false, error: { code: "not_ready", message: "the map has not loaded" } };
-      },
+      }),
     },
     "basinmap:restoreViewState": {
       reply: "basinmap:viewStateRestored",
       cancelsFit: true,
-      run: async (data: any) => {
+      run: (data: any) => afterOpeningView(async () => {
         if (!state.usingMapLibre || !state.mapInstance || !state.manifest) return { ok: false, error: { code: "not_ready", message: "the map has not loaded" } };
         if (restoringView) return { ok: false, error: { code: "busy", message: "another restore is running" } };
         const parsed = parseSnapshot(data.state);
@@ -7256,9 +7263,9 @@ function hostCommands(): Record<string, any> {
         } finally {
           restoringView = false;
         }
-      },
+      }),
     },
-    "basinmap:exportImage": { reply: "basinmap:imageExported", run: (data: any) => exportImageForHost(data) },
+    "basinmap:exportImage": { reply: "basinmap:imageExported", run: (data: any) => afterOpeningView(() => exportImageForHost(data)) },
   };
 }
 
@@ -7660,6 +7667,42 @@ function readStatusOrigin(): void {
   statusOrigin = overlayParentOrigin(q.get("statusParent")) || overlayParentOrigin(q.get("overlayParent")); // 2026-12-24: either names the host
 }
 
+let saidReady = false;
+/** basinmap:ready, once: the frame takes messages, and says what it supports. */
+function sayReady(): void {
+  if (saidReady) return;
+  saidReady = true;
+  const m: any = state.manifest;
+  postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, instanceId: INSTANCE_ID, build: BUILD_ID, dataset: state.dataset ? state.dataset.id : "default",
+    release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
+    ...(overlayParent && state.usingMapLibre ? { overlay: { ...OVERLAY_CAPABILITIES, ...HOST_EXTRA_CAPABILITIES } } : {}), // 2026-12-21: styles, selection, click precedence, saved views
+    hostTaxonMatched: viewTaxonMatched(state.initialView), doi: m && m.provenance ? m.provenance.gbif_doi : "" });
+}
+
+/** 2026-12-24: the view cannot be set in a frame out of sight, but the frame can take messages. Hosts that hear nothing
+ *  for 30 seconds replace the map with their own, so ready does not wait for the reader. Returns the end of the watch. */
+function sayReadyOutOfSight(): () => void {
+  const clock = startVisibleClock();
+  let seen = -1;
+  let still = 0;
+  const stop = () => { clearInterval(timer); clock.stop(); };
+  const timer = setInterval(() => {
+    still = clock.elapsed() === seen ? still + 1 : 0;
+    seen = clock.elapsed();
+    if (still < OUT_OF_SIGHT_LOOKS) return;
+    stop();
+    sayReady();
+  }, 250);
+  return stop;
+}
+
+/** What a host asks for between a ready said out of sight and the opening view waits for that view; else it is done at once. */
+let openingViewSet: () => void = () => undefined;
+const openingViewDone: Promise<void> = new Promise((res) => { openingViewSet = res; });
+function afterOpeningView<T>(run: () => T): T | Promise<Awaited<T>> {
+  return saidReady && !state.viewReady ? (openingViewDone.then(run) as Promise<Awaited<T>>) : run();
+}
+
 let saidUnavailable = false;
 function reportMapStatus(type: "basinmap:mapReady" | "basinmap:mapUnavailable", basinCount: number): void {
   if (!statusOrigin || (type === "basinmap:mapUnavailable" && saidUnavailable)) return;
@@ -7738,9 +7781,11 @@ function listenToHost(): void {
       return;
     }
     const cmd = parseEmbedCommand(e.data);
-    const map = state.mapInstance;
-    if (!cmd || !map || !state.usingMapLibre) return;
-    map.jumpTo({ center: [cmd.lng, cmd.lat], ...(cmd.zoom !== null ? { zoom: cmd.zoom } : {}) });
+    if (!cmd) return;
+    void afterOpeningView(() => {
+      const map = state.mapInstance;
+      if (map && state.usingMapLibre) map.jumpTo({ center: [cmd.lng, cmd.lat], ...(cmd.zoom !== null ? { zoom: cmd.zoom } : {}) });
+    });
   });
 }
 
@@ -8096,7 +8141,7 @@ async function applyViewLate(v: ViewState): Promise<void> {
     if (asked) {
       applySelection(asked);
       if (embedMode && overlayParent) {
-        hostTaxonMatched = Boolean(selectionBounds(selectedRows()));
+        hostTaxonMatched = viewTaxonMatched(v);
         state.showOccurrences = hostTaxonMatched;
         syncMapFiltersAndLayers();
       }
@@ -13359,6 +13404,7 @@ async function bootstrap(): Promise<void> {
     switchToSvgFallback("Interactive Vector SVG (PMTiles-backed)");
   }
 
+  const stopWatch = embedMode ? sayReadyOutOfSight() : () => undefined;
   // A shared link restores its view (Stage 13) and opens its report (?report=...); otherwise auto-select
   // the first basin of small demo releases.
   reportFromAddress = true;
@@ -13376,15 +13422,13 @@ async function bootstrap(): Promise<void> {
   if (demoSpec && !openedReport) void startDemo(demoSpec); // 2026-12-13: autoplay demo
   void startPointsFile(); // 2026-12-19: points=
   state.viewReady = true;
+  stopWatch();
+  openingViewSet();
   watchFirstAction(); // 2026-12-22
   bindPlaceBar(); // 2026-12-22: here, not with the country list, so the chips work on maps without countries too
   scheduleUrlSync();
   if (embedMode) {
-    const m: any = state.manifest;
-    postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, instanceId: INSTANCE_ID, build: BUILD_ID, dataset: state.dataset ? state.dataset.id : "default",
-      release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
-      ...(overlayParent && state.usingMapLibre ? { overlay: { ...OVERLAY_CAPABILITIES, ...HOST_EXTRA_CAPABILITIES } } : {}), // 2026-12-21: styles, selection, click precedence, saved views
-      hostTaxonMatched, doi: m && m.provenance ? m.provenance.gbif_doi : "" });
+    sayReady();
     monitorInitialEmbedMap();
     refreshHostOverlayColours?.attach(); // points that came before now
   }
