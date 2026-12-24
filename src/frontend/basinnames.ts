@@ -148,6 +148,9 @@ const ALSO_CALLED: Record<string, string> = {
   "chang jiang": "yangtze", changjiang: "yangtze", "长江": "yangtze", "長江": "yangtze", jangtse: "yangtze", yangtse: "yangtze", "huang he": "yellow", "黄河": "yellow", "zhu jiang": "pearl", firat: "euphrates", eufrat: "euphrates", euphrat: "euphrates", furat: "euphrates", dicle: "tigris", dijlah: "tigris",
 };
 
+/** Of several rivers of one name, the one most people mean, where it is not the one with most land upstream. */
+const FIRST_MEANT = new Set(["2060049660"]); // the Severn of Wales and England, before the one in Ontario
+
 /** Named basins of the map's main level matching the query, by name (best), other names, then the river they drain to.
  *  Of equal matches, rivers come before coasts and places, and the basin with most land upstream first. `country` turns
  *  a code into a name. */
@@ -195,7 +198,7 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
     const s = Math.max(score(b), b.how === "d" ? 0 : starts(b)) - (b.how === "d" ? 1.5 : b.how === "c" ? 0.5 : 0);
     if (s > 0) scored.push([s, b.rank ?? 0, b]);
   }
-  scored.sort((a, b) => b[0] - a[0] || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
+  scored.sort((a, b) => b[0] - a[0] || Number(FIRST_MEANT.has(b[2].id)) - Number(FIRST_MEANT.has(a[2].id)) || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
   // a long river is many basins: three of one river, then other rivers of that name, the rest of the first, then
   // whatever else matched (its tributaries)
   const river = (b: BasinName) => `${fold(stemOf(b.name).replace(/(, part | (at|near|between|below|above) ).*$/, ""))} ${(b.pfaf || names.world.get(b.id)?.pfaf || "").slice(0, 3)}`;

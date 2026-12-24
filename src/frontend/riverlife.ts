@@ -113,7 +113,7 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
 const NATIVE_REGIONS: Record<string, string> = {
   "Cyprinus carpio": "234", "Cyprinus rubrofuscus": "34", "Carassius auratus": "34", "Carassius gibelio": "234", "Ctenopharyngodon idella": "34", "Hypophthalmichthys molitrix": "34",
   "Hypophthalmichthys nobilis": "34", "Mylopharyngodon piceus": "34", "Pseudorasbora parva": "34", "Tinca tinca": "234", "Scardinius erythrophthalmus": "234", "Leuciscus idus": "234",
-  "Channa argus": "34", "Channa marulius": "4", "Channa striata": "45", "Channa micropeltes": "45", "Channa maculata": "4", "Misgurnus anguillicaudatus": "34", "Clarias batrachus": "45", "Anguilla bengalensis": "145", "Esox reichertii": "34", "Silurus soldatovi": "34", "Synodontis clarias": "1", "Acipenser baerii": "3",
+  "Channa argus": "34", "Channa marulius": "4", "Channa striata": "45", "Channa micropeltes": "45", "Channa maculata": "4", "Misgurnus anguillicaudatus": "34", "Clarias batrachus": "45", "Anguilla bengalensis": "145", "Esox reichertii": "34", "Silurus soldatovi": "34", "Synodontis clarias": "1", "Pseudotropheus interruptus": "1", "Acipenser baerii": "3",
   "Clarias gariepinus": "12", "Oreochromis niloticus": "12", "Oreochromis mossambicus": "1", "Oreochromis aureus": "12", "Oreochromis urolepis": "1", "Coptodon zillii": "12", "Coptodon rendalli": "1", "Sarotherodon melanotheron": "1",
   "Lates niloticus": "1", "Salmo trutta": "1234", "Oncorhynchus mykiss": "378", "Oncorhynchus tshawytscha": "378", "Oncorhynchus kisutch": "378", "Salvelinus fontinalis": "78",
   "Micropterus salmoides": "7", "Micropterus nigricans": "7", "Micropterus dolomieu": "7", "Micropterus punctulatus": "7", "Lepomis macrochirus": "7", "Lepomis gibbosus": "7", "Lepomis cyanellus": "7", "Lepomis auritus": "7", "Lepomis microlophus": "7",
@@ -125,6 +125,10 @@ const NATIVE_REGIONS: Record<string, string> = {
   "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
   "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
 };
+
+/** Fishes and crayfish of eastern North America with no native place west of the Rocky Mountains. */
+const EASTERN = ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Micropterus punctulatus", "Lepomis macrochirus", "Lepomis gibbosus", "Lepomis cyanellus", "Lepomis microlophus", "Lepomis gulosus", "Pomoxis nigromaculatus", "Pomoxis annularis",
+  "Ambloplites rupestris", "Ameiurus melas", "Ameiurus nebulosus", "Ameiurus natalis", "Ameiurus catus", "Ictalurus punctatus", "Ictalurus furcatus", "Pylodictis olivaris", "Perca flavescens", "Sander vitreus", "Morone saxatilis", "Morone chrysops", "Notemigonus crysoleucas", "Pimephales promelas", "Salvelinus fontinalis", "Gambusia affinis", "Procambarus clarkii", "Faxonius virilis", "Faxonius rusticus"];
 
 /** What is known of one river system, by the start of its Pfafstetter code, where the maps' records leave it open or get
  *  it wrong. Add a line only with a published source. */
@@ -138,6 +142,12 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   // the Ohio with the Tennessee: Page and Burr, Peterson Field Guide to Freshwater Fishes; USGS profiles for the trout
   { at: "7426", standing: "wild", names: ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Micropterus punctulatus", "Lepomis macrochirus", "Lepomis cyanellus", "Ambloplites rupestris", "Ictalurus punctatus", "Salvelinus fontinalis"], why: "Native to the Ohio system, and also stocked." },
   ...["71", "72", "73", "74", "75", "772"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Oncorhynchus mykiss"], why: "Native to rivers of the Pacific slope; stocked here for angling (USGS)." })),
+  // the Pacific slope: Moyle, Inland Fishes of California (2002); USGS profiles
+  ...["774", "781", "782", "783", "81"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oncorhynchus mykiss", "Oncorhynchus tshawytscha", "Oncorhynchus kisutch", "Oncorhynchus nerka", "Oncorhynchus keta"], why: "Native here, and also raised in hatcheries and stocked." })),
+  ...["772", "773", "774", "781", "782", "783"].map((at) => ({ at, standing: "introduced" as Standing, names: EASTERN, why: "Native east of the Rocky Mountains; brought to western rivers (USGS)." })),
+  { at: "8", standing: "wild", names: ["Esox lucius", "Dallia pectoralis"], why: "Native to the rivers of the north." },
+  { at: "782", standing: "introduced", names: ["Salvelinus namaycush", "Esox lucius"], why: "Native east and north of the Columbia; brought to its lakes (USGS)." },
+  { at: "78", standing: "wild", names: ["Pacifastacus leniusculus"], why: "Native to the north-west, and brought to other rivers." },
   { at: "2", standing: "wild", names: ["Salmo trutta"], why: "Native to Europe's rivers, and also stocked." },
   { at: "624", standing: "wild", names: ["Cichla kelberi", "Cichla piquiti"], why: "Native to the Tocantins and Araguaia, and brought to other rivers of Brazil (Kullander and Ferreira 2006)." },
   { at: "564", standing: "wild", names: ["Hypseleotris klunzingeri"], why: "Native to the Murray–Darling." },
@@ -329,8 +339,8 @@ export function countStandings(species: LifeSpecies[]): Record<Standing, number>
 }
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);
-/** Threatened worldwide, and not here because people brought it. */
-export const atRisk = (s: LifeSpecies) => (s.standing === "wild" || s.standing === "maybe") && THREATENED.has(s.iucn);
+/** Threatened worldwide, and wild here. */
+export const atRisk = (s: LifeSpecies) => s.standing === "wild" && THREATENED.has(s.iucn);
 export const EXTINCT = new Set(["EX", "EW"]);
 
 /** The groups present, with how many species each has here (doubtful ones left out). */
@@ -349,7 +359,7 @@ export function lifeSummary(life: RiverLife): string {
   const threatened = life.species.filter(atRisk).length;
   const gone = life.species.filter((s) => s.standing !== "doubtful" && EXTINCT.has(s.iucn)).length;
   return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`,
-    threatened ? `${threatened} ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
+    threatened ? `${threatened} of the wild ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
     gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
     c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : ""].filter(Boolean).join(" ");
 }

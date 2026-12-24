@@ -59,7 +59,7 @@ test("where a species stands", () => {
 test("the summary counts what is known to live here and says what was set aside", () => {
   const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
   assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, doubtful: 1 });
-  assert.equal(lifeSummary(life), "5 species recorded: 2 wild, 2 introduced and 1 perhaps introduced. 1 is threatened with extinction worldwide. 1 more is doubtful and not counted.");
+  assert.equal(lifeSummary(life), "5 species recorded: 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
   assert.match(lifeSummary(mergeLife([], lite, POTOMAC, 0, 0)), /nobody has surveyed/);
   assert.deepEqual(groupsHere(life.species).map((g) => [g.id, g.n]), [["bass", 2], ["carp", 2], ["mussel", 1]]);
 });
@@ -177,5 +177,5 @@ test("a town finds its river; a river of that name comes first", () => {
 
 test("introduced species are not among the threatened ones", () => {
   const life = mergeLife([{ id: "cichlidae", title: "", entry: entry([sp("X1", "Oreochromis mossambicus", 5, 1990, 2020, { iucnRedListCategory: "VU" }), sp("X2", "Cichla temensis", 5, 1990, 2020, { iucnRedListCategory: "VU" })], 10) }], lite, "6060280400", -60, -2);
-  assert.match(lifeSummary(life), /1 is threatened/);
+  assert.match(lifeSummary(life), /1 of the wild ones is threatened/);
 });

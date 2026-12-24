@@ -9680,6 +9680,13 @@ function initMapLibreIfAvailable(): boolean {
         }
       );
     });
+    // 2026-12-24: a release in parts can keep its first zoom in a file of its own. MapLibre stretches that file's tiles
+    // on inward, over the parts that take over there: every dot was drawn, and counted in the key, twice.
+    const occZooms = partZoomRanges(layerPartitions(manifest.layers.occurrences));
+    for (const layer of occLayers) {
+      const z = occZooms[Number(String(layer.source).replace("occurrences-", ""))];
+      if (z && z[1] < 24) layer.maxzoom = Math.min(layer.maxzoom ?? 24, z[1]);
+    }
     state.mapLayerIds = ids;
 
     sources.approved = {
