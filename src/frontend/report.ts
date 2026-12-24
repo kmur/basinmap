@@ -566,9 +566,18 @@ export function habitatIndicators(manifest: any, scalars: any): Indicator[] {
   });
 }
 
+/** A coastal basin of HydroBASINS joins many small rivers, and BasinATLAS gives the flow at one of their mouths: 0.07 m³/s
+ *  for a whole stretch of coast. True where that flow is under a tenth of the water that runs off the basin's own land. */
+export function outletMisleads(discharge: number | null, runoffMm: number | null, areaKm2: number): boolean {
+  if (discharge === null || runoffMm === null || !(areaKm2 > 0)) return false;
+  const own = (runoffMm / 1000) * areaKm2 * 1e6 / 31557600; // m³/s
+  return own >= 1 && discharge < own * 0.1;
+}
+
 /** Secondary context values (not habitat): elevation, discharge, regulation, population, climate. */
-export function contextValues(manifest: any, scalars: any, classes?: any): any[] {
+export function contextValues(manifest: any, scalars: any, classes?: any, areaKm2 = 0): any[] {
   const s = scalars || {};
+  const oneOfMany = outletMisleads(envValue(manifest, "discharge_m3s", s.discharge_m3s), envValue(manifest, "runoff_mm", s.runoff_mm), areaKm2);
   const rows = [
     ["air_temp_c", "Air temperature, annual average", "°C"],
     ["precip_mm", "Precipitation, annual", "mm"],
@@ -581,6 +590,11 @@ export function contextValues(manifest: any, scalars: any, classes?: any): any[]
   const out: any[] = [];
   for (const r of rows) {
     const v = envValue(manifest, r[0], s[r[0]]);
+    if (oneOfMany && r[0] === "regulation_pc") continue;
+    if (oneOfMany && r[0] === "discharge_m3s") {
+      out.push({ key: r[0], label: r[1], display: "not shown: this stretch reaches the sea by many river mouths, and the source measures only one small one" });
+      continue;
+    }
     if (v !== null) out.push({ key: r[0], label: r[1], display: r[2] === "°" ? `${formatNumber(v)}°` : `${formatNumber(v)} ${r[2]}` });
   }
   const ari = envValue(manifest, "aridity_index", s.aridity_index);
@@ -643,7 +657,7 @@ export function checklistCsv(species: any[], meta: any): string {
     `# ${meta.title || "basinmap.org checklist"}; release ${meta.version || ""}; GBIF occurrence download https://doi.org/${meta.doi || ""}`,
     "scientificName,scientificNameAuthorship,taxonKey,family,iucnRedListCategory,records,firstYear,lastYear" + (withMaps ? ",maps" : "") + (meta.doubt ? ",doubtful" : ""),
   ];
-  if (meta.left) lines.splice(1, 0, `# ${meta.left} doubtful species left out: nearly all their records are from another part of the world; the report on basinmap.org names them`);
+  if (meta.left) lines.splice(1, 0, `# ${meta.left} species left out as doubtful or as fishes of the sea; the report on basinmap.org names them`);
   // 2026-12-14: the authority (Darwin Core scientificNameAuthorship), from the species index when the caller has it
   const authorityOf = typeof meta.authorityOf === "function" ? meta.authorityOf : () => "";
   for (const s of species || []) {

@@ -4,6 +4,7 @@
 //  2. say where each species stands before anything is counted: wild, introduced, maybe introduced, doubtful;
 //  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
 import { introducedRecords } from "./establishment.ts";
+import { OLD_NAMES } from "./oldnames.ts";
 import { LISTS, saidOf, type Said } from "./nativity.ts";
 
 import type { FishTraits } from "./traits.ts";
@@ -416,6 +417,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   const far = Math.max(0, Number(sp.far) || 0);
   if (FOSSIL_GENERA.has(String(sp.scientificName).split(" ")[0])) return { standing: "doubtful", why: "A fossil: this fish died out millions of years ago.", by: "fossil", checked: "" };
   if (/ [×x] /.test(String(sp.scientificName))) return { standing: "doubtful", why: "A hybrid of two species, not a species of its own.", by: "fossil", checked: "" };
+  if (OLD_NAMES[String(sp.taxonKey)]) return { standing: "doubtful", why: `An old name that only a few museum records from before 1960 carry. Today's species lists do not hold it as a species of its own; the fish is most likely here under its present name.`, by: "fossil", checked: "" };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: "" };
   const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why, by: "local", checked: local.checked || "" };
@@ -566,6 +568,9 @@ export function countStandings(species: LifeSpecies[]): Record<Standing, number>
 
 /** Counted among the river's species: neither doubtful nor a fish of the sea. */
 export const counts = (s: { standing: Standing }) => s.standing !== "doubtful" && s.standing !== "sea";
+
+/** Groups of LIFE_GROUPS that are no fishes. */
+export const NOT_FISH_GROUPS = new Set(["crayfish", "mussel", "frog"]);
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);
 /** Threatened worldwide, and wild here. */
