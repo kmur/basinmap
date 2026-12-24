@@ -147,6 +147,10 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   ...["772", "773", "774", "781", "782", "783"].map((at) => ({ at, standing: "introduced" as Standing, names: EASTERN, why: "Native east of the Rocky Mountains; brought to western rivers (USGS)." })),
   { at: "8", standing: "wild", names: ["Esox lucius", "Dallia pectoralis"], why: "Native to the rivers of the north." },
   { at: "782", standing: "introduced", names: ["Salvelinus namaycush", "Esox lucius"], why: "Native east and north of the Columbia; brought to its lakes (USGS)." },
+  { at: "7748", standing: "wild", names: ["Pacifastacus leniusculus"], why: "Native to the Klamath, and brought to other rivers." },
+  { at: "774", standing: "introduced", names: ["Pacifastacus leniusculus"], why: "Native farther north; brought to central California (USGS)." },
+  { at: "7744", standing: "doubtful", names: ["Hypomesus olidus"], why: "The delta smelt was recorded under this name until 1963." },
+  { at: "7", standing: "introduced", names: ["Salmo trutta × Salvelinus fontinalis"], why: "Tiger trout: a cross of brown and brook trout, raised in hatcheries." },
   { at: "78", standing: "wild", names: ["Pacifastacus leniusculus"], why: "Native to the north-west, and brought to other rivers." },
   { at: "2", standing: "wild", names: ["Salmo trutta"], why: "Native to Europe's rivers, and also stocked." },
   { at: "624", standing: "wild", names: ["Cichla kelberi", "Cichla piquiti"], why: "Native to the Tocantins and Araguaia, and brought to other rivers of Brazil (Kullander and Ferreira 2006)." },
@@ -155,11 +159,60 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "564", standing: "wild", names: ["Bidyanus bidyanus", "Cherax destructor"], why: "Native to the Murray–Darling, and moved to other rivers of Australia." },
   { at: "2", standing: "doubtful", names: ["Coregonus alpenae", "Coregonus hoyi", "Coregonus artedi", "Oncorhynchus apache", "Procambarus alleni", "Anguilla dieffenbachii", "Labidochromis caeruleus"], why: "Lives in another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." },
   { at: "2", standing: "wild", names: ["Salvelinus umbla"], why: "Native to lakes of the Alps, and also stocked." },
+  { at: "64", standing: "wild", names: ["Piaractus mesopotamicus", "Brycon hilarii", "Serrasalmus marginatus", "Phalloceros caudimaculatus", "Bryconamericus exodon", "Hoplisoma paleatum", "Abramites hypselonotus", "Erythrinus erythrinus", "Astronotus crassipinnis", "Cheirodon interruptus"], why: "Native to the Paraná and Paraguay (Reis, Kullander and Ferraris 2003)." },
+  { at: "4130", standing: "wild", names: ["Silurus asotus", "Hemibarbus labeo", "Rhynchocypris oxycephala", "Oncorhynchus keta"], why: "Native to Japan, and also moved to other rivers there (Hosoya 2015)." },
+  { at: "4130", standing: "introduced", names: ["Channa argus", "Channa maculata", "Monopterus albus", "Ctenopharyngodon idella"], why: "Brought to Japan from the mainland of Asia." },
+  ...["772", "773", "774", "781", "782", "783"].map((at) => ({ at, standing: "doubtful" as Standing, names: ["Margaritifera margaritifera", "Anodonta cygnea"], why: "A European mussel. Old western records under this name are most likely of a western relative." })),
   { at: "4", standing: "doubtful", names: ["Fusconaia mitchelli"], why: "A mussel of Texas: a mistake, most likely." },
   { at: "232", standing: "wild", names: ["Leuciscus idus", "Chondrostoma nasus", "Ballerus ballerus"], why: "Native here, and moved to other rivers of these countries." },
   { at: "232", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
   { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
 ];
+
+/** Where whole genera and families, or single species, are never native: a river's plain records of them are stocked fish,
+ *  released pets or mistakes. A few records are doubtful, more are introduced. After LOCAL, which can say otherwise.
+ *  Sources: Page and Burr, Peterson Field Guide to Freshwater Fishes (2011); Moyle, Inland Fishes of California (2002);
+ *  USGS Nonindigenous Aquatic Species profiles; Nelson and others, Fishes of the World (2016) for the families. */
+interface Beyond { at: string[]; from: string; genera?: string[]; families?: string[]; names?: string[]; map?: string; except?: string[] }
+const WEST = ["772", "773", "774", "781", "782", "783"]; // Colorado, Great Basin, California with the Klamath, Oregon coast, Columbia, Fraser to southern Alaska
+const EAST_OF_ROCKIES = "east of the Rocky Mountains";
+const ELSEWHERE = "another part of the world";
+const ELSEWHERE_WEST = "other western rivers";
+const BEYOND: Beyond[] = [
+  { at: WEST, from: EAST_OF_ROCKIES, families: ["Centrarchidae", "Percidae", "Moronidae", "Ictaluridae"], except: ["Archoplites interruptus", "Ictalurus pricei"] },
+  { at: WEST, from: EAST_OF_ROCKIES, genera: ["Faxonius", "Procambarus", "Cambarus", "Umbra", "Culaea", "Notemigonus", "Pimephales", "Semotilus", "Luxilus", "Notropis", "Nocomis", "Phenacobius", "Macrhybopsis", "Campostoma", "Lucania", "Menidia", "Ictiobus", "Carpiodes", "Moxostoma", "Hypentelium", "Herichthys", "Hiodon", "Lepisosteus", "Polyodon", "Aphredoderus"], except: ["Campostoma ornatum"] },
+  { at: WEST, from: EAST_OF_ROCKIES, names: ["Cyprinella lutrensis", "Cyprinella venusta", "Fundulus zebrinus", "Fundulus kansae", "Fundulus sciadicus", "Fundulus diaphanus", "Fundulus grandis", "Cyprinodon variegatus", "Cyprinodon rubrofluviatilis", "Gambusia affinis", "Gambusia holbrooki", "Poecilia latipinna", "Astyanax mexicanus", "Acipenser fulvescens", "Salmo salar", "Osmerus mordax", "Anguilla rostrata", "Rhinichthys atratulus", "Esox americanus", "Esox masquinongy", "Hybopsis amblops"] },
+  { at: ["772", "773", "774", "781", "782"], from: "the north and east of the continent", names: ["Esox lucius", "Salvelinus namaycush", "Salvelinus alpinus", "Thymallus arcticus", "Coregonus clupeaformis", "Hybognathus hankinsoni"] },
+  { at: ["772", "773", "774", "782"], from: EAST_OF_ROCKIES, names: ["Catostomus commersonii", "Hybognathus placitus"] },
+  { at: ["772", "773", "781", "782", "783"], from: "the rivers of California", names: ["Archoplites interruptus", "Oncorhynchus aguabonita", "Lavinia exilicauda", "Mylopharodon conocephalus"] },
+  { at: ["7748"], from: "the rivers of central California", names: ["Archoplites interruptus"] }, // the Klamath
+  { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },
+  { at: ["773", "774", "781", "782", "783"], from: "the rivers of Arizona", names: ["Oncorhynchus apache", "Oncorhynchus gilae"] },
+  { at: ["772", "773"], from: "the rivers that reach the Pacific farther north", names: ["Oncorhynchus nerka", "Oncorhynchus kisutch", "Oncorhynchus tshawytscha"] },
+  { at: ["772"], from: ELSEWHERE_WEST, names: ["Richardsonius balteatus"] },
+  { at: ["782"], from: ELSEWHERE_WEST, names: ["Iotichthys phlegethontis", "Deltistes luxatus", "Chasmistes brevirostris", "Relictus solitarius", "Oncorhynchus henshawi"] },
+  { at: ["71", "72", "73", "74", "75", "76"], from: "the rivers of the Pacific north-west", names: ["Pacifastacus leniusculus"] },
+  { at: WEST, from: EAST_OF_ROCKIES, map: "unionida", except: ["Anodonta californiensis", "Anodonta kennerlyi", "Anodonta nuttalliana", "Anodonta oregonensis", "Beringiana beringiana", "Gonidea angulata", "Margaritifera falcata", "Margaritifera margaritifera", "Anodonta cygnea", "Sinanodonta woodiana"] },
+  { at: ["8"], from: "waters farther south or east", names: ["Esox masquinongy", "Chrosomus eos", "Margaritifera margaritifera", "Rhinichthys atratulus"] },
+  { at: ["731"], from: "the rivers west of the Appalachians", names: ["Etheostoma caeruleum", "Etheostoma rufilineatum", "Etheostoma zonale", "Luxilus coccogenis", "Luxilus chrysocephalus", "Notropis telescopus", "Notropis photogenis", "Percina burtoni", "Cyprinella galactura", "Cyprinella whipplei", "Eurynia dilatata", "Potamilus alatus", "Lampsilis ovata", "Platynaias compressa", "Uniomerus tetralasmus"] },
+  // Britain: only the rivers that joined the Rhine when the North Sea was dry have native barbel (Wheeler 1977)
+  { at: ["23301", "23302", "234"], from: "rivers farther east", names: ["Barbus barbus"] },
+  { at: ["233", "234"], from: "the European mainland and Asia", names: ["Cyprinus carpio", "Sander lucioperca", "Silurus glanis", "Leuciscus idus", "Carassius auratus", "Carassius gibelio", "Pontastacus leptodactylus", "Rhodeus sericeus", "Rhodeus amarus"] },
+  { at: ["4130"], from: ELSEWHERE, names: ["Silurus glanis", "Hypomesus transpacificus", "Balantiocheilos melanopterus", "Margaritifera margaritifera", "Mogurnda adspersa", "Trichopodus trichopterus", "Salmo trutta"] },
+  { at: ["64"], from: "the Amazon and other rivers farther north", names: ["Arapaima gigas", "Colossoma macropomum", "Cichla ocellaris", "Cichla temensis", "Cichla monoculus", "Cichla kelberi", "Cichla piquiti", "Astronotus ocellatus", "Geophagus proximus", "Poecilia reticulata"] },
+  { at: ["1", "2", "3", "4", "5"], from: "the Americas", families: ["Centrarchidae", "Ictaluridae", "Goodeidae", "Loricariidae", "Serrasalmidae", "Characidae", "Acestrorhamphidae", "Dendrobatidae", "Moronidae"], except: ["Dicentrarchus labrax", "Dicentrarchus punctatus"] },
+  { at: ["1", "2", "3", "4", "5"], from: "the Americas", genera: ["Alfaro", "Belonesox", "Brachyrhaphis", "Carlhubbsia", "Cnesterodon", "Gambusia", "Girardinus", "Heterandria", "Limia", "Phalloceros", "Poecilia", "Poeciliopsis", "Priapella", "Pseudoxiphophorus", "Xiphophorus"] },
+  { at: ["2"], from: "the Pacific", names: ["Oncorhynchus nerka", "Oncorhynchus keta", "Oncorhynchus gorbuscha"] },
+  { at: [...WEST, "3", "5", "8"], from: "warmer waters", families: ["Cichlidae"] },
+  { at: ["6", "7", "8"], from: ELSEWHERE, families: ["Osphronemidae", "Channidae", "Melanotaeniidae"], genera: ["Puntigrus", "Balantiocheilos", "Pethia", "Barbonymus", "Gobio", "Chela"] },
+];
+
+function beyond(sp: RawSpecies, pfaf: string): string {
+  const genus = String(sp.scientificName).split(" ")[0];
+  const b = BEYOND.find((x) => x.at.some((c) => pfaf.startsWith(c)) && !x.except?.includes(sp.scientificName)
+    && (x.names?.includes(sp.scientificName) || x.genera?.includes(genus) || x.families?.includes(String(sp.family)) || (x.map && x.map === sp.map)));
+  return b ? b.from : "";
+}
 
 /** Extinct for millions of years: fossils that a museum recorded as plain specimens. */
 const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes"]);
@@ -171,7 +224,7 @@ export function fromElsewhere(name: string, hybasId: unknown): boolean {
   return Boolean(native && /[1-9]/.test(region) && !native.includes(region));
 }
 
-export interface RawSpecies { scientificName: string; taxonKey: string; family?: string; iucnRedListCategory?: string; count?: number; firstYear?: number | null; lastYear?: number | null; est?: any; far?: number; }
+export interface RawSpecies { scientificName: string; taxonKey: string; family?: string; iucnRedListCategory?: string; count?: number; firstYear?: number | null; lastYear?: number | null; est?: any; far?: number; map?: string; }
 
 export interface LifeSpecies {
   key: string;
@@ -205,6 +258,9 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world." };
   const local = LOCAL.find((l) => pfaf.startsWith(l.at) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why };
+  const from = beyond(sp, pfaf);
+  if (from) return count < 5 && !intro ? { standing: "doubtful", why: `Native to ${from}. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a stocked fish, a released pet or a mistake.` }
+    : { standing: "introduced", why: `Native to ${from}; brought here by people.` };
   // where the species' records are, over the whole map (species_lite.py): in this part of the world only strays?
   const region = String(hybasId ?? "")[0] || "";
   const stray = away.split(" ").find((a) => a[0] === region && region);

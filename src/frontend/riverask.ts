@@ -1,6 +1,6 @@
 // 2026-12-24: "What lives in your river?": one search box, the visitor's own place, and a few rivers to start with. On
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
-import { basinItems, nameOfBasin, stemOf, type BasinNames } from "./basinnames.ts";
+import { basinItems, nameOfBasin, nearNames, stemOf, type BasinNames } from "./basinnames.ts";
 import { fold } from "./globalsearch.ts";
 
 export interface AskOptions {
@@ -37,8 +37,10 @@ export function askHtml(heading = "h1", nearMe = true): string {
 
 /** Great rivers as one basin (level 3), for search. */
 export function wholeBasins(names: BasinNames | null, q: string, country: (cc: string) => string, limit = 2): any[] {
-  return basinItems(names, q, "03", limit, country).filter((h) => { const b = names?.world.get(String(h.act.id)); return b ? b.how === "a" || b.how === "b" : true; })
-    .map((h) => ({ ...h, label: `${h.label}: the whole basin`, detail: String(h.detail).split(" · ")[0] })); // it is in many countries
+  const begins = (name: string) => `${fold(name)} `.startsWith(`${fold(q.trim())} `); // "Rhine and Meuse, with nearby coast" for the Rhine
+  const one = (id: string) => { const b = names?.world.get(id); return b ? b.how === "a" || b.how === "b" : true; };
+  return basinItems(names, q, "03", limit, country).filter((h) => one(String(h.act.id)) || begins(h.label))
+    .map((h) => ({ ...h, label: one(String(h.act.id)) ? `${h.label}: the whole basin` : `${h.label}: all together`, detail: String(h.detail).split(" · ")[0] })); // it is in many countries
 }
 
 /** Towns of that name, the largest first, and towns that begin like it; each opens the basin it stands in. */
@@ -67,7 +69,10 @@ export function askHits(names: BasinNames | null, q: string, country: (cc: strin
   const { exact, begin } = townHits(names, q, towns, country);
   // a river of that very name first, then the town, then what only resembles it: "Lyon" is not Lyons in Australia
   const named = (h: { id: string; label: string }) => fold(stemOf(String(h.label).replace(/^(Lower|Middle|Upper) /, "").replace(/: the whole basin$/, "")).replace(/(, part | (at|near|between|below|above) ).*$/, "")) === fold(q.trim());
-  const first = rivers.filter(named);
+  // "Murray and Darling: the whole basin" before the Murray's parts; a stretch of coast after the river's own basins
+  const wide = (h: { label: string }) => fold(h.label).startsWith(`${fold(q.trim())} and `) ? (h.label.endsWith("whole basin") ? 0 : 2) : 1;
+  const first = rivers.filter((h) => named(h) || wide(h) !== 1).sort((a, b) => wide(a) - wide(b));
+  if (first.length > 4 && wide(first[first.length - 1]) === 2) first.splice(3, 0, first.pop()!);
   const seen = new Set<string>();
   return [...first, ...exact, ...rivers.filter((h) => !first.includes(h)), ...begin].filter((h) => !seen.has(h.id) && Boolean(seen.add(h.id))).slice(0, 10);
 }
@@ -95,9 +100,11 @@ export function bindAsk(root: any, o: AskOptions): void {
     clearTimeout(slow);
     if (mine !== seq) return;
     hits = askHits(names, q, o.country, towns);
+    const near = hits.length ? "" : nearNames(names, q, 1)[0] || ""; // "colombia river"
+    if (near) hits = askHits(names, near, o.country, towns);
     at = 0;
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
-      : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town.`;
+      : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town.`;
     draw();
   };
   input.addEventListener("input", () => void search());

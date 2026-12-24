@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { addHucNames, addWorldNames, partOf, hucBasinName, basinItems, basinPlaces, isCodeName, nameBasinInfo, nameOfBasin, parseBasinNames, withBasinName } from "../src/frontend/basinnames.ts";
+import { addHucNames, addWorldNames, partOf, hucBasinName, basinItems, basinPlaces, isCodeName, nameBasinInfo, nameOfBasin, nearNames, parseBasinNames, withBasinName } from "../src/frontend/basinnames.ts";
 
 const raw = JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names.json", import.meta.url), "utf-8"));
 const names = parseBasinNames(raw);
@@ -138,4 +138,13 @@ test("no reach flows into its own river, and rivers end where they do", () => {
   assert.match(ctx(4061077930), /^Mekong/); // not the Bassac
   assert.doesNotMatch(ctx(8060193730), /^Coppermine/);
   for (const r of world.basins) assert.ok(!/ {2}/.test(r[2]), r[2]);
+});
+
+test("a misspelt river finds the nearest name; nonsense finds none", () => {
+  const all = parseBasinNames(raw);
+  addWorldNames(all, JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names-world.json", import.meta.url), "utf-8")));
+  assert.equal(nearNames(all, "colombia river")[0], "Columbia");
+  assert.equal(nearNames(all, "Missisippi")[0], "Mississippi");
+  assert.equal(nearNames(all, "Rhien")[0], "Rhine");
+  assert.deepEqual(nearNames(all, "xqzwv"), []);
 });

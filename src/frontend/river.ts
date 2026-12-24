@@ -326,7 +326,15 @@ const KEPT = new Set("Paracheirodon Pterophyllum Symphysodon Hemigrammus Hyphess
 const keptRank = (s: LifeSpecies) => (/^(Paracheirodon|Pterophyllum|Symphysodon) /.test(s.name) ? 2 : KEPT.has(s.name.split(" ")[0]) ? 1 : 0);
 const ANGLED = new Set("Micropterus Lepomis Pomoxis Ambloplites Morone Perca Sander Esox Salmo Salvelinus Oncorhynchus Thymallus Hucho Coregonus Ictalurus Ameiurus Pylodictis Silurus Channa Cyprinus Tinca Abramis Rutilus Barbus Squalius Leuciscus Lates Cichla Hoplias Salminus Pseudoplatystoma Brachyplatystoma Phractocephalus Hydrocynus Arapaima Alosa Lota Maccullochella Macquaria Tor Colossoma Piaractus Oreochromis Lepisosteus Atractosteus Amia Aplodinotus Hampala Wallago Pangasius Pangasianodon Clarias Bidyanus Tandanus Dorosoma".split(" "));
 const TANKED = new Set(["characin", "cichlid", "killi", "labyrinth", "rainbow", "loach", "catfish", "carp", "perch", "bass", "goby", "knifefish", "stickleback"]);
-const LARGE = new Set("Cyprinus Ctenopharyngodon Hypophthalmichthys Mylopharyngodon Micropterus Sander Silurus Wallago Pangasius Pangasianodon Brachyplatystoma Pseudoplatystoma Phractocephalus Ictalurus Pylodictis Ameiurus Hydrocynus Colossoma Piaractus Luciobarbus Abramis Tor Catlocarpio Labeo Morone Barbus Squalius Aspius Bagarius Maccullochella Macquaria Cichla Pygocentrus Serrasalmus Brycon Hemibagrus Helicophagus Prochilodus Leporinus Schizodon Mylossoma Myleus Hydrolycus Rhaphiodon Clarias Hoplias Salminus".split(" "));
+/** "&dataset=": the map with most records of this river's wild species, for its dots; the first map needs no name. */
+function mostOn(life: RiverLife): string {
+  const on = new Map<string, number>();
+  for (const x of life.species) if (x.standing === "wild" && x.map !== "invasive-watch") on.set(x.map, (on.get(x.map) || 0) + x.count);
+  const top = [...on].sort((a, b) => b[1] - a[1])[0];
+  return top && top[0] !== "default" ? `&dataset=${encodeURIComponent(top[0])}` : "";
+}
+
+const LARGE = new Set("Dicentrarchus Tinca Perca Cyprinus Ctenopharyngodon Hypophthalmichthys Mylopharyngodon Micropterus Sander Silurus Wallago Pangasius Pangasianodon Brachyplatystoma Pseudoplatystoma Phractocephalus Ictalurus Pylodictis Ameiurus Hydrocynus Colossoma Piaractus Luciobarbus Abramis Tor Catlocarpio Labeo Morone Barbus Squalius Aspius Bagarius Maccullochella Macquaria Cichla Pygocentrus Serrasalmus Brycon Hemibagrus Helicophagus Prochilodus Leporinus Schizodon Mylossoma Myleus Hydrolycus Rhaphiodon Clarias Hoplias Salminus".split(" "));
 
 function environment(): any {
   for (const l of river?.lists || []) if (l.entry && l.entry.environment && l.entry.environment.scalars) return l.entry.environment;
@@ -542,7 +550,7 @@ function drawRiver(r: River): void {
     <p class="rv-where" id="rv-whole"></p>
     <p class="rv-lead">${esc(lifeSummary(life))}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
-      <a class="btn" href="${level === "08" ? `/?report=basin&amp;level=08&amp;basin=${esc(r.id)}&amp;shard=${encodeURIComponent(`basins_l08/${r.parent}.json`)}` : `/?river=${esc(r.id)}`}">See it on the map</a>
+      <a class="btn" href="${level === "08" ? `/?report=basin&amp;level=08&amp;basin=${esc(r.id)}&amp;shard=${encodeURIComponent(`basins_l08/${r.parent}.json`)}` : `/?river=${esc(r.id)}${esc(mostOn(life))}`}">See it on the map</a>
       <button type="button" class="btn btn-ghost" id="rv-share">Share</button></div>
     <p class="rv-said" id="rv-said" role="status"></p>
     ${r.failed.length ? `<p class="banner">${r.failed.length} of the maps could not be read, so species may be missing. Reload to try again.</p>` : ""}

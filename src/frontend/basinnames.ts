@@ -137,6 +137,7 @@ export function nameBasinInfo(names: BasinNames | null, info: any): void {
 
 /** Great rivers by their names in other languages, for search: what people type -> the name used here. */
 const ALSO_CALLED: Record<string, string> = {
+  biwa: "yodo", "lake biwa": "yodo", "琵琶湖": "yodo", "淀川": "yodo",
   cologne: "köln", themse: "thames", tamise: "thames", tamigi: "thames", theems: "thames", "cooper creek": "cooper", "coopers creek": "cooper", "lake chad": "chari", "lac tchad": "chari",
   donau: "danube", duna: "danube", dunaj: "danube", dunav: "danube", dunarea: "danube", danubio: "danube", "дунай": "danube", "дунав": "danube",
   rhein: "rhine", rhin: "rhine", rijn: "rhine", reno: "rhine", labe: "elbe", laba: "elbe", weichsel: "vistula", wisla: "vistula", odra: "oder", moldau: "vltava", maas: "meuse", schelde: "scheldt", escaut: "scheldt",
@@ -219,4 +220,34 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
 /** The countries of a basin's records in a few words, for its second line. */
 export function basinPlaces(places: string[]): string {
   return places.length > 3 ? `${places.slice(0, 2).join(", ")} and ${places.length - 2} more` : places.join(", ");
+}
+
+/** One letter wrong, missing, extra or swapped, or two in a long word: is `a` near `b`? */
+function near(a: string, b: string, most: number): boolean {
+  if (Math.abs(a.length - b.length) > most) return false;
+  let before: number[] = [], row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    if (Math.min(...next) > most) return false;
+    before = row; row = next;
+  }
+  return row[b.length] <= most;
+}
+
+/** Names of rivers spelt nearly like `query`, those with most land upstream first; for when nothing else matched. */
+export function nearNames(names: BasinNames | null, query: string, limit = 3): string[] {
+  const q = fold(query).replace(/^(river|rio) (?=\S)/, "").replace(/ (river|basin|watershed)$/, "");
+  if (!names || q.length < 4) return [];
+  const best = new Map<string, number>();
+  const look = (name: string, rank: number) => {
+    const plain = stemOf(name).replace(/^(Lower|Middle|Upper) /, "").replace(/(, part | (at|near|between|below|above|and) |, with ).*$/, "");
+    const f = fold(plain);
+    if (f !== q && f.length >= 4 && near(q, f, q.length >= 8 ? 2 : 1)) best.set(plain, Math.min(best.get(plain) ?? Infinity, rank));
+  };
+  for (const b of names.world.values()) if (b.how === "a" || b.how === "b") look(b.name, b.rank ?? 0);
+  return [...best].sort((a, b) => a[1] - b[1]).slice(0, limit).map(([n]) => n);
 }

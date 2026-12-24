@@ -1357,6 +1357,8 @@ body.embed .records-away { display: none; }
 .gap-swatch { background: transparent !important; border: 2px dashed #c2410c; box-sizing: border-box; }
 /* 2026-12-13: the live key of what the record dots mean (bottom of the map) */
 .map-overlay-hud { align-items: flex-end; }
+/* 2026-12-24: with both side panels open at 1280 px the dot key ran under the right one */
+body:not(.embed) .map-overlay-hud { flex-wrap: wrap; right: 0.75rem; }
 .hud-dotkey { max-width: 300px; max-height: 42vh; overflow-y: auto; }
 .hud-dotkey .mk-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-weight: 600; }
 .hud-dotkey .mk-fold { border: 0; background: none; cursor: pointer; font-size: 0.9rem; line-height: 1; padding: 0 0.2rem; color: var(--text-muted, #4b6173); }

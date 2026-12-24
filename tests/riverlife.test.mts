@@ -179,3 +179,21 @@ test("introduced species are not among the threatened ones", () => {
   const life = mergeLife([{ id: "cichlidae", title: "", entry: entry([sp("X1", "Oreochromis mossambicus", 5, 1990, 2020, { iucnRedListCategory: "VU" }), sp("X2", "Cichla temensis", 5, 1990, 2020, { iucnRedListCategory: "VU" })], 10) }], lite, "6060280400", -60, -2);
   assert.match(lifeSummary(life), /1 of the wild ones is threatened/);
 });
+
+test("a river's own fauna: what is never native there is introduced, or doubtful when it is hardly recorded", () => {
+  const at = (name: string, count: number, pfaf: string, id: string, more: any = {}) => standingOf({ scientificName: name, taxonKey: "x", count, ...more } as any, id, ["US"], [], "", pfaf);
+  const columbia = (n: string, c = 40, more = {}) => at(n, c, "782", "7030014930", more).standing;
+  assert.equal(columbia("Noturus gyrinus", 42, { family: "Ictaluridae" }), "introduced");
+  assert.equal(columbia("Venustaconcha trabalis", 1, { map: "unionida" }), "doubtful");
+  assert.equal(columbia("Gonidea angulata", 1, { map: "unionida" }), "wild");
+  assert.equal(columbia("Thymallus arcticus", 721), "introduced");
+  assert.equal(columbia("Ptychocheilus oregonensis"), "wild");
+  assert.equal(columbia("Archoplites interruptus", 1, { family: "Centrarchidae" }), "doubtful");
+  assert.equal(at("Archoplites interruptus", 26, "774470", "7060587960", { family: "Centrarchidae" }).standing, "wild"); // its own rivers
+  assert.equal(at("Thymallus arcticus", 461, "812", "8030005510").standing, "wild");
+  assert.equal(at("Barbus barbus", 271, "233014", "2060049660").standing, "introduced"); // the Severn
+  assert.equal(at("Barbus barbus", 271, "233038", "2060053790").standing, "wild"); // the Thames
+  assert.equal(at("Piaractus mesopotamicus", 3177, "642", "6030016970").standing, "wild");
+  assert.equal(at("Characodon audax", 1, "413011", "4060041320", { family: "Goodeidae" }).standing, "doubtful");
+  assert.match(at("Noturus gyrinus", 1, "782", "7030014930", { family: "Ictaluridae" }).why, /single record/);
+});
