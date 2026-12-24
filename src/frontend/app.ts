@@ -182,6 +182,7 @@ import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKey
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import { metricFullName,
@@ -5567,7 +5568,8 @@ function populateBasinControls(manifest: ReleaseManifest): void {
     levels.map((l) => `<option value="${l.key}">${escapeHtml(levelLabel(l.level))}</option>`).join("");
   let saved = "auto";
   try {
-    saved = window.localStorage.getItem("bm.levels") || "auto";
+    // 2026-12-23: not in an embed: the page's address decides (a visitor's "Fine" left every zoomed-out embed without basins)
+    saved = (embedMode ? "" : window.localStorage.getItem("bm.levels")) || "auto";
   } catch (_err) {
     saved = "auto";
   }
@@ -6267,7 +6269,7 @@ function applyOpacity(): void {
 
 function saveOpacity(): void {
   try {
-    window.localStorage.setItem("bm.opacity", JSON.stringify(state.opacity));
+    if (!embedMode) window.localStorage.setItem("bm.opacity", JSON.stringify(state.opacity)); // 2026-12-23: as bm.levels
   } catch (_err) {
     // Storage unavailable: the setting still applies for this visit.
   }
@@ -9423,6 +9425,7 @@ function initMapLibreIfAvailable(): boolean {
     // 2026-12-15: on a phone the credits are always the compact (i) kind, whatever MapLibre measures (they took four
     // lines over the map); they start folded (below, on idle)
     const phoneCredits = !embedMode && typeof window !== "undefined" && window.innerWidth <= 700;
+    addTileSources(protocol, pmtilesLib, sources); // 2026-12-23: tiles side by side
     const map = new maplibre.Map({
       container: "maplibre-container",
       ...(phoneCredits || embedMode ? { attributionControl: { compact: true } } : {}), // 2026-12-21: and every embed (two lines of credits covered a host's points)
@@ -10360,7 +10363,7 @@ function bindControls(): void {
     selectLevel.addEventListener("change", () => {
       state.levelMode = selectLevel.value || "auto";
       try {
-        window.localStorage.setItem("bm.levels", state.levelMode);
+        if (!embedMode) window.localStorage.setItem("bm.levels", state.levelMode); // 2026-12-23: an embed's choice stays put
       } catch (_err) {
         // Storage unavailable: the choice lasts for this visit.
       }
@@ -13031,7 +13034,7 @@ async function bootstrap(): Promise<void> {
   try {
     const saved = window.localStorage.getItem("bm.basemap");
     if (saved && (saved === "none" || saved === "gibs" || BASEMAPS.some((b) => b.id === saved))) state.basemap = saved;
-    state.opacity = parseOpacity(window.localStorage.getItem("bm.opacity"));
+    state.opacity = parseOpacity(embedMode ? null : window.localStorage.getItem("bm.opacity"));
   } catch (_err) {
     // Storage unavailable: keep the default basemap.
   }
