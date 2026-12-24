@@ -1,0 +1,62 @@
+{
+  "id": "sculpins",
+  "title": "Freshwater sculpins (Cottus and relatives)",
+  "theme": "Fishes",
+  "description": "Sculpins of cold, clean streams and lakes across the Northern Hemisphere: small bottom fishes that lie among stones and seldom move far, so they tell much about the health of a stream. The bullheads of Europe, the mottled, slimy and banded sculpins of North America, the deepwater sculpin of northern lakes and the sculpins of Lake Baikal. Marine sculpins are left out.",
+  "taxa": [
+    {
+      "key": "KV668",
+      "name": "Cottus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVJ2R",
+      "name": "Leptocottus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVKD8",
+      "name": "Mesocottus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVW6N",
+      "name": "Trachidermus",
+      "rank": "genus"
+    },
+    {
+      "key": "D57FL",
+      "name": "Rheopresbe",
+      "rank": "genus"
+    },
+    {
+      "key": "456LZ",
+      "name": "Myoxocephalus thompsonii",
+      "rank": "species"
+    },
+    {
+      "key": "456LT",
+      "name": "Myoxocephalus quadricornis",
+      "rank": "species"
+    },
+    {
+      "key": "KV65Y",
+      "name": "Cottocomephoridae",
+      "rank": "family"
+    },
+    {
+      "key": "KV5LV",
+      "name": "Comephoridae",
+      "rank": "family"
+    },
+    {
+      "key": "KTZ7N",
+      "name": "Abyssocottidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "The staghorn, roughskin and fourhorn sculpins also live in estuaries and the sea: records more than 10 km offshore are left out. The marine sculpin genera are not part of the map. Limit chosen before the first build (2026-12-24)."
+}

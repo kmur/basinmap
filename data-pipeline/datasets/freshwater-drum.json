@@ -1,0 +1,17 @@
+{
+  "id": "freshwater-drum",
+  "title": "Freshwater drum (Aplodinotus)",
+  "theme": "Fishes",
+  "description": "The freshwater drum or sheepshead, the only member of the drum family that lives its whole life in North American fresh water, from Hudson Bay to Guatemala. Males grunt with their swim bladder in the spawning season. It is a common catch in large rivers and lakes, and the host of many freshwater mussels.",
+  "taxa": [
+    {
+      "key": "KTY3B",
+      "name": "Aplodinotus",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "A freshwater fish: records more than 10 km offshore are left out. Limit chosen before the first build (2026-12-24)."
+}
