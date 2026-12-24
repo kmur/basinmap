@@ -281,6 +281,10 @@ const BEYOND: Beyond[] = [
   { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West Africa", names: ["Periophthalmus barbarus", "Pelmatolapia mariae"] },
   { at: ["5"], from: "the North Pacific and its rivers", names: ["Oncorhynchus nerka", "Oncorhynchus keta", "Oncorhynchus gorbuscha", "Oncorhynchus kisutch"] },
   { at: ["1", "2", "3", "5", "6", "7", "8"], from: "southern Asia", genera: ["Pethia"] },
+  // Nelson, Fishes of the World: families that live in one part of the world only
+  { at: ["1", "2", "3", "6", "7", "8"], from: "southern and eastern Asia", families: ["Botiidae", "Balitoridae", "Gastromyzontidae", "Gyrinocheilidae", "Adrianichthyidae"] },
+  { at: ["11", "12", "13", "14", "15", "16", "17", "2", "3", "4", "5", "6", "7", "8"], from: "Madagascar", families: ["Bedotiidae"] },
+  { at: ["1", "2", "3", "4", "51", "52", "53", "54", "55", "57", "6", "7", "8"], from: "Queensland in Australia", names: ["Neoceratodus forsteri"] },
   { at: ["725"], from: "the warm Atlantic and Gulf coasts", names: ["Evorthodus lyricus"] },
   { at: ["3", "4", "5", "6", "7", "8"], from: "Europe and North Africa", names: ["Alosa alosa", "Alosa fallax", "Alosa agone"] },
   { at: ["1", "2", "3", "6", "7", "8"], from: "eastern Asia", genera: ["Clupanodon", "Konosirus", "Rhinogobius", "Tridentiger", "Gymnogobius", "Odontobutis", "Pseudogobius"] },

@@ -22,6 +22,36 @@ null,
 61.5
 ]
 ],
+"blue-eyes": [
+"v0.1.0-blue-eyes",
+[
+44.9,
+-37.6,
+155.4,
+2.1
+],
+[
+111.8,
+-37.6,
+155.4,
+2.1
+]
+],
+"hillstream-loaches": [
+"v0.1.0-hillstream-loaches",
+[
+64.9,
+-9.4,
+136.8,
+40.2
+],
+[
+64.9,
+0.1,
+139.0,
+56.0
+]
+],
 "burbot": [
 "v0.1.1-burbot",
 null,
@@ -122,6 +152,16 @@ null,
 63.4
 ]
 ],
+"pufferfishes": [
+"v0.1.0-pufferfishes",
+null,
+[
+-82.4,
+-24.9,
+-33.2,
+14.5
+]
+],
 "sculpins": [
 "v0.1.0-sculpins",
 [
@@ -150,6 +190,16 @@ null,
 -54.8,
 179.7,
 -18.4
+]
+],
+"glassfishes": [
+"v0.1.0-glassfishes",
+null,
+[
+96.9,
+-40.5,
+180.4,
+22.0
 ]
 ],
 "gobies": [
@@ -251,6 +301,16 @@ null,
 17.4
 ]
 ],
+"lungfishes": [
+"v0.1.0-lungfishes",
+null,
+[
+132.2,
+-38.4,
+176.5,
+-19.6
+]
+],
 "hiodontiformes": [
 "v0.1.1-hiodontiformes",
 [
@@ -339,6 +399,21 @@ null,
 -40.0,
 155.5,
 2.1
+]
+],
+"ricefishes": [
+"v0.1.0-ricefishes",
+[
+-80.4,
+-35.9,
+180,
+50.5
+],
+[
+65.5,
+0.1,
+143.1,
+50.5
 ]
 ],
 "potamotrygonidae": [
