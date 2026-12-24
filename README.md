@@ -20,6 +20,9 @@ Challenge**.
 
 ### What's new
 
+- **December 2026: every river basin has a name.** All 16,397 river basins and the 292 larger ones are named after their
+  river, or described by the nearest town where no river name could be confirmed, and the search box finds them
+  ("Danube", "Rio Negro", "Potomac"). See [Basin names](#basin-names).
 - **December 2026: maps for partner sites.** A club or society can now put basinmap.org maps on its own pages and
   keep its visitors there: species and genus links in the map open the host's own pages (`openReport`), "Open full
   map" can open the host's larger map, the host's own localities appear as diamonds coloured like the dots with a
@@ -511,6 +514,21 @@ cross-reference is built once for all maps by its own workflow, **Build HUC-8 cr
 shared (`releases/previews/<id>.png`); run it by hand for every map at once. Shared links also get their own title
 and description (the species, group or caption, with record and basin counts) from the Worker.
 
+### Basin names
+
+HydroBASINS has codes, not names. `src/frontend/data/basin-names.json` holds names checked by hand;
+`src/frontend/data/basin-names-world.json` is made for every other basin from public sources (HydroRIVERS, GeoNames,
+Wikidata, Natural Earth). To correct a name, edit the first file: it wins, and no map needs rebuilding. To make the
+second file again (about 5 GB of downloads, 4 minutes of work after that):
+
+```bash
+pip install numpy scipy shapely
+python3 data-pipeline/basin_names_inputs.py --work /path/to/folder
+python3 data-pipeline/basin_names.py --work /path/to/folder --out src/frontend/data/basin-names-world.json
+```
+
+A river name is used only where two sources agree or one stands out; the basin's details say how its name was found.
+
 ---
 
 ## Shipping code changes
@@ -633,6 +651,7 @@ The [map embed resources page](src/frontend/embed.html) (`/embed.html`) has the 
 │   ├── taxonomy.py, col_taxonomy.py           # species index from the Catalogue of Life
 │   ├── locality_index.py, alerts.py, spread.py, network.py, countries.py, admin1.py, sensitive.py, griis.py
 │   ├── far_records.py, species_maps.py, huc.py   # far-off records, shared species files, USGS HUC-8
+│   ├── basin_names_inputs.py, basin_names.py   # names for every basin (run by hand)
 │   ├── base_build.py           # the shared basin base: build, publish, copy to production
 │   ├── exclusions.py, record_drops.py, release_summary.py, publish_release.py, refresh_plan.py
 │   └── tests/

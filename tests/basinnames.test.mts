@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { addHucNames, hucBasinName, basinItems, basinPlaces, isCodeName, nameBasinInfo, nameOfBasin, parseBasinNames, withBasinName } from "../src/frontend/basinnames.ts";
+import { addHucNames, addWorldNames, partOf, hucBasinName, basinItems, basinPlaces, isCodeName, nameBasinInfo, nameOfBasin, parseBasinNames, withBasinName } from "../src/frontend/basinnames.ts";
 
 const raw = JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names.json", import.meta.url), "utf-8"));
 const names = parseBasinNames(raw);
@@ -70,4 +70,56 @@ test("US basins take their names from HUC-8 watersheds", () => {
   assert.deepEqual(nameOfBasin(n, { hybas_id: "7080000002", pfaf_id: "73180401" }), { name: "Part of South Fork Shenandoah", context: "Within Shenandoah", source: "huc" });
   assert.equal(nameOfBasin(n, { hybas_id: "7060557800", pfaf_id: "731804" })?.name, "Shenandoah", "a river name wins");
   assert.equal(basinItems(n, "atchafalaya", "06", 5)[0].label, "Bayou Teche and Atchafalaya");
+});
+
+// --- 2026-12-24: names for every basin (basin-names-world.json) ---------------------------------------------------
+
+const world = JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names-world.json", import.meta.url), "utf-8"));
+const all = parseBasinNames(raw);
+addWorldNames(all, world);
+
+test("the worldwide file: every level 6 and level 3 basin once, each with a name and a second line", () => {
+  assert.equal(world.basins.length, 16689);
+  assert.equal(new Set(world.basins.map((r: any) => r[0])).size, 16689);
+  assert.equal(all.world.size, 16689);
+  for (const r of world.basins) {
+    assert.ok(typeof r[2] === "string" && r[2] && !isCodeName(r[2]), String(r[0]));
+    assert.ok(world.contexts[r[3]] !== undefined && ["a", "b", "c", "d"].includes(r[5]), String(r[0]));
+  }
+});
+
+test("a hand-checked name, then a watershed name, then the made one", () => {
+  const some = parseBasinNames(raw);
+  addWorldNames(some, world);
+  assert.equal(nameOfBasin(some, { hybas_id: "7060557800", pfaf_id: "731804" })?.source, "river");
+  const seine = world.basins.find((r: any) => r[2] === "Lower Seine");
+  const props = { hybas_id: String(seine[0]), pfaf_id: String(seine[1]) };
+  assert.deepEqual(nameOfBasin(some, props), { name: "Lower Seine", context: "Flows to the English Channel", source: "matched" });
+  assert.equal(nameOfBasin(some, { hybas_id: "2080000010", pfaf_id: `${seine[1]}12` })?.name, "Part of Lower Seine");
+  addHucNames(some, "06", [props.hybas_id], () => [{ name: "Test Watershed", pct: 90, states: "XX" }]);
+  assert.equal(nameOfBasin(some, props)?.name, "Test Watershed");
+  assert.equal(nameOfBasin(some, props)?.source, "huc");
+});
+
+test("a basin without a known river is described by place, and says so", () => {
+  const d = world.basins.find((r: any) => r[5] === "d" && String(r[1]).length === 6 && !all.byId.has(String(r[0])));
+  assert.equal(nameOfBasin(all, { hybas_id: d[0], pfaf_id: d[1] })?.source, "place");
+  assert.equal(partOf({ name: "Tributary of the Danube near Comrat", how: "d" }), "Part of a tributary of the Danube near Comrat");
+  assert.equal(partOf({ name: "Rhône", how: "a" }), "Part of Rhône");
+});
+
+test("rivers of the world are found by name, with or without the word river, the river itself before its tributaries", () => {
+  for (const [q, want] of [["danube", "Danube"], ["danube river", "Danube"], ["mekong", "Mekong"], ["zambezi", "Zambezi"], ["sao francisco", "São Francisco"], ["seine", "Seine"], ["murray river", "Murray"]]) {
+    const hits = basinItems(all, q, "06", 5, () => "Somewhere");
+    assert.ok(hits.length > 2, q);
+    assert.ok(hits[0].label.includes(want) && !hits[0].label.startsWith("Tributary"), `${q}: ${hits[0].label}`);
+    assert.ok(hits[0].detail.includes("Somewhere"), hits[0].detail);
+  }
+  assert.equal(basinItems(all, "amazon", "03", 3)[0].label, "Amazon");
+});
+
+test("two rivers of one name: both are among the results, the larger first", () => {
+  const hits = basinItems(all, "rio negro", "06", 6);
+  assert.equal(hits[0].label, "Rio Negro at Manaus");
+  assert.ok(hits.some((h) => h.label === "Río Negro"), hits.map((h) => h.label).join("; "));
 });
