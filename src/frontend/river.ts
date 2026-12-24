@@ -225,8 +225,8 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
 
 /** The river's own story, for fishes on its list. */
 function knownForHtml(life: RiverLife): string {
-  const here = storiesHere(pfafHere()).map((n) => ({ n, s: life.species.find((s) => s.name === n.name) })).filter((x) => x.s).slice(0, 2);
-  return here.map(({ n, s }) => `<section class="rv-known"><h2>${esc(n.head)}</h2><p class="rv-known-fish">${nameHtml(s!)}</p><p>${esc(n.text)}</p><p class="rv-care">Source: <a href="${esc(n.url)}">${esc(n.source)}</a></p></section>`).join("");
+  const here = storiesHere(pfafHere()).map((n) => ({ n, s: life.species.find((s) => s.name === n.name) })).filter((x) => x.s || (x.n.lost && river?.name.startsWith(x.n.lost))).slice(0, 2);
+  return here.map(({ n, s }) => `<section class="rv-known"><h2>${esc(n.head)}</h2><p class="rv-known-fish">${s ? nameHtml(s) : `<i>${esc(n.name)}</i>, without a record in this stretch`}</p><p>${esc(n.text)}</p><p class="rv-care">Source: <a href="${esc(n.url)}">${esc(n.source)}</a>${n.more ? ` and <a href="${esc(n.more[1])}">${esc(n.more[0])}</a>` : ""}</p></section>`).join("");
 }
 
 function trackStyle(): string {

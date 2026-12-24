@@ -121,7 +121,7 @@ test("a note on one fish in one river needs its source", () => {
   assert.match(riverNote("Alosa sapidissima", "731801")!.text, /1982/);
   assert.equal(riverNote("Alosa sapidissima", "731"), null);
   assert.equal(riverNote("Alosa alosa", ""), null);
-  for (const n of RIVER_NOTES) assert.match(n.url, /^https:/);
+  for (const n of RIVER_NOTES) { assert.match(n.url, /^https:/); if (n.more) assert.match(n.more[1], /^https:/); }
 });
 
 test("every map has a group, and so has every group id used", () => {
