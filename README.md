@@ -24,7 +24,7 @@ Challenge**.
   river and its page shows every fish, crayfish and mussel recorded there on all the maps together: what is wild, what
   people introduced, what is doubtful, and **this river through time**, from the first museum jar to this year, with
   renamed species joined. Notes for beginners, anglers, aquarists, conservationists and scientists; a table to download;
-  and rivers to follow (kept in your browser). Native and introduced are estimates, with a disclaimer beside them. Clicking a basin on the map starts with the same list.
+  and rivers to follow (kept in your browser). Native and introduced follow two published lists where they cover the river, and each species says its source or that there is none. Great rivers such as the Ohio and the Rhine have a page for the whole river, and 673 lakes are found by name. Clicking a basin on the map starts with the same list.
 - **December 2026: every river basin has a name.** All 16,397 river basins and the 292 larger ones are named after their
   river, or described by the nearest town where no river name could be confirmed, and the search box finds them
   ("Danube", "Rio Negro", "Potomac"). See [Basin names](#basin-names).
@@ -541,6 +541,10 @@ Everyday species names for the river pages (`src/frontend/data/species-lite.json
 `python3 data-pipeline/species_lite.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/species-lite.json`;
 run it after maps are
 added, and `data-pipeline/basin_maps.py` (same options, `basin-maps.json`), which tells the pages which maps to ask.
+`python3 data-pipeline/whole_rivers.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data` then makes the
+whole-river pages (`whole-rivers.json`, `whole-river-<basin>.json`; run it after each new map too), and
+`data-pipeline/lakes.py` (same folder as the names) the lakes (`lakes.json`). `data-pipeline/nativity.py` turns two
+published lists into `nativity-<region>.json`, which says what is native to a river; its header names the downloads.
 The towns that find a river (`river-towns.json`, GeoNames) come from `data-pipeline/river_towns.py`.
 
 A river name is used only where two sources agree or one stands out; the basin's details say how its name was found.
@@ -825,7 +829,8 @@ maximum, 1991-2021).
 | Catalogue of Life (names) | CC BY 4.0 |
 | HydroRIVERS / RiverATLAS, HydroLAKES / LakeATLAS (HydroSHEDS) | CC BY 4.0 |
 | USGS modelled stream temperatures | CC0 |
-| River names for basins: GeoNames; Wikidata; Natural Earth | CC BY 4.0; CC0; Public domain |
+| River and lake names for basins: GeoNames; Wikidata; Natural Earth | CC BY 4.0; CC0; Public domain |
+| Native and introduced fishes: Tedesco and others 2017 (doi 10.1038/sdata.2017.141); USGS native ranges, Daniel and Neilson 2022 (doi 10.5066/P9C4N10N) | CC0; CC0 |
 | Springs: USGS and Water Quality Portal; NOAA 1980 list (PANGAEA); OpenStreetMap | Public domain; CC BY 4.0; ODbL |
 | Freshwater Ecoregions of the World (in BasinATLAS); ecoregion names (feow.org, listed in the feowR package) | CC BY 4.0 via BasinATLAS; © The Nature Conservancy and World Wildlife Fund, non-commercial use with citation and link (feowR itself is CC BY 4.0) |
 | Observations published by basinmap.org to GBIF | CC BY 4.0 or CC0, chosen by each contributor |

@@ -1,4 +1,4 @@
-import { lakeHits, townHits } from "../src/frontend/riverask.ts";
+import { lakeHits, lakesAt, pageOfHit, riverHits, townHits } from "../src/frontend/riverask.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -136,6 +136,7 @@ test("every map has a group, and so has every group id used", () => {
 import { filterLife, groupChipsHtml, speciesRowHtml, standingChipsHtml } from "../src/frontend/lifeview.ts";
 import { basinFile, levelOfBasin, mapsWith } from "../src/frontend/riverdata.ts";
 import { newsFor, newsText, parseFollowed, snapshot } from "../src/frontend/follow.ts";
+import { saidOf } from "../src/frontend/nativity.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
 import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { RIVER_NOTES, riverNote } from "../src/frontend/rivernotes.ts";
@@ -261,10 +262,54 @@ test("a few records far from all others: wild with a note, not counted as threat
 });
 
 test("lakes are found by name, as their shores; a town of the same name is not taken for one", () => {
-  assert.equal(lakeHits("Lake Victoria").length, 3);
-  assert.equal(lakeHits("lac léman")[0].id, "2060536370");
-  assert.deepEqual(lakeHits("Victoria"), []);
-  assert.deepEqual(lakeHits("Lake Nowhere"), []);
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf-8"));
+  const lakes = read("lakes.json");
+  assert.equal(lakeHits("Lake Victoria", lakes).hits.length, 4);
+  assert.equal(lakeHits("lac léman", lakes).hits[0].id, "2060536370");
+  assert.equal(lakeHits("Lake America", lakes).hits[0].label, "Lake Ontario at Toronto");
+  assert.equal(lakeHits("Victoria", lakes).asked, false);
+  assert.deepEqual(lakeHits("Lake Nowhere", lakes).hits, []);
+  assert.deepEqual(lakeHits("Lake Victoria", null).hits, []);
+  assert.deepEqual(lakesAt(lakes, "2060536370").map((l) => l.name), ["Lake Geneva"]);
+});
+
+test("a whole river has one page: first in search, from a file that is as new as the maps", () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf-8"));
+  const rivers = read("whole-rivers.json");
+  for (const q of ["Ohio", "Rhine", "Fraser River", "Sacramento"]) assert.match(askHits(null, q, (c) => c, null, rivers)[0].label, /: the whole river$/, q);
+  assert.equal(riverHits("Fraser", rivers).length, 1, "not its upper half again");
+  assert.equal(pageOfHit(riverHits("Ohio", rivers)[0]), "/river?basin=7060612640&whole=1");
+  const release = new Map(read("basin-maps.json").maps.map((m: any) => [m[0], m[1]]));
+  for (const r of rivers.rivers.filter((x: any) => x[3])) {
+    const doc = read(`whole-river-${r[1]}.json`);
+    assert.equal(doc.basins.length, r[2]);
+    for (const l of doc.lists) assert.equal(l.version, release.get(l.id), `${r[0]}: ${l.id} is old: run data-pipeline/whole_rivers.py`);
+  }
+});
+
+test("published lists settle what is native; a disagreement is said", () => {
+  const doc = { schema: "basinmap-nativity/1", rivers: ["Great", "Small"], at: { "71": 0, "712": 1 }, wide: { "711": 0 }, big: [0], us: [711100, 711200, 712000],
+    species: { "Aus bus": ["0", "1"], "Cus dus": ["0-1", "", "", "1", "2"], "Eus fus": ["0", "", "", "-"], "Lepomis gulosus": ["1"], "Gus hus": ["1", "", "", "", "", "Ius hus"], "Oreochromis niloticus": ["", "", "", "", "", "", "x"], "Umbra limi": ["", "1", "", "2"] } };
+  const at = (name: string, codes: string[]) => saidOf(doc, name, codes);
+  assert.deepEqual([at("Aus bus", ["711100"])!.world, at("Aus bus", ["712000"])!.world, at("Aus bus", ["71110099"])!.world, at("Aus bus", ["711"])!.world], ["native", "introduced", "native", "native"]);
+  assert.equal(at("Aus bus", ["711100", "712000"]), null, "two rivers together");
+  assert.equal(at("Aus bus", ["711100"])!.part, true);
+  assert.deepEqual([at("Cus dus", ["711100"])!.usgs, at("Cus dus", ["711200"])!.usgs, at("Cus dus", ["712000"])!.usgs], ["outside", "native", "introduced"]);
+  assert.equal(at("Nemo", ["711100"]), null);
+  const st = (name: string, code: string, more: any = {}, griis: string[] = []) => standingOf({ scientificName: name, taxonKey: "x", count: 50, ...more }, `70600${code}0`.slice(0, 10), ["US"], griis, "", code, false, at(name, [code]));
+  assert.match(st("Aus bus", "712000").checked, /Tedesco/);
+  assert.equal(st("Aus bus", "712000").standing, "introduced");
+  assert.equal(st("Aus bus", "711100", {}, ["US"]).standing, "wild", "native by the list, though the country lists it as introduced somewhere");
+  assert.equal(st("Cus dus", "712000").standing, "introduced", "USGS, by watershed, before the world list");
+  assert.match(st("Gus hus", "712000").checked, /there as Ius hus/);
+  assert.equal(st("Nemo", "712000").checked, "");
+  assert.match(st("Oreochromis niloticus", "712000").checked, /native only to other parts/);
+  assert.equal(st("Micropterus dolomieu", "731801").checked.includes("Geological Survey"), true, "our own line, with its source");
+  // the real files: brook trout in the Potomac, common carp in the Rhine and the Mississippi, all with a source
+  const real = JSON.parse(readFileSync(new URL("../src/frontend/data/nativity-7.json", import.meta.url), "utf-8"));
+  assert.equal(saidOf(real, "Cyprinus carpio", ["742610"])!.world, "introduced");
+  assert.equal(saidOf(real, "Salvelinus fontinalis", ["731801"])!.world, "native");
+  assert.equal(saidOf(real, "Ictalurus furcatus", ["731801"])!.usgs, "introduced");
 });
 
 test("a doubtful species is found by its name, and otherwise only under Doubtful", () => {

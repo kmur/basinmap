@@ -7,6 +7,8 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `integrations/wordpress/basinmap-embed/` (the WordPress plugin) | GPL-2.0-or-later, as WordPress asks of plugins; see the [LICENSE](integrations/wordpress/basinmap-embed/LICENSE) there |
 | `src/frontend/feow.ts` (names of freshwater ecoregions) | See below |
 | `src/frontend/samples/nas-lucania-goodei-tx.json` (records for a guide) | Public domain, U.S. Geological Survey, Nonindigenous Aquatic Species database |
+| `src/frontend/data/nativity-*.json` (native and introduced fishes) | Made from two CC0 data sets: Tedesco et al. (2017), https://doi.org/10.1038/sdata.2017.141, and Daniel and Neilson (2022), U.S. Geological Survey, https://doi.org/10.5066/P9C4N10N |
+| `src/frontend/data/lakes.json`, `river-towns.json`, `basin-names-world.json` (names) | GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth (public domain) |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
 
 The maps' data (GBIF records, river basins, rivers, lakes, names, photos) is not in this repository. Each source keeps

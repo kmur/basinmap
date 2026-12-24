@@ -85,10 +85,17 @@ export function hucBasinName(entries: { name: string; pct: number }[]): string {
   return rows[1].name === rows[0].name ? rows[0].name : `${rows[0].name} and ${rows[1].name}`;
 }
 
+/** USGS names of shores in plain words. In August 2026 the United States renamed Lake Ontario "Lake America"; the lake is
+ *  shared, and in Canada it is Lake Ontario. Basins in Canada carry that name, those that touch the US both. */
+export function hucWords(name: string, states: string): string {
+  const both = /[A-Z]{2}/.test(states.replace(/\b(CN|MX)\b/g, ""));
+  return name.replace(/\bLake America\b/, both ? "Lake Ontario (Lake America)" : "Lake Ontario").replace(/^(.+)-Frontal (Lake .+)$/, "$1 and shore of $2");
+}
+
 /** Adds one level's names from the HUC-8 cross-reference (`entriesOf` = hucEntries for one basin). */
 export function addHucNames(names: BasinNames, level: string, ids: string[], entriesOf: (id: string) => { name: string; pct: number; states: string }[]): void {
   for (const id of ids) {
-    const entries = entriesOf(id);
+    const entries = entriesOf(id).map((e) => ({ ...e, name: hucWords(e.name, String(e.states || "")) }));
     const name = hucBasinName(entries);
     if (!name) continue;
     const states = [...new Set(entries.flatMap((e) => String(e.states || "").split(/[,\s]+/).filter(Boolean)))].map((s) => ({ CN: "Canada", MX: "Mexico" } as Record<string, string>)[s] || s).join(", ");
@@ -202,7 +209,7 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
   scored.sort((a, b) => b[0] - a[0] || Number(FIRST_MEANT.has(b[2].id)) - Number(FIRST_MEANT.has(a[2].id)) || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
   // a long river is many basins: three of one river, then other rivers of that name, the rest of the first, then
   // whatever else matched (its tributaries)
-  const river = (b: BasinName) => `${fold(stemOf(b.name).replace(/(, part | (at|near|between|below|above) ).*$/, ""))} ${(b.pfaf || names.world.get(b.id)?.pfaf || "").slice(0, 3)}`;
+  const river = (b: BasinName) => `${fold(stemOf(b.name).replace(/(, part |, \d+ km | (at|near|between|below|above) ).*$/, ""))} ${(b.pfaf || names.world.get(b.id)?.pfaf || "").slice(0, 3)}`;
   const seen = new Map<string, number>();
   const heads: BasinName[] = [], first: BasinName[] = [], more: BasinName[] = [], other: BasinName[] = [];
   for (const [s, , b] of scored) {
@@ -244,7 +251,7 @@ export function nearNames(names: BasinNames | null, query: string, limit = 3): s
   if (!names || q.length < 4) return [];
   const best = new Map<string, number>();
   const look = (name: string, rank: number) => {
-    const plain = stemOf(name).replace(/^(Lower|Middle|Upper) /, "").replace(/(, part | (at|near|between|below|above|and) |, with ).*$/, "");
+    const plain = stemOf(name).replace(/^(Lower|Middle|Upper) /, "").replace(/(, part |, \d+ km | (at|near|between|below|above|and) |, with ).*$/, "");
     const f = fold(plain);
     if (f !== q && f.length >= 4 && near(q, f, q.length >= 8 ? 2 : 1)) best.set(plain, Math.min(best.get(plain) ?? Infinity, rank));
   };

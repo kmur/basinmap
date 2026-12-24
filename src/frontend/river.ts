@@ -8,8 +8,9 @@ import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBad
 import { riverNote } from "./rivernotes.ts";
 import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
-import { askHtml, bindAsk } from "./riverask.ts";
-import { GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
+import { LISTS } from "./nativity.ts";
+import { checkedOf, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -69,6 +70,17 @@ const towns = () => (townsLoad ??= readJson("/river-towns.json", 20000).catch(()
 let whichLoad: Promise<any> | null = null;
 const which = () => (whichLoad ??= readJson("/basin-maps.json").catch(() => null));
 
+let wholeLoad: Promise<any> | null = null;
+/** Rivers with a page for all their basins together (data-pipeline/whole_rivers.py): [name, lowest basin, basins, 1 if there is a file, context]. */
+const wholes = () => (wholeLoad ??= readJson("/whole-rivers.json").catch(() => null));
+
+const nativeLoad = new Map<string, Promise<any>>();
+/** What the published lists say of native and introduced fishes, for one region of the world (nativity.ts). */
+const nativity = (region: string) => { if (!nativeLoad.has(region)) nativeLoad.set(region, readJson(`/nativity-${region}.json`).catch(() => null)); return nativeLoad.get(region)!; };
+
+let lakeLoad: Promise<any> | null = null;
+const lakes = () => (lakeLoad ??= readJson("/lakes.json").catch(() => null));
+
 let netLoad: Promise<any[]> | null = null;
 /** The river network at level 6: [id, next down, …, km² upstream]. */
 function network(): Promise<any[]> {
@@ -85,7 +97,7 @@ function network(): Promise<any[]> {
 
 // --- one river ---------------------------------------------------------------------------------------------
 
-interface River { id: string; parent: string; whole: boolean; name: string; context: string; life: RiverLife; lists: MapList[]; failed: string[]; basins: string[]; doi: Map<string, string> }
+interface River { id: string; parent: string; whole: boolean; own: string; name: string; context: string; life: RiverLife; lists: MapList[]; failed: string[]; basins: string[]; doi: Map<string, string> }
 
 let river: River | null = null;
 const filter: LifeFilter = { group: "", standing: "", query: "" };
@@ -106,20 +118,37 @@ function middle(lists: MapList[], id: string): [number, number] {
 }
 
 async function readRiver(id: string, parent: string, whole: boolean): Promise<River> {
-  const [at, all_, n, l, w] = await Promise.all([dataAt(), maps(), names().catch(() => parseBasinNames(null)), lite(), which()]);
+  const [at, all_, n, l, w, native] = await Promise.all([dataAt(), maps(), names().catch(() => parseBasinNames(null)), lite(), which(), /^[1-9]/.test(id) ? nativity(id[0]) : null]);
   if (!all_.length) throw new Error("no maps");
   let ids = [id];
-  if (whole && levelOfBasin(id) === "06") ids = upstreamOf(await network(), id).slice(0, WHOLE_MAX);
   const got: BasinLists[] = [];
+  let own = "", flows = ""; // the river's name, where all of it is shown
+  if (whole && levelOfBasin(id) === "06") {
+    const [up, rows] = await Promise.all([network().then((net) => upstreamOf(net, id)), wholes()]);
+    const row = rows && Array.isArray(rows.rivers) ? rows.rivers.find((r: any) => String(r[1]) === id) : null;
+    const doc = row && row[3] ? await readJson(`/whole-river-${id}.json`, 20000).catch(() => null) : null;
+    ids = up.slice(0, WHOLE_MAX);
+    if (doc && doc.schema === "basinmap-whole-river/1") {
+      ids = doc.basins.map(String);
+      got.push({ failed: [], lists: doc.lists.map((x: any) => ({ id: x.id, title: all_.find((m) => m.id === x.id)?.title || x.id, entry: x.entry })) });
+    }
+    if (row && ids.length === up.length) [own, flows] = [String(row[0]), String(row[4] || "")];
+  }
   let read = 0;
   const said = () => { const el = document.querySelector(".rv-loading"); if (el && ids.length > 1) el.textContent = `Reading the river, basin by basin: ${read} of ${ids.length}…`; };
-  said();
-  got.push(...await Promise.all(ids.map((x) => loadBasinLists(mapsWith(w, all_, x), x, at, parent).then((g) => { read++; said(); return g; }))));
+  if (!got.length) said();
+  if (!got.length) got.push(...await Promise.all(ids.map((x) => loadBasinLists(mapsWith(w, all_, x), x, at, parent).then((g) => { read++; said(); return g; }))));
   const lists = got.flatMap((g) => g.lists);
   const [lon, lat] = middle(lists, id);
-  const life = mergeLife(lists, l, id, lon, lat);
+  const life = mergeLife(lists, l, id, lon, lat, native, ids.length > 1 ? ids.map((x) => String(n.world.get(x)?.pfaf || "")).filter(Boolean) : []);
   const shown = nameOfBasin(n, { hybas_id: id, pfaf_id: pfafOf(n, id, lists) });
-  return { id, parent, whole, name: shown?.name || `River basin ${id}`, context: shown?.context || "", life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
+  if (own) return { id, parent, whole, own, name: `${own}: the whole river`, context: [flows, `from ${shown?.name || "its lowest basin"} up to the springs`].filter(Boolean).join(", "), life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
+  // a lake's shore: headed by the lake where it was looked for, named beside the river elsewhere
+  const shores = levelOfBasin(id) === "06" ? lakesAt(await lakes(), id) : [];
+  const asked = shores.find((x) => x.name === new URLSearchParams(window.location.search).get("lake"));
+  if (asked) return { id, parent, whole, own, name: `${asked.name}${asked.town ? ` at ${asked.town}` : ""}`, context: `The shore here and the streams that enter it. This basin is called ${shown?.name || id}`, life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
+  if (shown && shores.length && !shores.some((x) => shown.name.includes(x.name))) shown.context = [shown.context, `on ${shores.map((x) => x.name).slice(0, 2).join(" and ")}`].filter(Boolean).join(" · ");
+  return { id, parent, whole, own, name: shown?.name || `River basin ${id}`, context: shown?.context || "", life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
 }
 
 /** The basin and all that drain to it, the largest first. */
@@ -171,7 +200,8 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
   const silent = s.last ? NOW - s.last : 0;
   const note = riverNote(s.name, pfafHere());
   return `<div class="tm-more" id="tm-more">
-    <p>${standingBadgeHtml(s, esc) || `<span class="life-badge is-wild">Wild</span>`} ${esc(s.why || kind.about)}</p>
+    <p>${standingBadgeHtml(s, esc) || `<span class="life-badge is-wild">Wild</span>`} ${esc(s.why || (s.checked ? "Native here." : "Nothing we have says people brought it."))}</p>
+    <p class="rv-src">${s.checked ? `Published source: ${sourceHtml(s.checked)}.` : "No published source checked for this yet."}</p>
     ${note ? `<p>${esc(note.text)} <a href="${esc(note.url)}">${esc(note.source)}</a></p>` : ""}
     ${s.note ? `<p><strong>One fish, two names.</strong> ${esc(s.note)} ${s.joined.map((j) => `As <em>${esc(j.name)}</em>: ${num(j.count)} record${j.count === 1 ? "" : "s"}, ${esc(yearsText(j))}.`).join(" ")}</p>` : ""}
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}
@@ -194,6 +224,13 @@ function ticksHtml(): string {
   for (let y = Math.ceil((axis.from + 1) / step) * step; y < axis.to; y += step) if (y - axis.from > span * 0.14 && axis.to - y > span * 0.14) ticks.push(y);
   ticks.push(axis.to);
   return ticks.map((y) => `<span style="left:${at100(y)}%">${y}</span>`).join("");
+}
+
+/** A source with its link: one of the two lists, or a DOI. */
+function sourceHtml(text: string): string {
+  let out = esc(text).replace(/\b(10\.\d{4,9}\/[^\s,;)]+)/g, (d) => `<a href="https://doi.org/${d}">${d}</a>`);
+  for (const l of Object.values(LISTS)) out = out.replace(esc(l.name), `<a href="${l.url}">${esc(l.name)}</a>`);
+  return out;
 }
 
 function rowHtml(s: LifeSpecies, life: RiverLife): string {
@@ -414,7 +451,7 @@ function forReader(life: RiverLife): string {
       <dt>GBIF downloads</dt><dd>${[...dois].slice(0, 40).map((d) => `<a href="https://doi.org/${esc(d)}">${esc(d.replace("10.15468/", ""))}</a>`).join(", ")}</dd>
       <dt>Unit</dt><dd>HydroBASINS level ${Number(levelOfBasin(river!.id))}, ${esc(river!.basins.length > 1 ? `${river!.basins.length} basins upstream of ${river!.id}` : river!.id)}</dd></dl>
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the 2023 largemouth and Florida bass). Pairs that look like one species are pointed out, not joined.</p>
-      <p><strong>Standing.</strong> Sea fish: the Catalogue of Life gives it sea or brackish water but no fresh water; listed, not counted. Doubtful: every record here is flagged as far from the species' other records, or the species is known from this part of the world only by a few strays, or is a fossil. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (much of it written from general knowledge and not yet reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Perhaps introduced: listed by GRIIS for the country, with nothing said about this river. The rest are shown as wild, which is an assumption where publishers are silent.</p>
+      <p><strong>Standing.</strong> ${(([n, of]) => `${num(n)} of the ${num(of)} species counted here have a published source for it: `)(checkedOf(life.species))}${sourceHtml(LISTS.usgs.name)} (native ranges by watershed) comes first, then ${sourceHtml(LISTS.world.name)} (each river as one), or a work named in the species' story. Where neither speaks, rules decide. Sea fish: the Catalogue of Life gives it sea or brackish water but no fresh water; listed, not counted. Doubtful: every record here is flagged as far from the species' other records, or the species is known from this part of the world only by a few strays, or is a fossil. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (not yet reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Perhaps introduced: listed by GRIIS for the country, with nothing said about this river. The rest are shown as wild, which is an assumption where publishers are silent.</p>
       <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. Not mapped yet, so missing here: groups without a map.</p>
       <p><button type="button" class="btn btn-small" id="rv-csv">Download this table (CSV)</button> <button type="button" class="btn btn-small btn-ghost" id="rv-cite">Copy a citation</button> <span id="rv-cited" role="status" class="muted-note"></span></p>`;
   }
@@ -445,8 +482,8 @@ function doisOf(): string[] {
 function downloadCsv(): void {
   if (!river) return;
   const cell = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const head = ["scientific_name", "everyday_name", "group", "family", "catalogue_of_life_key", "standing", "why", "iucn_red_list", "records", "first_year", "last_year", "joined_names", "map"];
-  const rows = river.life.species.map((s) => [s.name, s.common, groupName(s.group), s.family, s.key, STANDINGS.find((x) => x.id === s.standing)!.name, s.why, s.iucn, s.count, s.first || "", s.last || "", s.joined.map((j) => j.name).join("; "), s.map]);
+  const head = ["scientific_name", "everyday_name", "group", "family", "catalogue_of_life_key", "standing", "why", "checked_against", "iucn_red_list", "records", "first_year", "last_year", "joined_names", "map"];
+  const rows = river.life.species.map((s) => [s.name, s.common, groupName(s.group), s.family, s.key, STANDINGS.find((x) => x.id === s.standing)!.name, s.why, s.checked, s.iucn, s.count, s.first || "", s.last || "", s.joined.map((j) => j.name).join("; "), s.map]);
   const about = [["#", `Species recorded in ${river.name} (HydroBASINS ${river.id}${river.basins.length > 1 ? ` and ${river.basins.length - 1} basins upstream` : ""}), read ${today()} at ${window.location.origin}${pageOf(river.id, river.parent, river.whole)}`],
     ["#", `Records from GBIF occurrence downloads: ${doisOf().map((d) => `https://doi.org/${d}`).join(" ")}`], ["#", "Names: Catalogue of Life. Threat status: IUCN Red List. Introduced lists: GRIIS."], ["#", `Disclaimer: ${NATIVE_SHORT} Do not rely on them alone for stocking, removal, permits, legal or conservation decisions.`]];
   const blob = new Blob(["\ufeff", [head, ...rows, ...about].map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -529,7 +566,7 @@ async function drawParts(r: River): Promise<void> {
   if (!w) return;
   const n = await names().catch(() => null);
   const at = n?.world.get(r.id)?.pfaf || "";
-  const parts = !n || !at ? [] : [...n.world].filter(([, b]) => b.level === "06" && b.pfaf.startsWith(at) && (b.how === "a" || b.how === "b") && !/^Tributary of |, part \d/.test(b.name)).sort((a, b) => (a[1].rank ?? 0) - (b[1].rank ?? 0));
+  const parts = !n || !at ? [] : [...n.world].filter(([, b]) => b.level === "06" && b.pfaf.startsWith(at) && (b.how === "a" || b.how === "b") && !/^Tributary of |, part \d|, \d+ km /.test(b.name)).sort((a, b) => (a[1].rank ?? 0) - (b[1].rank ?? 0));
   if (river === r && parts.length) w.innerHTML = `<details><summary>This is a whole river system. Open one of its stretches or side rivers</summary><p class="rv-parts">${parts.slice(0, 60).map(([id, b]) => `<a href="${esc(pageOf(id))}">${esc(nameOfBasin(n!, { hybas_id: id, pfaf_id: b.pfaf })?.name || b.name)}</a>`).join(" · ")}${parts.length > 60 ? ` · and ${parts.length - 60} smaller ones: search for them by name` : ""}</p></details>`;
 }
 
@@ -562,7 +599,7 @@ function drawRiver(r: River): void {
   river = r;
   axis = axisOf(life);
   year = axis.to;
-  const title = r.basins.length > 1 ? `${r.name} and upstream` : r.name;
+  const title = r.basins.length > 1 && !r.own ? `${r.name} and upstream` : r.name;
   document.title = `${title}: what lives in this river · basinmap.org`;
   const places = basinPlaces(Object.entries(life.countries).sort((a, b) => b[1] - a[1]).map(([c]) => countryName(c)));
   const mine = r.whole ? undefined : followedRivers().find((f) => f.id === r.id);
@@ -639,7 +676,7 @@ function bindReaders(): void {
 
 function drawAsk(note = ""): void {
   $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
-  bindAsk($("river-body"), { names, towns, open: (id) => window.location.assign(pageOf(id)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName });
+  bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName });
   $("ask-input").focus({ preventScroll: true });
   void drawMine($("rv-mine"));
 }

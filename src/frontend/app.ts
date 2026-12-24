@@ -193,7 +193,7 @@ import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameB
 import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
-import { askHtml, bindAsk, wholeBasins } from "./riverask.js";
+import { askHtml, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
@@ -2828,6 +2828,14 @@ function loadSpeciesLite(): Promise<any> {
 
 let speciesLiteDoc: any = null;
 
+const nativityLoad = new Map<string, Promise<any>>();
+/** What published lists say of native and introduced fishes in one region (nativity.ts; under 150 KB). */
+function loadNativity(region: string): Promise<any> {
+  if (!/^[1-9]$/.test(region)) return Promise.resolve(null);
+  if (!nativityLoad.has(region)) nativityLoad.set(region, fetchJsonWithTimeout(`/nativity-${region}.json`, 15000).catch(() => { nativityLoad.delete(region); return null; }));
+  return nativityLoad.get(region)!;
+}
+
 // 2026-12-24: the species a report sets apart as doubtful (placedoubt.ts): out of its counts and list until asked for
 
 /** Draw the open report again, without taking the focus from where it is. */
@@ -2926,12 +2934,12 @@ interface LifeRead { life: RiverLife; unread: number; downloads: string[] }
 /** A basin's species joined over every map, how many maps could not be read, and the GBIF downloads of those with records. */
 async function readLife(props: any, level: string, shard: any): Promise<LifeRead> {
   const own = { id: state.dataset ? state.dataset.id : "default", title: state.dataset ? state.dataset.title : "", entry: shard };
-  const [others, lite] = await Promise.all([otherShardsFor(props, level), loadSpeciesLite()]);
+  const [others, lite, native] = await Promise.all([otherShardsFor(props, level), loadSpeciesLite(), loadNativity(String(props.hybas_id)[0])]);
   const lists = [own, ...others.filter((o) => o.entry).map((o) => ({ id: String(o.d.id), title: String(o.d.title), entry: o.entry }))];
   const b = Array.isArray(shard.bbox) ? shard.bbox.map(Number) : [];
   const doi = downloadsOf(await basinMaps, state.datasets);
   if (state.manifest?.provenance?.gbif_doi) doi.set(own.id, state.manifest.provenance.gbif_doi);
-  return { life: mergeLife(lists, lite, String(props.hybas_id), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2), unread: others.filter((o) => o.status === "unread").length,
+  return { life: mergeLife(lists, lite, String(props.hybas_id), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, native), unread: others.filter((o) => o.status === "unread").length,
     downloads: lists.map((l) => doi.get(l.id) || "").filter(Boolean) };
 }
 
@@ -13536,8 +13544,8 @@ function askRiver(): void {
     await loadHucNames("06").catch(() => undefined);
   };
   let townsLoad: Promise<any> | null = null;
-  bindAsk(box, { towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
-    open: (id) => window.location.assign(`/river?basin=${id}`), nearMe: () => { closeQuestion(); exploreArea(); } });
+  bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
+    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => { closeQuestion(); exploreArea(); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });
