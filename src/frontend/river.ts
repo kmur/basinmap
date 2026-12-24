@@ -4,7 +4,8 @@
 import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { hucEntries } from "./huc8.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
-import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, type LifeFilter } from "./lifeview.ts";
+import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
+import { addTraits, traitsChosen, traitsText } from "./traits.ts";
 import { riverNote } from "./rivernotes.ts";
 import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
@@ -62,6 +63,10 @@ function names(): Promise<BasinNames> {
 
 let liteLoad: Promise<any> | null = null;
 const lite = () => (liteLoad ??= readJson("/species-lite.json").catch(() => null));
+
+let traitsLoad: Promise<any> | null = null;
+const fishTraits = () => (traitsLoad ??= readJson("/fish-traits.json", 20000).catch(() => { traitsLoad = null; return null; }));
+let traitsOpen = false;
 
 let townsLoad: Promise<any> | null = null;
 const towns = () => (townsLoad ??= readJson("/river-towns.json", 20000).catch(() => { townsLoad = null; return null; }));
@@ -172,6 +177,7 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
   const note = riverNote(s.name, pfafHere());
   return `<div class="tm-more" id="tm-more">
     <p>${standingBadgeHtml(s, esc) || `<span class="life-badge is-wild">Wild</span>`} ${esc(s.why || kind.about)}</p>
+    ${traitsText(s.traits, s.family) ? `<p>${esc(traitsText(s.traits, s.family))} <span class="muted-note">(FishBase)</span></p>` : ""}
     ${note ? `<p>${esc(note.text)} <a href="${esc(note.url)}">${esc(note.source)}</a></p>` : ""}
     ${s.note ? `<p><strong>One fish, two names.</strong> ${esc(s.note)} ${s.joined.map((j) => `As <em>${esc(j.name)}</em>: ${num(j.count)} record${j.count === 1 ? "" : "s"}, ${esc(yearsText(j))}.`).join(" ")}</p>` : ""}
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}
@@ -224,7 +230,7 @@ function yearSaid(life: RiverLife, y: number): string {
   const inDecade = Object.entries(life.years).reduce((a, [k, n]) => a + (Math.floor(Number(k) / 10) * 10 === decade ? n : 0), 0);
   if (!known.length) return `Nothing had been recorded here yet. That says who had looked, not what lived here.`;
   const news = that.length ? ` New that year: ${that.slice(0, 3).map((s) => `${s.common || s.name}${s.standing === "introduced" ? " (introduced)" : ""}`).join(", ")}${that.length > 3 ? ` and ${that.length - 3} more` : ""}.` : "";
-  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date${filter.group || filter.standing ? ", all groups together" : ""}, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
+  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date${filter.group || filter.standing || traitsChosen(filter.traits) ? ", all groups together" : ""}, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
   return `<strong>${num(known.length)}</strong> of today's ${num(real.length)} species had been recorded, ${num(c.introduced)} of them introduced.${esc(news)} <span class="muted-note">${num(inDecade)} record${inDecade === 1 ? "" : "s"} from the ${decade}s.</span>`;
 }
 
@@ -268,6 +274,8 @@ function drawTime(): void {
   const { rows, total } = rowsShown(life);
   $("tm-standings").innerHTML = standingChipsHtml(life, filter, esc);
   $("tm-groups").innerHTML = groupChipsHtml(life, filter, esc);
+  $("tm-traits").innerHTML = traitChoicesHtml(life, filter, traitsOpen, esc);
+  $("tm-traits").querySelector("details")?.addEventListener("toggle", (e: any) => { traitsOpen = e.target.open; });
   $("tm-about").textContent = [filter.group ? GROUP_ABOUT[filter.group] || "" : "", filter.standing ? STANDINGS.find((s) => s.id === filter.standing)!.about : ""].filter(Boolean).join(" ") || "“Wild” means that nothing we have, or next to nothing, says people brought it here. Choose a group or a kind to see only those.";
   $("tm-list").innerHTML = rows.length ? rows.map((s) => rowHtml(s, life)).join("") : `<li class="muted-note">${esc(noneLeft(filter))}</li>`;
   $("tm-all").innerHTML = total > rows.length ? `<button type="button" class="btn btn-small" id="tm-showall">Show all ${num(total)} species</button> <span class="muted-note">These are the ${rows.length} with most records.</span>`
@@ -285,6 +293,7 @@ function timeHtml(life: RiverLife): string {
       <div class="life-chips" id="tm-standings" role="group" aria-label="Wild, introduced or doubtful"></div>
       <details class="rv-native" id="native"><summary>${esc(NATIVE_SHORT)} <span class="rv-native-more">Read more</span></summary>${NATIVE_LONG.map(([h, t]) => `<p><strong>${esc(h)}</strong> ${esc(t)}</p>`).join("")}</details>
       <div class="life-chips" id="tm-groups" role="group" aria-label="Groups"></div>
+      <div id="tm-traits"></div>
       <p class="tm-about" id="tm-about"></p>
       <div class="tm-tools">
         <input id="tm-q" type="search" placeholder="Find a species here" aria-label="Find a species in this river" value="${esc(filter.query)}" />
@@ -623,12 +632,15 @@ function bindTime(life: RiverLife): void {
     drawTime();
     box.querySelector(again)?.focus({ preventScroll: true });
   });
+  const setTraits = (traits: any, back: string) => { filter.traits = traits; open = ""; traitsOpen = true; drawTime(); (box.querySelector(back) as any)?.focus({ preventScroll: true }); };
+  box.addEventListener("change", (ev: any) => { const id = ev.target?.dataset?.lifeTrait; if (id) setTraits({ ...filter.traits, [id]: String(ev.target.value) }, `[data-life-trait="${id}"]`); });
+  box.addEventListener("click", (ev: any) => { if (ev.target.closest("[data-life-trait-clear]")) setTraits({}, ".life-traits summary"); });
+  void fishTraits().then((doc) => { if (doc && river && river.life === life) { addTraits(life.species, doc); drawTime(); } });
   $("tm-q").addEventListener("input", (e: any) => { filter.query = String(e.target.value); drawTime(); });
   $("tm-sort").value = sort;
   $("tm-sort").addEventListener("change", (e: any) => { sort = String(e.target.value); drawTime(); });
   $("tm-slide").addEventListener("input", (e: any) => { stopPlay(); setYear(Number(e.target.value)); });
   $("tm-play").addEventListener("click", play);
-  void life;
 }
 
 function bindReaders(): void {

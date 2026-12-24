@@ -88,10 +88,10 @@ export function riskSummary(res: RiskResult, basis: string): string {
 export const RISK_ABOUT =
   "Connected downstream, not yet recorded: basins the water from the source basins flows through. It is a network fact, not a prediction. Upstream spread, moves between river systems by people, and basins nobody has surveyed are not taken into account.";
 
-// --- 2026-12-24: the larger dams on the way (dams.json, data-pipeline/dams.py: level 6 basins only) ---
+// --- 2026-12-24: the dams on the way (dams.json, data-pipeline/dams.py: level 6 basins only) ---
 
 export interface RiskDam {
-  name: string; // of the reservoir; often empty in the source
+  name: string; // of the dam or its reservoir; often empty in the source
   lon: number;
   lat: number;
   basin: string;
@@ -142,16 +142,16 @@ export function damsOnTheWay(net: any, res: RiskResult, basins: Record<string, a
 
 export function damsSummary(res: RiskResult, d: RiskDams): string {
   if (!res.atRisk.length) return "";
-  if (!d.dams.length) return "No larger dam in our list stands on the way.";
+  if (!d.dams.length) return "No dam in our list stands on the way.";
   const n = d.behind;
-  return `${d.dams.length.toLocaleString("en-US")} larger dam${d.dams.length === 1 ? " stands" : "s stand"} on these rivers. ` +
+  return `${d.dams.length.toLocaleString("en-US")} dam${d.dams.length === 1 ? " stands" : "s stand"} on these rivers. ` +
     (n ? `${n.toLocaleString("en-US")} of the ${res.atRisk.length.toLocaleString("en-US")} basins without a record ${n === 1 ? "lies" : "lie"} beyond at least one.`
       : "None stands before a basin without a record.");
 }
 
 export const DAMS_ABOUT =
-  "A dam does not make the river below it safe. It can slow or stop some animals, but many pass downstream over or through it, and reservoirs help newcomers to settle (Johnson, Olden and Vander Zanden 2008). Counted are dams with a larger reservoir on a basin's main river. Smaller dams, weirs, dams that hold back little water (such as Bonneville on the Columbia) and recent ones are missing. A dam in a source basin itself is not counted.";
-export const DAMS_CREDIT = "Dams: HydroLAKES (Messager et al. 2016), CC BY 4.0";
+  "A dam does not make the river below it safe. It can slow or stop some animals, but many pass downstream over or through it, and reservoirs help newcomers to settle (Johnson, Olden and Vander Zanden 2008). Counted are the dams on a basin's main river in the Global Dam Watch list. It holds most large dams and some locks and low weirs, but many small ones, and a few large ones, are missing. A dam in a source basin itself is not counted.";
+export const DAMS_CREDIT = "Dams: Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0";
 export const DAM_COLOR = "#2563eb";
 
 export function csvCell(v: any): string {
@@ -162,7 +162,7 @@ export function csvCell(v: any): string {
 
 export function riskCsv(res: RiskResult, net: any, label: string, dams: RiskDams | null = null): string {
   const head = ["species", "hybas_id", "steps_downstream", "from_source_basin", "upstream_area_km2", "lon", "lat", "status"];
-  if (dams) head.push("larger_dams_on_the_way");
+  if (dams) head.push("dams_on_the_way");
   const lines = [head.join(",")];
   const row = (id: string, steps: any, from: string, status: string) => {
     const b: any = net.byId.get(id);
