@@ -212,7 +212,7 @@ import { metricFullName,
   levelZoomRanges,
   partZoomRanges,
   intersectZoom,
-  parentOutlineRanges,
+  neededZoomRanges, parentOutlineRanges,
   metricById,
   DEFAULT_METRIC,
   LEGACY_METRIC,
@@ -9321,6 +9321,19 @@ function initMapLibreIfAvailable(): boolean {
       });
     });
 
+    // 2026-12-23: only the levels the opening zoom needs (all of them were on until the first filter pass: a large frame
+    // asked for sixteen Level 8 tiles and dropped them). A month in the address uses other levels: as before there.
+    const opening = state.initialView;
+    if (!/^month/.test(opening.metric || "") && !selectedMonthly()) {
+      const mode = opening.level && (opening.level === "auto" || state.levels.some((l) => l.key === opening.level)) ? opening.level : state.levelMode;
+      const needed = neededZoomRanges(state.levels, mode);
+      for (const layer of basinLayers) {
+        const z = intersectZoom(needed[layer.metadata.level] || [0, 24], state.partZoom[layer.id] || [0, 24]);
+        if (z[1] > z[0]) Object.assign(layer, { minzoom: z[0], maxzoom: z[1] });
+        else layer.layout = { visibility: "none" };
+      }
+    }
+
     layerPartitions(manifest.layers.occurrences).forEach((part, i) => {
       const sid = `occurrences-${i}`;
       sources[sid] = { type: "vector", ...sourceSpec(part.path, part) };
@@ -13042,6 +13055,14 @@ async function bootstrap(): Promise<void> {
   if (embedClimateDefault && !new URLSearchParams(location.search).get("op")) state.opacity.basins = 0.45;
   renderBasemapSelector();
   bindReliefControls();
+
+  // 2026-12-23: ?diag=1, for people putting the map on their site: the frame shows its own size, scale and clicks
+  if (new URLSearchParams(window.location.search).get("diag") === "1") {
+    import("./diagnostics.js").then((d) => d.startDiagnostics({
+      map: () => state.mapInstance, level: activeLevelKey,
+      overlayCount: () => { const src: any = state.mapInstance?.getSource?.("embed-host-points"); return Number(src?._data?.features?.length || 0); },
+    }, (window as any).pmtiles)).catch(() => undefined);
+  }
 
   // 2026-12-24: the address names the map: its manifest starts now, beside the catalog (the later request reuses it)
   const named = new URLSearchParams(window.location.search).get("dataset") || "";

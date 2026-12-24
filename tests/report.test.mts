@@ -21,6 +21,7 @@ import {
   LITHOLOGY_LABELS,
   levelAtZoom,
   levelZoomRanges,
+  neededZoomRanges,
   metricById,
   metricDomain,
   metresPerPixel,
@@ -88,6 +89,16 @@ test("metrics: environment options only with BasinATLAS; domains and expressions
   assert.deepEqual(lab(["0", "1", "1", "2"]), ["0", "1", "", "2"]);
   assert.deepEqual(lab(["5", "5", "5", "5"]), ["5", "", "", ""]);
   assert.deepEqual(lab(["0", "4", "14", "24"]), ["0", "4", "14", "24"]);
+});
+
+test("the map is made with only the levels a zoom needs: its own and the nested outlines'", () => {
+  const levels = basinLevels(oldManifest);
+  const auto = neededZoomRanges(levels, "auto");
+  const at = (z: number) => Object.keys(auto).filter((k) => z >= auto[k][0] && z < auto[k][1]);
+  assert.deepEqual(at(2), ["03"]);
+  assert.deepEqual(at(6.5), ["03", "06"]); // no Level 8: it starts at zoom 7
+  assert.ok(at(8).includes("08") && at(8).includes("06"));
+  assert.deepEqual(neededZoomRanges(levels, "08"), { "03": [0, 0], "06": [0, 0], "08": [5, 24] });
 });
 
 test("HydroBASINS levels: auto switches L3 -> L6 -> L8 by zoom; a chosen level shows at every zoom", () => {

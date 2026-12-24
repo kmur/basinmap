@@ -36,7 +36,7 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 HOST_PAGE = """<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0;padding-top:40px"><script>
 const site = "SITE", got = window.got = [];
 const f = document.createElement("iframe"); f.allow = "fullscreen"; f.style.cssText = "width:100vw;height:560px;border:0;display:block";
-f.src = site + "/?embed=1&controls=layers&dataset=default&v=-122.6,44.8,8&overlayParent=" + encodeURIComponent(location.origin) + "&statusParent=" + encodeURIComponent(location.origin);
+f.src = site + "/?embed=1&controls=layers&dataset=default&v=-122.6,44.8,8&overlayParent=" + encodeURIComponent(location.origin) + "&statusParent=" + encodeURIComponent(location.origin) + location.search.slice(1);
 window.send = (m) => f.contentWindow.postMessage({ version: 1, ...m }, site);
 addEventListener("message", (e) => { if (e.source === f.contentWindow && e.origin === site && /^basinmap:/.test(e.data && e.data.type)) got.push(e.data); });
 document.body.append(f);
@@ -99,9 +99,10 @@ class TestEmbedInteraction(unittest.TestCase):
         cls.backend.close()
         cls.tmp.cleanup()
 
-    def open(self, browser, mobile):
-        ctx = browser.new_context(viewport={"width": 390, "height": 844} if mobile else {"width": 1200, "height": 760}, ignore_https_errors=True,
-                                  is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1)
+    def open(self, browser, mobile, extra="", context=None):
+        ctx = browser.new_context(ignore_https_errors=True, **(context or {
+            "viewport": {"width": 390, "height": 844} if mobile else {"width": 1200, "height": 760},
+            "is_mobile": mobile, "has_touch": mobile, "device_scale_factor": 2 if mobile else 1}))
         # a choice left behind by an earlier visit (the finest basins, unseen from afar) does not reach an embed
         ctx.add_init_script("if (location.search.includes('embed=1')) { try { localStorage.setItem('bm.levels', '08'); } catch (e) {} }")
         page = ctx.new_page()
@@ -117,7 +118,7 @@ class TestEmbedInteraction(unittest.TestCase):
         page.route(re.compile(r"https://(?!127\.0\.0\.1|localhost)"), lambda r: r.fulfill(
             status=200, body=b"" if ".pbf" in r.request.url else PNG, headers={"content-type": "application/x-protobuf" if ".pbf" in r.request.url else "image/png", "access-control-allow-origin": "*"}))
         page.route(re.compile(r"https://unpkg\.com/.*"), vendor)
-        page.goto(self.host + "/index.html")
+        page.goto(self.host + "/index.html?" + extra)
         page.wait_for_function("got.some(m => m.type === 'basinmap:drawn')", timeout=40000)
         self.page, self.mobile = page, mobile
         self.frame = next(fr for fr in page.frames if "embed=1" in fr.url)
@@ -239,6 +240,48 @@ class TestEmbedInteraction(unittest.TestCase):
         self.opens_basin()
         self.assertEqual(self.errors, [])
         ctx.close()
+
+    def test_size_scale_and_controls(self) -> None:
+        """The frame's size, the map's size and its picture agree at each screen scale, and clicks land where things are seen."""
+        with sync_playwright() as p:
+            for scale, size in ((1, (1280, 720)), (1.25, (1440, 900)), (1.5, (1920, 1080)), (2, (1280, 720))):
+                with self.subTest(scale=scale, size=size):
+                    # the screen's own scale: a simulated one (device_scale_factor) changes the page but not a frame from another site
+                    browser = p.chromium.launch(executable_path=_chrome(), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-certificate-errors",
+                                                                                 "--site-per-process", f"--force-device-scale-factor={scale}"])
+                    ctx = self.open(browser, False, "&diag=1", {"viewport": {"width": size[0], "height": size[1]}, "device_scale_factor": scale})
+                    self.page.evaluate("document.querySelector('iframe').style.cssText = 'width:1232px;height:446.4px;border:1px solid;box-sizing:border-box;display:block'")
+                    self.frame.wait_for_function("() => Math.abs(window.basinmap.map.getCanvas().clientWidth - innerWidth) < 2", timeout=15000)
+                    self.page.wait_for_timeout(800)
+                    outer = self.page.evaluate("(() => { const f = document.querySelector('iframe'); return [f.clientWidth, f.clientHeight, devicePixelRatio]; })()")
+                    inner = self.frame.evaluate("""() => { const c = window.basinmap.map.getCanvas(), r = c.getBoundingClientRect();
+                      return { size: [innerWidth, innerHeight], scale: devicePixelRatio, map: r.width, picture: c.width / r.width, diag: document.getElementById('bm-diag').innerText }; }""")
+                    self.assertAlmostEqual(outer[0], 1230, delta=1)  # the 1 px border rounds to the screen's pixels
+                    self.assertEqual(outer[2], scale)
+                    self.assertAlmostEqual(inner["size"][0], outer[0], delta=1)
+                    self.assertAlmostEqual(inner["size"][1], outer[1], delta=1)
+                    self.assertAlmostEqual(inner["scale"], scale, delta=0.01)
+                    self.assertAlmostEqual(inner["map"], outer[0], delta=2)
+                    self.assertAlmostEqual(inner["picture"], scale, delta=0.02)
+                    self.assertIn("agree", inner["diag"])
+                    self.assertNotIn("do not agree", inner["diag"])
+                    zoom = "() => window.basinmap.map.getZoom()"
+                    before = self.frame.evaluate(zoom)
+                    box = self.page.locator("iframe").bounding_box()
+                    plus = self.frame.evaluate("() => { const r = document.querySelector('.maplibregl-ctrl-zoom-in').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
+                    self.page.mouse.click(box["x"] + 1 + plus[0], box["y"] + 1 + plus[1])
+                    self.frame.wait_for_function("z => window.basinmap.map.getZoom() > z + 0.9", arg=before, timeout=15000)
+                    self.page.wait_for_timeout(600)
+                    self.assertIn("click", self.frame.locator("#bm-diag").inner_text())
+                    self.overlay([feature("country-0", (-122.6, 44.8))])
+                    self.selects("country-0", *self.at((-122.6, 44.8)))
+                    diag = self.frame.evaluate("() => new Promise(r => setTimeout(() => r(document.getElementById('bm-diag').innerText), 700))")
+                    self.assertIn("points 1", diag)
+                    self.assertIn("a point of the page", diag)
+                    self.assertNotIn("country-0", diag)
+                    self.assertEqual(self.errors, [])
+                    ctx.close()
+                    browser.close()
 
     def test_mouse_and_touch(self) -> None:
         with sync_playwright() as p:

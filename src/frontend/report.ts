@@ -413,6 +413,19 @@ export function parentOutlineRanges(levels: BasinLevel[], ranges: Record<string,
   return out;
 }
 
+/** 2026-12-23: the zooms at which a level's tiles are needed at all: its own range, and the one its nested outlines are
+ * drawn in. The map is made with these, so it does not ask for basin levels that are dropped a moment later. */
+export function neededZoomRanges(levels: BasinLevel[], mode: string): Record<string, number[]> {
+  const own = levelZoomRanges(levels, mode);
+  const nested = mode === "auto" ? parentOutlineRanges(levels, own) : {};
+  const out: Record<string, number[]> = {};
+  for (const key of Object.keys(own)) {
+    const ranges = [own[key], nested[key]].filter((r) => r && r[1] > r[0]);
+    out[key] = ranges.length ? [Math.min(...ranges.map((r) => r[0])), Math.max(...ranges.map((r) => r[1]))] : [0, 0];
+  }
+  return out;
+}
+
 /** The overlap of two [from, to) zoom ranges; to <= from when they do not overlap. */
 export function intersectZoom(a: number[], b: number[]): number[] {
   return [Math.max(a[0], b[0]), Math.min(a[1], b[1], 24)];

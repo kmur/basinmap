@@ -299,6 +299,12 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
         </tbody>
       </table>
       <p><code>basinmap:drawn</code> is sent when all of these hold: the place, species and filters of the address are applied; the map is not moving; and the tiles of the basins and records in view have come. It does not wait for background imagery, photos or the key's details. It comes after 9 seconds at the latest once the view is set, and after 20 seconds whatever happens. A browser pauses a frame that is out of sight, so a map far down a page is drawn when the reader reaches it. Clicks work from <code>basinmap:ready</code> on.</p>
+      <h3 id="diag">When clicks or sizes look wrong</h3>
+      <p>Add <code>diag=1</code> to the frame's address while you test. The map then shows a small panel with the frame's own size and scale, which your page cannot read: the map's size and picture size, the view and basin level, the tiles asked for and dropped, the types of message received from your page, and the last click or tap with what it hit. Nothing is sent or stored, and your points are only counted. Two checks settle most problems:</p>
+      <ul>
+        <li>The panel's <strong>frame</strong> size must match <code>clientWidth</code> and <code>clientHeight</code> of your <code>iframe</code> element. If it is twice as large, the browser is drawing the frame at the wrong scale. This has been reported only from a browser driven by a test tool on a high-density screen; positions worked out there miss their target.</li>
+        <li>Click the map's <strong>+</strong> button. If the panel shows no click, the click did not reach the frame: something on your page lies over it, or the test tool lost it.</li>
+      </ul>
       <p>A frame opens as its address says: a visitor's own choice of basin detail or transparency lasts for that visit and is not carried to the next frame.</p>
       <p>The order of <code>drawn</code> and <code>overlayReady</code> is not fixed. If no <code>overlayReady</code> comes, send the points again after 2 seconds, at most three times. Take the cover away after 10 seconds whatever happens. Each origin must match your page's address exactly (<code>https://example.org</code>, with no path), and your page should check that <code>event.source</code> is the frame and <code>event.origin</code> is this site. A page with neither parameter gets the messages for any parent page only; a map opened on its own sends none.</p>
       <h3>Messages back</h3>
