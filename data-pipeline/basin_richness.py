@@ -49,6 +49,13 @@ def middle(fine: dict, codes) -> dict:
     return {c: median_low(p) for c, p in sorted(parts.items()) if any(code.startswith(c) for code in fine)}
 
 
+def without_far(at: dict) -> dict:
+    """A species' basins without the odd one out: one or two records in another part of the river system (level 3) from
+    the basin that holds most of its records. A southeastern darter once mapped to the Delaware is no fish of the Delaware."""
+    home, most = max(at.items(), key=lambda x: x[1], default=("", 0))
+    return {c: n for c, n in at.items() if n > 2 or most < 10 or c[:3] == home[:3]}
+
+
 def study(records: dict, codes=(), threatened=frozenset()) -> dict:
     """{species: {level 6 code: records}} -> how well studied each basin is, its number of narrow-ranged species, and
     how many of those the Red List calls threatened."""
@@ -60,8 +67,9 @@ def study(records: dict, codes=(), threatened=frozenset()) -> dict:
         for key, at in records.items():
             for code, n in at.items():
                 by[code[:width]][key] += n
-            if len(at) <= NARROW:
-                for code in {c[:width] for c in at}:
+            near = without_far(at)
+            if len(near) <= NARROW:
+                for code in {c[:width] for c in near}:
                     rare[code] += 1
                     worse[code] += key in threatened
         out["studied"][name] = {c: studied(list(s.values())) for c, s in sorted(by.items())}

@@ -158,7 +158,7 @@ import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "./viewspecies.j
 import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams, gbifSearchPage, recordRow, recordsParams, searchUrl, taxonParams } from "./gbifrecords.js";
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
-import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
+import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
@@ -3511,7 +3511,7 @@ function applyTraceLayers(attempt = 0): void {
   // 2026-12-24: the dams on the way (risk.ts), over everything else
   if (t.kind === "risk" && t.dams && t.dams.dams.length) {
     map.addSource("trace-dams", { type: "geojson", data: { type: "FeatureCollection", features: t.dams.dams.map((d: any) => ({
-      type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] }, properties: {} })) } });
+      type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] }, properties: { i: t.dams.dams.indexOf(d) } })) } });
     map.addLayer({ id: "trace-dams", type: "circle", source: "trace-dams", paint: { "circle-color": DAM_COLOR, "circle-stroke-color": "#ffffff",
       "circle-stroke-width": 2, "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 4, 8, 8] } });
   }
@@ -10308,7 +10308,13 @@ function initMapLibreIfAvailable(): boolean {
 
     // Registered first so a coordinate-picking click is consumed before layer handlers run.
     map.on("click", (e: any) => {
-      if ((figureMapClick(e) || handleMapClickForContrib(e)) && e.originalEvent) e.originalEvent.bmConsumed = true;
+      if ((figureMapClick(e) || handleMapClickForContrib(e)) && e.originalEvent) { e.originalEvent.bmConsumed = true; return; }
+      // 2026-12-24: a dam of the downstream screening says what it is; the record or basin under it stays shut
+      const dam = map.getLayer("trace-dams") && !onHostPoint(map, e) ? map.queryRenderedFeatures(e.point, { layers: ["trace-dams"] })[0] : null;
+      const d = dam && state.trace?.dams?.dams[Number(dam.properties.i)];
+      if (!d || !e.originalEvent) return;
+      e.originalEvent.bmConsumed = true;
+      new maplibre.Popup({ maxWidth: "260px" }).setLngLat([d.lon, d.lat]).setHTML(damPopupHtml(d, riskBasinName(d.basin), escapeHtml)).addTo(map);
     });
     // 2026-12-21: a click on a host's or a points file's marker belongs to that marker (the host gets
     // basinmap:overlayClick): no basin, record or dot opens under it, whichever listener runs first.
