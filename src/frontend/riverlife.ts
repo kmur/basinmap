@@ -111,6 +111,17 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate, or a fossil." },
 ];
 
+/** The disclaimer on what is native and what is not (the owner asked for it, 2026-12-24). The short form stands by the
+ *  labels and in the downloaded table; the long one opens beneath it on the river page. */
+export const NATIVE_SHORT = "“Wild” and “introduced” are our best estimates from published records and lists. They are not an official or expert-reviewed statement of what is native.";
+export const NATIVE_LONG: [string, string][] = [
+  ["How we decide.", "A computer sorts each species by simple rules. It looks at what the publishers of the records say, at the national lists of introduced species (GRIIS), at where else the species is recorded, and at our own list for some rivers."],
+  ["What has not been checked.", "Much of our own list was written from general knowledge. Many entries have not been checked against a source, and no ichthyologist has reviewed the list yet."],
+  ["“Wild” does not prove native.", "It also covers species that nobody has labelled. A fish can be native in one part of a river and introduced in another, and native fish are stocked too. Experts disagree about some species."],
+  ["The totals depend on it.", "The numbers of wild, introduced and threatened species on this page change when a label is corrected."],
+  ["Please do not rely on it alone", "to stock, move or remove fish, to follow fishing rules, or for a permit, legal or conservation decision. Ask the fisheries or wildlife agency for the river, or use a published regional work."],
+];
+
 /** Where well-known travellers are native, by the first digit of a HydroBASINS ID (1 Africa, 2 Europe and the Middle
  *  East, 3 Siberia, 4 Asia, 5 Australasia and the islands, 6 South America, 7 North America, 8 its Arctic, 9 Greenland).
  *  Only species whose native continents are not in dispute. */

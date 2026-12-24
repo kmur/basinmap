@@ -110,3 +110,10 @@
 }
 
 @media print { .tm-bar, .tm-dec i, .life-badge, .iucn-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* 2026-12-24: the disclaimer on native and introduced, by the labels it is about */
+.rv-native { margin: 0.6rem 0; font-size: 0.88rem; color: var(--text-muted); }
+.rv-native summary { cursor: pointer; }
+.rv-native-more { text-decoration: underline; white-space: nowrap; }
+.rv-native[open] .rv-native-more { display: none; }
+.rv-native p { margin: 0.45rem 0 0; max-width: 70ch; }

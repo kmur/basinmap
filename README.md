@@ -24,7 +24,7 @@ Challenge**.
   river and its page shows every fish, crayfish and mussel recorded there on all the maps together: what is wild, what
   people introduced, what is doubtful, and **this river through time**, from the first museum jar to this year, with
   renamed species joined. Notes for beginners, anglers, aquarists, conservationists and scientists; a table to download;
-  and rivers to follow (kept in your browser). Clicking a basin on the map starts with the same list.
+  and rivers to follow (kept in your browser). Native and introduced are estimates, with a disclaimer beside them. Clicking a basin on the map starts with the same list.
 - **December 2026: every river basin has a name.** All 16,397 river basins and the 292 larger ones are named after their
   river, or described by the nearest town where no river name could be confirmed, and the search box finds them
   ("Danube", "Rio Negro", "Potomac"). See [Basin names](#basin-names).

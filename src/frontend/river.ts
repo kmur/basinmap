@@ -8,7 +8,7 @@ import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBad
 import { riverNote } from "./rivernotes.ts";
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
 import { askHtml, bindAsk } from "./riverask.ts";
-import { GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -279,6 +279,7 @@ function timeHtml(life: RiverLife): string {
     <p class="rv-sub">Each bar runs from a species' first record here to its latest. Move the year to go back. Click a species for its story.</p>
     <div class="rv-panel">
       <div class="life-chips" id="tm-standings" role="group" aria-label="Wild, introduced or doubtful"></div>
+      <details class="rv-native" id="native"><summary>${esc(NATIVE_SHORT)} <span class="rv-native-more">Read more</span></summary>${NATIVE_LONG.map(([h, t]) => `<p><strong>${esc(h)}</strong> ${esc(t)}</p>`).join("")}</details>
       <div class="life-chips" id="tm-groups" role="group" aria-label="Groups"></div>
       <p class="tm-about" id="tm-about"></p>
       <div class="tm-tools">
@@ -443,7 +444,7 @@ function downloadCsv(): void {
   const head = ["scientific_name", "everyday_name", "group", "family", "catalogue_of_life_key", "standing", "why", "iucn_red_list", "records", "first_year", "last_year", "joined_names", "map"];
   const rows = river.life.species.map((s) => [s.name, s.common, groupName(s.group), s.family, s.key, STANDINGS.find((x) => x.id === s.standing)!.name, s.why, s.iucn, s.count, s.first || "", s.last || "", s.joined.map((j) => j.name).join("; "), s.map]);
   const about = [["#", `Species recorded in ${river.name} (HydroBASINS ${river.id}${river.basins.length > 1 ? ` and ${river.basins.length - 1} basins upstream` : ""}), read ${today()} at ${window.location.origin}${pageOf(river.id, river.parent, river.whole)}`],
-    ["#", `Records from GBIF occurrence downloads: ${doisOf().map((d) => `https://doi.org/${d}`).join(" ")}`], ["#", "Names: Catalogue of Life. Threat status: IUCN Red List. Introduced lists: GRIIS."]];
+    ["#", `Records from GBIF occurrence downloads: ${doisOf().map((d) => `https://doi.org/${d}`).join(" ")}`], ["#", "Names: Catalogue of Life. Threat status: IUCN Red List. Introduced lists: GRIIS."], ["#", `Disclaimer: ${NATIVE_SHORT} Do not rely on them alone for stocking, removal, permits, legal or conservation decisions.`]];
   const blob = new Blob(["\ufeff", [head, ...rows, ...about].map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -658,6 +659,7 @@ async function start(): Promise<void> {
     filter.group = typeof kept.group === "string" ? kept.group : ""; filter.standing = STANDINGS.find((x) => x.id === kept.standing)?.id || "";
   } catch (_err) { /* all groups */ }
   drawRiver(await readRiver(id, parent, q.get("whole") === "1"));
+  if (window.location.hash === "#native") { const d: any = $("native"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }
 }
 
 if (typeof document !== "undefined") {
