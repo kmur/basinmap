@@ -22,6 +22,7 @@ from pathlib import Path
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
     "Tenualosa toli": "Toli shad",
+    "Morone mississippiensis": "Yellow bass",
     "Dormitator maculatus": "Fat sleeper",
     "Hypseleotris compressa": "Empire gudgeon",
     "Eleotris pisonis": "Spinycheek sleeper",

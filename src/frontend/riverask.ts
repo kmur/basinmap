@@ -19,7 +19,7 @@ export const EXAMPLE_RIVERS: { id: string; name: string; why: string; whole?: bo
   { id: "7060610850", name: "Tennessee", why: "One of the richest temperate rivers for fishes and mussels", whole: true },
   { id: "2060053790", name: "Thames", why: "London's river" },
   { id: "2060023010", name: "Rhine", why: "Among the best recorded rivers anywhere", whole: true },
-  { id: "6060280400", name: "Rio Negro", why: "Tetras, cichlids and catfishes of the Amazon's black water" },
+  { id: "6060218070", name: "Rio Negro", why: "Tetras, cichlids and catfishes of the Amazon's black water" },
   { id: "1061251800", name: "Congo", why: "The rapids below Kinshasa" },
   { id: "4061100360", name: "Mekong", why: "Catfishes, carps and loaches" },
   { id: "5060603240", name: "Murray", why: "Native perches and introduced trout" },

@@ -108,7 +108,7 @@ test("sea fishes are listed, not counted", () => {
   const life = mergeLife(lists, { ...lite, species: { ...lite.species, [lists[1].entry.species[0].taxonKey]: ["x", "", "", 1] } }, POTOMAC, -77, 38.9);
   const c = countStandings(life.species);
   assert.ok(c.sea <= 1);
-  if (c.sea) assert.match(lifeSummary(life), /1 fish of the sea, recorded at the coast, is not counted/);
+  if (c.sea) assert.match(lifeSummary(life), /1 fish of the sea or of river mouths is not counted/);
 });
 
 test("publishers who nearly balance settle nothing", () => {
@@ -141,7 +141,7 @@ import { newsFor, newsText, parseFollowed, snapshot } from "../src/frontend/foll
 import { saidOf } from "../src/frontend/nativity.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
 import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
-import { RIVER_NOTES, riverNote } from "../src/frontend/rivernotes.ts";
+import { RIVER_NOTES, riverNote, storiesHere } from "../src/frontend/rivernotes.ts";
 import { GROUP_ABOUT } from "../src/frontend/riverlife.ts";
 
 const esc = (s: any) => String(s).replace(/</g, "&lt;");
@@ -319,4 +319,14 @@ test("a doubtful species is found by its name, and otherwise only under Doubtful
   assert.equal(filterLife([s], { group: "", standing: "", query: "" }).length, 0);
   assert.equal(filterLife([s], { group: "", standing: "", query: "platyrhincus" }).length, 1);
   assert.equal(filterLife([s], { group: "", standing: "wild", query: "platyrhincus" }).length, 0);
+});
+
+test("river stories: titled, sourced, short, the nearest first", () => {
+  for (const n of RIVER_NOTES) {
+    assert.ok(n.head && n.source && /^https:\/\//.test(n.url), n.name);
+    assert.ok(n.text.length <= 560 || n.name === "Alosa sapidissima", `${n.name}: ${n.text.length}`);
+  }
+  assert.deepEqual(storiesHere("622875").map((n) => n.name), ["Paracheirodon axelrodi", "Brachyplatystoma rousseauxii"]);
+  assert.deepEqual(storiesHere("742624").map((n) => n.name), ["Percina tanasi", "Hypophthalmichthys molitrix"]);
+  assert.deepEqual(storiesHere(""), []);
 });
