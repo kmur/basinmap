@@ -1,0 +1,27 @@
+{
+  "id": "lungfishes",
+  "title": "Lungfishes (Protopterus, Lepidosiren, Neoceratodus)",
+  "theme": "Fishes",
+  "description": "The six living lungfishes, closer kin to land animals than to other fishes: four in Africa, one in South America and one in Queensland, Australia. They breathe air with lungs; the African ones can sleep through a dry season in the mud. The Australian lungfish, native to a few rivers of south-east Queensland, has been moved to others nearby.",
+  "taxa": [
+    {
+      "key": "KVPZP",
+      "name": "Protopterus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVHMQ",
+      "name": "Lepidosiren",
+      "rank": "genus"
+    },
+    {
+      "key": "KVLJS",
+      "name": "Neoceratodus",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater genera; few at-sea records expected. Limit chosen before the first build (2026-12-24)."
+}

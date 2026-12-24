@@ -1,0 +1,17 @@
+{
+  "id": "retropinnidae",
+  "title": "Southern smelts and graylings (Retropinnidae)",
+  "theme": "Fishes",
+  "description": "Slender silver fishes of Australia and New Zealand that smell of cucumber: the Australian smelt, common in the rivers of the south-east, the New Zealand smelts, and the Australian grayling, a threatened fish whose young grow up at sea.",
+  "taxa": [
+    {
+      "key": "KVQHW",
+      "name": "Retropinnidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Rivers and coasts; some go to sea when young. Limit chosen before the first build (2026-12-24)."
+}

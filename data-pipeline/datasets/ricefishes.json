@@ -1,0 +1,42 @@
+{
+  "id": "ricefishes",
+  "title": "Ricefishes, river halfbeaks and river needlefishes (Beloniformes)",
+  "theme": "Fishes",
+  "description": "Small fishes of the water's surface: the ricefishes of Asia, with the medaka of Japan and the many kinds found only in the lakes of Sulawesi; the halfbeaks of Southeast Asian streams, whose lower jaw is a long beak; and the needlefishes that live in the rivers of South Asia and South America. Needlefishes and halfbeaks of the sea are left out.",
+  "taxa": [
+    {
+      "key": "KTWPF",
+      "name": "Adrianichthyidae",
+      "rank": "family"
+    },
+    {
+      "key": "TS8R2",
+      "name": "Zenarchopteridae",
+      "rank": "family"
+    },
+    {
+      "key": "KVWPG",
+      "name": "Xenentodon",
+      "rank": "genus"
+    },
+    {
+      "key": "KTZ9T",
+      "name": "Potamorrhaphis",
+      "rank": "genus"
+    },
+    {
+      "key": "KVQV5",
+      "name": "Pseudotylosurus",
+      "rank": "genus"
+    },
+    {
+      "key": "KTZ9Z",
+      "name": "Belonion",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater groups, some halfbeaks in estuaries and mangroves. Limit chosen before the first build (2026-12-24)."
+}

@@ -1,0 +1,27 @@
+{
+  "id": "glassfishes",
+  "title": "Glassfishes, archerfishes and tigerperches (Ambassidae, Toxotidae, Datnioididae)",
+  "theme": "Fishes",
+  "description": "Fishes of Asian and Australian rivers and mangroves: the glassfishes, some so clear that their bones show; the archerfishes, which shoot insects down with a jet of water; and the striped tigerperches of large rivers in Southeast Asia. Many live in both fresh and salt water; those of the coast are shown too.",
+  "taxa": [
+    {
+      "key": "KTWTT",
+      "name": "Ambassidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVV45",
+      "name": "Toxotidae",
+      "rank": "family"
+    },
+    {
+      "key": "KV69T",
+      "name": "Datnioididae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Fresh water, mangroves and coasts. Limit chosen before the first build (2026-12-24)."
+}

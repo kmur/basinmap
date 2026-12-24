@@ -84,6 +84,8 @@ const GROUP_OF_MAP: Record<string, string> = {
   gasterosteidae: "stickleback", nemacheilidae: "loach", catostomidae: "sucker", centrarchidae: "bass", synbranchiformes: "eel",
   moronidae: "bass", percichthyidae: "perch", tincidae: "carp", percopsiformes: "otherfish", shads: "shad", sculpins: "sculpin", gobies: "goby",
   potamotrygonidae: "ray", "freshwater-drum": "otherfish",
+  "hillstream-loaches": "loach", lungfishes: "ancient", pufferfishes: "otherfish", ricefishes: "otherfish", glassfishes: "otherfish",
+  "blue-eyes": "rainbow", "pygmy-sunfishes": "bass", retropinnidae: "salmon",
 };
 
 /** Families, for the watch list, whose species belong to many groups. */
