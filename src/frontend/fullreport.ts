@@ -99,6 +99,7 @@ function tableHtml(t: ReportTable): string {
 export interface ReportComparison {
   reference: string; // pinned basin name
   rows: { label: string; a: string; b: string; diff: string }[];
+  note?: string; // 2026-12-24: how alike the two lists of species are, in words
 }
 
 function comparisonHtml(c: ReportComparison, title: string): string {
@@ -106,6 +107,7 @@ function comparisonHtml(c: ReportComparison, title: string): string {
     <table><thead><tr><th></th><th>${esc(c.reference)} (reference)</th><th>${esc(title)}</th><th>Difference</th></tr></thead><tbody>${c.rows
       .map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.a)}</td><td>${esc(r.b)}</td><td>${esc(r.diff)}</td></tr>`)
       .join("")}</tbody></table>
+    ${c.note ? `<p>${esc(c.note)}</p>` : ""}
     <p class="meta">Difference = this basin minus the reference. Percentages differ in percentage points (pp); rock types are not subtracted; a missing value gives no difference.</p></section>`;
 }
 

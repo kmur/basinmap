@@ -97,6 +97,7 @@ import {
 } from "./relief.js";
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
+import { type Fauna, type FaunaScope, faunaHtml, faunaRows, similarityNote } from "./similarity.js"; // 2026-12-24
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, setApart } from "./placedoubt.js";
@@ -189,7 +190,7 @@ import { freeLabelSide, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dot
 import { basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { LIFE_SKIP, NATIVE_SHORT, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
-import { basinFile, levelOfBasin, mapsWith } from "./riverdata.js";
+import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { askHtml, bindAsk, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
@@ -2878,22 +2879,32 @@ const lifeView: { id: string; life: RiverLife | null; filter: LifeFilter; all: b
 
 const LIFE_FEW = 10;
 
+interface LifeRead { life: RiverLife; unread: number; downloads: string[] }
+
+/** A basin's species joined over every map, how many maps could not be read, and the GBIF downloads of those with records. */
+async function readLife(props: any, level: string, shard: any): Promise<LifeRead> {
+  const own = { id: state.dataset ? state.dataset.id : "default", title: state.dataset ? state.dataset.title : "", entry: shard };
+  const [others, lite] = await Promise.all([otherShardsFor(props, level), loadSpeciesLite()]);
+  const lists = [own, ...others.filter((o) => o.entry).map((o) => ({ id: String(o.d.id), title: String(o.d.title), entry: o.entry }))];
+  const b = Array.isArray(shard.bbox) ? shard.bbox.map(Number) : [];
+  const doi = downloadsOf(await basinMaps, state.datasets);
+  if (state.manifest?.provenance?.gbif_doi) doi.set(own.id, state.manifest.provenance.gbif_doi);
+  return { life: mergeLife(lists, lite, String(props.hybas_id), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2), unread: others.filter((o) => o.status === "unread").length,
+    downloads: lists.map((l) => doi.get(l.id) || "").filter(Boolean) };
+}
+
 /** The basin's species from every map, sorted and counted together, at the top of its card. */
 async function fillLife(props: any, level: string, shard: any, ticket: number): Promise<void> {
   const box = getEl("life-card");
   if (!box) return;
   const id = String(props.hybas_id);
   box.innerHTML = `<h3>What lives here</h3><p class="muted-note busy-line">Reading ${state.datasets.length > 1 ? `all ${state.datasets.length} maps` : "the records"} for this basin…</p>`;
-  const [others, lite] = await Promise.all([otherShardsFor(props, level), loadSpeciesLite()]);
+  const { life, unread } = await readLife(props, level, shard);
   if (ticket !== cardTicket || getEl("life-card") !== box) return;
-  const lists = [{ id: state.dataset ? state.dataset.id : "default", title: state.dataset ? state.dataset.title : "", entry: shard },
-    ...others.filter((o) => o.entry).map((o) => ({ id: String(o.d.id), title: String(o.d.title), entry: o.entry }))];
-  const b = Array.isArray(shard.bbox) ? shard.bbox.map(Number) : [];
-  const life = mergeLife(lists, lite, id, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
   if (livebearersHidden()) { const gone = new Set(livebearerSet().keys); life.species = life.species.filter((s) => !gone.has(s.key)); }
   if (lifeView.id !== id) lifeView.filter = { group: "", standing: "", query: "" };
   const parent = (String(props.shard_path || "").match(/basins_l08\/(\d{10})\.json$/) || [])[1] || "";
-  Object.assign(lifeView, { id, life, all: false, unread: others.filter((o) => o.status === "unread").length,
+  Object.assign(lifeView, { id, life, all: false, unread,
     page: !isStandIn(props) && basinFile("v", id, parent) ? `/river.html?basin=${id}${parent ? `&in=${parent}` : ""}` : "" });
   renderLife();
 }
@@ -3096,6 +3107,7 @@ function togglePin(forceOff?: boolean): void {
     pinnedShard = ""; // 2026-12-21: nothing of the old pin left for the address (staging: pin= stayed after the chip's ×)
   } else if (snap) {
     state.pinned = snap;
+    pinnedBasin = { props: state.report.props, shard: state.report.shard };
     pinnedShard = (reportParams() || {}).shard || "";
   }
   setPinnedHighlight();
@@ -3411,14 +3423,53 @@ function setPinnedHighlight(): void {
   });
 }
 
+// 2026-12-24: the two basins of a comparison over every map (similarity.ts); until both are read, the open map's counts
+let pinnedBasin: { props: any; shard: any } | null = null;
+let faunaScope: FaunaScope = "wild";
+const faunas: { key: string; lives: LifeRead[] | null; reading: Promise<void> | null } = { key: "", lives: null, reading: null };
+
+/** Reads both basins once; drawn again when they are in. Resolves at once when there is nothing to compare or to read. */
+function readFaunas(): Promise<void> {
+  const r = state.report;
+  const p = state.pinned;
+  const from = pinnedBasin;
+  if (!r || r.kind !== "basin" || !p || !from || String(from.props.hybas_id) !== p.id || p.id === String(r.props.hybas_id)) return Promise.resolve();
+  const key = `${state.dataset ? state.dataset.id : ""}|${p.level}:${p.id}|${r.level}:${r.props.hybas_id}`;
+  if (faunas.key === key && faunas.reading) return faunas.reading;
+  Object.assign(faunas, { key, lives: null });
+  faunas.reading = Promise.all([readLife(from.props, p.level, from.shard), readLife(r.props, r.level, r.shard)])
+    .then((lives) => {
+      if (faunas.key !== key) return;
+      faunas.lives = lives;
+      if (state.report && state.report.kind === "basin") redrawReport();
+    })
+    .catch(() => undefined); // the open map's counts stay
+  return faunas.reading;
+}
+
+/** The pinned basin and this one, when both have been read. */
+function comparedFaunas(): [Fauna, Fauna] | null {
+  const snap = currentSnapshot();
+  const p = state.pinned;
+  const key = snap && p ? `${state.dataset ? state.dataset.id : ""}|${p.level}:${p.id}|${snap.level}:${snap.id}` : "";
+  if (!snap || !p || faunas.key !== key || !faunas.lives) return null;
+  const gone = livebearersHidden() ? new Set(livebearerSet().keys) : null;
+  const of = (name: string, { life, unread, downloads }: LifeRead): Fauna =>
+    ({ name, unread, downloads, records: life.records, species: gone ? life.species.filter((s) => !gone.has(s.key)) : life.species });
+  return [of(p.name, faunas.lives[0]), of(snap.name, faunas.lives[1])];
+}
+
 function comparisonSectionHtml(): string {
   const snap = currentSnapshot();
   const p = state.pinned;
   if (!snap || !p || p.id === snap.id) return "";
-  const rows = compareRows(p, snap, state.monthIndex);
+  void readFaunas();
+  const two = comparedFaunas();
+  const rows = compareRows(p, snap, state.monthIndex, two && faunaRows(...two));
   const monthOpts = MONTH_NAMES.map((m, i) => `<option value="${i}"${i === state.monthIndex ? " selected" : ""}>${m}</option>`).join("");
   return `<section class="report-section compare-section">
     <h3>Compared with ${escapeHtml(p.name)}</h3>
+    ${two ? faunaHtml(...two, faunaScope, escapeHtml) : `<p class="muted-note busy-line">Reading both basins on every map…</p>`}
     <div class="checklist-controls"><label for="report-compare-month" class="muted-note">Month</label>
       <select id="report-compare-month" aria-label="Month to compare">${monthOpts}</select>
       <button id="report-copy-compare" class="btn btn-small btn-ghost" type="button">Copy comparison</button></div>
@@ -3873,8 +3924,14 @@ function renderReportBody(): void {
   });
   getEl("report-copy-compare")?.addEventListener("click", () => {
     const snap = currentSnapshot();
-    if (snap && state.pinned) copyText(compareText(state.pinned, snap, compareRows(state.pinned, snap, state.monthIndex), manifest), "Comparison copied (tab-separated: pastes into a spreadsheet).");
+    const two = comparedFaunas();
+    if (snap && state.pinned) copyText(compareText(state.pinned, snap, compareRows(state.pinned, snap, state.monthIndex, two && faunaRows(...two)), manifest, two ? similarityNote(...two) : ""), "Comparison copied (tab-separated: pastes into a spreadsheet).");
   });
+  document.querySelectorAll<HTMLElement>("#report-drawer [data-fauna]").forEach((b) => b.addEventListener("click", () => {
+    faunaScope = b.dataset.fauna as FaunaScope;
+    renderReport();
+    document.querySelector<HTMLElement>(`#report-drawer [data-fauna="${faunaScope}"]`)?.focus();
+  }));
   getEl("report-compare-month")?.addEventListener("change", (e: any) => {
     state.monthIndex = Number(e.target.value);
     if (selectedMonthly()) applyBasinPaint();
@@ -8466,8 +8523,17 @@ async function applyViewLate(v: ViewState): Promise<void> {
       const shard: any = shardEntry(doc, v.pin.id);
       if (shard && shard.basin) {
         state.pinned = basinSnapshot(state.manifest, shard.basin, shard, v.pin.level);
+        pinnedBasin = { props: shard.basin, shard };
         pinnedShard = v.pin.shard;
         setPinnedHighlight();
+        // 2026-12-24: the file has only its code: its name, once the names are in
+        void Promise.all([loadWorldNames(), northAmerican(v.pin.id) ? loadHucNames(v.pin.level) : null]).then(() => {
+          const name = (withBasinName(basinNames, shard.basin) as any).basin_name;
+          if (!name || !state.pinned || state.pinned.id !== String(shard.basin.hybas_id) || state.pinned.name === name) return;
+          state.pinned = { ...state.pinned, name };
+          renderFilterChips();
+          if (state.report && state.report.kind === "basin") redrawReport();
+        });
       }
     } catch (_err) {
       // The pinned basin could not be loaded: open the view without it.
@@ -8860,7 +8926,9 @@ function buildFullReport(mapImage: string): FullReport | null {
     comparison: (() => {
       const snap = currentSnapshot();
       const p = state.pinned;
-      return snap && p && p.id !== snap.id ? { reference: p.name, rows: compareRows(p, snap, state.monthIndex) } : null;
+      const two = comparedFaunas();
+      return snap && p && p.id !== snap.id
+        ? { reference: p.name, rows: compareRows(p, snap, state.monthIndex, two && faunaRows(...two)), note: two ? similarityNote(...two) : "" } : null;
     })(),
     tables: connectedTable(r.connected),
     sources: reportSources(manifest).concat(huc.length ? [`Watersheds: ${HUC_SOURCE} Shown as a cross-reference only.`] : []),
@@ -8932,6 +9000,7 @@ async function openFullReport(): Promise<void> {
     reportProgress(12, "Checking the basins up- and downstream…");
     try { (r as any).connected = await computeConnected(String(r.props.hybas_id), r.level, String(r.shard?.hydrobasins?.main_bas || "")); } catch (_err) { (r as any).connected = null; }
   }
+  if (r.kind === "basin" && state.pinned) await readFaunas();
   if (reportCancelled) return;
   const title = r.kind === "country" ? placeName(r.country.code, r.country.kind === "state")
     : r.kind === "countries" ? countriesReportTitle(r.codes, 3)
