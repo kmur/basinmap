@@ -2,7 +2,7 @@
 """How many kinds of fish are recorded in every basin, over all maps: src/frontend/data/basin-richness.json. The map can
 colour basins by it ("Fish species, all maps"), and the bare address opens on it.
 
-    python3 data-pipeline/basin_richness.py --data https://staging-data.basinmap.org --out src/frontend/data/basin-richness.json
+    python3 data-pipeline/basin_richness.py --data <the site's public data address> --out src/frontend/data/basin-richness.json
 
 Reads two files of each map (species_index.json, species_basins.json). Run it after species_lite.py whenever maps or
 releases change. A species on two maps counts once. Left out: crayfishes, mussels and frogs, fishes that live only in the
