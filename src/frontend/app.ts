@@ -191,7 +191,8 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
-import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
+import { addTraits } from "./traits.js";
+import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { askHtml, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
@@ -1440,6 +1441,7 @@ function initGlobalSearch(): void {
       else revealPanel("left");
       const field: any = getEl("huc-search");
       if (field) field.value = String(a.hit.name || a.hit.code);
+      openFolds(field);
       void selectHuc(a.hit as HucHit).then(() => { // 2026-12-23: the list is in the left panel, away from the search box: point at it
         const pick: any = getEl("huc-search-results")?.querySelector(".huc-pick");
         if (!pick) return;
@@ -1454,6 +1456,7 @@ function initGlobalSearch(): void {
       if (field) {
         field.value = String(a.q);
         field.dispatchEvent(new Event("input"));
+        openFolds(field);
         getEl("loc-search-row")?.scrollIntoView({ block: "center", behavior: "smooth" });
       }
     }
@@ -2982,7 +2985,16 @@ async function fillLife(props: any, level: string, shard: any, ticket: number): 
   Object.assign(lifeView, { id, life, all: false, unread,
     page: !isStandIn(props) && basinFile("v", id, parent) ? `/river.html?basin=${id}${parent ? `&in=${parent}` : ""}` : "" });
   renderLife();
+  if (embedMode) return; // FishBase is for non-commercial use, and an embed may stand on any page
+  fishTraits ??= fetchJsonWithTimeout("/fish-traits.json", 20000).catch(() => { fishTraits = null; return null; });
+  const traits = await fishTraits;
+  if (!traits || lifeView.life !== life || getEl("life-card") !== box) return;
+  addTraits(life.species, traits);
+  renderLife();
 }
+
+let fishTraits: Promise<any> | null = null; // 2026-12-24: fish-traits.json (traits.ts), read when a basin is first opened
+let lifeTraitsOpen = false;
 
 function renderLife(): void {
   const box = getEl("life-card");
@@ -2998,12 +3010,17 @@ function renderLife(): void {
     ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
     ${life.species.length ? `<div class="life-chips" role="group" aria-label="Wild, introduced or doubtful">${standingChipsHtml(life, f, escapeHtml)}</div>
     <div class="life-chips" role="group" aria-label="Groups">${groupChipsHtml(life, f, escapeHtml)}</div>
+    ${traitChoicesHtml(life, f, lifeTraitsOpen, escapeHtml)}
     ${left.length ? `<ul class="life-list">${shown.map((s) => speciesRowHtml(s, link, escapeHtml)).join("")}</ul>` : `<p class="muted-note">${escapeHtml(noneLeft(f))}</p>`}
     ${left.length > shown.length ? `<button type="button" class="link-btn" id="life-more">Show all ${left.length.toLocaleString("en-US")}</button>` : ""}
     <p class="muted-note">${escapeHtml(NATIVE_SHORT)}${lifeView.page ? ` <a href="${escapeHtml(lifeView.page)}#native">Read more</a>` : ""}</p>
     <p class="muted-note">Number: GBIF records here, with their first and last year. ${livebearersHidden() ? "Livebearers are hidden. " : ""}${lifeView.unread ? `${lifeView.unread} maps could not be read for this basin.` : ""}</p>` : ""}`;
   box.querySelectorAll("[data-life-group]").forEach((b: any) => b.addEventListener("click", () => { f.group = String(b.dataset.lifeGroup); lifeView.all = false; renderLife(); }));
   box.querySelectorAll("[data-life-standing]").forEach((b: any) => b.addEventListener("click", () => { const v: any = String(b.dataset.lifeStanding); f.standing = f.standing === v ? "" : v; lifeView.all = false; renderLife(); }));
+  const setTraits = (traits: any, back: string) => { f.traits = traits; lifeTraitsOpen = true; lifeView.all = false; renderLife(); box.querySelector(back)?.focus({ preventScroll: true }); };
+  box.querySelector(".life-traits")?.addEventListener("toggle", (e: any) => { lifeTraitsOpen = e.target.open; });
+  box.querySelectorAll("[data-life-trait]").forEach((s: any) => s.addEventListener("change", () => setTraits({ ...f.traits, [s.dataset.lifeTrait]: String(s.value) }, `[data-life-trait="${s.dataset.lifeTrait}"]`)));
+  box.querySelector("[data-life-trait-clear]")?.addEventListener("click", () => setTraits({}, ".life-traits summary"));
   getEl("life-more")?.addEventListener("click", () => { lifeView.all = true; renderLife(); });
 }
 
@@ -3348,7 +3365,7 @@ function applyTraceLayers(attempt = 0): void {
     map.addLayer({ id: `trace-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
       ...zooms, filter: f, paint: { "line-color": color, "line-width": 1.2 } }, before);
   });
-  // 2026-12-24: the larger dams on the way (risk.ts), over everything else
+  // 2026-12-24: the dams on the way (risk.ts), over everything else
   if (t.kind === "risk" && t.dams && t.dams.dams.length) {
     map.addSource("trace-dams", { type: "geojson", data: { type: "FeatureCollection", features: t.dams.dams.map((d: any) => ({
       type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] }, properties: {} })) } });
@@ -5703,12 +5720,13 @@ function traceKey(): { label: string; stops: { color: string; label: string }[];
     caption: `Shaded: basins with no record yet scored by how close their climate is to the basins it was taken from (dark blue), ${cm.min} or more out of 10; other basins with records in purple.` };
   if (t.kind === "risk") return { label: "Downstream at risk", stops: [{ color: RISK_SOURCE, label: "source" }, { color: RISK_COLORS[0], label: "next" },
     { color: RISK_COLORS[4], label: "far" }, { color: RISK_RECORDED, label: "already recorded" },
-    ...(t.dams && t.dams.dams.length ? [{ color: DAM_COLOR, label: "larger dam (dot)" }] : [])],
-    caption: `Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour.${t.dams && t.dams.dams.length ? ` Blue dots: larger dams on the way (${DAMS_CREDIT}).` : ""}` };
+    ...(t.dams && t.dams.dams.length ? [{ color: DAM_COLOR, label: "dam (dot)" }] : [])],
+    caption: `Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour.${t.dams && t.dams.dams.length ? ` Blue dots: dams on the way (${DAMS_CREDIT}).` : ""}` };
   return null;
 }
 
 function renderChoroplethLegend(): void {
+  mapInWords();
   const el = getEl("hud-legend");
   if (!el) return;
   if (!state.usingMapLibre || !state.showBasins || !state.levels.length) {
@@ -9430,7 +9448,7 @@ function bindStage10Controls(): void {
     if (status) status.textContent = "";
     refreshEmbedCode();
   }));
-  getEl("btn-tour")?.addEventListener("click", () => startTour());
+  getEl("btn-tour")?.addEventListener("click", () => { (getEl("tools-dialog") as any)?.close(); closeQuestion(); startTour(); });
   getEl("btn-fit")?.addEventListener("click", () => fitRecords()); // 2026-12-13
   setupPhoneLayout(); // 2026-12-15
   watchDrawers(); // 2026-12-24
@@ -9482,7 +9500,7 @@ function bindStage10Controls(): void {
     else if (checklistOpen()) closeChecklist();
     else if (closeDataStatus()) return; // 2026-12-24
     else if (!getEl("report-drawer")?.classList.contains("hidden")) closeReportDrawer();
-    else if (!getEl("loc-drawer")?.classList.contains("hidden")) { getEl("loc-close")?.click(); getEl("btn-localities")?.focus(); } // 2026-12-24: the list stays as it was
+    else if (!getEl("loc-drawer")?.classList.contains("hidden")) { getEl("loc-close")?.click(); getEl("btn-tools")?.focus(); } // 2026-12-24: the list stays as it was
     // 2026-12-19: in an embed, Escape closes the Details panel like its Close button
     else if (embedMode && document.body.classList.contains("embed-details")) {
       (document.querySelector('.embed-details-head [data-ed="close"]') as HTMLElement | null)?.click();
@@ -10352,23 +10370,6 @@ function initMapLibreIfAvailable(): boolean {
   } catch (_err) {
     return false;
   }
-}
-
-/** 2026-12-14: the Map stories card at the top of the sidebar: one story per question, each with Play. */
-function renderStoriesCard(ids: string[]): void {
-  const card = getEl("stories-card");
-  const list = getEl("stories-list");
-  if (!card || !list) return;
-  if (embedMode) { card.classList.add("hidden"); return; }
-  const dsOf = (view: string) => (/[?&]dataset=([a-z0-9-]+)/.exec(view) || [])[1] || "default";
-  const items = FEATURED_STORIES.map((id) => ({ id, ex: storyById(id) }))
-    .filter((it) => it.ex && (!ids.length || ids.includes(dsOf(it.ex.view))));
-  // titles only, to keep the card short; the one-line summary is the link's tooltip
-  list.innerHTML = items.map(({ id, ex }) => `<li><a class="story-link" href="${escapeHtml(storyPlayUrl(ex!.view, id))}" title="${escapeHtml(storyLede(id))}">
-    <span class="story-play" aria-hidden="true">▶</span><strong>${escapeHtml(ex!.title)}</strong></a></li>`).join("");
-  card.classList.toggle("hidden", !items.length);
-  const count = getEl("stories-count");
-  if (count) count.textContent = `· ${items.length} tour${items.length === 1 ? "" : "s"}`; // short: one line in the sidebar
 }
 
 /** 2026-12-14: in an embed, a map that cannot start (no WebGL, blocked graphics) says so, instead of a blank blue box. */
@@ -12362,11 +12363,11 @@ function renderRiskBox(): void {
 /** A basin of the screen by its river's name, or its number until the names are loaded. */
 const riskBasinName = (id: string): string => nameOfBasin(basinNames, { hybas_id: id })?.name || `Basin ${id}`;
 
-/** 2026-12-24: the larger dams on the way, under the list of basins. */
+/** 2026-12-24: the dams on the way, under the list of basins. */
 function riskDamsHtml(res: any, dams: any): string {
   const line = dams ? damsSummary(res, dams) : "";
   if (!line) return "";
-  const rows = dams.dams.slice(0, 8).map((d: any, i: number) => `<li><button type="button" class="link-button" data-risk-dam="${i}">${escapeHtml(d.name || `Unnamed reservoir, ${riskBasinName(d.basin)}`)}</button>
+  const rows = dams.dams.slice(0, 8).map((d: any, i: number) => `<li><button type="button" class="link-button" data-risk-dam="${i}">${escapeHtml(d.name || `Unnamed dam, ${riskBasinName(d.basin)}`)}</button>
       <span class="muted">${d.steps} step${d.steps === 1 ? "" : "s"} downstream${d.beyond ? `, ${d.beyond} basin${d.beyond === 1 ? "" : "s"} without a record beyond it` : ""}</span></li>`).join("");
   return `<p class="muted-note risk-dams"><strong>Dams on the way.</strong> ${escapeHtml(line)}</p>
     ${rows ? `<ul class="risk-list">${rows}</ul>${dams.dams.length > 8 ? `<p class="muted-note">…and ${dams.dams.length - 8} more on the map.</p>` : ""}` : ""}
@@ -12377,13 +12378,13 @@ function riskResultHtml(): string {
   const res = state.trace.risk;
   if (!res) return "";
   const dams = state.trace.dams;
-  const passed = (id: string) => { const n = dams ? dams.before.get(id) || 0 : 0; return n ? `, beyond ${n} larger dam${n === 1 ? "" : "s"}` : ""; };
+  const passed = (id: string) => { const n = dams ? dams.before.get(id) || 0 : 0; return n ? `, beyond ${n} dam${n === 1 ? "" : "s"}` : ""; };
   const rows = res.atRisk.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-risk-basin="${escapeHtml(r.id)}" title="Basin ${escapeHtml(r.id)}">${escapeHtml(riskBasinName(r.id))}</button>
       <span class="muted">${escapeHtml(r.steps)} step${r.steps === 1 ? "" : "s"} downstream${passed(String(r.id))}</span></li>`).join("");
   return `<p class="muted-note risk-summary">${escapeHtml(state.trace.summary)}</p>
     ${rows ? `<ol class="risk-list">${rows}</ol>${res.atRisk.length > 12 ? `<p class="muted-note">…and ${res.atRisk.length - 12} more in the CSV.</p>` : ""}` : ""}
     <div class="legend-bands risk-legend"><span><i style="background:${RISK_SOURCE}"></i>source</span><span><i style="background:${RISK_COLORS[0]}"></i>next downstream</span>
-      <span><i style="background:${RISK_COLORS[4]}"></i>far downstream</span><span><i style="background:${RISK_RECORDED}"></i>already recorded</span>${dams && dams.dams.length ? `<span><i class="risk-dam-dot" style="background:${DAM_COLOR}"></i>larger dam</span>` : ""}</div>
+      <span><i style="background:${RISK_COLORS[4]}"></i>far downstream</span><span><i style="background:${RISK_RECORDED}"></i>already recorded</span>${dams && dams.dams.length ? `<span><i class="risk-dam-dot" style="background:${DAM_COLOR}"></i>dam</span>` : ""}</div>
     ${riskDamsHtml(res, dams)}
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="risk-zoom">Zoom to it</button>
       <button type="button" class="btn btn-small btn-ghost" id="risk-csv">Download CSV</button>
@@ -13095,12 +13096,21 @@ function goToMap(id: string): void {
   window.location.assign(url.toString());
 }
 
+/** The map's name and description in the left panel; the opening view shows no single map. */
+function mapInWords(): void {
+  const all = onOpeningView() && !embedMode;
+  const btn = getEl("map-picker-btn");
+  if (btn) btn.textContent = all ? "All fishes together" : state.dataset ? state.dataset.title : "Choose a map";
+  const desc = getEl("dataset-description");
+  if (desc) desc.textContent = all ? `Every fish map at once, as colours. Choose one of ${state.datasets.length} maps to see its records as dots.` : state.dataset ? state.dataset.description : "";
+}
+
 function setupMapPicker(): void {
   const btn: any = getEl("map-picker-btn");
   const panel = getEl("map-picker");
   const q: any = getEl("map-picker-q");
   if (!btn || !panel || !q) return;
-  btn.textContent = state.dataset ? state.dataset.title : "Choose a map";
+  mapInWords();
   btn.setAttribute("title", `${state.datasets.length} maps: click to choose, search or overlay`);
   const open = (on: boolean) => {
     panel.classList.toggle("hidden", !on);
@@ -13447,8 +13457,6 @@ function renderDatasetSelector(): void {
   select.innerHTML = groups.filter(([t]) => t).length > 1
     ? groups.map(([t, list]) => (t ? `<optgroup label="${escapeHtml(t)}">${list.map(opt).join("")}</optgroup>` : list.map(opt).join(""))).join("")
     : state.datasets.map(opt).join("");
-  const desc = getEl("dataset-description");
-  if (desc) desc.textContent = state.dataset ? state.dataset.description : "";
   setupMapPicker(); // 2026-12-12: the searchable picker replaces the drop-down (kept hidden for older code paths)
   renderOverlayPicker();
   select.addEventListener("change", () => {
@@ -13536,7 +13544,12 @@ function askRiver(): void {
     ${mine.length ? `<p class="ask-mine"><a href="/river">Your ${mine.length === 1 ? `river, ${escapeHtml(mine[0].name)}` : `${mine.length} rivers`}: see what is new</a></p>` : ""}
     <div class="ask-other"><button type="button" class="btn" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
   const header = document.querySelector(".top-bar");
-  if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`);
+  const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };
+  below();
+  if (header && typeof ResizeObserver === "function") { // the sign-in buttons arrive later and can make it taller
+    const watch = new ResizeObserver(() => { if (box.isConnected) below(); else watch.disconnect(); });
+    watch.observe(header);
+  }
   document.body.appendChild(box);
   document.documentElement.classList.remove("asking"); // the map shows through
   const usNames = async () => { // the list of maps says whether there are US watershed names: it is on its way
@@ -13717,8 +13730,7 @@ function offerTour(openedSearch: string): void {
   const [lead, text] = onOpeningView() ? WELCOME_FISHES : [welcomeLead(state.dataset ? state.dataset.id : "default", state.dataset ? state.dataset.title : ""), WELCOME_TEXT];
   box.innerHTML = `<p class="welcome-text"><strong>${escapeHtml(lead)}</strong> ${escapeHtml(text)}</p>
     <div class="welcome-btns">
-      <button id="welcome-find" class="btn btn-small btn-primary" type="button">Find a species</button>
-      ${navigator.geolocation && state.usingMapLibre ? `<button id="welcome-area" class="btn btn-small" type="button" title="Your browser asks first; basinmap.org does not store your location">Explore your area</button>` : ""}
+      ${onOpeningView() ? `<button id="welcome-river" class="btn btn-small btn-primary" type="button">Find a river</button>` : `<button id="welcome-find" class="btn btn-small btn-primary" type="button">Find a species</button>`}
       ${state.datasets.length > 1 ? `<button id="welcome-maps" class="btn btn-small" type="button">${escapeHtml(mapsButtonText(state.datasets.length))}</button>` : ""}
       <button id="tour-offer-start" class="btn btn-small" type="button">Take the tour</button>
     </div>
@@ -13731,11 +13743,11 @@ function offerTour(openedSearch: string): void {
   });
   getEl("tour-offer-no")?.addEventListener("click", closeWelcome);
   // After this click has finished: both the search results and the map picker close on a click outside them.
+  getEl("welcome-river")?.addEventListener("click", () => { closeWelcome(); askRiver(); });
   getEl("welcome-find")?.addEventListener("click", () => {
     closeWelcome();
     focusSearch();
   });
-  getEl("welcome-area")?.addEventListener("click", () => exploreArea());
   getEl("welcome-maps")?.addEventListener("click", () => {
     closeWelcome();
     setTimeout(() => {
@@ -13844,13 +13856,12 @@ function endTour(seen: boolean): void {
   tour.onMove = null;
   if (seen) {
     markTourSeen();
-    getEl("btn-tour")?.focus();
+    (getEl("btn-tools")?.getClientRects().length ? getEl("btn-tools") : getEl("btn-tools-phone"))?.focus();
   }
 }
 
 /** Stage 19 part 2: featured views, one click each (open on a first visit and on the view itself). */
 function renderFeatured(): void {
-  renderStoriesCard(state.datasets.map((d) => d.id)); // 2026-12-14
   const card = getEl("featured-card");
   const list = getEl("featured-list");
   if (!card || !list) return;

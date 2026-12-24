@@ -4,20 +4,21 @@
 import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { hucEntries } from "./huc8.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
-import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, type LifeFilter } from "./lifeview.ts";
+import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
+import { addTraits, traitsChosen, traitsText } from "./traits.ts";
 import { riverNote } from "./rivernotes.ts";
 import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
 import { askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
 import { LISTS } from "./nativity.ts";
-import { checkedOf, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { checkedOf, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
 const $ = (id: string): any => document.getElementById(id);
 const today = () => new Date().toISOString().slice(0, 10);
 const NOW = new Date().getFullYear();
-const FEW = 30; // species shown before "Show all"
+const FEW = typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches ? 12 : 30; // species shown before "Show all"
 const WHOLE_MAX = 12; // basins read together for "the whole river upstream"
 
 function countryName(code: string): string {
@@ -63,6 +64,10 @@ function names(): Promise<BasinNames> {
 
 let liteLoad: Promise<any> | null = null;
 const lite = () => (liteLoad ??= readJson("/species-lite.json").catch(() => null));
+
+let traitsLoad: Promise<any> | null = null;
+const fishTraits = () => (traitsLoad ??= readJson("/fish-traits.json", 20000).catch(() => { traitsLoad = null; return null; }));
+let traitsOpen = false;
 
 let townsLoad: Promise<any> | null = null;
 const towns = () => (townsLoad ??= readJson("/river-towns.json", 20000).catch(() => { townsLoad = null; return null; }));
@@ -202,6 +207,7 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
   return `<div class="tm-more" id="tm-more">
     <p>${standingBadgeHtml(s, esc) || `<span class="life-badge is-wild">Wild</span>`} ${esc(s.why || (s.checked ? "Native here." : "Nothing we have says people brought it."))}</p>
     <p class="rv-src">${s.checked ? `Published source: ${sourceHtml(s.checked)}.` : "No published source checked for this yet."}</p>
+    ${traitsText(s.traits, s.family) ? `<p>${esc(traitsText(s.traits, s.family))} <span class="muted-note">(FishBase)</span></p>` : ""}
     ${note ? `<p>${esc(note.text)} <a href="${esc(note.url)}">${esc(note.source)}</a></p>` : ""}
     ${s.note ? `<p><strong>One fish, two names.</strong> ${esc(s.note)} ${s.joined.map((j) => `As <em>${esc(j.name)}</em>: ${num(j.count)} record${j.count === 1 ? "" : "s"}, ${esc(yearsText(j))}.`).join(" ")}</p>` : ""}
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}
@@ -261,7 +267,7 @@ function yearSaid(life: RiverLife, y: number): string {
   const inDecade = Object.entries(life.years).reduce((a, [k, n]) => a + (Math.floor(Number(k) / 10) * 10 === decade ? n : 0), 0);
   if (!known.length) return `Nothing had been recorded here yet. That says who had looked, not what lived here.`;
   const news = that.length ? ` New that year: ${that.slice(0, 3).map((s) => `${s.common || s.name}${s.standing === "introduced" ? " (introduced)" : ""}`).join(", ")}${that.length > 3 ? ` and ${that.length - 3} more` : ""}.` : "";
-  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date${filter.group || filter.standing ? ", all groups together" : ""}, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
+  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date${filter.group || filter.standing || traitsChosen(filter.traits) ? ", all groups together" : ""}, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
   return `<strong>${num(known.length)}</strong> of today's ${num(real.length)} species had been recorded, ${num(c.introduced)} of them introduced.${esc(news)} <span class="muted-note">${num(inDecade)} record${inDecade === 1 ? "" : "s"} from the ${decade}s.</span>`;
 }
 
@@ -305,6 +311,8 @@ function drawTime(): void {
   const { rows, total } = rowsShown(life);
   $("tm-standings").innerHTML = standingChipsHtml(life, filter, esc);
   $("tm-groups").innerHTML = groupChipsHtml(life, filter, esc);
+  $("tm-traits").innerHTML = traitChoicesHtml(life, filter, traitsOpen, esc);
+  $("tm-traits").querySelector("details")?.addEventListener("toggle", (e: any) => { traitsOpen = e.target.open; });
   $("tm-about").textContent = [filter.group ? GROUP_ABOUT[filter.group] || "" : "", filter.standing ? STANDINGS.find((s) => s.id === filter.standing)!.about : ""].filter(Boolean).join(" ") || "“Wild” means that nothing we have, or next to nothing, says people brought it here. Choose a group or a kind to see only those.";
   $("tm-list").innerHTML = rows.length ? rows.map((s) => rowHtml(s, life)).join("") : `<li class="muted-note">${esc(noneLeft(filter))}</li>`;
   $("tm-all").innerHTML = total > rows.length ? `<button type="button" class="btn btn-small" id="tm-showall">Show all ${num(total)} species</button> <span class="muted-note">These are the ${rows.length} with most records.</span>`
@@ -322,6 +330,7 @@ function timeHtml(life: RiverLife): string {
       <div class="life-chips" id="tm-standings" role="group" aria-label="Wild, introduced or doubtful"></div>
       <details class="rv-native" id="native"><summary>${esc(NATIVE_SHORT)} <span class="rv-native-more">Read more</span></summary>${NATIVE_LONG.map(([h, t]) => `<p><strong>${esc(h)}</strong> ${esc(t)}</p>`).join("")}</details>
       <div class="life-chips" id="tm-groups" role="group" aria-label="Groups"></div>
+      <div id="tm-traits"></div>
       <p class="tm-about" id="tm-about"></p>
       <div class="tm-tools">
         <input id="tm-q" type="search" placeholder="Find a species here" aria-label="Find a species in this river" value="${esc(filter.query)}" />
@@ -452,7 +461,7 @@ function forReader(life: RiverLife): string {
       <dt>Unit</dt><dd>HydroBASINS level ${Number(levelOfBasin(river!.id))}, ${esc(river!.basins.length > 1 ? `${river!.basins.length} basins upstream of ${river!.id}` : river!.id)}</dd></dl>
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the 2023 largemouth and Florida bass). Pairs that look like one species are pointed out, not joined.</p>
       <p><strong>Standing.</strong> ${(([n, of]) => `${num(n)} of the ${num(of)} species counted here have a published source for it: `)(checkedOf(life.species))}${sourceHtml(LISTS.usgs.name)} (native ranges by watershed) comes first, then ${sourceHtml(LISTS.world.name)} (each river as one), or a work named in the species' story. Where neither speaks, rules decide. Sea fish: the Catalogue of Life gives it sea or brackish water but no fresh water; listed, not counted. Doubtful: every record here is flagged as far from the species' other records, or the species is known from this part of the world only by a few strays, or is a fossil. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (not yet reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Perhaps introduced: listed by GRIIS for the country, with nothing said about this river. The rest are shown as wild, which is an assumption where publishers are silent.</p>
-      <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. Not mapped yet, so missing here: groups without a map.</p>
+      <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. A few fish groups have no map yet, so their species are missing here.</p>
       <p><button type="button" class="btn btn-small" id="rv-csv">Download this table (CSV)</button> <button type="button" class="btn btn-small btn-ghost" id="rv-cite">Copy a citation</button> <span id="rv-cited" role="status" class="muted-note"></span></p>`;
   }
   return `<dl><dt>River basin</dt><dd>All the land whose rain ends up in one stretch of river. This page covers ${river!.basins.length > 1 ? `${river!.basins.length} such basins, from this one up to the springs` : "one such basin"}.</dd>
@@ -608,12 +617,14 @@ function drawRiver(r: River): void {
   $("river-body").innerHTML = `<h1>${esc(title)}</h1>
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
     <p class="rv-where" id="rv-whole"></p>
-    <p class="rv-lead">${esc(lifeSummary(life))}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
+    <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
+    <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
     ${life.species.length ? completenessHtml(completeness(life.species.filter(counts).map((s) => s.count)), esc) : ""}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
       <a class="btn" href="${level === "08" ? `/?report=basin&amp;level=08&amp;basin=${esc(r.id)}&amp;shard=${encodeURIComponent(`basins_l08/${r.parent}.json`)}` : `/?river=${esc(r.id)}${esc(mostOn(life))}`}">See it on the map</a>
       <button type="button" class="btn btn-ghost" id="rv-share">Share</button></div>
     <p class="rv-said" id="rv-said" role="status"></p>
+    ${life.species.length ? `<p class="rv-jump"><span>Straight to what matters for</span> ${READERS.filter(([x]) => x !== "new").map(([x, label]) => `<button type="button" data-jump="${x}">${esc(label.toLowerCase())}</button>`).join(" ")}</p>` : ""}
     ${r.failed.length ? `<p class="banner">${r.failed.length} of the maps could not be read, so species may be missing. Reload to try again.</p>` : ""}
     ${news && (news.species.length || news.records) ? newsHtml(news) : ""}
     ${life.species.length ? `${timeHtml(life)}${storiesHtml(life)}
@@ -621,10 +632,11 @@ function drawRiver(r: River): void {
       <div class="rv-tabs" role="tablist" aria-label="Reader">${READERS.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" data-reader="${id}" aria-controls="rv-for">${esc(label)}</button>`).join("")}</div>
       <div class="rv-panel rv-for" id="rv-for" role="tabpanel"></div></section>` : `<section class="rv-sec"><p class="rv-sub">Try a neighbouring basin, or <a href="/river">another river</a>. If you know this water, a photo on <a href="https://www.inaturalist.org">iNaturalist</a> with place and date would be among its first records.</p></section>`}
     <section class="rv-sec" id="rv-near"></section>
-    <p class="rv-care">Not mapped yet, so missing here: groups without a map of their own.</p>`;
+    <p class="rv-care">A few fish groups have no map yet, so a species you know from here may be missing.</p>`;
   if (mine && news && saveFollowed(followedRivers().map((f) => (f.id === r.id ? { ...f, name: r.name, seen: snapshot(life, today()) } : f)))) { /* looked at: news starts over */ }
   $("rv-share").addEventListener("click", async () => {
-    const url = window.location.origin + pageOf(r.id, r.parent, r.whole);
+    const lake = new URLSearchParams(window.location.search).get("lake");
+    const url = window.location.origin + pageOf(r.id, r.parent, r.whole) + (lake && r.name.startsWith(lake) ? `&lake=${encodeURIComponent(lake)}` : "");
     const nav: any = navigator;
     if (nav.share && window.matchMedia("(pointer: coarse)").matches) { nav.share({ title: document.title, url }).catch(() => undefined); return; }
     navigator.clipboard.writeText(url).then(() => { $("rv-said").textContent = "Link copied."; }, () => { $("rv-said").textContent = url; });
@@ -658,16 +670,25 @@ function bindTime(life: RiverLife): void {
     drawTime();
     box.querySelector(again)?.focus({ preventScroll: true });
   });
+  const setTraits = (traits: any, back: string) => { filter.traits = traits; open = ""; traitsOpen = true; drawTime(); (box.querySelector(back) as any)?.focus({ preventScroll: true }); };
+  box.addEventListener("change", (ev: any) => { const id = ev.target?.dataset?.lifeTrait; if (id) setTraits({ ...filter.traits, [id]: String(ev.target.value) }, `[data-life-trait="${id}"]`); });
+  box.addEventListener("click", (ev: any) => { if (ev.target.closest("[data-life-trait-clear]")) setTraits({}, ".life-traits summary"); });
+  void fishTraits().then((doc) => { if (doc && river && river.life === life) { addTraits(life.species, doc); drawTime(); } });
   $("tm-q").addEventListener("input", (e: any) => { filter.query = String(e.target.value); drawTime(); });
   $("tm-sort").value = sort;
   $("tm-sort").addEventListener("change", (e: any) => { sort = String(e.target.value); drawTime(); });
   $("tm-slide").addEventListener("input", (e: any) => { stopPlay(); setYear(Number(e.target.value)); });
   $("tm-play").addEventListener("click", play);
-  void life;
 }
 
 function bindReaders(): void {
   const tabs: any[] = Array.from(document.querySelectorAll("[data-reader]"));
+  document.querySelectorAll("[data-jump]").forEach((b: any) => b.addEventListener("click", () => {
+    const tab: any = $(`tab-${b.dataset.jump}`);
+    tab.click();
+    $("for-h").scrollIntoView({ block: "start" });
+    tab.focus({ preventScroll: true });
+  }));
   tabs.forEach((b, i) => {
     b.addEventListener("click", () => { reader = b.dataset.reader; try { localStorage.setItem("bm.reader", reader); } catch (_err) { /* not kept */ } drawReader(); });
     b.addEventListener("keydown", (e: any) => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.click(); n.focus(); });
