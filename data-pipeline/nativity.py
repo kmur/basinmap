@@ -43,7 +43,7 @@ RIVER_SHARE, WIDE_SHARE, HUC_SHARE = 0.5, 0.7, 10
 # looked so often (records for each of those fishes) that a few records mean something: not the Congo or the Orinoco.
 FEW, RARE, RARE_SHARE, NAMED_SHARE, NAMED_MIN, LOOKED = 4, 10, 0.005, 0.7, 10, 150
 # at home in the tidal end of rivers, which lists of river fishes often leave out: their silence says nothing
-MOUTHS = {"Leptocottus", "Menidia", "Pomatoschistus", "Dormitator", "Mugil", "Platichthys", "Syngnathus", "Fundulus luciae", "Fundulus majalis", "Fundulus heteroclitus",
+MOUTHS = {"Ambassis", "Nesogobius", "Prototroctes", "Retropinna", "Leptocottus", "Menidia", "Pomatoschistus", "Dormitator", "Mugil", "Platichthys", "Syngnathus", "Fundulus luciae", "Fundulus majalis", "Fundulus heteroclitus",
           "Cyprinodon variegatus", "Acipenser brevirostrum", "Acipenser oxyrinchus", "Acipenser sturio"} | SEA_GENERA - {"Coregonus", "Stenodus", "Lethenteron", "Margaritifera"}
 BIG = 300_000  # km2: "native to the Mississippi" does not say where in it
 
