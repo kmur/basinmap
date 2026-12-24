@@ -190,7 +190,7 @@ import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notC
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
-import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
+import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, counts, counts as livesHere, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { addTraits } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
@@ -1400,7 +1400,7 @@ function initGlobalSearch(): void {
         <span class="gs-label">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}</span>
         <span class="gs-detail">${escapeHtml(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
-    box.innerHTML = html + (pending ? `<p class="gs-note">Looking in the other maps…</p>`
+    box.innerHTML = (pending ? `<p class="gs-note" role="status">Looking in every map. Better matches may follow…</p>` : "") + html + (pending ? ""
       : html ? "" : `<p class="gs-note">Nothing called “${escapeHtml(q.trim())}” in the maps, countries or stories.</p>`);
     box.classList.remove("hidden");
     input.setAttribute("aria-expanded", "true");
@@ -1426,7 +1426,8 @@ function initGlobalSearch(): void {
     const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
     items = arrange(all).flatMap((g) => g.items);
-    if (active >= items.length || active < 0) active = items.length ? 0 : -1;
+    // while other maps are still being read, no row is chosen for you: Enter waits for the best one
+    if (active >= items.length || active < 0) active = items.length && (groups || q.trim().length < 3 || state.datasets.length < 2) ? 0 : -1;
   };
   const choose = (n: number) => {
     const it = items[n];
@@ -1475,10 +1476,13 @@ function initGlobalSearch(): void {
       }
     }
   };
+  let enterFor = 0; // Enter pressed before every map had answered
   input.addEventListener("input", () => {
     const q = String(input.value || "");
     const mine = ++seq;
+    active = -1;
     clearTimeout(timer);
+    if (q.trim().length === 2 && state.datasets.length > 1) void loadOtherIndexes(); // a head start
     const wantOthers = q.trim().length >= 3 && state.datasets.length > 1;
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
@@ -1498,6 +1502,7 @@ function initGlobalSearch(): void {
           if (mine !== seq) return;
           compute(q, groups);
           render(q, false);
+          if (enterFor === mine && items.length) choose(0);
         });
       }, 200);
     }
@@ -1507,6 +1512,7 @@ function initGlobalSearch(): void {
     if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
+    else if (ev.key === "Enter" && !otherIndexes) { enterFor = seq; ev.preventDefault(); }
     else if (ev.key === "Escape") { close(); setPhone(false); input.blur(); }
   });
   input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
@@ -2913,23 +2919,29 @@ function combinedKept(r: any): any[] {
   }).filter((sp: any) => sp.countries > 0);
 }
 
-/** A basin report's doubtful species, by the rules of "What lives here" and the river page. */
+/** A basin report's doubtful species and sea fishes, by the rules of "What lives here" and the river page. Once every map
+ *  has been read (r.life), they are the very species those two leave out of their counts. */
 function doubtfulOf(r: any, pool: any[]): Map<string, string> {
   if (isStandIn(r.props)) return new Map(); // the rules go by HydroBASINS numbers
-  return doubtfulInBasin(pool, String(r.props.hybas_id), String(r.props.pfaf_id || ""), r.shard.countries || {}, state.dataset ? String(state.dataset.id) : "default", doubtReady(r));
+  const out = doubtfulInBasin(pool, String(r.props.hybas_id), String(r.props.pfaf_id || ""), r.shard.countries || {}, state.dataset ? String(state.dataset.id) : "default", doubtReady(r));
+  for (const s of r.life ? (r.life as LifeRead).life.species : []) {
+    if (counts(s)) out.delete(s.key);
+    else if (s.why) out.set(s.key, s.why);
+  }
+  return out;
 }
 
 const SAID_BADGE = `<span class="life-badge is-introduced" title="The publishers of these records say the species was introduced here">Introduced</span>`;
-const doubtBadge = (why: string | undefined) => (why ? `<span class="life-badge is-doubtful" title="${escapeHtml(why)}">Doubtful</span>` : "");
+const doubtBadge = (why: string | undefined) => (why ? `<span class="life-badge is-doubtful" title="${escapeHtml(why)}">${why.startsWith("Lives in the sea") ? "Sea fish" : "Doubtful"}</span>` : "");
 
 /** The same for a CSV: what was left out in its first lines, or a column that says which are doubtful. */
 const doubtMeta = (doubt: Map<string, string>, shown: boolean) => ({ doubt: shown && doubt.size ? doubt : null, left: shown ? 0 : doubt.size });
 
 /** The printable report's line. */
 const apartText = (names: string[], shown: boolean) => (!names.length ? ""
-  : `${shown ? "Included, though doubtful" : "Left out as doubtful"} (nearly all their records are from another part of the world, so these may be aquarium or museum specimens, released pets or mistakes): ${names.join(", ")}.`);
+  : `${shown ? "Included, though marked" : "Left out"} as doubtful or as fishes of the sea (records far from where a species lives may be aquarium or museum specimens, released pets or mistakes; records from a river mouth may be fishes of the coast): ${names.join(", ")}.`);
 
-const apartNote = (n: number, shown: boolean) => (n && !shown ? `<div class="metric-note">+${n} doubtful, left out</div>` : "");
+const apartNote = (n: number, shown: boolean, sea = false) => (n && !shown ? `<div class="metric-note">+${n} doubtful${sea ? " or of the sea" : ""}, left out</div>` : "");
 
 function bindApart(r: any): void {
   getEl("report-apart")?.addEventListener("click", () => {
@@ -2982,7 +2994,7 @@ function fillReportCompleteness(r: any): void {
     const box = getEl("report-complete");
     if (box && r.life && state.report === r && r.life.life.species.length) box.innerHTML = completenessHtml(completenessOf(r.life.life), escapeHtml);
   };
-  if (r.life) put(); else void reportLife(r).then(put);
+  if (r.life) put(); else void reportLife(r).then((x) => { if (x && state.report === r) redrawReport(); }); // its counts may change too
 }
 
 /** The basin's species from every map, sorted and counted together, at the top of its card. */
@@ -3865,6 +3877,10 @@ function renderReportBody(): void {
   const counts = allMaps && Array.isArray(r.others) ? mergedCounts(listed) : null;
   const species = sortChecklist(filterChecklist(listed, r.query, r.iucn), r.sort);
   const totalSpecies = ownListed.length;
+  // the tiles count what the list below them counts: every map, or the open one alone
+  const wide = Boolean(counts);
+  const tileScope = !multi ? "" : wide ? " · all maps" : " · this map";
+  const wideFish = wide && r.life ? (r.life as LifeRead).life.species.filter((s) => !NOT_FISH_GROUPS.has(s.group) && (r.apart || livesHere(s))).length : 0;
   const threatenedSpecies = ownListed.filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length;
   const mapsRead = 1 + (Array.isArray(r.others) ? r.others.filter((o: any) => o.id !== ownMap.id).length : 0);
   const scopeTitle = !multi ? "" : counts ? `All maps together: ${counts.total.toLocaleString("en-US")} species from the ${mapsRead} map${mapsRead === 1 ? "" : "s"} with records here`
@@ -3911,7 +3927,7 @@ function renderReportBody(): void {
         <div class="ind-bar" role="img" aria-label="${escapeHtml(i.label)}: ${escapeHtml(i.display)}"><span style="width:${(i.fraction * 100).toFixed(1)}%"></span></div>
         <small class="muted-note">${escapeHtml(i.note)}</small></li>`)
       .join("")}</ul></section>`;
-    const ctx = contextValues(manifest, env.scalars || {}, env.classes || {});
+    const ctx = contextValues(manifest, env.scalars || {}, env.classes || {}, Number(props.sub_area_km2));
     context = ctx.length
       ? `<section class="report-section"><h3>Other basin values</h3><dl class="context-list">${ctx
           .map((c: any) => `<dt>${escapeHtml(c.label)}</dt><dd>${c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.display)} ↗</a>` : escapeHtml(c.display)}</dd>`).join("")}</dl></section>`
@@ -3936,10 +3952,11 @@ function renderReportBody(): void {
       Pfafstetter <code>${escapeHtml(props.pfaf_id)}</code> · ${escapeHtml(Number(props.sub_area_km2 || 0).toLocaleString("en-US"))} km²</p>`}
     <p id="huc8-report" class="muted-note huc8-box"></p>
     <div class="metric-grid">
-      <div class="metric-tile"><div class="metric-label">Records${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(Number(props.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
-      <div class="metric-tile"><div class="metric-label">Species${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(totalSpecies)}</div>${apartNote(own.apart.length, r.apart)}</div>
-      <div class="metric-tile"><div class="metric-label">Threatened species${multi ? " · this map" : ""}</div><div class="metric-value">${escapeHtml(threatenedSpecies)}</div></div>
-      <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}–${escapeHtml(props.max_year)}` : "undated"}</div></div>
+      <div class="metric-tile"><div class="metric-label">Records${wide && !r.life ? " · this map" : tileScope}</div><div class="metric-value">${escapeHtml(Number(wide && r.life ? (r.life as LifeRead).life.records : props.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile"><div class="metric-label">Species${tileScope}</div><div class="metric-value">${escapeHtml((counts ? counts.total : totalSpecies).toLocaleString("en-US"))}</div>${wideFish && counts && wideFish < counts.total
+        ? `<div class="metric-note">${escapeHtml(wideFish.toLocaleString("en-US"))} fishes; the rest are crayfish, mussels or frogs</div>` : ""}${apartNote(wide ? inPool.apart.length : own.apart.length, r.apart, true)}</div>
+      <div class="metric-tile"><div class="metric-label">Threatened species${tileScope}</div><div class="metric-value">${escapeHtml(wide ? listed.filter((sp: any) => ["CR", "EN", "VU"].includes(sp.iucnRedListCategory)).length : threatenedSpecies)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Years${tileScope && " · this map"}</div><div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}–${escapeHtml(props.max_year)}` : "undated"}</div></div>
     </div>
     ${effortHtml(shard, props.occurrence_count)}
     <div id="report-complete"></div>
@@ -3983,7 +4000,7 @@ function renderReportBody(): void {
         <thead><tr><th>Species</th>${allMaps ? "<th>Map</th>" : ""}<th>IUCN</th><th class="num">Records</th><th class="num">Years</th><th></th></tr></thead>
         <tbody>${rows || `<tr><td colspan="${allMaps ? 6 : 5}" class="muted-note">No species match.</td></tr>`}</tbody>
       </table></div>
-      ${apartHtml(inPool.apart.map((sp: any) => ({ name: sp.scientificName, count: Number(sp.count || 0), why: doubt.get(keyOf(sp))! })), Boolean(r.apart), escapeHtml)}
+      ${apartHtml(inPool.apart.map((sp: any) => ({ name: sp.scientificName, count: Number(sp.count || 0), why: doubt.get(keyOf(sp))! })), Boolean(r.apart), escapeHtml, true)}
       ${onlyHereSummary(shard.species || [], r.level)}
     </section>
     ${years.length ? `<section class="report-section"><h3>Records per year</h3><div class="histogram-bars" role="img" aria-label="Records per year, ${escapeHtml(years[0])} to ${escapeHtml(years[years.length - 1])}">${histBars}</div>
@@ -4110,6 +4127,7 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
     sel.addEventListener("change", () => renderCountryList());
   }
   getEl("country-search")?.addEventListener("input", () => renderCountryList());
+  getEl("fold-country")?.addEventListener("toggle", (e: any) => { if (e.target.open && !speciesLiteDoc) renderCountryList(); }); // reads the strays then
   bindCountryMulti();
   renderCountryList();
   // 2026-12-12: states and provinces (builds with states.json); the list works without them meanwhile.
@@ -4614,7 +4632,11 @@ function renderCountryList(): void {
   const q = getEl("country-search")?.value || "";
   const rows = browsePlaces(placesDoc(), continent, q, (code: string) => countryName(code, navigator.language || "en"));
   const shown = rows.slice(0, 60);
-  const counts = (c: any) => `<span class="muted">${escapeHtml(c.species_count)} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
+  // without the strays its report leaves out (placedoubt.ts), once the file that knows them is in
+  if (!speciesLiteDoc && (list as any).offsetParent) void loadSpeciesLite().then((doc) => { if (doc) renderCountryList(); });
+  const kept = (c: any) => Number(c.species_count) - (speciesLiteDoc ? doubtfulInPlace(c.species || [], c.kind === "state" ? c.country : c.code, speciesLiteDoc,
+    state.spread.doc ? introducedShare(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined).size : 0);
+  const counts = (c: any) => `<span class="muted">${escapeHtml(kept(c))} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
   const label = (c: any) => c.kind === "state"
     ? `<span>${escapeHtml(c.name)} <small class="muted">${escapeHtml(c.type || "State")} · ${escapeHtml(c.countryName)}</small></span>`
     : `<span>${escapeHtml(c.name)}</span>`;
@@ -4636,8 +4658,9 @@ function renderCountryList(): void {
   });
   updateCountryMultiBar();
   const note = getEl("country-note");
-  if (note) note.textContent = rows.length > shown.length ? `Showing ${shown.length} of ${rows.length}; type to find others.`
-    : state.places && !q ? "Type a state or province name to find it, or open a country for its list." : "";
+  const which = state.datasets.length > 1 && state.dataset ? `Species and records on the ${shortTitle(String(state.dataset.title))} map. ` : "";
+  if (note) note.textContent = which + (rows.length > shown.length ? `Showing ${shown.length} of ${rows.length}; type to find others.`
+    : state.places && !q ? "Type a state or province name to find it, or open a country for its list." : "");
   list.querySelectorAll(".country-row").forEach((btn: any) => {
     btn.addEventListener("click", () => openCountryReport(btn.getAttribute("data-code")));
   });
@@ -4894,9 +4917,9 @@ async function loadSpeciesReportExtras(r: any): Promise<void> {
 }
 
 /** 2026-12-13: absolute link to this map's species report, for species names in printed/saved reports. */
-function speciesReportUrl(key: any): string | undefined {
+function speciesReportUrl(key: any, map: string = ""): string | undefined {
   if (key == null || key === "") return undefined;
-  return `${siteHome()}?dataset=${encodeURIComponent(state.dataset ? state.dataset.id : "default")}&report=species&species=${encodeURIComponent(String(key))}`;
+  return `${siteHome()}?dataset=${encodeURIComponent(map || (state.dataset ? state.dataset.id : "default"))}&report=species&species=${encodeURIComponent(String(key))}`;
 }
 
 function speciesNameLink(key: any, name: string): string {
@@ -9006,14 +9029,19 @@ function buildFullReport(mapImage: string): FullReport | null {
   scope.push(`Map: the basin outlined in orange, with everything outside it faded in the close-up; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}. The key under each map says what the dot colours mean.`);
   const found = (r as any).life && (r as any).life.life.species.length ? completenessOf((r as any).life.life) : undefined;
   if (found !== undefined) scope.push(`Over every map. ${completenessText(found)} ${completenessMethod(found)}`.trim());
-  const split = setApart((shard.species || []) as any[], (sp) => String(sp.taxonKey), doubtfulOf(r, shard.species || []));
-  const inReport: any[] = (r as any).apart ? shard.species || [] : split.kept;
+  // every map's species, as in the panel, unless "This map only" is chosen there
+  const ownTitle = state.dataset ? String(state.dataset.title || state.dataset.id) : "this map";
+  const everyMap = ((r as any).scope || "all") === "all" && Array.isArray((r as any).others) && (r as any).others.length > 0;
+  const inBasin: any[] = everyMap ? mergeChecklists({ id: state.dataset ? String(state.dataset.id) : "default", title: ownTitle, species: shard.species || [] }, (r as any).others) : shard.species || [];
+  if (everyMap) scope.push(`The species list and its counts join every map of basinmap.org with records here. The dots on the map, the years and the list of source datasets are those of one map: ${shortTitle(ownTitle)}.`);
+  const split = setApart(inBasin, (sp) => String(sp.taxonKey), doubtfulOf(r, inBasin));
+  const inReport: any[] = (r as any).apart ? inBasin : split.kept;
   const apartLine = apartText(split.apart.map((sp: any) => String(sp.scientificName)), Boolean((r as any).apart));
   if (apartLine) scope.push(apartLine);
   const species = sortChecklist(inReport, "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
-    url: speciesReportUrl(sp.taxonKey),
+    url: speciesReportUrl(sp.taxonKey, sp.own === false && sp.maps?.[0]?.id),
     origin: statusOf(sp.est), // 2026-12-14: for the breakdown bars
     status: [statusText(sp.est), state.griis ? (griisText(griisForCountries(state.griis, sp.taxonKey, shard.countries), ccName)
       || griisElsewhereText(griisSameContinent(state.griis, sp.taxonKey, shard.countries), ccName)) : ""].filter(Boolean).join(" · "),
@@ -9030,7 +9058,7 @@ function buildFullReport(mapImage: string): FullReport | null {
          ${monthlyTableHtml(env.monthly || {}, escapeHtml)}${seasonSummaryHtml(env.monthly || {})}`
       : "";
     habitat = habitatIndicators(manifest, env.scalars || {}).map((i: any) => ({ label: i.label, display: i.display, note: `${i.note} · BasinATLAS v1.0, whole sub-basin, CC BY 4.0` }));
-    context = contextValues(manifest, env.scalars || {}, env.classes || {}).map((c: any) => ({ label: c.label, display: c.display, note: "" }));
+    context = contextValues(manifest, env.scalars || {}, env.classes || {}, Number(props.sub_area_km2)).map((c: any) => ({ label: c.label, display: c.display, note: "" }));
   }
   return {
     kind: "basin", title: props.basin_name || `Basin ${props.hybas_id}`,
@@ -9040,10 +9068,10 @@ function buildFullReport(mapImage: string): FullReport | null {
     generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
     mapCaption: `${props.basin_name || props.hybas_id} (orange outline) with GBIF records; ${shown.kind === "none" ? "basins as outlines" : `basin colours: ${shown.label}`}.`,
     metrics: [
-      { label: "Records", value: Number(props.occurrence_count || 0).toLocaleString("en-US") },
-      { label: "Species", value: String(inReport.length) },
-      { label: "Threatened species", value: String(threatened) },
-      { label: "Years", value: props.min_year ? `${props.min_year}–${props.max_year}` : "undated" },
+      { label: everyMap && (r as any).life ? "Records, all maps" : "Records", value: Number(everyMap && (r as any).life ? (r as any).life.life.records : props.occurrence_count || 0).toLocaleString("en-US") },
+      { label: everyMap ? "Species, all maps" : "Species", value: inReport.length.toLocaleString("en-US") },
+      { label: everyMap ? "Threatened species, all maps" : "Threatened species", value: String(threatened) },
+      { label: everyMap ? "Years, this map" : "Years", value: props.min_year ? `${props.min_year}–${props.max_year}` : "undated" },
     ],
     scope, species, climateHtml, climateSource: env ? `${CLIMATE_SOURCE}. ${CLIMATE_ABOUT}` : "", habitat, context,
     appendix: {
@@ -13269,6 +13297,7 @@ function initTaxonSearch(): void {
   if (row) row.classList.remove("hidden");
   let results: TaxonEntry[] = [];
   let others: any[] = [];
+  let othersFirst = false; // another map has exactly this name, and this map only names that contain it
   let active = -1;
   let seq = 0;
   const close = () => {
@@ -13278,8 +13307,10 @@ function initTaxonSearch(): void {
     active = -1;
   };
   const choose = (i: number) => {
-    if (results[i]) applySelection(results[i]);
-    else if (others[i - results.length]) window.location.assign(otherLink(others[i - results.length], window.location.href));
+    const own = results[othersFirst ? i - others.length : i];
+    const other = others[othersFirst ? i : i - results.length];
+    if (own) applySelection(own);
+    else if (other) window.location.assign(otherLink(other, window.location.href));
     close();
   };
   const render = () => {
@@ -13287,19 +13318,22 @@ function initTaxonSearch(): void {
       close();
       return;
     }
-    list.innerHTML = results
-      .map((r, i) => `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="${i === active ? "active" : ""}">
+    const here = results
+      .map((r, k) => ({ r, i: othersFirst ? others.length + k : k }))
+      .map(({ r, i }) => `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="${i === active ? "active" : ""}">
           <span class="kind kind-${r.kind}">${escapeHtml(r.kind)}</span>
           <span class="label">${r.kind === "family" || r.kind === "common" ? escapeHtml(r.label) : `<em>${escapeHtml(r.label)}</em>`}</span>
           <span class="detail">${escapeHtml(r.detail)}${envChipsFor(r)}${r.hint ? ` <span class="match-hint">${escapeHtml(r.hint)}</span>` : ""}</span></li>`)
-      .join("") + (others.length ? `<li class="other-maps-head" role="presentation">In other maps</li>` + others
+      .join("");
+    const there = others.length ? `<li class="other-maps-head" role="presentation">In other maps</li>` + others
       .map((h: any, j: number) => {
-        const i = results.length + j;
+        const i = othersFirst ? j : results.length + j;
         return `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="other-map${i === active ? " active" : ""}">
           <span class="kind kind-${escapeHtml(h.kind)}">${escapeHtml(h.kind)}</span>
           <span class="label">${h.kind === "family" || h.kind === "common" ? escapeHtml(h.label) : `<em>${escapeHtml(h.label)}</em>`}</span>
           <span class="detail">Open in <strong>${escapeHtml(h.datasetTitle)}</strong> · ${escapeHtml(h.detail)}</span></li>`;
-      }).join("") : "");
+      }).join("") : "";
+    list.innerHTML = othersFirst ? `${there}${here ? `<li class="other-maps-head" role="presentation">On this map</li>${here}` : ""}` : here + there;
     list.classList.remove("hidden");
     input.setAttribute("aria-expanded", "true");
     list.querySelectorAll("li[data-i]").forEach((li: any) => {
@@ -13314,6 +13348,7 @@ function initTaxonSearch(): void {
     const mine = ++seq;
     results = searchTaxa(state.taxonEntries, q, 12);
     others = [];
+    othersFirst = false;
     active = results.length ? 0 : -1;
     render();
     if (!q.trim() && state.selection) applySelection(null);
@@ -13321,6 +13356,8 @@ function initTaxonSearch(): void {
       void loadOtherIndexes().then((groups) => {
         if (mine !== seq) return; // typed on meanwhile
         others = rankHits(otherHits(groups, searchTaxa, q, 3, 400), q).slice(0, 6);
+        const starts = (x: any) => String(x.label).toLowerCase().startsWith(q.trim().toLowerCase());
+        if (active <= 0) othersFirst = others.some(starts) && !results.some(starts);
         if (active < 0 && others.length) active = 0;
         render();
       });

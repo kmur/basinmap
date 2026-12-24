@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, regionsOfCountry, setApart } from "../src/frontend/placedoubt.ts";
+import { OLD_NAMES } from "../src/frontend/oldnames.ts";
 import { rankHits } from "../src/frontend/crosssearch.ts";
-import { checklistCsv } from "../src/frontend/report.ts";
+import { checklistCsv, outletMisleads } from "../src/frontend/report.ts";
 import { breakdownHtml } from "../src/frontend/breakdown.ts";
 
 const esc = (s: any) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -39,9 +40,27 @@ test("a basin follows the river page's rules", () => {
   assert.equal(apartHtml([], false, esc), "");
 });
 
+test("a fish of the sea is set apart from a river's list, and so is an old name", () => {
+  const sea = { species: { ...lite.species, S: ["Pacific sardine", "", "", 1] } };
+  const rows = [{ scientificName: "Sardinops sagax", taxonKey: "S", count: 5 }, { scientificName: "Catostomus occidentalis", taxonKey: "C", count: 900 },
+    { scientificName: "Amblodon lineatus", taxonKey: Object.keys(OLD_NAMES).find((k) => OLD_NAMES[k] === "Amblodon lineatus")!, count: 2 }];
+  const out = doubtfulInBasin(rows, "7030014930", "771", { US: 9 }, "x", sea);
+  assert.equal(out.size, 2);
+  assert.match(out.get("S")!, /sea/);
+  assert.match([...out.values()][1], /old name/i);
+  assert.match(apartHtml([{ name: "Sardinops sagax", count: 5, why: "w" }], false, esc, true), /1 species set apart as doubtful or as fishes of the sea, left out/);
+});
+
+test("the flow at one small river mouth is not given for a whole coast", () => {
+  assert.equal(outletMisleads(0.07, 300, 20000), true);
+  assert.equal(outletMisleads(190, 300, 20000), false);
+  assert.equal(outletMisleads(0.01, 1, 9000), false, "a desert");
+  assert.equal(outletMisleads(0.07, null, 20000), false);
+});
+
 test("a CSV says what was left out, or which rows are doubtful", () => {
   const sp = [{ name: "Psephurus gladius", key: "P", count: 1 }];
-  assert.match(checklistCsv([], { left: 1 }), /# 1 doubtful species left out/);
+  assert.match(checklistCsv([], { left: 1 }), /# 1 species left out as doubtful or as fishes of the sea/);
   const csv = checklistCsv(sp, { doubt: new Map([["P", "why"]]) });
   assert.match(csv, /,doubtful\n/);
   assert.match(csv, /,yes\n$/);

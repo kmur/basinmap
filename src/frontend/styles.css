@@ -572,6 +572,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 
 /* ---- Stage 9: taxon search, species key, tooltips ---------------------------------------- */
 .taxon-search { position: relative; }
+.taxon-box { position: relative; }
 .taxon-search input[type="search"] {
   width: 100%;
   padding: 0.45rem 0.6rem;
@@ -581,6 +582,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 }
 .taxon-results {
   position: absolute;
+  top: 100%;
   z-index: 40;
   left: 0;
   right: 0;
@@ -1692,6 +1694,11 @@ body:not(.embed) .map-overlay-hud { bottom: calc(var(--credits-h, 1.2rem) + 0.6r
 /* 2026-12-24: a share of the window, since a percentage of the box around it counts for nothing: 26 species covered the map */
 body:not(.embed) .hud-dotkey { max-height: min(38vh, 24rem); }
 body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
+@media (min-width: 701px) { /* side by side, never one on the other: together they ran up under the header in a low window */
+  body:not(.embed) .map-overlay-hud { flex-wrap: nowrap; }
+  body:not(.embed) #hud-legend { max-width: 19rem; flex: 0 1 auto; }
+  body:not(.embed) .hud-dotkey { flex: 0 1 auto; min-width: 11rem; }
+}
 
 /* 2026-12-15: the main site on phones (mobile review). One header row (name, Map stories, ☰): the release, DOI,
    Submit Observation and sign-in open from the ☰ menu. The tile and service status sit under "About the data". */
