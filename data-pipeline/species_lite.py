@@ -21,9 +21,19 @@ from pathlib import Path
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
+    "Stokellia anisodon": "Stokell's smelt",
+    "Toxotes lorentzi": "Lorentz's archerfish",
+    "Protoxotes lorentzi": "Lorentz's archerfish",
+    "Adrianichthys oophorus": "Egg-carrying ricefish",
+    "Adrianichthys poptae": "Popta's ricefish",
+    "Adrianichthys kruyti": "Duckbilled ricefish",
+    "Oryzias sarasinorum": "Sarasins' ricefish",
+    "Oryzias nigrimas": "Black ricefish",
+    "Oryzias orthognathus": "Sharp-jawed ricefish",
+    "Pseudomugil signifer": "Pacific blue-eye",
     "Tetraodon lineatus": "Fahaka puffer",
     "Tetraodon mbu": "Mbu puffer",
-    "Gyrinocheilus aymonieri": "Siamese algae eater",
+    "Gyrinocheilus aymonieri": "Chinese algae eater",
     "Botia almorhae": "Yoyo loach",
     "Botia lohachata": "Yoyo loach",
     "Oryzias latipes": "Japanese rice fish",
@@ -287,7 +297,7 @@ def common_name(names, scientific: str) -> str:
         words = n.split(" ")
         n = re.sub(r"\s*\[[^\]]*\]", "", n)
         words = n.split(" ")
-        keep = re.compile(r"^(Guinea|Borneo|Bornean|Malabar|Jackson|Ghats?|American|European|African|Asian|Asiatic|Chinese|Japanese|Siberian|Indian|Mexican|Atlantic|Pacific|Danube|Nile|Congo|Amazon|Mississippi|Ohio|Colorado|Florida|Texas|Potomac|Alabama|Tennessee|Carolina|Northern|Eurasian|Mozambique|Malawi|Tanganyika|Victoria|Mekong|Murray|Iberian|Arctic|Baltic|Volga|Caspian|Rio|Lake|River)$")
+        keep = re.compile(r"^(Guinea|Zealand|Kong|Borneo|Bornean|Malabar|Jackson|Ghats?|American|European|African|Asian|Asiatic|Chinese|Japanese|Siberian|Indian|Mexican|Atlantic|Pacific|Danube|Nile|Congo|Amazon|Mississippi|Ohio|Colorado|Florida|Texas|Potomac|Alabama|Tennessee|Carolina|Northern|Eurasian|Mozambique|Malawi|Tanganyika|Victoria|Mekong|Murray|Iberian|Arctic|Baltic|Volga|Caspian|Rio|Lake|River)$")
         out = [words[0][:1].upper() + words[0][1:]]
         out += [w if keep.match(w) or "'" in w and w[:1].isupper() else w.lower() for w in words[1:]]
         return " ".join(out).replace(" River stingray", " river stingray")

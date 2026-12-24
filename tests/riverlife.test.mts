@@ -142,7 +142,7 @@ import { saidOf } from "../src/frontend/nativity.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
 import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { RIVER_NOTES, riverNote, storiesHere } from "../src/frontend/rivernotes.ts";
-import { GROUP_ABOUT } from "../src/frontend/riverlife.ts";
+import { GROUP_ABOUT, RENAMES } from "../src/frontend/riverlife.ts";
 
 const esc = (s: any) => String(s).replace(/</g, "&lt;");
 
@@ -337,4 +337,12 @@ test("river stories: titled, sourced, short, the nearest first", () => {
   assert.deepEqual(storiesHere("622875").map((n) => n.name), ["Paracheirodon axelrodi", "Brachyplatystoma rousseauxii"]);
   assert.deepEqual(storiesHere("742624").map((n) => n.name), ["Percina tanasi", "Hypophthalmichthys molitrix"]);
   assert.deepEqual(storiesHere(""), []);
+});
+
+test("a genus moved in 2024 is counted as one fish; Hong Kong's released fishes are introduced", () => {
+  const rule = RENAMES.find((r) => r.from === "Ambassis agrammus")!;
+  assert.ok(rule.where("5060000010", 142, -12) && !rule.where("4060000010", 100, 10));
+  const s = standingOf({ scientificName: "Gyrinocheilus aymonieri", taxonKey: "x", count: 7 }, "4060703100", ["HK"], [], "", "436300");
+  assert.equal(s.standing, "introduced");
+  assert.equal(standingOf({ scientificName: "Neoceratodus forsteri", taxonKey: "x", count: 1 }, "5060000010", ["NZ"], [], "", "571093").standing, "doubtful");
 });
