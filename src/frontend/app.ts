@@ -520,6 +520,19 @@ function showRecordDots(on: boolean): void {
   for (const id of ["toggle-occurrences", "toggle-approved"]) { const box = getEl(id); if (box) box.checked = on; }
 }
 
+/** Back to every fish as colours, after the tour. */
+function toOpeningView(): void {
+  if (!richness || selectedRows().length) return;
+  state.selectedMetric = ALL_FISHES;
+  showRecordDots(false);
+  const sel = getEl("select-metric");
+  if (sel) sel.value = ALL_FISHES;
+  syncMapFiltersAndLayers();
+  updateChoropleth();
+  renderClimateControls();
+  scheduleUrlSync();
+}
+
 /** To one map's records: when a species, a group or a map is chosen, or by the button in the key. */
 function leaveOpeningView(): void {
   if (!onOpeningView()) return;
@@ -1403,7 +1416,7 @@ function initGlobalSearch(): void {
     const qt = q.trim();
     const places = state.countries && qt.length >= 2
       ? placeItems(browsePlaces(placesDoc(), "", qt, (code: string) => countryName(code, navigator.language || "en")), 4) : [];
-    const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in this map's record localities`,
+    const loc: GsItem[] = localitySpec() && qt.length >= 3 ? [{ group: "localities", label: `Find “${qt}” in the place names of ${onOpeningView() ? "the killifish map" : "this map"}'s records`,
       detail: "the place text publishers wrote on its GBIF records", act: { type: "locality", q: qt } }] : [];
     const sheds = hucUnits && wantsWatersheds(qt, reachesUS()) ? watershedItems(searchUnits(hucUnits, qt, 4), 4) : [];
     const inWords = (cc: string) => countryName(cc, navigator.language || "en");
@@ -13085,6 +13098,7 @@ function goToMap(id: string): void {
   if (id === "default") url.searchParams.delete("dataset");
   else url.searchParams.set("dataset", id);
   url.searchParams.delete("ov"); // the overlays chosen for the old map
+  if (onOpeningView()) for (const k of ["m", "hide", "v"]) url.searchParams.delete(k); // the chosen map shows its records
   window.location.assign(url.toString());
 }
 
@@ -13147,7 +13161,7 @@ function renderMapPicker(): void {
   const q: any = getEl("map-picker-q");
   if (!list) return;
   const groups = pickerGroups(state.datasets, q ? q.value : "");
-  const current = state.dataset ? state.dataset.id : "default";
+  const current = onOpeningView() ? "" : state.dataset ? state.dataset.id : "default"; // no single map is shown there
   const canOverlay = state.usingMapLibre;
   list.innerHTML = groups.map(([theme, maps]) => `
     <div class="map-pick-group">${theme ? `<div class="map-pick-theme">${escapeHtml(theme)}</div>` : ""}
@@ -13455,7 +13469,7 @@ function renderDatasetSelector(): void {
     const url = new URL(window.location.href);
     if (select.value === "default") url.searchParams.delete("dataset");
     else url.searchParams.set("dataset", select.value);
-    if (onOpeningView()) { url.searchParams.delete("m"); url.searchParams.delete("hide"); } // the chosen map shows its records
+    if (onOpeningView()) for (const k of ["m", "hide", "v"]) url.searchParams.delete(k); // the chosen map shows its records
     window.location.assign(url.toString());
   });
 }
@@ -13483,6 +13497,7 @@ function markTourSeen(): void {
 function tourTargetVisible(selector: string): boolean {
   const el: any = document.querySelector(selector);
   if (!el || el.closest(".hidden")) return false;
+  if (el.closest(".sidebar") && getEl("btn-go-layers")?.getClientRects().length) return false; // phones: the panel is closed
   const fold = el.closest("details:not([open])"); // the step opens it
   return (fold || el).getClientRects().length > 0;
 }
@@ -13753,6 +13768,7 @@ function offerTour(openedSearch: string): void {
 }
 
 function startTour(): void {
+  tour.back = onOpeningView();
   leaveOpeningView(); // its steps speak of the dots
   tour.started = true; // no first-visit offer once a tour has begun in this page
   getEl("tour-offer")?.remove();
@@ -13846,6 +13862,7 @@ function endTour(seen: boolean): void {
   tour.pop = null;
   tour.onKey = null;
   tour.onMove = null;
+  if (seen && tour.back) { tour.back = false; toOpeningView(); }
   if (seen) {
     markTourSeen();
     (getEl("btn-tools")?.getClientRects().length ? getEl("btn-tools") : getEl("btn-tools-phone"))?.focus();

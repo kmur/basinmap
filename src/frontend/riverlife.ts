@@ -42,7 +42,7 @@ export const LIFE_GROUPS: LifeGroup[] = [
 /** One line per group for people who do not know fishes. */
 export const GROUP_ABOUT: Record<string, string> = {
   bass: "Deep-bodied, spiny-finned hunters. Males guard the nest. Native to North America, and widely stocked elsewhere for angling. The temperate basses, such as the striped bass, look alike and are listed with them.",
-  perch: "Perches and pikeperches are hunters of open water. Darters are their finger-long North American cousins that live on the bottom of clean, stony streams.",
+  perch: "Perches and pikeperches are hunters of open water. Darters are their finger-long North American cousins that live on the bottom of clean, stony streams. Australia's cods and river perches are listed here too.",
   salmon: "Cold-water fishes that need cool, well-oxygenated water. Many hatch in rivers, grow up at sea and return to spawn.",
   pike: "Ambush hunters that wait in weeds, and the small mudminnows, which can breathe air in swamps.",
   catfish: "Whiskered, scaleless or armoured fishes, most of them active at night and living near the bottom.",
@@ -546,7 +546,7 @@ export function lifeSaid(life: RiverLife): [string, string] {
     threatened ? `${threatened} of the wild ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
     gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
     c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : "",
-    c.sea ? `${c.sea} ${c.sea === 1 ? "fish" : "fishes"} of the sea, recorded at the coast, ${c.sea === 1 ? "is" : "are"} not counted either.`.replace(c.doubtful ? "" : " either", "") : ""].filter(Boolean).join(" ")];
+    c.sea ? `${c.sea} ${c.sea === 1 ? "fish" : "fishes"} of the sea or of river mouths ${c.sea === 1 ? "is" : "are"} not counted either.`.replace(c.doubtful ? "" : " either", "") : ""].filter(Boolean).join(" ")];
 }
 
 // --- through time ----------------------------------------------------------------------------------------
