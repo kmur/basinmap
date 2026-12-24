@@ -10,6 +10,8 @@
 
 // A species is known by its name, not its GBIF key: where records under an old name were joined to the current one
 // (riverlife.ts RENAMES, by place), the name says which fish it is and the key may still be the old one.
+import { FAIRLY, completeness, newPerHundred } from "./completeness.ts";
+
 export interface FaunaSpecies { name: string; standing: string; iucn: string; count: number }
 export interface Fauna { name: string; records: number; species: FaunaSpecies[]; unread: number; downloads: string[] }
 export type FaunaScope = "wild" | "all";
@@ -67,6 +69,15 @@ export function readingOf(s: Similarity, a: Fauna, b: Fauna, scope: FaunaScope):
 
 /** Lists from very unequal numbers of records are not comparable without care. "" when they are close. */
 export function samplingCaution(a: Fauna, b: Fauna): string {
+  return [recordsCaution(a, b), ...[a, b].map((f) => {
+    const c = foundOf(f);
+    return c && c.coverage < FAIRLY ? `${f.name} is little studied, so shared species may be missing from its list.` : "";
+  })].filter(Boolean).join(" ");
+}
+
+const foundOf = (f: Fauna) => completeness(inScope(f, "all").map((s) => s.count));
+
+function recordsCaution(a: Fauna, b: Fauna): string {
   const [less, more] = a.records <= b.records ? [a, b] : [b, a];
   const unread = a.unread + b.unread ? " Some maps could not be read, so species may be missing." : "";
   if (less.records && more.records < 3 * less.records) return unread.trim();
@@ -82,10 +93,12 @@ export function faunaRows(a: Fauna, b: Fauna): FaunaRow[] {
   const row = (key: string, label: string, x: number, y: number): FaunaRow => ({ key, label, a: n(x), b: n(y), diff: x === y ? "0" : `${y > x ? "+" : "−"}${n(Math.abs(y - x))}` });
   const count = (f: Fauna, test: (s: FaunaSpecies) => boolean) => inScope(f, "all").filter(test).length;
   const threatened = (s: FaunaSpecies) => s.standing === "wild" && ["CR", "EN", "VU"].includes(s.iucn);
+  const toCome = (f: Fauna) => { const c = foundOf(f); return c ? newPerHundred(c) : "too few records"; };
   const all = similarity(a, b, "all"), wild = similarity(a, b, "wild");
   return [
     row("records", "GBIF records, all maps", a.records, b.records),
     row("species", "Species, all maps", inScope(a, "all").length, inScope(b, "all").length),
+    { key: "found", label: "New species expected in 100 more records", a: toCome(a), b: toCome(b), diff: "" },
     row("wild", "Wild species", inScope(a, "wild").length, inScope(b, "wild").length),
     row("introduced", "Introduced or perhaps introduced", count(a, (s) => s.standing !== "wild"), count(b, (s) => s.standing !== "wild")),
     row("threatened", "Threatened wild species", count(a, threatened), count(b, threatened)),

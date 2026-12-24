@@ -6,6 +6,7 @@ import { hucEntries } from "./huc8.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, type LifeFilter } from "./lifeview.ts";
 import { riverNote } from "./rivernotes.ts";
+import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
 import { askHtml, bindAsk } from "./riverask.ts";
 import { GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
@@ -571,6 +572,7 @@ function drawRiver(r: River): void {
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
     <p class="rv-where" id="rv-whole"></p>
     <p class="rv-lead">${esc(lifeSummary(life))}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
+    ${life.species.length ? completenessHtml(completeness(life.species.filter(counts).map((s) => s.count)), esc) : ""}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
       <a class="btn" href="${level === "08" ? `/?report=basin&amp;level=08&amp;basin=${esc(r.id)}&amp;shard=${encodeURIComponent(`basins_l08/${r.parent}.json`)}` : `/?river=${esc(r.id)}${esc(mostOn(life))}`}">See it on the map</a>
       <button type="button" class="btn btn-ghost" id="rv-share">Share</button></div>
