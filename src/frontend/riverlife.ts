@@ -136,7 +136,7 @@ const NATIVE_REGIONS: Record<string, string> = {
   "Gambusia holbrooki": "7", "Gambusia affinis": "7", "Pimephales promelas": "78", "Umbra pygmaea": "7", "Poecilia latipinna": "7", "Poecilia reticulata": "6", "Poecilia sphenops": "67", "Xiphophorus hellerii": "7", "Xiphophorus maculatus": "7", "Xiphophorus variatus": "7",
   "Astronotus ocellatus": "6", "Cichla ocellaris": "6", "Cichla temensis": "6", "Cichla monoculus": "6", "Parachromis managuensis": "7", "Amatitlania nigrofasciata": "7", "Pterygoplichthys pardalis": "6", "Pterygoplichthys disjunctivus": "6", "Pterygoplichthys multiradiatus": "6", "Hypostomus plecostomus": "6",
   "Piaractus brachypomus": "6", "Colossoma macropomum": "6", "Pygocentrus nattereri": "6", "Paracheirodon innesi": "6", "Paracheirodon axelrodi": "6", "Danio rerio": "4", "Trichopodus trichopterus": "45", "Trichopodus pectoralis": "45", "Macropodus opercularis": "4", "Betta splendens": "4", "Osphronemus goramy": "45",
-  "Monopterus albus": "45", "Silurus glanis": "24", "Sander lucioperca": "234", "Perca fluviatilis": "234", "Gymnocephalus cernua": "234", "Neogobius melanostomus": "2", "Proterorhinus semilunaris": "2", "Proterorhinus marmoratus": "2", "Acanthogobius flavimanus": "34", "Tridentiger bifasciatus": "34", "Tridentiger trigonocephalus": "34", "Rutilus rutilus": "234", "Esox lucius": "23478",
+  "Monopterus albus": "45", "Silurus glanis": "24", "Sander lucioperca": "234", "Perca fluviatilis": "234", "Gymnocephalus cernua": "234", "Neogobius melanostomus": "2", "Perccottus glenii": "4", "Tridentiger barbatus": "34", "Rhinogobius duospilus": "4", "Rhinogobius similis": "45", "Rhinogobius brunneus": "45", "Butis koilomatodon": "145", "Proterorhinus semilunaris": "2", "Proterorhinus marmoratus": "2", "Acanthogobius flavimanus": "34", "Tridentiger bifasciatus": "34", "Tridentiger trigonocephalus": "34", "Rutilus rutilus": "234", "Esox lucius": "23478",
   "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
   "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
 };
@@ -168,14 +168,18 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   ...["=732", "73257", "73258", "73259", "7326", "7327", "7328", "7329"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Dorosoma petenense"], why: "Native to the Gulf coast west of here. Experts are unsure whether it was always here or was brought in the early 1900s." })),
   { at: "725", standing: "introduced", names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; first seen in the Great Lakes in recent years." },
   { at: "725", standing: "maybe", names: ["Alosa chrysochloris"], why: "Native to the Mississippi; seen in the Great Lakes only in recent decades (US Fish and Wildlife Service)." },
+  ...["561", "562"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oxyeleotris lineolata"], why: "Native to the rivers of northern Australia, and moved to others." })),
+  { at: "2", standing: "doubtful", names: ["Awaous commersoni"], why: "A goby of Madagascar and its neighbouring islands. The records here carry wrong coordinates, most likely." },
+  { at: "731", standing: "doubtful", names: ["Cottus immaculatus"], why: "Known otherwise only from the Ozarks. Here it is most likely another sculpin under the wrong name." },
   // Nolte and others 2005, Frontiers in Zoology, doi 10.1186/1742-9994-2-11
   ...["=232", "2326"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Cottus perifretum"], why: "Native to some streams that join the lower Rhine; since the 1990s a form that spread through canals has filled the main river." })),
   // Ponto-Caspian gobies: reviewed in Reviews in Fish Biology and Fisheries 2023, doi 10.1007/s11160-023-09801-7
-  ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris", "Proterorhinus marmoratus"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
+  ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris", "Proterorhinus marmoratus", "Knipowitschia caucasica"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
   ...["216", "241", "243", "244"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus"], why: "Native to the rivers of the Black and Caspian Seas; ships brought it to the Baltic and the rivers of western Europe." })),
   // the Danube: native upstream limits and first records from Knowledge and Management of Aquatic Ecosystems 2013,
   // doi 10.1051/kmae/2013051. The tubenose goby's limit is disputed: Journal of Vertebrate Biology, doi 10.25225/jvb.21042
   ...["2274", "2275", "2276", "2277", "2278", "2279"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus"], why: "Native to the Danube below the Iron Gates; it came up the river, most likely with ships." })),
+  { at: "=227", standing: "maybe", names: ["Neogobius melanostomus"], why: "Native to the Danube below the Iron Gates; above them it came up the river, most likely with ships." },
   { at: "22799", standing: "introduced", names: ["Proterorhinus semilunaris"], why: "Native to the Danube up to about Vienna; in Bavaria since 1985." },
   { at: "2279", standing: "maybe", names: ["Proterorhinus semilunaris"], why: "Experts disagree about how far up the Danube it is native." },
   // the Paraná above Itaipu: www.redalyc.org/pdf/1991/199114289023.pdf (2007)
@@ -255,8 +259,10 @@ const BEYOND: Beyond[] = [
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
   { at: ["3", "4", "5", "6", "7", "8"], from: "Europe and North Africa", names: ["Alosa alosa", "Alosa fallax", "Alosa agone"] },
-  { at: ["1", "2", "3", "6", "7", "8"], from: "eastern Asia", genera: ["Clupanodon", "Konosirus"] },
+  { at: ["1", "2", "3", "6", "7", "8"], from: "eastern Asia", genera: ["Clupanodon", "Konosirus", "Rhinogobius", "Tridentiger", "Gymnogobius", "Odontobutis", "Pseudogobius"] },
   { at: ["1", "2", "3", "5", "6", "7", "8"], from: "China", names: ["Tenualosa reevesii"] },
+  { at: ["71", "72", "73", "74", "75"], from: "the rivers of the Pacific slope", names: ["Cottus asper", "Cottus aleuticus", "Cottus leiopomus", "Cottus confusus", "Cottus rhotheus"] },
+  { at: WEST, from: EAST_OF_ROCKIES, names: ["Cottus hypselurus", "Cottus carolinae", "Cottus immaculatus", "Cottus girardi", "Cottus caeruleomentum"] },
   { at: ["1", "2", "3", "4", "5"], from: "North America", names: ["Aplodinotus grunniens"] },
   { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },
   { at: ["773", "774", "781", "782", "783"], from: "the rivers of Arizona", names: ["Oncorhynchus apache", "Oncorhynchus gilae"] },

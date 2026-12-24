@@ -22,6 +22,10 @@ from pathlib import Path
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
     "Tenualosa toli": "Toli shad",
+    "Sicydium plumieri": "Sirajo goby",
+    "Sicydium punctatum": "Slashcheek goby",
+    "Sicyopterus lagocephalus": "Red-tailed goby",
+    "Bathygobius soporator": "Frillfin goby",
     "Cottus reinii": "Kajika sculpin",
     "Cottus gobio": "European bullhead",
     "Cottus poecilopus": "Alpine bullhead",
@@ -348,7 +352,11 @@ def not_its_own(listed: list, countries: Counter) -> list:
 
 
 # the Catalogue of Life gives these no fresh water, yet they live in rivers
-FRESH = {"Leptocottus armatus", "Hypseleotris leuciscus", "Notarius neogranatensis", "Pungitius polyakovi", "Giuris laglaizei", "Kyataphisa nenga", "Eleotris belizianus"}
+FRESH = {"Eucyclogobius newberryi", "Gobiosoma bosc", "Mugilogobius abei", "Leptocottus armatus", "Hypseleotris leuciscus", "Notarius neogranatensis", "Pungitius polyakovi", "Giuris laglaizei", "Kyataphisa nenga", "Eleotris belizianus"}
+
+
+# reef and shore gobies that it gives fresh water, for a stray record in a river's mouth
+SEA_TOO = ("Bathygobius ", "Gobiodon ", "Gobius ")
 
 
 def main() -> None:
@@ -392,7 +400,7 @@ def main() -> None:
         out[k] = (out.get(k, [""]) + [""])[:2] + [where]
     env = json.loads(Path(__file__).with_name("environments.json").read_text(encoding="utf-8"))["species"]
     for k, c in env.items():
-        if k in names and "m" in c and "f" not in c and names[k] not in FRESH:
+        if k in names and "m" in c and ("f" not in c or names[k].startswith(SEA_TOO)) and names[k] not in FRESH:
             out[k] = (out.get(k, [""]) + ["", ""])[:3] + [1]
     doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive), parts of the world where it is a stray, by HydroBASINS region (! = in five basins or more), 1 = lives only in the sea (environments.py)]. Made by data-pipeline/species_lite.py.",
            "species": dict(sorted(out.items()))}

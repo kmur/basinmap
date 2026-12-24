@@ -73,7 +73,11 @@ def narrow_view(records: dict, middle: dict) -> list | None:
     places = {b: middle[b] for b in records if b in middle}
     if not places or max(p[0] for p in places.values()) - min(p[0] for p in places.values()) <= 200:
         return None
-    ids = max(clusters(places), key=lambda c: sum(records[b] for b in c))
+    # parts of the world by the first digit of the HydroBASINS ID (clusters join across the Bering Strait)
+    parts: dict = {}
+    for b in places:
+        parts.setdefault(b[0], []).append(b)
+    ids = max(parts.values(), key=lambda c: sum(records[b] for b in c))
     lon, lat = [places[b][0] for b in ids], [places[b][1] for b in ids]
     if max(lon) - min(lon) > 200:
         return None
