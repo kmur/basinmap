@@ -7,8 +7,9 @@
 
 import { fuzzyLimit, normalizeAlias, spellingDistance } from "./explore.ts";
 
-export const MAX_TEXT = 200_000; // characters read from a paste
-export const MAX_FOUND = 500; // names listed
+export const MAX_TEXT = 3_000_000; // characters read (a long paper is under half a million)
+export const MAX_FOUND = 1500; // names listed
+export const PAGE = "\f"; // stands before each page of a document
 
 export type NameIndex = Map<string, string[]>; // normalised name -> species keys
 
@@ -17,6 +18,7 @@ export interface Mention {
   name: string; // the name looked up: genus + epithet (+ subspecies when that is the known name)
   qualifier: string; // "cf." or "aff." when written, else ""
   count: number; // times mentioned
+  contexts: { page: number; text: string }[]; // the words around it, word for word, at most three places; page 0: pasted text
 }
 
 export interface MapHit { id: string; title: string; records: number; basins: number }
@@ -74,6 +76,15 @@ const NOT_EPITHET = new Set(["and", "the", "from", "with", "was", "were", "are",
  * take the last genus written in full with that letter; a line-end hyphen ("Aphyo-\nsemion") is joined. */
 export function findMentions(text: string, idx: NameIndex, genera: Set<string> = generaOf(idx)): Mention[] {
   const t = String(text || "").slice(0, MAX_TEXT).replace(/([a-z])-[ \t]*\r?\n[ \t]*([a-z])/g, "$1$2").replace(/ /g, " ");
+  const breaks: number[] = [];
+  for (let i = t.indexOf(PAGE); i >= 0; i = t.indexOf(PAGE, i + 1)) breaks.push(i);
+  const contextAt = (from: number, to: number) => {
+    let page = 0;
+    while (page < breaks.length && breaks[page] < from) page++;
+    const a = Math.max(from - 70, page ? breaks[page - 1] + 1 : 0), b = Math.min(to + 70, breaks[page] ?? t.length);
+    const words = t.slice(a, b).replace(/\s+/g, " ").trim();
+    return { page, text: `${a > (page ? breaks[page - 1] + 1 : 0) ? "…" : ""}${words}${b < (breaks[page] ?? t.length) ? "…" : ""}` };
+  };
   const lastGenus = new Map<string, string>(); // initial -> genus written in full
   let byEpithet: Map<string, Set<string>> | null = null; // "initial epithet" -> genera of known names
   const out = new Map<string, Mention>();
@@ -115,10 +126,16 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
     }
     const written = (name !== tri && sub ? whole.slice(0, whole.lastIndexOf(sub)) : whole).trim();
     const cur = out.get(name);
-    if (cur) { cur.count++; if (!qual) cur.qualifier = ""; } // written plainly once: the species is on the list
-    else if (out.size < MAX_FOUND) out.set(name, { written, name, qualifier: qual ? `${qual}.` : "", count: 1 });
+    const where = !cur || cur.contexts.length < 3 ? [contextAt(m.index, m.index + written.length)] : [];
+    if (cur) { cur.count++; cur.contexts.push(...where); if (!qual) cur.qualifier = ""; } // written plainly once: the species is on the list
+    else if (out.size < MAX_FOUND) out.set(name, { written, name, qualifier: qual ? `${qual}.` : "", count: 1, contexts: where });
   }
   return [...out.values()];
+}
+
+/** The text of a PDF's page from the pieces its reader gives, line breaks inside a sentence taken out: "Betta\nsplendens". */
+export function pageText(items: { str?: string; hasEOL?: boolean }[]): string {
+  return (items || []).map((i) => `${i.str || ""}${i.hasEOL ? "\n" : ""}`).join("").replace(/([A-Za-z.,;)])[ \t]*\n(?=[a-z])/g, "$1 ");
 }
 
 /** Each mention resolved: accepted names, maps with records, or a spelling suggestion among known names. */

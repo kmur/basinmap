@@ -185,7 +185,7 @@ import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotF
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
-import { checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
+import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
@@ -2988,8 +2988,9 @@ function bindApart(r: any): void {
   });
 }
 
-const lifeView: { id: string; life: RiverLife | null; filter: LifeFilter; all: boolean; unread: number; page: string } =
-  { id: "", life: null, filter: { group: "", standing: "", query: "" }, all: false, unread: 0, page: "" };
+const lifeView: { id: string; life: RiverLife | null; filter: LifeFilter; all: boolean; unread: number; page: string;
+  whole: RiverLife["species"]; downloads: string[]; level: string; title: string } = // whole: livebearers too while they are hidden
+  { whole: [], downloads: [], level: "", title: "", id: "", life: null, filter: { group: "", standing: "", query: "" }, all: false, unread: 0, page: "" };
 
 const LIFE_FEW = 10;
 
@@ -3038,15 +3039,16 @@ async function fillLife(props: any, level: string, shard: any, ticket: number): 
   if (!box) return;
   const id = String(props.hybas_id);
   box.innerHTML = `<h3>What lives here</h3><p class="muted-note busy-line">Reading ${state.datasets.length > 1 ? `all ${state.datasets.length} maps` : "the records"} for this basin…</p>`;
-  const { life, unread } = await readLife(props, level, shard);
+  const { life, unread, downloads } = await readLife(props, level, shard);
   if (ticket !== cardTicket || getEl("life-card") !== box) return;
+  const whole = life.species;
   life.species = shownLife(life);
   if (lifeView.id !== id) lifeView.filter = { group: "", standing: "", query: "" };
   const community = lifePreset === id;
   if (community) { lifeView.filter = { group: "", standing: "wild", query: "" }; lifeTraitsOpen = true; }
   lifePreset = "";
   const parent = (String(props.shard_path || "").match(/basins_l08\/(\d{10})\.json$/) || [])[1] || "";
-  Object.assign(lifeView, { id, life, all: false, unread,
+  Object.assign(lifeView, { id, life, all: false, unread, whole, downloads, level, title: String(props.basin_name || `Basin ${id}`),
     page: !isStandIn(props) && basinFile("v", id, parent) ? `/river.html?basin=${id}${parent ? `&in=${parent}` : ""}` : "" });
   renderLife();
   if (community) scrollWithin(box);
@@ -3084,6 +3086,13 @@ async function openCommunity(hid: string): Promise<void> {
   lifePreset = hid;
   if (!getEl("report-drawer")?.classList.contains("hidden")) closeReportDrawer();
   await openRiverFromLink(hid);
+}
+
+/** For the species list tool: a basin's species over every map, from its card; another basin is opened first. */
+async function basinForList(id: string): Promise<ListBasin | null> {
+  if (lifeView.id !== id || !lifeView.life) await openRiverFromLink(id);
+  for (let i = 0; i < 160 && !(lifeView.id === id && lifeView.life); i++) await new Promise((res) => setTimeout(res, 250));
+  return lifeView.id === id && lifeView.life ? { id, name: lifeView.title, level: lifeView.level, species: lifeView.whole, dois: lifeView.downloads, unread: lifeView.unread } : null;
 }
 
 /** The basin with the most records of a species that nobody states as introduced there; else the one with the most. */
@@ -14449,7 +14458,10 @@ async function bootstrap(): Promise<void> {
     || null);
   renderDatasetSelector();
   renderFeatured();
-  initChecklist({ loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, liveIds: () => state.datasets.map((d) => d.id),
+  initChecklist({ basin: basinForList, openBasin: () => (lifeView.id && lifeView.life ? { id: lifeView.id, name: lifeView.title } : null),
+    findBasins: async (q) => { await loadWorldNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 8, (cc: string) => countryName(cc, navigator.language || "en"))
+      .map((b) => ({ id: String(b.act.id), name: b.label, detail: b.detail })); },
+    loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, liveIds: () => state.datasets.map((d) => d.id),
     openMapNames, linkFor: (params) => `${window.location.pathname}?${new URLSearchParams(params).toString().replace(/%2C/g, ",")}` });
 
   const manifestUrl = resolveDataUrl(state.publicDataUrl, state.dataset ? state.dataset.manifest_path : "/releases/manifest.json");

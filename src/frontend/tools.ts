@@ -2,13 +2,15 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "screen" | "basins" | "countries" | "list" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together";
+export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together";
 
-export interface Tool { id: ToolId; title: string; what: string; group: string }
+export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
 export const TOOLS: Tool[] = [
   { id: "screen", group: "Species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
-  { id: "list", group: "Species", title: "Check a species list", what: "Paste names from a paper or a label: old names, spelling and which maps have them." },
+  { id: "list", group: "Species", title: "Check a species list or paper", what: "Paste names or open a PDF: old names, spelling, and what GBIF has of them in a river basin." },
+  { id: "web", group: "Species", title: "Read any web page with basinmap", what: "A free Chrome extension marks fish names on any page, with the same names, and links them to these maps. Opens the Chrome Web Store.",
+    href: "https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" },
   { id: "new", group: "Species", title: "See what is new", what: "Records that reached this map since its last release." },
   { id: "basins", group: "Places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
   { id: "together", group: "Species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
@@ -19,7 +21,7 @@ export const TOOLS: Tool[] = [
   { id: "digitise", group: "Your data", title: "Digitise a published map", what: "Turn the symbols on a map from a paper into points with their source." },
 ];
 
-const IDS = new Set<string>(TOOLS.map((t) => t.id));
+const IDS = new Set<string>(TOOLS.filter((t) => !t.href).map((t) => t.id));
 
 /** The tool an address asks for (?tool=screen), or "". */
 export function toolOfAddress(search: string): ToolId | "" {
@@ -68,6 +70,6 @@ export function toolsHtml(has: (id: ToolId) => boolean, esc: (s: any) => string)
   const groups = [...new Set(TOOLS.map((t) => t.group))];
   return groups.map((g) => {
     const list = TOOLS.filter((t) => t.group === g && has(t.id));
-    return list.length ? `<section><h3>${esc(g)}</h3><ul>${list.map((t) => `<li><button type="button" class="tool-card" data-tool="${t.id}"><strong>${esc(t.title)}</strong><span>${esc(t.what)}</span></button></li>`).join("")}</ul></section>` : "";
+    return list.length ? `<section><h3>${esc(g)}</h3><ul>${list.map((t) => t.href ? `<li><a class="tool-card" href="${esc(t.href)}" target="_blank" rel="noopener noreferrer"><strong>${esc(t.title)} ↗</strong><span>${esc(t.what)}</span></a></li>` : `<li><button type="button" class="tool-card" data-tool="${t.id}"><strong>${esc(t.title)}</strong><span>${esc(t.what)}</span></button></li>`).join("")}</ul></section>` : "";
   }).join("");
 }
