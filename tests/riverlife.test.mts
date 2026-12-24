@@ -2,7 +2,7 @@ import { lakeHits, townHits } from "../src/frontend/riverask.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LIFE_GROUPS, atRisk, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, timeStory, yearsText } from "../src/frontend/riverlife.ts";
+import { LIFE_GROUPS, atRisk, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSaid, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, timeStory, yearsText } from "../src/frontend/riverlife.ts";
 
 const lite = { species: { A1: ["Bluegill", "US ZA"], B1: ["Large-mouth bass", "US"], B2: ["Large-mouth black bass"], C1: ["Common carp", "US!"], D1: ["Fallfish"], E1: ["Old mussel"], F1: ["", "", "7"] } };
 const sp = (taxonKey: string, scientificName: string, count: number, firstYear: number | null, lastYear: number | null, more: any = {}) => ({ taxonKey, scientificName, count, firstYear, lastYear, iucnRedListCategory: "LC", family: "F", ...more });
@@ -61,6 +61,8 @@ test("the summary counts what is known to live here and says what was set aside"
   assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, sea: 0, doubtful: 1 });
   assert.equal(lifeSummary(life), "5 species recorded: 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
   assert.match(lifeSummary(mergeLife([], lite, POTOMAC, 0, 0)), /nobody has surveyed/);
+  assert.equal(lifeSaid(life)[0], "5 species recorded: 2 wild, 2 introduced and 1 perhaps introduced.");
+  assert.match(lifeSaid(life)[1], /^1 of the wild ones/);
   assert.deepEqual(groupsHere(life.species).map((g) => [g.id, g.n]), [["bass", 2], ["carp", 2], ["mussel", 1]]);
 });
 

@@ -528,17 +528,22 @@ const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.
 
 /** The river in a sentence or two: what counts, then what was set aside. */
 export function lifeSummary(life: RiverLife): string {
+  return lifeSaid(life).filter(Boolean).join(" ");
+}
+
+/** The same in two parts: how many live here, then what is at risk and what was set aside. */
+export function lifeSaid(life: RiverLife): [string, string] {
   const c = countStandings(life.species);
   const counted = life.species.length - c.doubtful - c.sea;
-  if (!counted) return "No species recorded here on any of our maps. That usually means nobody has surveyed or published here, not that nothing lives here.";
+  if (!counted) return ["No species recorded here on any of our maps. That usually means nobody has surveyed or published here, not that nothing lives here.", ""];
   const parts = [c.wild ? `${c.wild.toLocaleString("en-US")} wild` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} perhaps introduced` : ""].filter(Boolean);
   const threatened = life.species.filter(atRisk).length;
   const gone = life.species.filter((s) => counts(s) && !unsure(s) && EXTINCT.has(s.iucn)).length;
-  return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`,
+  return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`, [
     threatened ? `${threatened} of the wild ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
     gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
     c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : "",
-    c.sea ? `${c.sea} ${c.sea === 1 ? "fish" : "fishes"} of the sea, recorded at the coast, ${c.sea === 1 ? "is" : "are"} not counted either.`.replace(c.doubtful ? "" : " either", "") : ""].filter(Boolean).join(" ");
+    c.sea ? `${c.sea} ${c.sea === 1 ? "fish" : "fishes"} of the sea, recorded at the coast, ${c.sea === 1 ? "is" : "are"} not counted either.`.replace(c.doubtful ? "" : " either", "") : ""].filter(Boolean).join(" ")];
 }
 
 // --- through time ----------------------------------------------------------------------------------------

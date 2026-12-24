@@ -1440,6 +1440,7 @@ function initGlobalSearch(): void {
       else revealPanel("left");
       const field: any = getEl("huc-search");
       if (field) field.value = String(a.hit.name || a.hit.code);
+      openFolds(field);
       void selectHuc(a.hit as HucHit).then(() => { // 2026-12-23: the list is in the left panel, away from the search box: point at it
         const pick: any = getEl("huc-search-results")?.querySelector(".huc-pick");
         if (!pick) return;
@@ -1454,6 +1455,7 @@ function initGlobalSearch(): void {
       if (field) {
         field.value = String(a.q);
         field.dispatchEvent(new Event("input"));
+        openFolds(field);
         getEl("loc-search-row")?.scrollIntoView({ block: "center", behavior: "smooth" });
       }
     }
@@ -5701,6 +5703,7 @@ function traceKey(): { label: string; stops: { color: string; label: string }[];
 }
 
 function renderChoroplethLegend(): void {
+  mapInWords();
   const el = getEl("hud-legend");
   if (!el) return;
   if (!state.usingMapLibre || !state.showBasins || !state.levels.length) {
@@ -9422,7 +9425,7 @@ function bindStage10Controls(): void {
     if (status) status.textContent = "";
     refreshEmbedCode();
   }));
-  getEl("btn-tour")?.addEventListener("click", () => startTour());
+  getEl("btn-tour")?.addEventListener("click", () => { (getEl("tools-dialog") as any)?.close(); closeQuestion(); startTour(); });
   getEl("btn-fit")?.addEventListener("click", () => fitRecords()); // 2026-12-13
   setupPhoneLayout(); // 2026-12-15
   watchDrawers(); // 2026-12-24
@@ -9474,7 +9477,7 @@ function bindStage10Controls(): void {
     else if (checklistOpen()) closeChecklist();
     else if (closeDataStatus()) return; // 2026-12-24
     else if (!getEl("report-drawer")?.classList.contains("hidden")) closeReportDrawer();
-    else if (!getEl("loc-drawer")?.classList.contains("hidden")) { getEl("loc-close")?.click(); getEl("btn-localities")?.focus(); } // 2026-12-24: the list stays as it was
+    else if (!getEl("loc-drawer")?.classList.contains("hidden")) { getEl("loc-close")?.click(); getEl("btn-tools")?.focus(); } // 2026-12-24: the list stays as it was
     // 2026-12-19: in an embed, Escape closes the Details panel like its Close button
     else if (embedMode && document.body.classList.contains("embed-details")) {
       (document.querySelector('.embed-details-head [data-ed="close"]') as HTMLElement | null)?.click();
@@ -10344,23 +10347,6 @@ function initMapLibreIfAvailable(): boolean {
   } catch (_err) {
     return false;
   }
-}
-
-/** 2026-12-14: the Map stories card at the top of the sidebar: one story per question, each with Play. */
-function renderStoriesCard(ids: string[]): void {
-  const card = getEl("stories-card");
-  const list = getEl("stories-list");
-  if (!card || !list) return;
-  if (embedMode) { card.classList.add("hidden"); return; }
-  const dsOf = (view: string) => (/[?&]dataset=([a-z0-9-]+)/.exec(view) || [])[1] || "default";
-  const items = FEATURED_STORIES.map((id) => ({ id, ex: storyById(id) }))
-    .filter((it) => it.ex && (!ids.length || ids.includes(dsOf(it.ex.view))));
-  // titles only, to keep the card short; the one-line summary is the link's tooltip
-  list.innerHTML = items.map(({ id, ex }) => `<li><a class="story-link" href="${escapeHtml(storyPlayUrl(ex!.view, id))}" title="${escapeHtml(storyLede(id))}">
-    <span class="story-play" aria-hidden="true">▶</span><strong>${escapeHtml(ex!.title)}</strong></a></li>`).join("");
-  card.classList.toggle("hidden", !items.length);
-  const count = getEl("stories-count");
-  if (count) count.textContent = `· ${items.length} tour${items.length === 1 ? "" : "s"}`; // short: one line in the sidebar
 }
 
 /** 2026-12-14: in an embed, a map that cannot start (no WebGL, blocked graphics) says so, instead of a blank blue box. */
@@ -13087,12 +13073,21 @@ function goToMap(id: string): void {
   window.location.assign(url.toString());
 }
 
+/** The map's name and description in the left panel; the opening view shows no single map. */
+function mapInWords(): void {
+  const all = onOpeningView() && !embedMode;
+  const btn = getEl("map-picker-btn");
+  if (btn) btn.textContent = all ? "All fishes together" : state.dataset ? state.dataset.title : "Choose a map";
+  const desc = getEl("dataset-description");
+  if (desc) desc.textContent = all ? `Every fish map at once, as colours. Choose one of ${state.datasets.length} maps to see its records as dots.` : state.dataset ? state.dataset.description : "";
+}
+
 function setupMapPicker(): void {
   const btn: any = getEl("map-picker-btn");
   const panel = getEl("map-picker");
   const q: any = getEl("map-picker-q");
   if (!btn || !panel || !q) return;
-  btn.textContent = state.dataset ? state.dataset.title : "Choose a map";
+  mapInWords();
   btn.setAttribute("title", `${state.datasets.length} maps: click to choose, search or overlay`);
   const open = (on: boolean) => {
     panel.classList.toggle("hidden", !on);
@@ -13439,8 +13434,6 @@ function renderDatasetSelector(): void {
   select.innerHTML = groups.filter(([t]) => t).length > 1
     ? groups.map(([t, list]) => (t ? `<optgroup label="${escapeHtml(t)}">${list.map(opt).join("")}</optgroup>` : list.map(opt).join(""))).join("")
     : state.datasets.map(opt).join("");
-  const desc = getEl("dataset-description");
-  if (desc) desc.textContent = state.dataset ? state.dataset.description : "";
   setupMapPicker(); // 2026-12-12: the searchable picker replaces the drop-down (kept hidden for older code paths)
   renderOverlayPicker();
   select.addEventListener("change", () => {
@@ -13528,7 +13521,12 @@ function askRiver(): void {
     ${mine.length ? `<p class="ask-mine"><a href="/river">Your ${mine.length === 1 ? `river, ${escapeHtml(mine[0].name)}` : `${mine.length} rivers`}: see what is new</a></p>` : ""}
     <div class="ask-other"><button type="button" class="btn" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
   const header = document.querySelector(".top-bar");
-  if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`);
+  const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };
+  below();
+  if (header && typeof ResizeObserver === "function") { // the sign-in buttons arrive later and can make it taller
+    const watch = new ResizeObserver(() => { if (box.isConnected) below(); else watch.disconnect(); });
+    watch.observe(header);
+  }
   document.body.appendChild(box);
   document.documentElement.classList.remove("asking"); // the map shows through
   const usNames = async () => { // the list of maps says whether there are US watershed names: it is on its way
@@ -13709,8 +13707,7 @@ function offerTour(openedSearch: string): void {
   const [lead, text] = onOpeningView() ? WELCOME_FISHES : [welcomeLead(state.dataset ? state.dataset.id : "default", state.dataset ? state.dataset.title : ""), WELCOME_TEXT];
   box.innerHTML = `<p class="welcome-text"><strong>${escapeHtml(lead)}</strong> ${escapeHtml(text)}</p>
     <div class="welcome-btns">
-      <button id="welcome-find" class="btn btn-small btn-primary" type="button">Find a species</button>
-      ${navigator.geolocation && state.usingMapLibre ? `<button id="welcome-area" class="btn btn-small" type="button" title="Your browser asks first; basinmap.org does not store your location">Explore your area</button>` : ""}
+      ${onOpeningView() ? `<button id="welcome-river" class="btn btn-small btn-primary" type="button">Find a river</button>` : `<button id="welcome-find" class="btn btn-small btn-primary" type="button">Find a species</button>`}
       ${state.datasets.length > 1 ? `<button id="welcome-maps" class="btn btn-small" type="button">${escapeHtml(mapsButtonText(state.datasets.length))}</button>` : ""}
       <button id="tour-offer-start" class="btn btn-small" type="button">Take the tour</button>
     </div>
@@ -13723,11 +13720,11 @@ function offerTour(openedSearch: string): void {
   });
   getEl("tour-offer-no")?.addEventListener("click", closeWelcome);
   // After this click has finished: both the search results and the map picker close on a click outside them.
+  getEl("welcome-river")?.addEventListener("click", () => { closeWelcome(); askRiver(); });
   getEl("welcome-find")?.addEventListener("click", () => {
     closeWelcome();
     focusSearch();
   });
-  getEl("welcome-area")?.addEventListener("click", () => exploreArea());
   getEl("welcome-maps")?.addEventListener("click", () => {
     closeWelcome();
     setTimeout(() => {
@@ -13836,13 +13833,12 @@ function endTour(seen: boolean): void {
   tour.onMove = null;
   if (seen) {
     markTourSeen();
-    getEl("btn-tour")?.focus();
+    (getEl("btn-tools")?.getClientRects().length ? getEl("btn-tools") : getEl("btn-tools-phone"))?.focus();
   }
 }
 
 /** Stage 19 part 2: featured views, one click each (open on a first visit and on the view itself). */
 function renderFeatured(): void {
-  renderStoriesCard(state.datasets.map((d) => d.id)); // 2026-12-14
   const card = getEl("featured-card");
   const list = getEl("featured-list");
   if (!card || !list) return;

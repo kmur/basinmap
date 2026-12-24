@@ -29,15 +29,15 @@ export const TOUR_STEPS: TourStep[] = [
     text: "A clicked basin shows its species, climate and a printable report. A clicked record shows its photos and a confidence label with the reasons." },
   { id: "panels", target: ".panel-tab-right", title: "Make room for the map",
     text: "Drag the edge of a panel to resize it, or use these tabs to hide and show the side panels. The details panel opens by itself when you click a basin or a record." },
-  { id: "localities", target: "#btn-localities", title: "Your localities",
-    text: "Paste or open your own list of places: they are placed in basins and checked against the names, all in your browser. Places without coordinates can be matched to GBIF localities." },
+  { id: "localities", target: "#btn-tools", title: "Tools, and your own localities",
+    text: "Compare two basins, screen an invasive species, check a species list, or put your own places on the map: they are placed in basins and checked, all in your browser." },
   { id: "share", target: "#btn-share-view", title: "Share or embed",
     text: "A link that opens exactly this view, or a map for any website: plain HTML, a WordPress plugin, Wix or Google Sites." },
   { id: "export", target: "#btn-export", title: "Export a map",
     text: "A PNG or PDF with legend, scale, the GBIF download DOI and data credits, ready for a talk or a paper." },
   { id: "contribute", target: "#auth-area", title: "Contribute records",
     text: "Sign in with ORCID to submit an observation. A reviewer checks it before it is published, with your ORCID iD as the recorder; places of sensitive species are generalised." },
-  { id: "doi", target: "#badge-doi", title: "Citable data",
+  { id: "doi", target: "#data-status", title: "Citable data",
     text: "Every map is a versioned release of a GBIF download with its own DOI. Cite it, and the records' publishers get the credit." },
 ];
 

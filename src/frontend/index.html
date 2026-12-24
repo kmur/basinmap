@@ -79,13 +79,11 @@
         </div>
         <div id="header-menu" class="header-menu">
         <div class="status-pills">
-          <a id="badge-doi" class="pill pill-link" href="https://www.gbif.org" target="_blank" rel="noopener noreferrer">
-            GBIF DOI: —
-          </a>
           <!-- 2026-12-24: release and technical status, out of the header's way -->
           <details id="data-status" class="data-status">
             <summary class="pill">About the data</summary>
             <div class="data-status-box">
+              <a id="badge-doi" class="data-line" href="https://www.gbif.org" target="_blank" rel="noopener noreferrer">GBIF DOI: —</a>
               <span id="badge-version" class="data-line">Release: loading…</span>
               <span id="badge-range" class="data-line">Map files: checking…</span>
               <span id="badge-api" class="data-line">Submissions service: checking…</span>
@@ -113,24 +111,8 @@
             <strong>Search, layers and filters</strong>
             <button id="side-close" class="btn btn-small" type="button">✕ Map</button>
           </div>
-          <!-- 2026-12-14: map stories lead the sidebar -->
-          <!-- 2026-12-21: folded to one line, so Search and Map layers start near the top (the header and the map tools open stories too) -->
-          <section class="panel-card stories-card hidden" id="stories-card">
-            <details id="stories-details">
-              <summary><span class="stories-sum-play" aria-hidden="true">▶</span> <strong>Map stories</strong> <span id="stories-count" class="muted-note"></span></summary>
-              <p class="muted-note">One-minute tours: press play, and the map shows the place, the fishes and what the colours mean.</p>
-              <ul id="stories-list" class="stories-list"></ul>
-              <a class="stories-all" href="/stories.html">All map stories →</a>
-            </details>
-            <a class="stories-how" href="/stories.html#how"><strong>How do I…?</strong> Short guides to the site's tools →</a>
-          </section>
-
           <section class="panel-card search-card" id="search-card">
             <h2>Search</h2>
-            <div class="form-row">
-              <button id="btn-explore-area" class="btn btn-small" type="button" aria-describedby="explore-note">Explore your area</button>
-              <small id="explore-note" class="muted-note">Opens the river basin you are in. Your browser asks first; basinmap.org does not store your location.</small>
-            </div>
             <div class="form-row taxon-search hidden" id="taxon-search-row">
               <label for="taxon-search">Find a species, genus or family</label>
               <input id="taxon-search" type="search" autocomplete="off" spellcheck="false"
@@ -139,6 +121,13 @@
               <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
               <button type="button" class="link-btn checklist-open" id="checklist-open">Paste a species list…</button>
             </div>
+            <div class="form-row">
+              <button id="btn-explore-area" class="btn btn-small" type="button" aria-describedby="explore-note">Explore your area</button>
+              <small id="explore-note" class="muted-note">The river basin you are in. Your browser asks first; we do not store your location.</small>
+            </div>
+            <!-- 2026-12-24: two searches few visitors need, folded -->
+            <details class="layer-fold" id="fold-search">
+              <summary>More ways to search</summary>
             <div class="form-row huc-search hidden" id="huc-search-row">
               <label for="huc-search">Find a US watershed (USGS HUC-8)</label>
               <input id="huc-search" type="search" autocomplete="off" spellcheck="false"
@@ -153,6 +142,7 @@
               <small id="loc-search-note" class="muted-note">Searches the locality text that publishers wrote on this map's GBIF records.</small>
               <div id="loc-search-results" class="loc-search-results" aria-live="polite"></div>
             </div>
+            </details>
           </section>
           <section class="panel-card layers-card" id="layers-card">
             <h2>Map layers</h2>
@@ -419,15 +409,13 @@
             <!-- 2026-12-15: phones: the search and the map layers sit below the map; these go straight to them -->
             <button id="btn-find-river" class="btn btn-small map-tool-btn" type="button" title="What lives in your river? Type a river, a lake or a town">Find a river</button>
             <button id="btn-tools-phone" class="btn btn-small map-tool-btn phone-only" type="button" aria-haspopup="dialog">Tools</button>
-            <button id="btn-go-search" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="taxon-search-row">🔍 Search</button>
             <button id="btn-go-layers" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="layers-card">Layers</button>
-            <button id="btn-export" class="btn btn-small map-tool-btn" type="button" aria-haspopup="dialog">Export map</button>
-            <button id="btn-share-view" class="btn btn-small map-tool-btn" type="button" title="A link, or code for another website, that opens this exact view: position, layers, filters, selection and any open report" aria-haspopup="dialog">Share view</button>
-            <button id="btn-localities" class="btn btn-small map-tool-btn" type="button" aria-controls="loc-drawer" aria-expanded="false" title="Paste or open your own locality list and check it. Your points stay in this browser.">Your localities</button>
+            <button id="btn-go-search" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="taxon-search-row">🔍 Search</button>
+            <button id="btn-localities" class="btn btn-small map-tool-btn hidden" type="button" aria-controls="loc-drawer" aria-expanded="false" title="Paste or open your own locality list and check it. Your points stay in this browser.">Your localities</button>
             <button id="btn-fit" class="btn btn-small map-tool-btn" type="button" title="Back to the records: of the species shown, or of the whole map">Fit records</button>
             <button id="btn-species-view" class="btn btn-small map-tool-btn" type="button" title="List the species with records in the basins on screen">Species in view</button>
-            <button id="btn-tour" class="btn btn-small map-tool-btn" type="button" title="A one-minute tour of what the site does">Tour</button>
-            <a id="btn-stories" class="btn btn-small map-tool-btn map-tool-stories" href="/stories.html" title="One-minute map stories: where fishes live, where people moved them, what is at risk">▶ Stories</a>
+            <button id="btn-share-view" class="btn btn-small map-tool-btn" type="button" title="A link, or code for another website, that opens this exact view: position, layers, filters, selection and any open report" aria-haspopup="dialog">Share view</button>
+            <button id="btn-export" class="btn btn-small map-tool-btn" type="button" aria-haspopup="dialog">Export map</button>
           </div>
           <button id="back-to-map" class="back-to-map phone-only hidden" type="button">↑ Back to the map</button>
           <div id="tool-guide" class="tool-guide hidden" role="status"></div>
@@ -558,7 +546,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
       <dialog id="tools-dialog" class="tools-dialog" aria-labelledby="tools-title">
         <div class="tools-head"><h2 id="tools-title">What do you want to do?</h2><button id="tools-close" class="btn btn-ghost" type="button" aria-label="Close">&times;</button></div>
         <div id="tools-list" class="tools-list"></div>
-        <p class="muted-note"><a href="/stories.html#how">Watch short guides to the site's tools</a></p>
+        <p class="tools-learn"><strong>New here?</strong> <button type="button" class="link-btn" id="btn-tour">Take the one-minute tour</button> · <a href="/stories.html">Map stories</a> · <a href="/stories.html#how">Short guides to the tools</a></p>
       </dialog>
 
       <div id="export-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">
