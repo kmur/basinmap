@@ -1,0 +1,41 @@
+// 2026-12-24: "Fish species, all maps": basins coloured by how many kinds of fish are recorded in them over every map, and
+// the view the bare address opens on (behind the question "What lives in your river?"). The numbers are not in the map's
+// tiles, which know only their own map: they come from /basin-richness.json (data-pipeline/basin_richness.py), by
+// Pfafstetter code. Pure; tested in tests/richness.test.mts.
+
+export const ALL_FISHES = "all_fishes";
+export interface Richness { fine: Record<string, number>; wide: Record<string, number> }
+
+export function parseRichness(doc: any): Richness | null {
+  const ok = doc && doc.schema === "basinmap-basin-richness/1" && doc.fine && doc.wide && Object.keys(doc.wide).length;
+  return ok ? { fine: doc.fine, wide: doc.wide } : null;
+}
+
+/** The band of a count: the last edge it reaches. */
+export function bandOf(edges: number[], n: number): number {
+  let i = 0;
+  while (i + 1 < edges.length && n >= edges[i + 1]) i++;
+  return i;
+}
+
+/** The fill of a level's basins. Level 8 catchments show the medium-sized basin they lie in: nothing finer is counted. */
+export function richnessExpression(r: Richness | null, levelKey: string, bands: { edges: number[]; colors: string[] }): any {
+  if (!r) return "rgba(0,0,0,0)"; // until the numbers are in
+  const counts = levelKey === "03" ? r.wide : r.fine;
+  const groups: number[][] = bands.edges.map(() => []);
+  for (const [code, n] of Object.entries(counts)) groups[bandOf(bands.edges, n)].push(Number(code));
+  const code: any = ["to-number", ["get", "pfaf_id"], 0];
+  const match: any[] = ["match", levelKey === "08" ? ["floor", ["/", code, 100]] : code];
+  groups.forEach((codes, i) => { if (i && codes.length) match.push(codes, bands.colors[i]); });
+  if (match.length < 4) return bands.colors[0];
+  match.push(bands.colors[0]);
+  return ["case", ["has", "pfaf_id"], match, "rgba(0,0,0,0)"]; // stand-in islands have no code and no count
+}
+
+/** The bare address, or the river page's plain way to the map (?map=1): not a link with a view of its own, not in a frame. */
+export function opensOnAllFishes(search: string, hash: string, framed: boolean): boolean {
+  if (framed || hash.replace(/^#/, "")) return false;
+  const p = new URLSearchParams(search);
+  p.delete("map");
+  return [...p.keys()].length === 0;
+}
