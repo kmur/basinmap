@@ -1,0 +1,72 @@
+// 2026-12-24: the Tools menu: the site's tools by what they are for, in one place. Each was two to four clicks deep. A tool
+// that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
+// them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
+
+export type ToolId = "screen" | "basins" | "countries" | "list" | "gaps" | "points" | "digitise" | "satellite" | "new";
+
+export interface Tool { id: ToolId; title: string; what: string; group: string }
+
+export const TOOLS: Tool[] = [
+  { id: "screen", group: "Species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
+  { id: "list", group: "Species", title: "Check a species list", what: "Paste names from a paper or a label: old names, spelling and which maps have them." },
+  { id: "new", group: "Species", title: "See what is new", what: "Records that reached this map since its last release." },
+  { id: "basins", group: "Places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
+  { id: "countries", group: "Places", title: "Compare countries", what: "Species found in all of them, in any, or in only one." },
+  { id: "gaps", group: "Places", title: "Find sampling gaps", what: "Basins with few records whose neighbours on the river have many." },
+  { id: "satellite", group: "Places", title: "See the land by date", what: "NASA satellite pictures of one day, or two days compared: floods, dry seasons, burns." },
+  { id: "points", group: "Your data", title: "Check your own localities", what: "Your list of places on the map, each with its basin. It stays in this browser." },
+  { id: "digitise", group: "Your data", title: "Digitise a published map", what: "Turn the symbols on a map from a paper into points with their source." },
+];
+
+const IDS = new Set<string>(TOOLS.map((t) => t.id));
+
+/** The tool an address asks for (?tool=screen), or "". */
+export function toolOfAddress(search: string): ToolId | "" {
+  const id = new URLSearchParams(search || "").get("tool") || "";
+  return IDS.has(id) ? (id as ToolId) : "";
+}
+
+/** An example for the screening tool, for a visitor with no species in mind. */
+export const SCREEN_EXAMPLE = { name: "northern snakehead", href: "/?dataset=gouramis-snakeheads&taxon=species:Channa%20argus&tool=screen" };
+
+const WAIT_MS = 10 * 60 * 1000; // a tool that still waits for its species or basin after this is forgotten
+
+/** What is kept while a tool waits (another map means another page load). */
+export function waitingText(id: ToolId, now: number): string {
+  return JSON.stringify({ id, at: now });
+}
+
+export function waitingTool(raw: string | null, now: number): ToolId | "" {
+  try {
+    const w = JSON.parse(raw || "null");
+    return w && IDS.has(w.id) && now - Number(w.at) >= 0 && now - Number(w.at) < WAIT_MS ? w.id : "";
+  } catch (_err) {
+    return "";
+  }
+}
+
+export interface ToolNow { species: string; selected: number; pinned: string; basin: string; sameBasin: boolean }
+
+/** The next step of a tool that needs something chosen: "ready", or what to ask for. */
+export function toolStep(id: ToolId, now: ToolNow): { step: "ready" | "species" | "first" | "pin" | "second"; say: string } {
+  if (id === "screen") {
+    if (now.species) return { step: "ready", say: `${now.species}: use Spread over time, Downstream basins at risk and the climate search in the panel.` };
+    return { step: "species", say: now.selected > 1 ? "Screening works on one species at a time. Type its name in the search at the top." : "Which species? Type its name in the search at the top." };
+  }
+  if (id === "basins") {
+    if (now.pinned) return now.basin && !now.sameBasin
+      ? { step: "ready", say: "" }
+      : { step: "second", say: `First basin: ${now.pinned}. Now click a second basin on the map.` };
+    return now.basin ? { step: "pin", say: "" } : { step: "first", say: "Click the first river basin on the map." };
+  }
+  return { step: "ready", say: "" };
+}
+
+/** The menu's cards, by group; `has` leaves out what the open map cannot do. */
+export function toolsHtml(has: (id: ToolId) => boolean, esc: (s: any) => string): string {
+  const groups = [...new Set(TOOLS.map((t) => t.group))];
+  return groups.map((g) => {
+    const list = TOOLS.filter((t) => t.group === g && has(t.id));
+    return list.length ? `<section><h3>${esc(g)}</h3><ul>${list.map((t) => `<li><button type="button" class="tool-card" data-tool="${t.id}"><strong>${esc(t.title)}</strong><span>${esc(t.what)}</span></button></li>`).join("")}</ul></section>` : "";
+  }).join("");
+}

@@ -2151,3 +2151,29 @@ html.asking .workspace { visibility: hidden; }
 .ask-close { position: absolute; top: 0.9rem; right: 0.9rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--border-color); background: #fff; color: var(--text-main); font-size: 1.05rem; cursor: pointer; }
 .ask-close:hover, .ask-close:focus-visible { border-color: var(--accent); }
 @media (min-width: 1200px) { body:not(.embed) .status-pills { flex-wrap: nowrap; } .status-pills .pill { white-space: nowrap; } }
+
+/* phones: the species card is in the sheet only when a tool asked for it, and then alone */
+body.sheet:not(.embed) .inspector.species-asked #species-key-card:not(.hidden) { display: block !important; }
+body.sheet:not(.embed) .inspector.species-asked > .panel-card:not(#species-key-card) { display: none !important; }
+body:not(.embed) #btn-tools-phone { order: -2; }
+/* 2026-12-24: the Tools menu and its steps on the map (tools.ts) */
+.brand-tools { font: inherit; font-weight: 700; font-size: 0.95rem; color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; padding: 0.35rem 0.95rem; cursor: pointer; white-space: nowrap; }
+.brand-tools:hover { background: rgba(255, 255, 255, 0.14); }
+.brand-tools:focus-visible { outline: 2px solid #9fd8d1; outline-offset: 2px; }
+body.embed .brand-tools { display: none; }
+.tools-dialog { width: min(60rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; border: 0; border-radius: 12px; padding: 1rem 1.2rem; background: var(--bg-surface); color: var(--text-main); }
+.tools-dialog::backdrop { background: rgba(11, 37, 56, 0.5); }
+.tools-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.tools-head h2 { margin: 0; font-size: 1.25rem; text-transform: none; letter-spacing: 0; color: var(--text-main); }
+.tools-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.2rem; }
+.tools-list h3 { margin: 0.8rem 0 0.4rem; }
+.tools-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.tool-card { display: grid; gap: 0.15rem; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 1px solid var(--border-color); border-radius: 8px; padding: 0.6rem 0.75rem; cursor: pointer; }
+.tool-card:hover, .tool-card:focus-visible { border-color: var(--accent); background: #eef6f5; }
+.tool-card span { font-size: 0.85rem; color: var(--text-muted); }
+.tool-guide { position: absolute; z-index: 13; left: 50%; transform: translateX(-50%); top: 5.6rem; display: flex; gap: 0.6rem; align-items: flex-start; width: max-content; max-width: min(30rem, calc(100% - 2rem)); padding: 0.6rem 0.8rem; border-radius: 10px; background: #0b2538; color: #fff; font-size: 0.92rem; box-shadow: 0 4px 16px rgba(11, 37, 56, 0.35); }
+.tool-guide.hidden { display: none; }
+.tool-guide a, .tool-guide .link-btn { color: #9fe0d8; }
+.tool-guide-close { font: inherit; background: none; border: 0; color: #fff; cursor: pointer; padding: 0 0.2rem; }
+.tool-shown { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+@media (max-width: 700px) { .brand-tools { display: none; } .tool-guide { left: 0.75rem; transform: none; max-width: calc(100% - 5rem); } } /* phones: Tools is among the map's buttons */

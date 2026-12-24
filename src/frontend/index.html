@@ -64,6 +64,7 @@
           <h1 class="brand-title"><a class="brand-home" href="/" title="basinmap.org home: the default map, no filters">basinmap.org</a></h1>
           <span class="brand-subtitle">Freshwater life, river basin by river basin</span>
           <a class="brand-stories" href="/stories.html" title="One-minute map stories: press play and the map tells it">▶ <span class="bs-long">Map stories</span><span class="bs-short">Stories</span></a>
+          <button id="btn-tools" class="brand-tools" type="button" aria-haspopup="dialog" title="What you can do here: screen a species, compare basins, check a list, and more">Tools</button>
           <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
           <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search fishes, maps, countries and stories">🔍</button>
           <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: release, citation, submit and sign in">☰</button>
@@ -417,6 +418,7 @@
           <div class="map-tools">
             <!-- 2026-12-15: phones: the search and the map layers sit below the map; these go straight to them -->
             <button id="btn-find-river" class="btn btn-small map-tool-btn" type="button" title="What lives in your river? Type a river, a lake or a town">Find a river</button>
+            <button id="btn-tools-phone" class="btn btn-small map-tool-btn phone-only" type="button" aria-haspopup="dialog">Tools</button>
             <button id="btn-go-search" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="taxon-search-row">🔍 Search</button>
             <button id="btn-go-layers" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="layers-card">Layers</button>
             <button id="btn-export" class="btn btn-small map-tool-btn" type="button" aria-haspopup="dialog">Export map</button>
@@ -428,6 +430,7 @@
             <a id="btn-stories" class="btn btn-small map-tool-btn map-tool-stories" href="/stories.html" title="One-minute map stories: where fishes live, where people moved them, what is at risk">▶ Stories</a>
           </div>
           <button id="back-to-map" class="back-to-map phone-only hidden" type="button">↑ Back to the map</button>
+          <div id="tool-guide" class="tool-guide hidden" role="status"></div>
           <div id="map-note" class="records-loading map-note hidden" role="status"></div>
           <div id="records-loading" class="records-loading busy hidden" role="status">Loading records…</div>
           <button id="records-away" class="records-away hidden" type="button">No records in view · <strong>Back to the records</strong></button>
@@ -550,6 +553,13 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
           </div>
         </section>
       </aside>
+
+      <!-- 2026-12-24: the Tools menu (tools.ts) -->
+      <dialog id="tools-dialog" class="tools-dialog" aria-labelledby="tools-title">
+        <div class="tools-head"><h2 id="tools-title">What do you want to do?</h2><button id="tools-close" class="btn btn-ghost" type="button" aria-label="Close">&times;</button></div>
+        <div id="tools-list" class="tools-list"></div>
+        <p class="muted-note"><a href="/stories.html#how">Watch short guides to the site's tools</a></p>
+      </dialog>
 
       <div id="export-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">
         <form id="export-form" class="modal-card">

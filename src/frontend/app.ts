@@ -110,6 +110,7 @@ import { figureMapClick, figureState } from "./figurepanel.js";
 import { locWords, matchPlaces, pickShards, shardUrl, suggestPlaces } from "./locsearch.js";
 import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidence.js";
 import { revealPanel, setupPanels } from "./panels.js";
+import { SCREEN_EXAMPLE, toolOfAddress, toolStep, toolsHtml, waitingText, waitingTool, type ToolId } from "./tools.js";
 import { sparkbarHtml, sparkSeriesFor } from "./sparkbar.js";
 import { jumpLinks, reportIdentity } from "./jumplinks.js";
 import { isLivebearer, keepGroupBins, keptRelatives, withoutLivebearersText, keepNames, keepRecords, livebearersOf, type Livebearers } from "./livebearers.js";
@@ -180,7 +181,7 @@ import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotF
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
-import { checklistOpen, closeChecklist, initChecklist } from "./checklistpanel.js";
+import { checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
@@ -639,6 +640,7 @@ async function showRangeBadge(manifest: ReleaseManifest): Promise<void> {
 
 /** 2026-12-22: the details panel's first card is what was just opened: the record or the basin, the other below it. */
 function detailsFirst(what: "record" | "basin"): void {
+  document.querySelector(".inspector")?.classList.remove("species-asked");
   const panel = document.querySelector(".inspector") as HTMLElement | null;
   if (!panel) return;
   panel.classList.toggle("record-first", what === "record");
@@ -1522,7 +1524,7 @@ function setupPhoneLayout(): void {
 
 /** 2026-12-14: scroll the panel holding ``el`` so it shows, without scrolling the page around it. scrollIntoView
  * also scrolls every page above an embed's frame, which pulled the Stories page back up to a playing story. */
-function scrollWithin(el: HTMLElement): void {
+function scrollWithin(el: HTMLElement, above = 0): void {
   let box: HTMLElement | null = el.parentElement;
   while (box && box !== document.body) {
     const oy = getComputedStyle(box).overflowY;
@@ -1530,7 +1532,7 @@ function scrollWithin(el: HTMLElement): void {
     box = box.parentElement;
   }
   if (!box || box === document.body) return;
-  const top = box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  const top = box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - above;
   box.scrollTo({ top, behavior: "smooth" });
 }
 
@@ -3047,6 +3049,7 @@ async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey
     void fillSprings("springs-card", String(props.hybas_id), level); // 2026-12-15
     void fillRiverRecords(String(props.hybas_id), level, String(shard.hydrobasins?.main_bas || ""), samplingEffort(shard, props.occurrence_count).records);
     if (!getEl("report-drawer")?.classList.contains("hidden") && state.report) renderReport();
+    toolNext("basins"); // 2026-12-24: the Tools menu waits for a basin
   } catch (err: any) {
     if (ticket !== cardTicket) return;
     shardEl.innerHTML = `<p class="muted-note" style="color:#991b1b;">Unable to load the species list: ${escapeHtml(err?.message || err)}</p>`;
@@ -7843,6 +7846,8 @@ function demoRunning(): boolean {
   return Boolean(el && el.offsetParent !== null && !el.classList.contains("hidden"));
 }
 
+let raiseDetails: () => void = () => undefined; // phones: the details sheet up to half, for the Tools menu
+
 function setupDetailsSheet(): void {
   const inspector = document.querySelector(".inspector") as HTMLElement | null;
   if (!inspector || embedCompact) return;
@@ -7852,6 +7857,7 @@ function setupDetailsSheet(): void {
     state_ = s;
     inspector.dataset.sheet = s;
     inspector.style.height = "";
+    if (s === "closed") inspector.classList.remove("species-asked");
     if (s === "closed") document.body.classList.remove("embed-details", "embed-details-min");
     else if (embedMode) document.body.classList.add("embed-details");
     if (s !== "full") inspector.scrollTop = 0;
@@ -7880,6 +7886,7 @@ function setupDetailsSheet(): void {
   };
   mq.addEventListener("change", apply);
   apply();
+  raiseDetails = () => { inspector.classList.add("species-asked"); if (mq.matches && state_ !== "full") set("half"); };
   // drag from the header (not its buttons)
   let startY = 0;
   let startH = 0;
@@ -11945,6 +11952,7 @@ function renderSpeciesKey(): void {
   renderSpreadBox();
   renderRiskBox();
   renderClimateBox(single);
+  toolNext("screen"); // 2026-12-24: the Tools menu waits for a species
   // 2026-12-24: in an embed the card is behind the closed details panel: its photos, profile and neighbours (GBIF,
   // iNaturalist and two data files) load when the panel first opens
   if (single) whenCardSeen(() => {
@@ -13342,6 +13350,151 @@ function askRiver(): void {
   if (!window.matchMedia("(pointer: coarse)").matches) (getEl("ask-input") as any)?.focus({ preventScroll: true });
 }
 
+// --- 2026-12-24: the Tools menu (tools.ts) ------------------------------------------------------------------------
+
+const TOOL_KEY = "bm.tool";
+let toolMemory: string | null = null; // where the browser gives no storage
+let toolGuideTimer: any = null;
+
+function toolStore(value?: string | null): string | null {
+  if (value !== undefined) {
+    toolMemory = value;
+    try { if (value === null) window.sessionStorage.removeItem(TOOL_KEY); else window.sessionStorage.setItem(TOOL_KEY, value); } catch (_err) { /* private mode */ }
+  }
+  try { return window.sessionStorage.getItem(TOOL_KEY) ?? toolMemory; } catch (_err) { return toolMemory; }
+}
+
+/** What to do next, over the map, until it is done or closed. */
+function toolGuide(html: string, ms = 0): void {
+  const el = getEl("tool-guide");
+  if (!el) return;
+  clearTimeout(toolGuideTimer);
+  el.classList.toggle("hidden", !html);
+  el.innerHTML = html ? `<span>${html}</span><button type="button" class="tool-guide-close" aria-label="Close this tip">✕</button>` : "";
+  el.querySelector(".tool-guide-close")?.addEventListener("click", () => { toolStore(null); toolGuide(""); });
+  if (html && ms) toolGuideTimer = setTimeout(() => toolGuide(""), ms);
+}
+
+/** Show a card of the panels and mark it for a moment. */
+function showCard(id: string, side: "left" | "right"): void {
+  const layers: any = getEl("btn-go-layers");
+  if (side === "left" && layers && layers.getClientRects().length) layers.click(); // phones: the panel slides over the map
+  else revealPanel(side);
+  if (side === "right") raiseDetails();
+  let moved = false; // the reader scrolls: leave it
+  const stop = () => { moved = true; };
+  for (const ev of ["wheel", "touchmove", "keydown", "pointerdown"]) document.addEventListener(ev, stop, { once: true, passive: true });
+  const show = () => {
+    const el = getEl(id);
+    if (!el || moved) return;
+    openFolds(el);
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    const head = side === "right" && document.body.classList.contains("sheet") ? document.querySelector(".inspector .sheet-head") : null;
+    scrollWithin(el, head ? head.getBoundingClientRect().height + 6 : 6);
+    el.classList.add("tool-shown");
+  };
+  for (const ms of [400, 1500, 3000, 5000]) setTimeout(show, ms); // photos above it arrive meanwhile
+  setTimeout(() => {
+    getEl(id)?.classList.remove("tool-shown");
+    for (const ev of ["wheel", "touchmove", "keydown", "pointerdown"]) document.removeEventListener(ev, stop);
+  }, 6000);
+}
+
+function toolAvailable(id: ToolId): boolean {
+  const shown = (card: string) => Boolean(getEl(card)) && !getEl(card)!.classList.contains("hidden");
+  const option = (select: string, value: string) => Array.from((getEl(select) as any)?.options || []).some((o: any) => o.value === value);
+  if (id === "countries") return shown("country-card");
+  if (id === "new") return shown("alerts-card");
+  if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
+  if (id === "satellite") return option("select-basemap", "gibs");
+  return true;
+}
+
+function chooseOption(select: string, value: string): void {
+  const el: any = getEl(select);
+  if (!el || el.value === value) return;
+  el.value = value;
+  el.dispatchEvent(new Event("change"));
+}
+
+/** Take the next step of a tool that waits for a species or a basin. */
+function toolNext(kind: "screen" | "basins"): void {
+  if (embedMode || waitingTool(toolStore(), Date.now()) !== kind) return;
+  const rows = selectedRows();
+  const basin = currentSnapshot();
+  const next = toolStep(kind, { species: rows.length === 1 ? String(rows[0].name) : "", selected: rows.length, pinned: state.pinned ? state.pinned.name : "", basin: basin ? basin.id : "",
+    sameBasin: Boolean(basin && state.pinned && basin.id === state.pinned.id) });
+  if (next.step === "pin") { togglePin(); toolNext(kind); return; }
+  if (next.step === "ready") {
+    toolStore(null);
+    toolGuide(next.say ? escapeHtml(next.say) : "", 14000);
+    if (kind === "screen") showCard("spread-box", "right");
+    else {
+      openBasinReport();
+      setTimeout(() => {
+        const h = Array.from(document.querySelectorAll("#report-body h3")).find((x) => /^Compared with /.test(x.textContent || ""));
+        if (h) scrollWithin(h as HTMLElement);
+      }, 500);
+    }
+    return;
+  }
+  toolGuide(`${escapeHtml(next.say)}${next.step === "species" ? ` Or try the <a href="${SCREEN_EXAMPLE.href}">${SCREEN_EXAMPLE.name}</a>.` : ""}${next.step === "second" ? ` <button type="button" class="link-btn" id="tool-restart">Choose another first basin</button>` : ""}`);
+  getEl("tool-restart")?.addEventListener("click", () => {
+    togglePin(true);
+    toolGuide("Click the first river basin on the map.");
+  });
+  if (next.step === "species") focusSearch();
+}
+
+async function runTool(id: ToolId): Promise<void> {
+  closeQuestion();
+  closeWelcome();
+  toolStore(null);
+  toolGuide("");
+  if (id === "screen" || id === "basins") {
+    if (id === "basins") closeReportDrawer(); // the map has to be free to click on
+    toolStore(waitingText(id, Date.now()));
+    toolNext(id);
+  } else if (id === "list") openChecklist();
+  else if (id === "points" || id === "digitise") {
+    if (getEl("loc-drawer")?.classList.contains("hidden")) getEl("btn-localities")?.click();
+    if (id === "digitise") getEl("loc-figure")?.click();
+  } else if (id === "countries") {
+    const several: any = getEl("country-multi");
+    if (several && !several.checked) several.click();
+    showCard("fold-country", "left");
+  } else if (id === "new") showCard("fold-alerts", "left");
+  else if (id === "satellite") {
+    chooseOption("select-basemap", "gibs");
+    showCard("imagery-row", "left");
+  } else if (id === "gaps") {
+    chooseOption("select-metric", "sparse_records");
+    await openGapList();
+  }
+}
+
+function bindTools(): void {
+  const dialog: any = getEl("tools-dialog");
+  if (!dialog || embedMode) return;
+  for (const id of ["btn-tools", "btn-tools-phone"]) getEl(id)?.addEventListener("click", () => {
+    const list = getEl("tools-list");
+    if (list) list.innerHTML = toolsHtml(toolAvailable, escapeHtml);
+    dialog.showModal();
+  });
+  getEl("tools-close")?.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape") e.stopPropagation(); }); // closes the menu alone
+  dialog.addEventListener("click", (e: any) => {
+    const card = e.target.closest("[data-tool]");
+    if (card) { dialog.close(); void runTool(card.dataset.tool); } else if (e.target === dialog) dialog.close(); // beside it
+  });
+  const asked = toolOfAddress(window.location.search);
+  if (!asked) return;
+  toolStore(waitingText(asked, Date.now())); // opened when the map is ready
+  const p = new URLSearchParams(window.location.search);
+  p.delete("tool");
+  try { window.history.replaceState(null, "", `${window.location.pathname}?${p.toString() || "map=1"}${window.location.hash}`); } catch (_err) { /* stays */ }
+}
+
 /** On a first visit: what the map shows, and three ways to start (2026-12-22; before, only the tour was offered). Never
  *  in an embedded map. */
 function offerTour(openedSearch: string): void {
@@ -13611,6 +13764,7 @@ async function bootstrap(): Promise<void> {
     exploreArea();
   });
   getEl("btn-find-river")?.addEventListener("click", askRiver);
+  bindTools();
   if (askFirst && !embedMode) { askedNow = true; askRiver(); } else document.documentElement.classList.remove("asking");
   setupDetailsSheet(); // 2026-12-14: bottom sheet on narrow screens (full site and embeds)
   // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.
@@ -13864,6 +14018,8 @@ async function bootstrap(): Promise<void> {
   if (nearFirst && !embedMode) { askedNow = true; exploreArea(); }
   if (riverFirst && !embedMode) { askedNow = true; void openRiverFromLink(riverFirst); }
   if (!embedMode) setTimeout(() => void loadWorldNames(), 4000); // 2026-12-24: before the first basin is pointed at
+  const waiting = waitingTool(toolStore(), Date.now());
+  if (waiting && !embedMode) { askedNow = true; closeWelcome(); void runTool(waiting); } // from the address, or from the map before
   watchFirstAction(); // 2026-12-22
   bindPlaceBar(); // 2026-12-22: here, not with the country list, so the chips work on maps without countries too
   scheduleUrlSync();

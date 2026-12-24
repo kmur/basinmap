@@ -103,9 +103,9 @@ export function sharedSpecies(a: BasinSnapshot, b: BasinSnapshot): { both: numbe
 export function compareRows(a: BasinSnapshot, b: BasinSnapshot, monthIndex: number): CompareRow[] {
   const rows: CompareRow[] = [];
   rows.push(row("area", "Area", a.areaKm2, b.areaKm2, " km²"));
-  rows.push(row("records", "GBIF records", a.records, b.records, ""));
-  rows.push(row("species", "Species", a.species, b.species, ""));
-  rows.push(row("threatened", "Threatened species", a.threatened, b.threatened, ""));
+  rows.push(row("records", "GBIF records, this map", a.records, b.records, ""));
+  rows.push(row("species", "Species, this map", a.species, b.species, ""));
+  rows.push(row("threatened", "Threatened species, this map", a.threatened, b.threatened, ""));
   const sh = sharedSpecies(a, b);
   rows.push({ key: "shared", label: "Species in both basins", a: `${sh.onlyA} only here`, b: `${sh.onlyB} only here`, diff: `${sh.both} shared` });
   const m = ((monthIndex % 12) + 12) % 12;
