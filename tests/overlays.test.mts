@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_OVERLAYS, OVERLAY_COLOURS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "../src/frontend/overlays.ts";
+import { MAX_OVERLAYS, OVERLAY_COLOURS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, OVERLAY_EXAMPLES, overlayExamplesHtml, parseOverlayIds, recordsInView } from "../src/frontend/overlays.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const esc = (s: any) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -35,4 +35,14 @@ test("overlays in the page address", () => {
   assert.equal(encodeView({ overlays: ["cichlidae", "dendrobatidae"] }), "ov=cichlidae,dendrobatidae");
   assert.deepEqual(parseView("?ov=cichlidae,dendrobatidae,cichlidae", "2026-12-12").overlays, ["cichlidae", "dendrobatidae"]);
   assert.equal(parseView("?ov=<script>", "2026-12-12").overlays, undefined);
+});
+
+test("the examples of overlaid maps open: known shape, the main map first, and only with maps the site has", () => {
+  for (const x of OVERLAY_EXAMPLES) {
+    const p = new URLSearchParams(x.href);
+    assert.deepEqual([p.get("dataset"), ...parseOverlayIds(p.get("ov"), String(p.get("dataset")))], x.maps);
+    assert.match(String(p.get("v")), /^-?[\d.]+,-?[\d.]+,[\d.]+$/);
+  }
+  assert.equal(overlayExamplesHtml(["unionida"], String), "");
+  assert.match(overlayExamplesHtml(["unionida", "centrarchidae", "percidae"], String), /Mussels and the fishes/);
 });

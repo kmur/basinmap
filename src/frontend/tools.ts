@@ -2,7 +2,7 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "screen" | "basins" | "countries" | "list" | "gaps" | "points" | "digitise" | "satellite" | "new";
+export type ToolId = "screen" | "basins" | "countries" | "list" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string }
 
@@ -11,6 +11,7 @@ export const TOOLS: Tool[] = [
   { id: "list", group: "Species", title: "Check a species list", what: "Paste names from a paper or a label: old names, spelling and which maps have them." },
   { id: "new", group: "Species", title: "See what is new", what: "Records that reached this map since its last release." },
   { id: "basins", group: "Places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
+  { id: "together", group: "Species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
   { id: "countries", group: "Places", title: "Compare countries", what: "Species found in all of them, in any, or in only one." },
   { id: "gaps", group: "Places", title: "Find sampling gaps", what: "Basins with few records whose neighbours on the river have many." },
   { id: "satellite", group: "Places", title: "See the land by date", what: "NASA satellite pictures of one day, or two days compared: floods, dry seasons, burns." },

@@ -2108,6 +2108,9 @@ body.embed .map-overlay-hud #hud-dotkey { overflow-y: auto; }
 .ask-near:hover { border-color: var(--accent); }
 .ask-list { text-align: left; margin-top: 0.4rem; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; overflow: auto; max-height: 21rem; box-shadow: 0 10px 28px rgba(11, 37, 56, 0.14); }
 .ask-hit { padding: 0.55rem 1rem; cursor: pointer; display: flex; flex-direction: column; }
+.ask-list .ask-hit { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.ask-what { display: flex; flex-direction: column; min-width: 0; }
+.ask-to-map { flex: none; font-size: 0.86rem; }
 .ask-hit span { color: var(--text-muted); font-size: 0.86rem; }
 .ask-hit.on, .ask-hit:hover { background: #e9f6f4; }
 .ask-note { min-height: 1.4em; margin: 0.4rem 0; color: var(--text-muted); font-size: 0.92rem; }
@@ -2172,6 +2175,12 @@ body:not(.embed) #btn-tools-phone { order: -2; }
 body.embed .brand-tools { display: none; }
 .tools-dialog { width: min(60rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; border: 0; border-radius: 12px; padding: 1rem 1.2rem; background: var(--bg-surface); color: var(--text-main); }
 .tools-dialog::backdrop { background: rgba(11, 37, 56, 0.5); }
+.versus-dialog { width: min(34rem, calc(100vw - 1.5rem)); }
+.versus-dialog input { width: 100%; font: inherit; padding: 0.6rem 0.8rem; border: 2px solid var(--accent); border-radius: 8px; }
+.versus-list { list-style: none; margin: 0.3rem 0 0; padding: 0; max-height: 40vh; overflow: auto; }
+.versus-more { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.6rem 0 0; }
+.overlay-examples { margin: 0.2rem 0 0.6rem; padding-left: 1.1rem; font-size: 0.85rem; }
+.overlay-examples .muted-note { display: block; }
 .tools-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .tools-head h2 { margin: 0; font-size: 1.25rem; text-transform: none; letter-spacing: 0; color: var(--text-main); }
 .tools-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.2rem; }

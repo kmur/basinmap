@@ -9,6 +9,7 @@ export interface AskOptions {
   rivers?: () => Promise<any>; // whole-rivers.json: rivers with a page for all their basins together
   lakes?: () => Promise<any>; // lakes.json
   open: (hit: AskHit) => void;
+  onMap?: (hit: AskHit) => void; // the second way into a river: its place on the map
   nearMe?: () => void;
   country: (code: string) => string;
 }
@@ -127,7 +128,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     input.setAttribute("aria-expanded", String(Boolean(hits.length)));
     if (hits.length) input.setAttribute("aria-activedescendant", `ask-o${at}`);
     else input.removeAttribute("aria-activedescendant");
-    list.innerHTML = hits.map((h, i) => `<div role="option" id="ask-o${i}" class="ask-hit${i === at ? " on" : ""}" aria-selected="${i === at}" data-i="${i}"><strong>${esc(h.label)}</strong><span>${esc(h.detail)}</span></div>`).join("");
+    list.innerHTML = hits.map((h, i) => `<div role="option" id="ask-o${i}" class="ask-hit${i === at ? " on" : ""}" aria-selected="${i === at}" data-i="${i}"><div class="ask-what"><strong>${esc(h.label)}</strong><span>${esc(h.detail)}</span></div>${o.onMap && !h.whole && !h.lake ? `<button type="button" tabindex="-1" class="link-btn ask-to-map" data-map="${i}" title="Its place on the map">On the map</button>` : ""}</div>`).join("");
   };
   const search = async () => {
     const mine = ++seq;
@@ -151,7 +152,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     else if (e.key === "Enter" && hits[at]) { e.preventDefault(); o.open(hits[at]); }
     else if (e.key === "Escape" && hits.length) { e.stopPropagation(); hits = []; draw(); }
   });
-  list.addEventListener("mousedown", (e: any) => { const el = e.target.closest("[data-i]"); if (el) { e.preventDefault(); o.open(hits[Number(el.dataset.i)]); } });
+  list.addEventListener("mousedown", (e: any) => { const map = e.target.closest("[data-map]"); if (map && o.onMap) { e.preventDefault(); o.onMap(hits[Number(map.dataset.map)]); return; } const el = e.target.closest("[data-i]"); if (el) { e.preventDefault(); o.open(hits[Number(el.dataset.i)]); } });
   root.querySelectorAll("[data-ask-id]").forEach((b: any) => b.addEventListener("click", () => o.open({ id: String(b.dataset.askId), label: "", detail: "", whole: b.dataset.whole === "1" })));
   root.querySelector("#ask-near")?.addEventListener("click", () => o.nearMe?.());
 }

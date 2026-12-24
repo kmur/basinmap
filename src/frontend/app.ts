@@ -182,7 +182,7 @@ import { BasinElsewhere, basinElsewhere, mapStats, overviewCsv, overviewRows, ov
 import { genusCommonName } from "./commonnames.js";
 import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
-import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
+import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
@@ -195,7 +195,7 @@ import { addTraits } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
-import { bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
+import { EXAMPLE_RIVERS, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
@@ -3148,7 +3148,7 @@ async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey
       <div style="margin-top:0.75rem;">
         <div class="btn-row">
           <button id="btn-open-report" class="btn btn-primary btn-small" type="button">Open basin report</button>
-          <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Compare with pinned" : "Pin as reference"}</button>
+          <button id="btn-pin-basin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? `Compare with ${escapeHtml(state.pinned.name)}` : "Compare with another river"}</button>
         </div>
         ${pinnedNoteHtml(String(props.hybas_id))}
         ${elsewhereFirst ? elsewhere : ""}
@@ -3168,8 +3168,9 @@ async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey
     if (!embedMode) void fillLife(props, level, shard, ticket);
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
     getEl("btn-pin-basin")?.addEventListener("click", () => {
-      if (state.pinned && state.pinned.id !== String(props.hybas_id)) openBasinReport();
-      else togglePin();
+      if (state.pinned && state.pinned.id !== String(props.hybas_id)) showComparison();
+      else if (state.pinned) togglePin();
+      else openVersus();
     });
     getEl("btn-unpin-note")?.addEventListener("click", () => togglePin(true));
     wireTraceButtons(level, String(props.hybas_id), String(shard.hydrobasins?.main_bas || ""));
@@ -3217,6 +3218,84 @@ function pinnedNoteHtml(currentId: string): string {
   if (p.id === currentId) return `<p class="muted-note pin-note">This basin is pinned as the reference (purple dashed outline). Select another basin to compare.</p>`;
   return `<p class="muted-note pin-note">Reference: <strong>${escapeHtml(p.name)}</strong>. Open the report to compare.
     <button id="btn-unpin-note" class="linklike" type="button">Unpin</button></p>`;
+}
+
+/** The open basin's report at its comparison with the pinned one. */
+function showComparison(): void {
+  openBasinReport();
+  setTimeout(() => {
+    const h = Array.from(document.querySelectorAll("#report-body h3")).find((x) => /^Compared with /.test(x.textContent || ""));
+    if (h) scrollWithin(h as HTMLElement);
+  }, 500);
+}
+
+/** 2026-12-24: "Compare with another river": type its name, pick it, and both stand side by side. It took a pin, a click on
+ *  the map and a second report, which nobody found. */
+function openVersus(): void {
+  const dialog: any = getEl("versus-dialog");
+  const body = getEl("versus-body");
+  const first = currentSnapshot();
+  if (!dialog || !body || !first) return;
+  const inWords = (cc: string) => countryName(cc, navigator.language || "en");
+  const tried = first.level === "03" ? [] : EXAMPLE_RIVERS.filter((r) => r.id !== first.id && levelOfBasin(r.id) === "06").slice(0, 6);
+  body.innerHTML = `<p class="muted-note">${escapeHtml(first.name)} and a second river: the species they share, those found in only one, climate and habitat.</p>
+    <input id="versus-q" type="search" autocomplete="off" spellcheck="false" placeholder="Rhine, Potomac, Mekong…" aria-label="The other river" role="combobox" aria-expanded="false" aria-controls="versus-list" />
+    <ul id="versus-list" class="versus-list" role="listbox" aria-label="Rivers"></ul>
+    <p class="muted-note" id="versus-note" role="status"></p>
+    <p class="versus-more">${tried.length ? `<span class="muted-note">Or try</span> ` : ""}${tried.map((r) => `<button type="button" class="life-chip" data-versus="${escapeHtml(r.id)}" title="${escapeHtml(r.why)}">${escapeHtml(r.name)}</button>`).join("")}
+      <button type="button" class="link-btn" id="versus-map">Click it on the map instead</button></p>`;
+  const input: any = getEl("versus-q");
+  const list = getEl("versus-list")!;
+  const note = getEl("versus-note")!;
+  let hits: any[] = [];
+  let at = 0;
+  let seq = 0;
+  const pick = async (id: string) => {
+    dialog.close();
+    if (id === first.id) return;
+    if (state.pinned && state.pinned.id !== first.id) togglePin(true);
+    if (!state.pinned) togglePin();
+    closeReportDrawer();
+    toolGuide(`Opening the second river beside ${escapeHtml(first.name)}…`, 15000);
+    await openRiverFromLink(id);
+    const now = currentSnapshot();
+    if (now && now.id === id) { toolGuide(""); showComparison(); }
+    else toolGuide("That basin could not be opened. Try again, or click it on the map.", 9000);
+  };
+  const draw = () => {
+    input.setAttribute("aria-expanded", String(Boolean(hits.length)));
+    list.innerHTML = hits.map((h, i) => `<li role="option" aria-selected="${i === at}" class="ask-hit${i === at ? " on" : ""}" data-versus="${escapeHtml(h.act.id)}"><strong>${escapeHtml(h.label)}</strong><span>${escapeHtml(h.detail)}</span></li>`).join("");
+  };
+  input.addEventListener("input", async () => {
+    const mine = ++seq;
+    const q = String(input.value || "").trim();
+    if (q.length < 2) { hits = []; note.textContent = ""; draw(); return; }
+    if (!worldNames) note.textContent = "Loading the river names…";
+    await loadWorldNames();
+    if (mine !== seq) return;
+    hits = basinItems(basinNames, q, first.level === "08" ? "06" : first.level, 7, inWords).filter((h) => String(h.act.id) !== first.id);
+    at = 0;
+    note.textContent = hits.length ? "" : `No river called “${q}” found.`;
+    draw();
+  });
+  input.addEventListener("keydown", (e: any) => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; draw(); }
+    else if (e.key === "Enter" && hits[at]) { e.preventDefault(); void pick(String(hits[at].act.id)); }
+  });
+  body.onclick = (e: any) => { const b = e.target.closest("[data-versus]"); if (b) void pick(String(b.dataset.versus)); };
+  getEl("versus-map")?.addEventListener("click", () => {
+    dialog.close();
+    if (state.pinned && state.pinned.id !== first.id) togglePin(true);
+    if (!state.pinned) togglePin();
+    closeReportDrawer();
+    toolStore(waitingText("basins", Date.now()));
+    toolNext("basins");
+  });
+  getEl("versus-close")!.onclick = () => dialog.close();
+  dialog.onkeydown = (e: KeyboardEvent) => { if (e.key === "Escape") e.stopPropagation(); };
+  dialog.onclick = (e: any) => { if (e.target === dialog) dialog.close(); };
+  dialog.showModal();
+  input.focus();
 }
 
 function togglePin(forceOff?: boolean): void {
@@ -3964,6 +4043,7 @@ function renderReportBody(): void {
       <button id="report-zoom" class="btn btn-small btn-ghost" type="button">Zoom to basin</button>
       <button id="report-show-species" class="btn btn-small btn-ghost" type="button" ${totalSpecies && state.speciesRows.length ? "" : "disabled"}>Show these species on the map</button>
       <button id="report-csv" class="btn btn-small btn-ghost" type="button">Download checklist (CSV)</button>
+      <button id="report-versus" class="btn btn-small btn-ghost" type="button">Compare with another river</button>
       <button id="report-pin" class="btn btn-small btn-ghost" type="button">${state.pinned && state.pinned.id === String(props.hybas_id) ? "Unpin reference" : state.pinned ? "Pin this instead" : "Pin as reference"}</button>
       <button id="report-copy-summary" class="btn btn-small btn-ghost" type="button">Copy summary</button>
     </div>
@@ -4050,6 +4130,7 @@ function renderReportBody(): void {
     applySelection({ kind: "basin", label: props.basin_name || props.hybas_id, detail: `${keys.length} species`, speciesKeys: keys, norm: "", bbox: shard.bbox } as any);
   });
   getEl("report-pin")?.addEventListener("click", () => togglePin());
+  getEl("report-versus")?.addEventListener("click", openVersus);
   fillElsewhere("basin-elsewhere-report", props, r.level, true);
   fillReportCompleteness(r);
   getEl("report-copy-summary")?.addEventListener("click", () => {
@@ -4184,6 +4265,8 @@ function renderOverlayPicker(): void {
   list.querySelectorAll("[data-overlay]").forEach((el: any) => {
     el.addEventListener("change", () => void setOverlay(el.getAttribute("data-overlay"), Boolean(el.checked)));
   });
+  const tryBox = getEl("overlay-try");
+  if (tryBox && !tryBox.innerHTML) tryBox.innerHTML = overlayExamplesHtml(state.datasets.map((d: any) => String(d.id)), escapeHtml);
   const note = getEl("overlay-note");
   const notPlaced = state.overlaySel.filter((id) => state.overlays.get(id) && !state.overlays.get(id)!.placeReady);
   if (note) {
@@ -13600,7 +13683,7 @@ function askRiver(): void {
   };
   let townsLoad: Promise<any> | null = null;
   bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
-    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => { closeQuestion(); exploreArea(); } });
+    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });
@@ -13675,6 +13758,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "new") return shown("alerts-card");
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
+  if (id === "together") return state.datasets.length > 1;
   return true;
 }
 
@@ -13732,6 +13816,7 @@ async function runTool(id: ToolId): Promise<void> {
     if (several && !several.checked) several.click();
     showCard("fold-country", "left");
   } else if (id === "new") showCard("fold-alerts", "left");
+  else if (id === "together") showCard("overlay-row", "left");
   else if (id === "satellite") {
     chooseOption("select-basemap", "gibs");
     showCard("imagery-row", "left");
