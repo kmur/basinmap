@@ -403,7 +403,7 @@ function forReader(life: RiverLife): string {
       <dt>Unit</dt><dd>HydroBASINS level ${Number(levelOfBasin(river!.id))}, ${esc(river!.basins.length > 1 ? `${river!.basins.length} basins upstream of ${river!.id}` : river!.id)}</dd></dl>
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the 2023 largemouth and Florida bass). Pairs that look like one species are pointed out, not joined.</p>
       <p><strong>Standing.</strong> Doubtful: every record here is flagged as far from the species' other records, or the species is known from this part of the world only by a few strays, or is a fossil. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (written from general references and still to be reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Perhaps introduced: listed by GRIIS for the country, with nothing said about this river. The rest are shown as wild, which is an assumption where publishers are silent.</p>
-      <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. Not mapped yet, so missing here: shads, sculpins, true gobies, and other groups without a map.</p>
+      <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. Not mapped yet, so missing here: sculpins, true gobies, and other groups without a map.</p>
       <p><button type="button" class="btn btn-small" id="rv-csv">Download this table (CSV)</button> <button type="button" class="btn btn-small btn-ghost" id="rv-cite">Copy a citation</button> <span id="rv-cited" role="status" class="muted-note"></span></p>`;
   }
   return `<dl><dt>River basin</dt><dd>All the land whose rain ends up in one stretch of river. This page covers ${river!.basins.length > 1 ? `${river!.basins.length} such basins, from this one up to the springs` : "one such basin"}.</dd>
@@ -571,7 +571,7 @@ function drawRiver(r: River): void {
       <div class="rv-tabs" role="tablist" aria-label="Reader">${READERS.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" data-reader="${id}" aria-controls="rv-for">${esc(label)}</button>`).join("")}</div>
       <div class="rv-panel rv-for" id="rv-for" role="tabpanel"></div></section>` : `<section class="rv-sec"><p class="rv-sub">Try a neighbouring basin, or <a href="/river">another river</a>. If you know this water, a photo on <a href="https://www.inaturalist.org">iNaturalist</a> with place and date would be among its first records.</p></section>`}
     <section class="rv-sec" id="rv-near"></section>
-    <p class="rv-care">Not mapped yet, so missing here: shads, sculpins, true gobies, and other groups without a map of their own.</p>`;
+    <p class="rv-care">Not mapped yet, so missing here: sculpins, true gobies, and other groups without a map of their own.</p>`;
   if (mine && news && saveFollowed(followedRivers().map((f) => (f.id === r.id ? { ...f, name: r.name, seen: snapshot(life, today()) } : f)))) { /* looked at: news starts over */ }
   $("rv-share").addEventListener("click", async () => {
     const url = window.location.origin + pageOf(r.id, r.parent, r.whole);

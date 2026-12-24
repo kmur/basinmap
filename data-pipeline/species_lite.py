@@ -21,6 +21,34 @@ from pathlib import Path
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
+    "Alosa pseudoharengus": "Alewife",
+    "Alosa sapidissima": "American shad",
+    "Alosa aestivalis": "Blueback herring",
+    "Alosa mediocris": "Hickory shad",
+    "Alosa chrysochloris": "Skipjack herring",
+    "Alosa alabamae": "Alabama shad",
+    "Alosa fallax": "Twaite shad",
+    "Alosa alosa": "Allis shad",
+    "Alosa agone": "Agone",
+    "Alosa immaculata": "Pontic shad",
+    "Dorosoma cepedianum": "Gizzard shad",
+    "Sardinops sagax": "Pacific sardine",
+    "Sardina pilchardus": "European pilchard",
+    "Brevoortia patronus": "Gulf menhaden",
+    "Brevoortia tyrannus": "Atlantic menhaden",
+    "Brevoortia smithi": "Yellowfin menhaden",
+    "Nematalosa erebi": "Bony bream",
+    "Sardinella aurita": "Round sardinella",
+    "Sardinella maderensis": "Madeiran sardinella",
+    "Sardinella gibbosa": "Goldstripe sardinella",
+    "Harengula jaguana": "Scaled sardine",
+    "Hilsa kelee": "Kelee shad",
+    "Tenualosa reevesii": "Reeves' shad",
+    "Konosirus punctatus": "Dotted gizzard shad",
+    "Lile stolifera": "Pacific piquitinga",
+    "Harengula thrissina": "Flatiron herring",
+    "Sardinella lemuru": "Bali sardinella",
+    "Herklotsichthys castelnaui": "Southern herring",
     "Salmo trutta": "Brown trout",
     "Salmo salar": "Atlantic salmon",
     "Anguilla anguilla": "European eel",
@@ -189,7 +217,7 @@ SETTLED = 5  # this many basins in a region: perhaps living there ("!"), or the 
 NEIGHBOURS = {frozenset(p) for p in ("23", "34", "38", "78", "89", "29", "79", "45")}
 # travel by sea, or live around the Arctic, so far apart basins are no surprise
 SEA_GENERA = {"Anguilla", "Netuma", "Plotosus", "Terapon", "Eleotris", "Guavina", "Gobiomorus", "Lethenteron", "Stenodus", "Coregonus", "Osmerus", "Spirinchus", "Margaritifera",
-               "Alosa", "Nematalosa", "Awaous", "Glossogobius", "Sicyopterus", "Sicyopus", "Stiphodon", "Lentipes", "Sicydium", "Periophthalmus", "Mugilogobius", "Redigobius", "Pseudogobius"}
+               "Alosa", "Nematalosa", "Sardinops", "Hilsa", "Amblygaster", "Herklotsichthys", "Anodontostoma", "Tenualosa", "Awaous", "Glossogobius", "Sicyopterus", "Sicyopus", "Stiphodon", "Lentipes", "Sicydium", "Periophthalmus", "Mugilogobius", "Redigobius", "Pseudogobius"}
 
 
 def _km(a, b) -> float:

@@ -56,7 +56,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   stickleback: "Small fishes with spines on the back. The male builds a nest and guards it.",
   sculpin: "Big-headed fishes that sit on the bottom of cold, clean streams, hidden among stones.",
   goby: "Small bottom fishes, many of them moving between river and sea. Some travel in ships' ballast water.",
-  shad: "Silvery schooling fishes. Many live at sea and come up rivers in spring to spawn, unless a dam stops them.",
+  shad: "Silvery schooling fishes. Many live at sea and come up rivers in spring to spawn, unless a dam stops them. Sardines and menhadens caught at the coast are listed with them.",
   eel: "Long, snake-like fishes. True eels grow up in rivers and swim to the ocean to spawn; spiny and swamp eels stay in fresh water.",
   galaxiid: "Scaleless southern fishes of cool streams in Australia, New Zealand, South America and South Africa.",
   ancient: "Fishes whose lines go back to the dinosaurs: sturgeons, paddlefishes, gars, bowfins, bichirs, arowanas and mooneyes.",
@@ -149,6 +149,7 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "731", standing: "introduced", names: ["Aplodinotus grunniens"], why: "Native west of the Appalachians; it reached the Hudson through the canals in the 1980s, and other rivers since." },
   ...["731", "7321", "7322", "7323", "7324", "73251", "73252", "73253", "73254"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; brought here in the 1950s as food for game fish." })),
   ...["=725", "7253", "72551", "72552", "72553", "72554", "725551", "725552", "725553", "725554"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Alosa pseudoharengus"], why: "Native near the sea. Experts disagree about Lake Ontario; it reached the lakes above Niagara Falls through the Welland Canal." })),
+  ...["=725", "7251", "7252", "7253"].map((at) => ({ at, standing: "wild" as Standing, names: ["Alosa sapidissima"], why: "Native to the Saint Lawrence below the lakes." })),
   ...["=725", "7253"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Alosa aestivalis"], why: "Native to the Atlantic coast from Nova Scotia south; it came to Lake Champlain and Lake Ontario through canals." })),
   ...["=742", "7421", "7422", "7423", "741", "743", "751", "752"].map((at) => ({ at, standing: "wild" as Standing, names: ["Dorosoma petenense", "Dorosoma cepedianum"], why: "Native here, and also stocked as food for game fish." })),
   // Ponto-Caspian gobies: reviewed in Reviews in Fish Biology and Fisheries 2023, doi 10.1007/s11160-023-09801-7
@@ -235,6 +236,7 @@ const BEYOND: Beyond[] = [
   { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Alosa pseudoharengus", "Alosa aestivalis"] }, // the Great Lakes above Niagara Falls
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
+  { at: ["1", "2", "3", "5", "6", "7", "8"], from: "China", names: ["Tenualosa reevesii"] },
   { at: ["1", "2", "3", "4", "5"], from: "North America", names: ["Aplodinotus grunniens"] },
   { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },
   { at: ["773", "774", "781", "782", "783"], from: "the rivers of Arizona", names: ["Oncorhynchus apache", "Oncorhynchus gilae"] },
