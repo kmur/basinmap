@@ -4,14 +4,32 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
-import { STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl, storyReaderText,
+import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
+import { filmHtml, initFilm } from "./storyfilm.ts";
 import { gbifImageCacheUrl, photoCreditHtml, photosFromOccurrence } from "./photos.ts";
 
 function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** 2026-12-24: the lead story, open at the top of the page: its pictures, not a map behind a Play button. */
+function leadHtml(): string {
+  const s = STORY_GROUPS.flatMap((g) => g.stories).find((x) => x.id === LEAD_STORY);
+  const ex = s ? storyById(s.id) : null;
+  if (!s || !ex) return "";
+  return `<article class="story story-lead" id="${esc(s.id)}">
+      <h2>${esc(storyHeadline(s.id))}</h2>
+      <p class="lede">${esc(s.lede)}</p>
+      ${filmHtml()}
+      ${s.photo ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
+      <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
+      <p class="film-source">The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was collected: <a href="https://doi.org/10.6084/m9.figshare.7017167">Reichard 2018</a>. Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.</p>
+      <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">See this fish on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+      <div class="story-share" hidden></div>
+    </article>`;
 }
 
 export function storiesHtml(): string {
@@ -19,7 +37,7 @@ export function storiesHtml(): string {
   const groups = STORY_GROUPS.map((g) => {
     const cards = g.stories.map((s) => {
       const ex = storyById(s.id);
-      if (!ex) return "";
+      if (!ex || s.id === LEAD_STORY) return "";
       // 2026-12-14: a How do I…? tour plays the whole site (its tools), in a taller frame; it is not an embed
       const full = Boolean(s.full);
       return `<article class="story${full ? " story-how" : ""}" id="${esc(s.id)}">
@@ -36,7 +54,7 @@ export function storiesHtml(): string {
     }).join("");
     return `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${cards}</section>`;
   }).join("");
-  return toc + groups;
+  return leadHtml() + toc + groups;
 }
 
 /** 2026-12-22: how far to scroll so that a playing frame, with the step bar at its foot, is on screen. Its top stays on
@@ -263,6 +281,7 @@ if (typeof document !== "undefined") {
     initPageSearch({ storiesPage: true }); // 2026-12-15: the header search
     root.innerHTML = storiesHtml();
     loadStoryPhotos();
+    const playFilm = initFilm(root);
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;
       if (b) play(b.closest(".story-frame"));
@@ -291,6 +310,7 @@ if (typeof document !== "undefined") {
       card.scrollIntoView({ block: "start" });
       const f = card.querySelector<HTMLElement>(".story-frame");
       if (f) play(f);
+      else if (shared === LEAD_STORY && playFilm) playFilm();
     }
   }
 }

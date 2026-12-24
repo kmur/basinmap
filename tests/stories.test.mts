@@ -178,3 +178,31 @@ test("a playing frame is scrolled to where its step bar shows", () => {
   assert.equal(scrollToShow(300, 1300, 600), 288, "taller than the window: its top stays");
   assert.equal(scrollToShow(-50, 700, 900), -62, "back up to its top");
 });
+
+test("the lead story: open at the top of the page, its pictures on the site, the same days in the map (2026-12-24)", async () => {
+  const { existsSync } = await import("node:fs");
+  const { LEAD_STORY } = await import("../src/frontend/storydata.ts");
+  const { POOL_FRAMES, POOL_CORNERS, POOL_GREEN, poolImage, poolWaterText } = await import("../src/frontend/storypool.ts");
+  const { filmChart } = await import("../src/frontend/storyfilm.ts");
+  const html = storiesHtml();
+  assert.ok(html.indexOf(`id="${LEAD_STORY}"`) < html.indexOf('class="toc"'), "above the questions");
+  assert.equal(html.split(`id="${LEAD_STORY}"`).length, 2, "once");
+  const days = POOL_FRAMES.map((f) => f.day);
+  assert.deepEqual(days, [...days].sort());
+  for (const f of POOL_FRAMES) {
+    assert.ok(existsSync(new URL(`../src/frontend${poolImage(f.day)}`, import.meta.url)), f.day);
+    assert.ok(POOL_GREEN.some(([d]) => d === f.day), `${f.day} is on the chart`);
+  }
+  assert.equal(poolWaterText(POOL_FRAMES[0]), "no open water seen");
+  assert.equal(POOL_CORNERS.length, 4);
+  assert.match(filmChart(480, 4), /24 ha/);
+  assert.doesNotMatch(filmChart(480, 0), /NaN/);
+  for (const sc of storyScript(LEAD_STORY)) if (sc.picture) assert.ok(days.includes(sc.picture), sc.picture);
+});
+
+test("years play forwards, and only on a map coloured by first records (2026-12-24)", () => {
+  for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.spread) {
+    assert.ok(sc.spread[0] < sc.spread[1], st.id);
+    assert.match(storyById(st.id)!.view, /[?&]sp=/, st.id);
+  }
+});

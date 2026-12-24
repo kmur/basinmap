@@ -112,7 +112,7 @@ def write_stories_json(storydata_js: Path, out: Path) -> Path:
           "const out = [];"
           "for (const g of m.STORY_GROUPS) for (const s of g.stories) { const ex = m.storyById(s.id); "
           "if (ex) out.push({ id: s.id, group: g.id, title: ex.title, view: ex.view, "
-          "headline: m.storyHeadline(s.id), lede: s.lede }); }"
+          "headline: m.storyHeadline(s.id), lede: s.lede, ...(s.image ? { image: s.image } : {}) }); }"
           "console.log(JSON.stringify({ schema: 'basinmap-stories/1', stories: out }));")
     result = subprocess.run([node, "--input-type=module", "-e", js], capture_output=True, text=True, cwd=str(storydata_js.parent))
     if result.returncode != 0:
@@ -239,6 +239,14 @@ def build_dist() -> Dict[str, Path]:
     split_by_region(DIST_DIR)
     for page in ("index.html", "river.html"):
         preload_modules(DIST_DIR / page, assets_dir)
+    # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
+    media_dir = FRONTEND_DIR / "stories-media"
+    if media_dir.exists():
+        for f in sorted(media_dir.glob("*/*")):
+            if f.is_file() and f.suffix.lower() in (".png", ".jpg") and f.stat().st_size <= 2_000_000:
+                to = DIST_DIR / "stories-media" / f.parent.name
+                to.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, to / f.name)
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
     samples_dir = FRONTEND_DIR / "samples"
     if samples_dir.exists():

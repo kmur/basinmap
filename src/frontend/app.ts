@@ -142,6 +142,7 @@ import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
+import { POOL_CORNERS, poolImage } from "./storypool.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
@@ -1891,17 +1892,70 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     }
     return null;
   };
+  // 2026-12-24: ground steps: the satellite background with no basin colours; pictures: dated satellite pictures of a
+  // story's place (storypool.ts), each fading in as the one before fades out
+  const startBasemap = state.basemap;
+  const setGround = (on: boolean) => {
+    const want = on ? "satellite" : startBasemap;
+    if (state.basemap === want) return;
+    state.basemap = want;
+    const sel: any = getEl("select-basemap");
+    if (sel) sel.value = want;
+    syncMapFiltersAndLayers();
+  };
+  const showPicture = (day: string) => {
+    storyPictureOn = Boolean(day);
+    for (const d of new Set(script.map((s) => s.picture || "").filter(Boolean))) {
+      const id = `story-picture-${d}`;
+      if (!map.getSource(id)) {
+        if (!day) continue;
+        map.addSource(id, { type: "image", url: new URL(poolImage(d), location.origin).toString(), coordinates: POOL_CORNERS });
+        map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0, "raster-opacity-transition": { duration: 900 }, "raster-fade-duration": 0 } });
+      }
+      map.setPaintProperty(id, "raster-opacity", d === day ? 1 : 0);
+    }
+  };
+  // the dots hold every year's records, so they wait out of sight while the years play
+  let awayDots: string[] = [];
+  const dotsAway = (on: boolean) => {
+    if (on) {
+      const ids = state.mapLayerIds;
+      awayDots = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
+        .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    }
+    for (const id of awayDots) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "none" : "visible");
+    if (!on) awayDots = [];
+  };
+  /** First records from one year to another, one year at a time, the year large in the caption; Next ends it. */
+  const playSpread = async (from: number, to: number, ms: number) => {
+    const words = () => getEl("demo-caption")?.querySelector(".demo-text");
+    dotsAway(true);
+    for (let y = from; y <= to; y++) {
+      setSpreadYear(y);
+      words()?.setAttribute("data-year", String(y)); // styles.css shows it before the words
+      const skips = demoSkips;
+      await tourWait(ms / (to - from + 1), alive);
+      if (!alive()) return;
+      if (demoSkips !== skips) break;
+    }
+    words()?.removeAttribute("data-year");
+    dotsAway(false);
+  };
   const startYears: [number, number] = [state.minYear, state.maxYear];
   const startCollector = state.recordFilters.collector;
-  const scriptSetsColour = script.some((s) => s.metric !== undefined || s.month !== undefined);
+  const scriptSetsColour = script.some((s) => s.metric !== undefined || s.month !== undefined || s.ground);
   const scriptSetsFilters = script.some((s) => s.years !== undefined || s.collector !== undefined);
   const runScriptStep = async (k: number, n: number, total: number) => {
     const sc = script[k];
     layersPanel(false);
+    if (sc.fold) (document.querySelector('.embed-details-head [data-ed="close"]') as HTMLElement | null)?.click();
+    if (state.spread.on && state.spread.until) setSpreadYear(0);
+    if (script.some((s) => s.ground)) setGround(Boolean(sc.ground));
+    if (script.some((s) => s.picture)) showPicture(sc.picture || "");
     // 2026-12-14: the colouring and the year and collector filters are the story's only where its script sets them;
     // a How do I…? tour changes them with the site's own controls, and the next step must not put them back
     if (scriptSetsColour) {
-      const metric = sc.metric || startMetric;
+      const metric = sc.metric || (sc.ground ? "none" : startMetric);
       const month = sc.month ?? startMonth;
       if (state.selectedMetric !== metric || state.monthIndex !== month) setMetric(metric, month);
     }
@@ -1959,6 +2013,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       if (step.id === "script") {
         await runScriptStep(i, i + 1, steps.length);
         if (!alive()) return;
+        const sp = script[i].spread;
+        if (sp && state.spread.on) { await playSpread(sp[0], sp[1], step.ms); if (!alive()) return; waited = true; }
         if (script[i].play) { await play(step.ms); if (!alive()) return; setMonth(script[i].month ?? startMonth); waited = true; }
       } else if (step.id === "layer") {
         // 2026-12-14: first records by year and the downstream trace are not in the Layers list; opening it showed the
@@ -2070,6 +2126,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   } finally {
     demoPaused = false;
     demoMonthPlaying = false;
+    storyPictureOn = false;
+    dotsAway(false);
     if (script.length && state.hiddenSpecies.size) { state.hiddenSpecies = new Set(); syncMapFiltersAndLayers(); renderSpeciesKey(); }
     if (script.length && (state.minYear !== startYears[0] || state.maxYear !== startYears[1] || state.recordFilters.collector !== startCollector)) {
       state.minYear = startYears[0];
@@ -2077,6 +2135,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       state.recordFilters = { ...state.recordFilters, collector: startCollector };
       syncMapFiltersAndLayers();
     }
+    if (script.some((s) => s.spread) && state.spread.on && state.spread.until) setSpreadYear(0);
     if (route) drawStoryRoute(map, route, undefined); // the route stays, every stop lit, for the visitor
     events.forEach((t) => window.removeEventListener(t, takeOver, { capture: true } as any));
     if (savedHidden) { state.hiddenSpecies = savedHidden; syncMapFiltersAndLayers(); renderSpeciesKey(); }
@@ -12209,10 +12268,13 @@ function keyEmptyReason(counts: Map<string, number> | null, keys: any[]): string
   return state.placeFilter && state.placeFilter.mode === "only" ? "place" : "screen";
 }
 
+let storyPictureOn = false; // 2026-12-24: a story shows a satellite picture of a place known from a survey, not from GBIF
+
 function keyEmptyHtml(reason: string): string {
   if (!reason) return "";
   const text = reason === "none" ? "No mapped records: coordinates withheld, or none published with coordinates."
     : reason === "place" ? `No records of these in ${placeFilterPlaces()}.`
+    : storyPictureOn ? "No GBIF record at this spot. The fish was collected here in a published survey (Reichard 2018)." // 2026-12-24
     : "No records of these on screen.";
   const acts = reason === "none" ? "" : reason === "place"
     ? `<button type="button" class="link-btn" data-mk="clearplace">Clear the place</button>`
