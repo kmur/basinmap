@@ -4,11 +4,21 @@
 // Pfafstetter code. Pure; tested in tests/richness.test.mts.
 
 export const ALL_FISHES = "all_fishes";
+/** The colourings over every map. The last two read /basin-study.json. */
+export const FISH_STUDIED = "fish_studied";
+export const FISH_NARROW = "fish_narrow";
+export const overEveryMap = (metric: string): boolean => metric === ALL_FISHES || metric === FISH_STUDIED || metric === FISH_NARROW;
+
 export interface Richness { fine: Record<string, number>; wide: Record<string, number> }
 
 export function parseRichness(doc: any): Richness | null {
   const ok = doc && doc.schema === "basinmap-basin-richness/1" && doc.fine && doc.wide && Object.keys(doc.wide).length;
   return ok ? { fine: doc.fine, wide: doc.wide } : null;
+}
+
+export function parseStudy(doc: any): Record<string, Richness> | null {
+  const ok = doc && doc.schema === "basinmap-basin-study/1" && [doc.studied, doc.narrow].every((x) => x && x.fine && x.wide);
+  return ok ? { [FISH_STUDIED]: doc.studied, [FISH_NARROW]: doc.narrow } : null;
 }
 
 /** The band of a count: the last edge it reaches. */

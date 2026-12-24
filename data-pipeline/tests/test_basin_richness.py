@@ -4,25 +4,37 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from basin_richness import is_stray, richness  # noqa: E402
+from basin_richness import is_stray, richness, studied, study  # noqa: E402
 
 
 class TestRichness(unittest.TestCase):
     PFAF = {"7060000010": 731801, "7060000020": 731802, "2060000010": 233038}
 
     def test_a_species_on_two_maps_counts_once(self):
-        fine, wide = richness([{"A": [7060000010]}, {"A": [7060000010, 7060000020], "B": [7060000020]}], {}, self.PFAF)
+        fine, wide, records = richness([{"A": {"7060000010": 3}}, {"A": {"7060000010": 5, "7060000020": 1}, "B": {"7060000020": 2}}], {}, self.PFAF)
         self.assertEqual(fine, {"731801": 1, "731802": 2})
         self.assertEqual(wide, {"731": 2})
+        self.assertEqual(records, {"A": {"731801": 5, "731802": 1}, "B": {"731802": 2}})
 
     def test_sea_fishes_and_strays_are_left_out(self):
         lite = {"S": ["Shark", "", "", 1], "T": ["Tetra", "", "2"], "U": ["Settled", "", "2!"]}
-        fine, _ = richness([{"S": [7060000010], "T": [7060000010, 2060000010], "U": [2060000010]}], lite, self.PFAF)
+        fine, _, _ = richness([{"S": {"7060000010": 1}, "T": {"7060000010": 1, "2060000010": 1}, "U": {"2060000010": 1}}], lite, self.PFAF)
         self.assertEqual(fine, {"731801": 1, "233038": 1})
         self.assertFalse(is_stray(["x"], "2"))
 
     def test_a_basin_without_a_code_is_skipped(self):
-        self.assertEqual(richness([{"A": [999]}], {}, self.PFAF), ({}, {}))
+        self.assertEqual(richness([{"A": {"999": 1}}], {}, self.PFAF), ({}, {}, {}))
+
+    def test_how_well_studied_as_on_the_card(self):
+        self.assertEqual(studied([40, 5]), 1)  # few species
+        self.assertEqual(studied([1] * 60), 2)
+        self.assertEqual(studied([500, 400, 300, 200, 100]), 4)
+        self.assertEqual(studied([40, 40, 10, 5, 1, 1, 1]), 3)
+
+    def test_narrow_ranges(self):
+        far = {str(731800 + i): 1 for i in range(1, 5)}
+        out = study({"A": {"731801": 1, "731802": 9}, "W": far})
+        self.assertEqual(out["narrow"], {"fine": {"731801": 1, "731802": 1}, "wide": {"731": 1}})
 
 
 if __name__ == "__main__":

@@ -1698,6 +1698,8 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
   body:not(.embed) .map-overlay-hud { flex-wrap: nowrap; }
   body:not(.embed) #hud-legend { max-width: 19rem; flex: 0 1 auto; }
   body:not(.embed) .hud-dotkey { flex: 0 1 auto; min-width: 11rem; }
+  body:not(.embed) .map-overlay-hud.beside-report { flex-wrap: wrap; }
+  body:not(.embed) .map-overlay-hud.beside-report #hud-legend.outline-key { display: none; }
 }
 
 /* 2026-12-15: the main site on phones (mobile review). One header row (name, Map stories, ☰): the release, DOI,

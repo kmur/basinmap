@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { bandOf, opensOnAllFishes, parseRichness, richnessExpression, ALL_FISHES } from "../src/frontend/richness.ts";
-import { DEFAULT_METRIC, metricById } from "../src/frontend/report.ts";
+import { bandOf, opensOnAllFishes, parseRichness, richnessExpression, ALL_FISHES, overEveryMap, parseStudy } from "../src/frontend/richness.ts";
+import { DEFAULT_METRIC, METRICS, metricById } from "../src/frontend/report.ts";
 import { parseView } from "../src/frontend/viewstate.ts";
 
 const bands = { edges: [0, 1, 10], colors: ["none", "few", "many"] };
@@ -36,4 +36,18 @@ test("the data file matches the colouring", () => {
   assert.equal(m.id, ALL_FISHES);
   assert.equal(m.bands!.edges.length, m.bands!.labels.length);
   assert.equal(parseRichness({}), null);
+});
+
+test("the study colours: the real file, and one band per class", () => {
+  const doc = JSON.parse(fs.readFileSync(new URL("../src/frontend/data/basin-study.json", import.meta.url), "utf8"));
+  const s = parseStudy(doc)!;
+  assert.ok(Object.values(s.fish_studied.fine).every((x) => x >= 1 && x <= 4));
+  assert.ok(Object.keys(s.fish_narrow.fine).length > 1000);
+  assert.equal(parseStudy({ schema: "x" }), null);
+  for (const id of ["fish_studied", "fish_narrow"]) {
+    const m = METRICS.find((x) => x.id === id)!;
+    assert.equal(m.bands!.edges.length, m.bands!.labels!.length);
+    assert.equal(m.bands!.edges.length, m.bands!.colors.length);
+    assert.ok(overEveryMap(id));
+  }
 });

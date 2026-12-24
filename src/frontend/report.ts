@@ -1,5 +1,6 @@
 import { feowAbout, feowName } from "./feow.ts";
 import { ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE } from "./establishment.ts";
+import { overEveryMap } from "./richness.ts";
 import { liftPale } from "./ramps.ts";
 // Stage 10 pure helpers: zoom-adaptive HydroBASINS levels, choropleth metrics and legends,
 // BasinATLAS display factors, the Basin Report (climate chart, habitat indicators, checklist),
@@ -82,6 +83,12 @@ export const METRICS: MetricDef[] = [
     bands: { edges: [0, 1, 10, 25, 50, 100, 200, 400], colors: ["#cfd4d9", "#d5efb0", "#a5dba0", "#6cc5a3", "#3aa6a6", "#20809a", "#1c5685", "#1b2f63"],
       labels: ["None recorded", "1–9", "10–24", "25–49", "50–99", "100–199", "200–399", "400 or more"] },
     source: "GBIF records of every fish map on basinmap.org", about: "Species recorded, not species living there: a pale basin may only be little studied. Larger basins hold more." },
+  { id: "fish_studied", envKey: "", label: "How well studied, all fishes", unit: "", kind: "bands", ramp: [], group: "Basins",
+    bands: { edges: [0, 1, 2, 3, 4], colors: ["#cfd4d9", "#f3e3c3", "#e0a458", "#8fb8a8", "#1f6f78"], labels: ["No records", "Too few records to tell", "Little studied", "Fairly well studied", "Well studied"] },
+    source: "GBIF records of every fish map on basinmap.org; sample coverage, Chao and Jost 2012", about: "Where a short list means little searching, not few fishes. Well studied: the next 100 records would likely add no more than one new species." },
+  { id: "fish_narrow", envKey: "", label: "Fishes found almost nowhere else", term: "species with records in at most three river basins of the world", unit: "species", kind: "bands", ramp: [], group: "Basins",
+    bands: { edges: [0, 1, 2, 5, 10, 25, 50], colors: ["#cfd4d9", "#fde0dd", "#fbb4b9", "#f768a1", "#c51b8a", "#7a0177", "#3f0045"], labels: ["None recorded", "1", "2–4", "5–9", "10–24", "25–49", "50 or more"] },
+    source: "GBIF records of every fish map on basinmap.org; basins of HydroBASINS level 6", about: "Losing them here would mean losing them altogether, or nearly. Some are only little looked for, and a few may be old or mistaken names." },
   { id: "occurrence_count", envKey: "", label: "Number of records", unit: "records", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "species_count", envKey: "", label: "Number of species", unit: "species", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "threatened_count", envKey: "", label: "Records of threatened species", term: "IUCN CR, EN, VU", unit: "records", kind: "count", ramp: REDS, group: "GBIF records" },
@@ -796,7 +803,7 @@ export const FOCUS_DIM = "rgba(226, 232, 240, 0.55)";
 
 /** Whether a colouring's legend entries can be clicked to pick out their basins (fixed bands and classes). */
 export function focusable(metric: MetricDef): boolean {
-  return Boolean(metric && metric.bands && metric.kind === "bands" && metric.id !== "sparse_records" && metric.id !== "all_fishes");
+  return Boolean(metric && metric.bands && metric.kind === "bands" && metric.id !== "sparse_records" && !overEveryMap(metric.id));
 }
 
 /**

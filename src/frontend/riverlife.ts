@@ -261,7 +261,7 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
  *  nativity.ts, which win where they speak of the river (settle); lines they do not cover are NOT checked and an
  *  ichthyologist should review them. Works to check against: Page and Burr, Peterson Field Guide to Freshwater Fishes (2011);
  *  Moyle, Inland Fishes of California (2002); USGS Nonindigenous Aquatic Species profiles; Nelson, Fishes of the World. */
-interface Beyond { at: string[]; from: string; genera?: string[]; families?: string[]; names?: string[]; map?: string; except?: string[] }
+interface Beyond { at: string[]; from: string; genera?: string[]; families?: string[]; names?: string[]; map?: string; except?: string[]; never?: boolean } // never: nobody brings it; records there are specimens or mistakes
 const WEST = ["772", "773", "774", "781", "782", "783"]; // Colorado, Great Basin, California with the Klamath, Oregon coast, Columbia, Fraser to southern Alaska
 const EAST_OF_ROCKIES = "east of the Rocky Mountains";
 const ELSEWHERE = "another part of the world";
@@ -293,6 +293,12 @@ const BEYOND: Beyond[] = [
   { at: ["71", "72", "73", "74", "75"], from: "the rivers of the Pacific slope", names: ["Cottus asper", "Cottus aleuticus", "Cottus leiopomus", "Cottus confusus", "Cottus rhotheus"] },
   { at: WEST, from: EAST_OF_ROCKIES, names: ["Cottus hypselurus", "Cottus carolinae", "Cottus immaculatus", "Cottus girardi", "Cottus caeruleomentum"] },
   { at: ["1", "2", "3", "4", "5"], from: "North America", names: ["Aplodinotus grunniens"] },
+  // FishBase, ranges: single-river and single-island fishes that museums' databases place in the Mississippi
+  { at: ["7"], from: "the streams of Hawaii", names: ["Sicyopterus stimpsoni"], never: true },
+  { at: ["71", "72", "73", "742"], from: "the Gila River in Arizona and New Mexico", names: ["Meda fulgida"], never: true },
+  { at: ["71", "72", "73", "742"], from: "springs and wells of south-central Texas", names: ["Etheostoma fonticola", "Trogloglanis pattersoni"], never: true },
+  { at: ["742"], from: "the Arctic and northern Eurasia", names: ["Coregonus pidschian"], never: true },
+  { at: ["71", "72", "73", "74"], from: "Central America", names: ["Dendrobates auratus"], never: true },
   { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },
   { at: ["773", "774", "781", "782", "783"], from: "the rivers of Arizona", names: ["Oncorhynchus apache", "Oncorhynchus gilae"] },
   { at: ["772", "773"], from: "the rivers that reach the Pacific farther north", names: ["Oncorhynchus nerka", "Oncorhynchus kisutch", "Oncorhynchus tshawytscha"] },
@@ -330,15 +336,14 @@ const BEYOND: Beyond[] = [
   { at: ["6", "7", "8"], from: ELSEWHERE, families: ["Osphronemidae", "Channidae", "Melanotaeniidae"], genera: ["Puntigrus", "Balantiocheilos", "Pethia", "Barbonymus", "Gobio", "Chela"] },
 ];
 
-function beyond(sp: RawSpecies, pfaf: string): string {
+function beyond(sp: RawSpecies, pfaf: string): Beyond | undefined {
   const genus = String(sp.scientificName).split(" ")[0];
-  const b = BEYOND.find((x) => x.at.some((c) => pfaf.startsWith(c)) && !x.except?.includes(sp.scientificName)
+  return BEYOND.find((x) => x.at.some((c) => pfaf.startsWith(c)) && !x.except?.includes(sp.scientificName)
     && (x.names?.includes(sp.scientificName) || x.genera?.includes(genus) || x.families?.includes(String(sp.family)) || (x.map && x.map === sp.map)));
-  return b ? b.from : "";
 }
 
 /** Extinct for millions of years: fossils that a museum recorded as plain specimens. */
-const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes"]);
+const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes", "Vorhisia"]);
 
 /** Introduced because it is on another continent than all of its native range. */
 export function fromElsewhere(name: string, hybasId: unknown): boolean {
@@ -425,8 +430,8 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: "" };
   const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why, by: "local", checked: local.checked || "" };
-  const from = beyond(sp, pfaf);
-  if (from) return count < 5 && !intro ? { standing: "doubtful", why: `Native to ${from}. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a stocked fish, a released pet or a mistake.`, by: "rule", checked: "" }
+  const other = beyond(sp, pfaf), from = other?.from;
+  if (from) return (count < 5 || other.never) && !intro ? { standing: "doubtful", why: `Native to ${from}. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a stocked fish, a released pet or a mistake.`, by: "rule", checked: "" }
     : { standing: "introduced", why: `Native to ${from}; brought here by people.`, by: "rule", checked: "" };
   // where the species' records are, over the whole map (species_lite.py): in this part of the world only strays?
   const region = String(hybasId ?? "")[0] || "";

@@ -7,6 +7,8 @@
 export const LAYER_HINTS: Record<string, string> = {
   none: "Basin outlines only, over the terrain",
   all_fishes: "How many kinds of fish are recorded, over every map",
+  fish_studied: "Where fishes have been well searched for, and where a short list means little",
+  fish_narrow: "The fishes a river cannot afford to lose (species with records in at most three river basins of the world)",
   env_precip_mm: "Yearly rainfall",
   env_air_temp_c: "Yearly mean air temperature",
   month_air_temp: "Step or play through the year",
