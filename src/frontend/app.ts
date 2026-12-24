@@ -2605,7 +2605,9 @@ async function openRiverFromLink(hid: string): Promise<void> {
   const range = state.levelRanges[level];
   const wanted = level === "03" ? 4 : 7;
   if (b && Number.isFinite(Number(b.lon)) && Number.isFinite(Number(b.lat))) {
-    map.jumpTo({ center: [Number(b.lon), Number(b.lat)], zoom: Array.isArray(range) && range[1] > range[0] ? Math.min(Math.max(wanted, range[0] + 0.2), range[1] - 0.2) : wanted });
+    // on a phone the card covers the lower half: the basin goes in the upper one
+    const up = window.innerWidth <= 700 ? -Math.round(map.getContainer().clientHeight * 0.2) : 0;
+    map.easeTo({ duration: 0, offset: [0, up], center: [Number(b.lon), Number(b.lat)], zoom: Array.isArray(range) && range[1] > range[0] ? Math.min(Math.max(wanted, range[0] + 0.2), range[1] - 0.2) : wanted });
     await basinDrawnAt(map, Number(b.lon), Number(b.lat));
   }
   await openBasinById(hid, level);

@@ -196,4 +196,11 @@ test("a river's own fauna: what is never native there is introduced, or doubtful
   assert.equal(at("Piaractus mesopotamicus", 3177, "642", "6030016970").standing, "wild");
   assert.equal(at("Characodon audax", 1, "413011", "4060041320", { family: "Goodeidae" }).standing, "doubtful");
   assert.match(at("Noturus gyrinus", 1, "782", "7030014930", { family: "Ictaluridae" }).why, /single record/);
+  // publishers that report only stocked fish do not make a native an introduction
+  const stocked = { family: "Centrarchidae", est: { introduced: 1848, native: 2 } };
+  assert.equal(at("Lepomis macrochirus", 2081, "742878", "7060420200", stocked).standing, "wild"); // the St. Croix
+  assert.equal(at("Lepomis macrochirus", 2081, "742", "7030047060", stocked).standing, "wild"); // the whole Mississippi
+  assert.equal(at("Lepomis macrochirus", 2081, "742949", "7060513230", stocked).standing, "introduced"); // the Platte's headwaters
+  assert.equal(at("Oncorhynchus tshawytscha", 806, "725554", "7060453370").standing, "introduced"); // Lake Ontario
+  assert.equal(at("Chrosomus eos", 66, "822949", "8060341320").standing, "wild");
 });

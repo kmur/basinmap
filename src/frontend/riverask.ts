@@ -65,7 +65,12 @@ export function townHits(names: BasinNames | null, q: string, towns: any, countr
 /** Rivers for what was typed: a great river as a whole first, then its parts. */
 export function askHits(names: BasinNames | null, q: string, country: (cc: string) => string, towns: any = null): { id: string; label: string; detail: string }[] {
   const whole = wholeBasins(names, q, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }));
-  const rivers = [...whole, ...basinItems(names, q, "06", 8, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }))];
+  const rivers = [...whole, ...basinItems(names, q, "06", 8, country).map((h) => {
+    // a US basin under its watershed's name, found by its river: "Mississippi at Natchez (Buffalo and Bayou Cocodrie)"
+    const [river, ...rest] = String(h.detail).split(" · ");
+    const byRiver = names?.huc.has(String(h.act.id)) && rest.length && fold(river).includes(fold(q.trim())) && !fold(h.label).includes(fold(q.trim()));
+    return { id: String(h.act.id), label: byRiver ? `${river} (${h.label})` : h.label, detail: byRiver ? rest.join(" · ") : h.detail };
+  })];
   const { exact, begin } = townHits(names, q, towns, country);
   // a river of that very name first, then the town, then what only resembles it: "Lyon" is not Lyons in Australia
   const named = (h: { id: string; label: string }) => fold(stemOf(String(h.label).replace(/^(Lower|Middle|Upper) /, "").replace(/: the whole basin$/, "")).replace(/(, part | (at|near|between|below|above) ).*$/, "")) === fold(q.trim());

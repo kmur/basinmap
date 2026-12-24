@@ -141,6 +141,19 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "731", standing: "wild", names: ["Salvelinus fontinalis"], why: "Native to the cold streams here, and also stocked." },
   // the Ohio with the Tennessee: Page and Burr, Peterson Field Guide to Freshwater Fishes; USGS profiles for the trout
   { at: "7426", standing: "wild", names: ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Micropterus punctulatus", "Lepomis macrochirus", "Lepomis cyanellus", "Ambloplites rupestris", "Ictalurus punctatus", "Salvelinus fontinalis"], why: "Native to the Ohio system, and also stocked." },
+  // "=742": the whole Mississippi. Its fishes are native in most of it and stocked in the west; publishers that report
+  // only stocked fish would otherwise decide (Page and Burr 2011)
+  ...["=742", "7421", "7422", "7423", "74241", "74243", "74244", "7425", "7427", "7428", "74291"].map((at) => ({ at, standing: "wild" as Standing, names: ["Micropterus salmoides", "Micropterus nigricans", "Lepomis macrochirus", "Lepomis cyanellus", "Ictalurus punctatus", "Pylodictis olivaris", "Pomoxis annularis", "Pomoxis nigromaculatus"], why: "Native to the Mississippi system, and also stocked." })),
+  ...["=742", "7421", "7422", "7423", "7424", "7425", "7427"].map((at) => ({ at, standing: "wild" as Standing, names: ["Gambusia affinis"], why: "Native to the lower Mississippi system, and brought to many other rivers." })),
+  ...["=742", "7428"].map((at) => ({ at, standing: "wild" as Standing, names: ["Micropterus dolomieu", "Salvelinus fontinalis", "Ambloplites rupestris", "Perca flavescens", "Sander vitreus", "Esox lucius"], why: "Native to the upper Mississippi, and also stocked." })),
+  ...["74242", "74245", "74246", "74247", "74248", "74292", "74293", "74295"].map((at) => ({ at, standing: "wild" as Standing, names: ["Ictalurus punctatus", "Lepomis cyanellus"], why: "Native to the rivers of the Great Plains, and also stocked." })),
+  { at: "725", standing: "wild", names: ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Lepomis macrochirus", "Ictalurus punctatus", "Salvelinus fontinalis", "Ambloplites rupestris", "Perca flavescens", "Sander vitreus", "Esox lucius", "Lepomis gibbosus", "Ameiurus nebulosus", "Ameiurus melas", "Pomoxis nigromaculatus"], why: "Native to the Great Lakes and Saint Lawrence, and also stocked." },
+  ...["7255", "7256", "7257", "7258"].map((at) => ({ at, standing: "wild" as Standing, names: ["Lepomis cyanellus"], why: "Native to the lower Great Lakes, and also stocked." })),
+  { at: "234", standing: "wild", names: ["Salmo salar", "Salmo trutta"], why: "Native here, and also stocked." },
+  // Berg, Freshwater Fishes of the USSR; Novomodny and others 2004
+  { at: "422", standing: "wild", names: ["Oncorhynchus keta", "Oncorhynchus gorbuscha", "Silurus asotus", "Rhodeus sericeus", "Channa argus", "Ctenopharyngodon idella", "Hypophthalmichthys molitrix"], why: "Native to the Amur, and brought to other rivers." },
+  // Witte and others 2009, The Nile: fishes. Above the Murchison Falls (1729) both were introduced to some lakes
+  ...["=172", "1721", "1723", "1724", "1725", "1727"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oreochromis niloticus", "Lates niloticus", "Coptodon zillii"], why: at === "=172" ? "Native to the Nile; brought to Lake Victoria in the 1950s." : "Native to the Nile, and brought to other waters." })),
   ...["71", "72", "73", "74", "75", "772"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Oncorhynchus mykiss"], why: "Native to rivers of the Pacific slope; stocked here for angling (USGS)." })),
   // the Pacific slope: Moyle, Inland Fishes of California (2002); USGS profiles
   ...["774", "781", "782", "783", "81"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oncorhynchus mykiss", "Oncorhynchus tshawytscha", "Oncorhynchus kisutch", "Oncorhynchus nerka", "Oncorhynchus keta"], why: "Native here, and also raised in hatcheries and stocked." })),
@@ -159,8 +172,9 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "564", standing: "wild", names: ["Bidyanus bidyanus", "Cherax destructor"], why: "Native to the Murray–Darling, and moved to other rivers of Australia." },
   { at: "2", standing: "doubtful", names: ["Coregonus alpenae", "Coregonus hoyi", "Coregonus artedi", "Oncorhynchus apache", "Procambarus alleni", "Anguilla dieffenbachii", "Labidochromis caeruleus"], why: "Lives in another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." },
   { at: "2", standing: "wild", names: ["Salvelinus umbla"], why: "Native to lakes of the Alps, and also stocked." },
+  { at: "64275", standing: "introduced", names: ["Serrasalmus marginatus"], why: "Native below the old Sete Quedas falls; it came up the Paraná when the Itaipu dam drowned them in 1982." },
   { at: "64", standing: "wild", names: ["Piaractus mesopotamicus", "Brycon hilarii", "Serrasalmus marginatus", "Phalloceros caudimaculatus", "Bryconamericus exodon", "Hoplisoma paleatum", "Abramites hypselonotus", "Erythrinus erythrinus", "Astronotus crassipinnis", "Cheirodon interruptus"], why: "Native to the Paraná and Paraguay (Reis, Kullander and Ferraris 2003)." },
-  { at: "4130", standing: "wild", names: ["Silurus asotus", "Hemibarbus labeo", "Rhynchocypris oxycephala", "Oncorhynchus keta"], why: "Native to Japan, and also moved to other rivers there (Hosoya 2015)." },
+  { at: "4130", standing: "wild", names: ["Silurus asotus", "Hemibarbus labeo", "Rhynchocypris oxycephala", "Oncorhynchus keta", "Misgurnus anguillicaudatus", "Abbottina rivularis", "Cristaria plicata"], why: "Native to Japan, and also moved to other rivers there (Hosoya 2015)." },
   { at: "4130", standing: "introduced", names: ["Channa argus", "Channa maculata", "Monopterus albus", "Ctenopharyngodon idella"], why: "Brought to Japan from the mainland of Asia." },
   ...["772", "773", "774", "781", "782", "783"].map((at) => ({ at, standing: "doubtful" as Standing, names: ["Margaritifera margaritifera", "Anodonta cygnea"], why: "A European mussel. Old western records under this name are most likely of a western relative." })),
   { at: "4", standing: "doubtful", names: ["Fusconaia mitchelli"], why: "A mussel of Texas: a mistake, most likely." },
@@ -189,16 +203,22 @@ const BEYOND: Beyond[] = [
   { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },
   { at: ["773", "774", "781", "782", "783"], from: "the rivers of Arizona", names: ["Oncorhynchus apache", "Oncorhynchus gilae"] },
   { at: ["772", "773"], from: "the rivers that reach the Pacific farther north", names: ["Oncorhynchus nerka", "Oncorhynchus kisutch", "Oncorhynchus tshawytscha"] },
-  { at: ["772"], from: ELSEWHERE_WEST, names: ["Richardsonius balteatus"] },
+  { at: ["772"], from: ELSEWHERE_WEST, names: ["Richardsonius balteatus", "Gila atraria", "Catostomus ardens"] },
+  { at: ["772"], from: "rivers east and north of the Colorado", names: ["Lota lota", "Catostomus catostomus", "Couesius plumbeus"] },
+  { at: ["7732"], from: "the coastal rivers of southern California", names: ["Gila orcuttii"] },
+  { at: ["773"], from: "the Pacific north-west", names: ["Pacifastacus leniusculus"] },
   { at: ["782"], from: ELSEWHERE_WEST, names: ["Iotichthys phlegethontis", "Deltistes luxatus", "Chasmistes brevirostris", "Relictus solitarius", "Oncorhynchus henshawi"] },
   { at: ["71", "72", "73", "74", "75", "76"], from: "the rivers of the Pacific north-west", names: ["Pacifastacus leniusculus"] },
+  { at: ["71", "72", "73", "74", "75"], from: "the Pacific and its rivers", names: ["Oncorhynchus tshawytscha", "Oncorhynchus kisutch", "Oncorhynchus nerka", "Oncorhynchus gorbuscha", "Oncorhynchus keta", "Oncorhynchus aguabonita"] },
+  { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Morone americana"] }, // the Great Lakes, through the canals
+  { at: ["74294"], from: "the far north and the upper Missouri", names: ["Thymallus arcticus"] },
   { at: WEST, from: EAST_OF_ROCKIES, map: "unionida", except: ["Anodonta californiensis", "Anodonta kennerlyi", "Anodonta nuttalliana", "Anodonta oregonensis", "Beringiana beringiana", "Gonidea angulata", "Margaritifera falcata", "Margaritifera margaritifera", "Anodonta cygnea", "Sinanodonta woodiana"] },
-  { at: ["8"], from: "waters farther south or east", names: ["Esox masquinongy", "Chrosomus eos", "Margaritifera margaritifera", "Rhinichthys atratulus"] },
-  { at: ["731"], from: "the rivers west of the Appalachians", names: ["Etheostoma caeruleum", "Etheostoma rufilineatum", "Etheostoma zonale", "Luxilus coccogenis", "Luxilus chrysocephalus", "Notropis telescopus", "Notropis photogenis", "Percina burtoni", "Cyprinella galactura", "Cyprinella whipplei", "Eurynia dilatata", "Potamilus alatus", "Lampsilis ovata", "Platynaias compressa", "Uniomerus tetralasmus"] },
+  { at: ["8"], from: "waters farther south or east", names: ["Esox masquinongy", "Margaritifera margaritifera", "Rhinichthys atratulus"] },
+  { at: ["731"], from: "the rivers west of the Appalachians", names: ["Etheostoma caeruleum", "Etheostoma rufilineatum", "Etheostoma zonale", "Luxilus coccogenis", "Luxilus chrysocephalus", "Notropis telescopus", "Notropis photogenis", "Percina burtoni", "Cyprinella galactura", "Cyprinella whipplei", "Eurynia dilatata", "Potamilus alatus", "Lampsilis ovata", "Platynaias compressa", "Uniomerus tetralasmus", "Esox lucius", "Esox masquinongy", "Pomoxis annularis", "Faxonius ozarkae"] },
   // Britain: only the rivers that joined the Rhine when the North Sea was dry have native barbel (Wheeler 1977)
   { at: ["23301", "23302", "234"], from: "rivers farther east", names: ["Barbus barbus"] },
   { at: ["233", "234"], from: "the European mainland and Asia", names: ["Cyprinus carpio", "Sander lucioperca", "Silurus glanis", "Leuciscus idus", "Carassius auratus", "Carassius gibelio", "Pontastacus leptodactylus", "Rhodeus sericeus", "Rhodeus amarus"] },
-  { at: ["4130"], from: ELSEWHERE, names: ["Silurus glanis", "Hypomesus transpacificus", "Balantiocheilos melanopterus", "Margaritifera margaritifera", "Mogurnda adspersa", "Trichopodus trichopterus", "Salmo trutta"] },
+  { at: ["4130"], from: ELSEWHERE, names: ["Silurus glanis", "Hypomesus transpacificus", "Balantiocheilos melanopterus", "Margaritifera margaritifera", "Mogurnda adspersa", "Trichopodus trichopterus", "Salmo trutta", "Paramisgurnus dabryanus"] },
   { at: ["64"], from: "the Amazon and other rivers farther north", names: ["Arapaima gigas", "Colossoma macropomum", "Cichla ocellaris", "Cichla temensis", "Cichla monoculus", "Cichla kelberi", "Cichla piquiti", "Astronotus ocellatus", "Geophagus proximus", "Poecilia reticulata"] },
   { at: ["1", "2", "3", "4", "5"], from: "the Americas", families: ["Centrarchidae", "Ictaluridae", "Goodeidae", "Loricariidae", "Serrasalmidae", "Characidae", "Acestrorhamphidae", "Dendrobatidae", "Moronidae"], except: ["Dicentrarchus labrax", "Dicentrarchus punctatus"] },
   { at: ["1", "2", "3", "4", "5"], from: "the Americas", genera: ["Alfaro", "Belonesox", "Brachyrhaphis", "Carlhubbsia", "Cnesterodon", "Gambusia", "Girardinus", "Heterandria", "Limia", "Phalloceros", "Poecilia", "Poeciliopsis", "Priapella", "Pseudoxiphophorus", "Xiphophorus"] },
@@ -256,7 +276,7 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   const far = Math.max(0, Number(sp.far) || 0);
   if (FOSSIL_GENERA.has(String(sp.scientificName).split(" ")[0])) return { standing: "doubtful", why: "A fossil: this fish died out millions of years ago." };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world." };
-  const local = LOCAL.find((l) => pfaf.startsWith(l.at) && l.names.includes(sp.scientificName));
+  const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why };
   const from = beyond(sp, pfaf);
   if (from) return count < 5 && !intro ? { standing: "doubtful", why: `Native to ${from}. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a stocked fish, a released pet or a mistake.` }
@@ -379,7 +399,8 @@ export function mergeLife(lists: MapList[], lite: any, hybasId: string, lon: num
   const here = Object.keys(countries).filter((c) => countries[c] >= all * 0.05);
   let species = [...raw.values()].map((s): LifeSpecies => {
     const extra = liteOf(lite, String(s.taxonKey));
-    return { key: String(s.taxonKey), name: String(s.scientificName), common: extra.common, family: String(s.family || ""), group: groupOf(s.map, String(s.family || "")),
+    const puffer = String(s.scientificName).startsWith("Pao "); // the Catalogue of Life key of these pufferfishes says Cyprinidae
+    return { key: String(s.taxonKey), name: String(s.scientificName), common: extra.common, family: puffer ? "Tetraodontidae" : String(s.family || ""), group: puffer ? "otherfish" : groupOf(s.map, String(s.family || "")),
       iucn: String(s.iucnRedListCategory || "NE"), count: num(s.count), first: num(s.firstYear), last: num(s.lastYear), map: s.map, joined: [], note: "",
       ...standingOf(s, hybasId, here, extra.griis, extra.away, pfaf) };
   });

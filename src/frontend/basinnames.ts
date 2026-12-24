@@ -137,7 +137,7 @@ export function nameBasinInfo(names: BasinNames | null, info: any): void {
 
 /** Great rivers by their names in other languages, for search: what people type -> the name used here. */
 const ALSO_CALLED: Record<string, string> = {
-  biwa: "yodo", "lake biwa": "yodo", "琵琶湖": "yodo", "淀川": "yodo",
+  biwa: "yodo and ozo", "lake biwa": "yodo and ozo", "琵琶湖": "yodo and ozo", "淀川": "yodo",
   cologne: "köln", themse: "thames", tamise: "thames", tamigi: "thames", theems: "thames", "cooper creek": "cooper", "coopers creek": "cooper", "lake chad": "chari", "lac tchad": "chari",
   donau: "danube", duna: "danube", dunaj: "danube", dunav: "danube", dunarea: "danube", danubio: "danube", "дунай": "danube", "дунав": "danube",
   rhein: "rhine", rhin: "rhine", rijn: "rhine", reno: "rhine", labe: "elbe", laba: "elbe", weichsel: "vistula", wisla: "vistula", odra: "oder", moldau: "vltava", maas: "meuse", schelde: "scheldt", escaut: "scheldt",
@@ -249,5 +249,6 @@ export function nearNames(names: BasinNames | null, query: string, limit = 3): s
     if (f !== q && f.length >= 4 && near(q, f, q.length >= 8 ? 2 : 1)) best.set(plain, Math.min(best.get(plain) ?? Infinity, rank));
   };
   for (const b of names.world.values()) if (b.how === "a" || b.how === "b") look(b.name, b.rank ?? 0);
-  return [...best].sort((a, b) => a[1] - b[1]).slice(0, limit).map(([n]) => n);
+  const other = (n: string) => Number(fold(n)[0] !== q[0]); // the first letter is seldom the wrong one: "Tames" is the Thames
+  return [...best].sort((a, b) => other(a[0]) - other(b[0]) || a[1] - b[1]).slice(0, limit).map(([n]) => n);
 }
