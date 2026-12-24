@@ -3340,7 +3340,7 @@ function applyTraceLayers(attempt = 0): void {
     map.addLayer({ id: `trace-line-${i}`, type: "line", source: layer.source, "source-layer": layer.sourceLayer,
       ...zooms, filter: f, paint: { "line-color": color, "line-width": 1.2 } }, before);
   });
-  // 2026-12-24: the larger dams on the way (risk.ts), over everything else
+  // 2026-12-24: the dams on the way (risk.ts), over everything else
   if (t.kind === "risk" && t.dams && t.dams.dams.length) {
     map.addSource("trace-dams", { type: "geojson", data: { type: "FeatureCollection", features: t.dams.dams.map((d: any) => ({
       type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] }, properties: {} })) } });
@@ -5695,8 +5695,8 @@ function traceKey(): { label: string; stops: { color: string; label: string }[];
     caption: `Shaded: basins with no record yet scored by how close their climate is to the basins it was taken from (dark blue), ${cm.min} or more out of 10; other basins with records in purple.` };
   if (t.kind === "risk") return { label: "Downstream at risk", stops: [{ color: RISK_SOURCE, label: "source" }, { color: RISK_COLORS[0], label: "next" },
     { color: RISK_COLORS[4], label: "far" }, { color: RISK_RECORDED, label: "already recorded" },
-    ...(t.dams && t.dams.dams.length ? [{ color: DAM_COLOR, label: "larger dam (dot)" }] : [])],
-    caption: `Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour.${t.dams && t.dams.dams.length ? ` Blue dots: larger dams on the way (${DAMS_CREDIT}).` : ""}` };
+    ...(t.dams && t.dams.dams.length ? [{ color: DAM_COLOR, label: "dam (dot)" }] : [])],
+    caption: `Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour.${t.dams && t.dams.dams.length ? ` Blue dots: dams on the way (${DAMS_CREDIT}).` : ""}` };
   return null;
 }
 
@@ -12354,11 +12354,11 @@ function renderRiskBox(): void {
 /** A basin of the screen by its river's name, or its number until the names are loaded. */
 const riskBasinName = (id: string): string => nameOfBasin(basinNames, { hybas_id: id })?.name || `Basin ${id}`;
 
-/** 2026-12-24: the larger dams on the way, under the list of basins. */
+/** 2026-12-24: the dams on the way, under the list of basins. */
 function riskDamsHtml(res: any, dams: any): string {
   const line = dams ? damsSummary(res, dams) : "";
   if (!line) return "";
-  const rows = dams.dams.slice(0, 8).map((d: any, i: number) => `<li><button type="button" class="link-button" data-risk-dam="${i}">${escapeHtml(d.name || `Unnamed reservoir, ${riskBasinName(d.basin)}`)}</button>
+  const rows = dams.dams.slice(0, 8).map((d: any, i: number) => `<li><button type="button" class="link-button" data-risk-dam="${i}">${escapeHtml(d.name || `Unnamed dam, ${riskBasinName(d.basin)}`)}</button>
       <span class="muted">${d.steps} step${d.steps === 1 ? "" : "s"} downstream${d.beyond ? `, ${d.beyond} basin${d.beyond === 1 ? "" : "s"} without a record beyond it` : ""}</span></li>`).join("");
   return `<p class="muted-note risk-dams"><strong>Dams on the way.</strong> ${escapeHtml(line)}</p>
     ${rows ? `<ul class="risk-list">${rows}</ul>${dams.dams.length > 8 ? `<p class="muted-note">…and ${dams.dams.length - 8} more on the map.</p>` : ""}` : ""}
@@ -12369,13 +12369,13 @@ function riskResultHtml(): string {
   const res = state.trace.risk;
   if (!res) return "";
   const dams = state.trace.dams;
-  const passed = (id: string) => { const n = dams ? dams.before.get(id) || 0 : 0; return n ? `, beyond ${n} larger dam${n === 1 ? "" : "s"}` : ""; };
+  const passed = (id: string) => { const n = dams ? dams.before.get(id) || 0 : 0; return n ? `, beyond ${n} dam${n === 1 ? "" : "s"}` : ""; };
   const rows = res.atRisk.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-risk-basin="${escapeHtml(r.id)}" title="Basin ${escapeHtml(r.id)}">${escapeHtml(riskBasinName(r.id))}</button>
       <span class="muted">${escapeHtml(r.steps)} step${r.steps === 1 ? "" : "s"} downstream${passed(String(r.id))}</span></li>`).join("");
   return `<p class="muted-note risk-summary">${escapeHtml(state.trace.summary)}</p>
     ${rows ? `<ol class="risk-list">${rows}</ol>${res.atRisk.length > 12 ? `<p class="muted-note">…and ${res.atRisk.length - 12} more in the CSV.</p>` : ""}` : ""}
     <div class="legend-bands risk-legend"><span><i style="background:${RISK_SOURCE}"></i>source</span><span><i style="background:${RISK_COLORS[0]}"></i>next downstream</span>
-      <span><i style="background:${RISK_COLORS[4]}"></i>far downstream</span><span><i style="background:${RISK_RECORDED}"></i>already recorded</span>${dams && dams.dams.length ? `<span><i class="risk-dam-dot" style="background:${DAM_COLOR}"></i>larger dam</span>` : ""}</div>
+      <span><i style="background:${RISK_COLORS[4]}"></i>far downstream</span><span><i style="background:${RISK_RECORDED}"></i>already recorded</span>${dams && dams.dams.length ? `<span><i class="risk-dam-dot" style="background:${DAM_COLOR}"></i>dam</span>` : ""}</div>
     ${riskDamsHtml(res, dams)}
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="risk-zoom">Zoom to it</button>
       <button type="button" class="btn btn-small btn-ghost" id="risk-csv">Download CSV</button>

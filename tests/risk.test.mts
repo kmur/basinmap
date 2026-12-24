@@ -46,10 +46,10 @@ test("dams on the way: the source's own and the last basin's do not stand before
   const d = damsOnTheWay(net, res, dams);
   assert.deepEqual([...d.before], [["1000002", 0], ["1000003", 2], ["1000004", 2]]);
   assert.deepEqual(d.dams.map((x) => [x.name, x.steps, x.beyond]), [["Upper", 1, 2], ["", 1, 2], ["Last", 3, 0]]);
-  assert.equal(damsSummary(res, d), "3 larger dams stand on these rivers. 2 of the 3 basins without a record lie beyond at least one.");
-  assert.match(damsSummary(res, damsOnTheWay(net, res, {})), /^No larger dam/);
+  assert.equal(damsSummary(res, d), "3 dams stand on these rivers. 2 of the 3 basins without a record lie beyond at least one.");
+  assert.match(damsSummary(res, damsOnTheWay(net, res, {})), /^No dam/);
   const csv = riskCsv(res, net, "x", d).split("\n");
-  assert.match(csv[0], /status,larger_dams_on_the_way$/);
+  assert.match(csv[0], /status,dams_on_the_way$/);
   assert.match(csv[2], /,2$/);
   assert.match(csv[4], /source,$/);
 });

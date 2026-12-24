@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""The larger dams on the main course of each level 6 basin's river: src/frontend/data/dams.json. The downstream screening
+"""The dams on the main course of each level 6 basin's river: src/frontend/data/dams.json. The downstream screening
 tool (risk.ts) names those that lie between a species and the basins below it.
 
     pip install shapely
     python3 data-pipeline/dams.py --data <the site's public data address> --work DIR --out src/frontend/data/dams.json
 
-Reads HydroLAKES v1.0 (Messager et al. 2016, CC BY 4.0): its reservoirs, and the lakes held by a dam, nearly all from the GRanD
-database, each with the place where its water leaves and the land that drains to it. About 6,800, mostly of 0.1 km3 or
-more: smaller dams and weirs, and dams built since about 2011, are not in it. The HydroBASINS polygons say which basin a dam is
-in. Files already in DIR are kept. Run again only when one of the sources changes.
+Reads Global Dam Watch v1.0 (Lehner et al. 2024, CC BY 4.0): 41,145 dams, locks and low weirs, each with its place on the
+river and the land that drains to it. Dams it lists as gone, not built or away from the river are left out. Many small
+dams and weirs are not in it. The HydroBASINS polygons say which basin a dam is in. Files already in DIR are kept. Run
+again only when one of the sources changes.
 
 On the main course: at least 90% of all the land above the basin drains to the dam too. A dam on a side stream that starts
 inside the basin has far less, so water from upstream does not pass it. A basin with nothing above it has no such dams
@@ -17,8 +17,9 @@ listed: nothing comes down through it.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
-import struct
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -27,7 +28,9 @@ import hydrobasins
 from species_lite import get
 
 HYDRO = "https://data.hydrosheds.org/file"
-LAKES = "HydroLAKES_points_v10_shp"
+GDW = "https://ndownloader.figshare.com/files/47913754"  # GDW_v1_0_shp.zip of figshare.com/articles/dataset/25988293
+GONE = {"Removed", "Planned", "Replaced", "Destroyed", "Subsumed", "Under construction"}
+SAME = 0.02  # degrees: a dam and its lock, or one dam listed twice
 SHARE = 0.9
 NEAR = 0.03  # degrees: a dam at the end of a basin can fall just across its border
 
@@ -43,24 +46,26 @@ def fetch(url: str, to: Path) -> Path:
     return to
 
 
-def reservoirs(dbf: bytes) -> list:
-    """Rows of HydroLAKES with a dam (Lake_type 2 reservoir, 3 lake held by a dam): [name, lon, lat, land above in km2, type]."""
-    count, head, size = struct.unpack("<IHH", dbf[4:12])
-    at, pos, col = 32, 1, {}
-    while dbf[at] != 13:
-        col[dbf[at:at + 11].split(b"\0")[0].decode()] = (pos, dbf[at + 16])
-        pos += dbf[at + 16]
-        at += 32
+def dams_of(rows) -> list:
+    """Rows of the barrier table that stand in a river today: [name, lon, lat, land above in km2]. Named by dam, else by reservoir."""
     out = []
-    for i in range(count):
-        row = head + i * size
+    for r in rows:
+        if r["TIMELINE"].strip() in GONE or r["INSTREAM"].strip() != "Instream" or r["QUALITY"].startswith("5"):
+            continue
+        name = r["DAM_NAME"].strip() or r["RES_NAME"].strip()
+        out.append([name, float(r["LONG_RIV"]), float(r["LAT_RIV"]), float(r["CATCH_SKM"])])
+    return out
 
-        def text(key: str) -> str:
-            a, w = col[key]
-            return dbf[row + a:row + a + w].decode("utf-8", "replace").strip()
-        kind = text("Lake_type")
-        if kind in ("2", "3"):
-            out.append([text("Lake_name"), float(text("Pour_long")), float(text("Pour_lat")), float(text("Wshd_area")), int(kind)])
+
+def once(dams: list) -> list:
+    """One entry per place, the named one where there is one. dams: in one basin, the most upstream first."""
+    out: list = []
+    for d in dams:
+        twin = next((o for o in out if abs(o[1] - d[1]) < SAME and abs(o[2] - d[2]) < SAME and (not o[0] or not d[0] or o[0] == d[0])), None)
+        if twin is None:
+            out.append(d)
+        elif d[0] and not twin[0]:
+            out[out.index(twin)] = d
     return out
 
 
@@ -79,7 +84,7 @@ def place(dams: list, near, above: dict, whole: dict) -> dict:
             if main_course(dam[3], above.get(b, 0), whole[b]):
                 out.setdefault(b, []).append(dam)
             break
-    return {b: sorted(v, key=lambda d: d[3]) for b, v in sorted(out.items())}
+    return {b: once(sorted(v, key=lambda d: d[3])) for b, v in sorted(out.items())}
 
 
 def main() -> None:
@@ -97,8 +102,8 @@ def main() -> None:
     above: dict = {}
     for r in net:
         above[str(r[1])] = above.get(str(r[1]), 0) + float(r[3] or 0)
-    with zipfile.ZipFile(fetch(f"{HYDRO}/hydrolakes/{LAKES}.zip", a.work / f"{LAKES}.zip")) as z:
-        dams = reservoirs(z.read(f"{LAKES}/HydroLAKES_points_v10.dbf"))
+    with zipfile.ZipFile(fetch(GDW, a.work / "GDW_v1_0_shp.zip")) as z, z.open("GDW_v1_0_shp/GDW_barriers_v1_0.txt") as fh:
+        dams = dams_of(csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8-sig", errors="replace")))
     ids, shapes = [], []
     for region in hydrobasins.HYDROBASINS_REGIONS:
         name = f"hybas_{region}_lev06_v1c"
@@ -112,7 +117,7 @@ def main() -> None:
         return [ids[i] for i in sorted(tree.query(p.buffer(NEAR), predicate="intersects"), key=lambda i: shapes[i].distance(p))]
 
     found = place(dams, near, above, whole)
-    doc = {"schema": "basinmap-dams/1", "about": "Level 6 basin: the larger dams on its river's main course, upstream first: [reservoir's name, longitude, latitude]. HydroLAKES v1.0 (CC BY 4.0). Made by data-pipeline/dams.py.",
+    doc = {"schema": "basinmap-dams/1", "about": "Level 6 basin: the dams on its river's main course, upstream first: [name of the dam or its reservoir, longitude, latitude]. Global Dam Watch v1.0 (CC BY 4.0). Made by data-pipeline/dams.py.",
            "basins": {b: [[d[0], round(d[1], 3), round(d[2], 3)] for d in v] for b, v in found.items()}}
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace(']],"', ']],\n"') + "\n", encoding="utf-8")
     print(len(dams), "dams in the source,", sum(map(len, found.values())), "on main courses in", len(found), "basins,", a.out.stat().st_size // 1024, "KB")
