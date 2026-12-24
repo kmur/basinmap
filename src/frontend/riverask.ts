@@ -27,12 +27,34 @@ const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp
 
 export function askHtml(heading = "h1", nearMe = true): string {
   return `<${heading} class="ask-q" id="ask-q">What lives in your river?</${heading}>
-    <p class="ask-lead">Type a river or a town to see its fishes, crayfish and mussels: what is wild, what people brought in, and how that changed through time.</p>
+    <p class="ask-lead">Type a river, a lake or a town to see its fishes, crayfish and mussels: what is wild, what people brought in, and how that changed through time.</p>
     <div class="ask-box" role="search"><input id="ask-input" type="search" autocomplete="off" spellcheck="false" placeholder="Danube, Potomac, Rio Negro…" aria-labelledby="ask-q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ask-list" />
       ${nearMe ? `<button type="button" id="ask-near" class="ask-near" title="Your browser asks first; basinmap.org does not store your location">Use my location</button>` : ""}</div>
     <div id="ask-list" class="ask-list" role="listbox" aria-label="Rivers" hidden></div>
     <p class="ask-note" id="ask-note" role="status"></p>
     <div class="ask-examples"><span>Or start with</span> ${EXAMPLE_RIVERS.map((r) => `<button type="button" class="life-chip" data-ask-id="${esc(r.id)}" title="${esc(r.why)}">${esc(r.name)}</button>`).join("")}</div>`;
+}
+
+/** Lakes, which the basins divide among the rivers that enter them: a page for each shore, by its town. [names, [basin, shore]…] */
+const LAKES: [string[], ...[string, string][]][] = [
+  [["victoria", "nyanza"], ["1061143550", "Kisumu, Kenya"], ["1061142140", "Kampala, Uganda"], ["1061192100", "Mwanza, Tanzania"]],
+  [["tanganyika"], ["1061253300", "Kigoma, Tanzania"], ["1061229850", "Bujumbura, Burundi"]],
+  [["malawi", "nyasa", "niassa"], ["1061378410", "Mzuzu, Malawi"]],
+  [["titicaca"], ["6060628360", "Puno, Peru"]],
+  [["geneva", "léman", "leman", "genf"], ["2060536370", "Geneva and Lausanne, Switzerland"]],
+  [["michigan"], ["7060453930", "Milwaukee, Wisconsin"], ["7060481280", "Chicago, Illinois"]],
+  [["superior"], ["7060346350", "Duluth, Minnesota"]],
+  [["ontario"], ["7060453370", "Toronto, Ontario"]],
+];
+
+/** "Lake Victoria", "Lac Léman" or "Victoria lake": its shores. Only where a lake is asked for: Victoria is also a town. */
+export function lakeHits(q: string): { id: string; label: string; detail: string }[] {
+  const plain = q.trim().toLowerCase();
+  const name = plain.replace(/^(lake|lac|lago|lagos?|see) (of )?/, "").replace(/ (lake|see)$/, "");
+  if (name === plain && !/^(tanganyika|titicaca|nyasa|léman)$/.test(plain)) return [];
+  const lake = LAKES.find((l) => l[0].includes(name));
+  const title = lake ? lake[0][0][0].toUpperCase() + lake[0][0].slice(1) : "";
+  return lake ? (lake.slice(1) as [string, string][]).map(([id, shore]) => ({ id, label: `Lake ${title} at ${shore.split(",")[0]}`, detail: `The shore and the streams around ${shore}` })) : [];
 }
 
 /** Great rivers as one basin (level 3), for search. */
@@ -79,7 +101,7 @@ export function askHits(names: BasinNames | null, q: string, country: (cc: strin
   const first = rivers.filter((h) => named(h) || wide(h) !== 1).sort((a, b) => wide(a) - wide(b));
   if (first.length > 4 && wide(first[first.length - 1]) === 2) first.splice(3, 0, first.pop()!);
   const seen = new Set<string>();
-  return [...first, ...exact, ...rivers.filter((h) => !first.includes(h)), ...begin].filter((h) => !seen.has(h.id) && Boolean(seen.add(h.id))).slice(0, 10);
+  return [...lakeHits(q), ...first, ...exact, ...rivers.filter((h) => !first.includes(h)), ...begin].filter((h) => !seen.has(h.id) && Boolean(seen.add(h.id))).slice(0, 10);
 }
 
 export function bindAsk(root: any, o: AskOptions): void {
@@ -109,7 +131,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     if (near) hits = askHits(names, near, o.country, towns);
     at = 0;
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
-      : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town.`;
+      : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
     draw();
   };
   input.addEventListener("input", () => void search());

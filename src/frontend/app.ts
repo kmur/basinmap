@@ -13393,6 +13393,7 @@ async function bootstrap(): Promise<void> {
     if (back && back.getClientRects().length) back.click(); // phones: down to the map
     exploreArea();
   });
+  getEl("btn-find-river")?.addEventListener("click", askRiver);
   if (askFirst && !embedMode) { askedNow = true; askRiver(); } else document.documentElement.classList.remove("asking");
   setupDetailsSheet(); // 2026-12-14: bottom sheet on narrow screens (full site and embeds)
   // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.

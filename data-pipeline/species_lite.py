@@ -38,6 +38,7 @@ USUAL = {
     "Lepomis macrochirus": "Bluegill",
     "Leuciscus leuciscus": "Dace",
     "Scardinius erythrophthalmus": "Rudd",
+    "Oncorhynchus gilae": "Gila trout",
     "Oncorhynchus nerka": "Sockeye salmon",
     "Oncorhynchus keta": "Chum salmon",
     "Oncorhynchus gorbuscha": "Pink salmon",

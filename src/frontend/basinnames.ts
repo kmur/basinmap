@@ -91,7 +91,7 @@ export function addHucNames(names: BasinNames, level: string, ids: string[], ent
     const entries = entriesOf(id);
     const name = hucBasinName(entries);
     if (!name) continue;
-    const states = [...new Set(entries.flatMap((e) => String(e.states || "").split(/[,\s]+/).filter(Boolean)))].join(", ");
+    const states = [...new Set(entries.flatMap((e) => String(e.states || "").split(/[,\s]+/).filter(Boolean)))].map((s) => ({ CN: "Canada", MX: "Mexico" } as Record<string, string>)[s] || s).join(", ");
     names.huc.set(id, { name, states, level });
   }
 }

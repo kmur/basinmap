@@ -1,8 +1,8 @@
-import { townHits } from "../src/frontend/riverask.ts";
+import { lakeHits, townHits } from "../src/frontend/riverask.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LIFE_GROUPS, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, timeStory, yearsText } from "../src/frontend/riverlife.ts";
+import { LIFE_GROUPS, atRisk, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, timeStory, yearsText } from "../src/frontend/riverlife.ts";
 
 const lite = { species: { A1: ["Bluegill", "US ZA"], B1: ["Large-mouth bass", "US"], B2: ["Large-mouth black bass"], C1: ["Common carp", "US!"], D1: ["Fallfish"], E1: ["Old mussel"], F1: ["", "", "7"] } };
 const sp = (taxonKey: string, scientificName: string, count: number, firstYear: number | null, lastYear: number | null, more: any = {}) => ({ taxonKey, scientificName, count, firstYear, lastYear, iucnRedListCategory: "LC", family: "F", ...more });
@@ -205,4 +205,20 @@ test("a river's own fauna: what is never native there is introduced, or doubtful
   assert.equal(at("Chrosomus eos", 66, "822949", "8060341320").standing, "wild");
   assert.equal(at("Osmerus mordax", 6198, "725997", "7060346350").standing, "introduced"); // Lake Superior
   assert.equal(at("Faxonius rusticus", 50, "742673", "7060612840").standing, "wild"); // the Ohio, its home
+});
+
+test("a few records far from all others: doubtful where surveys are dense, otherwise wild but not counted as threatened", () => {
+  const far = (countries: string[]) => standingOf({ scientificName: "Strayus farawayi", taxonKey: "F1", count: 1, far: 1 } as any, "7060453930", countries, [], "", "725833");
+  assert.equal(far(["US"]).standing, "doubtful");
+  assert.equal(far(["MX"]).standing, "wild");
+  const s = { standing: "wild", iucn: "CR", why: far(["MX"]).why } as any;
+  assert.equal(atRisk(s), false);
+  assert.equal(atRisk({ ...s, why: "" }), true);
+});
+
+test("lakes are found by name, as their shores; a town of the same name is not taken for one", () => {
+  assert.equal(lakeHits("Lake Victoria").length, 3);
+  assert.equal(lakeHits("lac léman")[0].id, "2060536370");
+  assert.deepEqual(lakeHits("Victoria"), []);
+  assert.deepEqual(lakeHits("Lake Nowhere"), []);
 });

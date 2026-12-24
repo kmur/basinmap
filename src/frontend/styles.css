@@ -1719,6 +1719,7 @@ body.env-production #badge-range, body.env-production #badge-api { display: none
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.6rem), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 1.6rem), transparent); padding-right: 1.4rem; }
   body:not(.embed) #btn-go-search, body:not(.embed) #btn-go-layers { order: -2; }
+  body:not(.embed) #btn-find-river { order: -3; } /* 2026-12-24: the way back to the opening question */
   body:not(.embed) .back-to-map { display: inline-flex; position: fixed; z-index: 45; left: 50%; bottom: 1rem;
     transform: translateX(-50%); padding: 0.55rem 1rem; border: 0; border-radius: 999px; background: var(--bg-header);
     color: #fff; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); min-height: 44px; cursor: pointer; }
