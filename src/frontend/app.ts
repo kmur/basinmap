@@ -98,6 +98,7 @@ import {
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { type Fauna, type FaunaScope, faunaHtml, faunaRows, similarityNote } from "./similarity.js"; // 2026-12-24
+import { completeness, completenessHtml, completenessMethod, completenessText, type Completeness } from "./completeness.js"; // 2026-12-24
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, setApart } from "./placedoubt.js";
@@ -188,7 +189,7 @@ import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notC
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
-import { LIFE_SKIP, NATIVE_SHORT, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
+import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { askHtml, bindAsk, wholeBasins } from "./riverask.js";
@@ -2893,6 +2894,31 @@ async function readLife(props: any, level: string, shard: any): Promise<LifeRead
     downloads: lists.map((l) => doi.get(l.id) || "").filter(Boolean) };
 }
 
+/** How much of the life here the records have likely found, over the species the summary counts. */
+const completenessOf = (life: RiverLife): Completeness | null => completeness(shownLife(life).filter(counts).map((s) => s.count));
+
+/** Without livebearers while they are hidden. */
+function shownLife(life: RiverLife): RiverLife["species"] {
+  if (!livebearersHidden()) return life.species;
+  const gone = new Set(livebearerSet().keys);
+  return life.species.filter((s) => !gone.has(s.key));
+}
+
+/** The open basin report's species over every map, read once. */
+function reportLife(r: any): Promise<LifeRead | null> {
+  r.lifeRead ??= readLife(r.props, r.level, r.shard).then((x) => (r.life = x)).catch(() => null);
+  return r.lifeRead;
+}
+
+/** The report's line on how completely the basin has been sampled, once every map has been read. */
+function fillReportCompleteness(r: any): void {
+  const put = () => {
+    const box = getEl("report-complete");
+    if (box && r.life && state.report === r && r.life.life.species.length) box.innerHTML = completenessHtml(completenessOf(r.life.life), escapeHtml);
+  };
+  if (r.life) put(); else void reportLife(r).then(put);
+}
+
 /** The basin's species from every map, sorted and counted together, at the top of its card. */
 async function fillLife(props: any, level: string, shard: any, ticket: number): Promise<void> {
   const box = getEl("life-card");
@@ -2901,7 +2927,7 @@ async function fillLife(props: any, level: string, shard: any, ticket: number): 
   box.innerHTML = `<h3>What lives here</h3><p class="muted-note busy-line">Reading ${state.datasets.length > 1 ? `all ${state.datasets.length} maps` : "the records"} for this basin…</p>`;
   const { life, unread } = await readLife(props, level, shard);
   if (ticket !== cardTicket || getEl("life-card") !== box) return;
-  if (livebearersHidden()) { const gone = new Set(livebearerSet().keys); life.species = life.species.filter((s) => !gone.has(s.key)); }
+  life.species = shownLife(life);
   if (lifeView.id !== id) lifeView.filter = { group: "", standing: "", query: "" };
   const parent = (String(props.shard_path || "").match(/basins_l08\/(\d{10})\.json$/) || [])[1] || "";
   Object.assign(lifeView, { id, life, all: false, unread,
@@ -2919,6 +2945,7 @@ function renderLife(): void {
     : `<a href="${escapeHtml(speciesListLink(window.location.pathname, s.map, [s.key]))}" title="Its map: where it is recorded"><em>${escapeHtml(s.name)}</em></a>`);
   box.innerHTML = `<h3>What lives here</h3>
     <p class="life-summary">${escapeHtml(lifeSummary(life))}</p>
+    ${life.species.length ? completenessHtml(completenessOf(life), escapeHtml) : ""}
     ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
     ${life.species.length ? `<div class="life-chips" role="group" aria-label="Wild, introduced or doubtful">${standingChipsHtml(life, f, escapeHtml)}</div>
     <div class="life-chips" role="group" aria-label="Groups">${groupChipsHtml(life, f, escapeHtml)}</div>
@@ -3453,9 +3480,8 @@ function comparedFaunas(): [Fauna, Fauna] | null {
   const p = state.pinned;
   const key = snap && p ? `${state.dataset ? state.dataset.id : ""}|${p.level}:${p.id}|${snap.level}:${snap.id}` : "";
   if (!snap || !p || faunas.key !== key || !faunas.lives) return null;
-  const gone = livebearersHidden() ? new Set(livebearerSet().keys) : null;
   const of = (name: string, { life, unread, downloads }: LifeRead): Fauna =>
-    ({ name, unread, downloads, records: life.records, species: gone ? life.species.filter((s) => !gone.has(s.key)) : life.species });
+    ({ name, unread, downloads, records: life.records, species: shownLife(life) });
   return [of(p.name, faunas.lives[0]), of(snap.name, faunas.lives[1])];
 }
 
@@ -3827,6 +3853,7 @@ function renderReportBody(): void {
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}–${escapeHtml(props.max_year)}` : "undated"}</div></div>
     </div>
     ${effortHtml(shard, props.occurrence_count)}
+    <div id="report-complete"></div>
     <div class="btn-row">
       <button id="report-zoom" class="btn btn-small btn-ghost" type="button">Zoom to basin</button>
       <button id="report-show-species" class="btn btn-small btn-ghost" type="button" ${totalSpecies && state.speciesRows.length ? "" : "disabled"}>Show these species on the map</button>
@@ -3918,6 +3945,7 @@ function renderReportBody(): void {
   });
   getEl("report-pin")?.addEventListener("click", () => togglePin());
   fillElsewhere("basin-elsewhere-report", props, r.level, true);
+  fillReportCompleteness(r);
   getEl("report-copy-summary")?.addEventListener("click", () => {
     const snap = currentSnapshot();
     if (snap) copyText(summaryText(snap, manifest, reportPageLink()), "Summary copied, with its sources.");
@@ -8876,6 +8904,8 @@ function buildFullReport(mapImage: string): FullReport | null {
   }
   scope.push(`All GBIF records in release ${manifest.current_version} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
   scope.push(`Map: the basin outlined in orange, with everything outside it faded in the close-up; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}. The key under each map says what the dot colours mean.`);
+  const found = (r as any).life && (r as any).life.life.species.length ? completenessOf((r as any).life.life) : undefined;
+  if (found !== undefined) scope.push(`Over every map. ${completenessText(found)} ${completenessMethod(found)}`.trim());
   const split = setApart((shard.species || []) as any[], (sp) => String(sp.taxonKey), doubtfulOf(r, shard.species || []));
   const inReport: any[] = (r as any).apart ? shard.species || [] : split.kept;
   const apartLine = apartText(split.apart.map((sp: any) => String(sp.scientificName)), Boolean((r as any).apart));
@@ -9000,7 +9030,7 @@ async function openFullReport(): Promise<void> {
     reportProgress(12, "Checking the basins up- and downstream…");
     try { (r as any).connected = await computeConnected(String(r.props.hybas_id), r.level, String(r.shard?.hydrobasins?.main_bas || "")); } catch (_err) { (r as any).connected = null; }
   }
-  if (r.kind === "basin" && state.pinned) await readFaunas();
+  if (r.kind === "basin") await Promise.all([state.pinned ? readFaunas() : null, reportLife(r)]);
   if (reportCancelled) return;
   const title = r.kind === "country" ? placeName(r.country.code, r.country.kind === "state")
     : r.kind === "countries" ? countriesReportTitle(r.codes, 3)
