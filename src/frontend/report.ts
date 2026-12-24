@@ -77,6 +77,11 @@ export const LEGACY_METRIC = "occurrence_count";
 export const METRICS: MetricDef[] = [
   { id: "none", envKey: "", label: "Outlines only", unit: "", kind: "none", ramp: [], group: "Basins",
     about: "River basins as outlines, so the terrain and the records show through." },
+  // 2026-12-24: over every map, not only the open one; drawn by richness.ts from /basin-richness.json
+  { id: "all_fishes", envKey: "", label: "Fish species, all maps", unit: "species", kind: "bands", ramp: [], group: "Basins",
+    bands: { edges: [0, 1, 10, 25, 50, 100, 200, 400], colors: ["#cfd4d9", "#d5efb0", "#a5dba0", "#6cc5a3", "#3aa6a6", "#20809a", "#1c5685", "#1b2f63"],
+      labels: ["None recorded", "1–9", "10–24", "25–49", "50–99", "100–199", "200–399", "400 or more"] },
+    source: "GBIF records of every fish map on basinmap.org", about: "Species recorded, not species living there: a pale basin may only be little studied. Larger basins hold more." },
   { id: "occurrence_count", envKey: "", label: "Number of records", unit: "records", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "species_count", envKey: "", label: "Number of species", unit: "species", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "threatened_count", envKey: "", label: "Records of threatened species", term: "IUCN CR, EN, VU", unit: "records", kind: "count", ramp: REDS, group: "GBIF records" },
@@ -777,7 +782,7 @@ export const FOCUS_DIM = "rgba(226, 232, 240, 0.55)";
 
 /** Whether a colouring's legend entries can be clicked to pick out their basins (fixed bands and classes). */
 export function focusable(metric: MetricDef): boolean {
-  return Boolean(metric && metric.bands && metric.kind === "bands" && metric.id !== "sparse_records");
+  return Boolean(metric && metric.bands && metric.kind === "bands" && metric.id !== "sparse_records" && metric.id !== "all_fishes");
 }
 
 /**

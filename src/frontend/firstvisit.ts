@@ -10,6 +10,9 @@ export function welcomeLead(datasetId: string, title: string): string {
 
 export const WELCOME_TEXT = "The dots are published records: sightings and museum specimens. Click a river basin to see which species are recorded there.";
 
+/** The same over the opening view's colours, where no dots show (richness.ts). */
+export const WELCOME_FISHES: [string, string] = ["Fishes around the world.", "The darker a river basin, the more kinds of fish are recorded there. Click one to see which."];
+
 /** The welcome note's button for the map picker (left out when there is only one map). */
 export function mapsButtonText(count: number): string {
   return `Choose from ${count} maps`;

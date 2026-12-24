@@ -2189,3 +2189,10 @@ body.embed .brand-tools { display: none; }
 .complete p { margin: 0; }
 .complete summary { cursor: pointer; color: var(--text-muted); font-size: 0.78rem; }
 .complete details p { margin-top: 0.25rem; font-size: 0.78rem; color: var(--text-muted); }
+
+/* 2026-12-24: the key of "Fish species, all maps" on a phone: two columns, and no source line, so the map keeps its room */
+@media (max-width: 640px) {
+  .legend-richness { max-width: 14.5rem; }
+  .legend-richness .legend-bands { display: grid; grid-template-columns: 1fr 1fr; gap: 0.05rem 0.6rem; }
+  .legend-richness > .legend-sub { display: none; }
+}

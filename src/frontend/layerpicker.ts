@@ -6,6 +6,7 @@
 /** One line on what each colouring shows, for choosing it (the legend's own notes say what it does not tell). */
 export const LAYER_HINTS: Record<string, string> = {
   none: "Basin outlines only, over the terrain",
+  all_fishes: "How many kinds of fish are recorded, over every map",
   env_precip_mm: "Yearly rainfall",
   env_air_temp_c: "Yearly mean air temperature",
   month_air_temp: "Step or play through the year",

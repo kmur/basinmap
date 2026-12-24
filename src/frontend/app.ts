@@ -99,6 +99,7 @@ import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } f
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { type Fauna, type FaunaScope, faunaHtml, faunaRows, similarityNote } from "./similarity.js"; // 2026-12-24
 import { completeness, completenessHtml, completenessMethod, completenessText, type Completeness } from "./completeness.js"; // 2026-12-24
+import { ALL_FISHES, opensOnAllFishes, parseRichness, richnessExpression, type Richness } from "./richness.js"; // 2026-12-24
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, setApart } from "./placedoubt.js";
@@ -187,7 +188,7 @@ import { checklistOpen, closeChecklist, initChecklist, openChecklist } from "./c
 import { mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
-import { freeLabelSide, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
+import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
@@ -481,6 +482,10 @@ function levelFillExpression(levelKey: string): any {
     return monthlyExpression(mm.prefix, state.monthIndex, monthlyBands(mm));
   }
   const metric = metricById(state.selectedMetric);
+  if (metric.id === ALL_FISHES && metric.bands) {
+    void loadRichness();
+    return richnessExpression(richness, levelKey, metric.bands);
+  }
   const known = state.metricDomains[`${levelKey}:${metric.id}`];
   // 2026-12-18: a value colouring (air temperature and the like) waits, see-through, for the view's own range: on a
   // fallback 0-1 scale every basin showed the top colour (solid red) for a moment before the legend appeared
@@ -490,6 +495,42 @@ function levelFillExpression(levelKey: string): any {
   const base = choroplethExpression(metric, domain, divisor);
   // 2026-12-20: a legend entry in focus keeps its basins' colour and fades the rest
   return legendFocus && legendFocus.metric === metric.id ? focusExpression(metric, legendFocus.value, base, divisor) : base;
+}
+
+// --- 2026-12-24: fish species over all maps (richness.ts), and the opening view: those colours without one map's dots ---
+
+let richness: Richness | null = null;
+let richnessLoad: Promise<void> | null = null;
+
+function loadRichness(): Promise<void> {
+  richnessLoad ??= fetchJsonWithTimeout("/basin-richness.json", 15000).then((doc: any) => {
+    richness = parseRichness(doc);
+    if (!richness) throw new Error("no richness data");
+    updateChoropleth();
+  }).catch(() => { leaveOpeningView(); }); // without the numbers: the open map's records, as before
+  return richnessLoad;
+}
+
+/** Colours for every fish and the dots of no single map: how the bare address opens. */
+const onOpeningView = (): boolean => state.selectedMetric === ALL_FISHES && !state.showOccurrences;
+
+function showRecordDots(on: boolean): void {
+  state.showOccurrences = state.showApproved = on;
+  for (const id of ["toggle-occurrences", "toggle-approved"]) { const box = getEl(id); if (box) box.checked = on; }
+}
+
+/** To one map's records: when a species, a group or a map is chosen, or by the button in the key. */
+function leaveOpeningView(): void {
+  if (!onOpeningView()) return;
+  getEl("tour-offer")?.remove(); // it speaks of these colours
+  state.selectedMetric = DEFAULT_METRIC;
+  showRecordDots(true);
+  const sel = getEl("select-metric");
+  if (sel) sel.value = DEFAULT_METRIC;
+  syncMapFiltersAndLayers();
+  updateChoropleth();
+  renderClimateControls();
+  scheduleUrlSync();
 }
 
 /** 2026-12-20: the legend entry picked out on the map (a band's index, or an ecoregion's ID), or null. */
@@ -5598,6 +5639,11 @@ function updateChoropleth(): void {
     renderChoroplethLegend();
     return;
   }
+  if (metric.id === ALL_FISHES) { // fixed bands, and nothing to read from the tiles
+    for (const levelKey of Object.keys(state.levelLayers)) state.metricDomains[`${levelKey}:${metric.id}`] = [0, 1];
+    applyBasinPaint();
+    return;
+  }
   const divisor = metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1;
   for (const levelKey of Object.keys(state.levelLayers)) {
     const layers = state.levelLayers[levelKey].fill.filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
@@ -5665,6 +5711,7 @@ function renderChoroplethLegend(): void {
     return;
   }
   const metric = displayMetric();
+  el.classList.toggle("legend-richness", metric.id === ALL_FISHES);
   el.classList.toggle("outline-key", metric.kind === "none");
   if (metric.kind === "none") {
     // 2026-12-13: outlines only: a small key and where to colour them. 2026-12-15: one line, a line sample (the square
@@ -5699,9 +5746,11 @@ function renderChoroplethLegend(): void {
       <ul class="legend-bands${canFocus ? " lf-list" : ""}">${stops.map((st: any, i: number) => canFocus
         ? `<li class="lf-item${fv === i ? " active" : fv !== null ? " dim" : ""}" data-lfocus="${i}" role="button" tabindex="0" aria-pressed="${fv === i}" title="Show only these basins"><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`
         : `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
-        ${sparse ? gapLegendHtml() : stops.some((st: any) => st.label === "No data") ? "" : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
+        ${sparse ? gapLegendHtml() : metric.id === ALL_FISHES || stops.some((st: any) => st.label === "No data") ? "" : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
       ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
-      ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
+      ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}
+      ${onOpeningView() && !embedMode ? `<button type="button" class="link-btn" id="legend-records">Show ${escapeHtml(state.dataset ? shortTitle(state.dataset.title).toLowerCase() : "the")} records instead</button>` : ""}`;
+    getEl("legend-records")?.addEventListener("click", () => leaveOpeningView());
     if (sparse) {
       getEl("gap-list")?.addEventListener("click", () => void openGapList());
       void syncGapLayer();
@@ -5737,7 +5786,7 @@ function renderLevelNote(): void {
 // --- Stage 12b: month slider, playback, scale lock and season controls ---------------------------
 
 // 2026-12-13: one-click colourings beside the menu (only those this map can show)
-const QUICK_COLOURS: [string, string][] = [["none", "Outlines"], ["env_precip_mm", "Rainfall"], ["env_air_temp_c", "Temperature"],
+const QUICK_COLOURS: [string, string][] = [["none", "Outlines"], [ALL_FISHES, "All fishes"], ["env_precip_mm", "Rainfall"], ["env_air_temp_c", "Temperature"],
   ["env_elevation_m", "Elevation"], ["occurrence_count", "Records"], ["species_count", "Species"]];
 
 // --- 2026-12-20: the "Colour basins by" picker (layerpicker.ts) -----------------------------------------------------
@@ -10327,6 +10376,7 @@ function webglAvailable(): boolean {
 }
 
 function switchToSvgFallback(reason: string): void {
+  leaveOpeningView(); // it has no colours for every map
   showEmbedNoMap();
   state.usingMapLibre = false;
   const ml = getEl("maplibre-container");
@@ -11280,6 +11330,7 @@ function buildKeyEntries(): void {
 }
 
 function applySelection(entry: TaxonEntry | null): void {
+  if (entry) leaveOpeningView();
   state.selection = entry;
   state.hiddenSpecies = new Set<any>();
   buildKeyEntries();
@@ -13352,6 +13403,7 @@ function renderDatasetSelector(): void {
     const url = new URL(window.location.href);
     if (select.value === "default") url.searchParams.delete("dataset");
     else url.searchParams.set("dataset", select.value);
+    if (onOpeningView()) { url.searchParams.delete("m"); url.searchParams.delete("hide"); } // the chosen map shows its records
     window.location.assign(url.toString());
   });
 }
@@ -13610,7 +13662,8 @@ function offerTour(openedSearch: string): void {
   box.className = "tour-offer";
   box.setAttribute("role", "region");
   box.setAttribute("aria-label", "Welcome");
-  box.innerHTML = `<p class="welcome-text"><strong>${escapeHtml(welcomeLead(state.dataset ? state.dataset.id : "default", state.dataset ? state.dataset.title : ""))}</strong> ${escapeHtml(WELCOME_TEXT)}</p>
+  const [lead, text] = onOpeningView() ? WELCOME_FISHES : [welcomeLead(state.dataset ? state.dataset.id : "default", state.dataset ? state.dataset.title : ""), WELCOME_TEXT];
+  box.innerHTML = `<p class="welcome-text"><strong>${escapeHtml(lead)}</strong> ${escapeHtml(text)}</p>
     <div class="welcome-btns">
       <button id="welcome-find" class="btn btn-small btn-primary" type="button">Find a species</button>
       ${navigator.geolocation && state.usingMapLibre ? `<button id="welcome-area" class="btn btn-small" type="button" title="Your browser asks first; basinmap.org does not store your location">Explore your area</button>` : ""}
@@ -13644,6 +13697,7 @@ function offerTour(openedSearch: string): void {
 }
 
 function startTour(): void {
+  leaveOpeningView(); // its steps speak of the dots
   tour.started = true; // no first-visit offer once a tour has begun in this page
   getEl("tour-offer")?.remove();
   endTour(false);
@@ -13853,6 +13907,10 @@ let askedNow = false; // this page opened with the question: no welcome note on 
 async function bootstrap(): Promise<void> {
   demoStartHref = window.location.href;
   const askFirst = asksFirst(window.location.search, window.location.hash);
+  if (opensOnAllFishes(window.location.search, window.location.hash, window.parent !== window)) {
+    state.selectedMetric = ALL_FISHES;
+    showRecordDots(false);
+  }
   const nearFirst = new URLSearchParams(window.location.search).get("near") === "1";
   const riverFirst = (/^\d{10}$/.exec(new URLSearchParams(window.location.search).get("river") || "") || [""])[0];
   if (/[?&]((map|near)=1|river=\d{10})(&|$)/.test(window.location.search)) { // the river page's ways here; not part of the map's address
@@ -13928,6 +13986,7 @@ async function bootstrap(): Promise<void> {
   const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
   // 2026-12-24: a test copy of another map (LIFE_SKIP) is not offered; its own address still opens it
   state.datasets = normalizeCatalog(catalog).filter((d) => d.id === named || !LIFE_SKIP.has(d.id));
+  if (state.datasets.length < 2) leaveOpeningView(); // one map only (a demo): its records
   hucShared = catalog && catalog.shared && catalog.shared.huc8 && typeof catalog.shared.huc8 === "object" ? catalog.shared.huc8 : null; // 2026-12-13
   initHucUi();
   springsShared = catalog && catalog.shared && catalog.shared.springs && typeof catalog.shared.springs === "object" ? catalog.shared.springs : null; // 2026-12-15
