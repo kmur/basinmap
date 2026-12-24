@@ -207,9 +207,9 @@ test("a river's own fauna: what is never native there is introduced, or doubtful
   assert.equal(at("Faxonius rusticus", 50, "742673", "7060612840").standing, "wild"); // the Ohio, its home
 });
 
-test("a few records far from all others: doubtful where surveys are dense, otherwise wild but not counted as threatened", () => {
+test("a few records far from all others: wild with a note, not counted as threatened", () => {
   const far = (countries: string[]) => standingOf({ scientificName: "Strayus farawayi", taxonKey: "F1", count: 1, far: 1 } as any, "7060453930", countries, [], "", "725833");
-  assert.equal(far(["US"]).standing, "doubtful");
+  assert.equal(far(["US"]).standing, "wild"); // may be the last of a native: the sturgeon of the Rhône
   assert.equal(far(["MX"]).standing, "wild");
   const s = { standing: "wild", iucn: "CR", why: far(["MX"]).why } as any;
   assert.equal(atRisk(s), false);

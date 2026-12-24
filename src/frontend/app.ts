@@ -13121,7 +13121,11 @@ function askRiver(): void {
   getEl("ask-map")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });
-  box.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) closeQuestion(); });
+  const onEscape = (e: KeyboardEvent) => { // wherever the focus is
+    if (!box.isConnected) document.removeEventListener("keydown", onEscape);
+    else if (e.key === "Escape" && !e.defaultPrevented) { closeQuestion(); document.removeEventListener("keydown", onEscape); }
+  };
+  document.addEventListener("keydown", onEscape);
   if (!window.matchMedia("(pointer: coarse)").matches) (getEl("ask-input") as any)?.focus({ preventScroll: true });
 }
 

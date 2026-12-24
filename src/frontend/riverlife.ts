@@ -218,6 +218,8 @@ const BEYOND: Beyond[] = [
   { at: ["782"], from: ELSEWHERE_WEST, names: ["Iotichthys phlegethontis", "Deltistes luxatus", "Chasmistes brevirostris", "Relictus solitarius", "Oncorhynchus henshawi"] },
   { at: ["71", "72", "73", "74", "75", "76"], from: "the rivers of the Pacific north-west", names: ["Pacifastacus leniusculus"] },
   { at: ["71", "72", "73", "74", "75"], from: "the Pacific and its rivers", names: ["Oncorhynchus tshawytscha", "Oncorhynchus kisutch", "Oncorhynchus nerka", "Oncorhynchus gorbuscha", "Oncorhynchus keta", "Oncorhynchus aguabonita"] },
+  { at: ["71", "72", "73", "74", "75"], from: ELSEWHERE, names: ["Archoplites interruptus", "Nematolebias whitei"] },
+  { at: ["725"], from: "Florida", names: ["Lepisosteus platyrhincus"] },
   { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Morone americana"] }, // the Great Lakes, through the canals
   { at: ["71", "72", "73", "74", "75"], from: "Arizona and New Mexico", names: ["Oncorhynchus apache", "Oncorhynchus gilae"] },
   // the Great Lakes above Lake Erie, and the Mississippi
@@ -286,9 +288,6 @@ export function liteOf(lite: any, key: string): { common: string; griis: string[
 }
 
 const FAR_NOTE = "Either few have looked in between, or it is a mistake.";
-/** Countries whose rivers are so well surveyed that a few records far from all others are a mistake sooner than a find. */
-const WELL_SURVEYED = new Set("US CA GB IE FR DE NL BE LU CH AT DK SE NO FI CZ PL".split(" "));
-
 export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = ""): { standing: Standing; why: string } {
   const count = Number(sp.count) || 0;
   const intro = introducedRecords(sp.est);
@@ -309,7 +308,6 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   if (stray && intro <= native && !native && count >= 100) return { standing: "introduced", why: "Nearly all its other records are from another part of the world, and it is recorded here too often to be a mistake." };
   if (stray && intro <= native && native < count * 0.5) return { standing: "doubtful", why: "Nearly all its records are from another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." };
   // far from its other records, yet in the same part of the world: a little surveyed river is as likely as a mistake
-  if (far && far >= count && count < 5 && intro <= native && countries.length && countries.every((c) => WELL_SURVEYED.has(c))) return { standing: "doubtful", why: `${count === 1 ? "Its only record here is" : `All ${count} records here are`} far from the others of its kind, in a well surveyed part of the world: a mistake, most likely.` };
   if (far && far >= count && intro <= native) return { standing: "wild", why: `${count === 1 ? "Its only record here is" : `All ${count.toLocaleString("en-US")} records here are`} far from the others of its kind. ${FAR_NOTE}` };
   // one publisher's word does not outweigh hundreds of records that say nothing
   if (intro > native && intro >= count * 0.05) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.` };
