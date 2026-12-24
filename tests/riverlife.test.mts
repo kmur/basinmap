@@ -86,7 +86,14 @@ test("shads, gobies and stingrays: native in one river, brought to the next", ()
   assert.equal(at("Alosa sapidissima", "7060000010", "731250"), "wild");
   assert.equal(at("Alosa sapidissima", "7060000010", "782100"), "introduced");
   assert.equal(at("Alosa pseudoharengus", "7060000010", "725810"), "introduced");
+  assert.equal(at("Alosa pseudoharengus", "7060000010", "725540"), "maybe"); // Lake Ontario
+  assert.equal(at("Alosa aestivalis", "7060000010", "732810"), "introduced"); // Mobile
+  assert.equal(at("Alosa sapidissima", "7060000010", "732560"), "wild"); // Saint Johns
+  assert.equal(at("Aplodinotus grunniens", "7060000010", "731250"), "introduced");
+  assert.equal(at("Aplodinotus grunniens", "7060000010", "742100", "Sciaenidae") !== "introduced", true);
   assert.equal(at("Dorosoma petenense", "7060000010", "742100"), "wild");
+  assert.equal(at("Ponticola kessleri", "2060000010", "227970"), "introduced");
+  assert.equal(at("Potamotrygon amandae", "6060000010", "642590"), "introduced");
   assert.equal(at("Neogobius melanostomus", "7060000010", "725810"), "introduced");
   assert.equal(at("Neogobius melanostomus", "2060000010", "232610"), "introduced");
   assert.equal(at("Potamotrygon motoro", "6060000010", "642750"), "introduced");

@@ -1,0 +1,177 @@
+{
+"schema": "basinmap-map-views/1",
+"about": "map: [release, [west, south, east, north]] where the map opens. Made by data-pipeline/basin_maps.py.",
+"maps": {
+"characiformes": [
+"v0.1.1-characiformes",
+[
+-125.9,
+-55.2,
+46.7,
+70.2
+]
+],
+"freshwater-drum": [
+"v0.1.0-freshwater-drum",
+[
+-121.4,
+13.7,
+-68.6,
+57.3
+]
+],
+"galaxiidae": [
+"v0.1.2-galaxiidae",
+[
+-77.0,
+-57.4,
+179.7,
+-18.2
+]
+],
+"gouramis-snakeheads": [
+"v0.2.1-gouramis-snakeheads",
+[
+-125.9,
+-36.1,
+151.3,
+52.4
+]
+],
+"terapontidae": [
+"v0.1.1-terapontidae",
+[
+16.6,
+-39.8,
+180,
+41.2
+]
+],
+"gobionidae": [
+"v0.1.1-gobionidae",
+[
+-11.1,
+12.9,
+161.3,
+68.1
+]
+],
+"gymnotiformes": [
+"v0.1.2-gymnotiformes",
+[
+-95.4,
+-44.6,
+-33.2,
+18.8
+]
+],
+"latidae": [
+"v0.1.1-latidae",
+[
+-18.7,
+-39.9,
+161.1,
+37.6
+]
+],
+"hiodontiformes": [
+"v0.1.1-hiodontiformes",
+[
+-129.4,
+28.1,
+-68.6,
+66.8
+]
+],
+"atherinopsidae": [
+"v0.1.1-atherinopsidae",
+[
+-126.1,
+-55.8,
+-33.1,
+53.6
+]
+],
+"esociformes": [
+"v0.1.1-esociformes",
+[
+-176.8,
+23.7,
+180,
+74.1
+]
+],
+"dendrobatidae": [
+"v0.1.4-dendrobatidae",
+[
+-88.3,
+-30.2,
+-41.0,
+15.9
+]
+],
+"melanotaeniidae": [
+"v0.1.4-melanotaeniidae",
+[
+113.3,
+-40.0,
+155.5,
+1.5
+]
+],
+"cobitidae": [
+"v0.1.1-cobitidae",
+[
+-10.7,
+-44.1,
+155.4,
+64.4
+]
+],
+"catostomidae": [
+"v0.1.1-catostomidae",
+[
+-167.1,
+13.7,
+-54.8,
+72.0
+]
+],
+"centrarchidae": [
+"v0.1.1-centrarchidae",
+[
+-127.1,
+-36.1,
+143.1,
+65.4
+]
+],
+"synbranchiformes": [
+"v0.1.1-synbranchiformes",
+[
+-104.4,
+-39.4,
+155.4,
+45.6
+]
+],
+"moronidae": [
+"v0.1.1-moronidae",
+[
+-126.0,
+11.2,
+44.1,
+70.2
+]
+],
+"percopsiformes": [
+"v0.1.1-percopsiformes",
+[
+-167.1,
+23.7,
+-65.5,
+71.5
+]
+]
+}
+}

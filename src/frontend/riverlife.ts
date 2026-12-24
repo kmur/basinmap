@@ -124,7 +124,7 @@ const NATIVE_REGIONS: Record<string, string> = {
   "Gambusia holbrooki": "7", "Gambusia affinis": "7", "Pimephales promelas": "78", "Umbra pygmaea": "7", "Poecilia latipinna": "7", "Poecilia reticulata": "6", "Poecilia sphenops": "67", "Xiphophorus hellerii": "7", "Xiphophorus maculatus": "7", "Xiphophorus variatus": "7",
   "Astronotus ocellatus": "6", "Cichla ocellaris": "6", "Cichla temensis": "6", "Cichla monoculus": "6", "Parachromis managuensis": "7", "Amatitlania nigrofasciata": "7", "Pterygoplichthys pardalis": "6", "Pterygoplichthys disjunctivus": "6", "Pterygoplichthys multiradiatus": "6", "Hypostomus plecostomus": "6",
   "Piaractus brachypomus": "6", "Colossoma macropomum": "6", "Pygocentrus nattereri": "6", "Paracheirodon innesi": "6", "Paracheirodon axelrodi": "6", "Danio rerio": "4", "Trichopodus trichopterus": "45", "Trichopodus pectoralis": "45", "Macropodus opercularis": "4", "Betta splendens": "4", "Osphronemus goramy": "45",
-  "Monopterus albus": "45", "Silurus glanis": "24", "Sander lucioperca": "234", "Perca fluviatilis": "234", "Gymnocephalus cernua": "234", "Neogobius melanostomus": "2", "Proterorhinus semilunaris": "2", "Acanthogobius flavimanus": "34", "Tridentiger bifasciatus": "34", "Tridentiger trigonocephalus": "34", "Rutilus rutilus": "234", "Esox lucius": "23478",
+  "Monopterus albus": "45", "Silurus glanis": "24", "Sander lucioperca": "234", "Perca fluviatilis": "234", "Gymnocephalus cernua": "234", "Neogobius melanostomus": "2", "Proterorhinus semilunaris": "2", "Proterorhinus marmoratus": "2", "Acanthogobius flavimanus": "34", "Tridentiger bifasciatus": "34", "Tridentiger trigonocephalus": "34", "Rutilus rutilus": "234", "Esox lucius": "23478",
   "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
   "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
 };
@@ -144,16 +144,23 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   { at: "731", standing: "wild", names: ["Salvelinus fontinalis"], why: "Native to the cold streams here, and also stocked." },
   // shads: Smithsonian NEMESIS (American shad, threadfin shad); US Fish and Wildlife Service, Ecological Risk Screening
   // Summaries for the alewife and the blueback herring (2025)
-  ...["726", "731", "732"].map((at) => ({ at, standing: "wild" as Standing, names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis", "Alosa mediocris"], why: "Native to the rivers of the Atlantic coast; also stocked, some of it to bring runs back." })),
-  { at: "731", standing: "introduced", names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; brought here in the 1950s as food for game fish." },
-  { at: "=725", standing: "maybe", names: ["Alosa pseudoharengus"], why: "Native near the sea. Experts disagree about Lake Ontario; it reached the lakes above Niagara Falls through the Welland Canal." },
+  ...["726", "731", "7321", "7322", "7323", "7324", "73251", "73252", "73253", "73254", "73255", "73256"].map((at) => ({ at, standing: "wild" as Standing, names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis", "Alosa mediocris"], why: "Native to the rivers of the Atlantic coast; also stocked, some of it to bring runs back." })),
+  // Smithsonian NEMESIS: in the Hudson since 1989, through the canals; now in the Delaware and Susquehanna too
+  { at: "731", standing: "introduced", names: ["Aplodinotus grunniens"], why: "Native west of the Appalachians; it reached the Hudson through the canals in the 1980s, and other rivers since." },
+  ...["731", "7321", "7322", "7323", "7324", "73251", "73252", "73253", "73254"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; brought here in the 1950s as food for game fish." })),
+  ...["=725", "7253", "72551", "72552", "72553", "72554", "725551", "725552", "725553", "725554"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Alosa pseudoharengus"], why: "Native near the sea. Experts disagree about Lake Ontario; it reached the lakes above Niagara Falls through the Welland Canal." })),
+  ...["=725", "7253"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Alosa aestivalis"], why: "Native to the Atlantic coast from Nova Scotia south; it came to Lake Champlain and Lake Ontario through canals." })),
   ...["=742", "7421", "7422", "7423", "741", "743", "751", "752"].map((at) => ({ at, standing: "wild" as Standing, names: ["Dorosoma petenense", "Dorosoma cepedianum"], why: "Native here, and also stocked as food for game fish." })),
   // Ponto-Caspian gobies: reviewed in Reviews in Fish Biology and Fisheries 2023, doi 10.1007/s11160-023-09801-7
-  ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
-  // the Danube from Vienna up: general knowledge, to be checked
-  ...["22797", "22799"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus"], why: "Native to the lower Danube and the Black Sea; it came up the river with ships." })),
+  ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris", "Proterorhinus marmoratus"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
+  ...["216", "241", "243", "244"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus"], why: "Native to the rivers of the Black and Caspian Seas; ships brought it to the Baltic and the rivers of western Europe." })),
+  // the Danube: native upstream limits and first records from Knowledge and Management of Aquatic Ecosystems 2013,
+  // doi 10.1051/kmae/2013051. The tubenose goby's limit is disputed: Journal of Vertebrate Biology, doi 10.25225/jvb.21042
+  ...["2274", "2275", "2276", "2277", "2278", "2279"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus"], why: "Native to the Danube below the Iron Gates; it came up the river, most likely with ships." })),
+  { at: "22799", standing: "introduced", names: ["Proterorhinus semilunaris"], why: "Native to the Danube up to about Vienna; in Bavaria since 1985." },
+  { at: "2279", standing: "maybe", names: ["Proterorhinus semilunaris"], why: "Experts disagree about how far up the Danube it is native." },
   // the Paraná above Itaipu: www.redalyc.org/pdf/1991/199114289023.pdf (2007)
-  ...["6426", "6427", "6428", "6429"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri"], why: "Native below the old Sete Quedas falls; it came up the Paraná when the Itaipu dam drowned them in 1982." })),
+  ...["64254", "64255", "64256", "64257", "64258", "64259", "6426", "6427", "6428", "6429"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri", "Potamotrygon amandae"], why: "Native below the old Sete Quedas falls; it came up the Paraná when the Itaipu dam drowned them in 1982." })),
   // the Ohio with the Tennessee: Page and Burr, Peterson Field Guide to Freshwater Fishes; USGS profiles for the trout
   { at: "7426", standing: "wild", names: ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Micropterus punctulatus", "Lepomis macrochirus", "Lepomis cyanellus", "Ambloplites rupestris", "Ictalurus punctatus", "Salvelinus fontinalis"], why: "Native to the Ohio system, and also stocked." },
   // "=742": the whole Mississippi. Its fishes are native in most of it and stocked in the west; publishers that report
@@ -226,6 +233,7 @@ const BEYOND: Beyond[] = [
   { at: [...WEST, "81"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: WEST, from: EAST_OF_ROCKIES, names: ["Dorosoma petenense", "Dorosoma cepedianum", "Aplodinotus grunniens"] },
   { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Alosa pseudoharengus", "Alosa aestivalis"] }, // the Great Lakes above Niagara Falls
+  { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
   { at: ["1", "2", "3", "4", "5"], from: "North America", names: ["Aplodinotus grunniens"] },
   { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },

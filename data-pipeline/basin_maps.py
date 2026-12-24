@@ -4,6 +4,9 @@ ask only those maps for their lists, instead of all of them and many "not found"
 
     python3 data-pipeline/basin_maps.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/basin-maps.json
 
+Also writes map-views.json beside it: where to open each map whose few far-off records (a jar in a museum, a slip of a
+coordinate) would otherwise open it on an ocean. Maps that open well without it are left out.
+
 Most maps keep a file for every basin, also where they have no records. Reads each map's index of those files and its
 species list: a map counts where it has a species, or where its file is larger than an empty one (records not named to
 species). The first map is always asked: its file carries the basin's climate and land. Every map is listed with its release: after a new release, or for a new
@@ -16,7 +19,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from species_lite import SKIP, get
+from species_lite import SKIP, clusters, get
 
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -51,6 +54,25 @@ def with_records(files: list, named: list) -> list:
     return [{b for b, size in f.items() if size > empty[b] + ROOM} | set(n) for f, n in zip(files, named)]
 
 
+def home_view(records: dict, middle: dict) -> list | None:
+    """{basin: records}, {basin: (lon, lat)} -> [west, south, east, north] around the places that hold at least 1% of
+    the records or 3% of the basins; None when that leaves nothing out, or nearly the same view."""
+    places = {b: middle[b] for b in records if b in middle}
+    if not places:
+        return None
+    total = sum(records[b] for b in places)
+    home = [b for c in clusters(places) if sum(records[b] for b in c) >= 0.01 * total or len(c) >= 0.03 * len(places) for b in c]
+
+    def box(ids):
+        lon, lat = [places[b][0] for b in ids], [places[b][1] for b in ids]
+        return [max(-180, min(lon) - 2), max(-85, min(lat) - 2), min(180, max(lon) + 2), min(85, max(lat) + 2)]
+
+    whole, view = box(places), box(home or places)
+    if (view[2] - view[0]) * (view[3] - view[1]) > 0.8 * (whole[2] - whole[0]) * (whole[3] - whole[1]):
+        return None
+    return [round(v, 1) for v in view]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True)
@@ -65,8 +87,21 @@ def main() -> None:
                 set(get(a.data, f"{root}/basin_species.json")["basins"]),
                 str((get(a.data, d["manifest_path"]).get("provenance") or {}).get("gbif_doi") or ""))
 
+    def records(d):
+        count: dict = {}
+        for rows in get(a.data, f"/releases/{d['version']}/species_basins.json")["species"].values():
+            for row in rows:
+                count[str(row[0])] = count.get(str(row[0]), 0) + int(row[2])
+        return count
+
     with ThreadPoolExecutor(6) as ex:
         read = list(ex.map(one, maps))
+        counts = list(ex.map(records, maps))
+    net = get(a.data, get(a.data, "/releases/manifest.json")["layers"]["network"]["06"]["path"])
+    middle = {str(r[0]): (r[6], r[7]) for r in net["basins"]}
+    views = {d["id"]: [d["version"], v] for d, c in zip(maps, counts) if (v := home_view(c, middle))}
+    a.out.with_name("map-views.json").write_text(json.dumps({"schema": "basinmap-map-views/1", "about": "map: [release, [west, south, east, north]] where the map opens. Made by data-pipeline/basin_maps.py.", "maps": views}, indent=0) + "\n", encoding="utf-8")
+    print("views", {k: v[1] for k, v in views.items()})
     indexes = with_records([r[0] for r in read], [r[1] for r in read])
     doc = {"schema": "basinmap-basin-maps/1", "about": "maps: [id, release, DOI of its GBIF download]; basins: level 6 basins and the maps with records in each. Made by data-pipeline/basin_maps.py.",
            "maps": [[d["id"], d["version"], r[2]] for d, r in zip(maps, read)], "basins": table(indexes)}

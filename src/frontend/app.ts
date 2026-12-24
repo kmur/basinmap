@@ -9707,7 +9707,7 @@ function initMapLibreIfAvailable(): boolean {
       container: "maplibre-container",
       ...(phoneCredits || embedMode ? { attributionControl: { compact: true } } : {}), // 2026-12-21: and every embed (two lines of credits covered a host's points)
       cooperativeGestures: embedMode, // Stage 19: in a partner's page, scroll the page; Ctrl/⌘ + scroll zooms
-      ...(openingView || { bounds: manifest.spatial_coverage.bbox as any, fitBoundsOptions: { padding: 36 } }), // 2026-12-24
+      ...(openingView || { bounds: wholeMapBox() as any, fitBoundsOptions: { padding: 36 } }), // 2026-12-24
       style: {
         version: 8,
         glyphs: GLYPHS_URL,
@@ -11015,13 +11015,23 @@ function applySelection(entry: TaxonEntry | null): void {
   if (entry) fitToSelection();
 }
 
+/** Where the whole map is shown: its home (map-views.json, data-pipeline/basin_maps.py) when a few far-off records would
+ *  open it on an ocean, else all its records. */
+let mapViews: any = null;
+let mapViewsLoad: Promise<any> | null = null;
+function wholeMapBox(): number[] | null {
+  const own = mapViews?.schema === "basinmap-map-views/1" ? mapViews.maps?.[state.dataset?.id || "default"] : null;
+  if (Array.isArray(own) && own[0] === state.manifest?.current_version && Array.isArray(own[1]) && own[1].length === 4) return own[1];
+  return (state.manifest as any)?.spatial_coverage?.bbox || null;
+}
+
 /** 2026-12-13: back to the records after wandering off: the species shown, else all of this map's records. */
 function fitRecords(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
   const own: any = state.selection ? (state.selection as any).bbox : null;
   const sel = state.selection ? speciesFitBox(selectedRows(), own) : null; // 2026-12-19
-  const all: any = state.manifest && (state.manifest as any).spatial_coverage ? (state.manifest as any).spatial_coverage.bbox : null;
+  const all: any = wholeMapBox();
   const bb = sel || (Array.isArray(all) && all.length === 4 ? all : null);
   if (!bb) return;
   const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
@@ -13523,6 +13533,7 @@ async function bootstrap(): Promise<void> {
   const taxonomyReady = loadTaxonomy(manifest).then(() => initTaxonSearch()).catch(() => undefined);
   populateBasinControls(manifest);
   state.initialView = parseView(window.location.search, isoDate(new Date()));
+  if (!embedMode) mapViewsLoad = fetchJsonWithTimeout("/map-views.json", 8000).catch(() => null);
   applyViewEarly(state.initialView);
   state.countriesReady = loadCountries(manifest).catch(() => undefined);
 
@@ -13615,6 +13626,8 @@ async function bootstrap(): Promise<void> {
   // (about 60% of an embed's tile requests were dropped on the way)
   if (opensSomewhere(state.initialView)) await Promise.race([Promise.all([taxonomyReady, countriesHere]), new Promise((r) => setTimeout(r, 4000))]);
   openingView = openingViewOf(state.initialView);
+  if (!openingView) mapViews = await Promise.race([mapViewsLoad, new Promise((r) => setTimeout(r, 1500, null))]);
+  else void mapViewsLoad?.then((v) => { mapViews = v; }); // for "Fit records"
   const mlReady = initMapLibreIfAvailable();
   if (openedOnHostPoints) refreshHostOverlayColours?.opened();
   await taxonomyReady;
