@@ -81,9 +81,21 @@ test("two names that may be one fish are pointed out, not joined", () => {
   assert.deepEqual(maybeRenamed(rows).map(([a, b]) => [a.name, b.name]), [["Micropterus salmoides", "Micropterus nigricans"]]);
 });
 
+test("shads, gobies and stingrays: native in one river, brought to the next", () => {
+  const at = (name: string, id: string, pfaf: string, family = "") => standingOf({ scientificName: name, taxonKey: "K", family, count: 50 }, id, ["US"], ["US"], "", pfaf).standing;
+  assert.equal(at("Alosa sapidissima", "7060000010", "731250"), "wild");
+  assert.equal(at("Alosa sapidissima", "7060000010", "782100"), "introduced");
+  assert.equal(at("Alosa pseudoharengus", "7060000010", "725810"), "introduced");
+  assert.equal(at("Dorosoma petenense", "7060000010", "742100"), "wild");
+  assert.equal(at("Neogobius melanostomus", "7060000010", "725810"), "introduced");
+  assert.equal(at("Neogobius melanostomus", "2060000010", "232610"), "introduced");
+  assert.equal(at("Potamotrygon motoro", "6060000010", "642750"), "introduced");
+  assert.equal(at("Potamotrygon motoro", "4060000010", "432100", "Potamotrygonidae"), "introduced");
+});
+
 test("every map has a group, and so has every group id used", () => {
   const ids = new Set(LIFE_GROUPS.map((g) => g.id));
-  for (const id of ["default", "cyprinidae", "shads", "cottidae", "river-gobies"]) assert.ok(ids.has(groupOf(id, "")));
+  for (const id of ["default", "cyprinidae", "shads", "sculpins", "gobies", "potamotrygonidae", "freshwater-drum"]) assert.ok(ids.has(groupOf(id, "")));
   assert.equal(groupOf("invasive-watch", "Gobiidae"), "goby");
   const file = JSON.parse(readFileSync(new URL("../src/frontend/data/species-lite.json", import.meta.url), "utf-8"));
   assert.equal(file.schema, "basinmap-species-lite/1");

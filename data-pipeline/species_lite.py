@@ -188,7 +188,8 @@ SHARE = 0.12
 SETTLED = 5  # this many basins in a region: perhaps living there ("!"), or the same mistake made often
 NEIGHBOURS = {frozenset(p) for p in ("23", "34", "38", "78", "89", "29", "79", "45")}
 # travel by sea, or live around the Arctic, so far apart basins are no surprise
-SEA_GENERA = {"Anguilla", "Netuma", "Plotosus", "Terapon", "Eleotris", "Guavina", "Gobiomorus", "Lethenteron", "Stenodus", "Coregonus", "Osmerus", "Spirinchus", "Margaritifera"}
+SEA_GENERA = {"Anguilla", "Netuma", "Plotosus", "Terapon", "Eleotris", "Guavina", "Gobiomorus", "Lethenteron", "Stenodus", "Coregonus", "Osmerus", "Spirinchus", "Margaritifera",
+               "Alosa", "Nematalosa", "Awaous", "Glossogobius", "Sicyopterus", "Sicyopus", "Stiphodon", "Lentipes", "Sicydium", "Periophthalmus", "Mugilogobius", "Redigobius", "Pseudogobius"}
 
 
 def _km(a, b) -> float:

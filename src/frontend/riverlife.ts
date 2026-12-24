@@ -31,6 +31,7 @@ export const LIFE_GROUPS: LifeGroup[] = [
   { id: "galaxiid", name: "Galaxiids", one: "galaxiid" },
   { id: "ancient", name: "Sturgeons, gars and other old lineages", one: "sturgeon, gar or relative" },
   { id: "lamprey", name: "Lampreys", one: "lamprey" },
+  { id: "ray", name: "River stingrays", one: "river stingray" },
   { id: "otherfish", name: "Other fishes", one: "fish" },
   { id: "crayfish", name: "Crayfish", one: "crayfish" },
   { id: "mussel", name: "Freshwater mussels", one: "mussel" },
@@ -60,6 +61,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   galaxiid: "Scaleless southern fishes of cool streams in Australia, New Zealand, South America and South Africa.",
   ancient: "Fishes whose lines go back to the dinosaurs: sturgeons, paddlefishes, gars, bowfins, bichirs, arowanas and mooneyes.",
   lamprey: "Jawless fishes with a round, toothed mouth. Young ones live for years buried in river mud, filtering food.",
+  ray: "Rays that left the sea millions of years ago and live only in South American rivers. They bear live young, and the spine on the tail can wound a wader badly.",
   otherfish: "Fishes of small families that fit no other group here.",
   crayfish: "Freshwater relatives of the lobster. The south-eastern United States has more kinds than anywhere else.",
   mussel: "Animals that filter the water for decades. Their young must ride on a fish's gills, so a lost fish can mean a lost mussel.",
@@ -78,7 +80,8 @@ const GROUP_OF_MAP: Record<string, string> = {
   gonorynchiformes: "otherfish", hiodontiformes: "ancient", atherinopsidae: "rainbow", percidae: "perch", esociformes: "pike",
   dendrobatidae: "frog", melanotaeniidae: "rainbow", salmonidae: "salmon", eleotridae: "goby", osmeridae: "salmon", cobitidae: "loach",
   gasterosteidae: "stickleback", nemacheilidae: "loach", catostomidae: "sucker", centrarchidae: "bass", synbranchiformes: "eel",
-  moronidae: "bass", percichthyidae: "perch", tincidae: "carp", percopsiformes: "otherfish", shads: "shad", cottidae: "sculpin", "river-gobies": "goby",
+  moronidae: "bass", percichthyidae: "perch", tincidae: "carp", percopsiformes: "otherfish", shads: "shad", sculpins: "sculpin", gobies: "goby",
+  potamotrygonidae: "ray", "freshwater-drum": "otherfish",
 };
 
 /** Families, for the watch list, whose species belong to many groups. */
@@ -86,7 +89,7 @@ const GROUP_OF_FAMILY: Record<string, string> = {
   Cyprinidae: "carp", Leuciscidae: "carp", Xenocyprididae: "carp", Gobionidae: "carp", Tincidae: "carp", Acheilognathidae: "carp",
   Cichlidae: "cichlid", Channidae: "labyrinth", Osphronemidae: "labyrinth", Poeciliidae: "killi", Fundulidae: "killi", Centrarchidae: "bass", Moronidae: "bass",
   Percidae: "perch", Gobiidae: "goby", Oxudercidae: "goby", Eleotridae: "goby", Odontobutidae: "goby", Salmonidae: "salmon", Ictaluridae: "catfish", Clariidae: "catfish", Loricariidae: "catfish",
-  Siluridae: "catfish", Cottidae: "sculpin", Clupeidae: "shad", Alosidae: "shad", Dorosomatidae: "shad", Esocidae: "pike", Cobitidae: "loach", Synbranchidae: "eel", Anguillidae: "eel", Serrasalmidae: "characin", Characidae: "characin",
+  Siluridae: "catfish", Cottidae: "sculpin", Clupeidae: "shad", Alosidae: "shad", Dorosomatidae: "shad", Potamotrygonidae: "ray", Sciaenidae: "otherfish", Esocidae: "pike", Cobitidae: "loach", Synbranchidae: "eel", Anguillidae: "eel", Serrasalmidae: "characin", Characidae: "characin",
   Gasterosteidae: "stickleback", Lepisosteidae: "ancient", Latidae: "otherfish", Atherinopsidae: "rainbow", Catostomidae: "sucker",
 };
 
@@ -121,7 +124,7 @@ const NATIVE_REGIONS: Record<string, string> = {
   "Gambusia holbrooki": "7", "Gambusia affinis": "7", "Pimephales promelas": "78", "Umbra pygmaea": "7", "Poecilia latipinna": "7", "Poecilia reticulata": "6", "Poecilia sphenops": "67", "Xiphophorus hellerii": "7", "Xiphophorus maculatus": "7", "Xiphophorus variatus": "7",
   "Astronotus ocellatus": "6", "Cichla ocellaris": "6", "Cichla temensis": "6", "Cichla monoculus": "6", "Parachromis managuensis": "7", "Amatitlania nigrofasciata": "7", "Pterygoplichthys pardalis": "6", "Pterygoplichthys disjunctivus": "6", "Pterygoplichthys multiradiatus": "6", "Hypostomus plecostomus": "6",
   "Piaractus brachypomus": "6", "Colossoma macropomum": "6", "Pygocentrus nattereri": "6", "Paracheirodon innesi": "6", "Paracheirodon axelrodi": "6", "Danio rerio": "4", "Trichopodus trichopterus": "45", "Trichopodus pectoralis": "45", "Macropodus opercularis": "4", "Betta splendens": "4", "Osphronemus goramy": "45",
-  "Monopterus albus": "45", "Silurus glanis": "24", "Sander lucioperca": "234", "Perca fluviatilis": "234", "Gymnocephalus cernua": "234", "Neogobius melanostomus": "2", "Rutilus rutilus": "234", "Esox lucius": "23478",
+  "Monopterus albus": "45", "Silurus glanis": "24", "Sander lucioperca": "234", "Perca fluviatilis": "234", "Gymnocephalus cernua": "234", "Neogobius melanostomus": "2", "Proterorhinus semilunaris": "2", "Acanthogobius flavimanus": "34", "Tridentiger bifasciatus": "34", "Tridentiger trigonocephalus": "34", "Rutilus rutilus": "234", "Esox lucius": "23478",
   "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
   "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
 };
@@ -139,6 +142,18 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
     why: "Native west of the Appalachians and brought to the rivers of the Chesapeake and Delaware (USGS)." },
   { at: "731", standing: "maybe", names: ["Sander vitreus", "Lepomis megalotis", "Lepomis microlophus"], why: "Experts disagree: most hold it was brought to these rivers, some that it is native (USGS)." },
   { at: "731", standing: "wild", names: ["Salvelinus fontinalis"], why: "Native to the cold streams here, and also stocked." },
+  // shads: Smithsonian NEMESIS (American shad, threadfin shad); US Fish and Wildlife Service, Ecological Risk Screening
+  // Summaries for the alewife and the blueback herring (2025)
+  ...["726", "731", "732"].map((at) => ({ at, standing: "wild" as Standing, names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis", "Alosa mediocris"], why: "Native to the rivers of the Atlantic coast; also stocked, some of it to bring runs back." })),
+  { at: "731", standing: "introduced", names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; brought here in the 1950s as food for game fish." },
+  { at: "=725", standing: "maybe", names: ["Alosa pseudoharengus"], why: "Native near the sea. Experts disagree about Lake Ontario; it reached the lakes above Niagara Falls through the Welland Canal." },
+  ...["=742", "7421", "7422", "7423", "741", "743", "751", "752"].map((at) => ({ at, standing: "wild" as Standing, names: ["Dorosoma petenense", "Dorosoma cepedianum"], why: "Native here, and also stocked as food for game fish." })),
+  // Ponto-Caspian gobies: reviewed in Reviews in Fish Biology and Fisheries 2023, doi 10.1007/s11160-023-09801-7
+  ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
+  // the Danube from Vienna up: general knowledge, to be checked
+  ...["22797", "22799"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus"], why: "Native to the lower Danube and the Black Sea; it came up the river with ships." })),
+  // the Paraná above Itaipu: www.redalyc.org/pdf/1991/199114289023.pdf (2007)
+  ...["6426", "6427", "6428", "6429"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Potamotrygon motoro", "Potamotrygon falkneri"], why: "Native below the old Sete Quedas falls; it came up the Paraná when the Itaipu dam drowned them in 1982." })),
   // the Ohio with the Tennessee: Page and Burr, Peterson Field Guide to Freshwater Fishes; USGS profiles for the trout
   { at: "7426", standing: "wild", names: ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Micropterus punctulatus", "Lepomis macrochirus", "Lepomis cyanellus", "Ambloplites rupestris", "Ictalurus punctatus", "Salvelinus fontinalis"], why: "Native to the Ohio system, and also stocked." },
   // "=742": the whole Mississippi. Its fishes are native in most of it and stocked in the west; publishers that report
@@ -208,6 +223,11 @@ const BEYOND: Beyond[] = [
   { at: ["772", "773", "774", "782"], from: EAST_OF_ROCKIES, names: ["Catostomus commersonii", "Hybognathus placitus"] },
   { at: ["772", "773", "781", "782", "783"], from: "the rivers of California", names: ["Archoplites interruptus", "Oncorhynchus aguabonita", "Lavinia exilicauda", "Mylopharodon conocephalus"] },
   { at: ["7748"], from: "the rivers of central California", names: ["Archoplites interruptus"] }, // the Klamath
+  { at: [...WEST, "81"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
+  { at: WEST, from: EAST_OF_ROCKIES, names: ["Dorosoma petenense", "Dorosoma cepedianum", "Aplodinotus grunniens"] },
+  { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Alosa pseudoharengus", "Alosa aestivalis"] }, // the Great Lakes above Niagara Falls
+  { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
+  { at: ["1", "2", "3", "4", "5"], from: "North America", names: ["Aplodinotus grunniens"] },
   { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },
   { at: ["773", "774", "781", "782", "783"], from: "the rivers of Arizona", names: ["Oncorhynchus apache", "Oncorhynchus gilae"] },
   { at: ["772", "773"], from: "the rivers that reach the Pacific farther north", names: ["Oncorhynchus nerka", "Oncorhynchus kisutch", "Oncorhynchus tshawytscha"] },
