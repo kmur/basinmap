@@ -4127,6 +4127,7 @@ async function loadCountries(manifest: ReleaseManifest): Promise<void> {
     sel.addEventListener("change", () => renderCountryList());
   }
   getEl("country-search")?.addEventListener("input", () => renderCountryList());
+  getEl("fold-country")?.addEventListener("toggle", (e: any) => { if (e.target.open && !speciesLiteDoc) renderCountryList(); }); // reads the strays then
   bindCountryMulti();
   renderCountryList();
   // 2026-12-12: states and provinces (builds with states.json); the list works without them meanwhile.
