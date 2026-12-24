@@ -1,0 +1,27 @@
+{
+  "id": "blue-eyes",
+  "title": "Blue-eyes, Celebes and Madagascar rainbowfishes (Pseudomugilidae, Telmatherinidae, Bedotiidae)",
+  "theme": "Fishes",
+  "description": "Small relatives of the rainbowfishes: the blue-eyes of Australia and New Guinea, among them the red-finned blue-eye, which lives in a few desert springs; the sailfin silversides of Sulawesi's lakes; and the rainbowfishes of Madagascar's forest streams, many of them threatened.",
+  "taxa": [
+    {
+      "key": "KVMJQ",
+      "name": "Pseudomugilidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVV3S",
+      "name": "Telmatherinidae",
+      "rank": "family"
+    },
+    {
+      "key": "KTZ3M",
+      "name": "Bedotiidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Fresh water, a few blue-eyes in mangroves. Limit chosen before the first build (2026-12-24)."
+}

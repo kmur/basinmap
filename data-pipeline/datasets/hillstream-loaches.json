@@ -1,0 +1,52 @@
+{
+  "id": "hillstream-loaches",
+  "title": "Botias and hillstream loaches (Botiidae, Balitoridae, Gastromyzontidae)",
+  "theme": "Fishes",
+  "description": "Loaches of southern and eastern Asia that the other two loach maps leave out: the banded botias of slow rivers, among them the clown loach of Sumatra and Borneo, and the hillstream loaches, flat fishes that cling to stones in fast water. Also the algae eaters (Gyrinocheilidae) and four small families of loaches. Many live in one river system only.",
+  "taxa": [
+    {
+      "key": "D5DG6",
+      "name": "Botiidae",
+      "rank": "family"
+    },
+    {
+      "key": "KTZSL",
+      "name": "Balitoridae",
+      "rank": "family"
+    },
+    {
+      "key": "D5DG7",
+      "name": "Gastromyzontidae",
+      "rank": "family"
+    },
+    {
+      "key": "KV99K",
+      "name": "Gyrinocheilidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVXT7",
+      "name": "Vaillantellidae",
+      "rank": "family"
+    },
+    {
+      "key": "KV76Q",
+      "name": "Ellopostomatidae",
+      "rank": "family"
+    },
+    {
+      "key": "KTZSQ",
+      "name": "Barbuccidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVS3N",
+      "name": "Serpenticobitidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater families; few at-sea records expected. Limit chosen before the first build (2026-12-24)."
+}
