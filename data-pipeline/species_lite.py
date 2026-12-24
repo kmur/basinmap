@@ -256,8 +256,15 @@ BARE = {"tetra", "cichlid", "catfish", "cory", "characin", "squeaker", "killifis
         "silverside", "guppy", "pencilfish", "pencil catfish", "goby", "herring", "sardine", "shad", "sculpin", "minnow", "bumblebee", "mud-skipper", "ornate fish", "spiny-eel", "loach", "eel", "sleeper"}
 
 
+# everyday names that are out of use, or belong to a subspecies: the name of the American Fisheries Society's list instead
+BETTER = {"Ptychocheilus oregonensis": "Northern pikeminnow", "Ptychocheilus lucius": "Colorado pikeminnow",
+          "Catostomus occidentalis": "Sacramento sucker", "Entosphenus tridentatus": "Pacific lamprey"}
+
+
 def common_name(names, scientific: str) -> str:
     """The first everyday name, in sentence case ("Largemouth bass"); "" when there is none in Latin letters."""
+    if scientific in BETTER:
+        return BETTER[scientific]
     for n in names or []:
         n = re.sub(r"\s+", " ", str(n)).strip()
         if not n or n.lower() in BARE or n.lower() == scientific.lower() or not all(ord(c) < 0x250 for c in n) or len(n) > 48:

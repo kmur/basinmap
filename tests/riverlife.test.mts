@@ -308,6 +308,14 @@ test("published lists settle what is native; a disagreement is said", () => {
   assert.match(st("Oreochromis niloticus", "712000").checked, /native only to other parts/);
   assert.equal(st("Micropterus dolomieu", "731801").checked.includes("Geological Survey"), true, "our own line, with its source");
   // the real files: brook trout in the Potomac, common carp in the Rhine and the Mississippi, all with a source
+  const strays = JSON.parse(readFileSync(new URL("../src/frontend/data/nativity-2.json", import.meta.url), "utf-8"));
+  const cettii = saidOf(strays, "Salmo cettii", ["232610"]); // the Rhine: a trout of Sicily, two records
+  assert.equal(cettii!.few, true);
+  const trout = { scientificName: "Salmo cettii", taxonKey: "x", family: "Salmonidae", count: 1, map: "trout" } as any;
+  assert.equal(standingOf(trout, "2060023010", [], [], "", "232610", false, cettii).standing, "doubtful");
+  assert.equal(standingOf(trout, "2060023010", [], [], "", "232610", false, null).standing, "wild");
+  assert.ok(!saidOf(strays, "Barbus barbus", ["232610"])!.few);
+  assert.equal(standingOf({ ...trout, scientificName: "Salmo trutta × Salvelinus fontinalis" }, "2060023010", [], []).standing, "doubtful");
   const real = JSON.parse(readFileSync(new URL("../src/frontend/data/nativity-7.json", import.meta.url), "utf-8"));
   assert.equal(saidOf(real, "Cyprinus carpio", ["742610"])!.world, "introduced");
   assert.equal(saidOf(real, "Salvelinus fontinalis", ["731801"])!.world, "native");

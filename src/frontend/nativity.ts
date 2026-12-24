@@ -14,6 +14,7 @@ export interface Said {
   part: boolean; // this page is only a part of that river, and it is a very large one: "native" may mean another part
   /** USGS, by watershed. "outside": its native range is mapped, none of it here. */
   usgs: "" | "native" | "introduced" | "outside";
+  few?: boolean; // the world list knows it from other rivers, does not name it in this one, and there are only a few records in the whole river
   listed: string; // the name the lists use, where it is not ours
 }
 
@@ -48,10 +49,11 @@ export function saidOf(doc: any, name: string, codes: string[]): Said | null {
   const row: string[] | undefined = doc.species[name];
   if (!row) return null;
   const at = placeOf(doc, codes);
-  const [native = "", introduced = "", both = "", usNative = "", usIntroduced = "", listed = "", far = ""] = row;
+  const [native = "", introduced = "", both = "", usNative = "", usIntroduced = "", listed = "", far = "", few = ""] = row;
   const world = has(native, at.river) ? "native" : has(introduced, at.river) ? "introduced" : has(both, at.river) ? "both" : "";
   const usgs = !usNative || !at.us.length ? "" : at.us.some((n) => has(usNative, n)) ? "native" : at.us.some((n) => has(usIntroduced, n)) ? "introduced" : at.all ? "outside" : "";
-  if (!world && !usgs && !far) return null;
+  const odd = !world && has(few, at.river);
+  if (!world && !usgs && !far && !odd) return null;
   const river = at.river >= 0 ? String(doc.rivers[at.river]) : "";
-  return { world, elsewhere: Boolean(far), river, part: doc.big.includes(at.river) && !(codes.length === 1 && codes[0].length <= 3), usgs, listed };
+  return { world, elsewhere: Boolean(far), river, part: doc.big.includes(at.river) && !(codes.length === 1 && codes[0].length <= 3), usgs, listed, few: odd };
 }

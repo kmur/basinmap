@@ -113,7 +113,7 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "introduced", name: "Introduced", about: "People brought it: a published list or most publishers who say anything about it here say so, or it comes from another continent." },
   { id: "maybe", name: "Perhaps introduced", about: "The sources disagree, or it is on the national list of introduced species (GRIIS) and nothing says whether it was brought to this river. It can be native in one river and introduced in the next." },
   { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the tidal part of a river: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
-  { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate, or a fossil." },
+  { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate; or with a few records in a river whose published list does not name it; or a fossil or a hybrid." },
 ];
 
 /** The disclaimer on what is native and what is not (the owner asked for it, 2026-12-24). The short form stands by the
@@ -396,6 +396,7 @@ export function settle(st: Stand, said: Said | null): Stand {
     if (said.part && st.by === "records") return st;
     return { ...st, standing: "wild", why: st.standing === "wild" && st.why && own ? st.why : said.part ? `Native to the ${river}, which the list takes as one river.` : `Native to the ${river}.`, checked: world };
   }
+  if (said.few && st.standing === "wild" && !st.by) return { ...st, standing: "doubtful", why: `Known from other rivers. A published list of the fishes of the ${river} does not name it, and there are only a few records in the whole river: a mistaken identification, a mistyped place or a released fish are all possible.`, checked: world };
   if (said.elsewhere && !said.usgs && (st.standing === "introduced" || st.standing === "doubtful")) return { ...st, checked: `${world}, which lists it as native only to other parts of the world` };
   if (said.usgs === "outside" && (st.standing === "introduced" || st.standing === "doubtful")) return { ...st, checked: outside };
   return st;
@@ -414,6 +415,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   const native = Math.max(0, Number(sp.est && sp.est.native) || 0);
   const far = Math.max(0, Number(sp.far) || 0);
   if (FOSSIL_GENERA.has(String(sp.scientificName).split(" ")[0])) return { standing: "doubtful", why: "A fossil: this fish died out millions of years ago.", by: "fossil", checked: "" };
+  if (/ [×x] /.test(String(sp.scientificName))) return { standing: "doubtful", why: "A hybrid of two species, not a species of its own.", by: "fossil", checked: "" };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: "" };
   const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why, by: "local", checked: local.checked || "" };

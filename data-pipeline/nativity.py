@@ -32,12 +32,19 @@ import shapely
 
 from basin_maps import base36
 from basin_names import load_basins
-from species_lite import SKIP, get
+from species_lite import SEA_GENERA, SKIP, get
 
 NOT_FISH = {"crayfish", "unionida", "dendrobatidae"}
 # lists older than the split of a species: the name they used for the fish of both
 SPLIT = {"Micropterus nigricans": "Micropterus salmoides", "Amia ocellicauda": "Amia calva"}
 RIVER_SHARE, WIDE_SHARE, HUC_SHARE = 0.5, 0.7, 10
+# a fish that the world list knows from other rivers and does not name in this one, with only a few records here: "few".
+# Only for rivers where the list names most fishes that our maps have more than a few records of, and where people have
+# looked so often (records for each of those fishes) that a few records mean something: not the Congo or the Orinoco.
+FEW, RARE, RARE_SHARE, NAMED_SHARE, NAMED_MIN, LOOKED = 4, 10, 0.005, 0.7, 10, 150
+# at home in the tidal end of rivers, which lists of river fishes often leave out: their silence says nothing
+MOUTHS = {"Leptocottus", "Menidia", "Pomatoschistus", "Dormitator", "Mugil", "Platichthys", "Syngnathus", "Fundulus luciae", "Fundulus majalis", "Fundulus heteroclitus",
+          "Cyprinodon variegatus", "Acipenser brevirostrum", "Acipenser oxyrinchus", "Acipenser sturio"} | SEA_GENERA - {"Coregonus", "Stenodus", "Lethenteron", "Margaritifera"}
 BIG = 300_000  # km2: "native to the Mississippi" does not say where in it
 
 
@@ -166,7 +173,7 @@ def main() -> None:
     ask = [(m[0], f"/releases/{m[1]}/{f}.json") for m in maps for f in ("species_index", "species_basins")]
     with ThreadPoolExecutor(8) as pool:
         docs = list(pool.map(lambda x: get(a.data, x[1]), ask))
-    names, family, seen = {}, {}, defaultdict(set)
+    names, family, seen, records = {}, {}, defaultdict(set), defaultdict(Counter)
     for (mid, path), doc in zip(ask, docs):
         if path.endswith("species_index.json"):
             for s in doc["species"]:
@@ -174,6 +181,8 @@ def main() -> None:
         else:
             for k, rows in doc["species"].items():
                 seen[k] |= {str(r[0]) for r in rows}
+                for r in rows:
+                    records[k][str(r[0])] = max(records[k][str(r[0])], int(r[2]))  # the watch list repeats other maps
     crosswalk = get(a.data, "/releases/huc8/l06.json")["basins"]
     states = {k: str(v[1]) for k, v in get(a.data, "/releases/huc8/units.json")["units"].items()}
     # the USGS ranges stop at the border: only basins mostly in the United States can be "outside" one
@@ -221,6 +230,30 @@ def main() -> None:
         regions[river].add(b[0])
     native_in = {n: set().union(*(regions.get(r, set()) for r, v in rows.items() if v != "e")) for n, rows in world.items()}
 
+    in_river: dict = defaultdict(Counter)  # {species: {river: records}}
+    for k, rows in records.items():
+        for b, n in rows.items():
+            if b in basins and basins[b][2]:
+                in_river[k][basins[b][2]] += n
+    called = {k: listed(k, {basins[b][2] for b in where if b in basins} - {""}) for k, where in seen.items() if k in names}
+    named, asked, looked = Counter(), Counter(), Counter()
+    for k, rows in in_river.items():
+        for river, n in rows.items():
+            if n > FEW and called.get(k) and native_in.get(called[k]):
+                asked[river] += 1
+                looked[river] += n
+                named[river] += river in world[called[k]]
+    good = {r for r, n in asked.items() if n >= NAMED_MIN and named[r] >= NAMED_SHARE * n and looked[r] >= LOOKED * n}
+
+    print("well recorded and well listed:", len(good), "rivers", {r: looked[r] // asked[r] for r in ("Rhine", "Mississippi", "Fraser", "Sacramento", "Congo", "Amazon") if asked[r]}, {r: round(named[r] / asked[r], 2) for r in ("Rhine", "Mississippi", "Fraser", "Sacramento") if asked[r]})
+
+    def few(k: str, river: str) -> bool:
+        n, whole = in_river[k][river], sum(records[k].values())
+        name = called.get(k)
+        if not name or name in MOUTHS or name.split(" ")[0] in MOUTHS or names[k] in MOUTHS:
+            return False
+        return river in good and river not in world[name] and "n" in world[name].values() and 0 < n and (n <= FEW or (n <= RARE and n < RARE_SHARE * whole))
+
     by_region = defaultdict(list)
     for b, (code, _, _) in basins.items():
         by_region[b[0]].append((code, b))
@@ -250,11 +283,10 @@ def main() -> None:
             here = {b for b in where if b[0] == region and b in basins}
             if not here:
                 continue
-            rivers = {basins[b][2] for b in where if b in basins} - {""}
             n = names.get(k)
             if not n:
                 continue
-            name = listed(k, rivers)
+            name = called[k]
             row = ["", "", "", "", ""]  # native rivers, introduced rivers, rivers with both; USGS native, introduced
             for i, v in enumerate("neb"):
                 row[i] = ranges([river_no[r] for r in {basins[b][2] for b in here} - {""} if name and world[name].get(r) == v])
@@ -266,9 +298,11 @@ def main() -> None:
                 row[4] = ranges([us_no[b] for b, v in near.items() if "i" in v and "n" not in v])
                 row[3] = row[3] or ("-" if us_no else "")  # "-": its range is mapped, and it is elsewhere
             far = "x" if name and native_in[name] and region not in native_in[name] else ""  # native only to other regions
-            if any(row) or far:
+            odd = ranges([river_no[r] for r in {basins[b][2] for b in here} - {""} if few(k, r)])
+            said["few"] += len(odd.split())
+            if any(row) or far or odd:
                 other = name if name and name != n else ""
-                species[n] = [*row, other, far] if far else [*row, other] if other else row if row[3] or row[4] else row[:3] if row[2] else row[:2] if row[1] else row[:1]
+                species[n] = [*row, other, far, odd] if odd else [*row, other, far] if far else [*row, other] if other else row if row[3] or row[4] else row[:3] if row[2] else row[:2] if row[1] else row[:1]
         doc = {"schema": "basinmap-nativity/1", "about": "Native or introduced by river (Tedesco and others 2017) and by watershed (USGS 2022). Made by data-pipeline/nativity.py; numbers are base 36.",
                "rivers": [readable(r) for r in river_no], "at": shortest(codes), "wide": whole, "big": big, "us": [int(c) for c, _ in us], "species": dict(sorted(species.items()))}
         text = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
