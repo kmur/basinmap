@@ -96,6 +96,26 @@ def write_stories_json(storydata_js: Path, out: Path) -> Path:
     return out
 
 
+# 2026-12-23: the map libraries, served from this site (they came from unpkg.com, whose slow days were ours). The version
+# is in the file name, so browsers may keep them; index.html must name the installed version.
+VENDOR_FILES = (("maplibre-gl", "dist/maplibre-gl.js"), ("maplibre-gl", "dist/maplibre-gl.css"), ("pmtiles", "dist/pmtiles.js"))
+
+
+def copy_vendor(out_dir: Path) -> None:
+    index = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for package, rel in VENDOR_FILES:
+        root = ROOT_DIR / "node_modules" / package
+        version = json.loads((root / "package.json").read_text(encoding="utf-8"))["version"]
+        name = f"{package}-{version}{Path(rel).suffix}"
+        if f"/vendor/{name}" not in index:
+            raise RuntimeError(f"index.html does not load /vendor/{name}: {package} {version} is installed; change the version in index.html")
+        shutil.copy2(root / rel, out_dir / name)
+    licence = ROOT_DIR / "node_modules" / "maplibre-gl" / "LICENSE.txt"
+    if licence.exists():
+        shutil.copy2(licence, out_dir / "maplibre-gl-LICENSE.txt")
+
+
 def build_dist() -> Dict[str, Path]:
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -117,6 +137,7 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-11: the embedding help page, and the WordPress plugin as a download.
     if (FRONTEND_DIR / "embed.html").exists():
         shutil.copy2(FRONTEND_DIR / "embed.html", DIST_DIR / "embed.html")
+    copy_vendor(DIST_DIR / "vendor")
     # 2026-12-14: the Stories page (/stories)
     if (FRONTEND_DIR / "stories.html").exists():
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
@@ -140,7 +161,8 @@ def build_dist() -> Dict[str, Path]:
     # releases, and without a Cache-Control header browsers guessed a lifetime: a frame on another site (its own
     # cache partition) kept running a copy from the night before, with fixes already live on basinmap.org.
     (DIST_DIR / "_headers").write_text(
-        "/assets/*\n  Cache-Control: no-cache\n/*.html\n  Cache-Control: no-cache\n/downloads/*\n  Cache-Control: no-cache\n",
+        "/assets/*\n  Cache-Control: no-cache\n/*.html\n  Cache-Control: no-cache\n/downloads/*\n  Cache-Control: no-cache\n"
+        "/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n",  # the version is in the name
         encoding="utf-8",
     )
     if WORDPRESS_PLUGIN_DIR.exists():

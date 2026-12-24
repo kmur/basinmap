@@ -29,14 +29,20 @@
       if (/[?&]embed=1(&|$)/.test(location.search)) {
         document.documentElement.classList.add("embed-boot");
         setTimeout(function () { document.documentElement.classList.remove("embed-boot"); }, 21000);
+        // 2026-12-23: what the page says before the app is here is kept (memory only) and read once it is (app.ts, replayEarlyMessages)
+        window.bmEarly = [];
+        addEventListener("message", function (e) {
+          if (!window.bmEarly || e.source !== window.parent || !e.data || !/^basinmap:/.test(e.data.type)) return;
+          window.bmEarly.push(e);
+          if (window.bmEarly.length > 20) window.bmEarly.shift();
+        });
       }
     </script>
     <link rel="stylesheet" href="/assets/styles.css" />
     <link id="oembed-link" rel="alternate" type="application/json+oembed" href="/api/oembed?url=https%3A%2F%2Fbasinmap.org%2F&amp;format=json" title="basinmap.org map" />
     <link
       rel="stylesheet"
-      href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
-      crossorigin="anonymous"
+      href="/vendor/maplibre-gl-4.7.1.css"
     />
   </head>
   <body>
@@ -645,8 +651,9 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
       </aside>
     </div>
 
-    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="anonymous"></script>
-    <script src="https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js" crossorigin="anonymous"></script>
+    <!-- 2026-12-23: from this site (build_dist.py): a slow third-party host held up the whole page -->
+    <script src="/vendor/maplibre-gl-4.7.1.js"></script>
+    <script src="/vendor/pmtiles-3.2.1.js"></script>
     <script type="module" src="/assets/app.js"></script>
   </body>
 </html>

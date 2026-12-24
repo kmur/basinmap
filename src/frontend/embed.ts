@@ -167,6 +167,9 @@ export function wordpressShortcode(viewUrl: string, title: string, layout: strin
 // {type: "basinmap:view", lng, lat, zoom} after the view changes. The page may send {type: "basinmap:setView",
 // lng, lat, zoom}. Only public map data is sent; commands are accepted only from the page that holds the frame.
 
+/** 2026-12-23: this document, for a host: the same in every status message until the frame is loaded again. Random, not kept. */
+export const INSTANCE_ID: string = globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
 export const EMBED_API_VERSION = 1;
 
 /** A command from the host page, checked; null when it is not one (or out of range). */

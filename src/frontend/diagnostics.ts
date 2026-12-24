@@ -2,7 +2,7 @@
 // see the size, scale or clicks of a frame from another site, so the frame shows its own. Loaded only when asked for;
 // nothing is sent or stored, and no point of the host's is shown: only how many there are.
 
-export interface DiagSources { map(): any; level(): string; overlayCount(): number }
+export interface DiagSources { map(): any; level(): string; overlayCount(): number; onPoint(x: number, y: number): boolean }
 
 const px = (w: number, h: number) => `${Math.round(w)} × ${Math.round(h)}`;
 
@@ -54,13 +54,17 @@ export function startDiagnostics(src: DiagSources, lib: any): void {
       if (kind !== "pointerdown" && kind !== "click") return;
       const el = e.target as HTMLElement;
       const map = src.map();
-      let layers: string[] = [];
+      let layers: string[] = [], coming = false;
       if (el.tagName === "CANVAS" && map) {
         const r = el.getBoundingClientRect(), x = e.clientX - r.x, y = e.clientY - r.y;
+        let onPoint = false;
+        try { onPoint = src.onPoint(x, y); } catch { /* not ready */ }
         try { layers = map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]]).map((f: any) => f.layer.id); } catch { /* the style is still loading */ }
+        if (onPoint) layers.unshift("embed-host-points"); // the map's own check: a search of the drawing misses points just put there
+        try { coming = !map.areTilesLoaded(); } catch { coming = true; }
       }
       const button = el.closest?.("button, a, select, input, label") as HTMLElement | null;
-      input = `${kind} (${e.pointerType || "mouse"}${e.isTrusted ? "" : ", made by a script"}) at ${Math.round(e.clientX)}, ${Math.round(e.clientY)} on ${hitText(el.tagName === "CANVAS" ? "CANVAS" : button?.tagName || el.tagName, (button?.getAttribute("aria-label") || button?.innerText || "").trim(), layers)}`;
+      input = `${kind} (${e.pointerType || "mouse"}${e.isTrusted ? "" : ", made by a script"}) at ${Math.round(e.clientX)}, ${Math.round(e.clientY)} on ${hitText(el.tagName === "CANVAS" ? "CANVAS" : button?.tagName || el.tagName, (button?.getAttribute("aria-label") || button?.innerText || "").trim(), layers)}${coming ? " (tiles still loading)" : ""}`;
       draw();
     }, { capture: true, passive: true });
   }

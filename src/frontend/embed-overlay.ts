@@ -648,7 +648,7 @@ export type HostOverlay = (() => void) & Pick<PointLayer, "attach" | "openingFit
 
 export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
   readTaxonColour: TaxonColour = () => null,
-  options: { labelFont?: string[]; grace?: () => number; commands?: Record<string, HostCommandSpec>; capabilities?: Record<string, any> } = {}): HostOverlay {
+  options: { labelFont?: string[]; grace?: () => number; commands?: Record<string, HostCommandSpec>; capabilities?: Record<string, any>; instanceId?: string } = {}): HostOverlay {
   const capabilities = { ...OVERLAY_CAPABILITIES, ...(options.capabilities || {}) };
   const send = (type: string, fields: any) => {
     // 2026-12-21: a command's answer may hand over binary data (an exported PNG): listed in __transfer, moved, not copied
@@ -656,7 +656,7 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
     window.parent.postMessage({ type, version: 1, ...rest }, parentOrigin, Array.isArray(__transfer) ? __transfer : []);
   };
   const layer = createPointLayer(SOURCE, readMap, readRecordBounds, readTaxonColour, {
-    ready: (count) => send("basinmap:overlayReady", { count, overlay: capabilities }), // 2026-12-21: capabilities added
+    ready: (count) => send("basinmap:overlayReady", { count, overlay: capabilities, ...(options.instanceId ? { instanceId: options.instanceId } : {}) }), // 2026-12-21: capabilities added
     click: (properties) => {
       const id = properties.point_id;
       if (typeof id === "string") send("basinmap:overlayClick", { id });

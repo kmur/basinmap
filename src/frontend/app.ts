@@ -119,7 +119,7 @@ import { breakdownHtml } from "./breakdown.js";
 import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
 import type { SheetState } from "./sheet.js";
 import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesOf } from "./countrymulti.js";
-import { EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
+import { INSTANCE_ID, EMBED_API_VERSION, EMBED_DEFAULT_HEIGHT, EMBED_HEIGHTS, basinMessage, compactEmbedUrl, embedCaption, embedCode, embedUrl, fullMapUrl, hasLayerControls, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isCompactEmbed, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase, withCaption, withLayerControls, parseEmbedCommand, wordpressShortcode, PHPBB_BBCODES, phpbbNameCode, phpbbViewCode } from "./embed.js";
 import { ecoregionLabelPoints, feowAbout, feowName } from "./feow.js";
 import { LAYER_HINTS, pickerHtml, swatchCss } from "./layerpicker.js";
 import type { PickerGroup } from "./layerpicker.js";
@@ -6994,7 +6994,7 @@ function revealEmbedWhenDrawn(): void {
     document.documentElement.classList.remove("embed-boot");
     chipBaseline = new Set(allFilterChips().map(chipKey)); // 2026-12-20: what the host set up gets no chip
     renderFilterChips();
-    postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION });
+    postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION, instanceId: INSTANCE_ID });
   };
   // 2026-12-24: the asked-for view with its basins and records is what counts; background imagery may still be loading.
   // (It was the map's first "idle", every tile of everything.) Shown after 9 s once the view is set, 20 s whatever.
@@ -7018,7 +7018,7 @@ function revealEmbedWhenDrawn(): void {
   drawnAgain = () => {
     const late = shown && !greeted;
     greeted = true;
-    if (late) postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION });
+    if (late) postToHost({ type: "basinmap:drawn", version: EMBED_API_VERSION, instanceId: INSTANCE_ID });
   };
 }
 
@@ -7412,8 +7412,10 @@ function setupEmbed(): void {
   setupEmbedHudFold(); // 2026-12-20: one legend card, foldable to a pill
   overlayParent = overlayParentOrigin(new URLSearchParams(location.search).get("overlayParent"));
   if (overlayParent) refreshHostOverlayColours = bindHostOverlay(overlayParent,
-    () => state.usingMapLibre ? state.mapInstance : null, hostRecordBounds, hostLocalityColour,
-    { labelFont: LETTER_FONT, grace: dotGrace, commands: hostCommands(), capabilities: HOST_EXTRA_CAPABILITIES }); // 2026-12-21: letter labels; the click grace the dots use; saved views
+    // 2026-12-23: not before the opening view is set: points fitted during the start were left again for the address's place
+    () => state.usingMapLibre && state.viewReady ? state.mapInstance : null, hostRecordBounds, hostLocalityColour,
+    { labelFont: LETTER_FONT, grace: dotGrace, commands: hostCommands(), capabilities: HOST_EXTRA_CAPABILITIES, instanceId: INSTANCE_ID }); // 2026-12-21: letter labels; the click grace the dots use; saved views
+  replayEarlyMessages();
   const viewport = document.querySelector(".map-viewport");
   if (viewport && !getEl("embed-bar")) {
     const bar = document.createElement("div");
@@ -7615,7 +7617,7 @@ function monitorInitialEmbedMap(): void {
   if (!origin || window.parent === window) return;
   const map = state.mapInstance;
   const report = (type: string, basinCount: number) => window.parent.postMessage({
-    type, version: EMBED_API_VERSION, dataset: state.dataset?.id || "default", basinCount,
+    type, version: EMBED_API_VERSION, instanceId: INSTANCE_ID, dataset: state.dataset?.id || "default", basinCount,
   }, origin);
   if (!map || !state.usingMapLibre) {
     report("basinmap:mapUnavailable", 0);
@@ -7648,6 +7650,14 @@ function monitorInitialEmbedMap(): void {
 
 let lastViewMessage = "";
 let lastFullscreenChange = 0; // 2026-12-14
+
+/** 2026-12-23: what the page sent before the app was here (index.html keeps it): given to the same listeners, which check
+ *  where it came from as always. A host that sends its points three times and stops had lost them on a slow start. */
+function replayEarlyMessages(): void {
+  const early: MessageEvent[] = (window as any).bmEarly || [];
+  (window as any).bmEarly = null;
+  for (const e of early) window.dispatchEvent(new MessageEvent("message", { data: e.data, origin: e.origin, source: e.source }));
+}
 
 function listenToHost(): void {
   window.addEventListener("message", (e: any) => {
@@ -9486,6 +9496,7 @@ function initMapLibreIfAvailable(): boolean {
       state.levelLayers[levelKey].fill.forEach((layerId: string) => {
         map.on("click", layerId, (e: any) => {
           if (consumed(e)) return;
+          if (levelKey !== activeLevelKey()) return; // 2026-12-23: just after a zoom the level left behind still answered, unseen
           // A click on a record dot or bin belongs to that dot, not to the basin underneath.
           const pointLayers = [...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins, "approved-circle", "user-loc-circle"]
             .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
@@ -9683,6 +9694,29 @@ function initMapLibreIfAvailable(): boolean {
         const same = near.filter((f: any) => (ids.speciesBins.includes(lid) ? ids.speciesBins : ids.groupBins).includes(f.layer.id));
         showDotPopup(map, maplibre, same, near[0].geometry && near[0].geometry.coordinates ? near[0].geometry.coordinates : e.lngLat, recordsZoom, basinAt(map, e.point));
       }
+    });
+    // 2026-12-23: just after a zoom into finer basins, the old ones are gone and the new ones still on their way: a click
+    // there found nothing and was lost. It is kept until the basins have come (5 s), unless the map moves or is clicked again.
+    let kept = 0;
+    map.on("movestart", () => { kept++; });
+    map.on("click", (e: any) => {
+      const mine = ++kept;
+      const orig = e.originalEvent;
+      if (!orig || orig.bmKept || consumed(e) || !state.showBasins) return;
+      const fills = (state.levelLayers[activeLevelKey()]?.fill || []).filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      const coming = () => fills.some((id: string) => { const src = map.getLayer(id)?.source; return src && !map.isSourceLoaded(src); });
+      const dots = [...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins, "approved-circle", "user-loc-circle"].filter((id: string) => map.getLayer(id));
+      if (!coming() || basinAt(map, e.point) || map.queryRenderedFeatures(dotBox(e.point), { layers: dots }).length) return;
+      const until = performance.now() + 5000;
+      const wait = () => {
+        if (mine !== kept || performance.now() > until) return;
+        if (coming()) { setTimeout(wait, 80); return; }
+        orig.bmKept = true;
+        requestAnimationFrame(() => {
+          if (mine === kept) map.fire(Object.assign(new maplibre.MapMouseEvent("click", map, orig), { point: map.project(e.lngLat), lngLat: e.lngLat }));
+        });
+      };
+      setTimeout(wait, 80);
     });
     map.on("moveend", () => {
       dots.dirty = true;
@@ -13060,6 +13094,7 @@ async function bootstrap(): Promise<void> {
   if (new URLSearchParams(window.location.search).get("diag") === "1") {
     import("./diagnostics.js").then((d) => d.startDiagnostics({
       map: () => state.mapInstance, level: activeLevelKey,
+      onPoint: (x, y) => { const m = state.mapInstance; return Boolean(m && onHostPoint(m, { point: { x, y }, lngLat: m.unproject([x, y]), originalEvent: {} })); },
       overlayCount: () => { const src: any = state.mapInstance?.getSource?.("embed-host-points"); return Number(src?._data?.features?.length || 0); },
     }, (window as any).pmtiles)).catch(() => undefined);
   }
@@ -13232,7 +13267,6 @@ async function bootstrap(): Promise<void> {
   openingView = openingViewOf(state.initialView);
   const mlReady = initMapLibreIfAvailable();
   if (openedOnHostPoints) refreshHostOverlayColours?.opened();
-  refreshHostOverlayColours?.attach();
   await taxonomyReady;
   // The taxon search replaces the old name dropdown when the release has a species index.
   if (speciesRow && state.taxonEntries.length) speciesRow.classList.add("hidden");
@@ -13262,11 +13296,12 @@ async function bootstrap(): Promise<void> {
   scheduleUrlSync();
   if (embedMode) {
     const m: any = state.manifest;
-    postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, dataset: state.dataset ? state.dataset.id : "default",
+    postToHost({ type: "basinmap:ready", version: EMBED_API_VERSION, instanceId: INSTANCE_ID, dataset: state.dataset ? state.dataset.id : "default",
       release: m ? m.current_version : "", hostOverlay: Boolean(overlayParent && state.usingMapLibre),
       ...(overlayParent && state.usingMapLibre ? { overlay: { ...OVERLAY_CAPABILITIES, ...HOST_EXTRA_CAPABILITIES } } : {}), // 2026-12-21: styles, selection, click precedence, saved views
       hostTaxonMatched, doi: m && m.provenance ? m.provenance.gbif_doi : "" });
     monitorInitialEmbedMap();
+    refreshHostOverlayColours?.attach(); // points that came before now
   }
   // Stage 19 part 4: ?tour=1 starts the tour (a link for challenge judges); a first visit is offered it.
   if (!embedMode) {

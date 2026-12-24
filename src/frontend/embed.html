@@ -299,6 +299,19 @@ frame.contentWindow.postMessage({ type: "basinmap:setView", lng: 34.6, lat: -12.
         </tbody>
       </table>
       <p><code>basinmap:drawn</code> is sent when all of these hold: the place, species and filters of the address are applied; the map is not moving; and the tiles of the basins and records in view have come. It does not wait for background imagery, photos or the key's details. It comes after 9 seconds at the latest once the view is set, and after 20 seconds whatever happens. A browser pauses a frame that is out of sight, so a map far down a page is drawn when the reader reaches it. Clicks work from <code>basinmap:ready</code> on.</p>
+      <h3 id="instance">A frame that was loaded again (<code>instanceId</code>)</h3>
+      <p><code>ready</code>, <code>mapReady</code>, <code>drawn</code>, <code>overlayReady</code> and <code>mapUnavailable</code> carry an <code>instanceId</code>: a random text that stays the same until the frame is loaded again. It is optional: a page that ignores it works as before. When a <code>basinmap:ready</code> arrives with an <code>instanceId</code> you have not seen, the frame is new and has none of your points: forget what the last one acknowledged and send <code>basinmap:host</code> and <code>basinmap:setOverlay</code> again. The same <code>instanceId</code> again is the same map; send nothing. An <code>overlayReady</code> with an older <code>instanceId</code> is about a frame that is gone.</p>
+      <pre><code>let current = null;
+window.addEventListener("message", (e) =&gt; {
+  if (e.source !== frame.contentWindow || e.origin !== "https://basinmap.org" || !e.data) return;
+  if (e.data.type === "basinmap:ready" &amp;&amp; (!e.data.instanceId || e.data.instanceId !== current)) {
+    current = e.data.instanceId || null;
+    acknowledged = false;
+    sendPoints();
+  }
+  if (e.data.type === "basinmap:overlayReady" &amp;&amp; (!e.data.instanceId || e.data.instanceId === current)) acknowledged = true;
+});</code></pre>
+      <p>Messages sent while the frame is still starting are kept by the frame and read once the map is there, so three attempts during a slow start are not lost. Nothing is kept from one load to the next. The attempts should still start with <code>ready</code>: before the frame's own page has loaded there is nobody to keep them.</p>
       <h3 id="diag">When clicks or sizes look wrong</h3>
       <p>Add <code>diag=1</code> to the frame's address while you test. The map then shows a small panel with the frame's own size and scale, which your page cannot read: the map's size and picture size, the view and basin level, the tiles asked for and dropped, the types of message received from your page, and the last click or tap with what it hit. Nothing is sent or stored, and your points are only counted. Two checks settle most problems:</p>
       <ul>
