@@ -194,7 +194,8 @@ import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife
 import { addTraits } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
-import { askHtml, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
+import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
+import { bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
@@ -13533,8 +13534,6 @@ function closeWelcome(): void {
 
 // --- 2026-12-24: the opening question ----------------------------------------------------------------------------
 
-const ASKED_KEY = "bm.asked";
-
 /** The bare address opens with "What lives in your river?" over the map. Any link with something in it (a species, a
  *  view, ?map=1) goes straight to the map, and so does the rest of a visit once the question was closed. */
 function asksFirst(search: string, hash: string): boolean {
@@ -13549,23 +13548,14 @@ function closeQuestion(): void {
 }
 
 function askRiver(): void {
-  if (getEl("river-ask")) return;
-  const box = document.createElement("section");
-  box.id = "river-ask";
-  box.className = "river-ask";
-  box.setAttribute("aria-labelledby", "ask-q");
-  const mine = followedRivers();
-  box.innerHTML = `<button type="button" class="ask-close" id="ask-close" aria-label="Close and go to the map" title="Close and go to the map">✕</button><div class="ask-in">${askHtml("h2", Boolean(navigator.geolocation))}
-    ${mine.length ? `<p class="ask-mine"><a href="/river">Your ${mine.length === 1 ? `river, ${escapeHtml(mine[0].name)}` : `${mine.length} rivers`}: see what is new</a></p>` : ""}
-    <div class="ask-other"><button type="button" class="btn" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
-  const header = document.querySelector(".top-bar");
-  const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };
-  below();
-  if (header && typeof ResizeObserver === "function") { // the sign-in buttons arrive later and can make it taller
-    const watch = new ResizeObserver(() => { if (box.isConnected) below(); else watch.disconnect(); });
-    watch.observe(header);
-  }
-  document.body.appendChild(box);
+  const drawn = getEl("river-ask"); // by front.ts, before this code was here
+  if (drawn && drawn.dataset.ready) return;
+  const rivers = followedRivers();
+  const mine = rivers.length ? `<p class="ask-mine"><a href="/river">Your ${rivers.length === 1 ? `river, ${escapeHtml(rivers[0].name)}` : `${rivers.length} rivers`}: see what is new</a></p>` : "";
+  const box = drawn || questionBox(mine);
+  const row = getEl("ask-mine-row");
+  if (drawn && row) row.innerHTML = mine;
+  box.dataset.ready = "1";
   document.documentElement.classList.remove("asking"); // the map shows through
   const usNames = async () => { // the list of maps says whether there are US watershed names: it is on its way
     for (let i = 0; i < 40 && !hucShared && !state.manifest; i++) await new Promise((done) => setTimeout(done, 100));
@@ -13582,7 +13572,13 @@ function askRiver(): void {
     else if (e.key === "Escape" && !e.defaultPrevented) { closeQuestion(); document.removeEventListener("keydown", onEscape); }
   };
   document.addEventListener("keydown", onEscape);
-  if (!window.matchMedia("(pointer: coarse)").matches) (getEl("ask-input") as any)?.focus({ preventScroll: true });
+  const typed: any = getEl("ask-input");
+  if (drawn && typed && typed.value) typed.dispatchEvent(new Event("input"));
+  if (box.dataset.want) { // pressed before this code was here
+    const note = getEl("ask-note");
+    if (note) note.textContent = "";
+    getEl(box.dataset.want)?.click();
+  }
 }
 
 // --- 2026-12-24: the Tools menu (tools.ts) ------------------------------------------------------------------------

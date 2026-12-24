@@ -1,0 +1,48 @@
+// 2026-12-24: the opening question, drawn as soon as the page is read: the map's own code is some 200 kB and arrives
+// seconds later on a phone. Loaded on its own by index.html. app.ts (askRiver) takes the box over: until then the example
+// rivers and the way to the map work, and a press on anything else is kept in data-want and done by app.ts.
+import { askHtml } from "./riverask.ts";
+
+export const ASKED_KEY = "bm.asked";
+
+/** The question's box, on the page. `mine`: a line about the rivers this visitor follows, once known. */
+export function questionBox(mine = ""): HTMLElement {
+  const box = document.createElement("section");
+  box.id = "river-ask";
+  box.className = "river-ask";
+  box.setAttribute("aria-labelledby", "ask-q");
+  box.innerHTML = `<button type="button" class="ask-close" id="ask-close" aria-label="Close and go to the map" title="Close and go to the map">✕</button><div class="ask-in">${askHtml("h2", Boolean(navigator.geolocation))}
+    <div id="ask-mine-row">${mine}</div>
+    <div class="ask-other"><button type="button" class="btn" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
+  const header = document.querySelector(".top-bar");
+  const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };
+  below();
+  if (header && typeof ResizeObserver === "function") { // the sign-in buttons arrive later and can make it taller
+    const watch = new ResizeObserver(() => { if (box.isConnected) below(); else watch.disconnect(); });
+    watch.observe(header);
+  }
+  document.body.appendChild(box);
+  if (!window.matchMedia("(pointer: coarse)").matches) (document.getElementById("ask-input") as any)?.focus({ preventScroll: true });
+  return box;
+}
+
+function early(): void {
+  const box = questionBox();
+  box.addEventListener("click", (e: any) => {
+    if (box.dataset.ready) return; // app.ts has it now
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.askId) { window.location.assign(`/river?basin=${b.dataset.askId}`); return; }
+    if (b.id === "ask-map" || b.id === "ask-close") {
+      try { window.sessionStorage.setItem(ASKED_KEY, "1"); } catch (_err) { /* asked again next time */ }
+      document.documentElement.classList.remove("asking");
+      box.remove();
+      return;
+    }
+    box.dataset.want = b.id;
+    const note = document.getElementById("ask-note");
+    if (note) note.textContent = "One moment…";
+  });
+}
+
+if (typeof document !== "undefined" && document.documentElement.classList.contains("asking")) early();

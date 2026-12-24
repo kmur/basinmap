@@ -47,19 +47,25 @@ function maps(): Promise<MapRef[]> {
   return mapsLoad;
 }
 
-let namesLoad: Promise<BasinNames> | null = null;
-function names(): Promise<BasinNames> {
-  namesLoad ??= (async () => {
+const namesLoads = new Map<string, Promise<BasinNames>>();
+/** River names: all of them for the search, or those of one part of the world (the first digit of its basins' IDs) for a
+ *  river's page, a ninth of the size on average. */
+function names(part = ""): Promise<BasinNames> {
+  const had = namesLoads.get(part);
+  if (had) return had;
+  const load = (async () => {
     const at = await dataAt();
-    const huc = (f: string) => readJson(at(`/releases/huc8/${f}`)).catch(() => null);
-    const [own, world, cw, units] = await Promise.all([readJson("/basin-names.json").catch(() => null), readJson("/basin-names-world.json", 25000), huc("l06.json"), huc("units.json")]);
+    const huc = (f: string) => (part && !"78".includes(part) ? null : readJson(at(`/releases/huc8/${f}`)).catch(() => null)); // US watersheds
+    const every = () => readJson("/basin-names-world.json", 25000);
+    const [own, world, cw, units] = await Promise.all([readJson("/basin-names.json").catch(() => null), part ? readJson(`/basin-names/${part}.json`).then((d) => d || every(), every) : every(), huc("l06.json"), huc("units.json")]);
     const n = parseBasinNames(own);
     addWorldNames(n, world);
     if (cw && units) addHucNames(n, "06", Object.keys(cw.basins || {}), (id) => hucEntries(cw, units, id));
     return n;
   })();
-  namesLoad.catch(() => { namesLoad = null; });
-  return namesLoad;
+  namesLoads.set(part, load);
+  load.catch(() => { namesLoads.delete(part); });
+  return load;
 }
 
 let liteLoad: Promise<any> | null = null;
@@ -72,8 +78,9 @@ let traitsOpen = false;
 let townsLoad: Promise<any> | null = null;
 const towns = () => (townsLoad ??= readJson("/river-towns.json", 20000).catch(() => { townsLoad = null; return null; }));
 
+/** Which maps have records in a basin, for one part of the world. */
 let whichLoad: Promise<any> | null = null;
-const which = () => (whichLoad ??= readJson("/basin-maps.json").catch(() => null));
+const which = (part: string) => (whichLoad ??= readJson(`/basin-maps/${part}.json`).then((d) => d || readJson("/basin-maps.json")).catch(() => null));
 
 let wholeLoad: Promise<any> | null = null;
 /** Rivers with a page for all their basins together (data-pipeline/whole_rivers.py): [name, lowest basin, basins, 1 if there is a file, context]. */
@@ -123,7 +130,7 @@ function middle(lists: MapList[], id: string): [number, number] {
 }
 
 async function readRiver(id: string, parent: string, whole: boolean): Promise<River> {
-  const [at, all_, n, l, w, native] = await Promise.all([dataAt(), maps(), names().catch(() => parseBasinNames(null)), lite(), which(), /^[1-9]/.test(id) ? nativity(id[0]) : null]);
+  const [at, all_, n, l, w, native] = await Promise.all([dataAt(), maps(), names(id[0]).catch(() => parseBasinNames(null)), lite(), which(id[0]), /^[1-9]/.test(id) ? nativity(id[0]) : null]);
   if (!all_.length) throw new Error("no maps");
   let ids = [id];
   const got: BasinLists[] = [];
@@ -585,7 +592,7 @@ async function drawMine(el: any): Promise<void> {
 async function drawParts(r: River): Promise<void> {
   const w = $("rv-whole");
   if (!w) return;
-  const n = await names().catch(() => null);
+  const n = await names(r.id[0]).catch(() => null);
   const at = n?.world.get(r.id)?.pfaf || "";
   const parts = !n || !at ? [] : [...n.world].filter(([, b]) => b.level === "06" && b.pfaf.startsWith(at) && (b.how === "a" || b.how === "b") && !/^Tributary of |, part \d|, \d+ km /.test(b.name)).sort((a, b) => (a[1].rank ?? 0) - (b[1].rank ?? 0));
   if (river === r && parts.length) w.innerHTML = `<details><summary>This is a whole river system. Open one of its stretches or side rivers</summary><p class="rv-parts">${parts.slice(0, 60).map(([id, b]) => `<a href="${esc(pageOf(id))}">${esc(nameOfBasin(n!, { hybas_id: id, pfaf_id: b.pfaf })?.name || b.name)}</a>`).join(" · ")}${parts.length > 60 ? ` · and ${parts.length - 60} smaller ones: search for them by name` : ""}</p></details>`;
@@ -595,7 +602,7 @@ async function drawNear(r: River): Promise<void> {
   const el = $("rv-near");
   if (levelOfBasin(r.id) === "03") return drawParts(r);
   if (!el || levelOfBasin(r.id) !== "06") return;
-  const [net, n] = await Promise.all([network().catch(() => []), names().catch(() => null)]);
+  const [net, n] = await Promise.all([network().catch(() => []), names(r.id[0]).catch(() => null)]);
   if (river !== r || !net.length || !n) return;
   const nameFor = (id: string) => nameOfBasin(n, { hybas_id: id, pfaf_id: n.world.get(id)?.pfaf || "" })?.name || "the next basin";
   const me = net.find((x: any) => String(x[0]) === r.id);
@@ -723,12 +730,15 @@ async function start(): Promise<void> {
   if (!id) { drawAsk(); return; }
   const level = levelOfBasin(id);
   if (!["03", "06", "08"].includes(level) || (level === "08" && !parent)) { drawAsk("That link does not name a river we know. Search for it here."); return; }
-  void names().then((n) => { // the name first, the records as they come
+  void maps().catch(() => undefined); // asked for while the names are on their way
+  void lite();
+  void which(id[0]);
+  void names(id[0]).then((n) => { // the name first, the records as they come
     const shown = nameOfBasin(n, { hybas_id: id, pfaf_id: n.world.get(id)?.pfaf || "" });
     const load = document.querySelector(".rv-loading");
     if (shown && load) load.innerHTML = `<strong>${esc(shown.name)}</strong><br/>Reading every map for this river…`;
   }).catch(() => undefined);
-  const known = await names().catch(() => null);
+  const known = await names(id[0]).catch(() => null);
   if (known && level !== "08" && !known.world.has(id) && !known.byId.has(id) && !known.huc.has(id)) { drawAsk("That link does not name a river we know. Search for it here."); return; }
   try { // coming back from a species' map: the same groups
     const kept = JSON.parse(sessionStorage.getItem(`bm.rv.${id}`) || "{}");
