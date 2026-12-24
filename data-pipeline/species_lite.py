@@ -22,6 +22,45 @@ from pathlib import Path
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
     "Tenualosa toli": "Toli shad",
+    "Cottus gobio": "European bullhead",
+    "Cottus poecilopus": "Alpine bullhead",
+    "Cottus bairdii": "Mottled sculpin",
+    "Cottus cognatus": "Slimy sculpin",
+    "Cottus asper": "Prickly sculpin",
+    "Cottus caeruleomentum": "Blue Ridge sculpin",
+    "Cottus girardi": "Potomac sculpin",
+    "Cottus carolinae": "Banded sculpin",
+    "Cottus rhotheus": "Torrent sculpin",
+    "Cottus beldingii": "Paiute sculpin",
+    "Cottus confusus": "Shorthead sculpin",
+    "Cottus gulosus": "Riffle sculpin",
+    "Cottus aleuticus": "Coastrange sculpin",
+    "Cottus klamathensis": "Marbled sculpin",
+    "Cottus ricei": "Spoonhead sculpin",
+    "Cottus hypselurus": "Ozark sculpin",
+    "Cottus pollux": "Japanese fluvial sculpin",
+    "Leptocottus armatus": "Pacific staghorn sculpin",
+    "Myoxocephalus thompsonii": "Deepwater sculpin",
+    "Myoxocephalus quadricornis": "Fourhorn sculpin",
+    "Trachidermus fasciatus": "Roughskin sculpin",
+    "Neogobius fluviatilis": "Monkey goby",
+    "Ponticola kessleri": "Bighead goby",
+    "Babka gymnotrachelus": "Racer goby",
+    "Proterorhinus semilunaris": "Western tubenose goby",
+    "Proterorhinus marmoratus": "Tubenose goby",
+    "Acanthogobius flavimanus": "Yellowfin goby",
+    "Tridentiger bifasciatus": "Shimofuri goby",
+    "Tridentiger trigonocephalus": "Chameleon goby",
+    "Gobius niger": "Black goby",
+    "Pomatoschistus minutus": "Sand goby",
+    "Pomatoschistus microps": "Common goby",
+    "Eucyclogobius newberryi": "Tidewater goby",
+    "Gillichthys mirabilis": "Longjaw mudsucker",
+    "Ctenogobius shufeldti": "Freshwater goby",
+    "Gobiosoma bosc": "Naked goby",
+    "Awaous banana": "River goby",
+    "Glossogobius giuris": "Tank goby",
+    "Knipowitschia caucasica": "Caucasian dwarf goby",
     "Harengula clupeola": "False pilchard",
     "Nematalosa nasus": "Bloch's gizzard shad",
     "Opisthonema libertate": "Pacific thread herring",
@@ -308,7 +347,7 @@ def not_its_own(listed: list, countries: Counter) -> list:
 
 
 # the Catalogue of Life gives these no fresh water, yet they live in rivers
-FRESH = {"Hypseleotris leuciscus", "Notarius neogranatensis", "Pungitius polyakovi", "Giuris laglaizei", "Kyataphisa nenga", "Eleotris belizianus"}
+FRESH = {"Leptocottus armatus", "Hypseleotris leuciscus", "Notarius neogranatensis", "Pungitius polyakovi", "Giuris laglaizei", "Kyataphisa nenga", "Eleotris belizianus"}
 
 
 def main() -> None:
