@@ -1,5 +1,4 @@
-// Stage 12d: printable basin and country reports (AKA Species Atlas "basin reports" pattern,
-// re-implemented). Builds one self-contained HTML document that the app writes into a new tab.
+// Stage 12d: printable basin and country reports. Builds one self-contained HTML document that the app writes into a new tab.
 // Pure: no DOM or window access, so it can be unit-tested; app.ts captures the map and opens the tab.
 import { parseCountryCodes } from "./countrymulti.ts";
 import { BREAKDOWN_CSS, breakdownHtml } from "./breakdown.ts";

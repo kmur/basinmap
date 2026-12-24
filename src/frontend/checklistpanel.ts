@@ -6,7 +6,7 @@
 
 import { FINDING_NAMES, auditBasin, auditCsv, auditDwc, contextText } from "./basinaudit.ts";
 import type { AuditSource, BasinAudit } from "./basinaudit.ts";
-import { PAGE, fallbackIndex, findMentions, foundTable, mapGroups, namesIndex, pageText, resolveMentions } from "./checklist.ts";
+import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, pageText, resolveMentions } from "./checklist.ts";
 import type { FoundName, NameIndex } from "./checklist.ts";
 import { loadPdfjs } from "./figurepanel.ts";
 import { QUIET, type LifeSpecies } from "./riverlife.ts";
@@ -28,6 +28,7 @@ export interface ChecklistHooks {
 let hooks: ChecklistHooks | null = null;
 let last: FoundName[] = [];
 let lastFallback = false;
+let lastOpen: string[] = []; // "Betta sp." and the like
 let doc: { name: string; text: string; pages: number } | null = null; // the file opened, each page after a PAGE mark
 let audit: BasinAudit | null = null;
 let auditOf: ListBasin | null = null;
@@ -95,7 +96,9 @@ async function findNames(): Promise<void> {
   lastFallback = !idx;
   if (!idx) idx = fallbackIndex(mapsDoc, hooks.openMapNames());
   // a misspelling the user confirmed is read as the name it was taken for
-  const mentions = findMentions(text, idx);
+  const genera = generaOf(idx);
+  const mentions = findMentions(text, idx, genera);
+  lastOpen = openNames(text, genera);
   corrected.clear();
   for (const m of mentions) {
     const use = chosen.get(m.name);
@@ -121,7 +124,7 @@ function mapsHtml(f: FoundName): string {
 function statusHtml(f: FoundName): string {
   if (corrected.has(f.name) && f.status !== "spelling") return `<span class="cl-chip cl-syn">spelling corrected</span>`;
   switch (f.status) {
-    case "accepted": return `<span class="cl-chip cl-ok">accepted name</span>`;
+    case "accepted": return f.qualifier ? `<span class="cl-chip cl-warn">source unsure (${esc(f.qualifier)})</span>` : `<span class="cl-chip cl-ok">accepted name</span>`;
     case "synonym": return `<span class="cl-chip cl-syn">synonym</span>`;
     case "several": return `<span class="cl-chip cl-warn">name of ${f.keys.length} species</span>`;
     case "spelling": return `<span class="cl-chip cl-warn">spelling?</span>`;
@@ -164,6 +167,7 @@ function render(): void {
     <p class="cl-summary">${last.length} name${last.length === 1 ? "" : "s"} found: ${onMaps} with records on basinmap maps${n("synonym") ? `, ${n("synonym")} written as a synonym` : ""}${n("several") + n("spelling") ? `, <strong>${n("several") + n("spelling")} to check</strong>` : ""}.</p>
     ${links ? `<ul class="cl-links">${links}</ul>` : ""}
     ${last.some((f) => f.qualifier) ? `<p class="muted-note">Names written with cf. or aff. are listed but not opened on a map: the source was unsure of them.</p>` : ""}
+    ${lastOpen.length ? `<p class="muted-note">Not looked up, because no species is named: <em>${lastOpen.slice(0, 30).map(esc).join(", ")}</em>${lastOpen.length > 30 ? ` and ${lastOpen.length - 30} more` : ""}.</p>` : ""}
     ${lastFallback ? `<p class="muted-note">Synonyms are checked for the open map only for now; the full names list (all maps) is published with the next map update.</p>` : ""}
     <div class="cl-table-wrap"><table class="cl-table">
       <thead><tr><th>As written</th><th>Status</th><th>Accepted name</th><th>Maps with records</th></tr></thead>
@@ -254,6 +258,8 @@ function renderAudit(box: any): void {
     n("threatened") ? `${n("threatened")} threatened worldwide` : "", n("quiet") ? `${n("quiet")} without a record for ${QUIET} years or more` : ""].filter(Boolean).join(", ");
   const link = (key: string, name: string) => `<a href="${esc(hooks!.linkFor({ species: key }))}" target="_blank" rel="noopener"><em>${esc(name)}</em></a>`;
   box.innerHTML = `<h4>${esc(b.name)}</h4><p class="cl-summary">${esc(say)}.</p>
+    ${a.unplaced.length ? `<p class="muted-note">Left out until you check them in the table above: ${a.unplaced.slice(0, 20).map((f) => `<em>${esc(f.written)}</em>`).join(", ")}${a.unplaced.length > 20 ? ` and ${a.unplaced.length - 20} more` : ""}.</p>` : ""}
+    <p class="muted-note">This is one basin of the map, often one stretch of a longer river: a species missing here may have records just upstream or downstream.</p>
     <p class="muted-note">A name in the text does not say that the species lives here: read the words around it under “where in the text”. No record on GBIF often means that nobody has published one.${b.unread ? ` ${b.unread} maps could not be read.` : ""}</p>
     <div class="cl-table-wrap"><table class="cl-table"><thead><tr><th>Reported from here by the text</th><th>Species</th><th>GBIF records here</th><th>To look at</th></tr></thead><tbody>${a.rows.map((r) => `<tr>
       <td><input type="checkbox" data-tick="${esc(r.key)}" aria-label="The text reports ${esc(r.accepted)} from this basin" /></td>
@@ -263,7 +269,7 @@ function renderAudit(box: any): void {
     ${a.missing.length ? `<details class="cl-missing"><summary>${a.missing.length} species of the same families recorded here, not found in the text</summary><p>${a.missing.slice(0, 200).map((s) => `${link(s.key, s.name)} <span class="muted">(${s.count.toLocaleString("en-US")})</span>`).join(", ")}</p></details>` : ""}
     <label for="cl-cite">Source of the text, for the export</label>
     <input id="cl-cite" type="text" placeholder="Author, year, title, DOI" />
-    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" data-audit="all">Tick all</button>
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" data-audit="all">Tick all that the text does not call absent</button>
       <button type="button" class="btn btn-small btn-primary" data-audit="dwc" disabled>Ticked species as Darwin Core (CSV)</button>
       <button type="button" class="btn btn-small btn-ghost" data-audit="csv">Whole comparison (CSV)</button><span id="cl-export-note" class="muted-note" role="status"></span></div>
     <p class="muted-note">The Darwin Core file has one MaterialCitation row for each species you tick, with the words of the text. It has no coordinates or dates: add them from the paper before you publish it through a GBIF publisher.</p>`;
@@ -280,9 +286,9 @@ function auditClick(e: any): void {
   const what = e.target.closest("[data-audit]")?.dataset.audit;
   if (!what || !audit || !auditOf) return;
   if (what === "all") {
-    const every = ticked.size < audit.rows.length;
-    ticked = new Set(every ? audit.rows.map((r) => r.key) : []);
-    document.querySelectorAll("#cl-audit [data-tick]").forEach((x: any) => { x.checked = every; });
+    const sure = audit.rows.filter((r) => !r.findings.includes("not-here")).map((r) => r.key);
+    ticked = new Set(sure.some((k) => !ticked.has(k)) ? sure : []);
+    document.querySelectorAll("#cl-audit [data-tick]").forEach((x: any) => { x.checked = ticked.has(String(x.dataset.tick)); });
     syncDwc();
     return;
   }

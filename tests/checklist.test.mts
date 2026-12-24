@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fallbackIndex, findMentions, foundTable, mapGroups, namesIndex, resolveMentions } from "../src/frontend/checklist.ts";
+import { fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, resolveMentions } from "../src/frontend/checklist.ts";
 
 // species-names.json and species-maps.json, small
 const names = namesIndex({ schema: "basinmap-species-names/1", names: {
@@ -73,4 +73,16 @@ test("without species-names.json: accepted names from species-maps.json plus the
   assert.deepEqual(idx.get("roloffia ogoensis"), ["AOG"]);
   assert.equal(idx.get("tilapia zillii"), undefined);
   assert.equal(namesIndex({ schema: "other" }), null);
+});
+
+test("two genera with one initial, a name over two lines, capitals, a misspelt genus, sp.", () => {
+  const idx = namesIndex({ schema: "basinmap-species-names/1", names: { "aphyosemion australe": ["AAU"], "ancistrus dolichopterus": ["ADO"], "pterophyllum scalare": ["PSC"], "paracheirodon innesi": ["PIN"], "betta splendens": ["BSP"] } })!;
+  const text = "Aphyosemion australe, Ancistrus dolichopterus, A. australe\nParacheirodon innesi and P. scalare\nBetta\nsplendens; PARACHEIRODON INNESI\nPterophylum scalare, Betta sp., Ancistrus sp. aff. dolichopterus. In this lake";
+  const m = findMentions(text, idx);
+  assert.deepEqual(m.map((x) => [x.name, x.count]), [["aphyosemion australe", 2], ["ancistrus dolichopterus", 1], ["paracheirodon innesi", 2], ["pterophyllum scalare", 1], ["betta splendens", 1], ["pterophylum scalare", 1]]);
+  assert.equal(m[4].written, "Betta splendens");
+  const bad = resolveMentions([m[5]], idx, maps, live)[0];
+  assert.deepEqual([bad.status, bad.suggestion], ["spelling", "pterophyllum scalare"]);
+  assert.match(findMentions("PARACHEIRODON INNESI", idx)[0].written, /^PARACHEIRODON INNESI$/, "word for word");
+  assert.deepEqual(openNames(text, generaOf(idx)), ["Betta sp.", "Ancistrus sp. aff. dolichopterus"]);
 });

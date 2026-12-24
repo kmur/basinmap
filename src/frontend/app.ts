@@ -3028,7 +3028,12 @@ function reportLife(r: any): Promise<LifeRead | null> {
 function fillReportCompleteness(r: any): void {
   const put = () => {
     const box = getEl("report-complete");
-    if (box && r.life && state.report === r && r.life.life.species.length) box.innerHTML = completenessHtml(completenessOf(r.life.life), escapeHtml);
+    if (box && r.life && state.report === r && r.life.life.species.length) {
+      const one = r.scope === "this" && state.datasets.length > 1; // "This map only": what this map lists, without what is set apart
+      const doubt = one && !r.apart ? doubtfulOf(r, r.shard.species || []) : new Map();
+      const own = one ? (r.shard.species || []).filter((sp: any) => !doubt.has(String(sp.taxonKey))) : [];
+      box.innerHTML = completenessHtml(one ? completeness(own.map((sp: any) => Number(sp.count) || 0)) : completenessOf(r.life.life), escapeHtml);
+    }
   };
   if (r.life) put(); else void reportLife(r).then((x) => { if (x && state.report === r) redrawReport(); }); // its counts may change too
 }
@@ -3272,8 +3277,9 @@ async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey
 // ------------------------------------------------------------------------------------------------
 
 /** 2026-12-24: the year in one line, above the bars. */
-function seasonsLine(monthly: any): string {
-  const text = seasonsText(monthly);
+/** `many`: over a species' basins, where north and south can cancel out, so only a clear season is said. */
+function seasonsLine(monthly: any, many = false): string {
+  const text = seasonsText(monthly).split(" · ").filter((x) => !many || !x.startsWith("About the same")).join(" · ");
   return text ? `<p class="seasons-line">${escapeHtml(text)}</p>` : "";
 }
 
@@ -9260,7 +9266,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   const ownTitle = state.dataset ? String(state.dataset.title || state.dataset.id) : "this map";
   const everyMap = ((r as any).scope || "all") === "all" && Array.isArray((r as any).others) && (r as any).others.length > 0;
   const inBasin: any[] = everyMap ? foldRenamed(mergeChecklists({ id: state.dataset ? String(state.dataset.id) : "default", title: ownTitle, species: shard.species || [] }, (r as any).others), (r as any).life ? (r as any).life.life.species : []) : shard.species || [];
-  if (everyMap) scope.push(`The species list and its counts join every map of basinmap.org with records here. The dots on the map, the years and the list of source datasets are those of one map: ${shortTitle(ownTitle)}.`);
+  if (everyMap) scope.push(`The species list and its counts join every map of basinmap.org with records here. The dots on the map, the records by year and the list of source datasets are those of one map: ${shortTitle(ownTitle)}.`);
   const split = setApart(inBasin, (sp) => String(sp.taxonKey), doubtfulOf(r, inBasin));
   const inReport: any[] = (r as any).apart ? inBasin : split.kept;
   const apartLine = apartText(split.apart.map((sp: any) => String(sp.scientificName)), Boolean((r as any).apart));
@@ -9298,7 +9304,7 @@ function buildFullReport(mapImage: string): FullReport | null {
       { label: everyMap && (r as any).life ? "Records, all maps" : "Records", value: Number(everyMap && (r as any).life ? (r as any).life.life.records : props.occurrence_count || 0).toLocaleString("en-US") },
       { label: everyMap ? "Species, all maps" : "Species", value: inReport.length.toLocaleString("en-US") },
       { label: everyMap ? "Threatened species, all maps" : "Threatened species", value: String(threatened) },
-      { label: everyMap ? "Years, this map" : "Years", value: props.min_year ? `${props.min_year}–${props.max_year}` : "undated" },
+      everyMap && (r as any).life?.life.minYear ? { label: "Years, all maps", value: `${(r as any).life.life.minYear}–${(r as any).life.life.maxYear}` } : { label: everyMap ? "Years, this map" : "Years", value: props.min_year ? `${props.min_year}–${props.max_year}` : "undated" },
     ],
     scope, species, climateHtml, climateSource: env ? `${CLIMATE_SOURCE}. ${CLIMATE_ABOUT}` : "", habitat, context,
     appendix: {
@@ -12537,7 +12543,7 @@ async function renderProfileBox(row: any, boxId = "profile-box"): Promise<void> 
     ${n < 5 ? `<p class="muted-note">Only ${escapeHtml(n)} basin${n === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
     ${rows.map((r) => profileBarHtml(r, escapeHtml, null)).join("")}
     <div data-prof-classes></div>
-    ${months ? `<p class="muted-note" style="margin-top:0.4rem">Median of its basins, by month:</p>${monthlyTableHtml({ air_temp_c: months.t || [], precip_mm: months.p || [] }, escapeHtml)}` : ""}
+    ${months ? `<p class="muted-note" style="margin-top:0.4rem">Median of its basins, by month:</p>${seasonsLine(months.t && months.p ? { air_temp_c: months.t, precip_mm: months.p } : {}, true)}${monthlyTableHtml({ air_temp_c: months.t || [], precip_mm: months.p || [] }, escapeHtml)}` : ""}
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="${boxId}-csv">Download CSV</button></div>
     <p class="muted-note">${escapeHtml(PROFILE_ABOUT)} Source: BasinATLAS v1.0, ${escapeHtml(levelLabel(Number((state.manifest?.layers as any).profiles.level)).toLowerCase())}.</p></details>`;
   getEl(`${boxId}-csv`)?.addEventListener("click", () => {
@@ -14459,7 +14465,7 @@ async function bootstrap(): Promise<void> {
   renderDatasetSelector();
   renderFeatured();
   initChecklist({ basin: basinForList, openBasin: () => (lifeView.id && lifeView.life ? { id: lifeView.id, name: lifeView.title } : null),
-    findBasins: async (q) => { await loadWorldNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 8, (cc: string) => countryName(cc, navigator.language || "en"))
+    findBasins: async (q) => { await loadWorldNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 24, (cc: string) => countryName(cc, navigator.language || "en"))
       .map((b) => ({ id: String(b.act.id), name: b.label, detail: b.detail })); },
     loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, liveIds: () => state.datasets.map((d) => d.id),
     openMapNames, linkFor: (params) => `${window.location.pathname}?${new URLSearchParams(params).toString().replace(/%2C/g, ",")}` });

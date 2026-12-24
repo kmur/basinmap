@@ -52,7 +52,7 @@ export interface MetricDef {
   bands?: { edges: number[]; colors: string[]; labels: string[] };
   /** Source, period and licence shown under the legend and in exports. */
   source?: string;
-  /** What the layer does not tell you (AKA "Meaning & sources" pattern). */
+  /** What the layer does not tell you. */
   about?: string;
   /** Offered only when the release defines this basin field (manifest.field_definitions). */
   needs?: string;

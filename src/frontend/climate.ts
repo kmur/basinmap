@@ -1,4 +1,4 @@
-// Stage 12b: monthly climate and seasons (AKA Species Atlas pattern, re-implemented). Pure helpers,
+// Stage 12b: monthly climate and seasons. Pure helpers,
 // no DOM access, unit-tested in tests/climate.test.mts.
 //
 // Releases from v0.9.0 carry env_t01..env_t12 (air temperature, degrees C) and env_p01..env_p12
@@ -332,7 +332,7 @@ export function peakMonths(values: any, high: boolean, flat: number): number[] |
 export function seasonsText(monthly: any): string {
   const span = (m: number[]) => (m.length === 1 ? MONTH_SHORT[m[0]] : `${MONTH_SHORT[m[0]]}–${MONTH_SHORT[m[m.length - 1]]}`);
   const rain = monthly?.precip_mm, warm = monthly?.air_temp_c;
-  const wet = peakMonths(rain, true, 15), dry = peakMonths(rain, false, 15), cool = peakMonths(warm, false, 1);
+  const wet = peakMonths(rain, true, 15), dry = peakMonths(rain, false, 15), cool = peakMonths(warm, false, 3);
   const whole = (v: any) => Array.isArray(v) && v.length === 12;
   if (!whole(rain) && !whole(warm)) return "";
   return [wet && dry ? `Wettest: ${span(wet)} · Driest: ${span(dry)}` : whole(rain) ? "About the same rain all year" : "",

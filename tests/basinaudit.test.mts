@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DWC_COLUMNS, auditBasin, auditCsv, auditDwc } from "../src/frontend/basinaudit.ts";
+import { DWC_COLUMNS, auditBasin, auditCsv, auditDwc, saysNotHere } from "../src/frontend/basinaudit.ts";
 import { PAGE, findMentions, namesIndex, pageText, resolveMentions } from "../src/frontend/checklist.ts";
 
 const names = namesIndex({ schema: "basinmap-species-names/1", names: { "hyphessobrycon innesi": ["N"], "paracheirodon innesi": ["N"], "paracheirodon axelrodi": ["C"], "symphysodon discus": ["D"], "ancistrus nudus": ["Z"] } })!;
@@ -45,4 +45,14 @@ test("the files: the whole comparison, and only what was ticked as Darwin Core",
   assert.match(dwc[1], /^basinmap-literature:6060000010:ann-1999-fishes:C,MaterialCitation,present,Paracheirodon axelrodi,https:\/\/www\.catalogueoflife\.org\/data\/taxon\/C,species,P\. axelrodi,/);
   assert.match(dwc[1], /"'=Ann 1999, Fishes"/, "no formula for a spreadsheet");
   assert.match(dwc[1], /p\. 2: /);
+});
+
+test("a species that the sentence calls absent is marked, its neighbours are not", () => {
+  const t = "Paracheirodon axelrodi was abundant. Hyphessobrycon innesi was absent. Symphysodon discus occurred with P. axelrodi.";
+  assert.ok(saysNotHere(t, "Hyphessobrycon innesi"));
+  assert.ok(!saysNotHere(t, "Paracheirodon axelrodi"));
+  assert.ok(!saysNotHere(t, "Symphysodon discus"));
+  assert.ok(saysNotHere("We did not collect others; P. axelrodi was not found.", "P. axelrodi"));
+  const b = auditBasin(resolveMentions(findMentions(t, names), names, maps, ["a"]), [], 2026);
+  assert.deepEqual(b.rows.filter((r) => r.findings.includes("not-here")).map((r) => r.accepted), ["Paracheirodon innesi"]);
 });

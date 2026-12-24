@@ -68,7 +68,7 @@ SCALAR_FIELDS: List[Tuple[str, str, str, Optional[int], str]] = [
     ("human_footprint", "hft_ix_s09", "index 0-50 (2009)", 10, "Human Footprint v2"),
     ("population_km2", "ppd_pk_sav", "people per km2", 1, "GPW v4"),
     ("regulation_pc", "dor_pc_pva", "percent of annual flow (degree of regulation at pour point)", 10, "GRanD / HydroSHEDS"),
-    # Stage 12a (AKA Species Atlas layers). Factors from the BasinATLAS Catalog (slope in tenths of a
+    # Stage 12a. Factors from the BasinATLAS Catalog (slope in tenths of a
     # degree, aridity x100); the percent and cm factors are confirmed from observed_ranges after the
     # first build, as in Stage 10.
     ("slope_deg", "slp_dg_sav", "degrees (land surface, sub-basin mean)", 10, "EarthEnv-DEM90"),

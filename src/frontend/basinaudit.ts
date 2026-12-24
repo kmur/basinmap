@@ -5,12 +5,20 @@
 import type { FoundName } from "./checklist.ts";
 import { EXTINCT, QUIET, THREATENED, counts, type LifeSpecies } from "./riverlife.ts";
 
-export type Finding = "old-name" | "no-record" | "threatened" | "extinct" | "quiet" | "introduced" | "doubtful";
+export type Finding = "old-name" | "no-record" | "threatened" | "extinct" | "quiet" | "introduced" | "doubtful" | "not-here";
 
 export const FINDING_NAMES: Record<Finding, string> = {
   "old-name": "older name in the text", "no-record": "no GBIF record in this basin", threatened: "threatened worldwide", extinct: "extinct (IUCN)",
   quiet: `no record for ${QUIET} years or more`, introduced: "introduced here", doubtful: "its records here are doubtful",
+  "not-here": "the text may say it was not found",
 };
+
+const NOT_HERE = /\b(absent|absence|not (?:been |yet )?(?:found|recorded|collected|caught|captured|observed|seen|present|detected)|never|no (?:records?|specimens?|individuals)|failed to|extirpated|disappeared|lacking|ausentes?|no se (?:encontr|registr)\w*|não (?:foi|foram)|absente?s?)\b/i;
+
+/** Words such as "absent" in the same sentence as the name. A hint to read the place, no more. */
+export function saysNotHere(context: string, written: string): boolean {
+  return context.split(/(?<!\b[A-Z]|\b(?:cf|aff|sp|spp|al))[.;!?]\s+(?=[A-Z])/).some((s) => s.includes(written) && NOT_HERE.test(s));
+}
 
 export interface AuditRow {
   key: string;
@@ -56,6 +64,7 @@ export function auditBasin(found: FoundName[], life: LifeSpecies[], year: number
       elsewhere: f.maps.reduce((n, m) => Math.max(n, m.records), 0), findings });
   }
   const list = [...rows.values()];
+  for (const r of list) if (r.contexts.some((c) => r.written.split("; ").some((w) => saysNotHere(c.text, w)))) r.findings.unshift("not-here");
   const families = [...new Set(list.map((r) => r.here?.family || "").filter(Boolean))].sort();
   const missing = life.filter((s) => families.includes(s.family) && counts(s) && !rows.has(s.key)).sort((a, b) => b.count - a.count);
   return { rows: list, unplaced, missing, families };
@@ -83,7 +92,7 @@ export function auditCsv(a: BasinAudit, o: AuditSource): string {
     ...a.missing.map((s) => [s.name, "", "", s.key, s.iucn, "recorded here, not found in the text", s.count, s.first || "", s.last || "", s.standing, "", "GBIF only"])]);
 }
 
-export const DWC_COLUMNS = ["occurrenceID", "basisOfRecord", "occurrenceStatus", "scientificName", "taxonID", "taxonRank", "verbatimIdentification", "identificationQualifier", "eventDate", "waterBody", "locationID",
+export const DWC_COLUMNS = ["occurrenceID", "basisOfRecord", "occurrenceStatus", "scientificName", "taxonID", "taxonRank", "verbatimIdentification", "identificationQualifier", "eventDate", "locationID", "locationRemarks",
   "verbatimLocality", "associatedReferences", "occurrenceRemarks", "dynamicProperties"];
 
 /** Darwin Core rows for the species a person has ticked as reported from the basin by the text: one MaterialCitation each,
@@ -91,6 +100,6 @@ export const DWC_COLUMNS = ["occurrenceID", "basisOfRecord", "occurrenceStatus",
 export function auditDwc(rows: AuditRow[], o: AuditSource): string {
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return csv([DWC_COLUMNS, ...rows.map((r) => [`basinmap-literature:${o.hybas}:${slug(o.cite || o.file).slice(0, 60)}:${r.key}`, "MaterialCitation", "present", r.accepted, `https://www.catalogueoflife.org/data/taxon/${r.key}`, "species",
-    r.written, r.qualifier, "", o.basin, `HYBAS_ID:${o.hybas}`, "", o.cite, `Named in the text: ${r.contexts.map(contextText).join(" | ")}. Ticked by hand as reported from this basin.`,
+    r.written, r.qualifier, "", `HYBAS_ID:${o.hybas}`, `Compared with the river basin that basinmap.org calls ${o.basin} (HydroBASINS level ${Number(o.level)}). The name of the place in the text is not filled in.`, "", o.cite, `Named in the text: ${r.contexts.map(contextText).join(" | ")}. Ticked by hand as reported from this basin.`,
     JSON.stringify({ gbifRecordsInBasin: r.here ? r.here.count : 0, gbifLastYearInBasin: r.here?.last || null, comparedWith: o.dois.map((d) => `https://doi.org/${d}`), comparedOn: o.made })])]);
 }

@@ -25,9 +25,9 @@ export const FEATURED: FeaturedView[] = [
   // 2026-12-24: four for aquarists, each a whole community or the season or slope it lives by
   { id: "rio-negro-community", title: "Blackwater community of the Rio Negro", dataset: "characiformes", overlays: ["cichlidae", "siluriformes"],
     camera: [-62.9, -0.9, 7], caption: "Tetras and their relatives (dots) with cichlids and catfishes (rings) around Barcelos. Click a basin for its whole community." },
-  { id: "west-african-annuals", title: "Seasonal killifishes of West Africa", dataset: "default", taxon: { kind: "genus", label: "Callopanchax" },
+  { id: "west-african-annuals", title: "Killifishes and rains of West Africa", dataset: "default", taxon: { kind: "genus", label: "Callopanchax" },
     moreTaxa: [{ kind: "genus", label: "Fundulopanchax" }, { kind: "genus", label: "Pronothobranchius" }], metric: "month_precip", month: 7, camera: [-3.2, 8.4, 4.3],
-    caption: "August rain over their pools and swamps. Play the months to see them fill and dry out; eggs in the mud can wait for the next rains." },
+    caption: "August: heavy rain in Guinea, a dry spell on Ghana's coast. Where pools dry out, the eggs of some of these fishes wait in the mud." },
   { id: "hillstream-slopes", title: "Hillstream loaches on steep land", dataset: "hillstream-loaches", taxon: { kind: "family", label: "Balitoridae" },
     moreTaxa: [{ kind: "family", label: "Gastromyzontidae" }], metric: "env_slope_deg", camera: [106, 17, 4.6],
     caption: "Basins of Southeast Asia coloured by the average slope of the land. These loaches cling to rocks in fast mountain streams." },
