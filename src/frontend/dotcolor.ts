@@ -51,7 +51,10 @@ export function speciesGroups(rows: any[], mode: string): DotGroup[] {
 /** Family when the release spans several families, genus when one family has several genera, else one colour. */
 export function defaultDotMode(rows: any[]): string {
   const withRecords = (Array.isArray(rows) ? rows : []).filter((r) => r && (Number(r.occurrence_count) || 0) > 0);
-  if (speciesGroups(withRecords, "family").length > 1) return "family";
+  // species whose family the release does not give (a map built from genera) have no colour by family: then by genus
+  const all = withRecords.reduce((n, r) => n + Number(r.occurrence_count), 0);
+  const families = speciesGroups(withRecords, "family");
+  if (families.length > 1 && families.reduce((n, g) => n + g.total, 0) >= all / 2) return "family";
   if (speciesGroups(withRecords, "genus").length > 1) return "genus";
   return "one";
 }

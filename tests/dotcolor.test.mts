@@ -107,3 +107,13 @@ test("species as a dot colouring: one group per species, the 10 most recorded in
   assert.equal(D.dotNoun("genus", true), "genera");
   assert.equal(D.dotNoun("family", false), "family");
 });
+
+test("a map whose release gives most species no family is coloured by genus", () => {
+  const rows = [
+    { key: "a", name: "Cottus gobio", genus: "Cottus", family: "", occurrence_count: 900 },
+    { key: "b", name: "Comephorus baikalensis", genus: "Comephorus", family: "Comephoridae", occurrence_count: 5 },
+    { key: "c", name: "Procottus major", genus: "Procottus", family: "Abyssocottidae", occurrence_count: 5 },
+  ];
+  assert.equal(defaultDotMode(rows), "genus");
+  assert.equal(defaultDotMode(rows.map((r) => ({ ...r, family: r.family || "Cottidae" }))), "family");
+});

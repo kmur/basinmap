@@ -26,7 +26,10 @@ function countryName(code: string): string {
 
 let base: Promise<(path: string) => string> | null = null;
 function dataAt(): Promise<(path: string) => string> {
-  base ??= fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((c: any) => {
+  base ??= fetch("/api/config").then((r) => {
+    if (r.status === 429) throw new Error("HTTP 429"); // too many requests: say so, rather than look in the wrong place
+    return r.ok ? r.json() : {};
+  }).catch((e) => { if (/429/.test(String(e))) { base = null; throw e; } return {}; }).then((c: any) => {
     const b = String((c && c.public_data_url) || "").replace(/\/+$/, "");
     return (path: string) => `${b}${path}`;
   });
@@ -410,7 +413,7 @@ function forReader(life: RiverLife): string {
       <dt>GBIF downloads</dt><dd>${[...dois].slice(0, 40).map((d) => `<a href="https://doi.org/${esc(d)}">${esc(d.replace("10.15468/", ""))}</a>`).join(", ")}</dd>
       <dt>Unit</dt><dd>HydroBASINS level ${Number(levelOfBasin(river!.id))}, ${esc(river!.basins.length > 1 ? `${river!.basins.length} basins upstream of ${river!.id}` : river!.id)}</dd></dl>
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the 2023 largemouth and Florida bass). Pairs that look like one species are pointed out, not joined.</p>
-      <p><strong>Standing.</strong> Sea fish: the Catalogue of Life gives it sea or brackish water but no fresh water; listed, not counted. Doubtful: every record here is flagged as far from the species' other records, or the species is known from this part of the world only by a few strays, or is a fossil. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (written from general references and still to be reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Perhaps introduced: listed by GRIIS for the country, with nothing said about this river. The rest are shown as wild, which is an assumption where publishers are silent.</p>
+      <p><strong>Standing.</strong> Sea fish: the Catalogue of Life gives it sea or brackish water but no fresh water; listed, not counted. Doubtful: every record here is flagged as far from the species' other records, or the species is known from this part of the world only by a few strays, or is a fossil. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (much of it written from general knowledge and not yet reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Perhaps introduced: listed by GRIIS for the country, with nothing said about this river. The rest are shown as wild, which is an assumption where publishers are silent.</p>
       <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. Not mapped yet, so missing here: true gobies, and other groups without a map.</p>
       <p><button type="button" class="btn btn-small" id="rv-csv">Download this table (CSV)</button> <button type="button" class="btn btn-small btn-ghost" id="rv-cite">Copy a citation</button> <span id="rv-cited" role="status" class="muted-note"></span></p>`;
   }
@@ -663,7 +666,8 @@ async function start(): Promise<void> {
 }
 
 if (typeof document !== "undefined") {
-  start().catch(() => {
-    $("river-body").innerHTML = `<p class="rv-loading">This river could not be opened. Check your connection and <a href="${esc(window.location.pathname + window.location.search)}">try again</a>, or <a href="/river">choose another</a>.</p>`;
+  start().catch((e) => {
+    const busy = /HTTP 429/.test(String(e));
+    $("river-body").innerHTML = `<p class="rv-loading">${busy ? "The site has had too many visits for now and cannot open this river. Wait a little and" : "This river could not be opened. Check your connection and"} <a href="${esc(window.location.pathname + window.location.search)}">try again</a>, or <a href="/river">choose another</a>.</p>`;
   });
 }

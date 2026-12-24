@@ -11269,7 +11269,10 @@ let mapViews: any = null;
 let mapViewsLoad: Promise<any> | null = null;
 function wholeMapBox(): number[] | null {
   const own = mapViews?.schema === "basinmap-map-views/1" ? mapViews.maps?.[state.dataset?.id || "default"] : null;
-  if (Array.isArray(own) && own[0] === state.manifest?.current_version && Array.isArray(own[1]) && own[1].length === 4) return own[1];
+  if (Array.isArray(own) && own[0] === state.manifest?.current_version) {
+    const box = (typeof window !== "undefined" && window.innerWidth <= 700 && own[2]) || own[1];
+    if (Array.isArray(box) && box.length === 4) return box;
+  }
   return (state.manifest as any)?.spatial_coverage?.bbox || null;
 }
 

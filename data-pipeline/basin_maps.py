@@ -67,6 +67,19 @@ def with_records(files: list, named: list) -> list:
     return [{b for b, size in f.items() if size > empty[b] + ROOM} | set(n) for f, n in zip(files, named)]
 
 
+def narrow_view(records: dict, middle: dict) -> list | None:
+    """For a phone: a map that goes around the world cannot fit it, and opened on the empty south. The part of the world
+    with most records, when the whole is more than 200 degrees wide."""
+    places = {b: middle[b] for b in records if b in middle}
+    if not places or max(p[0] for p in places.values()) - min(p[0] for p in places.values()) <= 200:
+        return None
+    ids = max(clusters(places), key=lambda c: sum(records[b] for b in c))
+    lon, lat = [places[b][0] for b in ids], [places[b][1] for b in ids]
+    if max(lon) - min(lon) > 200:
+        return None
+    return [round(v, 1) for v in (min(lon) - 2, max(-85, min(lat) - 2), max(lon) + 2, min(85, max(lat) + 2))]
+
+
 def home_view(records: dict, middle: dict) -> list | None:
     """{basin: records}, {basin: (lon, lat)} -> [west, south, east, north] around the places that hold at least 1% of
     the records or 3% of the basins; None when that leaves nothing out, or nearly the same view."""
@@ -112,8 +125,12 @@ def main() -> None:
         counts = list(ex.map(records, maps))
     net = get(a.data, get(a.data, "/releases/manifest.json")["layers"]["network"]["06"]["path"])
     middle = {str(r[0]): (r[6], r[7]) for r in net["basins"]}
-    views = {d["id"]: [d["version"], v] for d, c in zip(maps, counts) if (v := home_view(c, middle))}
-    a.out.with_name("map-views.json").write_text(json.dumps({"schema": "basinmap-map-views/1", "about": "map: [release, [west, south, east, north]] where the map opens. Made by data-pipeline/basin_maps.py.", "maps": views}, indent=0) + "\n", encoding="utf-8")
+    views = {}
+    for d, c in zip(maps, counts):
+        home, narrow = home_view(c, middle), narrow_view(c, middle)
+        if home or narrow:
+            views[d["id"]] = [d["version"], home, *([narrow] if narrow else [])]
+    a.out.with_name("map-views.json").write_text(json.dumps({"schema": "basinmap-map-views/1", "about": "map: [release, [west, south, east, north] where the map opens or null, the same for a phone].  Made by data-pipeline/basin_maps.py.", "maps": views}, indent=0) + "\n", encoding="utf-8")
     print("views", {k: v[1] for k, v in views.items()})
     indexes = with_records([r[0] for r in read], [r[1] for r in read])
     doc = {"schema": "basinmap-basin-maps/1", "about": "maps: [id, release, DOI of its GBIF download]; basins: level 6 basins and the maps with records in each; whole: the same for level 3. Made by data-pipeline/basin_maps.py.",

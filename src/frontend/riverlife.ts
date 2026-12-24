@@ -107,15 +107,15 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "wild", name: "Wild", about: "Nothing we have, or next to nothing, says people brought it here. Most of these are native, but publishers rarely say so, so this is not proof." },
   { id: "introduced", name: "Introduced", about: "People brought it: most publishers who say anything about it here say so, or it comes from another continent." },
   { id: "maybe", name: "Perhaps introduced", about: "On the national list of introduced species (GRIIS), but no record here says whether it was brought to this river. It can be native in one river and introduced in the next." },
-  { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the river's mouth: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
+  { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the tidal part of a river: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
   { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate, or a fossil." },
 ];
 
 /** The disclaimer on what is native and what is not (the owner asked for it, 2026-12-24). The short form stands by the
  *  labels and in the downloaded table; the long one opens beneath it on the river page. */
-export const NATIVE_SHORT = "“Wild” and “introduced” are our best estimates from published records and lists. They are not an official or expert-reviewed statement of what is native.";
+export const NATIVE_SHORT = "“Wild” and “introduced” are our best estimates, from published records, national lists and our own list, which no expert has reviewed. They are not an official statement of what is native.";
 export const NATIVE_LONG: [string, string][] = [
-  ["How we decide.", "A computer sorts each species by simple rules. It looks at what the publishers of the records say, at the national lists of introduced species (GRIIS), at where else the species is recorded, and at our own list for some rivers."],
+  ["How we decide.", "A computer sorts each species by simple rules. It looks at what the publishers of the records say, at the national lists of introduced species (GRIIS), at where else the species is recorded, and at our own list for some species, rivers and continents. Where our own list has an entry, it comes first. “Perhaps introduced” and “doubtful” are decided the same way."],
   ["What has not been checked.", "Much of our own list was written from general knowledge. Many entries have not been checked against a source, and no ichthyologist has reviewed the list yet."],
   ["“Wild” does not prove native.", "It also covers species that nobody has labelled. A fish can be native in one part of a river and introduced in another, and native fish are stocked too. Experts disagree about some species."],
   ["The totals depend on it.", "The numbers of wild, introduced and threatened species on this page change when a label is corrected."],
@@ -168,6 +168,8 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   ...["=732", "73257", "73258", "73259", "7326", "7327", "7328", "7329"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Dorosoma petenense"], why: "Native to the Gulf coast west of here. Experts are unsure whether it was always here or was brought in the early 1900s." })),
   { at: "725", standing: "introduced", names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; first seen in the Great Lakes in recent years." },
   { at: "725", standing: "maybe", names: ["Alosa chrysochloris"], why: "Native to the Mississippi; seen in the Great Lakes only in recent decades (US Fish and Wildlife Service)." },
+  // Nolte and others 2005, Frontiers in Zoology, doi 10.1186/1742-9994-2-11
+  ...["=232", "2326"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Cottus perifretum"], why: "Native to some streams that join the lower Rhine; since the 1990s a form that spread through canals has filled the main river." })),
   // Ponto-Caspian gobies: reviewed in Reviews in Fish Biology and Fisheries 2023, doi 10.1007/s11160-023-09801-7
   ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris", "Proterorhinus marmoratus"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
   ...["216", "241", "243", "244"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus"], why: "Native to the rivers of the Black and Caspian Seas; ships brought it to the Baltic and the rivers of western Europe." })),
