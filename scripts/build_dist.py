@@ -167,6 +167,9 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-14: the Stories page (/stories)
     if (FRONTEND_DIR / "stories.html").exists():
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
+    # 2026-12-24: the river page (/river)
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir)):
+        shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
         write_stories_json(assets_dir / "storydata.js", DIST_DIR / "stories.json")
@@ -176,8 +179,8 @@ def build_dist() -> Dict[str, Path]:
         for f in sorted(static_dir.iterdir()):
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
-    # 2026-12-24: river names for basins (src/frontend/basinnames.ts), at /basin-names.json
-    for name in ("basin-names.json", "basin-names-world.json"):
+    # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json"):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)

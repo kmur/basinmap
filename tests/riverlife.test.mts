@@ -1,0 +1,140 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { LIFE_GROUPS, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, timeStory, yearsText } from "../src/frontend/riverlife.ts";
+
+const lite = { species: { A1: ["Bluegill", "US ZA"], B1: ["Large-mouth bass", "US"], B2: ["Large-mouth black bass"], C1: ["Common carp", "US!"], D1: ["Fallfish"], E1: ["Old mussel"] } };
+const sp = (taxonKey: string, scientificName: string, count: number, firstYear: number | null, lastYear: number | null, more: any = {}) => ({ taxonKey, scientificName, count, firstYear, lastYear, iucnRedListCategory: "LC", family: "F", ...more });
+const entry = (species: any[], n: number, histogram: any = {}) => ({ basin: { occurrence_count: n }, countries: { US: n }, temporal_histogram: histogram, species });
+const POTOMAC = "7060041400";
+const lists = [
+  { id: "invasive-watch", title: "Watch", entry: entry([sp("C1", "Cyprinus carpio", 9, 1900, 2020)], 9) },
+  { id: "centrarchidae", title: "Sunfishes", entry: entry([sp("A1", "Lepomis macrochirus", 30, 1910, 2026), sp("B1", "Micropterus salmoides", 20, 1854, 2010, { est: { native: 2, introduced: 18 } }), sp("B2", "Micropterus nigricans", 10, 2007, 2026, { iucnRedListCategory: "NE" })], 61, { 1854: 1, 2007: 30, 2026: 30 }) },
+  { id: "cyprinidae", title: "Carps", entry: entry([sp("C1", "Cyprinus carpio", 9, 1900, 2020), sp("D1", "Semotilus corporalis", 50, 1880, 2025)], 60, { 1880: 60 }) },
+  { id: "unionida", title: "Mussels", entry: entry([sp("E1", "Elliptio antiqua", 3, 1890, 1901, { iucnRedListCategory: "CR" }), sp("F1", "Strayus farawayi", 1, null, null, { far: 1 })], 4) },
+];
+
+test("one list over all maps: each species once, renamed ones joined, the watch list adds nothing twice", () => {
+  const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
+  assert.deepEqual(life.species.map((s) => s.name), ["Semotilus corporalis", "Lepomis macrochirus", "Micropterus nigricans", "Cyprinus carpio", "Elliptio antiqua", "Strayus farawayi"]);
+  assert.equal(life.species.length, 6);
+  assert.equal(life.records, 125);
+  assert.equal(life.maps, 3);
+  const bass = life.species.find((s) => s.name === "Micropterus nigricans")!;
+  assert.deepEqual([bass.count, bass.first, bass.last, bass.common, bass.standing, bass.iucn], [30, 1854, 2026, "Largemouth bass", "introduced", "LC"]);
+  assert.equal(bass.joined[0].name, "Micropterus salmoides");
+  assert.match(bass.note, /2023/);
+});
+
+test("Florida keeps both names; other continents are not joined", () => {
+  assert.equal(mergeLife(lists, lite, "7060386750", -81.5, 28.1).species.length, 7);
+  assert.equal(mergeLife(lists, lite, "2060000010", 2, 47).species.length, 7);
+});
+
+test("where a species stands", () => {
+  const s = (o: any) => sp("X", o.name || "Unknown fish", 10, 1900, 2000, o);
+  assert.equal(standingOf(s({}), POTOMAC, ["US"], []).standing, "wild");
+  assert.equal(standingOf(s({ est: { introduced: 3, native: 1 } }), POTOMAC, ["US"], []).standing, "introduced");
+  assert.equal(standingOf(s({ est: { native: 3, introduced: 1 } }), POTOMAC, ["US"], ["US"]).standing, "wild", "publishers here say native");
+  assert.equal(standingOf(s({}), POTOMAC, ["US"], ["US!"]).standing, "maybe");
+  assert.equal(standingOf(s({}), POTOMAC, ["US"], ["CA"]).standing, "wild");
+  assert.equal(standingOf(s({ far: 10, est: { introduced: 5 } }), POTOMAC, ["US"], []).standing, "doubtful");
+  assert.equal(standingOf(s({ far: 2 }), POTOMAC, ["US"], []).standing, "wild");
+  assert.ok(fromElsewhere("Cyprinus carpio", POTOMAC) && !fromElsewhere("Cyprinus carpio", "2060000010") && !fromElsewhere("Lepomis macrochirus", POTOMAC) && !fromElsewhere("X y", POTOMAC));
+});
+
+test("the summary counts what is known to live here and says what was set aside", () => {
+  const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
+  assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, doubtful: 1 });
+  assert.equal(lifeSummary(life), "5 species recorded: 2 wild, 2 introduced and 1 perhaps introduced. 1 is threatened with extinction worldwide. 1 more is doubtful and not counted.");
+  assert.match(lifeSummary(mergeLife([], lite, POTOMAC, 0, 0)), /nobody has surveyed/);
+  assert.deepEqual(groupsHere(life.species).map((g) => [g.id, g.n]), [["bass", 2], ["carp", 2], ["mussel", 1]]);
+});
+
+test("through time", () => {
+  const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
+  const t = timeStory(life);
+  assert.deepEqual(t.quiet.map((s) => s.name), ["Elliptio antiqua"]);
+  assert.deepEqual(t.arrived.map((s) => s.name), [], "the renamed bass is not a newcomer");
+  assert.deepEqual(perDecade({ 1899: 2, 1921: 1 }), [[1890, 2], [1900, 0], [1910, 0], [1920, 1]]);
+  assert.deepEqual(perDecade({}), []);
+  const s = life.species.find((x) => x.name === "Elliptio antiqua")!;
+  assert.deepEqual([1880, 1895, 1950].map((y) => knownIn(s, y)), ["before", "during", "after"]);
+  assert.equal(yearsText({ first: 0, last: 0 }), "no date");
+});
+
+test("two names that may be one fish are pointed out, not joined", () => {
+  const rows = mergeLife([lists[1]], lite, "2060000010", 2, 47).species.map((s) => ({ ...s, common: s.name.startsWith("Micropterus") ? "Black bass" : s.common }));
+  assert.deepEqual(maybeRenamed(rows).map(([a, b]) => [a.name, b.name]), [["Micropterus salmoides", "Micropterus nigricans"]]);
+});
+
+test("every map has a group, and so has every group id used", () => {
+  const ids = new Set(LIFE_GROUPS.map((g) => g.id));
+  for (const id of ["default", "cyprinidae", "shads", "cottidae", "river-gobies"]) assert.ok(ids.has(groupOf(id, "")));
+  assert.equal(groupOf("invasive-watch", "Gobiidae"), "goby");
+  const file = JSON.parse(readFileSync(new URL("../src/frontend/data/species-lite.json", import.meta.url), "utf-8"));
+  assert.equal(file.schema, "basinmap-species-lite/1");
+  assert.ok(Object.keys(file.species).length > 5000);
+});
+
+// --- the views, the files and the rivers followed ---------------------------------------------------------------------
+
+import { filterLife, groupChipsHtml, speciesRowHtml, standingChipsHtml } from "../src/frontend/lifeview.ts";
+import { basinFile, levelOfBasin } from "../src/frontend/riverdata.ts";
+import { newsFor, newsText, parseFollowed, snapshot } from "../src/frontend/follow.ts";
+import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
+import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
+import { GROUP_ABOUT } from "../src/frontend/riverlife.ts";
+
+const esc = (s: any) => String(s).replace(/</g, "&lt;");
+
+test("doubtful species are left out until asked for; search also finds an earlier name", () => {
+  const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
+  const none = { group: "", standing: "" as const, query: "" };
+  assert.equal(filterLife(life.species, none).length, 5);
+  assert.deepEqual(filterLife(life.species, { ...none, standing: "doubtful" }).map((s) => s.name), ["Strayus farawayi"]);
+  assert.deepEqual(filterLife(life.species, { ...none, query: "salmoides" }).map((s) => s.name), ["Micropterus nigricans"]);
+  assert.match(groupChipsHtml(life, none, esc), /All groups <span>5</);
+  assert.match(standingChipsHtml(life, none, esc), /Doubtful <span>1</);
+  const row = speciesRowHtml({ ...life.species[0], common: "<b>" }, () => "", esc);
+  assert.ok(!row.includes("<b>"), "names are escaped");
+});
+
+test("every group has a line for people who do not know it", () => {
+  for (const g of LIFE_GROUPS) assert.ok(GROUP_ABOUT[g.id], g.id);
+});
+
+test("where a basin's list is kept", () => {
+  assert.equal(levelOfBasin(POTOMAC), "06");
+  assert.equal(levelOfBasin("7990000000"), "");
+  assert.equal(levelOfBasin("x"), "");
+  assert.equal(basinFile("v0.1.1-percidae", POTOMAC), `/releases/v0.1.1-percidae/basins/${POTOMAC}.json`);
+  assert.equal(basinFile("v1", "7030008710"), "/releases/v1/basins_l03/7030008710.json");
+  assert.equal(basinFile("v1", "7080041400"), "", "a small basin needs the one around it");
+  assert.equal(basinFile("v1", "7080041400", POTOMAC), `/releases/v1/basins_l08/${POTOMAC}.json`);
+  assert.equal(basinFile("../x", POTOMAC), "");
+});
+
+test("a followed river: what is new, and a renamed species is not", () => {
+  const before = mergeLife(lists.slice(0, 2), lite, POTOMAC, -77, 38.9);
+  const now = mergeLife(lists, lite, POTOMAC, -77, 38.9);
+  const river = { id: POTOMAC, parent: "", name: "Potomac", since: "2026-01-01", seen: snapshot(before, "2026-01-01") };
+  const n = newsFor(river, now);
+  assert.deepEqual(n.species.map((s) => s.name), ["Semotilus corporalis", "Elliptio antiqua", "Strayus farawayi"]);
+  assert.equal(newsText(n), `3 species new to this river and ${now.records - before.records} new records`);
+  assert.equal(newsText(newsFor({ ...river, seen: snapshot(now, "2026-01-02") }, now)), "nothing new since you last looked");
+  const old = { ...river, seen: { at: "", records: now.records, species: { B1: ["Micropterus salmoides", 20, 2010] as [string, number, number] } } };
+  assert.ok(!newsFor(old, now).species.some((s) => s.name === "Micropterus nigricans"));
+  assert.deepEqual(parseFollowed("not json"), []);
+  assert.deepEqual(parseFollowed('[{"id":"1"}]'), []);
+  assert.equal(parseFollowed(JSON.stringify([river])).length, 1);
+});
+
+test("the question: the whole of a great river first, then its parts; the examples are real basins", () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf-8"));
+  const names = parseBasinNames(read("basin-names.json"));
+  addWorldNames(names, read("basin-names-world.json"));
+  assert.equal(askHits(names, "nile", () => "Egypt")[0].label, "Nile: the whole basin");
+  assert.match(askHits(names, "seine", () => "France")[0].label, /Seine/);
+  for (const r of EXAMPLE_RIVERS) assert.match((names.byId.get(r.id) || names.world.get(r.id))!.name, new RegExp(r.name), r.id);
+});

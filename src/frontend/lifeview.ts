@@ -1,0 +1,55 @@
+// 2026-12-24: how a river's species are shown, on the basin card and on the river page alike. Strings in, HTML out;
+// unit-tested in tests/riverlife.test.mts.
+import { STANDINGS, THREATENED, countStandings, groupsHere, yearsText, type LifeSpecies, type RiverLife, type Standing } from "./riverlife.ts";
+
+export type Esc = (s: any) => string;
+
+export interface LifeFilter { group: string; standing: Standing | ""; query: string } // group "" and standing "": all
+
+const IUCN_NAMES: Record<string, string> = { CR: "Critically Endangered", EN: "Endangered", VU: "Vulnerable", NT: "Near Threatened", LC: "Least Concern", DD: "Data Deficient", NE: "Not evaluated", EX: "Extinct", EW: "Extinct in the Wild" };
+
+/** The species a filter leaves. Doubtful ones show only when asked for by name. */
+export function filterLife(species: LifeSpecies[], f: LifeFilter): LifeSpecies[] {
+  const q = f.query.trim().toLowerCase();
+  return species.filter((s) => (!f.group || s.group === f.group) && (f.standing ? s.standing === f.standing : s.standing !== "doubtful")
+    && (!q || [s.common, s.name, s.family, ...s.joined.map((j) => j.name)].some((t) => t.toLowerCase().includes(q))));
+}
+
+export function standingBadgeHtml(s: LifeSpecies, esc: Esc): string {
+  if (s.standing === "wild") return "";
+  const about = STANDINGS.find((x) => x.id === s.standing)!;
+  return `<span class="life-badge is-${s.standing}" title="${esc(s.why || about.about)}">${esc(about.name)}</span>`;
+}
+
+export function iucnHtml(code: string, esc: Esc, all = false): string {
+  if (!all && !THREATENED.has(code) && code !== "NT" && code !== "EX" && code !== "EW") return "";
+  return `<span class="iucn-badge iucn-${esc(code)}" title="IUCN Red List, worldwide: ${esc(IUCN_NAMES[code] || code)}">${esc(code)}</span>`;
+}
+
+/** Buttons for the groups present. Counts follow the standing chosen. */
+export function groupChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc): string {
+  const pool = f.standing ? life.species.filter((s) => s.standing === f.standing) : life.species.filter((s) => s.standing !== "doubtful");
+  const n = new Map<string, number>();
+  for (const s of pool) n.set(s.group, (n.get(s.group) || 0) + 1);
+  const chip = (id: string, name: string, k: number) => `<button type="button" class="life-chip${f.group === id ? " on" : ""}" data-life-group="${esc(id)}" aria-pressed="${f.group === id}">${esc(name)} <span>${k}</span></button>`;
+  const shown = groupsHere(life.species.map((s) => (s.standing === "doubtful" ? { ...s, standing: "maybe" as Standing } : s))).filter((g) => n.get(g.id) || g.id === f.group);
+  return chip("", "All groups", pool.length) + shown.map((g) => chip(g.id, g.name, n.get(g.id) || 0)).join("");
+}
+
+/** Buttons for wild, introduced, perhaps introduced and doubtful, with their numbers. */
+export function standingChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc): string {
+  const c = countStandings(f.group ? life.species.filter((s) => s.group === f.group) : life.species);
+  return STANDINGS.filter((s) => countStandings(life.species)[s.id]).map((s) => `<button type="button" class="life-chip is-${s.id}${f.standing === s.id ? " on" : ""}" data-life-standing="${s.id}" aria-pressed="${f.standing === s.id}" title="${esc(s.about)}">${esc(s.name)} <span>${c[s.id]}</span></button>`).join("");
+}
+
+/** One species: everyday name first, the scientific name as a link to its map. */
+export function speciesRowHtml(s: LifeSpecies, link: (s: LifeSpecies) => string, esc: Esc, allCodes = false): string {
+  const was = s.joined.length ? `<div class="life-note" title="${esc(s.note)}">Joined with ${s.joined.map((j) => `<em>${esc(j.name)}</em> (${j.count.toLocaleString("en-US")})`).join(", ")}: one fish, renamed</div>` : "";
+  return `<li class="life-row is-${s.standing}">
+      <div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}${link(s)} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc, allCodes)}${was}</div>
+      <div class="life-nums">${s.count.toLocaleString("en-US")} <span class="sr-only">records, </span><small>${esc(yearsText(s))}</small></div></li>`;
+}
+
+export function noneLeft(f: LifeFilter): string {
+  return f.query ? `No species here matches “${f.query}”.` : "No species of this kind here.";
+}

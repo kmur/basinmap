@@ -1,0 +1,17 @@
+{
+  "id": "cottidae",
+  "title": "Sculpins (Cottidae)",
+  "theme": "Fishes",
+  "description": "Sculpins of cold, clean streams and lakes in the northern hemisphere, with the sculpins of Lake Baikal.",
+  "taxa": [
+    {
+      "key": "",
+      "name": "Cottidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater sculpins; a few live in estuaries. Check first that the Catalogue of Life's Cottidae leaves the sea sculpins to Psychrolutidae: if not, list Cottus, Mesocottus, Leptocottus, Trachidermus, Cottocomephorus, Paracottus, Batrachocottus, Leocottus, Procottus, Comephorus, Abyssocottus, Asprocottus, Limnocottus, Cottinella, Cyphocottus and Neocottus instead."
+}

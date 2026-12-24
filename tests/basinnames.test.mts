@@ -123,3 +123,19 @@ test("two rivers of one name: both are among the results, the larger first", () 
   assert.equal(hits[0].label, "Rio Negro at Manaus");
   assert.ok(hits.some((h) => h.label === "Río Negro"), hits.map((h) => h.label).join("; "));
 });
+
+test("rivers in other languages, and two-letter rivers", () => {
+  for (const [q, want] of [["Donau", "Danube"], ["Дунай", "Danube"], ["Rhein", "Rhine"], ["Tejo", "Tagus"], ["Chang Jiang", "Yangtze"], ["ganga", "Ganges"], ["Labe", "Elbe"], ["ob", "Ob"], ["po", "Po"], ["ayeyarwady", "Irrawaddy"]])
+    assert.ok(basinItems(all, q, "06", 5)[0]?.label.includes(want), `${q}: ${basinItems(all, q, "06", 5)[0]?.label}`);
+  assert.match(basinItems(all, "rio grande", "06", 5)[0].label, /^Rio Grande at/);
+  assert.match(basinItems(all, "colorado", "06", 5, (cc) => cc)[0].detail, /Gulf of California/);
+  assert.deepEqual(basinItems(all, "da", "06", 5), []);
+});
+
+test("no reach flows into its own river, and rivers end where they do", () => {
+  const ctx = (id: number) => { const r = world.basins.find((b: any) => b[0] === id); return `${r[2]}: ${world.contexts[r[3]]}`; };
+  assert.equal(ctx(4060960480).split(": ")[1], "Flows to the Bay of Bengal"); // the Ganges
+  assert.match(ctx(4061077930), /^Mekong/); // not the Bassac
+  assert.doesNotMatch(ctx(8060193730), /^Coppermine/);
+  for (const r of world.basins) assert.ok(!/ {2}/.test(r[2]), r[2]);
+});

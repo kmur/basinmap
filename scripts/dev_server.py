@@ -389,6 +389,8 @@ class LocalBasinmapHandler(http.server.BaseHTTPRequestHandler):
             target.relative_to(self.dist_dir)
         except ValueError:
             target = self.dist_dir / "index.html"
+        if not target.is_file() and target.with_name(target.name + ".html").is_file():  # /river, as the site's host does
+            target = target.with_name(target.name + ".html")
         if not target.is_file():
             target = self.dist_dir / "index.html"
         data = target.read_bytes()

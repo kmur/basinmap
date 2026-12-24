@@ -135,18 +135,47 @@ export function nameBasinInfo(names: BasinNames | null, info: any): void {
   }
 }
 
+/** Great rivers by their names in other languages, for search: what people type -> the name used here. */
+const ALSO_CALLED: Record<string, string> = {
+  donau: "danube", duna: "danube", dunaj: "danube", dunav: "danube", dunarea: "danube", danubio: "danube", "дунай": "danube", "дунав": "danube",
+  rhein: "rhine", rhin: "rhine", rijn: "rhine", reno: "rhine", labe: "elbe", laba: "elbe", weichsel: "vistula", wisla: "vistula", odra: "oder", moldau: "vltava", maas: "meuse", schelde: "scheldt", escaut: "scheldt",
+  tajo: "tagus", tejo: "tagus", mosel: "moselle", duero: "douro", douro: "duero", theiss: "tisza", tisa: "tisza", dnepr: "dnieper", dnipro: "dnieper", "днепр": "dnieper", "дніпро": "dnieper", dnestr: "dniester", dnister: "dniester",
+  wolga: "volga", "волга": "volga", "дон": "don", "обь": "ob", "енисей": "yenisei", yenisey: "yenisei", jenissei: "yenisei", "лена": "lena", "амур": "amur", heilong: "amur",
+  nil: "nile", "el nil": "nile", "النيل": "nile", sambesi: "zambezi", zambeze: "zambezi", kongo: "congo", zaire: "congo", oranje: "orange",
+  amazonas: "amazon", amazone: "amazon", solimoes: "amazon", marañon: "marañón", orenoque: "orinoco", "rio bravo": "rio grande", "saint laurent": "saint lawrence", "st lawrence": "saint lawrence", "st. lawrence": "saint lawrence",
+  ganga: "ganges", irawadi: "irrawaddy", ayeyarwady: "irrawaddy", ayeyarwaddy: "irrawaddy", thanlwin: "salween", "nu jiang": "salween", "lancang jiang": "mekong", lancang: "mekong", "mae khong": "mekong",
+  "chang jiang": "yangtze", changjiang: "yangtze", "长江": "yangtze", "長江": "yangtze", jangtse: "yangtze", yangtse: "yangtze", "huang he": "yellow", "黄河": "yellow", "zhu jiang": "pearl", firat: "euphrates", eufrat: "euphrates", euphrat: "euphrates", furat: "euphrates", dicle: "tigris", dijlah: "tigris",
+};
+
 /** Named basins of the map's main level matching the query, by name (best), other names, then the river they drain to.
  *  Of equal matches, rivers come before coasts and places, and the basin with most land upstream first. `country` turns
  *  a code into a name. */
 export function basinItems(names: BasinNames | null, query: string, level: string, limit: number, country: (cc: string) => string = (cc) => cc): GsItem[] {
-  if (!names || String(query || "").trim().length < 3) return [];
+  const typed = String(query || "").trim();
+  if (!names || typed.length < 2) return [];
+  const plain = typed.toLowerCase().normalize("NFC").replace(/^(river|rio|río|fluss|fleuve) (?=\S)/, "").replace(/ (river|basin|watershed)$/, "");
+  const called = ALSO_CALLED[plain] || ALSO_CALLED[plain.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] || ALSO_CALLED[typed.toLowerCase()];
+  if (called && called !== plain) {
+    const theirs = namedBasins(names, called, level, limit, country);
+    return [...theirs, ...(typed.length < 3 ? [] : namedBasins(names, typed, level, limit, country)).filter((h) => !theirs.some((t) => t.act.id === h.act.id))].slice(0, limit);
+  }
+  return namedBasins(names, typed, level, limit, country);
+}
+
+function namedBasins(names: BasinNames, query: string, level: string, limit: number, country: (cc: string) => string): GsItem[] {
+  if (query.length < 3 && !/^(ob|po)$/i.test(query)) return []; // two letters: only the two rivers known by them
   const scored: [number, number, BasinName][] = [];
-  const score = (b: BasinName) => Math.max(matchLevel(b.name, query) * 3, ...b.aliases.map((a) => matchLevel(a, query) * 3 - 2),
+  const short = query.length < 3;
+  const score = (b: BasinName) => short ? 0 : Math.max(matchLevel(b.name, query) * 3, ...b.aliases.map((a) => matchLevel(a, query) * 3 - 2),
     matchLevel(b.context, query) >= 2 ? 1 : 0);
   // "danube river" finds "Danube at Vienna"
   const bare = (v: string) => fold(v).replace(/^(lower|middle|upper) /, "").replace(/^(river|rio) (?=\S)/, "");
   const q = bare(query).replace(/ (river|basin|watershed)$/, "");
-  const starts = (b: BasinName) => (q && bare(b.name).split(" ").slice(0, q.split(" ").length).join(" ") === q ? 9 : 0);
+  const full = fold(query);
+  const starts = (b: BasinName) => {
+    if (!q || / basin (near|at) /.test(b.name) || bare(b.name).split(" ").slice(0, q.split(" ").length).join(" ") !== q) return 0;
+    return `${fold(b.name).replace(/^(lower|middle|upper) /, "")} `.startsWith(`${full} `) ? 9.3 : 9; // "rio grande" is not "Grande Rivière"
+  };
   for (const b of names.byId.values()) {
     if (b.level !== level || b.name.startsWith("Tributary of ")) continue; // dozens share that name
     const s = Math.max(score(b), starts(b));
@@ -157,7 +186,7 @@ export function basinItems(names: BasinNames | null, query: string, level: strin
     const made = names.world.get(id);
     const river = made && made.how !== "d" && made.how !== "c" ? made : null;
     const row: BasinName = { id, pfaf: "", level, name: h.name, context: h.states, aliases: river ? [river.name, ...river.aliases] : [] };
-    const s = Math.max(score(row) - (matchLevel(h.name, query) ? 1 : 0), river ? starts(river) - 1 : 0);
+    const s = Math.max(score(row) - (matchLevel(h.name, query) ? 1 : 0), river ? starts(river) : 0);
     if (s > 0) scored.push([s, made?.rank ?? 0, { ...row, context: [river ? river.name : "", h.states].filter(Boolean).join(" · ") }]);
   }
   for (const [id, b] of names.world) {

@@ -20,6 +20,11 @@ Challenge**.
 
 ### What's new
 
+- **December 2026: what lives in your river.** The site opens with one question, "What lives in your river?". Type a
+  river and its page shows every fish, crayfish and mussel recorded there on all the maps together: what is wild, what
+  people introduced, what is doubtful, and **this river through time**, from the first museum jar to this year, with
+  renamed species joined. Notes for beginners, anglers, aquarists, conservationists and scientists; a table to download;
+  and rivers to follow (kept in your browser). Clicking a basin on the map starts with the same list.
 - **December 2026: every river basin has a name.** All 16,397 river basins and the 292 larger ones are named after their
   river, or described by the nearest town where no river name could be confirmed, and the search box finds them
   ("Danube", "Rio Negro", "Potomac"). See [Basin names](#basin-names).
@@ -526,6 +531,10 @@ pip install numpy scipy shapely
 python3 data-pipeline/basin_names_inputs.py --work /path/to/folder
 python3 data-pipeline/basin_names.py --work /path/to/folder --out src/frontend/data/basin-names-world.json
 ```
+
+Everyday species names for the river pages (`src/frontend/data/species-lite.json`) are gathered from the live maps by
+`python3 data-pipeline/species_lite.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/species-lite.json`;
+run it after maps are added.
 
 A river name is used only where two sources agree or one stands out; the basin's details say how its name was found.
 

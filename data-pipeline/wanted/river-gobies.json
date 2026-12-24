@@ -1,0 +1,162 @@
+{
+  "id": "river-gobies",
+  "title": "River gobies (freshwater Gobiidae and Oxudercidae)",
+  "theme": "Fishes",
+  "description": "Gobies of rivers and brackish water: round goby and its Black Sea relatives, the climbing gobies of tropical islands, and East Asia's stream gobies.",
+  "taxa": [
+    {
+      "key": "",
+      "name": "Neogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Ponticola",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Babka",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Mesogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Proterorhinus",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Benthophilus",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Caspiosoma",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Knipowitschia",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Padogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Economidichthys",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Orsinigobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Rhinogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Sicydium",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Sicyopterus",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Sicyopus",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Stiphodon",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Lentipes",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Cotylopus",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Awaous",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Tridentiger",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Gymnogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Acanthogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Eucyclogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Ctenogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Mugilogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Pseudogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Glossogobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Brachygobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Redigobius",
+      "rank": "genus"
+    },
+    {
+      "key": "",
+      "name": "Schismatogobius",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Genera that live in rivers for most of their life, or climb them. The two families hold more than 1,900 species, most of them sea fishes."
+}

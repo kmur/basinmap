@@ -1,0 +1,55 @@
+// 2026-12-24: one basin's files from every map, for the river page and the basin card. Every map keeps a basin's species
+// list at the same address inside its release, so no map's manifest is needed to find it.
+import { shardEntry } from "./report.ts";
+import { type MapList } from "./riverlife.ts";
+
+export interface MapRef { id: string; title: string; version: string }
+
+/** A HydroBASINS ID says its own level: 7 06 0041400 is a level 6 basin of region 7. */
+export function levelOfBasin(id: string): string {
+  return /^[1-9](0[1-9]|1[0-2])\d{7}$/.test(id) ? id.slice(1, 3) : "";
+}
+
+/** Where a map keeps its species list for a basin: a file each at levels 3 and 6; at level 8 one per level 6 basin. */
+export function basinFile(version: string, id: string, parent = ""): string {
+  const level = levelOfBasin(id);
+  if (!/^[A-Za-z0-9._-]+$/.test(version) || version.includes("..")) return "";
+  if (level === "06") return `/releases/${version}/basins/${id}.json`;
+  if (level === "03") return `/releases/${version}/basins_l03/${id}.json`;
+  if (level === "08" && levelOfBasin(parent) === "06") return `/releases/${version}/basins_l08/${parent}.json`;
+  return "";
+}
+
+/** A JSON file; null when there is none (404). Anything else that goes wrong is thrown. */
+export async function readJson(url: string, ms = 12000): Promise<any> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: stop.signal });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface BasinLists { lists: MapList[]; failed: string[] } // failed: titles of maps that could not be read
+
+/** Every map's own list for one basin. A file that fails is asked for once more. `at` turns a path into an address. */
+export async function loadBasinLists(maps: MapRef[], id: string, at: (path: string) => string, parent = ""): Promise<BasinLists> {
+  const failed: string[] = [];
+  const lists = await Promise.all(maps.map(async (m): Promise<MapList | null> => {
+    const path = basinFile(m.version, id, parent);
+    if (!path) return null;
+    try {
+      const doc = await readJson(at(path)).catch(() => readJson(at(path)));
+      const entry = doc ? shardEntry(doc, id) : null;
+      return entry ? { id: m.id, title: m.title, entry } : null;
+    } catch (_err) {
+      failed.push(m.title);
+      return null;
+    }
+  }));
+  return { lists: lists.filter((l): l is MapList => Boolean(l)), failed };
+}

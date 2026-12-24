@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What lives in your river? · basinmap.org</title>
+    <meta name="description" content="Every fish, crayfish and mussel recorded in a river, from the first museum jar to this year: what is wild, what people brought in, and what has not been seen for a long time." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="What lives in your river?" />
+    <meta property="og:description" content="Every fish, crayfish and mussel recorded in a river, and how that changed through time." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the river</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">Map</a><a href="/river" id="nav-river">Find a river</a><a href="/stories.html">Stories</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <div id="river-body"><p class="rv-loading" role="status">Opening the river…</p></div>
+    </main>
+    <footer class="rv-foot">
+      <p>Records: <a href="https://www.gbif.org">GBIF</a>, from museums, surveys and naturalists. Basins: HydroSHEDS. Names of rivers: GeoNames, USGS, Wikidata and Natural Earth. Species names: Catalogue of Life. National lists of introduced species: GRIIS. Free to use; please cite the sources listed on each river's page.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to read the river's records.</p></noscript>
+    <script type="module" src="/assets/river.js"></script>
+  </body>
+</html>

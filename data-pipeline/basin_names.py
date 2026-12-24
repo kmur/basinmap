@@ -68,7 +68,8 @@ def key(name):
 
 
 # Natural Earth and Wikidata spellings that are wrong or cut short
-FIXES = {"Amazonas": "Amazon", "Rhein": "Rhine", "Donau": "Danube", "Bravo": "Rio Grande", "Sane": "Saône", "Bratul Chillia": "Danube", "Pnuco": "Pánuco", "Yenisey": "Yenisei", "Amu": "Amu Darya"}
+FIXES = {"Tajo": "Tagus", "Mosel": "Moselle", "Maas": "Meuse", "Schelde": "Scheldt", "Severnaya Dvina": "Northern Dvina", "Amazonas": "Amazon", "Rhein": "Rhine", "Donau": "Danube", "Bravo": "Rio Grande", "Al Furat": "Euphrates", "Sapt": "Kosi", "Grande Rivire de la Baleine": "Grande Rivière de la Baleine", "Chad": "Lake Chad",
+         "Sane": "Saône", "Bratul Chillia": "Danube", "Pnuco": "Pánuco", "Yenisey": "Yenisei", "Amu": "Amu Darya"}
 # Level 3 basins that are one great river system, or two, by their Pfafstetter code: what people call them
 GREAT = {172: "Nile", 622: "Amazon", 642: "Paraná", 342: "Lena", 322: "Yenisei", 283: "Volga", 422: "Amur",
          725: "Saint Lawrence and the Great Lakes", 712: "Nelson and Lake Winnipeg", 452: "Ganges and Brahmaputra", 443: "Chao Phraya",
@@ -76,10 +77,23 @@ GREAT = {172: "Nile", 622: "Amazon", 642: "Paraná", 342: "Lena", 322: "Yenisei"
          624: "Tocantins and Araguaia", 564: "Murray and Darling", 129: "Okavango"}
 
 
+# Rivers the sources misname or miss, by Pfafstetter code (a pattern). "" leaves the basin without a river name.
+RIVER_AT = [(r"4427[1357].*|44279[13579]|4429[13579]?[13579]?0*", "Mekong"),  # above Vientiane the sources say Bassac, a branch of its delta
+            (r"4458[13579]0", "Irrawaddy"), (r"822697", ""),
+            (r"72591[13579]|7259[3579]0|72599[13579]", "Lake Superior")]  # the lake's basins, not the short St. Marys that drains it
+# Where a river ends, where the drainage network or its confluences mislead: (name, first digits of the code)
+ENDS = {("Ganges", "4"): "Flows to the Bay of Bengal", ("Kosi", "4"): "Flows to the Ganges", ("Tocantins", "6"): "Flows to Marajó Bay", ("Araguaia", "6"): "Flows to the Tocantins",
+        ("Lake Superior", "7"): "Drains to Lake Huron by the St. Marys", ("Yenisei", "3"): "Flows to the Kara Sea", ("Taz", "3"): "Flows to the Gulf of Ob",
+        ("Amazon", "6"): "Flows to the Atlantic Ocean", ("Yangtze", "4"): "Flows to the East China Sea", ("Nile", "1"): "Flows to the Mediterranean Sea",
+        ("Euphrates", "2"): "Flows to the Persian Gulf by the Shatt al-Arab", ("Tigris", "2"): "Flows to the Persian Gulf by the Shatt al-Arab",
+        ("Saint Lawrence and the Great Lakes", "7"): "Flows to the Gulf of Saint Lawrence", ("Tigris and Euphrates", "2"): "Flows to the Persian Gulf"}
+
+
 def clean(name):
     """The name as shown: "Shenandoah River" -> "Shenandoah"; "Negro River (Amazon)" -> "Negro River"."""
     n = re.sub(r"\s*\([^)]*\)\s*$", "", str(name or "")).strip()
     n = re.split(r",\s", n)[0]
+    n = re.sub(r"\bFk\.", "Fork", re.sub(r"\s+", " ", n)).strip()
     n = FIXES.get(n, n)
     n = re.sub(r"^([NSEW])\.? (Branch|Br\.?|Fork|Fk\.?) ", lambda m: {"N": "North", "S": "South", "E": "East", "W": "West"}[m.group(1)] + (" Branch " if m.group(2)[0] == "B" else " Fork "), n)
     m = re.match(r"^(?:River\s+)?(.+?)\s+(?:River|river)$", n)
@@ -412,14 +426,16 @@ def build(folder, rv, namer, level, reach_basin, places, islands, countries, sea
         c = shapely.point_on_surface(b.geom)
         b.cc = countries.at((c.x, c.y), 60)
         if b.outlet >= 0: b.name, b.how = namer.name(b.outlet, b.inside)
-        if fold(b.name) in COLOURS and b.cc in SPANISH | {"BR", "PT"}: b.name = ("Río " if b.cc in SPANISH else "Rio ") + b.name
+        if fold(b.name) in COLOURS and b.cc in SPANISH | {"BR", "PT"} and not str(rec["PFAF_ID"]).startswith("77"): b.name = ("Río " if b.cc in SPANISH else "Rio ") + b.name
+        for code, river in RIVER_AT:
+            if level == 6 and b.outlet >= 0 and re.fullmatch(code, str(rec["PFAF_ID"])): b.name, b.how = river, "line" if river else ""
         # a strip of coast, or land between rivers, whose largest river drains a small part of it
         if b.name and rec["NEXT_DOWN"] == 0 and rv.up[b.outlet] < 0.45 * rec["SUB_AREA"]: b.part = True
         basins.append(b)
 
     def sea_of(root):
         if rv.next[root] >= 0: return ""
-        return lakes.at(tuple(rv.last[root]), 6) or seas.at(tuple(rv.last[root]), 40)
+        return lakes.at(tuple(rv.last[root]), 6) or seas.at(tuple(rv.last[root]), 40) or seas.at(tuple(rv.last[root]), 400)
 
     by_id = {b.rec["HYBAS_ID"]: b for b in basins}
 
@@ -436,7 +452,7 @@ def build(folder, rv, namer, level, reach_basin, places, islands, countries, sea
         return next((d for d in below(b) if named(d) and not (named(b) and key(d.name) == key(b.name))), None)
 
     def context(b):
-        if b.outlet < 0: return seas.at((shapely.point_on_surface(b.geom).x, shapely.point_on_surface(b.geom).y), 60)
+        if b.outlet < 0: return seas.at((shapely.point_on_surface(b.geom).x, shapely.point_on_surface(b.geom).y), 400)
         parent, end = parent_of(b), b
         for d in below(b): end = d
         main = end if named(end) and end is not b and key(end.name) != key(b.name) else None
@@ -590,6 +606,9 @@ def main():
         print(level, Counter(b.how for b in done).most_common())
         ends = one_river_one_end({int(b.rec["HYBAS_ID"]): (b.title, b.context) for b in done if HOW[b.how] in "ab"},
                                  {int(r["HYBAS_ID"]): int(r["NEXT_DOWN"]) for r in recs}) if level == 6 else {}
+        for b in done:
+            told = ENDS.get((river_of(b.title), str(b.rec["PFAF_ID"])[0])) if HOW[b.how] in "ab" else None
+            if told: ends[int(b.rec["HYBAS_ID"])] = told
         rows += [(int(b.rec["HYBAS_ID"]), int(b.rec["PFAF_ID"]), b.title, ends.get(int(b.rec["HYBAS_ID"]), b.context), b.cc, HOW[b.how], b.aliases) for b in sorted(done, key=lambda b: -b.rec["UP_AREA"])]
     contexts = [c for c, _ in Counter(r[3] for r in rows).most_common()]
     at = {c: i for i, c in enumerate(contexts)}

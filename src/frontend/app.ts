@@ -185,6 +185,11 @@ import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notC
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
+import { lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
+import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
+import { basinFile, levelOfBasin } from "./riverdata.js";
+import { askHtml, bindAsk } from "./riverask.js";
+import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
@@ -670,6 +675,8 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
       <strong id="basin-heading" style="font-size: 1rem;">${escapeHtml(basinHeading(props.basin_name))}</strong>
       ${p.basin_context ? `<div id="basin-context" class="basin-context">${escapeHtml(p.basin_context)}</div>` : ""}
       <div class="muted-note">${escapeHtml(isStandIn(props) ? "Small island" : basinSize(lvl?.level))}</div>
+      ${embedMode ? "" : `<div id="life-card" class="life-card"></div>
+      <h3 class="this-map-head">On this map: ${escapeHtml(state.dataset ? state.dataset.title : "its species")}</h3>`}
       <p class="basin-summary">${escapeHtml(basinSummary({ records: props.occurrence_count, species: props.species_count, threatened: props.threatened_count,
     introduced: p.introduced_species, minYear: props.min_year, maxYear: props.max_year }))}</p>
       <p id="card-without" class="basin-summary"></p>
@@ -1361,6 +1368,8 @@ function initGlobalSearch(): void {
   const choose = (n: number) => {
     const it = items[n];
     if (!it) return;
+    seq++; // answers still on their way do not open the list again
+    clearTimeout(timer);
     close();
     input.blur();
     setPhone(false);
@@ -1408,7 +1417,7 @@ function initGlobalSearch(): void {
     const wantOthers = q.trim().length >= 3 && state.datasets.length > 1;
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
-    if (q.trim().length >= 3) void loadWorldNames().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
+    if (q.trim().length >= 2) void loadWorldNames().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
     if (!hucUnits && wantsWatersheds(q, reachesUS())) {
       void loadHucNames(state.levels.find((l) => l.primary)?.key ?? "06").then(() => hucFile("units.json")).then((u: any) => {
         if (!u) return;
@@ -2568,7 +2577,10 @@ async function basinPropsById(hid: string, level: string): Promise<any> {
 }
 
 /** Open a basin named only by its ID (lists in reports and panels), with its full card when it can be found. */
+let basinAsked = false; // 2026-12-24: a basin was chosen by name: phones show its details too, though no one touched the map
+
 async function openBasinById(hid: string, level: string, name?: string): Promise<void> {
+  basinAsked = true;
   const props = await basinPropsById(hid, level).catch(() => null);
   await loadAndRenderBasinShard((props || { hybas_id: hid, ...(name ? { basin_name: name } : {}) }) as any, level);
 }
@@ -2730,6 +2742,62 @@ function renderCardWithout(): void {
   if (el) el.textContent = livebearersHidden() ? withoutLivebearersText(cardSpecies, new Set(livebearerSet().keys)) : "";
 }
 
+// --- 2026-12-24: everything that lives in the basin, over every map (riverlife.ts, lifeview.ts) ----------------
+
+let speciesLite: Promise<any> | null = null;
+
+/** Everyday names and the national lists of introduced species, for every species on the maps (about 80 KB). */
+function loadSpeciesLite(): Promise<any> {
+  speciesLite ??= fetchJsonWithTimeout("/species-lite.json", 15000).catch(() => { speciesLite = null; return null; });
+  return speciesLite;
+}
+
+const lifeView: { id: string; life: RiverLife | null; filter: LifeFilter; all: boolean; unread: number; page: string } =
+  { id: "", life: null, filter: { group: "", standing: "", query: "" }, all: false, unread: 0, page: "" };
+
+const LIFE_FEW = 10;
+
+/** The basin's species from every map, sorted and counted together, at the top of its card. */
+async function fillLife(props: any, level: string, shard: any, ticket: number): Promise<void> {
+  const box = getEl("life-card");
+  if (!box) return;
+  const id = String(props.hybas_id);
+  box.innerHTML = `<h3>What lives here</h3><p class="muted-note busy-line">Reading ${state.datasets.length > 1 ? `all ${state.datasets.length} maps` : "the records"} for this basin…</p>`;
+  const [others, lite] = await Promise.all([otherShardsFor(props, level), loadSpeciesLite()]);
+  if (ticket !== cardTicket || getEl("life-card") !== box) return;
+  const lists = [{ id: state.dataset ? state.dataset.id : "default", title: state.dataset ? state.dataset.title : "", entry: shard },
+    ...others.filter((o) => o.entry).map((o) => ({ id: String(o.d.id), title: String(o.d.title), entry: o.entry }))];
+  const b = Array.isArray(shard.bbox) ? shard.bbox.map(Number) : [];
+  const life = mergeLife(lists, lite, id, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
+  if (livebearersHidden()) { const gone = new Set(livebearerSet().keys); life.species = life.species.filter((s) => !gone.has(s.key)); }
+  if (lifeView.id !== id) lifeView.filter = { group: "", standing: "", query: "" };
+  const parent = (String(props.shard_path || "").match(/basins_l08\/(\d{10})\.json$/) || [])[1] || "";
+  Object.assign(lifeView, { id, life, all: false, unread: others.filter((o) => o.status === "unread").length,
+    page: !isStandIn(props) && basinFile("v", id, parent) ? `/river.html?basin=${id}${parent ? `&in=${parent}` : ""}` : "" });
+  renderLife();
+}
+
+function renderLife(): void {
+  const box = getEl("life-card");
+  const { life, filter: f } = lifeView;
+  if (!box || !life) return;
+  const left = filterLife(life.species, f);
+  const shown = lifeView.all ? left : left.slice(0, LIFE_FEW);
+  const link = (s: any) => (state.rowByKey.has(s.key) ? speciesNameLink(s.key, s.name)
+    : `<a href="${escapeHtml(speciesListLink(window.location.pathname, s.map, [s.key]))}" title="Its map: where it is recorded"><em>${escapeHtml(s.name)}</em></a>`);
+  box.innerHTML = `<h3>What lives here</h3>
+    <p class="life-summary">${escapeHtml(lifeSummary(life))}</p>
+    ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
+    ${life.species.length ? `<div class="life-chips" role="group" aria-label="Wild, introduced or doubtful">${standingChipsHtml(life, f, escapeHtml)}</div>
+    <div class="life-chips" role="group" aria-label="Groups">${groupChipsHtml(life, f, escapeHtml)}</div>
+    ${left.length ? `<ul class="life-list">${shown.map((s) => speciesRowHtml(s, link, escapeHtml)).join("")}</ul>` : `<p class="muted-note">${escapeHtml(noneLeft(f))}</p>`}
+    ${left.length > shown.length ? `<button type="button" class="link-btn" id="life-more">Show all ${left.length.toLocaleString("en-US")}</button>` : ""}
+    <p class="muted-note">Number: GBIF records here, with their first and last year. ${livebearersHidden() ? "Livebearers are hidden. " : ""}${lifeView.unread ? `${lifeView.unread} maps could not be read for this basin.` : ""}</p>` : ""}`;
+  box.querySelectorAll("[data-life-group]").forEach((b: any) => b.addEventListener("click", () => { f.group = String(b.dataset.lifeGroup); lifeView.all = false; renderLife(); }));
+  box.querySelectorAll("[data-life-standing]").forEach((b: any) => b.addEventListener("click", () => { const v: any = String(b.dataset.lifeStanding); f.standing = f.standing === v ? "" : v; lifeView.all = false; renderLife(); }));
+  getEl("life-more")?.addEventListener("click", () => { lifeView.all = true; renderLife(); });
+}
+
 function renderCardSpecies(): void {
   const el = getEl("card-species");
   if (el) el.innerHTML = cardSpeciesHtml();
@@ -2807,19 +2875,21 @@ async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey
     if (heading) heading.textContent = basinHeading(props.basin_name, recordCountries(shard.countries).map((c) => countryName(c, navigator.language || "en")));
     const contextEl = getEl("basin-context"); // 2026-12-24: a named basin's second line ends with the countries
     const context = String((props as any).basin_context || "");
-    if (contextEl) contextEl.textContent = [context, basinPlaces(recordCountries(shard.countries).map((c) => countryName(c, navigator.language || "en")))].filter(Boolean).join(" · ");
+    const ccs = recordCountries(shard.countries); // no records here: the country its name was found in
+    if (!ccs.length && basinNames?.world.get(String(props.hybas_id))?.cc) ccs.push(String(basinNames.world.get(String(props.hybas_id))!.cc));
+    if (contextEl) contextEl.textContent = [context, basinPlaces(ccs.map((c) => countryName(c, navigator.language || "en")))].filter(Boolean).join(" · ");
     cardSpecies = shard.species || [];
     cardShard = shard;
     cardLevel = level;
     const introList = introducedSpecies(shard.species || []);
-    const intro = introList.length
+    const intro = embedMode && introList.length // the full site says it above, over every map
       ? `<h3 style="margin-top:0.75rem;">Stated as introduced here</h3>
          <ul class="top-species">${introList.slice(0, 6).map((sp: any) => `<li><em>${escapeHtml(sp.scientificName)}</em> ${statusBadgeHtml(sp.est, escapeHtml)} <span class="muted">${escapeHtml(introducedRecords(sp.est))} of ${escapeHtml(sp.count)} records${sp.firstYear ? ` · since ${escapeHtml(sp.firstYear)}` : ""}</span></li>`).join("")}</ul>
          ${introList.length > 6 ? `<p class="muted-note">…and ${introList.length - 6} more in the report.</p>` : ""}
          <p class="muted-note">${escapeHtml(ESTABLISHMENT_ABOUT)}</p>`
       : "";
     // 2026-12-22: nothing on this map here, or "Explore your area": what the other maps have comes first
-    const elsewhereFirst = exploring || !Number(props.occurrence_count);
+    const elsewhereFirst = embedMode && !Number(props.occurrence_count); // the full site: fillLife puts every map first
     const elsewhere = `<div id="basin-elsewhere" class="basin-elsewhere"></div>`;
     cardMonthly = shard.environment ? shard.environment.monthly || null : null; // 2026-12-20
     shardEl.innerHTML = `
@@ -2830,7 +2900,7 @@ async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey
         </div>
         ${pinnedNoteHtml(String(props.hybas_id))}
         ${elsewhereFirst ? elsewhere : ""}
-        <h3 style="margin-top:0.75rem;">Most recorded species</h3>
+        <h3 style="margin-top:0.75rem;">${embedMode ? "Most recorded species" : "Most recorded species on this map"}</h3>
         <div id="card-species">${cardSpeciesHtml()}</div>
         ${onlyHereSummary(shard.species || [], level)}
         ${intro}
@@ -2843,6 +2913,7 @@ async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey
         ${elsewhereFirst ? "" : elsewhere}
       </div>`;
     renderCardWithout();
+    if (!embedMode) void fillLife(props, level, shard, ticket);
     getEl("btn-open-report")?.addEventListener("click", () => openBasinReport());
     getEl("btn-pin-basin")?.addEventListener("click", () => {
       if (state.pinned && state.pinned.id !== String(props.hybas_id)) openBasinReport();
@@ -7673,7 +7744,7 @@ function setupDetailsSheet(): void {
     if (!inspector.contains(e.target)) touched = true;
   }, true);
   const watch = new MutationObserver(() => {
-    if (mq.matches && state.viewReady && (touched || demoRunning())) set(sheetOnNewDetails(state_));
+    if (mq.matches && state.viewReady && (touched || basinAsked || demoRunning())) set(sheetOnNewDetails(state_));
   });
   for (const id of ["basin-scalars", "occurrence-details"]) {
     const el = getEl(id);
@@ -12449,6 +12520,16 @@ function otherShardsFor(props: any, level: string): Promise<OtherShard[]> {
   if (!p) {
     const others = state.datasets.filter((d: any) => !state.dataset || d.id !== state.dataset.id);
     p = Promise.all(others.map(async (d: any): Promise<OtherShard> => {
+      // 2026-12-24: at levels 3 and 6 a map's list for a basin is always at the same address: no manifest needed (38 of them)
+      const at = d.version && !isStandIn(props) && levelOfBasin(hybas) === level && level !== "08" ? basinFile(d.version, hybas) : "";
+      if (at) {
+        try {
+          const entry = shardEntry(await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, at), 8000), hybas);
+          return { d, status: entry ? "ok" : "none", entry };
+        } catch (err: any) {
+          return { d, status: /^HTTP 404/.test(String(err?.message)) ? "none" : "unread", entry: null };
+        }
+      }
       let m: any = null;
       try { m = await mapManifest(d); } catch (_e) { m = null; }
       if (!m || !m.layers || !m.layers.basin_shards_template || !mapHasLevel(m, level)) return { d, status: "unread", entry: null };
@@ -12957,11 +13038,55 @@ function closeWelcome(): void {
   markTourSeen();
 }
 
+// --- 2026-12-24: the opening question ----------------------------------------------------------------------------
+
+const ASKED_KEY = "bm.asked";
+
+/** The bare address opens with "What lives in your river?" over the map. Any link with something in it (a species, a
+ *  view, ?map=1) goes straight to the map, and so does the rest of a visit once the question was closed. */
+function asksFirst(search: string, hash: string): boolean {
+  if (embedMode || window.parent !== window || search.replace(/^\?/, "") || hash.replace(/^#/, "")) return false;
+  try { return window.sessionStorage.getItem(ASKED_KEY) !== "1"; } catch (_err) { return true; }
+}
+
+function closeQuestion(): void {
+  document.documentElement.classList.remove("asking");
+  getEl("river-ask")?.remove();
+  try { window.sessionStorage.setItem(ASKED_KEY, "1"); } catch (_err) { /* asked again next time */ }
+}
+
+function askRiver(): void {
+  if (getEl("river-ask")) return;
+  const box = document.createElement("section");
+  box.id = "river-ask";
+  box.className = "river-ask";
+  box.setAttribute("aria-labelledby", "ask-q");
+  const mine = followedRivers();
+  box.innerHTML = `<div class="ask-in">${askHtml("h2", Boolean(navigator.geolocation))}
+    ${mine.length ? `<p class="ask-mine"><a href="/river">Your ${mine.length === 1 ? `river, ${escapeHtml(mine[0].name)}` : `${mine.length} rivers`}: see what is new</a></p>` : ""}
+    <div class="ask-other"><button type="button" class="btn" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
+  const header = document.querySelector(".top-bar");
+  if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`);
+  document.body.appendChild(box);
+  document.documentElement.classList.remove("asking"); // the map shows through
+  const usNames = async () => { // the list of maps says whether there are US watershed names: it is on its way
+    for (let i = 0; i < 40 && !hucShared && !state.manifest; i++) await new Promise((done) => setTimeout(done, 100));
+    await loadHucNames("06").catch(() => undefined);
+  };
+  bindAsk(box, { names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
+    open: (id) => window.location.assign(`/river?basin=${id}`), nearMe: () => { closeQuestion(); exploreArea(); } });
+  getEl("ask-map")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
+  getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
+  getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });
+  box.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) closeQuestion(); });
+  if (!window.matchMedia("(pointer: coarse)").matches) (getEl("ask-input") as any)?.focus({ preventScroll: true });
+}
+
 /** On a first visit: what the map shows, and three ways to start (2026-12-22; before, only the tour was offered). Never
  *  in an embedded map. */
 function offerTour(openedSearch: string): void {
   // The address as the page was opened: the URL sync adds the camera (v=) moments later.
-  if (embedMode || tour.started || !shouldOfferTour(openedSearch, tourSeen(), welcomeAddress())) return;
+  if (embedMode || tour.started || askedNow || !shouldOfferTour(openedSearch, tourSeen(), welcomeAddress())) return;
   const viewport = document.querySelector(".map-viewport");
   if (!viewport || getEl("tour-offer")) return;
   const box = document.createElement("div");
@@ -13207,14 +13332,24 @@ function onPanelLayout(): void {
   if (x > width - 80) map.panBy([x - (width - 160), 0], { duration: 300 });
 }
 
+let askedNow = false; // this page opened with the question: no welcome note on top of it
+
 async function bootstrap(): Promise<void> {
   demoStartHref = window.location.href;
+  const askFirst = asksFirst(window.location.search, window.location.hash);
+  const nearFirst = new URLSearchParams(window.location.search).get("near") === "1";
+  if (/[?&](map|near)=1(&|$)/.test(window.location.search)) { // the river page's ways here; not part of the map's address
+    const p = new URLSearchParams(window.location.search);
+    p.delete("map"); p.delete("near");
+    try { window.history.replaceState(null, "", `${window.location.pathname}${p.toString() ? `?${p}` : ""}${window.location.hash}`); window.sessionStorage.setItem(ASKED_KEY, "1"); } catch (_err) { /* stays */ }
+  }
   if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
   getEl("btn-explore-area")?.addEventListener("click", () => {
     const back = getEl("back-to-map");
     if (back && back.getClientRects().length) back.click(); // phones: down to the map
     exploreArea();
   });
+  if (askFirst && !embedMode) { askedNow = true; askRiver(); } else document.documentElement.classList.remove("asking");
   setupDetailsSheet(); // 2026-12-14: bottom sheet on narrow screens (full site and embeds)
   // 2026-12-11: drag the panel edges to resize; tabs on the map's edges hide and show the side panels.
   // 2026-12-15: the full site playing a story inside a frame (a How do I…? tour on the Stories page): the controls
@@ -13460,6 +13595,7 @@ async function bootstrap(): Promise<void> {
   state.viewReady = true;
   stopWatch();
   openingViewSet();
+  if (nearFirst && !embedMode) { askedNow = true; exploreArea(); }
   if (!embedMode) setTimeout(() => void loadWorldNames(), 4000); // 2026-12-24: before the first basin is pointed at
   watchFirstAction(); // 2026-12-22
   bindPlaceBar(); // 2026-12-22: here, not with the country list, so the chips work on maps without countries too

@@ -131,7 +131,7 @@ class TestStage5BrowserFlows(unittest.TestCase):
 
             # ------------------------------------------------------------- desktop contributor
             ctx, page = new_page(browser, {"width": 1440, "height": 900})
-            page.goto(BASE + "/")
+            page.goto(BASE + "/?map=1")  # the bare address opens with a question
             expect(page.locator("#hud-engine")).to_contain_text("MapLibre GL JS + PMTiles", timeout=20000)
             step("desktop: MapLibre + PMTiles map initialised")
             expect(page.locator("#dev-token-select")).to_be_visible()
@@ -246,7 +246,7 @@ class TestStage5BrowserFlows(unittest.TestCase):
 
             # ------------------------------------------------------------- mobile
             ctx, page = new_page(browser, {"width": 390, "height": 844}, mobile=True)
-            page.goto(BASE + "/")
+            page.goto(BASE + "/?map=1")  # the bare address opens with a question
             expect(page.locator("#hud-engine")).to_contain_text("MapLibre GL JS + PMTiles", timeout=20000)
             # 2026-12-15: on phones sign-in and Submit Observation are in the header's menu
             expect(page.locator("#dev-token-select")).to_be_hidden()

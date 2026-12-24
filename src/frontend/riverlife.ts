@@ -1,0 +1,350 @@
+// 2026-12-24: everything recorded in one river basin, over every map at once: the species list of the basin card and of
+// the river page (river.ts). Pure functions, unit-tested in tests/riverlife.test.mts. Three jobs:
+//  1. join the maps' lists (a species on two maps counts once) and sort them into groups people know;
+//  2. say where each species stands before anything is counted: wild, introduced, maybe introduced, doubtful;
+//  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
+import { introducedRecords } from "./establishment.ts";
+
+export interface LifeGroup { id: string; name: string; one: string; }
+
+/** Groups in plain words, in the order shown. */
+export const LIFE_GROUPS: LifeGroup[] = [
+  { id: "bass", name: "Sunfishes and basses", one: "sunfish or bass" },
+  { id: "perch", name: "Perches and darters", one: "perch or darter" },
+  { id: "salmon", name: "Salmon, trout and smelts", one: "salmon, trout or smelt" },
+  { id: "pike", name: "Pikes and mudminnows", one: "pike or mudminnow" },
+  { id: "catfish", name: "Catfishes", one: "catfish" },
+  { id: "carp", name: "Carps and minnows", one: "carp or minnow" },
+  { id: "sucker", name: "Suckers", one: "sucker" },
+  { id: "loach", name: "Loaches", one: "loach" },
+  { id: "characin", name: "Tetras, piranhas and relatives", one: "tetra or relative" },
+  { id: "knifefish", name: "Knifefishes", one: "knifefish" },
+  { id: "cichlid", name: "Cichlids", one: "cichlid" },
+  { id: "killi", name: "Killifishes and livebearers", one: "killifish or livebearer" },
+  { id: "labyrinth", name: "Gouramis and snakeheads", one: "gourami or snakehead" },
+  { id: "rainbow", name: "Rainbowfishes and silversides", one: "rainbowfish or silverside" },
+  { id: "stickleback", name: "Sticklebacks", one: "stickleback" },
+  { id: "sculpin", name: "Sculpins", one: "sculpin" },
+  { id: "goby", name: "Gobies and sleepers", one: "goby or sleeper" },
+  { id: "shad", name: "Shads and herrings", one: "shad or herring" },
+  { id: "eel", name: "Eels", one: "eel" },
+  { id: "galaxiid", name: "Galaxiids", one: "galaxiid" },
+  { id: "ancient", name: "Sturgeons, gars and other old lineages", one: "sturgeon, gar or relative" },
+  { id: "lamprey", name: "Lampreys", one: "lamprey" },
+  { id: "otherfish", name: "Other fishes", one: "fish" },
+  { id: "crayfish", name: "Crayfish", one: "crayfish" },
+  { id: "mussel", name: "Freshwater mussels", one: "mussel" },
+  { id: "frog", name: "Frogs", one: "frog" },
+];
+/** One line per group for people who do not know fishes. */
+export const GROUP_ABOUT: Record<string, string> = {
+  bass: "Deep-bodied, spiny-finned hunters. Males guard the nest. Native to North America, and widely stocked elsewhere for angling. The temperate basses, such as the striped bass, look alike and are listed with them.",
+  perch: "Perches and pikeperches are hunters of open water. Darters are their finger-long North American cousins that live on the bottom of clean, stony streams.",
+  salmon: "Cold-water fishes that need cool, well-oxygenated water. Many hatch in rivers, grow up at sea and return to spawn.",
+  pike: "Ambush hunters that wait in weeds, and the small mudminnows, which can breathe air in swamps.",
+  catfish: "Whiskered, scaleless or armoured fishes, most of them active at night and living near the bottom.",
+  carp: "The largest family group of freshwater fishes: minnows, barbs, danios, carps. No teeth in the jaws; they grind food in the throat.",
+  sucker: "Bottom feeders with a downward, sucking mouth, nearly all of them North American. Many run upstream to spawn in spring.",
+  loach: "Slender, whiskered bottom fishes of Europe and Asia, many in fast streams.",
+  characin: "Tetras, piranhas and their kin, from South America and Africa. Most have a small extra fin before the tail.",
+  knifefish: "South American fishes that sense and signal with weak electric fields. The electric eel is one of them.",
+  cichlid: "Caring parents and quick to form new species, above all in Africa's great lakes and tropical America.",
+  killi: "Small surface fishes. Killifishes lay eggs, some of which survive a dry season in the mud; guppies and mosquitofish give birth.",
+  labyrinth: "Fishes of warm, still water that can breathe air: gouramis, bettas and the larger, hunting snakeheads.",
+  rainbow: "Small, shining, schooling fishes: rainbowfishes of Australia and New Guinea, silversides of the Americas.",
+  stickleback: "Small fishes with spines on the back. The male builds a nest and guards it.",
+  sculpin: "Big-headed fishes that sit on the bottom of cold, clean streams, hidden among stones.",
+  goby: "Small bottom fishes, many of them moving between river and sea. Some travel in ships' ballast water.",
+  shad: "Silvery schooling fishes. Many live at sea and come up rivers in spring to spawn, unless a dam stops them.",
+  eel: "Long, snake-like fishes. True eels grow up in rivers and swim to the ocean to spawn; spiny and swamp eels stay in fresh water.",
+  galaxiid: "Scaleless southern fishes of cool streams in Australia, New Zealand, South America and South Africa.",
+  ancient: "Fishes whose lines go back to the dinosaurs: sturgeons, paddlefishes, gars, bowfins, bichirs, arowanas and mooneyes.",
+  lamprey: "Jawless fishes with a round, toothed mouth. Young ones live for years buried in river mud, filtering food.",
+  otherfish: "Fishes of small families that fit no other group here.",
+  crayfish: "Freshwater relatives of the lobster. The south-eastern United States has more kinds than anywhere else.",
+  mussel: "Animals that filter the water for decades. Their young must ride on a fish's gills, so a lost fish can mean a lost mussel.",
+  frog: "Poison frogs of Central and South America, which breed in small waters.",
+};
+const GROUP_BY_ID = new Map(LIFE_GROUPS.map((g) => [g.id, g]));
+
+export function groupName(id: string): string {
+  return GROUP_BY_ID.get(id)?.name || "Other";
+}
+
+const GROUP_OF_MAP: Record<string, string> = {
+  default: "killi", "ancient-fishes": "ancient", burbot: "otherfish", cyprinidae: "carp", siluriformes: "catfish", characiformes: "characin",
+  cichlidae: "cichlid", crayfish: "crayfish", anguillidae: "eel", unionida: "mussel", galaxiidae: "galaxiid", "gouramis-snakeheads": "labyrinth",
+  terapontidae: "otherfish", gobionidae: "carp", gymnotiformes: "knifefish", petromyzontiformes: "lamprey", latidae: "otherfish",
+  gonorynchiformes: "otherfish", hiodontiformes: "ancient", atherinopsidae: "rainbow", percidae: "perch", esociformes: "pike",
+  dendrobatidae: "frog", melanotaeniidae: "rainbow", salmonidae: "salmon", eleotridae: "goby", osmeridae: "salmon", cobitidae: "loach",
+  gasterosteidae: "stickleback", nemacheilidae: "loach", catostomidae: "sucker", centrarchidae: "bass", synbranchiformes: "eel",
+  moronidae: "bass", percichthyidae: "perch", tincidae: "carp", percopsiformes: "otherfish", shads: "shad", cottidae: "sculpin", "river-gobies": "goby",
+};
+
+/** Families, for the watch list, whose species belong to many groups. */
+const GROUP_OF_FAMILY: Record<string, string> = {
+  Cyprinidae: "carp", Leuciscidae: "carp", Xenocyprididae: "carp", Gobionidae: "carp", Tincidae: "carp", Acheilognathidae: "carp",
+  Cichlidae: "cichlid", Channidae: "labyrinth", Osphronemidae: "labyrinth", Poeciliidae: "killi", Fundulidae: "killi", Centrarchidae: "bass", Moronidae: "bass",
+  Percidae: "perch", Gobiidae: "goby", Oxudercidae: "goby", Eleotridae: "goby", Odontobutidae: "goby", Salmonidae: "salmon", Ictaluridae: "catfish", Clariidae: "catfish", Loricariidae: "catfish",
+  Siluridae: "catfish", Cottidae: "sculpin", Clupeidae: "shad", Alosidae: "shad", Dorosomatidae: "shad", Esocidae: "pike", Cobitidae: "loach", Synbranchidae: "eel", Anguillidae: "eel", Serrasalmidae: "characin", Characidae: "characin",
+  Gasterosteidae: "stickleback", Lepisosteidae: "ancient", Latidae: "otherfish", Atherinopsidae: "rainbow", Catostomidae: "sucker",
+};
+
+export function groupOf(mapId: string, family: string): string {
+  return GROUP_OF_MAP[mapId] || GROUP_OF_FAMILY[family] || "otherfish";
+}
+
+/** Maps that repeat other maps' species: a test copy; the watch list is used for species no other map has. */
+export const LIFE_SKIP = new Set(["siluriformes-base"]);
+
+// --- where a species stands ------------------------------------------------------------------------------
+
+export type Standing = "wild" | "introduced" | "maybe" | "doubtful";
+export const STANDINGS: { id: Standing; name: string; about: string }[] = [
+  { id: "wild", name: "Wild", about: "Nothing in the records says it was brought here. Most are native, but publishers rarely say so, so this is not proof." },
+  { id: "introduced", name: "Introduced", about: "People brought it: most publishers who say anything about it here say so, or it comes from another continent." },
+  { id: "maybe", name: "Perhaps introduced", about: "On the national list of introduced species (GRIIS), but no record here says whether it was brought to this river. It can be native in one river and introduced in the next." },
+  { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate." },
+];
+
+/** Where well-known travellers are native, by the first digit of a HydroBASINS ID (1 Africa, 2 Europe and the Middle
+ *  East, 3 Siberia, 4 Asia, 5 Australasia and the islands, 6 South America, 7 North America, 8 its Arctic, 9 Greenland).
+ *  Only species whose native continents are not in dispute. */
+const NATIVE_REGIONS: Record<string, string> = {
+  "Cyprinus carpio": "234", "Cyprinus rubrofuscus": "34", "Carassius auratus": "34", "Carassius gibelio": "234", "Ctenopharyngodon idella": "34", "Hypophthalmichthys molitrix": "34",
+  "Hypophthalmichthys nobilis": "34", "Mylopharyngodon piceus": "34", "Pseudorasbora parva": "34", "Tinca tinca": "234", "Scardinius erythrophthalmus": "234", "Leuciscus idus": "234",
+  "Channa argus": "34", "Channa marulius": "4", "Channa striata": "45", "Channa micropeltes": "45", "Channa maculata": "4", "Misgurnus anguillicaudatus": "34", "Clarias batrachus": "45",
+  "Clarias gariepinus": "12", "Oreochromis niloticus": "12", "Oreochromis mossambicus": "1", "Oreochromis aureus": "12", "Oreochromis urolepis": "1", "Coptodon zillii": "12", "Coptodon rendalli": "1", "Sarotherodon melanotheron": "1",
+  "Lates niloticus": "1", "Salmo trutta": "1234", "Oncorhynchus mykiss": "378", "Oncorhynchus tshawytscha": "378", "Oncorhynchus kisutch": "378", "Salvelinus fontinalis": "78",
+  "Micropterus salmoides": "7", "Micropterus nigricans": "7", "Micropterus dolomieu": "7", "Micropterus punctulatus": "7", "Lepomis macrochirus": "7", "Lepomis gibbosus": "7", "Lepomis cyanellus": "7", "Lepomis auritus": "7", "Lepomis microlophus": "7",
+  "Ambloplites rupestris": "7", "Pomoxis nigromaculatus": "7", "Ictalurus punctatus": "7", "Ictalurus furcatus": "7", "Ameiurus melas": "7", "Ameiurus nebulosus": "7", "Ameiurus natalis": "7", "Pylodictis olivaris": "7",
+  "Gambusia holbrooki": "7", "Gambusia affinis": "7", "Pimephales promelas": "78", "Umbra pygmaea": "7", "Poecilia latipinna": "7", "Poecilia reticulata": "6", "Poecilia sphenops": "67", "Xiphophorus hellerii": "7", "Xiphophorus maculatus": "7", "Xiphophorus variatus": "7",
+  "Astronotus ocellatus": "6", "Cichla ocellaris": "6", "Cichla temensis": "6", "Cichla monoculus": "6", "Parachromis managuensis": "7", "Amatitlania nigrofasciata": "7", "Pterygoplichthys pardalis": "6", "Pterygoplichthys disjunctivus": "6", "Pterygoplichthys multiradiatus": "6", "Hypostomus plecostomus": "6",
+  "Piaractus brachypomus": "6", "Colossoma macropomum": "6", "Pygocentrus nattereri": "6", "Paracheirodon innesi": "6", "Paracheirodon axelrodi": "6", "Danio rerio": "4", "Trichopodus trichopterus": "45", "Trichopodus pectoralis": "45", "Macropodus opercularis": "4", "Betta splendens": "4", "Osphronemus goramy": "45",
+  "Monopterus albus": "45", "Silurus glanis": "24", "Sander lucioperca": "234", "Perca fluviatilis": "234", "Gymnocephalus cernua": "234", "Neogobius melanostomus": "2", "Rutilus rutilus": "234", "Esox lucius": "23478",
+  "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
+  "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
+};
+
+/** Introduced because it is on another continent than all of its native range. */
+export function fromElsewhere(name: string, hybasId: unknown): boolean {
+  const native = NATIVE_REGIONS[String(name)];
+  const region = String(hybasId ?? "")[0] || "";
+  return Boolean(native && /[1-9]/.test(region) && !native.includes(region));
+}
+
+export interface RawSpecies { scientificName: string; taxonKey: string; family?: string; iucnRedListCategory?: string; count?: number; firstYear?: number | null; lastYear?: number | null; est?: any; far?: number; }
+
+export interface LifeSpecies {
+  key: string;
+  name: string; // scientific
+  common: string; // everyday name, or ""
+  family: string;
+  group: string; // LIFE_GROUPS id
+  iucn: string;
+  count: number;
+  first: number; // 0: undated
+  last: number;
+  standing: Standing;
+  why: string; // the reason for the standing, one sentence; "" for wild
+  map: string; // the map it is on
+  joined: { name: string; key: string; count: number; first: number; last: number }[]; // earlier names folded in
+  note: string; // about the names
+}
+
+/** {name, places}: species-lite.json's row for a key. */
+export function liteOf(lite: any, key: string): { common: string; griis: string[] } {
+  const r = lite && lite.species ? lite.species[key] : null;
+  return { common: Array.isArray(r) ? String(r[0] || "") : "", griis: Array.isArray(r) && r[1] ? String(r[1]).split(" ") : [] };
+}
+
+export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[]): { standing: Standing; why: string } {
+  const count = Number(sp.count) || 0;
+  const intro = introducedRecords(sp.est);
+  const native = Math.max(0, Number(sp.est && sp.est.native) || 0);
+  const far = Math.max(0, Number(sp.far) || 0);
+  if (far && far >= count) return { standing: "doubtful", why: count === 1 ? "Its only record here is far from the rest of the species' range." : `All ${count} records here are far from the rest of the species' range.` };
+  if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world." };
+  if (intro > native) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.` };
+  if (!native && countries.some((c) => griis.includes(c) || griis.includes(`${c}!`))) return { standing: "maybe", why: "Introduced somewhere in this country (GRIIS); no record here says whether that includes this river." };
+  return { standing: "wild", why: "" };
+}
+
+// --- renamed species -------------------------------------------------------------------------------------
+
+export interface Rename { from: string; to: string; since: number; where: (hybasId: string, lon: number, lat: number) => boolean; note: string; }
+
+/** Names that changed hands: one species was split, so old records in some rivers stand under a name that now means
+ *  another fish. Plain synonyms need no entry (the Catalogue of Life gives both names one key). Add one only with a
+ *  published source and a place rule that leaves disputed areas out. */
+export const RENAMES: Rename[] = [
+  { from: "Micropterus salmoides", to: "Micropterus nigricans", since: 2023,
+    // The Florida bass keeps salmoides: Florida and the hybrid zone of the south-eastern coastal plain are left out.
+    where: (id, lon, lat) => id[0] === "7" && lon < -52 && lat > 26 && !(lat < 34.5 && lon > -89),
+    note: "The largemouth bass was Micropterus salmoides until 2023, when fisheries scientists gave that name to the Florida bass and the largemouth became Micropterus nigricans. Records under both names here are counted as one fish; a few could be stocked Florida bass." },
+];
+
+/** Folds each earlier name into the present one, where both are recorded and the place rule holds. */
+export function joinRenamed(rows: LifeSpecies[], hybasId: string, lon: number, lat: number, rules: Rename[] = RENAMES): LifeSpecies[] {
+  let out = rows;
+  for (const r of rules) {
+    const old = out.find((s) => s.name === r.from);
+    if (!old || !Number.isFinite(lon) || !Number.isFinite(lat) || !r.where(String(hybasId), lon, lat)) continue;
+    const now = out.find((s) => s.name === r.to);
+    const years = (a: number, b: number, f: (x: number, y: number) => number) => (a && b ? f(a, b) : a || b);
+    const base = now || { ...old, name: r.to, count: 0, first: 0, last: 0, joined: [] };
+    const merged: LifeSpecies = { ...base, count: base.count + old.count, first: years(base.first, old.first, Math.min), last: years(base.last, old.last, Math.max),
+      iucn: base.iucn && base.iucn !== "NE" ? base.iucn : old.iucn, common: r.to === "Micropterus nigricans" ? "Largemouth bass" : base.common || old.common,
+      // what publishers said under the old name still tells where the fish stands
+      standing: base.standing === "wild" || base.standing === "maybe" ? (old.standing === "introduced" ? "introduced" : base.standing) : base.standing,
+      why: old.standing === "introduced" && base.standing !== "introduced" ? old.why : base.why,
+      joined: [...base.joined, { name: old.name, key: old.key, count: old.count, first: old.first, last: old.last }], note: r.note };
+    out = out.filter((s) => s !== old && s !== now).concat(merged);
+  }
+  return out;
+}
+
+/** Pairs that may be one fish under two names: same genus and everyday name, one series of records ending about when the
+ *  other starts. Said as a question, never joined. */
+export function maybeRenamed(rows: LifeSpecies[]): [LifeSpecies, LifeSpecies][] {
+  const out: [LifeSpecies, LifeSpecies][] = [];
+  const plain = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
+  for (const a of rows) for (const b of rows) {
+    if (a === b || !a.common || a.name.split(" ")[0] !== b.name.split(" ")[0] || plain(a.common) !== plain(b.common)) continue;
+    if (a.last && b.first && a.last < b.last && Math.abs(b.first - a.last) <= 15 && a.first < b.first) out.push([a, b]);
+  }
+  return out;
+}
+
+// --- one basin -------------------------------------------------------------------------------------------
+
+export interface MapList { id: string; title: string; entry: any; } // entry: the map's own file for the basin
+
+export interface RiverLife {
+  species: LifeSpecies[]; // most records first
+  records: number; // every record, also those not named to species
+  maps: number; // maps with records here
+  countries: Record<string, number>;
+  years: Record<string, number>; // records per year
+  minYear: number;
+  maxYear: number;
+}
+
+const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+/** Several maps' files (and, for a whole river, several basins') as one list. */
+export function mergeLife(lists: MapList[], lite: any, hybasId: string, lon: number, lat: number): RiverLife {
+  const countries: Record<string, number> = {};
+  const years: Record<string, number> = {};
+  const raw = new Map<string, RawSpecies & { map: string }>();
+  let records = 0;
+  const maps = new Set<string>();
+  // the watch list repeats other maps' records: it only adds species that no other map has, and no totals
+  const ordered = [...lists].sort((a, b) => Number(a.id === "invasive-watch") - Number(b.id === "invasive-watch"));
+  const fromMaps = new Map<string, string>();
+  for (const l of ordered) {
+    const e = l.entry;
+    if (!e || LIFE_SKIP.has(l.id)) continue;
+    const watch = l.id === "invasive-watch";
+    const n = num(e.basin && e.basin.occurrence_count);
+    if (!watch && n) {
+      maps.add(l.id);
+      records += n;
+      for (const [c, k] of Object.entries(e.countries || {})) countries[c] = (countries[c] || 0) + num(k);
+      for (const [y, k] of Object.entries(e.temporal_histogram || {})) years[y] = (years[y] || 0) + num(k);
+    }
+    for (const s of e.species || []) {
+      const key = String(s.taxonKey);
+      const by = fromMaps.get(key);
+      if (by && by !== l.id) continue; // on another map already
+      const had = raw.get(key);
+      if (!had) { raw.set(key, { ...s, est: s.est ? { ...s.est } : undefined, map: l.id }); fromMaps.set(key, l.id); if (watch) records += num(s.count); continue; }
+      // the same map's list for another basin of the same river
+      had.count = num(had.count) + num(s.count);
+      had.far = num(had.far) + num(s.far);
+      if (num(s.firstYear)) had.firstYear = had.firstYear ? Math.min(had.firstYear, num(s.firstYear)) : num(s.firstYear);
+      if (num(s.lastYear)) had.lastYear = Math.max(num(had.lastYear), num(s.lastYear));
+      if (s.est) { had.est = had.est || {}; for (const [k, v] of Object.entries(s.est)) had.est[k] = num(had.est[k]) + num(v); }
+      if (watch) records += num(s.count);
+    }
+  }
+  const all = Object.values(countries).reduce((a, b) => a + b, 0);
+  const here = Object.keys(countries).filter((c) => countries[c] >= all * 0.05);
+  let species = [...raw.values()].map((s): LifeSpecies => {
+    const extra = liteOf(lite, String(s.taxonKey));
+    return { key: String(s.taxonKey), name: String(s.scientificName), common: extra.common, family: String(s.family || ""), group: groupOf(s.map, String(s.family || "")),
+      iucn: String(s.iucnRedListCategory || "NE"), count: num(s.count), first: num(s.firstYear), last: num(s.lastYear), map: s.map, joined: [], note: "",
+      ...standingOf(s, hybasId, here, extra.griis) };
+  });
+  species = joinRenamed(species, hybasId, lon, lat).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const ys = Object.keys(years).map(Number).filter((y) => y > 0);
+  return { species, records, maps: maps.size, countries, years, minYear: ys.length ? Math.min(...ys) : 0, maxYear: ys.length ? Math.max(...ys) : 0 };
+}
+
+export function countStandings(species: LifeSpecies[]): Record<Standing, number> {
+  const out: Record<Standing, number> = { wild: 0, introduced: 0, maybe: 0, doubtful: 0 };
+  for (const s of species) out[s.standing]++;
+  return out;
+}
+
+export const THREATENED = new Set(["CR", "EN", "VU"]);
+
+/** The groups present, with how many species each has here (doubtful ones left out). */
+export function groupsHere(species: LifeSpecies[]): { id: string; name: string; n: number }[] {
+  return LIFE_GROUPS.map((g) => ({ id: g.id, name: g.name, n: species.filter((s) => s.group === g.id && s.standing !== "doubtful").length })).filter((g) => g.n);
+}
+
+const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
+
+/** The river in a sentence or two: what counts, then what was set aside. */
+export function lifeSummary(life: RiverLife): string {
+  const c = countStandings(life.species);
+  const counted = life.species.length - c.doubtful;
+  if (!counted) return "No species recorded here on any of our maps. That usually means nobody has surveyed or published here, not that nothing lives here.";
+  const parts = [c.wild ? `${c.wild.toLocaleString("en-US")} wild` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} perhaps introduced` : ""].filter(Boolean);
+  const threatened = life.species.filter((s) => s.standing !== "doubtful" && THREATENED.has(s.iucn)).length;
+  return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`,
+    threatened ? `${threatened} ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
+    c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : ""].filter(Boolean).join(" ");
+}
+
+// --- through time ----------------------------------------------------------------------------------------
+
+export interface TimeStory {
+  quiet: LifeSpecies[]; // wild species with no record for a long time, longest first
+  arrived: LifeSpecies[]; // first recorded lately, newest first
+  since: number; // "lately" starts here
+  quietBefore: number;
+}
+
+/** Two lists people ask for. `quiet`: wild species whose last record is QUIET years before the river's latest. `arrived`:
+ *  introduced species (surely or perhaps) first recorded in the last NEW years. Neither proves a loss or an arrival. */
+export const QUIET = 40;
+export const NEW = 30;
+export function timeStory(life: RiverLife, now = life.maxYear): TimeStory {
+  const quietBefore = now - QUIET;
+  const since = now - NEW;
+  const quiet = life.species.filter((s) => s.last && s.last <= quietBefore && s.standing === "wild").sort((a, b) => a.last - b.last || b.count - a.count);
+  const arrived = life.species.filter((s) => s.first && s.first >= since && (s.standing === "introduced" || s.standing === "maybe")).sort((a, b) => b.first - a.first || b.count - a.count);
+  return { quiet, arrived, since, quietBefore };
+}
+
+/** Records per decade, gaps included: [[1890, 12], [1900, 0], …]. */
+export function perDecade(years: Record<string, number>): [number, number][] {
+  const m = new Map<number, number>();
+  for (const [y, n] of Object.entries(years)) { const d = Math.floor(Number(y) / 10) * 10; if (d > 0) m.set(d, (m.get(d) || 0) + num(n)); }
+  if (!m.size) return [];
+  const out: [number, number][] = [];
+  for (let d = Math.min(...m.keys()); d <= Math.max(...m.keys()); d += 10) out.push([d, m.get(d) || 0]);
+  return out;
+}
+
+/** Whether a species' records span a year: known by then, and not yet silent. */
+export function knownIn(s: LifeSpecies, year: number): "before" | "during" | "after" | "undated" {
+  if (!s.first) return "undated";
+  return year < s.first ? "before" : year > s.last ? "after" : "during";
+}
+
+export function yearsText(s: { first: number; last: number }): string {
+  return !s.first ? "no date" : s.first === s.last ? String(s.first) : `${s.first}–${s.last}`;
+}

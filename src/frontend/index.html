@@ -44,6 +44,10 @@
           window.bmEarly.push(e);
           if (window.bmEarly.length > 20) window.bmEarly.shift();
         });
+      } else if (!location.search && !location.hash && window.parent === window) {
+        // 2026-12-24: the bare address opens with a question (app.ts, askRiver): no flash of the map's panels before it
+        try { if (sessionStorage.getItem("bm.asked") !== "1") document.documentElement.classList.add("asking"); } catch (e) { /* no storage */ }
+        setTimeout(function () { document.documentElement.classList.remove("asking"); }, 6000);
       }
     </script>
     <link rel="stylesheet" href="/assets/styles.css" />
@@ -66,7 +70,7 @@
         </div>
         <!-- 2026-12-15: one search for the whole site (globalsearch.ts); on phones it opens from 🔍 -->
         <div id="gsearch" class="gsearch" role="search">
-          <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search fishes, maps, countries, stories…"
+          <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search rivers, fishes, maps, countries…"
                  aria-label="Search basinmap.org: fishes, maps, countries and stories" role="combobox" aria-autocomplete="list"
                  aria-expanded="false" aria-controls="gsearch-results" aria-keyshortcuts="/ Control+K Meta+K" title="Search (press / or Ctrl K / ⌘K to jump here)" />
           <kbd id="gsearch-kbd" class="gs-kbd" aria-hidden="true">/</kbd>
