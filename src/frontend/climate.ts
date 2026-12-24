@@ -77,8 +77,10 @@ function fmt(v: number): string {
 export function niceEdges(values: number[]): number[] {
   const vals = values.filter((v) => Number.isFinite(v));
   if (!vals.length) return [0, 1];
-  let lo = Math.min(...vals);
-  let hi = Math.max(...vals);
+  // 2026-12-24: a loop: twelve months of every basin on screen are too many for Math.min(...vals) (stack overflow)
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of vals) { if (v < lo) lo = v; if (v > hi) hi = v; }
   if (hi === lo) hi = lo + 1;
   const span = hi - lo;
   const steps: number[] = [];

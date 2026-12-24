@@ -300,3 +300,14 @@ test("fits keep to the home region", async () => {
   // no file: unchanged
   assert.deepEqual(regionFitBounds(["FH"], null, [1, 2, 3, 4]), [1, 2, 3, 4]);
 });
+
+test("2026-12-24: usual names first, and a name several species carry finds the one usually called so", () => {
+  const index = { vernacular_order: "ranked", species: [
+    { key: "A", name: "Salmo trutta", family: "Salmonidae", genus: "Salmo", vernacular: ["lake trout", "brown trout"], occurrence_count: 9 },
+    { key: "B", name: "Salvelinus namaycush", family: "Salmonidae", genus: "Salvelinus", vernacular: ["Lake Charr", "lake trout"], occurrence_count: 5 },
+    { key: "C", name: "Aus bus", family: "X", genus: "Aus", vernacular: ["spotted thing"] }, { key: "D", name: "Aus cus", family: "X", genus: "Aus", vernacular: ["spotted thing"] }] };
+  const entries = buildTaxonEntries(index, { aliases: { "brown trout": "A" } });
+  assert.match(entries.find((e) => e.label === "Salmo trutta")!.detail, /^Brown trout/);
+  assert.deepEqual(searchTaxa(entries, "lake trout", 5)[0].speciesKeys, ["B"]);
+  assert.deepEqual(searchTaxa(entries, "spotted thing", 5)[0].speciesKeys, ["C", "D"]);
+});

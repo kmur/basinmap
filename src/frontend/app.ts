@@ -1411,7 +1411,7 @@ function initGlobalSearch(): void {
   };
   const compute = (q: string, groups: any[] | null) => {
     const cur = currentId();
-    const here = searchTaxa(state.taxonEntries, q, 8).map((h: any) => ({ datasetId: cur, datasetTitle: "this map", kind: h.kind, label: h.label, detail: "" }));
+    const here = searchTaxa(state.taxonEntries, q, 8).map((h: any) => ({ datasetId: cur, datasetTitle: "this map", kind: h.kind, label: h.label, detail: h.detail }));
     const rows = speciesInMaps(rankHits([...here, ...(groups ? otherHits(groups, searchTaxa, q, 3, 400) : [])], q), 6);
     const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, window.location.href);
     const qt = q.trim();
@@ -13238,7 +13238,7 @@ let otherIndexesLoading: Promise<any[]> | null = null;
 function loadOtherIndexes(): Promise<any[]> {
   if (otherIndexes) return Promise.resolve(otherIndexes);
   if (otherIndexesLoading) return otherIndexesLoading;
-  const others = state.datasets.filter((d) => !state.dataset || d.id !== state.dataset.id).slice(0, 30);
+  const others = state.datasets.filter((d) => !state.dataset || d.id !== state.dataset.id); // 2026-12-24: every one: a limit of 30 left the salmon map out
   otherIndexesLoading = Promise.all(others.map(async (d) => {
     try {
       const man: any = await mapManifest(d);

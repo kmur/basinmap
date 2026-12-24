@@ -89,7 +89,7 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
 
 /** Species, genera and families: one row per name, the maps that have it in the detail. On this map it selects
  * the taxon; otherwise it opens the first other map with it selected (`linkOf` builds that address). */
-export function speciesItems(rows: { label: string; kind: string; maps: { id: string; title: string }[] }[], currentId: string,
+export function speciesItems(rows: { label: string; kind: string; detail?: string; maps: { id: string; title: string }[] }[], currentId: string,
   linkOf: (mapId: string, kind: string, label: string) => string, limit: number): GsItem[] {
   const out: GsItem[] = [];
   for (const r of rows || []) {
@@ -97,7 +97,9 @@ export function speciesItems(rows: { label: string; kind: string; maps: { id: st
     const here = r.maps.some((m) => m.id === currentId);
     const others = r.maps.filter((m) => m.id !== currentId);
     const names = others.slice(0, 3).map((m) => m.title).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "");
-    const detail = here ? `${r.kind} · this map${others.length ? `; also on ${names}` : ""}` : `${r.kind} · on ${names}`;
+    // 2026-12-24: a common name or a synonym says whose it is
+    const kind = /^(common name|synonym) of /.test(r.detail || "") ? r.detail : r.kind;
+    const detail = here ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`;
     const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
     out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act });
   }
