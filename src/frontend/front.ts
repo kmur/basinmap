@@ -22,7 +22,8 @@ export function questionBox(mine = ""): HTMLElement {
     watch.observe(header);
   }
   document.body.appendChild(box);
-  if (!window.matchMedia("(pointer: coarse)").matches) (document.getElementById("ask-input") as any)?.focus({ preventScroll: true });
+  const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || ""); // in the search at the top already: leave them there
+  if (!typing && !window.matchMedia("(pointer: coarse)").matches) (document.getElementById("ask-input") as any)?.focus({ preventScroll: true });
   return box;
 }
 
