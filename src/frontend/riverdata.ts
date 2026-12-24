@@ -29,6 +29,12 @@ export function mapsWith<T extends { id: string; version: string }>(table: any, 
   return maps.filter((m, i) => i === 0 || has.get(`${m.id} ${m.version}`) !== false);
 }
 
+/** Each map's GBIF download, for lists that do not name it themselves (level 3). */
+export function downloadsOf(table: any, maps: { id: string; version: string }[]): Map<string, string> {
+  const doi = new Map<string, string>((table && Array.isArray(table.maps) ? table.maps : []).map((m: any) => [`${m[0]} ${m[1]}`, String(m[2] || "")]));
+  return new Map(maps.map((m) => [m.id, doi.get(`${m.id} ${m.version}`) || ""]));
+}
+
 /** A JSON file; null when there is none (404). Anything else that goes wrong is thrown. */
 export async function readJson(url: string, ms = 12000): Promise<any> {
   const stop = new AbortController();

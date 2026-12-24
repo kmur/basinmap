@@ -70,7 +70,7 @@ export function isCodeName(name: unknown): boolean {
 }
 
 /** "Upper Coosa" -> "Coosa". */
-const stemOf = (name: string) => name.replace(/^(Upper|Middle|Lower|Outlet|Headwaters)\s+/, "");
+export const stemOf = (name: string) => name.replace(/^(Upper|Middle|Lower|Outlet|Headwaters)\s+/, "");
 
 /** A name from the basin's HUC-8s (huc8.ts hucEntries, largest share first): the one that holds 60% of it; else the
  *  river two or more of them share ("Upper Coosa" and "Lower Coosa": Coosa); else the two largest. "" when less than

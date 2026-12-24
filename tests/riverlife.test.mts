@@ -1,3 +1,4 @@
+import { townHits } from "../src/frontend/riverask.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -159,4 +160,22 @@ test("only maps with records are asked, and any whose release the table does not
   assert.equal(mapsWith(table, maps.map((m) => (m.id === "m5" ? { ...m, version: "v2" } : m)), "7060041400").length, 4);
   assert.equal(mapsWith(null, maps, "7060041400").length, 30);
   assert.equal(mapsWith(table, maps, "7030000010").length, 30, "level 3 has no table");
+});
+
+test("a town finds its river; a river of that name comes first", () => {
+  const towns = { schema: "basinmap-river-towns/1", towns: [["Köln", "Cologne|Colonia", "DE", 2060023010, 963], ["Orange", "", "US", 7060000010, 140], ["Kölnberg", "", "DE", 2060023020, 100]] };
+  const hits = townHits(null, "cologne", towns, (c) => c);
+  assert.deepEqual(hits.exact, [{ id: "2060023010", label: "Köln (cologne)", detail: "DE" }]);
+  assert.deepEqual(townHits(null, "koln", towns, (c) => c).begin.map((h) => h.label), ["Kölnberg"]);
+  assert.deepEqual(townHits(null, "cologne", null, (c) => c), { exact: [], begin: [] });
+  const names = parseBasinNames(JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names.json", import.meta.url), "utf-8")));
+  addWorldNames(names, JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names-world.json", import.meta.url), "utf-8")));
+  const file = JSON.parse(readFileSync(new URL("../src/frontend/data/river-towns.json", import.meta.url), "utf-8"));
+  const first = (q: string) => askHits(names, q, (c) => c, file)[0].label;
+  assert.deepEqual(["Lyon", "Paris", "Pittsburgh", "Orange", "Danube"].map(first), ["Lyon", "Paris", "Pittsburgh", "Orange: the whole basin", "Danube: the whole basin"]);
+});
+
+test("introduced species are not among the threatened ones", () => {
+  const life = mergeLife([{ id: "cichlidae", title: "", entry: entry([sp("X1", "Oreochromis mossambicus", 5, 1990, 2020, { iucnRedListCategory: "VU" }), sp("X2", "Cichla temensis", 5, 1990, 2020, { iucnRedListCategory: "VU" })], 10) }], lite, "6060280400", -60, -2);
+  assert.match(lifeSummary(life), /1 is threatened/);
 });

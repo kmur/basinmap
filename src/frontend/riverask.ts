@@ -1,9 +1,11 @@
 // 2026-12-24: "What lives in your river?": one search box, the visitor's own place, and a few rivers to start with. On
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
-import { basinItems, type BasinNames } from "./basinnames.ts";
+import { basinItems, nameOfBasin, stemOf, type BasinNames } from "./basinnames.ts";
+import { fold } from "./globalsearch.ts";
 
 export interface AskOptions {
   names: () => Promise<BasinNames | null>; // loaded at the first key press
+  towns?: () => Promise<any>; // river-towns.json: the basin of each larger town
   open: (id: string, parent?: string) => void;
   nearMe?: () => void;
   country: (code: string) => string;
@@ -25,7 +27,7 @@ const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp
 
 export function askHtml(heading = "h1", nearMe = true): string {
   return `<${heading} class="ask-q" id="ask-q">What lives in your river?</${heading}>
-    <p class="ask-lead">Type a river to see its fishes, crayfish and mussels: what is wild, what people brought in, and how that changed through time.</p>
+    <p class="ask-lead">Type a river or a town to see its fishes, crayfish and mussels: what is wild, what people brought in, and how that changed through time.</p>
     <div class="ask-box" role="search"><input id="ask-input" type="search" autocomplete="off" spellcheck="false" placeholder="Danube, Potomac, Rio Negro…" aria-labelledby="ask-q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ask-list" />
       ${nearMe ? `<button type="button" id="ask-near" class="ask-near" title="Your browser asks first; basinmap.org does not store your location">Use my location</button>` : ""}</div>
     <div id="ask-list" class="ask-list" role="listbox" aria-label="Rivers" hidden></div>
@@ -36,13 +38,38 @@ export function askHtml(heading = "h1", nearMe = true): string {
 /** Great rivers as one basin (level 3), for search. */
 export function wholeBasins(names: BasinNames | null, q: string, country: (cc: string) => string, limit = 2): any[] {
   return basinItems(names, q, "03", limit, country).filter((h) => { const b = names?.world.get(String(h.act.id)); return b ? b.how === "a" || b.how === "b" : true; })
-    .map((h) => ({ ...h, label: `${h.label}: the whole basin` }));
+    .map((h) => ({ ...h, label: `${h.label}: the whole basin`, detail: String(h.detail).split(" · ")[0] })); // it is in many countries
+}
+
+/** Towns of that name, the largest first, and towns that begin like it; each opens the basin it stands in. */
+export function townHits(names: BasinNames | null, q: string, towns: any, country: (cc: string) => string): Record<"exact" | "begin", { id: string; label: string; detail: string }[]> {
+  const out: Record<"exact" | "begin", { id: string; label: string; detail: string }[]> = { exact: [], begin: [] };
+  const want = fold(q.trim());
+  if (!towns || towns.schema !== "basinmap-river-towns/1" || want.length < 3) return out;
+  for (const [name, others, cc, basin, people] of towns.towns as [string, string, string, number, number][]) {
+    const own = fold(name);
+    const same = own === want || (others && others.split("|").some((o) => fold(o) === want));
+    const kind = same ? "exact" : own.startsWith(want) ? "begin" : "";
+    if (!kind || out[kind].length >= 3) continue;
+    const id = String(basin);
+    const river = names ? nameOfBasin(names, { hybas_id: id, pfaf_id: names.world.get(id)?.pfaf || "" }) : null;
+    void people;
+    out[kind].push({ id, label: own === want || !same ? name : `${name} (${q.trim()})`, detail: [river ? `River basin: ${river.name}` : "", country(cc)].filter(Boolean).join(" · ") });
+    if (out.exact.length >= 3 && out.begin.length >= 3) break;
+  }
+  return out;
 }
 
 /** Rivers for what was typed: a great river as a whole first, then its parts. */
-export function askHits(names: BasinNames | null, q: string, country: (cc: string) => string): { id: string; label: string; detail: string }[] {
+export function askHits(names: BasinNames | null, q: string, country: (cc: string) => string, towns: any = null): { id: string; label: string; detail: string }[] {
   const whole = wholeBasins(names, q, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }));
-  return [...whole, ...basinItems(names, q, "06", 8, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }))];
+  const rivers = [...whole, ...basinItems(names, q, "06", 8, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }))];
+  const { exact, begin } = townHits(names, q, towns, country);
+  // a river of that very name first, then the town, then what only resembles it: "Lyon" is not Lyons in Australia
+  const named = (h: { id: string; label: string }) => fold(stemOf(String(h.label).replace(/^(Lower|Middle|Upper) /, "").replace(/: the whole basin$/, "")).replace(/(, part | (at|near|between|below|above) ).*$/, "")) === fold(q.trim());
+  const first = rivers.filter(named);
+  const seen = new Set<string>();
+  return [...first, ...exact, ...rivers.filter((h) => !first.includes(h)), ...begin].filter((h) => !seen.has(h.id) && Boolean(seen.add(h.id))).slice(0, 10);
 }
 
 export function bindAsk(root: any, o: AskOptions): void {
@@ -64,13 +91,13 @@ export function bindAsk(root: any, o: AskOptions): void {
     const q = String(input.value || "").trim();
     if (q.length < 3 && !/^(ob|po|об|обь)$/i.test(q)) { hits = []; note.textContent = ""; draw(); return; }
     const slow = setTimeout(() => { if (mine === seq) note.textContent = "Loading the river names…"; }, 250);
-    const names = await o.names().catch(() => null);
+    const [names, towns] = await Promise.all([o.names().catch(() => null), o.towns ? o.towns().catch(() => null) : null]);
     clearTimeout(slow);
     if (mine !== seq) return;
-    hits = askHits(names, q, o.country);
+    hits = askHits(names, q, o.country, towns);
     at = 0;
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
-      : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or a town on it.`;
+      : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town.`;
     draw();
   };
   input.addEventListener("input", () => void search());

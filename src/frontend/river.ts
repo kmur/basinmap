@@ -5,9 +5,9 @@ import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, parseBasinNames, 
 import { hucEntries } from "./huc8.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, type LifeFilter } from "./lifeview.ts";
-import { loadBasinLists, levelOfBasin, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
+import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
 import { askHtml, bindAsk } from "./riverask.ts";
-import { GROUP_ABOUT, EXTINCT, LIFE_SKIP, NEW, QUIET, STANDINGS, THREATENED, countStandings, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, NEW, QUIET, STANDINGS, THREATENED, countStandings, groupName, knownIn, lifeSummary, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -58,6 +58,9 @@ function names(): Promise<BasinNames> {
 let liteLoad: Promise<any> | null = null;
 const lite = () => (liteLoad ??= readJson("/species-lite.json").catch(() => null));
 
+let townsLoad: Promise<any> | null = null;
+const towns = () => (townsLoad ??= readJson("/river-towns.json", 20000).catch(() => { townsLoad = null; return null; }));
+
 let whichLoad: Promise<any> | null = null;
 const which = () => (whichLoad ??= readJson("/basin-maps.json").catch(() => null));
 
@@ -77,7 +80,7 @@ function network(): Promise<any[]> {
 
 // --- one river ---------------------------------------------------------------------------------------------
 
-interface River { id: string; parent: string; whole: boolean; name: string; context: string; life: RiverLife; lists: MapList[]; failed: string[]; basins: string[] }
+interface River { id: string; parent: string; whole: boolean; name: string; context: string; life: RiverLife; lists: MapList[]; failed: string[]; basins: string[]; doi: Map<string, string> }
 
 let river: River | null = null;
 const filter: LifeFilter = { group: "", standing: "", query: "" };
@@ -111,7 +114,7 @@ async function readRiver(id: string, parent: string, whole: boolean): Promise<Ri
   const [lon, lat] = middle(lists, id);
   const life = mergeLife(lists, l, id, lon, lat);
   const shown = nameOfBasin(n, { hybas_id: id, pfaf_id: pfafOf(n, id, lists) });
-  return { id, parent, whole, name: shown?.name || `River basin ${id}`, context: shown?.context || "", life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids };
+  return { id, parent, whole, name: shown?.name || `River basin ${id}`, context: shown?.context || "", life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
 }
 
 /** The basin and all that drain to it, the largest first. */
@@ -160,7 +163,7 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
   const silent = s.last ? NOW - s.last : 0;
   return `<div class="tm-more" id="tm-more">
     <p>${standingBadgeHtml(s, esc) || `<span class="life-badge is-wild">Wild</span>`} ${esc(s.why || kind.about)}</p>
-    ${s.note ? `<p><strong>One fish, two names.</strong> ${esc(s.note)} ${s.joined.map((j) => `As <em>${esc(j.name)}</em>: ${num(j.count)} records, ${esc(yearsText(j))}.`).join(" ")}</p>` : ""}
+    ${s.note ? `<p><strong>One fish, two names.</strong> ${esc(s.note)} ${s.joined.map((j) => `As <em>${esc(j.name)}</em>: ${num(j.count)} record${j.count === 1 ? "" : "s"}, ${esc(yearsText(j))}.`).join(" ")}</p>` : ""}
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}
       ${EXTINCT.has(s.iucn) ? "Extinct, by the IUCN Red List." : silent >= QUIET ? `No record for ${silent} years. That may mean it is gone, or that nobody looked.` : ""}</p>
     <p>${esc(groupName(s.group))}${s.family ? `, family ${esc(s.family)}` : ""}. IUCN Red List: ${iucnHtml(s.iucn, esc, true)}</p>
@@ -178,7 +181,7 @@ function ticksHtml(): string {
   const span = axis.to - axis.from;
   const step = span > 160 ? 50 : span > 70 ? 20 : 10;
   const ticks: number[] = [axis.from];
-  for (let y = Math.ceil((axis.from + 1) / step) * step; y < axis.to; y += step) if (y - axis.from > span * 0.09 && axis.to - y > span * 0.09) ticks.push(y);
+  for (let y = Math.ceil((axis.from + 1) / step) * step; y < axis.to; y += step) if (y - axis.from > span * 0.14 && axis.to - y > span * 0.14) ticks.push(y);
   ticks.push(axis.to);
   return ticks.map((y) => `<span style="left:${at100(y)}%">${y}</span>`).join("");
 }
@@ -188,7 +191,7 @@ function rowHtml(s: LifeSpecies, life: RiverLife): string {
   const width = Math.max(0, to - from);
   const change = s.joined.length ? Math.max(...s.joined.map((j) => j.last)) : 0;
   return `<li class="tm-row is-${s.standing}" data-key="${esc(s.key)}" data-first="${s.first}" data-last="${s.last}">
-    <button type="button" aria-expanded="${open === s.key}" title="${esc(`${s.name}: ${num(s.count)} records, ${yearsText(s)}`)}">
+    <button type="button" aria-expanded="${open === s.key}" title="${esc(`${s.name}: ${num(s.count)} record${s.count === 1 ? "" : "s"}, ${yearsText(s)}`)}">
       <span class="tm-name">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<em>${esc(s.name)}</em> ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc)}</span>
       <span class="tm-track">${s.first ? `<span class="tm-bar${s.first < axis.from ? " cut" : ""}" style="left:min(${from}%, calc(100% - 8px));width:${width}%"></span>` : ""}${change && change > axis.from ? `<span class="tm-was" style="left:${at100(change)}%" title="Its name changed: ${esc(s.joined[0].name)} until about ${change}"></span>` : ""}</span>
       <span class="tm-nums">${num(s.count)}<small>${esc(yearsText(s))}</small></span></button>
@@ -212,7 +215,7 @@ function yearSaid(life: RiverLife, y: number): string {
   if (!known.length) return `Nothing had been recorded here yet. That says who had looked, not what lived here.`;
   const news = that.length ? ` New that year: ${that.slice(0, 3).map((s) => `${s.common || s.name}${s.standing === "introduced" ? " (introduced)" : ""}`).join(", ")}${that.length > 3 ? ` and ${that.length - 3} more` : ""}.` : "";
   if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
-  return `<strong>${num(known.length)}</strong> of today's ${num(real.length)} species had been recorded, ${num(c.introduced)} of them introduced.${esc(news)} <span class="muted-note">${num(inDecade)} records from the ${decade}s.</span>`;
+  return `<strong>${num(known.length)}</strong> of today's ${num(real.length)} species had been recorded, ${num(c.introduced)} of them introduced.${esc(news)} <span class="muted-note">${num(inDecade)} record${inDecade === 1 ? "" : "s"} from the ${decade}s.</span>`;
 }
 
 function setYear(y: number): void {
@@ -255,7 +258,7 @@ function drawTime(): void {
   const { rows, total } = rowsShown(life);
   $("tm-standings").innerHTML = standingChipsHtml(life, filter, esc);
   $("tm-groups").innerHTML = groupChipsHtml(life, filter, esc);
-  $("tm-about").textContent = [filter.group ? GROUP_ABOUT[filter.group] || "" : "", filter.standing ? STANDINGS.find((s) => s.id === filter.standing)!.about : ""].filter(Boolean).join(" ") || "“Wild” means that no record and no list says people brought it here. Choose a group or a kind to see only those.";
+  $("tm-about").textContent = [filter.group ? GROUP_ABOUT[filter.group] || "" : "", filter.standing ? STANDINGS.find((s) => s.id === filter.standing)!.about : ""].filter(Boolean).join(" ") || "“Wild” means that nothing we have, or next to nothing, says people brought it here. Choose a group or a kind to see only those.";
   $("tm-list").innerHTML = rows.length ? rows.map((s) => rowHtml(s, life)).join("") : `<li class="muted-note">${esc(noneLeft(filter))}</li>`;
   $("tm-all").innerHTML = total > rows.length ? `<button type="button" class="btn btn-small" id="tm-showall">Show all ${num(total)} species</button> <span class="muted-note">These are the ${rows.length} with most records.</span>`
     : all && total > FEW ? `<button type="button" class="btn btn-small" id="tm-showfew">Show only the ${FEW} most recorded</button>` : "";
@@ -281,7 +284,7 @@ function timeHtml(life: RiverLife): string {
         <div class="tm-axisrow tm-head"><button type="button" class="tm-play" id="tm-play">▶ Play the years</button>
           <div><input id="tm-slide" class="tm-slide" type="range" min="${axis.from}" max="${axis.to}" step="1" aria-label="Year" /><div class="tm-ticks" aria-hidden="true">${ticksHtml()}</div></div><span></span></div>
         <ul class="tm-list" id="tm-list"></ul>
-        <div class="tm-axisrow tm-foot"><span class="tm-lab">Records in each decade. Where this is low, a gap above means little.</span><div class="tm-dec">${decadesHtml(life)}</div><span></span></div>
+        <div class="tm-axisrow tm-foot"><span class="tm-lab">Records in each decade. Where this is low, a gap above means little.${life.minYear && life.minYear < axis.from ? ` The scale starts in ${axis.from}; the few older records go back to ${life.minYear}.` : ""}</span><div class="tm-dec">${decadesHtml(life)}</div><span></span></div>
       </div>
       <div class="tm-all" id="tm-all"></div>
     </div>
@@ -295,11 +298,11 @@ const listHtml = (rows: LifeSpecies[], what: (s: LifeSpecies) => string, max = 8
 
 function storiesHtml(life: RiverLife): string {
   const t = timeStory(life);
-  const threatened = life.species.filter((s) => s.standing !== "doubtful" && THREATENED.has(s.iucn)).sort((a, b) => "CR EN VU".indexOf(a.iucn) - "CR EN VU".indexOf(b.iucn) || b.count - a.count);
+  const threatened = life.species.filter(atRisk).sort((a, b) => "CR EN VU".indexOf(a.iucn) - "CR EN VU".indexOf(b.iucn) || b.count - a.count);
   const joined = life.species.filter((s) => s.joined.length);
   const pairs = maybeRenamed(life.species).slice(0, 4);
   const cards: string[] = [];
-  if (t.arrived.length) cards.push(`<div class="rv-panel"><h3>Newer arrivals</h3><p>Introduced species first recorded since ${t.since}.</p>${listHtml(t.arrived, (s) => String(s.first))}
+  if (t.arrived.length) cards.push(`<div class="rv-panel"><h3>Newer arrivals</h3><p>Species that people brought, or perhaps did, first recorded since ${t.since}.</p>${listHtml(t.arrived, (s) => String(s.first))}
     <p class="rv-care">The year is the first record on GBIF. The fish itself usually came earlier.</p></div>`);
   if (t.quiet.length) cards.push(`<div class="rv-panel"><h3>Not recorded lately</h3><p>Wild species with no record since ${t.quietBefore} or before.</p>${listHtml(t.quiet, (s) => `last ${s.last}`)}
     <p class="rv-care">Silence is not proof of loss: old names, small bottom fishes and mussels are easily missed. Each is a good question for a survey.</p></div>`);
@@ -316,9 +319,14 @@ function storiesHtml(life: RiverLife): string {
 
 // --- for each kind of reader ----------------------------------------------------------------------------------------------
 
+const inWords = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
+/** Much kept fishes: named first in the aquarium list. */
+const KEPT = new Set("Paracheirodon Pterophyllum Symphysodon Hemigrammus Hyphessobrycon Nannostomus Carnegiella Gasteropelecus Corydoras Hoplisoma Brochis Otocinclus Apistogramma Mikrogeophagus Dicrossus Ancistrus Hypancistrus Peckoltia Moenkhausia Petitella Pristella Copella Danio Celestichthys Devario Rasbora Trigonostigma Boraras Puntius Pethia Dawkinsia Desmopuntius Tanichthys Betta Trichogaster Trichopodus Trichopsis Sphaerichthys Macropodus Botia Ambastaia Pangio Yasuhikotakia Phenacogrammus Arnoldichthys Congochromis Pelvicachromis Nanochromis Steatocranus Synodontis Neolamprologus Julidochromis Tropheus Cyprichromis Aulonocara Pseudotropheus Maylandia Labidochromis Aphyosemion Fundulopanchax Epiplatys Nothobranchius Poecilia Xiphophorus Gambusia Goodea Characodon Ameca Melanotaenia Pseudomugil Iriatherina Etheostoma Notropis Cyprinella Chrosomus Lepomis Enneacanthus Elassoma Fundulus Heterandria Jordanella Rhodeus Gasterosteus Hypseleotris Philypnodon Mogurnda".split(" "));
+/** The best known of all first (the neon tetras, angelfish and discus), then other much kept groups. */
+const keptRank = (s: LifeSpecies) => (/^(Paracheirodon|Pterophyllum|Symphysodon) /.test(s.name) ? 2 : KEPT.has(s.name.split(" ")[0]) ? 1 : 0);
 const ANGLED = new Set("Micropterus Lepomis Pomoxis Ambloplites Morone Perca Sander Esox Salmo Salvelinus Oncorhynchus Thymallus Hucho Coregonus Ictalurus Ameiurus Pylodictis Silurus Channa Cyprinus Tinca Abramis Rutilus Barbus Squalius Leuciscus Lates Cichla Hoplias Salminus Pseudoplatystoma Brachyplatystoma Phractocephalus Hydrocynus Arapaima Alosa Lota Maccullochella Macquaria Tor Colossoma Piaractus Oreochromis Lepisosteus Atractosteus Amia Aplodinotus Hampala Wallago Pangasius Pangasianodon Clarias Bidyanus Tandanus Dorosoma".split(" "));
 const TANKED = new Set(["characin", "cichlid", "killi", "labyrinth", "rainbow", "loach", "catfish", "carp", "perch", "bass", "goby", "knifefish", "stickleback"]);
-const LARGE = new Set("Cyprinus Ctenopharyngodon Hypophthalmichthys Mylopharyngodon Micropterus Sander Silurus Wallago Pangasius Pangasianodon Brachyplatystoma Pseudoplatystoma Phractocephalus Ictalurus Pylodictis Ameiurus Hydrocynus Colossoma Piaractus Luciobarbus Abramis Tor Catlocarpio Labeo Morone Barbus Squalius Aspius Bagarius Clarias Hoplias Salminus".split(" "));
+const LARGE = new Set("Cyprinus Ctenopharyngodon Hypophthalmichthys Mylopharyngodon Micropterus Sander Silurus Wallago Pangasius Pangasianodon Brachyplatystoma Pseudoplatystoma Phractocephalus Ictalurus Pylodictis Ameiurus Hydrocynus Colossoma Piaractus Luciobarbus Abramis Tor Catlocarpio Labeo Morone Barbus Squalius Aspius Bagarius Maccullochella Macquaria Cichla Pygocentrus Serrasalmus Brycon Hemibagrus Helicophagus Prochilodus Leporinus Schizodon Mylossoma Myleus Hydrolycus Rhaphiodon Clarias Hoplias Salminus".split(" "));
 
 function environment(): any {
   for (const l of river?.lists || []) if (l.entry && l.entry.environment && l.entry.environment.scalars) return l.entry.environment;
@@ -337,25 +345,25 @@ function forReader(life: RiverLife): string {
     const fish = alive.filter((s) => ANGLED.has(s.name.split(" ")[0]) && s.last >= NOW - 25).slice(0, 12);
     return fish.length ? `<p>Fishes that anglers look for, recorded here in the last 25 years, most records first.</p>
       ${listHtml(fish, (s) => `${s.standing === "wild" ? "" : `${esc(STANDINGS.find((x) => x.id === s.standing)!.name)} · `}last ${s.last}`, 12)}
-      ${fish.some((s) => THREATENED.has(s.iucn)) ? `<p><strong>Put back:</strong> ${fish.filter((s) => THREATENED.has(s.iucn)).map((s) => esc(s.common || s.name)).join(", ")} ${fish.filter((s) => THREATENED.has(s.iucn)).length === 1 ? "is" : "are"} threatened worldwide.</p>` : ""}
-      <p>A record says that a fish was found, not that it may be caught or eaten. Seasons, sizes and advice on eating fish are set locally: check them first. Never carry live fish, crayfish or bait from one river to another; that is how many of the ${num(c.introduced)} introduced species here got around.</p>`
+      ${fish.some(atRisk) ? `<p><strong>Put back:</strong> ${esc(inWords(fish.filter(atRisk).map((s) => s.common || s.name)))}, threatened worldwide.</p>` : ""}
+      <p>A record says that a fish was found, not that it may be caught or eaten. Seasons, sizes and advice on eating fish are set locally: check them first. Never carry live fish, crayfish or bait from one river to another; that is how introduced species get around.</p>`
       : `<p>No well-known angling fish has a record here from the last 25 years. Much local knowledge never reaches GBIF; a photo on iNaturalist does.</p>`;
   }
   if (reader === "aquarist") {
-    const small = alive.filter((s) => TANKED.has(s.group) && s.standing === "wild" && !THREATENED.has(s.iucn) && !EXTINCT.has(s.iucn) && !LARGE.has(s.name.split(" ")[0])).slice(0, 12);
+    const small = alive.filter((s) => TANKED.has(s.group) && s.standing === "wild" && !THREATENED.has(s.iucn) && !EXTINCT.has(s.iucn) && !LARGE.has(s.name.split(" ")[0])).sort((a, b) => keptRank(b) - keptRank(a)).slice(0, 16);
     const temps: any = env && env.monthly && (env.monthly.air_temp_c || env.monthly.temp_c);
     const rain: any = env && env.monthly && env.monthly.precip_mm;
     const wet = Array.isArray(rain) ? rain.indexOf(Math.max(...rain.map(Number))) : -1;
     const dry = Array.isArray(rain) ? rain.indexOf(Math.min(...rain.map(Number))) : -1;
-    return `<p>For a tank that shows this river: smaller wild fishes recorded here together, most records first, threatened ones left out. Not every one suits a tank; look each up before you buy.</p>
-      ${small.length ? listHtml(small, (s) => esc(groupName(s.group)), 12) : `<p>No smaller wild fishes recorded here on our maps.</p>`}
+    return `<p>For a tank that shows this river: smaller wild fishes recorded here together, those of much kept groups first, threatened ones left out. Not every one suits a tank; look each up before you buy.</p>
+      ${small.length ? listHtml(small, (s) => `${num(s.count)} record${s.count === 1 ? "" : "s"}`, 16) : `<p>No smaller wild fishes recorded here on our maps.</p>`}
       <dl>${has(e.air_temp_c) ? `<dt>Air, yearly mean</dt><dd>${esc(e.air_temp_c)} °C${Array.isArray(temps) ? `, from ${Math.min(...temps.map(Number))} °C in the coldest month to ${Math.max(...temps.map(Number))} °C in the warmest` : ""}. Water swings less.</dd>` : ""}
       ${wet >= 0 ? `<dt>Rain</dt><dd>Wettest in ${MONTHS[wet]} (${Math.round(rain[wet])} mm), driest in ${MONTHS[dry]} (${Math.round(rain[dry])} mm). Many fishes spawn as the water rises.</dd>` : ""}
       ${has(e.elevation_m) ? `<dt>Height</dt><dd>${num(Math.round(e.elevation_m))} m above the sea on average</dd>` : ""}</dl>
       <p>We have no water chemistry. Take tank-bred fish of threatened species, keep to your country's rules for native ones, and never let tank animals go: pet fishes are among the introduced species of rivers on every inhabited continent.</p>`;
   }
   if (reader === "conservation") {
-    const threatened = alive.filter((s) => THREATENED.has(s.iucn));
+    const threatened = alive.filter(atRisk);
     const gone = alive.filter((s) => EXTINCT.has(s.iucn));
     const t = timeStory(life);
     const recent = Object.entries(life.years).reduce((a, [y, n]) => a + (Number(y) > NOW - 10 ? n : 0), 0);
@@ -365,25 +373,24 @@ function forReader(life: RiverLife): string {
       <dt>Introduced</dt><dd>${c.introduced}${c.maybe ? `, and ${c.maybe} perhaps` : ""}; ${t.arrived.length} first recorded in the last ${NEW} years</dd>
       <dt>Looking lately</dt><dd>${num(recent)} of ${num(life.records)} records are from the last 10 years</dd>
       ${has(e.protected_pc) ? `<dt>Protected land</dt><dd>${esc(e.protected_pc)}% of the basin</dd>` : ""}
-      ${has(e.urban_pc) ? `<dt>Land use</dt><dd>${esc(e.urban_pc)}% built up, ${esc(e.cropland_pc ?? 0)}% cropland, ${esc(e.forest_pc ?? 0)}% forest</dd>` : ""}
-      ${has(e.regulation_pc) ? `<dt>Dams</dt><dd>${Number(e.regulation_pc) >= 1 ? `Reservoirs upstream can hold back about ${esc(e.regulation_pc)}% of a year's flow` : "Hardly any of the yearly flow is held back by reservoirs"}</dd>` : ""}</dl>
+      ${has(e.urban_pc) ? `<dt>Land use</dt><dd>${esc(e.urban_pc)}% built up, ${esc(e.cropland_pc ?? 0)}% cropland, ${esc(e.forest_pc ?? 0)}% forest. These are separate measures that overlap, so they can add up to more than 100%.</dd>` : ""}
+      ${has(e.regulation_pc) ? `<dt>Dams</dt><dd>${Number(e.regulation_pc) >= 1 ? `Reservoirs upstream can hold back ${Number(e.regulation_pc) >= 150 ? `about ${Math.round(Number(e.regulation_pc) / 10) / 10} years of flow` : `about ${Math.round(Number(e.regulation_pc))}% of a year's flow`}` : "Hardly any of the yearly flow is held back by reservoirs"}</dd>` : ""}</dl>
       <p>The absence of records is where a survey would tell most. Use the order “longest without a record” above, and download the table for your own work. Land figures: BasinATLAS (HydroSHEDS); Red List status is worldwide and can differ from your country's own list.</p>`;
   }
   if (reader === "expert") {
     const kinds: Record<string, number> = {};
     const sets = new Map<string, { name: string; n: number }>();
-    const dois = new Set<string>();
+    const dois = new Set<string>(doisOf());
     for (const l of river?.lists || []) {
       if (l.id === "invasive-watch") continue;
       for (const [k, n] of Object.entries(l.entry.basis_of_record || {})) kinds[k] = (kinds[k] || 0) + Number(n);
       for (const d of l.entry.datasets || []) { const had = sets.get(d.datasetKey) || { name: d.datasetName, n: 0 }; had.n += Number(d.count) || 0; sets.set(d.datasetKey, had); }
-      if (l.entry.provenance && l.entry.provenance.gbif_doi) dois.add(String(l.entry.provenance.gbif_doi));
     }
     const total = Object.values(kinds).reduce((a, b) => a + b, 0) || 1;
     const nice = (k: string) => k.toLowerCase().replace(/_/g, " ");
     const top = [...sets.entries()].sort((a, b) => b[1].n - a[1].n);
-    return `<dl><dt>Evidence</dt><dd>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${esc(nice(k))} ${Math.max(1, Math.round((n / total) * 100))}%`).join(", ")}</dd>
-      <dt>Largest sources</dt><dd>${top.slice(0, 5).map(([, d]) => `${esc(d.name)} (${num(d.n)})`).join("; ")}${top.length > 5 ? `; ${top.length - 5} more` : ""}</dd>
+    return `<dl>${top.length ? `<dt>Evidence</dt><dd>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${esc(nice(k))} ${Math.max(1, Math.round((n / total) * 100))}%`).join(", ")}</dd>
+      <dt>Largest sources</dt><dd>${top.slice(0, 5).map(([, d]) => `${esc(d.name)} (${num(d.n)})`).join("; ")}${top.length > 5 ? `; ${top.length - 5} more` : ""}</dd>` : `<dt>Evidence</dt><dd>Kinds of record and their publishers are listed on the pages of single stretches, linked below.</dd>`}
       <dt>GBIF downloads</dt><dd>${[...dois].slice(0, 40).map((d) => `<a href="https://doi.org/${esc(d)}">${esc(d.replace("10.15468/", ""))}</a>`).join(", ")}</dd>
       <dt>Unit</dt><dd>HydroBASINS level ${Number(levelOfBasin(river!.id))}, ${esc(river!.basins.length > 1 ? `${river!.basins.length} basins upstream of ${river!.id}` : river!.id)}</dd></dl>
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the 2023 largemouth and Florida bass). Pairs that look like one species are pointed out, not joined.</p>
@@ -412,7 +419,7 @@ function drawReader(): void {
 }
 
 function doisOf(): string[] {
-  return [...new Set((river?.lists || []).filter((l) => l.id !== "invasive-watch").map((l) => String(l.entry.provenance?.gbif_doi || "")).filter(Boolean))];
+  return [...new Set((river?.lists || []).filter((l) => l.id !== "invasive-watch").map((l) => String(l.entry.provenance?.gbif_doi || river?.doi.get(l.id) || "")).filter(Boolean))];
 }
 
 function downloadCsv(): void {
@@ -600,7 +607,7 @@ function bindReaders(): void {
 
 function drawAsk(note = ""): void {
   $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
-  bindAsk($("river-body"), { names, open: (id) => window.location.assign(pageOf(id)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName });
+  bindAsk($("river-body"), { names, towns, open: (id) => window.location.assign(pageOf(id)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName });
   $("ask-input").focus({ preventScroll: true });
   void drawMine($("rv-mine"));
 }

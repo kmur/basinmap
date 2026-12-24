@@ -62,13 +62,14 @@ def main() -> None:
     def one(d):
         root = f"/releases/{d['version']}"
         return ({str(b["hybas_id"]): int(b["bytes"]) for b in get(a.data, f"{root}/basins/index.json")},
-                set(get(a.data, f"{root}/basin_species.json")["basins"]))
+                set(get(a.data, f"{root}/basin_species.json")["basins"]),
+                str((get(a.data, d["manifest_path"]).get("provenance") or {}).get("gbif_doi") or ""))
 
     with ThreadPoolExecutor(6) as ex:
         read = list(ex.map(one, maps))
-    indexes = with_records([f for f, _ in read], [n for _, n in read])
-    doc = {"schema": "basinmap-basin-maps/1", "about": "Level 6 basins and the maps with records in each. Made by data-pipeline/basin_maps.py.",
-           "maps": [[d["id"], d["version"]] for d in maps], "basins": table(indexes)}
+    indexes = with_records([r[0] for r in read], [r[1] for r in read])
+    doc = {"schema": "basinmap-basin-maps/1", "about": "maps: [id, release, DOI of its GBIF download]; basins: level 6 basins and the maps with records in each. Made by data-pipeline/basin_maps.py.",
+           "maps": [[d["id"], d["version"], r[2]] for d, r in zip(maps, read)], "basins": table(indexes)}
     a.out.write_text(json.dumps(doc, separators=(",", ":")).replace('","', '",\n"') + "\n", encoding="utf-8")
     print(len(doc["basins"]), "basins", a.out.stat().st_size // 1024, "KB; maps per basin", round(sum(map(len, indexes)) / max(1, len(doc["basins"])), 1))
 

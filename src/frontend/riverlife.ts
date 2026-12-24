@@ -101,7 +101,7 @@ export const LIFE_SKIP = new Set(["siluriformes-base"]);
 
 export type Standing = "wild" | "introduced" | "maybe" | "doubtful";
 export const STANDINGS: { id: Standing; name: string; about: string }[] = [
-  { id: "wild", name: "Wild", about: "Nothing in the records says it was brought here. Most are native, but publishers rarely say so, so this is not proof." },
+  { id: "wild", name: "Wild", about: "Nothing we have, or next to nothing, says people brought it here. Most of these are native, but publishers rarely say so, so this is not proof." },
   { id: "introduced", name: "Introduced", about: "People brought it: most publishers who say anything about it here say so, or it comes from another continent." },
   { id: "maybe", name: "Perhaps introduced", about: "On the national list of introduced species (GRIIS), but no record here says whether it was brought to this river. It can be native in one river and introduced in the next." },
   { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate, or a fossil." },
@@ -135,6 +135,13 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
     why: "Native west of the Appalachians and brought to the rivers of the Chesapeake and Delaware (USGS)." },
   { at: "731", standing: "maybe", names: ["Sander vitreus", "Lepomis megalotis", "Lepomis microlophus"], why: "Experts disagree: most hold it was brought to these rivers, some that it is native (USGS)." },
   { at: "731", standing: "wild", names: ["Salvelinus fontinalis"], why: "Native to the cold streams here, and also stocked." },
+  // the Ohio with the Tennessee: Page and Burr, Peterson Field Guide to Freshwater Fishes; USGS profiles for the trout
+  { at: "7426", standing: "wild", names: ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Micropterus punctulatus", "Lepomis macrochirus", "Lepomis cyanellus", "Ambloplites rupestris", "Ictalurus punctatus", "Salvelinus fontinalis"], why: "Native to the Ohio system, and also stocked." },
+  ...["71", "72", "73", "74", "75", "772"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Oncorhynchus mykiss"], why: "Native to rivers of the Pacific slope; stocked here for angling (USGS)." })),
+  { at: "2", standing: "wild", names: ["Salmo trutta"], why: "Native to Europe's rivers, and also stocked." },
+  { at: "624", standing: "wild", names: ["Cichla kelberi", "Cichla piquiti"], why: "Native to the Tocantins and Araguaia, and brought to other rivers of Brazil (Kullander and Ferreira 2006)." },
+  { at: "564", standing: "wild", names: ["Hypseleotris klunzingeri"], why: "Native to the Murray–Darling." },
+  { at: "122", standing: "wild", names: ["Bagrus meridionalis"], why: "Native to Lake Malawi and its rivers." },
   { at: "564", standing: "wild", names: ["Bidyanus bidyanus", "Cherax destructor"], why: "Native to the Murray–Darling, and moved to other rivers of Australia." },
   { at: "2", standing: "doubtful", names: ["Coregonus alpenae", "Coregonus hoyi", "Coregonus artedi", "Oncorhynchus apache", "Procambarus alleni", "Anguilla dieffenbachii", "Labidochromis caeruleus"], why: "Lives in another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." },
   { at: "2", standing: "wild", names: ["Salvelinus umbla"], why: "Native to lakes of the Alps, and also stocked." },
@@ -322,6 +329,8 @@ export function countStandings(species: LifeSpecies[]): Record<Standing, number>
 }
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);
+/** Threatened worldwide, and not here because people brought it. */
+export const atRisk = (s: LifeSpecies) => (s.standing === "wild" || s.standing === "maybe") && THREATENED.has(s.iucn);
 export const EXTINCT = new Set(["EX", "EW"]);
 
 /** The groups present, with how many species each has here (doubtful ones left out). */
@@ -337,7 +346,7 @@ export function lifeSummary(life: RiverLife): string {
   const counted = life.species.length - c.doubtful;
   if (!counted) return "No species recorded here on any of our maps. That usually means nobody has surveyed or published here, not that nothing lives here.";
   const parts = [c.wild ? `${c.wild.toLocaleString("en-US")} wild` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} perhaps introduced` : ""].filter(Boolean);
-  const threatened = life.species.filter((s) => s.standing !== "doubtful" && THREATENED.has(s.iucn)).length;
+  const threatened = life.species.filter(atRisk).length;
   const gone = life.species.filter((s) => s.standing !== "doubtful" && EXTINCT.has(s.iucn)).length;
   return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`,
     threatened ? `${threatened} ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",

@@ -13106,7 +13106,8 @@ function askRiver(): void {
     for (let i = 0; i < 40 && !hucShared && !state.manifest; i++) await new Promise((done) => setTimeout(done, 100));
     await loadHucNames("06").catch(() => undefined);
   };
-  bindAsk(box, { names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
+  let townsLoad: Promise<any> | null = null;
+  bindAsk(box, { towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
     open: (id) => window.location.assign(`/river?basin=${id}`), nearMe: () => { closeQuestion(); exploreArea(); } });
   getEl("ask-map")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
