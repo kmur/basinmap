@@ -1,0 +1,22 @@
+{
+  "id": "shads",
+  "title": "Shads and river herrings (Alosidae, Dorosomatidae)",
+  "theme": "Fishes",
+  "description": "Shads and river herrings, silver fishes that leave the sea each spring to spawn in rivers: American shad, hickory shad, alewife and blueback herring in eastern North America, allis and twaite shad in Europe, and the shads of the Black and Caspian Seas. Also gizzard and threadfin shad, which live in fresh water, the hilsa of South Asia, and their coastal relatives. American shad is introduced on the Pacific coast; alewife in the Great Lakes.",
+  "taxa": [
+    {
+      "key": "D53Q4",
+      "name": "Alosidae",
+      "rank": "family"
+    },
+    {
+      "key": "D53MS",
+      "name": "Dorosomatidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Shads grow up at sea and both families hold marine species (European pilchard, sardinellas): records more than 10 km offshore are left out, so the map shows rivers, estuaries and coasts. Expect a large at-sea count in the run summary. Limit chosen before the first build (2026-12-24)."
+}

@@ -1,0 +1,37 @@
+{
+  "id": "gobies",
+  "title": "Gobies and freshwater sleepers (Gobiidae, Butidae, Odontobutidae)",
+  "theme": "Fishes",
+  "description": "Gobies of rivers, estuaries and coasts worldwide, one of the largest fish families: the round, bighead and tubenose gobies spreading from the Black and Caspian Seas through Europe and the Great Lakes, the stream gobies of tropical islands that climb waterfalls, the gobies of Japan and the mudskippers. Also the marble goby and its relatives, the freshwater sleepers of East Asia (with the invasive Amur sleeper) and two small families of loach gobies and blind cave gobies. Many gobies live only in the sea; those near the coast are shown too.",
+  "taxa": [
+    {
+      "key": "KV98Z",
+      "name": "Gobiidae",
+      "rank": "family"
+    },
+    {
+      "key": "DN9L4",
+      "name": "Butidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVKJ2",
+      "name": "Odontobutidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVR8T",
+      "name": "Rhyacichthyidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVKQ6",
+      "name": "Milyeringidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Most gobies are marine or drift to sea as larvae: records more than 10 km offshore are left out, so the map shows rivers, estuaries and coasts. Expect a large at-sea count in the run summary. Limit chosen before the first build (2026-12-24)."
+}

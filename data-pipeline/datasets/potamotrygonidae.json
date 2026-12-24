@@ -1,0 +1,17 @@
+{
+  "id": "potamotrygonidae",
+  "title": "River stingrays (Potamotrygonidae)",
+  "theme": "Fishes",
+  "description": "Stingrays that live their whole lives in the rivers of South America, from the Magdalena and Orinoco to the Paraná. They are known to aquarists, feared by bathers and at risk from trade, persecution and dams; many species live in one river system only.",
+  "taxa": [
+    {
+      "key": "KVMJ9",
+      "name": "Potamotrygonidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "River stingrays live in fresh water, apart from two marine relatives (Styracura): records more than 10 km offshore are left out. Limit chosen before the first build (2026-12-24)."
+}

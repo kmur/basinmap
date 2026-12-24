@@ -455,6 +455,11 @@ download, a title, a theme, and its limits.
 | Fishes | `tincidae` | Tench | family Tincidae |
 | Fishes | `percichthyidae` | Temperate perches | family Percichthyidae |
 | Fishes | `moronidae` | Temperate basses | family Moronidae |
+| Fishes | `shads` | Shads and river herrings | families Alosidae, Dorosomatidae |
+| Fishes | `sculpins` | Freshwater sculpins | *Cottus*, other freshwater genera and the Baikal families |
+| Fishes | `gobies` | Gobies and freshwater sleepers | families Gobiidae, Butidae, Odontobutidae, Rhyacichthyidae, Milyeringidae |
+| Fishes | `potamotrygonidae` | River stingrays | family Potamotrygonidae |
+| Fishes | `freshwater-drum` | Freshwater drum | genus *Aplodinotus* |
 | Fishes | `atherinopsidae` | New World silversides | family Atherinopsidae |
 | Fishes | `eleotridae` | Sleepers | family Eleotridae |
 | Fishes | `osmeridae` | Smelts | family Osmeridae |
