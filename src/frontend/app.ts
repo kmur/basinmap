@@ -1400,7 +1400,7 @@ function initGlobalSearch(): void {
         <span class="gs-label">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}</span>
         <span class="gs-detail">${escapeHtml(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
-    box.innerHTML = html + (pending ? `<p class="gs-note">Looking in the other maps…</p>`
+    box.innerHTML = (pending ? `<p class="gs-note" role="status">Looking in every map. Better matches may follow…</p>` : "") + html + (pending ? ""
       : html ? "" : `<p class="gs-note">Nothing called “${escapeHtml(q.trim())}” in the maps, countries or stories.</p>`);
     box.classList.remove("hidden");
     input.setAttribute("aria-expanded", "true");
@@ -1426,7 +1426,8 @@ function initGlobalSearch(): void {
     const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
     items = arrange(all).flatMap((g) => g.items);
-    if (active >= items.length || active < 0) active = items.length ? 0 : -1;
+    // while other maps are still being read, no row is chosen for you: Enter waits for the best one
+    if (active >= items.length || active < 0) active = items.length && (groups || q.trim().length < 3 || state.datasets.length < 2) ? 0 : -1;
   };
   const choose = (n: number) => {
     const it = items[n];
@@ -1475,10 +1476,13 @@ function initGlobalSearch(): void {
       }
     }
   };
+  let enterFor = 0; // Enter pressed before every map had answered
   input.addEventListener("input", () => {
     const q = String(input.value || "");
     const mine = ++seq;
+    active = -1;
     clearTimeout(timer);
+    if (q.trim().length === 2 && state.datasets.length > 1) void loadOtherIndexes(); // a head start
     const wantOthers = q.trim().length >= 3 && state.datasets.length > 1;
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
@@ -1498,6 +1502,7 @@ function initGlobalSearch(): void {
           if (mine !== seq) return;
           compute(q, groups);
           render(q, false);
+          if (enterFor === mine && items.length) choose(0);
         });
       }, 200);
     }
@@ -1507,6 +1512,7 @@ function initGlobalSearch(): void {
     if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
+    else if (ev.key === "Enter" && !otherIndexes) { enterFor = seq; ev.preventDefault(); }
     else if (ev.key === "Escape") { close(); setPhone(false); input.blur(); }
   });
   input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
@@ -4625,7 +4631,11 @@ function renderCountryList(): void {
   const q = getEl("country-search")?.value || "";
   const rows = browsePlaces(placesDoc(), continent, q, (code: string) => countryName(code, navigator.language || "en"));
   const shown = rows.slice(0, 60);
-  const counts = (c: any) => `<span class="muted">${escapeHtml(c.species_count)} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
+  // without the strays its report leaves out (placedoubt.ts), once the file that knows them is in
+  if (!speciesLiteDoc && (list as any).offsetParent) void loadSpeciesLite().then((doc) => { if (doc) renderCountryList(); });
+  const kept = (c: any) => Number(c.species_count) - (speciesLiteDoc ? doubtfulInPlace(c.species || [], c.kind === "state" ? c.country : c.code, speciesLiteDoc,
+    state.spread.doc ? introducedShare(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined).size : 0);
+  const counts = (c: any) => `<span class="muted">${escapeHtml(kept(c))} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
   const label = (c: any) => c.kind === "state"
     ? `<span>${escapeHtml(c.name)} <small class="muted">${escapeHtml(c.type || "State")} · ${escapeHtml(c.countryName)}</small></span>`
     : `<span>${escapeHtml(c.name)}</span>`;
@@ -4647,8 +4657,9 @@ function renderCountryList(): void {
   });
   updateCountryMultiBar();
   const note = getEl("country-note");
-  if (note) note.textContent = rows.length > shown.length ? `Showing ${shown.length} of ${rows.length}; type to find others.`
-    : state.places && !q ? "Type a state or province name to find it, or open a country for its list." : "";
+  const which = state.datasets.length > 1 && state.dataset ? `Species and records on the ${shortTitle(String(state.dataset.title))} map. ` : "";
+  if (note) note.textContent = which + (rows.length > shown.length ? `Showing ${shown.length} of ${rows.length}; type to find others.`
+    : state.places && !q ? "Type a state or province name to find it, or open a country for its list." : "");
   list.querySelectorAll(".country-row").forEach((btn: any) => {
     btn.addEventListener("click", () => openCountryReport(btn.getAttribute("data-code")));
   });
@@ -13285,6 +13296,7 @@ function initTaxonSearch(): void {
   if (row) row.classList.remove("hidden");
   let results: TaxonEntry[] = [];
   let others: any[] = [];
+  let othersFirst = false; // another map has exactly this name, and this map only names that contain it
   let active = -1;
   let seq = 0;
   const close = () => {
@@ -13294,8 +13306,10 @@ function initTaxonSearch(): void {
     active = -1;
   };
   const choose = (i: number) => {
-    if (results[i]) applySelection(results[i]);
-    else if (others[i - results.length]) window.location.assign(otherLink(others[i - results.length], window.location.href));
+    const own = results[othersFirst ? i - others.length : i];
+    const other = others[othersFirst ? i : i - results.length];
+    if (own) applySelection(own);
+    else if (other) window.location.assign(otherLink(other, window.location.href));
     close();
   };
   const render = () => {
@@ -13303,19 +13317,22 @@ function initTaxonSearch(): void {
       close();
       return;
     }
-    list.innerHTML = results
-      .map((r, i) => `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="${i === active ? "active" : ""}">
+    const here = results
+      .map((r, k) => ({ r, i: othersFirst ? others.length + k : k }))
+      .map(({ r, i }) => `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="${i === active ? "active" : ""}">
           <span class="kind kind-${r.kind}">${escapeHtml(r.kind)}</span>
           <span class="label">${r.kind === "family" || r.kind === "common" ? escapeHtml(r.label) : `<em>${escapeHtml(r.label)}</em>`}</span>
           <span class="detail">${escapeHtml(r.detail)}${envChipsFor(r)}${r.hint ? ` <span class="match-hint">${escapeHtml(r.hint)}</span>` : ""}</span></li>`)
-      .join("") + (others.length ? `<li class="other-maps-head" role="presentation">In other maps</li>` + others
+      .join("");
+    const there = others.length ? `<li class="other-maps-head" role="presentation">In other maps</li>` + others
       .map((h: any, j: number) => {
-        const i = results.length + j;
+        const i = othersFirst ? j : results.length + j;
         return `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="other-map${i === active ? " active" : ""}">
           <span class="kind kind-${escapeHtml(h.kind)}">${escapeHtml(h.kind)}</span>
           <span class="label">${h.kind === "family" || h.kind === "common" ? escapeHtml(h.label) : `<em>${escapeHtml(h.label)}</em>`}</span>
           <span class="detail">Open in <strong>${escapeHtml(h.datasetTitle)}</strong> · ${escapeHtml(h.detail)}</span></li>`;
-      }).join("") : "");
+      }).join("") : "";
+    list.innerHTML = othersFirst ? `${there}${here ? `<li class="other-maps-head" role="presentation">On this map</li>${here}` : ""}` : here + there;
     list.classList.remove("hidden");
     input.setAttribute("aria-expanded", "true");
     list.querySelectorAll("li[data-i]").forEach((li: any) => {
@@ -13330,6 +13347,7 @@ function initTaxonSearch(): void {
     const mine = ++seq;
     results = searchTaxa(state.taxonEntries, q, 12);
     others = [];
+    othersFirst = false;
     active = results.length ? 0 : -1;
     render();
     if (!q.trim() && state.selection) applySelection(null);
@@ -13337,6 +13355,8 @@ function initTaxonSearch(): void {
       void loadOtherIndexes().then((groups) => {
         if (mine !== seq) return; // typed on meanwhile
         others = rankHits(otherHits(groups, searchTaxa, q, 3, 400), q).slice(0, 6);
+        const starts = (x: any) => String(x.label).toLowerCase().startsWith(q.trim().toLowerCase());
+        if (active <= 0) othersFirst = others.some(starts) && !results.some(starts);
         if (active < 0 && others.length) active = 0;
         render();
       });
