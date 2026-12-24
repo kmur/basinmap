@@ -13,7 +13,7 @@ export function questionBox(mine = ""): HTMLElement {
   box.setAttribute("aria-labelledby", "ask-q");
   box.innerHTML = `<button type="button" class="ask-close" id="ask-close" aria-label="Close and go to the map" title="Close and go to the map">✕</button><div class="ask-in">${askHtml("h2", Boolean(navigator.geolocation))}
     <div id="ask-mine-row">${mine}</div>
-    <div class="ask-other"><button type="button" class="btn" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
+    <div class="ask-other"><button type="button" class="btn btn-ghost" id="ask-map">Explore the world map</button><button type="button" class="btn btn-ghost" id="ask-species">Find a species</button><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
   const header = document.querySelector(".top-bar");
   const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };
   below();
@@ -43,6 +43,12 @@ function early(): void {
     const note = document.getElementById("ask-note");
     if (note) note.textContent = "One moment…";
   });
+}
+
+// Enter pressed in the search at the top before app.ts is here: kept, and done by it
+if (typeof document !== "undefined") {
+  const top: any = document.getElementById("gsearch-q");
+  top?.addEventListener("keydown", (e: any) => { if (e.key === "Enter" && !top.dataset.ready) top.dataset.enter = top.value; });
 }
 
 if (typeof document !== "undefined" && document.documentElement.classList.contains("asking")) early();

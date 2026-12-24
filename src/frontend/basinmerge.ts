@@ -42,6 +42,22 @@ export function mergeChecklists(own: MapSpecies, others: MapSpecies[]): any[] {
   return [...rows.values()];
 }
 
+/** The list with each earlier name folded into the present one, as on the basin card (riverlife.ts joinRenamed). */
+export function foldRenamed(rows: any[], life: { name: string; key: string; count: number; first: number; last: number; joined: { key: string }[] }[]): any[] {
+  let out = rows;
+  for (const s of life) {
+    for (const old of s.joined) {
+      const was = out.find((r) => String(r.taxonKey) === String(old.key));
+      if (!was) continue;
+      const now = out.find((r) => r !== was && String(r.scientificName) === s.name);
+      const row = { ...(now || was), scientificName: s.name, count: s.count, firstYear: s.first || null, lastYear: s.last || null };
+      out = out.filter((r) => r !== was).map((r) => (r === now ? row : r));
+      if (!now) out.push(row);
+    }
+  }
+  return out;
+}
+
 /** Counts for the checklist heading: all species, those on the open map, those only on other maps. */
 export function mergedCounts(rows: any[]): { total: number; own: number; other: number } {
   const own = rows.filter((r) => r.own).length;

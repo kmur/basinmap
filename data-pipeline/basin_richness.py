@@ -18,6 +18,7 @@ import re
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from statistics import median_low
 
 from species_lite import SKIP, get
 
@@ -39,7 +40,16 @@ def studied(counts: list) -> int:
     return 4 if coverage >= WELL else 3 if coverage >= FAIRLY else 2
 
 
-def study(records: dict) -> dict:
+def middle(fine: dict, codes) -> dict:
+    """{level 3 code: the middle class of its level 6 basins}, those without records as 1. The Congo's records together make
+    a long, well covered list, while most of its rivers have hardly been looked at."""
+    parts: dict = defaultdict(list)
+    for code in codes:
+        parts[code[:3]].append(fine.get(code, 1))
+    return {c: median_low(p) for c, p in sorted(parts.items()) if any(code.startswith(c) for code in fine)}
+
+
+def study(records: dict, codes=()) -> dict:
     """{species: {level 6 code: records}} -> how well studied each basin is, and its number of narrow-ranged species."""
     out: dict = {"studied": {}, "narrow": {}}
     for name, width in (("fine", 6), ("wide", 3)):
@@ -53,6 +63,8 @@ def study(records: dict) -> dict:
                     rare[code] += 1
         out["studied"][name] = {c: studied(list(s.values())) for c, s in sorted(by.items())}
         out["narrow"][name] = dict(sorted(rare.items()))
+    if codes:
+        out["studied"]["wide"] = middle(out["studied"]["fine"], codes)
     return out
 
 
@@ -107,7 +119,7 @@ def main() -> None:
     doc = {"schema": "basinmap-basin-richness/1", "about": "Fish species recorded in each basin over all maps, by Pfafstetter code: level 6 (fine) and level 3 (wide). Made by data-pipeline/basin_richness.py.",
            "maps": [[d["id"], d["version"]] for d in maps], "fine": fine, "wide": wide}
     a.out.write_text(json.dumps(doc, separators=(",", ":")).replace(',"', ',\n"') + "\n", encoding="utf-8")
-    more = {"schema": "basinmap-basin-study/1", "about": f"By Pfafstetter code, over every fish map. studied: 1 too few records, 2 little, 3 fairly well, 4 well studied (Chao and Jost 2012). narrow: species recorded in at most {NARROW} level 6 basins of the world. Made by data-pipeline/basin_richness.py.", **study(records)}
+    more = {"schema": "basinmap-basin-study/1", "about": f"By Pfafstetter code, over every fish map. studied: 1 too few records, 2 little, 3 fairly well, 4 well studied (Chao and Jost 2012); wide: the middle of the level 6 basins inside. narrow: species recorded in at most {NARROW} level 6 basins of the world. Made by data-pipeline/basin_richness.py.", **study(records, {str(p) for p in pfaf.values() if len(str(p)) == 6})}
     a.out.with_name("basin-study.json").write_text(json.dumps(more, separators=(",", ":")).replace(',"', ',\n"') + "\n", encoding="utf-8")
     print(len(maps), "maps", len(fine), "level 6 basins", len(wide), "level 3", len(unnamed), "basins without a code", a.out.stat().st_size // 1024, "KB")
 
