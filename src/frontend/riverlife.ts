@@ -56,7 +56,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   stickleback: "Small fishes with spines on the back. The male builds a nest and guards it.",
   sculpin: "Big-headed fishes that sit on the bottom of cold, clean streams, hidden among stones.",
   goby: "Small bottom fishes, many of them moving between river and sea. Some travel in ships' ballast water.",
-  shad: "Silvery schooling fishes. Many live at sea and come up rivers in spring to spawn, unless a dam stops them. Sardines and menhadens caught at the coast are listed with them.",
+  shad: "Silvery schooling fishes. Many live at sea and come up rivers in spring to spawn, unless a dam stops them.",
   eel: "Long, snake-like fishes. True eels grow up in rivers and swim to the ocean to spawn; spiny and swamp eels stay in fresh water.",
   galaxiid: "Scaleless southern fishes of cool streams in Australia, New Zealand, South America and South Africa.",
   ancient: "Fishes whose lines go back to the dinosaurs: sturgeons, paddlefishes, gars, bowfins, bichirs, arowanas and mooneyes.",
@@ -102,11 +102,12 @@ export const LIFE_SKIP = new Set(["siluriformes-base"]);
 
 // --- where a species stands ------------------------------------------------------------------------------
 
-export type Standing = "wild" | "introduced" | "maybe" | "doubtful";
+export type Standing = "wild" | "introduced" | "maybe" | "sea" | "doubtful";
 export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "wild", name: "Wild", about: "Nothing we have, or next to nothing, says people brought it here. Most of these are native, but publishers rarely say so, so this is not proof." },
   { id: "introduced", name: "Introduced", about: "People brought it: most publishers who say anything about it here say so, or it comes from another continent." },
   { id: "maybe", name: "Perhaps introduced", about: "On the national list of introduced species (GRIIS), but no record here says whether it was brought to this river. It can be native in one river and introduced in the next." },
+  { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the river's mouth: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
   { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate, or a fossil." },
 ];
 
@@ -152,6 +153,10 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   ...["=725", "7251", "7252", "7253"].map((at) => ({ at, standing: "wild" as Standing, names: ["Alosa sapidissima"], why: "Native to the Saint Lawrence below the lakes." })),
   ...["=725", "7253"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Alosa aestivalis"], why: "Native to the Atlantic coast from Nova Scotia south; it came to Lake Champlain and Lake Ontario through canals." })),
   ...["=742", "7421", "7422", "7423", "741", "743", "751", "752"].map((at) => ({ at, standing: "wild" as Standing, names: ["Dorosoma petenense", "Dorosoma cepedianum"], why: "Native here, and also stocked as food for game fish." })),
+  // NEMESIS: unclear in Mobile Bay and Apalachicola Bay
+  ...["=732", "73257", "73258", "73259", "7326", "7327", "7328", "7329"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Dorosoma petenense"], why: "Native to the Gulf coast west of here. Experts are unsure whether it was always here or was brought in the early 1900s." })),
+  { at: "725", standing: "introduced", names: ["Dorosoma petenense"], why: "Native to the Mississippi and the Gulf coast; first seen in the Great Lakes in recent years." },
+  { at: "725", standing: "maybe", names: ["Alosa chrysochloris"], why: "Native to the Mississippi; seen in the Great Lakes only in recent decades (US Fish and Wildlife Service)." },
   // Ponto-Caspian gobies: reviewed in Reviews in Fish Biology and Fisheries 2023, doi 10.1007/s11160-023-09801-7
   ...["232", "242"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus", "Neogobius fluviatilis", "Ponticola kessleri", "Babka gymnotrachelus", "Proterorhinus semilunaris", "Proterorhinus marmoratus"], why: "Native to the rivers of the Black and Caspian Seas; it came through canals and in ships' ballast water." })),
   ...["216", "241", "243", "244"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Neogobius melanostomus"], why: "Native to the rivers of the Black and Caspian Seas; ships brought it to the Baltic and the rivers of western Europe." })),
@@ -236,6 +241,8 @@ const BEYOND: Beyond[] = [
   { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Alosa pseudoharengus", "Alosa aestivalis"] }, // the Great Lakes above Niagara Falls
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
+  { at: ["3", "4", "5", "6", "7", "8"], from: "Europe and North Africa", names: ["Alosa alosa", "Alosa fallax", "Alosa agone"] },
+  { at: ["1", "2", "3", "6", "7", "8"], from: "eastern Asia", genera: ["Clupanodon", "Konosirus"] },
   { at: ["1", "2", "3", "5", "6", "7", "8"], from: "China", names: ["Tenualosa reevesii"] },
   { at: ["1", "2", "3", "4", "5"], from: "North America", names: ["Aplodinotus grunniens"] },
   { at: ["773", "774"], from: "Japan", names: ["Hypomesus nipponensis"] },
@@ -312,13 +319,13 @@ export interface LifeSpecies {
 }
 
 /** {name, places}: species-lite.json's row for a key. */
-export function liteOf(lite: any, key: string): { common: string; griis: string[]; away: string } {
+export function liteOf(lite: any, key: string): { common: string; griis: string[]; away: string; sea: boolean } {
   const r = lite && lite.species ? lite.species[key] : null;
-  return { common: Array.isArray(r) ? String(r[0] || "") : "", griis: Array.isArray(r) && r[1] ? String(r[1]).split(" ") : [], away: Array.isArray(r) ? String(r[2] || "") : "" };
+  return { common: Array.isArray(r) ? String(r[0] || "") : "", griis: Array.isArray(r) && r[1] ? String(r[1]).split(" ") : [], away: Array.isArray(r) ? String(r[2] || "") : "", sea: Array.isArray(r) && r[3] === 1 };
 }
 
 const FAR_NOTE = "Either few have looked in between, or it is a mistake.";
-export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = ""): { standing: Standing; why: string } {
+export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = "", sea = false): { standing: Standing; why: string } {
   const count = Number(sp.count) || 0;
   const intro = introducedRecords(sp.est);
   const native = Math.max(0, Number(sp.est && sp.est.native) || 0);
@@ -337,8 +344,11 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   if (stray && intro <= native && listed && stray.endsWith("!")) return { standing: "introduced", why: "Nearly all its records are from another part of the world, and this country lists it as introduced (GRIIS)." };
   if (stray && intro <= native && !native && count >= 100) return { standing: "introduced", why: "Nearly all its other records are from another part of the world, and it is recorded here too often to be a mistake." };
   if (stray && intro <= native && native < count * 0.5) return { standing: "doubtful", why: "Nearly all its records are from another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." };
+  if (sea) return { standing: "sea", why: "Lives in the sea. Recorded here at the coast or in the river's mouth, or under the wrong name or place." };
   // far from its other records, yet in the same part of the world: a little surveyed river is as likely as a mistake
   if (far && far >= count && intro <= native) return { standing: "wild", why: `${count === 1 ? "Its only record here is" : `All ${count.toLocaleString("en-US")} records here are`} far from the others of its kind. ${FAR_NOTE}` };
+  // publishers who disagree settle nothing: near-even votes used to make a fish introduced in one stretch and wild in the next
+  if (intro > native && intro >= count * 0.05 && native * 2.5 >= intro) return { standing: "maybe", why: `Publishers disagree: ${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced, ${native.toLocaleString("en-US")} say native.` };
   // one publisher's word does not outweigh hundreds of records that say nothing
   if (intro > native && intro >= count * 0.05) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.` };
   if (intro >= native && listed) return { standing: "maybe", why: "Introduced somewhere in this country (GRIIS); the records here do not settle whether that includes this river." };
@@ -451,7 +461,7 @@ export function mergeLife(lists: MapList[], lite: any, hybasId: string, lon: num
     const puffer = String(s.scientificName).startsWith("Pao "); // the Catalogue of Life key of these pufferfishes says Cyprinidae
     return { key: String(s.taxonKey), name: String(s.scientificName), common: extra.common, family: puffer ? "Tetraodontidae" : String(s.family || ""), group: puffer ? "otherfish" : groupOf(s.map, String(s.family || "")),
       iucn: String(s.iucnRedListCategory || "NE"), count: num(s.count), first: num(s.firstYear), last: num(s.lastYear), map: s.map, joined: [], note: "",
-      ...standingOf(s, hybasId, here, extra.griis, extra.away, pfaf) };
+      ...standingOf(s, hybasId, here, extra.griis, extra.away, pfaf, extra.sea) };
   });
   species = joinRenamed(species, hybasId, lon, lat).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const ys = Object.keys(years).map(Number).filter((y) => y > 0);
@@ -459,10 +469,13 @@ export function mergeLife(lists: MapList[], lite: any, hybasId: string, lon: num
 }
 
 export function countStandings(species: LifeSpecies[]): Record<Standing, number> {
-  const out: Record<Standing, number> = { wild: 0, introduced: 0, maybe: 0, doubtful: 0 };
+  const out: Record<Standing, number> = { wild: 0, introduced: 0, maybe: 0, sea: 0, doubtful: 0 };
   for (const s of species) out[s.standing]++;
   return out;
 }
+
+/** Counted among the river's species: neither doubtful nor a fish of the sea. */
+export const counts = (s: { standing: Standing }) => s.standing !== "doubtful" && s.standing !== "sea";
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);
 /** Threatened worldwide, and wild here. */
@@ -471,9 +484,9 @@ export const unsure = (s: LifeSpecies) => s.why.endsWith(FAR_NOTE);
 export const atRisk = (s: LifeSpecies) => s.standing === "wild" && THREATENED.has(s.iucn) && !unsure(s);
 export const EXTINCT = new Set(["EX", "EW"]);
 
-/** The groups present, with how many species each has here (doubtful ones left out). */
+/** The groups present, with how many species each has here (doubtful ones and sea fishes left out). */
 export function groupsHere(species: LifeSpecies[]): { id: string; name: string; n: number }[] {
-  return LIFE_GROUPS.map((g) => ({ id: g.id, name: g.name, n: species.filter((s) => s.group === g.id && s.standing !== "doubtful").length })).filter((g) => g.n);
+  return LIFE_GROUPS.map((g) => ({ id: g.id, name: g.name, n: species.filter((s) => s.group === g.id && counts(s)).length })).filter((g) => g.n);
 }
 
 const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
@@ -481,15 +494,16 @@ const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.
 /** The river in a sentence or two: what counts, then what was set aside. */
 export function lifeSummary(life: RiverLife): string {
   const c = countStandings(life.species);
-  const counted = life.species.length - c.doubtful;
+  const counted = life.species.length - c.doubtful - c.sea;
   if (!counted) return "No species recorded here on any of our maps. That usually means nobody has surveyed or published here, not that nothing lives here.";
   const parts = [c.wild ? `${c.wild.toLocaleString("en-US")} wild` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} perhaps introduced` : ""].filter(Boolean);
   const threatened = life.species.filter(atRisk).length;
-  const gone = life.species.filter((s) => s.standing !== "doubtful" && !unsure(s) && EXTINCT.has(s.iucn)).length;
+  const gone = life.species.filter((s) => counts(s) && !unsure(s) && EXTINCT.has(s.iucn)).length;
   return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`,
     threatened ? `${threatened} of the wild ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
     gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
-    c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : ""].filter(Boolean).join(" ");
+    c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : "",
+    c.sea ? `${c.sea} ${c.sea === 1 ? "fish" : "fishes"} of the sea, recorded at the coast, ${c.sea === 1 ? "is" : "are"} not counted either.`.replace(c.doubtful ? "" : " either", "") : ""].filter(Boolean).join(" ");
 }
 
 // --- through time ----------------------------------------------------------------------------------------

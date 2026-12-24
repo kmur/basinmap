@@ -2074,6 +2074,7 @@ body.embed .map-overlay-hud #hud-dotkey { overflow-y: auto; }
 .is-wild { --standing: #0d9488; }
 .is-introduced { --standing: #c2410c; }
 .is-maybe { --standing: #d9a21b; }
+.is-sea { --standing: #2b7fc4; }
 .is-doubtful { --standing: #8a97a3; }
 .life-list { list-style: none; margin: 0; padding: 0; font-size: 0.86rem; }
 .life-row { display: flex; gap: 0.6rem; justify-content: space-between; align-items: baseline; padding: 0.3rem 0; border-top: 1px solid var(--border-color); }
@@ -2084,6 +2085,7 @@ body.embed .map-overlay-hud #hud-dotkey { overflow-y: auto; }
 .life-badge { display: inline-block; font-size: 0.68rem; font-weight: 600; line-height: 1.35; padding: 0 0.4rem; border-radius: 999px; border: 1px solid var(--standing); color: #3a2a12; background: #fff; }
 .life-badge.is-introduced { background: #fdeee6; color: #8a2c07; }
 .life-badge.is-maybe { background: #fdf6e0; color: #6b4e05; }
+.life-badge.is-sea { background: #e3f0fb; color: #174f7d; }
 .life-badge.is-doubtful { background: #eef1f4; color: #46525d; }
 .life-note { font-size: 0.76rem; color: var(--text-muted); }
 .this-map-head { margin: 0.9rem 0 0.2rem; padding-top: 0.7rem; border-top: 1px solid var(--border-color); font-size: 0.95rem; }
