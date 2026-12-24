@@ -84,3 +84,10 @@ test("the basin classes file is whole", () => {
   assert.ok(Object.keys(doc.basins).length > 10000);
   assert.ok(Object.entries(doc.basins).every(([id, row]: any) => /^\d{10}$/.test(id) && row.length === 2));
 });
+
+test("single-island and single-river fishes elsewhere are doubtful however many jars say so", () => {
+  const row = (scientificName: string, count: number) => ({ scientificName, taxonKey: scientificName, count });
+  const out = doubtfulInBasin([row("Sicyopterus stimpsoni", 21), row("Meda fulgida", 5), row("Vorhisia vulpes", 1), row("Ictiobus bubalus", 400)], "7030047060", "742", { US: 9 }, "x", lite);
+  assert.deepEqual([...out.keys()], ["Sicyopterus stimpsoni", "Meda fulgida", "Vorhisia vulpes"]);
+  assert.equal(doubtfulInBasin([row("Meda fulgida", 600)], "7060000000", "772510", { US: 9 }, "x", lite).size, 0, "at home in the Gila");
+});

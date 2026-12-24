@@ -397,6 +397,8 @@ FRESH = {"Eucyclogobius newberryi", "Gobiosoma bosc", "Mugilogobius abei", "Lept
 
 # reef and shore gobies that it gives fresh water, for a stray record in a river's mouth
 SEA_TOO = ("Bryaninops ", "Bathygobius ", "Gobiodon ", "Gobius ")
+# fishes of the coast and its salt marshes, whatever the sources say of fresh water: up the rivers they are strays
+COAST = {"Chanos chanos", "Gobionellus oceanicus", "Gobioides broussonnetii", "Ariopsis simonsi"}
 
 
 def main() -> None:
@@ -441,6 +443,9 @@ def main() -> None:
     env = json.loads(Path(__file__).with_name("environments.json").read_text(encoding="utf-8"))["species"]
     for k, c in env.items():
         if k in names and "m" in c and ("f" not in c or names[k].startswith(SEA_TOO)) and names[k] not in FRESH:
+            out[k] = (out.get(k, [""]) + ["", ""])[:3] + [1]
+    for k in names:
+        if names[k] in COAST:
             out[k] = (out.get(k, [""]) + ["", ""])[:3] + [1]
     doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive), parts of the world where it is a stray, by HydroBASINS region (! = in five basins or more), 1 = lives only in the sea (environments.py)]. Made by data-pipeline/species_lite.py.",
            "species": dict(sorted(out.items()))}

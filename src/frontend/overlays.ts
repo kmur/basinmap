@@ -44,6 +44,22 @@ export function overlayCredit(title: string, doi: string): string {
   return `Also shown: ${title}, GBIF.org occurrence download doi:${doi || "?"}`;
 }
 
+/** Pairs worth seeing together: the map, the maps laid over it, the view, and what to look for. */
+export const OVERLAY_EXAMPLES: { href: string; maps: string[]; name: string; why: string }[] = [
+  { name: "Mussels and the fishes that carry them", maps: ["unionida", "centrarchidae", "percidae"], href: "?dataset=unionida&ov=centrarchidae,percidae&v=-87.0,35.6,8.6",
+    why: "Young mussels ride on a fish's gills. In the Tennessee and Cumberland rivers many need a sunfish, a bass or a darter." },
+  { name: "Northern snakehead among native sunfishes", maps: ["gouramis-snakeheads", "centrarchidae"], href: "?dataset=gouramis-snakeheads&taxon=species:Channa%20argus&ov=centrarchidae&v=-77.2,38.8,6.6",
+    why: "The introduced hunter and the sunfishes it shares the Potomac with." },
+  { name: "Lampreys and trout of the Great Lakes", maps: ["petromyzontiformes", "salmonidae"], href: "?dataset=petromyzontiformes&ov=salmonidae&v=-84.5,44.8,5",
+    why: "Sea lampreys came up the canals and feed on lake trout and whitefishes." },
+];
+
+/** The examples whose maps this site has, as links. */
+export function overlayExamplesHtml(have: string[], escape: (s: any) => string): string {
+  const list = OVERLAY_EXAMPLES.filter((x) => x.maps.every((m) => have.includes(m)));
+  return list.length ? `<p class="muted-note">Rings of a second colour over this map. For example:</p><ul class="overlay-examples">${list.map((x) => `<li><a href="${escape(x.href)}">${escape(x.name)}</a> <span class="muted-note">${escape(x.why)}</span></li>`).join("")}</ul>` : "";
+}
+
 /** Popup HTML for one overlaid record (escape is app.ts's HTML escaper). */
 export function overlayPopupHtml(props: any, map: { id: string; title: string; colour: string }, escape: (s: any) => string): string {
   const p = props || {};

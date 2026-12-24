@@ -301,6 +301,7 @@
             </details>
             <details id="overlay-row" class="overlay-row hidden">
               <summary class="overlay-label">Also show records from other maps</summary>
+              <div id="overlay-try"></div>
               <ul id="overlay-list" class="overlay-list"></ul>
               <small class="muted-note" id="overlay-note"></small>
             </details>
@@ -545,6 +546,10 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
       </aside>
 
       <!-- 2026-12-24: the Tools menu (tools.ts) -->
+      <dialog id="versus-dialog" class="tools-dialog versus-dialog" aria-labelledby="versus-title">
+        <div class="tools-head"><h2 id="versus-title">Compare with another river</h2><button type="button" id="versus-close" class="btn btn-small btn-ghost" aria-label="Close">✕</button></div>
+        <div id="versus-body"></div>
+      </dialog>
       <dialog id="tools-dialog" class="tools-dialog" aria-labelledby="tools-title">
         <div class="tools-head"><h2 id="tools-title">What do you want to do?</h2><button id="tools-close" class="btn btn-ghost" type="button" aria-label="Close">&times;</button></div>
         <div id="tools-list" class="tools-list"></div>
