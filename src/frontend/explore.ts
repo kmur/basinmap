@@ -1,6 +1,8 @@
 // Stage 9: basemaps, dataset selector, family/genus/species/synonym search and the lettered species key.
 // Pure helpers only (no DOM, no window access at import) so they can be unit-tested; app.ts does the DOM wiring.
 
+import { USUAL_NAMES } from "./usualnames.ts";
+
 export interface Basemap {
   id: string;
   label: string;
@@ -181,6 +183,8 @@ function capitalize(s: string): string {
  * common name first; older ones list them alphabetically, so they have no main name. */
 export function commonNames(row: any, ranked: boolean): { main: string; others: string[] } {
   const all: string[] = Array.isArray(row && row.vernacular) ? row.vernacular.filter((v: any) => typeof v === "string" && v.trim()) : [];
+  const usual = row ? USUAL_NAMES[row.name] : "";
+  if (usual) return { main: usual, others: all.filter((v) => normalizeAlias(v) !== normalizeAlias(usual)) };
   return ranked && all.length ? { main: all[0], others: all.slice(1) } : { main: "", others: all };
 }
 
@@ -236,6 +240,19 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
       ...(target.occurrence_count ? { records: Number(target.occurrence_count) } : {}),
     });
   }
+  // 2026-12-24: a name that several species carry is in no alias list, so "lake trout" found none of them: it stands for
+  // the species usually called so, else for all of them
+  const owners = new Map<string, SpeciesRow[]>();
+  for (const r of rows) for (const n of new Set([...(r.vernacular || []), USUAL_NAMES[r.name] || ""].map(normalizeAlias))) {
+    if (n.length > 2 && !map[n] && !accepted.has(n)) owners.set(n, [...(owners.get(n) || []), r]);
+  }
+  owners.forEach((own, norm) => {
+    const usual = own.filter((r) => normalizeAlias(USUAL_NAMES[r.name] || "") === norm);
+    const meant = usual.length ? usual : own;
+    entries.push({ kind: "common", label: norm, norm, speciesKeys: meant.map((r) => r.key),
+      detail: `common name of ${meant.length > 3 ? `${meant.length} species` : meant.map((r) => r.name).join(", ")}`,
+      records: meant.reduce((n, r) => n + (Number(r.occurrence_count) || 0), 0) });
+  });
   return entries;
 }
 

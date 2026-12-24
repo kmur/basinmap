@@ -96,3 +96,8 @@ test("report: annual values only with twelve months; table", () => {
   assert.equal((html.match(/<th>(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)<\/th>/g) || []).length, 12);
   assert.equal(monthlyTableHtml({}, String), "");
 });
+
+test("2026-12-24: twelve months of ten thousand basins do not overflow the stack", () => {
+  const many = Array.from({ length: 200000 }, (_, i) => -40 + (i % 75));
+  assert.ok(niceEdges(many)[0] <= -40);
+});
