@@ -54,7 +54,7 @@ export const OVERLAY_EXAMPLES: { href: string; maps: string[]; name: string; why
     why: "Sea lampreys came up the canals and feed on lake trout and whitefishes." },
   // source: National Park Service, https://www.nps.gov/articles/000/smallmouth-bass-threat.htm (read 2026-12-24)
   { name: "Smallmouth bass and the dams of the Colorado River", maps: ["centrarchidae"], href: "?dataset=centrarchidae&taxon=species:Micropterus%20dolomieu&rk=intro&v=-111,37.8,4.8",
-    why: "A sport fish brought to the West. When Lake Powell ran low, bass could pass through Glen Canyon Dam, towards the threatened humpback chub (National Park Service). Black and grey basins have records of the bass, red to orange ones lie downstream and have none here yet. Blue dots are dams." },
+    why: "A sport fish brought to the West. When Lake Powell ran low, bass could pass through Glen Canyon Dam, towards the threatened humpback chub (National Park Service). Black: brought here. Grey: downstream, with records. Red to orange: downstream, none yet. Blue dots: dams." },
 ];
 
 /** The example an address opens (its map and the maps over it), for its caption. */

@@ -154,6 +154,13 @@ export const DAMS_ABOUT =
 export const DAMS_CREDIT = "Dams: Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0";
 export const DAM_COLOR = "#2563eb";
 
+/** What a click on a dam's dot says. */
+export function damPopupHtml(d: RiskDam, basin: string, esc: (s: any) => string): string {
+  return `<strong>${esc(d.name || "Dam without a name in the list")}</strong><br><span class="muted">Dam or its reservoir, ${esc(basin)}</span>
+    <p>${d.steps} basin${d.steps === 1 ? "" : "s"} downstream of the nearest source basin (black on the map). ${d.beyond ? `${d.beyond} basin${d.beyond === 1 ? "" : "s"} further down the river ${d.beyond === 1 ? "has" : "have"} no record yet.` : "Every basin further down the river has records already."}</p>
+    <p class="muted">A dam can slow a fish, but many pass through or over it. ${esc(DAMS_CREDIT)}</p>`;
+}
+
 export function csvCell(v: any): string {
   const s = String(v === undefined || v === null ? "" : v);
   const q = String.fromCharCode(34);

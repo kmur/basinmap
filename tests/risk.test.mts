@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addNetwork } from "../src/frontend/network.ts";
-import { csvCell, damsOnTheWay, damsSummary, downstreamAtRisk, riskColor, riskCsv, riskLayer, riskSummary, RISK_COLORS, RISK_RECORDED, RISK_SOURCE } from "../src/frontend/risk.ts";
+import { csvCell, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskColor, riskCsv, riskLayer, riskSummary, RISK_COLORS, RISK_RECORDED, RISK_SOURCE } from "../src/frontend/risk.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 // a(1) -> b(2) -> c(3) -> d(4, outlet); e(5) -> c ; f(6) separate outlet
@@ -66,4 +66,10 @@ test("risk travels in links", () => {
   assert.match(encodeView({ risk: "intro" }), /rk=intro/);
   assert.equal(parseView("?rk=all").risk, "all");
   assert.equal(parseView("?rk=maybe").risk, undefined);
+});
+
+test("a dam's dot says what it is", () => {
+  const d = { name: "Glen Canyon", lon: 0, lat: 0, basin: "7", steps: 2, beyond: 1 };
+  assert.match(damPopupHtml(d, "Colorado", String), /Glen Canyon.*Colorado[^]*2 basins downstream[^]*1 basin further down the river has no record/);
+  assert.match(damPopupHtml({ ...d, name: "", beyond: 0 }, "Colorado", String), /without a name/);
 });
