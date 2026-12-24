@@ -7886,6 +7886,22 @@ function hostCommands(): Record<string, any> {
 
 // --- 2026-12-21: a host's PNG of the embedded map (imageexport.ts; embed.html#image-export) -------------------------
 
+/** 2026-12-24: the view of the whole map it opened on. The side panel opens after that and takes a third of the map's
+ *  width: as long as nothing else has moved the map, the whole view is fitted again to the room that is left. */
+let wholeView: { lng: number; lat: number; zoom: number } | null = null;
+const viewOf = (map: any) => { const c = map.getCenter(); return { lng: c.lng, lat: c.lat, zoom: map.getZoom() }; };
+function atWholeView(map: any): boolean {
+  if (!wholeView) return false;
+  const now = viewOf(map);
+  return Math.abs(now.zoom - wholeView.zoom) < 0.01 && Math.abs(now.lng - wholeView.lng) < 0.5 && Math.abs(now.lat - wholeView.lat) < 0.5;
+}
+function showWholeMap(map: any): void {
+  const box = wholeMapBox(true);
+  if (!box) return;
+  map.fitBounds(box, { padding: 36, duration: 0 });
+  wholeView = viewOf(map);
+}
+
 /** 2026-12-21: a map created while its frame is hidden (display: none, as a host's closed panel) gets MapLibre's
  * 400 x 300 fallback canvas, and MapLibre does not resize it when the frame is shown: the map then drew in a corner
  * (found on staging). Resize whenever the container's size and the canvas's differ: on the container's own size
@@ -10267,6 +10283,9 @@ function initMapLibreIfAvailable(): boolean {
         ],
       },
     });
+
+    wholeView = openingView || embedMode ? null : viewOf(map);
+    map.on("resize", () => { if (atWholeView(map)) showWholeMap(map); }); // MapLibre watches its own box, too
 
     // Registered first so a coordinate-picking click is consumed before layer handlers run.
     map.on("click", (e: any) => {
