@@ -191,7 +191,8 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { LIFE_SKIP, NATIVE_SHORT, counts, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
-import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, type LifeFilter } from "./lifeview.js";
+import { addTraits } from "./traits.js";
+import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { askHtml, bindAsk, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
@@ -2974,7 +2975,16 @@ async function fillLife(props: any, level: string, shard: any, ticket: number): 
   Object.assign(lifeView, { id, life, all: false, unread,
     page: !isStandIn(props) && basinFile("v", id, parent) ? `/river.html?basin=${id}${parent ? `&in=${parent}` : ""}` : "" });
   renderLife();
+  if (embedMode) return; // FishBase is for non-commercial use, and an embed may stand on any page
+  fishTraits ??= fetchJsonWithTimeout("/fish-traits.json", 20000).catch(() => { fishTraits = null; return null; });
+  const traits = await fishTraits;
+  if (!traits || lifeView.life !== life || getEl("life-card") !== box) return;
+  addTraits(life.species, traits);
+  renderLife();
 }
+
+let fishTraits: Promise<any> | null = null; // 2026-12-24: fish-traits.json (traits.ts), read when a basin is first opened
+let lifeTraitsOpen = false;
 
 function renderLife(): void {
   const box = getEl("life-card");
@@ -2990,12 +3000,17 @@ function renderLife(): void {
     ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
     ${life.species.length ? `<div class="life-chips" role="group" aria-label="Wild, introduced or doubtful">${standingChipsHtml(life, f, escapeHtml)}</div>
     <div class="life-chips" role="group" aria-label="Groups">${groupChipsHtml(life, f, escapeHtml)}</div>
+    ${traitChoicesHtml(life, f, lifeTraitsOpen, escapeHtml)}
     ${left.length ? `<ul class="life-list">${shown.map((s) => speciesRowHtml(s, link, escapeHtml)).join("")}</ul>` : `<p class="muted-note">${escapeHtml(noneLeft(f))}</p>`}
     ${left.length > shown.length ? `<button type="button" class="link-btn" id="life-more">Show all ${left.length.toLocaleString("en-US")}</button>` : ""}
     <p class="muted-note">${escapeHtml(NATIVE_SHORT)}${lifeView.page ? ` <a href="${escapeHtml(lifeView.page)}#native">Read more</a>` : ""}</p>
     <p class="muted-note">Number: GBIF records here, with their first and last year. ${livebearersHidden() ? "Livebearers are hidden. " : ""}${lifeView.unread ? `${lifeView.unread} maps could not be read for this basin.` : ""}</p>` : ""}`;
   box.querySelectorAll("[data-life-group]").forEach((b: any) => b.addEventListener("click", () => { f.group = String(b.dataset.lifeGroup); lifeView.all = false; renderLife(); }));
   box.querySelectorAll("[data-life-standing]").forEach((b: any) => b.addEventListener("click", () => { const v: any = String(b.dataset.lifeStanding); f.standing = f.standing === v ? "" : v; lifeView.all = false; renderLife(); }));
+  const setTraits = (traits: any, back: string) => { f.traits = traits; lifeTraitsOpen = true; lifeView.all = false; renderLife(); box.querySelector(back)?.focus({ preventScroll: true }); };
+  box.querySelector(".life-traits")?.addEventListener("toggle", (e: any) => { lifeTraitsOpen = e.target.open; });
+  box.querySelectorAll("[data-life-trait]").forEach((s: any) => s.addEventListener("change", () => setTraits({ ...f.traits, [s.dataset.lifeTrait]: String(s.value) }, `[data-life-trait="${s.dataset.lifeTrait}"]`)));
+  box.querySelector("[data-life-trait-clear]")?.addEventListener("click", () => setTraits({}, ".life-traits summary"));
   getEl("life-more")?.addEventListener("click", () => { lifeView.all = true; renderLife(); });
 }
 

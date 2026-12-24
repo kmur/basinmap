@@ -5,6 +5,8 @@
 //  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
 import { introducedRecords } from "./establishment.ts";
 
+import type { FishTraits } from "./traits.ts";
+
 export interface LifeGroup { id: string; name: string; one: string; }
 
 /** Groups in plain words, in the order shown. */
@@ -347,6 +349,7 @@ export interface LifeSpecies {
   map: string; // the map it is on
   joined: { name: string; key: string; count: number; first: number; last: number }[]; // earlier names folded in
   note: string; // about the names
+  traits?: FishTraits | null; // once fish-traits.json is read (traits.ts)
 }
 
 /** {name, places}: species-lite.json's row for a key. */
