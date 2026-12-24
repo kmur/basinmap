@@ -203,4 +203,6 @@ test("a river's own fauna: what is never native there is introduced, or doubtful
   assert.equal(at("Lepomis macrochirus", 2081, "742949", "7060513230", stocked).standing, "introduced"); // the Platte's headwaters
   assert.equal(at("Oncorhynchus tshawytscha", 806, "725554", "7060453370").standing, "introduced"); // Lake Ontario
   assert.equal(at("Chrosomus eos", 66, "822949", "8060341320").standing, "wild");
+  assert.equal(at("Osmerus mordax", 6198, "725997", "7060346350").standing, "introduced"); // Lake Superior
+  assert.equal(at("Faxonius rusticus", 50, "742673", "7060612840").standing, "wild"); // the Ohio, its home
 });

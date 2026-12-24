@@ -146,13 +146,17 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] 
   ...["=742", "7421", "7422", "7423", "74241", "74243", "74244", "7425", "7427", "7428", "74291"].map((at) => ({ at, standing: "wild" as Standing, names: ["Micropterus salmoides", "Micropterus nigricans", "Lepomis macrochirus", "Lepomis cyanellus", "Ictalurus punctatus", "Pylodictis olivaris", "Pomoxis annularis", "Pomoxis nigromaculatus"], why: "Native to the Mississippi system, and also stocked." })),
   ...["=742", "7421", "7422", "7423", "7424", "7425", "7427"].map((at) => ({ at, standing: "wild" as Standing, names: ["Gambusia affinis"], why: "Native to the lower Mississippi system, and brought to many other rivers." })),
   ...["=742", "7428"].map((at) => ({ at, standing: "wild" as Standing, names: ["Micropterus dolomieu", "Salvelinus fontinalis", "Ambloplites rupestris", "Perca flavescens", "Sander vitreus", "Esox lucius"], why: "Native to the upper Mississippi, and also stocked." })),
-  ...["74242", "74245", "74246", "74247", "74248", "74292", "74293", "74295"].map((at) => ({ at, standing: "wild" as Standing, names: ["Ictalurus punctatus", "Lepomis cyanellus"], why: "Native to the rivers of the Great Plains, and also stocked." })),
-  { at: "725", standing: "wild", names: ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Lepomis macrochirus", "Ictalurus punctatus", "Salvelinus fontinalis", "Ambloplites rupestris", "Perca flavescens", "Sander vitreus", "Esox lucius", "Lepomis gibbosus", "Ameiurus nebulosus", "Ameiurus melas", "Pomoxis nigromaculatus"], why: "Native to the Great Lakes and Saint Lawrence, and also stocked." },
+  ...["74242", "74245", "74246", "74247", "74248", "74292", "74293", "74295", "74296", "74297"].map((at) => ({ at, standing: "wild" as Standing, names: ["Ictalurus punctatus", "Lepomis cyanellus"], why: "Native to the rivers of the Great Plains, and also stocked." })),
+  { at: "74298", standing: "wild", names: ["Ictalurus punctatus"], why: "Native to the Yellowstone, and also stocked." },
+  { at: "=725", standing: "wild", names: ["Lepomis cyanellus"], why: "Native to the lower Great Lakes, and also stocked." },
+  { at: "=725", standing: "introduced", names: ["Morone americana"], why: "Native only near the sea; it reached the Great Lakes through the canals (USGS)." },
+  { at: "725", standing: "wild", names: ["Coregonus clupeaformis", "Micropterus dolomieu", "Micropterus salmoides", "Micropterus nigricans", "Lepomis macrochirus", "Ictalurus punctatus", "Salvelinus fontinalis", "Ambloplites rupestris", "Perca flavescens", "Sander vitreus", "Esox lucius", "Lepomis gibbosus", "Ameiurus nebulosus", "Ameiurus melas", "Pomoxis nigromaculatus"], why: "Native to the Great Lakes and Saint Lawrence, and also stocked." },
   ...["7255", "7256", "7257", "7258"].map((at) => ({ at, standing: "wild" as Standing, names: ["Lepomis cyanellus"], why: "Native to the lower Great Lakes, and also stocked." })),
   { at: "234", standing: "wild", names: ["Salmo salar", "Salmo trutta"], why: "Native here, and also stocked." },
   // Berg, Freshwater Fishes of the USSR; Novomodny and others 2004
-  { at: "422", standing: "wild", names: ["Oncorhynchus keta", "Oncorhynchus gorbuscha", "Silurus asotus", "Rhodeus sericeus", "Channa argus", "Ctenopharyngodon idella", "Hypophthalmichthys molitrix"], why: "Native to the Amur, and brought to other rivers." },
+  { at: "422", standing: "wild", names: ["Oncorhynchus keta", "Oncorhynchus gorbuscha", "Silurus asotus", "Rhodeus sericeus", "Channa argus", "Ctenopharyngodon idella", "Hypophthalmichthys molitrix", "Squalidus chankaensis", "Gnathopogon strigatus", "Misgurnus nikolskyi"], why: "Native to the Amur, and brought to other rivers." },
   // Witte and others 2009, The Nile: fishes. Above the Murchison Falls (1729) both were introduced to some lakes
+  ...["=172", "1729"].map((at) => ({ at, standing: "wild" as Standing, names: ["Astatoreochromis alluaudi", "Oreochromis esculentus", "Rastrineobola argentea"], why: "Native to Lake Victoria and its neighbours." })),
   ...["=172", "1721", "1723", "1724", "1725", "1727"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oreochromis niloticus", "Lates niloticus", "Coptodon zillii"], why: at === "=172" ? "Native to the Nile; brought to Lake Victoria in the 1950s." : "Native to the Nile, and brought to other waters." })),
   ...["71", "72", "73", "74", "75", "772"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Oncorhynchus mykiss"], why: "Native to rivers of the Pacific slope; stocked here for angling (USGS)." })),
   // the Pacific slope: Moyle, Inland Fishes of California (2002); USGS profiles
@@ -211,6 +215,13 @@ const BEYOND: Beyond[] = [
   { at: ["71", "72", "73", "74", "75", "76"], from: "the rivers of the Pacific north-west", names: ["Pacifastacus leniusculus"] },
   { at: ["71", "72", "73", "74", "75"], from: "the Pacific and its rivers", names: ["Oncorhynchus tshawytscha", "Oncorhynchus kisutch", "Oncorhynchus nerka", "Oncorhynchus gorbuscha", "Oncorhynchus keta", "Oncorhynchus aguabonita"] },
   { at: ["7255", "7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Morone americana"] }, // the Great Lakes, through the canals
+  // the Great Lakes above Lake Erie, and the Mississippi: Page and Burr 2011, USGS
+  { at: ["7256", "7257", "7258", "7259", "742"], from: "the Atlantic coast", names: ["Osmerus mordax", "Petromyzon marinus", "Salmo salar", "Lepomis auritus", "Ameiurus catus"] },
+  { at: ["7256", "7258", "7259", "7424", "7428", "7429"], from: "the Ohio River's basin", names: ["Faxonius rusticus"] },
+  { at: ["742"], from: "Florida", names: ["Micropterus floridanus"] },
+  { at: ["742"], from: "rivers west and south of the Mississippi", names: ["Oncorhynchus gilae", "Oncorhynchus apache", "Herichthys cyanoguttatus", "Richardsonius balteatus", "Gila atraria"] },
+  { at: ["7424", "7429"], from: "rivers farther east", names: ["Salvelinus fontinalis"] },
+  { at: ["74294", "74296", "74298"], from: "rivers farther north and east", names: ["Salvelinus namaycush", "Lepomis gibbosus"] },
   { at: ["74294"], from: "the far north and the upper Missouri", names: ["Thymallus arcticus"] },
   { at: WEST, from: EAST_OF_ROCKIES, map: "unionida", except: ["Anodonta californiensis", "Anodonta kennerlyi", "Anodonta nuttalliana", "Anodonta oregonensis", "Beringiana beringiana", "Gonidea angulata", "Margaritifera falcata", "Margaritifera margaritifera", "Anodonta cygnea", "Sinanodonta woodiana"] },
   { at: ["8"], from: "waters farther south or east", names: ["Esox masquinongy", "Margaritifera margaritifera", "Rhinichthys atratulus"] },
@@ -218,7 +229,7 @@ const BEYOND: Beyond[] = [
   // Britain: only the rivers that joined the Rhine when the North Sea was dry have native barbel (Wheeler 1977)
   { at: ["23301", "23302", "234"], from: "rivers farther east", names: ["Barbus barbus"] },
   { at: ["233", "234"], from: "the European mainland and Asia", names: ["Cyprinus carpio", "Sander lucioperca", "Silurus glanis", "Leuciscus idus", "Carassius auratus", "Carassius gibelio", "Pontastacus leptodactylus", "Rhodeus sericeus", "Rhodeus amarus"] },
-  { at: ["4130"], from: ELSEWHERE, names: ["Silurus glanis", "Hypomesus transpacificus", "Balantiocheilos melanopterus", "Margaritifera margaritifera", "Mogurnda adspersa", "Trichopodus trichopterus", "Salmo trutta", "Paramisgurnus dabryanus"] },
+  { at: ["4130"], from: ELSEWHERE, names: ["Silurus glanis", "Hypomesus transpacificus", "Balantiocheilos melanopterus", "Margaritifera margaritifera", "Mogurnda adspersa", "Trichopodus trichopterus", "Salmo trutta", "Paramisgurnus dabryanus", "Hemiculter leucisculus", "Lefua costata"] },
   { at: ["64"], from: "the Amazon and other rivers farther north", names: ["Arapaima gigas", "Colossoma macropomum", "Cichla ocellaris", "Cichla temensis", "Cichla monoculus", "Cichla kelberi", "Cichla piquiti", "Astronotus ocellatus", "Geophagus proximus", "Poecilia reticulata"] },
   { at: ["1", "2", "3", "4", "5"], from: "the Americas", families: ["Centrarchidae", "Ictaluridae", "Goodeidae", "Loricariidae", "Serrasalmidae", "Characidae", "Acestrorhamphidae", "Dendrobatidae", "Moronidae"], except: ["Dicentrarchus labrax", "Dicentrarchus punctatus"] },
   { at: ["1", "2", "3", "4", "5"], from: "the Americas", genera: ["Alfaro", "Belonesox", "Brachyrhaphis", "Carlhubbsia", "Cnesterodon", "Gambusia", "Girardinus", "Heterandria", "Limia", "Phalloceros", "Poecilia", "Poeciliopsis", "Priapella", "Pseudoxiphophorus", "Xiphophorus"] },
