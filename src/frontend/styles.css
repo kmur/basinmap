@@ -2177,3 +2177,9 @@ body.embed .brand-tools { display: none; }
 .tool-guide-close { font: inherit; background: none; border: 0; color: #fff; cursor: pointer; padding: 0 0.2rem; }
 .tool-shown { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 @media (max-width: 700px) { .brand-tools { display: none; } .tool-guide { left: 0.75rem; transform: none; max-width: calc(100% - 5rem); } } /* phones: Tools is among the map's buttons */
+
+/* 2026-12-24: how alike two basins' fishes are (similarity.ts), in a report's "Compared with" */
+.fauna { margin-bottom: 0.9rem; }
+.fauna .metric-grid { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.fauna-list { margin: 0.35rem 0; font-size: 0.85rem; }
+.fauna-list summary { cursor: pointer; }

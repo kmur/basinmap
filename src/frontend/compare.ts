@@ -100,14 +100,17 @@ export function sharedSpecies(a: BasinSnapshot, b: BasinSnapshot): { both: numbe
 }
 
 /** Rows comparing basin b with the pinned reference a (difference = b − a). */
-export function compareRows(a: BasinSnapshot, b: BasinSnapshot, monthIndex: number): CompareRow[] {
+export function compareRows(a: BasinSnapshot, b: BasinSnapshot, monthIndex: number, fauna: CompareRow[] | null = null): CompareRow[] {
   const rows: CompareRow[] = [];
   rows.push(row("area", "Area", a.areaKm2, b.areaKm2, " km²"));
-  rows.push(row("records", "GBIF records, this map", a.records, b.records, ""));
-  rows.push(row("species", "Species, this map", a.species, b.species, ""));
-  rows.push(row("threatened", "Threatened species, this map", a.threatened, b.threatened, ""));
-  const sh = sharedSpecies(a, b);
-  rows.push({ key: "shared", label: "Species in both basins", a: `${sh.onlyA} only here`, b: `${sh.onlyB} only here`, diff: `${sh.both} shared` });
+  if (fauna) rows.push(...fauna); // 2026-12-24: over every map (similarity.ts), in place of the open map's own counts
+  else {
+    rows.push(row("records", "GBIF records, this map", a.records, b.records, ""));
+    rows.push(row("species", "Species, this map", a.species, b.species, ""));
+    rows.push(row("threatened", "Threatened species, this map", a.threatened, b.threatened, ""));
+    const sh = sharedSpecies(a, b);
+    rows.push({ key: "shared", label: "Species in both basins, this map", a: `${sh.onlyA} only here`, b: `${sh.onlyB} only here`, diff: `${sh.both} shared` });
+  }
   const m = ((monthIndex % 12) + 12) % 12;
   const ta = num(a.monthly.air_temp_c[m]);
   const tb = num(b.monthly.air_temp_c[m]);
@@ -172,9 +175,10 @@ export function summaryText(s: BasinSnapshot, manifest: any, link: string): stri
 }
 
 /** Plain-text comparison table (tab-separated, so it pastes into a spreadsheet). */
-export function compareText(a: BasinSnapshot, b: BasinSnapshot, rows: CompareRow[], manifest: any): string {
+export function compareText(a: BasinSnapshot, b: BasinSnapshot, rows: CompareRow[], manifest: any, note = ""): string {
   const head = ["", `${a.name} (reference)`, b.name, "Difference"].join("\t");
   const body = rows.map((r) => [r.label, r.a, r.b, r.diff].join("\t"));
   return [head, ...body, "", "Differences are the compared basin minus the reference; % fields differ in percentage points (pp).",
+    ...(note ? [note] : []),
     `Sources: ${citationLines(manifest).join(". ")}.`].join("\n");
 }
