@@ -57,7 +57,7 @@ export function bindAsk(root: any, o: AskOptions): void {
   const search = async () => {
     const mine = ++seq;
     const q = String(input.value || "").trim();
-    if (q.length < 3) { hits = []; note.textContent = ""; draw(); return; }
+    if (q.length < 3 && !/^(ob|po|об|обь)$/i.test(q)) { hits = []; note.textContent = ""; draw(); return; }
     const slow = setTimeout(() => { if (mine === seq) note.textContent = "Loading the river names…"; }, 250);
     const names = await o.names().catch(() => null);
     clearTimeout(slow);

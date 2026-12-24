@@ -108,3 +108,5 @@
   .rv-for dl { grid-template-columns: 1fr; gap: 0; }
   .rv-for dd { margin-bottom: 0.4rem; }
 }
+
+@media print { .tm-bar, .tm-dec i, .life-badge, .iucn-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

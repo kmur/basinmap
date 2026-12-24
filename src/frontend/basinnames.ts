@@ -109,7 +109,7 @@ export function nameOfBasin(names: BasinNames | null, props: any): ShownName | n
   let parent: BasinName | undefined;
   for (let n = pfaf.length - 1; n >= 6 && !parent; n--) parent = names.byPfaf.get(pfaf.slice(0, n)) || names.worldByPfaf.get(pfaf.slice(0, n));
   if (huc) {
-    if (Number(huc.level) <= 6) return { name: huc.name, context: [made ? made.context : "", huc.states].filter(Boolean).join(" · "), source: "huc" };
+    if (Number(huc.level) <= 6) return { name: huc.name, context: [made && (made.how === "a" || made.how === "b") && fold(stemOf(made.name)) !== fold(huc.name) ? made.name : "", made ? made.context : "", huc.states].filter(Boolean).join(" · "), source: "huc" };
     const within = parent && parent.how !== "c" && parent.how !== "d" && stemOf(parent.name) !== huc.name;
     return { name: `Part of ${huc.name}`, context: within ? `Within ${parent!.name}` : huc.states, source: "huc" };
   }
@@ -137,6 +137,7 @@ export function nameBasinInfo(names: BasinNames | null, info: any): void {
 
 /** Great rivers by their names in other languages, for search: what people type -> the name used here. */
 const ALSO_CALLED: Record<string, string> = {
+  themse: "thames", tamise: "thames", tamigi: "thames", theems: "thames", "cooper creek": "cooper", "coopers creek": "cooper", "lake chad": "chari", "lac tchad": "chari",
   donau: "danube", duna: "danube", dunaj: "danube", dunav: "danube", dunarea: "danube", danubio: "danube", "дунай": "danube", "дунав": "danube",
   rhein: "rhine", rhin: "rhine", rijn: "rhine", reno: "rhine", labe: "elbe", laba: "elbe", weichsel: "vistula", wisla: "vistula", odra: "oder", moldau: "vltava", maas: "meuse", schelde: "scheldt", escaut: "scheldt",
   tajo: "tagus", tejo: "tagus", mosel: "moselle", duero: "douro", douro: "duero", theiss: "tisza", tisa: "tisza", dnepr: "dnieper", dnipro: "dnieper", "днепр": "dnieper", "дніпро": "dnieper", dnestr: "dniester", dnister: "dniester",
@@ -199,14 +200,16 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
   // whatever else matched (its tributaries)
   const river = (b: BasinName) => `${fold(stemOf(b.name).replace(/(, part | (at|near|between|below|above) ).*$/, ""))} ${(b.pfaf || names.world.get(b.id)?.pfaf || "").slice(0, 3)}`;
   const seen = new Map<string, number>();
-  const first: BasinName[] = [], more: BasinName[] = [], other: BasinName[] = [];
+  const heads: BasinName[] = [], first: BasinName[] = [], more: BasinName[] = [], other: BasinName[] = [];
   for (const [s, , b] of scored) {
     if (s < 7) { other.push(b); continue; }
     const n = (seen.get(river(b)) || 0) + 1;
     seen.set(river(b), n);
-    (n <= 3 ? first : more).push(b);
+    // each river called just that comes once before any comes twice: the Severn of Wales beside that of Ontario
+    if (n === 1 && river(b).replace(/ \S*$/, "") === q) heads.push(b);
+    else (n <= 3 ? first : more).push(b);
   }
-  return [...first, ...more, ...other].slice(0, limit).map((b) => ({ group: "basins" as const, label: b.name, detail: [b.context, b.cc ? country(b.cc) : ""].filter(Boolean).join(" · "),
+  return [...heads, ...first, ...more, ...other].slice(0, limit).map((b) => ({ group: "basins" as const, label: b.name, detail: [b.context, b.cc ? country(b.cc) : ""].filter(Boolean).join(" · "),
     act: { type: "basin", id: b.id, level: b.level, name: b.name } }));
 }
 

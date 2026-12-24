@@ -82,7 +82,7 @@ RIVER_AT = [(r"4427[1357].*|44279[13579]|4429[13579]?[13579]?0*", "Mekong"),  # 
             (r"4458[13579]0", "Irrawaddy"), (r"822697", ""),
             (r"72591[13579]|7259[3579]0|72599[13579]", "Lake Superior")]  # the lake's basins, not the short St. Marys that drains it
 # Where a river ends, where the drainage network or its confluences mislead: (name, first digits of the code)
-ENDS = {("Ganges", "4"): "Flows to the Bay of Bengal", ("Kosi", "4"): "Flows to the Ganges", ("Tocantins", "6"): "Flows to Marajó Bay", ("Araguaia", "6"): "Flows to the Tocantins",
+ENDS = {("Ganges", "4"): "Flows to the Bay of Bengal", ("Kosi", "4"): "Flows to the Ganges", ("Chari", "1"): "Flows to Lake Chad", ("Columbia", "7"): "Flows to the Pacific Ocean", ("Cooper", "5"): "Flows to Lake Eyre", ("Tocantins", "6"): "Flows to Marajó Bay", ("Araguaia", "6"): "Flows to the Tocantins",
         ("Lake Superior", "7"): "Drains to Lake Huron by the St. Marys", ("Yenisei", "3"): "Flows to the Kara Sea", ("Taz", "3"): "Flows to the Gulf of Ob",
         ("Amazon", "6"): "Flows to the Atlantic Ocean", ("Yangtze", "4"): "Flows to the East China Sea", ("Nile", "1"): "Flows to the Mediterranean Sea",
         ("Euphrates", "2"): "Flows to the Persian Gulf by the Shatt al-Arab", ("Tigris", "2"): "Flows to the Persian Gulf by the Shatt al-Arab",

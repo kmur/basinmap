@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One small file with what a river's species list needs to say about every species on any map: its everyday name, its
-group and the countries whose GRIIS checklist lists it as introduced. src/frontend/data/species-lite.json.
+group, the countries whose GRIIS checklist lists it as introduced, and the parts of the world where it is only a stray. src/frontend/data/species-lite.json.
 
     python3 data-pipeline/species_lite.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/species-lite.json
 
@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import urllib.request
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -175,11 +177,87 @@ def common_name(names, scientific: str) -> str:
     return ""
 
 
+# --- strays: parts of the world where a species is known from a few basins, far from the rest ---------------------
+# A part of the world is the first digit of a HydroBASINS ID. A species' basins are gathered into clusters (cells of 5
+# degrees, joined when within LINK_KM). A cluster with at least a quarter of its basins, and at least three, is home.
+# A region without any home cluster and with at most SHARE of the basins is "away". Neighbouring regions, where gaps in
+# the records are common, are never away from each other. Species with too few basins of their own go by their genus.
+LINK_KM = 1500
+SHARE = 0.12
+SETTLED = 5  # this many basins in a region: perhaps living there ("!"), or the same mistake made often
+NEIGHBOURS = {frozenset(p) for p in ("23", "34", "38", "78", "89", "29", "79", "45")}
+# travel by sea, or live around the Arctic, so far apart basins are no surprise
+SEA_GENERA = {"Anguilla", "Netuma", "Plotosus", "Terapon", "Eleotris", "Guavina", "Gobiomorus", "Lethenteron", "Stenodus", "Coregonus", "Osmerus", "Spirinchus", "Margaritifera"}
+
+
+def _km(a, b) -> float:
+    h = math.sin((a[1] - b[1]) / 2) ** 2 + math.cos(a[1]) * math.cos(b[1]) * math.sin((a[0] - b[0]) / 2) ** 2
+    return 12742 * math.asin(min(1.0, math.sqrt(h)))
+
+
+def clusters(places: dict) -> list:
+    """{basin: (lon, lat)} as lists of basins that lie together."""
+    cells = defaultdict(list)
+    for b, (lon, lat) in places.items():
+        cells[(round(lon / 5) * 5, round(lat / 5) * 5)].append(b)
+    at = {c: (math.radians(c[0]), math.radians(c[1])) for c in cells}
+    left, out = set(cells), []
+    while left:
+        todo = [left.pop()]
+        group = list(todo)
+        while todo:
+            c = todo.pop()
+            near = [d for d in left if _km(at[c], at[d]) <= LINK_KM]
+            left.difference_update(near)
+            todo += near
+            group += near
+        out.append([b for c in group for b in cells[c]])
+    return out
+
+
+def away_regions(places: dict) -> dict:
+    """{region: basins there} for the regions where these basins are strays."""
+    n = len(places)
+    home = {b[0] for c in clusters(places) if len(c) >= 3 and len(c) >= 0.25 * n for b in c}
+    if not home:
+        return {}
+    return {r: k for r, k in Counter(b[0] for b in places).items()
+            if r not in home and k <= SHARE * n and not any(frozenset((r, h)) in NEIGHBOURS for h in home)}
+
+
+def strays(species: dict, names: dict) -> dict:
+    """{species key: "2 4!"}: the regions where each species is away; "!" where it is settled."""
+    genus = defaultdict(dict)
+    for k, places in species.items():
+        genus[names[k].split()[0]].update(places)
+    of_genus = {g: away_regions(p) for g, p in genus.items() if len(p) >= 10 and g not in SEA_GENERA}
+    out = {}
+    for k, places in species.items():
+        g = names[k].split()[0]
+        if g in SEA_GENERA:
+            continue
+        away = away_regions(places)
+        here = Counter(b[0] for b in places)
+        for r, n in here.items():
+            # a lone jar of a genus from elsewhere; not a species with no other basins, which may truly be from there,
+            # unless it is one of the African killifishes that museums and hobbyists sent around the world
+            if r not in away and n <= 2 and r in of_genus.get(g, {}) and (len(here) > 1 or g in KEPT_GENERA):
+                away[r] = n
+        if away:
+            out[k] = " ".join(sorted(r + ("!" if n >= SETTLED else "") for r, n in away.items()))
+    return out
+
+
+KEPT_GENERA = {"Aphyosemion", "Fundulopanchax", "Epiplatys", "Scriptaphyosemion", "Nothobranchius", "Callopanchax", "Archiaphyosemion", "Nimbapanchax", "Aplocheilichthys"}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="the site's public data: an address, or a folder like public-r2")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
+    net = get(a.data, get(a.data, "/releases/manifest.json")["layers"]["network"]["06"]["path"])
+    middle = {str(r[0]): (r[6], r[7]) for r in net["basins"]}
     maps = [d for d in get(a.data, "/releases/datasets.json")["datasets"] if d["id"] not in SKIP]
 
     def one(d):
@@ -189,11 +267,18 @@ def main() -> None:
             griis = get(a.data, f"{root}/griis.json").get("species", {})
         except Exception:  # noqa: BLE001 - a map without the layer
             griis = {}
-        return index["species"], griis
+        return d["id"], index["species"], griis, get(a.data, f"{root}/species_basins.json")["species"]
 
     out: dict = {}
+    basins_of: dict = {}
+    names: dict = {}
     with ThreadPoolExecutor(8) as ex:
-        for species, griis in ex.map(one, maps):
+        for map_id, species, griis, basins in ex.map(one, maps):
+            for s in species:
+                names.setdefault(s["key"], s["name"])
+            if map_id != "invasive-watch":  # it repeats other maps' records
+                for k, rows in basins.items():
+                    basins_of.setdefault(k, {str(r[0]): middle[str(r[0])] for r in rows if str(r[0]) in middle})
             for s in species:
                 listed = griis.get(s["key"]) or {}
                 if not s.get("occurrence_count") and not listed:
@@ -202,7 +287,9 @@ def main() -> None:
                 places = " ".join(sorted(cc + ("!" if (listed[cc] or {}).get("invasive") else "") for cc in listed))
                 if (name or places) and (s["key"] not in out or len(places) > len((out[s["key"]] + ["", ""])[1])):
                     out[s["key"]] = [name, places] if places else [name]
-    doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive)]. Made by data-pipeline/species_lite.py.",
+    for k, where in strays({k: p for k, p in basins_of.items() if p and k in names}, names).items():
+        out[k] = (out.get(k, [""]) + [""])[:2] + [where]
+    doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive), parts of the world where it is a stray, by HydroBASINS region (! = in five basins or more)]. Made by data-pipeline/species_lite.py.",
            "species": dict(sorted(out.items()))}
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8")
     print(len(out), "species", a.out.stat().st_size // 1024, "KB")

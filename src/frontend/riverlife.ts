@@ -104,7 +104,7 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "wild", name: "Wild", about: "Nothing in the records says it was brought here. Most are native, but publishers rarely say so, so this is not proof." },
   { id: "introduced", name: "Introduced", about: "People brought it: most publishers who say anything about it here say so, or it comes from another continent." },
   { id: "maybe", name: "Perhaps introduced", about: "On the national list of introduced species (GRIIS), but no record here says whether it was brought to this river. It can be native in one river and introduced in the next." },
-  { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate." },
+  { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate, or a fossil." },
 ];
 
 /** Where well-known travellers are native, by the first digit of a HydroBASINS ID (1 Africa, 2 Europe and the Middle
@@ -113,7 +113,7 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
 const NATIVE_REGIONS: Record<string, string> = {
   "Cyprinus carpio": "234", "Cyprinus rubrofuscus": "34", "Carassius auratus": "34", "Carassius gibelio": "234", "Ctenopharyngodon idella": "34", "Hypophthalmichthys molitrix": "34",
   "Hypophthalmichthys nobilis": "34", "Mylopharyngodon piceus": "34", "Pseudorasbora parva": "34", "Tinca tinca": "234", "Scardinius erythrophthalmus": "234", "Leuciscus idus": "234",
-  "Channa argus": "34", "Channa marulius": "4", "Channa striata": "45", "Channa micropeltes": "45", "Channa maculata": "4", "Misgurnus anguillicaudatus": "34", "Clarias batrachus": "45",
+  "Channa argus": "34", "Channa marulius": "4", "Channa striata": "45", "Channa micropeltes": "45", "Channa maculata": "4", "Misgurnus anguillicaudatus": "34", "Clarias batrachus": "45", "Anguilla bengalensis": "145", "Acipenser baerii": "3",
   "Clarias gariepinus": "12", "Oreochromis niloticus": "12", "Oreochromis mossambicus": "1", "Oreochromis aureus": "12", "Oreochromis urolepis": "1", "Coptodon zillii": "12", "Coptodon rendalli": "1", "Sarotherodon melanotheron": "1",
   "Lates niloticus": "1", "Salmo trutta": "1234", "Oncorhynchus mykiss": "378", "Oncorhynchus tshawytscha": "378", "Oncorhynchus kisutch": "378", "Salvelinus fontinalis": "78",
   "Micropterus salmoides": "7", "Micropterus nigricans": "7", "Micropterus dolomieu": "7", "Micropterus punctulatus": "7", "Lepomis macrochirus": "7", "Lepomis gibbosus": "7", "Lepomis cyanellus": "7", "Lepomis auritus": "7", "Lepomis microlophus": "7",
@@ -125,6 +125,23 @@ const NATIVE_REGIONS: Record<string, string> = {
   "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
   "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
 };
+
+/** What is known of one river system, by the start of its Pfafstetter code, where the maps' records leave it open or get
+ *  it wrong. Add a line only with a published source. */
+const LOCAL: { at: string; standing: Standing; names: string[]; why: string }[] = [
+  // Delaware to James, so the Potomac too. USGS Nonindigenous Aquatic Species profiles; Smithsonian NEMESIS (rusty
+  // crayfish); Waraniak and others 2024 (flathead catfish)
+  { at: "731", standing: "introduced", names: ["Ictalurus furcatus", "Pylodictis olivaris", "Ambloplites rupestris", "Micropterus dolomieu", "Faxonius virilis", "Faxonius rusticus", "Oncorhynchus mykiss", "Oncorhynchus clarkii"],
+    why: "Native west of the Appalachians and brought to the rivers of the Chesapeake and Delaware (USGS)." },
+  { at: "731", standing: "maybe", names: ["Sander vitreus", "Lepomis megalotis", "Lepomis microlophus"], why: "Experts disagree: most hold it was brought to these rivers, some that it is native (USGS)." },
+  { at: "731", standing: "wild", names: ["Salvelinus fontinalis"], why: "Native to the cold streams here, and also stocked." },
+  { at: "564", standing: "wild", names: ["Bidyanus bidyanus", "Cherax destructor"], why: "Native to the Murray–Darling, and moved to other rivers of Australia." },
+  { at: "232", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
+  { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
+];
+
+/** Extinct for millions of years: fossils that a museum recorded as plain specimens. */
+const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes"]);
 
 /** Introduced because it is on another continent than all of its native range. */
 export function fromElsewhere(name: string, hybasId: unknown): boolean {
@@ -153,20 +170,31 @@ export interface LifeSpecies {
 }
 
 /** {name, places}: species-lite.json's row for a key. */
-export function liteOf(lite: any, key: string): { common: string; griis: string[] } {
+export function liteOf(lite: any, key: string): { common: string; griis: string[]; away: string } {
   const r = lite && lite.species ? lite.species[key] : null;
-  return { common: Array.isArray(r) ? String(r[0] || "") : "", griis: Array.isArray(r) && r[1] ? String(r[1]).split(" ") : [] };
+  return { common: Array.isArray(r) ? String(r[0] || "") : "", griis: Array.isArray(r) && r[1] ? String(r[1]).split(" ") : [], away: Array.isArray(r) ? String(r[2] || "") : "" };
 }
 
-export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[]): { standing: Standing; why: string } {
+export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = ""): { standing: Standing; why: string } {
   const count = Number(sp.count) || 0;
   const intro = introducedRecords(sp.est);
   const native = Math.max(0, Number(sp.est && sp.est.native) || 0);
   const far = Math.max(0, Number(sp.far) || 0);
+  if (FOSSIL_GENERA.has(String(sp.scientificName).split(" ")[0])) return { standing: "doubtful", why: "A fossil: this fish died out millions of years ago." };
   if (far && far >= count) return { standing: "doubtful", why: count === 1 ? "Its only record here is far from the rest of the species' range." : `All ${count} records here are far from the rest of the species' range.` };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world." };
-  if (intro > native) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.` };
-  if (!native && countries.some((c) => griis.includes(c) || griis.includes(`${c}!`))) return { standing: "maybe", why: "Introduced somewhere in this country (GRIIS); no record here says whether that includes this river." };
+  const local = LOCAL.find((l) => pfaf.startsWith(l.at) && l.names.includes(sp.scientificName));
+  if (local) return { standing: local.standing, why: local.why };
+  // where the species' records are, over the whole map (species_lite.py): in this part of the world only strays?
+  const region = String(hybasId ?? "")[0] || "";
+  const stray = away.split(" ").find((a) => a[0] === region && region);
+  const listed = countries.some((c) => griis.includes(c) || griis.includes(`${c}!`));
+  if (stray && intro <= native && listed && stray.endsWith("!")) return { standing: "introduced", why: "Nearly all its records are from another part of the world, and this country lists it as introduced (GRIIS)." };
+  if (stray && intro <= native && !native && count >= 100) return { standing: "introduced", why: "Nearly all its other records are from another part of the world, and it is recorded here too often to be a mistake." };
+  if (stray && intro <= native && native < count * 0.5) return { standing: "doubtful", why: "Nearly all its records are from another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake." };
+  // one publisher's word does not outweigh hundreds of records that say nothing
+  if (intro > native && (intro >= 10 || intro >= count * 0.05)) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.` };
+  if (!native && listed) return { standing: "maybe", why: "Introduced somewhere in this country (GRIIS); no record here says whether that includes this river." };
   return { standing: "wild", why: "" };
 }
 
@@ -268,13 +296,14 @@ export function mergeLife(lists: MapList[], lite: any, hybasId: string, lon: num
       if (watch) records += num(s.count);
     }
   }
+  const pfaf = String(lists.find((l) => l.entry?.basin?.pfaf_id)?.entry.basin.pfaf_id || "");
   const all = Object.values(countries).reduce((a, b) => a + b, 0);
   const here = Object.keys(countries).filter((c) => countries[c] >= all * 0.05);
   let species = [...raw.values()].map((s): LifeSpecies => {
     const extra = liteOf(lite, String(s.taxonKey));
     return { key: String(s.taxonKey), name: String(s.scientificName), common: extra.common, family: String(s.family || ""), group: groupOf(s.map, String(s.family || "")),
       iucn: String(s.iucnRedListCategory || "NE"), count: num(s.count), first: num(s.firstYear), last: num(s.lastYear), map: s.map, joined: [], note: "",
-      ...standingOf(s, hybasId, here, extra.griis) };
+      ...standingOf(s, hybasId, here, extra.griis, extra.away, pfaf) };
   });
   species = joinRenamed(species, hybasId, lon, lat).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const ys = Object.keys(years).map(Number).filter((y) => y > 0);
@@ -288,6 +317,7 @@ export function countStandings(species: LifeSpecies[]): Record<Standing, number>
 }
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);
+export const EXTINCT = new Set(["EX", "EW"]);
 
 /** The groups present, with how many species each has here (doubtful ones left out). */
 export function groupsHere(species: LifeSpecies[]): { id: string; name: string; n: number }[] {
@@ -303,8 +333,10 @@ export function lifeSummary(life: RiverLife): string {
   if (!counted) return "No species recorded here on any of our maps. That usually means nobody has surveyed or published here, not that nothing lives here.";
   const parts = [c.wild ? `${c.wild.toLocaleString("en-US")} wild` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} perhaps introduced` : ""].filter(Boolean);
   const threatened = life.species.filter((s) => s.standing !== "doubtful" && THREATENED.has(s.iucn)).length;
+  const gone = life.species.filter((s) => s.standing !== "doubtful" && EXTINCT.has(s.iucn)).length;
   return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`,
     threatened ? `${threatened} ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
+    gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
     c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : ""].filter(Boolean).join(" ");
 }
 
@@ -317,14 +349,14 @@ export interface TimeStory {
   quietBefore: number;
 }
 
-/** Two lists people ask for. `quiet`: wild species whose last record is QUIET years before the river's latest. `arrived`:
+/** Two lists people ask for. `quiet`: wild species whose last record is QUIET years before this year, extinct ones apart. `arrived`:
  *  introduced species (surely or perhaps) first recorded in the last NEW years. Neither proves a loss or an arrival. */
 export const QUIET = 40;
 export const NEW = 30;
-export function timeStory(life: RiverLife, now = life.maxYear): TimeStory {
+export function timeStory(life: RiverLife, now = new Date().getFullYear()): TimeStory {
   const quietBefore = now - QUIET;
   const since = now - NEW;
-  const quiet = life.species.filter((s) => s.last && s.last <= quietBefore && s.standing === "wild").sort((a, b) => a.last - b.last || b.count - a.count);
+  const quiet = life.species.filter((s) => s.last && s.last <= quietBefore && s.standing === "wild" && !EXTINCT.has(s.iucn)).sort((a, b) => a.last - b.last || b.count - a.count);
   const arrived = life.species.filter((s) => s.first && s.first >= since && (s.standing === "introduced" || s.standing === "maybe")).sort((a, b) => b.first - a.first || b.count - a.count);
   return { quiet, arrived, since, quietBefore };
 }

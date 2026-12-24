@@ -2063,11 +2063,16 @@ async function basinDrawnAt(map: any, lon: number, lat: number): Promise<void> {
 
 /** 2026-12-22: "Explore your area": the river basin the visitor is in. The browser asks first; the position stays in this
  *  page (it picks the basin), and the map's middle, which the address holds, is only near it. */
-function exploreArea(): void {
+function exploreArea(tries = 0): void {
   closeWelcome();
   const map = state.mapInstance;
   const geo = navigator.geolocation;
   const cannot = (why: string) => { mapNote(`${why} Or search for your country or a species.`, 12000); focusSearch(); };
+  if (geo && !state.viewReady && !tries) { // asked before the map was made
+    mapNote("Starting the map…", 60000, true);
+    void (async () => { for (let i = 0; i < 300 && !state.viewReady; i++) await new Promise((done) => setTimeout(done, 100)); exploreArea(1); })();
+    return;
+  }
   if (!map || !state.usingMapLibre || !geo) { cannot("This browser cannot give your location."); return; }
   mapNote("Finding your location…", 60000, true); // the browser may be asking: until it is answered
   const open = async (lon: number, lat: number, note: string) => {
@@ -2075,6 +2080,7 @@ function exploreArea(): void {
     map.jumpTo({ center: roughPlace(lon, lat), zoom: 8 });
     await basinDrawnAt(map, lon, lat);
     exploring = true;
+    basinAsked = raiseSheet = true;
     try {
       const found = await openBasinAt(lon, lat);
       mapNote(found ? note : "No river basin is drawn here. Click one nearby.", 12000);
@@ -2577,12 +2583,30 @@ async function basinPropsById(hid: string, level: string): Promise<any> {
 }
 
 /** Open a basin named only by its ID (lists in reports and panels), with its full card when it can be found. */
+let raiseSheet = false; // once for each basin asked for by name: the phone sheet comes up half way, so the species show
 let basinAsked = false; // 2026-12-24: a basin was chosen by name: phones show its details too, though no one touched the map
 
 async function openBasinById(hid: string, level: string, name?: string): Promise<void> {
-  basinAsked = true;
+  basinAsked = raiseSheet = true;
   const props = await basinPropsById(hid, level).catch(() => null);
   await loadAndRenderBasinShard((props || { hybas_id: hid, ...(name ? { basin_name: name } : {}) }) as any, level);
+}
+
+/** /?river=<HYBAS_ID>, "See it on the map" of the river page: the map moves there and the basin's card opens. */
+async function openRiverFromLink(hid: string): Promise<void> {
+  const map = state.mapInstance;
+  const level = levelOfBasin(hid);
+  if (!map || !state.levelLayers[level]) return;
+  const entry = networkEntry(level);
+  const net = entry && entry.path ? await loadNetwork(level, "").catch(() => null) : null;
+  const b = net && net.byId ? net.byId.get(String(hid)) : null;
+  const range = state.levelRanges[level];
+  const wanted = level === "03" ? 4 : 7;
+  if (b && Number.isFinite(Number(b.lon)) && Number.isFinite(Number(b.lat))) {
+    map.jumpTo({ center: [Number(b.lon), Number(b.lat)], zoom: Array.isArray(range) && range[1] > range[0] ? Math.min(Math.max(wanted, range[0] + 0.2), range[1] - 0.2) : wanted });
+    await basinDrawnAt(map, Number(b.lon), Number(b.lat));
+  }
+  await openBasinById(hid, level);
 }
 
 async function openHucBasin(hid: string): Promise<void> {
@@ -7744,7 +7768,8 @@ function setupDetailsSheet(): void {
     if (!inspector.contains(e.target)) touched = true;
   }, true);
   const watch = new MutationObserver(() => {
-    if (mq.matches && state.viewReady && (touched || basinAsked || demoRunning())) set(sheetOnNewDetails(state_));
+    if (mq.matches && state.viewReady && (touched || basinAsked || demoRunning())) set(raiseSheet && state_ !== "full" ? "half" : sheetOnNewDetails(state_));
+    raiseSheet = false;
   });
   for (const id of ["basin-scalars", "occurrence-details"]) {
     const el = getEl(id);
@@ -13114,7 +13139,7 @@ function offerTour(openedSearch: string): void {
     closeWelcome();
     focusSearch();
   });
-  getEl("welcome-area")?.addEventListener("click", exploreArea);
+  getEl("welcome-area")?.addEventListener("click", () => exploreArea());
   getEl("welcome-maps")?.addEventListener("click", () => {
     closeWelcome();
     setTimeout(() => {
@@ -13338,9 +13363,10 @@ async function bootstrap(): Promise<void> {
   demoStartHref = window.location.href;
   const askFirst = asksFirst(window.location.search, window.location.hash);
   const nearFirst = new URLSearchParams(window.location.search).get("near") === "1";
-  if (/[?&](map|near)=1(&|$)/.test(window.location.search)) { // the river page's ways here; not part of the map's address
+  const riverFirst = (/^\d{10}$/.exec(new URLSearchParams(window.location.search).get("river") || "") || [""])[0];
+  if (/[?&]((map|near)=1|river=\d{10})(&|$)/.test(window.location.search)) { // the river page's ways here; not part of the map's address
     const p = new URLSearchParams(window.location.search);
-    p.delete("map"); p.delete("near");
+    p.delete("map"); p.delete("near"); p.delete("river");
     try { window.history.replaceState(null, "", `${window.location.pathname}${p.toString() ? `?${p}` : ""}${window.location.hash}`); window.sessionStorage.setItem(ASKED_KEY, "1"); } catch (_err) { /* stays */ }
   }
   if (new URLSearchParams(window.location.search).get("embed") === "1") setupEmbed();
@@ -13596,6 +13622,7 @@ async function bootstrap(): Promise<void> {
   stopWatch();
   openingViewSet();
   if (nearFirst && !embedMode) { askedNow = true; exploreArea(); }
+  if (riverFirst && !embedMode) { askedNow = true; void openRiverFromLink(riverFirst); }
   if (!embedMode) setTimeout(() => void loadWorldNames(), 4000); // 2026-12-24: before the first basin is pointed at
   watchFirstAction(); // 2026-12-22
   bindPlaceBar(); // 2026-12-22: here, not with the country list, so the chips work on maps without countries too
@@ -13610,7 +13637,7 @@ async function bootstrap(): Promise<void> {
     if (new URLSearchParams(openedSearch).get("tour") === "1") setTimeout(() => startTour(), 600);
     else setTimeout(() => offerTour(openedSearch), 1500);
   }
-  if (openedReport || hasView(state.initialView)) return;
+  if (openedReport || riverFirst || nearFirst || hasView(state.initialView)) return;
   if (state.basinsGeojson.length > 0) {
     loadAndRenderBasinShard(
       state.basinsGeojson[0].properties as unknown as BasinScalarProperties

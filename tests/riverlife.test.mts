@@ -39,6 +39,16 @@ test("where a species stands", () => {
   assert.equal(standingOf(s({}), POTOMAC, ["US"], ["US!"]).standing, "maybe");
   assert.equal(standingOf(s({}), POTOMAC, ["US"], ["CA"]).standing, "wild");
   assert.equal(standingOf(s({ far: 10, est: { introduced: 5 } }), POTOMAC, ["US"], []).standing, "doubtful");
+  // strays: nearly all its records are in another part of the world
+  assert.equal(standingOf(s({}), "2060023010", ["DE"], [], "2").standing, "doubtful");
+  assert.equal(standingOf(s({}), "2060023010", ["DE"], ["DE"], "2!").standing, "introduced");
+  assert.equal(standingOf(s({}), "2060023010", ["DE"], [], "2!").standing, "doubtful", "the same mistake can be made in many basins");
+  assert.equal(standingOf(s({}), "7060023010", ["US"], [], "2").standing, "wild");
+  assert.equal(standingOf(s({ scientificName: "Amiopsis lepidota" }), "2030008490", ["DE"], []).standing, "doubtful");
+  // one publisher's word among hundreds of records; sourced exceptions
+  assert.equal(standingOf({ scientificName: "Hypseleotris klunzingeri", taxonKey: "x", count: 361, est: { introduced: 1 } }, "5060603240", ["AU"], []).standing, "wild");
+  assert.equal(standingOf({ scientificName: "Ictalurus furcatus", taxonKey: "x", count: 50 }, POTOMAC, ["US"], [], "", "731801").standing, "introduced");
+  assert.equal(standingOf({ scientificName: "Salvelinus fontinalis", taxonKey: "x", count: 50 }, POTOMAC, ["US"], ["US"], "", "731801").standing, "wild");
   assert.equal(standingOf(s({ far: 2 }), POTOMAC, ["US"], []).standing, "wild");
   assert.ok(fromElsewhere("Cyprinus carpio", POTOMAC) && !fromElsewhere("Cyprinus carpio", "2060000010") && !fromElsewhere("Lepomis macrochirus", POTOMAC) && !fromElsewhere("X y", POTOMAC));
 });
