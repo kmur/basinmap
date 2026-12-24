@@ -1626,6 +1626,7 @@ function scrollWithin(el: HTMLElement, above = 0): void {
     box = box.parentElement;
   }
   if (!box || box === document.body) return;
+  above += box.querySelector(":scope > .report-jump")?.getBoundingClientRect().height ?? 0; // the row of links stays over the top
   const top = box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - above;
   box.scrollTo({ top, behavior: "smooth" });
 }
@@ -2444,8 +2445,10 @@ async function ensureSpringLayers(): Promise<boolean> {
         "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, "usgs", 2.2, "wqp", 1.6, "fl", 1.2, "tx", 1.2, 0.8],
       } }, before);
     map.addLayer({ id: "springs-label", type: "symbol", source: "springs", minzoom: 9,
-      layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "text-offset": [0, 1.1], "text-anchor": "top", "text-max-width": 9 },
-      paint: { "text-color": "#7c2d12", "text-halo-color": "#ffffff", "text-halo-width": 1.4 } });
+      layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "text-max-width": 9, "text-padding": 4,
+        // whichever side is free; a name with no room waits for a closer zoom instead of lying on a lake's or a neighbour's
+        "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 0.9, "text-justify": "auto" },
+      paint: { "text-color": "#7c2d12", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
     map.on("click", "springs-dot", (e: any) => {
       if (onHostPoint(map, e)) return; // 2026-12-21: the host's marker takes the click
       const f = e.features && e.features[0];
@@ -2558,7 +2561,8 @@ function ensureLakeLayers(): boolean {
       const f = e.features && e.features[0];
       const lib = (window as any).maplibregl;
       if (!f || !lib) return;
-      // a click on a river inside a lake shows the river's popup only
+      // a click on a spring or a river inside a lake shows that popup only
+      if (map.getLayer("springs-dot") && map.queryRenderedFeatures(e.point, { layers: ["springs-dot"] }).length) return;
       if (map.getLayer("rivers-line") && map.queryRenderedFeatures(e.point, { layers: ["rivers-line"] }).length) return;
       new lib.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(lakePopupHtml(f.properties || {}, escapeHtml)).addTo(map);
     });
@@ -3925,6 +3929,10 @@ function syncReportJump(): void {
     now[i]?.scrollIntoView({ block: "start", behavior: "smooth" });
   });
   body.insertBefore(nav, body.firstChild);
+  // it takes two or three rows in a narrow report: headings stop below it, whatever its height
+  const tall = () => body.style.setProperty("--jump-h", `${Math.ceil(nav.getBoundingClientRect().height)}px`);
+  tall();
+  if (typeof ResizeObserver === "function") new ResizeObserver(tall).observe(nav);
 }
 
 let reportObserver: MutationObserver | null = null;

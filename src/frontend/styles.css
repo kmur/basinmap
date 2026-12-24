@@ -1977,7 +1977,7 @@ button.fc-label:hover { text-decoration: underline; }
 .rj-link { flex: none; border: 1px solid var(--border-color, #cbd5e1); background: #fff; border-radius: 999px; padding: 0.15rem 0.6rem;
   font: inherit; font-size: 0.74rem; color: var(--accent-strong, #0f766e); cursor: pointer; white-space: nowrap; }
 .rj-link:hover, .rj-link:focus-visible { background: #e6f4f1; outline: none; }
-.report-body h3 { scroll-margin-top: 2.6rem; }
+.report-body h3 { scroll-margin-top: calc(var(--jump-h, 2.2rem) + 0.4rem); }
 @media print { .report-jump { display: none !important; } }
 body.printing-report .report-jump { display: none !important; }
 
