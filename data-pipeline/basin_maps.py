@@ -42,6 +42,19 @@ def table(indexes: list) -> dict:
     return {b: base36(n & low) + (f".{base36(n >> 26)}" if n >> 26 else "") for b, n in sorted(bits.items())}
 
 
+def whole_rivers(bits: dict, pfaf: dict, wide: dict) -> dict:
+    """{level 3 basin: maps with records in it} from the level 6 table; pfaf and wide: {basin: Pfafstetter code} of levels
+    6 and 3. A code of level 3 begins the codes of the level 6 basins inside it."""
+    by_code: dict = {}
+    for b, text in bits.items():
+        low, _, high = text.partition(".")
+        code = str(pfaf.get(b, ""))[:3]
+        if len(code) == 3:
+            by_code[code] = by_code.get(code, 0) | int(low or "0", 36) | (int(high or "0", 36) << 26)
+    low = (1 << 26) - 1
+    return {b: base36(n & low) + (f".{base36(n >> 26)}" if n >> 26 else "") for b, code in sorted(wide.items()) if (n := by_code.get(str(code)))}
+
+
 ROOM = 120  # bytes: empty files of one basin differ by the length of a map's name; one record adds more than this
 
 
@@ -103,8 +116,11 @@ def main() -> None:
     a.out.with_name("map-views.json").write_text(json.dumps({"schema": "basinmap-map-views/1", "about": "map: [release, [west, south, east, north]] where the map opens. Made by data-pipeline/basin_maps.py.", "maps": views}, indent=0) + "\n", encoding="utf-8")
     print("views", {k: v[1] for k, v in views.items()})
     indexes = with_records([r[0] for r in read], [r[1] for r in read])
-    doc = {"schema": "basinmap-basin-maps/1", "about": "maps: [id, release, DOI of its GBIF download]; basins: level 6 basins and the maps with records in each. Made by data-pipeline/basin_maps.py.",
+    doc = {"schema": "basinmap-basin-maps/1", "about": "maps: [id, release, DOI of its GBIF download]; basins: level 6 basins and the maps with records in each; whole: the same for level 3. Made by data-pipeline/basin_maps.py.",
            "maps": [[d["id"], d["version"], r[2]] for d, r in zip(maps, read)], "basins": table(indexes)}
+    named = json.loads(a.out.with_name("basin-names-world.json").read_text(encoding="utf-8"))["basins"]
+    pfaf = {str(r[0]): str(r[1]) for r in named}
+    doc["whole"] = whole_rivers(doc["basins"], {b: c for b, c in pfaf.items() if b[1:3] == "06"}, {b: c for b, c in pfaf.items() if b[1:3] == "03"})
     a.out.write_text(json.dumps(doc, separators=(",", ":")).replace('","', '",\n"') + "\n", encoding="utf-8")
     print(len(doc["basins"]), "basins", a.out.stat().st_size // 1024, "KB; maps per basin", round(sum(map(len, indexes)) / max(1, len(doc["basins"])), 1))
 

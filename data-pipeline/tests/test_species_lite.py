@@ -20,6 +20,12 @@ class TestStrays(unittest.TestCase):
         self.assertEqual(species_lite.away_regions({**around("1", 10, 2, 30), **around("4", 90, 24, 25)}), {})
         self.assertEqual(species_lite.away_regions({**around("4", 120, 45, 30), **around("3", 80, 65, 1)}), {}, "gaps in Siberia")
 
+    def test_one_basin_of_a_species_with_few(self):
+        china = around("4", 110, 30, 4)
+        self.assertEqual(species_lite.away_regions({**china, **around("6", -50, -20, 1)}), {"6": 1}, "one jar mapped to Brazil")
+        self.assertEqual(species_lite.away_regions({**around("7", -85, 12, 4), **around("6", -70, 5, 1)}), {}, "Central and South America share fishes")
+        self.assertEqual(species_lite.away_regions({**around("4", 110, 30, 2), **around("6", -50, -20, 1)}), {}, "too few to know a home")
+
     def test_by_genus(self):
         species = {"a": around("1", 10, 2, 30), "b": {**around("1", 10, 2, 1, 50), **around("2", 7, 51, 1)}, "c": around("2", 45, 33, 1, 9)}
         names = {"a": "Labeo a", "b": "Labeo b", "c": "Labeo c"}

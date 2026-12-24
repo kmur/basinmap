@@ -41,12 +41,12 @@ function barHtml(title: string, parts: BreakdownPart[], esc: (s: any) => string)
   return `<div class="bd-row"><div class="bd-title">${esc(title)}</div><div class="bd-bar" role="img" aria-label="${esc(`${title}: ${parts.map((p) => `${p.label} ${p.n}`).join(", ")}`)}">${segs}</div><div class="bd-keys">${key}</div></div>`;
 }
 
-/** The two bars as HTML ("" for an empty list). `esc` is the caller's HTML escaper. */
-export function breakdownHtml(items: BreakdownItem[], esc: (s: any) => string): string {
+/** The two bars as HTML ("" for an empty list), under a heading that says which maps they count (`scope`). `esc` is the caller's HTML escaper. */
+export function breakdownHtml(items: BreakdownItem[], esc: (s: any) => string, scope = ""): string {
   if (!items.length) return "";
   const iucn = barHtml("Red List category", iucnParts(items), esc);
   const origin = barHtml("Origin here, as stated by record publishers", originParts(items), esc);
-  return `<div class="breakdown">${iucn}${origin}<p class="bd-note">Species counts. Most GBIF records say nothing about origin, so "nothing stated" does not mean native.</p></div>`;
+  return `<div class="breakdown">${scope ? `<h3 class="bd-scope">${esc(scope)}</h3>` : ""}${iucn}${origin}<p class="bd-note">Species counts. Most GBIF records say nothing about origin, so "nothing stated" does not mean native.</p></div>`;
 }
 
 /** The CSS for the bars (the printable report has no site stylesheet). */

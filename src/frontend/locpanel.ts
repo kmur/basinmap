@@ -683,7 +683,7 @@ export function initLocalities(): void {
       const n = ev.target.dataset.editLat || ev.target.dataset.editLon;
       const save = document.querySelector(`[data-save="${n}"]`) as any;
       if (save) save.click();
-    } else if (ev.key === "Escape" && st.editing >= 0) { st.editing = -1; render(); }
+    } else if (ev.key === "Escape" && st.editing >= 0) { ev.stopPropagation(); st.editing = -1; render(); }
   });
   el("loc-download").addEventListener("click", download);
   el("loc-figure")?.addEventListener("click", openFigure); // 2026-12-12: Digitise a published map (figurepanel.ts)

@@ -3,7 +3,7 @@
 // themselves. Countries and record localities belong to one map's data and stay in the map's own search. The same
 // ranking as the map page (globalsearch.ts); the box and its styles are added to the page's own <header>.
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
-import { otherHits, otherLink } from "./crosssearch.ts";
+import { otherHits, otherLink, rankHits } from "./crosssearch.ts";
 import { arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { speciesInMaps } from "./mappicker.ts";
@@ -51,7 +51,7 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   if (qt.length < 2) return [];
   const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5)
     .map((it) => (onStoriesPage ? { ...it, act: { type: "story", id: decodeURIComponent(String(it.act.url).split("#")[1] || "") } } : it));
-  const hits = groups && qt.length >= 3 ? otherHits(groups, searchTaxa, qt, 3, 40) : [];
+  const hits = groups && qt.length >= 3 ? rankHits(otherHits(groups, searchTaxa, qt, 3, 400), qt) : [];
   const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
   const species = speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6);
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));

@@ -164,6 +164,10 @@ const STYLE = `
   .prof-box { position: absolute; top: 1px; height: 8px; background: #93c5fd; border-radius: 3px; }
   .prof-median { position: absolute; top: -1px; width: 2px; height: 12px; background: #1e3a8a; margin-left: -1px; }
   .prof-ends { display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); }
+  .prof-shares { list-style: none; margin: 3px 0 0; padding: 0; font-size: 8.5pt; }
+  .prof-shares li { display: grid; grid-template-columns: 1.2fr 1fr 3em; gap: 8px; align-items: center; }
+  .ps-bar { height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden; } .ps-bar > span { display: block; height: 100%; background: #93c5fd; }
+  .ps-pc { text-align: right; }
   .taxo-table { width: auto; min-width: 50%; }
   .taxo-table th { text-align: left; font-weight: 600; color: var(--muted); padding-right: 14px; width: 6em; }
   section.taxo { break-inside: avoid; page-break-inside: avoid; }

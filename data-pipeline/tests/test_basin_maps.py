@@ -8,6 +8,12 @@ import basin_maps  # noqa: E402
 
 
 class TestBasinMaps(unittest.TestCase):
+    def test_whole_rivers_join_their_basins(self):
+        bits = basin_maps.table([["7060000010"], ["7060000010", "7060000020"], ["7060000030"]])
+        pfaf = {"7060000010": "731801", "7060000020": "731802", "7060000030": "742100"}
+        self.assertEqual(basin_maps.whole_rivers(bits, pfaf, {"7030000010": "731", "7030000020": "742", "7030000030": "999"}),
+                         {"7030000010": "3", "7030000020": "4"})
+
     def test_larger_files_and_named_species(self):
         files = [{"a": 2300, "b": 2300}, {"a": 9000, "b": 2310}, {"a": 2320}]
         self.assertEqual(basin_maps.with_records(files, [["b"], [], []]), [{"b"}, {"a"}, set()])

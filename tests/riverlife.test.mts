@@ -178,7 +178,9 @@ test("only maps with records are asked, and any whose release the table does not
   assert.deepEqual(mapsWith(table, maps, "7060000010").map((m) => m.id), ["m0"]);
   assert.equal(mapsWith(table, maps.map((m) => (m.id === "m5" ? { ...m, version: "v2" } : m)), "7060041400").length, 4);
   assert.equal(mapsWith(null, maps, "7060041400").length, 30);
-  assert.equal(mapsWith(table, maps, "7030000010").length, 30, "level 3 has no table");
+  assert.equal(mapsWith(table, maps, "7030000010").length, 30, "a table without level 3");
+  assert.deepEqual(mapsWith({ ...table, whole: { "7030000010": "3" } }, maps, "7030000010").map((m) => m.id), ["m0", "m1"]);
+  assert.equal(mapsWith(table, maps, "7080000010").length, 30, "level 8 is asked by its level 6 basin");
 });
 
 test("a town finds its river; a river of that name comes first", () => {

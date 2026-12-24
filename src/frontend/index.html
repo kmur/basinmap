@@ -78,12 +78,19 @@
         </div>
         <div id="header-menu" class="header-menu">
         <div class="status-pills">
-          <span id="badge-version" class="pill">Release: loading...</span>
           <a id="badge-doi" class="pill pill-link" href="https://www.gbif.org" target="_blank" rel="noopener noreferrer">
             GBIF DOI: —
           </a>
-          <span id="badge-range" class="pill">Range 206: checking...</span>
-          <span id="badge-api" class="pill">API: checking...</span>
+          <!-- 2026-12-24: release and technical status, out of the header's way -->
+          <details id="data-status" class="data-status">
+            <summary class="pill">About the data</summary>
+            <div class="data-status-box">
+              <span id="badge-version" class="data-line">Release: loading…</span>
+              <span id="badge-range" class="data-line">Map files: checking…</span>
+              <span id="badge-api" class="data-line">Submissions service: checking…</span>
+              <a id="data-sources" class="data-line" href="#provenance-card">Sources, licences and what is left out ↓</a>
+            </div>
+          </details>
         </div>
         <div id="auth-area" class="auth-area" aria-live="polite"></div>
         </div>

@@ -1559,7 +1559,6 @@ body.sheet:not(.embed) .inspector .panel-card:not(#basin-inspector):not(#occurre
   body:not(.embed) .brand-subtitle { display: none; }
   body:not(.embed) .status-pills { gap: 0.3rem; }
   body:not(.embed) .status-pills .pill { font-size: 0.7rem; padding: 0.1rem 0.45rem; }
-  body:not(.embed) #badge-range, body:not(.embed) #badge-api { display: none; }
   /* the map tools in one row that scrolls sideways */
   body:not(.embed) .map-tools { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100% - 3.8rem); scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
   body:not(.embed) .map-tools::-webkit-scrollbar { display: none; }
@@ -1692,11 +1691,9 @@ body:not(.embed) .map-overlay-hud { bottom: calc(var(--credits-h, 1.2rem) + 0.6r
 body:not(.embed) .hud-dotkey { max-height: min(42vh, calc(100% - var(--credits-h, 1.2rem) - 8rem)); }
 
 /* 2026-12-15: the main site on phones (mobile review). One header row (name, Map stories, ☰): the release, DOI,
-   Submit Observation and sign-in open from the ☰ menu. Production shows visitors no developer badges (tile range,
-   API status); staging and local keep them. */
+   Submit Observation and sign-in open from the ☰ menu. The tile and service status sit under "About the data". */
 .header-menu { display: contents; }
 .header-menu-btn, .phone-only { display: none; }
-body.env-production #badge-range, body.env-production #badge-api { display: none; }
 @media (max-width: 700px) {
   body:not(.embed) .top-bar { flex-wrap: nowrap; gap: 0.5rem; }
   body:not(.embed) .brand-group { flex: 1; align-items: center; gap: 0.6rem; min-width: 0; }
@@ -2119,3 +2116,36 @@ html.asking .workspace { visibility: hidden; }
   body:not(.embed) .brand-group > :first-child { font-size: 0.95rem; }
   body:not(.embed) .brand-stories { padding-inline: 0.55rem; font-size: 0.85rem; }
 }
+
+/* 2026-12-24: "About the data" in the header: release, map files, service (were three badges) */
+.data-status { position: relative; }
+.data-status > summary { cursor: pointer; list-style: none; }
+.data-status > summary::-webkit-details-marker { display: none; }
+.data-status > summary::after { content: "▾"; font-size: 0.8em; }
+.data-status > summary:focus-visible { outline: 2px solid #9fd8d1; outline-offset: 2px; }
+.data-status-box { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 70; display: grid; gap: 0.35rem; width: max-content; max-width: min(22rem, 90vw);
+  padding: 0.65rem 0.8rem; background: #fff; color: var(--text-main); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(11, 37, 56, 0.25); font-size: 0.8rem; }
+.data-line.warn { color: #9a3412; font-weight: 600; }
+.data-status-box a { color: var(--accent); }
+@media (max-width: 700px) { .data-status-box { position: static; margin-top: 0.4rem; max-width: 100%; } }
+
+/* 2026-12-24: shares of a species' basins by ecoregion and rock type (profile.ts classRowHtml) */
+.prof-shares { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; gap: 0.15rem; font-size: 0.74rem; }
+.prof-shares li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(3rem, 1fr) 2.4rem; gap: 0.4rem; align-items: center; }
+.ps-bar { height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+.ps-bar > span { display: block; height: 100%; min-width: 2px; background: #93c5fd; }
+.ps-pc { text-align: right; font-variant-numeric: tabular-nums; }
+.prof-rest { font-size: 0.72rem; }
+
+/* 2026-12-24: reports: which maps the bars count, and the species set apart as doubtful (placedoubt.ts) */
+.bd-scope { font-size: 0.85rem; margin: 0.8rem 0 0.3rem; padding-top: 0.6rem; border-top: 1px solid var(--border-color); text-transform: none; letter-spacing: 0; color: var(--text-main); }
+.metric-note { font-size: 0.72rem; color: var(--text-muted); }
+.apart-box { margin: 0.6rem 0; padding: 0.5rem 0.7rem; background: #eef1f4; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.82rem; }
+.apart-box summary { cursor: pointer; font-weight: 600; }
+.apart-box ul { margin: 0.4rem 0; padding-left: 1.1rem; }
+.apart-box li { margin-bottom: 0.25rem; }
+.report-jump { flex-wrap: wrap; overflow-x: visible; }
+
+.ask-close { position: absolute; top: 0.9rem; right: 0.9rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--border-color); background: #fff; color: var(--text-main); font-size: 1.05rem; cursor: pointer; }
+.ask-close:hover, .ask-close:focus-visible { border-color: var(--accent); }
+@media (min-width: 1200px) { body:not(.embed) .status-pills { flex-wrap: nowrap; } .status-pills .pill { white-space: nowrap; } }

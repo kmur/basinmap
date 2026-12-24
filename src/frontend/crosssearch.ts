@@ -2,6 +2,8 @@
 // releases/datasets.json and offers "open in <map>" links. Pure helpers (unit-tested in
 // tests/crosssearch.test.mts); app.ts loads each map's species index on first use.
 
+import { fold } from "./globalsearch.ts";
+
 export interface OtherHit {
   datasetId: string;
   datasetTitle: string;
@@ -24,6 +26,22 @@ export function otherHits(groups: any[], search: any, query: string, perMap: num
     }
   }
   return out;
+}
+
+/** 2026-12-24: hits of several maps in one order: the very name typed first ("Salmo" the genus), then the species of that
+ *  genus and names that begin so, then everything else. Within a step the order stays: the open map, then the others. */
+export function rankHits<T extends { label: string; kind: string }>(hits: T[], query: string): T[] {
+  const q = fold(query);
+  if (!q) return hits;
+  const kinds = ["genus", "family", "species"];
+  const step = (h: T): number => {
+    const name = fold(h.label);
+    if (name === q) return kinds.includes(h.kind) ? 0 : 1;
+    if (h.kind === "common") return ` ${name} `.includes(` ${q} `) ? 3 : 4; // "brown trout" for "trout"
+    if (h.kind === "synonym") return name.startsWith(q) ? 3 : 4;
+    return name.startsWith(`${q} `) ? 2 : name.startsWith(q) ? 3 : 4;
+  };
+  return hits.map((h, i) => ({ h, i, s: step(h) })).sort((a, b) => a.s - b.s || a.i - b.i).map((x) => x.h);
 }
 
 /** Address that opens the other map with this taxon selected (same page, other dataset). */

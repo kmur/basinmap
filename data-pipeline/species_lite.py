@@ -215,9 +215,10 @@ LINK_KM = 1500
 SHARE = 0.12
 SETTLED = 5  # this many basins in a region: perhaps living there ("!"), or the same mistake made often
 NEIGHBOURS = {frozenset(p) for p in ("23", "34", "38", "78", "89", "29", "79", "45")}
+SHARED = {frozenset(p) for p in ("12", "24", "56", "67")}
 # travel by sea, or live around the Arctic, so far apart basins are no surprise
 SEA_GENERA = {"Anguilla", "Netuma", "Plotosus", "Terapon", "Eleotris", "Guavina", "Gobiomorus", "Lethenteron", "Stenodus", "Coregonus", "Osmerus", "Spirinchus", "Margaritifera",
-               "Alosa", "Nematalosa", "Sardinops", "Hilsa", "Amblygaster", "Herklotsichthys", "Anodontostoma", "Tenualosa", "Awaous", "Glossogobius", "Sicyopterus", "Sicyopus", "Stiphodon", "Lentipes", "Sicydium", "Periophthalmus", "Mugilogobius", "Redigobius", "Pseudogobius"}
+               "Alosa", "Nematalosa", "Sardinops", "Sardinella", "Hilsa", "Amblygaster", "Herklotsichthys", "Anodontostoma", "Tenualosa", "Awaous", "Glossogobius", "Sicyopterus", "Sicyopus", "Stiphodon", "Lentipes", "Sicydium", "Periophthalmus", "Mugilogobius", "Redigobius", "Pseudogobius"}
 
 
 def _km(a, b) -> float:
@@ -251,8 +252,12 @@ def away_regions(places: dict) -> dict:
     home = {b[0] for c in clusters(places) if len(c) >= 3 and len(c) >= 0.25 * n for b in c}
     if not home:
         return {}
+    # a species of four to eight basins: SHARE leaves less than one, so a single basin across an ocean counts too
+    # (one jar of the Chinese paddlefish mapped to Brazil), except between parts of the world that share species
+    few = 4 <= n <= 8
     return {r: k for r, k in Counter(b[0] for b in places).items()
-            if r not in home and k <= SHARE * n and not any(frozenset((r, h)) in NEIGHBOURS for h in home)}
+            if r not in home and not any(frozenset((r, h)) in NEIGHBOURS for h in home)
+            and (k <= SHARE * n or (few and k == 1 and not any(frozenset((r, h)) in SHARED for h in home)))}
 
 
 def strays(species: dict, names: dict) -> dict:

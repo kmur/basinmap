@@ -97,13 +97,54 @@ export function profileBarHtml(row: ProfileRow, esc: any, marker: any): string {
     <div class="prof-ends"><span>${esc(fmt(q[0]))}</span><span>${esc(fmt(q[6]))}${esc(unit)}</span></div></div>`;
 }
 
-export function profileCsv(rows: ProfileRow[], label: string, basins: number): string {
-  const lines = ["species,variable,unit,basins,min,p10,p25,median,p75,p90,max,record_weighted_median"];
+/** 2026-12-24: values that are names with a number (freshwater ecoregion, main rock type). A median or a range of them means
+ *  nothing, so a species gets the share of its basins in each class, the commonest first. */
+export interface ClassRow {
+  key: string; // env key, e.g. ecoregion
+  label: string;
+  basins: number; // its basins with a known class
+  shares: { id: number; name: string; n: number }[];
+}
+
+/** `rows`: the species' rows of species_basins.json (basin ID first); `doc`: basin-classes.json, [ecoregion, rock type]. */
+export function classRows(rows: any[] | null | undefined, doc: any, defs: { key: string; label: string; at: number; name: (id: number) => string }[]): ClassRow[] {
+  if (!Array.isArray(rows) || !doc || doc.schema !== "basinmap-basin-classes/1" || !doc.basins) return [];
+  const ids = new Set(rows.map((r) => String(r[0])));
+  const out: ClassRow[] = [];
+  for (const d of defs) {
+    const n = new Map<number, number>();
+    for (const id of ids) {
+      const c = Number((doc.basins[id] || [])[d.at]) || 0;
+      if (c > 0 && d.name(c)) n.set(c, (n.get(c) || 0) + 1);
+    }
+    const shares = [...n].map(([id, k]) => ({ id, name: d.name(id), n: k })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    if (shares.length) out.push({ key: d.key, label: d.label, basins: shares.reduce((a, x) => a + x.n, 0), shares });
+  }
+  return out;
+}
+
+export function sharePc(n: number, of: number): string {
+  const p = of > 0 ? (n / of) * 100 : 0;
+  return p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`;
+}
+
+/** The commonest classes as bars; the others in one line. */
+export function classRowHtml(row: ClassRow, esc: any, limit = 5): string {
+  const top = row.shares.slice(0, limit);
+  const rest = row.shares.slice(limit);
+  return `<div class="prof-row"><div class="prof-label">${esc(row.label)} <span class="muted">share of its ${esc(row.basins.toLocaleString("en-US"))} basin${row.basins === 1 ? "" : "s"}</span></div>
+    <ul class="prof-shares">${top.map((x) => `<li><span class="ps-name">${esc(x.name)}</span><span class="ps-bar"><span style="width:${((x.n / row.basins) * 100).toFixed(1)}%"></span></span><span class="ps-pc">${esc(sharePc(x.n, row.basins))}</span></li>`).join("")}</ul>
+    ${rest.length ? `<div class="muted prof-rest">${rest.length} more: ${esc(sharePc(rest.reduce((a, x) => a + x.n, 0), row.basins))}</div>` : ""}</div>`;
+}
+
+export function profileCsv(rows: ProfileRow[], label: string, basins: number, classes: ClassRow[] = []): string {
+  const lines = ["species,variable,unit,basins,min,p10,p25,median,p75,p90,max,record_weighted_median,class,basins_in_class"];
   const cell = (s: any) => {
     const t = String(s);
     const q = String.fromCharCode(34);
     return t.includes(",") || t.includes(q) ? q + t.split(q).join(q + q) + q : t;
   };
-  for (const r of rows) lines.push([label, r.label, r.unit, basins, ...r.q.map(fmt), fmt(r.weighted)].map(cell).join(","));
+  for (const r of rows) lines.push([label, r.label, r.unit, basins, ...r.q.map(fmt), fmt(r.weighted), "", ""].map(cell).join(","));
+  for (const c of classes) for (const x of c.shares) lines.push([label, c.label, "", c.basins, "", "", "", "", "", "", "", "", x.name, x.n].map(cell).join(","));
   return lines.join("\n") + "\n";
 }
