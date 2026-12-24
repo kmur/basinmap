@@ -90,7 +90,7 @@
         }
       ],
       "vars": {
-        "PUBLIC_DATA_URL": "/api/r2",
+        "PUBLIC_DATA_URL": "https://staging-data.basinmap.org",
         "ENVIRONMENT": "staging",
         "ORCID_BASE_URL": "https://sandbox.orcid.org",
         "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",

@@ -2,7 +2,7 @@
 """Which maps have records in which level 6 basin: src/frontend/data/basin-maps.json. The river page and the basin card
 ask only those maps for their lists, instead of all of them and many "not found" answers.
 
-    python3 data-pipeline/basin_maps.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/basin-maps.json
+    python3 data-pipeline/basin_maps.py --data https://staging-data.basinmap.org --out src/frontend/data/basin-maps.json
 
 Also writes map-views.json beside it: where to open each map whose few far-off records (a jar in a museum, a slip of a
 coordinate) would otherwise open it on an ocean. Maps that open well without it are left out.

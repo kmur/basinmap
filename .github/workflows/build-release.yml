@@ -190,7 +190,7 @@ jobs:
             echo "SITE_URL=https://basinmap.org" >> "$GITHUB_ENV"
           else
             echo "BUCKET=basinmap-public-data-staging" >> "$GITHUB_ENV"
-            echo "VERIFY_URL=https://staging.basinmap.org/api/r2" >> "$GITHUB_ENV"
+            echo "VERIFY_URL=https://staging-data.basinmap.org" >> "$GITHUB_ENV"
             echo "SITE_URL=https://staging.basinmap.org" >> "$GITHUB_ENV"
           fi
 

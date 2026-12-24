@@ -3,7 +3,7 @@
 "environment" of each species (freshwater, brackish, marine). species_lite.py marks those without "freshwater", so that a
 sardine caught in a river's mouth is not counted among the river's fishes.
 
-    python3 data-pipeline/environments.py --data https://staging.basinmap.org/api/r2
+    python3 data-pipeline/environments.py --data https://staging-data.basinmap.org
 
 Asks api.checklistbank.org only for species not in the file yet, and only for maps and families that have sea fishes. Run
 it after a new release of one of them, then species_lite.py.

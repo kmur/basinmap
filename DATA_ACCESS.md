@@ -165,5 +165,5 @@ basin file lists the GBIF datasets behind its records with their licences.
 
 ## Staging
 
-`https://staging.basinmap.org/api/r2/<path>` serves the staging copies of the same files, with maps that are not
+`https://staging-data.basinmap.org/<path>` serves the staging copies of the same files, with maps that are not
 live yet. Use production for anything you publish.

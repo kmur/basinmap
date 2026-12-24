@@ -86,8 +86,8 @@ Pass `--previous-version` set to the version currently live in the target bucket
 ```bash
 python3 data-pipeline/publish_release.py publish --root build-r2 --version v0.2.0 \
   --mode rclone --bucket basinmap-public-data-staging --dry-run   # review, then drop --dry-run
-python3 data-pipeline/publish_release.py verify-http --base-url https://staging.basinmap.org/api/r2
-python3 data-pipeline/benchmark_range_pilot.py --base-url https://staging.basinmap.org/api/r2 \
+python3 data-pipeline/publish_release.py verify-http --base-url https://staging-data.basinmap.org
+python3 data-pipeline/benchmark_range_pilot.py --base-url https://staging-data.basinmap.org \
   --json-out bench-staging.json --markdown-out bench-staging.md
 ```
 

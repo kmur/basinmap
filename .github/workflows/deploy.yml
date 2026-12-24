@@ -64,6 +64,9 @@ jobs:
           npx wrangler r2 bucket create "${INTAKE_BUCKET}" || true
           npx wrangler r2 bucket cors set "${PUBLIC_BUCKET}" --file r2-cors.json --force
 
+      - name: Check that the map data address answers (${{ env.CF_ENV }})
+        run: python3 scripts/check_data_address.py "${CF_ENV}"
+
       - name: Provision D1 database and resolve UUID (${{ env.CF_ENV }})
         run: |
           npx wrangler d1 create "${D1_NAME}" || true

@@ -2,7 +2,7 @@
 """One small file with what a river's species list needs to say about every species on any map: its everyday name, its
 group, the countries whose GRIIS checklist lists it as introduced, and the parts of the world where it is only a stray. src/frontend/data/species-lite.json.
 
-    python3 data-pipeline/species_lite.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/species-lite.json
+    python3 data-pipeline/species_lite.py --data https://staging-data.basinmap.org --out src/frontend/data/species-lite.json
 
 Reads only files the site already publishes (datasets.json, each map's species_index.json and griis.json). Run it again
 after new maps or releases; a species missing here still shows, under its scientific name.

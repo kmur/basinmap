@@ -538,7 +538,7 @@ python3 data-pipeline/basin_names.py --work /path/to/folder --out src/frontend/d
 ```
 
 Everyday species names for the river pages (`src/frontend/data/species-lite.json`) are gathered from the live maps by
-`python3 data-pipeline/species_lite.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/species-lite.json`;
+`python3 data-pipeline/species_lite.py --data https://staging-data.basinmap.org --out src/frontend/data/species-lite.json`;
 run it after maps are
 added, and `data-pipeline/basin_maps.py` (same options, `basin-maps.json`), which tells the pages which maps to ask.
 The towns that find a river (`river-towns.json`, GeoNames) come from `data-pipeline/river_towns.py`.
@@ -630,7 +630,8 @@ The [map embed resources page](src/frontend/embed.html) (`/embed.html`) has the 
 2. **Worker API** (`/api/*` on the same domain): ORCID sign-in, submissions, review, media, oEmbed, configuration and
    health. It uses Cloudflare D1 (`basinmap-db`), private R2 for uploaded media (`basinmap-intake-media`) and public R2
    for releases (`basinmap-public-data`).
-3. **Public data** (`https://data.basinmap.org`, staging through `/api/r2/`):
+3. **Public data** (`https://data.basinmap.org`, staging `https://staging-data.basinmap.org`; R2 custom domains, so tiles
+   do not count against the Workers request limit; `/api/r2/` on either site still serves the same files):
    - `/releases/<version>/`: immutable PMTiles archives, basin files, species index, locality index, alerts and the
      release information (`release_manifest.json`), cached for a year.
    - `/releases/manifest.json`, `/releases/datasets.json` and `/releases/datasets/<id>/manifest.json`: which release

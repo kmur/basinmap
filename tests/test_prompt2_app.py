@@ -111,7 +111,7 @@ class TestPrompt2App(unittest.TestCase):
         staging_r2 = {b["binding"]: b["bucket_name"] for b in staging["r2_buckets"]}
         self.assertEqual(staging_r2["PUBLIC_BUCKET"], "basinmap-public-data-staging")
         self.assertEqual(staging_r2["INTAKE_BUCKET"], "basinmap-intake-media-staging")
-        self.assertEqual(staging["vars"]["PUBLIC_DATA_URL"], "/api/r2")
+        self.assertEqual(staging["vars"]["PUBLIC_DATA_URL"], "https://staging-data.basinmap.org")  # 2026-12-24: not through the Worker
 
         worker_ts = (ROOT_DIR / "src" / "worker" / "index.ts").read_text(encoding="utf-8")
         self.assertIn("/api/health", worker_ts)

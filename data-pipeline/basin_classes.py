@@ -2,7 +2,7 @@
 """The freshwater ecoregion and the main rock type of every level 6 basin with records: src/frontend/data/basin-classes.json.
 These are names with a number, so a species page lists the commonest among its basins instead of a "median" of them.
 
-    python3 data-pipeline/basin_classes.py --data https://staging.basinmap.org/api/r2 --out src/frontend/data/basin-classes.json
+    python3 data-pipeline/basin_classes.py --data https://staging-data.basinmap.org --out src/frontend/data/basin-classes.json
 
 Reads one file of each basin listed in basin-maps.json (run basin_maps.py first): the first map's, else that of a map with
 records there (the first map has none for some islands). The values are BasinATLAS's and do not
