@@ -1,7 +1,7 @@
 // 2026-12-24: the opening question, drawn as soon as the page is read: the map's own code is some 200 kB and arrives
 // seconds later on a phone. Loaded on its own by index.html. app.ts (askRiver) takes the box over: until then the example
 // rivers and the way to the map work, and a press on anything else is kept in data-want and done by app.ts.
-import { askHtml } from "./riverask.ts";
+import { askHtml, pageOfHit } from "./riverask.ts";
 
 export const ASKED_KEY = "bm.asked";
 
@@ -32,7 +32,7 @@ function early(): void {
     if (box.dataset.ready) return; // app.ts has it now
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.askId) { window.location.assign(`/river?basin=${b.dataset.askId}`); return; }
+    if (b.dataset.askId) { window.location.assign(pageOfHit({ id: String(b.dataset.askId), label: "", detail: "", whole: b.dataset.whole === "1" })); return; }
     if (b.id === "ask-map" || b.id === "ask-close") {
       try { window.sessionStorage.setItem(ASKED_KEY, "1"); } catch (_err) { /* asked again next time */ }
       document.documentElement.classList.remove("asking");
