@@ -17,10 +17,11 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/killi-names.json` (names killifish have carried) | GBIF Backbone Taxonomy, https://doi.org/10.15468/39omei, CC BY 4.0; Catalogue of Life, CC BY 4.0 |
 | `src/frontend/data/killi-villages.txt` (villages and towns of Africa near killifish records) | GeoNames, https://www.geonames.org, CC BY 4.0; reduced and rounded |
 | `src/frontend/data/killi-codes.txt` (codes, years, countries and collectors of killifish trips) | The Killifish Collections Project, https://killifishcollections.net/expeditions/, which treats its lists of codes as public information; its texts and photos are not used |
-| `src/frontend/data/fish-names.json` (fish names for the paper reader), `species-lite.json` | Catalogue of Life, CC BY 4.0 |
+| `src/frontend/data/fish-names.json` (fish names for the paper reader) | Catalogue of Life, CC BY 4.0 |
+| `src/frontend/data/species-lite.json` (everyday names, countries of introduction) | Made from the maps' own files: names from GBIF and the Catalogue of Life (CC BY 4.0), countries from GRIIS checklists on GBIF |
 | `src/frontend/data/dams.json` | Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0 |
 | `src/frontend/stories-media/pool/` (satellite pictures) | Contains modified Copernicus Sentinel data 2020–2021; free to reuse with that credit ([terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)) |
-| `src/frontend/stories-media/madeira/` (satellite pictures) | Landsat 5 and 8, courtesy of the U.S. Geological Survey; public domain |
+| `src/frontend/stories-media/madeira/`, `aral/` (satellite pictures) | Landsat 1 to 8, courtesy of the U.S. Geological Survey; public domain |
 | `src/frontend/stories-media/`, the other files (places and outlines) | Places: GBIF occurrence records, credited with each story; borders and the old Aral shore: Natural Earth (public domain) |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
 

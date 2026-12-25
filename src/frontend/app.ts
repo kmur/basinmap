@@ -886,9 +886,9 @@ async function ensureGaps(): Promise<{ level: string; gaps: Map<string, RiverGap
   return gapLoading;
 }
 
-function gapLegendHtml(): string {
+function gapLegendHtml(plainItem = ""): string {
   const n = gapCache ? gapCache.gaps.size : 0;
-  return `<li><span class="legend-swatch gap-swatch"></span>Dashed: ${FEW_RECORDS} or fewer records here, records within ${NEAR_HOPS} basins up- or downstream${n ? ` (${n.toLocaleString("en-US")})` : ""}
+  return `<li${plainItem}><span class="legend-swatch gap-swatch"></span>Dashed: ${FEW_RECORDS} or fewer records here, records within ${NEAR_HOPS} basins up- or downstream${n ? ` (${n.toLocaleString("en-US")})` : ""}
     <button type="button" class="link-btn" id="gap-list">List those in view</button></li>`;
 }
 
@@ -6279,10 +6279,10 @@ function renderChoroplethLegend(): void {
     const canFocus = focusable(metric); // 2026-12-20: click a band or class to pick out its basins
     const fv = focusedValue();
     el.innerHTML = `<div class="legend-title">${escapeHtml(metric.label)}${canFocus && fv !== null ? ` <button type="button" class="link-btn lf-all" data-lfocus="all">Show all</button>` : ""}</div>${plain}
-      <ul class="legend-bands${canFocus ? " lf-list" : ""}">${stops.map((st: any, i: number) => canFocus
+      <ul class="legend-bands${canFocus ? " lf-list" : ""}"${canFocus ? ' role="group" aria-label="Classes: choose one to show only it"' : ""}>${stops.map((st: any, i: number) => canFocus
         ? `<li class="lf-item${fv === i ? " active" : fv !== null ? " dim" : ""}" data-lfocus="${i}" role="button" tabindex="0" aria-pressed="${fv === i}" title="Show only these basins"><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`
         : `<li><span class="legend-swatch" style="background:${escapeHtml(st.color)}"></span>${escapeHtml(st.label)}</li>`).join("")}
-        ${sparse ? gapLegendHtml() : overEveryMap(metric.id) || stops.some((st: any) => st.label === "No data") ? "" : `<li><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
+        ${sparse ? gapLegendHtml(canFocus ? ' role="none"' : "") : overEveryMap(metric.id) || stops.some((st: any) => st.label === "No data") ? "" : `<li${canFocus ? ' role="none"' : ""}><span class="legend-swatch" style="background:#e5e7eb"></span>No data</li>`}</ul>
       ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
       ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}
       ${metric.id === ALL_FISHES && !embedMode ? `<button type="button" class="link-btn" id="legend-study">See how well studied each basin is</button><br>` : ""}
@@ -7965,6 +7965,22 @@ function watchCredits(): void {
     set();
   };
   hook();
+}
+
+/** A key taller than its box scrolls: then the keyboard can reach it too (2026-12-25). */
+function legendByKeys(): void {
+  const legend = getEl("hud-legend");
+  if (!legend) return;
+  if (legend.scrollHeight > legend.clientHeight + 1) { legend.tabIndex = 0; legend.setAttribute("role", "group"); legend.setAttribute("aria-label", "Map key"); }
+  else for (const a of ["tabindex", "role", "aria-label"]) legend.removeAttribute(a);
+}
+
+function watchLegendHeight(): void {
+  const legend = getEl("hud-legend");
+  if (legend) {
+    new MutationObserver(() => requestAnimationFrame(legendByKeys)).observe(legend, { childList: true, attributes: true, attributeFilter: ["class"] });
+    if ("ResizeObserver" in window) new ResizeObserver(legendByKeys).observe(legend);
+  }
 }
 
 /** 2026-12-14: in an embed, when the dot key and the colour legend together fill most of the frame's height (a long
@@ -10120,6 +10136,7 @@ function bindStage10Controls(): void {
   getEl("btn-species-view")?.addEventListener("click", () => void openViewSpecies()); // 2026-12-13
   getEl("records-away")?.addEventListener("click", () => fitRecords());
   getEl("export-map-title")?.addEventListener("input", () => refreshExportDescription());
+  watchLegendHeight();
   getEl("export-copy-description")?.addEventListener("click", () => {
     const box = getEl("export-description");
     if (!box) return;

@@ -21,7 +21,7 @@
       h3 { font-size: 1.05rem; margin: 1.4rem 0 0.3rem; }
       a { color: var(--accent); }
       code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--code); border-radius: 4px; }
-      code { padding: 0.1em 0.3em; }
+      code { padding: 0.1em 0.3em; overflow-wrap: anywhere; }
       pre { padding: 0.75rem 0.9rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
       .lead { font-size: 1.08rem; color: var(--muted); }
       .note { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); padding: 0.6rem 0.9rem; border-radius: 4px; }
@@ -45,6 +45,7 @@
       .example .tags { font-size: 0.8rem; color: var(--muted); margin: -0.2rem 0 0.4rem; }
       .frame-box { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 560px; max-height: 82vh; background: #dfe8ee; border-radius: 6px; overflow: hidden; }
       @media (max-width: 700px) { .frame-box { min-height: 440px; aspect-ratio: 4 / 5; } }
+      @media (max-width: 700px) { main table { display: block; overflow-x: auto; } }
       .example > p, .example > .tags { max-width: 980px; }
       .frame-box.compact { width: 380px; max-width: 100%; aspect-ratio: auto; height: 420px; min-height: 0; }
       .frame-box.full { aspect-ratio: auto; height: 820px; max-height: none; }
@@ -102,7 +103,7 @@
         <h3>Our members' fish: make a map from your list</h3>
         <p class="tags">Up to 200 species · species=… · works in any embed size</p>
         <p>Paste scientific names, one per line (or separated by commas), from a fish-room list, a show entry list or a breeding-programme list. Synonyms are recognised. The map opens with every species on it; species that are on another basinmap.org map are listed there with a link.</p>
-        <textarea id="club-names" rows="7" style="width:100%;font:inherit;padding:0.5rem;border:1px solid var(--border);border-radius:6px">Aphyosemion australe
+        <textarea id="club-names" aria-label="Scientific names, one per line" rows="7" style="width:100%;font:inherit;padding:0.5rem;border:1px solid var(--border);border-radius:6px">Aphyosemion australe
 Fundulopanchax gardneri
 Nothobranchius rachovii
 Aplocheilus lineatus
