@@ -107,7 +107,7 @@ def main() -> None:
     size = {str(r[0]): float(r[3]) for r in net}
     down = {str(r[0]): str(r[1]) for r in net}
     for b, row in called.items():
-        river = river_of(own.get(b, row[2])) if len(str(row[1])) != 3 and row[5] in "ab" else ""
+        river = river_of(own.get(b, row[2])) if len(str(row[1])) != 3 and (row[5] in "ab" or b in own) else ""
         if not river or river in whole3 and b not in GREAT:
             continue
         # the lowest basin of this name: none on the way down to the sea has it

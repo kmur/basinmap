@@ -1,6 +1,6 @@
 {
  "schema": "basinmap-basin-names/1",
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "scope": "Trial at HydroBASINS level 6: Potomac, Thames, Rio Negro, Congo and coastal Cameroon",
  "method": "Each basin takes the river with the greatest long-term flow at its outlet (HydroRIVERS). River names were matched to GeoNames and Wikidata positions and Natural Earth river lines, then reviewed. match: matched = found in at least one of those sources on that river; hand = written by hand; unmatched = no name found, so the river it drains to is named instead.",
  "sources": [
@@ -435,6 +435,26 @@
   {"hybas_id": "1060021660", "pfaf_id": "133707", "name": "Meme and the Mount Cameroon coast", "context": "Flows to the Gulf of Guinea", "aliases": [ "Meme" ], "match": "hand"},
   {"hybas_id": "1060984600", "pfaf_id": "133806", "name": "Munaya", "context": "Flows to the Cross River", "match": "matched"},
   {"hybas_id": "7060453370", "pfaf_id": "725554", "name": "Lake Ontario at Toronto", "context": "Shore and streams of Lake Ontario, which flows to the Saint Lawrence", "aliases": ["Lake America"], "match": "hand"},
-  {"hybas_id": "6060793620", "pfaf_id": "642521", "name": "Iguazu at the Iguazu Falls", "context": "Flows to the Paraná", "aliases": ["Iguaçu", "Iguassu", "Iguaçu Falls"], "match": "hand"}
+  {"hybas_id": "6060793620", "pfaf_id": "642521", "name": "Iguazu at the Iguazu Falls", "context": "Flows to the Paraná", "aliases": ["Iguaçu", "Iguassu", "Iguaçu Falls"], "match": "hand"},
+  {"hybas_id": "3060012400", "pfaf_id": "354141", "name": "Anadyr’ at its mouth", "context": "Flows to the Gulf of Anadyr", "aliases": ["Anadyr"], "match": "matched"},
+  {"hybas_id": "3060024310", "pfaf_id": "361021", "name": "Zavkhan at its mouth", "context": "Inland basin, no outlet to the sea", "aliases": ["Dzavhan"], "match": "matched"},
+  {"hybas_id": "6060099010", "pfaf_id": "616221", "name": "Mazaruni at its mouth", "context": "Flows to the Essequibo", "match": "matched"},
+  {"hybas_id": "8060201110", "pfaf_id": "832421", "name": "Kazan at its mouth", "context": "Flows to Hudson Bay", "match": "matched"},
+  {"hybas_id": "2060067570", "pfaf_id": "282401", "name": "Zhem at its mouth", "context": "Flows to the Caspian Sea", "aliases": ["Emba"], "match": "matched"},
+  {"hybas_id": "7060142610", "pfaf_id": "711821", "name": "Reindeer River at its mouth", "context": "Flows to the Churchill", "match": "matched"},
+  {"hybas_id": "4060011540", "pfaf_id": "435081", "name": "Min at its mouth", "context": "Flows to the East China Sea", "aliases": ["Min Chiang", "Min Kiang"], "match": "matched"},
+  {"hybas_id": "5060015820", "pfaf_id": "521201", "name": "Barito at its mouth", "context": "Flows to the Java Sea", "match": "matched"},
+  {"hybas_id": "1060635010", "pfaf_id": "142741", "name": "Gorouol at its mouth", "context": "Flows to the Niger", "aliases": ["Garouol", "Garuol", "Goroual"], "match": "matched"},
+  {"hybas_id": "4060027010", "pfaf_id": "453181", "name": "Dhamra at its mouth", "context": "Flows to the Bay of Bengal", "aliases": ["Dhāmra", "Brahmani", "Baitarani"], "match": "matched"},
+  {"hybas_id": "6060084230", "pfaf_id": "615341", "name": "Caura at its mouth", "context": "Flows to the Orinoco", "match": "matched"},
+  {"hybas_id": "1060571900", "pfaf_id": "146201", "name": "Ferlo at its mouth", "context": "Senegal basin", "match": "matched"},
+  {"hybas_id": "4060010370", "pfaf_id": "435041", "name": "Qiantang at its mouth", "context": "Flows to Hangzhou Bay", "aliases": ["Fuchun", "Qiantang Jiang"], "match": "matched"},
+  {"hybas_id": "4060839030", "pfaf_id": "452801", "name": "Luhit at its mouth", "context": "Flows to the Brahmaputra", "aliases": ["Lohit"], "match": "matched"},
+  {"hybas_id": "7060054660", "pfaf_id": "753801", "name": "San Juan at its mouth", "context": "Flows to the Caribbean Sea", "match": "matched"},
+  {"hybas_id": "7060028070", "pfaf_id": "722201", "name": "Arnaud at its mouth", "context": "Flows to Ungava Bay", "match": "matched"},
+  {"hybas_id": "8060004480", "pfaf_id": "811601", "name": "Nushagak at its mouth", "context": "Flows to Bristol Bay", "match": "matched"},
+  {"hybas_id": "6060261380", "pfaf_id": "622361", "name": "Curuá-Una at its mouth", "context": "Flows to the Amazon", "aliases": ["Curuá Una"], "match": "matched"},
+  {"hybas_id": "1060011960", "pfaf_id": "123021", "name": "Punguè at its mouth", "context": "Flows to the Mozambique Channel", "aliases": ["Pungwe", "Pungué"], "match": "matched"},
+  {"hybas_id": "6060020950", "pfaf_id": "653601", "name": "Deseado at its mouth", "context": "Flows to the Atlantic Ocean", "match": "matched"}
  ]
 }
