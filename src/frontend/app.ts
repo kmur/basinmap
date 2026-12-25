@@ -2155,7 +2155,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       const text = (vals && fillStep(sc.say, vals)) || sc.otherwise || "";
       if (text) demoCaption(text, n, total, false);
     }
-    if (sc.open === "record") await openRecordNear();
+    if (sc.open === "record") { await openRecordNear(); detailsFirst("record"); } // its card before the species card
     else if (sc.open === "basin") { const cc = map.getCenter(); await openBasinAt(cc.lng, cc.lat); }
     if (sc.ui && sc.ui.length) {
       const missing = await runTourUi(sc.ui, alive);

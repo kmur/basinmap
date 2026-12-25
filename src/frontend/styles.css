@@ -2343,3 +2343,13 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
 #checklist-copy[hidden] { display: none; }
 @media (max-width: 768px) { .ext-line { display: none; } }
 @media (max-width: 640px) { .legend-richness.legend-words .legend-bands { display: block; } .legend-richness.legend-words .legend-bands li { white-space: normal; } }
+
+/* 2026-12-25: a story on a phone: the details sheet stands on the caption bar, not behind it; the bar at the top ends before
+   the zoom buttons (without its Tour button, since the tour is playing); the player's buttons fit a thumb */
+body.sheet.demo-dock .inspector { bottom: var(--demo-bar, 0px) !important; }
+body.embed.sheet.demo-dock .inspector[data-sheet="half"] { height: calc((100vh - var(--demo-bar, 0px)) * 0.72); height: calc((100dvh - var(--demo-bar, 0px)) * 0.72); }
+@media (max-width: 480px) {
+  body.embed .embed-bar { max-width: calc(100% - 4.4rem); }
+  body.embed.demo-dock .embed-bar #embed-tour-btn { display: none; }
+  body.embed .demo-caption .demo-ctl .btn { min-height: 34px; padding: 0.2rem 0.5rem; }
+}
