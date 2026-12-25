@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { firstBefore, lookUp, todayOf, type Doc } from "../src/frontend/killinames.ts";
+import { firstBefore, givenText, lookUp, todayOf, type Doc } from "../src/frontend/killinames.ts";
 
 const doc: Doc = JSON.parse(readFileSync(new URL("../src/frontend/data/killi-names.json", import.meta.url), "utf-8"));
 const now = (typed: string) => lookUp(doc.species, typed).map((x) => x.row.s);
@@ -17,6 +17,30 @@ test("an old name leads to today's, whatever its ending or genus", () => {
   assert.ok(now("gularis").includes("Fundulopanchax gularis"));
   assert.ok(now("Roloffia").length > 15);
   assert.deepEqual([now("xy"), now("Salmo trutta")], [[], []]);
+});
+
+test("Aphanius and its parts are covered", () => {
+  assert.deepEqual(now("Aphanius iberus"), ["Apricaphanius iberus"]);
+  assert.deepEqual(now("Lebias dispar"), ["Aphaniops dispar"]);
+  assert.ok(todayOf(doc.species, "Aphanius").length === 8);
+});
+
+test("authors stand in brackets when the genus has changed, and no broken first names are left", () => {
+  const of = (s: string) => doc.species.find((r) => r.s === s)!;
+  assert.deepEqual([of("Fundulopanchax gardneri").a, of("Anablepsoides amanan").a, of("Epiplatys sexfasciatus").a], ["(Boulenger, 1911)", "(Costa & Lazzarotto, 2008)", "Gill, 1862"]);
+  for (const r of doc.species) if (r.f) assert.equal(r.a.startsWith("("), r.f.split(" ")[0] !== r.s.split(" ")[0], r.s);
+  assert.equal(of("Aphyosemion ferranti").f, "Haplochilus ferranti");
+  assert.equal(of("Aphyosemion australe").f, "Haplochilus calliurus var. australis");
+  assert.ok(!doc.species.some((r) => / andamanicus |var$/.test(r.f)));
+});
+
+test("an older name that is not used comes with a reason, or says that none is known", () => {
+  const row = doc.species.find((r) => r.s === "Fundulopanchax filamentosus")!;
+  assert.ok(!row.o.some((o) => o[0] === "Nothobranchius amsinghi") && now("Nothobranchius amsinghi").includes(row.s));
+  assert.match(givenText(doc, row, row.o.find((o) => o[0] === "Nothobranchius amsingki")!), /doubtful/);
+  assert.match(givenText(doc, row, ["Aus bus", "Ahl, 1900"]), /do not say why/);
+  assert.ok(!/older/.test(givenText(doc, row, ["Aus bus", "Ahl, 1950"])));
+  for (const n of Object.keys(doc.notes)) assert.ok(doc.species.some((r) => r.o.some((o) => o[0] === n)), n);
 });
 
 test("where the species of an old genus are today", () => {

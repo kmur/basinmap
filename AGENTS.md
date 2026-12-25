@@ -596,3 +596,24 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The maker asks for the view twice a second with `view(true)`, which skips looking for the open basin.
 - In embeds on phones the key vanished when a script opened a basin (the class `embed-details` was set while the sheet stayed closed). Fixed in `setupEmbed`, so it holds for every embed.
 - Known: a reader's map is wider than the author's, so readers see a little more to the sides.
+
+## 2026-12-25: old killifish names, after a critical review (owner; staging)
+
+- Owner's rules: keep the Wikipedia links, for accessibility, and do not take Huber as the final word.
+- `killi_names.py` now reads two sources. The Backbone is the base. Catalogue of Life 26 (ChecklistBank dataset 317069) corrects it and adds the Aphaniidae and newer species. The Catalogue is not the base because it files Trigonectes under the moths.
+- The Backbone writes "andamanicus" where an old name had "var." ("Haplochilus andamanicus ferranti"). Such first names are replaced. The three real "var." names are in `first` in `killi_names.json`, checked in the Catalog of Fishes.
+- Authors stand in brackets if the first genus is not today's (ICZN 51.3); a test holds this for every row.
+- Misspellings can be searched but are not listed as names. A name older than today's shows its reason from `notes`, or says that none is known.
+
+## 2026-12-25: collector pages and the label lookup, second round (owner's night work; staging)
+
+- The species a collector named now come from `killi-names.json` (authors checked with Catalogue of Life), no longer from the Backbone's authors: run `killi_names.py` before `killi_collectors.py`. `named_by()` matches whole surnames only ("Costa" is not "Lustosa-Costa").
+- `/collector?q=` searches all people's records (`whoFound()`); an old name is first turned into today's with `killi-names.json`. `&q=` on a person's page fills in the record search.
+- `/bag`: if no record names the place, `villagesOf()` looks in `villages/<two letters>.txt`, cut by `build_dist.py` from `killi-villages.txt` (GeoNames, settlements of Africa within 50 to 100 km of a killifish record). Doubled letters do not count (Misaje, Missaje). A village must lie within 3 degrees of the range of the fish, and the text says that this proves nothing.
+- `codeText()` reads "93/29" as year and stop. It is a common pattern, not a rule, and the page says "if". No sourced list of what collectors' letters mean was found, so none is given.
+
+## 2026-12-25: exports of the all-fishes colours, and credits (night readiness check; staging)
+
+- Colours over every map (`overEveryMap`) belong to every map's GBIF download, not the open one's. `coloursOverEveryMap()` decides title, subtitle, credits and image description in exports; the credit points to `?report=maps`, which lists every DOI. Dots drawn as well are credited apart.
+- The suggested export title follows the view until someone types their own.
+- A new file in `src/frontend/data/` or `stories-media/` needs its source in THIRD_PARTY_NOTICES.md.
