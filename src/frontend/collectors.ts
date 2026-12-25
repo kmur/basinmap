@@ -252,7 +252,7 @@ async function start(): Promise<void> {
     $("col-lead").hidden = !p.years;
     $("col-people").innerHTML = `<a class="life-chip" href="/collector">All collectors</a>${doc.people.map((o) => `<a class="life-chip${o === p ? " on" : ""}" href="/collector?who=${esc(o.id)}"${o === p ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
     const row = $("col-people"), on = row.querySelector(".on");
-    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - 60; // one line on phones
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.firstElementChild as HTMLElement).offsetWidth - 12; // one line on phones
     drawPerson(doc, p);
   } catch (_err) {
     out.innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`;
