@@ -10,6 +10,12 @@ same spot, such as several lots of one aquarium batch, do not count as neighbour
   * **far**: more than ``FACTOR`` times the species' typical distance (median distance of its records from
     their median position, at least ``FLOOR_KM``) from that median position, or
   * its locality text says it was bred or kept in captivity (aquarium, pet shop, "bred at"...).
+A far record **comes back** when it lies within the species' usual reach of its other, unflagged records
+(2026-12-25, ``_reach_km``): a fish that travels far, or one whose records mostly come from one well surveyed
+river, was hidden along the rest of its own range (the dorado catfish Brachyplatystoma rousseauxii on the Beni
+and the Ichilo). The reach is the typical distance over *places*, each counted once however many records it has.
+Points a computer placed from a country's name (``guessed``) and captive animals do not come back.
+
 Records stated as introduced (establishmentMeans) are never flagged: someone vouched for them, and real
 introduced populations come with many records, so isolation protects them too.
 
@@ -22,7 +28,7 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 MIN_RECORDS = 10
 FACTOR = 10.0
@@ -31,6 +37,12 @@ NEAR_KM = 100.0
 NEAR_MIN = 3
 SAME_SPOT_KM = 1.0
 CELL_DEG = 1.0
+PLACE_DEG = 0.5         # records in one such cell count as one place
+REACH_MIN_KM = 300.0    # a far record this close to the species' other records always comes back
+REACH_MAX_KM = 1500.0   # and one further off than this never does
+# "Mined from GenBank, NCBI" (Museum of Vertebrate Zoology): positions worked out from the text of the sequence's
+# entry, which is often only a country, so many lie in the middle of one.
+GUESSED_PLACES = {"040c5662-da76-4782-a48e-cdea1892d14c"}
 EXEMPT = {"introduced", "naturalised", "invasive", "managed"}
 
 FAR = 1      # tile value: far from the species' other records
@@ -74,8 +86,26 @@ def _near_count(i: int, pts: List[Tuple[float, float]], grid: Dict[Tuple[int, in
     return n
 
 
-def flag_far(points: Sequence[Tuple[float, float, Dict[str, Any]]], captive: Sequence[bool]) -> Dict[int, int]:
-    """{index into points: FAR or CAPTIVE} for flagged records. ``captive[i]``: locality says captive."""
+def _reach_km(pts: List[Tuple[float, float]]) -> float:
+    """How far a species' records usually lie from its middle, every place counted once (300 to 1,500 km)."""
+    places: Dict[Tuple[int, int], Tuple[float, float]] = {}
+    for lon, lat in pts:
+        places.setdefault((int(math.floor(lon / PLACE_DEG)), int(math.floor(lat / PLACE_DEG))), (lon, lat))
+    one = list(places.values())
+    clon, clat = _median([p[0] for p in one]), _median([p[1] for p in one])
+    return max(REACH_MIN_KM, min(REACH_MAX_KM, _median([_km(clon, clat, lon, lat) for lon, lat in one])))
+
+
+def _within(lon: float, lat: float, others: Sequence[Tuple[float, float]], reach: float) -> bool:
+    """Does any of ``others`` lie within ``reach`` km?"""
+    dlat = reach / 111.0
+    return any(abs(b - lat) <= dlat and _km(lon, lat, a, b) <= reach for a, b in others)
+
+
+def flag_far(points: Sequence[Tuple[float, float, Dict[str, Any]]], captive: Sequence[bool],
+             guessed: Optional[Sequence[bool]] = None) -> Dict[int, int]:
+    """{index into points: FAR or CAPTIVE} for flagged records. ``captive[i]``: locality says captive;
+    ``guessed[i]``: the record's dataset works positions out from a text (GUESSED_PLACES)."""
     by_species: Dict[Any, List[int]] = defaultdict(list)
     for i, (_, _, p) in enumerate(points):
         sk = p.get("speciesKey")
@@ -95,9 +125,23 @@ def flag_far(points: Sequence[Tuple[float, float, Dict[str, Any]]], captive: Seq
         grid: Dict[Tuple[int, int], List[int]] = defaultdict(list)
         for k, (lon, lat) in enumerate(pts):
             grid[(int(math.floor(lon / CELL_DEG)), int(math.floor(lat / CELL_DEG)))].append(k)
-        for k in candidates:
-            if _near_count(k, pts, grid, NEAR_MIN) < NEAR_MIN:
-                out[idx[k]] = FAR if dist[k] > limit_km else CAPTIVE
+        flagged = [k for k in candidates if _near_count(k, pts, grid, NEAR_MIN) < NEAR_MIN]
+        if not flagged:
+            continue
+        reach = _reach_km(pts)
+        left_out = set(flagged)
+        others = list({pts[k] for k in range(len(pts)) if k not in left_out})
+        in_reach: Dict[Tuple[float, float], bool] = {}  # many flagged records share a spot
+        for k in flagged:
+            if dist[k] <= limit_km:
+                out[idx[k]] = CAPTIVE
+                continue
+            if not captive[idx[k]] and not (guessed and guessed[idx[k]]):
+                if pts[k] not in in_reach:
+                    in_reach[pts[k]] = _within(pts[k][0], pts[k][1], others, reach)
+                if in_reach[pts[k]]:
+                    continue
+            out[idx[k]] = FAR
     return out
 
 
