@@ -942,6 +942,19 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .cl-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .cl-table th, .cl-table td { text-align: left; vertical-align: top; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border-color); }
 .cl-table td a { color: var(--accent-strong); }
+.cl-jumps { margin: 0.2rem 0 0.5rem; font-size: 0.85rem; }
+.cl-count { white-space: nowrap; }
+.cl-sites summary { font-size: 0.8rem; cursor: pointer; }
+.cl-sites .link-btn { white-space: nowrap; }
+.cl-page { z-index: 90; }
+.cl-page .modal-card { width: min(980px, 100%); height: calc(100vh - 2rem); height: calc(100dvh - 2rem); display: flex; flex-direction: column; gap: 0.4rem; overflow: hidden; }
+.cl-page-head { display: flex; align-items: baseline; gap: 0.6rem; }
+.cl-page-head h2 { margin: 0; white-space: nowrap; }
+.cl-page-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.cl-page-bar .muted-note { margin: 0; }
+.cl-page-wrap { flex: 1; min-height: 0; overflow: auto; background: #d9dfe4; border: 1px solid var(--border-color); border-radius: 6px; }
+.cl-page-wrap canvas { display: block; margin: 0 auto; }
 .cl-chip { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.72rem; background: var(--bg-muted, #eef2f5); white-space: nowrap; }
 .cl-ok { background: #e3f4e8; color: #1d6b38; }
 .cl-syn { background: #e6eefb; color: #1f4f9a; }

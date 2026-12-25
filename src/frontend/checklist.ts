@@ -19,7 +19,7 @@ export interface Mention {
   qualifier: string; // "cf.", "aff." or "gr." (species group) when written, else ""
   refs?: boolean; // named only in the list of references
   count: number; // times mentioned
-  contexts: { page: number; text: string }[]; // the words around it, word for word, at most three places; page 0: pasted text
+  contexts: { page: number; text: string; hit?: string }[]; // hit: the name as the page has it; the words around it, word for word, at most three places; page 0: pasted text
 }
 
 export interface MapHit { id: string; title: string; records: number; basins: number }
@@ -169,7 +169,7 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
     while (page < breaks.length && breaks[page] < from) page++;
     const a = Math.max(from - 70, page ? breaks[page - 1] + 1 : 0), b = Math.min(to + 70, breaks[page] ?? t.length);
     const words = raw.slice(a, b).replace(/\s+/g, " ").trim();
-    return { page, text: `${a > (page ? breaks[page - 1] + 1 : 0) ? "…" : ""}${words}${b < (breaks[page] ?? t.length) ? "…" : ""}` };
+    return { page, text: `${a > (page ? breaks[page - 1] + 1 : 0) ? "…" : ""}${words}${b < (breaks[page] ?? t.length) ? "…" : ""}`, ...(page ? { hit: raw.slice(from, to).replace(/\s+/g, " ").trim() } : {}) };
   };
   const refsFrom = referencesAt(raw);
   const seen = new Map<string, string[]>(); // initial -> genera written in full, the latest first

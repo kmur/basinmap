@@ -155,7 +155,7 @@ import type { GsItem } from "./globalsearch.js";
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
-import { connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
+import { addToLocalities, connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_ABOUT, basinCount, classRowHtml, classRows, sharePc, type ClassRow, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "./viewspecies.js";
 import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams, gbifSearchPage, recordRow, recordsParams, searchUrl, taxonParams } from "./gbifrecords.js";
@@ -3239,6 +3239,15 @@ async function openCommunity(hid: string): Promise<void> {
 }
 
 /** For the species list tool: a basin's species over every map, from its card; another basin is opened first. */
+/** The river basin of each point (lon, lat), with its name; null outside every basin of the open map. */
+async function basinsOfPoints(points: [number, number][]): Promise<({ id: string; name: string } | null)[]> {
+  const lvl: any = state.levels.find((l) => l.primary) || null;
+  if (!lvl || !basinTile) return [];
+  const [hits] = await Promise.all([assignLevel(points, lvl.pmtiles || [], (part: any) => Math.min(Number(part.max_zoom ?? lvl.maxZoom ?? 10), 12),
+    lvl.sourceLayer || "basins", (pi: number, z: number, x: number, y: number) => basinTile(lvl.key, pi, z, x, y), 0, undefined), loadWorldNames()]);
+  return hits.map((h: any) => (h ? { id: String(h.hybas_id), name: String((withBasinName(basinNames, h) as any).basin_name || h.hybas_id) } : null));
+}
+
 async function basinForList(id: string): Promise<ListBasin | null> {
   if (lifeView.id !== id || !lifeView.life) await openRiverFromLink(id);
   for (let i = 0; i < 160 && !(lifeView.id === id && lifeView.life); i++) await new Promise((res) => setTimeout(res, 250));
@@ -14748,6 +14757,7 @@ async function bootstrap(): Promise<void> {
   initChecklist({ basin: basinForList, openBasin: () => (lifeView.id && lifeView.life ? { id: lifeView.id, name: lifeView.title } : null),
     findBasins: async (q) => { await loadWorldNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 24, (cc: string) => countryName(cc, navigator.language || "en"))
       .map((b) => ({ id: String(b.act.id), name: b.label, detail: b.detail })); },
+    basinsAt: basinsOfPoints, showSites: embedMode ? null : addToLocalities,
     loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, loadOther: loadFishNames, liveIds: () => state.datasets.map((d) => d.id),
     openMapNames, linkFor: (params) => `${window.location.pathname}?${new URLSearchParams(params).toString().replace(/%2C/g, ",")}` });
 

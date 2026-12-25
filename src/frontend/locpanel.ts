@@ -567,6 +567,28 @@ function figureNameCheck(name: string): { status: string; label: string; note: s
   return { status: m.status, label: m.label, note: m.note };
 }
 
+/** The list's checked rows (with the user's corrections) and those of another table, as one table. */
+function withMine(more: string): string {
+  if (!st.rows.length) return more;
+  const t = readTable(more);
+  return rowsAsTable(st.rows) + rowsAsTable(reviewRows(t, suggestMapping(t))).split("\n").slice(1).join("\n");
+}
+
+/** 2026-12-25: puts the collecting sites of a paper (a table with coordinates) on the map, after the list that is there. */
+export function addToLocalities(table: string, label: string): void {
+  const had = st.rows.length;
+  const text = withMine(table);
+  showText(text);
+  load(text);
+  open();
+  el("loc-status").textContent = `${label}${had ? `, added after the ${had} row${had === 1 ? "" : "s"} you had` : ""}. The names of the places are the words beside the coordinates: check them.`;
+  const basis = el("dwc-basis");
+  if (basis) basis.value = "MaterialCitation"; // points taken from a publication
+  if (!st.showOnMap) el("loc-show").click();
+  if (window.innerWidth <= 700) close(); // on a phone the panel would cover the map; Tools, "Your localities" has the list
+  zoomToPoints();
+}
+
 function openFigure(): void {
   openFigureWorkspace({
     map: () => (ctx ? ctx.map : null),
@@ -574,14 +596,7 @@ function openFigure(): void {
     listSize: () => st.rows.length,
     place: (figText: string, label: string, add: boolean) => {
       const replaced = st.rows.length;
-      let text = figText;
-      if (add && st.rows.length) {
-        // the list's checked rows (with the user's corrections) and the figure's points, as one table
-        const t = readTable(figText);
-        const figRows = reviewRows(t, suggestMapping(t));
-        const mine = rowsAsTable(st.rows);
-        text = mine + rowsAsTable(figRows).split("\n").slice(1).join("\n");
-      }
+      const text = add ? withMine(figText) : figText;
       if (!beforeFigure) {
         beforeFigure = { text: st.text, mapping: st.mapping ? { ...st.mapping } : null, fixes: { ...st.fixes },
           excluded: st.rows.filter((r: any) => r.status === "excluded").map((r: any) => r.n) };
@@ -786,7 +801,7 @@ function featureCollection(): any {
       const b = lvl && st.assign[r.n] ? st.assign[r.n][lvl.key] : null;
       return {
         type: "Feature", geometry: { type: "Point", coordinates: [r.lon, r.lat] },
-        properties: { n: r.n, num: String(g.num || ""), color: g.color, species: r.species, locality: r.locality, basin: b ? b.hybas_id : "" },
+        properties: { n: r.n, num: g.name ? String(g.num || "") : String(r.id || "").length <= 4 ? String(r.id || "") : "", color: g.color, species: r.species, locality: r.locality, basin: b ? b.hybas_id : "" },
       };
     }),
   };

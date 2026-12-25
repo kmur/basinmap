@@ -563,3 +563,11 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Status `unmapped`: "on no map here". In the comparison with a basin such a fish is a finding of its own (`no-map`), never "no record here": the site has not looked for it.
 - `findMentions` reads lists after a genus (written as "[Aphyosemion] bivittatum"; an epithet counts only if genus and epithet are a known name), "(Scr.)" and "(=Genus)", shortened genera if one known name fits, umlauts as ae/oe/ue, capital epithets if the name is known. "Genus word" where the word does not end like an epithet is dropped, not listed as not found.
 - Tried on nine open papers from PMC: every name in their text that the site knows was found.
+
+## 2026-12-25: collecting sites of a paper, and its pages (owner; staging)
+
+- `papersites.ts` (`findSites`): coordinates with letters in either order, signs of every kind, decimal commas; signed decimals only within 400 letters after a word such as "coordinates" or "GPS". Whole degrees ("5°N, 72°W") are too rough and left out; UTM is not read. The place is the words before the coordinates, or after them in a table row that begins with a code; "T3 a ... b ... c ..." are parts of one row. `metres` is the last digit written, not the error of the survey.
+- The sites never get a species: the window says that this is not read. `addToLocalities` (locpanel.ts) adds them after the visitor's own list. Dots of rows without a species show their code (up to four letters) instead of a "1" on each.
+- `pageview.ts`: one page of the open PDF, for checking a name, not a reader. `contexts[].hit` is the name as the page has it. The PDF stays open in memory until the file is removed or replaced.
+- Tried on nine open papers: 54 places in four of them, none in the other five.
+- Basin 6060793620, the last stretch of the Iguazu, was called "Tributary of the Paraná near Puerto Iguazú"; named by hand in basin-names.json. 22 more river mouths are described by place although the next stretch up is "Lower X" (Pfafstetter code ending in 1 beside one ending in 3): Anadyr, Min, Barito, Kazan, Nushagak and others. Not changed: a river may change its name at the mouth.

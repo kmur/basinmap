@@ -241,7 +241,10 @@ so the Darwin Core export holds only the species ticked by hand, with their sour
 never sent, and no language model is used. A scanned PDF without a text layer cannot be read. Fishes that no map
 here covers (drums, soles, most fishes of the sea) are recognised too, from the Catalogue of Life, and marked "on no map here".
 Older ways of writing are understood: lists after one genus ("Aphyosemion australe, bivittatum and cognatum"), subgenera in
-brackets, shortened genus names ("Fundulop. mamfensis") and capital species names ("Barbus Smithii").
+brackets, shortened genus names ("Fundulop. mamfensis") and capital species names ("Barbus Smithii"). Every pair of
+coordinates in the text is listed too, with the place beside it and its river basin: the sites go to "Your localities" and onto
+the map, and their basin is one click from the comparison. Which species was caught where is not read. "Show page" draws the page
+of the PDF with the name or the coordinates marked.
 
 **For aquarists.** A species card opens with a photo that says whether the animal was wild or a museum specimen, and shows
 the temperature, pH and hardness FishBase reports for the whole species, where it reports them. Basin values are labelled

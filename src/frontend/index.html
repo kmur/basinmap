@@ -603,7 +603,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
           <h2 id="checklist-title">Species in a list or text</h2>
           <p class="muted-note">Paste a species list, a table or any text, or open a paper as a PDF. Each species name is
             looked up on every basinmap map, old names (synonyms) included. Then compare the list with the GBIF records of a
-            river basin. The text stays in this browser.</p>
+            river basin. A paper's collecting sites are found by their coordinates. The text stays in this browser.</p>
           <p class="muted-note companion">Reading species lists on web pages? The <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> Chrome extension marks fish names on any page with the same Catalogue of Life names and links them here.</p>
           <label for="checklist-text">Text with species names</label>
           <textarea id="checklist-text" rows="7" spellcheck="false" placeholder="e.g. Roloffia ogoensis Radda, 1971; A. australe; Tilapia zillii"></textarea>
@@ -617,6 +617,19 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <button type="button" class="btn btn-small btn-ghost checklist-close" id="checklist-close">Close</button>
           </div>
           <div id="checklist-results" class="checklist-results" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div id="cl-page" class="modal cl-page hidden" role="dialog" aria-modal="true" aria-labelledby="cl-page-title">
+        <div class="modal-card">
+          <div class="cl-page-head"><h2 id="cl-page-title">Page</h2><span id="cl-page-what"></span>
+            <button type="button" class="btn btn-small btn-ghost" id="cl-page-close">Close</button></div>
+          <div class="cl-page-bar"><button type="button" class="btn btn-small btn-ghost" id="cl-page-prev">‹ Place before</button>
+            <span id="cl-page-count" class="muted-note"></span>
+            <button type="button" class="btn btn-small btn-ghost" id="cl-page-next">Next place ›</button>
+            <button type="button" class="btn btn-small btn-ghost" id="cl-page-size">Larger</button>
+            <span id="cl-page-note" class="muted-note" role="status"></span></div>
+          <div id="cl-page-wrap" class="cl-page-wrap" tabindex="0" role="region" aria-label="The page"><canvas id="cl-page-canvas" role="img"></canvas></div>
         </div>
       </div>
 

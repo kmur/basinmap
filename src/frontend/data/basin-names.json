@@ -434,6 +434,7 @@
   {"hybas_id": "1060021650", "pfaf_id": "133706", "name": "Mungo", "context": "Flows to the Gulf of Guinea", "aliases": [ "Mungo River", "Moungo" ], "match": "matched"},
   {"hybas_id": "1060021660", "pfaf_id": "133707", "name": "Meme and the Mount Cameroon coast", "context": "Flows to the Gulf of Guinea", "aliases": [ "Meme" ], "match": "hand"},
   {"hybas_id": "1060984600", "pfaf_id": "133806", "name": "Munaya", "context": "Flows to the Cross River", "match": "matched"},
-  {"hybas_id": "7060453370", "pfaf_id": "725554", "name": "Lake Ontario at Toronto", "context": "Shore and streams of Lake Ontario, which flows to the Saint Lawrence", "aliases": ["Lake America"], "match": "hand"}
+  {"hybas_id": "7060453370", "pfaf_id": "725554", "name": "Lake Ontario at Toronto", "context": "Shore and streams of Lake Ontario, which flows to the Saint Lawrence", "aliases": ["Lake America"], "match": "hand"},
+  {"hybas_id": "6060793620", "pfaf_id": "642521", "name": "Iguazu at the Iguazu Falls", "context": "Flows to the Paraná", "aliases": ["Iguaçu", "Iguassu", "Iguaçu Falls"], "match": "hand"}
  ]
 }

@@ -11,7 +11,7 @@ const found = resolveMentions(findMentions(text, names), names, maps, ["a"]);
 
 test("each name keeps its page and the words around it", () => {
   const f = new Map(found.map((x) => [x.name, x]));
-  assert.deepEqual(f.get("hyphessobrycon innesi")!.contexts, [{ page: 1, text: "Fishes of the river. Hyphessobrycon innesi was common." }]);
+  assert.deepEqual(f.get("hyphessobrycon innesi")!.contexts, [{ page: 1, text: "Fishes of the river. Hyphessobrycon innesi was common.", hit: "Hyphessobrycon innesi" }]);
   assert.equal(f.get("paracheirodon axelrodi")!.contexts[0].page, 2);
   assert.match(f.get("paracheirodon axelrodi")!.contexts[0].text, /^Paracheirodon innesi, P\. axelrodi and/);
   assert.equal(findMentions("Paracheirodon innesi", names)[0].contexts[0].page, 0, "pasted text has no pages");
