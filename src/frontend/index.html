@@ -129,7 +129,8 @@
                      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-results" />
               <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
               </div>
-              <button type="button" class="link-btn checklist-open" id="checklist-open">Paste a species list…</button>
+              <button type="button" class="link-btn checklist-open" id="checklist-open">Check a paper or species list…</button>
+              <a class="ext-line" href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Get the Chrome extension ↗</a>
             </div>
             <div class="form-row">
               <button id="btn-explore-area" class="btn btn-small" type="button" aria-describedby="explore-note">Explore your area</button>
@@ -600,11 +601,16 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
 
       <div id="checklist-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="checklist-title">
         <div class="modal-card checklist-card">
-          <h2 id="checklist-title">Species in a list or text</h2>
-          <p class="muted-note">Paste a species list, a table or any text, or open a paper as a PDF. Each species name is
-            looked up on every basinmap map, old names (synonyms) included. Then compare the list with the GBIF records of a
-            river basin. A paper's collecting sites are found by their coordinates. The text stays in this browser.</p>
-          <p class="muted-note companion">Reading species lists on web pages? The <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> Chrome extension marks fish names on any page with the same Catalogue of Life names and links them here.</p>
+          <h2 id="checklist-title">Check a paper or species list</h2>
+          <p><strong>Find what a paper knows and GBIF does not.</strong> Open a PDF or paste a list, then choose the river:
+            you see which species have no GBIF record there, and can save the ones the paper reports as a Darwin Core table.</p>
+          <p class="muted-note">Each species name is looked up on every basinmap map, old names (synonyms) included. A paper's
+            collecting sites are found by their coordinates. The text stays in this browser.</p>
+          <aside class="get-ext" aria-label="Recommended Chrome extension">
+            <p><strong>Reading papers in Chrome on a computer? Install the Fish Taxonomy Highlighter.</strong> This free extension marks the fish names
+              on web pages and in PDFs while you read, with the name used today beside an old one. Then check the paper’s rivers here.</p>
+            <a class="btn btn-small btn-ghost" href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Get it from the Chrome Web Store ↗</a>
+          </aside>
           <label for="checklist-text">Text with species names</label>
           <textarea id="checklist-text" rows="7" spellcheck="false" placeholder="e.g. Roloffia ogoensis Radda, 1971; A. australe; Tilapia zillii"></textarea>
           <div class="btn-row"><label class="btn btn-small btn-ghost" for="checklist-file">Open a PDF or text file</label>

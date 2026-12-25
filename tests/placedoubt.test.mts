@@ -114,3 +114,9 @@ test("fossils are no fishes of a country", () => {
   const doubt = doubtfulInPlace([{ key: "M4PWJ", name: "Acipenser albertensis", count: 1 }, { key: "X", name: "Acipenser fulvescens", count: 1 }], "US", { species: {} });
   assert.deepEqual([...doubt.keys()], ["M4PWJ"]);
 });
+
+test("a hybrid is set apart from the species (2026-12-25)", () => {
+  const out = doubtfulInPlace([{ key: "1", name: "Salmo trutta × Salvelinus fontinalis", count: 900 }, { key: "2", name: "Salmo trutta", count: 5 }], "DE", null);
+  assert.match(String(out.get("1")), /hybrid/i);
+  assert.ok(!out.has("2"));
+});

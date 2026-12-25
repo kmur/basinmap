@@ -1148,9 +1148,9 @@ export const STORY_GROUPS: StoryGroup[] = [
       ]},
     { id: "how-checklist", full: true, lede: "A species list from a paper, a club's auction or a museum ledger, checked against the Catalogue of Life and found on the maps.",
       headline: "Check a species list",
-      reader: "Species lists come from everywhere: a table in a paper, a club's auction list, a museum ledger, an old stock list. Paste a species list, under Search, finds the names in any text, even written with an abbreviated genus, and matches each to the Catalogue of Life: accepted names, old names that are now synonyms, and likely misspellings, with a one-click correction. Each name links to the maps that have it, with its records and basins, and the table can be copied. Here: a killifish auction list with an old genus name and a common misspelling.",
+      reader: "Species lists come from everywhere: a table in a paper, a club's auction list, a museum ledger, an old stock list. Check a paper or species list, under Search, finds the names in any text, even written with an abbreviated genus, and matches each to the Catalogue of Life: accepted names, old names that are now synonyms, and likely misspellings, with a one-click correction. Each name links to the maps that have it, with its records and basins, and the table can be copied. Here: a killifish auction list with an old genus name and a common misspelling.",
       script: [
-        { say: "A species list from anywhere: a table in a paper, a club's auction list, a museum ledger. Paste a species list is under Search.", ui: [{ wait: 1200 }, { click: "#checklist-open" }] },
+        { say: "A species list from anywhere: a table in a paper, a club's auction list, a museum ledger. Check a paper or species list is under Search.", ui: [{ wait: 1200 }, { click: "#checklist-open" }] },
         { say: "Paste the text as it is. This one is a killifish auction list, with an old genus name and a common misspelling.",
           ui: [{ fill: "#checklist-text", text: "Spring auction, killifish: Aphyosemion australe (pair); Fundulopanchax gardneri; A. striatum; Roloffia ogoensis Radda, 1971; Nothobranchius rachowi; Nothobranchius guentheri; Epiplatys annulatus; Aplocheilus lineatus" },
             { wait: 1800 }, { click: "#checklist-find" }] },

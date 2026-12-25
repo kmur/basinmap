@@ -56,7 +56,7 @@ test("BasinATLAS factors: divide only releases built before the factors were con
 });
 
 test("metrics: environment options only with BasinATLAS; domains and expressions", () => {
-  assert.deepEqual(availableMetrics({}).map((m) => m.id), ["none", "all_fishes", "fish_studied", "fish_narrow", "fish_urgent", "occurrence_count", "species_count", "threatened_count", "sparse_records"]);
+  assert.deepEqual(availableMetrics({}).map((m) => m.id), ["none", "all_fishes", "fish_studied", "fish_narrow", "fish_urgent", "fish_priority", "occurrence_count", "species_count", "threatened_count", "sparse_records"]);
   // 2026-12-13: outlines only is the default; an unknown id still falls back to the record counts
   assert.equal(DEFAULT_METRIC, "none");
   assert.equal(choroplethExpression(metricById("none"), [0, 1], 1), "rgba(0,0,0,0)");

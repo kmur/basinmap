@@ -29,14 +29,40 @@ export function validSprings(d: any): SpringsDoc | null {
   return d && d.schema === SPRINGS_SCHEMA && Array.isArray(d.springs) && d.sources && typeof d.sources === "object" ? d as SpringsDoc : null;
 }
 
-/** GeoJSON points for the map: src, name, t (°C or -999 when not given), i (row index). */
+const SMALL = new Set(["of", "the", "at", "on", "in", "and", "de", "del", "la", "las", "los", "el"]);
+
+/** 2026-12-25: the name as written on the map: "RAINBOW NUMBER 4 SPRING NEAR DUNNELLON, FL." -> "Rainbow Number 4 Spring".
+ *  The popup keeps the source's own words. */
+export function springLabel(name: string): string {
+  const s = String(name || "").trim().replace(/\s+(?:near|nr|at|abv|above|blw|below)\.?\s+[^,]+,?\s*[A-Z]{2}\.?$/i, "").replace(/,\s*[A-Z]{2}\.?$/, "").replace(/\.$/, "") || String(name || "");
+  if (s !== s.toUpperCase() || !/[A-Z]{3}/.test(s)) return s;
+  return s.toLowerCase().split(" ").map((w, i) => (i && SMALL.has(w) ? w : w.replace(/^[(]?[a-z]/, (c) => c.toUpperCase()))).join(" ");
+}
+
+/** Which label goes first where there is no room for all: a large flow, then a measured or stated temperature; lower is sooner. */
+export function springRank(r: SpringRow): number {
+  const m = Number(r[6]?.magnitude) || 9;
+  return m + (typeof r[4] === "number" ? 0 : 5) + (r[3] ? 0 : 20);
+}
+
+/** GeoJSON points for the map: src, name, label (short), rank (lower: label first), t (°C or -999 when not given), i (row index). */
 export function springsGeojson(doc: SpringsDoc): any {
+  // one spring from two lists (or two gauges on it) is named once: the best-ranked of a name within about 2 km
+  const named = new Map<string, SpringRow[]>();
+  const written = new Set<SpringRow>();
+  for (const r of [...doc.springs].sort((a, b) => springRank(a) - springRank(b))) {
+    const l = springLabel(r[3]);
+    const same = named.get(l) || [];
+    if (same.some((o) => Math.abs(o[0] - r[0]) < 0.02 && Math.abs(o[1] - r[1]) < 0.02)) continue;
+    named.set(l, [...same, r]);
+    written.add(r);
+  }
   return {
     type: "FeatureCollection",
     features: doc.springs.map((r, i) => ({
       type: "Feature", id: i,
       geometry: { type: "Point", coordinates: [r[0], r[1]] },
-      properties: { src: r[2], name: r[3], t: typeof r[4] === "number" ? r[4] : -999, i },
+      properties: { src: r[2], name: r[3], label: written.has(r) ? springLabel(r[3]) : "", rank: springRank(r), t: typeof r[4] === "number" ? r[4] : -999, i },
     })),
   };
 }

@@ -19,7 +19,8 @@ Challenge**.
 - **Data pipeline in depth:** [data-pipeline/README.md](data-pipeline/README.md)
 - **Using the data in scripts:** [DATA_ACCESS.md](DATA_ACCESS.md). **Adding a map:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Companion tool:** [Fish Taxonomy Highlighter](https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk),
-  a Chrome extension that highlights fish names on any web page, using the same Catalogue of Life release
+  a free Chrome extension that marks fish names on web pages and in PDFs, using the same Catalogue of Life release. The site
+  recommends it beside the paper reader, in Tools and on the river and species pages
 
 ### What's new
 
@@ -35,14 +36,14 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
   is none.
 - **13 more maps, 51 in all:** shads, sculpins, gobies, river stingrays, freshwater drum, lungfishes, botias and
   hillstream loaches, ricefishes, glassfishes, pufferfishes, blue-eyes, pygmy sunfishes and southern smelts.
-- **Four colourings over every map:** fish species, how well studied, fishes found almost nowhere else, and the threatened
-  ones among those.
+- **Five colourings over every map:** fish species, how well studied, fishes found almost nowhere else, the threatened
+  ones among those, and **where to protect, where to look first**, which joins narrow ranges, threat and sampling.
 - **How well a river has been searched**, and **how alike two rivers are**, estimated with published methods and
   explained in plain words.
-- **Check a species list or paper.** Paste names or open a PDF and compare them with a basin's records.
+- **Check a paper or species list.** Open a PDF or paste names: which species GBIF has no record of in that river basin.
 - **For aquarists:** trade names in the search, reported water temperature, pH and hardness, photos at the top of a
   species, and the community of its basin.
-- **Filters by size, food, place in the water and journeys** for a river's fishes, and the **dams on the way** when
+- **Filters by size, food, place in the water, journeys and tie to the sea** for a river's fishes, and the **dams on the way** when
   screening where a species could spread downstream.
 - **What’s behind the name on the bag?** A killifish label such as "Fp. gardneri Makurdi", looked up in the records.
 - **Killifish collectors:** what 30 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected, where and when.
@@ -232,7 +233,7 @@ species list or paper, see what is new, see two groups on one map, compare two b
 gaps, see the land by date (NASA satellite pictures), check your own localities, digitise a published map and make a map story. It also
 holds the tour, the stories and the guides. `?tool=<id>` opens a tool from a link.
 
-**Check a species list or paper.** Paste a species list or a table, or open a PDF or text file. Every species name the
+**Check a paper or species list.** Paste a species list or a table, or open a PDF or text file. Every species name the
 maps know is found, old names (synonyms) and abbreviated genera included, each with its accepted name, the maps with
 records and, from a file, the page and the words around it. Likely misspellings are offered, never applied. The list opens
 on a map or is compared with one river basin: older names, species with no GBIF record there, threatened ones, those not
@@ -333,9 +334,9 @@ example Texas and Oklahoma, or Panama and Costa Rica), showing which species are
 CSV and a link that reopens the same selection, also in the other maps. **Map a place alone** shows only the records
 made in the chosen countries or states (or fades the others), with a link that reopens that map.
 
-**Species in view.** The **Species in view** button lists the species with records in the basins on screen (counted
-on basins, not on the dots, which are thinned when zoomed out), with filters, a CSV and a button to show them all on
-the map.
+**Species in view.** The **Species in view** button lists the species with records in the basins that reach into the
+view (counted on basins, not on the dots, which are thinned when zoomed out), with filters, a CSV and a button to show them
+all on the map.
 
 **US watersheds (USGS HUC-8).** US basins name the USGS 8-digit hydrologic units they overlap, with each one's share
 of the basin (for example "Middle Willamette (17090007, 64%), North Santiam (17090005, 30%)"), on the basin card and in

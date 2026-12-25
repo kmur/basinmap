@@ -1716,6 +1716,9 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
   body:not(.embed) .hud-dotkey { flex: 0 1 auto; min-width: 11rem; }
   body:not(.embed) .map-overlay-hud.beside-report { flex-wrap: wrap; }
   body:not(.embed) .map-overlay-hud.beside-report #hud-legend.outline-key { display: none; }
+  /* 2026-12-25: beside an open report the map is narrow: the keys stand one on the other, short, and scroll within themselves */
+  body:not(.embed) .map-overlay-hud.beside-report #hud-legend, body:not(.embed) .map-overlay-hud.beside-report .hud-dotkey { max-height: 30vh; }
+  body:not(.embed) .map-overlay-hud.beside-report .legend-about { display: none; }
 }
 
 /* 2026-12-15: the main site on phones (mobile review). One header row (name, Map stories, ☰): the release, DOI,
@@ -2311,3 +2314,22 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
   .auth-area .btn { font-size: 0.8rem; padding-inline: 0.6rem; }
 }
 @media (min-width: 1061px) and (max-width: 1120px) { .gsearch { min-width: 8rem; } }
+
+/* 2026-12-25: after Gemini's staging assessment */
+.est-griis.griis-native { background: #f5f3ff; border-style: dotted; white-space: normal; }
+.water-care { margin: 0.25rem 0; font-size: 0.82rem; color: #92400e; }
+.key-crosses { margin-top: 0.4rem; font-size: 0.85rem; }
+.key-crosses summary { cursor: pointer; color: var(--text-muted); }
+.cl-gap { margin: 0.4rem 0; padding: 0.6rem 0.8rem; border-left: 4px solid #d97706; background: #fffbeb; border-radius: 0 8px 8px 0; }
+.cl-gap strong { font-size: 1.5rem; }
+.cl-gap .link-btn { font: inherit; }
+.cl-gap-none { border-left-color: var(--accent); background: #eef6f5; }
+.tools-special { grid-column: 1 / -1; margin-top: 0.8rem; padding-top: 0.2rem; border-top: 1px solid var(--border-color); }
+.tools-special ul { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+
+/* 2026-12-25: the Fish Taxonomy Highlighter, recommended beside the paper reader. Chrome on a phone takes no extensions. */
+.get-ext { margin: 0.7rem 0; padding: 0.7rem 0.85rem; border: 1px solid #99c9c1; border-left: 4px solid #0f766e; border-radius: 8px; background: #f0faf8; }
+.get-ext p { margin: 0 0 0.5rem; }
+.ext-line { display: block; margin: 0.15rem 0 0.4rem; text-align: center; font-size: 0.8rem; color: #0f766e; }
+#checklist-copy[hidden] { display: none; }
+@media (max-width: 768px) { .ext-line { display: none; } }

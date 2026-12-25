@@ -1,7 +1,7 @@
 // 2026-12-13: species in the basins on screen (src/frontend/viewspecies.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { basinsInBounds, speciesInBasins, viewSpeciesCsv } from "../src/frontend/viewspecies.ts";
+import { basinsInBounds, gridOver, joinBasins, speciesInBasins, viewSpeciesCsv } from "../src/frontend/viewspecies.ts";
 
 const pts: [string, number, number][] = [["1", 10, 0], ["2", 12, 1], ["3", 40, 0], ["4", 179, 5], ["5", -179, 5], ["6", 10, 60]];
 
@@ -21,4 +21,14 @@ test("species with records in those basins, most records first; CSV quotes names
   assert.match(csv, /^# head\nspecies_key,scientific_name/);
   assert.match(csv, /B,"Name, ""x""","\(Smith, 1900\)",F,LC,2,8/); // 2026-12-14: authority column
   assert.match(csv, /\nA,A a,,F,LC,1,5/);
+});
+
+test("a view inside one basin is covered by a grid; basins over every map are joined (2026-12-25)", () => {
+  const g = gridOver({ west: 179, south: 0, east: 181, north: 1 }, 3);
+  assert.equal(g.length, 9);
+  assert.ok(g.every(([x]) => x >= -180 && x <= 180));
+  const s = (key: string, count: number) => ({ key, name: `N ${key}`, family: "F", iucn: "LC", count, map: "m" });
+  const j = joinBasins([[s("1", 5), s("2", 1)], [s("1", 2)]]);
+  assert.deepEqual(j.list, [{ key: "1", basins: 2, records: 7 }, { key: "2", basins: 1, records: 1 }]);
+  assert.equal(j.rows.get("2").name, "N 2");
 });

@@ -6,6 +6,7 @@ export interface FishTraits {
   size: number; // greatest length known, cm; 0: not known
   food: string; // p plants and detritus, m both, a animals; "": not known
   place: string; // b bottom, n near the bottom and above it, o open water
+  guild?: string; // tie to the sea: d travels between river and sea, p strictly freshwater family, s freshwater family that stands some salt, e family of the sea
   journey: string; // u up from the sea to spawn, d down to the sea, b between the two, r within rivers, n none
 }
 
@@ -32,13 +33,19 @@ export const TRAIT_FILTERS: TraitFilter[] = [
     { id: "s", name: "Between river and sea", fits: (t) => "udb".includes(t.journey) && t.journey !== "" },
     { id: "r", name: "Within rivers", fits: (t) => t.journey === "r" },
     { id: "n", name: "None", fits: (t) => t.journey === "n" }] },
+  // 2026-12-25: Myers's divisions, as ichthyologists use them to read a coastal river's list (FishBase, by family)
+  { id: "guild", name: "Tie to the sea", missing: "tie to the sea", options: [
+    { id: "p", name: "Strictly fresh water (primary)", fits: (t) => t.guild === "p" },
+    { id: "s", name: "Fresh water, stands some salt (secondary)", fits: (t) => t.guild === "s" },
+    { id: "d", name: "Travels between river and sea (diadromous)", fits: (t) => t.guild === "d" },
+    { id: "e", name: "Family of the sea or river mouths (peripheral)", fits: (t) => t.guild === "e" }] },
 ];
 
 const known = (t: FishTraits | null | undefined, id: TraitId): boolean => Boolean(t && t[id]);
 
 export function traitsOf(doc: any, key: string): FishTraits | null {
   const r = doc && doc.species ? doc.species[key] : null;
-  return Array.isArray(r) ? { size: Number(r[0]) || 0, food: String(r[1] || ""), place: String(r[2] || ""), journey: String(r[3] || "") } : null;
+  return Array.isArray(r) ? { size: Number(r[0]) || 0, food: String(r[1] || ""), place: String(r[2] || ""), journey: String(r[3] || ""), guild: String(r[4] || "") } : null;
 }
 
 type Traited = { key: string; traits?: FishTraits | null };
@@ -71,9 +78,9 @@ export function traitsHtml(pool: Traited[], c: TraitChoice, open: boolean, esc: 
   const gaps = filters.filter((f) => c[f.id]).map((f) => ({ f, n: pool.filter((s) => !known(s.traits, f.id)).length })).filter((g) => g.n);
   const note = gaps.length ? `Left out because FishBase does not give it: ${gaps.map((g) => `${g.f.missing}, ${g.n} of ${pool.length} species`).join("; ")}.`
     : "Species that FishBase does not describe are left out once you choose.";
-  return `<details class="life-traits"${open || traitsChosen(c) ? " open" : ""}><summary>Filter by size, food and habits</summary>
+  return `<details class="life-traits"${open || traitsChosen(c) ? " open" : ""}><summary>Filter by size, food, habits and tie to the sea</summary>
     <div class="life-trait-row">${filters.map(select).join("")}${traitsChosen(c) ? `<button type="button" class="link-btn" data-life-trait-clear>Clear</button>` : ""}</div>
-    <p class="muted-note">${esc(note)} Size is the greatest length known anywhere. Source: <a href="https://www.fishbase.org">FishBase</a> (Froese and Pauly, 04/2025), CC BY-NC 4.0.</p></details>`;
+    <p class="muted-note">${esc(note)} Size is the greatest length known anywhere. The tie to the sea goes by family (Myers’s divisions), except for species known to travel. Source: <a href="https://www.fishbase.org">FishBase</a> (Froese and Pauly, 04/2025), CC BY-NC 4.0.</p></details>`;
 }
 
 const FOOD: Record<string, string> = { p: "eats mostly plants and debris", m: "eats plants and animals", a: "eats mostly animals" };
@@ -93,13 +100,13 @@ export function traitsText(t: FishTraits | null | undefined, family = ""): strin
 
 // --- 2026-12-24: the water a fish is reported from (fish-water.json, FishBase, CC BY-NC 4.0: not in embeds) ----------------
 
-export interface FishWater { temp: [number | null, number | null]; ph: [number | null, number | null]; dh: [number | null, number | null] }
+export interface FishWater { temp: [number | null, number | null]; ph: [number | null, number | null]; dh: [number | null, number | null]; note?: number }
 
 export function waterOf(doc: any, key: string): FishWater | null {
   const r = doc && doc.species ? doc.species[key] : null;
   if (!Array.isArray(r)) return null;
   const at = (i: number): number | null => (typeof r[i] === "number" ? r[i] : null);
-  return { temp: [at(0), at(1)], ph: [at(2), at(3)], dh: [at(4), at(5)] };
+  return { temp: [at(0), at(1)], ph: [at(2), at(3)], dh: [at(4), at(5)], ...(at(6) ? { note: at(6)! } : {}) };
 }
 
 const rangeText = ([low, high]: [number | null, number | null]): string => {
@@ -110,6 +117,10 @@ const rangeText = ([low, high]: [number | null, number | null]): string => {
 };
 
 export const WATER_ABOUT = "What FishBase gives for the species as a whole, mostly from aquarium and field guides. It is not measured in these rivers, and a species without an entry is left blank.";
+
+/** 2026-12-25: what to know about a temperature that does not fit the fish (fish_traits.py, warmth). */
+export const waterNote = (w: FishWater | null): string => (w?.note === 1 ? "The temperatures join FishBase’s figures for the species and for its subspecies, because the first alone show only its warm end."
+  : w?.note === 2 ? "Read the temperature with care: it does not fit what else FishBase says of this fish, and may be a summer or aquarium range, not the coldest or warmest water it lives in." : "");
 
 /** The parts FishBase gives: [name, text, the same in other words]. */
 export function waterParts(w: FishWater | null): [string, string, string][] {
@@ -126,11 +137,12 @@ export function waterHtml(w: FishWater | null, esc: (s: any) => string): string 
   if (!parts.length) return "";
   return `<div class="fish-water"><strong>FishBase reported range</strong><dl>${parts.map(([name, text, more]) =>
     `<div title="${esc(more)}"><dt>${esc(name)}</dt><dd>${esc(text)}${name === "Water temperature" ? ` <span class="muted">(${esc(more)})</span>` : ""}</dd></div>`).join("")}</dl>
+    ${waterNote(w) ? `<p class="water-care">${esc(waterNote(w))}</p>` : ""}
     <p class="muted-note">${esc(WATER_ABOUT)} Source: <a href="https://www.fishbase.org" target="_blank" rel="noopener noreferrer">FishBase</a> (Froese and Pauly, 04/2025), CC BY-NC 4.0.</p></div>`;
 }
 
 /** The same in one sentence, or "". */
 export function waterText(w: FishWater | null): string {
   const parts = waterParts(w);
-  return parts.length ? `FishBase reported range: ${parts.map(([name, text, more]) => (name === "Water temperature" ? `water ${text} (${more})` : name === "pH" ? `pH ${text}` : `hardness ${text}`)).join(", ")}.` : "";
+  return parts.length ? `FishBase reported range: ${parts.map(([name, text, more]) => (name === "Water temperature" ? `water ${text} (${more})` : name === "pH" ? `pH ${text}` : `hardness ${text}`)).join(", ")}.${waterNote(w) ? ` ${waterNote(w)}` : ""}` : "";
 }

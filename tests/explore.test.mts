@@ -311,3 +311,17 @@ test("2026-12-24: usual names first, and a name several species carry finds the 
   assert.deepEqual(searchTaxa(entries, "lake trout", 5)[0].speciesKeys, ["B"]);
   assert.deepEqual(searchTaxa(entries, "spotted thing", 5)[0].speciesKeys, ["C", "D"]);
 });
+
+test("crosses stand after the species, without a letter (2026-12-25)", async () => {
+  const { assignGenusKey, assignSpeciesKey, isHybrid } = await import("../src/frontend/explore.ts");
+  const row = (key: number, name: string, n: number): any => ({ key, name, genus: name.split(" ")[0], occurrence_count: n });
+  const rows = [row(1, "Salmo trutta × Salvelinus fontinalis", 900), row(2, "Salmo trutta", 50), row(3, "Salmo salar", 40)];
+  assert.ok(isHybrid(rows[0]) && !isHybrid(rows[1]));
+  for (const assign of [assignGenusKey, assignSpeciesKey]) {
+    const key = assign(rows, new Map());
+    assert.equal(key.length, 3);
+    assert.equal(key[2].hybrid, true);
+    assert.equal(key[2].letter, "");
+    assert.ok(!key[0].hybrid && !key[1].hybrid);
+  }
+});

@@ -10,6 +10,7 @@ export const LAYER_HINTS: Record<string, string> = {
   fish_studied: "Where fishes have been well searched for, and where a short list means little",
   fish_narrow: "The fishes a river cannot afford to lose (species with records in at most three river basins of the world)",
   fish_urgent: "Where protecting one river can save a species (IUCN CR, EN, VU, with records in at most three river basins)",
+  fish_priority: "Conservation priority: narrow ranges, threat and sampling together",
   env_precip_mm: "Yearly rainfall",
   env_air_temp_c: "Yearly mean air temperature",
   month_air_temp: "Step or play through the year",

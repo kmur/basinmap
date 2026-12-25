@@ -1,6 +1,7 @@
 // 2026-12-13: "Species in view": the species with records in the basins on screen. Basins, not record dots:
 // zoomed out, the record tiles keep only a sample of the dots, so counting dots would miss rare species.
-// A basin counts when its centre (from the river network file) is in view. Pure helpers, unit-tested in
+// A basin counts when its centre (from the river network file) is in view, or a point of a grid laid over the view lies in it
+// (2026-12-25: zoomed in, a view inside one large basin held no centre and gave "0 basins"). Pure helpers, unit-tested in
 // tests/viewspecies.test.mts.
 
 export interface ViewBounds { west: number; south: number; east: number; north: number }
@@ -28,6 +29,27 @@ export function basinsInBounds(points: Iterable<[string, number, number]>, b: Vi
     if (whole || (w <= e ? x >= w && x <= e : x >= w || x <= e)) out.add(String(id));
   }
   return out;
+}
+
+/** A grid of n × n points over the view, [lon, lat], corners included. */
+export function gridOver(b: ViewBounds, n = 14): [number, number][] {
+  const out: [number, number][] = [];
+  const at = (from: number, to: number, i: number) => from + ((to - from) * i) / (n - 1);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push([wrap(at(b.west, b.east, i)), at(b.south, b.north, j)]);
+  return out;
+}
+
+/** Several basins' species over every map (riverlife.ts), joined; what is no wild or introduced species there is left out by the caller. */
+export function joinBasins(lists: { key: string; name: string; family: string; iucn: string; count: number; map: string }[][]): { list: ViewSpecies[]; rows: Map<string, any> } {
+  const by = new Map<string, ViewSpecies>(), rows = new Map<string, any>();
+  for (const l of lists) for (const s of l) {
+    const cur = by.get(s.key) || { key: s.key, basins: 0, records: 0 };
+    cur.basins++;
+    cur.records += s.count;
+    by.set(s.key, cur);
+    if (!rows.has(s.key)) rows.set(s.key, { key: s.key, name: s.name, family: s.family, iucn: s.iucn, map: s.map });
+  }
+  return { list: [...by.values()].sort((a, b) => b.records - a.records || b.basins - a.basins || (a.key < b.key ? -1 : 1)), rows };
 }
 
 /** species_basins.json "species" ({key: [[hybas_id, first_year, records, introduced], ...]}) -> species with

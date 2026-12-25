@@ -332,7 +332,10 @@ function renderAudit(box: any): void {
   const say = [`${on - n("no-record")} of the ${on} species named that our maps cover have GBIF records in this basin`, n("no-record") ? `${n("no-record")} have none` : "", n("old-name") ? `${n("old-name")} under an older name` : "",
     n("threatened") ? `${n("threatened")} threatened worldwide` : "", n("quiet") ? `${n("quiet")} without a record for ${QUIET} years or more` : ""].filter(Boolean).join(", ");
   const link = (key: string, name: string, col = false) => `<a href="${esc(col ? `https://www.catalogueoflife.org/data/taxon/${key}` : hooks!.linkFor({ species: key }))}" target="_blank" rel="noopener"><em>${esc(name)}</em></a>`;
-  box.innerHTML = `<h4>${esc(b.name)}</h4><p class="cl-summary">${esc(say)}.</p>
+  const none = n("no-record");
+  box.innerHTML = `<h4>${esc(b.name)}</h4>
+    <p class="cl-gap${none ? "" : " cl-gap-none"}"><strong>${none}</strong> of ${on} species named in the text ${none === 1 ? "has" : "have"} no GBIF record in this basin.${none ? ` <button type="button" class="link-btn" data-audit="gaps">Tick these</button> where the paper reports them from here, then save them as Darwin Core below.` : ""}</p>
+    <p class="cl-summary">${esc(say)}.</p>
     ${a.unplaced.length ? `<p class="muted-note">Left out until you check them in the table above: ${a.unplaced.slice(0, 20).map((f) => `<em>${esc(f.written)}</em>`).join(", ")}${a.unplaced.length > 20 ? ` and ${a.unplaced.length - 20} more` : ""}.</p>` : ""}
     <p class="muted-note">This is one basin of the map, often one stretch of a longer river: a species missing here may have records just upstream or downstream.</p>
     <p class="muted-note">A name in the text does not say that the species lives here: read the words around it under “where in the text”. No record on GBIF often means that nobody has published one.${b.unread ? ` ${b.unread} maps could not be read.` : ""}</p>
@@ -345,7 +348,7 @@ function renderAudit(box: any): void {
     <label for="cl-cite">Source of the text, for the export</label>
     <input id="cl-cite" type="text" placeholder="Author, year, title, DOI" />
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" data-audit="all">Tick all, except absent ones and references</button>
-      <button type="button" class="btn btn-small btn-primary" data-audit="dwc" disabled>Ticked species as Darwin Core (CSV)</button>
+      <button type="button" class="btn btn-small btn-primary" data-audit="dwc" disabled>Save ticked species as Darwin Core (CSV)</button>
       <button type="button" class="btn btn-small btn-ghost" data-audit="csv">Whole comparison (CSV)</button><span id="cl-export-note" class="muted-note" role="status"></span></div>
     <p class="muted-note">The Darwin Core file has one MaterialCitation row for each species you tick, with the words of the text. It has no coordinates or dates: add them from the paper before you publish it through a GBIF publisher.</p>`;
 }
@@ -365,6 +368,13 @@ function auditClick(e: any): void {
     ticked = new Set(sure.some((k) => !ticked.has(k)) ? sure : []);
     document.querySelectorAll("#cl-audit [data-tick]").forEach((x: any) => { x.checked = ticked.has(String(x.dataset.tick)); });
     syncDwc();
+    return;
+  }
+  if (what === "gaps") { // the species without a record here; what the text calls absent or only cites stays out
+    ticked = new Set(audit.rows.filter((r) => r.findings.includes("no-record") && !r.findings.includes("not-here") && !r.findings.includes("refs")).map((r) => r.key));
+    document.querySelectorAll("#cl-audit [data-tick]").forEach((x: any) => { x.checked = ticked.has(String(x.dataset.tick)); });
+    syncDwc();
+    $("cl-cite")?.focus();
     return;
   }
   const cite = String($("cl-cite")?.value || "").trim();

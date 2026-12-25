@@ -25,9 +25,11 @@ test("only the basin's countries count", () => {
 });
 
 test("summary and plain text", () => {
-  assert.equal(griisSummary(doc, "X1", name), "Listed as introduced in 1 country by GRIIS: Colombia.");
+  assert.equal(griisSummary(doc, "X1", name).split(". ")[0], "Listed as introduced in 1 country by GRIIS: Colombia");
   assert.match(griisSummary(doc, "G1", name), /2 countries by GRIIS: Puerto Rico \(invasive\), United States/);
   assert.equal(griisText(griisPlaces(doc, "X1"), name), "GRIIS (country-level): Colombia");
+  assert.equal(griisText(griisPlaces(doc, "X1"), name, true), "GRIIS: introduced or moved in parts of Colombia; wild in this basin");
+  assert.match(griisBadgeHtml(griisPlaces(doc, "X1"), name, (v: any) => String(v), true), /griis-native.*introduced or moved in parts of Colombia/);
 });
 
 test("a species not listed for this country but introduced elsewhere on its continent gets a regional hint (2026-12-13)", async () => {
