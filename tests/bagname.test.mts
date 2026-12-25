@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bagIndex, codeText, findBag, leftOut, placeQueries, readBag, shortFor, sortPlaces, villageFile, villagesOf } from "../src/frontend/bagname.ts";
+import { bagIndex, codeText, findBag, leftOut, placeQueries, readBag, readCode, shortFor, sortPlaces, villageFile, villagesOf } from "../src/frontend/bagname.ts";
 import { locWords, toPlace } from "../src/frontend/locsearch.ts";
 
 const row = (key: string, name: string, n: number, bbox: number[], vernacular: string[] = []) => ({ key, name, genus: name.split(" ")[0], occurrence_count: n, bbox, vernacular, first_year: 1960, last_year: 2020 });
@@ -85,4 +85,24 @@ test("a code is read as a trip only where it can be one", () => {
   assert.match(codeText("LEC 93/29"), /stop 29 of a trip in 1993/);
   assert.match(codeText("TZ 2013-12"), /stop 12 of a trip in 2013/);
   assert.deepEqual([codeText("MZCS 222"), codeText("AB 40/3")], ["", ""]);
+});
+
+test("a code is looked up by its letters and year", () => {
+  const text = "LEC 93|1993|Gabon|A; B; C\nK 96|1996|Kenya|D\nK 96|1996|Kenya|E\nMZCS 08|2008|Mozambique|F\nJH 78|1978|Congo|G\nCFE 2004|2004|Cameroon|H\n";
+  const got = (code: string) => { const r = readCode(text, code); return [r.trips.map((t) => t.people[0]).join(), r.sure, r.stop]; };
+  assert.deepEqual(got("LEC 93/29"), ["A", true, "29"]);
+  assert.deepEqual(got("K 96/3"), ["D,E", true, "3"]);
+  assert.deepEqual(got("MZCS 222"), ["F", false, ""]);
+  assert.deepEqual(got("CFE 04/7"), ["H", true, "7"]);
+  assert.deepEqual([got("JH 98/2"), got("LE 93/29"), got("XYZ 12")], [["", false, ""], ["", false, ""], ["", false, ""]]);
+  assert.deepEqual(readBag("N. palmqvisti K 86/13", idx).codes, ["K 86/13"]);
+});
+
+test("every line of the code list is whole", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lines = readFileSync(new URL("../src/frontend/data/killi-codes.txt", import.meta.url), "utf8").trim().split("\n");
+  for (const l of lines) {
+    const [code, year, country, people, more] = l.split("|");
+    assert.ok(/^[A-Za-z]{1,10}( \d{2}| \d{4})?$/.test(code) && /^(19|20)\d\d$/.test(year) && country && people && more === undefined, l);
+  }
 });

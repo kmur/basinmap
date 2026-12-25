@@ -2017,7 +2017,7 @@ body.printing-report .report-jump { display: none !important; }
 .ts-year { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
 .ts-count { color: var(--text-muted, #4b6173); white-space: nowrap; }
 @media (max-width: 700px) {
-  .time-strip { right: 0.75rem; width: auto; border-radius: 12px; }
+  .time-strip { right: 4.4rem; width: auto; border-radius: 12px; } /* clear of the zoom and full-screen buttons, as the chips are */
   .ts-title, .ts-count { display: none; }
   body.layer-picker-open .time-strip { display: none; }
 }

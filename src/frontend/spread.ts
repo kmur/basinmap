@@ -65,6 +65,19 @@ export function spreadExpression(basins: SpreadBasin[], until: number): any {
   return ["match", ["to-string", ["get", "hybas_id"]], ...pairs, "rgba(0,0,0,0)"];
 }
 
+/** 2026-12-25: the outlines under this colouring. Seen from afar a sub-basin is a few pixels wide and its dark outline
+ * covered its colour: there only the reached basins have a line, a broad one in their own colour, and the dark outlines
+ * of all basins come in while zooming to a continent. */
+export function spreadOutline(basins: SpreadBasin[], until: number, dark: string): { color: any; width: any } {
+  return { color: ["interpolate", ["linear"], ["zoom"], 3, spreadExpression(basins, until), 4.5, dark],
+    width: ["interpolate", ["linear"], ["zoom"], 0, 2, 3, 1.6, 4.5, 0.5, 10, 0.9] };
+}
+
+/** The overview dots under it: small from afar, so that they do not hide the basins they stand in. */
+export const SPREAD_DOT_RADIUS: any = ["interpolate", ["linear"], ["zoom"],
+  2, ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 1, 8, 2.2],
+  5, ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]];
+
 /** Year range for the slider (first dated record to the latest first year). */
 export function spreadRange(basins: SpreadBasin[]): [number, number] | null {
   const ys = basins.map((b) => b.first).filter((y) => y > 0);
