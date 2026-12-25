@@ -4,20 +4,22 @@
 // letters are typed, and carries out the chosen result.
 
 export interface GsItem {
-  group: "species" | "pages" | "maps" | "places" | "basins" | "watersheds" | "stories" | "localities";
+  group: "filtered" | "species" | "pages" | "maps" | "places" | "basins" | "watersheds" | "stories" | "localities";
   label: string;
   detail: string;
   italic?: boolean;
   act: any; // what choosing it does: {type: "taxon", label} | {type: "url", url} | {type: "map", id} | {type: "country", code} | {type: "locality", q}
   /** asked for by its name: its group goes first */
   lead?: boolean;
+  /** a map of a group in a place, read from a line that is a species' own name too: after the species */
+  after?: boolean;
 }
 
 export const GROUP_TITLES: Record<string, string> = {
-  species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
+  filtered: "Maps of a group in a place", species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
   localities: "Places in this map's records",
 };
-const ORDER = ["species", "pages", "maps", "places", "basins", "watersheds", "stories", "localities"];
+const ORDER = ["filtered", "species", "pages", "maps", "places", "basins", "watersheds", "stories", "localities"];
 
 /** Lower case, accents removed, punctuation to spaces. */
 export function fold(text: any): string {
@@ -117,7 +119,9 @@ export function placeItems(rows: any[], limit: number): GsItem[] {
 
 /** Results in display order, each group under its title (a collector or page asked for by name goes first); the flat list is what the arrow keys walk. */
 export function arrange(items: GsItem[]): { title: string; items: GsItem[] }[] {
-  const order = items.some((i) => i.lead) ? ["pages", ...ORDER.filter((g) => g !== "pages")] : ORDER;
+  // 2026-12-25: "Mexican tetra" is first of all a fish; "tetras in Mexico" is a map (groupplace.ts marks which)
+  const order = items.some((i) => i.group === "filtered" && i.after) ? ["species", "filtered", ...ORDER.filter((g) => g !== "species" && g !== "filtered")]
+    : items.some((i) => i.lead) ? ["pages", ...ORDER.filter((g) => g !== "pages")] : ORDER;
   return order.map((g) => ({ title: GROUP_TITLES[g], items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
 }
 
