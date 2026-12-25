@@ -58,6 +58,7 @@
     />
   </head>
   <body>
+    <a class="skip-map" id="skip-map" href="#map-area">Skip to the map</a>
     <div class="app-shell">
       <header class="top-bar">
         <div class="brand-group">
@@ -414,7 +415,7 @@
           </section>
         </aside>
 
-        <main class="map-viewport" aria-label="Interactive Basin Map">
+        <main class="map-viewport" id="map-area" tabindex="-1" aria-label="Interactive Basin Map">
           <div id="maplibre-container"></div>
           <div id="svg-map-container" class="hidden"></div>
           <div class="map-tools">

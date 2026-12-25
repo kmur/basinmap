@@ -32,3 +32,11 @@ test("a view inside one basin is covered by a grid; basins over every map are jo
   assert.deepEqual(j.list, [{ key: "1", basins: 2, records: 7 }, { key: "2", basins: 1, records: 1 }]);
   assert.equal(j.rows.get("2").name, "N 2");
 });
+
+test("the everyday name goes with a species, on screen and in the CSV", () => {
+  const { list, rows } = joinBasins([[{ key: "A", name: "Morone saxatilis", common: "striped bass", family: "Moronidae", iucn: "LC", count: 3, map: "m" }]]);
+  assert.equal(rows.get("A").common, "striped bass");
+  const csv = viewSpeciesCsv(list, (k) => rows.get(k), "t").split("\n");
+  assert.match(csv[1], /,common_name$/);
+  assert.match(csv[2], /,3,striped bass$/);
+});
