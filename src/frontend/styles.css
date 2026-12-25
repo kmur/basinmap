@@ -1578,6 +1578,7 @@ body.sheet { overscroll-behavior-y: contain; } /* no pull-to-refresh while dragg
 /* 2026-12-14: finger-sized targets on touch screens (about 44 px; Apple and Google guidance). Mouse screens unchanged. */
 @media (pointer: coarse) {
   .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+  .maplibregl-popup-close-button { min-width: 40px; min-height: 40px; }
   .maplibregl-ctrl-group button .maplibregl-ctrl-icon { background-size: 28px; }
   .map-tool-btn { min-height: 42px; padding-inline: 0.85rem; }
   .map-tools { gap: 0.5rem; }

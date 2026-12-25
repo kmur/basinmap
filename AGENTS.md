@@ -506,6 +506,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Order of answers: records of the fish at a place of the name, then of its genus, then of other killifishes within 3 degrees of its range, then none. One word of a longer place name counts only where the fish itself was recorded, and the page names the words not found ("Villa Soriano" is not "Villa Elisa").
 - An epithet under an old genus is accepted, a nearly right spelling is only offered. Everyday names are never taken as "genus epithet".
 - Where a place has a species of `sensitive.json`, the map stays wide and single records are not linked. The page never says that a bag's fish come from the place found.
+- 2026-12-25: A river chosen in the top search moves the map there (`openRiverFromLink`), as the river page's link does; a pop-up's ✕ is 40 px on touch screens.
 
 ## 2026-12-25: killifish collectors (owner; staging)
 
