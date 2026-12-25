@@ -2271,3 +2271,18 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
 
 /* the map credits: links told from the text by more than colour (WCAG 1.4.1) */
 .maplibregl-ctrl.maplibregl-ctrl-attrib a { text-decoration: underline; }
+
+/* 2026-12-25: the killifish pages in the top bar; on phones in the menu behind the three lines */
+.killi-menu { position: relative; }
+.killi-menu > summary { cursor: pointer; list-style: none; font-weight: 700; font-size: 0.95rem; color: #fff; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; padding: 0.35rem 0.95rem; white-space: nowrap; }
+.killi-menu > summary::-webkit-details-marker { display: none; }
+.killi-menu > summary::after { content: " ▾"; font-size: 0.8em; }
+.killi-menu > summary:hover { background: rgba(255, 255, 255, 0.14); }
+.killi-menu > summary:focus-visible { outline: 2px solid #9fd8d1; outline-offset: 2px; }
+.killi-box { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 70; width: 19rem; max-width: 90vw; padding: 0.35rem; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28); }
+.killi-box a { display: block; padding: 0.5rem 0.7rem; border-radius: 8px; color: var(--text-main); text-decoration: none; }
+.killi-box a:hover, .killi-box a:focus-visible { background: #eff6ff; }
+.killi-box strong, .killi-box span { display: block; }
+.killi-box span { font-size: 0.84rem; color: var(--text-muted); }
+@media (max-width: 1024px) { .killi-box { right: auto; left: 0; } }
+@media (max-width: 700px) { .killi-menu > summary { display: inline-block; } .killi-box { position: static; width: auto; max-width: none; margin-top: 0.4rem; } }

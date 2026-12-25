@@ -67,7 +67,7 @@
           <button id="btn-tools" class="brand-tools" type="button" aria-haspopup="dialog" title="What you can do here: screen a species, compare basins, check a list, and more">Tools</button>
           <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
           <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search fishes, maps, countries and stories">🔍</button>
-          <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: release, citation, submit and sign in">☰</button>
+          <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: killifish pages, release, citation, submit and sign in">☰</button>
         </div>
         <!-- 2026-12-15: one search for the whole site (globalsearch.ts); on phones it opens from 🔍 -->
         <div id="gsearch" class="gsearch" role="search">
@@ -78,6 +78,14 @@
           <div id="gsearch-results" class="gsearch-results hidden" role="listbox" aria-label="Search results"></div>
         </div>
         <div id="header-menu" class="header-menu">
+          <details id="killi-menu" class="killi-menu">
+            <summary>Killifish</summary>
+            <nav class="killi-box" aria-label="Killifish pages">
+              <a href="/collector"><strong>Collectors</strong><span>Scheel, Roloff, Radda and 27 more: what they found, and where</span></a>
+              <a href="/killi-names"><strong>Old names</strong><span>What Haplochilus, Roloffia or Rivulus is called today</span></a>
+              <a href="/bag"><strong>The name on the bag</strong><span>From a label to the river it came from</span></a>
+            </nav>
+          </details>
         <div class="status-pills">
           <!-- 2026-12-24: release and technical status, out of the header's way -->
           <details id="data-status" class="data-status">

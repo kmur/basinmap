@@ -150,6 +150,7 @@ import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "
 import { RIVERS_ATTRIBUTION, RIVER_TEMP_CREDIT, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
 import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
+import { pageHits } from "./sitepages.js";
 import type { GsItem } from "./globalsearch.js";
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -1441,7 +1442,7 @@ function initGlobalSearch(): void {
     const inWords = (cc: string) => countryName(cc, navigator.language || "en");
     const whole = state.levels.some((l) => l.key === "03") ? wholeBasins(basinNames, qt, inWords, 1) : []; // a great river as a whole first
     const rivers = [...whole, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - whole.length, inWords)];
-    const all = [...speciesItems(rows, cur, linkOf, 6), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
+    const all = [...speciesItems(rows, cur, linkOf, 6), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
     items = arrange(all).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
@@ -9996,7 +9997,7 @@ function bindStage10Controls(): void {
     else revealPanel("left");
     setTimeout(() => getEl("provenance-card")?.scrollIntoView({ block: "start", behavior: "smooth" }), 350);
   }); // 2026-12-24
-  document.addEventListener("pointerdown", (e: any) => { const box: any = getEl("data-status"); if (box?.open && !box.contains(e.target)) box.open = false; });
+  document.addEventListener("pointerdown", (e: any) => { for (const id of ["data-status", "killi-menu"]) { const box: any = getEl(id); if (box?.open && !box.contains(e.target)) box.open = false; } });
   initGlobalSearch(); // 2026-12-15
   getEl("btn-species-view")?.addEventListener("click", () => void openViewSpecies()); // 2026-12-13
   getEl("records-away")?.addEventListener("click", () => fitRecords());
