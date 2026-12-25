@@ -184,7 +184,7 @@ export function parsePair(input: string): PairResult {
   const first = parsePairOnce(input);
   if (first.ok) return first;
   // 2026-12-14: a latitude and longitude run together, as when a web page's two-line cell is copied without its line
-  // break ("N 03º 27.9077′E 10º 07.5646′"): try again with a space before the second hemisphere letter
+  // break ("N 03º 12.3450′E 10º 04.2180′"): try again with a space before the second hemisphere letter
   const spaced = String(input || "").replace(/([′’'"″\d])\s*([NSEW]\s*\d)/g, "$1 $2");
   return spaced !== input ? parsePairOnce(spaced) : first;
 }
@@ -352,7 +352,7 @@ export function readTable(text: string): LocTable {
   return { headers: ["Text"], rows: lines.map((l) => [l.trim()]), format: "text", hasHeader: false };
 }
 
-/** A line holding one coordinate alone, with its hemisphere letter: "N 03º 27.9077′", "10.12 E". */
+/** A line holding one coordinate alone, with its hemisphere letter: "N 03º 12.3450′", "10.12 E". */
 function loneCoordinate(line: string, axis: "lat" | "lon"): boolean {
   const l = line.trim();
   const letters = axis === "lat" ? "NS" : "EW";
@@ -363,7 +363,7 @@ function loneCoordinate(line: string, axis: "lat" | "lon"): boolean {
 
 /**
  * 2026-12-14: a web table copied as plain text comes one cell per line, with a cell's own lines (two species, or a
- * latitude above its longitude) as further lines (killifishcollections.net expedition lists). Each latitude line and
+ * latitude above its longitude) as further lines. Each latitude line and
  * the longitude line after it make a record's coordinates; the header names its columns. The lines before the
  * coordinates (as many as there are header columns before "Coordinates") are the record's first cells; the lines after
  * them, up to the next record, go together in one last cell. Returns the table as tab-separated text, or null when the

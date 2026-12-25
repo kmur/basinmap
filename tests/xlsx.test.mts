@@ -17,10 +17,10 @@ test("every sheet is read; the one with coordinates is the one kept", async () =
 test("numbers keep their digits, dates become ISO dates, text is unescaped, empty cells keep their column", async () => {
   const rows = (await book())[1].rows;
   assert.deepEqual(rows[0], ["Code", "Population", "Lat", "Long", "Species", "Date", "Alt (m)"]);
-  assert.deepEqual(rows[1], ["AD-25-625", "Route de Déhané", "3.4651283", "10.1260767", "Epiplatys infrafasciatus", "2025-03-01", "45"]);
-  assert.equal(rows[2][1], "Olem & Co <stream>");
+  assert.deepEqual(rows[1], ["QX-24-625", "Route de Zéhané", "3.20575", "10.0703", "Epiplatys infrafasciatus", "2025-03-01", "45"]);
+  assert.equal(rows[2][1], "Olan & Co <stream>");
   assert.equal(rows[3][1], "", "an empty cell keeps the columns after it in place");
-  assert.equal(rows[3][2], "N 04° 21.7637");
+  assert.equal(rows[3][2], "N 04° 18.4022");
 });
 
 test("the workbook goes through Your localities like a pasted table", async () => {
@@ -32,7 +32,7 @@ test("the workbook goes through Your localities like a pasted table", async () =
 });
 
 test("the small parts", () => {
-  assert.equal(plainNumber("3.4651283000000002"), "3.4651283");
+  assert.equal(plainNumber("3.2057500000000002"), "3.20575");
   assert.equal(plainNumber("-62.93"), "-62.93");
   assert.equal(excelDate(45717), "2025-03-01");
   assert.equal(excelDate(45717.5), "2025-03-01 12:00");
