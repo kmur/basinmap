@@ -492,6 +492,14 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The view keeps the map's size, and the player moves the zoom so that the same area fits (`zoomShift`); "auto" basin size is written as the size seen, so that a smaller map does not show other basins.
 - Beside the story the site is laid out 1,200 px wide and drawn smaller (`SITE_WIDTH`), so its side panels stay.
 
+## 2026-12-25: stories by kind of reader, and four new ones (owner; staging)
+
+- `STORY_GROUPS` are the owner's seven kinds of reader (start, conservation, hobby, ichthyology, history, data, maps), plus `how`; `question` holds the name shown. The old anchors (#where, #came, #risk, #look) are gone; every story keeps its own address.
+- New: `start-river`, `hist-thayer` (MCZ Harvard's records of 1865 and 1866), `data-null` (records at 0, 0), `map-borders` (the schraetzer on countries, then on the Danube). Counts in their words were read from GBIF on 2026-12-25; the country file and the story both say 11 countries (a test holds them together).
+- New in a script step: `trace: "system"` colours the whole river system around the step's place; `shade` lays a story's own file over the map (`STORY_SHAPES`: areas, or places sized by `n`, with their own line in the key). A route with `loose: true` has no line. A story's `go` is a button after its answer.
+- A collector filter shows records only close up, and a dot that stands for several records at one place carries the first one's collector: that is why the Thayer story brings its own places, and sends readers to GBIF for the emperor's records.
+
+
 ## 2026-12-25: what's behind the name on the bag (owner; staging)
 
 - `/bag` (`bag.html`, `bag.ts`, styles at the end of `river.css`): a killifish label read by `bagname.ts` (tests/bagname.test.mts) and looked up in the killifish map's locality index (`locsearch.ts`). Entry: Tools menu. `?name=` holds the label.

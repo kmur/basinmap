@@ -18,9 +18,9 @@ test("a story plays as an embed with its tour; the full map has no embed setting
   assert.equal(storyFullUrl(v), "/?dataset=default&taxon=species:A%20b&v=1,2,3");
 });
 
-test("the Stories page lists the four questions and links each story to its embed code", () => {
+test("the Stories page is divided by kind of reader and links each story to its embed code", () => {
   const html = storiesHtml();
-  for (const q of ["Where does it live?", "Where did it come from?", "What is at risk?", "Where should we look?"]) assert.ok(html.includes(q));
+  for (const q of ["Getting started", "Conservationist", "Killifish hobbyist", "Ichthyologist", "Historian", "Data nerd", "Cartographer"]) assert.ok(html.includes(`<h2>${q}</h2>`), q);
   assert.match(html, /href="\/embed\.html#ex-cons-pupfish"/);
   assert.ok(!/<script/i.test(html));
 });
@@ -269,4 +269,19 @@ test("every story answers its card's question and leaves something to try (2026-
   assert.equal(storyZoom(4.9, 1100), 4.9);
   assert.ok(storyZoom(4.9, 390) < 3.8 && storyZoom(4.9, 390) > 3.5);
   assert.equal(storyZoom(10, 390), 10, "close views stay");
+});
+
+test("a story's own outlines and places are on the site; a loose route has no line; the button after an answer (2026-12-25)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { STORY_SHAPES } = await import("../src/frontend/storydata.ts");
+  const { routeGeoJSON } = await import("../src/frontend/storyroute.ts");
+  for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.shade) assert.ok(STORY_SHAPES[sc.shade], sc.shade);
+  const read = (url: string) => JSON.parse(readFileSync(new URL(`../src/frontend${url}`, import.meta.url), "utf8")).features;
+  assert.equal(read(STORY_SHAPES.schraetzer.url).length, 11, "the countries the story counts");
+  const jars = read(STORY_SHAPES.thayer.url).reduce((n: number, f: any) => n + f.properties.n, 0);
+  assert.ok(jars > 2100 && jars < 2200, String(jars));
+  const stops = [{ at: [0, 0] as [number, number], label: "a" }, { at: [1, 1] as [number, number], label: "b" }];
+  assert.equal(routeGeoJSON({ stops }).features.length, 3);
+  assert.equal(routeGeoJSON({ stops, loose: true }).features.length, 2);
+  assert.match(storiesHtml(), /class="story-go"><a class="btn" href="\/river">Find my river</);
 });

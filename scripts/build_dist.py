@@ -274,7 +274,7 @@ def build_dist() -> Dict[str, Path]:
     media_dir = FRONTEND_DIR / "stories-media"
     if media_dir.exists():
         for f in sorted(media_dir.glob("*/*")):
-            if f.is_file() and f.suffix.lower() in (".png", ".jpg") and f.stat().st_size <= 2_000_000:
+            if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".json") and f.stat().st_size <= 2_000_000:
                 to = DIST_DIR / "stories-media" / f.parent.name
                 to.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, to / f.name)

@@ -210,8 +210,10 @@ function esc(s: string): string {
 
 /** The credit line: creator, rights holder, licence (linked), source (linked), and that GBIF resized it. */
 export function photoCreditHtml(p: Photo): string {
-  const who = p.creator || p.rightsHolder;
-  const holder = p.rightsHolder && p.rightsHolder !== p.creator ? ` (© ${esc(p.rightsHolder)})` : "";
+  // 2026-12-25: a holder written with its own ©, and no creator: one sign, one name
+  const owner = String(p.rightsHolder || "").replace(/^\s*©\s*/, "");
+  const who = p.creator || owner;
+  const holder = owner && p.creator && owner !== p.creator ? ` (© ${esc(owner)})` : "";
   const pd = p.licence.code === "cc0" || p.licence.code === "pdm";
   const licence = p.licence.url
     ? `<a href="${esc(p.licence.url)}" target="_blank" rel="noopener noreferrer license">${esc(p.licence.name)}</a>`

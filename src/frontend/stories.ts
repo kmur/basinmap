@@ -43,7 +43,7 @@ function cardHtml(s: Story): string {
   const photo = s.photo && /^\d+$/.test(s.photo.occurrence)
     ? ` data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}"` : "";
   return `<li class="card" data-story="${esc(s.id)}">
-      <div class="card-pic"${photo} data-src="${esc(ex.view)}"></div>
+      <div class="card-pic${s.photo?.whole ? " whole" : ""}"${photo} data-src="${esc(ex.view)}"></div>
       <div class="card-text"><h3><a href="#${esc(s.id)}" aria-expanded="false" aria-controls="${esc(s.id)}">${esc(s.ask || storyHeadline(s.id))}</a></h3>
         <p>${esc(s.ask ? storyHeadline(s.id) : s.lede)}</p></div>
       <p class="card-credit"></p>
@@ -73,6 +73,7 @@ function articleHtml(s: Story): string {
           ${playButton(full)}
         </div>
         ${s.answer ? `<p class="story-answer"><strong>In short.</strong> ${esc(s.answer)}</p>` : ""}
+        ${s.go ? `<p class="story-go"><a class="btn" href="${esc(s.go.href)}">${esc(s.go.label)}</a></p>` : ""}
         ${/* the card shows the fish; its caption comes after the map, so that a late photo does not push the map away */ ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
         <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
@@ -90,7 +91,7 @@ export function storiesHtml(page: "stories" | "how" = "stories"): string {
   const groups = STORY_GROUPS.filter((g) => (g.id === "how") === (page === "how"));
   const grid = (stories: Story[]) => `<ul class="cards${stories.filter((s) => s.id !== LEAD_STORY).length === 5 ? " cards-five" : ""}">${stories.filter((s) => s.id !== LEAD_STORY).map((s) => cardHtml(s) + articleHtml(s)).join("")}</ul>`;
   if (page === "how") return groups.map((g) => `<section id="${esc(g.id)}">${grid(g.stories)}</section>`).join("");
-  const toc = `<nav class="toc" aria-label="Questions"><ul>${groups.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
+  const toc = `<nav class="toc" aria-label="Kinds of story"><ul>${groups.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
   return leadHtml() + toc
     + groups.map((g) => `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${grid(g.stories)}</section>`).join("");
 }
