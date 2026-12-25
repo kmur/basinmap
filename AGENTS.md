@@ -506,3 +506,11 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Order of answers: records of the fish at a place of the name, then of its genus, then of other killifishes within 3 degrees of its range, then none. One word of a longer place name counts only where the fish itself was recorded, and the page names the words not found ("Villa Soriano" is not "Villa Elisa").
 - An epithet under an old genus is accepted, a nearly right spelling is only offered. Everyday names are never taken as "genus epithet".
 - Where a place has a species of `sensitive.json`, the map stays wide and single records are not linked. The page never says that a bag's fish come from the place found.
+
+## 2026-12-25: killifish collectors (owner; staging)
+
+- `/collector` and `/collector?who=roloff|clausen|scheel|huber|amiet|gery` (`collector.html`, `collectors.ts`, end of `river.css`; tests/collectors.test.mts). The records are a dated copy, `src/frontend/data/collectors.json`: most have no coordinates and so are in no release. `data-pipeline/killi_collectors.py` writes it (about 25 seconds; run it after a new killifish map); people, biographies with sources and corrections with their reasons are in `killi_collectors.json`. A new person is one entry there.
+- FishBase republishes the Tervuren museum's list: about a fifth of the records are doubles. They are joined by catalogue number (`jar`), the museum's own first.
+- "ded." on a label is the date of the gift, "leg." of collecting; "Todd leg., Roloff ded." is Todd's. Aquarium fish are listed but count for no country.
+- Sensitive species: no place, point, number or record link in the file itself.
+- The page has its own small map: the site's `rf=c=` filter shows single records only from about zoom 9, so its embed looked empty.

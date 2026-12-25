@@ -143,3 +143,34 @@
 .bag-two > .fish-water { margin: 0; border-radius: 12px; }
 .bag-two svg { max-width: 100%; height: auto; }
 .bag-rivers { margin: 0.6rem 0 0; }
+
+/* 2026-12-25: killifish collectors (collector.html) */
+.col-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-top: 1.4rem; }
+.col-card { color: var(--text-main); text-decoration: none; }
+.col-card:hover, .col-card:focus-visible { border-color: var(--accent); }
+.col-card h2 { margin: 0; font-size: 1.15rem; }
+.col-card p { margin: 0.35rem 0 0; }
+#col-people a { text-decoration: none; }
+.col-bio { max-width: 46rem; }
+.col-facts { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; margin: 1rem 0 0; }
+.col-facts dt { color: var(--text-muted); font-size: 0.86rem; }
+.col-facts dd { margin: 0; font-size: 1.35rem; font-weight: 650; }
+.col-more summary { cursor: pointer; color: var(--accent); }
+.col-find { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.8rem 0 0.4rem; }
+.col-find input { flex: 1 1 16rem; max-width: 26rem; font: inherit; min-height: 2.6rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border-color); border-radius: 10px; }
+.col-scroll { overflow-x: auto; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 0.8rem; }
+.col-table { width: 100%; min-width: 44rem; border-collapse: collapse; font-size: 0.93rem; }
+.col-table th, .col-table td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border-color); }
+.col-table td { overflow-wrap: anywhere; }
+.col-year { white-space: nowrap; min-width: 3.4rem; }
+#col-people { margin-top: 1rem; }
+@media (max-width: 700px) { /* a record is a small card: no sideways scrolling */
+  .col-table { min-width: 0; }
+  .col-table, .col-table tbody, .col-table tr { display: block; }
+  .col-table thead { display: none; }
+  .col-table tr { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border-color); }
+  .col-table td { display: inline; padding: 0; border: 0; }
+  .col-table td:nth-child(-n + 2) { display: block; }
+  .col-table td:nth-child(n + 4):not(:empty)::before { content: " · "; }
+}
+.col-type { display: inline-block; padding: 0 0.45rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: 0.8rem; }

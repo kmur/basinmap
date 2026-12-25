@@ -1,0 +1,53 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import killi_collectors as kc  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def rec(key, number, by, **more):
+    return {"key": key, "catalogNumber": number, "recordedBy": by, "datasetKey": more.pop("ds", "d"), **more}
+
+
+class Collectors(unittest.TestCase):
+    def test_one_jar_published_twice_is_one_row(self):
+        museum = rec(2, "BE_RMCA_Vert.1973.039.P.1573-1575", "Roloff, E.", institutionCode="RMCA", species="A b", year=1964, locality="Guinea;;Kenema")
+        copy = rec(1, "P 73039.157373039.1575", "Roloff E.", institutionCode="FishBase", species="A b", decimalLatitude=8.05, decimalLongitude=-11.2)
+        self.assertEqual(kc.jar(museum), kc.jar(copy))
+        self.assertEqual(kc.jar(rec(1, "P - 75150", "x", institutionCode="FishBase")), kc.jar(rec(2, "BE_RMCA_Vert.P.75150", "x")))
+        j = kc.join([copy, museum], "roloff")
+        self.assertEqual((j["key"], j["year"], j["place"], j["xy"], j["fishbase"]), (2, 1964, "Kenema", [-11.2, 8.05], False))
+
+    def test_given_is_not_collected(self):
+        self.assertIsNone(kc.collected("Roloff ded. IX.1966", 1966))
+        self.assertEqual(kc.collected("Roloff leg. XI.1963, ded. IX.1974", 1974), 1963)
+        self.assertEqual(kc.collected("Clausen u. Scheel leg. 1966, Zoologisches Museum K", 1992), 1966)
+        self.assertEqual(kc.collected("Scheel, J.J.", 1969), 1969)
+        self.assertTrue(kc.another_collected("Todd leg. 1964, Roloff ded. IX.1966", r"\broloff\b"))
+        self.assertFalse(kc.another_collected("Roloff leg. 1964", r"\broloff\b") or kc.another_collected("leg. Roloff", r"\broloff\b"))
+
+    def test_names_beside(self):
+        self.assertEqual(kc.beside("Clausen, H.S.; Scheel, J.", r"\bscheel\b"), ["Clausen"])
+        self.assertEqual(kc.beside("J. & G. Gery", r"\bg[eé]ry\b"), [])
+        self.assertEqual(kc.names_of(r"\bhuber\b", ["huber", "Nicolas Hubert", "Radda & Huber"]), ["Radda & Huber", "huber"])
+
+    def test_sensitive_species_keep_no_place(self):
+        people = {"people": [{"id": "x", "name": "X Roloff", "surname": "Roloff", "years": "", "bio": "", "sources": [], "match": r"\broloff\b", "after": []}], "leave_out": {}, "aquarium": {}, "country": {}, "country_of_place": {}}
+        r = rec(5, "N1", "Roloff", species="A b", countryCode="SL", locality="Kenema", decimalLatitude=8, decimalLongitude=-11)
+        row = kc.build(people, {"x": [r]}, [], {"species": [{"key": "K", "name": "A b"}]}, {}, {"K": {}}, "2026-12-25")["people"][0]["records"][0]
+        self.assertEqual(row, {"s": "A b", "c": "SL", "m": "", "k": "K", "x": 1})
+
+    def test_the_published_file(self):
+        doc = json.loads((ROOT / "src/frontend/data/collectors.json").read_text("utf-8"))
+        self.assertEqual([p["id"] for p in doc["people"]], ["roloff", "clausen", "scheel", "huber", "amiet", "gery"])
+        for p in doc["people"]:
+            self.assertTrue(p["records"] and p["sources"])
+            self.assertFalse([r for r in p["records"] if r.get("x") and (r.get("p") or r.get("xy") or r.get("g") or r.get("n"))])
+
+
+if __name__ == "__main__":
+    unittest.main()

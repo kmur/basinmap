@@ -1,0 +1,40 @@
+{
+  "about": "The killifish collectors of /collector: who they were, with sources, and how their names are written on GBIF records. Edited by hand; killi_collectors.py adds the records.",
+  "people": [
+    {"id": "roloff", "name": "Erhard Roloff", "surname": "Roloff", "years": "1903–1980", "match": "\\broloff\\b",
+     "bio": "German aquarist, and one of the first to travel to the tropics to find killifish himself: six times to Sierra Leone, and once each to Liberia, Ecuador, the Dominican Republic, Sri Lanka and Mozambique. Other ichthyologists worked on what he brought home, Scheel and Clausen among them.",
+     "sources": [["The Roloffia homepage", "https://roloffia.com/eroloffe.html"], ["ETYFish Project", "https://etyfish.org/?p=11209"]],
+     "after": [["Scriptaphyosemion roloffi", ""], ["Epiplatys roloffi", ""], ["Rivulus roloffi", ""], ["Ladigesia roloffi", "a small tetra"]]},
+    {"id": "clausen", "name": "Herluf Stenholt Clausen", "surname": "Clausen", "years": "1921–2002", "match": "\\bclausen\\b",
+     "bio": "Danish ichthyologist, born in Los Angeles, who worked for many years at University College Ibadan in Nigeria and is known for his work on the river fishes of West Africa. He often collected with Scheel.",
+     "sources": [["Wikipedia", "https://en.wikipedia.org/wiki/Herluf_Stenholt_Clausen"], ["FishBase", "https://www.fishbase.se/summary/67241"]],
+     "after": [["Fundulopanchax clauseni", ""], ["Phractura clauseni", "a catfish"], ["Enteromius clauseni", "a barb"]]},
+    {"id": "scheel", "name": "Jørgen J. Scheel", "surname": "Scheel", "years": "1916–1989", "match": "\\bscheel\\b",
+     "bio": "Colonel in the Danish army, aquarist, and an amateur ichthyologist and geneticist. He led expeditions and described many killifishes, and the University of Giessen gave him an honorary doctorate in 1973.",
+     "sources": [["ETYFish Project", "https://etyfish.org/?p=11209"], ["Wikipedia", "https://en.wikipedia.org/wiki/J%C3%B8rgen_Jacob_Scheel"]],
+     "after": [["Fundulopanchax scheeli", ""], ["Aphyosemion joergenscheeli", "named by Huber and Radda, who called him teacher and friend"]]},
+    {"id": "huber", "name": "Jean H. Huber", "surname": "Huber", "years": "born 1952", "match": "\\bhuber\\b",
+     "bio": "French ichthyologist, whose thesis of 1978 grew into decades of work on killifishes. Associate of the natural history museum in Paris since 1980, where most of these fish are kept, and author of Killi-Data, a catalogue of the group.",
+     "sources": [["Killi-Data", "https://www.killi-data.org/Profile-publications-Huber.pdf"], ["ETYFish Project", "https://etyfish.org/?p=11209"]],
+     "after": [["Epiplatys huberi", "he discovered it"], ["Aphyosemion jeanhuberi", ""]]},
+    {"id": "amiet", "name": "Jean-Louis Amiet", "surname": "Amiet", "years": "1936–2023", "match": "\\bamiet\\b",
+     "bio": "French zoologist at the University of Yaoundé from 1966 to 1995. He studied the killifishes of Cameroon beside its frogs and butterflies, and could tell 160 frogs by their calls.",
+     "sources": [["Metamorphosis (obituary)", "https://ajol.info/index.php/met/article/view/286622/270052"], ["ETYFish Project", "https://etyfish.org/?p=11209"]],
+     "after": [["Fundulopanchax amieti", ""], ["Amietia", "a genus of African frogs"]]},
+    {"id": "gery", "name": "Jacques Géry", "surname": "Géry", "years": "1917–2007", "match": "\\bg[eé]ry\\b",
+     "bio": "French physician and ichthyologist, best known for the tetras and their relatives. He collected killifish in Guinea, French Guiana and Gabon. His wife Georgette took part, and records in her name are counted here too: “G. Géry”.",
+     "sources": [["Wikipedia", "https://en.wikipedia.org/wiki/Jacques_G%C3%A9ry"], ["ETYFish Project", "https://etyfish.org/?p=11209"]],
+     "after": [["Scriptaphyosemion geryi", "he discovered it"], ["Aphyosemion georgiae", "named after his wife"]]}
+  ],
+  "leave_out": {
+    "583593500": "Huber, 1957, Stanleyville: he was five years old",
+    "583471893": "Clausen, 1982: an aquarium strain that others collected in Tanzania (TCS 82/18)"
+  },
+  "aquarium": {"864536382": "a strain from New York", "189150796": "given from the USA"},
+  "country_of_place": {"garabinzam": ["CG", "Geneva’s records say DR Congo; those of Paris and Tervuren, for the same village, Congo-Brazzaville"]},
+  "country": {
+    "2432799695": ["GN", "the record says the Netherlands, for “Haute Guinee”"],
+    "4454474385": ["CD", "the record says “Congo Belge”, with a point in Zambia"],
+    "4454509045": ["CD", "the record says “Congo Belge”, with a point in Zambia"]
+  }
+}
