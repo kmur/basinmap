@@ -1,6 +1,7 @@
 // 2026-12-24: the lead story of the Stories page: a year at one killifish pool, seen from space (storypool.ts). A guess, then a
 // chart of greenness and open water in its place; a date slider, Play, and the words for each day. No map and no other service; the
 // story also plays in the map (its embed, storydata.ts "club-pool").
+import { LAGOON_CREDIT, LAGOON_FRAMES, LAGOON_GREEN, LAGOON_RECORD, lagoonImage } from "./storylagoon.ts";
 import { SEA_CREDIT, SEA_FRAMES, seaImage } from "./storysea.ts";
 import { POOL_CREDIT, POOL_FRAMES, POOL_GREEN, poolDate, poolDateText, poolImage, poolWaterText } from "./storypool.ts";
 
@@ -30,6 +31,15 @@ export const FILMS: Record<string, Film> = {
     play: "Play the year", extra: { src: "/stories-media/pool/water.png", frame: POOL_FRAMES.findIndex((f) => f.ha === 24), label: "Show me the water" },
     chart: filmChart, chartLabel: "Greenness of the land and open water, September 2020 to December 2021. Open water shows on 28 January 2021 and is gone by late April.",
     sources: `The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was collected: <a href="https://doi.org/10.6084/m9.figshare.7017167">Reichard 2018</a>. Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.`,
+  },
+  "club-lagoon": {
+    frames: LAGOON_FRAMES, image: lagoonImage, tag: (i) => poolWaterText(LAGOON_FRAMES[i]), alt: "Satellite picture of a seasonal stream in the savanna",
+    note: `A seasonal stream in southern Mozambique, and in the middle of the picture a lagoon where the turquoise killifish, <i>Nothobranchius furzeri</i>, <a href="${LAGOON_RECORD}">was caught in 2005</a>. The picture is 3 km across. ${LAGOON_CREDIT}.`,
+    question: "Killifish live here. Where are they on this September day?",
+    guesses: [["In a deeper pool", `Not quite. ${POOL_ANSWER}`], ["In the clay", `Yes. ${POOL_ANSWER}`], ["In a river nearby", `Not quite. ${POOL_ANSWER}`]],
+    play: "Play the year", extra: { src: "/stories-media/lagoon/here.png", frame: LAGOON_FRAMES.findIndex((f) => f.day === "20230403"), label: "Show me the lagoon" },
+    chart: lagoonChart, chartLabel: "Greenness of the land and open water, September 2022 to December 2023. The bed is dry until early February; then clouds hide it. Open water shows on 19 March 2023, 72 hectares, and is gone by late April.",
+    sources: `The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was caught: <a href="${LAGOON_RECORD}">South African Institute for Aquatic Biodiversity, fish voucher 75976, via GBIF</a> (CC BY 4.0). Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.`,
   },
   "cons-aral": {
     frames: SEA_FRAMES, image: seaImage, tag: (i) => `water: north ${SEA_FRAMES[i].north.toLocaleString("en-US")}, south ${SEA_FRAMES[i].south.toLocaleString("en-US")} km²`,
@@ -74,22 +84,37 @@ export function filmHtml(id = "club-pool"): string {
 
 /** The chart: greenness as a line, open water as bars, and who is alive: eggs, fish, eggs. */
 export function filmChart(width: number, at: number): string {
-  const t0 = poolDate("20200901").getTime();
-  const t1 = poolDate("20211231").getTime();
+  return seasonChart(width, POOL_GREEN, POOL_FRAMES, at, ["20200901", "20211231"], 24, "20210128",
+    [["20200901", "Sep 2020"], ["20210101", "Jan 2021"], ["20210501", "May"], ["20210901", "Sep"]],
+    [["20200901", "20210110", "eggs", "#d8a27a"], ["20210110", "20210425", "fish", "#4cc9f5"], ["20210425", "20211231", "eggs", "#d8a27a"]]);
+}
+
+/** The same for the lagoon (storylagoon.ts). What the pictures saw: clouds hid the weeks in which the water came. */
+export function lagoonChart(width: number, at: number): string {
+  return seasonChart(width, LAGOON_GREEN, LAGOON_FRAMES, at, ["20220901", "20231231"], 72, "20230319",
+    [["20220901", "Sep 2022"], ["20230101", "Jan 2023"], ["20230501", "May"], ["20230901", "Sep"]],
+    [["20220901", "20230202", "dry", "#d8a27a"], ["20230202", "20230319", "?", "#b9c4c9"], ["20230319", "20230425", width < 420 ? "" : "wet", "#4cc9f5"], ["20230425", "20231231", "drying, then dry", "#d8a27a"]]);
+}
+
+/** Greenness as a line, open water as bars (top: the most hectares), and the seasons under the dates. */
+function seasonChart(width: number, greens: [string, number][], frames: { day: string; ha?: number }[], at: number, span: [string, string], top: number, peak: string,
+  dates: [string, string][], seasons: [string, string, string, string][]): string {
+  const t0 = poolDate(span[0]).getTime();
+  const t1 = poolDate(span[1]).getTime();
   const x = (day: string) => Math.round(((poolDate(day).getTime() - t0) / (t1 - t0)) * width * 10) / 10;
   const green = (v: number) => Math.round((150 - ((v - 0.15) / 0.45) * 110) * 10) / 10;
-  const water = (v: number) => Math.round((150 - (v / 24) * 110) * 10) / 10;
+  const water = (v: number) => Math.round((150 - (v / top) * 110) * 10) / 10;
   const narrow = width < 420;
   const out = [`<text x="0" y="14">${narrow ? "Green land (line), open water (bars)" : "Greenness of the land (line), open water in hectares (bars)"}</text>`,
     `<line x1="0" x2="${width}" y1="150" y2="150" stroke="#ffffff55"/>`,
-    `<polyline fill="none" stroke="#9fdc7c" stroke-width="3" points="${POOL_GREEN.map(([d, v]) => `${x(d)},${green(v)}`).join(" ")}"/>`];
-  for (const f of POOL_FRAMES) if (f.ha) out.push(`<rect x="${x(f.day) - 6}" width="12" y="${water(f.ha)}" height="${150 - water(f.ha)}" fill="#4cc9f5"/>`);
-  out.push(`<text x="${x("20210128") + 11}" y="34">24 ha</text>`);
-  for (const [d, label] of [["20200901", "Sep 2020"], ["20210101", "Jan 2021"], ["20210501", "May"], ["20210901", "Sep"]]) out.push(`<text x="${x(d)}" y="168">${label}</text>`);
-  for (const [a, b, label, fill] of [["20200901", "20210110", "eggs", "#d8a27a"], ["20210110", "20210425", "fish", "#4cc9f5"], ["20210425", "20211231", "eggs", "#d8a27a"]]) {
+    `<polyline fill="none" stroke="#9fdc7c" stroke-width="3" points="${greens.map(([d, v]) => `${x(d)},${green(v)}`).join(" ")}"/>`];
+  for (const f of frames) if (f.ha) out.push(`<rect x="${x(f.day) - 6}" width="12" y="${water(f.ha)}" height="${150 - water(f.ha)}" fill="#4cc9f5"/>`);
+  out.push(`<text x="${x(peak) + 11}" y="34">${top} ha</text>`);
+  for (const [d, label] of dates) out.push(`<text x="${x(d)}" y="168">${label}</text>`);
+  for (const [a, b, label, fill] of seasons) {
     out.push(`<rect x="${x(a)}" width="${Math.max(0, x(b) - x(a) - 2)}" y="178" height="24" fill="${fill}"/><text x="${x(a) + 6}" y="195" class="film-life">${label}</text>`);
   }
-  const cur = x(POOL_FRAMES[Math.max(0, Math.min(POOL_FRAMES.length - 1, at))].day);
+  const cur = x(frames[Math.max(0, Math.min(frames.length - 1, at))].day);
   out.push(`<line x1="${cur}" x2="${cur}" y1="24" y2="206" stroke="#fff" stroke-width="2"/>`);
   return out.join("");
 }

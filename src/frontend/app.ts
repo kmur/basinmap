@@ -145,7 +145,7 @@ import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
-import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
+import { FEATURED_STORIES, listedGroups, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { afterDrawing, arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
@@ -1515,7 +1515,7 @@ function initGlobalSearch(): void {
     }
     const maps = (line?.items || []).map((it) => ({ ...it, after: !line!.said && rows.some((h) => sureHit(h, qt)) }));
     const all = [...maps, ...speciesItems(rows, cur, linkOf, 6), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
-      ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
+      ...storyHits(listedGroups(), (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
     items = arrange(all).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
     if (active >= items.length || active < 0) active = items.length && looking !== q && (groups || q.trim().length < 3 || state.datasets.length < 2) ? 0 : -1;

@@ -10,7 +10,7 @@ import { findFiltered, mayBeFiltered, placesReader, type Found } from "./grouppl
 import { countryName } from "./report.ts";
 import { speciesInMaps } from "./mappicker.ts";
 import { pageHits } from "./sitepages.ts";
-import { STORY_GROUPS, storyById, storyPage } from "./storydata.ts";
+import { listedGroups, storyById, storyPage } from "./storydata.ts";
 
 const CSS = `
 .psearch { position: relative; margin-left: auto; flex: 0 1 22rem; min-width: 9rem; }
@@ -54,7 +54,7 @@ async function getJson(url: string): Promise<any> {
 export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string): GsItem[] {
   const qt = String(q || "").trim();
   if (qt.length < 2) return [];
-  const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5)
+  const stories = storyHits(listedGroups(), (id: string) => storyById(id)?.title || "", qt, 5)
     .map((it) => (onStoriesPage ? { ...it, act: { type: "story", id: decodeURIComponent(String(it.act.url).split("#")[1] || "") } } : it));
   const hits = groups && qt.length >= 3 ? rankHits(otherHits(groups, searchTaxa, qt, PER_MAP, 1200), qt) : [];
   const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
