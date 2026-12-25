@@ -251,3 +251,22 @@ test("a card for every story, each with its question; the tours on a page of the
   assert.equal(cardPhotoHtml(null, 0), null);
   assert.match(readFileSync(new URL("../src/frontend/index.html", import.meta.url), "utf8"), /href="\/how-to\.html"/);
 });
+
+test("every story answers its card's question and leaves something to try (2026-12-25)", async () => {
+  const { LEAD_STORY, storyItem, storyZoom } = await import("../src/frontend/storydata.ts");
+  const html = storiesHtml();
+  for (const g of STORY_GROUPS) for (const s of g.stories) {
+    if (g.id === "how" || s.id === LEAD_STORY) continue;
+    assert.ok(s.answer && s.answer.length > 60 && s.answer.length < 340, s.id);
+    assert.match(s.turn || "", /^Your turn: /, s.id);
+    assert.equal(storyItem(s.id), s);
+  }
+  assert.equal(html.split('class="story-answer"').length - 1, html.split('<article class="story" id=').length - 1);
+  assert.equal(html.split('class="story-next"').length, html.split('class="story-answer"').length);
+  const play = storyPlayUrl(storyById("club-species")!.view, "club-species");
+  assert.match(play, /&caption=The%20lyretail%20killifish&/);
+  assert.equal(play.split("caption=").length, 2);
+  assert.equal(storyZoom(4.9, 1100), 4.9);
+  assert.ok(storyZoom(4.9, 390) < 3.8 && storyZoom(4.9, 390) > 3.5);
+  assert.equal(storyZoom(10, 390), 10, "close views stay");
+});

@@ -4,7 +4,7 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
-import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyMailto, storyPlayUrl, storyReaderText,
+import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyPage, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
@@ -50,6 +50,14 @@ function cardHtml(s: Story): string {
     </li>`;
 }
 
+/** The next story on the same page, after the last one the first. */
+function nextHtml(id: string): string {
+  const page = storyPage(id);
+  const list = STORY_GROUPS.flatMap((g) => g.stories).filter((x) => x.id !== LEAD_STORY && storyPage(x.id) === page);
+  const next = list[(list.findIndex((x) => x.id === id) + 1) % list.length];
+  return next ? `<p class="story-next">Next: <a href="#${esc(next.id)}">${esc(next.ask || storyHeadline(next.id))}</a></p>` : "";
+}
+
 /** The story itself, shut until its card is pressed. */
 function articleHtml(s: Story): string {
   const ex = storyById(s.id);
@@ -64,10 +72,12 @@ function articleHtml(s: Story): string {
         <div class="story-frame${full ? " full-site" : ""}" data-src="${esc(storyPlayUrl(ex.view, s.id))}" data-title="${esc(ex.name || ex.title)}">
           ${playButton(full)}
         </div>
+        ${s.answer ? `<p class="story-answer"><strong>In short.</strong> ${esc(s.answer)}</p>` : ""}
         ${/* the card shows the fish; its caption comes after the map, so that a late photo does not push the map away */ ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
         <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
         <div class="story-share" hidden></div>
+        ${nextHtml(s.id)}
       </article></li>`;
 }
 
