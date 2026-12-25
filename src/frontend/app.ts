@@ -143,7 +143,7 @@ import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
-import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
+import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
@@ -1750,7 +1750,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     ? [...script.map((sc) => ({ id: "script" as const, caption: sc.find ? sc.otherwise || "" : sc.say, ms: scriptStepMs(sc.say, sc.ms, sc.play) })),
       { id: "end" as const, ms: 0, caption: script.some((s) => Boolean(s.ui && s.ui.length))
         ? "Your turn: the tool is still open. Try it with your own choices, or close it to explore the map." // 2026-12-15
-        : "Your turn: zoom, click dots and basins, and try the Layers button." }]
+        : storyItem(storyId)?.turn || "Your turn: zoom, click dots and basins, and try the Layers button." }]
     : generic;
   // the viewer takes over with any click, tap or key (wheel only when it zooms the map)
   const takeOver = (e: any) => {
@@ -1818,6 +1818,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     state.lastPointLngLat = xy;
     renderOccurrenceDetails(pick.properties as OccurrenceProperties, false);
     demoReveal("occurrence-details");
+    // 2026-12-25: with several species the list above the record grows as its counts arrive and pushed the record away
+    for (const ms of [900, 2200]) setTimeout(() => { if (alive()) demoReveal("occurrence-details"); }, ms);
     return rowOf(pick);
   };
   const IUCN: Record<string, string> = { CR: "Critically Endangered", EN: "Endangered", VU: "Vulnerable" };
@@ -1924,6 +1926,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   let awayDots: string[] = [];
   const dotsAway = (on: boolean) => {
     if (on) {
+      if (awayDots.length) return;
       const ids = state.mapLayerIds;
       awayDots = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
         .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
@@ -1957,6 +1960,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     if (state.spread.on && state.spread.until) setSpreadYear(0);
     if (script.some((s) => s.ground)) setGround(Boolean(sc.ground));
     if (script.some((s) => s.picture)) showPicture(sc.picture || "");
+    if (script.some((s) => s.bare)) dotsAway(Boolean(sc.bare));
     // 2026-12-14: the colouring and the year and collector filters are the story's only where its script sets them;
     // a How do I…? tour changes them with the site's own controls, and the next step must not put them back
     if (scriptSetsColour) {
@@ -1979,7 +1983,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     let at: any = null;
     for (let j = k; j >= 0 && !at; j--) at = script[j].at || null;
     const center: [number, number] = at ? [at[0], at[1]] : [startView.center[0], startView.center[1]];
-    const zoom = at ? at[2] : startView.zoom;
+    const zoom = storyZoom(at ? at[2] : startView.zoom, map.getContainer().clientWidth);
     const c = map.getCenter();
     if (Math.abs(c.lng - center[0]) > 1e-4 || Math.abs(c.lat - center[1]) > 1e-4 || Math.abs(map.getZoom() - zoom) > 0.05) await flyAndWait(center, zoom);
     if (!alive()) return;
@@ -5985,7 +5989,8 @@ function updateChoropleth(): void {
     renderChoroplethLegend();
     return;
   }
-  if (overEveryMap(metric.id)) { // fixed bands, and nothing to read from the tiles
+  // fixed bands, and nothing to read from the tiles. 2026-12-25: the survey gaps too: their key never showed
+  if (overEveryMap(metric.id) || metric.id === "sparse_records") {
     for (const levelKey of Object.keys(state.levelLayers)) state.metricDomains[`${levelKey}:${metric.id}`] = [0, 1];
     applyBasinPaint();
     return;
@@ -8929,6 +8934,9 @@ async function applyViewLate(v: ViewState): Promise<void> {
   const asked = selectionOfView(v);
   if (taxon && v.moreTaxa && v.moreTaxa.length) {
     if (asked) applySelection(asked);
+    // 2026-12-25: a link with several groups and sp= or rk= (the Texas story) stayed on plain outlines
+    if (asked && v.spread !== undefined) void startSpread(v.spread);
+    if (asked && v.risk) void runRisk(v.risk);
   } else if (taxon) {
     if (asked) {
       applySelection(asked);
@@ -12097,6 +12105,7 @@ async function refreshKeyInView(): Promise<void> {
     const bb = map.getBounds();
     const pts = function* () { for (const b of net.byId.values()) yield [b.id, Number(b.lon), Number(b.lat)] as [string, number, number]; };
     const ids = basinsInBounds(pts(), { west: bb.getWest(), south: bb.getSouth(), east: bb.getEast(), north: bb.getNorth() });
+    for (const id of basinsOfDots(map)) ids.add(id);
     const want: any = {};
     for (const k of state.keyEntries) if (doc.species && doc.species[String(k.key)]) want[String(k.key)] = doc.species[String(k.key)];
     keyView.counts = new Map(speciesInBasins(want, ids).map((x) => [String(x.key), x.records]));
@@ -12119,6 +12128,15 @@ function mapViewSig(): string {
   return `${sel}|${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((x: number) => x.toFixed(3)).join(",")}`;
 }
 
+/** 2026-12-25: the basins of the records drawn on screen. Zoomed in, a basin's centre can be off screen, and the key then
+ * said "No records of these on screen" beside their dots. */
+function basinsOfDots(map: any): Set<string> {
+  const layers = state.mapLayerIds.occurrences.filter((id: string) => map.getLayer(id));
+  const out = new Set<string>();
+  for (const f of layers.length ? map.queryRenderedFeatures({ layers }) : []) if (f.properties && f.properties.hybas_id) out.add(String(f.properties.hybas_id));
+  return out;
+}
+
 async function refreshMapKeyView(): Promise<void> {
   const map = state.mapInstance;
   const sb: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
@@ -12133,6 +12151,7 @@ async function refreshMapKeyView(): Promise<void> {
     const bb = map.getBounds();
     const pts = function* () { for (const b of net.byId.values()) yield [b.id, Number(b.lon), Number(b.lat)] as [string, number, number]; };
     const ids = basinsInBounds(pts(), { west: bb.getWest(), south: bb.getSouth(), east: bb.getEast(), north: bb.getNorth() });
+    for (const id of basinsOfDots(map)) ids.add(id);
     const want: any = {};
     for (const k of state.keyEntries) if (doc.species && doc.species[String(k.key)]) want[String(k.key)] = doc.species[String(k.key)];
     mapView.counts = new Map(speciesInBasins(want, ids).map((x) => [String(x.key), x.records]));

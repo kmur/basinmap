@@ -470,3 +470,10 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - A card opens its story in the row below it (`openStory`), plays it, and shuts the one open before; the dorado's starts with its own pictures. The address (`#<id>`, `/stories/<id>`, a search hit, the browser's Back) decides what is open. The photo stands after the map: loading late above it, it pushed the playing map off a phone's screen.
 - The credit is beside the card's link, not in it (links cannot nest).
 - `/how-to.html` (How do I…?) is made from `stories.html` by `how_to_page` in `build_dist.py`; `stories.ts` reads `data-page`. Old addresses of the tours (`/stories/how-…`, `/stories.html#how`) go there.
+
+## 2026-12-25: every story gone through (owner: "try to improve them with your best judgement")
+
+- A story now has `answer` (its card's question answered in a sentence or two, under the map), `turn` (what to try when its tour ends) and, where the map's bar showed something else, `bar`. "Next:" leads to the next story. Numbers in the answers were counted from the maps' `species_basins.json` and GBIF on 2026-12-25 and do not renew themselves: count again after new maps (threatened killifishes by basins, snakehead and topminnow first years, characin and Congo cichlid basins, tilapia countries).
+- Script step `bare`: basins without dots, where their colours are the story. `storyZoom`: wide scenes are seen from further out on a phone.
+- A tour's last scene goes back to the whole view (`at`), and closes the panel (`fold`).
+- Faults found on the way, in the map itself: `sp=` and `rk=` did nothing in a link with several taxa; the key for "Few GBIF records" never showed in embeds or the site; the dots' key said "No records of these on screen" when zoomed inside one basin (`basinsOfDots`); a record opened by a tour with several species scrolled out of its panel.
