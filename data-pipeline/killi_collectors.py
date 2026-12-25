@@ -27,6 +27,7 @@ GBIF = "https://api.gbif.org/v1"
 BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"
 ORDER = 547  # Cyprinodontiformes in the GBIF Backbone
 FAMILIES = (7658, 7337, 10592937, 3696)  # Nothobranchiidae, Aplocheilidae, Procatopodidae, Rivulidae: beyond Africa too
+NAMES = Path(__file__).parents[1] / "src/frontend/data/killi-names.json"  # run killi_names.py first
 PEOPLE = Path(__file__).with_name("killi_collectors.json")
 FISHBASE = "FishBase"
 
@@ -148,7 +149,16 @@ def names_of(match: str, written: List[str]) -> List[str]:
     return sorted(n for n in written if re.search(match, n, re.I))
 
 
-def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], names: List[Dict[str, Any]], index: Dict[str, Any], aliases: Dict[str, str], sensitive: Dict[str, Any], today: str) -> Dict[str, Any]:
+def named_by(surname: str, had: List[Dict[str, Any]], checked: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The species a person named: `had` from the Backbone, but killifishes with the authors of killi-names.json, which are corrected."""
+    mine = re.compile(rf"(?<![\w-]){surname}(?![\w-])")  # not Lustosa-Costa
+    known = {n for r in checked for n in (r["s"], r["f"], *r["n"])}
+    out = [n for n in had if n["s"] not in known and mine.search(n["by"])]
+    out += [{"s": r["s"], "by": r["a"], **({"k": r["k"]} if r.get("k") else {})} for r in checked if mine.search(r["a"])]
+    return sorted(out, key=lambda n: (re.findall(r"\d{4}", n["by"])[-1:], n["s"]))
+
+
+def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], names: List[Dict[str, Any]], index: Dict[str, Any], aliases: Dict[str, str], sensitive: Dict[str, Any], today: str, checked: List[Dict[str, Any]] = []) -> Dict[str, Any]:
     key_of = {s["name"].lower(): str(s["key"]) for s in index["species"]}
     accepted = {str(s["key"]): s["name"] for s in index["species"]}
     find = lambda n: key_of.get(str(n).lower()) or str(aliases.get(str(n).lower()) or "")
@@ -203,10 +213,10 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
             who = str(n.get("authorship") or "").strip()
             if n.get("taxonomicStatus") == "ACCEPTED" and re.search(rf"\b{p['surname']}\b", who):
                 k = find(n["canonicalName"])
-                named.setdefault(k or n["canonicalName"], {"s": accepted.get(k, n["canonicalName"]), "by": who.strip("()"), **({"k": k} if k else {})})
+                named.setdefault(k or n["canonicalName"], {"s": accepted.get(k, n["canonicalName"]), "by": who, **({"k": k} if k else {})})
         out["people"].append({**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")},
                               **({"given": 1} if p.get("passed_on") else {}), "after": [{"s": s, "note": note, **({"k": find(s)} if find(s) else {})} for s, note in p["after"]],
-                              "named": sorted(named.values(), key=lambda n: (n["by"][-4:], n["s"])), "records": rows})
+                              "named": named_by(p["surname"], list(named.values()), checked), "records": rows})
     out["datasets"] = sorted(datasets, key=lambda d: -datasets[d])
     return out
 
@@ -253,7 +263,7 @@ def main() -> None:
         names: List[Dict[str, Any]] = []
         for part in ex.map(lambda o: ask("species/search", datasetKey=BACKBONE, highertaxonKey=ORDER, rank="SPECIES", limit=1000, offset=o)["results"], range(0, 6000, 1000)):
             names += part
-    doc = build(people, records, names, index, aliases["aliases"], sensitive["species"], date.today().isoformat())
+    doc = build(people, records, names, index, aliases["aliases"], sensitive["species"], date.today().isoformat(), json.loads(NAMES.read_text("utf-8"))["species"])
     titles = {d: get(f"{GBIF}/dataset/{d}") for d in doc["datasets"]}
     doc["datasets"] = [{"key": d, "title": t["title"], "licence": "CC0" if "zero" in t["license"] else "CC BY-NC 4.0" if "by-nc" in t["license"] else "CC BY 4.0"} for d, t in titles.items()]
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

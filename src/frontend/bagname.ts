@@ -177,3 +177,37 @@ export const leftOut = (bag: BagName, used: string[]): string[] => bag.place.spl
 
 /** The words of the label that were found, as written there. */
 export const foundWords = (bag: BagName, used: string[]): string => bag.place.split(" ").filter((t) => locWords(t).some((w) => used.includes(w))).join(" ");
+
+export interface Village { name: string; lat: number; lon: number; country: string; also: string[] }
+
+/** One letter or two, "Misaje" or "Missaje": a doubled letter does not count. */
+const single = (w: string) => w.replace(/(.)\1+/g, "$1");
+
+/** The file of killi-villages.txt that holds a place (build_dist.py): the first two letters of its longest firm word. */
+export function villageFile(words: string[]): string {
+  const w = words.filter((x) => !LOOSE.has(x) && /^[a-z]{2}/.test(x) && x.length > 2).sort((a, b) => b.length - a.length)[0];
+  return w ? w.slice(0, 2) : "";
+}
+
+/** The villages of a label's name within or near the range of its fish, the nearest to its middle first. */
+export function villagesOf(text: string, words: string[], bbox: number[] | null): Village[] {
+  const firm = words.filter((w) => !LOOSE.has(w) && !/^\d+$/.test(w)).map(single).join(" ");
+  if (firm.length < 3 || !bbox) return [];
+  const same = (n: string) => locWords(n).filter((w) => !LOOSE.has(w)).map(single).join(" ") === firm;
+  const out: Village[] = [];
+  for (const line of text.split("\n")) {
+    const [name, lat, lon, country, also = ""] = line.split("\t");
+    const others = also ? also.split("|") : [];
+    const v = { name, lat: Number(lat), lon: Number(lon), country, also: others };
+    if (country && [name, ...others].some(same) && inRange(v, bbox)) out.push({ ...v, also: others.filter(same) });
+  }
+  const far = (v: Village) => Math.hypot(v.lat - (bbox[1] + bbox[3]) / 2, v.lon - (bbox[0] + bbox[2]) / 2);
+  return out.sort((a, b) => far(a) - far(b));
+}
+
+/** "LEC 93/29": on many labels the year of the trip and the number of the stop. Only a likely year is read. */
+export function codeText(code: string): string {
+  const m = code.match(/[ -]?(\d{2}|\d{4})[/-](\d{1,3})[a-z]?$/);
+  const y = m ? Number(m[1]) : 0, year = m && m[1].length === 2 ? (y > 50 ? 1900 + y : 2000 + y) : y;
+  return m && year >= 1950 && year <= 2030 ? `If it follows the usual pattern, it is stop ${Number(m[2])} of a trip in ${year}.` : "";
+}

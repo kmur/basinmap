@@ -165,7 +165,13 @@
 .col-table td { overflow-wrap: anywhere; }
 .col-year { white-space: nowrap; min-width: 3.4rem; }
 #col-people { margin-top: 1rem; }
+#col-people:empty { display: none; }
+.col-hits a { font-weight: 650; }
+:where(.river-page main a, .river-page .rv-foot a) { color: #0f6b63; }
 @media (max-width: 700px) { /* a record is a small card: no sideways scrolling */
+  #col-people { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.4rem; }
+  #col-people > * { flex: none; }
+  #col-people > :first-child { position: sticky; left: 0; }
   .col-table { min-width: 0; }
   .col-table, .col-table tbody, .col-table tr { display: block; }
   .col-table thead { display: none; }

@@ -3,6 +3,7 @@
 // (data-pipeline/killi_collectors.py), because most have no coordinates and so are on no map. ?who=<id> opens one person.
 
 import { BASEMAPS } from "./explore.ts";
+import { lookUp, type Name } from "./killinames.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[] }
 export interface Person { id: string; name: string; short: string; years: string; given?: 1; bio: string; sources: [string, string][];
@@ -59,6 +60,19 @@ export function matching(rows: Rec[], text: string, country: (code: string) => s
   return rows.filter((r) => { const t = plain([r.s, r.p, r.y, country(r.c), r.m, r.n, r.t].join(" ")); return words.every((w) => t.includes(w)); });
 }
 
+/** Who found it: the people with records of what was typed, most first. An old fish name is looked up as today's (`names`). */
+export function whoFound(people: Person[], text: string, country: (code: string) => string, names: Name[] = []): { p: Person; n: number; q: string }[] {
+  const at = (q: string) => people.map((p) => ({ p, n: matching(p.records, q, country).length, q })).filter((x) => x.n);
+  if (plain(text).replace(/\s/g, "").length < 3) return [];
+  let rows = at(text);
+  if (!rows.length) {
+    const today = new Map<string, { p: Person; n: number; q: string }>();
+    for (const { row } of lookUp(names, text).slice(0, 5)) for (const x of at(row.s)) { const had = today.get(x.p.id); if (!had || had.n < x.n) today.set(x.p.id, x); }
+    rows = [...today.values()];
+  }
+  return rows.sort((a, b) => b.n - a.n || a.p.short.localeCompare(b.p.short));
+}
+
 /** The dots: one for each place with coordinates, with its records. */
 export function placesOf(p: Person): { lon: number; lat: number; records: Rec[] }[] {
   const at = new Map<string, { lon: number; lat: number; records: Rec[] }>();
@@ -101,8 +115,36 @@ const fish = (s: string, k?: string) => { const n = s ? `<em>${esc(s)}</em>` : "
 const span = (s: Sum) => (s.from ? (s.from === s.to ? String(s.from) : `${s.from} to ${s.to}`) : "");
 const folded = (rows: string[], shown: number, what: string) => `<ul class="bag-places">${rows.slice(0, shown).join("")}</ul>${rows.length > shown ? `<details class="col-more"><summary>All ${rows.length} ${what}</summary><ul class="bag-places">${rows.slice(shown).join("")}</ul></details>` : ""}`;
 
-function cards(doc: Doc): string {
-  return `<div class="col-cards">${doc.people.map((p) => {
+const isNamed = (p: Person, text: string) => plain(text).split(/\s+/).filter(Boolean).every((w) => plain(p.name).split(/[\s.]+/).some((x) => x.startsWith(w)));
+
+/** The front page: a search over every record, and a card for each person. */
+function drawAll(doc: Doc): void {
+  $("col-out").innerHTML = `<div class="col-find" role="search"><input id="col-who" type="search" autocomplete="off" spellcheck="false" placeholder="Who found it? Try gardneri, Makokou or Tanzania" aria-label="Find a fish, a place or a collector" /></div>
+    <div id="col-hits" aria-live="polite"></div><div id="col-everyone">${cards(doc.people)}</div>`;
+  const q = $("col-who");
+  let names: Name[] = [], asked = false;
+  const look = () => {
+    const t = q.value.trim(), url = new URL(window.location.href);
+    if (t) url.searchParams.set("q", t); else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
+    const people = t ? doc.people.filter((p) => isNamed(p, t)) : [], hits = people.length ? [] : whoFound(doc.people, t, countryName, names);
+    const short = plain(t).length < 3 && !people.length;
+    if (t && !short && !people.length && !hits.length && !asked) { // perhaps an old name
+      asked = true;
+      fetch("/killi-names.json").then((r) => r.json()).then((d: any) => { names = d.species || []; look(); }).catch(() => undefined);
+    }
+    $("col-everyone").hidden = Boolean(t) && !short;
+    $("col-hits").innerHTML = !t || short ? "" : people.length ? cards(people) : hits.length
+      ? `<p class="rv-care">${hits[0].q === t ? "" : `Looked up under today’s name. `}${hits.length === 1 ? "One of these collectors has" : `${hits.length} of these collectors have`} records of it.</p><ul class="bag-places col-hits">${hits.map((h) => `<li><a href="/collector?who=${esc(h.p.id)}&amp;q=${encodeURIComponent(h.q)}">${esc(h.p.name)}</a> <span class="rv-care">${many(h.n, "record")}${hits[0].q === t ? "" : ` of <em>${esc(h.q)}</em>`}</span></li>`).join("")}</ul>`
+      : `<p class="rv-panel">None of these ${doc.people.length} collectors has a record with all of these words.</p>`;
+  };
+  q.value = new URLSearchParams(window.location.search).get("q") || "";
+  q.addEventListener("input", look);
+  if (q.value) look();
+}
+
+function cards(people: Person[]): string {
+  return `<div class="col-cards">${people.map((p) => {
     const s = sumOf(p);
     return `<a class="rv-panel col-card" href="/collector?who=${esc(p.id)}"><h2>${esc(p.name)}</h2>${p.years ? `<p class="rv-care">${esc(p.years)}</p>` : ""}<p>${many(s.species, "species", "species")} in ${many(s.records, "record")}${s.types ? `, ${s.types} of them type specimens` : ""}.</p><p class="rv-care">${s.countries.slice(0, 3).map(([c]) => esc(countryName(c))).join(", ")}</p></a>`;
   }).join("")}</div>`;
@@ -166,7 +208,7 @@ function drawPerson(doc: Doc, p: Person): void {
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
       ${s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
       <div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>
-      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">Killifishes and livebearers whose name is accepted today, alone or with others.</p></div>` : ""}
+      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">Killifishes and livebearers whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
       ${p.after.length ? `<div class="rv-panel"><h3>Named after ${esc(p.name)}</h3><ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)}${x.note ? ` <span class="rv-care">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
     </div>
     <section class="rv-sec" id="col-list"><h2>Every record</h2>
@@ -189,7 +231,9 @@ function drawPerson(doc: Doc, p: Person): void {
   $("col-q").addEventListener("input", fill);
   $("col-all").addEventListener("click", () => { all = true; fill(); });
   $("col-types")?.addEventListener("click", (e: any) => { only = !only; const b = e.currentTarget; b.classList.toggle("on", only); b.setAttribute("aria-pressed", String(only)); fill(); });
+  $("col-q").value = new URLSearchParams(window.location.search).get("q") || "";
   fill();
+  if ($("col-q").value) $("col-list").scrollIntoView();
 }
 
 async function start(): Promise<void> {
@@ -200,13 +244,15 @@ async function start(): Promise<void> {
     const doc: Doc = await r.json();
     const who = new URLSearchParams(window.location.search).get("who") || "";
     const p = doc.people.find((x) => x.id === plain(who));
-    $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${doc.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}, from ${doc.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.`;
-    if (!p) { out.innerHTML = cards(doc); return; }
+    $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${doc.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}. <details class="col-more"><summary>The ${doc.datasets.length} collections and lists they come from</summary>${doc.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.</details>`;
+    if (!p) { drawAll(doc); return; }
     document.title = `${p.name}, killifish collector · basinmap.org`;
     $("col-title").textContent = p.name;
     $("col-lead").textContent = p.years;
     $("col-lead").hidden = !p.years;
     $("col-people").innerHTML = `<a class="life-chip" href="/collector">All collectors</a>${doc.people.map((o) => `<a class="life-chip${o === p ? " on" : ""}" href="/collector?who=${esc(o.id)}"${o === p ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
+    const row = $("col-people"), on = row.querySelector(".on");
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - 60; // one line on phones
     drawPerson(doc, p);
   } catch (_err) {
     out.innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`;
