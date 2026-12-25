@@ -71,6 +71,18 @@ button, input, textarea { font: inherit; color: inherit; }
 .mk-field input:focus, .mk-field textarea:focus { border-color: var(--go); }
 .mk-start { background: var(--wash); border-radius: 8px; padding: 0.9rem 1rem; margin-bottom: 0.9rem; }
 .mk-start ol { margin: 0 0 0.7rem; padding-left: 1.2rem; } .mk-start li { margin: 0.25rem 0; } .mk-start p { margin: 0 0 0.5rem; }
+.mk-templates { display: grid; gap: 0.45rem; margin: 0.6rem 0 1.1rem; }
+.mk-templates button { text-align: left; padding: 0.55rem 0.75rem; border: 1px solid #a9bccb; border-radius: 7px; background: #fff; cursor: pointer; line-height: 1.35; }
+.mk-templates button:hover { border-color: var(--go); box-shadow: 0 0 0 1px var(--go); }
+.mk-templates strong, .mk-templates span { display: block; } .mk-templates strong { color: var(--go-dark); } .mk-templates span { font-size: 0.85rem; color: var(--soft); }
+.mk-start .mk-note { margin-bottom: 0.6rem; }
+.mk-from { margin: 0 0 0.7rem; font-size: 0.9rem; }
+.mk-from button, .mk-nomap button { background: none; border: 0; padding: 0.3rem 0; color: var(--go); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.mk-ask { margin: 0 0 0.6rem; font-weight: 600; line-height: 1.35; }
+.mk-nomap { margin: 0 0 0.8rem; padding: 0.5rem 0.7rem; background: #fff7ed; border-radius: 6px; font-size: 0.88rem; line-height: 1.4; }
+@media (min-width: 861px) { .mk-nomap button { display: none; } } /* the map stands beside it */
+.mk-onward { margin-bottom: 0.6rem; }
+.mk-set { margin-left: 0.3rem; min-height: 36px; padding: 0.2rem 0.7rem; border: 1px solid var(--go); border-radius: 999px; background: #fff; color: var(--go-dark); font-weight: 600; cursor: pointer; }
 .mk-steps { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.6rem; }
 .mk-step { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
 .mk-step.on { border-color: var(--go); box-shadow: 0 0 0 1px var(--go); }

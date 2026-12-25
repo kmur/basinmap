@@ -535,7 +535,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - 2026-12-25: **Stories: cichlids, goodeids, livebearers, and Tecopa rebuilt** (owner's request; staging). New: `start-cichlid`, `cons-victoria`, `cons-guppy`, `hobby-shells`, `hobby-tequila`, `ich-gondwana`, `ich-crater`, `ich-goodeids`, `ich-molly`. `cons-tecopa` is rewritten. The hobby group is now "Aquarium hobbyist" (id still `hobby`), since it holds more than killifish. Sources are in comments above each story; counts in the texts are GBIF's of that day. `stories-media/victoria/` and `stories-media/tecopa/` hold places only (rounded to 0.001 degree, `n` records each); files directly in `stories-media/` are not copied by the build, so use a subfolder. A year filter also shows undated records, so "records before 1980" in Lake Victoria uses its own places file. Two faults fixed in the tour: dot letters stayed on the map after a `bare` step had put the dots away, and the key said "No records of these on screen" when the next step had the same view (it is counted again once the dots are back).
 - 2026-12-25: **Stories: North American natives, and wild bettas** (owner's request; staging). `hobby-natives` colours basins by January air temperature (script `month` counts from 0, `mo=` in an address from 1). Fishes of other maps are shown as places files (`stories-media/natives/`, `stories-media/bettas/`): rainbow shiner 0.01 degree, rainbow darter 0.4, bettas 0.1, since many bettas are threatened and collected. `taxon=` with seven species drew the whole dataset where six worked, so keep to six. "35 of 66 threatened" counts the Red List categories GBIF gave that day.
 
-### Four more stories: a dot, a code, a waterfall, a name (2026-12-25)
+## 2026-12-25: four more stories: a dot, a code, a waterfall, a name (owner; staging)
 
 - `start-dot`, `hobby-codes`, `ich-falls` and `hist-day` in `src/frontend/storydata.ts`; sources in the comment above each.
 - `RouteStop.mark` (`storyroute.ts`): what a stop's point shows in place of its number. `hobby-codes` uses it for the
@@ -543,3 +543,9 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - On a wide map the dots are grouped and a year filter does not change them. A story that compares years there needs its own
   places (`shade` with `bare`), as `start-dot` does with `stories-media/flagfish/`.
 - A step with `fold` now also takes away the ring around the record opened before it.
+## 2026-12-25: templates in the story maker (owner; staging)
+
+- `storytemplates.ts`: five templates (a fish and its home, my river, a fish out of place, then and now, from my tank to the wild). A template lays out empty steps, each with a question and what to show on the map; a step's `set` is a button that sets the map (only settings in `LIVE`, a test checks it). A new template is one entry there.
+- A template never writes for the visitor. Its questions are shown in the maker only: a draft's step keeps `guide` ("template.step") in localStorage, and it does not enter the link.
+- A step may now stand without a map. "Add this view" fills the open one, or the first without a map, and says which ("Use for step 2"). Steps left blank are dropped when the story is shared (`isBlank`), and the share window says so.
+- On a phone a new story opens on the Story tab, where the templates are.

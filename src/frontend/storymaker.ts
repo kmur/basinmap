@@ -1,12 +1,13 @@
 // 2026-12-25: /story-maker: a visitor makes a map story. The full site stands in a frame; "Add this view" keeps what it
 // shows as a step (app.ts storyView), and the visitor writes a few words to it. Nothing is sent anywhere: drafts stay in
 // this browser (localStorage), and a finished story travels in its link (storycode.ts).
-import { EXAMPLE, LONG_LINK, MAX_STEPS, MAX_TEXT, cleanStory, decodeStory, emptyStory, encodeStory, escapeText, fileName, missing, readStoryFile, recordOf, sameMap,
+import { EXAMPLE, LONG_LINK, MAX_STEPS, MAX_TEXT, cleanStory, decodeStory, emptyStory, encodeStory, escapeText, fileName, isBlank, missing, readStoryFile, recordOf, sameMap,
   storyFile, storyLink } from "./storycode.ts";
 import type { StoryStep, UserStory } from "./storycode.ts";
 import { recordPhotos, stepPhotoHtml } from "./storyphoto.ts";
+import { TEMPLATES, guideOf, templateSteps, withSettings } from "./storytemplates.ts";
 
-type Step = StoryStep & { thumb?: string };
+type Step = StoryStep & { thumb?: string; guide?: string };
 type Mine = Omit<UserStory, "steps"> & { steps: Step[] };
 interface Draft { id: string; updated: number; story: Mine }
 
@@ -30,7 +31,11 @@ export function readDrafts(raw: string | null, day: string): Draft[] {
     return (Array.isArray(list) ? list : []).flatMap((d: any) => {
       const story = d && typeof d.id === "string" ? cleanStory(d.story, day) : null;
       if (!story) return [];
-      if (story.steps.length === d.story.steps.length) story.steps.forEach((s: Step, i) => { const t = d.story.steps[i]?.thumb; if (typeof t === "string" && THUMB.test(t)) s.thumb = t; });
+      if (story.steps.length === d.story.steps.length) story.steps.forEach((s: Step, i) => { 
+        const { thumb, guide } = d.story.steps[i] || {};
+        if (typeof thumb === "string" && THUMB.test(thumb)) s.thumb = thumb;
+        if (guideOf(guide)) s.guide = guide;
+      });
       return [{ id: d.id, updated: Number(d.updated) || 0, story }];
     });
   } catch (_err) {
@@ -39,7 +44,7 @@ export function readDrafts(raw: string | null, day: string): Draft[] {
 }
 
 function isEmpty(s: UserStory): boolean {
-  return !s.steps.length && !s.title && !s.intro && !s.sources;
+  return s.steps.every(isBlank) && !s.title && !s.intro && !s.sources;
 }
 
 function start(): void {
@@ -77,14 +82,17 @@ function start(): void {
   async function refreshPreview(): Promise<void> {
     const a = $<HTMLAnchorElement>("mk-preview");
     const run = ++linkRun;
-    if (!draft.story.steps.length) { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); return; }
+    if (!draft.story.steps.some((s) => s.view)) { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); return; }
     const code = await encodeStory(tidy());
     if (run !== linkRun) return;
     a.href = storyLink(location.origin, code);
     a.setAttribute("aria-disabled", "false");
   }
   /** The story as readers get it. */
-  function tidy(): UserStory { return cleanStory(draft.story, today())!; }
+  function tidy(): UserStory {
+    const s = cleanStory(draft.story, today())!;
+    return { ...s, steps: s.steps.filter((x) => !isBlank(x)) };
+  }
 
   function use(story: Mine, id = newId(), updated = 0): void {
     save();
@@ -100,6 +108,11 @@ function start(): void {
   const viewNow = (): any => { try { return site()?.view() || null; } catch (_err) { return null; } };
   let wanted: StoryStep | null = null; // a step whose map is loading
   let hintText = "";
+  /** The step whose map is still to be set: the open one, or the first of a template's. -1: "Add this view" makes a new step. */
+  function waiting(): number {
+    const steps = draft.story.steps;
+    return open >= 0 && steps[open] && !steps[open].view ? open : steps.findIndex((s) => !s.view);
+  }
   let putRun = 0;
   function put(s: Step, move: boolean): void {
     const run = ++putRun;
@@ -110,16 +123,22 @@ function start(): void {
   }
   setInterval(() => {
     const v = viewNow();
-    const full = draft.story.steps.length >= MAX_STEPS;
+    const to = waiting();
+    const full = to < 0 && draft.story.steps.length >= MAX_STEPS;
+    const guide = to < 0 ? null : guideOf(draft.story.steps[to].guide);
+    const label = to < 0 ? "+ Add this view" : `Use for step ${to + 1}`;
+    if ($("mk-add").textContent !== label) $("mk-add").textContent = label;
     ($("mk-add") as HTMLButtonElement).disabled = !v || full || Boolean(wanted);
     document.querySelectorAll<HTMLButtonElement>("[data-do=retake]").forEach((b) => { b.disabled = !v || Boolean(wanted); });
     let away = false;
     try { away = frame.contentDocument!.readyState === "complete" && !/^\/(index\.html)?$/.test(frame.contentWindow!.location.pathname); } catch (_err) { away = true; }
     const text = away ? "This is not the map." : full ? `A story holds up to ${MAX_STEPS} steps.` : !v || wanted ? "Opening the map…"
+      : guide ? `${guide.name}. ${guide.map}` : to >= 0 ? `Set the map for step ${to + 1}.`
       : draft.story.steps.length ? "Change the map for the next part of your story, then add it." : "Find a fish or a place, move and zoom. When the map shows your first point, add it.";
     if (text !== hintText) {
       hintText = text;
-      $("mk-hint").innerHTML = away ? `${escapeText(text)} <button type="button" class="sp-link" style="color:var(--go);font-weight:600" id="mk-back">Back to the map</button>` : escapeText(text);
+      $("mk-hint").innerHTML = away ? `${escapeText(text)} <button type="button" class="sp-link" style="color:var(--go);font-weight:600" id="mk-back">Back to the map</button>`
+        : guide && text.startsWith(guide.name) ? `<strong>${escapeText(guide.name)}.</strong> ${escapeText(guide.map)}${guide.set ? ` <button type="button" class="mk-set" id="mk-set">${escapeText(guide.set.label)}</button>` : ""}` : escapeText(text);
     }
     if (v && wanted) { const s = wanted; wanted = null; put(s, false); }
   }, 400);
@@ -132,6 +151,7 @@ function start(): void {
     frame.style.cssText = by < 1 ? `flex:none;width:${Math.ceil(w / by)}px;height:${Math.ceil(h / by)}px;transform:scale(${by});transform-origin:0 0` : "";
   }).observe(room);
   function showOnMap(s: StoryStep): void {
+    if (!s.view) return; // nothing chosen yet: the map stays where it is
     const now = viewNow();
     if (now && !wanted && sameMap(now.view, s.view)) { put(s, true); return; }
     wanted = s;
@@ -170,29 +190,44 @@ function start(): void {
     return true;
   }
 
+  /** What a step is called in the list: its own words, else its template's. */
+  function nameOf(s: Step): string {
+    return s.heading || s.text.split("\n")[0].slice(0, 80) || guideOf(s.guide)?.name || "No words yet";
+  }
+
   // --- the list of steps ------------------------------------------------------------------------------------------
   function list(): void {
     const steps = draft.story.steps;
     $("mk-count").textContent = steps.length ? `(${steps.length})` : "";
     const active = document.activeElement as HTMLInputElement | null;
     const kept = active && $("mk-steps").contains(active) ? { sel: active.dataset.f ? `[data-f="${active.dataset.f}"]` : active.dataset.do ? `[data-do="${active.dataset.do}"][data-i="${active.dataset.i}"]` : "", a: active.selectionStart, b: active.selectionEnd } : null;
-    $("mk-start").innerHTML = steps.length ? "" : `<div class="mk-start"><p><strong>Three things make a story:</strong></p>
-      <ol><li>Set the map: search a fish, zoom to a river, colour the basins.</li><li>Press <strong>Add this view</strong>.</li><li>Write a sentence or two, and go on to the next view.</li></ol>
-      <div class="mk-row"><button type="button" class="sp-btn" data-do="example">Show me an example</button></div></div>`;
+    const used = guideOf(steps.find((s) => s.guide)?.guide)?.template;
+    $<HTMLInputElement>("mk-title").placeholder = used ? used.title : "What is your story about?";
+    $("mk-start").innerHTML = !steps.length ? `<div class="mk-start"><p><strong>Start from a template</strong></p>
+      <p class="mk-note">Each asks you a few questions, and tells you what to show on the map.</p>
+      <div class="mk-templates">${TEMPLATES.map((t) => `<button type="button" data-do="template" data-id="${t.id}"><strong>${escapeText(t.name)}</strong><span>${escapeText(t.about)}</span></button>`).join("")}</div>
+      <p><strong>Or start free</strong></p>
+      <p class="mk-note">Set the map, press “Add this view”, and write a sentence or two. Then go on to the next view.</p>
+      <div class="mk-row"><button type="button" class="sp-btn" data-do="example">Show me an example</button></div></div>`
+      : used && steps.every(isBlank) ? `<p class="mk-from">Template: <strong>${escapeText(used.name)}</strong> <button type="button" data-do="templates">Choose another</button></p>` : "";
     $("mk-steps").innerHTML = steps.map((s, i) => {
       const on = i === open;
-      const name = s.heading || s.text.split("\n")[0].slice(0, 80);
+      const guide = guideOf(s.guide);
+      const last = i === steps.length - 1;
       return `<li class="mk-step${on ? " on" : ""}">
         <button type="button" class="mk-head" data-do="open" data-i="${i}" aria-expanded="${on}"><span class="mk-thumb"${s.thumb ? ` style="background-image:url('${s.thumb}')"` : ""}></span>
-          <span class="mk-name"><small>Step ${i + 1}</small><span class="mk-n">${escapeText(name || "No words yet")}</span></span></button>
+          <span class="mk-name"><small>Step ${i + 1}</small><span class="mk-n">${escapeText(nameOf(s))}</span></span></button>
         ${on ? `<div class="mk-edit">
+          ${guide ? `<p class="mk-ask">${escapeText(guide.ask)}</p>` : ""}
+          ${s.view ? "" : `<p class="mk-nomap">${escapeText(guide ? guide.map : "This step has no map yet.")} <button type="button" data-do="tomap">Go to the map</button></p>`}
           <label class="mk-field"><span>Heading</span><input type="text" data-f="heading" maxlength="90" value="${escapeText(s.heading)}" autocomplete="off" /></label>
-          <label class="mk-field"><span>Text <small id="mk-left"></small></span><textarea rows="5" data-f="text" maxlength="${MAX_TEXT}" placeholder="${escapeText(prompt(i))}">${escapeText(s.text)}</textarea></label>
+          <label class="mk-field"><span>Text <small id="mk-left"></small></span><textarea rows="5" data-f="text" maxlength="${MAX_TEXT}" placeholder="${escapeText(guide ? "Your answer, in a sentence or two" : prompt(i))}">${escapeText(s.text)}</textarea></label>
           <div class="mk-photo" id="mk-photo"></div>
           <label class="mk-field"><span>Photo from GBIF (optional)</span><input type="text" data-f="photo" value="${s.photo ? `https://www.gbif.org/occurrence/${s.photo.record}` : ""}" placeholder="Link of a GBIF record with a photo" autocomplete="off" /></label>
+          ${guide && !last ? `<div class="mk-row mk-onward"><button type="button" class="sp-btn sp-primary" data-do="next" data-i="${i}">Next step</button></div>` : ""}
           <div class="mk-row"><button type="button" class="sp-btn" data-do="retake" data-i="${i}">Use the map as it is now</button>
             <button type="button" class="sp-btn" data-do="up" data-i="${i}" aria-label="Move step ${i + 1} up"${i ? "" : " disabled"}>↑</button>
-            <button type="button" class="sp-btn" data-do="down" data-i="${i}" aria-label="Move step ${i + 1} down"${i < steps.length - 1 ? "" : " disabled"}>↓</button>
+            <button type="button" class="sp-btn" data-do="down" data-i="${i}" aria-label="Move step ${i + 1} down"${last ? " disabled" : ""}>↓</button>
             <button type="button" class="sp-btn" data-do="remove" data-i="${i}">Remove</button></div>
         </div>` : ""}</li>`;
     }).join("");
@@ -257,10 +292,11 @@ function start(): void {
     return li;
   };
   $("mk-add").addEventListener("click", () => {
-    const step: Step = { heading: "", text: "", view: "" };
+    const to = waiting();
+    const step: Step = to < 0 ? { heading: "", text: "", view: "" } : draft.story.steps[to];
     if (!take(step)) { toast("The map is still opening. Try again in a moment."); return; }
-    draft.story.steps.push(step);
-    open = draft.story.steps.length - 1;
+    if (to < 0) draft.story.steps.push(step);
+    open = to < 0 ? draft.story.steps.length - 1 : to;
     showTab(true);
     editStep(open)?.querySelector<HTMLElement>('[data-f="heading"]')?.focus();
     changed();
@@ -277,6 +313,27 @@ function start(): void {
       list();
       showOnMap(draft.story.steps[0]);
       toast("An example to look at or change. Your own story: New story.");
+    } else if (what === "template") {
+      const t = TEMPLATES.find((x) => x.id === b.dataset.id)!;
+      // a title or name typed before choosing stays
+      draft.story.steps = templateSteps(t);
+      open = 0;
+      list();
+      changed();
+      if (window.innerWidth <= 860) showTab(false); // the first thing to do is on the map
+      $("mk-add").focus({ preventScroll: true });
+    } else if (what === "templates") {
+      draft.story.steps = [];
+      open = -1;
+      list();
+      changed();
+    } else if (what === "tomap") {
+      showTab(false);
+      $("mk-add").focus({ preventScroll: true });
+    } else if (what === "next") {
+      open = i + 1;
+      editStep(open);
+      if (steps[open].view) showOnMap(steps[open]); else { showTab(false); $("mk-add").focus({ preventScroll: true }); }
     } else if (what === "open") {
       open = open === i ? -1 : i;
       editStep(i);
@@ -310,7 +367,13 @@ function start(): void {
       void recordPhotos(now.record, false).then((l) => { if (l && l.length) { s.photo = { record: now.record, n: (now.n + 1) % l.length }; void photo(s); changed(); } });
     }
   });
-  $("mk-hint").addEventListener("click", (e) => { if ((e.target as HTMLElement).id === "mk-back") frame.contentWindow!.location.replace("/?map=1"); });
+  $("mk-hint").addEventListener("click", (e) => {
+    const id = (e.target as HTMLElement).id;
+    if (id === "mk-back") frame.contentWindow!.location.replace("/?map=1");
+    const set = id === "mk-set" ? guideOf(draft.story.steps[waiting()]?.guide)?.set : null;
+    const v = set ? viewNow() : null;
+    if (v) void site().show({ view: withSettings(v.view, set!.view, new Date().getFullYear()), basin: v.basin, layers: v.layers, off: v.off }, true);
+  });
   $("mk-steps").addEventListener("input", (e) => {
     const el = e.target as HTMLInputElement;
     const s = draft.story.steps[open];
@@ -323,7 +386,7 @@ function start(): void {
     } else {
       (s as any)[el.dataset.f] = el.value;
       const name = $("mk-steps").children[open]?.querySelector(".mk-n");
-      if (name) name.textContent = s.heading || s.text.split("\n")[0].slice(0, 80) || "No words yet";
+      if (name) name.textContent = nameOf(s);
       left();
     }
     changed();
@@ -336,10 +399,11 @@ function start(): void {
   const show = (html: string) => { dialog.innerHTML = html; if (!dialog.open) dialog.showModal(); };
   dialog.addEventListener("click", (e) => { if (e.target === dialog || (e.target as HTMLElement).closest("[data-close]")) dialog.close(); });
   $("mk-new").addEventListener("click", () => {
-    if (isEmpty(draft.story)) { toast("This is a new story already."); return; }
+    const had = !isEmpty(draft.story);
+    if (!had && !draft.story.steps.length) { showTab(true); toast("This is a new story already."); return; }
     use(emptyStory());
-    showTab(false);
-    toast("The one before is under My stories.");
+    showTab(true); // the templates are there
+    if (had) toast("The one before is under My stories.");
   });
   function mine(): void {
     save();
@@ -382,7 +446,8 @@ function start(): void {
   };
   $("mk-share").addEventListener("click", async () => {
     const story = tidy();
-    const gaps = missing(story);
+    const gaps = missing(cleanStory(draft.story, today())!); // numbered as in the list, with the empty ones
+    const unused = draft.story.steps.length - story.steps.length;
     if (gaps.length) {
       show(`<h2 id="mk-dialog-title">Almost ready to share</h2><ul>${gaps.map((g) => `<li>${escapeText(g)}</li>`).join("")}</ul><button type="button" class="sp-btn sp-primary" data-close>Back to the story</button>`);
       return;
@@ -390,6 +455,7 @@ function start(): void {
     const link = storyLink(location.origin, await encodeStory(story));
     const embed = `<iframe src="${escapeText(link)}" title="${escapeText(story.title)} (basinmap.org)" width="100%" height="620" style="border:0" loading="lazy" allow="fullscreen"></iframe>`;
     show(`<h2 id="mk-dialog-title">Share your story</h2>
+      ${unused ? `<p>${unused === 1 ? "One step is still empty and is" : `${unused} steps are still empty and are`} left out.</p>` : ""}
       <p>Anyone with this link can read it. The whole story is inside the link; basinmap.org keeps no copy and does not list it.</p>
       <input type="text" readonly id="mk-link" aria-label="Link to your story" value="${escapeText(link)}" />
       <div class="mk-row"><button type="button" class="sp-btn sp-primary" id="mk-copy">Copy link</button>
@@ -431,6 +497,7 @@ function start(): void {
     if (view) first = `/?${view}`;
     else if (draft.story.steps[0]?.view) { wanted = draft.story.steps[0]; first = `/?${wanted.view}`; }
     fill();
+    if (!view && !draft.story.steps.length) showTab(true); // on a phone: the templates before the map
     void refreshPreview();
     frame.src = first;
   })();
