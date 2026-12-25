@@ -547,6 +547,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - `#killi-menu` in the top bar of the map (behind the three lines on phones) links to `/collector`, `/killi-names` and `/bag`; the other pages link to the collectors in their top bar.
 - `sitepages.ts` puts the 30 collectors and the site's own pages in both search boxes (`globalsearch.ts`, `pagesearch.ts`). It holds the names itself, since collectors.json is about 1 MB; a test compares the two, so a new collector goes in both. A result with `lead` (the name typed in full) puts its group first.
 
+
 ## 2026-12-25: paper reader, every fish and older texts (owner; staging)
 
 - `data-pipeline/fish_names.py` writes `src/frontend/data/fish-names.json` (2.8 MB, 0.8 MB on the wire; fetched only when the list window is used) from the site's own Catalogue of Life pack: 35,564 accepted species and 45,528 other names that `species-names.json` does not have. Run it after a new Catalogue release. The maps' own names always win (`withOtherFish` in checklist.ts).
