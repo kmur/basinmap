@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Killifish collectors · basinmap.org</title>
+    <meta name="description" content="Roloff, Scheel, Huber, Wildekamp and other well-known collectors: the killifish that carry their names as collector, where and when, and the species they named." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Killifish collectors" />
+    <meta property="og:description" content="Roloff, Scheel, Huber, Wildekamp and other well-known collectors: the killifish that carry their names as collector, where and when, and the species they named." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/vendor/maplibre-gl-4.7.1.css" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">Map</a><a href="/river">Find a river</a><a href="/stories.html">Stories</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <h1 id="col-title">Killifish collectors</h1>
+      <p class="rv-lead" id="col-lead">Behind many killifish in the hobby stands someone who went and found them. These are the fish that carry their names in the world’s museums.</p>
+      <nav class="life-chips" id="col-people" aria-label="Collectors"></nav>
+      <div id="col-out"><p class="rv-loading">Reading the records…</p></div>
+    </main>
+    <footer class="rv-foot">
+      <p id="col-data"></p>
+      <p>Species names: Catalogue of Life; authors: GBIF Backbone Taxonomy. Have you a <a href="/bag">name on a bag</a> to look up?</p>
+      <p><a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Read any web page with basinmap</a>: a free Chrome extension that marks fish names and links them here.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to show the records.</p></noscript>
+    <script defer src="/vendor/maplibre-gl-4.7.1.js"></script>
+    <script type="module" src="/assets/collectors.js"></script>
+  </body>
+</html>
