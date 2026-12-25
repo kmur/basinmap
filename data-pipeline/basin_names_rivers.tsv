@@ -1,0 +1,481 @@
+# Rivers of level 6 basins, put right by hand 2026-12-25: Pfafstetter codes, river, other names. Read by basin_names_check.py.
+# "a-b" = every basin on the main stem from a up to b; "a" = that basin alone. basin_names_check.py keeps the place in
+# the old name ("River near Arborg" -> "Lake Winnipeg near Arborg"). Rivers were checked against a GeoNames water
+# feature of that name in or beside the basin.
+# Africa
+114500-114990	Shebelle	Shabeelle|Shebele|Wabi Shebele
+117443-117447	Kilombero	Ulanga
+117621-117627	Lugenda	
+117442	Luwegu	
+117704	Messalo	
+122915-122919	Zambezi	
+122970-122985	Zambezi	
+127450-127497	Nossob	
+127601-127603	Hartbees	Hartbeesrivier
+127605-127607	Sak	Sakrivier
+129030-129061	Etosha Pan	
+129063-129068	Cuvelai	Oshana
+129101-129107	Makgadikgadi Pans	
+129109	Boteti	
+129210-129280	Okwa	
+131840	Luando	
+131400	Cuvo	Queve
+131908	M'Bridge	Mebridege
+133204	Louessé	Louesse
+133464	Sébé	
+133466	Lékoni	
+133801-133805	Cross	
+142470	Rima	
+142541-142547	Dallol Maouri	
+142631-142670	Azawagh	Azaouak
+142761-142769	Tilemsi	Tîlemsi
+143041	Lagos Lagoon	
+144410-144497	White Volta	Nakambé|Volta Blanche
+145772	Sewa	
+145776	Konkouré	
+145778	Cogon	Kogon
+151401-151407	Draa	Drâa|Dra
+154523	Saoura	
+154525-154527	Guir	
+162101	Lake Chad	
+162410	Lake Chad	
+162430	Yobe	Komadugu Yobe
+172121	Wadi Allaqi	Wādī al ‘Allāqī|al Allaqi|Wādī al ‘Allāqī
+172249	Gash	Mareb
+172457-172495	Blue Nile	Abay|Abbay
+172497	Lake Tana	T’ana Hāyk’
+172845	Jur	
+172847	Sue	Sueh
+172850	Bahr el Ghazal	
+172861-172867	Lol	
+172870-172882	Bahr el Arab	Kiir
+172915-172919	White Nile	Bahr el Jebel
+172959	Victoria Nile	
+172973-172989	Lake Victoria	
+181602	Mahajilo	
+181804	Betsiboka	
+181802	Kamoro	
+181805-181809	Ikopa	
+181702	Manambolo	
+181708	Mahavavy	
+# Europe and western Asia
+225466	Pripyat	Prypyat|Pryp"yat'
+227373	Danube	
+227610	Tisza	Tisa
+227693-227695	Someș	Szamos
+231805-231807	Douro	Duero
+231902	Minho	Miño
+242801-242807	Daugava	Western Dvina|Zapadnaya Dvina
+243221-243223	Lake Ladoga	
+243227-243229	Vuoksi	Vuoksa
+243285	Lovat	Lovat’
+244340	Lule älv	Luleälven
+261840	Tsilma	Tsil’ma
+261884	Kosyu	Kos’yu
+216047-216049	Ebro	
+281065-281069	Murghab	Murgap
+294204	Dez	
+294300	Shatt al Arab	
+294693-294697	Tigris	Dicle
+294975-294979	Euphrates	Fırat|Firat
+296810-296870	Wadi al-Hamd	Wādī al Ḩamḑ
+297750-297779	Wadi ad-Dawasir	Wādī ad Dawāsir
+297795	Wadi Bishah	Wādī Bīshah
+298411-298419	Wadi ar-Rummah	Wādī ar Rimah|Wādī ar Rummah|Wadi ar Rimah
+# Northern and central Asia
+312341	Kazym	
+312419-312431	Ob	
+312461	Ket	
+312830-312890	Ishim	Esil
+312950-312979	Irtysh	Ertis|Black Irtysh
+312976	Bukhtarma	Buqtyrma
+313620	Khudosey	
+322180	Turukhan	
+322610-322679	Yenisei	Upper Yenisei|Verkhniy Yenisey|Yenisey
+322721	Taseyeva	
+322738	Ilim	
+322761-322767	Lake Baikal	Ozero Baykal
+331461	Lake Taymyr	Ozero Taymyr
+331463	Lake Taymyr	Ozero Taymyr
+331610-331630	Khatanga	
+331810-331850	Olenyok	Olenëk
+351230	Yana	
+354124	Kanchalan	
+354420	Bolshaya	Bol’shaya
+361011-361017	Uvs Lake	Uvs Nuur
+361027-361029	Khovd	
+422154	Gur	
+422471-422493	Nen	Nonni
+422710-422790	Amur	Heilong
+422970	Hulun Lake	Hulun Nur
+422991-422993	Kherlen	
+461101	Aral Sea	
+462175-462179	Syr Darya	
+462411-462419	Torgay	Turgay|Turgai
+462511-462519	Sarysu	
+463100	Lake Balkhash	Ozero Balkhash
+463210-463230	Lake Balkhash	Ozero Balkhash
+463300	Lake Balkhash	Ozero Balkhash
+463500-463950	Ili	Ile|Yili
+473401-473405	Hei	Ruo Shui|Ejin
+482205	Kongque	Konqi|Peacock River
+482207	Kaidu	
+482610-482670	Hotan	Khotan
+482703-482990	Yarkant	Yarkand
+482801-482807	Kashgar	Kaxgar
+# Eastern and southern Asia
+413012	Shinano	
+413014	Kitakami	
+413018	Kiso	
+424306	Taedong	
+432500-432995	Yellow River	Huang He
+434210-434270	Huai	
+434410	Poyang Lake	
+434421-434423	Poyang Lake	
+434422	Rao	
+434424	Fu	
+434425	Xin	
+434440	Xiu	
+434460	Jin	
+434810-434830	Dongting Lake	
+434826	Lei	
+434829	Xiao	
+434840	Zi	
+434860	Li	Lishui
+434899	Qingshui	
+434911-434991	Yangtze	Chang Jiang
+434914	Qing	
+434949	Bailong	
+434962	Min	
+434963	Dadu	
+434993-434995	Jinsha	Yangtze|Chang Jiang
+434998	Dam Qu	Damqu
+435046	Fuchun	
+435086	Jian	
+435088	Futun	
+435089	Sha	
+436106	Jiulong	
+436624	Lian	
+436634	He	
+436636	Gui	
+436642	Yu	
+436650	Qian	
+436706	Nanliu	
+436708	Thái Bình	
+441020	Mã	
+441054	Thu Bồn	
+441080	Vàm Cỏ	Vàm Cỏ Đông
+442202	Stung Sen	Stœng Sên|Sen
+442401	Sekong	Kong|Xe Kong
+442720	Xe Banghiang	Banghiang
+442760	Nam Kading	Nam Theun|Theun
+442920	Nam Loi	Lwe|Loi
+443040	Bang Pakong	
+444080	Great Tenasserim	Tenasserim|Tanintharyi
+445200	Gyaing	
+445420	Moei	Thaungyin
+445440	Nam Pawn	Pawn
+445460	Nam Teng	Teng
+445822	Myittha	
+445824	Uyu	U-yu
+445860	Shweli	Longchuan|Ruili
+445876	Taping	Ta-ping
+445878	Mogaung	Nam Kawng
+451002	Kaladan	
+451006	Karnaphuli	Karnafuli
+452100	Meghna	Padma|Ganges
+452201	Meghna	
+452203-452207	Barak	
+452204	Surma	
+452206	Tlawng	Dhaleswari|Katakhal
+452300	Padma	Ganges
+452411-452459	Ganges	Ganga
+452416	Mahananda	
+452432	Burhi Gandak	
+452434	Kiul	
+452444	Sarda	Sharda|Mahakali
+452510-452530	Brahmaputra	Jamuna
+452550-452700	Brahmaputra	
+452580	Kopili	
+452598	Dhansiri	
+452602	Ranganadi	
+452804	Noa Dihing	
+452950-452999	Yarlung Tsangpo	Brahmaputra|Yarlung Zangbo
+453160	Subarnarekha	
+453182	Baitarani	
+453187	South Koel	Koel
+453240	Ib	
+453280	Mahanadi	
+453291-453299	Seonath	Shivnath
+453465	Wardha	
+454020	Periyar	
+454032	Bharathappuzha	Ponnani
+454036	Ulhas	
+454038	Vaitarna	
+455823-455825	Luni	
+455870	Hakra	
+455881-455885	Ghaggar	
+456425	Chenab	
+456602	Swat	
+456907	Indus	Sengge Tsangpo|Shiquan
+# South-east Asia and Oceania
+511156	Tamiang	
+511180	Barumun	
+511200	Rokan	
+511306	Siak	
+511400	Kampar	
+511602	Tembesi	Batang Tembesi
+511804	Lematang	
+511902	Mesuji	
+511904	Tulang Bawang	Tulangbawang
+515012	Citanduy	Ci Tanduy|Tanduy
+515014	Citarum	Ci Tarum|Tarum
+515016	Solo	Bengawan Solo
+515018	Brantas	
+521320	Kahayan	
+521340	Katingan	
+521360	Mentaya	Sampit
+521380	Lamandau	
+521394	Pawan	
+521402	Sekayam	
+521404	Melawi	
+521406	Ketungau	
+521502	Landak	
+521504	Sambas	
+521506	Sadong	Batang Sadong
+521508	Lupar	Batang Lupar
+521604	Katibas	
+521606	Baleh	Balleh|Batang Baleh
+521609	Balui	Batang Balui|Rajang
+521734	Padas	
+521738	Labuk	
+521758	Sembakung	
+521760	Sesayap	
+521780	Kayan	
+521792	Berau	
+521802	Kedang Kepala	
+521804	Belayan	
+521806	Kedang Pahu	Kedangpahu
+524096	Abra	
+525012	Saddang	Sadang
+525018	Cenrana	Tjenrana|Cenranae
+531108	Vailala	
+531302	Kikori	
+531404	Fly	
+531520	Merauke	
+531601	Mamberamo	
+531802	Keram	
+531804	Yuat	
+568001	Bulloo	
+568101	Lake Eyre	Kati Thanda-Lake Eyre|Lake Eyre North
+568410	Lake Eyre	Kati Thanda-Lake Eyre|Lake Eyre North
+# South America
+611006	Sinú	
+612020	San Jorge	
+612030	Magdalena	
+612060	Cesar	
+612080	Sogamoso	
+612092	Carare	
+612094	Nare	
+612098	Saldaña	
+615100	Orinoco	
+615320	Aro	
+615348	Erebato	
+615360	Cuchivero	
+615430-615450	Apure	
+615502	Arauca	
+615506	Capanaparo	
+615620	Casanare	
+615640	Cusiana	
+615680	Upía	
+615702	Tomo	
+615704	Tuparro	
+615706	Sipapo	
+615828	Manapiare	
+615840	Cunucunuma	
+615860	Padamo	
+615880	Ocamo	
+615920	Atabapo	
+615946	Papunaua	Papunagua|Papunáua
+616210	Essequibo	
+616260	Siparuni	
+616280	Rupununi	
+616290	Essequibo	
+616308	Berbice	
+616401-616407	Corantijn	Courantyne|Corentyne
+616402	Kabalebo	
+616508	Suriname	
+616605	Tapanahony	
+616702	Mana	
+616706	Approuague	
+616801	Araguari	
+616803	Araguari	
+616805-616807	Araguari	
+616804	Amapari	
+622100-622979	Amazon	Solimões|Amazonas
+622241	Fresco	
+622341	Paru	Paru de Este
+622380	Curuá	
+622412	Arapiuns	
+622432	Crepori	
+622436	Rio das Tropas	Tropas|das Tropas
+622438	Cururu	
+622451-622499	Teles Pires	São Manuel
+622456	Apiacás	
+622458	São Benedito	
+622480	Peixoto de Azevedo	
+622496	Rio Verde	Verde
+622522	Nhamundá	Jamundá
+622524	Cuminá	Paru de Oeste|Erepecuru
+622526	Mapuera	
+622528	Cachorro	
+622544	Maués	Maués-Açu|Maués Açu
+622547	Canumã	Canumá
+622548	Acari	
+622549	Sucunduri	
+622561	Uatumã	
+622562	Uatumã	
+622563-622569	Jatapu	
+622580	Urubu	
+622611	Madeira	
+622622	Juma	
+622634	Manicoré	
+622636	Marmelos	
+622641-622647	Ji-Paraná	Machado|Jiparaná
+622661-622663	Beni	
+622665	Beni	
+622673	Mamoré	
+622674	Yata	
+622676	Pacaás Novos	Pacaás-Novos|Pacaas Novos
+622683	Itonamas	Itonomas|Itonama
+622685-622689	Itonamas	Itonomas|Itonama
+622684	Machupo	
+622691-622693	Mamoré	
+622692	Apere	
+622694	Sécure	
+622696	Ichilo	
+622697-622699	Río Grande	Grande|Guapay
+622922	Tapauá	
+622949	Caguán	
+622972	Jutaí	
+622976	Javari	Yavarí
+622989	Marañón	
+622998	Apurímac	
+623082	Anapu	
+624101-624300	Tocantins	
+624201	Itacaiúnas	Itacaiunas
+624441-624443	Sono	Rio do Sono|do Sono
+624461-624465	Paranã	
+624462	Palma	
+624480	Maranhão	
+624606	Formoso	
+624940	Crixás-Açu	Crixás Açu|Crixás
+624980	Rio das Garças	das Garças|Garças
+631032	Maracaçumé	
+631034	Turiaçu	
+631041	Pindaré	
+631062	Grajaú	
+632104	Longá	
+632900	Balsas	Rio das Balsas|das Balsas
+634201-634207	Rio Grande (Bahia)	Grande
+634401	Corrente	
+634708	Urucuia	
+634801	Paracatu	
+641401-641405	Lagoa Mirim	Mirim
+641606	Yí	
+641608	Tacuarembó	
+641816	Arapey	
+641890	Canoas	
+642210	Río Salado	Salado
+642410-642489	Paraguay	Paraguai
+642434	Tebicuary	
+642476	Rio Negro	Negro
+642491	Cuiabá	
+642493	Cuiabá	
+642495	Cuiabá	
+642497	Cuiabá	
+642499	Cuiabá	
+642494	São Lourenço	
+642522	Chopim	
+642540	Piquiri	
+642561	Ivaí	
+642620	Tibagi	
+642760	Sucuriú	
+642880	Araguari	
+642910-642990	Rio Grande	Grande
+642943	Mogi Guaçu	Moji-Guaçu|Moji Guaçu
+642980	Sapucaí	
+644011	Mar Chiquita	
+644021	Salinas Grandes	
+652700	Río San Juan	San Juan
+652903-652905	Jáchal	
+653280	Limay	
+653290	Collón Curá	Collón-Curá
+661904	Puelo	
+664051	Salar de Coipasa	Coipasa
+664055	Desaguadero	
+664057-664059	Lake Titicaca	Lago Titicaca
+672021	Guayas	
+672040	Esmeraldas	
+672060	Patía	
+672080	San Juan	
+672092	Baudó	
+# North and Central America
+712190	Nelson	
+712221	Lake Winnipeg	
+712210	Lake Winnipeg	
+712231-712239	Lake Winnipeg	
+721801-721809	La Grande	
+722610	Koksoak	
+722690	Caniapiscau	
+723040	Exploits	
+724060	Betsiamites	
+724085	Lac Saint-Jean	
+725100-725510	Saint Lawrence	
+725530	Lake Ontario	
+725551-725553	Lake Ontario	
+725557-725559	Lake Erie	
+725571	Lake Erie	
+725573	Detroit	
+725575	Lake Saint Clair	Lake St. Clair
+725577	Saint Clair	St. Clair
+725581-725583	Lake Huron	Saginaw Bay
+725579-725709	Lake Huron	
+725601-725603	Lake Huron	Georgian Bay
+725604	Georgian Bay	
+725810	Lake Michigan	
+725821-725825	Lake Michigan	Green Bay
+725831-725870	Lake Michigan	
+725880	Lake Michigan	
+742999	Missouri	
+753304	Tecolutla	
+753802	Sarapiquí	
+771114	Térraba	Grande de Térraba
+771192	Ometepec	
+773811-773817	Great Salt Lake	
+782615	Columbia	
+782701-782997	Snake River	Snake
+812101-812970	Yukon	
+812990	Yukon	
+822263	Great Bear Lake	
+822250-822270	Great Bear Lake	
+822691	Lockhart	
+822610-822670	Great Slave Lake	
+822621-822623	Great Slave Lake	
+822841-822845	Lake Athabasca	
+831810-831830	Back	
+832410	Baker Lake	Chesterfield Inlet
+832450	Dubawnt	
+852041	Koukdjuak	Great Plain of the Koukdjuak
+452461-452469	Ganges	Ganga
+725560	Maumee	
+434917	Yangtze	Three Gorges Dam|Chang Jiang
+664053	Lake Poopó	Poopó|Lago Poopó
+752191-752197	Rio Grande	Río Bravo
+752199	Rio Grande	Río Bravo
+771220	Río Grande	
+753408	Río Grande	
+434297	Sha	
+434298	Sha	
+172498	Lake Tana	T’ana Hāyk’
+294980	Euphrates	Karasu|Fırat

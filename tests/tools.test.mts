@@ -1,6 +1,7 @@
 import { test } from "node:test";
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
-import { TOOLS, toolOfAddress, toolStep, toolsHtml, waitingText, waitingTool } from "../src/frontend/tools.ts";
+import { EXTENSION_URL, TOOLS, toolOfAddress, toolStep, toolsHtml, waitingText, waitingTool } from "../src/frontend/tools.ts";
 
 const none = { species: "", selected: 0, pinned: "", basin: "", sameBasin: false };
 
@@ -39,4 +40,22 @@ test("the menu shows what the open map can do", () => {
   assert.equal(toolOfAddress("?tool=web"), "", "a link, not a tool of this page");
   assert.ok(!toolsHtml((id) => id !== "new", String).includes('data-tool="new"'));
   assert.ok(!toolsHtml((id) => id === "list", String).includes("<h3>Places"));
+});
+
+test("the killifish tools stand together at the end, and keep their addresses (2026-12-25)", () => {
+  const own = TOOLS.filter((t) => t.group === "Killifish specialist tools").map((t) => t.id);
+  assert.deepEqual(own, ["bag", "collectors", "names"]);
+  const html = toolsHtml(() => true, String);
+  assert.ok(html.lastIndexOf("<section") === html.indexOf('<section class="tools-special"'));
+});
+
+test("the Chrome extension is recommended with one store address everywhere (2026-12-25)", () => {
+  const dir = new URL("../src/frontend/", import.meta.url);
+  const pages = readdirSync(dir).filter((f) => f.endsWith(".html"));
+  const links = pages.flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/https:\/\/chromewebstore[^"]*/g)].map((m) => ({ f, url: m[0] })));
+  for (const l of links) assert.equal(l.url, EXTENSION_URL, l.f);
+  for (const f of ["index.html", "river.html", "bag.html", "collector.html", "killi-names.html"]) assert.ok(links.some((l) => l.f === f), f);
+  const index = readFileSync(new URL("index.html", dir), "utf8");
+  const dialog = index.slice(index.indexOf('id="checklist-modal"'), index.indexOf('id="cl-page"'));
+  assert.ok(dialog.includes(EXTENSION_URL), "beside the paper reader");
 });

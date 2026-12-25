@@ -11,7 +11,7 @@ const found = resolveMentions(findMentions(text, names), names, maps, ["a"]);
 
 test("each name keeps its page and the words around it", () => {
   const f = new Map(found.map((x) => [x.name, x]));
-  assert.deepEqual(f.get("hyphessobrycon innesi")!.contexts, [{ page: 1, text: "Fishes of the river. Hyphessobrycon innesi was common." }]);
+  assert.deepEqual(f.get("hyphessobrycon innesi")!.contexts, [{ page: 1, text: "Fishes of the river. Hyphessobrycon innesi was common.", hit: "Hyphessobrycon innesi" }]);
   assert.equal(f.get("paracheirodon axelrodi")!.contexts[0].page, 2);
   assert.match(f.get("paracheirodon axelrodi")!.contexts[0].text, /^Paracheirodon innesi, P\. axelrodi and/);
   assert.equal(findMentions("Paracheirodon innesi", names)[0].contexts[0].page, 0, "pasted text has no pages");
@@ -55,4 +55,9 @@ test("a species that the sentence calls absent is marked, its neighbours are not
   assert.ok(saysNotHere("We did not collect others; P. axelrodi was not found.", "P. axelrodi"));
   const b = auditBasin(resolveMentions(findMentions(t, names), names, maps, ["a"]), [], 2026);
   assert.deepEqual(b.rows.filter((r) => r.findings.includes("not-here")).map((r) => r.accepted), ["Paracheirodon innesi"]);
+});
+
+test("a fish that no map has is not said to lack records here", () => {
+  const f = { written: "Solea solea", name: "solea solea", qualifier: "", count: 1, contexts: [], status: "unmapped", keys: ["S"], accepted: ["Solea solea"], suggestion: "", maps: [], flags: {}, other: { name: "Solea solea", family: "Soleidae", provisional: false, extinct: false, sea: true } } as any;
+  assert.deepEqual(auditBasin([f], [], 2026).rows.map((r) => r.findings), [["no-map"]]);
 });

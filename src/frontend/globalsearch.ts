@@ -4,18 +4,20 @@
 // letters are typed, and carries out the chosen result.
 
 export interface GsItem {
-  group: "species" | "maps" | "places" | "basins" | "watersheds" | "stories" | "localities";
+  group: "species" | "pages" | "maps" | "places" | "basins" | "watersheds" | "stories" | "localities";
   label: string;
   detail: string;
   italic?: boolean;
   act: any; // what choosing it does: {type: "taxon", label} | {type: "url", url} | {type: "map", id} | {type: "country", code} | {type: "locality", q}
+  /** asked for by its name: its group goes first */
+  lead?: boolean;
 }
 
 export const GROUP_TITLES: Record<string, string> = {
-  species: "Species, genera and families", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
+  species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
   localities: "Places in this map's records",
 };
-const ORDER = ["species", "maps", "places", "basins", "watersheds", "stories", "localities"];
+const ORDER = ["species", "pages", "maps", "places", "basins", "watersheds", "stories", "localities"];
 
 /** Lower case, accents removed, punctuation to spaces. */
 export function fold(text: any): string {
@@ -113,9 +115,10 @@ export function placeItems(rows: any[], limit: number): GsItem[] {
     act: { type: "country", code: String(c.code) } }));
 }
 
-/** Results in display order, each group under its title; the flat list is what the arrow keys walk. */
+/** Results in display order, each group under its title (a collector or page asked for by name goes first); the flat list is what the arrow keys walk. */
 export function arrange(items: GsItem[]): { title: string; items: GsItem[] }[] {
-  return ORDER.map((g) => ({ title: GROUP_TITLES[g], items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
+  const order = items.some((i) => i.lead) ? ["pages", ...ORDER.filter((g) => g !== "pages")] : ORDER;
+  return order.map((g) => ({ title: GROUP_TITLES[g], items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
 }
 
 /** The address of the shared Stories page, a map or a taxon link: kept on this site, never another one. */

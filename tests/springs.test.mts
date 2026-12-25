@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { usgsTempText, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings } from "../src/frontend/springs.ts";
+import { usgsTempText, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springLabel, springRank, springsGeojson, validSprings } from "../src/frontend/springs.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const doc: any = {
@@ -22,7 +22,7 @@ test("validSprings checks the schema", () => {
 test("geojson carries source, name and temperature", () => {
   const g = springsGeojson(doc);
   assert.equal(g.features.length, 3);
-  assert.deepEqual(g.features[2].properties, { src: "osm", name: "<b>Hver</b>", t: -999, i: 2 });
+  assert.deepEqual(g.features[2].properties, { src: "osm", name: "<b>Hver</b>", label: "<b>Hver</b>", rank: springRank(doc.springs[2]), t: -999, i: 2 });
 });
 
 test("popup is escaped and says the 1980 date", () => {
@@ -86,4 +86,18 @@ test("Water Quality Portal: a listed spring's measured temperature names the age
   assert.match(own, /Water Quality Portal, measured/);
   const bad = springPopupHtml([-84.3, 30.2, "wqp", "X", 20, "wqp:a\"b", { n: 1 }] as any, esc);
   assert.doesNotMatch(bad, /href/);
+});
+
+test("short labels on the map, the largest springs first (2026-12-25)", () => {
+  assert.equal(springLabel("RAINBOW NUMBER 4 SPRING NEAR DUNNELLON, FL."), "Rainbow Number 4 Spring");
+  assert.equal(springLabel("Ichetucknee Blue Hole"), "Ichetucknee Blue Hole");
+  assert.equal(springLabel("SPRING OF THE LAKE"), "Spring of the Lake");
+  assert.ok(springRank([0, 0, "usgs", "Big", 22, null, { magnitude: 1 }] as any) < springRank([0, 0, "usgs", "Small", 22, null, { magnitude: 5 }] as any));
+  assert.ok(springRank([0, 0, "usgs", "Named", 22, null, {}] as any) < springRank([0, 0, "usgs", "", 22, null, {}] as any));
+});
+
+test("one spring from two lists is named once on the map (2026-12-25)", () => {
+  const row = (x: number, y: number, name: string, t: number | null = null): any => [x, y, "fl", name, t, "", {}];
+  const f = springsGeojson({ springs: [row(-82.7, 29.3, "Wekiva Springs"), row(-82.701, 29.301, "WEKIVA SPRINGS", 22), row(-81.4, 28.7, "Wekiva Springs")] } as any).features;
+  assert.deepEqual(f.map((x: any) => x.properties.label), ["", "Wekiva Springs", "Wekiva Springs"]);
 });

@@ -941,6 +941,20 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .cl-table-wrap { overflow-x: auto; }
 .cl-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .cl-table th, .cl-table td { text-align: left; vertical-align: top; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border-color); }
+.cl-table td a { color: var(--accent-strong); }
+.cl-jumps { margin: 0.2rem 0 0.5rem; font-size: 0.85rem; }
+.cl-count { white-space: nowrap; }
+.cl-sites summary { font-size: 0.8rem; cursor: pointer; }
+.cl-sites .link-btn { white-space: nowrap; }
+.cl-page { z-index: 90; }
+.cl-page .modal-card { width: min(980px, 100%); height: calc(100vh - 2rem); height: calc(100dvh - 2rem); display: flex; flex-direction: column; gap: 0.4rem; overflow: hidden; }
+.cl-page-head { display: flex; align-items: baseline; gap: 0.6rem; }
+.cl-page-head h2 { margin: 0; white-space: nowrap; }
+.cl-page-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.cl-page-bar .muted-note { margin: 0; }
+.cl-page-wrap { flex: 1; min-height: 0; overflow: auto; background: #d9dfe4; border: 1px solid var(--border-color); border-radius: 6px; }
+.cl-page-wrap canvas { display: block; margin: 0 auto; }
 .cl-chip { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.72rem; background: var(--bg-muted, #eef2f5); white-space: nowrap; }
 .cl-ok { background: #e3f4e8; color: #1d6b38; }
 .cl-syn { background: #e6eefb; color: #1f4f9a; }
@@ -1702,6 +1716,9 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
   body:not(.embed) .hud-dotkey { flex: 0 1 auto; min-width: 11rem; }
   body:not(.embed) .map-overlay-hud.beside-report { flex-wrap: wrap; }
   body:not(.embed) .map-overlay-hud.beside-report #hud-legend.outline-key { display: none; }
+  /* 2026-12-25: beside an open report the map is narrow: the keys stand one on the other, short, and scroll within themselves */
+  body:not(.embed) .map-overlay-hud.beside-report #hud-legend, body:not(.embed) .map-overlay-hud.beside-report .hud-dotkey { max-height: 30vh; }
+  body:not(.embed) .map-overlay-hud.beside-report .legend-about { display: none; }
 }
 
 /* 2026-12-15: the main site on phones (mobile review). One header row (name, Map stories, ☰): the release, DOI,
@@ -1780,7 +1797,7 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
 .gsearch-btn { display: none; }
 /* room for the search box: the subtitle stays on one line and gives way on narrower desktops */
 .brand-subtitle { white-space: nowrap; }
-@media (max-width: 1320px) { body:not(.embed) .brand-subtitle { display: none; } }
+@media (max-width: 1500px) { body:not(.embed) .brand-subtitle { display: none; } }
 .bs-short { display: none; }
 @media (max-width: 420px) { body:not(.embed) .bs-long { display: none; } body:not(.embed) .bs-short { display: inline; } } /* "▶ Stories" on small phones */
 body.embed .gsearch, body.embed .gsearch-btn { display: none !important; }
@@ -2270,3 +2287,49 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
 
 /* the map credits: links told from the text by more than colour (WCAG 1.4.1) */
 .maplibregl-ctrl.maplibregl-ctrl-attrib a { text-decoration: underline; }
+
+/* 2026-12-25: the killifish pages in the top bar; on phones in the menu behind the three lines */
+.killi-menu { position: relative; }
+.killi-menu > summary { cursor: pointer; list-style: none; font-weight: 700; font-size: 0.95rem; color: #fff; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; padding: 0.35rem 0.95rem; white-space: nowrap; }
+.killi-menu > summary::-webkit-details-marker { display: none; }
+.killi-menu > summary::after { content: " ▾"; font-size: 0.8em; }
+.killi-menu > summary:hover { background: rgba(255, 255, 255, 0.14); }
+.killi-menu > summary:focus-visible { outline: 2px solid #9fd8d1; outline-offset: 2px; }
+.killi-box { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 70; width: 19rem; max-width: 90vw; padding: 0.35rem; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28); }
+.killi-box a { display: block; padding: 0.5rem 0.7rem; border-radius: 8px; color: var(--text-main); text-decoration: none; }
+.killi-box a:hover, .killi-box a:focus-visible { background: #eff6ff; }
+.killi-box strong, .killi-box span { display: block; }
+.killi-box span { font-size: 0.84rem; color: var(--text-muted); }
+@media (max-width: 1024px) { .killi-box { right: auto; left: 0; } }
+@media (max-width: 700px) { .killi-menu > summary { display: inline-block; } .killi-box { position: static; width: auto; max-width: none; margin-top: 0.4rem; } }
+
+/* The top bar on one line from 1061 px: the sign-in button included. A signed-in visitor's name and buttons may still wrap */
+.killi-menu > summary, .data-status > summary { margin: 0; }
+@media (min-width: 1061px) {
+  .auth-area:has(.btn-orcid), body:not(.embed) .status-pills { flex-wrap: nowrap; }
+  .auth-area .btn, .status-pills .pill { white-space: nowrap; }
+}
+@media (min-width: 1061px) and (max-width: 1400px) {
+  .top-bar { gap: 0.6rem; }
+  .auth-area .btn { font-size: 0.8rem; padding-inline: 0.6rem; }
+}
+@media (min-width: 1061px) and (max-width: 1120px) { .gsearch { min-width: 8rem; } }
+
+/* 2026-12-25: after Gemini's staging assessment */
+.est-griis.griis-native { background: #f5f3ff; border-style: dotted; white-space: normal; }
+.water-care { margin: 0.25rem 0; font-size: 0.82rem; color: #92400e; }
+.key-crosses { margin-top: 0.4rem; font-size: 0.85rem; }
+.key-crosses summary { cursor: pointer; color: var(--text-muted); }
+.cl-gap { margin: 0.4rem 0; padding: 0.6rem 0.8rem; border-left: 4px solid #d97706; background: #fffbeb; border-radius: 0 8px 8px 0; }
+.cl-gap strong { font-size: 1.5rem; }
+.cl-gap .link-btn { font: inherit; }
+.cl-gap-none { border-left-color: var(--accent); background: #eef6f5; }
+.tools-special { grid-column: 1 / -1; margin-top: 0.8rem; padding-top: 0.2rem; border-top: 1px solid var(--border-color); }
+.tools-special ul { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+
+/* 2026-12-25: the Fish Taxonomy Highlighter, recommended beside the paper reader. Chrome on a phone takes no extensions. */
+.get-ext { margin: 0.7rem 0; padding: 0.7rem 0.85rem; border: 1px solid #99c9c1; border-left: 4px solid #0f766e; border-radius: 8px; background: #f0faf8; }
+.get-ext p { margin: 0 0 0.5rem; }
+.ext-line { display: block; margin: 0.15rem 0 0.4rem; text-align: center; font-size: 0.8rem; color: #0f766e; }
+#checklist-copy[hidden] { display: none; }
+@media (max-width: 768px) { .ext-line { display: none; } }

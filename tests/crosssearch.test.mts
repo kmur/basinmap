@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { otherHits, otherLink, shouldSearchOthers } from "../src/frontend/crosssearch.ts";
+import { otherHits, otherLink, shouldSearchOthers, sureHit } from "../src/frontend/crosssearch.ts";
 import { buildTaxonEntries, searchTaxa } from "../src/frontend/explore.ts";
 
 const frogs = buildTaxonEntries({ key_type: "col", species: [
@@ -29,4 +29,10 @@ test("links and when to ask", () => {
   assert.equal(shouldSearchOthers("pum", 0, 2), true);
   assert.equal(shouldSearchOthers("pum", 5, 2), false);
   assert.equal(shouldSearchOthers("pum", 0, 0), false);
+});
+
+test("while other maps load, only a name that begins with the words typed is shown (2026-12-25)", () => {
+  assert.ok(!sureHit({ kind: "species", label: "Melanorivulus salmonicaudus" }, "Salmo"));
+  assert.ok(sureHit({ kind: "genus", label: "Salmo" }, "salmo"));
+  assert.ok(sureHit({ kind: "common", label: "Blue lyretail" }, "lyretail"));
 });

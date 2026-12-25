@@ -43,6 +43,7 @@ test("a legend entry in focus fades the other basins", () => {
 });
 
 test("a plain label keeps its exact term: in the picker's hint and in exports", () => {
+  for (const m of METRICS) assert.ok(m.label.trim() && (m.id === "none" || LAYER_HINTS[m.id]?.trim()), `${m.id} has a label and a hint`); // Gemini, 2026-12-25: "three empty labels"
   const withTerm = METRICS.filter((m) => m.term);
   assert.ok(withTerm.length >= 9);
   for (const m of withTerm) assert.ok(LAYER_HINTS[m.id].includes(m.term!), `${m.id}: ${LAYER_HINTS[m.id]}`);

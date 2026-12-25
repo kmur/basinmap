@@ -19,7 +19,8 @@ Challenge**.
 - **Data pipeline in depth:** [data-pipeline/README.md](data-pipeline/README.md)
 - **Using the data in scripts:** [DATA_ACCESS.md](DATA_ACCESS.md). **Adding a map:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Companion tool:** [Fish Taxonomy Highlighter](https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk),
-  a Chrome extension that highlights fish names on any web page, using the same Catalogue of Life release
+  a free Chrome extension that marks fish names on web pages and in PDFs, using the same Catalogue of Life release. The site
+  recommends it beside the paper reader, in Tools and on the river and species pages
 
 ### What's new
 
@@ -35,16 +36,18 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
   is none.
 - **13 more maps, 51 in all:** shads, sculpins, gobies, river stingrays, freshwater drum, lungfishes, botias and
   hillstream loaches, ricefishes, glassfishes, pufferfishes, blue-eyes, pygmy sunfishes and southern smelts.
-- **Four colourings over every map:** fish species, how well studied, fishes found almost nowhere else, and the threatened
-  ones among those.
+- **Five colourings over every map:** fish species, how well studied, fishes found almost nowhere else, the threatened
+  ones among those, and **where to protect, where to look first**, which joins narrow ranges, threat and sampling.
 - **How well a river has been searched**, and **how alike two rivers are**, estimated with published methods and
   explained in plain words.
-- **Check a species list or paper.** Paste names or open a PDF and compare them with a basin's records.
+- **Check a paper or species list.** Open a PDF or paste names: which species GBIF has no record of in that river basin.
 - **For aquarists:** trade names in the search, reported water temperature, pH and hardness, photos at the top of a
   species, and the community of its basin.
-- **Filters by size, food, place in the water and journeys** for a river's fishes, and the **dams on the way** when
+- **Filters by size, food, place in the water, journeys and tie to the sea** for a river's fishes, and the **dams on the way** when
   screening where a species could spread downstream.
 - **What’s behind the name on the bag?** A killifish label such as "Fp. gardneri Makurdi", looked up in the records.
+- **Killifish collectors:** what 30 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected, where and when.
+- **Old killifish names:** what became of Haplochilus, Roloffia, Cynolebias and Rivulus, and what an old name is called today.
 - **A Tools menu** with everything the site can do, and a simpler first visit.
 - **Stories rebuilt** as picture cards, two of them with satellite pictures; the how-to tours have
   [their own page](#map-stories-and-tours).
@@ -78,7 +81,7 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
   smelts, gudgeons, freshwater eels, salmon and trout, carps and minnows, and burbot (see [Maps](#maps)).
 - **December 2026: map stories and how-to tours.** A [Stories page](https://basinmap.org/stories) of one-minute
   tours told with the map: press play and the map moves, colours, filters and opens records while a caption tells the
-  story, then hands over. Stories for seven kinds of reader (getting started, conservationist, killifish hobbyist,
+  story, then hands over. Stories for seven kinds of reader (getting started, conservationist, aquarium hobbyist,
   ichthyologist, historian, data nerd, cartographer) and a fifth section, **How do I…?**, of eight tours that use the site's own tools as a
   visitor would. Every story has its own link with a preview picture, can be emailed or embedded, and plays in full
   screen on phones. See [Map stories and tours](#map-stories-and-tours).
@@ -230,13 +233,19 @@ species list or paper, see what is new, see two groups on one map, compare two b
 gaps, see the land by date (NASA satellite pictures), check your own localities, digitise a published map and make a map story. It also
 holds the tour, the stories and the guides. `?tool=<id>` opens a tool from a link.
 
-**Check a species list or paper.** Paste a species list or a table, or open a PDF or text file. Every species name the
+**Check a paper or species list.** Paste a species list or a table, or open a PDF or text file. Every species name the
 maps know is found, old names (synonyms) and abbreviated genera included, each with its accepted name, the maps with
 records and, from a file, the page and the words around it. Likely misspellings are offered, never applied. The list opens
 on a map or is compared with one river basin: older names, species with no GBIF record there, threatened ones, those not
 recorded for many years, and species of the same families that the text does not name. A name in a text is not a record,
 so the Darwin Core export holds only the species ticked by hand, with their source. The file is read in the browser and
-never sent, and no language model is used. A scanned PDF without a text layer cannot be read.
+never sent, and no language model is used. A scanned PDF without a text layer cannot be read. Fishes that no map
+here covers (drums, soles, most fishes of the sea) are recognised too, from the Catalogue of Life, and marked "on no map here".
+Older ways of writing are understood: lists after one genus ("Aphyosemion australe, bivittatum and cognatum"), subgenera in
+brackets, shortened genus names ("Fundulop. mamfensis") and capital species names ("Barbus Smithii"). Every pair of
+coordinates in the text is listed too, with the place beside it and its river basin: the sites go to "Your localities" and onto
+the map, and their basin is one click from the comparison. Which species was caught where is not read. "Show page" draws the page
+of the PDF with the name or the coordinates marked.
 
 **For aquarists.** A species card opens with a photo that says whether the animal was wild or a museum specimen, and shows
 the temperature, pH and hardness FishBase reports for the whole species, where it reports them. Basin values are labelled
@@ -248,6 +257,16 @@ australe Cap Esterias BSWG 97/24", into a fish, a place and a collecting code. I
 of the GBIF records and shows its river, its rain and temperature by month and the killifishes recorded beside it. When
 no record names the place, it says so and shows the fish as a whole. Codes are not looked up, because the records seldom
 carry them, and a match does not prove where a fish in a bag came from. `/bag?name=<label>` links to one answer.
+
+**Killifish collectors** (`/collector`, under **Killifish** at the top of the map, or by typing a collector's name in the search box) has a page each for 30 well-known collectors, among them Erhard
+Roloff, Jørgen J. Scheel, Jean H. Huber, Jacques Géry, Ruud Wildekamp and Wilson Costa: a map, the years, the species, the type specimens, the
+species they named and every GBIF record with their name as collector, also those without coordinates. A specimen that both
+FishBase and its museum publish is counted once. The records are a copy, dated on the page;
+`data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
+
+**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias and
+Rivulus were split, with where the species of each are today, and finds what an old name is called now. The names come from the GBIF
+Backbone Taxonomy; `data-pipeline/killi_names.py` renews them.
 
 **Records on GBIF.** A species page's **Records on GBIF** section, read live from GBIF when opened, shows the
 **type specimens** GBIF holds (holotypes, paratypes and others, with institution, catalogue number, locality and
@@ -315,9 +334,9 @@ example Texas and Oklahoma, or Panama and Costa Rica), showing which species are
 CSV and a link that reopens the same selection, also in the other maps. **Map a place alone** shows only the records
 made in the chosen countries or states (or fades the others), with a link that reopens that map.
 
-**Species in view.** The **Species in view** button lists the species with records in the basins on screen (counted
-on basins, not on the dots, which are thinned when zoomed out), with filters, a CSV and a button to show them all on
-the map.
+**Species in view.** The **Species in view** button lists the species with records in the basins that reach into the
+view (counted on basins, not on the dots, which are thinned when zoomed out), with filters, a CSV and a button to show them
+all on the map.
 
 **US watersheds (USGS HUC-8).** US basins name the USGS 8-digit hydrologic units they overlap, with each one's share
 of the basin (for example "Middle Willamette (17090007, 64%), North Santiam (17090005, 30%)"), on the basin card and in
@@ -649,6 +668,7 @@ AGENTS.md has the details), and ship the changed files:
 | `species_lite.py` | Everyday names, introduced-species listings and strays by region |
 | `basin_classes.py` | Ecoregion and main rock of basins that are new |
 | `whole_rivers.py` | The whole-river pages (a test fails when they are older than the maps) |
+| `fish_names.py` | Names of the fishes no map covers, for the paper reader (Catalogue of Life; again after a new release of it) |
 | `fish_traits.py`, `old_names.py` | FishBase's size, food, habits and water; old names to set apart |
 | `nativity.py` | Native and introduced by river, once when a batch of maps is done |
 | `basin_richness.py` | The colourings over every map. Run it last |
@@ -666,7 +686,13 @@ second file again (about 5 GB of downloads, 4 minutes of work after that):
 pip install numpy scipy shapely
 python3 data-pipeline/basin_names_inputs.py --work /path/to/folder
 python3 data-pipeline/basin_names.py --work /path/to/folder --out src/frontend/data/basin-names-world.json
+python3 data-pipeline/basin_names_check.py --hydrobasins /path/to/folder   # hand corrections; can be run on its own, and again
 ```
+
+`basin_names_check.py` puts in the hand-named large basins (`basin_names_large.tsv`, level 3) and the rivers of level 6
+that the sources miss or have wrong (`basin_names_rivers.tsv`: a stretch of a river and its name, one a line), and
+carries a river's name down to its mouth. To correct a whole river rather than one basin, add a line to the second table
+and run it.
 
 `data-pipeline/lakes.py` (same folder) makes the lakes (`lakes.json`), and `data-pipeline/river_towns.py` the towns that
 find a river (`river-towns.json`, GeoNames).

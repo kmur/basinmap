@@ -2,16 +2,18 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag";
+export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "names";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
+/** The Fish Taxonomy Highlighter in the Chrome Web Store. The .html pages carry the same address (tests/tools.test.mts). */
+export const EXTENSION_URL = "https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk";
+
 export const TOOLS: Tool[] = [
   { id: "screen", group: "Species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
-  { id: "list", group: "Species", title: "Check a species list or paper", what: "Paste names or open a PDF: old names, spelling, and what GBIF has of them in a river basin." },
-  { id: "web", group: "Species", title: "Read any web page with basinmap", what: "A free Chrome extension marks fish names on any page, with the same names, and links them to these maps. Opens the Chrome Web Store.",
-    href: "https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" },
-  { id: "bag", group: "Species", title: "What’s behind the name on the bag?", what: "For killifish keepers: a label such as Fp. gardneri Makurdi, and the river, seasons and neighbours of that place." },
+  { id: "list", group: "Species", title: "Check a paper or species list", what: "Open a PDF or paste names: which species GBIF has no record of in that river basin, old names, spelling, and a Darwin Core table." },
+  { id: "web", group: "Species", title: "Install the Chrome extension", what: "Recommended, free: the Fish Taxonomy Highlighter marks fish names on web pages and in PDFs as you read. Opens the Chrome Web Store.",
+    href: EXTENSION_URL },
   { id: "new", group: "Species", title: "See what is new", what: "Records that reached this map since its last release." },
   { id: "basins", group: "Places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
   { id: "together", group: "Species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
@@ -21,6 +23,9 @@ export const TOOLS: Tool[] = [
   { id: "story", group: "Tell a story", title: "Make a map story", what: "A few map views with your own words, shared as one link. No account needed." },
   { id: "points", group: "Your data", title: "Check your own localities", what: "Your list of places on the map, each with its basin. It stays in this browser." },
   { id: "digitise", group: "Your data", title: "Digitise a published map", what: "Turn the symbols on a map from a paper into points with their source." },
+  { id: "bag", group: "Killifish specialist tools", title: "What’s behind the name on the bag?", what: "For killifish keepers: a label such as Fp. gardneri Makurdi, and the river, seasons and neighbours of that place." },
+  { id: "collectors", group: "Killifish specialist tools", title: "Killifish collectors", what: "What Roloff, Scheel, Huber, Wildekamp and others collected, where and when, and the species they named." },
+  { id: "names", group: "Killifish specialist tools", title: "Old killifish names", what: "How Haplochilus, Fundulus, Roloffia, Cynolebias and Rivulus were split, and what an old name is called today." },
 ];
 
 const IDS = new Set<string>(TOOLS.filter((t) => !t.href).map((t) => t.id));
@@ -72,6 +77,6 @@ export function toolsHtml(has: (id: ToolId) => boolean, esc: (s: any) => string)
   const groups = [...new Set(TOOLS.map((t) => t.group))];
   return groups.map((g) => {
     const list = TOOLS.filter((t) => t.group === g && has(t.id));
-    return list.length ? `<section><h3>${esc(g)}</h3><ul>${list.map((t) => t.href ? `<li><a class="tool-card" href="${esc(t.href)}" target="_blank" rel="noopener noreferrer"><strong>${esc(t.title)} ↗</strong><span>${esc(t.what)}</span></a></li>` : `<li><button type="button" class="tool-card" data-tool="${t.id}"><strong>${esc(t.title)}</strong><span>${esc(t.what)}</span></button></li>`).join("")}</ul></section>` : "";
+    return list.length ? `<section${/^Killifish/.test(g) ? ` class="tools-special"` : ""}><h3>${esc(g)}</h3><ul>${list.map((t) => t.href ? `<li><a class="tool-card" href="${esc(t.href)}" target="_blank" rel="noopener noreferrer"><strong>${esc(t.title)} ↗</strong><span>${esc(t.what)}</span></a></li>` : `<li><button type="button" class="tool-card" data-tool="${t.id}"><strong>${esc(t.title)}</strong><span>${esc(t.what)}</span></button></li>`).join("")}</ul></section>` : "";
   }).join("");
 }

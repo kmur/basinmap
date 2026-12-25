@@ -508,6 +508,7 @@ export interface KeyEntry {
   color: string;
   count: number;
   names: string[]; // accepted name + synonyms, for releases whose tiles lack speciesKey
+  hybrid?: boolean; // 2026-12-25: a cross of two species: listed apart, never lettered or counted as a species
   genus?: string; // 2026-12-13: set when the key colours by genus (a large family): the colour is the genus's
 }
 
@@ -528,7 +529,22 @@ export function useGenusKey(kind: string, rows: SpeciesRow[]): boolean {
  * Colours by genus: the MAX_KEY_GENERA most recorded genera get palette colours, the rest grey; every species
  * keeps its own entry (for hiding and the list) with its genus's colour and no letter.
  */
-export function assignGenusKey(rows: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
+/** 2026-12-25: "Salmo trutta × Salvelinus fontinalis" is a cross, not a species. */
+export const isHybrid = (r: { name: string }): boolean => / [×x] /.test(String(r.name));
+
+/** Species first by `assign`; crosses after them, grey and without a letter. A selection of crosses alone is a key like any other. */
+function crossesApart(rows: SpeciesRow[], synonymsByKey: Map<any, string[]>, assign: (rows: SpeciesRow[]) => KeyEntry[]): KeyEntry[] {
+  const crosses = rows.filter(isHybrid);
+  if (!crosses.length || crosses.length === rows.length) return assign(rows);
+  return [...assign(rows.filter((r) => !isHybrid(r))), ...crosses.map((r) => ({ key: r.key, name: r.name, letter: "", color: OTHER_SPECIES_COLOR,
+    count: r.occurrence_count || 0, names: [r.name, ...(synonymsByKey.get(r.key) || [])], hybrid: true }))];
+}
+
+export function assignGenusKey(all: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
+  return crossesApart(all, synonymsByKey, (rows) => genusKey(rows, synonymsByKey));
+}
+
+function genusKey(rows: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
   const totals = new Map<string, number>();
   for (const r of rows) totals.set(genusOf(r), (totals.get(genusOf(r)) || 0) + (r.occurrence_count || 0));
   const order = [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
@@ -545,6 +561,7 @@ export function assignGenusKey(rows: SpeciesRow[], synonymsByKey: Map<any, strin
 export function keyGenera(entries: KeyEntry[]): { genus: string; color: string; count: number; keys: any[] }[] {
   const out = new Map<string, { genus: string; color: string; count: number; keys: any[] }>();
   for (const e of entries) {
+    if (e.hybrid) continue;
     const g = e.genus || genusOf(e);
     const cur = out.get(g) || { genus: g, color: e.color, count: 0, keys: [] };
     cur.count += e.count || 0;
@@ -559,7 +576,11 @@ export function keyGenera(entries: KeyEntry[]): { genus: string; color: string; 
  * species gets an entry (so the map filter keeps all of them); only the first MAX_KEY_SPECIES
  * get a letter and palette colour, the rest share OTHER_SPECIES_COLOR and no letter.
  */
-export function assignSpeciesKey(rows: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
+export function assignSpeciesKey(all: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
+  return crossesApart(all, synonymsByKey, (rows) => speciesKey(rows, synonymsByKey));
+}
+
+function speciesKey(rows: SpeciesRow[], synonymsByKey: Map<any, string[]>): KeyEntry[] {
   const sorted = [...rows].sort((a, b) => (b.occurrence_count || 0) - (a.occurrence_count || 0) || a.name.localeCompare(b.name));
   return sorted.map((r, i) => ({
     key: r.key,

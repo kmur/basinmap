@@ -4,11 +4,12 @@
 // Pfafstetter code. Pure; tested in tests/richness.test.mts.
 
 export const ALL_FISHES = "all_fishes";
-/** The colourings over every map. The last three read /basin-study.json. */
+/** The colourings over every map. The others read /basin-study.json. */
 export const FISH_STUDIED = "fish_studied";
 export const FISH_NARROW = "fish_narrow";
 export const FISH_URGENT = "fish_urgent";
-export const overEveryMap = (metric: string): boolean => metric === ALL_FISHES || metric === FISH_STUDIED || metric === FISH_NARROW || metric === FISH_URGENT;
+export const FISH_PRIORITY = "fish_priority";
+export const overEveryMap = (metric: string): boolean => [ALL_FISHES, FISH_STUDIED, FISH_NARROW, FISH_URGENT, FISH_PRIORITY].includes(metric);
 
 export interface Richness { fine: Record<string, number>; wide: Record<string, number> }
 
@@ -17,9 +18,17 @@ export function parseRichness(doc: any): Richness | null {
   return ok ? { fine: doc.fine, wide: doc.wide } : null;
 }
 
+/** 2026-12-25: where to act and where to look first, from the three study numbers. 0 no narrow-ranged fish known; 1 some, none
+ *  known as threatened, fairly well studied; 2 the same, little studied; 3 some threatened, fairly well studied; 4 some
+ *  threatened, little studied. Classes a reader can check, not a score. */
+export function priorityOf(studied: Record<string, number>, narrow: Record<string, number>, threatened: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.keys(narrow).filter((c) => narrow[c] > 0).map((c) => [c, (threatened[c] ? 3 : 1) + ((studied[c] || 1) <= 2 ? 1 : 0)]));
+}
+
 export function parseStudy(doc: any): Record<string, Richness> | null {
   const ok = doc && doc.schema === "basinmap-basin-study/1" && [doc.studied, doc.narrow, doc.threatened].every((x) => x && x.fine && x.wide);
-  return ok ? { [FISH_STUDIED]: doc.studied, [FISH_NARROW]: doc.narrow, [FISH_URGENT]: doc.threatened } : null;
+  return ok ? { [FISH_STUDIED]: doc.studied, [FISH_NARROW]: doc.narrow, [FISH_URGENT]: doc.threatened,
+    [FISH_PRIORITY]: { fine: priorityOf(doc.studied.fine, doc.narrow.fine, doc.threatened.fine), wide: priorityOf(doc.studied.wide, doc.narrow.wide, doc.threatened.wide) } } : null;
 }
 
 /** The band of a count: the last edge it reaches. */

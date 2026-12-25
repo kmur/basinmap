@@ -9,7 +9,7 @@ const doc = { species: { A: [60, "a", "b", "u"], B: [8, "p"], C: [0, "", "o"], D
 const pool = () => { const p: any[] = ["A", "B", "C", "D", "E"].map((key) => ({ key })); addTraits(p, doc); return p; };
 
 test("short rows leave the rest unknown", () => {
-  assert.deepEqual(traitsOf(doc, "B"), { size: 8, food: "p", place: "", journey: "" });
+  assert.deepEqual(traitsOf(doc, "B"), { size: 8, food: "p", place: "", journey: "", guild: "" });
   assert.equal(traitsOf(doc, "E"), null);
   assert.equal(traitsOf(null, "A"), null);
 });

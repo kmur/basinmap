@@ -31,6 +31,14 @@ export function otherHits(groups: any[], search: any, query: string, perMap: num
   return out;
 }
 
+/** 2026-12-25: does a hit start with what was typed, in one of its words? "salmonicaudus" for "Salmo" does too, but not in
+ *  its first word: while the other maps are still being read, only a scientific name that begins with the words typed, or an
+ *  everyday name that has them, is shown, so that a chance match is never the first answer. */
+export function sureHit(h: { label: string; kind: string }, query: string): boolean {
+  const q = fold(query), name = fold(h.label);
+  return Boolean(q) && (name.startsWith(q) || (h.kind === "common" && ` ${name}`.includes(` ${q}`)));
+}
+
 /** 2026-12-24: hits of several maps in one order: the very name typed first ("Salmo" the genus), then the species of that
  *  genus and names that begin so, then everything else. Within a step the order stays: the open map, then the others. */
 export function rankHits<T extends { label: string; kind: string }>(hits: T[], query: string): T[] {

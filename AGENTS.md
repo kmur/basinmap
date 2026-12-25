@@ -508,3 +508,83 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - An epithet under an old genus is accepted, a nearly right spelling is only offered. Everyday names are never taken as "genus epithet".
 - Where a place has a species of `sensitive.json`, the map stays wide and single records are not linked. The page never says that a bag's fish come from the place found.
 - 2026-12-25: A river chosen in the top search moves the map there (`openRiverFromLink`), as the river page's link does; a pop-up's ✕ is 40 px on touch screens.
+
+## 2026-12-25: killifish collectors (owner; staging)
+
+- `/collector` and `/collector?who=<id>`, 30 people (`collector.html`, `collectors.ts`, end of `river.css`; tests/collectors.test.mts). The records are a dated copy, `src/frontend/data/collectors.json`: most have no coordinates and so are in no release. `data-pipeline/killi_collectors.py` writes it (about 90 seconds; run it after a new killifish map); people, biographies with sources and corrections with their reasons are in `killi_collectors.json`. A new person is one entry there: check the outliers in year and country for namesakes (a common surname such as Costa needs a stricter `match`). `passed_on` (Berkenkamp) keeps fish that another collected and the person gave to a museum, and the page says "collected by". `leave_out_datasets` holds the DNA sequences (many from one fish), `same_number` a list whose numbers and dates are the permit's, `spelling` one spelling for each name beside.
+- FishBase republishes the Tervuren museum's list: about a fifth of the records are doubles. They are joined by catalogue number (`jar`), the museum's own first.
+- "ded." on a label is the date of the gift, "leg." of collecting; "Todd leg., Roloff ded." is Todd's. Aquarium fish are listed but count for no country.
+- Sensitive species: no place, point, number or record link in the file itself.
+- The page has its own small map: the site's `rf=c=` filter shows single records only from about zoom 9, so its embed looked empty.
+- 2026-12-25: **Old killifish names** (`/killi-names`, `?q=<name>`; owner's idea; staging): `killi-names.html`, `killinames.ts`, end of `river.css`, tests/killinames.test.mts. `data-pipeline/killi_names.py` (10 seconds; GBIF Backbone) writes `src/frontend/data/killi-names.json`; the six chapters with their sources, corrections and misspelt genera are in `data-pipeline/killi_names.json`. A species counts under an old genus if it was described in it or the Backbone lists that combination; same author year and same stem of the last word mean one description. The Backbone keeps Austrolebias whole (Alonso and others, 2023, split it) and Chromaphyosemion partly apart.
+
+## 2026-12-25: three more stories (owner; staging)
+
+- `cons-aral` (conservationist), `ich-casiquiare` (ichthyologist), `club-austro` (killifish hobbyist). The old Aral shore (`stories-media/aral/sea-1950s.json`) is Natural Earth 1:10m historic lakes, public domain. A shape in `STORY_SHAPES` may have its own `color`.
+- `trace: "system"` traces again when a step moves to another river system (it used to stay on the first one).
+- Sources: Aral catches from National Geographic 2018; the lost Syr Darya sturgeon from a 2015 to 2016 survey (Sci Rep 2020, PMC6971001); the Casiquiare as a filter from Winemiller and others 2008; annual life arising separately from Furness and others 2015 (PMC4344141).
+- The map gives the Casiquiare to the Amazon, as HydroBASINS does. Pygocentrus nattereri has records in the Orinoco too; the story says that they may be mistaken names. No single record of a sturgeon is opened.
+
+## 2026-12-25: five more stories for the thin categories (owner; staging)
+
+- `hist-devils` (historian); `data-sweden`, `data-pale` (data nerd); `map-size`, `map-square` (cartographer). Counts in `data-pale` and `map-size` come from basin-richness.json and basin-study.json, those in `map-square` from GBIF, all of 2026-12-25: recount after new maps.
+- New in a script step: `level: "03" | "06" | "08"` sets the size of the basins drawn. A story about basins alone uses `hide=records` in its view; `bare` hides the dots for a step only. While a step hides the dots, the key leaves them out too.
+- `data-sweden`: that the two DNA records (GBIF 4990160130, 4990147728) are wrong is our reading of a freshwater desert fish in the sea; the story says "almost certainly". They are not on the map (offshore), so the route's numbers mark them.
+- `map-square`: iNaturalist publishes a random point in a 0.2 degree cell for threatened species; `stories-media/square/cells.json` draws two of the cells.
+- Tried and dropped: "fish records follow the roads" in the Everglades. Only about 7% of killifish records there lie within 1.5 km of the main roads.
+- Refined the same day: `sci-expedition` now shows the whole catch of the 2002 Rabi survey (254 records, MNHN; `stories-media/rabi/places.json`), not only its killifishes; `sci-firstyear` names collectors (`stories-media/topminnow/black.json`: places of J. D. and R. Y. Black, 1938 and 1939; their records are held twice, by UMMZ and UTBC).
+- 2026-12-25: **Stories: cichlids, goodeids, livebearers, and Tecopa rebuilt** (owner's request; staging). New: `start-cichlid`, `cons-victoria`, `cons-guppy`, `hobby-shells`, `hobby-tequila`, `ich-gondwana`, `ich-crater`, `ich-goodeids`, `ich-molly`. `cons-tecopa` is rewritten. The hobby group is now "Aquarium hobbyist" (id still `hobby`), since it holds more than killifish. Sources are in comments above each story; counts in the texts are GBIF's of that day. `stories-media/victoria/` and `stories-media/tecopa/` hold places only (rounded to 0.001 degree, `n` records each); files directly in `stories-media/` are not copied by the build, so use a subfolder. A year filter also shows undated records, so "records before 1980" in Lake Victoria uses its own places file. Two faults fixed in the tour: dot letters stayed on the map after a `bare` step had put the dots away, and the key said "No records of these on screen" when the next step had the same view (it is counted again once the dots are back).
+- 2026-12-25: **Stories: North American natives, and wild bettas** (owner's request; staging). `hobby-natives` colours basins by January air temperature (script `month` counts from 0, `mo=` in an address from 1). Fishes of other maps are shown as places files (`stories-media/natives/`, `stories-media/bettas/`): rainbow shiner 0.01 degree, rainbow darter 0.4, bettas 0.1, since many bettas are threatened and collected. `taxon=` with seven species drew the whole dataset where six worked, so keep to six. "35 of 66 threatened" counts the Red List categories GBIF gave that day.
+
+## 2026-12-25: four more stories: a dot, a code, a waterfall, a name (owner; staging)
+
+- `start-dot`, `hobby-codes`, `ich-falls` and `hist-day` in `src/frontend/storydata.ts`; sources in the comment above each.
+- `RouteStop.mark` (`storyroute.ts`): what a stop's point shows in place of its number. `hobby-codes` uses it for the
+  collectors' own site numbers (3, 8, 12, 14, 16); a step's `stops` still count from 1.
+- On a wide map the dots are grouped and a year filter does not change them. A story that compares years there needs its own
+  places (`shade` with `bare`), as `start-dot` does with `stories-media/flagfish/`.
+- A step with `fold` now also takes away the ring around the record opened before it.
+
+## 2026-12-25: templates in the story maker (owner; staging)
+
+- `storytemplates.ts`: five templates (a fish and its home, my river, a fish out of place, then and now, from my tank to the wild). A template lays out empty steps, each with a question and what to show on the map; a step's `set` is a button that sets the map (only settings in `LIVE`, a test checks it). A new template is one entry there.
+- A template never writes for the visitor. Its questions are shown in the maker only: a draft's step keeps `guide` ("template.step") in localStorage, and it does not enter the link.
+- A step may now stand without a map. "Add this view" fills the open one, or the first without a map, and says which ("Use for step 2"). Steps left blank are dropped when the story is shared (`isBlank`), and the share window says so.
+- On a phone a new story opens on the Story tab, where the templates are.
+
+## 2026-12-25: the killifish pages in the menu and the search (owner; staging)
+
+- `#killi-menu` in the top bar of the map (behind the three lines on phones) links to `/collector`, `/killi-names` and `/bag`; the other pages link to the collectors in their top bar.
+- `sitepages.ts` puts the 30 collectors and the site's own pages in both search boxes (`globalsearch.ts`, `pagesearch.ts`). It holds the names itself, since collectors.json is about 1 MB; a test compares the two, so a new collector goes in both. A result with `lead` (the name typed in full) puts its group first.
+
+
+## 2026-12-25: paper reader, every fish and older texts (owner; staging)
+
+- `data-pipeline/fish_names.py` writes `src/frontend/data/fish-names.json` (2.8 MB, 0.8 MB on the wire; fetched only when the list window is used) from the site's own Catalogue of Life pack: 35,564 accepted species and 45,528 other names that `species-names.json` does not have. Run it after a new Catalogue release. The maps' own names always win (`withOtherFish` in checklist.ts).
+- Status `unmapped`: "on no map here". In the comparison with a basin such a fish is a finding of its own (`no-map`), never "no record here": the site has not looked for it.
+- `findMentions` reads lists after a genus (written as "[Aphyosemion] bivittatum"; an epithet counts only if genus and epithet are a known name), "(Scr.)" and "(=Genus)", shortened genera if one known name fits, umlauts as ae/oe/ue, capital epithets if the name is known. "Genus word" where the word does not end like an epithet is dropped, not listed as not found.
+- Tried on nine open papers from PMC: every name in their text that the site knows was found.
+
+## 2026-12-25: collecting sites of a paper, and its pages (owner; staging)
+
+- `papersites.ts` (`findSites`): coordinates with letters in either order, signs of every kind, decimal commas; signed decimals only within 400 letters after a word such as "coordinates" or "GPS". Whole degrees ("5°N, 72°W") are too rough and left out; UTM is not read. The place is the words before the coordinates, or after them in a table row that begins with a code; "T3 a ... b ... c ..." are parts of one row. `metres` is the last digit written, not the error of the survey.
+- The sites never get a species: the window says that this is not read. `addToLocalities` (locpanel.ts) adds them after the visitor's own list. Dots of rows without a species show their code (up to four letters) instead of a "1" on each.
+- `pageview.ts`: one page of the open PDF, for checking a name, not a reader. `contexts[].hit` is the name as the page has it. The PDF stays open in memory until the file is removed or replaced.
+- Tried on nine open papers: 54 places in four of them, none in the other five.
+- Basin 6060793620, the last stretch of the Iguazu, was called "Tributary of the Paraná near Puerto Iguazú"; named by hand in basin-names.json. The next entry has 22 more.
+- River mouths described by place although the next stretch up was "Lower X" (Pfafstetter code ending in 1 beside one ending in 3): 22 checked, 20 named "X at its mouth" in basin-names.json. Checked by following the main stem in HydroRIVERS up from the mouth position in Wikidata or GeoNames, and looking up the basin of points along it. Three carry another river than the stretch above: Dhamra (Brahmani and Baitarani join), Mazaruni (the Cuyuni joins it), Reindeer River (from Reindeer Lake, which the Cochrane feeds). Left as they were: 4061128330 (sources disagree whether the San or the Kong reaches the Mekong) and 5060087720 (inland; no source for a mouth of the Cresswell). `whole_rivers.py` now also counts a hand-named basin whose world name is a place.
+- Same check for the "Cochrane" below its mouth: GeoNames and Wikidata put the mouth at the north end of Reindeer Lake (57.9° N), inside the basin that was "Upper Cochrane". So that one is now "Cochrane", the two below it are "Reindeer Lake at Southend" (was "Lower Cochrane") and "Reindeer Lake at Reindeer Island" (was "Middle Cochrane"), and two side basins are tributaries of the lake. The old names still find them.
+- 2026-12-25: **the great rivers by name down to their mouths** (Ken: the Orinoco was "River near Valencia", the Pearl "Red River and Hongshui"). The made names had no source at mouths, deltas and lake shores, so the largest basins were described by a town, and some stems carried a tributary's or a reservoir's name (Paraguay "Paraná", Ganges "Jamuna", White Volta "Black Volta", Yangtze "Three Gorges Dam", Yukon "Rampart Dam", which was never built). `basin_names_check.py` (after basin_names.py, idempotent) applies `basin_names_large.tsv` (255 of 292 level 3 basins; `how` h) and `basin_names_rivers.tsv` (stems by Pfafstetter code, h), then a rule (`how` m: the river flowing in keeps its name when it has it further down or brings 60% of the land; exceptions in `LEAVE`), and rewrites titles, "Tributary of" and "Flows to" around every change. All 547 main stems over 60,000 km² were read from mouth to source; river names were checked against GeoNames water features in or beside the basin. In code use `namesRiver(b)`, not `how === "a" || how === "b"`. At level 3 a hand name wins over HUC-8 names. After changing names run `whole_rivers.py --only` too. Still nameless on purpose: where no source or certain geography settles it; about 1,300 smaller coastal and side rivers say "River near ..." or "Tributary of ...".
+
+## 2026-12-25: Gemini's third staging review, and the Chrome extension (owner; staging)
+
+- Not reproduced: the "empty" land use labels (a test now checks that every metric has a label and a hint). Right only while the other maps still load: "Salmo" behind *Melanorivulus salmonicaudus*; `sureHit` (crosssearch.ts) shows only sure matches until they have.
+- On "All fishes together" the report offers no "This map only", shows "…" until every map is read, and the title says what is open (`titleInWords`). Threatened counts are "N wild here, +M introduced or unsure" everywhere (`threatSplit`, riverlife.ts). Species counts say how many are fishes.
+- "Species in view" counts basins that reach into the view (`gridOver`, viewspecies.ts), on the opening view over every map. Was: basins whose centre is on screen, so 0 when zoomed in.
+- FishBase temperatures (`warmth`, fish_traits.py): brown trout's 18 to 24 °C is FishBase's own general entry. Where such an entry contradicts the fish's climate or preferred temperature, the figures of its subspecies are joined in (note 1) or a caution is shown (note 2). Nothing is filled in or removed. The seventh value in fish-water.json is that note.
+- Tie to the sea (`guild`): Myers's divisions by family from FishBase, the species' own journey first; `CAME_FROM` places families split off since. CC BY-NC: never in embeds.
+- Hybrids stand apart in genus and family views (`isHybrid`, explore.ts). GRIIS on a fish that is wild in the basin reads "introduced or moved in parts of <country>".
+- `fish_priority` ("Where to protect, where to look first", richness.ts): five classes from narrow range, threat and sampling, no score, and said not to be a KBA assessment.
+- Springs: labels never overlap, the largest first, one name per spring (`springsGeojson`), none under the toolbar or the keys (`clearSpringLabels`). With a report open the keys are lower (`.beside-report`).
+- The three killifish tools stand in a group of their own in Tools; the Killifish button and the search entries stay (owner).
+- **The Fish Taxonomy Highlighter is recommended** (owner): beside the paper reader, under the search, in Tools, on species pages and at the foot of the river and killifish pages, never in embeds. One address, `EXTENSION_URL` in tools.ts; a test compares the pages with it. Do not say that the extension links to basinmap: the owner keeps the two unconnected for now.

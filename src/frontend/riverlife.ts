@@ -601,6 +601,15 @@ export const THREATENED = new Set(["CR", "EN", "VU"]);
 /** Wild only by records far from all others of its kind: listed, but not counted as threatened, extinct or gone quiet. */
 export const unsure = (s: LifeSpecies) => s.why.endsWith(FAR_NOTE);
 export const atRisk = (s: LifeSpecies) => s.standing === "wild" && THREATENED.has(s.iucn) && !unsure(s);
+/** 2026-12-25: a basin's threatened species, the same way in the report panel, the full report and the card: wild here, and
+ *  the rest (introduced, perhaps introduced, or wild by far-off records only). `keys`: the species counted. */
+export function threatSplit(rows: { key: string; iucn: string }[], life: LifeSpecies[] | null): { wild: number; other: number } {
+  const wild = new Set((life || []).filter(atRisk).flatMap((s) => [s.key, ...s.joined.map((j) => j.key)]));
+  const all = rows.filter((r) => THREATENED.has(r.iucn));
+  const n = life ? all.filter((r) => wild.has(r.key)).length : all.length;
+  return { wild: n, other: all.length - n };
+}
+export const threatText = (t: { wild: number; other: number }): string => (t.other ? `${t.wild} wild · ${t.other} introduced or unsure` : `${t.wild} wild`);
 export const EXTINCT = new Set(["EX", "EW"]);
 
 /** The groups present, with how many species each has here (doubtful ones and sea fishes left out). */
@@ -623,7 +632,9 @@ export function lifeSaid(life: RiverLife): [string, string] {
   const parts = [c.wild ? `${c.wild.toLocaleString("en-US")} wild` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} perhaps introduced` : ""].filter(Boolean);
   const threatened = life.species.filter(atRisk).length;
   const gone = life.species.filter((s) => counts(s) && !unsure(s) && EXTINCT.has(s.iucn)).length;
-  return [`${counted.toLocaleString("en-US")} species recorded: ${list(parts)}.`, [
+  const fishes = life.species.filter((s) => counts(s) && !NOT_FISH_GROUPS.has(s.group)).length;
+  const kinds = fishes < counted ? ` (${fishes.toLocaleString("en-US")} ${fishes === 1 ? "fish" : "fishes"}; the rest are crayfish, mussels or frogs)` : "";
+  return [`${counted.toLocaleString("en-US")} species recorded${kinds}: ${list(parts)}.`, [
     threatened ? `${threatened} of the wild ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
     gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
     c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : "",
