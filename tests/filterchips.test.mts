@@ -1,7 +1,7 @@
 // 2026-12-20: active filter chips (src/frontend/filterchips.ts)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildFilterChips, chipKey, chipsHtml, recordFilterChips, withoutRecordFilter, yearsLabel } from "../src/frontend/filterchips.ts";
+import { buildFilterChips, chipKey, chipsHtml, recordFilterChips, withoutRecordFilter, yearRange, yearsLabel } from "../src/frontend/filterchips.ts";
 import { emptyFilters, filtersActive } from "../src/frontend/recordfilters.ts";
 
 const years = { min: 1900, max: 2026, defaultMin: 1900, defaultMax: 2026 };
@@ -52,4 +52,13 @@ test("the reference basin is a chip; × unpins it", () => {
   assert.deepEqual(chips.map((c) => [c.id, c.label]), [["place", "Oregon only"], ["reference", "Reference: Upper Willamette"]]);
   assert.match(chipsHtml(chips), /aria-label="Remove filter: Reference: Upper Willamette"/);
   assert.equal(buildFilterChips({ reference: null }).length, 0);
+});
+
+test("a range of years stays in order and within the map's own", () => {
+  const all: [number, number] = [1850, 2026];
+  assert.deepEqual(yearRange("1900", "1950", all, true), [1900, 1950]);
+  assert.deepEqual(yearRange("1990", "1950", all, true), [1990, 2026]); // the box changed last wins
+  assert.deepEqual(yearRange("1990", "1950", all, false), [1850, 1950]);
+  assert.deepEqual(yearRange("", "", all, true), all);
+  assert.deepEqual(yearRange("2030", "2100", all, true), [2026, 2026]);
 });

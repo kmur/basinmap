@@ -59,9 +59,9 @@ test("where a species stands", () => {
 test("the summary counts what is known to live here and says what was set aside", () => {
   const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
   assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, sea: 0, doubtful: 1 });
-  assert.equal(lifeSummary(life), "5 species recorded (4 fishes; the rest are crayfish, mussels or frogs): 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
+  assert.equal(lifeSummary(life), "5 species recorded (4 fishes; the rest are mussels): 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
   assert.match(lifeSummary(mergeLife([], lite, POTOMAC, 0, 0)), /nobody has surveyed/);
-  assert.equal(lifeSaid(life)[0], "5 species recorded (4 fishes; the rest are crayfish, mussels or frogs): 2 wild, 2 introduced and 1 perhaps introduced.");
+  assert.equal(lifeSaid(life)[0], "5 species recorded (4 fishes; the rest are mussels): 2 wild, 2 introduced and 1 perhaps introduced.");
   assert.match(lifeSaid(life)[1], /^1 of the wild ones/);
   assert.deepEqual(groupsHere(life.species).map((g) => [g.id, g.n]), [["bass", 2], ["carp", 2], ["mussel", 1]]);
 });

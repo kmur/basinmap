@@ -59,6 +59,14 @@ export function withoutRecordFilter(f: RecordFilters, key: string): RecordFilter
   return key in blank ? { ...f, [key]: blank[key] } : { ...f };
 }
 
+/** The years asked for, in order and within the map's own. `fromChanged`: which box was changed last; it wins over the other. */
+export function yearRange(from: any, to: any, all: [number, number], fromChanged: boolean): [number, number] {
+  const read = (v: any, blank: number) => { const n = Math.round(Number(v)); return String(v ?? "").trim() && Number.isFinite(n) ? Math.min(Math.max(n, all[0]), all[1]) : blank; };
+  const a = read(from, all[0]);
+  const b = read(to, all[1]);
+  return a <= b ? [a, b] : fromChanged ? [a, all[1]] : [all[0], b];
+}
+
 export function yearsLabel(y: { min: number; max: number; defaultMin: number; defaultMax: number }): string {
   if (y.min > y.defaultMin && y.max >= y.defaultMax) return `Since ${y.min}`;
   if (y.min <= y.defaultMin && y.max < y.defaultMax) return `Up to ${y.max}`;
