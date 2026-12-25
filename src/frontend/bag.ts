@@ -75,8 +75,8 @@ function said(bag: BagName, f: BagFind & { used: string[] }): [string, string] {
   return [`No GBIF record of ${who} names ${place}.`, "That is common and says nothing against the fish: many places known in the hobby were never reported to a museum or to GBIF, or are spelt another way there. Here is what is known of the fish as a whole."];
 }
 
-function mapHtml(s: BagSpecies | null, genus: string, lon: number, lat: number, zoom: number, title: string): string {
-  const src = `/?embed=1&dataset=default&taxon=${s ? `species:${encodeURIComponent(s.name)}` : `genus:${encodeURIComponent(genus)}`}&v=${lon.toFixed(2)},${lat.toFixed(2)},${zoom}&demo=0`;
+function mapHtml(s: BagSpecies | null, genus: string, lon: number, lat: number, zoom: number, title: string, pin = false): string {
+  const src = `/?embed=1&dataset=default&taxon=${s ? `species:${encodeURIComponent(s.name)}` : `genus:${encodeURIComponent(genus)}`}&v=${lon.toFixed(2)},${lat.toFixed(2)},${zoom}&demo=0${pin ? `&m=none&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}` : ""}`; // a pin: a ring there, and its river basin outlined
   return `<iframe class="bag-map" src="${esc(src)}" title="${esc(title)}" loading="lazy" allow="fullscreen"></iframe>`;
 }
 
@@ -90,8 +90,8 @@ async function drawVillage(bag: BagName, f: BagFind, mine: number): Promise<void
   const v = all[0], called = (x: typeof v) => `${esc(x.name)}${x.also.length ? ` (also ${esc(x.also.join(", "))})` : ""}, ${esc(countryName(x.country))}`;
   el.innerHTML = `<h2>${all.length === 1 ? "But there is a village of that name" : `But there are ${all.length} villages of that name`}</h2>
     <p class="rv-sub">${all.length === 1 ? `${called(v)}, lies` : `The nearest to the middle of its range is ${called(v)}. ${all.length === 2 ? "Both lie" : "All lie"}`} within or near the range of ${fishName(s)}. That fits the label, but it does not prove that this is the place meant.</p>
-    <div class="bag-two">${mapHtml(s, "", v.lon, v.lat, 8, `Map around ${v.name}`)}
-      <div class="rv-panel"><h3>On the map</h3><p>The village is in the middle of the map. The dots are records of ${fishName(s)}.</p>
+    <div class="bag-two">${mapHtml(s, "", v.lon, v.lat, 9, `Map around ${v.name}`, true)}
+      <div class="rv-panel"><h3>On the map</h3><p>The ring marks the village and the orange line its river basin. Zoom out to see the nearest records of ${fishName(s)}.</p>
         ${all.length > 1 ? `<ul class="bag-places">${all.slice(0, 6).map((x) => `<li>${called(x)} <span class="rv-care">${x.lat.toFixed(2)}, ${x.lon.toFixed(2)}</span></li>`).join("")}</ul>${all.length > 6 ? `<p class="rv-care">And ${all.length - 6} more.</p>` : ""}` : `<p class="rv-care">${v.lat.toFixed(2)}, ${v.lon.toFixed(2)}</p>`}
         <p class="rv-care">Village names: GeoNames, for Africa only.</p></div></div>`;
   el.hidden = false;
