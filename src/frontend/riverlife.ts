@@ -472,7 +472,7 @@ const standAs = (st: Stand) => ({ standing: st.standing, why: st.why, checked: s
 const FAR_NOTE = "Either few have looked in between, or it is a mistake.";
 export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = "", sea = false, said: Said | null = null): Stand {
   const rule = ruleOf(sp, hybasId, countries, griis, away, pfaf, sea);
-  if (rule.standing === "introduced" && !rule.checked && USGS_HOME.has(String(sp.scientificName))) rule.checked = LISTS.nas.name;
+  if (rule.standing === "introduced" && !rule.checked && (rule.by === "local" || rule.by === "rule") && USGS_HOME.has(String(sp.scientificName))) rule.checked = LISTS.nas.name;
   return settle(rule, said, sp.map === "dendrobatidae" || sp.family === "Dendrobatidae" ? "santos" : /^(Astacidae|Cambaridae|Cambaroididae|Parastacidae|Unionidae|Margaritiferidae)$/.test(String(sp.family)) || ["crayfish", "unionida"].includes(String(sp.map)) ? "sealife" : "fishbase", Number(sp.count) || 0);
 }
 
