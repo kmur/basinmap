@@ -4379,7 +4379,7 @@ function renderReportBody(): void {
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
-        <td>${referenceLinksHtml(sp.taxonKey, sp.scientificName, 2)}</td>
+        <td>${referenceLinksHtml(sp.taxonKey, sp.scientificName, 2, standing(keyOf(sp)))}</td>
       </tr>`)
     .join("");
 
@@ -9716,7 +9716,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   const ours = (key: any) => { const s = standing(key); return s && (s.standing === "introduced" || s.standing === "maybe") ? `${STANDINGS.find((x) => x.id === s.standing)!.name} (our estimate)` : ""; };
   const species = sortChecklist(inReport, "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
-    years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5),
+    years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5, standing(sp.taxonKey)),
     url: speciesReportUrl(sp.taxonKey, sp.own === false && sp.maps?.[0]?.id),
     origin: statusOf(sp.est), // 2026-12-14: for the breakdown bars
     status: [ours(sp.taxonKey), statusText(sp.est), state.griis ? (griisText(griisForCountries(state.griis, sp.taxonKey, shard.countries), ccName, wild(sp.taxonKey))
@@ -12284,9 +12284,10 @@ function envChipsFor(entry: TaxonEntry): string {
   return row ? envChips(row.environment) : "";
 }
 
-function referenceLinksHtml(key: any, name: string, max: number): string {
+/** `of`: the species' own group in a list over every map: a crayfish on the carp map's list has no FishBase page. */
+function referenceLinksHtml(key: any, name: string, max: number, of?: LifeSpecies): string {
   const row = speciesRowFor(key) || { key, name: String(name || "").split(" ").slice(0, 2).join(" ") };
-  const links = speciesLinks(row, state.keyType, state.speciesGroup).slice(0, max);
+  const links = speciesLinks(row, state.keyType, !of ? state.speciesGroup : of.group === "frog" ? "Amphibia" : NOT_FISH_GROUPS.has(of.group) ? "" : "Actinopterygii").slice(0, max);
   return links
     .map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)} page for ${escapeHtml(row.name || name)}">${escapeHtml(l.label === "Catalogue of Life" ? "CoL" : l.label)}</a>`)
     .join(" · ");
