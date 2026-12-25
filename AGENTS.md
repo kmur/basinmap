@@ -541,3 +541,10 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - A template never writes for the visitor. Its questions are shown in the maker only: a draft's step keeps `guide` ("template.step") in localStorage, and it does not enter the link.
 - A step may now stand without a map. "Add this view" fills the open one, or the first without a map, and says which ("Use for step 2"). Steps left blank are dropped when the story is shared (`isBlank`), and the share window says so.
 - On a phone a new story opens on the Story tab, where the templates are.
+
+## 2026-12-25: paper reader, every fish and older texts (owner; staging)
+
+- `data-pipeline/fish_names.py` writes `src/frontend/data/fish-names.json` (2.8 MB, 0.8 MB on the wire; fetched only when the list window is used) from the site's own Catalogue of Life pack: 35,564 accepted species and 45,528 other names that `species-names.json` does not have. Run it after a new Catalogue release. The maps' own names always win (`withOtherFish` in checklist.ts).
+- Status `unmapped`: "on no map here". In the comparison with a basin such a fish is a finding of its own (`no-map`), never "no record here": the site has not looked for it.
+- `findMentions` reads lists after a genus (written as "[Aphyosemion] bivittatum"; an epithet counts only if genus and epithet are a known name), "(Scr.)" and "(=Genus)", shortened genera if one known name fits, umlauts as ae/oe/ue, capital epithets if the name is known. "Genus word" where the word does not end like an epithet is dropped, not listed as not found.
+- Tried on nine open papers from PMC: every name in their text that the site knows was found.
