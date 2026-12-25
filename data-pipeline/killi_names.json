@@ -1,8 +1,20 @@
 {
  "about": "The chapters of /killi-names: how the genera of killifishes were split, with sources. Edited by hand; killi_names.py adds the species.",
  "lampeyes": {"Aplocheilichthys": 2348770, "Hypsopanchax": 2349693, "Lamprichthys": 2349708, "Plataplochilus": 2350233, "Lacustricola": 2350279, "Procatopus": 2350365, "Congopanchax": 2350414, "Platypanchax": 2350510, "Poropanchax": 2350517, "Micropanchax": 2350524, "Hylopanchax": 2350542, "Laciris": 2350668, "Rhexipanchax": 4837051, "Aapticheilichthys": 8236962, "Cynopanchax": 2350230},
- "first": {"Fundulopanchax gularis": "Fundulus gularis"},
- "genus_year": {"Fundulus": 1803, "Poecilia": 1801, "Cyprinodon": 1803, "Esox": 1758, "Chromaphyosemion": 1971, "Raddaella": 1977, "Diapteron": 1977, "Millerichthys": 1995, "Leptolebias": 1952},
+ "first": {"Anatolichthys saldae": "Aphanius splendens saldae", "Fundulopanchax gularis": "Fundulus gularis", "Aphyosemion australe": "Haplochilus calliurus var. australis", "Aphyosemion louessense": "Haplochilus lujae var. louessensis", "Aphyosemion ogoense": "Haplochilus lujae var. ogoensis"},
+ "notes": {
+  "Nothobranchius amsingki": "The name is older than today’s, but nobody is sure which fish it was: Huber called it doubtful in 2000, and the Catalog of Fishes now counts it under Nothobranchius thierryi.",
+  "Nothobranchius papi": "It was printed without a description, so it does not count.",
+  "Aphyosemion burundi": "It was printed without a description, so it does not count.",
+  "Aphyosemion ruwenzori": "It was printed without a description, so it does not count.",
+  "Cynolebias regani": "It was printed without a description, so it does not count.",
+  "Cynolebias paranaguensis": "It was printed without a description, so it does not count.",
+  "Cynolebias velazquez": "It was printed without a description, so it does not count.",
+  "Panchax nigeriensis": "It is the older name, but it was forgotten, and the younger one is kept.",
+  "Poecilia sexfasciata": "It is the older name, but Epiplatys already had a sexfasciatus, of 1862.",
+  "Cynopoecilus sandrii": "It is the older name, but the International Commission on Zoological Nomenclature set it aside in Opinion 1762."
+ },
+ "genus_year": {"Fundulus": 1803, "Poecilia": 1801, "Cyprinodon": 1803, "Esox": 1758, "Chromaphyosemion": 1971, "Raddaella": 1977, "Diapteron": 1977, "Millerichthys": 1995, "Leptolebias": 1952, "Lebias": 1820, "Titanolebias": 2023, "Turkichthys": 1946, "Kosswigichthys": 1942},
  "not_a_genus": ["Notobranchius", "Nathobranchius", "Aphysemion", "Fundulusoma", "Adinias", "Roloffis", "Adamans", "Aplochilus", "Aplochielus", "Aplocheitus", "Haplocheilus", "Aplochelus", "Pituana", "Gynopoecilus", "Haplochilichthys", "Cryptolebias"],
  "chapters": [
   {"id": "haplochilus", "genera": ["Haplochilus", "Panchax"], "title": "When they were all Haplochilus", "when": "1839 to about 1930",
@@ -11,12 +23,13 @@
    "sources": [["Catalog of Fishes: Aplocheilus", "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?genid=1506"], ["Wikipedia: Aplocheilus", "https://en.wikipedia.org/wiki/Aplocheilus"]]},
   {"id": "fundulus", "genera": ["Fundulus"], "title": "When Africa had Fundulus", "when": "to the 1930s",
    "text": ["Fundulus is a genus of North America. Yet the blue gularis, gardneri and several Nothobranchius were first described as Fundulus, and so were three South American fishes.",
-    "In 1924 George S. Myers published a new killifish from the Congo “with remarks on funduline genera”, and gave the African fishes names of their own: Aphyosemion and Fundulopanchax. The old name lives on in the second, which joins Fundulus and Panchax."],
+    "In 1924 George S. Myers published a new killifish from the Congo “with remarks on funduline genera”, and gave the African fishes names of their own: Aphyosemion, and within it Fundulopanchax. The old name lives on in the second, which joins Fundulus and Panchax."],
    "sources": [["Myers, 1924", "https://digitallibrary.amnh.org/items/87f49455-28af-47ee-aff7-35deeace5401/full"], ["ETYFish Project", "https://etyfish.org/?p=11209"]]},
   {"id": "aphyosemion", "genera": ["Aphyosemion"], "title": "Aphyosemion, and how Fundulopanchax left it", "when": "1924 to 1999",
-   "text": ["Both names date from the same year, but for decades hobbyists and many scientists called nearly all of these fishes Aphyosemion. Gardneri, gularis, sjostedti and their relatives were in it too.",
-    "Lynne Parenti used Fundulopanchax as a genus in 1981. In 1999 Murphy and Collier compared the mitochondrial DNA of both. The change came slowly, which is why old bags and books say Aph. gardneri and new ones Fp. gardneri."],
-   "sources": [["Catalog of Fishes: Callopanchax, with Parenti’s use", "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?genid=6134"], ["Murphy and Collier, 1999", "https://research.calacademy.org/research/ichthyology/catalog/getref.asp?id=25490"], ["Wikipedia: Fundulopanchax", "https://en.wikipedia.org/wiki/Fundulopanchax"]]},
+   "text": ["Both names date from the same year. But Myers made Fundulopanchax a subgenus, a part of Aphyosemion, and for decades hobbyists and many scientists called nearly all of these fishes Aphyosemion. Gardneri, gularis, sjostedti and their relatives were in it too.",
+    "Lynne Parenti used Fundulopanchax as a genus in 1981. In 1999 Murphy and Collier compared the mitochondrial DNA of both. The change came slowly, which is why old bags and books say Aph. gardneri and new ones Fp. gardneri.",
+    "The line between the two is not sharp. Jean Huber wrote in 2007 that one genus for both could be defended too, so Aphyosemion gardneri is an older way of writing rather than a mistake."],
+   "sources": [["Catalog of Fishes: Callopanchax, with Parenti’s use", "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?genid=6134"], ["Murphy and Collier, 1999", "https://research.calacademy.org/research/ichthyology/catalog/getref.asp?id=25490"], ["Akum and others, 2007, on its rank", "https://www.mapress.com/zootaxa/2007f/z01532p049f.pdf"], ["Huber, 2007", "https://killi-data.org/infoweb10.php"], ["Wikipedia: Fundulopanchax", "https://en.wikipedia.org/wiki/Fundulopanchax"]]},
   {"id": "roloffia", "genera": ["Roloffia"], "title": "Roloffia, the genus that was ruled out", "when": "1966 to 2009",
    "text": ["In 1966 H. S. Clausen set the killifishes west of the Dahomey Gap apart from Aphyosemion and named them Roloffia, after the collector Erhard Roloff. But Myers had already named Callopanchax in 1933, with a fish that had been taken for sjostedti. In 1974 the International Commission on Zoological Nomenclature settled which fish Myers’s name stands for: occidentalis, the very type of Roloffia. So Roloffia became a second name for Callopanchax.",
     "Two more names were first given as parts of Aphyosemion: Archiaphyosemion by Radda in 1977 and Scriptaphyosemion by Radda and Pürzl in 1987. After a DNA study in 1999 the groups were treated as genera. In 2009 Sonnenberg and Busch moved every Archiaphyosemion but one, guineense, to a new genus, Nimbapanchax."],
@@ -28,6 +41,10 @@
   {"id": "rivulus", "genera": ["Rivulus"], "title": "Rivulus, from one genus to seven", "when": "1860 to 2011",
    "text": ["Poey named Rivulus in Cuba in 1860. For 150 years most of the slender, not seasonal killifishes of tropical America were a Rivulus.",
     "Some names inside it are old, such as Cynodonichthys of 1904; others came later, such as Anablepsoides (1992) and Laimosemion (1999) from Jean Huber and Melanorivulus (2006) and Atlantirivulus (2008) from Costa. In 2011 Costa treated them as genera and left Rivulus only a few fishes of the Greater Antilles. Huber disagreed in 2012 and kept them all in Rivulus, so both ways of writing are still seen."],
-   "sources": [["Costa, 2011", "https://research.calacademy.org/research/ichthyology/catalog/getref.asp?id=31655"], ["Wikipedia: Rivulus", "https://en.wikipedia.org/wiki/Rivulus"], ["ETYFish Project, New World families", "https://etyfish.org/cyprinodontiformes2/"]]}
+   "sources": [["Costa, 2011", "https://research.calacademy.org/research/ichthyology/catalog/getref.asp?id=31655"], ["Wikipedia: Rivulus", "https://en.wikipedia.org/wiki/Rivulus"], ["ETYFish Project, New World families", "https://etyfish.org/cyprinodontiformes2/"]]},
+  {"id": "aphanius", "genera": ["Aphanius"], "title": "Aphanius, from one genus to eight", "when": "1827 to 2020",
+   "text": ["Nardo named Aphanius in 1827, and it came to hold the small killifishes of the Mediterranean, Turkey, Arabia and Iran. In 1995 Kenneth Lazara brought back an older name for them, Lebias. In 2003 the International Commission on Zoological Nomenclature set Lebias aside and kept Aphanius.",
+    "In 2020 the genus was taken apart twice. In April Esmaeili and others named Paraphanius and brought back Aphaniops. Later that year Freyhof and Yoğurtçuoğlu named Apricaphanius and Esmaeilius and counted eight genera, with the older names Anatolichthys, Kosswigichthys and Tellia among them. Aphanius itself kept only a few species."],
+   "sources": [["Opinion 2057, 2003", "https://biodiversitylibrary.org/part/42994"], ["Esmaeili and others, 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7162479"], ["Freyhof and Yoğurtçuoğlu, 2020", "https://mapress.com/zt/article/view/39154"], ["Wikipedia: Aphaniidae", "https://en.wikipedia.org/wiki/Aphaniidae"]]}
  ]
 }

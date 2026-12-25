@@ -47,7 +47,7 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
   screening where a species could spread downstream.
 - **What’s behind the name on the bag?** A killifish label such as "Fp. gardneri Makurdi", looked up in the records.
 - **Killifish collectors:** what 30 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected, where and when.
-- **Old killifish names:** what became of Haplochilus, Roloffia, Cynolebias and Rivulus, and what an old name is called today.
+- **Old killifish names:** what became of Haplochilus, Roloffia, Cynolebias, Rivulus and Aphanius, and what an old name is called today.
 - **A Tools menu** with everything the site can do, and a simpler first visit.
 - **Stories rebuilt** as picture cards, two of them with satellite pictures; the how-to tours have
   [their own page](#map-stories-and-tours).
@@ -264,9 +264,9 @@ species they named and every GBIF record with their name as collector, also thos
 FishBase and its museum publish is counted once. The records are a copy, dated on the page;
 `data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
 
-**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias and
-Rivulus were split, with where the species of each are today, and finds what an old name is called now. The names come from the GBIF
-Backbone Taxonomy; `data-pipeline/killi_names.py` renews them.
+**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias,
+Rivulus and Aphanius were split, with where the species of each are today, and finds what an old name is called now. The killifishes of
+North and Central America are not covered. The names come from the GBIF Backbone Taxonomy, corrected and completed with the Catalogue of Life; `data-pipeline/killi_names.py` renews them.
 
 **Records on GBIF.** A species page's **Records on GBIF** section, read live from GBIF when opened, shows the
 **type specimens** GBIF holds (holotypes, paratypes and others, with institution, catalogue number, locality and
