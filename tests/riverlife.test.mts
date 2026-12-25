@@ -27,9 +27,10 @@ test("one list over all maps: each species once, renamed ones joined, the watch 
   assert.match(bass.note, /2023/);
 });
 
-test("Florida keeps both names; other continents are not joined", () => {
+test("Florida keeps both names; Europe joins them, other continents do not", () => {
   assert.equal(mergeLife(lists, lite, "7060386750", -81.5, 28.1).species.length, 7);
-  assert.equal(mergeLife(lists, lite, "2060000010", 2, 47).species.length, 7);
+  assert.equal(mergeLife(lists, lite, "2060000010", 2, 47).species.length, 6);
+  assert.equal(mergeLife(lists, lite, "1060000010", 25, -28).species.length, 7);
 });
 
 test("where a species stands", () => {
@@ -79,7 +80,7 @@ test("through time", () => {
 });
 
 test("two names that may be one fish are pointed out, not joined", () => {
-  const rows = mergeLife([lists[1]], lite, "2060000010", 2, 47).species.map((s) => ({ ...s, common: s.name.startsWith("Micropterus") ? "Black bass" : s.common }));
+  const rows = mergeLife([lists[1]], lite, "1060000010", 25, -28).species.map((s) => ({ ...s, common: s.name.startsWith("Micropterus") ? "Black bass" : s.common }));
   assert.deepEqual(maybeRenamed(rows).map(([a, b]) => [a.name, b.name]), [["Micropterus salmoides", "Micropterus nigricans"]]);
 });
 
@@ -404,6 +405,8 @@ test("mussels, crayfishes and countries: more published lists", () => {
   // native ranges that USGS describes in words, and the countries of a study of poison frogs
   const allegheny = at(us, "Faxonius obscurus", "Cambaridae", names.get("7060612640") as string, ["US"]);
   assert.equal(allegheny.standing, "wild");
+  assert.match(at(us, "Faxonius virilis", "Cambaridae", "782500", ["US"]).checked, /^USGS/);
+  assert.equal(at(eu, "Salvelinus malma", "Salmonidae", "226999", ["DE"], 27).standing, "doubtful"); // a North Pacific char in the Danube
   const south = { ...read("nativity-6"), countries: read("nativity-countries-6") };
   const frog = at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["PE"]);
   assert.deepEqual([frog.standing, frog.checked], ["wild", "Santos and others 2009, by country"]);
