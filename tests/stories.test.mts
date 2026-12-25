@@ -1,7 +1,7 @@
 // 2026-12-14: the Stories page and the stories in Featured views.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURED_STORIES, STORY_GROUPS, fillStep, listedGroups, readerText, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl,
+import { FEATURED_STORIES, STORY_GROUPS, fillStep, readerText, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl,
   storyReaderText, storyScript, storyShareUrl } from "../src/frontend/storydata.ts";
 import { scrollToShow, storiesHtml } from "../src/frontend/stories.ts";
 
@@ -39,7 +39,7 @@ test("Read the story has the story only: no link parameters or embed instruction
   }
   assert.equal(readerText("Fish live here (m=env). Change v= to move it. In WordPress: [basinmap]. Warm all year."), "Fish live here. Warm all year.");
   const read = [...(storiesHtml() + storiesHtml("how")).matchAll(/<summary>Read the story<\/summary><p>([^<]*)<\/p>/g)].map((m) => m[1]);
-  assert.equal(read.length, listedGroups().flatMap((g) => g.stories).length);
+  assert.equal(read.length, STORY_GROUPS.flatMap((g) => g.stories).length);
   for (const r of read) assert.ok(!/[a-z]=/.test(r), r);
 });
 
@@ -182,21 +182,21 @@ test("a playing frame is scrolled to where its step bar shows", () => {
 test("the lead story: open at the top of the page, its pictures on the site, the same days in the map (2026-12-24)", async () => {
   const { existsSync } = await import("node:fs");
   const { LEAD_STORY } = await import("../src/frontend/storydata.ts");
-  const { POOL_FRAMES, POOL_CORNERS, POOL_GREEN, poolImage, poolWaterText } = await import("../src/frontend/storypool.ts");
-  const { filmChart } = await import("../src/frontend/storyfilm.ts");
+  const { LAGOON_FRAMES, LAGOON_CORNERS, LAGOON_GREEN, lagoonImage, lagoonWaterText } = await import("../src/frontend/storylagoon.ts");
+  const { lagoonChart } = await import("../src/frontend/storyfilm.ts");
   const html = storiesHtml();
   assert.ok(html.indexOf(`id="${LEAD_STORY}"`) < html.indexOf('class="toc"'), "above the questions");
   assert.equal(html.split(`id="${LEAD_STORY}"`).length, 2, "once");
-  const days = POOL_FRAMES.map((f) => f.day);
+  const days = LAGOON_FRAMES.map((f) => f.day);
   assert.deepEqual(days, [...days].sort());
-  for (const f of POOL_FRAMES) {
-    assert.ok(existsSync(new URL(`../src/frontend${poolImage(f.day)}`, import.meta.url)), f.day);
-    assert.ok(POOL_GREEN.some(([d]) => d === f.day), `${f.day} is on the chart`);
+  for (const f of LAGOON_FRAMES) {
+    assert.ok(existsSync(new URL(`../src/frontend${lagoonImage(f.day)}`, import.meta.url)), f.day);
+    assert.ok(LAGOON_GREEN.some(([d]) => d === f.day), `${f.day} is on the chart`);
   }
-  assert.equal(poolWaterText(POOL_FRAMES[0]), "no open water seen");
-  assert.equal(POOL_CORNERS.length, 4);
-  assert.match(filmChart(480, 4), /24 ha/);
-  assert.doesNotMatch(filmChart(480, 0), /NaN/);
+  assert.equal(lagoonWaterText(LAGOON_FRAMES[0]), "no open water seen");
+  assert.equal(LAGOON_CORNERS.length, 4);
+  assert.match(lagoonChart(480, 4), /72 ha/);
+  assert.doesNotMatch(lagoonChart(480, 0), /NaN/);
   const { STORY_PICTURES } = await import("../src/frontend/storypictures.ts");
   for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.picture) {
     const pic = STORY_PICTURES[sc.picture];
@@ -244,7 +244,7 @@ test("a card for every story, each with its question; the tours on a page of the
   const { LEAD_STORY, storyPage } = await import("../src/frontend/storydata.ts");
   const { cardPhotoHtml } = await import("../src/frontend/stories.ts");
   const asks = new Set<string>();
-  for (const g of listedGroups()) for (const s of g.stories) {
+  for (const g of STORY_GROUPS) for (const s of g.stories) {
     const how = g.id === "how";
     const [here, there] = how ? [storiesHtml("how"), storiesHtml()] : [storiesHtml(), storiesHtml("how")];
     assert.equal(storyPage(s.id), how ? "/how-to.html" : "/stories.html");
@@ -272,7 +272,7 @@ test("a card for every story, each with its question; the tours on a page of the
 test("every story answers its card's question and leaves something to try (2026-12-25)", async () => {
   const { LEAD_STORY, storyItem, storyZoom } = await import("../src/frontend/storydata.ts");
   const html = storiesHtml();
-  for (const g of listedGroups()) for (const s of g.stories) {
+  for (const g of STORY_GROUPS) for (const s of g.stories) {
     if (g.id === "how" || s.id === LEAD_STORY) continue;
     assert.ok(s.answer && s.answer.length > 60 && s.answer.length < 340, s.id);
     assert.match(s.turn || "", /^Your turn: /, s.id);
@@ -303,18 +303,9 @@ test("a story's own outlines and places are on the site; a loose route has no li
   assert.match(storiesHtml(), /class="story-go"><a class="btn" href="\/river">Find my river</);
 });
 
-test("two tellings of one story never show together: the killifish pool, or the lagoon with an open licence (2026-12-25)", async () => {
-  const { LEAD_STORY, storyItem, storyListed, storyScript } = await import("../src/frontend/storydata.ts");
-  const { filmChart, lagoonChart } = await import("../src/frontend/storyfilm.ts");
-  assert.equal(storyItem("club-lagoon")?.standsFor, "club-pool");
-  for (const [lead, pool, lagoon] of [["club-pool", true, false], ["club-lagoon", false, true], ["cons-aral", true, false]] as const) {
-    assert.equal(storyListed("club-pool", lead), pool, lead);
-    assert.equal(storyListed("club-lagoon", lead), lagoon, lead);
-  }
-  assert.equal(listedGroups().flatMap((g) => g.stories).length, STORY_GROUPS.flatMap((g) => g.stories).length - 1);
-  assert.equal(storiesHtml().includes('id="club-lagoon"'), LEAD_STORY === "club-lagoon");
-  assert.match(lagoonChart(600, 4), />72 ha</);
-  assert.match(filmChart(600, 5), />24 ha</);
-  // the lagoon's story rests on openly licensed sources only
-  assert.doesNotMatch(JSON.stringify([storyItem("club-lagoon"), storyById("club-lagoon"), storyScript("club-lagoon")]), /figshare|7017167/);
+test("the lagoon's story rests on openly licensed sources only (2026-12-25)", async () => {
+  const { storyItem, storyScript } = await import("../src/frontend/storydata.ts");
+  const { FILMS } = await import("../src/frontend/storyfilm.ts");
+  assert.doesNotMatch(JSON.stringify([storyItem("club-lagoon"), storyById("club-lagoon"), storyScript("club-lagoon"), FILMS["club-lagoon"]]), /figshare|7017167/);
+  assert.match(FILMS["club-lagoon"].sources, /occurrence\/1230405712.*CC BY 4\.0/);
 });

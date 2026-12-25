@@ -1,19 +1,20 @@
 // 2026-12-25: a lagoon beside a seasonal stream in southern Mozambique from space, September 2022 to October 2023 (Sentinel-2, 10 m,
-// 3 km across): the killifish pool story told at an openly licensed place, ready to take the place of storypool.ts at the top of the
-// Stories page (LEAD_STORY = "club-lagoon"; /stories?lead=club-lagoon shows it). The place is a GBIF record: 1230405712, SAIAB
+// 3 km across). The picture strip at the top of the Stories page (storyfilm.ts) and the same story on the map and in embeds. The
+// pictures are files of the site (stories-media/lagoon/). The place is a GBIF record with an open licence: 1230405712, SAIAB
 // fish voucher 75976, "Off channel lagoon", 2 June 2005, R. Bills and Luis da Costa, WGS84 to one second of arc (about 30 m),
 // CC BY 4.0. The point falls on the small lagoon in the middle of the pictures. Water: green against short-wave infrared (above 0.1).
 // Clouds hid the place between 2 February and 19 March 2023, so the day the water came is not known. Of 2020 to 2025 open water
 // was seen here in January 2021 and March to April 2023 only. Biology: Reichard and Polačik 2019 (eLife 8:e41548, CC BY).
 // Pure data and functions.
-import type { PoolFrame } from "./storypool.ts";
 
 /** The picture's corners on the map: top left, top right, bottom right, bottom left (longitude, latitude). */
 export const LAGOON_CORNERS: [number, number][] = [[33.27428, -22.582075], [33.303464, -22.582022], [33.303523, -22.609124], [33.274333, -22.609176]];
 export const LAGOON_CREDIT = "Contains modified Copernicus Sentinel data 2022–2023";
 export const LAGOON_RECORD = "https://www.gbif.org/occurrence/1230405712";
 
-export const LAGOON_FRAMES: PoolFrame[] = [
+export interface LagoonFrame { day: string; title: string; text: string; ha?: number }
+
+export const LAGOON_FRAMES: LagoonFrame[] = [
   { day: "20220930", title: "Dry", text: "It is the end of the dry season. The pale band is the bed of a stream with no water in it. Nothing here looks like a place for a fish." },
   { day: "20221119", title: "Still waiting", text: "The trees have come into leaf, but the bed is dry. Buried in clay like this, killifish eggs can wait out a dry season of 5 to 11 months." },
   { day: "20221229", title: "Green land, dry bed", text: "The savanna is greener with every week. The stream is still only a line of pale ground." },
@@ -38,4 +39,18 @@ export const LAGOON_GREEN: [string, number][] = [["20220905", 0.277], ["20220910
 
 export function lagoonImage(day: string): string {
   return `/stories-media/lagoon/${LAGOON_FRAMES.some((f) => f.day === day) ? day : LAGOON_FRAMES[0].day}.jpg`;
+}
+
+export function filmDate(day: string): Date {
+  return new Date(Number(day.slice(0, 4)), Number(day.slice(4, 6)) - 1, Number(day.slice(6, 8)));
+}
+
+export function filmDateText(day: string): string {
+  return filmDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** What the picture's label says about water: measured open water, or none seen (water under plants does not count). */
+export function lagoonWaterText(f: LagoonFrame): string {
+  if (!f.ha) return "no open water seen";
+  return f.ha < 0.5 ? "under half a hectare of open water" : `about ${Math.round(f.ha)} hectares of open water`;
 }

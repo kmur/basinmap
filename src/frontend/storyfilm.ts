@@ -1,9 +1,8 @@
-// 2026-12-24: the lead story of the Stories page: a year at one killifish pool, seen from space (storypool.ts). A guess, then a
+// 2026-12-24: the lead story of the Stories page: a year at one killifish lagoon, seen from space (storylagoon.ts). A guess, then a
 // chart of greenness and open water in its place; a date slider, Play, and the words for each day. No map and no other service; the
-// story also plays in the map (its embed, storydata.ts "club-pool").
-import { LAGOON_CREDIT, LAGOON_FRAMES, LAGOON_GREEN, LAGOON_RECORD, lagoonImage } from "./storylagoon.ts";
+// story also plays in the map (its embed, storydata.ts "club-lagoon").
+import { LAGOON_CREDIT, LAGOON_FRAMES, LAGOON_GREEN, LAGOON_RECORD, filmDate, filmDateText, lagoonImage, lagoonWaterText } from "./storylagoon.ts";
 import { SEA_CREDIT, SEA_FRAMES, seaImage } from "./storysea.ts";
-import { POOL_CREDIT, POOL_FRAMES, POOL_GREEN, poolDate, poolDateText, poolImage, poolWaterText } from "./storypool.ts";
 
 const FILM_STEP_MS = 4500;
 
@@ -18,25 +17,16 @@ export interface Film {
   chart: (width: number, at: number) => string; chartLabel: string; sources: string;
 }
 
-const POOL_ANSWER = "They are eggs, buried in the clay. Press Play to see what they are waiting for.";
+const LAGOON_ANSWER = "They are eggs, buried in the clay. Press Play to see what they are waiting for.";
 const SEA_ANSWER = "The north is still a sea, with fish and fishing boats. Press Play to see what saved it.";
 
 /** The strips by the story they belong to; the Stories page opens with the one of its lead story (storydata.ts LEAD_STORY). */
 export const FILMS: Record<string, Film> = {
-  "club-pool": {
-    frames: POOL_FRAMES, image: poolImage, tag: (i) => poolWaterText(POOL_FRAMES[i]), alt: "Satellite picture of a savanna pan",
-    note: `A pan in southern Mozambique where the turquoise killifish, <i>Nothobranchius furzeri</i>, has been collected. The picture is 3 km across. ${POOL_CREDIT}.`,
-    question: "Killifish live in this pan. Where are they on this September day?",
-    guesses: [["In a deeper pool", `Not quite. ${POOL_ANSWER}`], ["In the clay", `Yes. ${POOL_ANSWER}`], ["In a river nearby", `Not quite. ${POOL_ANSWER}`]],
-    play: "Play the year", extra: { src: "/stories-media/pool/water.png", frame: POOL_FRAMES.findIndex((f) => f.ha === 24), label: "Show me the water" },
-    chart: filmChart, chartLabel: "Greenness of the land and open water, September 2020 to December 2021. Open water shows on 28 January 2021 and is gone by late April.",
-    sources: `The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was collected: <a href="https://doi.org/10.6084/m9.figshare.7017167">Reichard 2018</a>. Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.`,
-  },
   "club-lagoon": {
-    frames: LAGOON_FRAMES, image: lagoonImage, tag: (i) => poolWaterText(LAGOON_FRAMES[i]), alt: "Satellite picture of a seasonal stream in the savanna",
+    frames: LAGOON_FRAMES, image: lagoonImage, tag: (i) => lagoonWaterText(LAGOON_FRAMES[i]), alt: "Satellite picture of a seasonal stream in the savanna",
     note: `A seasonal stream in southern Mozambique, and in the middle of the picture a lagoon where the turquoise killifish, <i>Nothobranchius furzeri</i>, <a href="${LAGOON_RECORD}">was caught in 2005</a>. The picture is 3 km across. ${LAGOON_CREDIT}.`,
     question: "Killifish live here. Where are they on this September day?",
-    guesses: [["In a deeper pool", `Not quite. ${POOL_ANSWER}`], ["In the clay", `Yes. ${POOL_ANSWER}`], ["In a river nearby", `Not quite. ${POOL_ANSWER}`]],
+    guesses: [["In a deeper pool", `Not quite. ${LAGOON_ANSWER}`], ["In the clay", `Yes. ${LAGOON_ANSWER}`], ["In a river nearby", `Not quite. ${LAGOON_ANSWER}`]],
     play: "Play the year", extra: { src: "/stories-media/lagoon/here.png", frame: LAGOON_FRAMES.findIndex((f) => f.day === "20230403"), label: "Show me the lagoon" },
     chart: lagoonChart, chartLabel: "Greenness of the land and open water, September 2022 to December 2023. The bed is dry until early February; then clouds hide it. Open water shows on 19 March 2023, 72 hectares, and is gone by late April.",
     sources: `The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was caught: <a href="${LAGOON_RECORD}">South African Institute for Aquatic Biodiversity, fish voucher 75976, via GBIF</a> (CC BY 4.0). Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.`,
@@ -54,21 +44,21 @@ export const FILMS: Record<string, Film> = {
 };
 
 /** The picture, controls and chart; the article around it (title, links, share) is the Stories page's. */
-export function filmHtml(id = "club-pool"): string {
-  const film = FILMS[id] || FILMS["club-pool"];
+export function filmHtml(id = "club-lagoon"): string {
+  const film = FILMS[id] || FILMS["club-lagoon"];
   const f = film.frames[0];
-  return `<div class="film" data-film="${esc(FILMS[id] ? id : "club-pool")}">
+  return `<div class="film" data-film="${esc(FILMS[id] ? id : "club-lagoon")}">
     <div class="film-left">
       <div class="film-view">
-        <img class="film-pic on" src="${esc(film.image(f.day))}" alt="${esc(film.alt)}, ${esc(poolDateText(f.day))}" width="900" height="900" />
+        <img class="film-pic on" src="${esc(film.image(f.day))}" alt="${esc(film.alt)}, ${esc(filmDateText(f.day))}" width="900" height="900" />
         <img class="film-water" src="${esc(film.extra.src)}" alt="" loading="lazy" hidden />
-        <p class="film-tag"><strong data-film-date>${esc(poolDateText(f.day))}</strong><span data-film-water>${esc(film.tag(0))}</span></p>
+        <p class="film-tag"><strong data-film-date>${esc(filmDateText(f.day))}</strong><span data-film-water>${esc(film.tag(0))}</span></p>
       </div>
       <p class="film-note">${film.note}</p>
     </div>
     <div class="film-right">
       <div class="film-cap" aria-live="polite"><h4 data-film-title>${esc(f.title)}</h4><p data-film-text>${esc(f.text)}</p></div>
-      <input type="range" class="film-range" min="0" max="${film.frames.length - 1}" value="0" aria-label="Date of the satellite picture" aria-valuetext="${esc(poolDateText(f.day))}" />
+      <input type="range" class="film-range" min="0" max="${film.frames.length - 1}" value="0" aria-label="Date of the satellite picture" aria-valuetext="${esc(filmDateText(f.day))}" />
       <div class="film-slot">
       <div class="film-ask"><h4>${esc(film.question)}</h4>
         <div class="film-row">${film.guesses.map(([label], i) => `<button type="button" class="film-btn" data-film-guess="${i}">${esc(label)}</button>`).join("\n          ")}</div>
@@ -82,14 +72,7 @@ export function filmHtml(id = "club-pool"): string {
   </div>`;
 }
 
-/** The chart: greenness as a line, open water as bars, and who is alive: eggs, fish, eggs. */
-export function filmChart(width: number, at: number): string {
-  return seasonChart(width, POOL_GREEN, POOL_FRAMES, at, ["20200901", "20211231"], 24, "20210128",
-    [["20200901", "Sep 2020"], ["20210101", "Jan 2021"], ["20210501", "May"], ["20210901", "Sep"]],
-    [["20200901", "20210110", "eggs", "#d8a27a"], ["20210110", "20210425", "fish", "#4cc9f5"], ["20210425", "20211231", "eggs", "#d8a27a"]]);
-}
-
-/** The same for the lagoon (storylagoon.ts). What the pictures saw: clouds hid the weeks in which the water came. */
+/** The lagoon's chart: greenness as a line, open water as bars, and what the pictures saw: clouds hid the weeks in which the water came. */
 export function lagoonChart(width: number, at: number): string {
   return seasonChart(width, LAGOON_GREEN, LAGOON_FRAMES, at, ["20220901", "20231231"], 72, "20230319",
     [["20220901", "Sep 2022"], ["20230101", "Jan 2023"], ["20230501", "May"], ["20230901", "Sep"]],
@@ -99,9 +82,9 @@ export function lagoonChart(width: number, at: number): string {
 /** Greenness as a line, open water as bars (top: the most hectares), and the seasons under the dates. */
 function seasonChart(width: number, greens: [string, number][], frames: { day: string; ha?: number }[], at: number, span: [string, string], top: number, peak: string,
   dates: [string, string][], seasons: [string, string, string, string][]): string {
-  const t0 = poolDate(span[0]).getTime();
-  const t1 = poolDate(span[1]).getTime();
-  const x = (day: string) => Math.round(((poolDate(day).getTime() - t0) / (t1 - t0)) * width * 10) / 10;
+  const t0 = filmDate(span[0]).getTime();
+  const t1 = filmDate(span[1]).getTime();
+  const x = (day: string) => Math.round(((filmDate(day).getTime() - t0) / (t1 - t0)) * width * 10) / 10;
   const green = (v: number) => Math.round((150 - ((v - 0.15) / 0.45) * 110) * 10) / 10;
   const water = (v: number) => Math.round((150 - (v / top) * 110) * 10) / 10;
   const narrow = width < 420;
@@ -142,7 +125,7 @@ export function seaChart(width: number, at: number): string {
 export function initFilm(root: HTMLElement): (() => void) | null {
   const film = root.querySelector<HTMLElement>(".film");
   if (!film) return null;
-  const spec = FILMS[film.getAttribute("data-film") || ""] || FILMS["club-pool"];
+  const spec = FILMS[film.getAttribute("data-film") || ""] || FILMS["club-lagoon"];
   const frames = spec.frames;
   const q = <T extends Element>(s: string) => film.querySelector<T>(s)!;
   const view = q<HTMLElement>(".film-view");
@@ -163,7 +146,7 @@ export function initFilm(root: HTMLElement): (() => void) | null {
     if (!pics[i]) {
       const m = new Image(900, 900);
       m.className = "film-pic";
-      m.alt = `${spec.alt}, ${poolDateText(f.day)}`;
+      m.alt = `${spec.alt}, ${filmDateText(f.day)}`;
       m.src = spec.image(f.day);
       view.insertBefore(m, water);
       pics[i] = m;
@@ -180,8 +163,8 @@ export function initFilm(root: HTMLElement): (() => void) | null {
     if (m.complete) show(); else m.addEventListener("load", show, { once: true });
     if (k || timer) pic(k + 1);
     range.value = String(k);
-    range.setAttribute("aria-valuetext", poolDateText(f.day));
-    q("[data-film-date]").textContent = poolDateText(f.day);
+    range.setAttribute("aria-valuetext", filmDateText(f.day));
+    q("[data-film-date]").textContent = filmDateText(f.day);
     q("[data-film-water]").textContent = spec.tag(k);
     q("[data-film-title]").textContent = f.title;
     q("[data-film-text]").textContent = f.text;

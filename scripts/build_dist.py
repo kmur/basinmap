@@ -131,7 +131,7 @@ def write_stories_json(storydata_js: Path, out: Path) -> Path:
     js = (f"const m = await import({json.dumps(url)});"
           "const out = [];"
           "for (const g of m.STORY_GROUPS) for (const s of g.stories) { const ex = m.storyById(s.id); "
-          "if (ex && m.storyListed(s.id)) out.push({ id: s.id, group: g.id, title: ex.title, view: ex.view, "
+          "if (ex) out.push({ id: s.id, group: g.id, title: ex.title, view: ex.view, "
           "headline: m.storyHeadline(s.id), lede: s.lede, ...(s.image ? { image: s.image } : {}) }); }"
           "console.log(JSON.stringify({ schema: 'basinmap-stories/1', stories: out }));")
     result = subprocess.run([node, "--input-type=module", "-e", js], capture_output=True, text=True, cwd=str(storydata_js.parent))

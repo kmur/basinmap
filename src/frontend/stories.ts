@@ -4,7 +4,7 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
-import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyListed, storyPage, storyMailto, storyPlayUrl, storyReaderText,
+import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyPage, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
@@ -59,7 +59,7 @@ function cardHtml(s: Story): string {
 /** The next story on the same page, after the last one the first. */
 function nextHtml(id: string): string {
   const page = storyPage(id);
-  const list = STORY_GROUPS.flatMap((g) => g.stories).filter((x) => x.id !== LEAD && storyListed(x.id, LEAD) && storyPage(x.id) === page);
+  const list = STORY_GROUPS.flatMap((g) => g.stories).filter((x) => x.id !== LEAD && storyPage(x.id) === page);
   const next = list[(list.findIndex((x) => x.id === id) + 1) % list.length];
   return next ? `<p class="story-next">Next: <a href="#${esc(next.id)}">${esc(next.ask || storyHeadline(next.id))}</a></p>` : "";
 }
@@ -96,7 +96,7 @@ function playButton(full: boolean): string {
 export function storiesHtml(page: "stories" | "how" = "stories"): string {
   const groups = STORY_GROUPS.filter((g) => (g.id === "how") === (page === "how"));
   const grid = (all: Story[]) => {
-    const stories = all.filter((s) => s.id !== LEAD && storyListed(s.id, LEAD));
+    const stories = all.filter((s) => s.id !== LEAD);
     return `<ul class="cards${stories.length === 5 ? " cards-five" : ""}">${stories.map((s) => cardHtml(s) + articleHtml(s)).join("")}</ul>`;
   };
   if (page === "how") return groups.map((g) => `<section id="${esc(g.id)}">${grid(g.stories)}</section>`).join("");
