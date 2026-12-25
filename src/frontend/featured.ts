@@ -32,7 +32,7 @@ export const FEATURED: FeaturedView[] = [
     moreTaxa: [{ kind: "family", label: "Gastromyzontidae" }], metric: "env_slope_deg", camera: [106, 17, 4.6],
     caption: "Basins of Southeast Asia coloured by the average slope of the land. These loaches cling to rocks in fast mountain streams." },
   { id: "florida-springs", title: "Florida's springs and tropical fishes gone wild", dataset: "siluriformes", taxon: { kind: "family", label: "Loricariidae" }, overlays: ["cichlidae"],
-    springs: true, camera: [-81.7, 28.6, 7.2], caption: "Springs coloured by water temperature, with introduced plecos (dots) and cichlids (rings). Warm springs help some last the winter." },
+    springs: true, camera: [-81.7, 28.6, 7.2], caption: "Diamonds: springs, by water temperature. Dots: plecos, rings: cichlids, all introduced. Warm springs help some last the winter." },
   // 2026-12-12: places alone and maps together (codes checked against Natural Earth admin-1 v5.1.2)
   { id: "texas-killifish", title: "Killifishes of Texas", dataset: "default", place: ["US-TX"], camera: [-99.4, 31.2, 5.4],
     caption: "Every killifish record made in Texas, alone: desert pupfishes, Gambusia, topminnows. Choose “Others faded” to see the neighbours." },

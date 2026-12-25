@@ -16,7 +16,8 @@ export type NameIndex = Map<string, string[]>; // normalised name -> species key
 export interface Mention {
   written: string; // as written (abbreviated genus expanded in ``name``)
   name: string; // the name looked up: genus + epithet (+ subspecies when that is the known name)
-  qualifier: string; // "cf." or "aff." when written, else ""
+  qualifier: string; // "cf.", "aff." or "gr." (species group) when written, else ""
+  refs?: boolean; // named only in the list of references
   count: number; // times mentioned
   contexts: { page: number; text: string }[]; // the words around it, word for word, at most three places; page 0: pasted text
 }
@@ -68,9 +69,41 @@ export function generaOf(idx: NameIndex): Set<string> {
 }
 
 // Genus (or "G."), optional (Subgenus), optional cf./aff., epithet, optional subspecies epithet.
-const NAME_RE = /\b([A-Z][a-zà-ÿ]+(?:-[a-z]+)?|[A-Z]\.)[ \t]+(?:\(([A-Z][a-z]+)\)[ \t]+)?(?:(cf|aff)\.?[ \t]+)?([a-zà-ÿ][a-zà-ÿ-]+)(?:[ \t]+([a-zà-ÿ][a-zà-ÿ-]{2,}))?/g;
+const NAME_RE = /\b([A-Z][a-zà-ÿ]+(?:-[a-z]+)?|[A-Z]\.)[ \t]+(?:\(([A-Z][a-z]+)\)[ \t]+)?(?:(cf|aff|gr(?=\.))\.?[ \t]+)?([a-zà-ÿ][a-zà-ÿ-]+)(?:[ \t]+([a-zà-ÿ][a-zà-ÿ-]{2,}))?/g;
 const NOT_EPITHET = new Set(["and", "the", "from", "with", "was", "were", "are", "for", "not", "has", "had", "this", "that",
-  "which", "sp", "spp", "ssp", "var", "von", "van", "der", "del", "des", "les", "und", "de", "da", "do", "di", "et", "al", "in"]);
+  "which", "is", "to", "as", "an", "or", "on", "by", "sp", "spp", "ssp", "var", "von", "van", "der", "del", "des", "les", "und", "de", "da", "do", "di", "et", "al", "in"]);
+
+// Ordinary words after a genus ("Channa comprised", "Tilapia culture"); asked only of words that are no known species' epithet.
+const ORDINARY = /^(?:species|genus|genera|group|complex|could|would|may|can|might|being|been|both|but|also|than|then|their|its|only|we|it|gr|gill|http|https|boundary|culture|found|shows?|shown|seems?|records?|samples?|specimens?|populations?|individuals?|males?|females?|juveniles?|spec|nov|under|into|between|within|during|where|when|while|who|have|will|does|did|all|other|more|most|some|such|these|those|there|here|represent|occurs?|differs?|belongs?|had|because|since)$|(?:[^e]ed|ing|ly|tion|tions|ment|ness)$/;
+
+const REFERENCES = /^[ \t]*(?:\d+\.?[ \t]*)?(?:r ?e ?f ?e ?r ?e ?n ?c ?e ?s|literature cited|bibliography|referencias|refer[êe]ncias|bibliograf[íi]a|r[ée]f[ée]rences|literatur(?:verzeichnis)?)[ \t]*$/gim;
+
+/** Where the list of references begins (its last heading, in the later part of the text); the text's length without one. */
+export function referencesAt(t: string): number {
+  let at = t.length;
+  for (const m of t.matchAll(REFERENCES)) if (m.index! > t.length * 0.3) at = m.index!;
+  return at;
+}
+
+/** Words that look like a scientific name of a genus no map here has: "Plagioscion squamosissimus". The epithet is one we know from
+ *  another genus, or both words end as Latin does. For a note only; the list of references is left out. */
+export function outsideNames(text: string, idx: NameIndex, genera: Set<string>): string[] {
+  const t = joinLines(String(text || "").slice(0, MAX_TEXT), idx);
+  const eps = epithets(idx), out = new Set<string>();
+  for (const m of t.slice(0, referencesAt(t)).matchAll(/\b([A-Z][a-z]{3,}) ([a-z][a-z-]{3,})\b/g)) {
+    const g = normalizeAlias(m[1]), ep = normalizeAlias(m[2]);
+    if (genera.has(g) || ORDINARY.test(ep) || /^(?:major|minor|this|analysis|data|genus|basis|status|various|previous|same|area|via|bonus|virus|maximum|minimum|medium|radius|focus|forum|campus|census|corpus|museum|spectrum)$/.test(ep) || genusLike(g, ep, eps)) continue;
+    if (/(?:us|a|is|on|um|es|ys|ops|er|as)$/.test(m[1]) && (eps.has(ep) || /(?:us|um|is|ii|ae|iae|oides|ana|ata)$/.test(ep))) out.add(m[0]);
+  }
+  return [...out];
+}
+
+/** Words and names that the end of a line or a page has cut in two, joined again; a page's heading stays, after the word. */
+function joinLines(text: string, idx: NameIndex): string {
+  return text.replace(/([a-z])-[ \t]*\r?\n[ \t]*([a-z])/g, "$1$2")
+    .replace(/([a-z])-[ \t]*\r?\n\f([^\n]{0,160})\n([a-z]+(?: [a-z-]+)?)/g, "$1$3\n\f$2\n")
+    .replace(/([A-Z][a-z]+)[ \t]*\r?\n\f([^\n]{0,160})\n([a-z][a-z-]+)/g, (w, g, head, ep) => (idx.has(normalizeAlias(`${g} ${ep}`)) ? `${g} ${ep}\n\f${head}\n` : w));
+}
 
 /** Species epithet -> the genera that have it. */
 function epithets(idx: NameIndex): Map<string, Set<string>> {
@@ -99,7 +132,7 @@ export function openNames(text: string, genera: Set<string>): string[] {
 /** Species names mentioned in ``text`` (each name once, in order of first mention). Abbreviated genera ("A. ogoense")
  * take the latest genus written in full with that letter that has the species; a line-end hyphen ("Aphyo-\nsemion") is joined. */
 export function findMentions(text: string, idx: NameIndex, genera: Set<string> = generaOf(idx)): Mention[] {
-  const raw = String(text || "").slice(0, MAX_TEXT).replace(/([a-z])-[ \t]*\r?\n[ \t]*([a-z])/g, "$1$2").replace(/ /g, " ");
+  const raw = joinLines(String(text || "").slice(0, MAX_TEXT), idx).replace(/ /g, " ");
   // the same text, letter for letter in place, with names over two lines and names in capitals made readable
   const t = raw.replace(/([A-Z][a-z]+)([ \t]*\r?\n[ \t]*)([a-z][a-z-]+)/g, (w, g, gap, ep) => (idx.has(normalizeAlias(`${g} ${ep}`)) ? g + " ".repeat(gap.length) + ep : w))
     .replace(/\b([A-Z]{3,})([ \t]+)([A-Z]{3,})\b/g, (w, g, gap, ep) => (idx.has(normalizeAlias(`${g} ${ep}`)) ? g[0] + g.slice(1).toLowerCase() + gap + ep.toLowerCase() : w));
@@ -112,6 +145,7 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
     const words = raw.slice(a, b).replace(/\s+/g, " ").trim();
     return { page, text: `${a > (page ? breaks[page - 1] + 1 : 0) ? "…" : ""}${words}${b < (breaks[page] ?? t.length) ? "…" : ""}` };
   };
+  const refsFrom = referencesAt(raw);
   const seen = new Map<string, string[]>(); // initial -> genera written in full, the latest first
   const byEpithet = epithets(idx);
   const known = (genus: string, ep: string) => idx.has(normalizeAlias(`${genus} ${ep}`));
@@ -123,7 +157,8 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
     if (/^[A-Z]\.$/.test(g)) {
       // the latest genus with that letter that has this species; else the only known genus with that letter and species;
       // else the latest genus, whose species may be misspelt
-      const before = seen.get(g[0]) || [];
+      const near = [...t.slice(Math.max(0, m.index - 400), m.index).matchAll(/\b[A-Z][a-z]{2,}\b/g)].map((x) => x[0]).filter((x) => x[0] === g[0] && genera.has(normalizeAlias(x))).reverse();
+      const before = [...near, ...(seen.get(g[0]) || [])]; // also a genus named alone just before: "a new Pseudanos ... P. gracilis"
       const only = [...(byEpithet.get(normalizeAlias(ep)) || [])].filter((x) => x[0] === g[0].toLowerCase());
       genus = before.find((x) => known(x, ep)) || (only.length === 1 ? only[0] : "") || before[0] || "";
       if (!genus) continue;
@@ -143,11 +178,12 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
       NAME_RE.lastIndex = m.index + g.length;
       continue;
     }
+    if (!idx.has(name) && ORDINARY.test(ep)) { NAME_RE.lastIndex = m.index + g.length; continue; } // "Tilapia culture"
     const written = raw.slice(m.index, m.index + (name !== tri && sub ? whole.lastIndexOf(sub) : whole.length)).replace(/\s+/g, " ").trim();
     const cur = out.get(name);
     const where = !cur || cur.contexts.length < 3 ? [contextAt(m.index, m.index + written.length)] : [];
     if (cur) { cur.count++; cur.contexts.push(...where); if (!qual) cur.qualifier = ""; } // written plainly once: the species is on the list
-    else if (out.size < MAX_FOUND) out.set(name, { written, name, qualifier: qual ? `${qual}.` : "", count: 1, contexts: where });
+    else if (out.size < MAX_FOUND) out.set(name, { written, name, qualifier: qual ? `${qual}.` : "", count: 1, contexts: where, ...(m.index >= refsFrom ? { refs: true } : {}) });
   }
   return [...out.values()];
 }

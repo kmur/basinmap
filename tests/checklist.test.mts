@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, resolveMentions } from "../src/frontend/checklist.ts";
+import { fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, resolveMentions } from "../src/frontend/checklist.ts";
 
 // species-names.json and species-maps.json, small
 const names = namesIndex({ schema: "basinmap-species-names/1", names: {
@@ -85,4 +85,14 @@ test("two genera with one initial, a name over two lines, capitals, a misspelt g
   assert.deepEqual([bad.status, bad.suggestion], ["spelling", "pterophyllum scalare"]);
   assert.match(findMentions("PARACHEIRODON INNESI", idx)[0].written, /^PARACHEIRODON INNESI$/, "word for word");
   assert.deepEqual(openNames(text, generaOf(idx)), ["Betta sp.", "Ancistrus sp. aff. dolichopterus"]);
+});
+
+test("a paper: page breaks, a genus alone, words that are no species, references, fishes no map covers", () => {
+  const idx = namesIndex({ schema: "basinmap-species-names/1", names: { "oxydoras niger": ["ONI"], "poecilia gracilis": ["PGR"], "pseudanos gracilis": ["PSG"], "leporinus friderici": ["LFR"], "tilapia zillii": ["TIL"], "arapaima gigas": ["AGI"], "moenkhausia copei": ["MCO"], "geophagus squamosissimus": ["X"] } })!;
+  const text = "\fPoecilia gracilis and Oxy-\n\fSome Journal 53 (2019) 62\ndoras niger. Tilapia species and Tilapia culture; Leporinus gr. friderici. The genus Pseudanos was revised, with P. gracilis.\nPlagioscion squamosissimus and Moenkahusia copei were caught in This genus.\nREFERENC ES\nSomeone (1999) On Arapaima gigas. Tilapia zillii";
+  const m = findMentions(text, idx);
+  assert.deepEqual(m.map((x) => [x.name, Boolean(x.refs)]), [["poecilia gracilis", false], ["oxydoras niger", false], ["leporinus friderici", false], ["pseudanos gracilis", false], ["moenkahusia copei", false], ["arapaima gigas", true], ["tilapia zillii", true]]);
+  assert.equal(m[2].qualifier, "gr.");
+  assert.equal(m[1].contexts[0].page, 1);
+  assert.deepEqual(outsideNames(text, idx, generaOf(idx)), ["Plagioscion squamosissimus"]);
 });

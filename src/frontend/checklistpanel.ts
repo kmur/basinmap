@@ -6,7 +6,7 @@
 
 import { FINDING_NAMES, auditBasin, auditCsv, auditDwc, contextText } from "./basinaudit.ts";
 import type { AuditSource, BasinAudit } from "./basinaudit.ts";
-import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, pageText, resolveMentions } from "./checklist.ts";
+import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, pageText, resolveMentions } from "./checklist.ts";
 import type { FoundName, NameIndex } from "./checklist.ts";
 import { loadPdfjs } from "./figurepanel.ts";
 import { QUIET, type LifeSpecies } from "./riverlife.ts";
@@ -29,6 +29,7 @@ let hooks: ChecklistHooks | null = null;
 let last: FoundName[] = [];
 let lastFallback = false;
 let lastOpen: string[] = []; // "Betta sp." and the like
+let lastOutside: string[] = []; // names of genera that no map here has
 let doc: { name: string; text: string; pages: number } | null = null; // the file opened, each page after a PAGE mark
 let audit: BasinAudit | null = null;
 let auditOf: ListBasin | null = null;
@@ -99,6 +100,7 @@ async function findNames(): Promise<void> {
   const genera = generaOf(idx);
   const mentions = findMentions(text, idx, genera);
   lastOpen = openNames(text, genera);
+  lastOutside = outsideNames(text, idx, genera);
   corrected.clear();
   for (const m of mentions) {
     const use = chosen.get(m.name);
@@ -107,7 +109,7 @@ async function findNames(): Promise<void> {
   const merged = new Map<string, typeof mentions[number]>();
   for (const m of mentions) {
     const cur = merged.get(m.name);
-    if (cur) { cur.count += m.count; cur.contexts = [...cur.contexts, ...m.contexts].slice(0, 3); if (!m.qualifier) cur.qualifier = ""; } else merged.set(m.name, { ...m });
+    if (cur) { cur.count += m.count; if (!m.refs) delete cur.refs; cur.contexts = [...cur.contexts, ...m.contexts].slice(0, 3); if (!m.qualifier) cur.qualifier = ""; } else merged.set(m.name, { ...m });
   }
   audit = null;
   ticked = new Set();
@@ -161,13 +163,14 @@ function render(): void {
     return `<li><a class="btn btn-small" href="${esc(hooks!.linkFor({ dataset: g.id, species: keys.join(",") }))}">Open ${keys.length} on ${esc(g.title)}</a>${g.keys.length > keys.length ? ` <span class="muted">(first ${keys.length} of ${g.keys.length})</span>` : ""}</li>`;
   }).join("");
   const rows = last.map((f) => `<tr>
-      <td><em>${esc(f.written)}</em>${f.qualifier && !f.written.includes(f.qualifier) ? ` <span class="muted">${esc(f.qualifier)}</span>` : ""}${f.count > 1 ? ` <span class="muted">×${f.count}</span>` : ""}${placesHtml(f.contexts)}</td>
+      <td><em>${esc(f.written)}</em>${f.qualifier && !f.written.includes(f.qualifier) ? ` <span class="muted">${esc(f.qualifier)}</span>` : ""}${f.count > 1 ? ` <span class="muted">×${f.count}</span>` : ""}${f.refs ? `<br /><span class="muted">only in the references</span>` : ""}${placesHtml(f.contexts)}</td>
       <td>${statusHtml(f)}</td><td>${acceptedHtml(f)}</td><td>${mapsHtml(f)}</td></tr>`).join("");
   out.innerHTML = `
     <p class="cl-summary">${last.length} name${last.length === 1 ? "" : "s"} found: ${onMaps} with records on basinmap maps${n("synonym") ? `, ${n("synonym")} written as a synonym` : ""}${n("several") + n("spelling") ? `, <strong>${n("several") + n("spelling")} to check</strong>` : ""}.</p>
     ${links ? `<ul class="cl-links">${links}</ul>` : ""}
-    ${last.some((f) => f.qualifier) ? `<p class="muted-note">Names written with cf. or aff. are listed but not opened on a map: the source was unsure of them.</p>` : ""}
-    ${lastOpen.length ? `<p class="muted-note">Not looked up, because no species is named: <em>${lastOpen.slice(0, 30).map(esc).join(", ")}</em>${lastOpen.length > 30 ? ` and ${lastOpen.length - 30} more` : ""}.</p>` : ""}
+    ${last.some((f) => f.qualifier) ? `<p class="muted-note">Names written with cf., aff. or gr. are listed but not opened on a map: the source was unsure of them.</p>` : ""}
+    ${lastOpen.length ? `<p class="muted-note">Not looked up, because no species is named: <em>${lastOpen.slice(0, 30).map(esc).join(", ")}</em>${lastOpen.length > 30 ? ` and ${lastOpen.length - 30} more` : ""}</p>` : ""}
+    ${lastOutside.length ? `<p class="muted-note">Perhaps species too, but no map here covers them: <em>${lastOutside.slice(0, 30).map(esc).join(", ")}</em>${lastOutside.length > 30 ? ` and ${lastOutside.length - 30} more` : ""}.</p>` : ""}
     ${lastFallback ? `<p class="muted-note">Synonyms are checked for the open map only for now; the full names list (all maps) is published with the next map update.</p>` : ""}
     <div class="cl-table-wrap"><table class="cl-table">
       <thead><tr><th>As written</th><th>Status</th><th>Accepted name</th><th>Maps with records</th></tr></thead>
@@ -233,7 +236,7 @@ async function suggestBasins(q: string): Promise<void> {
   const box = $("cl-basins");
   if (mine !== asking || !box) return;
   box.innerHTML = list.map((b) => `<li><button type="button" class="link-btn" data-basin="${esc(b.id)}">${esc(b.name)}</button> <span class="muted">${esc(b.detail)}</span></li>`).join("")
-    || (q.trim().length >= 3 ? `<li class="muted">No river basin of that name.</li>` : "");
+    || (q.trim().length >= 3 ? `<li class="muted">No river basin of that name. Try the larger river it joins or a town nearby, or open the basin on the map first.</li>` : "");
 }
 
 async function compare(id: string): Promise<void> {
@@ -269,7 +272,7 @@ function renderAudit(box: any): void {
     ${a.missing.length ? `<details class="cl-missing"><summary>${a.missing.length} species of the same families recorded here, not found in the text</summary><p>${a.missing.slice(0, 200).map((s) => `${link(s.key, s.name)} <span class="muted">(${s.count.toLocaleString("en-US")})</span>`).join(", ")}</p></details>` : ""}
     <label for="cl-cite">Source of the text, for the export</label>
     <input id="cl-cite" type="text" placeholder="Author, year, title, DOI" />
-    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" data-audit="all">Tick all that the text does not call absent</button>
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" data-audit="all">Tick all, except absent ones and references</button>
       <button type="button" class="btn btn-small btn-primary" data-audit="dwc" disabled>Ticked species as Darwin Core (CSV)</button>
       <button type="button" class="btn btn-small btn-ghost" data-audit="csv">Whole comparison (CSV)</button><span id="cl-export-note" class="muted-note" role="status"></span></div>
     <p class="muted-note">The Darwin Core file has one MaterialCitation row for each species you tick, with the words of the text. It has no coordinates or dates: add them from the paper before you publish it through a GBIF publisher.</p>`;
@@ -286,7 +289,7 @@ function auditClick(e: any): void {
   const what = e.target.closest("[data-audit]")?.dataset.audit;
   if (!what || !audit || !auditOf) return;
   if (what === "all") {
-    const sure = audit.rows.filter((r) => !r.findings.includes("not-here")).map((r) => r.key);
+    const sure = audit.rows.filter((r) => !r.findings.includes("not-here") && !r.findings.includes("refs")).map((r) => r.key);
     ticked = new Set(sure.some((k) => !ticked.has(k)) ? sure : []);
     document.querySelectorAll("#cl-audit [data-tick]").forEach((x: any) => { x.checked = ticked.has(String(x.dataset.tick)); });
     syncDwc();
