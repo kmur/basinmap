@@ -197,7 +197,15 @@ test("the lead story: open at the top of the page, its pictures on the site, the
   assert.equal(POOL_CORNERS.length, 4);
   assert.match(filmChart(480, 4), /24 ha/);
   assert.doesNotMatch(filmChart(480, 0), /NaN/);
-  for (const sc of storyScript(LEAD_STORY)) if (sc.picture) assert.ok(days.includes(sc.picture), sc.picture);
+  const { STORY_PICTURES } = await import("../src/frontend/storypictures.ts");
+  for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.picture) {
+    const pic = STORY_PICTURES[sc.picture];
+    assert.ok(pic && pic.corners.length === 4, sc.picture);
+    assert.ok(existsSync(new URL(`../src/frontend${pic.url}`, import.meta.url)), pic.url);
+    // the step looks at the picture's own place
+    const [lon, lat] = sc.at!;
+    assert.ok(lon > pic.corners[0][0] && lon < pic.corners[1][0] && lat < pic.corners[0][1] && lat > pic.corners[2][1], `${st.id}: ${sc.picture}`);
+  }
 });
 
 test("years play forwards, and only on a map coloured by first records (2026-12-24)", () => {
@@ -205,4 +213,11 @@ test("years play forwards, and only on a map coloured by first records (2026-12-
     assert.ok(sc.spread[0] < sc.spread[1], st.id);
     assert.match(storyById(st.id)!.view, /[?&]sp=/, st.id);
   }
+});
+
+test("the dorado's before and after: both dams, in its own story once, with its sources and the firms' view (2026-12-25)", () => {
+  const html = storiesHtml();
+  assert.equal(html.split('data-film="dams"').length, 2);
+  const card = html.slice(html.indexOf('id="cons-dorado"'), html.indexOf("</article>", html.indexOf('id="cons-dorado"')));
+  for (const w of ['data-film="dams"', "Santo Antônio", "Jirau", "10.1111/conl.13046", "10.1590/1982-0224-20190118", "dispute", "story-frame"]) assert.ok(card.includes(w), w);
 });

@@ -142,7 +142,7 @@ import { availableFeatured, currentFeatured, featuredQuery } from "./featured.js
 import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
-import { POOL_CORNERS, poolImage } from "./storypool.js";
+import { STORY_PICTURES } from "./storypictures.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyLede, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
@@ -1904,13 +1904,18 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     syncMapFiltersAndLayers();
   };
   const showPicture = (day: string) => {
-    storyPictureOn = Boolean(day);
+    storyPictureNote = STORY_PICTURES[day]?.note || "";
+    // a straight line between far stops says nothing up close, and would cross the picture
+    if (map.getLayer("story-route-line")) map.setLayoutProperty("story-route-line", "visibility", day ? "none" : "visible");
     for (const d of new Set(script.map((s) => s.picture || "").filter(Boolean))) {
       const id = `story-picture-${d}`;
+      const pic = STORY_PICTURES[d];
+      if (!pic) continue;
       if (!map.getSource(id)) {
         if (!day) continue;
-        map.addSource(id, { type: "image", url: new URL(poolImage(d), location.origin).toString(), coordinates: POOL_CORNERS });
-        map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0, "raster-opacity-transition": { duration: 900 }, "raster-fade-duration": 0 } });
+        map.addSource(id, { type: "image", url: new URL(pic.url, location.origin).toString(), coordinates: pic.corners });
+        map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0, "raster-opacity-transition": { duration: 900 }, "raster-fade-duration": 0 } },
+          map.getLayer("story-route-line") ? "story-route-line" : undefined); // under the route's stops
       }
       map.setPaintProperty(id, "raster-opacity", d === day ? 1 : 0);
     }
@@ -2126,7 +2131,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   } finally {
     demoPaused = false;
     demoMonthPlaying = false;
-    storyPictureOn = false;
+    storyPictureNote = "";
     dotsAway(false);
     if (script.length && state.hiddenSpecies.size) { state.hiddenSpecies = new Set(); syncMapFiltersAndLayers(); renderSpeciesKey(); }
     if (script.length && (state.minYear !== startYears[0] || state.maxYear !== startYears[1] || state.recordFilters.collector !== startCollector)) {
@@ -12268,13 +12273,13 @@ function keyEmptyReason(counts: Map<string, number> | null, keys: any[]): string
   return state.placeFilter && state.placeFilter.mode === "only" ? "place" : "screen";
 }
 
-let storyPictureOn = false; // 2026-12-24: a story shows a satellite picture of a place known from a survey, not from GBIF
+let storyPictureNote = ""; // 2026-12-24: a story shows a satellite picture of a place known from a survey, not from GBIF
 
 function keyEmptyHtml(reason: string): string {
   if (!reason) return "";
   const text = reason === "none" ? "No mapped records: coordinates withheld, or none published with coordinates."
     : reason === "place" ? `No records of these in ${placeFilterPlaces()}.`
-    : storyPictureOn ? "No GBIF record at this spot. The fish was collected here in a published survey (Reichard 2018)." // 2026-12-24
+    : storyPictureNote ? storyPictureNote
     : "No records of these on screen.";
   const acts = reason === "none" ? "" : reason === "place"
     ? `<button type="button" class="link-btn" data-mk="clearplace">Clear the place</button>`

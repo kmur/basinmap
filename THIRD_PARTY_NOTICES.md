@@ -10,6 +10,7 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/nativity-*.json` (native and introduced fishes) | Made from two CC0 data sets: Tedesco et al. (2017), https://doi.org/10.1038/sdata.2017.141, and Daniel and Neilson (2022), U.S. Geological Survey, https://doi.org/10.5066/P9C4N10N |
 | `src/frontend/data/lakes.json`, `river-towns.json`, `basin-names-world.json` (names) | GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth (public domain) |
 | `src/frontend/stories-media/pool/` (satellite pictures) | Contains modified Copernicus Sentinel data 2020–2021; free to reuse with that credit ([terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)) |
+| `src/frontend/stories-media/madeira/` (satellite pictures) | Landsat 5 and 8, courtesy of the U.S. Geological Survey; public domain |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
 
 The maps' data (GBIF records, river basins, rivers, lakes, names, photos) is not in this repository. Each source keeps

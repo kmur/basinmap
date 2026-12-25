@@ -9,6 +9,7 @@ import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, stor
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
 import { filmHtml, initFilm } from "./storyfilm.ts";
+import { damsHtml, initDams } from "./storydams.ts";
 import { gbifImageCacheUrl, photoCreditHtml, photosFromOccurrence } from "./photos.ts";
 
 function esc(s: unknown): string {
@@ -44,6 +45,7 @@ export function storiesHtml(): string {
         <h3>${esc(storyHeadline(s.id))}</h3>
         <p class="lede">${esc(s.lede)}</p>
         ${/* 2026-12-15: the fish first, then where it lives */ ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
+        ${s.id === "cons-dorado" ? damsHtml() : ""}
         <div class="story-frame${full ? " full-site" : ""}" data-src="${esc(storyPlayUrl(ex.view, s.id))}" data-title="${esc(ex.name || ex.title)}">
           <button type="button" class="btn play">▶ ${full ? "Show me" : "Play the story"}</button>
         </div>
@@ -282,6 +284,7 @@ if (typeof document !== "undefined") {
     root.innerHTML = storiesHtml();
     loadStoryPhotos();
     const playFilm = initFilm(root);
+    initDams(root);
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;
       if (b) play(b.closest(".story-frame"));
@@ -309,7 +312,8 @@ if (typeof document !== "undefined") {
     if (card) {
       card.scrollIntoView({ block: "start" });
       const f = card.querySelector<HTMLElement>(".story-frame");
-      if (f) play(f);
+      // 2026-12-25: a story that opens with pictures of its own starts there, not at its map
+      if (f && !card.querySelector(".dams")) play(f);
       else if (shared === LEAD_STORY && playFilm) playFilm();
     }
   }
