@@ -52,6 +52,32 @@ class FarRecordsTest(unittest.TestCase):
         pts = self.lake + carp
         self.assertEqual(fr.flag_far(pts, [False] * len(pts)), {})
 
+    def _traveller(self):
+        """A catfish of a whole river system: 200 records in one well surveyed basin, ten others over 2,700 km
+        with four records each."""
+        rnd = random.Random(3)
+        busy = [pt(-64 + rnd.uniform(-0.3, 0.3), -9 + rnd.uniform(-0.3, 0.3)) for _ in range(200)]
+        return busy + [pt(-73 + i * 2.7 + j * 0.1, -4 + (i % 3) * 0.7) for i in range(10) for j in range(4)]
+
+    def test_far_travelling_fish_keeps_its_own_range(self):
+        ichilo = [pt(-64.67, -14.5)] * 30  # one spot, 610 km from the busy basin: beyond the 500 km limit
+        pts = self._traveller() + ichilo
+        self.assertEqual(fr.flag_far(pts, [False] * len(pts)), {}, "within the species' reach")
+        stray = pts + [pt(-96.8, 32.78), pt(10.45, 51.17)]
+        self.assertEqual(fr.flag_far(stray, [False] * len(stray)), {270: fr.FAR, 271: fr.FAR})
+
+    def test_guessed_places_and_captive_animals_do_not_come_back(self):
+        pts = self._traveller() + [pt(-64.67, -14.5)] * 2
+        no = [False] * 240
+        self.assertEqual(fr.flag_far(pts, [False] * 242, no + [True, False]), {240: fr.FAR})
+        self.assertEqual(fr.flag_far(pts, no + [False, True]), {241: fr.FAR})
+
+    def test_one_busy_place_does_not_shrink_or_stretch_the_reach(self):
+        few = [(29.5, -6.0)] * 500 + [(29.6, -6.1)] * 5
+        self.assertEqual(fr._reach_km(few), fr.REACH_MIN_KM)
+        wide = [(float(x), 0.0) for x in range(-170, 170, 5)]
+        self.assertEqual(fr._reach_km(wide), fr.REACH_MAX_KM)
+
     def test_captive_text(self):
         for t in ("bred at Dallas Aq., fr. wild stock.", "Aquarium specimen", "pet shop, Berlin", "captive bred",
                   "Zoologischer Garten aquaria", "Steinhart Aquarium"):

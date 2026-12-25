@@ -154,6 +154,7 @@ import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import { pageHits } from "./sitepages.js";
 import type { GsItem } from "./globalsearch.js";
+import { findFiltered, mayBeFiltered, placesReader, regionInSentence, regionNamed, type Found, type Sources } from "./groupplace.js"; // 2026-12-25: "cichlids in Mexico"
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
@@ -201,7 +202,7 @@ import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
-import { EXAMPLE_RIVERS, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
+import { EXAMPLE_RIVERS, askHits, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, yearsTogether, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
@@ -1392,6 +1393,48 @@ function demoReveal(id: string): void {
 
 let gsReady = false;
 
+// --- 2026-12-25: a group and a place in one line, "cichlids in Mexico" (groupplace.ts) ----------------------------
+
+let otherPlaces: Sources["places"] | null = null;
+let lakesLoad: Promise<any> | null = null;
+
+/** What the line is looked up in: every map's names and lists of places, this map's own from memory. */
+async function filteredSources(): Promise<Sources> {
+  const cur = state.dataset ? String(state.dataset.id) : "default";
+  const inWords = (cc: string) => countryName(cc, navigator.language || "en");
+  otherPlaces ??= placesReader((id) => { const d = state.datasets.find((x) => x.id === id); return d ? mapManifest(d) : Promise.resolve(null); },
+    (path) => fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 15000));
+  const read = otherPlaces;
+  return {
+    datasets: state.datasets, search: searchTaxa, country: inWords,
+    indexes: [{ id: cur, title: state.dataset ? String(state.dataset.title) : "", entries: state.taxonEntries }, ...(await loadOtherIndexes())],
+    places: async (id, states) => (id === cur && state.countries && (!states || state.places) ? placesDoc() : read(id, states)),
+    rivers: async (place, dataset) => {
+      const d = state.datasets.find((x) => x.id === dataset);
+      basinMaps ??= fetchJsonWithTimeout("/basin-maps.json", 8000).catch(() => null);
+      lakesLoad ??= fetchJsonWithTimeout("/lakes.json", 15000).catch(() => { lakesLoad = null; return null; });
+      const [lakes, table] = await Promise.all([lakesLoad, basinMaps, loadWorldNames()]);
+      // mapsWith always keeps the first map it is given: a stand-in takes that place
+      return !d ? [] : askHits(basinNames, place, inWords, null, null, lakes).filter((h) => mapsWith(table, [{ id: "", version: "" }, { id: d.id, version: d.version }], h.id).length > 1);
+    },
+  };
+}
+
+/** A map of a group in a place: on the open map at once, otherwise its own address. */
+function openFiltered(act: any): void {
+  const cur = state.dataset ? state.dataset.id : "default";
+  const taxa: { kind: string; label: string }[] = act.taxa || [];
+  const chosen = taxa.length ? selectionOfView({ taxon: taxa[0], moreTaxa: taxa.slice(1), groupLabel: act.label }) : null;
+  if (act.dataset !== cur || !act.codes || !state.usingMapLibre || !state.viewReady || !state.countries || (taxa.length && !chosen) || !placeFilterAvailable(act.codes)) {
+    const url = safeUrl(String(act.url || ""), window.location.origin);
+    if (url) window.location.assign(url);
+    return;
+  }
+  leaveOpeningView();
+  if (chosen || state.selection) applySelection(chosen);
+  setPlaceFilter(act.codes, "only", true);
+}
+
 function initGlobalSearch(): void {
   const input: any = getEl("gsearch-q");
   const box = getEl("gsearch-results");
@@ -1403,6 +1446,8 @@ function initGlobalSearch(): void {
   let active = -1;
   let seq = 0;
   let timer: any = null;
+  let filtered: { q: string; found: Found | null } = { q: "", found: null }; // 2026-12-25: maps of a group in a place, for the line typed
+  let looking = ""; // the line whose maps are being counted
   const currentId = () => (state.dataset ? state.dataset.id : "default");
   let hucUnits: any = null; // 2026-12-21: the HUC-8 list, loaded the first time a query may name a watershed
   const reachesUS = () => Boolean(hucShared && Array.isArray(hucShared.levels) && hucShared.levels.length
@@ -1429,8 +1474,11 @@ function initGlobalSearch(): void {
         <span class="gs-label">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}</span>
         <span class="gs-detail">${escapeHtml(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
-    box.innerHTML = (pending ? `<p class="gs-note" role="status">Looking in every map. Better matches may follow…</p>` : "") + html + (pending ? ""
-      : html ? "" : `<p class="gs-note">Nothing called “${escapeHtml(q.trim())}” in the maps, countries or stories.</p>`);
+    const said = filtered.q === q ? filtered.found?.note || "" : "";
+    const counting = looking === q && !pending;
+    box.innerHTML = (pending || counting ? `<p class="gs-note" role="status">${counting ? "Counting the records there…" : "Looking in every map. Better matches may follow…"}</p>` : "")
+      + (said ? `<p class="gs-note" role="status">${escapeHtml(said)}</p>` : "") + html + (pending || counting ? ""
+      : html || said ? "" : `<p class="gs-note">Nothing called “${escapeHtml(q.trim())}” in the maps, countries or stories.</p>`);
     box.classList.remove("hidden");
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-gi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => {
@@ -1453,16 +1501,19 @@ function initGlobalSearch(): void {
     const inWords = (cc: string) => countryName(cc, navigator.language || "en");
     const whole = state.levels.some((l) => l.key === "03") ? wholeBasins(basinNames, qt, inWords, 1) : []; // a great river as a whole first
     const rivers = [...whole, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - whole.length, inWords)];
-    if (!rivers.length && !rows.length && !places.length && groups) { // 2026-12-25: "Danbue", "Misissippi"
+    const line = filtered.q === q ? filtered.found : null;
+    const asked = Boolean(mayBeFiltered(qt, inWords)?.said); // a line, not a name: no nearest river, no search in the place names
+    if (!rivers.length && !rows.length && !places.length && groups && !asked) { // 2026-12-25: "Danbue", "Misissippi"
       const near = nearNames(basinNames, qt, 1)[0];
       if (near) rivers.push(...[...wholeBasins(basinNames, near, inWords, 1), ...basinItems(basinNames, near, "06", 4, inWords)]
         .map((h, i) => (i ? h : { ...h, detail: `Nothing is called “${qt}”; the nearest name is ${near}. ${h.detail}` })));
     }
-    const all = [...speciesItems(rows, cur, linkOf, 6), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
-      ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
+    const maps = (line?.items || []).map((it) => ({ ...it, after: !line!.said && rows.some((h) => sureHit(h, qt)) }));
+    const all = [...maps, ...speciesItems(rows, cur, linkOf, 6), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
+      ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
     items = arrange(all).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
-    if (active >= items.length || active < 0) active = items.length && (groups || q.trim().length < 3 || state.datasets.length < 2) ? 0 : -1;
+    if (active >= items.length || active < 0) active = items.length && looking !== q && (groups || q.trim().length < 3 || state.datasets.length < 2) ? 0 : -1;
   };
   const choose = (n: number) => {
     const it = items[n];
@@ -1473,6 +1524,11 @@ function initGlobalSearch(): void {
     input.blur();
     setPhone(false);
     const a = it.act || {};
+    if (a.type === "filtered") {
+      if (getEl("river-ask")) { closeQuestion(); markTourSeen(); }
+      openFiltered(a);
+      return;
+    }
     if (a.type !== "url" && getEl("river-ask")) { closeQuestion(); markTourSeen(); } // the answer is on the map behind the opening question
     if (a.type === "taxon") {
       const entry = state.taxonEntries.find((e: any) => e.label === a.label);
@@ -1513,6 +1569,25 @@ function initGlobalSearch(): void {
     }
   };
   let enterFor = ""; // Enter pressed before every map had answered
+  /** Looks the line up as a group in a place, then draws the list again with what was found. */
+  const lookUp = (q: string, mine: number): void => {
+    if (filtered.q === q && looking !== q) return;
+    if (!mayBeFiltered(q, (cc: string) => countryName(cc, navigator.language || "en"))) { looking = ""; return; }
+    looking = q;
+    setTimeout(() => {
+      if (mine !== seq) return; // typed on
+      void filteredSources().then((src) => findFiltered(q, src)).catch(() => null).then((found) => {
+        if (mine !== seq) return;
+        looking = "";
+        filtered = { q, found };
+        active = -1;
+        compute(q, otherIndexes);
+        render(q, false);
+        if (enterFor === q && items.length) choose(0);
+        enterFor = "";
+      });
+    }, 180);
+  };
   input.addEventListener("input", () => {
     const q = String(input.value || "");
     const mine = ++seq;
@@ -1526,6 +1601,8 @@ function initGlobalSearch(): void {
       return;
     }
     const wantOthers = q.trim().length >= 3 && state.datasets.length > 1;
+    enterFor = "";
+    lookUp(q, mine);
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
     if (q.trim().length >= 2) void loadWorldNames().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
@@ -1544,6 +1621,7 @@ function initGlobalSearch(): void {
           if (mine !== seq) return;
           compute(q, groups);
           render(q, false);
+          if (looking === q) return; // lookUp has the last word
           if (enterFor === q && items.length) choose(0);
           enterFor = "";
         });
@@ -1555,7 +1633,7 @@ function initGlobalSearch(): void {
     if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
-    else if (ev.key === "Enter" && !otherIndexes) { enterFor = String(input.value || ""); ev.preventDefault(); }
+    else if (ev.key === "Enter" && (!otherIndexes || looking === String(input.value || ""))) { enterFor = String(input.value || ""); ev.preventDefault(); }
     else if (ev.key === "Escape") { close(); setPhone(false); input.blur(); }
   });
   input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
@@ -1563,8 +1641,8 @@ function initGlobalSearch(): void {
   btn?.addEventListener("click", () => setPhone(!document.body.classList.contains("gsearch-open")));
   input.dataset.ready = "1";
   if (String(input.value || "").trim()) { // typed before this code was here (front.ts kept an Enter)
-    if (input.dataset.enter === input.value) enterFor = String(input.value);
     input.dispatchEvent(new Event("input"));
+    if (input.dataset.enter === input.value) enterFor = String(input.value);
   }
   // "/" anywhere outside a text field jumps to the search box; 2026-12-21: so does ⌘K / Ctrl+K, from anywhere
   document.addEventListener("keydown", (ev: any) => {
@@ -4867,8 +4945,27 @@ function setPlaceFilter(codes: string[], mode: string, fit: boolean): void {
   const map = state.mapInstance;
   if (fit && !(openedOnHostPoints && !state.viewReady) && map && Array.isArray(bb) && bb.length === 4) {
     const pad = bb[0] === bb[2] && bb[1] === bb[3] ? 0.5 : 0;
-    map.fitBounds([[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]], { padding: 48, maxZoom: 9, duration: fitTime() });
+    const box: any = [[bb[0] - pad, bb[1] - pad], [bb[2] + pad, bb[3] + pad]];
+    // 2026-12-25: a place as wide as Africa or the United States: not so far out that its dots are not drawn yet
+    const least = placeMinZoom(kept, (state.manifest as any)?.layers?.place_bin_zooms);
+    const cam = least ? map.cameraForBounds(box, { padding: 48, maxZoom: 9 }) : null;
+    if (cam && cam.zoom < least + 0.05) map.easeTo({ center: middleOf(combined, kept) || cam.center, zoom: least + 0.05, duration: fitTime() });
+    else map.fitBounds(box, { padding: 48, maxZoom: 9, duration: fitTime() });
   }
+}
+
+/** The middle of a wide place, each country by its records: a few in Hawaii or on an ocean's islands do not pull it out to sea. */
+function middleOf(combined: any, codes: string[]): [number, number] | null {
+  let lon = 0, lat = 0, sum = 0;
+  const wide = (c: any) => Array.isArray(c?.bbox) && c.bbox[2] - c.bbox[0] > 60; // the United States; Russia and Fiji cross the date line
+  const states = (code: string) => ((placesDoc() && placesDoc().countries) || []).filter((x: any) => x && x.kind === "state" && x.country === code && !wide(x));
+  const parts = (combined ? codes : []).flatMap((code) => { const c = placeEntry(code); const own = wide(c) ? states(code) : []; return own.length ? own : [c]; });
+  for (const c of parts) {
+    const n = Number(c?.occurrence_count) || 0;
+    if (!n || !Array.isArray(c.bbox)) continue;
+    lon += n * (c.bbox[0] + c.bbox[2]) / 2; lat += n * (c.bbox[1] + c.bbox[3]) / 2; sum += n;
+  }
+  return sum ? [lon / sum, lat / sum] : null;
 }
 
 function clearPlaceFilter(): void {
@@ -4884,13 +4981,13 @@ function clearPlaceFilter(): void {
 /** 2026-12-19: the place or places of the place filter, by name. */
 function placeFilterPlaces(): string {
   const pf = state.placeFilter;
-  return pf ? countriesTitle(pf.codes.map((c) => placeName(c)), 3) : "";
+  return pf ? regionNamed(pf.codes, placesDoc()) || countriesTitle(pf.codes.map((c) => placeName(c)), 3) : "";
 }
 
 function placeFilterText(): string {
   const pf = state.placeFilter;
   if (!pf) return "";
-  const names = countriesTitle(pf.codes.map((c) => placeInSentence(placeName(c))), 3);
+  const names = regionInSentence(regionNamed(pf.codes, placesDoc())) || countriesTitle(pf.codes.map((c) => placeInSentence(placeName(c))), 3);
   return pf.mode === "fade" ? `records in ${names} highlighted` : `records in ${names} only`;
 }
 
@@ -7754,6 +7851,7 @@ function collectView(withReport: boolean): ViewState {
     v.taxon = { kind: state.selection.kind, label: state.selection.label };
   } else if (state.selection && (state.selection as any).taxaFromLink) {
     const t = (state.selection as any).taxaFromLink; // 2026-12-13: several groups stay in the address
+    if ((state.selection as any).groupLabel) v.groupLabel = (state.selection as any).groupLabel; // 2026-12-25
     v.taxon = t[0];
     if (t.length > 1) v.moreTaxa = t.slice(1);
   } else if (state.selection && state.selection.kind === "group" && (state.selection as any).fromSpeciesLink && ((state.selection as any).linkKeys || state.selection.speciesKeys).length >= 2) {
@@ -9296,7 +9394,8 @@ function selectionOfView(v: ViewState): TaxonEntry | null {
     const rows = keys.map((k) => state.rowByKey.get(String(k))).filter(Boolean);
     return {
       kind: "group",
-      label: parts.map((x) => x.e.label).join(" + "),
+      label: v.groupLabel || parts.map((x) => x.e.label).join(" + "),
+      groupLabel: v.groupLabel || "",
       detail: `${keys.length} species`,
       speciesKeys: keys,
       norm: "",
@@ -14484,7 +14583,11 @@ function askRiver(): void {
   };
   let townsLoad: Promise<any> | null = null;
   bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
-    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(window.name === "story-maker-map" ? `/?river=${encodeURIComponent(hit.id)}` : pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
+    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(window.name === "story-maker-map" ? `/?river=${encodeURIComponent(hit.id)}` : pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); },
+    filtered: async (q) => { // 2026-12-25: "cichlids in Mexico", asked here too
+      for (let i = 0; i < 80 && !mapsKnown; i++) await new Promise((done) => setTimeout(done, 100));
+      return findFiltered(q, await filteredSources());
+    }, line: (q) => mayBeFiltered(q, (cc) => countryName(cc, navigator.language || "en")), openMap: (act) => { closeQuestion(); markTourSeen(); if (act.type === "filtered") openFiltered(act); else window.location.assign(act.url); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });

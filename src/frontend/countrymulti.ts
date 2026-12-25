@@ -5,7 +5,7 @@
 // 2026-12-12 stage 2: states and provinces (states.json, schema basinmap-states/1) join the same lists as
 // "places": a state entry looks like a country entry plus kind "state", name, type and country.
 
-export const MAX_COUNTRIES = 30;
+export const MAX_COUNTRIES = 60; // 2026-12-25: was 30; Africa has 58 (groupplace.ts REGIONS)
 const THREATENED = ["CR", "EN", "VU"];
 export const COUNTRY_MODES = ["any", "all", "only"];
 

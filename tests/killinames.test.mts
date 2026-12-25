@@ -50,7 +50,7 @@ test("where the species of an old genus are today", () => {
   assert.ok(todayOf(doc.species, "Aphyosemion").some((x) => x.genus === "Fundulopanchax" && x.species.length > 20));
 });
 
-test("before 1924 most were described as Haplochilus", () => {
+test("before 1924 Haplochilus had the most", () => {
   const b = firstBefore(doc.species, 1924);
   assert.equal(b.genera[0][0], "Haplochilus");
   assert.ok(b.known > 160 && b.known < 200);

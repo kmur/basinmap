@@ -862,6 +862,7 @@ def build_release_from_download(
     agg: Dict[int, Dict[str, Any]] = {}
     points: List[Tuple[float, float, Dict[str, Any]]] = []
     captive_flags: List[bool] = []  # 2026-12-12: per point, does its locality say aquarium / captive bred (far_records.py)
+    guessed_flags: List[bool] = []  # 2026-12-25: per point, did its dataset work the position out from a text
     locality_rows: List[Tuple[float, float, str, Any, str, Any, str]] = []  # 2026-12-11: locality-name index
     unassigned = 0
     skipped = 0
@@ -939,6 +940,7 @@ def build_release_from_download(
             "cc": "" if (rec.get("countryCode") or "").upper() in ("", "ZZ") else rec["countryCode"].upper(),
         }))
         captive_flags.append(far_records.captive_text(rec.get("locality", "")))
+        guessed_flags.append(rec["datasetKey"] in far_records.GUESSED_PLACES)
         if rec.get("locality"):
             locality_rows.append((rec["lon"], rec["lat"], rec["locality"], sk or "", rec.get("countryCode", ""), rec["gbifID"], hybas_id or ""))
         if bidx is None:
@@ -1094,7 +1096,7 @@ def build_release_from_download(
     if flag_far_records:
         try:
             t0 = time.time()
-            far = far_records.flag_far(points, captive_flags)
+            far = far_records.flag_far(points, captive_flags, guessed_flags)
             bidx_of = {b["properties"]["hybas_id"]: i for i, b in enumerate(basins)}
             for i, kind in far.items():
                 pr = points[i][2]
