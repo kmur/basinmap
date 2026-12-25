@@ -455,6 +455,11 @@
   {"hybas_id": "8060004480", "pfaf_id": "811601", "name": "Nushagak at its mouth", "context": "Flows to Bristol Bay", "match": "matched"},
   {"hybas_id": "6060261380", "pfaf_id": "622361", "name": "Curuá-Una at its mouth", "context": "Flows to the Amazon", "aliases": ["Curuá Una"], "match": "matched"},
   {"hybas_id": "1060011960", "pfaf_id": "123021", "name": "Punguè at its mouth", "context": "Flows to the Mozambique Channel", "aliases": ["Pungwe", "Pungué"], "match": "matched"},
-  {"hybas_id": "6060020950", "pfaf_id": "653601", "name": "Deseado at its mouth", "context": "Flows to the Atlantic Ocean", "match": "matched"}
+  {"hybas_id": "6060020950", "pfaf_id": "653601", "name": "Deseado at its mouth", "context": "Flows to the Atlantic Ocean", "match": "matched"},
+  {"hybas_id": "7060135250", "pfaf_id": "711823", "name": "Reindeer Lake at Southend", "context": "Flows to the Churchill", "aliases": ["Lower Cochrane", "Reindeer River"], "match": "matched"},
+  {"hybas_id": "7060117980", "pfaf_id": "711825", "name": "Reindeer Lake at Reindeer Island", "context": "Flows to the Churchill", "aliases": ["Middle Cochrane"], "match": "matched"},
+  {"hybas_id": "7060114740", "pfaf_id": "711827", "name": "Cochrane", "context": "Flows to Reindeer Lake · Churchill basin", "aliases": ["Upper Cochrane"], "match": "matched"},
+  {"hybas_id": "7060114730", "pfaf_id": "711826", "name": "Tributary of Reindeer Lake at 57.1° N, 103.8° W", "context": "Flows to Reindeer Lake · Churchill basin", "match": "matched"},
+  {"hybas_id": "7060118090", "pfaf_id": "711824", "name": "Tributary of Reindeer Lake at 57.2° N, 101.9° W", "context": "Flows to Reindeer Lake · Churchill basin", "match": "matched"}
  ]
 }
