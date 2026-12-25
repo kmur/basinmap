@@ -489,3 +489,11 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - `app.ts` gives both pages `window.basinmapStory` (`view`, `show`), reachable from this site only. Steps that differ only in the settings listed in `LIVE` (storycode.ts) play on one map; others get a new frame, loaded ahead on wide screens. A new address setting is not in `LIVE` until `storyShow` sets it.
 - The view keeps the map's size, and the player moves the zoom so that the same area fits (`zoomShift`); "auto" basin size is written as the size seen, so that a smaller map does not show other basins.
 - Beside the story the site is laid out 1,200 px wide and drawn smaller (`SITE_WIDTH`), so its side panels stay.
+
+## 2026-12-25: what's behind the name on the bag (owner; staging)
+
+- `/bag` (`bag.html`, `bag.ts`, styles at the end of `river.css`): a killifish label read by `bagname.ts` (tests/bagname.test.mts) and looked up in the killifish map's locality index (`locsearch.ts`). Entry: Tools menu. `?name=` holds the label.
+- Tried on 31 labels against the live index before it was built: place names are often found, collecting codes ("LEC 93/29", "GHP 98/5") were not, so codes are only recognised and said not to be looked up.
+- Order of answers: records of the fish at a place of the name, then of its genus, then of other killifishes within 3 degrees of its range, then none. One word of a longer place name counts only where the fish itself was recorded, and the page names the words not found ("Villa Soriano" is not "Villa Elisa").
+- An epithet under an old genus is accepted, a nearly right spelling is only offered. Everyday names are never taken as "genus epithet".
+- Where a place has a species of `sensitive.json`, the map stays wide and single records are not linked. The page never says that a bag's fish come from the place found.

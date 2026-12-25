@@ -14163,7 +14163,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
-  if (id === "story") return window.parent === window; // not inside the story maker
+  if (id === "story" || id === "bag") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -14213,6 +14213,7 @@ async function runTool(id: ToolId): Promise<void> {
     toolStore(waitingText(id, Date.now()));
     toolNext(id);
   } else if (id === "list") openChecklist();
+  else if (id === "bag") window.location.href = "/bag";
   else if (id === "story") { // 2026-12-25: the maker opens on this view
     const now = storyView();
     window.location.href = `/story-maker${now ? `#view=${encodeURIComponent(now.view)}` : ""}`;
