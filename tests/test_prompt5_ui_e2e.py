@@ -118,7 +118,7 @@ class TestStage5BrowserFlows(unittest.TestCase):
             page.route(re.compile(r"https://unpkg\.com/.*"), route_vendor)
             page.route(re.compile(r"https://api\.gbif\.org/v1/species/suggest.*"), route_gbif)
             page.route(re.compile(r"https://(tiles\.maps\.eox\.at|tile\.openstreetmap\.org)/.*"), route_basemap)
-            page.route(re.compile(r"https://demotiles\.maplibre\.org/font/.*"), route_glyphs)
+            page.route(re.compile(r".*/vendor/open-sans-semibold/.*"), route_glyphs)
             page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
             page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
             return ctx, page

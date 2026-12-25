@@ -159,6 +159,17 @@ def copy_vendor(out_dir: Path) -> None:
     licence = ROOT_DIR / "node_modules" / "maplibre-gl" / "LICENSE.txt"
     if licence.exists():
         shutil.copy2(licence, out_dir / "maplibre-gl-LICENSE.txt")
+    copy_letters(out_dir / "open-sans-semibold")
+
+
+def copy_letters(out_dir: Path) -> None:
+    """2026-12-25: the letters of the map's names, 256 to a file. The font has 13 of the 256 files; the others are written
+    empty, which MapLibre reads as "no such letters": a missing file would be answered with the home page."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for start in range(0, 65536, 256):
+        name = f"{start}-{start + 255}.pbf"
+        source = FRONTEND_DIR / "fonts" / "open-sans-semibold" / name
+        (out_dir / name).write_bytes(source.read_bytes() if source.exists() else b"")
 
 
 def split_by_region(dist: Path) -> None:

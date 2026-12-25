@@ -43,7 +43,9 @@ export const BASEMAPS: Basemap[] = [
   },
 ];
 export const DEFAULT_BASEMAP = "terrain";
-export const GLYPHS_URL = "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf";
+// 2026-12-25: our own copy (fonts/, scripts/build_dist.py): it was read from MapLibre's demo server, and with that server away
+// the dots went too, since a layer of text holds back its tile. MapLibre asks for {fontstack} in the address; there is one font.
+export const GLYPHS_URL = `${typeof location === "undefined" ? "" : location.origin}/vendor/open-sans-semibold/{range}.pbf?font={fontstack}`;
 export const LETTER_FONT = ["Open Sans Semibold"];
 
 /** Okabe-Ito + Tableau-style palette: 13 colours distinguishable on light basemaps; letters disambiguate repeats. */

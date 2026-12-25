@@ -10,6 +10,7 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/nativity-*.json` (native and introduced fishes) | Made from two CC0 data sets: Tedesco et al. (2017), https://doi.org/10.1038/sdata.2017.141, and Daniel and Neilson (2022), U.S. Geological Survey, https://doi.org/10.5066/P9C4N10N |
 | `src/frontend/data/lakes.json`, `river-towns.json`, `basin-names-world.json` (names) | GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth (public domain) |
 | `src/frontend/data/fish-traits.json`, `fish-water.json` (size, food, habits and water of fishes) | FishBase (Froese and Pauly, eds., version 04/2025), CC BY-NC 4.0: non-commercial use only, with credit; not used in embeds |
+| `src/frontend/fonts/open-sans-semibold/` (letters on the map) | Open Sans by Steve Matteson, Apache License 2.0, as map glyphs from [MapLibre's demo tiles](https://github.com/maplibre/demotiles) |
 | `src/frontend/data/dams.json` | Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0 |
 | `src/frontend/stories-media/pool/` (satellite pictures) | Contains modified Copernicus Sentinel data 2020–2021; free to reuse with that credit ([terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)) |
 | `src/frontend/stories-media/madeira/` (satellite pictures) | Landsat 5 and 8, courtesy of the U.S. Geological Survey; public domain |
