@@ -5,7 +5,7 @@ import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, parseBasinNames, 
 import { hucEntries } from "./huc8.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
-import { addTraits, traitsChosen, traitsText } from "./traits.ts";
+import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./traits.ts";
 import { riverNote, storiesHere } from "./rivernotes.ts";
 import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
@@ -74,6 +74,10 @@ const lite = () => (liteLoad ??= readJson("/species-lite.json").catch(() => null
 let traitsLoad: Promise<any> | null = null;
 const fishTraits = () => (traitsLoad ??= readJson("/fish-traits.json", 20000).catch(() => { traitsLoad = null; return null; }));
 let traitsOpen = false;
+
+let waterDoc: any = null; // 2026-12-24: what FishBase reports of temperature, pH and hardness, once a species is opened
+let waterLoad: Promise<any> | null = null;
+const fishWater = () => (waterLoad ??= readJson("/fish-water.json", 20000).then((d) => (waterDoc = d)).catch(() => { waterLoad = null; return null; }));
 
 let townsLoad: Promise<any> | null = null;
 const towns = () => (townsLoad ??= readJson("/river-towns.json", 20000).catch(() => { townsLoad = null; return null; }));
@@ -211,10 +215,12 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
   const kind = STANDINGS.find((x) => x.id === s.standing)!;
   const silent = s.last ? NOW - s.last : 0;
   const note = riverNote(s.name, pfafHere());
+  if (!waterDoc) void fishWater().then((doc) => { const el = document.getElementById("tm-water"); if (doc && el) el.textContent = waterText(waterOf(doc, el.dataset.key || "")); });
   return `<div class="tm-more" id="tm-more">
     <p>${standingBadgeHtml(s, esc) || `<span class="life-badge is-wild">Wild</span>`} ${esc(s.why || (s.checked ? "Native here." : "Nothing we have says people brought it."))}</p>
     <p class="rv-src">${s.checked ? `Published source: ${sourceHtml(s.checked)}.` : "No published source checked for this yet."}</p>
     ${traitsText(s.traits, s.family) ? `<p>${esc(traitsText(s.traits, s.family))} <span class="muted-note">(FishBase)</span></p>` : ""}
+    <p id="tm-water" data-key="${esc(s.key)}">${esc(waterText(waterOf(waterDoc, s.key)))}</p>
     ${note ? `<p>${esc(note.text)} <a href="${esc(note.url)}">${esc(note.source)}</a></p>` : ""}
     ${s.note ? `<p><strong>One fish, two names.</strong> ${esc(s.note)} ${s.joined.map((j) => `As <em>${esc(j.name)}</em>: ${num(j.count)} record${j.count === 1 ? "" : "s"}, ${esc(yearsText(j))}.`).join(" ")}</p>` : ""}
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}

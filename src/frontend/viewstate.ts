@@ -48,6 +48,7 @@ export interface ViewState {
   tourText?: string; // 2026-12-14: tt=: what the tour says there
   dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
   dotsOnly?: string; // only this family or genus
+  springs?: boolean; // 2026-12-24: springs=1: the springs, coloured by water temperature
   hideLivebearers?: boolean; // 2026-12-22: the killifish map without livebearers
   fadeOthers?: boolean; // 2026-12-22: with a threatened or introduced colouring, the other dots faded
   place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
@@ -121,6 +122,7 @@ export function encodeView(v: ViewState): string {
   add("dg", v.dotsOnly);
   add("fd", v.fadeOthers ? "1" : undefined);
   add("hl", v.hideLivebearers ? "1" : undefined);
+  add("springs", v.springs ? "1" : undefined);
   if (v.place && v.place.length) {
     add("pl", v.place.join(","));
     if (v.placeMode === "fade") add("pm", "fade");
@@ -271,6 +273,7 @@ export function parseView(search: string, today: string): ViewState {
   if (dg && dg.length <= 80 && /^[A-Za-z][A-Za-z .-]*$/.test(dg)) v.dotsOnly = dg;
   if (p.get("fd") === "1") v.fadeOthers = true;
   if (p.get("hl") === "1") v.hideLivebearers = true;
+  if (p.get("springs") === "1") v.springs = true;
   const pl = parseCountryCodes(p.get("pl") || "");
   if (pl.length) {
     v.place = pl;

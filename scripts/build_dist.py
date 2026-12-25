@@ -102,6 +102,25 @@ def verify_js_module(js_path: Path) -> None:
             raise RuntimeError(f"Emitted {js_path.name} fails when loaded outside a browser (as jsc -m runs it):\n{result.stderr[-2000:]}")
 
 
+def how_to_page(stories_html: str) -> str:
+    """2026-12-25: /how-to, the How do I…? tours: the Stories page's file with other words (stories.ts reads data-page)."""
+    about = "Short guides to basinmap.org: each one works the map's own tools in front of you, then leaves them to you."
+    html = stories_html
+    for old, new in (
+        (r"<title>[^<]*</title>", "<title>How-to guides: basinmap.org</title>"),
+        (r'(<meta (?:name|property)="(?:og:|twitter:)?title" content=")[^"]*', r"\g<1>How-to guides · basinmap.org"),
+        (r'(<meta (?:name|property)="(?:og:)?description" content=")[^"]*', r"\g<1>" + about),
+        (r'(<meta property="og:url" content=")[^"]*', r"\g<1>https://basinmap.org/how-to"),
+        (r"<h1>[^<]*</h1>\s*<p class=\"lead\">.*?</p>", f"<h1>How do I…?</h1>\n      <p class=\"lead\">{about}</p>"),
+        (r'data-page="stories"', 'data-page="how"'),
+        (r'<p class="lead more">.*?</p>', '<p class="lead more">Rather watch than do? <a href="/stories.html">The map stories</a> tell it for you.</p>'),
+    ):
+        html, n = re.subn(old, new, html, flags=re.S)
+        if not n:
+            raise RuntimeError(f"stories.html has no {old} for the how-to page")
+    return html
+
+
 def write_stories_json(storydata_js: Path, out: Path) -> Path:
     """The Stories page's stories (id, title, view) from the compiled storydata module."""
     node = shutil.which("node")
@@ -112,7 +131,7 @@ def write_stories_json(storydata_js: Path, out: Path) -> Path:
           "const out = [];"
           "for (const g of m.STORY_GROUPS) for (const s of g.stories) { const ex = m.storyById(s.id); "
           "if (ex) out.push({ id: s.id, group: g.id, title: ex.title, view: ex.view, "
-          "headline: m.storyHeadline(s.id), lede: s.lede }); }"
+          "headline: m.storyHeadline(s.id), lede: s.lede, ...(s.image ? { image: s.image } : {}) }); }"
           "console.log(JSON.stringify({ schema: 'basinmap-stories/1', stories: out }));")
     result = subprocess.run([node, "--input-type=module", "-e", js], capture_output=True, text=True, cwd=str(storydata_js.parent))
     if result.returncode != 0:
@@ -220,6 +239,7 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-14: the Stories page (/stories)
     if (FRONTEND_DIR / "stories.html").exists():
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
+        (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river)
     for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
@@ -233,12 +253,20 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "fish-water.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)
     for page in ("index.html", "river.html"):
         preload_modules(DIST_DIR / page, assets_dir)
+    # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
+    media_dir = FRONTEND_DIR / "stories-media"
+    if media_dir.exists():
+        for f in sorted(media_dir.glob("*/*")):
+            if f.is_file() and f.suffix.lower() in (".png", ".jpg") and f.stat().st_size <= 2_000_000:
+                to = DIST_DIR / "stories-media" / f.parent.name
+                to.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, to / f.name)
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
     samples_dir = FRONTEND_DIR / "samples"
     if samples_dir.exists():

@@ -35,7 +35,8 @@ test("comparing takes two different basins", () => {
 
 test("the menu shows what the open map can do", () => {
   const all = toolsHtml(() => true, String);
-  for (const t of TOOLS) assert.ok(all.includes(`data-tool="${t.id}"`));
+  for (const t of TOOLS) assert.ok(all.includes(t.href ? `href="${t.href}"` : `data-tool="${t.id}"`));
+  assert.equal(toolOfAddress("?tool=web"), "", "a link, not a tool of this page");
   assert.ok(!toolsHtml((id) => id !== "new", String).includes('data-tool="new"'));
   assert.ok(!toolsHtml((id) => id === "list", String).includes("<h3>Places"));
 });

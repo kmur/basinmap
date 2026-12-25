@@ -40,10 +40,12 @@ test("a species found in several maps is one line", () => {
 
 test("the same basin in another map", () => {
   const shard = { basin: { hybas_id: "7060041230", occurrence_count: 12, species_count: 10, threatened_count: 2, shard_path: "basins/7060041230.json" },
-    species: [{ scientificName: "Oncorhynchus mykiss" }, { scientificName: "Cottus perplexus" }, { scientificName: "Salmo trutta" }] };
+    species: [{ scientificName: "Oncorhynchus mykiss", iucnRedListCategory: "EN" }, { scientificName: "Cottus perplexus" }, { scientificName: "Salmo trutta" }] };
   const row = basinElsewhere({ id: "cichlidae", title: "Cichlids" }, shard, "06", "7060041230", 2);
-  assert.deepEqual(row, { id: "cichlidae", title: "Cichlids", records: 12, species: 10, threatened: 2, top: ["Oncorhynchus mykiss", "Cottus perplexus"],
+  assert.deepEqual(row, { id: "cichlidae", title: "Cichlids", records: 12, species: 10, threatened: 1, top: ["Oncorhynchus mykiss", "Cottus perplexus"],
     link: "?dataset=cichlidae&report=basin&level=06&basin=7060041230&shard=basins%2F7060041230.json" });
+  const less = basinElsewhere({ id: "cichlidae", title: "Cichlids" }, { ...shard, species: [{ taxonKey: "S", scientificName: "Chanos chanos", iucnRedListCategory: "VU" }, ...shard.species] }, "06", "7060041230", 2, new Map([["S", "why"]]))!;
+  assert.deepEqual([less.species, less.threatened, less.top[0], less.apart], [9, 1, "Oncorhynchus mykiss", 1], "a stray is not named or counted");
   assert.equal(basinElsewhere({ id: "default", title: "K" }, shard, "06", "7060041230", 1)!.link.startsWith("?report=basin"), true, "the main map needs no dataset");
   assert.equal(basinElsewhere({ id: "x", title: "X" }, shard, "06", "999", 2), null, "another basin's shard");
   assert.equal(basinElsewhere({ id: "x", title: "X" }, null, "06", "7060041230", 2), null);

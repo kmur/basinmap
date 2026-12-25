@@ -769,7 +769,7 @@ function nameCheckHtml(name: string, k: number): string {
 // --- PDF pages and cropping (phase 3) ------------------------------------------------------------------------
 
 let pdfjs: any = null;
-async function loadPdfjs(): Promise<any> {
+export async function loadPdfjs(): Promise<any> {
   if (pdfjs) return pdfjs;
   const mod: any = await import(PDFJS);
   // a worker cannot be started from another site directly; a local module that imports it can

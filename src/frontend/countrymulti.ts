@@ -141,11 +141,14 @@ export function placeInSentence(name: string): string {
   return WITH_THE.test(name) ? `the ${name}` : name;
 }
 
-/** What another map has in these countries: species, records and its most-recorded species. */
-export function otherMapSummary(doc: any, codes: string[], top: number): { species: number; records: number; top: string[]; codes: string[] } | null {
+/** What another map has in these countries: species, records and its most-recorded species. `doubtful`: a species that is
+ *  only a stray in one of them (placedoubt.ts); one that is so in every place it is in is left out. */
+export function otherMapSummary(doc: any, codes: string[], top: number, doubtful?: (key: string, code: string) => boolean): { species: number; records: number; top: string[]; codes: string[] } | null {
   const c = combineCountries(doc, codes);
   if (!c || !c.species.length) return null;
-  return { species: c.species.length, records: c.occurrence_count, top: c.species.slice(0, top).map((s) => s.name), codes: c.codes };
+  const kept = doubtful ? c.species.filter((s: any) => !Object.keys(s.by).every((code) => doubtful(String(s.key), code))) : c.species;
+  if (!kept.length) return null;
+  return { species: kept.length, records: c.occurrence_count, top: kept.slice(0, top).map((s) => s.name), codes: c.codes };
 }
 
 // --- 2026-12-12 stage 2: states and provinces ------------------------------------------------------

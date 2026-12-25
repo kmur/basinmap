@@ -1,6 +1,7 @@
 // Stage 9: basemaps, dataset selector, family/genus/species/synonym search and the lettered species key.
 // Pure helpers only (no DOM, no window access at import) so they can be unit-tested; app.ts does the DOM wiring.
 
+import { TRADE_NAMES } from "./tradenames.ts";
 import { USUAL_NAMES } from "./usualnames.ts";
 
 export interface Basemap {
@@ -188,6 +189,9 @@ export function commonNames(row: any, ranked: boolean): { main: string; others: 
   return ranked && all.length ? { main: all[0], others: all.slice(1) } : { main: "", others: all };
 }
 
+/** Everyday name -> the one species usually called so. */
+const USUAL_OWNER = new Map(Object.entries(USUAL_NAMES).map(([species, name]) => [normalizeAlias(name), species] as [string, string]));
+
 export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   const ranked = Boolean(index && index.vernacular_order === "ranked");
   const rows: SpeciesRow[] = (index && Array.isArray(index.species) ? index.species : []).filter(
@@ -226,11 +230,25 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   const vernacular = new Set<string>();
   for (const r of rows) for (const v of r.vernacular || []) vernacular.add(normalizeAlias(v));
   const map = aliases && aliases.aliases && typeof aliases.aliases === "object" ? aliases.aliases : {};
+  // 2026-12-24: aquarium and angling names (tradenames.ts), for the species or genera of this map they stand for
+  const byName = new Map(rows.map((r) => [r.name, r] as [string, SpeciesRow]));
+  const trade = new Set<string>();
+  for (const [label, names] of TRADE_NAMES) {
+    const norm = normalizeAlias(label);
+    const here = names.filter((n) => byName.has(n) || genera.has(n));
+    if (!here.length || accepted.has(norm)) continue;
+    const meant = here.flatMap((n) => (byName.has(n) ? [byName.get(n)!] : (genera.get(n) || []).map((k) => byKey.get(k)!)));
+    trade.add(norm);
+    entries.push({ kind: "common", label, norm, speciesKeys: meant.map((r) => r.key), detail: `trade/common name → ${here.join(", ")}`,
+      records: meant.reduce((n, r) => n + (Number(r.occurrence_count) || 0), 0) });
+  }
   for (const norm of Object.keys(map)) {
     const key = map[norm];
     const target = byKey.get(key);
     if (!target || accepted.has(norm)) continue;
     const isCommon = vernacular.has(norm);
+    // a name listed for this species but usually meaning another one ("lake trout" for the brown trout) would mislead
+    if (isCommon && (trade.has(norm) || (USUAL_OWNER.has(norm) && USUAL_OWNER.get(norm) !== target.name))) continue;
     entries.push({
       kind: isCommon ? "common" : "synonym",
       label: isCommon ? norm : capitalize(norm),
@@ -244,7 +262,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   // the species usually called so, else for all of them
   const owners = new Map<string, SpeciesRow[]>();
   for (const r of rows) for (const n of new Set([...(r.vernacular || []), USUAL_NAMES[r.name] || ""].map(normalizeAlias))) {
-    if (n.length > 2 && !map[n] && !accepted.has(n)) owners.set(n, [...(owners.get(n) || []), r]);
+    if (n.length > 2 && !map[n] && !accepted.has(n) && !trade.has(n)) owners.set(n, [...(owners.get(n) || []), r]);
   }
   owners.forEach((own, norm) => {
     const usual = own.filter((r) => normalizeAlias(USUAL_NAMES[r.name] || "") === norm);
@@ -334,6 +352,7 @@ function queryForms(q: string, raw: string): string[] {
 
 function matchScore(e: TaxonEntry, q: string): number {
   if (e.norm === q) return 0;
+  if (e.kind === "species" && e.norm.startsWith(`${q} `) && !e.norm.includes(" x ")) return 0.5; // 2026-12-24: "Salmo" means Salmo salar before Salmostoma
   if (e.norm.startsWith(q)) return 1;
   // 2026-12-15: in a common name the last word says what kind of fish it is: "snakehead" finds the northern
   // snakehead as readily as the snakehead betta (a betta)

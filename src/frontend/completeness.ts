@@ -67,8 +67,8 @@ export function completenessText(c: Completeness | null): string {
   const from = Math.max(0, Math.round(c.low) - c.species), to = Math.round(c.high) - c.species;
   const missing = to < 1 ? "" : from < 1 || from === to ? ` Up to ${num(to)} rare species may still be missing.` : ` An estimated ${num(from)} to ${num(to)} rare species may still be missing.`;
   const next = (1 - c.coverage) * 100;
-  if (next < 1) return `${lead}: the next 100 records would probably show nothing new.${missing.replace(" An", " Even so, an").replace(" Up to", " Even so, up to")}`;
-  return `${lead}: 100 more records would likely add ${newPerHundred(c)} new species.${missing}${c.coverage < FAIRLY ? " A short list here means little searching, not few species." : ""}`;
+  if (next < 1) return `${lead}: the next 100 records would probably show nothing new.${missing.replace(" An", " Over many more records, an").replace(" Up to", " Over many more records, up to").replace("may still be missing", "could still turn up")}`;
+  return `${lead}: 100 more records would likely add ${newPerHundred(c)} new species.${missing}${c.coverage < FAIRLY ? " A short list here may only mean little searching." : ""}`;
 }
 
 /** For those who want to know how; "" when there is no estimate. */

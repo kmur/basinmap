@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { addTraits, fitsTraits, traitsHtml, traitsOf, traitsText } from "../src/frontend/traits.ts";
+import { addTraits, fitsTraits, traitsHtml, traitsOf, traitsText, waterHtml, waterOf, waterText } from "../src/frontend/traits.ts";
 import { filterLife } from "../src/frontend/lifeview.ts";
 
 const esc = (s: any) => String(s);
@@ -52,4 +52,17 @@ test("the file the site serves", () => {
   const rows: any[] = Object.values(d.species);
   assert.ok(rows.length > 15000);
   assert.ok(rows.every((r) => r[0] >= 0 && r[0] < 1000 && ["", "p", "m", "a", undefined].includes(r[1]) && ["", "b", "n", "o", undefined].includes(r[2])));
+});
+
+test("the water FishBase reports: only what it gives, in both scales", () => {
+  const doc = { species: { B: [24, 30, 6, 8, 5, 19], T: [18, 24], P: [null, null, 6.5, null] } };
+  assert.equal(waterText(waterOf(doc, "B")), "FishBase reported range: water 24–30 °C (75–86 °F), pH 6–8, hardness 5–19 °dH.");
+  assert.equal(waterText(waterOf(doc, "T")), "FishBase reported range: water 18–24 °C (64–75 °F).");
+  assert.equal(waterText(waterOf(doc, "P")), "FishBase reported range: pH from 6.5.");
+  assert.equal(waterOf(doc, "X"), null);
+  assert.equal(waterHtml(null, String), "");
+  assert.match(waterHtml(waterOf(doc, "T"), String), /FishBase reported range[\s\S]*CC BY-NC 4\.0/);
+  const real = JSON.parse(fs.readFileSync(new URL("../src/frontend/data/fish-water.json", import.meta.url), "utf8"));
+  assert.ok(Object.keys(real.species).length > 3000);
+  for (const v of Object.values(real.species) as any[]) for (const i of [0, 2, 4]) if (v[i] != null && v[i + 1] != null) assert.ok(v[i] <= v[i + 1]);
 });

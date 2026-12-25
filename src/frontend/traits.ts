@@ -90,3 +90,47 @@ export function traitsText(t: FishTraits | null | undefined, family = ""): strin
   const text = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
+
+// --- 2026-12-24: the water a fish is reported from (fish-water.json, FishBase, CC BY-NC 4.0: not in embeds) ----------------
+
+export interface FishWater { temp: [number | null, number | null]; ph: [number | null, number | null]; dh: [number | null, number | null] }
+
+export function waterOf(doc: any, key: string): FishWater | null {
+  const r = doc && doc.species ? doc.species[key] : null;
+  if (!Array.isArray(r)) return null;
+  const at = (i: number): number | null => (typeof r[i] === "number" ? r[i] : null);
+  return { temp: [at(0), at(1)], ph: [at(2), at(3)], dh: [at(4), at(5)] };
+}
+
+const rangeText = ([low, high]: [number | null, number | null]): string => {
+  if (low === null && high === null) return "";
+  if (low === null) return `up to ${high}`;
+  if (high === null) return `from ${low}`;
+  return low === high ? String(low) : low < 0 ? `${low} to ${high}` : `${low}–${high}`;
+};
+
+export const WATER_ABOUT = "What FishBase gives for the species as a whole, mostly from aquarium and field guides. It is not measured in these rivers, and a species without an entry is left blank.";
+
+/** The parts FishBase gives: [name, text, the same in other words]. */
+export function waterParts(w: FishWater | null): [string, string, string][] {
+  if (!w) return [];
+  const f = (c: number | null) => (c === null ? null : Math.round(c * 1.8 + 32));
+  const temp = rangeText(w.temp), ph = rangeText(w.ph), dh = rangeText(w.dh);
+  return [temp && ["Water temperature", `${temp} °C`, `${rangeText([f(w.temp[0]), f(w.temp[1])])} °F`], ph && ["pH", ph, "7 is neutral; lower is acid"],
+    dh && ["Hardness", `${dh} °dH`, "German degrees: under 8 is soft, over 18 is hard"]].filter(Boolean) as [string, string, string][];
+}
+
+/** One block for the species panel, page and printed report; "" when FishBase gives nothing. */
+export function waterHtml(w: FishWater | null, esc: (s: any) => string): string {
+  const parts = waterParts(w);
+  if (!parts.length) return "";
+  return `<div class="fish-water"><strong>FishBase reported range</strong><dl>${parts.map(([name, text, more]) =>
+    `<div title="${esc(more)}"><dt>${esc(name)}</dt><dd>${esc(text)}${name === "Water temperature" ? ` <span class="muted">(${esc(more)})</span>` : ""}</dd></div>`).join("")}</dl>
+    <p class="muted-note">${esc(WATER_ABOUT)} Source: <a href="https://www.fishbase.org" target="_blank" rel="noopener noreferrer">FishBase</a> (Froese and Pauly, 04/2025), CC BY-NC 4.0.</p></div>`;
+}
+
+/** The same in one sentence, or "". */
+export function waterText(w: FishWater | null): string {
+  const parts = waterParts(w);
+  return parts.length ? `FishBase reported range: ${parts.map(([name, text, more]) => (name === "Water temperature" ? `water ${text} (${more})` : name === "pH" ? `pH ${text}` : `hardness ${text}`)).join(", ")}.` : "";
+}

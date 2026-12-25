@@ -22,14 +22,16 @@ export function storyPreviewMeta(stories: any, previews: any, id: string, origin
   const mapId = (/[?&]dataset=([a-z0-9-]+)/.exec(String(st.view || "")) || [])[1] || "default";
   const map = previews && previews.maps ? previews.maps[mapId] : null;
   const v = (p: any) => (p && p.updated ? `?v=${encodeURIComponent(String(p.updated))}` : "");
-  const image = base && own ? `${base}/releases/previews/stories/${id}.png${v(own)}`
+  // 2026-12-24: a story told with pictures of its own is shared with one of them
+  const media = /^\/stories-media\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|png)$/.test(String(st.image || "")) ? `${String(origin).replace(/\/+$/, "")}${st.image}` : "";
+  const image = media ? media : base && own ? `${base}/releases/previews/stories/${id}.png${v(own)}`
     : base && map ? `${base}/releases/previews/${mapId}.png${v(map)}` : SITE_IMAGE;
   const headline = clean(st.headline || st.title || id, 120);
   return {
     title: `${headline} · basinmap.org`,
     description: clean(st.lede ? `${st.lede} A one-minute map story from GBIF records.` : "A one-minute map story from GBIF records and river basins.", 300),
     image,
-    imageAlt: `Map for the story: ${headline}`,
+    imageAlt: `${media ? "Satellite picture" : "Map"} for the story: ${headline}`,
     url: `${String(origin).replace(/\/+$/, "")}/stories/${id}`,
   };
 }

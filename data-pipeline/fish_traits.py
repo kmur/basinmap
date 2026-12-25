@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Size, food, place in the water and journeys of the fishes on the maps, for the filters on a river's species list:
-src/frontend/data/fish-traits.json.
+src/frontend/data/fish-traits.json. Beside it, fish-water.json: the water temperature, pH and hardness FishBase reports.
 
     pip install pyarrow
     python3 data-pipeline/fish_traits.py --data <the site's public data address> --work DIR --out src/frontend/data/fish-traits.json
@@ -25,7 +25,9 @@ SOURCE = "https://huggingface.co/datasets/cboettig/fishbase/resolve/main/data/fb
 TABLES = {"species": ["SpecCode", "Genus", "Species", "Length", "LTypeMaxM", "LengthFemale", "DemersPelag", "AnaCat"],
           "synonyms": ["SpecCode", "SynGenus", "SynSpecies", "Status"],
           "estimate": ["SpecCode", "MaxLengthTL"],
-          "ecology": ["SpecCode", "Herbivory2", "DietTroph", "FoodTroph"]}
+          "ecology": ["SpecCode", "Herbivory2", "DietTroph", "FoodTroph"],
+          "stocks": ["SpecCode", "Level", "TempMin", "TempMax", "pHMin", "pHMax", "dHMin", "dHMax"]}
+WATER = (("TempMin", "TempMax", -2, 45), ("pHMin", "pHMax", 2.5, 11), ("dHMin", "dHMax", 0, 60))  # what a fish can live in
 JOURNEYS = {"anadromous": "u", "catadromous": "d", "amphidromous": "b", "diadromous": "b", "potamodromous": "r", "non-migratory": "n"}
 
 
@@ -97,6 +99,30 @@ def traits(names: dict, tables: dict) -> dict:
     return out
 
 
+def pair(low, high, least: float, most: float) -> list:
+    """A range as FishBase gives it, one end alone too; [None, None] when it cannot be right."""
+    known = [v for v in (low, high) if v is not None]
+    if not known or known != sorted(known) or known[0] < least or known[-1] > most or known[-1] == 0:
+        return [None, None]
+    return [v if v is None else round(v, 1) + 0.0 if v % 1 else int(v) for v in (low, high)]
+
+
+def water(names: dict, tables: dict) -> dict:
+    """names: our key -> scientific name. -> {key: [temperature from, to, pH from, to, hardness from, to]}: only what FishBase
+    enters for the species as a whole, never filled in from relatives or from where it lives."""
+    code = codes_by_name(tables["species"], tables["synonyms"])
+    rows = {r["SpecCode"]: r for r in tables["stocks"] if str(r["Level"] or "").lower() == "species in general"}
+    out = {}
+    for key, name in sorted(names.items()):
+        row = rows.get(code.get(" ".join(name.split()[:2])))
+        line = [v for low, high, least, most in WATER for v in pair(row[low], row[high], least, most)] if row else []
+        while line and line[-1] is None:
+            line.pop()
+        if line:
+            out[key] = line
+    return out
+
+
 def main() -> None:
     import pyarrow.parquet as pq
 
@@ -120,6 +146,12 @@ def main() -> None:
            "species": found}
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8")
     print(len(found), "of", len(names), "species;", [sum(1 for v in found.values() if len(v) > i and v[i]) for i in range(4)], "with size, food, place, journey;", a.out.stat().st_size // 1024, "KB")
+    given = water(names, tables)
+    doc = {"schema": "basinmap-fish-water/1", "license": "CC BY-NC 4.0", "about": "key: [water temperature from, to (Celsius), pH from, to, hardness from, to (German degrees)] as reported in FishBase, null where it gives none. FishBase, Froese, R. and D. Pauly, eds., version 04/2025, www.fishbase.org. Made by data-pipeline/fish_traits.py.",
+           "species": given}
+    by_water = a.out.with_name("fish-water.json")
+    by_water.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8")
+    print(len(given), "species with", [sum(1 for v in given.values() if any(x is not None for x in v[i:i + 2])) for i in (0, 2, 4)], "temperature, pH, hardness;", by_water.stat().st_size // 1024, "KB")
     (a.work / "missing.txt").write_text("\n".join(sorted(n for k, n in names.items() if k not in found)))
 
 

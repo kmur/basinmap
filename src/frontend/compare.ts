@@ -1,8 +1,8 @@
-// Stage 12e: pin a basin as a reference, compare another with it, and copy a cited basin summary
-// (AKA Species Atlas "basin comparison" pattern, re-implemented). Pure helpers, unit-tested in
+// Stage 12e: pin a basin as a reference, compare another with it, and copy a cited basin summary.
+// Pure helpers, unit-tested in
 // tests/compare.test.mts; app.ts does the DOM and map wiring.
 //
-// Rules (from the AKA design, kept here so they are applied the same way everywhere):
+// Rules (kept here so they are applied the same way everywhere):
 // - temperatures and rainfall are compared for the same month, or as annual values;
 // - percentage fields differ in percentage points (pp), never as a percent of a percent;
 // - the human footprint differs in index points;

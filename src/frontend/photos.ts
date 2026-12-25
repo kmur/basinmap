@@ -27,6 +27,8 @@ export interface Photo {
   rightsHolder: string;
   licence: PhotoLicence;
   dataset: string;
+  origin: string; // "Wild specimen", "Museum specimen", "Captive or cultivated", or "" when the record does not say
+  document: boolean; // a page of a register, a label or an X-ray rather than the animal as it looks
   show: boolean; // thumbnail allowed in this context
   reason: string; // why not, when not shown
 }
@@ -125,6 +127,31 @@ function httpUrl(v: any): string {
   return bad.some((c) => s.includes(c)) ? "" : s;
 }
 
+const NOT_THE_ANIMAL = /\b(register|ledger|labels?|field ?notes?|catalogue card|index card|x-?rays?|radiograph)\b/i;
+
+/** What the record says of the animal photographed: a preserved one, one in human care, or one seen in the wild. */
+export function photoOrigin(occ: any): string {
+  const basis = String(occ?.basisOfRecord || "").toUpperCase();
+  const said = `${occ?.degreeOfEstablishment || ""} ${occ?.establishmentMeans || ""} ${occ?.occurrenceRemarks || ""}`.toLowerCase();
+  if (basis === "LIVING_SPECIMEN" || /captiv|cultivated|managed|aquarium/.test(said)) return "Captive or cultivated";
+  if (/PRESERVED|MATERIAL|FOSSIL/.test(basis)) return "Museum specimen";
+  return /OBSERVATION/.test(basis) ? "Wild specimen" : "";
+}
+
+/** The one photo to stand for a species: seen in the wild if there is one, else of a museum specimen; never one in human care. */
+export function heroPhoto(photos: Photo[]): Photo | null {
+  const shown = photos.filter((p) => p.show && !p.document);
+  return shown.find((p) => p.origin === "Wild specimen") || shown.find((p) => p.origin === "Museum specimen") || shown.find((p) => !p.origin) || null;
+}
+
+/** That photo with its credit, at the top of a species panel. */
+export function heroHtml(p: Photo): string {
+  const who = p.creator || p.rightsHolder;
+  const licence = p.licence.url ? `<a href="${esc(p.licence.url)}" target="_blank" rel="noopener noreferrer license">${esc(p.licence.name)}</a>` : esc(p.licence.name);
+  return `<figure class="species-hero"><a href="#species-photos" data-hero title="More photos of it"><img src="${esc(gbifImageCacheUrl(p.occurrenceKey, p.identifier, "400x"))}" alt="${esc(p.origin || "Photo")}${who ? `, photo by ${esc(who)}` : ""}" referrerpolicy="no-referrer" /></a>
+    <figcaption>${esc(p.origin || "Photo from a GBIF record")} · ${who ? `photo by ${esc(who)}` : "photo"} (${licence}) · <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">source</a></figcaption></figure>`;
+}
+
 /** The still images of one GBIF occurrence (API JSON), each judged for this context. */
 export function photosFromOccurrence(occ: any, embed = false): Photo[] {
   if (!occ || !Array.isArray(occ.media)) return [];
@@ -153,6 +180,8 @@ export function photosFromOccurrence(occ: any, embed = false): Photo[] {
       rightsHolder,
       licence,
       dataset: clean(occ.datasetName),
+      origin: photoOrigin(occ),
+      document: NOT_THE_ANIMAL.test(`${m.title || ""} ${m.description || ""}`),
       show: !reason,
       reason,
     });

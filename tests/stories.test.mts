@@ -38,7 +38,7 @@ test("Read the story has the story only: no link parameters or embed instruction
     assert.ok(!banned.test(t), `${st.id}: ${t}`);
   }
   assert.equal(readerText("Fish live here (m=env). Change v= to move it. In WordPress: [basinmap]. Warm all year."), "Fish live here. Warm all year.");
-  const read = [...storiesHtml().matchAll(/<summary>Read the story<\/summary><p>([^<]*)<\/p>/g)].map((m) => m[1]);
+  const read = [...(storiesHtml() + storiesHtml("how")).matchAll(/<summary>Read the story<\/summary><p>([^<]*)<\/p>/g)].map((m) => m[1]);
   assert.equal(read.length, STORY_GROUPS.flatMap((g) => g.stories).length);
   for (const r of read) assert.ok(!/[a-z]=/.test(r), r);
 });
@@ -177,4 +177,77 @@ test("a playing frame is scrolled to where its step bar shows", () => {
   assert.equal(scrollToShow(153, 773, 900), 0, "it fits already");
   assert.equal(scrollToShow(300, 1300, 600), 288, "taller than the window: its top stays");
   assert.equal(scrollToShow(-50, 700, 900), -62, "back up to its top");
+});
+
+test("the lead story: open at the top of the page, its pictures on the site, the same days in the map (2026-12-24)", async () => {
+  const { existsSync } = await import("node:fs");
+  const { LEAD_STORY } = await import("../src/frontend/storydata.ts");
+  const { POOL_FRAMES, POOL_CORNERS, POOL_GREEN, poolImage, poolWaterText } = await import("../src/frontend/storypool.ts");
+  const { filmChart } = await import("../src/frontend/storyfilm.ts");
+  const html = storiesHtml();
+  assert.ok(html.indexOf(`id="${LEAD_STORY}"`) < html.indexOf('class="toc"'), "above the questions");
+  assert.equal(html.split(`id="${LEAD_STORY}"`).length, 2, "once");
+  const days = POOL_FRAMES.map((f) => f.day);
+  assert.deepEqual(days, [...days].sort());
+  for (const f of POOL_FRAMES) {
+    assert.ok(existsSync(new URL(`../src/frontend${poolImage(f.day)}`, import.meta.url)), f.day);
+    assert.ok(POOL_GREEN.some(([d]) => d === f.day), `${f.day} is on the chart`);
+  }
+  assert.equal(poolWaterText(POOL_FRAMES[0]), "no open water seen");
+  assert.equal(POOL_CORNERS.length, 4);
+  assert.match(filmChart(480, 4), /24 ha/);
+  assert.doesNotMatch(filmChart(480, 0), /NaN/);
+  const { STORY_PICTURES } = await import("../src/frontend/storypictures.ts");
+  for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.picture) {
+    const pic = STORY_PICTURES[sc.picture];
+    assert.ok(pic && pic.corners.length === 4, sc.picture);
+    assert.ok(existsSync(new URL(`../src/frontend${pic.url}`, import.meta.url)), pic.url);
+    // the step looks at the picture's own place
+    const [lon, lat] = sc.at!;
+    assert.ok(lon > pic.corners[0][0] && lon < pic.corners[1][0] && lat < pic.corners[0][1] && lat > pic.corners[2][1], `${st.id}: ${sc.picture}`);
+  }
+});
+
+test("years play forwards, and only on a map coloured by first records (2026-12-24)", () => {
+  for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.spread) {
+    assert.ok(sc.spread[0] < sc.spread[1], st.id);
+    assert.match(storyById(st.id)!.view, /[?&]sp=/, st.id);
+  }
+});
+
+test("the dorado's before and after: both dams, in its own story once, with its sources and the firms' view (2026-12-25)", () => {
+  const html = storiesHtml();
+  assert.equal(html.split('data-film="dams"').length, 2);
+  const card = html.slice(html.indexOf('id="cons-dorado"'), html.indexOf("</article>", html.indexOf('id="cons-dorado"')));
+  for (const w of ['data-film="dams"', "Santo Antônio", "Jirau", "10.1111/conl.13046", "10.1590/1982-0224-20190118", "dispute", "story-frame"]) assert.ok(card.includes(w), w);
+});
+
+test("a card for every story, each with its question; the tours on a page of their own (2026-12-25)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { LEAD_STORY, storyPage } = await import("../src/frontend/storydata.ts");
+  const { cardPhotoHtml } = await import("../src/frontend/stories.ts");
+  const asks = new Set<string>();
+  for (const g of STORY_GROUPS) for (const s of g.stories) {
+    const how = g.id === "how";
+    const [here, there] = how ? [storiesHtml("how"), storiesHtml()] : [storiesHtml(), storiesHtml("how")];
+    assert.equal(storyPage(s.id), how ? "/how-to.html" : "/stories.html");
+    assert.ok(!there.includes(`id="${s.id}"`), `${s.id} is on one page`);
+    assert.equal(here.split(`<article class="story${how ? " story-how" : ""}" id="${s.id}"`).length, s.id === LEAD_STORY ? 1 : 2, s.id);
+    if (s.id === LEAD_STORY) continue;
+    // the card stands right before its story, which is shut, and says what it opens
+    const card = here.slice(here.indexOf(`data-story="${s.id}"`), here.indexOf(` id="${s.id}"`));
+    assert.match(card, new RegExp(`href="#${s.id}" aria-expanded="false" aria-controls="${s.id}"`));
+    assert.match(card, /<li class="story-slot" hidden>/);
+    if (how) continue;
+    assert.ok(s.ask && s.ask.endsWith("?") && s.ask.length < 62, s.id);
+    assert.ok(!asks.has(s.ask!), s.ask);
+    asks.add(s.ask!);
+    assert.match(s.photo?.occurrence || "", /^\d+$/, `${s.id} has a photo`);
+  }
+  const occ = { key: 1, media: [{ type: "StillImage", identifier: "https://x.org/1.jpg", license: "http://creativecommons.org/licenses/by-nc/4.0/", creator: "A. B." }] };
+  assert.match(cardPhotoHtml(occ, 0)!.credit, /A\. B\./);
+  assert.doesNotMatch(cardPhotoHtml(occ, 0)!.img, /<a /, "the credit's links stay out of the card's link");
+  assert.equal(cardPhotoHtml({ ...occ, media: [{ ...occ.media[0], license: "http://creativecommons.org/licenses/by-nd/4.0/" }] }, 0), null);
+  assert.equal(cardPhotoHtml(null, 0), null);
+  assert.match(readFileSync(new URL("../src/frontend/index.html", import.meta.url), "utf8"), /href="\/how-to\.html"/);
 });

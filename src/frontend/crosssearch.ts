@@ -12,6 +12,9 @@ export interface OtherHit {
   detail: string;
 }
 
+/** Hits asked of each map: enough that the species of a genus typed in full are among them. */
+export const PER_MAP = 8;
+
 /** Best hits from the other datasets, at most `perMap` per map and `limit` overall, in map order. */
 export function otherHits(groups: any[], search: any, query: string, perMap: number, limit: number): OtherHit[] {
   const q = String(query || "").trim();
@@ -36,10 +39,10 @@ export function rankHits<T extends { label: string; kind: string }>(hits: T[], q
   const kinds = ["genus", "family", "species"];
   const step = (h: T): number => {
     const name = fold(h.label);
-    if (name === q) return kinds.includes(h.kind) ? 0 : 1;
+    if (name === q) return kinds.includes(h.kind) ? 0 : 1; // a trade or common name typed in full still follows a scientific one
     if (h.kind === "common") return ` ${name} `.includes(` ${q} `) ? 3 : 4; // "brown trout" for "trout"
     if (h.kind === "synonym") return name.startsWith(q) ? 3 : 4;
-    return name.startsWith(`${q} `) ? 2 : name.startsWith(q) ? 3 : 4;
+    return name.startsWith(`${q} `) && !/ (x|×) /.test(name) ? 2 : name.startsWith(q) ? 3 : 4;
   };
   return hits.map((h, i) => ({ h, i, s: step(h) })).sort((a, b) => a.s - b.s || a.i - b.i).map((x) => x.h);
 }

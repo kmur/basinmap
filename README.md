@@ -831,6 +831,7 @@ maximum, 1991-2021).
 | HydroRIVERS / RiverATLAS, HydroLAKES / LakeATLAS (HydroSHEDS) | CC BY 4.0 |
 | USGS modelled stream temperatures | CC0 |
 | Dams (`dams.json`): Global Dam Watch v1.0 (Lehner et al. 2024) | CC BY 4.0 |
+| Water temperature, pH and hardness reported for fishes (`fish-water.json`): FishBase (Froese and Pauly, eds., version 04/2025) | CC BY-NC 4.0: non-commercial use only; not used in embeds |
 | Size, food and habits of fishes (`fish-traits.json`): FishBase (Froese and Pauly, eds., version 04/2025) | CC BY-NC 4.0: non-commercial use only, with credit |
 | River and lake names for basins: GeoNames; Wikidata; Natural Earth | CC BY 4.0; CC0; Public domain |
 | Native and introduced fishes: Tedesco and others 2017 (doi 10.1038/sdata.2017.141); USGS native ranges, Daniel and Neilson 2022 (doi 10.5066/P9C4N10N) | CC0; CC0 |

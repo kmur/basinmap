@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { effortNote, effortText, median, onlyHere, onlyHereBadgeHtml, onlyHereText, samplingEffort } from "../src/frontend/effort.ts";
+import { effortNote, effortText, median, onlyHere, onlyHereBadgeHtml, onlyHereText, samplingEffort, yearsTogether } from "../src/frontend/effort.ts";
 
 const esc = (s: any) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -87,4 +87,8 @@ test("few or no records are explained, more are not", async () => {
   assert.match(fewRecordsNote(0), /not that these species are absent/);
   assert.match(fewRecordsNote(FEW_RECORDS), /few surveys/);
   assert.equal(fewRecordsNote(FEW_RECORDS + 1), "");
+});
+
+test("several maps' years as one", () => {
+  assert.deepEqual(yearsTogether([{ 1990: 3, 2000: 1 }, undefined, { 1990: 5, 2010: "2" }]), { 1990: 5, 2000: 1, 2010: 2 });
 });

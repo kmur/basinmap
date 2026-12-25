@@ -80,7 +80,7 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
     for (const s of (g && g.stories) || []) {
       const title = String(s.headline || titleOf(String(s.id)) || s.id);
       const sc = Math.max(matchLevel(title, query) * 2, matchLevel(s.lede, query) >= 2 ? 1 : 0);
-      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: String(g.question || ""), act: { type: "url", url: `/stories.html#${encodeURIComponent(String(s.id))}` } }]);
+      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: String(g.question || ""), act: { type: "url", url: `${s.full ? "/how-to.html" : "/stories.html"}#${encodeURIComponent(String(s.id))}` } }]);
     }
   }
   scored.sort((a, b) => b[0] - a[0] || a[1].label.localeCompare(b[1].label));
@@ -98,7 +98,7 @@ export function speciesItems(rows: { label: string; kind: string; detail?: strin
     const others = r.maps.filter((m) => m.id !== currentId);
     const names = others.slice(0, 3).map((m) => m.title).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "");
     // 2026-12-24: a common name or a synonym says whose it is
-    const kind = /^(common name|synonym) of /.test(r.detail || "") ? r.detail : r.kind;
+    const kind = /^((common name|synonym) of|trade\/common name) /.test(r.detail || "") ? r.detail : r.kind;
     const detail = here ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`;
     const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
     out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act });

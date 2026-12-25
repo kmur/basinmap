@@ -52,3 +52,13 @@ test("place and overlay views (2026-12-12)", () => {
   assert.equal(currentFeatured("?dataset=default&pl=US-TX&v=1,2,3", FEATURED), "texas-killifish");
   assert.equal(currentFeatured("?pl=US-FL&ov=cichlidae", FEATURED), "florida-cichlids");
 });
+
+test("several groups, a month, springs and maps on top (2026-12-24)", () => {
+  const of = (id: string) => FEATURED.find((x) => x.id === id)!;
+  assert.equal(featuredQuery(of("rio-negro-community")).split("&v=")[0], "dataset=characiformes&ov=cichlidae,siluriformes");
+  const annuals = parseView(featuredQuery(of("west-african-annuals")), "2026-12-24");
+  assert.deepEqual([annuals.moreTaxa!.length, annuals.month, annuals.metric], [2, 7, "month_precip"]);
+  assert.equal(parseView(featuredQuery(of("florida-springs")), "2026-12-24").springs, true);
+  for (const f of FEATURED) assert.equal(currentFeatured(`?${featuredQuery(f)}`, FEATURED), f.id);
+  assert.equal(currentFeatured("?dataset=characiformes", FEATURED), "", "the plain map is not the view");
+});

@@ -553,7 +553,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
       <dialog id="tools-dialog" class="tools-dialog" aria-labelledby="tools-title">
         <div class="tools-head"><h2 id="tools-title">What do you want to do?</h2><button id="tools-close" class="btn btn-ghost" type="button" aria-label="Close">&times;</button></div>
         <div id="tools-list" class="tools-list"></div>
-        <p class="tools-learn"><strong>New here?</strong> <button type="button" class="link-btn" id="btn-tour">Take the one-minute tour</button> · <a href="/stories.html">Map stories</a> · <a href="/stories.html#how">Short guides to the tools</a></p>
+        <p class="tools-learn"><strong>New here?</strong> <button type="button" class="link-btn" id="btn-tour">Take the one-minute tour</button> · <a href="/stories.html">Map stories</a> · <a href="/how-to.html">Short guides to the tools</a></p>
       </dialog>
 
       <div id="export-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">
@@ -593,11 +593,15 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
       <div id="checklist-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="checklist-title">
         <div class="modal-card checklist-card">
           <h2 id="checklist-title">Species in a list or text</h2>
-          <p class="muted-note">Paste a species list, a table from a paper, a museum ledger or any text. Each species name is
-            looked up on every basinmap map, old names (synonyms) included. The text stays in this browser.</p>
+          <p class="muted-note">Paste a species list, a table or any text, or open a paper as a PDF. Each species name is
+            looked up on every basinmap map, old names (synonyms) included. Then compare the list with the GBIF records of a
+            river basin. The text stays in this browser.</p>
           <p class="muted-note companion">Reading species lists on web pages? The <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> Chrome extension marks fish names on any page with the same Catalogue of Life names and links them here.</p>
           <label for="checklist-text">Text with species names</label>
           <textarea id="checklist-text" rows="7" spellcheck="false" placeholder="e.g. Roloffia ogoensis Radda, 1971; A. australe; Tilapia zillii"></textarea>
+          <div class="btn-row"><label class="btn btn-small btn-ghost" for="checklist-file">Open a PDF or text file</label>
+            <input id="checklist-file" class="sr-only" type="file" accept=".pdf,.txt,.csv,.tsv,.md,application/pdf,text/plain" />
+            <span id="checklist-doc" class="muted-note" role="status"></span></div>
           <div class="btn-row">
             <button type="button" class="btn btn-small btn-primary" id="checklist-find">Find species</button>
             <button type="button" class="btn btn-small btn-ghost" id="checklist-copy" hidden>Copy as a table</button>

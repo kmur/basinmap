@@ -1464,6 +1464,8 @@ body.embed-preview #embed-layers-btn { display: none !important; } /* 2026-12-14
 .demo-caption { position: absolute; left: 50%; top: 3.1rem; transform: translateX(-50%); z-index: 36; display: flex; align-items: center; gap: 0.6rem;
   width: max-content; max-width: min(680px, calc(100% - 1.5rem)); padding: 0.55rem 0.7rem 0.55rem 0.9rem; border-radius: 10px;
   background: rgba(11, 37, 56, 0.93); color: #fff; font-size: 0.95rem; line-height: 1.35; box-shadow: 0 6px 22px rgba(11, 37, 56, 0.35); }
+/* 2026-12-24: a story playing first records by year shows the year */
+.demo-caption .demo-text[data-year]::before { content: attr(data-year); margin-right: 0.6rem; font-size: 1.5em; font-weight: 700; font-variant-numeric: tabular-nums; color: #fde68a; }
 .demo-caption .demo-step { flex: 0 0 auto; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; color: #99f6e4; }
 .demo-caption .demo-text { flex: 1 1 auto; }
 .demo-caption .btn { flex: 0 0 auto; }
@@ -2219,3 +2221,48 @@ body.embed .brand-tools { display: none; }
 
 .tools-learn { margin: 0.9rem 0 0; color: var(--text-muted); font-size: 0.92rem; }
 .tools-learn .link-btn { font: inherit; }
+
+/* 2026-12-24: the finished full report, over the map */
+.full-report-view { position: fixed; inset: 0; z-index: 1900; display: flex; flex-direction: column; background: var(--bg-surface); }
+.frv-bar { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--border-color); }
+.frv-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+.full-report-view iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.seasons-line { margin: 0.2rem 0 0.4rem; font-weight: 600; font-size: 0.88rem; }
+
+/* 2026-12-24: one photo and the water at the top of a species */
+.species-hero { margin: 0 0 0.5rem; }
+.species-hero img { display: block; width: 100%; height: 200px; object-fit: contain; border-radius: 8px; background: var(--bg-muted); }
+.species-hero figcaption { margin-top: 0.2rem; font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
+.species-hero-none { margin: 0 0 0.4rem; }
+#report-body .species-hero img { max-height: 260px; object-fit: contain; }
+.fish-water { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.5rem 0.65rem; margin: 0.5rem 0; font-size: 0.84rem; }
+.fish-water dl { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0.3rem 0; }
+.fish-water dt { color: var(--text-muted); font-size: 0.75rem; }
+.fish-water dd { margin: 0; font-weight: 600; }
+.fish-water dd .muted { font-weight: 400; }
+.fish-water p { margin: 0.2rem 0 0; }
+.sr-community { font-size: 0.78rem; }
+.mk-springs { margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--border-color); }
+/* the same steps as the dots (ensureSpringLayers), evenly spaced */
+.mk-springs i { display: block; height: 8px; border-radius: 4px; margin: 0.2rem 0 0.1rem; background: linear-gradient(90deg, #1e40af 0%, #f1f5f9 20%, #fde047 40%, #f97316 60%, #b91c1c 80%, #4c0519 100%); }
+.mk-springs small { display: flex; justify-content: space-between; color: var(--text-muted); }
+
+/* 2026-12-24: a paper's species beside a river basin's records */
+a.tool-card { text-decoration: none; }
+.cl-places summary { font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+.cl-places p { margin: 0.15rem 0; font-size: 0.76rem; color: var(--text-muted); max-width: 26rem; }
+.cl-basin { margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.6rem; }
+.cl-basin input[type="search"] { flex: 1 1 14rem; min-width: 0; padding: 0.35rem 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; font: inherit; font-size: 0.85rem; }
+#cl-cite { width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; font: inherit; font-size: 0.85rem; }
+.cl-basins { list-style: none; margin: 0.3rem 0; padding: 0; font-size: 0.85rem; }
+.cl-missing { margin: 0.6rem 0; font-size: 0.85rem; }
+#checklist-file:focus-visible { outline: none; }
+label[for="checklist-file"]:has(+ #checklist-file:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
+
+/* 2026-12-24: a shadow at the side where a table goes on; it leaves when that side is reached (the white covers scroll along) */
+.table-scroll, .cl-table-wrap, .loc-table-wrap { background:
+  linear-gradient(90deg, var(--bg-surface) 40%, transparent) 0 0 / 2rem 100% no-repeat local,
+  linear-gradient(270deg, var(--bg-surface) 40%, transparent) 100% 0 / 2rem 100% no-repeat local,
+  linear-gradient(90deg, rgba(15, 41, 64, 0.32), transparent) 0 0 / 0.8rem 100% no-repeat scroll,
+  linear-gradient(270deg, rgba(15, 41, 64, 0.32), transparent) 100% 0 / 0.8rem 100% no-repeat scroll; }
