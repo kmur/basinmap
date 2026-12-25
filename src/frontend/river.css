@@ -174,3 +174,20 @@
   .col-table td:nth-child(n + 4):not(:empty)::before { content: " · "; }
 }
 .col-type { display: inline-block; padding: 0 0.45rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: 0.8rem; }
+
+/* 2026-12-25: /killi-names: where the species of an old genus are today, one bar for each genus */
+.kn-chapter h2 { margin-bottom: 0; }
+.kn-text { max-width: 46rem; line-height: 1.55; }
+.kn-bars { margin-top: 0.8rem; max-width: 46rem; }
+.kn-bars h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+.kn-bars details { border-top: 1px solid var(--border-color); }
+.kn-bars summary { display: grid; grid-template-columns: 10rem 1fr; gap: 0.7rem; align-items: center; padding: 0.4rem 0; cursor: pointer; font-weight: 500; }
+.kn-bars .kn-few summary { display: list-item; color: var(--accent); }
+.kn-hit { margin-top: 0.6rem; }
+.kn-bars summary:hover .kn-bar i, .kn-bars summary:focus-visible .kn-bar i { background: #115e59; }
+.kn-bar { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.kn-bar i { display: block; flex: none; height: 0.85rem; min-width: 3px; border-radius: 0 4px 4px 0; background: #0f766e; }
+.kn-bar .same { background: #64748b; }
+.kn-chain { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; margin: 0.4rem 0; padding: 0; list-style: none; }
+.kn-chain li + li::before { content: "→"; margin-right: 0.5rem; color: var(--text-muted); }
+@media (max-width: 560px) { .kn-bars summary { grid-template-columns: 9.6rem 1fr; gap: 0.5rem; } }
