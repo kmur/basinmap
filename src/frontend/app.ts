@@ -1972,6 +1972,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     }
     for (const id of awayDots) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "none" : "visible");
     if (!on) awayDots = [];
+    if (storyDotsAway !== on) { storyDotsAway = on; renderMapKey(); }
   };
   /** First records from one year to another, one year at a time, the year large in the caption; Next ends it. */
   const playSpread = async (from: number, to: number, ms: number) => {
@@ -1990,6 +1991,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   };
   const startYears: [number, number] = [state.minYear, state.maxYear];
   const startCollector = state.recordFilters.collector;
+  const startLevel = state.levelMode;
   const scriptSetsColour = script.some((s) => s.metric !== undefined || s.month !== undefined || s.ground);
   const scriptSetsFilters = script.some((s) => s.years !== undefined || s.collector !== undefined);
   const runScriptStep = async (k: number, n: number, total: number) => {
@@ -2005,6 +2007,15 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       const metric = sc.metric || (sc.ground ? "none" : startMetric);
       const month = sc.month ?? startMonth;
       if (state.selectedMetric !== metric || state.monthIndex !== month) setMetric(metric, month);
+    }
+    // 2026-12-25: level: the size of the basins drawn, for a story about the lines themselves
+    if (script.some((s) => s.level)) {
+      const level = sc.level || startLevel;
+      if (state.levelMode !== level) {
+        state.levelMode = level;
+        syncMapFiltersAndLayers();
+        updateChoropleth();
+      }
     }
     showOnly(sc.only);
     // 2026-12-14: expedition steps: the step's years and collector (records only), and its route stops lit
@@ -12372,6 +12383,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
   let note = "";
   let empty = ""; // 2026-12-20: why no dots of the chosen taxon show
   // 2026-12-25: a story shows places of its own instead of the map's dots
+  if (storyDotsAway && !storyOwnDots) return { title, items, note, empty };
   if (storyOwnDots) return { title: "Dots: the story's records, by place", items: [{ colour: STORY_SHAPE_DOT, label: "bigger: more records" }], note: "", empty: "" };
   const n = (v: any) => Number(v) || 0;
   if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
@@ -12442,6 +12454,7 @@ function keyEmptyReason(counts: Map<string, number> | null, keys: any[]): string
   return state.placeFilter && state.placeFilter.mode === "only" ? "place" : "screen";
 }
 
+let storyDotsAway = false; // 2026-12-25: a story step shows the basins alone: the key does not list dots that are not there
 let storyOwnDots = false; // 2026-12-25: a story's own places are on the map (STORY_SHAPES, points)
 const STORY_SHAPE_DOT = "#c2410c";
 let storyPictureNote = ""; // 2026-12-24: a story shows a satellite picture of a place known from a survey, not from GBIF
