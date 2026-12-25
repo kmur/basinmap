@@ -40,7 +40,9 @@ from species_lite import SKIP, get
 
 INVERTEBRATES = {"crayfish", "unionida"}
 HUC_SHARE = 10
-FEW = 4
+# parts of the world by the first digit of a basin, each with those it touches: a country list is too coarse to call a fish of the next one a stray
+NEAR = {"1": "12", "2": "1234", "3": "2348", "4": "2345", "5": "45", "6": "67", "7": "678", "8": "3789", "9": "123456789"}
+FEW, STRAY_SHARE = 4, 0.005  # a mussel outside its faunal regions: at most this many records there, or this share of all
 # our name (Catalogue of Life) -> the name in the lists
 OLDER = {"Pseudoon olivarium": "Obovaria olivaria", "Sulcularia viridis": "Pressodonta viridis", "Mesonaias tampicoensis": "Cyrtonaias tampicoensis",
          "Ortmanniana abrupta": "Lampsilis abrupta", "Ortmanniana higginsii": "Lampsilis higginsii", "Cambarunio nebulosus": "Cambarunio nebulosa",
@@ -191,7 +193,7 @@ def main() -> None:
                     known = zones[listed] & zone_of[b]
                     if known and (not states_of.get(b) or states_of[b] & in_state.get(listed, set())):
                         row[0].add(b)
-                    elif not known and zones[listed] and states_of.get(b) and not states_of[b] & in_state.get(listed, set()) and zone_of[b] and max(per_zone[z] for z in zone_of[b]) <= FEW:
+                    elif not known and zones[listed] and zone_of[b] and max(per_zone[z] for z in zone_of[b]) <= max(FEW, STRAY_SHARE * sum(rows.values())):
                         row[4].add(b)
             if listed in europe:
                 row[3 if listed in BROUGHT else 1] |= {b for b in here if europe[listed][b] >= 2 or (listed in BROUGHT and b in europeans)}
@@ -216,12 +218,20 @@ def main() -> None:
     print("native in the US list, in the European; introduced by USGS, by the European; strays:", [said[i] for i in range(5)])
 
     fish, more = by_country(a.work / "fb", "fb"), by_country(a.work / "fb", "slb")
+    parts: dict = {}  # the parts of the world (first digit of a basin) each country lies in
+    for b in world:
+        if b[4]:
+            parts.setdefault(str(b[4]), set()).add(str(b[0])[0])
     for region in "123456789":
         lands = {str(b[4]) for b in world if str(b[0])[0] == region and b[4]}
         species = {}
         for k, rows in records.items():
             if names.get(k) and any(b[0] == region for b in rows):
                 at = (more if of_map[k] in INVERTEBRATES else fish).get(names[k])
+                home = {c for c, v in (at or {}).items() if v == "n"}
+                if home and of_map[k] not in INVERTEBRATES and not any(c in lands for c in at) and all(parts.get(c) and not parts[c] & set(NEAR[region]) for c in home):
+                    species[names[k]] = ["-"]  # native only to far parts of the world, and in no country of this one
+                    continue
                 got = [" ".join(sorted(c for c, v in at.items() if v == s and c in lands and not {(names[k], c), (names[k], "")} & NOT_LAND)) for s in "ni"] if at else []
                 if any(got):
                     species[names[k]] = got if got[1] else got[:1]

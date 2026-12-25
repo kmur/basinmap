@@ -37,6 +37,14 @@ from species_lite import SEA_GENERA, SKIP, get
 NOT_FISH = {"crayfish", "unionida", "dendrobatidae"}
 # lists older than the split of a species: the name they used for the fish of both
 SPLIT = {"Micropterus nigricans": "Micropterus salmoides", "Amia ocellicauda": "Amia calva"}
+NOT_SAME = {"Sternarchella calhamazon", "Ichthyborus congolensis"}  # the list has other fishes by these epithets: Pachyurus calhamazon, Eutropius congolensis
+# the same fish under a genus that our maps do not have, where another family has the same epithet too
+SAME = {"Gila coriacea": "Moapa coriacea", "Pseudaspius brandtii": "Tribolodon brandtii", "Aphyocypris arcus": "Yaoshanicus arcus", "Gobiocyproides rarus": "Gobiocypris rarus",
+        "Acanthobrama microlepis": "Acanthalburnus microlepis", "Garra elegans": "Hemigrammocapoeta elegans", "Garra nana": "Hemigrammocapoeta nana", "Garra typhlops": "Iranocypris typhlops",
+        "Garra vinciguerrae": "Discognathus vinciguerrae", "Oxynoemacheilus longipinnis": "Ilamnemacheilus longipinnis", "Hemidoras boulengeri": "Opsodoras boulengeri",
+        "Hemidoras stuebelii": "Opsodoras stuebelii", "Tenellus ternetzi": "Opsodoras ternetzi", "Makunaima multidens": "Astyanacinus multidens", "Diapoma uruguayense": "Cyanocharax uruguayensis",
+        "Corydoras multiradiatus": "Brochis multiradiatus", "Rineloricaria steinbachi": "Ixinandria steinbachi", "Deuterodon heterostomus": "Probolodus heterostomus",
+        "Salmostoma punjabense": "Salmophasia punjabensis", "Nemacheilus zonatus": "Neomacheilus zonatus"}
 RIVER_SHARE, WIDE_SHARE, HUC_SHARE = 0.5, 0.7, 10
 # a fish that the world list knows from other rivers and does not name in this one, with only a few records here: "few".
 # Only for rivers where the list names most fishes that our maps have more than a few records of, and where people have
@@ -200,6 +208,9 @@ def main() -> None:
     ours, genus = set(names.values()), {}
     for k, n in names.items():
         genus.setdefault(n.split(" ")[0], family[k])
+    same = defaultdict(list)
+    for n in ours:
+        same[stem(n)].append(n)
     others = defaultdict(list)
     for n in world:
         if n not in ours and " " in n:
@@ -209,9 +220,13 @@ def main() -> None:
         n = names[k]
         if n in world or "×" in n:
             return n if n in world else ""
-        if n in SPLIT:
-            return SPLIT[n]
-        fit = {m for m in others.get(stem(n), []) if genus.get(m.split(" ")[0], family[k]) == family[k] and len(here & set(world[m])) >= max(1, len(here) / 2)}
+        if n in SPLIT or n in SAME:
+            return SPLIT.get(n) or SAME[n]
+        # a genus we do not know could be of any family: "Aristichthys nobilis" is a carp, not the whitefish Coregonus nobilis
+        twins = [x for x in same[stem(n)] if x != n and genus.get(x.split(" ")[0]) != family[k]]
+        if n in NOT_SAME:
+            return None
+        fit = {m for m in others.get(stem(n), []) if (genus.get(m.split(" ")[0]) or ("" if twins else family[k])) == family[k] and len(here & set(world[m])) >= max(1, len(here) / 2)}
         return fit.pop() if len(fit) == 1 else ""
 
     usgs: dict = {}

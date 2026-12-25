@@ -23,9 +23,9 @@ export interface Said {
   usgs: "" | "native" | "introduced" | "outside";
   few?: boolean; // the world list knows it from other rivers, does not name it in this one, and there are only a few records in the whole river
   /** Mussels and crayfishes (nativity-other): which list calls it native or introduced here; "stray" as `few`. */
-  other?: "" | "mussels" | "europe" | "nas" | "brought" | "stray";
-  /** FishBase, for the countries of the records here: only where they all agree. */
-  lands?: "" | "native" | "introduced";
+  other?: "" | "mussels" | "europe" | "nas" | "nas-part" | "brought" | "stray";
+  /** FishBase, for the countries of the records here: only where they all agree. "elsewhere": in no country of this region. */
+  lands?: "" | "native" | "introduced" | "elsewhere";
   landNames?: string[]; // their ISO codes
   listed: string; // the name the lists use, where it is not ours
 }
@@ -82,14 +82,15 @@ function otherSaid(doc: any, name: string, codes: string[]): { by: Said["other"]
   const [us = "", europe = "", nas = "", brought = "", stray = "", listed = ""] = row;
   const n = (runs: string) => (runs ? here.filter((i) => has(runs, i)).length : 0);
   // over many basins: native somewhere in them is native to the river, and a stray only where no basin has it otherwise
-  const by = n(us) ? "mussels" : n(europe) ? "europe" : n(nas) ? "nas" : n(brought) ? "brought" : n(stray) ? "stray" : "";
+  const by = n(us) ? "mussels" : n(europe) ? "europe" : n(nas) ? (n(nas) * 2 >= here.length ? "nas" : "nas-part") : n(brought) ? "brought" : n(stray) ? "stray" : "";
   return by ? { by, listed } : null;
 }
 const near = new WeakMap<object, Map<string, number[]>>();
 
-function landSaid(doc: any, name: string, countries: string[]): { lands: "native" | "introduced"; names: string[] } | null {
+function landSaid(doc: any, name: string, countries: string[]): { lands: "native" | "introduced" | "elsewhere"; names: string[] } | null {
   const row: string[] | undefined = doc?.schema === "basinmap-nativity-countries/1" ? doc.species[name] : undefined;
   if (!row) return null;
+  if (row[0] === "-") return { lands: "elsewhere", names: [] };
   const native = (row[0] || "").split(" "), introduced = (row[1] || "").split(" ");
   const n = countries.filter((c) => native.includes(c)), i = countries.filter((c) => introduced.includes(c));
   return n.length && !i.length ? { lands: "native", names: n } : i.length && !n.length ? { lands: "introduced", names: i } : null;
