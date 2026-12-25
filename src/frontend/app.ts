@@ -6269,6 +6269,7 @@ function renderChoroplethLegend(): void {
   }
   const metric = displayMetric();
   el.classList.toggle("legend-richness", overEveryMap(metric.id));
+  el.classList.toggle("legend-words", metric.id === FISH_STUDIED || metric.id === FISH_PRIORITY); // too long for two columns
   el.classList.toggle("outline-key", metric.kind === "none");
   if (metric.kind === "none") {
     // 2026-12-13: outlines only: a small key and where to colour them. 2026-12-15: one line, a line sample (the square
