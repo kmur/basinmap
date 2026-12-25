@@ -4,13 +4,13 @@
 // ranking as the map page (globalsearch.ts); the box and its styles are added to the page's own <header>.
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits } from "./crosssearch.ts";
-import { arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
+import { afterDrawing, arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { countryName } from "./report.ts";
 import { speciesInMaps } from "./mappicker.ts";
 import { pageHits } from "./sitepages.ts";
-import { STORY_GROUPS, storyById, storyPage } from "./storydata.ts";
+import { listedGroups, storyById, storyPage } from "./storydata.ts";
 
 const CSS = `
 .psearch { position: relative; margin-left: auto; flex: 0 1 22rem; min-width: 9rem; }
@@ -54,7 +54,7 @@ async function getJson(url: string): Promise<any> {
 export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string): GsItem[] {
   const qt = String(q || "").trim();
   if (qt.length < 2) return [];
-  const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5)
+  const stories = storyHits(listedGroups(), (id: string) => storyById(id)?.title || "", qt, 5)
     .map((it) => (onStoriesPage ? { ...it, act: { type: "story", id: decodeURIComponent(String(it.act.url).split("#")[1] || "") } } : it));
   const hits = groups && qt.length >= 3 ? rankHits(otherHits(groups, searchTaxa, qt, PER_MAP, 1200), qt) : [];
   const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
@@ -160,7 +160,8 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
       render(false);
       setTimeout(() => {
         if (input.value !== q) return;
-        void findFiltered(q, { datasets, indexes: groups!, places, country: inWords, search: searchTaxa }).catch(() => null).then((found) => {
+        void findFiltered(q, { datasets, indexes: groups!, places, country: inWords, search: searchTaxa,
+          rivers: (place, dataset) => (dataset ? [] : [{ id: "", label: `rivers called “${place}”`, detail: "look it up on the river page", url: `/river?find=${encodeURIComponent(place)}` }]) }).catch(() => null).then((found) => {
           if (input.value !== q) return;
           looking = "";
           filtered = { q, found };
@@ -185,8 +186,10 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     const url = safeUrl(String(a.url || ""), location.origin);
     if (url) location.assign(url);
   };
-  input.addEventListener("input", update);
+  const typed = afterDrawing();
+  input.addEventListener("input", () => typed.ask(update));
   input.addEventListener("keydown", (ev: any) => {
+    if (ev.key === "Enter") typed.now(); // pressed before the last letter was looked up
     const n = items.length;
     if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(false); ev.preventDefault(); }
     else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(false); ev.preventDefault(); }

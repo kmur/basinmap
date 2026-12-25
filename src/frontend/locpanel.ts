@@ -398,7 +398,7 @@ async function openWorkbook(f: any): Promise<void> {
 }
 
 /** 2026-12-14: a pasted table cell's text with its own lines kept apart ("; "): a latitude above its longitude, or
- * two species, would otherwise run together ("N 03º 27.9077′E 10º 07.5646′"). */
+ * two species, would otherwise run together ("N 03º 12.3450′E 10º 04.2180′"). */
 function cellLines(cell: any): string {
   const c = cell.cloneNode(true);
   c.querySelectorAll("br").forEach((b: any) => b.replaceWith("\n"));

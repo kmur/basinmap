@@ -201,6 +201,23 @@
 .kn-chain { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; margin: 0.4rem 0; padding: 0; list-style: none; }
 .kn-chain li + li::before { content: "→"; margin-right: 0.5rem; color: var(--text-muted); }
 @media (max-width: 560px) { .kn-bars summary { grid-template-columns: 9.6rem 1fr; gap: 0.5rem; } }
-.bag-codes { max-width: 46rem; margin-top: 0.5rem; padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-surface); border-radius: 0 10px 10px 0; }
-.bag-codes p { margin: 0 0 0.35rem; }
-.bag-codes p:last-child { margin: 0; }
+
+/* 2026-12-25: /place, every fish of a country or state: a bar for each group */
+.pl-groups { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border-color); }
+.pl-row { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 0.2rem 1rem; align-items: center; border-bottom: 1px solid var(--border-color); }
+.pl-row > button { display: grid; grid-template-columns: 15rem minmax(4rem, 1fr) 6.5rem 8rem; gap: 0.2rem 0.8rem; align-items: center; width: 100%; min-height: 2.6rem; padding: 0.35rem 0.4rem;
+  font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.pl-row > button:hover { background: #f3f8fa; }
+.pl-row > button[aria-pressed="true"] { background: #e3f2f0; }
+.pl-row > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pl-n { text-align: right; font-variant-numeric: tabular-nums; font-size: 0.93rem; white-space: nowrap; }
+.pl-maps { display: flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; margin: 0; padding: 0.3rem 0; font-size: 0.86rem; }
+.pl-also { margin-top: 1.2rem; }
+.pl-apart { margin-top: 1rem; }
+@media (max-width: 860px) {
+  .pl-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pl-row > button { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .pl-row .kn-bar { grid-column: 1 / -1; grid-row: 2; }
+  .pl-maps { padding: 0 0.4rem 0.5rem; }
+  .pl-maps a { padding: 0.2rem 0; }
+}

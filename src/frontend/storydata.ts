@@ -40,6 +40,10 @@ export const CLUB_EXAMPLES: StoryExample[] = [
         view: "/?dataset=default&taxon=species:Nothobranchius%20furzeri&m=season_dry&lvl=06&controls=layers&v=32.2,-22.2,5.6&caption=A%20killifish%20pool%20from%20space",
         name: "A killifish pool from space", text: "One savanna pan in southern Mozambique through a year of satellite pictures: dry clay in September 2020, about 24 hectares of open water on 28 January 2021, and dust again by the next September. The turquoise killifish, Nothobranchius furzeri, has been collected here. It hatches when the rains flood the clay, can breed in as little as two weeks, and dies when the pool dries; only its eggs last out the dry season, buried in the clay. The pictures show the pool, not the fish: the timing of its life comes from Reichard and Polačik (2019, eLife). Water under plants cannot be seen from above, and clouds hid the ground between 29 December and 28 January, so the day the pan filled is not known. The pictures contain modified Copernicus Sentinel data 2020–2021.",
         wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Nothobranchius%20furzeri&m=season_dry&lvl=06&controls=layers&v=32.2,-22.2,5.6&caption=A%20killifish%20pool%20from%20space&demo=story&story=club-pool" layout="responsive" title="A killifish pool from space"]' },
+      { id: "club-lagoon", title: "A killifish lagoon from space: one year in Mozambique", tags: "Fill the width · taxon=species:… · m=season_dry · demo=story&story=club-lagoon",
+        view: "/?dataset=default&taxon=species:Nothobranchius%20furzeri&m=season_dry&lvl=06&controls=layers&v=32.4,-22.4,5.8&caption=A%20killifish%20lagoon%20from%20space",
+        name: "A killifish lagoon from space", text: "A seasonal stream in southern Mozambique through a year of satellite pictures: a dry bed in September 2022, about 72 hectares of open water on 19 March 2023, and bare ground again by October. In a small lagoon beside it the turquoise killifish, Nothobranchius furzeri, was caught on 2 June 2005 (South African Institute for Aquatic Biodiversity, fish voucher 75976, GBIF 1230405712, CC BY 4.0). The fish hatches when the rains flood the clay, can breed in as little as two weeks, and dies when the pool dries; only its eggs last out the dry season, buried in the clay. The pictures show the place, not the fish, and another year than the catch: the timing of its life comes from Reichard and Polačik (2019, eLife). Water under plants cannot be seen from above, and clouds hid the ground between 2 February and 19 March, so the day the water came is not known. The pictures contain modified Copernicus Sentinel data 2022–2023.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Nothobranchius%20furzeri&m=season_dry&lvl=06&controls=layers&v=32.4,-22.4,5.8&caption=A%20killifish%20lagoon%20from%20space&demo=story&story=club-lagoon" layout="responsive" title="A killifish lagoon from space"]' },
       { id: "club-species", title: "Species of the month", tags: "tb=, tt= (tour) · Fill the width · taxon=species:… · caption=…",
         view: "/?dataset=default&taxon=species:Aphyosemion%20australe&m=month_air_temp&mo=7&ms=tropical&controls=layers&caption=Our%20species%20of%20the%20month&v=11.6,-2.2,5.4&tb=9.85,-1.9&tt=Streams%20near%20Rabi%20in%20the%20coastal%20forest%20of%20Gabon%2C%20south%20of%20Cape%20Lopez%2C%20which%20gave%20the%20lyretail%20its%20trade%20name%3A%20small%20streams%20and%20swamps%20in%20warm%20forest.",
         name: "Aphyosemion australe, our species of the month", text: "Put the fish your newsletter features in its home waters. The lyretail killifish, Aphyosemion australe, also sold as the Cape Lopez lyretail after the coast of Gabon where it was described, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each basin is coloured by its July air temperature (m=month_air_temp&mo=7), the coolest season there, on a fixed scale (ms=tropical): even then every basin with records is warm. That is air, not water: a stream shaded by forest runs cooler, and FishBase gives 21 to 24 °C for this fish, not a hot tank. Pair it with the article: readers click a dot for who found the fish there and when, or a basin for the other species that share its water. Click a dot for the records there, or a basin for its other species. v= opens the map on its range (without it, the map fits every record, and one far-off specimen record can pull it out to the whole continent). Change the species by changing the name after taxon=species: (use %20 for the space), or use any species link from Share view. In WordPress: [basinmap species=\"…\"].",
@@ -327,7 +331,7 @@ export interface ScriptStep {
 // headline: the Stories page's title for it (the embed examples keep their plain titles); script: its own tour
 // 2026-12-25: ask: the question on the story's card (the headline where there is none)
 export interface StoryGroup { id: string; question: string; blurb: string;
-  stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[]; route?: StoryRoute;
+  stories: { id: string; lede: string; standsFor?: string; reader?: string; headline?: string; script?: ScriptStep[]; route?: StoryRoute;
     full?: boolean; photo?: StoryPhoto; image?: string; ask?: string;
     // 2026-12-25: answer: the card's question answered in a sentence or two, under the map; turn: what to try when the tour
     // ends; bar: the name in the map's title bar (else the view's caption or the map's name)
@@ -633,6 +637,20 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [32.0985, -22.7375, 13.4], ground: true, picture: "20210309", say: "9 March 2021. Water plants spread over the pan. A killifish can go from hatching to breeding in as little as two weeks; most wild fish live only 3 to 10 weeks." },
         { at: [32.0985, -22.7375, 13.4], ground: true, picture: "20210428", say: "28 April 2021. No open water can be seen. The adults die when the pool dries, but their eggs are already in the clay." },
         { at: [32.0985, -22.7375, 13.4], ground: true, picture: "20210920", say: "20 September 2021: dust again. In between, a pool filled and dried, time enough for a whole generation. Aquarists keep these eggs in damp peat for months to copy this clay." },
+      ]},
+    // 2026-12-25: the same story at a GBIF record with an open licence; stands in for club-pool when LEAD_STORY says so
+    { id: "club-lagoon", standsFor: "club-pool", lede: "A dry stream in Mozambique, a year of satellite pictures, and the killifish whose whole life fits in between two dry seasons.",
+      photo: { occurrence: "6184719314", media: 1, caption: "A turquoise killifish, Nothobranchius furzeri, from Gaza Province, Mozambique (iNaturalist observation)." },
+      headline: "The fish that lives in a puddle and waits in the dust",
+      image: "/stories-media/lagoon/20230319.jpg",
+      script: [
+        { say: "The turquoise killifish, Nothobranchius furzeri, lives in savanna pools of southern Mozambique and Zimbabwe. The basins are coloured by the number of dry months a year." },
+        { at: [33.2889, -22.594, 13.4], ground: true, fold: true, picture: "lagoon-20220930", say: "30 September 2022, the end of the dry season. The pale band is the bed of a stream. The small dark hollow in the middle is a lagoon where the fish was caught in June 2005. It lies dry now, and killifish wait out such months as eggs in the clay." },
+        { at: [33.2889, -22.594, 13.4], ground: true, picture: "lagoon-20230202", say: "2 February 2023. The savanna has turned green, and a few clouds pass. But the bed is still dry, and the eggs are still waiting." },
+        { at: [33.2889, -22.594, 13.4], ground: true, picture: "lagoon-20230319", say: "19 March 2023: about 72 hectares of open water. When water floods the clay, the eggs hatch." },
+        { at: [33.2889, -22.594, 13.4], ground: true, picture: "lagoon-20230403", say: "3 April 2023. The flood draws back and leaves small lagoons beside the stream. The record says it was in one like this: “off channel lagoon”." },
+        { at: [33.2889, -22.594, 13.4], ground: true, picture: "lagoon-20230528", say: "28 May 2023. The stream is gone. A killifish can breed two weeks after hatching; most wild fish live only 3 to 10 weeks. When the water goes, only eggs in the clay are left." },
+        { at: [33.2889, -22.594, 13.4], ground: true, picture: "lagoon-20231005", say: "5 October 2023: bare red ground again. In between there was time for a whole generation. Aquarists keep these eggs in damp peat for months to copy this clay." },
       ]},
     { id: "club-annuals", ask: "Why do some fish eggs wait months in dry mud?",
       answer: "Because their pools dry out every year. The adults die, and the eggs wait in the mud until the next rains flood it. Damp peat stands in for that mud in a hobbyist's fish room.",
@@ -1481,6 +1499,18 @@ export function storyPage(id: string): string {
 
 /** 2026-12-24: the story that opens the Stories page, above the questions, as its own picture strip. */
 export const LEAD_STORY = "club-pool";
+
+/** 2026-12-25: whether a story is on the lists. One that stands in for another (standsFor) is there only as the lead, and then
+ * the other is not: two tellings of one story never show together. */
+export function storyListed(id: string, lead = LEAD_STORY): boolean {
+  const instead = storyItem(id)?.standsFor;
+  return instead ? id === lead : storyItem(lead)?.standsFor !== id;
+}
+
+/** The groups with their listed stories, for the search. */
+export function listedGroups(): StoryGroup[] {
+  return STORY_GROUPS.map((g) => ({ ...g, stories: g.stories.filter((s) => storyListed(s.id)) }));
+}
 
 /** 2026-12-14: the stories offered in the full site's Featured views (one per question). */
 export const FEATURED_STORIES = ["cons-pupfish", "cons-texas", "club-annuals", "sci-oldnew"];

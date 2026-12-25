@@ -14,6 +14,8 @@ export interface Group { dataset: string; label: string; taxa: Taxon[]; mapTitle
 export interface Place { codes: string[]; label: string; region?: boolean }
 export interface Split { group: string; place: string; said: boolean } // said: with "in", "from", "of" ...
 
+export interface RiverHit { id: string; label: string; detail: string; url?: string }
+
 /** What the search reads. `places`: a map's countries.json, with its states.json merged in when asked for. */
 export interface Sources {
   datasets: { id: string; title: string; theme?: string }[];
@@ -21,7 +23,8 @@ export interface Sources {
   places: (id: string, states: boolean) => Promise<any>;
   country: (code: string) => string;
   search: (entries: any[], query: string, limit: number) => any[]; // explore.searchTaxa
-  rivers?: (place: string, dataset: string) => { id: string; label: string; detail: string }[] | Promise<{ id: string; label: string; detail: string }[]>;
+  /** Rivers and lakes of that name with records on a map; dataset "": on any map, with the address of the river's own page. */
+  rivers?: (place: string, dataset: string) => RiverHit[] | Promise<RiverHit[]>;
 }
 
 export interface Found { items: GsItem[]; note: string; said: boolean }
@@ -284,10 +287,42 @@ export function filteredUrl(g: Group, codes: string[], river = ""): string {
 }
 
 /** Is the line worth asking about: with "in" or the like, or with a country, region or US state typed in full? */
+/** /place, every fish of a country, a state or a part of the world (place.ts). */
+export const placePageUrl = (codes: string[], region = "") => `/place?in=${region ? fold(region).replace(/ /g, "-") : codes.join(",")}`;
+
+/** "santa ana river ca", "santa ana, california": the river, and the state or country that says which one is meant. */
+export function riverAndWhere(place: string, country: (code: string) => string): { river: string; where: string[] } | null {
+  const words = fold(place).split(" ");
+  for (let n = Math.min(3, words.length - 1); n > 0; n--) {
+    const tail = words.slice(-n).join(" ").replace(/^(in|of) /, ""), river = words.slice(0, -n).join(" ").replace(/ (in|of)$/, "");
+    if (river.length < 3) continue;
+    const state = US_STATES.find((s) => fold(s.name) === tail || fold(s.code.slice(3)) === tail);
+    if (state) return { river, where: [state.code.slice(3), state.name] };
+    const named = tail.length < 3 ? undefined : countriesNamed(tail, country, true).find((c) => c.code);
+    if (named) return { river, where: [country(named.code!)] };
+  }
+  return null;
+}
+
+/** The rivers of that name; with a state or country behind it, those there first and alone if there are any. */
+async function riversOf(place: string, dataset: string, src: Sources): Promise<RiverHit[]> {
+  const plain = await src.rivers!(place, dataset);
+  if (plain.length) return plain;
+  const said = riverAndWhere(place, src.country);
+  if (!said) return [];
+  const hits = await src.rivers!(said.river, dataset);
+  const there = hits.filter((h) => said.where.some((w) => (w.length === 2 ? new RegExp(`\\b${w}\\b`) : new RegExp(`\\b${w}\\b`, "i")).test(`${h.label} · ${h.detail}`)));
+  return there.length ? there : hits;
+}
+
+const WATER = / (river|rivers|creek|lake|basin|watershed)$|^(lake|river|rio|lago) /; // "santa ana river fishes" needs no "of"
+
 export function mayBeFiltered(query: string, country: (code: string) => string): { said: boolean; splits: Split[] } | null {
   const splits = splitQuery(query);
   if (!splits.length) return null;
   if (splits[0].said) return { said: true, splits };
+  const water = splits.filter((s) => everyFish(s.group) && WATER.test(s.place));
+  if (water.length) return { said: true, splits: water };
   const named = splits.filter((s) => countriesNamed(s.place, country, true).length || US_STATES.some((x) => fold(x.name) === bare(s.place)));
   return named.length ? { said: false, splits: named } : null;
 }
@@ -299,6 +334,27 @@ const speciesKeys = (g: Group, src: Sources): Set<string> | null => {
 };
 
 /** Maps of a group in a place for a line such as "cichlids in Mexico", at most `limit`; a note when there is nothing to show. */
+/** "Fish in Mexico", "fishes of the Santa Ana River": the pages that hold every map's fishes there. */
+async function everyFishOf(place: string, src: Sources): Promise<GsItem[]> {
+  const item = (label: string, detail: string, url: string): GsItem => ({ group: "filtered", label, detail, act: { type: "url", url } });
+  const page = "every group on one page: killifishes, cichlids, catfishes and the rest";
+  const exact = countriesNamed(place, src.country, true);
+  const named = exact.length ? exact : countriesNamed(place, src.country, false).slice(0, 3); // not typed to its end
+  const items = named.map((n) => item(`All fishes in ${n.region ? regionInSentence(n.name) : placeInSentence(n.name)}`, page, placePageUrl([n.code || ""], n.region ? n.name : "")));
+  const states: any[] = US_STATES.filter((x) => fold(x.name) === bare(place)).map((x) => ({ ...x, country: "US" }));
+  if (!states.length && !exact.length) { // the states of the world, from the maps that reach most of them
+    const docs = await Promise.all(["default", "cyprinidae", "salmonidae"].map((id) => src.places(id, true).catch(() => null)));
+    for (const x of docs.flatMap((d) => statesNamed(place, d))) if (!states.some((y) => y.code === x.code)) states.push(x);
+  }
+  const whole = states.filter((x) => fold(x.name) === bare(place));
+  items.push(...(whole.length ? whole : states).slice(0, 4).map((x) => item(`All fishes in ${x.name}, ${src.country(x.country)}`, page, placePageUrl([String(x.code)]))));
+  if (exact.length || !src.rivers || place.length < 4 || (whole.length && US_STATES.some((x) => x.code === whole[0].code))) return items;
+  const rivers = (await riversOf(place, "", src)).filter((h) => h.url).slice(0, 4).map((h) => item(`All fishes: ${h.label}`, /^look /.test(h.detail) ? h.detail : `every fish recorded there · ${h.detail}`, h.url!));
+  // "the Amazon" is the river before the states of Amazonas; "mex" is Mexico before a river that begins so
+  const river = WATER.test(place) || (!whole.length && rivers.some((h) => fold(h.label).startsWith(`all fishes ${bare(place)}`) && ` ${fold(h.label)} `.includes(` ${bare(place)} `)));
+  return river && rivers.length ? [...rivers, ...(WATER.test(place) ? [] : items)] : [...items, ...rivers];
+}
+
 export async function findFiltered(query: string, src: Sources, limit = 4): Promise<Found | null> {
   const asked = mayBeFiltered(query, src.country);
   if (!asked) return null;
@@ -306,9 +362,15 @@ export async function findFiltered(query: string, src: Sources, limit = 4): Prom
   const together = STANDING.test(fold(query)) ? " · native and introduced together" : "";
   for (const s of asked.splits) {
     const all = everyFish(s.group);
-    const groups: Group[] = all ? [{ dataset: "default", label: "All fishes", taxa: [], mapTitle: "" }] : groupsNamed(s.group, src);
-    if (!groups.length) {
+    const groups: Group[] = all ? [] : groupsNamed(s.group, src);
+    if (!groups.length && !all) {
       if (asked.said) note ||= `No group of fishes called “${s.group}” on these maps. Try a family, such as Cichlidae, or a species.`;
+      continue;
+    }
+    if (all) {
+      const items = await everyFishOf(s.place, src);
+      if (items.length) return { items: items.slice(0, limit), note: "", said: asked.said };
+      if (asked.said && s.place.length >= 4) note ||= `No country, state${src.rivers ? ", river" : ""} or part of the world called “${s.place}” with records of fishes.`;
       continue;
     }
     const items: GsItem[] = [];
@@ -324,11 +386,6 @@ export async function findFiltered(query: string, src: Sources, limit = 4): Prom
       if (states) places.push(...statesNamed(s.place, doc).filter((x: any) => exact.length || !named.some((n) => fold(n.name) === fold(x.name))).slice(0, 4).map((x: any) => ({ codes: [String(x.code)], label: `${x.name}, ${src.country(x.country)}` })));
       for (const p of places) {
         const label = `${g.label} in ${p.label}`;
-        if (all) {
-          if (!p.codes.length) continue;
-          items.push({ group: "filtered", label, detail: "a report that opens on killifishes; every other group is under “Other maps”", act: { type: "url", url: `/?${encodeView({ report: p.codes.length > 1 ? { report: "countries", countries: p.codes.join(",") } : { report: "country", country: p.codes[0] } })}` } });
-          continue;
-        }
         const n = countIn(doc, p.codes, keys);
         if (!n) continue; // the map's list could not be read: nothing is promised
         if (!n.records) { none.push(label); continue; }
@@ -337,8 +394,8 @@ export async function findFiltered(query: string, src: Sources, limit = 4): Prom
           act: { type: "filtered", dataset: g.dataset, taxa: g.taxa, label: g.taxa.length > 1 ? g.label : "", codes: p.codes, records: n.records, url: filteredUrl(g, p.codes) } });
       }
       // "Rio Negro" is a department of Uruguay and a river of the Amazon: both
-      if (!named.length && (!places.length || statesNamed(s.place, doc).some((x: any) => fold(x.name) === bare(s.place))) && asked.said && s.place.length >= 4 && src.rivers && !all) {
-        for (const r of (await src.rivers(s.place, g.dataset)).filter((h) => !places.length || fold(h.label).includes(bare(s.place))).slice(0, 3)) {
+      if (!named.length && (!places.length || statesNamed(s.place, doc).some((x: any) => fold(x.name) === bare(s.place))) && asked.said && s.place.length >= 4 && src.rivers) {
+        for (const r of (await riversOf(s.place, g.dataset, src)).filter((h) => !places.length || fold(h.label).includes(bare(s.place))).slice(0, 3)) {
           items.push({ group: "filtered", label: `${g.label}: ${r.label}`, detail: r.detail, act: { type: "url", url: filteredUrl(g, [], r.id) } });
         }
       }
@@ -348,7 +405,7 @@ export async function findFiltered(query: string, src: Sources, limit = 4): Prom
       if (!exact.length && !items.some((i) => i.act.type === "url")) items.sort((a, b) => (b.act.records || 0) - (a.act.records || 0));
       return { items: items.slice(0, limit), note: "", said: asked.said };
     }
-    if (!none.length && asked.said && s.place.length >= 4) note ||= `No country, state${src.rivers ? ", river" : ""} or part of the world called “${s.place}” with records of ${everyFish(s.group) ? "fishes" : groups[0].taxa.length === 1 ? groups[0].label : groups[0].label.toLowerCase()}.`;
+    if (!none.length && asked.said && s.place.length >= 4) note ||= `No country, state${src.rivers ? ", river" : ""} or part of the world called “${s.place}” with records of ${groups[0].taxa.length === 1 ? groups[0].label : groups[0].label.toLowerCase()}.`;
     if (none.length) note = `No records of ${groups[0].italic ? none[0] : none[0].charAt(0).toLowerCase() + none[0].slice(1)}.`;
   }
   return asked.said && note ? { items: [], note, said: true } : null;
