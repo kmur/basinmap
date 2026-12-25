@@ -3,7 +3,8 @@
 .river-page .skip { position: absolute; left: -999px; }
 .river-page .skip:focus { left: 0.5rem; top: 0.5rem; background: #fff; padding: 0.5rem; z-index: 9; }
 .rv-top { background: var(--bg-header); color: #fff; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: baseline; padding: 0.75rem 1.25rem; }
-.rv-top a { color: #dbe9f3; text-decoration: none; margin-right: 1.1rem; padding: 0.25rem 0; }
+.rv-top nav { display: flex; flex-wrap: wrap; }
+.rv-top a { white-space: nowrap; color: #dbe9f3; text-decoration: none; margin-right: 1.1rem; padding: 0.25rem 0; }
 .rv-top a:hover { text-decoration: underline; }
 .rv-top .rv-home { color: #fff; font-weight: 700; margin-right: 0; }
 .rv-dot { display: inline-block; min-width: 1.2rem; padding: 0 0.35rem; margin-left: 0.35rem; border-radius: 999px; background: #f2b84b; color: #2a1c00; font-size: 0.75rem; font-weight: 700; text-align: center; }
