@@ -5428,6 +5428,13 @@ function loadSpeciesMaps(): Promise<any> {
 
 let speciesNamesLoading: Promise<any> | null = null;
 
+let fishNamesLoad: Promise<any> | null = null;
+
+/** 2026-12-25: fish-names.json, the fishes no map has (about 0.8 MB), when a list or paper is first read. */
+function loadFishNames(): Promise<any> {
+  return (fishNamesLoad ??= fetchJsonWithTimeout("/fish-names.json", 20000).catch(() => { fishNamesLoad = null; return null; }));
+}
+
 /** releases/species-names.json (scientific names and synonyms -> species keys, 2026-12-13), once; null when missing. */
 function loadSpeciesNames(): Promise<any> {
   if (!speciesNamesLoading) {
@@ -14740,7 +14747,7 @@ async function bootstrap(): Promise<void> {
   initChecklist({ basin: basinForList, openBasin: () => (lifeView.id && lifeView.life ? { id: lifeView.id, name: lifeView.title } : null),
     findBasins: async (q) => { await loadWorldNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 24, (cc: string) => countryName(cc, navigator.language || "en"))
       .map((b) => ({ id: String(b.act.id), name: b.label, detail: b.detail })); },
-    loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, liveIds: () => state.datasets.map((d) => d.id),
+    loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, loadOther: loadFishNames, liveIds: () => state.datasets.map((d) => d.id),
     openMapNames, linkFor: (params) => `${window.location.pathname}?${new URLSearchParams(params).toString().replace(/%2C/g, ",")}` });
 
   const manifestUrl = resolveDataUrl(state.publicDataUrl, state.dataset ? state.dataset.manifest_path : "/releases/manifest.json");

@@ -56,3 +56,8 @@ test("a species that the sentence calls absent is marked, its neighbours are not
   const b = auditBasin(resolveMentions(findMentions(t, names), names, maps, ["a"]), [], 2026);
   assert.deepEqual(b.rows.filter((r) => r.findings.includes("not-here")).map((r) => r.accepted), ["Paracheirodon innesi"]);
 });
+
+test("a fish that no map has is not said to lack records here", () => {
+  const f = { written: "Solea solea", name: "solea solea", qualifier: "", count: 1, contexts: [], status: "unmapped", keys: ["S"], accepted: ["Solea solea"], suggestion: "", maps: [], flags: {}, other: { name: "Solea solea", family: "Soleidae", provisional: false, extinct: false, sea: true } } as any;
+  assert.deepEqual(auditBasin([f], [], 2026).rows.map((r) => r.findings), [["no-map"]]);
+});

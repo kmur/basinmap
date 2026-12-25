@@ -25,12 +25,13 @@ export interface Mention {
 export interface MapHit { id: string; title: string; records: number; basins: number }
 
 export interface FoundName extends Mention {
-  status: "accepted" | "synonym" | "several" | "spelling" | "unknown";
+  status: "accepted" | "synonym" | "several" | "spelling" | "unmapped" | "unknown";
   keys: string[]; // species keys (several for a name of two species; the suggestion's for "spelling")
   accepted: string[]; // accepted names of those keys
   suggestion: string; // for "spelling": the known name it is probably a misspelling of
   maps: MapHit[]; // live maps with records (for one key), most records first
   flags: { iucn?: string; sensitive?: boolean };
+  other?: OtherFish; // for "unmapped": a species that no map has records of
 }
 
 /** The names index from species-names.json; null when the file is not usable. */
@@ -41,6 +42,24 @@ export function namesIndex(doc: any): NameIndex | null {
     if (Array.isArray(keys) && keys.length) out.set(n, keys.map(String));
   }
   return out.size ? out : null;
+}
+
+/** fish-names.json (data-pipeline/fish_names.py): the fishes no map has records of. */
+export interface OtherFish { name: string; family: string; provisional: boolean; extinct: boolean; sea: boolean }
+
+/** The maps' names and those of all other fishes in one index; the maps' own win. */
+export function withOtherFish(main: NameIndex, doc: any): { idx: NameIndex; other: Map<string, OtherFish> } {
+  const other = new Map<string, OtherFish>();
+  if (!doc || doc.schema !== "basinmap-fish-names/1") return { idx: main, other };
+  const idx: NameIndex = new Map(main);
+  for (const [key, v] of Object.entries<any>(doc.species || {})) {
+    const flags = Number(v[2]) || 0;
+    other.set(key, { name: String(v[0]), family: String((doc.families || [])[v[1]] || ""), provisional: Boolean(flags & 1), extinct: Boolean(flags & 2), sea: Boolean(flags & 4) });
+    const n = normalizeAlias(v[0]);
+    if (!main.has(n)) idx.set(n, idx.has(n) ? [...idx.get(n)!, key] : [key]);
+  }
+  for (const [n, keys] of Object.entries<any>(doc.names || {})) if (!idx.has(n)) idx.set(n, Array.isArray(keys) ? keys.map(String) : [String(keys)]);
+  return { idx, other };
 }
 
 /** A smaller index when species-names.json is not there yet: accepted names from species-maps.json, plus the
@@ -68,13 +87,19 @@ export function generaOf(idx: NameIndex): Set<string> {
   return out;
 }
 
-// Genus (or "G."), optional (Subgenus), optional cf./aff., epithet, optional subspecies epithet.
-const NAME_RE = /\b([A-Z][a-zà-ÿ]+(?:-[a-z]+)?|[A-Z]\.)[ \t]+(?:\(([A-Z][a-z]+)\)[ \t]+)?(?:(cf|aff|gr(?=\.))\.?[ \t]+)?([a-zà-ÿ][a-zà-ÿ-]+)(?:[ \t]+([a-zà-ÿ][a-zà-ÿ-]{2,}))?/g;
+// Genus (or "G.", "Fundulop."), optional (Subgenus) or (Sub.), optional cf./aff., epithet, optional subspecies epithet.
+const NAME_RE = /\b([A-Z][a-zà-ÿ]+(?:-[a-z]+)?(?=[ \t])|[A-Z][a-z]{0,9}\.)[ \t]*(?:\((?:= ?)?([A-Z][a-z]*\.?\??\.?)\)[ \t]*)?(?:(cf|aff|gr(?=\.))\.?[ \t]+)?([a-zà-ÿ][a-zà-ÿ-]+)(?:[ \t]+([a-zà-ÿ][a-zà-ÿ-]{2,}))?/g;
+// The next epithet of a list, after an author or a year: "(Rachow, 1921), bivittatum", " and cognatum".
+const NEXT_EPITHET = /[ \t\r\n]*(?:\([^()\f]{0,60}\)[ \t\r\n]*)?(?:[,;&]|\b(?:and|or|und|et|y|e)\b)[ \t\r\n]*(?:(?:and|or|und|et|y|e|&)[ \t\r\n]+)?([a-z][a-z-]{3,})\b/y;
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const NOT_EPITHET = new Set(["and", "the", "from", "with", "was", "were", "are", "for", "not", "has", "had", "this", "that",
   "which", "is", "to", "as", "an", "or", "on", "by", "sp", "spp", "ssp", "var", "von", "van", "der", "del", "des", "les", "und", "de", "da", "do", "di", "et", "al", "in"]);
 
 // Ordinary words after a genus ("Channa comprised", "Tilapia culture"); asked only of words that are no known species' epithet.
-const ORDINARY = /^(?:species|genus|genera|group|complex|could|would|may|can|might|being|been|both|but|also|than|then|their|its|only|we|it|gr|gill|http|https|boundary|culture|found|shows?|shown|seems?|records?|samples?|specimens?|populations?|individuals?|males?|females?|juveniles?|spec|nov|under|into|between|within|during|where|when|while|who|have|will|does|did|all|other|more|most|some|such|these|those|there|here|represent|occurs?|differs?|belongs?|had|because|since)$|(?:[^e]ed|ing|ly|tion|tions|ment|ness)$/;
+const ORDINARY = /^(?:species|genus|genera|group|complex|could|would|may|can|might|being|been|both|but|also|than|then|their|its|only|we|it|gr|gill|http|https|boundary|culture|found|sensu|catfish(?:es)?|cichlids?|tetras?|shows?|shown|seems?|records?|samples?|specimens?|populations?|individuals?|males?|females?|juveniles?|spec|nov|under|into|between|within|during|where|when|while|who|have|will|does|did|all|other|more|most|some|such|these|those|there|here|represent|occurs?|differs?|belongs?|had|because|since)$|(?:[^e]ed|ing|ly|tion|tions|ment|ness)$/;
+
+// How the epithets end that are no known name and no misspelling of one, yet perhaps a species: "Brochis garbei", "O. serrata".
+const LATIN = /(?:us|um|is|a|i|ae|ax|ops|eps|ens|ans|ides|ades|or)$/;
 
 const REFERENCES = /^[ \t]*(?:\d+\.?[ \t]*)?(?:r ?e ?f ?e ?r ?e ?n ?c ?e ?s|literature cited|bibliography|referencias|refer[êe]ncias|bibliograf[íi]a|r[ée]f[ée]rences|literatur(?:verzeichnis)?)[ \t]*$/gim;
 
@@ -130,12 +155,13 @@ export function openNames(text: string, genera: Set<string>): string[] {
 }
 
 /** Species names mentioned in ``text`` (each name once, in order of first mention). Abbreviated genera ("A. ogoense")
- * take the latest genus written in full with that letter that has the species; a line-end hyphen ("Aphyo-\nsemion") is joined. */
-export function findMentions(text: string, idx: NameIndex, genera: Set<string> = generaOf(idx)): Mention[] {
+ * take the latest genus written in full with that letter that has the species; a line-end hyphen ("Aphyo-\nsemion") is joined. ``main``: the names of the maps, when ``idx`` holds more. */
+export function findMentions(text: string, idx: NameIndex, genera: Set<string> = generaOf(idx), main: NameIndex = idx): Mention[] {
   const raw = joinLines(String(text || "").slice(0, MAX_TEXT), idx).replace(/ /g, " ");
   // the same text, letter for letter in place, with names over two lines and names in capitals made readable
   const t = raw.replace(/([A-Z][a-z]+)([ \t]*\r?\n[ \t]*)([a-z][a-z-]+)/g, (w, g, gap, ep) => (idx.has(normalizeAlias(`${g} ${ep}`)) ? g + " ".repeat(gap.length) + ep : w))
-    .replace(/\b([A-Z]{3,})([ \t]+)([A-Z]{3,})\b/g, (w, g, gap, ep) => (idx.has(normalizeAlias(`${g} ${ep}`)) ? g[0] + g.slice(1).toLowerCase() + gap + ep.toLowerCase() : w));
+    .replace(/\b([A-Z]{3,})([ \t]+)([A-Z]{3,})\b/g, (w, g, gap, ep) => (idx.has(normalizeAlias(`${g} ${ep}`)) ? g[0] + g.slice(1).toLowerCase() + gap + ep.toLowerCase() : w))
+    .replace(/\b([A-Z][a-z]{2,})([ \t]+)([A-Z][a-z]{3,}(?:-[a-z]+)?)\b/g, (w, g, gap, ep) => (!genera.has(normalizeAlias(ep)) && idx.has(normalizeAlias(`${g} ${ep}`)) ? g + gap + ep.toLowerCase() : w)); // "Barbus Smithii"
   const breaks: number[] = [];
   for (let i = t.indexOf(PAGE); i >= 0; i = t.indexOf(PAGE, i + 1)) breaks.push(i);
   const contextAt = (from: number, to: number) => {
@@ -150,18 +176,41 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
   const byEpithet = epithets(idx);
   const known = (genus: string, ep: string) => idx.has(normalizeAlias(`${genus} ${ep}`));
   const out = new Map<string, Mention>();
+  const first = new Map<string, number>();
+  const record = (name: string, written: string, qual: string, from: number, to: number) => {
+    const cur = out.get(name);
+    const where = !cur || cur.contexts.length < 3 ? [contextAt(from, to)] : [];
+    if (cur) { cur.count++; cur.contexts.push(...where); if (!qual) cur.qualifier = ""; } // written plainly once: the species is on the list
+    else if (out.size < MAX_FOUND) { out.set(name, { written, name, qualifier: qual ? `${qual}.` : "", count: 1, contexts: where, ...(from >= refsFrom ? { refs: true } : {}) }); first.set(name, from); }
+  };
+  // "Aphyosemion australe, bivittatum and cognatum": the epithets that follow, while the genus has a species of that name
+  const readList = (genus: string, at: number, opened = false) => {
+    for (let pos = at, start = opened; ; start = false) {
+      NEXT_EPITHET.lastIndex = pos;
+      const m = start ? /^\s*([a-z][a-z-]{3,})\b/.exec(t.slice(pos, pos + 60)) : NEXT_EPITHET.exec(t);
+      if (!m || NOT_EPITHET.has(m[1]) || ORDINARY.test(m[1]) || !known(genus, m[1])) return;
+      const end = (start ? pos : m.index) + m[0].length;
+      record(normalizeAlias(`${genus} ${m[1]}`), `[${genus}] ${m[1]}`, "", end - m[1].length, end);
+      pos = end;
+    }
+  };
+  for (const m of t.matchAll(/\b([A-Z][a-z]{3,})\s*[:(]\s*(?=[a-z])/g)) if (genera.has(normalizeAlias(m[1]))) readList(m[1], m.index! + m[0].length, true); // "Aphyosemion: australe, ..."
   NAME_RE.lastIndex = 0;
   for (let m = NAME_RE.exec(t); m; m = NAME_RE.exec(t)) {
-    const [whole, g, , qual, ep, sub] = m;
+    const [whole, g, subgenus, qual, epWritten, sub] = m;
+    let ep = epWritten;
     let genus = g;
-    if (/^[A-Z]\.$/.test(g)) {
-      // the latest genus with that letter that has this species; else the only known genus with that letter and species;
-      // else the latest genus, whose species may be misspelt
+    if (g.endsWith(".")) {
+      // the latest genus that begins so and has this species; else the only known genus that does; else, for one letter,
+      // the latest genus, whose species may be misspelt. "Fundulop. mamfensis" is read, "Fig. minor" is not
+      const short = g.slice(0, -1).toLowerCase();
       const near = [...t.slice(Math.max(0, m.index - 400), m.index).matchAll(/\b[A-Z][a-z]{2,}\b/g)].map((x) => x[0]).filter((x) => x[0] === g[0] && genera.has(normalizeAlias(x))).reverse();
-      const before = [...near, ...(seen.get(g[0]) || [])]; // also a genus named alone just before: "a new Pseudanos ... P. gracilis"
-      const only = [...(byEpithet.get(normalizeAlias(ep)) || [])].filter((x) => x[0] === g[0].toLowerCase());
-      genus = before.find((x) => known(x, ep)) || (only.length === 1 ? only[0] : "") || before[0] || "";
-      if (!genus) continue;
+      const before = [...near, ...(seen.get(g[0]) || [])].filter((x) => x.toLowerCase().startsWith(short)); // also a genus named alone just before: "a new Pseudanos ... P. gracilis"
+      const fits = [...(byEpithet.get(normalizeAlias(ep)) || [])].filter((x) => x.startsWith(short));
+      const onMaps = fits.filter((x) => main.has(`${x} ${normalizeAlias(ep)}`));
+      const only = onMaps.length === 1 ? onMaps : fits;
+      genus = before.find((x) => known(x, ep)) || (only.length === 1 ? cap(only[0]) : "") || (short.length === 1 ? before[0] : "") || "";
+      if (!genus) { NAME_RE.lastIndex = m.index + g.length; continue; }
     } else if (genera.has(normalizeAlias(g))) {
       seen.set(g[0], [g, ...(seen.get(g[0]) || []).filter((x) => x !== g)]);
     }
@@ -170,22 +219,29 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
       NAME_RE.lastIndex = m.index + g.length;
       continue;
     }
+    if (!known(genus, ep) && /[äöüøæœ]/.test(ep)) { // "jörgenscheeli" is joergenscheeli in today's lists
+      const full = ep.replace(/ä|æ/g, "ae").replace(/ö|ø|œ/g, "oe").replace(/ü/g, "ue");
+      if (known(genus, full)) ep = full;
+    }
+    if (subgenus && !known(genus, ep)) { // "Aphyosemion (Scr.) bertholdi", now in the genus Scriptaphyosemion
+      const stem = subgenus.replace(/[.?]/g, "").toLowerCase();
+      const fits = stem.length > 1 ? [...(byEpithet.get(normalizeAlias(ep)) || [])].filter((x) => x.startsWith(stem)) : [];
+      if (fits.length === 1) genus = cap(fits[0]);
+    }
     const bi = normalizeAlias(`${genus} ${ep}`);
     const tri = sub && !NOT_EPITHET.has(sub) ? normalizeAlias(`${genus} ${ep} ${sub}`) : "";
     const name = tri && idx.has(tri) ? tri : bi;
-    if (!idx.has(name) && !genera.has(normalizeAlias(genus)) && !genusLike(normalizeAlias(genus), normalizeAlias(ep), byEpithet)) {
-      // not a known genus: "In this", "Lake victoria"; step past the first word only, so a name right after is found
-      NAME_RE.lastIndex = m.index + g.length;
+    const g2 = normalizeAlias(genus);
+    if (!idx.has(name) && ((!genera.has(g2) && !genusLike(g2, normalizeAlias(ep), byEpithet)) // not a known genus: "In this", "Lake victoria"
+      || ORDINARY.test(ep))) { // "Tilapia culture"
+      NAME_RE.lastIndex = m.index + g.length; // past the first word only, so a name right after is found
       continue;
     }
-    if (!idx.has(name) && ORDINARY.test(ep)) { NAME_RE.lastIndex = m.index + g.length; continue; } // "Tilapia culture"
-    const written = raw.slice(m.index, m.index + (name !== tri && sub ? whole.lastIndexOf(sub) : whole.length)).replace(/\s+/g, " ").trim();
-    const cur = out.get(name);
-    const where = !cur || cur.contexts.length < 3 ? [contextAt(m.index, m.index + written.length)] : [];
-    if (cur) { cur.count++; cur.contexts.push(...where); if (!qual) cur.qualifier = ""; } // written plainly once: the species is on the list
-    else if (out.size < MAX_FOUND) out.set(name, { written, name, qualifier: qual ? `${qual}.` : "", count: 1, contexts: where, ...(m.index >= refsFrom ? { refs: true } : {}) });
+    const length = name !== tri && sub ? whole.lastIndexOf(sub) : whole.length;
+    record(name, raw.slice(m.index, m.index + length).replace(/\s+/g, " ").trim(), qual || "", m.index, m.index + length);
+    if (idx.has(name)) readList(genus, m.index + whole.slice(0, length).trimEnd().length);
   }
-  return [...out.values()];
+  return [...out.values()].sort((a, b) => first.get(a.name)! - first.get(b.name)!);
 }
 
 /** The text of a PDF's page from the pieces its reader gives, line breaks inside a sentence taken out: "Betta\nsplendens". */
@@ -194,11 +250,11 @@ export function pageText(items: { str?: string; hasEOL?: boolean }[]): string {
 }
 
 /** Each mention resolved: accepted names, maps with records, or a spelling suggestion among known names. */
-export function resolveMentions(mentions: Mention[], idx: NameIndex, mapsDoc: any, liveIds: string[]): FoundName[] {
+export function resolveMentions(mentions: Mention[], idx: NameIndex, mapsDoc: any, liveIds: string[], other: Map<string, OtherFish> = new Map()): FoundName[] {
   const live = new Set(liveIds);
   const maps: any[] = (mapsDoc && Array.isArray(mapsDoc.maps)) ? mapsDoc.maps : [];
   const species = (mapsDoc && mapsDoc.species) || {};
-  const accName = (k: string) => (Array.isArray(species[k]) ? String(species[k][0]) : "");
+  const accName = (k: string) => (Array.isArray(species[k]) ? String(species[k][0]) : other.get(k)?.name || "");
   const hits = (k: string): MapHit[] => {
     const e = species[k];
     if (!Array.isArray(e) || !Array.isArray(e[1])) return [];
@@ -217,11 +273,12 @@ export function resolveMentions(mentions: Mention[], idx: NameIndex, mapsDoc: an
     (byGenus.get(g) || byGenus.set(g, []).get(g)!).push(n);
   }
   const byEpithet = epithets(idx);
-  return mentions.map((m) => {
+  const all = mentions.map((m): FoundName => {
     let keys = idx.get(m.name) || [];
     let status: FoundName["status"] = "unknown";
     let suggestion = "";
     if (keys.length > 1) status = "several";
+    else if (keys.length === 1 && !species[keys[0]] && other.has(keys[0])) status = "unmapped";
     else if (keys.length === 1) status = normalizeAlias(accName(keys[0])) === m.name ? "accepted" : "synonym";
     else {
       // a misspelling of a known name of the same genus: offered, not applied
@@ -242,8 +299,9 @@ export function resolveMentions(mentions: Mention[], idx: NameIndex, mapsDoc: an
     }
     const one = keys.length === 1 ? keys[0] : "";
     return { ...m, status, keys, accepted: keys.map(accName), suggestion,
-      maps: one && status !== "spelling" ? hits(one) : [], flags: one && status !== "spelling" ? flagsOf(one) : {} };
+      maps: one && status !== "spelling" ? hits(one) : [], flags: one && status !== "spelling" ? flagsOf(one) : {}, ...(status === "unmapped" ? { other: other.get(one) } : {}) };
   });
+  return all.filter((f) => f.status !== "unknown" || LATIN.test(f.name)); // "Argentina border", "Brachyhypopomus electric"
 }
 
 /** Per live map: the species of the list with records there (one key each, cf./aff. names left out), best map first. */

@@ -6,7 +6,7 @@
 
 import { FINDING_NAMES, auditBasin, auditCsv, auditDwc, contextText } from "./basinaudit.ts";
 import type { AuditSource, BasinAudit } from "./basinaudit.ts";
-import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, pageText, resolveMentions } from "./checklist.ts";
+import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, pageText, withOtherFish, resolveMentions } from "./checklist.ts";
 import type { FoundName, NameIndex } from "./checklist.ts";
 import { loadPdfjs } from "./figurepanel.ts";
 import { QUIET, type LifeSpecies } from "./riverlife.ts";
@@ -20,6 +20,7 @@ export interface ChecklistHooks {
   findBasins: (q: string) => Promise<{ id: string; name: string; detail: string }[]>;
   loadMaps: () => Promise<any>; // species-maps.json or null
   loadNames: () => Promise<any>; // species-names.json or null
+  loadOther: () => Promise<any>; // fish-names.json (fishes on no map) or null
   liveIds: () => string[];
   openMapNames: () => Map<string, string[]>; // the open map's names and synonyms (normalised) -> keys
   linkFor: (params: Record<string, string>) => string; // an address on this site with these parameters
@@ -92,13 +93,14 @@ async function findNames(): Promise<void> {
   const text = `${($("checklist-text") || {}).value || ""}\n${doc ? doc.text : ""}`;
   if (!text.trim()) { if (out) out.innerHTML = `<p class="muted-note">Paste a species list or any text with species names first, or open a file.</p>`; return; }
   if (out) out.innerHTML = `<p class="muted-note">Looking up names…</p>`;
-  const [mapsDoc, namesDoc] = await Promise.all([hooks.loadMaps(), hooks.loadNames()]);
-  let idx: NameIndex | null = namesIndex(namesDoc);
-  lastFallback = !idx;
-  if (!idx) idx = fallbackIndex(mapsDoc, hooks.openMapNames());
+  const [mapsDoc, namesDoc, otherDoc] = await Promise.all([hooks.loadMaps(), hooks.loadNames(), hooks.loadOther()]);
+  let main: NameIndex | null = namesIndex(namesDoc);
+  lastFallback = !main;
+  if (!main) main = fallbackIndex(mapsDoc, hooks.openMapNames());
+  const { idx, other } = withOtherFish(main, otherDoc);
   // a misspelling the user confirmed is read as the name it was taken for
   const genera = generaOf(idx);
-  const mentions = findMentions(text, idx, genera);
+  const mentions = findMentions(text, idx, genera, main);
   lastOpen = openNames(text, genera);
   lastOutside = outsideNames(text, idx, genera);
   corrected.clear();
@@ -113,7 +115,7 @@ async function findNames(): Promise<void> {
   }
   audit = null;
   ticked = new Set();
-  last = resolveMentions([...merged.values()], idx, mapsDoc, hooks.liveIds());
+  last = resolveMentions([...merged.values()], idx, mapsDoc, hooks.liveIds(), other);
   render();
 }
 
@@ -129,8 +131,9 @@ function statusHtml(f: FoundName): string {
     case "accepted": return f.qualifier ? `<span class="cl-chip cl-warn">source unsure (${esc(f.qualifier)})</span>` : `<span class="cl-chip cl-ok">accepted name</span>`;
     case "synonym": return `<span class="cl-chip cl-syn">synonym</span>`;
     case "several": return `<span class="cl-chip cl-warn">name of ${f.keys.length} species</span>`;
+    case "unmapped": return `<span class="cl-chip">on no map here</span>`;
     case "spelling": return `<span class="cl-chip cl-warn">spelling?</span>`;
-    default: return `<span class="cl-chip">not on basinmap</span>`;
+    default: return `<span class="cl-chip">not found</span>`;
   }
 }
 
@@ -142,7 +145,11 @@ function acceptedHtml(f: FoundName): string {
     return f.keys.map((k, i) => `<a href="${esc(hooks!.linkFor({ species: k }))}"><em>${esc(f.accepted[i] || k)}</em></a>`).join(" or ")
       + `<br/><span class="muted">Which one the source means depends on where and when; see the source.</span>`;
   }
-  if (f.status === "unknown") return `<span class="muted">Genus known, species not on any basinmap map</span>`;
+  if (f.other) {
+    const o = f.other, about = [o.family, o.sea ? "a fish of the sea" : "", o.extinct ? "extinct" : "", o.provisional ? "name provisional in the Catalogue of Life" : ""].filter(Boolean).join(", ");
+    return `<a href="https://www.catalogueoflife.org/data/taxon/${esc(f.keys[0])}" target="_blank" rel="noopener"><em>${esc(o.name)}</em></a>${about ? `<br /><span class="muted">${esc(about)}</span>` : ""}`;
+  }
+  if (f.status === "unknown") return `<span class="muted">Genus known, but no species of this name in the Catalogue of Life</span>`;
   const flags = [f.flags.iucn ? `<span class="iucn-badge iucn-${esc(f.flags.iucn)}">${esc(f.flags.iucn)}</span>` : "",
     f.flags.sensitive ? `<span class="cl-chip cl-warn" title="Shown at basin level only on basinmap.org">sensitive</span>` : ""].filter(Boolean).join(" ");
   return `<em>${esc(f.accepted[0] || "")}</em>${flags ? ` ${flags}` : ""}`;
@@ -166,11 +173,11 @@ function render(): void {
       <td><em>${esc(f.written)}</em>${f.qualifier && !f.written.includes(f.qualifier) ? ` <span class="muted">${esc(f.qualifier)}</span>` : ""}${f.count > 1 ? ` <span class="muted">×${f.count}</span>` : ""}${f.refs ? `<br /><span class="muted">only in the references</span>` : ""}${placesHtml(f.contexts)}</td>
       <td>${statusHtml(f)}</td><td>${acceptedHtml(f)}</td><td>${mapsHtml(f)}</td></tr>`).join("");
   out.innerHTML = `
-    <p class="cl-summary">${last.length} name${last.length === 1 ? "" : "s"} found: ${onMaps} with records on basinmap maps${n("synonym") ? `, ${n("synonym")} written as a synonym` : ""}${n("several") + n("spelling") ? `, <strong>${n("several") + n("spelling")} to check</strong>` : ""}.</p>
+    <p class="cl-summary">${last.length} name${last.length === 1 ? "" : "s"} found: ${onMaps} with records on basinmap maps${n("synonym") ? `, ${n("synonym")} written as a synonym` : ""}${n("unmapped") ? `, ${n("unmapped")} that no map here has records of` : ""}${n("several") + n("spelling") ? `, <strong>${n("several") + n("spelling")} to check</strong>` : ""}.</p>
     ${links ? `<ul class="cl-links">${links}</ul>` : ""}
     ${last.some((f) => f.qualifier) ? `<p class="muted-note">Names written with cf., aff. or gr. are listed but not opened on a map: the source was unsure of them.</p>` : ""}
     ${lastOpen.length ? `<p class="muted-note">Not looked up, because no species is named: <em>${lastOpen.slice(0, 30).map(esc).join(", ")}</em>${lastOpen.length > 30 ? ` and ${lastOpen.length - 30} more` : ""}</p>` : ""}
-    ${lastOutside.length ? `<p class="muted-note">Perhaps species too, but no map here covers them: <em>${lastOutside.slice(0, 30).map(esc).join(", ")}</em>${lastOutside.length > 30 ? ` and ${lastOutside.length - 30} more` : ""}.</p>` : ""}
+    ${lastOutside.length ? `<p class="muted-note">Perhaps species too, but not fishes or amphibians that we know: <em>${lastOutside.slice(0, 30).map(esc).join(", ")}</em>${lastOutside.length > 30 ? ` and ${lastOutside.length - 30} more` : ""}.</p>` : ""}
     ${lastFallback ? `<p class="muted-note">Synonyms are checked for the open map only for now; the full names list (all maps) is published with the next map update.</p>` : ""}
     <div class="cl-table-wrap"><table class="cl-table">
       <thead><tr><th>As written</th><th>Status</th><th>Accepted name</th><th>Maps with records</th></tr></thead>
@@ -257,17 +264,18 @@ async function compare(id: string): Promise<void> {
 function renderAudit(box: any): void {
   const a = audit!, b = auditOf!;
   const n = (f: string) => a.rows.filter((r) => r.findings.includes(f as any)).length;
-  const say = [`${a.rows.length - n("no-record")} of the ${a.rows.length} species named have GBIF records in this basin`, n("no-record") ? `${n("no-record")} have none` : "", n("old-name") ? `${n("old-name")} under an older name` : "",
+  const on = a.rows.length - n("no-map");
+  const say = [`${on - n("no-record")} of the ${on} species named that our maps cover have GBIF records in this basin`, n("no-record") ? `${n("no-record")} have none` : "", n("old-name") ? `${n("old-name")} under an older name` : "",
     n("threatened") ? `${n("threatened")} threatened worldwide` : "", n("quiet") ? `${n("quiet")} without a record for ${QUIET} years or more` : ""].filter(Boolean).join(", ");
-  const link = (key: string, name: string) => `<a href="${esc(hooks!.linkFor({ species: key }))}" target="_blank" rel="noopener"><em>${esc(name)}</em></a>`;
+  const link = (key: string, name: string, col = false) => `<a href="${esc(col ? `https://www.catalogueoflife.org/data/taxon/${key}` : hooks!.linkFor({ species: key }))}" target="_blank" rel="noopener"><em>${esc(name)}</em></a>`;
   box.innerHTML = `<h4>${esc(b.name)}</h4><p class="cl-summary">${esc(say)}.</p>
     ${a.unplaced.length ? `<p class="muted-note">Left out until you check them in the table above: ${a.unplaced.slice(0, 20).map((f) => `<em>${esc(f.written)}</em>`).join(", ")}${a.unplaced.length > 20 ? ` and ${a.unplaced.length - 20} more` : ""}.</p>` : ""}
     <p class="muted-note">This is one basin of the map, often one stretch of a longer river: a species missing here may have records just upstream or downstream.</p>
     <p class="muted-note">A name in the text does not say that the species lives here: read the words around it under “where in the text”. No record on GBIF often means that nobody has published one.${b.unread ? ` ${b.unread} maps could not be read.` : ""}</p>
     <div class="cl-table-wrap"><table class="cl-table"><thead><tr><th>Reported from here by the text</th><th>Species</th><th>GBIF records here</th><th>To look at</th></tr></thead><tbody>${a.rows.map((r) => `<tr>
       <td><input type="checkbox" data-tick="${esc(r.key)}" aria-label="The text reports ${esc(r.accepted)} from this basin" /></td>
-      <td>${link(r.key, r.accepted)}${r.findings.includes("old-name") ? `<br /><span class="muted">in the text: <em>${esc(r.written)}</em></span>` : ""}${r.qualifier ? ` <span class="muted">${esc(r.qualifier)}</span>` : ""}${placesHtml(r.contexts)}</td>
-      <td>${r.here ? `${r.here.count.toLocaleString("en-US")}${r.here.last ? ` <span class="muted">${r.here.first === r.here.last ? r.here.first : `${r.here.first}–${r.here.last}`}</span>` : ""}` : `0 <span class="muted">(${r.elsewhere.toLocaleString("en-US")} elsewhere)</span>`}</td>
+      <td>${link(r.key, r.accepted, r.findings.includes("no-map"))}${r.findings.includes("old-name") ? `<br /><span class="muted">in the text: <em>${esc(r.written)}</em></span>` : ""}${r.qualifier ? ` <span class="muted">${esc(r.qualifier)}</span>` : ""}${placesHtml(r.contexts)}</td>
+      <td>${r.here ? `${r.here.count.toLocaleString("en-US")}${r.here.last ? ` <span class="muted">${r.here.first === r.here.last ? r.here.first : `${r.here.first}–${r.here.last}`}</span>` : ""}` : r.findings.includes("no-map") ? "–" : `0 <span class="muted">(${r.elsewhere.toLocaleString("en-US")} elsewhere)</span>`}</td>
       <td>${r.findings.map((f) => `<span class="cl-chip ${f === "old-name" ? "cl-syn" : "cl-warn"}">${esc(FINDING_NAMES[f])}${f === "threatened" ? ` (${esc(r.iucn)})` : ""}</span>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>
     ${a.missing.length ? `<details class="cl-missing"><summary>${a.missing.length} species of the same families recorded here, not found in the text</summary><p>${a.missing.slice(0, 200).map((s) => `${link(s.key, s.name)} <span class="muted">(${s.count.toLocaleString("en-US")})</span>`).join(", ")}</p></details>` : ""}
     <label for="cl-cite">Source of the text, for the export</label>

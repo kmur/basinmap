@@ -2,22 +2,23 @@
 // text names that have no record there, threatened ones and ones not seen for long, and what is recorded there of the same
 // families but not named. A comparison to check by hand, never a verdict: the text is searched for names, not understood.
 // The Darwin Core file holds only the rows a person has ticked. Pure helpers, unit-tested in tests/basinaudit.test.mts.
+import { normalizeAlias } from "./explore.ts";
 import type { FoundName } from "./checklist.ts";
 import { EXTINCT, QUIET, THREATENED, counts, type LifeSpecies } from "./riverlife.ts";
 
-export type Finding = "old-name" | "no-record" | "threatened" | "extinct" | "quiet" | "introduced" | "doubtful" | "not-here" | "refs";
+export type Finding = "old-name" | "no-record" | "threatened" | "extinct" | "quiet" | "introduced" | "doubtful" | "not-here" | "refs" | "no-map";
 
 export const FINDING_NAMES: Record<Finding, string> = {
   "old-name": "older name in the text", "no-record": "no GBIF record in this basin", threatened: "threatened worldwide", extinct: "extinct (IUCN)",
   quiet: `no record for ${QUIET} years or more`, introduced: "introduced here", doubtful: "its records here are doubtful",
-  "not-here": "the text may say it was not found", refs: "named only in the references",
+  "not-here": "the text may say it was not found", refs: "named only in the references", "no-map": "a species, but no map here has records of it",
 };
 
 const NOT_HERE = /\b(absent|absence|not (?:been |yet )?(?:found|recorded|collected|caught|captured|observed|seen|present|detected)|never|no (?:records?|specimens?|individuals)|failed to|extirpated|disappeared|lacking|ausentes?|no se (?:encontr|registr)\w*|não (?:foi|foram)|absente?s?)\b/i;
 
 /** Words such as "absent" in the same sentence as the name. A hint to read the place, no more. */
 export function saysNotHere(context: string, written: string): boolean {
-  return context.split(/(?<!\b[A-Z]|\b(?:cf|aff|sp|spp|al))[.;!?]\s+(?=[A-Z])/).some((s) => s.includes(written) && NOT_HERE.test(s));
+  return context.split(/(?<!\b[A-Z]|\b(?:cf|aff|sp|spp|al))[.;!?]\s+(?=[A-Z])/).some((s) => s.includes(written.replace(/^\[[^\]]*\] /, "")) && NOT_HERE.test(s));
 }
 
 export interface AuditRow {
@@ -41,7 +42,7 @@ export function auditBasin(found: FoundName[], life: LifeSpecies[], year: number
   const rows = new Map<string, AuditRow>();
   const unplaced: FoundName[] = [];
   for (const f of found) {
-    if ((f.status !== "accepted" && f.status !== "synonym") || f.keys.length !== 1) { unplaced.push(f); continue; }
+    if ((f.status !== "accepted" && f.status !== "synonym" && f.status !== "unmapped") || f.keys.length !== 1) { unplaced.push(f); continue; }
     const key = f.keys[0], here = byKey.get(key) || null;
     const id = here ? here.key : key;
     const had = rows.get(id);
@@ -55,8 +56,9 @@ export function auditBasin(found: FoundName[], life: LifeSpecies[], year: number
     const iucn = here ? here.iucn : f.flags.iucn || "";
     const findings: Finding[] = [];
     if (f.refs) findings.push("refs");
-    if (f.status === "synonym") findings.push("old-name");
-    if (!here) findings.push("no-record");
+    if (f.status === "synonym" || (f.other && normalizeAlias(f.other.name) !== f.name)) findings.push("old-name");
+    if (f.other) findings.push("no-map");
+    else if (!here) findings.push("no-record");
     if (EXTINCT.has(iucn)) findings.push("extinct");
     else if (THREATENED.has(iucn)) findings.push("threatened");
     if (here && here.last && year - here.last >= QUIET) findings.push("quiet");
