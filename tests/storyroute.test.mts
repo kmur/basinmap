@@ -27,7 +27,7 @@ test("the step's stops are lit", () => {
 
 test("the Rabi survey story: its stops in date order, its steps lighting real stops, filtered to the team and year", () => {
   const r = storyRoute("sci-expedition")!;
-  assert.equal(r.stops.length, 6);
+  assert.equal(r.stops.length, 3); // 2026-12-25: three numbered stops; the other places are the story's own dots
   const days = r.stops.map((s) => Number(String(s.date).split(" ")[0]));
   assert.deepEqual([...days].sort((a, b) => a - b), days, "in date order");
   for (const sc of storyScript("sci-expedition")) {

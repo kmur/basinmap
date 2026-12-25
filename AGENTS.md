@@ -522,3 +522,12 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - `trace: "system"` traces again when a step moves to another river system (it used to stay on the first one).
 - Sources: Aral catches from National Geographic 2018; the lost Syr Darya sturgeon from a 2015 to 2016 survey (Sci Rep 2020, PMC6971001); the Casiquiare as a filter from Winemiller and others 2008; annual life arising separately from Furness and others 2015 (PMC4344141).
 - The map gives the Casiquiare to the Amazon, as HydroBASINS does. Pygocentrus nattereri has records in the Orinoco too; the story says that they may be mistaken names. No single record of a sturgeon is opened.
+
+## 2026-12-25: five more stories for the thin categories (owner; staging)
+
+- `hist-devils` (historian); `data-sweden`, `data-pale` (data nerd); `map-size`, `map-square` (cartographer). Counts in `data-pale` and `map-size` come from basin-richness.json and basin-study.json, those in `map-square` from GBIF, all of 2026-12-25: recount after new maps.
+- New in a script step: `level: "03" | "06" | "08"` sets the size of the basins drawn. A story about basins alone uses `hide=records` in its view; `bare` hides the dots for a step only. While a step hides the dots, the key leaves them out too.
+- `data-sweden`: that the two DNA records (GBIF 4990160130, 4990147728) are wrong is our reading of a freshwater desert fish in the sea; the story says "almost certainly". They are not on the map (offshore), so the route's numbers mark them.
+- `map-square`: iNaturalist publishes a random point in a 0.2 degree cell for threatened species; `stories-media/square/cells.json` draws two of the cells.
+- Tried and dropped: "fish records follow the roads" in the Everglades. Only about 7% of killifish records there lie within 1.5 km of the main roads.
+- Refined the same day: `sci-expedition` now shows the whole catch of the 2002 Rabi survey (254 records, MNHN; `stories-media/rabi/places.json`), not only its killifishes; `sci-firstyear` names collectors (`stories-media/topminnow/black.json`: places of J. D. and R. Y. Black, 1938 and 1939; their records are held twice, by UMMZ and UTBC).
