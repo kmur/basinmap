@@ -941,6 +941,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .cl-table-wrap { overflow-x: auto; }
 .cl-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .cl-table th, .cl-table td { text-align: left; vertical-align: top; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border-color); }
+.cl-table td a { color: var(--accent-strong); }
 .cl-chip { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.72rem; background: var(--bg-muted, #eef2f5); white-space: nowrap; }
 .cl-ok { background: #e3f4e8; color: #1d6b38; }
 .cl-syn { background: #e6eefb; color: #1f4f9a; }

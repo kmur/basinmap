@@ -238,7 +238,10 @@ records and, from a file, the page and the words around it. Likely misspellings 
 on a map or is compared with one river basin: older names, species with no GBIF record there, threatened ones, those not
 recorded for many years, and species of the same families that the text does not name. A name in a text is not a record,
 so the Darwin Core export holds only the species ticked by hand, with their source. The file is read in the browser and
-never sent, and no language model is used. A scanned PDF without a text layer cannot be read.
+never sent, and no language model is used. A scanned PDF without a text layer cannot be read. Fishes that no map
+here covers (drums, soles, most fishes of the sea) are recognised too, from the Catalogue of Life, and marked "on no map here".
+Older ways of writing are understood: lists after one genus ("Aphyosemion australe, bivittatum and cognatum"), subgenera in
+brackets, shortened genus names ("Fundulop. mamfensis") and capital species names ("Barbus Smithii").
 
 **For aquarists.** A species card opens with a photo that says whether the animal was wild or a museum specimen, and shows
 the temperature, pH and hardness FishBase reports for the whole species, where it reports them. Basin values are labelled
@@ -661,6 +664,7 @@ AGENTS.md has the details), and ship the changed files:
 | `species_lite.py` | Everyday names, introduced-species listings and strays by region |
 | `basin_classes.py` | Ecoregion and main rock of basins that are new |
 | `whole_rivers.py` | The whole-river pages (a test fails when they are older than the maps) |
+| `fish_names.py` | Names of the fishes no map covers, for the paper reader (Catalogue of Life; again after a new release of it) |
 | `fish_traits.py`, `old_names.py` | FishBase's size, food, habits and water; old names to set apart |
 | `nativity.py` | Native and introduced by river, once when a batch of maps is done |
 | `basin_richness.py` | The colourings over every map. Run it last |

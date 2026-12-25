@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, resolveMentions } from "../src/frontend/checklist.ts";
+import { fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, resolveMentions, withOtherFish } from "../src/frontend/checklist.ts";
 
 // species-names.json and species-maps.json, small
 const names = namesIndex({ schema: "basinmap-species-names/1", names: {
@@ -95,4 +95,24 @@ test("a paper: page breaks, a genus alone, words that are no species, references
   assert.equal(m[2].qualifier, "gr.");
   assert.equal(m[1].contexts[0].page, 1);
   assert.deepEqual(outsideNames(text, idx, generaOf(idx)), ["Plagioscion squamosissimus"]);
+});
+
+test("older ways of writing: lists after a genus, subgenera, short genus names, capitals", () => {
+  const idx = namesIndex({ schema: "basinmap-species-names/1", names: { "aphyosemion australe": ["1"], "aphyosemion bivittatum": ["2"], "aphyosemion cognatum": ["3"], "scriptaphyosemion bertholdi": ["4"], "scriptaphyosemion geryi": ["5"], "epiplatys fasciolatus": ["6"],
+    "geophagus altifrons": ["7"], "mastacembelus armatus": ["8"], "mastacembelus mastacembelus": ["9"], "roloffia ogoensis": ["10"] } })!;
+  const names = (t: string) => findMentions(t, idx).map((m) => [m.written, m.name]);
+  assert.deepEqual(names("Aphyosemion australe (Rachow, 1921), bivittatum und cognatum occur, and others."), [["Aphyosemion australe", "aphyosemion australe"], ["[Aphyosemion] bivittatum", "aphyosemion bivittatum"], ["[Aphyosemion] cognatum", "aphyosemion cognatum"]]);
+  assert.deepEqual(names("Aphyosemion: australe, bivittatum").map((x) => x[1]), ["aphyosemion australe", "aphyosemion bivittatum"]);
+  assert.deepEqual(names("Aphyosemion (Scr.) bertholdi; Roloffia (=Scriptaphyosemion) geryi; Epiplat.fasciolatus; Geophagus Altifrons. Fig. fasciolatus"), [["Aphyosemion (Scr.) bertholdi", "scriptaphyosemion bertholdi"],
+    ["Roloffia (=Scriptaphyosemion) geryi", "scriptaphyosemion geryi"], ["Epiplat.fasciolatus", "epiplatys fasciolatus"], ["Geophagus Altifrons", "geophagus altifrons"]]);
+  assert.deepEqual(names("Mastacembelus Mastacembelus aramatus")[0], ["Mastacembelus aramatus", "mastacembelus aramatus"]);
+});
+
+test("a fish that no map has is known as a species, with today's name", () => {
+  const main = namesIndex({ schema: "basinmap-species-names/1", names: { "tilapia zillii": ["TIL"], "coptodon zillii": ["TIL"] } })!;
+  const { idx, other } = withOtherFish(main, { schema: "basinmap-fish-names/1", families: ["Sciaenidae"], species: { PSQ: ["Plagioscion squamosissimus", 0, 0], SOL: ["Solea solea", -1, 4], CLASH: ["Tilapia zillii", 0, 0] }, names: { "sciaena squamosissima": "PSQ" } });
+  assert.deepEqual(idx.get("tilapia zillii"), ["TIL"], "the maps' own names win");
+  const f = resolveMentions(findMentions("Sciaena squamosissima, Solea solea, Solea border and Tilapia zillii", idx, generaOf(idx), main), idx, maps, live, other);
+  assert.deepEqual(f.map((x) => [x.name, x.status, x.accepted[0], x.other?.sea]), [["sciaena squamosissima", "unmapped", "Plagioscion squamosissimus", false], ["solea solea", "unmapped", "Solea solea", true], ["tilapia zillii", "synonym", "Coptodon zillii", undefined]]);
+  assert.equal(withOtherFish(main, null).idx, main);
 });
