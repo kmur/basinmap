@@ -168,7 +168,7 @@ export function statesAsPlaces(statesDoc: any, countriesDoc: any): any[] {
         ...(info[2] ? { iucn: String(info[2]) } : {}) };
     });
     out.push({
-      code: String(st.code), kind: "state", name: String(st.name || st.code), type: String(st.type || ""),
+      code: String(st.code), kind: "state", name: st.code === "US-DC" ? "Washington, D.C." : String(st.name || st.code), type: String(st.type || ""),
       iso: String(st.iso || ""), country: String(st.country || ""), continent: continentOf.get(String(st.country)) || "",
       occurrence_count: Number(st.occurrence_count) || 0, species_count: Number(st.species_count) || species.length,
       threatened_species: Number(st.threatened_species) || 0, records_without_species: Number(st.records_without_species) || 0,

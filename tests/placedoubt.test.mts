@@ -109,3 +109,8 @@ test("a fish listed twice, or under a jar's old name, counts once", () => {
   assert.deepEqual([...doubtfulInPlace(rows("M4PQY"), "US", { species: {} }).keys()], ["M4PQY"]); // Acipenser agassizii
   for (const [key, [from, to, kept]] of Object.entries(SAME_FISH)) assert.ok(key !== to && from !== kept && !SAME_FISH[to], from);
 });
+
+test("fossils are no fishes of a country", () => {
+  const doubt = doubtfulInPlace([{ key: "M4PWJ", name: "Acipenser albertensis", count: 1 }, { key: "X", name: "Acipenser fulvescens", count: 1 }], "US", { species: {} });
+  assert.deepEqual([...doubt.keys()], ["M4PWJ"]);
+});

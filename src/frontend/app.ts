@@ -1456,6 +1456,7 @@ function initGlobalSearch(): void {
     input.blur();
     setPhone(false);
     const a = it.act || {};
+    if (a.type !== "url" && getEl("river-ask")) { closeQuestion(); markTourSeen(); } // the answer is on the map behind the opening question
     if (a.type === "taxon") {
       const entry = state.taxonEntries.find((e: any) => e.label === a.label);
       if (entry) applySelection(entry);
@@ -11649,6 +11650,12 @@ function clearOfKeys(map: any, el: HTMLElement): void {
     const k = getEl(id)?.getBoundingClientRect();
     if (k && k.width && k.height && p.right > k.left && p.left < k.right && p.bottom > k.top && p.top < k.bottom) up = Math.max(up, p.bottom - k.top + 8);
   }
+  // phones: the map's buttons lie over a box at the top or the right, and hid its heading and its ✕
+  const tools = window.innerWidth <= 700 && !embedMode ? [...document.querySelectorAll(".map-tools, .place-bar.filter-chips > *")].map((x) => x.getBoundingClientRect()).filter((r) => r.width && r.height) : [];
+  const down = tools.length ? Math.max(...tools.map((r) => r.bottom)) + 6 - p.top : 0;
+  const zoom = tools.length ? map.getContainer().querySelector(".maplibregl-ctrl-top-right")?.getBoundingClientRect() : null;
+  const side = zoom && zoom.width && p.top + Math.max(0, down) < zoom.bottom ? Math.min(p.right + 6 - zoom.left, p.left - 4) : 0;
+  if (down > 0 || side > 0) { map.panBy([Math.max(0, side), -Math.max(0, down)], { duration: 250 }); return; }
   up = Math.min(up, p.top - map.getContainer().getBoundingClientRect().top - 4); // its buttons, at the top, stay on the map
   if (up > 0) map.panBy([0, up], { duration: 250 });
 }
@@ -14680,7 +14687,11 @@ async function bootstrap(): Promise<void> {
   }
   // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
   let multiSpeciesPlan: MultiSpeciesLinkPlan | null = null;
-  if (speciesLinkKey(window.location.search).key) {
+  const shorthand = speciesLinkKey(window.location.search);
+  if (!shorthand.key && shorthand.search) {
+    try { window.history.replaceState(null, "", shorthand.search + window.location.hash); } catch (_err) { /* keep the address */ }
+  }
+  if (shorthand.key) {
     const idx = state.datasets.length > 1 ? await loadSpeciesMaps() : null;
     speciesLinkPlan = planSpeciesLink(window.location.search, idx, state.datasets.map((d) => d.id));
     if (speciesLinkPlan.search) {
