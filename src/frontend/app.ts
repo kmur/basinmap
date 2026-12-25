@@ -1966,13 +1966,18 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   const dotsAway = (on: boolean) => {
     if (on) {
       const ids = state.mapLayerIds;
-      const shown = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
+      const shown = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences, ...ids.letters] // 2026-12-25: letters too, or they stay behind without their dots
         .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
       awayDots = [...new Set([...awayDots, ...shown])];
     }
     for (const id of awayDots) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "none" : "visible");
     if (!on) awayDots = [];
-    if (storyDotsAway !== on) { storyDotsAway = on; renderMapKey(); }
+    if (storyDotsAway !== on) {
+      storyDotsAway = on;
+      renderMapKey();
+      // 2026-12-25: the key counted this view while no dots were drawn: count it again once they are
+      if (!on) map.once("idle", () => { mapView.sig = ""; void refreshMapKeyView(); });
+    }
   };
   /** First records from one year to another, one year at a time, the year large in the caption; Next ends it. */
   const playSpread = async (from: number, to: number, ms: number) => {

@@ -20,7 +20,7 @@ test("a story plays as an embed with its tour; the full map has no embed setting
 
 test("the Stories page is divided by kind of reader and links each story to its embed code", () => {
   const html = storiesHtml();
-  for (const q of ["Getting started", "Conservationist", "Killifish hobbyist", "Ichthyologist", "Historian", "Data nerd", "Cartographer"]) assert.ok(html.includes(`<h2>${q}</h2>`), q);
+  for (const q of ["Getting started", "Conservationist", "Aquarium hobbyist", "Ichthyologist", "Historian", "Data nerd", "Cartographer"]) assert.ok(html.includes(`<h2>${q}</h2>`), q);
   assert.match(html, /href="\/embed\.html#ex-cons-pupfish"/);
   assert.ok(!/<script/i.test(html));
 });
