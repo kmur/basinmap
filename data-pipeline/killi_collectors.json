@@ -7,7 +7,7 @@
    "surname": "Roloff",
    "years": "1903–1980",
    "match": "\\broloff\\b",
-   "bio": "German aquarist, and one of the first to travel to the tropics to find killifish himself: six times to Sierra Leone, and once each to Liberia, Ecuador, the Dominican Republic, Sri Lanka and Mozambique. Other ichthyologists worked on what he brought home, Scheel and Clausen among them.",
+   "bio": "German bank clerk and aquarist from Karlsruhe, one of the first to travel to the tropics to find killifish himself: six times to Sierra Leone, the first time in 1936, and once each to Liberia, Ecuador, the Dominican Republic, Sri Lanka and Mozambique. Other ichthyologists worked on what he brought home, Scheel and Clausen among them.",
    "sources": [
     [
      "The Roloffia homepage",
@@ -16,6 +16,10 @@
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/roloff-erhard/"
     ]
    ],
    "after": [
@@ -44,7 +48,7 @@
    "surname": "Clausen",
    "years": "1921–2002",
    "match": "\\bclausen\\b",
-   "bio": "Danish ichthyologist, born in Los Angeles, who worked for many years at University College Ibadan in Nigeria and is known for his work on the river fishes of West Africa. He often collected with Scheel.",
+   "bio": "Danish zoologist, born in Los Angeles, who took a post at University College Ibadan in Nigeria in 1952 and moved to the zoological museum in Copenhagen in 1959. Known for his work on the river fishes of West Africa. He collected with his family, and worked closely with Scheel from 1960 to 1966.",
    "sources": [
     [
      "Wikipedia",
@@ -53,6 +57,10 @@
     [
      "FishBase",
      "https://www.fishbase.se/summary/67241"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/stenholt_clausen/"
     ]
    ],
    "after": [
@@ -86,6 +94,10 @@
     [
      "Wikipedia",
      "https://en.wikipedia.org/wiki/J%C3%B8rgen_Jacob_Scheel"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/scheel-jorgen/"
     ]
    ],
    "after": [
@@ -106,7 +118,7 @@
    "surname": "Huber",
    "years": "born 1952",
    "match": "\\bhuber\\b",
-   "bio": "French ichthyologist, whose thesis of 1978 grew into decades of work on killifishes. Associate of the natural history museum in Paris since 1980, where most of these fish are kept, and author of Killi-Data, a catalogue of the group.",
+   "bio": "French killifish researcher, who worked in the pharmaceutical industry. A thesis of 1978 grew into decades of work on killifishes. Associate of the natural history museum in Paris since 1980, where most of these fish are kept, and author of Killi-Data, a catalogue of the group.",
    "sources": [
     [
      "Killi-Data",
@@ -115,6 +127,10 @@
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/jean_huber/"
     ]
    ],
    "after": [
@@ -194,11 +210,19 @@
    "short": "Radda",
    "years": "1936–2022",
    "match": "\\bradda\\b",
-   "bio": "Zoologist and virologist at the University of Vienna. Collected in Cameroon and Gabon in the 1970s with Eduard Pürzl and Jean Huber, and described many of the species found there.",
+   "bio": "Zoologist and professor of virology at the University of Vienna, and later president of the Haus des Meeres, Vienna’s public aquarium. Collected in Cameroon and Gabon in the 1970s with Eduard Pürzl and Jean Huber, and described many of the species found there.",
    "sources": [
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "Wien Geschichte Wiki",
+     "https://www.geschichtewiki.wien.gv.at/Alfred_Radda"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/alfred-radda/"
     ]
    ],
    "after": [
@@ -213,13 +237,17 @@
    "name": "Eduard Pürzl",
    "surname": "Pürzl",
    "short": "Pürzl",
-   "years": "",
+   "years": "born 1939",
    "match": "\\bp[uü]rzl\\b",
-   "bio": "Austrian aquarist and fish photographer, who travelled in West and Central Africa with Alfred Radda and others and brought killifish home alive.",
+   "bio": "Austrian metalworker, aquarist and fish photographer, who travelled in West and Central Africa with Alfred Radda and others from 1972 on and brought killifish home alive.",
    "sources": [
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/eduard-purzl/"
     ]
    ],
    "after": [
@@ -282,11 +310,15 @@
    "short": "Etzel",
    "years": "1944–2012",
    "match": "\\betzel\\b",
-   "bio": "German veterinarian and killifish aquarist, who collected in West Africa in the 1970s. Many of these fish reached the museum in Hamburg through Heinz Otto Berkenkamp.",
+   "bio": "German veterinarian and killifish aquarist, who collected in West Africa from the 1970s to the 1990s. Many of these fish reached the museum in Hamburg through Heinz Otto Berkenkamp.",
    "sources": [
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "Trips, The Killifish Collections Project",
+     "https://killifishcollections.net/expeditions/"
     ]
    ],
    "after": [
@@ -307,11 +339,15 @@
    "short": "Buytaert & Wachters",
    "years": "",
    "match": "\\b(?:buytaert|wachters)\\b",
-   "bio": "Two Belgian aquarists who collected together. John Buytaert lived from 1944 to 2012. Records with either name are counted here.",
+   "bio": "Two Belgian aquarists who collected together, among other places in the Republic of the Congo in the summer of 1978. John Buytaert lived from 1944 to 2012. Records with either name are counted here.",
    "sources": [
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "Radda and Huber, 1978 (in German)",
+     "https://www.killi-data.org/researchers-huber-pz-description_Aphyosemion_thysi_schluppi_wachtersi_buytaerti-1978-Radda_Huber.pdf"
     ]
    ],
    "after": [
@@ -366,6 +402,10 @@
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Lothar_Seegers"
     ]
    ],
    "after": [
@@ -391,6 +431,10 @@
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "Trips, The Killifish Collections Project",
+     "https://killifishcollections.net/expeditions/"
     ]
    ],
    "after": [
@@ -407,7 +451,7 @@
    "short": "de Rham",
    "years": "1936–2022",
    "match": "\\brham\\b",
-   "bio": "Swiss ichthyologist and aquarist, who collected in West Africa and Peru as well as in Cameroon. Most of these fish are in the museum in Geneva.",
+   "bio": "Swiss biologist and aquarist, with a doctorate in botany and soil science, who worked for development agencies and collected in West Africa and Peru as well as in Cameroon. Most of these fish are in the museum in Geneva.",
    "sources": [
     [
      "ETYFish Project",
@@ -416,6 +460,10 @@
     [
      "ETYFish Project, New World families",
      "https://etyfish.org/cyprinodontiformes2/"
+    ],
+    [
+     "Obituary in a killifish forum (in German)",
+     "https://www.killifische-bs.de/t2953f34264-Patrick-de-Rham-ist-verstorben.html"
     ]
    ],
    "after": [
@@ -436,11 +484,15 @@
    "short": "Thomerson",
    "years": "1935–2015",
    "match": "\\bthomerson\\b",
-   "bio": "American ichthyologist, who collected the killifishes of Venezuela, Belize and Colombia, often with Donald Taphorn.",
+   "bio": "American ichthyologist from Texas, professor at Southern Illinois University Edwardsville, who collected the killifishes of Venezuela, Belize and Colombia, often with Donald Taphorn.",
    "sources": [
     [
      "Copeia (in memoriam)",
      "https://asih.kglmeridian.com/view/journals/cope/103/4/article-p1096.xml"
+    ],
+    [
+     "Southern Illinois University Edwardsville",
+     "https://www.siue.edu/news/obituaries/2015/thomerson-je.shtml"
     ]
    ],
    "after": []
@@ -478,6 +530,10 @@
     [
      "Wikipedia",
      "https://en.wikipedia.org/wiki/Donald_C._Taphorn"
+    ],
+    [
+     "Biotope Aquarium Project",
+     "https://biotopeaquariumproject.com/bap-experts/donald-taphorn/"
     ]
    ],
    "after": [
@@ -502,11 +558,15 @@
    "short": "Vermeulen",
    "years": "",
    "match": "\\bvermeulen\\b",
-   "bio": "Killifish aquarist of Aruba, who has collected killifishes in northern South America and helped to describe several.",
+   "bio": "Dutch killifish aquarist and self-taught ichthyologist, based on Aruba, who has explored the killifish waters of Central and South America for over four decades and described some 15 species, alone or with others.",
    "sources": [
     [
      "ETYFish Project, New World families",
      "https://etyfish.org/cyprinodontiformes2/"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/frans-vermeulen/"
     ]
    ],
    "after": [
@@ -543,7 +603,7 @@
    "short": "Daget",
    "years": "1919–2009",
    "match": "\\bdaget\\b",
-   "bio": "French ichthyologist, professor at the natural history museum in Paris, who studied the freshwater fishes of West Africa.",
+   "bio": "French ichthyologist, who worked in Africa for some fifteen years and studied the freshwater fishes of West Africa. Professor at the natural history museum in Paris, whose ichthyology laboratory he directed from 1975 to 1984.",
    "sources": [
     [
      "Wikipedia",
@@ -552,6 +612,10 @@
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "Obituary (in French)",
+     "https://lists.stir.ac.uk/mailman3/hyperkitty/list/sarnissa-french-aquaculture@lists.stir.ac.uk/message/TE4SG5FMENIX5L37J2HYCQGALTJOUWLT/"
     ]
    ],
    "after": [
@@ -621,7 +685,7 @@
    "short": "Malumbres",
    "years": "",
    "match": "\\bmalumbres\\b",
-   "bio": "Killifish hobbyist from Madrid, who started several expeditions to Equatorial Guinea and has helped to describe killifishes from there. Most of these fish are in the natural history museum in Madrid.",
+   "bio": "Spanish physician, university teacher and killifish hobbyist from Madrid, with 49 collecting trips in 17 countries, twelve of them to Equatorial Guinea, who has helped to describe killifishes from there. Most of these fish are in the natural history museum in Madrid.",
    "sources": [
     [
      "ETYFish Project",
@@ -630,6 +694,10 @@
     [
      "Graellsia, 2022",
      "https://graellsia.revistas.csic.es/index.php/graellsia/article/view/701/1058"
+    ],
+    [
+     "The Killifish Collections Project",
+     "https://killifishcollections.net/collectors/francisco-malumbres/"
     ]
    ],
    "after": [
@@ -651,6 +719,10 @@
     [
      "ETYFish Project",
      "https://etyfish.org/?p=11209"
+    ],
+    [
+     "itrainsfishes.net",
+     "https://www.itrainsfishes.net/content/literature/Berkenkamp.php"
     ]
    ],
    "after": [
@@ -668,7 +740,7 @@
    "short": "Romand",
    "years": "",
    "match": "\\bromand\\b",
-   "bio": "French ichthyologist, who studied the freshwater fishes of West Africa from the 1970s to the 1990s, later at the Université Blaise Pascal in France, who named several killifishes of Guinea, Liberia and Côte d’Ivoire.",
+   "bio": "French scientist, who studied the freshwater fishes of West Africa from the 1970s to the 1990s, collected in Guinea with Christian Cauvet in 1990 and 1993, and named several killifishes of Guinea, Liberia and Côte d’Ivoire.",
    "sources": [
     [
      "ZooBank",
@@ -677,6 +749,10 @@
     [
      "Romand and Ozouf-Costaz, 1995",
      "https://roloffia.com/library/R/Romand_1995.pdf"
+    ],
+    [
+     "Trips, The Killifish Collections Project",
+     "https://killifishcollections.net/expeditions/"
     ]
    ],
    "after": []
@@ -688,11 +764,15 @@
    "short": "Eberl",
    "years": "",
    "match": "\\beberl\\b",
-   "bio": "Killifish collector from Schorndorf in Germany, who has travelled in Gabon and helped to describe Aphyosemion grelli from there.",
+   "bio": "Killifish collector from Schorndorf in Germany, who took part in at least 14 trips to Cameroon, Gabon and the Republic of the Congo between 1989 and 2010 and helped to describe Aphyosemion grelli from Gabon.",
    "sources": [
     [
      "Vertebrate Zoology 63",
      "https://senckenberg.de/wp-content/uploads/2019/08/03_vertebrate_zoology_63-2_valdesalici_155-160.pdf"
+    ],
+    [
+     "Trips, The Killifish Collections Project",
+     "https://killifishcollections.net/expeditions/"
     ]
    ],
    "after": []
@@ -702,9 +782,9 @@
    "name": "André Brosset",
    "surname": "Brosset",
    "short": "Brosset",
-   "years": "",
+   "years": "1926–2004",
    "match": "\\bbrosset\\b",
-   "bio": "French zoologist, author of books on bats and on life in the rain forest of Gabon, who collected killifishes around Makokou in Gabon and later in French Guiana.",
+   "bio": "French zoologist, research director at the national research centre CNRS, best known for work on bats and on life in the rain forest. From 1972 to 1982 he directed its laboratory at Makokou in Gabon. He collected killifishes there and later in French Guiana.",
    "sources": [
     [
      "Open Library",
@@ -713,6 +793,10 @@
     [
      "Huber, 1980 (in French)",
      "https://www.killi-data.org/researchers-huber-pz-report_trip_Gabon_parallel_distribution-1980-Huber.pdf"
+    ],
+    [
+     "Wikipedia (in French)",
+     "https://fr.wikipedia.org/wiki/Andr%C3%A9_Brosset"
     ]
    ],
    "after": []

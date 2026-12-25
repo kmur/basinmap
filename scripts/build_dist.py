@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import shutil
+import unicodedata
 import subprocess
 import tempfile
 from pathlib import Path
@@ -186,6 +187,21 @@ def split_by_region(dist: Path) -> None:
         (dist / "basin-maps" / f"{part}.json").write_text(json.dumps(mine, separators=(",", ":")), encoding="utf-8")
 
 
+def split_villages(source: Path, out: Path) -> None:
+    """2026-12-25: villages/<two letters>.txt for /bag, each line of killi-villages.txt under the first two letters of each word of its names."""
+    if not source.exists():
+        return
+    parts: dict = {}
+    for line in source.read_text(encoding="utf-8").splitlines():
+        f = line.split("\t")
+        plain = unicodedata.normalize("NFKD", " ".join([f[0], *f[4:]])).encode("ascii", "ignore").decode().lower()
+        for start in {w[:2] for w in re.split("[^a-z]+", plain) if len(w) > 2}:
+            parts.setdefault(start, []).append(line)
+    out.mkdir(exist_ok=True)
+    for start, lines in parts.items():
+        (out / f"{start}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def preload_modules(page: Path, assets: Path) -> None:
     """2026-12-24: names every module the page's code imports, so that they are fetched together and not one layer of
     imports after the other (each a round trip, slow on a phone). Those of the page's first script go in the head; the
@@ -264,10 +280,11 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "killi-names.json", "killi-codes.txt", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-") for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)
+    split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     for page in ("index.html", "river.html", "bag.html", "collector.html", "killi-names.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)

@@ -147,10 +147,11 @@ list. It covers one stretch of river and its basin, or with `&whole=1` the whole
   last year of record. A species on two maps counts once, and a renamed species' two names are joined.
 - **Wild, introduced, perhaps introduced, doubtful or sea fish.** These are set apart before anything is counted. Fishes
   are checked first against two published lists, the USGS native ranges by watershed (2022) and the native and introduced
-  fishes of 3,119 river basins (Tedesco and others 2017). Where neither covers a species, rules decide from what the
-  publishers say, the GRIIS lists, where else it is recorded and a list of our own. Each species names its source, or says
+  fishes of 3,119 river basins (Tedesco and others 2017). The mussels of the United States, Europe and Russia, and
+  crayfishes moved within the United States, have lists of their own, and a list by country (FishBase) helps where
+  nothing speaks of the river. Else rules decide from what the publishers say, the GRIIS lists, where else it is recorded and a list of our own. Each species names its source, or says
   that there is none. **These labels are best estimates: no ichthyologist has reviewed our own list yet,** and
-  crayfishes, mussels and frogs are in neither published list.
+  frogs, most native crayfishes and the mussels of the southern continents are in no published list we could use.
 - **This river through time:** first and last records year by year, from the first museum jar to this year, to play.
 - **River stories:** 15 short, sourced notes, such as the Potomac's shad and the snail darter.
 - **How well it has been searched:** from how many species were recorded only once or twice, the page says how many new
@@ -255,14 +256,16 @@ records on the wild species it lives with.
 **What's behind the name on the bag?** (`/bag`, or under Tools) reads a killifish label as hobbyists write it, "Aph.
 australe Cap Esterias BSWG 97/24", into a fish, a place and a collecting code. It looks the place up in the locality texts
 of the GBIF records and shows its river, its rain and temperature by month and the killifishes recorded beside it. When
-no record names the place, it says so and shows the fish as a whole. Codes are not looked up, because the records seldom
-carry them, and a match does not prove where a fish in a bag came from. `/bag?name=<label>` links to one answer.
+no record names the place, it says so and shows the fish as a whole. A code such as LEC 93/29 is
+looked up in a list of some 270 collecting trips (The Killifish Collections Project): who, where and in which year. A match does not prove where a fish in a bag came from. If no record names the place, the page looks for an
+African village of that name in or near the range of the fish and shows it on a map ("Misaje" is Missaje, Cameroon). The
+village names are from GeoNames (CC BY 4.0); `data-pipeline/killi_villages.py` renews them. `/bag?name=<label>` links to one answer.
 
 **Killifish collectors** (`/collector`, under **Killifish** at the top of the map, or by typing a collector's name in the search box) has a page each for 30 well-known collectors, among them Erhard
 Roloff, Jørgen J. Scheel, Jean H. Huber, Jacques Géry, Ruud Wildekamp and Wilson Costa: a map, the years, the species, the type specimens, the
 species they named and every GBIF record with their name as collector, also those without coordinates. A specimen that both
 FishBase and its museum publish is counted once. The records are a copy, dated on the page;
-`data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
+The first page also searches all of them by fish, place or country (`/collector?q=Makokou`). `data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
 
 **Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias,
 Rivulus and Aphanius were split, with where the species of each are today, and finds what an old name is called now. The killifishes of
@@ -671,6 +674,7 @@ AGENTS.md has the details), and ship the changed files:
 | `fish_names.py` | Names of the fishes no map covers, for the paper reader (Catalogue of Life; again after a new release of it) |
 | `fish_traits.py`, `old_names.py` | FishBase's size, food, habits and water; old names to set apart |
 | `nativity.py` | Native and introduced by river, once when a batch of maps is done |
+| `nativity_more.py` | Mussels, crayfishes, and fishes by country, after `nativity.py` |
 | `basin_richness.py` | The colourings over every map. Run it last |
 
 They read many files, so watch the hosting plan's daily or monthly request limit, which staging and production share.
@@ -983,6 +987,8 @@ maximum, 1991-2021).
 | Size, food and habits of fishes (`fish-traits.json`): FishBase (Froese and Pauly, eds., version 04/2025) | CC BY-NC 4.0: non-commercial use only, with credit |
 | River and lake names for basins: GeoNames; Wikidata; Natural Earth | CC BY 4.0; CC0; Public domain |
 | Native and introduced fishes: Tedesco and others 2017 (doi 10.1038/sdata.2017.141); USGS native ranges, Daniel and Neilson 2022 (doi 10.5066/P9C4N10N) | CC0; CC0 |
+| Native mussels and introduced crayfishes: Hopper and others 2023 (doi 10.1038/s41597-023-02635-9); West Palaearctic freshwater bivalves 2025 (doi 10.1038/s41597-025-05318-9); USGS Nonindigenous Aquatic Species | CC BY 4.0; see the notice; public domain |
+| Native or introduced by country: FishBase 04/2025, SeaLifeBase 07/2024 | CC BY-NC 4.0, not in embeds |
 | Satellite pictures in stories: Copernicus Sentinel-2; Landsat (U.S. Geological Survey) | Free to reuse with credit; Public domain |
 | Springs: USGS and Water Quality Portal; NOAA 1980 list (PANGAEA); OpenStreetMap | Public domain; CC BY 4.0; ODbL |
 | Freshwater Ecoregions of the World (in BasinATLAS); ecoregion names (feow.org, listed in the feowR package) | CC BY 4.0 via BasinATLAS; © The Nature Conservancy and World Wildlife Fund, non-commercial use with citation and link (feowR itself is CC BY 4.0) |

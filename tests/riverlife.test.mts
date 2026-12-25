@@ -142,7 +142,7 @@ import { saidOf } from "../src/frontend/nativity.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
 import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { RIVER_NOTES, riverNote, storiesHere } from "../src/frontend/rivernotes.ts";
-import { GROUP_ABOUT, RENAMES } from "../src/frontend/riverlife.ts";
+import { GROUP_ABOUT, RENAMES, checkedOf, settle } from "../src/frontend/riverlife.ts";
 
 const esc = (s: any) => String(s).replace(/</g, "&lt;");
 
@@ -194,6 +194,7 @@ test("the question: the whole of a great river first, then its parts; the exampl
   addWorldNames(names, read("basin-names-world.json"));
   assert.equal(askHits(names, "nile", () => "Egypt")[0].label, "Nile: the whole basin");
   assert.match(askHits(names, "seine", () => "France")[0].label, /Seine/);
+  assert.equal(askHits(names, "Miño", () => "Spain")[0].label, "Minho"); // before the region that is named for its neighbours
   for (const r of EXAMPLE_RIVERS) assert.match((names.byId.get(r.id) || names.world.get(r.id))!.name, new RegExp(r.name), r.id);
 });
 
@@ -363,4 +364,49 @@ test("threatened species: the wild ones and the rest, however the list was read 
   assert.equal(t.wild + t.other, rows.filter((r) => ["CR", "EN", "VU"].includes(r.iucn)).length);
   assert.deepEqual(threatSplit([{ key: "a", iucn: "EN" }, { key: "b", iucn: "LC" }], null), { wild: 1, other: 0 });
   assert.equal(threatText({ wild: 150, other: 8 }), "150 wild · 8 introduced or unsure");
+});
+
+test("mussels, crayfishes and countries: more published lists", () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}.json`, import.meta.url), "utf-8"));
+  const us = { ...read("nativity-7"), other: read("nativity-other-7"), countries: read("nativity-countries-7") };
+  const eu = { ...read("nativity-2"), other: read("nativity-other-2"), countries: read("nativity-countries-2") };
+  const at = (doc: any, name: string, family: string, code: string, lands: string[], count = 50, extra: any = {}) =>
+    standingOf({ scientificName: name, taxonKey: "x", family, count, ...extra } as any, `${code[0]}060000000`, lands, [], "", code, false, saidOf(doc, name, [code], lands));
+  const names = new Map(read("basin-names-world").basins.map((b: any) => [String(b[0]), String(b[1])]));
+  const ohio = names.get("7060612640") as string, rhine = names.get("2060023010") as string;
+  const mussel = at(us, "Amblema plicata", "Unionidae", ohio, ["US"]);
+  assert.equal(mussel.standing, "wild");
+  assert.match(mussel.checked, /^Hopper/);
+  assert.equal(at(us, "Elliptio hopetonensis", "Unionidae", "742871", ["US"], 1).standing, "doubtful"); // a mussel of Georgia
+  assert.match(at(eu, "Unio pictorum", "Unionidae", rhine, ["DE"]).checked, /West Palaearctic/);
+  // by country only: weaker, and only where all countries here agree
+  const carp = saidOf(eu, "Cyprinus carpio", ["233999"], ["GB"]);
+  assert.equal(carp!.lands, "introduced");
+  assert.equal(saidOf(eu, "Perca fluviatilis", ["233999"], ["FR", "ES"])?.lands || "", "");
+  const perch = at(eu, "Perca fluviatilis", "Percidae", "233999", ["GB"]);
+  assert.deepEqual([perch.standing, perch.checked], ["wild", "FishBase 2025, by country"]);
+  // our own checked or local word stands against a country's
+  const own = { standing: "wild", why: "ours", by: "local", checked: "" } as any;
+  assert.equal(settle(own, { ...carp!, world: "", usgs: "" }).standing, "wild");
+  const rows = [{ standing: "wild", checked: "FishBase 2025, by country" }, { standing: "wild", checked: "Tedesco and others 2017" }, { standing: "wild", checked: "" }] as any;
+  assert.deepEqual(checkedOf(rows), [1, 3, 1]);
+  // a whole river: introduced to a few of its watersheds says nothing of the rest (the rusty crayfish is native to the Ohio)
+  const all = us.other.at.map(String).filter((c: string) => c.startsWith("74"));
+  const rusty = standingOf({ scientificName: "Faxonius rusticus", taxonKey: "x", family: "Cambaridae", count: 1274 } as any, "7060612640", ["US"], [], "", "74", false, saidOf(us, "Faxonius rusticus", all, ["US"]));
+  assert.equal(rusty.standing, "wild");
+  assert.match(rusty.why, /parts of this river/);
+  // a few records of a fish that is native only to another part of the world
+  assert.equal(at(eu, "Amphilophus amarillo", "Cichlidae", "233999", ["ES"], 1).standing, "doubtful");
+  // same epithet, another family: Coregonus nobilis of Lake Lucerne is not the bighead carp, Aristichthys nobilis
+  assert.notEqual(at(eu, "Coregonus nobilis", "Salmonidae", rhine, ["CH"]).standing, "introduced");
+  assert.equal(at(eu, "Sinanodonta lauta", "Unionidae", "283999", ["RU"], 118).standing, "introduced");
+  assert.equal(at(us, "Ophichthys cuchia", "Synbranchidae", "749999", ["US"], 30).standing, "introduced"); // of southern Asia
+  // native ranges that USGS describes in words, and the countries of a study of poison frogs
+  const allegheny = at(us, "Faxonius obscurus", "Cambaridae", names.get("7060612640") as string, ["US"]);
+  assert.equal(allegheny.standing, "wild");
+  const south = { ...read("nativity-6"), countries: read("nativity-countries-6") };
+  const frog = at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["PE"]);
+  assert.deepEqual([frog.standing, frog.checked], ["wild", "Santos and others 2009, by country"]);
+  assert.equal(at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["BR"]).checked, ""); // not collected there: says nothing
+  assert.equal(at(eu, "Sardina pilchardus", "Alosidae", "232999", ["PT"]).standing, "sea");
 });

@@ -1,6 +1,7 @@
 // 2026-12-24: the lead story of the Stories page: a year at one killifish pool, seen from space (storypool.ts). A guess, then a
 // chart of greenness and open water in its place; a date slider, Play, and the words for each day. No map and no other service; the
 // story also plays in the map (its embed, storydata.ts "club-pool").
+import { SEA_CREDIT, SEA_FRAMES, seaImage } from "./storysea.ts";
 import { POOL_CREDIT, POOL_FRAMES, POOL_GREEN, poolDate, poolDateText, poolImage, poolWaterText } from "./storypool.ts";
 
 const FILM_STEP_MS = 4500;
@@ -9,32 +10,64 @@ function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** 2026-12-25: what differs from one picture strip to another. extra: a button that shows an outline over one of the pictures. */
+export interface Film {
+  frames: { day: string; title: string; text: string }[]; image: (day: string) => string; tag: (i: number) => string; alt: string; note: string;
+  question: string; guesses: [string, string][]; play: string; extra: { src: string; frame: number; label: string };
+  chart: (width: number, at: number) => string; chartLabel: string; sources: string;
+}
+
+const POOL_ANSWER = "They are eggs, buried in the clay. Press Play to see what they are waiting for.";
+const SEA_ANSWER = "The north is still a sea, with fish and fishing boats. Press Play to see what saved it.";
+
+/** The strips by the story they belong to; the Stories page opens with the one of its lead story (storydata.ts LEAD_STORY). */
+export const FILMS: Record<string, Film> = {
+  "club-pool": {
+    frames: POOL_FRAMES, image: poolImage, tag: (i) => poolWaterText(POOL_FRAMES[i]), alt: "Satellite picture of a savanna pan",
+    note: `A pan in southern Mozambique where the turquoise killifish, <i>Nothobranchius furzeri</i>, has been collected. The picture is 3 km across. ${POOL_CREDIT}.`,
+    question: "Killifish live in this pan. Where are they on this September day?",
+    guesses: [["In a deeper pool", `Not quite. ${POOL_ANSWER}`], ["In the clay", `Yes. ${POOL_ANSWER}`], ["In a river nearby", `Not quite. ${POOL_ANSWER}`]],
+    play: "Play the year", extra: { src: "/stories-media/pool/water.png", frame: POOL_FRAMES.findIndex((f) => f.ha === 24), label: "Show me the water" },
+    chart: filmChart, chartLabel: "Greenness of the land and open water, September 2020 to December 2021. Open water shows on 28 January 2021 and is gone by late April.",
+    sources: `The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was collected: <a href="https://doi.org/10.6084/m9.figshare.7017167">Reichard 2018</a>. Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.`,
+  },
+  "cons-aral": {
+    frames: SEA_FRAMES, image: seaImage, tag: (i) => `water: north ${SEA_FRAMES[i].north.toLocaleString("en-US")}, south ${SEA_FRAMES[i].south.toLocaleString("en-US")} km²`,
+    alt: "Satellite picture of the northern Aral Sea",
+    note: `The northern part of the Aral Sea, in Kazakhstan. The picture is 104 km across. ${SEA_CREDIT}.`,
+    question: "This sea is drying out. How much of it will be left in 2021?",
+    guesses: [["All of it", `Not quite. ${SEA_ANSWER}`], ["Only the north", `Yes. ${SEA_ANSWER}`], ["Nothing", `Not quite. ${SEA_ANSWER}`]],
+    play: "Play the years", extra: { src: "/stories-media/aral/dam.png", frame: SEA_FRAMES.findIndex((f) => f.title === "The dam"), label: "Show me the dam" },
+    chart: seaChart, chartLabel: "Water in the picture, 1973 to 2021. In the south it falls from 5,250 to 250 square kilometres. In the north it holds at about 2,300 from 1987.",
+    sources: `Dam, salt and fishes: <a href="https://www.nationalgeographic.com/science/article/north-aral-sea-restoration-fish-kazakhstan">National Geographic 2018</a>. Water: measured in these pictures. Pictures: <a href="https://www.usgs.gov/landsat-missions">Landsat</a>.`,
+  },
+};
+
 /** The picture, controls and chart; the article around it (title, links, share) is the Stories page's. */
-export function filmHtml(): string {
-  const f = POOL_FRAMES[0];
-  return `<div class="film" data-film="pool">
+export function filmHtml(id = "club-pool"): string {
+  const film = FILMS[id] || FILMS["club-pool"];
+  const f = film.frames[0];
+  return `<div class="film" data-film="${esc(FILMS[id] ? id : "club-pool")}">
     <div class="film-left">
       <div class="film-view">
-        <img class="film-pic on" src="${esc(poolImage(f.day))}" alt="Satellite picture of a savanna pan, ${esc(poolDateText(f.day))}" width="900" height="900" />
-        <img class="film-water" src="/stories-media/pool/water.png" alt="" loading="lazy" hidden />
-        <p class="film-tag"><strong data-film-date>${esc(poolDateText(f.day))}</strong><span data-film-water>${esc(poolWaterText(f))}</span></p>
+        <img class="film-pic on" src="${esc(film.image(f.day))}" alt="${esc(film.alt)}, ${esc(poolDateText(f.day))}" width="900" height="900" />
+        <img class="film-water" src="${esc(film.extra.src)}" alt="" loading="lazy" hidden />
+        <p class="film-tag"><strong data-film-date>${esc(poolDateText(f.day))}</strong><span data-film-water>${esc(film.tag(0))}</span></p>
       </div>
-      <p class="film-note">A pan in southern Mozambique where the turquoise killifish, <i>Nothobranchius furzeri</i>, has been collected. The picture is 3 km across. ${esc(POOL_CREDIT)}.</p>
+      <p class="film-note">${film.note}</p>
     </div>
     <div class="film-right">
       <div class="film-cap" aria-live="polite"><h4 data-film-title>${esc(f.title)}</h4><p data-film-text>${esc(f.text)}</p></div>
-      <input type="range" class="film-range" min="0" max="${POOL_FRAMES.length - 1}" value="0" aria-label="Date of the satellite picture" aria-valuetext="${esc(poolDateText(f.day))}" />
+      <input type="range" class="film-range" min="0" max="${film.frames.length - 1}" value="0" aria-label="Date of the satellite picture" aria-valuetext="${esc(poolDateText(f.day))}" />
       <div class="film-slot">
-      <div class="film-ask"><h4>Killifish live in this pan. Where are they on this September day?</h4>
-        <div class="film-row"><button type="button" class="film-btn" data-film-guess="0">In a deeper pool</button>
-          <button type="button" class="film-btn" data-film-guess="1">In the clay</button>
-          <button type="button" class="film-btn" data-film-guess="2">In a river nearby</button></div>
+      <div class="film-ask"><h4>${esc(film.question)}</h4>
+        <div class="film-row">${film.guesses.map(([label], i) => `<button type="button" class="film-btn" data-film-guess="${i}">${esc(label)}</button>`).join("\n          ")}</div>
         <p data-film-answer aria-live="polite"></p></div>
-      <svg class="film-chart" hidden role="img" aria-label="Greenness of the land and open water, September 2020 to December 2021. Open water shows on 28 January 2021 and is gone by late April."></svg></div>
-      <div class="film-row"><button type="button" class="btn" data-film-do="play">▶ Play the year</button>
+      <svg class="film-chart" hidden role="img" aria-label="${esc(film.chartLabel)}"></svg></div>
+      <div class="film-row"><button type="button" class="btn" data-film-do="play">▶ ${esc(film.play)}</button>
         <button type="button" class="film-btn" data-film-do="back">‹ Back</button>
         <button type="button" class="film-btn" data-film-do="next">Next ›</button>
-        <button type="button" class="film-btn" data-film-do="water" aria-pressed="false">Show me the water</button></div>
+        <button type="button" class="film-btn" data-film-do="water" aria-pressed="false">${esc(film.extra.label)}</button></div>
     </div>
   </div>`;
 }
@@ -61,10 +94,31 @@ export function filmChart(width: number, at: number): string {
   return out.join("");
 }
 
+/** The sea's chart: water in the picture north and south of the peninsula, by year. */
+export function seaChart(width: number, at: number): string {
+  const year = (day: string) => Number(day.slice(0, 4)) + (Number(day.slice(4, 6)) - 1) / 12;
+  const x = (y: number) => Math.round(((y - 1973) / 49) * width * 10) / 10;
+  const h = (v: number) => Math.round((150 - (v / 5400) * 110) * 10) / 10;
+  const line = (side: "north" | "south", colour: string) =>
+    `<polyline fill="none" stroke="${colour}" stroke-width="3" points="${SEA_FRAMES.map((f) => `${x(year(f.day))},${h(f[side])}`).join(" ")}"/>`;
+  const out = [`<text x="0" y="14">${width < 420 ? "Water in the picture, km²" : "Water in the picture, square kilometres"}</text>`,
+    `<line x1="0" x2="${width}" y1="150" y2="150" stroke="#ffffff55"/>`, line("south", "#e0a26d"), line("north", "#4cc9f5"),
+    `<text x="${x(1976)}" y="${h(5300)}">south</text>`, `<text x="${x(2012)}" y="${h(2900)}">north</text>`];
+  for (const y of [1973, 1987, 2005, 2021]) out.push(`<text x="${Math.min(x(y), width - 32)}" y="168">${y}</text>`);
+  for (const [a, b, label, fill] of [[1973, 1987, "one sea", "#4cc9f5"], [1987, 2005.6, "two seas", "#e0a26d"], [2005.6, 2022, "a dam", "#4cc9f5"]] as [number, number, string, string][]) {
+    out.push(`<rect x="${x(a)}" width="${Math.max(0, x(b) - x(a) - 2)}" y="178" height="24" fill="${fill}"/><text x="${x(a) + 6}" y="195" class="film-life">${label}</text>`);
+  }
+  const cur = x(year(SEA_FRAMES[Math.max(0, Math.min(SEA_FRAMES.length - 1, at))].day));
+  out.push(`<line x1="${cur}" x2="${cur}" y1="24" y2="206" stroke="#fff" stroke-width="2"/>`);
+  return out.join("");
+}
+
 /** Wires up the film in root; returns a function that plays it from the start (a shared link). */
 export function initFilm(root: HTMLElement): (() => void) | null {
   const film = root.querySelector<HTMLElement>(".film");
   if (!film) return null;
+  const spec = FILMS[film.getAttribute("data-film") || ""] || FILMS["club-pool"];
+  const frames = spec.frames;
   const q = <T extends Element>(s: string) => film.querySelector<T>(s)!;
   const view = q<HTMLElement>(".film-view");
   const water = q<HTMLElement>(".film-water");
@@ -72,29 +126,29 @@ export function initFilm(root: HTMLElement): (() => void) | null {
   const chart = q<SVGElement>(".film-chart");
   const playBtn = q<HTMLButtonElement>('[data-film-do="play"]');
   const waterBtn = q<HTMLButtonElement>('[data-film-do="water"]');
-  const wettest = POOL_FRAMES.findIndex((f) => f.ha === 24);
-  const pics: (HTMLImageElement | null)[] = POOL_FRAMES.map((_f, i) => (i ? null : q<HTMLImageElement>(".film-pic")));
+  const wettest = spec.extra.frame;
+  const pics: (HTMLImageElement | null)[] = frames.map((_f, i) => (i ? null : q<HTMLImageElement>(".film-pic")));
   let k = 0;
   let timer: any = null;
   let outline = false;
   // the other pictures load when they are first needed, not with the page
   const pic = (i: number): HTMLImageElement | null => {
-    const f = POOL_FRAMES[i];
+    const f = frames[i];
     if (!f) return null;
     if (!pics[i]) {
       const m = new Image(900, 900);
       m.className = "film-pic";
-      m.alt = `Satellite picture of the same pan, ${poolDateText(f.day)}`;
-      m.src = poolImage(f.day);
+      m.alt = `${spec.alt}, ${poolDateText(f.day)}`;
+      m.src = spec.image(f.day);
       view.insertBefore(m, water);
       pics[i] = m;
     }
     return pics[i];
   };
-  const draw = () => { chart.innerHTML = filmChart(chart.clientWidth || 480, k); };
+  const draw = () => { chart.innerHTML = spec.chart(chart.clientWidth || 480, k); };
   const go = (n: number) => {
-    k = Math.max(0, Math.min(POOL_FRAMES.length - 1, n));
-    const f = POOL_FRAMES[k];
+    k = Math.max(0, Math.min(frames.length - 1, n));
+    const f = frames[k];
     const m = pic(k)!;
     // the day before stays until this one has loaded
     const show = () => { if (pics[k] === m) pics.forEach((p, i) => p && p.classList.toggle("on", i === k)); };
@@ -103,26 +157,26 @@ export function initFilm(root: HTMLElement): (() => void) | null {
     range.value = String(k);
     range.setAttribute("aria-valuetext", poolDateText(f.day));
     q("[data-film-date]").textContent = poolDateText(f.day);
-    q("[data-film-water]").textContent = poolWaterText(f);
+    q("[data-film-water]").textContent = spec.tag(k);
     q("[data-film-title]").textContent = f.title;
     q("[data-film-text]").textContent = f.text;
     // the question belongs to the first picture; the chart, which gives the answer away, takes its place after that
     q<HTMLElement>(".film-ask").hidden = k > 0;
     chart.toggleAttribute("hidden", k === 0);
     water.hidden = !(outline && k === wettest);
-    waterBtn.textContent = water.hidden ? "Show me the water" : "Hide the outline";
+    waterBtn.textContent = water.hidden ? spec.extra.label : "Hide the outline";
     waterBtn.setAttribute("aria-pressed", String(!water.hidden));
     draw();
   };
   const stop = () => {
     clearInterval(timer);
     timer = null;
-    playBtn.textContent = k === POOL_FRAMES.length - 1 ? "▶ Play again" : "▶ Play the year";
+    playBtn.textContent = k === frames.length - 1 ? "▶ Play again" : `▶ ${spec.play}`;
   };
   const play = () => {
     if (timer) { stop(); return; }
-    timer = setInterval(() => { if (k < POOL_FRAMES.length - 1) go(k + 1); if (k >= POOL_FRAMES.length - 1) stop(); }, FILM_STEP_MS);
-    go(k === POOL_FRAMES.length - 1 ? 0 : k);
+    timer = setInterval(() => { if (k < frames.length - 1) go(k + 1); if (k >= frames.length - 1) stop(); }, FILM_STEP_MS);
+    go(k === frames.length - 1 ? 0 : k);
     playBtn.textContent = "❚❚ Pause";
   };
   film.addEventListener("click", (e: any) => {
@@ -130,7 +184,7 @@ export function initFilm(root: HTMLElement): (() => void) | null {
     if (!b) return;
     const guess = b.getAttribute("data-film-guess");
     if (guess !== null) {
-      q("[data-film-answer]").textContent = `${guess === "1" ? "Yes." : "Not quite."} They are eggs, buried in the clay. Press Play to see what they are waiting for.`;
+      q("[data-film-answer]").textContent = spec.guesses[Number(guess)]?.[1] || "";
       return;
     }
     const what = b.getAttribute("data-film-do");

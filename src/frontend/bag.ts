@@ -1,7 +1,7 @@
 // 2026-12-25: /bag, "What's behind the name on the bag?": a killifish label looked up in the GBIF records of the killifish
 // map (bagname.ts reads it), with the river, seasons and neighbours of the place. Draws the page; keeps and sends nothing.
 import { addWorldNames, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
-import { bagIndex, findBag, foundWords, leftOut, readBag, type BagFind, type BagIndex, type BagName, type BagSpecies } from "./bagname.ts";
+import { bagIndex, codeText, findBag, foundWords, leftOut, readBag, readCode, villageFile, villagesOf, type BagFind, type BagIndex, type BagName, type BagSpecies } from "./bagname.ts";
 import { seasonsText } from "./climate.ts";
 import { locWords, pickShards, shardUrl } from "./locsearch.ts";
 import { climateChartSvg } from "./report.ts";
@@ -11,7 +11,7 @@ import { waterHtml, waterOf } from "./traits.ts";
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const $ = (id: string): any => document.getElementById(id);
 const many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
-const EXAMPLES = ["Fp. gardneri Makurdi", "Aph. australe Cap Esterias", "N. guentheri Zanzibar", "Chr. bivittatum Funge", "Fp. gardneri Misaje"];
+const EXAMPLES = ["Fp. gardneri Makurdi", "Aph. australe Cap Esterias", "N. guentheri Zanzibar", "Chr. bivittatum Funge", "Fp. gardneri Misaje", "Aph. striatum LEC 93/29"];
 const MOST_SHARDS = 6; // locality files read for one search
 
 interface Data { at: (path: string) => string; idx: BagIndex; places: any; basins: string; ofSpecies: any; sensitive: any }
@@ -75,9 +75,41 @@ function said(bag: BagName, f: BagFind & { used: string[] }): [string, string] {
   return [`No GBIF record of ${who} names ${place}.`, "That is common and says nothing against the fish: many places known in the hobby were never reported to a museum or to GBIF, or are spelt another way there. Here is what is known of the fish as a whole."];
 }
 
-function mapHtml(s: BagSpecies | null, genus: string, lon: number, lat: number, zoom: number, title: string): string {
-  const src = `/?embed=1&dataset=default&taxon=${s ? `species:${encodeURIComponent(s.name)}` : `genus:${encodeURIComponent(genus)}`}&v=${lon.toFixed(2)},${lat.toFixed(2)},${zoom}&demo=0`;
+function mapHtml(s: BagSpecies | null, genus: string, lon: number, lat: number, zoom: number, title: string, pin = false): string {
+  const src = `/?embed=1&dataset=default&taxon=${s ? `species:${encodeURIComponent(s.name)}` : `genus:${encodeURIComponent(genus)}`}&v=${lon.toFixed(2)},${lat.toFixed(2)},${zoom}&demo=0${pin ? `&m=none&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}` : ""}`; // a pin: a ring there, and its river basin outlined
   return `<iframe class="bag-map" src="${esc(src)}" title="${esc(title)}" loading="lazy" allow="fullscreen"></iframe>`;
+}
+
+/** Where no record of the fish names the place: a village of that name on the map, which GeoNames knows. */
+async function drawVillage(bag: BagName, f: BagFind, mine: number): Promise<void> {
+  const el = $("bag-village"), s = bag.species, file = villageFile(bag.words);
+  if (!el || !s || !file || f.level === "fish") return;
+  const text = await fetch(`/villages/${file}.txt`).then((r) => (r.ok && !/html/.test(r.headers.get("content-type") || "") ? r.text() : "")).catch(() => "");
+  const all = villagesOf(text, bag.words, s.bbox);
+  if (mine !== turn || !all.length) return;
+  const v = all[0], called = (x: typeof v) => `${esc(x.name)}${x.also.length ? ` (also ${esc(x.also.join(", "))})` : ""}, ${esc(countryName(x.country))}`;
+  el.innerHTML = `<h2>${all.length === 1 ? "But there is a village of that name" : `But there are ${all.length} villages of that name`}</h2>
+    <p class="rv-sub">${all.length === 1 ? `${called(v)}, lies` : `The nearest to the middle of its range is ${called(v)}. ${all.length === 2 ? "Both lie" : "All lie"}`} within or near the range of ${fishName(s)}. That fits the label, but it does not prove that this is the place meant.</p>
+    <div class="bag-two">${mapHtml(s, "", v.lon, v.lat, 9, `Map around ${v.name}`, true)}
+      <div class="rv-panel"><h3>On the map</h3><p>The ring marks the village and the orange line its river basin. Zoom out to see the nearest records of ${fishName(s)}.</p>
+        ${all.length > 1 ? `<ul class="bag-places">${all.slice(0, 6).map((x) => `<li>${called(x)} <span class="rv-care">${x.lat.toFixed(2)}, ${x.lon.toFixed(2)}</span></li>`).join("")}</ul>${all.length > 6 ? `<p class="rv-care">And ${all.length - 6} more.</p>` : ""}` : `<p class="rv-care">${v.lat.toFixed(2)}, ${v.lon.toFixed(2)}</p>`}
+        <p class="rv-care">Village names: GeoNames, for Africa only.</p></div></div>`;
+  el.hidden = false;
+}
+
+/** Who collected under a code, from the list of the Killifish Collections Project. */
+async function drawCodes(codes: string[], mine: number): Promise<void> {
+  const text = await fetch("/killi-codes.txt").then((r) => (r.ok && !/html/.test(r.headers.get("content-type") || "") ? r.text() : "")).catch(() => "");
+  const el = $("bag-codes");
+  if (mine !== turn || !el) return;
+  const join = (l: string[]) => esc(l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0]);
+  el.innerHTML = codes.slice(0, 3).map((code) => {
+    const { trips, sure, stop } = readCode(text, code);
+    if (!trips.length) return `<p><strong>${esc(code)}</strong> is not in the list of collecting trips we have. ${codeText(code)}</p>`;
+    const lines = trips.slice(0, 4).map((t) => `<strong>${esc(t.code)}</strong>: ${join(t.people)}, ${esc(t.country)}, ${t.year}`);
+    if (!sure) return `<p><strong>${esc(code)}</strong> has the same letters as ${trips.length === 1 ? "this trip" : "these trips"}, but not the year:</p><ul class="bag-places">${lines.map((l) => `<li>${l}.</li>`).join("")}</ul>`;
+    return trips.length === 1 ? `<p>${lines[0]}.${stop ? ` The ${esc(stop)} after it is usually the number of the stop.` : ""}</p>` : `<p>${trips.length} trips carried this code:</p><ul class="bag-places">${lines.map((l) => `<li>${l}.</li>`).join("")}</ul>`;
+  }).join("") + `<p class="rv-care">Codes: <a href="https://killifishcollections.net/expeditions/" target="_blank" rel="noopener noreferrer">The Killifish Collections Project</a>, where the page of a trip may list its stops.</p>`;
 }
 
 let turn = 0;
@@ -118,15 +150,19 @@ async function draw(d: Data, bag: BagName, f: BagFind & { used: string[] }, mine
   const s = bag.species;
   const read = [s ? `Read as ${fishName(s)}` : `Read as a <em>${esc(bag.genus)}</em> without a species name`, bag.place ? `from “${esc(bag.place)}”` : ""].filter(Boolean).join(" ");
   const others = bag.others.length ? ` The name also fits ${bag.others.map((o) => `<button type="button" class="link-btn" data-bag="${esc(`${o.name} ${bag.place}`.trim())}"><em>${esc(o.name)}</em></button>`).join(", ")}.` : "";
-  const code = bag.codes.length ? ` ${esc(bag.codes.join(", "))} looks like a collecting code. Codes are not looked up, because GBIF records seldom carry them.` : "";
+  const code = bag.codes.length ? ` ${esc(bag.codes.join(", "))} looks like a collecting code.` : "";
   out.innerHTML = `<section class="rv-sec"><h2>${head}</h2>
       <p class="rv-sub">${sub}</p>
       <p class="bag-read">${read}.${others}${code}</p>
+      ${bag.codes.length ? `<div class="bag-codes" id="bag-codes"></div>` : ""}
       ${f.rivers.length > 1 ? `<div class="life-chips bag-rivers" id="bag-rivers" role="group" aria-label="River basins with a place of that name"></div>` : ""}
       <div id="bag-place"></div></section>
+    <section class="rv-sec" id="bag-village" hidden></section>
     <section class="rv-sec" id="bag-fish"></section>
     <section class="rv-sec"><h2>What this can and cannot tell you</h2>
       <p class="rv-sub">It finds records with the same name and place. It cannot show that the fish in your bag come from there: only their history from keeper to keeper can. Keep the whole label, code included, and do not cross fish from different places, even of one species.</p></section>`;
+  void drawVillage(bag, f, mine);
+  if (bag.codes.length) void drawCodes(bag.codes, mine);
   if (f.rivers.length) {
     const n = await namesFor(f.rivers.map((r) => r.basin));
     if (mine !== turn) return;

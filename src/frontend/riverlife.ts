@@ -6,7 +6,7 @@
 import { introducedRecords } from "./establishment.ts";
 import { OLD_NAMES } from "./oldnames.ts";
 import { SAME_FISH } from "./samefish.ts";
-import { LISTS, saidOf, type Said } from "./nativity.ts";
+import { BY_COUNTRY, LISTS, saidOf, type Said } from "./nativity.ts";
 
 import type { FishTraits } from "./traits.ts";
 
@@ -122,16 +122,16 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
  *  labels and in the downloaded table; the long one opens beneath it on the river page. */
 export const NATIVE_SHORT = "“Wild” and “introduced” are our best estimates. We follow published lists where they cover this river; the rest is not checked, and no expert has reviewed it. They are not an official statement of what is native.";
 export const NATIVE_LONG: [string, string][] = [
-  ["How we decide.", "For fishes we look first in two published lists: the native ranges of North American fishes by watershed (U.S. Geological Survey, 2022) and the native and introduced fishes of 3,119 river basins of the world (Tedesco and others, 2017). Some rivers also have an entry of our own, written from a published work. Where none of these covers a species, simple rules decide: what the publishers of the records say, the national lists of introduced species (GRIIS), where else the species is recorded, and our own list."],
-  ["What has been checked.", "Click a species: its story names the published source, or says that there is none. The downloaded table has the same in the column “checked against”. Crayfishes, mussels and frogs are in neither list, so theirs are mostly unchecked. No ichthyologist has reviewed our own list yet."],
-  ["The lists have limits too.", "The world list takes each river as one, so “native to the Mississippi” does not say where in it. Both lists contain mistakes, and experts disagree about some species. Where our own list and the world list contradict each other, we say “perhaps introduced”."],
+  ["How we decide.", "For fishes we look first in two published lists: the native ranges of North American fishes by watershed (U.S. Geological Survey, 2022) and the native and introduced fishes of 3,119 river basins of the world (Tedesco and others, 2017). Mussels of the United States and Europe, and the best-known crayfishes of the United States, have lists of their own. Some rivers also have an entry of our own, written from a published work. Where none of these covers a species, a list by country (FishBase) helps where every country here agrees, and then simple rules decide: what the publishers of the records say, the national lists of introduced species (GRIIS), where else the species is recorded, and our own list."],
+  ["What has been checked.", "Click a species: its story names the published source, or says that there is none. The downloaded table has the same in the column “checked against”. A source that ends in “by country” is weaker: a fish native to Brazil need not be native to this river. Most native crayfishes, the frogs, and the mussels of the southern continents have no source yet. No ichthyologist has reviewed our own list yet."],
+  ["The lists have limits too.", "A mussel counts as native where it has been recorded in its region of the country, and nobody has checked every one of those records. The world list takes each river as one, so “native to the Mississippi” does not say where in it. All lists contain mistakes, and experts disagree about some species. Where our own list and the world list contradict each other, we say “perhaps introduced”."],
   ["“Wild” does not prove native.", "It also covers species that nobody has labelled. Native fish are stocked too."],
   ["The totals depend on it.", "The numbers of wild, introduced and threatened species on this page change when a label is corrected."],
   ["Please do not rely on it alone", "to stock, move or remove fish, to follow fishing rules, or for a permit, legal or conservation decision. Ask the fisheries or wildlife agency for the river, or use a published regional work."],
 ];
 
-/** How many of the species counted here have a published source for their standing. */
-export const checkedOf = (rows: LifeSpecies[]): [number, number] => { const all = rows.filter(counts); return [all.filter((s) => s.checked).length, all.length]; };
+/** How many of the species counted here have a published source for their standing: for this river, of all, and only for the country. */
+export const checkedOf = (rows: LifeSpecies[]): [number, number, number] => { const all = rows.filter(counts); const land = all.filter((s) => s.checked.endsWith(BY_COUNTRY)).length; return [all.filter((s) => s.checked).length - land, all.length, land]; };
 
 /** Where well-known travellers are native, by the first digit of a HydroBASINS ID (1 Africa, 2 Europe and the Middle
  *  East, 3 Siberia, 4 Asia, 5 Australasia and the islands, 6 South America, 7 North America, 8 its Arctic, 9 Greenland).
@@ -158,7 +158,16 @@ const EASTERN = ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus n
 
 /** What is known of one river system, by the start of its Pfafstetter code, where the maps' records leave it open or get
  *  it wrong. Add a line only with a published source. */
+const BOLOTOV = "Bolotov and others 2020, doi 10.1038/s41598-020-59867-7";
+const EASTERN_MUSSELS = ["Anodonta anatina", "Unio pictorum", "Unio tumidus"], EUROPES_MUSSELS = [...EASTERN_MUSSELS, "Anodonta cygnea", "Pseudanodonta complanata", "Unio crassus"];
 const LOCAL: { at: string; standing: Standing; names: string[]; why: string; checked?: string }[] = [
+  // the mussels of Russia, by its great rivers: Don, Dnieper, Neva, Ural, Volga; Northern Dvina, Pechora, Onega; Ob, Yenisei, Lena; Amur
+  ...["223", "225", "243", "282", "283"].map((at) => ({ at, standing: "wild" as Standing, names: EUROPES_MUSSELS, why: "Native to the rivers of eastern Europe that flow to the Baltic, Black, Azov and Caspian Seas.", checked: BOLOTOV })),
+  { at: "7", standing: "doubtful", names: ["Unio nanus"], why: "A mussel of Europe. American records under this name are most likely old labels." },
+  { at: "261", standing: "wild", names: EASTERN_MUSSELS, why: "Native to the rivers of northern Russia that flow to the Arctic Ocean.", checked: BOLOTOV },
+  ...["312", "322", "342"].map((at) => ({ at, standing: "wild" as Standing, names: ["Anodonta anatina"], why: "Native eastwards to the Lena.", checked: BOLOTOV })),
+  { at: "422", standing: "wild", names: ["Cristaria plicata", "Nodularia douglasiae", "Buldowskia shadini", "Lanceolaria grayii", "Middendorffinaia mongolica", "Sinanodonta schrenkii", "Amuranodonta kijaensis"], why: "Native to the Amur.", checked: BOLOTOV },
+  { at: "422", standing: "introduced", names: ["Unio pictorum", "Unio tumidus"], why: "Brought from Europe; lives in Lake Kenon on the upper Amur.", checked: BOLOTOV },
   // Delaware to James, so the Potomac too. USGS Nonindigenous Aquatic Species profiles; Smithsonian NEMESIS (rusty
   // crayfish); Waraniak and others 2024 (flathead catfish)
   { at: "731", standing: "introduced", names: ["Ictalurus furcatus", "Pylodictis olivaris", "Ambloplites rupestris", "Micropterus dolomieu", "Faxonius virilis", "Faxonius rusticus", "Oncorhynchus mykiss", "Oncorhynchus clarkii"],
@@ -270,6 +279,7 @@ const EAST_OF_ROCKIES = "east of the Rocky Mountains";
 const ELSEWHERE = "another part of the world";
 const ELSEWHERE_WEST = "other western rivers";
 const BEYOND: Beyond[] = [
+  { at: ["1", "2", "6", "7", "8"], from: "eastern Asia", genera: ["Sinanodonta"] },
   { at: WEST, from: EAST_OF_ROCKIES, families: ["Centrarchidae", "Percidae", "Moronidae", "Ictaluridae"], except: ["Archoplites interruptus", "Ictalurus pricei"] },
   { at: WEST, from: EAST_OF_ROCKIES, genera: ["Faxonius", "Procambarus", "Cambarus", "Umbra", "Culaea", "Notemigonus", "Pimephales", "Semotilus", "Luxilus", "Notropis", "Nocomis", "Phenacobius", "Macrhybopsis", "Campostoma", "Lucania", "Menidia", "Ictiobus", "Carpiodes", "Moxostoma", "Hypentelium", "Herichthys", "Hiodon", "Lepisosteus", "Polyodon", "Aphredoderus"], except: ["Campostoma ornatum"] },
   { at: WEST, from: EAST_OF_ROCKIES, names: ["Cyprinella lutrensis", "Cyprinella venusta", "Fundulus zebrinus", "Fundulus kansae", "Fundulus sciadicus", "Fundulus diaphanus", "Fundulus grandis", "Cyprinodon variegatus", "Cyprinodon rubrofluviatilis", "Gambusia affinis", "Gambusia holbrooki", "Poecilia latipinna", "Astyanax mexicanus", "Acipenser fulvescens", "Salmo salar", "Osmerus mordax", "Anguilla rostrata", "Rhinichthys atratulus", "Esox americanus", "Esox masquinongy", "Hybopsis amblops"] },
@@ -391,7 +401,39 @@ export interface Stand { standing: Standing; why: string; by: string; checked: s
 
 /** Puts our own rules beside the published lists (nativity.ts). A list settles what our rules left open, and wins where
  *  our rule was never checked; where two are equally good and disagree, the page says so. */
-export function settle(st: Stand, said: Said | null): Stand {
+export function settle(st: Stand, said: Said | null, list: "fishbase" | "sealife" | "santos" = "fishbase", count = 99): Stand {
+  const river = settleRiver(st, said);
+  return river.checked || !said ? river : settleLand(settleOther(river, said), said, list, count);
+}
+
+/** Mussels and crayfishes, by basin. */
+function settleOther(st: Stand, said: Said): Stand {
+  if (!said.other || st.by === "fossil") return st;
+  const as = said.listed ? ` (there as ${said.listed})` : "";
+  const native = said.other === "mussels" || said.other === "europe";
+  if (native) return st.standing === "introduced" ? st : { ...st, standing: "wild", why: said.other === "mussels" ? "On the list of native mussels for this part of the United States." : "Among the native mussels of this river in a dataset checked by specialists.", checked: LISTS[said.other as "mussels" | "europe"].name + as };
+  if (said.other === "nas-native") return st.standing === "introduced" ? st : { ...st, standing: "wild", why: st.why || "Within the native range that the U.S. Geological Survey describes for it.", checked: LISTS.nas.name + as };
+  if (said.other === "stray") return st.standing === "wild" && !st.by ? { ...st, standing: "doubtful", why: "A mussel of other rivers. The published list does not have it in this part of the United States, and nearly all its records are from elsewhere: probably mislabelled or mistaken.", checked: LISTS.mussels.name + as } : st;
+  if (st.by === "local" && st.standing === "wild") return st;
+  // a whole river, a few of its watersheds: the crayfish is often native to the others
+  if (said.other === "nas-part") return st.standing === "wild" && !st.why ? { ...st, why: "The U.S. Geological Survey records it as introduced to parts of this river. It may be native to the rest." } : st;
+  return { ...st, standing: "introduced", why: st.standing === "introduced" && st.why ? st.why : said.other === "nas" ? "Native to other rivers of North America; the U.S. Geological Survey records it as introduced to this watershed." : "Brought from eastern Asia.", checked: LISTS[said.other === "nas" ? "nas" : "europe"].name + as };
+}
+
+/** The last resort: a list by country. It settles what nothing else does, and never against our own list. */
+function settleLand(st: Stand, said: Said, list: "fishbase" | "sealife" | "santos", count: number): Stand {
+  if (st.checked || !said.lands || st.standing === "doubtful" || st.standing === "sea") return st;
+  const from = LISTS[list].name + BY_COUNTRY, where = (said.landNames || []).map(landName).join(", ").replace(/, ([^,]*)$/, " and $1");
+  if (said.lands === "elsewhere") return st.standing === "wild" && !st.by && count <= 4 ? { ...st, standing: "doubtful", why: "A published list has it in no country of this part of the world, and there are only a few records here: probably a mislabelled jar, a mistake or a released animal.", checked: from } : st.standing === "wild" && !st.by ? { ...st, standing: "introduced", why: "Native only to other parts of the world, says a published list by country.", checked: from } : st;
+  if (said.lands === "native") return st.standing === "wild" ? { ...st, why: st.why || `${list === "santos" ? "Known in the wild from" : "Native to"} ${where}. That ${list === "santos" ? "study" : "list"} is by country, so it does not say in which rivers.`, checked: from } : st;
+  if (st.by === "local" && st.standing === "wild") return st;
+  return { ...st, standing: "introduced", why: st.standing === "introduced" && st.why ? st.why : `Introduced to ${where}, says a published list by country.`, checked: from };
+}
+
+const landNames = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+const landName = (code: string): string => { try { const n = landNames?.of(code) || code; return /^(United|Netherlands|Czech Rep|Philippines|Bahamas|Dominican Rep|Central African)/.test(n) ? `the ${n}` : n; } catch { return code; } };
+
+function settleRiver(st: Stand, said: Said | null): Stand {
   if (!said || st.by === "fossil" || st.by === "sea") return st;
   const river = said.river, as = said.listed ? ` (there as ${said.listed})` : "";
   const world = `${LISTS.world.name}${as}`, usgs = `${LISTS.usgs.name}${as}`, outside = `${usgs}, which maps its native range elsewhere`;
@@ -422,8 +464,14 @@ const standAs = (st: Stand) => ({ standing: st.standing, why: st.why, checked: s
 
 const FAR_NOTE = "Either few have looked in between, or it is a mistake.";
 export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = "", sea = false, said: Said | null = null): Stand {
-  return settle(ruleOf(sp, hybasId, countries, griis, away, pfaf, sea), said);
+  return settle(ruleOf(sp, hybasId, countries, griis, away, pfaf, sea), said, sp.map === "dendrobatidae" || sp.family === "Dendrobatidae" ? "santos" : /^(Astacidae|Cambaridae|Cambaroididae|Parastacidae|Unionidae|Margaritiferidae)$/.test(String(sp.family)) || ["crayfish", "unionida"].includes(String(sp.map)) ? "sealife" : "fishbase", Number(sp.count) || 0);
 }
+
+/** Far from home here: the USGS species profile (nas.er.usgs.gov) says which part of the world they are native to. */
+const USGS_HOME = new Set(["Cherax quadricarinatus", "Sinanodonta woodiana", "Procambarus clarkii", "Procambarus virginalis", "Faxonius virilis", "Faxonius rusticus", "Faxonius immunis", "Pacifastacus leniusculus"]);
+
+/** Sea fishes that the Catalogue of Life also gives fresh water. */
+const SEA_FISH = new Set(["Sardina pilchardus"]);
 
 function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away: string, pfaf: string, sea: boolean): Stand {
   const count = Number(sp.count) || 0;
@@ -431,13 +479,14 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   const native = Math.max(0, Number(sp.est && sp.est.native) || 0);
   const far = Math.max(0, Number(sp.far) || 0);
   if (isFossil(sp.scientificName)) return { standing: "doubtful", why: FOSSIL_WHY, by: "fossil", checked: "" };
+  if (SEA_FISH.has(String(sp.scientificName))) sea = true;
   if (/ [×x] /.test(String(sp.scientificName))) return { standing: "doubtful", why: "A hybrid of two species, not a species of its own.", by: "fossil", checked: "" };
   if (OLD_NAMES[String(sp.taxonKey)]) return { standing: "doubtful", why: `An old name that only a few museum records from before 1960 carry. Today's species lists do not hold it as a species of its own; the fish is most likely here under its present name.`, by: "fossil", checked: "" };
   // a handful of records nobody calls introduced, in a country that does not list the fish: a European perch in Virginia is more likely a wrong name
   const strayHere = away.split(" ").some((a) => a[0] && a[0] === String(hybasId ?? "")[0]);
   if (fromElsewhere(sp.scientificName, hybasId) && strayHere && count < 5 && !intro && !countries.some((c) => griis.includes(c) || griis.includes(`${c}!`)))
     return { standing: "doubtful", why: `Native to another part of the world. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a released fish, a museum specimen or a mistaken name.`, by: "stray", checked: "" };
-  if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: "" };
+  if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: USGS_HOME.has(String(sp.scientificName)) ? LISTS.nas.name : "" };
   const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why, by: "local", checked: local.checked || "" };
   const other = beyond(sp, pfaf), from = other?.from;
@@ -457,7 +506,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   if (intro > native && intro >= count * 0.05 && native * 2.5 >= intro) return { standing: "maybe", why: `Publishers disagree: ${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced, ${native.toLocaleString("en-US")} say native.`, by: "records", checked: "" };
   // one publisher's word does not outweigh hundreds of records that say nothing
   if (intro > native && intro >= count * 0.05) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.`, by: "records", checked: "" };
-  if (intro >= native && listed) return { standing: "maybe", why: "Introduced somewhere in this country (GRIIS); the records here do not settle whether that includes this river.", by: "national", checked: "" };
+  if (intro >= native && listed) return { standing: "maybe", why: "Introduced somewhere in a country of this river (GRIIS); the records here do not settle whether that includes this river.", by: "national", checked: "" };
   return { standing: "wild", why: "", by: "", checked: "" };
 }
 
@@ -484,6 +533,7 @@ export const RENAMES: Rename[] = [
     note: `The Catalogue of Life lists this fish under two names, ${to} and ${from}. Records under both names here are counted as one fish.` })),
 ];
 
+const sure = (s: LifeSpecies) => Boolean(s.checked) && !s.checked.endsWith(BY_COUNTRY); // its source speaks of this river
 /** Folds each earlier name into the present one, where both are recorded and the place rule holds. */
 export function joinRenamed(rows: LifeSpecies[], hybasId: string, lon: number, lat: number, rules: Rename[] = RENAMES): LifeSpecies[] {
   let out = rows;
@@ -496,8 +546,8 @@ export function joinRenamed(rows: LifeSpecies[], hybasId: string, lon: number, l
     const merged: LifeSpecies = { ...base, count: base.count + old.count, first: years(base.first, old.first, Math.min), last: years(base.last, old.last, Math.max),
       iucn: base.iucn && base.iucn !== "NE" ? base.iucn : old.iucn, common: r.to === "Micropterus nigricans" ? "Largemouth bass" : base.common || old.common,
       // what publishers said under the old name still tells where the fish stands
-      standing: base.checked ? base.standing : base.standing === "wild" || base.standing === "maybe" ? (old.standing === "introduced" ? "introduced" : base.standing) : base.standing,
-      why: base.checked ? base.why : old.standing === "introduced" && base.standing !== "introduced" ? old.why : base.why,
+      standing: sure(base) ? base.standing : base.standing === "wild" || base.standing === "maybe" ? (old.standing === "introduced" ? "introduced" : base.standing) : base.standing,
+      why: sure(base) ? base.why : old.standing === "introduced" && base.standing !== "introduced" ? old.why : base.why,
       joined: [...base.joined, { name: old.name, key: old.key, count: old.count, first: old.first, last: old.last }], note: r.note };
     out = out.filter((s) => s !== old && s !== now).concat(merged);
   }
@@ -577,7 +627,7 @@ export function mergeLife(lists: MapList[], lite: any, hybasId: string, lon: num
     const puffer = String(s.scientificName).startsWith("Pao "); // the Catalogue of Life key of these pufferfishes says Cyprinidae
     return { key: String(s.taxonKey), name: String(s.scientificName), common: extra.common, family: puffer ? "Tetraodontidae" : String(s.family || ""), group: puffer ? "otherfish" : groupOf(s.map, String(s.family || "")),
       iucn: String(s.iucnRedListCategory || "NE"), count: num(s.count), first: num(s.firstYear), last: num(s.lastYear), map: s.map, joined: [], note: "",
-      ...standAs(standingOf(s, hybasId, here, extra.griis, extra.away, pfaf, extra.sea, saidOf(published, String(s.scientificName), places))) };
+      ...standAs(standingOf(s, hybasId, here, extra.griis, extra.away, pfaf, extra.sea, saidOf(published, String(s.scientificName), places, here))) };
   });
   species = joinRenamed(species, hybasId, lon, lat).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const ys = Object.keys(years).map(Number).filter((y) => y > 0);

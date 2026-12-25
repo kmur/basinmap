@@ -62,7 +62,7 @@ export function shortFor(short: string, genus: string): boolean {
 }
 
 // a collector's or a trip's letters, then the year or number and the stop: "LEC 93/29", "TZ 2013-12", "MZCS 222"
-const CODE = /(^|[\s"'“”‘’(,])([A-Z]{2,6}[ -]?\d{1,4}(?:[/-]\d{1,4}){0,2}[a-z]?)(?=$|[\s"'“”‘’),.;])/g;
+const CODE = /(^|[\s"'“”‘’(,])((?:[A-Z]{2,10}[ -]?\d{1,4}(?:[/-]\d{1,4}){0,2}|[A-Z] ?\d{2}[/-]\d{1,3})[a-z]?)(?=$|[\s"'“”‘’),.;])/g;
 const NOT_A_PLACE = new Set("sp spec species cf aff var ssp subsp pair pairs trio eggs egg fry wild caught strain aquarium commercial import male males female females new unknown location loc population pop panchax killi killifish lyretail".split(" "));
 /** Words that a label adds and a record often leaves out, or the other way round. */
 const LOOSE = new Set("island islands isle river riv rio village vill town city lake lac creek stream swamp pool road province state district region area north south east west".split(" "));
@@ -177,3 +177,54 @@ export const leftOut = (bag: BagName, used: string[]): string[] => bag.place.spl
 
 /** The words of the label that were found, as written there. */
 export const foundWords = (bag: BagName, used: string[]): string => bag.place.split(" ").filter((t) => locWords(t).some((w) => used.includes(w))).join(" ");
+
+export interface Village { name: string; lat: number; lon: number; country: string; also: string[] }
+
+/** One letter or two, "Misaje" or "Missaje": a doubled letter does not count. */
+const single = (w: string) => w.replace(/(.)\1+/g, "$1");
+
+/** The file of killi-villages.txt that holds a place (build_dist.py): the first two letters of its longest firm word. */
+export function villageFile(words: string[]): string {
+  const w = words.filter((x) => !LOOSE.has(x) && /^[a-z]{2}/.test(x) && x.length > 2).sort((a, b) => b.length - a.length)[0];
+  return w ? w.slice(0, 2) : "";
+}
+
+/** The villages of a label's name within or near the range of its fish, the nearest to its middle first. */
+export function villagesOf(text: string, words: string[], bbox: number[] | null): Village[] {
+  const firm = words.filter((w) => !LOOSE.has(w) && !/^\d+$/.test(w)).map(single).join(" ");
+  if (firm.length < 3 || !bbox) return [];
+  const same = (n: string) => locWords(n).filter((w) => !LOOSE.has(w)).map(single).join(" ") === firm;
+  const out: Village[] = [];
+  for (const line of text.split("\n")) {
+    const [name, lat, lon, country, also = ""] = line.split("\t");
+    const others = also ? also.split("|") : [];
+    const v = { name, lat: Number(lat), lon: Number(lon), country, also: others };
+    if (country && [name, ...others].some(same) && inRange(v, bbox)) out.push({ ...v, also: others.filter(same) });
+  }
+  const far = (v: Village) => Math.hypot(v.lat - (bbox[1] + bbox[3]) / 2, v.lon - (bbox[0] + bbox[2]) / 2);
+  return out.sort((a, b) => far(a) - far(b));
+}
+
+export interface Trip { code: string; year: number; country: string; people: string[] }
+
+/** What a code means, from killi-codes.txt: the trips of its letters and year, else of its letters alone, and the stop. */
+export function readCode(text: string, code: string): { trips: Trip[]; sure: boolean; stop: string } {
+  const m = code.match(/^([A-Z]{1,10})[ -]?(\d{1,4})?(?:[/-](\d{1,4}[a-z]?))?/);
+  if (!m) return { trips: [], sure: false, stop: "" };
+  const [, letters, number = "", stop = ""] = m;
+  const all: Trip[] = text.split("\n").filter((l) => l.split(/[ |]/)[0] === letters).map((l) => {
+    const [c, year, country, people] = l.split("|");
+    return { code: c, year: Number(year), country, people: people.split("; ") };
+  });
+  const same = all.filter((t) => t.code.replace(/\D/g, "").slice(-2) === (number.length === 2 || number.length === 4 ? number.slice(-2) : ""));
+  const bare = all.filter((t) => !/\d/.test(t.code)); // "CXC 12": a code without a year
+  if (!same.length && bare.length) return { trips: bare, sure: true, stop: stop || number };
+  return { trips: same.length ? same : letters.length > 2 ? all : [], sure: same.length > 0, stop: same.length ? stop : "" };
+}
+
+/** A code whose trip is not known. "LEC 93/29": on many labels the year of the trip and the number of the stop. */
+export function codeText(code: string): string {
+  const m = code.match(/[ -]?(\d{2}|\d{4})[/-](\d{1,3})[a-z]?$/);
+  const y = m ? Number(m[1]) : 0, year = m && m[1].length === 2 ? (y > 50 ? 1900 + y : 2000 + y) : y;
+  return m && year >= 1950 && year <= 2030 ? `If it follows the usual pattern, it is stop ${Number(m[2])} of a trip in ${year}.` : "";
+}

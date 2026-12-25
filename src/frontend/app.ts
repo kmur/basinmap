@@ -164,7 +164,7 @@ import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntri
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
-import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
+import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, SPREAD_DOT_RADIUS, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
 import { statusOf, ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, INTRODUCED_VALUES, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
@@ -194,6 +194,7 @@ import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notC
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
+import { publishedLists } from "./nativity.js";
 import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
@@ -477,7 +478,10 @@ function legendTitle(metric: MetricDef): string {
 }
 
 /** Choropleth for one HydroBASINS level: colours stretch to the basins in view (Stage 10). */
+let storyGround = false; // 2026-12-25: a story step on the satellite background: no colours of a spread over the picture
+
 function levelFillExpression(levelKey: string): any {
+  if (state.spread.on && storyGround) return "rgba(0,0,0,0)";
   if (state.spread.on) {
     return levelKey === state.spread.level ? spreadExpression(state.spread.basins, state.spread.until) : "rgba(0,0,0,0)";
   }
@@ -1903,6 +1907,10 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   const startBasemap = state.basemap;
   const setGround = (on: boolean) => {
     const want = on ? "satellite" : startBasemap;
+    if (storyGround !== on) {
+      storyGround = on;
+      if (state.spread.on) updateChoropleth();
+    }
     if (state.basemap === want) return;
     state.basemap = want;
     const sel: any = getEl("select-basemap");
@@ -1928,7 +1936,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   };
   // 2026-12-25: a story's own outlines over the map (STORY_SHAPES), under the dots; "" takes them away
   const showShape = (name: string) => {
-    const own = Boolean(STORY_SHAPES[name]?.dots);
+    const own = STORY_SHAPES[name]?.dots ? STORY_SHAPES[name].color || STORY_SHAPE_DOT : "";
     if (own !== storyOwnDots) { storyOwnDots = own; renderMapKey(); }
     for (const n of new Set(script.map((s) => s.shade || "").filter(Boolean))) {
       const id = `story-shape-${n}`;
@@ -1942,7 +1950,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         map.addLayer({ id, type: "fill", source: id, filter: areas, paint: { "fill-color": STORY_SHAPES[n].color || "#b45309", "fill-opacity": 0.4 } }, before);
         map.addLayer({ id: `${id}-line`, type: "line", source: id, filter: areas, paint: { "line-color": STORY_SHAPES[n].color || "#7c2d12", "line-width": 1.4 } }, before);
         // places of the story's own, sized by their records (n): a collector's records alone show only close up
-        map.addLayer({ id: `${id}-dots`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": STORY_SHAPE_DOT,
+        map.addLayer({ id: `${id}-dots`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": STORY_SHAPES[n].color || STORY_SHAPE_DOT,
           "circle-opacity": 0.75, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1,
           "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "n"]], 1, 4.5, 15, 13] } }, map.getLayer("story-route-line") ? "story-route-line" : undefined);
       }
@@ -3097,7 +3105,7 @@ const nativityLoad = new Map<string, Promise<any>>();
 /** What published lists say of native and introduced fishes in one region (nativity.ts; under 150 KB). */
 function loadNativity(region: string): Promise<any> {
   if (!/^[1-9]$/.test(region)) return Promise.resolve(null);
-  if (!nativityLoad.has(region)) nativityLoad.set(region, fetchJsonWithTimeout(`/nativity-${region}.json`, 15000).catch(() => { nativityLoad.delete(region); return null; }));
+  if (!nativityLoad.has(region)) nativityLoad.set(region, publishedLists(region, (url) => fetchJsonWithTimeout(url, 15000), !embedMode).then((doc) => { if (!doc) nativityLoad.delete(region); return doc; })); // embeds go without FishBase's countries
   return nativityLoad.get(region)!;
 }
 
@@ -5978,6 +5986,7 @@ function nestedOutlines(): boolean {
 
 function outlinePaint(level: number): { color: string; width: any } {
   const bare = bareBasins();
+  if (state.spread.on && level === Number(state.spread.level)) return spreadOutline(state.spread.basins, state.spread.until, bare ? "#3d5a73" : "#0b2538");
   if (level >= 7 && nestedOutlines()) {
     // small catchments inside the darker sub-basin and major-basin borders
     return { color: bare ? "#7d93a6" : "#4b6478", width: ["interpolate", ["linear"], ["zoom"], 6, 0.3, 12, 0.9] };
@@ -6146,7 +6155,7 @@ function updateChoropleth(): void {
   if (state.selectedMetric !== "sparse_records" || state.spread.on) clearGapLayer();
   else void syncGapLayer();
   applyOutlineStyle();
-  if (state.spread.on) {
+  if (state.spread.on && !storyGround) {
     applyBasinPaint();
     return;
   }
@@ -6224,7 +6233,7 @@ function renderChoroplethLegend(): void {
     el.classList.add("hidden");
     return;
   }
-  if (state.spread.on) {
+  if (state.spread.on && !storyGround) {
     el.classList.remove("hidden");
     el.innerHTML = spreadLegendHtml();
     return;
@@ -8204,7 +8213,7 @@ async function restoreSnapshot(s: ViewSnapshot): Promise<{ applied: string[]; sk
 // these two functions directly (a page of another site cannot reach into the frame).
 
 /** What a story step keeps of the map as it is now; null while the map is still opening. */
-function storyView(): any {
+function storyView(quick = false): any { // quick: without looking for the open basin, for the maker's twice a second
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map || !state.manifest || !state.viewReady) return null;
   const v = collectView(false);
@@ -8213,8 +8222,9 @@ function storyView(): any {
   if (!v.level || v.level === "auto") v.level = activeLevelKey() || undefined;
   const box = map.getContainer();
   const layers = ["rivers", "riverTemperature", "lakes", "huc8"].filter((k) => snapshotToggleAvailable(k) && (getEl(SNAPSHOT_TOGGLES[k].input) as any).checked);
-  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], basin: openBasinPoint(map) || undefined, layers,
-    off: [...state.hiddenSpecies].map(String), map: state.dataset ? shortTitle(state.dataset.title) : "", taxon: state.selection ? state.selection.label : "" };
+  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], basin: quick ? undefined : openBasinPoint(map) || undefined, layers,
+    off: [...state.hiddenSpecies].map(String), map: state.dataset ? shortTitle(state.dataset.title) : "", taxon: state.selection ? state.selection.label : "",
+    fish: state.selection && state.keyEntries.length ? String(state.keyEntries[0].name) : "" }; // a common name in the address has no scientific one
 }
 
 /** A place on screen inside the basin whose card is open (the outlined one), as near its middle as can be; null when no
@@ -8574,7 +8584,9 @@ function setupEmbed(): void {
       const last = records[records.length - 1]?.target as HTMLElement | undefined;
       const where = last && (last.id === "basin-scalars" || last.closest?.("#basin-scalars")) ? "basin" : last && (last.id === "occurrence-details" || last.closest?.("#occurrence-details")) ? "record" : "";
       if (where) syncDetailsHeading(where);
-      if (state.viewReady && !embedCompact) {
+      // on a phone the sheet opens by itself after a tap; while it stays closed (a story opened the basin) the key stays
+      const shut = document.body.classList.contains("sheet") && (inspector as HTMLElement).dataset.sheet === "closed";
+      if (state.viewReady && !embedCompact && !shut) {
         document.body.classList.add("embed-details"); // compact: no details panel
         if (document.body.classList.contains("embed-details-min")) (head.querySelector('[data-ed="fold"]') as HTMLElement | null)?.click(); // new details: unfold
       }
@@ -11220,7 +11232,7 @@ function syncMapFiltersAndLayers(): void {
         map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
         map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : both(onlyFilter, lbRecords)));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
-        map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
+        map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS : state.spread.on ? SPREAD_DOT_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
         map.setPaintProperty(layerId, "circle-stroke-color", grouping ? DOT_OUTLINE : "#ffffff");
         map.setPaintProperty(layerId, "circle-stroke-width", 0.8 * dotRing());
@@ -12407,7 +12419,7 @@ async function refreshKeyInView(): Promise<void> {
 // 2026-12-19: the dot key on the map lists the selection's species (or genera) with records on screen, and their
 // records there, by default. Counted from species_basins (records per species per basin) and the basins whose centre
 // is in view, as "In view only" does; whole-map totals while the files load or where a map has none.
-const mapView: { counts: Map<string, number> | null; sig: string; timer: any } = { counts: null, sig: "", timer: null };
+const mapView: { counts: Map<string, number> | null; sig: string; timer: any; again: number; againSig: string } = { counts: null, sig: "", timer: null, again: 0, againSig: "" };
 
 function mapViewSig(): string {
   const map = state.mapInstance;
@@ -12444,6 +12456,12 @@ async function refreshMapKeyView(): Promise<void> {
     const want: any = {};
     for (const k of state.keyEntries) if (doc.species && doc.species[String(k.key)]) want[String(k.key)] = doc.species[String(k.key)];
     mapView.counts = new Map(speciesInBasins(want, ids).map((x) => [String(x.key), x.records]));
+    // 2026-12-25: nothing, but the dots may still be loading (a flight's last tiles): look again, a few times at most
+    if (![...mapView.counts.values()].some((n) => n > 0)) {
+      mapView.again = mapView.againSig === sig ? mapView.again + 1 : 1;
+      mapView.againSig = sig;
+      if (mapView.again <= 4) setTimeout(() => { if (mapView.sig === sig) { mapView.sig = ""; scheduleMapKeyView(); } }, 900);
+    }
   } catch (_err) {
     mapView.counts = null;
   }
@@ -12514,7 +12532,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
   let empty = ""; // 2026-12-20: why no dots of the chosen taxon show
   // 2026-12-25: a story shows places of its own instead of the map's dots
   if (storyDotsAway && !storyOwnDots) return { title, items, note, empty };
-  if (storyOwnDots) return { title: "Dots: the story's records, by place", items: [{ colour: STORY_SHAPE_DOT, label: "bigger: more records" }], note: "", empty: "" };
+  if (storyOwnDots) return { title: "Dots: the story's records, by place", items: [{ colour: storyOwnDots, label: "bigger: more records" }], note: "", empty: "" };
   const n = (v: any) => Number(v) || 0;
   if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
     title = `Dots: ${state.selection.label}, by genus`;
@@ -12588,12 +12606,13 @@ function keyEmptyReason(counts: Map<string, number> | null, keys: any[]): string
 }
 
 let storyDotsAway = false; // 2026-12-25: a story step shows the basins alone: the key does not list dots that are not there
-let storyOwnDots = false; // 2026-12-25: a story's own places are on the map (STORY_SHAPES, points)
+let storyOwnDots = ""; // their colour; 2026-12-25: a story's own places are on the map (STORY_SHAPES, points)
 const STORY_SHAPE_DOT = "#c2410c";
 let storyPictureNote = ""; // 2026-12-24: a story shows a satellite picture of a place known from a survey, not from GBIF
 
 function keyEmptyHtml(reason: string): string {
-  if (!reason) return "";
+  // 2026-12-25: a story that shows a place from space means the place: a plain 0 is enough there
+  if (!reason || (reason === "screen" && storyGround && !storyPictureNote)) return "";
   const text = reason === "none" ? "No mapped records: coordinates withheld, or none published with coordinates."
     : reason === "place" ? `No records of these in ${placeFilterPlaces()}.`
     : storyPictureNote ? storyPictureNote
@@ -14301,7 +14320,7 @@ function askRiver(): void {
   };
   let townsLoad: Promise<any> | null = null;
   bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
-    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
+    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(window.name === "story-maker-map" ? `/?river=${encodeURIComponent(hit.id)}` : pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });

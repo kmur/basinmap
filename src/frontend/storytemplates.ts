@@ -19,14 +19,14 @@ export const TEMPLATES: Template[] = [
     { name: "Its climate", ask: "How warm or wet is it here, and what does that ask of the fish?", map: "Colour the basins by rainfall or temperature, and choose a month.", set: { label: "Colour by rainfall", view: { m: "month_precip", mo: "1" } } },
     { name: "Why it matters", ask: "What threatens it, who looks after it, or what do you hope readers remember?", map: "Zoom out again, or show the place you care about most.", set: { label: "Outlines only", view: OUTLINES } } ] },
   { id: "river", name: "My river", about: "Show the river near you and the fishes in it.", title: "For example: What swims behind our school", steps: [
-    { name: "Where the river is", ask: "Where are we, and how do you know this river?", map: "Press Find a river, or zoom to where you live." },
+    { name: "Where the river is", ask: "Where are we, and how do you know this river?", map: "Press Find a river and type its name or the nearest larger town, or zoom to where you live." },
     { name: "How rich it is", ask: "Does your river have many kinds of fish, or few, compared with its neighbours?", map: "Colour the basins by the number of fish species recorded.", set: { label: "Colour by all fishes", view: { m: "all_fishes" } } },
     { name: "One fish to know", ask: "Which fish of this river should readers meet, and how would they recognise it?", map: "Search for one fish that lives here, then zoom back to your river.", set: { label: "Outlines only", view: OUTLINES } },
     { name: "What has changed", ask: "What was different before: dams, new fishes, cleaner or dirtier water? How do you know?", map: "Zoom in to the place where the change happened." } ] },
   { id: "moved", name: "A fish out of place", about: "Follow a fish that people carried to new waters.", title: "For example: How the guppy went round the world", steps: [
-    { name: "At home", ask: "Which fish is this, and where does it belong?", map: "Search for your fish, then zoom to the rivers it comes from." },
-    { name: "Somewhere new", ask: "Where has it turned up, and how far from home is that?", map: "Move to the dots that lie far from the others." },
-    { name: "How it got there", ask: "Who brought it, when and why? Say so if nobody knows.", map: "Zoom in to the place where it was first found." },
+    { name: "At home", ask: "Which fish is this, and where does it belong?", map: "Search for your fish, then zoom to the rivers it comes from. Not sure which? Its FishBase page, linked from its card, says where it is native." },
+    { name: "Somewhere new", ask: "Where has it turned up, and how far from home is that?", map: "Move to a place far from its home where it lives now." },
+    { name: "How it got there", ask: "Who brought it, when and why? Say so if nobody knows.", map: "Zoom in to where it was first found. Through time, above the map, colours the basins by their first record." },
     { name: "What it did", ask: "What happened to the fishes that were there before? What can readers do?", map: "Show how far it has spread from there." } ] },
   { id: "then", name: "Then and now", about: "Compare old records of a fish with recent ones.", title: "For example: The sturgeon's last rivers", steps: [
     { name: "The fish and its place", ask: "Which fish and which waters is this story about?", map: "Search for your fish, then zoom to the region." },

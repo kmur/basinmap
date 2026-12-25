@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../src/frontend/storycode.ts";
+import { choicesOf } from "../src/frontend/storyphoto.ts";
 import * as T from "../src/frontend/storytemplates.ts";
 import { prompt, readDrafts } from "../src/frontend/storymaker.ts";
 
@@ -149,4 +150,21 @@ test("drafts: broken ones are left out, pictures are only small JPEGs", () => {
   assert.equal(got[0].story.steps[1].thumb, undefined);
   assert.deepEqual(readDrafts("{", DAY), []);
   assert.ok(prompt(0) && prompt(19));
+});
+
+test("whether the map still shows a step", () => {
+  const a = "dataset=default&taxon=species:Lucania goodei&m=none&v=-83.5,29.2,5.6";
+  assert.ok(S.sameScene(a, "dataset=default&taxon=species:Lucania%20goodei&lvl=06&v=-83.51,29.2,5.62"));
+  for (const b of [a.replace("5.6", "6"), a.replace("-83.5", "-84.5"), a.replace("goodei", "parva"), a.replace("m=none", "m=all_fishes"), `${a}&y=1900-1950`]) assert.ok(!S.sameScene(a, b), b);
+  assert.ok(!S.sameScene(`${a}&lvl=06`, `${a}&lvl=08`));
+});
+
+test("photos: the fish of a view, and one showable photo of each record with its place in the record", () => {
+  assert.equal(S.fishOf("taxon=species:Lucania goodei&v=1,2,3"), "Lucania goodei");
+  assert.equal(S.fishOf("v=1,2,3"), "");
+  const pic = (license: string, x: string) => ({ type: "StillImage", identifier: `https://x.org/${x}.jpg`, license, creator: "Ana" });
+  const by = "http://creativecommons.org/licenses/by/4.0/";
+  const got = choicesOf({ results: [{ key: 1, media: [pic("all rights reserved", "a"), pic(by, "b"), pic(by, "c")] }, { key: 2, media: [pic("all rights reserved", "d")] }, { key: 3 }] });
+  assert.deepEqual(got.map((c) => [c.photo.occurrenceKey, c.n, c.photo.identifier]), [["1", 1, "https://x.org/b.jpg"]]);
+  assert.deepEqual(choicesOf(null), []);
 });

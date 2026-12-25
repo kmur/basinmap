@@ -8,7 +8,7 @@ import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, stor
   storyShareUrl } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
-import { filmHtml, initFilm } from "./storyfilm.ts";
+import { FILMS, filmHtml, initFilm } from "./storyfilm.ts";
 import { damsHtml, initDams } from "./storydams.ts";
 import { gbifImageCacheUrl, photoCreditHtml, photosFromOccurrence } from "./photos.ts";
 
@@ -16,19 +16,25 @@ function esc(s: unknown): string {
   return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** The story that opens the page. 2026-12-25: ?lead=<id> shows the page with another that has a picture strip (storyfilm.ts FILMS). */
+const LEAD = ((): string => {
+  const asked = typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("lead") || "";
+  return Object.hasOwn(FILMS, asked) ? asked : LEAD_STORY;
+})();
+
 /** 2026-12-24: the lead story, open at the top of the page: its pictures, not a map behind a Play button. */
 function leadHtml(): string {
-  const s = STORY_GROUPS.flatMap((g) => g.stories).find((x) => x.id === LEAD_STORY);
+  const s = STORY_GROUPS.flatMap((g) => g.stories).find((x) => x.id === LEAD);
   const ex = s ? storyById(s.id) : null;
   if (!s || !ex) return "";
   return `<article class="story story-lead" id="${esc(s.id)}">
       <h2>${esc(storyHeadline(s.id))}</h2>
       <p class="lede">${esc(s.lede)}</p>
-      ${filmHtml()}
+      ${filmHtml(s.id)}
       ${s.photo ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
       <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
-      <p class="film-source">The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was collected: <a href="https://doi.org/10.6084/m9.figshare.7017167">Reichard 2018</a>. Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.</p>
-      <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">See this fish on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+      <p class="film-source">${FILMS[s.id]?.sources || ""}</p>
+      <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">See it on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
       <div class="story-share" hidden></div>
     </article>`;
 }
@@ -53,7 +59,7 @@ function cardHtml(s: Story): string {
 /** The next story on the same page, after the last one the first. */
 function nextHtml(id: string): string {
   const page = storyPage(id);
-  const list = STORY_GROUPS.flatMap((g) => g.stories).filter((x) => x.id !== LEAD_STORY && storyPage(x.id) === page);
+  const list = STORY_GROUPS.flatMap((g) => g.stories).filter((x) => x.id !== LEAD && storyPage(x.id) === page);
   const next = list[(list.findIndex((x) => x.id === id) + 1) % list.length];
   return next ? `<p class="story-next">Next: <a href="#${esc(next.id)}">${esc(next.ask || storyHeadline(next.id))}</a></p>` : "";
 }
@@ -89,7 +95,7 @@ function playButton(full: boolean): string {
 /** The Stories page, or (page "how") the How do I…? tours on their own page (build_dist.py makes how-to.html). */
 export function storiesHtml(page: "stories" | "how" = "stories"): string {
   const groups = STORY_GROUPS.filter((g) => (g.id === "how") === (page === "how"));
-  const grid = (stories: Story[]) => `<ul class="cards${stories.filter((s) => s.id !== LEAD_STORY).length === 5 ? " cards-five" : ""}">${stories.filter((s) => s.id !== LEAD_STORY).map((s) => cardHtml(s) + articleHtml(s)).join("")}</ul>`;
+  const grid = (stories: Story[]) => `<ul class="cards${stories.filter((s) => s.id !== LEAD).length === 5 ? " cards-five" : ""}">${stories.filter((s) => s.id !== LEAD).map((s) => cardHtml(s) + articleHtml(s)).join("")}</ul>`;
   if (page === "how") return groups.map((g) => `<section id="${esc(g.id)}">${grid(g.stories)}</section>`).join("");
   const toc = `<nav class="toc" aria-label="Kinds of story"><ul>${groups.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
   return leadHtml() + toc
@@ -449,7 +455,7 @@ if (typeof document !== "undefined") {
     if (location.hash) fromHash();
     else {
       const shared = storyIdFromPath(location.pathname);
-      if (shared && !openStory(root, shared) && shared === LEAD_STORY) {
+      if (shared && !openStory(root, shared) && shared === LEAD) {
         document.getElementById(shared)?.scrollIntoView({ block: "start" });
         if (playFilm) playFilm();
       }
