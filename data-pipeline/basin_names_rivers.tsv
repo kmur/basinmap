@@ -479,3 +479,719 @@
 434298	Sha	
 172498	Lake Tana	T’ana Hāyk’
 294980	Euphrates	Karasu|Fırat
+# Second round, 2026-12-25: smaller rivers with records that were "River near ..." or "Tributary of ...". Each was kept
+# only when GeoNames, Wikidata, Natural Earth or the places written on the records put that name in the basin or on its
+# own main river (HydroRIVERS), most of them twice over; names that nothing there supported were left out.
+114290	Ewaso Ng'iro	
+115101	Wembere	
+115205	Southern Ewaso Ng'iro	
+115300	Suguta	
+117000	Lake Chilwa	
+117338	Umba	
+117342	Luengera	Lwengera
+117366	Mkondoa	
+117448	Ruhudji	
+117460	Kisigo	
+117480	Little Ruaha	
+117502	Matandu	
+117508	Lukuledi	
+117640	Muhuwesi	
+117660	Lucheringo	
+122240	Bua	
+122260	Dwangwa	
+122282	Ruhuhu	
+122284	North Rukuru	
+122289	Songwe	
+122340	Revúboè	
+122360	Luia	
+122376	Musengezi	
+122380	Manyame	Panhame|Hunyani
+122422	Lukusashi	
+122424	Mulungushi	
+122440	Lupande	
+122460	Munyamadzi	
+122640	Lunga	
+122660	Lukanga	
+122723	Sanyati	
+122912	Kasaya	
+122921	Luanguinga	Luanginga
+122923	Luanguinga	Luanginga
+122925	Luanguinga	Luanginga
+122964	Dongwe	
+122969	West Lunga	
+122982	Tchifumaji	
+122990	Luena	
+123024	Urema	
+123064	Mutirikwi	
+123066	Tokwe	
+124201	Changane	
+124203	Changane	
+124402	Shingwedzi	Shingwidzi
+124504	Bubi	Bubye
+124506	Sand	
+125201	Komati	Incomati
+125204	Nwanedzi	
+125205	Komati	Incomati
+125206	Sabie	Rio Sabié
+125209	Komati	Incomati
+125405	Usutu	Great Usutu|Maputo
+125406	Mhlatuze	
+125407	Usutu	Great Usutu|Maputo
+125408	Usutu	Great Usutu|Maputo
+125409	Mkhondvo	Assegaai|Mkondvo
+125562	Koonap	
+125566	Tarka	
+125580	Sundays	Sondags
+125806	Kammanassie	
+126046	Tankwa	
+127608	Brak	
+127802	Seekoei	
+127806	Kraai	
+127921	Riet	
+127923	Modder	
+127925	Modder	
+127927	Modder	
+127941	Harts	
+127944	Harts	
+127945	Harts	
+127960	Vet	
+127972	Vals	
+127974	Skoonspruit	
+127976	Renoster	
+127978	Mooi	
+128020	Kuiseb	
+128098	Hoarusib	
+129104	Nata	
+129604	Longa	
+129980	Cuchi	
+131220	Caculuvar	Caculuvali
+131880	Cuquema	
+131906	Loge	
+133422	Ikoy	
+133426	Ougoulou	
+133428	Louétsi	
+133440	Okano	
+133462	Lolo	
+133468	Mpassa	
+133472	Mvoung	
+133476	Liboumba	
+133478	Djadié	
+133562	Mvila	
+133566	Kom	
+133568	Nyé	
+133807	Cross	
+142214	Mada	
+142288	Mayo Louti	
+142396	Malendo	
+142462	Goulbi de Maradi	Goulbin Maradi
+144104	Afram	
+144202	Kara	
+144204	Koumongou	
+144206	Pendjari	
+144306	Pru	
+144504	Tain	
+144508	Poni	
+144900	Black Volta	Mouhoun
+145106	Ankobra	
+145108	Tano	
+145208	Léraba	
+145402	N’Zi	Nzi
+145406	Marahoué	Bandama Rouge
+145408	Bou	
+145602	Lobo	
+145604	N’Zo	Nzo
+145606	Bafing	
+145609	Férédougouba	Bagbé
+145738	Farmington	
+145792	Kayanga	Geba
+145802	Sandougou	
+145902	Saloum	
+146808	Téné	
+151502	Noun	Assaka
+151804	Ouergha	Ouerrha
+151806	Mikkes	
+153034	Tafna	
+153054	Soummam	
+153056	Rhumel	Oued el Kebir
+154524	Zousfana	
+154528	Zelmou	
+154529	Guir	
+162608	Mbéré	
+162822	Mandoul	
+162840	Bahr Kéita	
+162862	Bangoran	
+162869	Koukourou	
+162892	Gounda	
+172472	Bir	
+172642	Alwero	
+172649	Geba	
+172927	Pager	
+172944	Kazinga Channel	
+172958	Sezibwa	
+172994	Kakitumba	
+172998	Akanyaru	Kanyaru
+181936	Antainambalana	
+181972	Mananjary	
+211016	Besor	HaBesor|Wadi Gaza
+211020	Quwayq	
+213070	Lake Prespa	
+213074	Pineios	Pinios|Peneus
+213090	Trebišnjica	
+213098	Isonzo	Soča
+214020	Brenta	
+216046	Jalón	
+221202	Göksu	
+221206	Ankara Çayı	
+223506	Chir	
+224002	Mius	
+224006	Molochna	
+225116	Konka	Kinska
+225140	Vorskla	
+225180	Sula	
+226040	Tylihul	
+227104	Yalpuh	Ialpug
+227204	Bârlad	
+227389	Ibar	
+227694	Crasna	Kraszna
+231402	Ardila	
+231904	Ulla	
+232304	Blavet	
+232504	Yser	IJzer
+233022	Clyde	
+241002	Skjern Å	Skjern
+242964	Emajõgi	
+243284	Pola	
+243560	Lapuanjoki	
+244402	Faxälven	
+244404	Fjällsjöälven	
+244802	Upperudsälven	
+244804	Byälven	
+244806	Norsälven	
+244808	Gullspångsälven	
+251026	Atna	
+251028	Folla	
+252106	Tana (Deatnu)	Tana|Deatnu|Teno
+252580	Kovda	
+271038	Skjálfandafljót	
+281200	Gorgan	
+283120	Yeruslan	
+283232	Zay	
+283236	Ik	
+283246	Yuryuzan	
+283256	Tulva	
+283262	Sylva	
+283272	Obva	
+283274	Kosva	
+283278	Yayva	
+283302	Sviyaga	
+283408	Uza	
+283640	Kostroma	
+283662	Sogozha	
+283672	Medveditsa	
+284007	Zarrineh Rud	
+284308	Kuma	
+284806	Zanjan	Zanjan Chay
+292106	Bampur	
+292109	Halil Rud	
+292801	Zayandeh Rud	
+292901	Kor	
+293807	Mand	
+294000	Lake Van	
+294209	Beshar	
+294402	Kashkan	
+294698	Batman	
+294976	Göksu	
+294992	Munzur	
+295308	Wadi al-Batha	
+299056	Barada	
+299062	Dead Sea	
+299064	Mujib	
+322820	Yöröö	
+354172	Tumanskaya	
+413052	Sendai	
+413054	Kuma	
+413056	Chikugo	
+422160	Anyuy	
+422462	Yinma	
+424106	Yeongsan	Yeongsangang
+424108	Geum	Geumgang|Kum
+424302	Imjin	Imjingang
+424404	Hun	
+431400	Ji Canal	Jiyun|Ji Yunhe
+431626	Huliu	
+431628	Yu He	
+432102	Dawen	
+432800	Qinghai Lake	Koko Nor
+433056	Dagu	
+433066	Yi He	
+434282	Pi He	
+434302	Chu	
+434306	Yuxi	
+434480	He Shui	
+434498	Mei	
+434972	Heng	Guan He
+435042	Puyang	
+436104	Jin	
+436402	Zeng	
+436404	Xizhi	
+436632	Luoding	
+436860	Tengtiao	
+441052	Gianh	Nguồn Nậy
+441056	Trà Khúc	
+442406	Ia Hleo	
+442620	Lam Dom Yai	
+442642	Lam Siao	
+442644	Chi (Mun)	Lam Chi
+442680	Nam Pong	Phong
+442792	Huai Luang	
+442798	Nam Xuang	
+442912	Nam Tha	
+442914	Ing	
+442932	Nanla	
+442940	Yangbi	
+443038	Prasae	
+443066	Yom	
+444032	Phetchaburi	
+444036	Songkhla Lake	
+444054	Endau	
+444056	Muar	
+444074	Kedah	
+444076	Trang	
+445472	Nam Pang	
+445476	Nanding	
+445602	Kabaung	
+445604	Kabaung	
+445818	Yaw	
+445842	Panlaung	
+451004	Kaladan	
+452202	Dhaleshwari	Dhaleswari
+452208	Tuivai	
+452422	Bagmati	
+452456	Gomti	Gomati
+452478	Sindh	
+453188	Karo	
+453469	Penganga	Painganga
+453472	Maner	
+453474	Kaddam	
+453485	Manjira	Manjra
+453494	Sindphana	
+453498	Pravara	
+453669	Koyna	
+453696	Ghod	
+453742	Cheyyeru	
+453780	Ponnaiyar	
+453902	Vaigai	
+453908	Thamirabarani	Tamraparni
+454044	Girna	
+454064	Tawa	
+454084	Anas	
+454086	Som	
+455200	Sabarmati	
+455890	Ghaggar	
+456209	Beji	
+456702	Siran	
+457006	Hub	
+461778	Kofarnihon	Kofirnihon
+461940	Kyzylsu	
+462176	Sokh	Soh
+473406	Beida	Beida He
+473408	Shandan	
+511120	Batang Gadis	
+511160	Asahan	
+511606	Batang Tebo	
+511609	Batang Sangir	
+511802	Ogan	
+511806	Batang Hari Leko	
+511908	Sekampung	
+521206	Laung	
+521408	Tawang	
+521736	Sugut	
+521752	Segama	
+521756	Sebuku	
+521798	Bengalon	
+521908	Kusan	
+524022	Agus	
+525014	Lariang	
+525016	Konaweha	
+531580	Baliem	
+531598	Wapoga	
+531706	Tami	
+561106	Collie	
+561108	Murray (Western Australia)	
+561306	Irwin	
+561802	Henry	
+561808	Turee Creek	
+561920	Robe	
+561984	Coongan	
+562334	Charnley	
+562338	King Edward	
+562382	Dunham	
+562440	Wickham	
+562524	Fergusson	
+562526	Katherine	
+562528	King	
+562532	Finniss	
+562538	Wildman	
+562572	Cooper Creek	
+562574	Goomadeer	
+562578	Blyth	
+562592	Koolatong	
+562606	Strangways	
+562752	Wearyan	
+562754	Robinson	
+562788	Gunpowder Creek	
+562820	Saxby	
+562844	Dugald	
+562922	Carron	
+562982	Alice	
+562986	Lynd	
+562988	Mitchell	
+562992	Kendall	
+563244	Suttor	
+563246	Mistake Creek	
+563280	Clarke	
+563290	Burdekin	
+563422	Don	
+563440	Isaac	
+563602	Barambah Creek	
+563702	Mary	
+563914	Hastings	
+563918	Karuah	
+563940	Hawkesbury	Nepean
+563972	Latrobe	La Trobe
+564001	Paroo	
+564102	Burra Creek	
+564201	Wimmera	
+564207	Richardson	
+564242	Wakool	
+564268	Goobang Creek	
+564408	Nive	
+564622	Gunningbar Creek	
+564646	Talbragar	
+564664	Coxs Creek	
+564666	Mooki	
+564668	Peel	
+564694	Weir	
+564696	Macintyre	
+564698	Macintyre Brook	
+564908	Dogwood Creek	
+565200	Broughton	
+567018	Frew	
+568424	Neales	
+568706	Hay	
+568720	Mulligan	
+568760	Burke	
+611004	Río León	
+612046	Río Arma	
+613012	Ciénaga Grande de Santa Marta	
+613016	Río Limón	
+613032	Escalante	
+613034	Motatán	
+613038	Hueque	
+613040	Tocuyo	
+613060	Unare	
+613078	Guanipa	
+615342	Río Mato	
+615344	Nichare	
+615420	Guárico	
+615442	Guanare	
+615446	Río Pao	
+615449	Portuguesa	
+615638	Cravo Sur	
+616102	Arature	
+616106	Waini	
+616108	Pomeroon	
+616222	Mazaruni	
+616226	Yuruan	
+616228	Yuruari	
+616304	Abary	
+616404	Lucie	
+616406	New River	
+616409	Sipaliwini	
+616602	Gran Kreek	
+616608	Paloemeu	
+616609	Tapanahony	
+616809	Amapari	
+621002	Matapi	
+622218	Bacajaí	
+622222	Rio Novo	
+622224	Riozinho do Anfrísio	
+622228	Iriri Novo	
+622232	Rio Pardo	
+622244	Riozinho	
+622247	Fresco	Rio Fresco
+622254	Comandante Fontoura	
+622286	Jatobá	
+622292	Curisevo	
+622298	Couto de Magalhães	
+622322	Iratapuru	
+622324	Ipitinga	
+622358	Maicuru	
+622362	Curuá-Una	
+622414	Cupari	
+622416	Itapacurá	
+622428	Mutucá	
+622492	Rio Parado	
+622498	Celeste	
+622644	Machadinho	
+622656	Mutum-Paraná	
+622668	Bopi	Boopi
+622672	Lajes	Lage
+622678	Sotério	
+622942	Puré	
+622962	Mineruá	
+624202	Sororó	
+624203	Itacaiúnas	
+624205	Itacaiúnas	
+624206	Parauapebas	
+624207	Itacaiúnas	
+624208	Catete	
+624416	Itaueiras	
+624418	Rio Farinha	
+624420	Manuel Alves Grande	
+624442	Perdida	
+624445	Sono	Rio do Sono
+624446	Soninho	
+624447	Rio Novo	
+624449	Rio Preto	
+624458	Santa Teresa	
+624466	Rio Corrente	
+624467	Paranã	
+624468	Rio Paraim	
+624472	Cana-Brava	
+624476	Rio Preto	
+624512	Rio Corda	
+624516	Muricizal	
+624808	Noidore	
+624920	Cristalino	
+624954	Rio Vermelho	
+624956	Rio Claro	
+624960	Caiapó	
+631022	Uraim	
+631036	Pericumã	
+631043	Pindaré	
+631044	Zutiua	Zutiva
+631045	Pindaré	
+631046	Caru	
+631047	Pindaré	
+631048	Buriticupu	
+631049	Pindaré	
+631066	Rio das Flores	
+631068	Rio Corda	
+631082	Peritoró	
+631084	Codozinho	
+631089	Alpercatas	
+631092	Munim	
+631098	Rio Novo	
+632201	Poti	
+632205	Poti	
+632207	Poti	
+632404	Rio Fidalgo	
+632802	Uruçuí-Preto	
+632808	Uruçuí-Vermelho	
+633032	Aracatiaçu	
+633034	Curu	
+633036	Choró	
+633045	Jaguaribe	
+633049	Jaguaribe	
+633062	Seridó	
+633064	Espinharas	
+633066	Piancó	
+633072	Potengi	
+633074	Trairi	
+633078	Mamanguape	
+633080	Paraíba do Norte	Paraíba
+633092	Capibaribe	
+633094	Rio Una	
+633096	Mundaú	
+633098	Paraíba do Meio	
+634112	Traipu	
+634114	Ipanema	
+634116	Canapi	
+634118	Moxotó	
+634120	Pajeú	
+634140	Riacho da Brígida	
+634160	Salitre	
+634204	Rio Branco	
+634206	Rio de Ondas	
+634209	Rio das Fêmeas	
+634403	Corrente	
+634404	Corrente	
+634405	Rio Formoso	
+634508	Carinhanha	
+634601	Verde Grande	
+634602	Verde Pequeno	
+634604	Gorotuba	
+634605	Verde Grande	
+634702	Pandeiros	
+634802	Sono	Rio do Sono
+634803	Paracatu	
+634805	Paracatu	
+634806	Paracatu	
+634807	Rio Preto	
+635120	Vaza-Barris	
+635141	Itapicuru	
+635143	Itapicuru	
+635145	Itapicuru	
+635147	Itapicuru	
+635148	Itapicuru-Mirim	
+635149	Itapicuru-Mirim	
+635161	Paraguaçu	
+635163	Paraguaçu	
+635166	Capivari	
+635167	Paraguaçu	
+635168	Utinga	
+635180	Jiquiriçá	
+635209	Gavião	
+635302	Almada	
+635308	Rio Pardo	
+635402	Araçuaí	
+635404	Rio Salinas	
+635406	Rio Vacaria	
+635408	Itacambiruçu	
+635502	Jucuruçu	
+635504	Itanhém	Itanhaém
+635508	São Mateus	
+635602	Manhuaçu	
+635604	Suaçuí Grande	
+635606	Santo Antônio	
+635804	Dois Rios	
+635808	Paraibuna	
+641106	Tubarão	
+641108	Caí	
+641402	Piratini	
+641404	Jaguarão	Yaguarón
+641812	Queguay	
+641818	Mocoretá	
+641862	Ibirapuitã	
+641866	Ibicuí	
+641868	Ibicuí da Armada	
+642182	Carcarañá	
+642432	Ñeembucú	
+642454	Monte Lindo	
+642498	Rio da Casca	
+642512	Aguapey	
+642514	Ñacunday	
+642518	Monday	
+642524	Jordão	
+642529	Iguazu	Iguaçu
+642562	Mourão	
+642582	Guiraí	
+642584	Vacaria	
+642640	Rio das Cinzas	
+642660	Rio Pardo	
+642680	Itararé	
+642722	Anhanduí	Inhanduí
+642784	Jacaré-Guaçu	
+642786	Piracicaba	
+642812	Aporé	
+642814	Rio Corrente	
+642816	Rio Verde	
+642820	Rio Tijuco	
+642862	Piracanjuba	
+642866	Piracanjuba	
+642892	Veríssimo	
+642920	Rio Turvo	
+642945	Mogi Guaçu	
+642947	Mogi Guaçu	
+642948	Rio do Peixe	
+642949	Mogi Guaçu	
+642960	Sapucaí Mirim	Sapucaí
+644019	Salí	
+651053	Río Quinto	Popopis
+651800	Quequén Salado	
+661200	Pascua	
+661908	Maullín	
+664054	Mauri	
+671078	Piura	
+672022	Babahoyo	
+672023	Babahoyo	
+672025	Daule	
+672027	Daule	
+672094	Sambú	
+711892	Cowan	
+711896	Makwa	
+712224	Mossy	
+712288	Wascana Creek	
+712604	Rosebud	
+712608	Little Red Deer	
+713532	Sutton	
+713662	Little Current	
+713668	Nagagami	
+713694	Pashkokogan	
+721204	Waswanipi	
+721208	Mégiscane	
+721978	Kogaluc	
+721980	Puvirnituq	Povungnituk
+723404	Churchill	
+725308	L’Assomption	
+725474	Rivière Noire	
+725574	Thames (Ontario)	
+725576	Sydenham	
+725578	Maitland	
+725602	Sauble	
+725914	Michipicoten	
+725920	Pic	
+725964	Blackwater	
+726012	Rivière du Sud	
+726014	Mitis	Métis
+726016	Matane	
+726078	Petitcodiac	
+752146	Sabinas	
+752182	Chuviscar	
+752186	Florido	
+752317	Carmen	
+752360	Casas Grandes	
+753248	San Juan	
+753290	Santa María	
+753404	Tesechoacán	
+753406	Río Tonto	
+753504	Tonalá	
+753508	Río González	
+753624	Tacotalpa	
+753804	San Carlos	
+753806	Río Frío	
+753809	Tipitapa	
+753906	Changuinola	
+753908	Chagres	
+762014	Zaza	
+762016	Hatiguanico	
+771116	Tempisque	
+771118	Estero Real	
+771154	Los Esclavos	
+771156	María Linda	
+771158	Nahualate	
+771304	Armería	
+771306	San Nicolás	
+771480	La Laja	
+771534	Baluarte	
+771602	Álamos	Cuchujaqui
+771608	Batopilas	
+771802	Moctezuma	
+771804	Sahuaripa	
+771806	Bavispe	
+771808	Mulatos	
+774114	Santo Domingo	
+774116	La Purísima	
+774134	El Rosario	
+774138	Guadalupe	
+782688	St. Mary	Saint Mary
+783222	Nicola	
+783286	Stellako	Nautley
+783296	McGregor	
+783302	Somass	
+783306	Salmon	
+783308	Campbell	
+783394	Kemano	
+783404	Zymoetz	
+821008	Mackenzie	
+822240	Johnny Hoe	
+822560	Buffalo	
+822622	Yellowknife	
+822846	Cree	
+822849	Porcupine	
+822894	Freeman	
+822928	Wabasca	
+822974	Moberly	
+822999	Finlay	
+831204	Kendall	

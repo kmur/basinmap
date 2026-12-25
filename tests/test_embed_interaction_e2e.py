@@ -250,7 +250,9 @@ class TestEmbedInteraction(unittest.TestCase):
         self.assertEqual(self.errors, [])
         ctx.close()
 
-    def launch(self, p, *more):
+    def launch(self, p, *more, mobile=False):
+        # Chrome lays out a frame of another site at half its size when only the page emulates a 2x screen; a real one does not
+        more += ("--force-device-scale-factor=2",) if mobile else ()
         return p.chromium.launch(executable_path=_chrome(), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-certificate-errors", "--site-per-process", *more])
 
     def with_levels(self, slow=()):
@@ -277,8 +279,8 @@ class TestEmbedInteraction(unittest.TestCase):
     def test_basins_at_each_level(self) -> None:
         """Levels 3, 6 and 8: a point inside a known basin opens that basin at that level, with or without records."""
         with sync_playwright() as p:
-            browser = self.launch(p)
             for mobile in (False, True):
+                browser = self.launch(p, mobile=mobile)
                 ctx = self.open(browser, mobile, "&hide=records", prepare=self.with_levels())
                 for zoom, level in ((3.4, "03"), (6, "06"), (8, "08"), (5, "06")):  # back out again too
                     with self.subTest(level=level, touch=mobile):
@@ -297,7 +299,7 @@ class TestEmbedInteraction(unittest.TestCase):
                         self.assertTrue(self.frame.locator("#basin-inspector").is_visible())
                 self.assertEqual(self.errors, [])
                 ctx.close()
-            browser.close()
+                browser.close()
 
     def test_click_while_the_finer_basins_are_coming(self) -> None:
         with sync_playwright() as p:
@@ -441,11 +443,11 @@ class TestEmbedInteraction(unittest.TestCase):
 
     def test_mouse_and_touch(self) -> None:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=_chrome(), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-certificate-errors", "--site-per-process"])
             for mobile in (False, True):
+                browser = self.launch(p, mobile=mobile)
                 with self.subTest("touch" if mobile else "mouse"):
                     self.check(browser, mobile)
-            browser.close()
+                browser.close()
 
 
 if __name__ == "__main__":

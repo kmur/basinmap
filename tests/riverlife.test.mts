@@ -389,4 +389,14 @@ test("mussels, crayfishes and countries: more published lists", () => {
   assert.equal(settle(own, { ...carp!, world: "", usgs: "" }).standing, "wild");
   const rows = [{ standing: "wild", checked: "FishBase 2025, by country" }, { standing: "wild", checked: "Tedesco and others 2017" }, { standing: "wild", checked: "" }] as any;
   assert.deepEqual(checkedOf(rows), [1, 3, 1]);
+  // a whole river: introduced to a few of its watersheds says nothing of the rest (the rusty crayfish is native to the Ohio)
+  const all = us.other.at.map(String).filter((c: string) => c.startsWith("74"));
+  const rusty = standingOf({ scientificName: "Faxonius rusticus", taxonKey: "x", family: "Cambaridae", count: 1274 } as any, "7060612640", ["US"], [], "", "74", false, saidOf(us, "Faxonius rusticus", all, ["US"]));
+  assert.equal(rusty.standing, "wild");
+  assert.match(rusty.why, /parts of this river/);
+  // a few records of a fish that is native only to another part of the world
+  assert.equal(at(eu, "Amphilophus amarillo", "Cichlidae", "233999", ["ES"], 1).standing, "doubtful");
+  // same epithet, another family: Coregonus nobilis of Lake Lucerne is not the bighead carp, Aristichthys nobilis
+  assert.notEqual(at(eu, "Coregonus nobilis", "Salmonidae", rhine, ["CH"]).standing, "introduced");
+  assert.equal(at(eu, "Sinanodonta lauta", "Unionidae", "283999", ["RU"], 118).standing, "introduced");
 });

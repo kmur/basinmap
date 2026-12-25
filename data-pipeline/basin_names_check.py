@@ -50,6 +50,13 @@ SEAS = {
 }
 MOUTHS = {"434100": "Flows to the East China Sea", "622100": "Flows to the Atlantic Ocean", "725100": "Flows to the Gulf of Saint Lawrence",
           "462110": "Flows to the Aral Sea"}  # the lowest basin of a river, where its made context is wrong
+# rivers that end in a lake which HydroBASINS counts to the river below it, and lakes without an outlet
+LAKES = {
+    **{c: "Flows to Lake Malawi · Zambezi basin" for c in ("122240", "122260", "122282", "122284", "122289")},
+    "725578": "Flows to Lake Huron · Saint Lawrence basin",
+    **{c: "Inland basin, no outlet to the sea" for c in ("752313", "752315", "752317")},
+    "294000": "Inland basin, no outlet to the sea", "432800": "Inland basin, no outlet to the sea",
+}
 WHOLE = {"452100": "Ganges and Brahmaputra", "664051": "Altiplano"}  # what the whole basin is called, where not by its lowest river
 TAIL = re.compile(r"(?: (?:near|at) (?=\S)|,? \d+ km ).+$")
 WAYS = ("Lower ", "Middle ", "Upper ")
@@ -62,7 +69,7 @@ def fold(v: str) -> str:
 
 def is_place(river: str) -> bool:
     """A lake or a pan: a basin on its shore says where, not "Lower"."""
-    return bool(re.search(r"\b(Lake|Lac|Lagoa|Lagoon|Pans?|Salar|Salinas|Mar|Sea|Bay)\b", river))
+    return bool(re.search(r"\b(Lake|Lac|Ciénaga|Lagoa|Lagoon|Pans?|Salar|Salinas|Mar|Sea|Bay)\b", river))
 
 
 def the(river: str) -> str:
@@ -194,6 +201,11 @@ def titles(r: Rivers, now: dict, changed: set, hand: set, towns: dict, middle: d
             if not t and i == reach[0] and not r.down[i]:
                 t = " at its mouth"
             if not t or t in used:
+                way = "Lower " if i == reach[0] else "Upper " if i == reach[-1] else "Middle "
+                if not lake and not inside and way not in used:
+                    used.add(way)
+                    out[i] = way + name
+                    continue
                 t = middle[i]
             used.add(t)
             used.add(re.sub(r"^ (near|at) ", "", t))
@@ -277,7 +289,7 @@ def main() -> None:
             if not into:
                 context[i] = MOUTHS.get(str(r.rows[end][1]), context[end])
                 if not re.match(r"Flows to|Inland", context[i]):
-                    context[i] = next((context[j] for j in (r.main[end], i) if j and re.match(r"Flows to|Inland", context[j])), "")
+                    context[i] = next((c for c in (context.get(r.main[end], ""), before[i][1]) if re.match(r"Flows to|Inland", c)), "")
             else:
                 context[i] = f"Flows to {the(now[into])}" + within(i, now[into], now[i])
             continue
@@ -313,12 +325,15 @@ def main() -> None:
         b[2] = f"Tributary of {the(now[j])}{rest}"
         context[i] = f"{whole_of(i) or now[j]} basin"
 
+    for code, said in LAKES.items():
+        context[r.code[code]] = said
+
     aliases = {}
     for codes, _, also, *_ in table:
         a, _, z = codes.partition("-")
         for i in r.stem(a, z) if z else [r.code[a]]:
             aliases[i] = [x for x in also.split("|") if x and len(x) > 2]
-    for b in doc["basins"]:
+    for b in sorted(doc["basins"], key=lambda b: land[str(b[0])]["UP_AREA"]):  # from the source down, as names are handed on
         i = str(b[0])
         if i in title:
             keep = aliases.get(i) or []
