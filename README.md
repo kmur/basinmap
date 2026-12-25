@@ -268,7 +268,7 @@ the range of the fish, shown on a map ("Misaje" is Missaje, Cameroon). A code su
 up, because the records seldom carry codes. A match does not prove where a fish in a bag came from. The
 village names are from GeoNames (CC BY 4.0); `data-pipeline/killi_villages.py` renews them. `/bag?name=<label>` links to one answer.
 
-**Every fish of a place** (`/place?in=MX`, or type "fish in Mexico" in any search box) counts the species of all maps together for a country, a state (`US-CA`) or a part of the world (`west-africa`): how many killifishes, cichlids, catfishes and the rest, with a link to each map, the full list of species, and a CSV file. "Fishes of the Santa Ana River" opens that river's page, which lists every fish recorded in it.
+**Every fish of a place** (`/place?in=MX`, or type "fish in Mexico" in any search box) counts the species of all maps together for a country, a state (`US-CA`) or a part of the world (`west-africa`): how many killifishes, cichlids, catfishes and the rest, with a link to each map, the full list of species, and a CSV file. "Fishes of the Santa Ana River" opens that river's page, which lists every fish recorded in it. A small map at the head of this page and of every river's page shows where it is and opens the big map there; its outlines come from `data-pipeline/place_shapes.py`.
 
 **Killifish collectors** (`/collector`, under **Killifish** at the top of the map, or by typing a collector's name in the search box) has a page each for 30 well-known collectors, among them Erhard
 Roloff, Jørgen J. Scheel, Jean H. Huber, Jacques Géry, Ruud Wildekamp and Wilson Costa: a map, the years, the species, the type specimens, the

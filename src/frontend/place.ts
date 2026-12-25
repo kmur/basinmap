@@ -6,6 +6,7 @@ import { MAX_COUNTRIES, combineCountries, parseCountryCodes, isStateCode, placeI
 import { REGIONS, filteredUrl, regionCodes, regionInSentence } from "./groupplace.ts";
 import { fold } from "./globalsearch.ts";
 import { iucnHtml } from "./lifeview.ts";
+import { drawMini, placeShapes, viewOf } from "./minimap.ts";
 import { doubtfulInPlace } from "./placedoubt.ts";
 import { readJson } from "./riverdata.ts";
 import { GROUP_ABOUT, LIFE_SKIP, THREATENED, groupName, groupOf, liteOf } from "./riverlife.ts";
@@ -114,11 +115,19 @@ function groupRow(g: PlaceGroup, most: number): string {
     <p class="pl-maps">${g.maps.map((m) => `<a href="${esc(mapUrl(m))}">Map: ${esc(m.title.replace(/ \([^)]*\)|:.*$/g, ""))}${g.maps.length > 1 ? ` (${num(m.species)})` : ""}</a>`).join(" ")}</p></li>`;
 }
 
+/** The small map; it opens the big one there, on the colours of all fishes. */
+async function drawWhere(codes: string[], where: string): Promise<void> {
+  const shapes = await placeShapes(codes);
+  drawMini($("pl-mini"), shapes.length ? { shapes, label: `Small map: where ${where} lies. Open the map of all fishes there.`,
+    href: `/?m=all_fishes&hide=records,approved&v=${viewOf(shapes, Math.min(900, window.innerWidth), Math.min(700, window.innerHeight))}` } : null);
+}
+
 async function start(): Promise<void> {
   const asked = placesAsked(new URLSearchParams(window.location.search).get("in"));
   const out = $("pl-out"), title = $("pl-title"), lead = $("pl-lead");
   if (!asked.region && !asked.codes.length) {
     title.textContent = "Every fish of a place";
+    $("pl-mini").remove();
     lead.textContent = "Choose a country, or type “fish in Mexico” in the search box of the map.";
     out.innerHTML = `<p class="life-chips">${["MX", "BR", "CD", "IN", "US-CA", "US-TN"].map((c) => `<a class="life-chip" href="/place?in=${c}">${esc(c === "US-CA" ? "California" : c === "US-TN" ? "Tennessee" : countryName(c))}</a>`).join("")}</p>`;
     return;
@@ -126,6 +135,7 @@ async function start(): Promise<void> {
   const states = asked.codes.some(isStateCode);
   const known = asked.region ? regionInSentence(asked.region.name) : asked.codes.every((c) => !isStateCode(c)) ? asked.codes.map((c) => placeInSentence(countryName(c))).join(", ") : "";
   if (known) { title.textContent = `Fishes of ${known}`; document.title = `Fishes of ${known} · basinmap.org`; }
+  if (!asked.region) void drawWhere(asked.codes, known || "this place");
   const conf = await readJson("/api/config").catch(() => null);
   const at = (path: string) => `${String(conf?.public_data_url || "").replace(/\/+$/, "")}${path}`;
   const catalog = await readJson(at("/releases/datasets.json"));
@@ -152,6 +162,7 @@ async function start(): Promise<void> {
   const where = asked.region ? regionInSentence(asked.region.name) : codes.map(nameOf).join("; ");
   title.textContent = `Fishes of ${where}`;
   document.title = `Fishes of ${where} · basinmap.org`;
+  if (asked.region) void drawWhere(codes, where);
   draw(placeLife(maps, codes, lite), codes, where, failed);
 }
 

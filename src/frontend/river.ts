@@ -12,6 +12,7 @@ import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type Bas
 import { askHits, askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { findFiltered, mayBeFiltered, placesReader, type Found, type Sources } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
+import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { LISTS, publishedLists } from "./nativity.ts";
 import { checkedOf, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
@@ -632,6 +633,17 @@ async function drawNear(r: River): Promise<void> {
   }
 }
 
+/** Where the button and the small map lead: this river on the big map. */
+const bigMapOf = (r: River) => (levelOfBasin(r.id) === "08" ? `/?report=basin&level=08&basin=${r.id}&shard=${encodeURIComponent(`basins_l08/${r.parent}.json`)}` : `/?river=${r.id}${mostOn(r.life)}`);
+
+/** The small map: the basin, or all of them for a whole river. A level 8 basin is a spot in the basin that holds it. */
+async function drawWhere(r: River, title: string): Promise<void> {
+  const n = await names(r.id[0]).catch(() => null);
+  const small = levelOfBasin(r.id) === "08";
+  const shapes = n ? await basinShapes((small ? [r.parent] : r.basins).map((id): [string, string] => [String(n.world.get(id)?.pfaf || ""), id])) : [];
+  if (river === r) drawMini($("rv-mini"), { shapes, spot: small ? middle(r.lists, r.id) : undefined, href: bigMapOf(r), label: `Small map: where ${title} lies. Open the map.` });
+}
+
 function drawRiver(r: River): void {
   const { life } = r;
   river = r;
@@ -642,17 +654,16 @@ function drawRiver(r: River): void {
   const places = basinPlaces(Object.entries(life.countries).sort((a, b) => b[1] - a[1]).map(([c]) => countryName(c)));
   const mine = r.whole ? undefined : followedRivers().find((f) => f.id === r.id);
   const news = mine && !r.failed.length ? newsFor(mine, life) : null;
-  const level = levelOfBasin(r.id);
-  $("river-body").innerHTML = `<h1>${esc(title)}</h1>
+  $("river-body").innerHTML = `<div class="rv-head"><div><h1>${esc(title)}</h1>
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
-    <p class="rv-where" id="rv-whole"></p>
+    <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
     <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
     ${life.species.length ? completenessHtml(completeness(life.species.filter(counts).map((s) => s.count)), esc) : ""}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
-      <a class="btn" href="${level === "08" ? `/?report=basin&amp;level=08&amp;basin=${esc(r.id)}&amp;shard=${encodeURIComponent(`basins_l08/${r.parent}.json`)}` : `/?river=${esc(r.id)}${esc(mostOn(life))}`}">See it on the map</a>
+      <a class="btn" href="${esc(bigMapOf(r))}">See it on the map</a>
       <button type="button" class="btn btn-ghost" id="rv-share">Share</button></div>
-    <p class="rv-said" id="rv-said" role="status"></p>
+    <p class="rv-said" id="rv-said" role="status"></p></div></div>
     ${life.species.length ? `<p class="rv-jump"><span>Straight to what matters for</span> ${READERS.filter(([x]) => x !== "new").map(([x, label]) => `<button type="button" data-jump="${x}">${esc(label.toLowerCase())}</button>`).join(" ")}</p>` : ""}
     ${r.failed.length ? `<p class="banner">${r.failed.length} of the maps could not be read, so species may be missing. Reload to try again.</p>` : ""}
     ${news && (news.species.length || news.records) ? newsHtml(news) : ""}
@@ -672,6 +683,7 @@ function drawRiver(r: River): void {
     navigator.clipboard.writeText(url).then(() => { $("rv-said").textContent = "Link copied."; }, () => { $("rv-said").textContent = url; });
   });
   void drawNear(r);
+  void drawWhere(r, title);
   if (!life.species.length) return;
   followLabel();
   $("rv-follow")?.addEventListener("click", toggleFollow);
