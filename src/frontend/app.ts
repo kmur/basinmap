@@ -2489,6 +2489,16 @@ function loadSprings(): Promise<SpringsDoc | null> {
   return springsDoc;
 }
 
+/** A diamond as a distance field, so the map can colour and outline it. */
+function diamondImage(): { width: number; height: number; data: Uint8ClampedArray } {
+  const n = 40, data = new Uint8ClampedArray(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const out = (Math.abs(x - 19.5) + Math.abs(y - 19.5) - 13) / Math.SQRT2; // pixels outside the edge
+    data[(y * n + x) * 4 + 3] = Math.round(255 * (0.75 - out / 8));
+  }
+  return { width: n, height: n, data };
+}
+
 /** Points and labels (added once, under the record dots); visibility from the toggle. */
 async function ensureSpringLayers(): Promise<boolean> {
   const map = state.mapInstance;
@@ -2500,14 +2510,16 @@ async function ensureSpringLayers(): Promise<boolean> {
   }
   const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
   if (!map.getLayer("springs-dot")) {
-    map.addLayer({ id: "springs-dot", type: "circle", source: "springs",
+    if (!map.hasImage("spring")) map.addImage("spring", diamondImage(), { sdf: true, pixelRatio: 2 });
+    // 2026-12-24: a diamond, because the records are dots and may have any colour
+    map.addLayer({ id: "springs-dot", type: "symbol", source: "springs",
+      layout: { "icon-image": "spring", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 3, 0.45, 7, 0.8, 10, 1.1] },
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.6, 10, 6],
         // 2026-12-16 (owner): cold springs too, so a cool-to-warm scale; no temperature given: grey
-        "circle-color": ["case", ["<", ["get", "t"], -100], "#d6d3d1", ["interpolate", ["linear"], ["get", "t"],
-          6, "#1e40af", 12, "#60a5fa", 17, "#f1f5f9", 22, "#fdba74", 40, "#f97316", 70, "#b91c1c"]],
-        "circle-stroke-color": ["match", ["get", "src"], "usgs", "#0f766e", "wqp", "#0f766e", "fl", "#475569", "tx", "#475569", "#7c2d12"], // measured (USGS, other agencies): teal ring; state lists: slate
-        "circle-stroke-width": ["match", ["get", "src"], "noaa", 2.2, "usgs", 2.2, "wqp", 1.6, "fl", 1.2, "tx", 1.2, 0.8],
+        "icon-color": ["case", ["<", ["get", "t"], -100], "#d6d3d1", ["interpolate", ["linear"], ["get", "t"],
+          6, "#1e40af", 12, "#60a5fa", 17, "#f1f5f9", 21, "#fde047", 25, "#f97316", 40, "#b91c1c", 70, "#4c0519"]],
+        "icon-halo-color": ["match", ["get", "src"], "usgs", "#0f766e", "wqp", "#0f766e", "fl", "#475569", "tx", "#475569", "#7c2d12"], // measured (USGS, other agencies): teal ring; state lists: slate
+        "icon-halo-width": ["match", ["get", "src"], "noaa", 1.8, "usgs", 1.8, "wqp", 1.5, 1.2],
       } }, before);
     map.addLayer({ id: "springs-label", type: "symbol", source: "springs", minzoom: 9,
       layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": LETTER_FONT, "text-max-width": 9, "text-padding": 4,
@@ -12290,7 +12302,7 @@ function keyEmptyHtml(reason: string): string {
 /** 2026-12-24: what the springs' colours mean, while they are on the map. */
 function springsKeyHtml(): string {
   if (!springsPath() || !(getEl("toggle-springs") as any)?.checked) return "";
-  return `<div class="mk-springs"><span>Springs, by water temperature</span><i aria-hidden="true"></i><small><span>6 °C</span><span>17</span><span>22</span><span>40</span><span>70 °C</span></small><small>Grey: no temperature given</small></div>`;
+  return `<div class="mk-springs"><span><b aria-hidden="true">◆</b> Springs, by water temperature</span><i aria-hidden="true"></i><small><span>6 °C</span><span>17</span><span>21</span><span>25</span><span>40</span><span>70 °C</span></small><small>Grey: no temperature given</small></div>`;
 }
 
 function renderMapKey(): void {

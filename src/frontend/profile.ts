@@ -94,7 +94,7 @@ export function profileBarHtml(row: ProfileRow, esc: any, marker: any): string {
       <span class="prof-box" style="left:${p25}%;width:${Math.max(0.5, p75 - p25)}%"></span>
       <span class="prof-median" style="left:${p50}%"></span>${mark}
     </div>
-    <div class="prof-ends"><span>${esc(fmt(q[0]))}</span><span>${esc(fmt(q[6]))}${esc(unit)}</span></div></div>`;
+    <div class="prof-ends"><span>lowest basin ${esc(fmt(q[0]))}${esc(unit)}</span><span>highest basin ${esc(fmt(q[6]))}${esc(unit)}</span></div></div>`;
 }
 
 /** 2026-12-24: values that are names with a number (freshwater ecoregion, main rock type). A median or a range of them means

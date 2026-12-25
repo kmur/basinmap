@@ -5,12 +5,12 @@
 import type { FoundName } from "./checklist.ts";
 import { EXTINCT, QUIET, THREATENED, counts, type LifeSpecies } from "./riverlife.ts";
 
-export type Finding = "old-name" | "no-record" | "threatened" | "extinct" | "quiet" | "introduced" | "doubtful" | "not-here";
+export type Finding = "old-name" | "no-record" | "threatened" | "extinct" | "quiet" | "introduced" | "doubtful" | "not-here" | "refs";
 
 export const FINDING_NAMES: Record<Finding, string> = {
   "old-name": "older name in the text", "no-record": "no GBIF record in this basin", threatened: "threatened worldwide", extinct: "extinct (IUCN)",
   quiet: `no record for ${QUIET} years or more`, introduced: "introduced here", doubtful: "its records here are doubtful",
-  "not-here": "the text may say it was not found",
+  "not-here": "the text may say it was not found", refs: "named only in the references",
 };
 
 const NOT_HERE = /\b(absent|absence|not (?:been |yet )?(?:found|recorded|collected|caught|captured|observed|seen|present|detected)|never|no (?:records?|specimens?|individuals)|failed to|extirpated|disappeared|lacking|ausentes?|no se (?:encontr|registr)\w*|não (?:foi|foram)|absente?s?)\b/i;
@@ -48,11 +48,13 @@ export function auditBasin(found: FoundName[], life: LifeSpecies[], year: number
     if (had) { // the same species under two names in one text
       if (!had.written.split("; ").includes(f.written)) had.written += `; ${f.written}`;
       had.contexts = [...had.contexts, ...f.contexts].slice(0, 3);
+      if (!f.refs) had.findings = had.findings.filter((x) => x !== "refs");
       if (f.status === "synonym" && !had.findings.includes("old-name")) had.findings.unshift("old-name");
       continue;
     }
     const iucn = here ? here.iucn : f.flags.iucn || "";
     const findings: Finding[] = [];
+    if (f.refs) findings.push("refs");
     if (f.status === "synonym") findings.push("old-name");
     if (!here) findings.push("no-record");
     if (EXTINCT.has(iucn)) findings.push("extinct");
