@@ -7,7 +7,7 @@ import { PER_MAP, otherHits, otherLink, rankHits } from "./crosssearch.ts";
 import { arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { speciesInMaps } from "./mappicker.ts";
-import { STORY_GROUPS, storyById } from "./storydata.ts";
+import { STORY_GROUPS, storyById, storyPage } from "./storydata.ts";
 
 const CSS = `
 .psearch { position: relative; margin-left: auto; flex: 0 1 22rem; min-width: 9rem; }
@@ -149,8 +149,9 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     input.blur();
     const a = it.act || {};
     if (a.type === "story") {
-      const card = document.getElementById(String(a.id));
-      if (card) { card.scrollIntoView({ block: "start", behavior: "smooth" }); history.replaceState(null, "", `#${a.id}`); }
+      // 2026-12-25: a story on this page opens (stories.ts listens for the address); one on the other page is there
+      if (document.getElementById(String(a.id))) location.hash = String(a.id);
+      else location.assign(`${storyPage(String(a.id))}#${encodeURIComponent(String(a.id))}`);
       return;
     }
     const url = safeUrl(String(a.url || ""), location.origin);

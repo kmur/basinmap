@@ -102,6 +102,25 @@ def verify_js_module(js_path: Path) -> None:
             raise RuntimeError(f"Emitted {js_path.name} fails when loaded outside a browser (as jsc -m runs it):\n{result.stderr[-2000:]}")
 
 
+def how_to_page(stories_html: str) -> str:
+    """2026-12-25: /how-to, the How do I…? tours: the Stories page's file with other words (stories.ts reads data-page)."""
+    about = "Short guides to basinmap.org: each one works the map's own tools in front of you, then leaves them to you."
+    html = stories_html
+    for old, new in (
+        (r"<title>[^<]*</title>", "<title>How-to guides: basinmap.org</title>"),
+        (r'(<meta (?:name|property)="(?:og:|twitter:)?title" content=")[^"]*', r"\g<1>How-to guides · basinmap.org"),
+        (r'(<meta (?:name|property)="(?:og:)?description" content=")[^"]*', r"\g<1>" + about),
+        (r'(<meta property="og:url" content=")[^"]*', r"\g<1>https://basinmap.org/how-to"),
+        (r"<h1>[^<]*</h1>\s*<p class=\"lead\">.*?</p>", f"<h1>How do I…?</h1>\n      <p class=\"lead\">{about}</p>"),
+        (r'data-page="stories"', 'data-page="how"'),
+        (r'<p class="lead more">.*?</p>', '<p class="lead more">Rather watch than do? <a href="/stories.html">The map stories</a> tell it for you.</p>'),
+    ):
+        html, n = re.subn(old, new, html, flags=re.S)
+        if not n:
+            raise RuntimeError(f"stories.html has no {old} for the how-to page")
+    return html
+
+
 def write_stories_json(storydata_js: Path, out: Path) -> Path:
     """The Stories page's stories (id, title, view) from the compiled storydata module."""
     node = shutil.which("node")
@@ -220,6 +239,7 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-14: the Stories page (/stories)
     if (FRONTEND_DIR / "stories.html").exists():
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
+        (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river)
     for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)

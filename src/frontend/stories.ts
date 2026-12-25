@@ -4,7 +4,7 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
-import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl, storyReaderText,
+import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
@@ -33,30 +33,56 @@ function leadHtml(): string {
     </article>`;
 }
 
-export function storiesHtml(): string {
-  const toc = `<nav class="toc" aria-label="Questions"><ul>${STORY_GROUPS.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
-  const groups = STORY_GROUPS.map((g) => {
-    const cards = g.stories.map((s) => {
-      const ex = storyById(s.id);
-      if (!ex || s.id === LEAD_STORY) return "";
-      // 2026-12-14: a How do I…? tour plays the whole site (its tools), in a taller frame; it is not an embed
-      const full = Boolean(s.full);
-      return `<article class="story${full ? " story-how" : ""}" id="${esc(s.id)}">
+type Story = (typeof STORY_GROUPS)[number]["stories"][number];
+
+/** 2026-12-25: a story's card: a picture of its fish (its map where it has no photo) and the question it answers. The
+ * credit stands beside the link, not in it. */
+function cardHtml(s: Story): string {
+  const ex = storyById(s.id);
+  if (!ex) return "";
+  const photo = s.photo && /^\d+$/.test(s.photo.occurrence)
+    ? ` data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}"` : "";
+  return `<li class="card" data-story="${esc(s.id)}">
+      <div class="card-pic"${photo} data-src="${esc(ex.view)}"></div>
+      <div class="card-text"><h3><a href="#${esc(s.id)}" aria-expanded="false" aria-controls="${esc(s.id)}">${esc(s.ask || storyHeadline(s.id))}</a></h3>
+        <p>${esc(s.ask ? storyHeadline(s.id) : s.lede)}</p></div>
+      <p class="card-credit"></p>
+    </li>`;
+}
+
+/** The story itself, shut until its card is pressed. */
+function articleHtml(s: Story): string {
+  const ex = storyById(s.id);
+  if (!ex) return "";
+  // 2026-12-14: a How do I…? tour plays the whole site (its tools), in a taller frame; it is not an embed
+  const full = Boolean(s.full);
+  return `<li class="story-slot" hidden><article class="story${full ? " story-how" : ""}" id="${esc(s.id)}" tabindex="-1">
+        <button type="button" class="card-close" aria-label="Close this ${full ? "guide" : "story"}">✕</button>
         <h3>${esc(storyHeadline(s.id))}</h3>
         <p class="lede">${esc(s.lede)}</p>
-        ${/* 2026-12-15: the fish first, then where it lives */ ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
         ${s.id === "cons-dorado" ? damsHtml() : ""}
         <div class="story-frame${full ? " full-site" : ""}" data-src="${esc(storyPlayUrl(ex.view, s.id))}" data-title="${esc(ex.name || ex.title)}">
-          <button type="button" class="btn play">▶ ${full ? "Show me" : "Play the story"}</button>
+          ${playButton(full)}
         </div>
+        ${/* the card shows the fish; its caption comes after the map, so that a late photo does not push the map away */ ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
         <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
         <div class="story-share" hidden></div>
-      </article>`;
-    }).join("");
-    return `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${cards}</section>`;
-  }).join("");
-  return leadHtml() + toc + groups;
+      </article></li>`;
+}
+
+function playButton(full: boolean): string {
+  return `<button type="button" class="btn play">▶ ${full ? "Show me" : "Play the story"}</button>`;
+}
+
+/** The Stories page, or (page "how") the How do I…? tours on their own page (build_dist.py makes how-to.html). */
+export function storiesHtml(page: "stories" | "how" = "stories"): string {
+  const groups = STORY_GROUPS.filter((g) => (g.id === "how") === (page === "how"));
+  const grid = (stories: Story[]) => `<ul class="cards${stories.filter((s) => s.id !== LEAD_STORY).length === 5 ? " cards-five" : ""}">${stories.filter((s) => s.id !== LEAD_STORY).map((s) => cardHtml(s) + articleHtml(s)).join("")}</ul>`;
+  if (page === "how") return groups.map((g) => `<section id="${esc(g.id)}">${grid(g.stories)}</section>`).join("");
+  const toc = `<nav class="toc" aria-label="Questions"><ul>${groups.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
+  return leadHtml() + toc
+    + groups.map((g) => `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${grid(g.stories)}</section>`).join("");
 }
 
 /** 2026-12-22: how far to scroll so that a playing frame, with the step bar at its foot, is on screen. Its top stays on
@@ -66,14 +92,18 @@ export function scrollToShow(top: number, bottom: number, windowHeight: number, 
   return Math.max(0, Math.round(Math.min(bottom - windowHeight + gap, top - gap)));
 }
 
-function play(frame: HTMLElement): void {
-  // close any other playing story first
+/** Every playing map but this one goes back to its picture. */
+function stopOthers(frame: HTMLElement | null): void {
   document.querySelectorAll<HTMLElement>(".story-frame.playing").forEach((f) => {
     if (f === frame) return;
     if (f.classList.contains("expanded")) setExpanded(f, false);
     f.classList.remove("playing");
-    f.innerHTML = '<button type="button" class="btn play">▶ Play the story</button>';
+    f.innerHTML = playButton(f.classList.contains("full-site"));
   });
+}
+
+function play(frame: HTMLElement): void {
+  stopOthers(frame); // one map at a time
   const src = frame.getAttribute("data-src") || "";
   frame.classList.add("playing", "loading");
   frame.innerHTML = `<span class="story-loading" role="status">Loading the map…</span><iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
@@ -236,20 +266,24 @@ export function previewFits(url: string, narrow = false): "cover" | "contain" {
   return narrow || /\/releases\/previews\/stories\//.test(url) ? "cover" : "contain";
 }
 
-function previewBehind(): void {
-  fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+let previewList: Promise<any> | null = null;
+
+/** The pictures made of the stories and maps ({ base, maps, stories }), asked for once. */
+function previews(): Promise<any> {
+  previewList = previewList || fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
     .then((cfg: any) => {
       const base = String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "");
       return fetch(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {}))
         .then((ix: any) => ({ base, maps: (ix && ix.maps) || {}, stories: (ix && ix.stories) || {} }));
     })
-    .then((p: any) => {
-      document.querySelectorAll<HTMLElement>(".story-frame").forEach((f) => {
-        const url = previewFor(p, f.closest("article")?.id || "", f.getAttribute("data-src") || "");
-        if (url) { f.style.backgroundImage = `url("${url}")`; f.style.backgroundSize = previewFits(url, window.innerWidth <= 700); }
-      });
-    })
-    .catch(() => undefined);
+    .catch(() => ({ base: "", maps: {}, stories: {} }));
+  return previewList;
+}
+
+function framePreview(f: HTMLElement | null, p: any): void {
+  if (!f) return;
+  const url = previewFor(p, f.closest("article")?.id || "", f.getAttribute("data-src") || "");
+  if (url) { f.style.backgroundImage = `url("${url}")`; f.style.backgroundSize = previewFits(url, window.innerWidth <= 700); }
 }
 
 /** 2026-12-15: a story's photo (StoryPhoto) from its GBIF record: shown with its credit when its licence allows it
@@ -264,30 +298,119 @@ export function storyPhotoHtml(occ: any, media: number, caption: string): string
     alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer" width="500" /></a><figcaption>${cap}${photoCreditHtml(p)}</figcaption>`;
 }
 
-function loadStoryPhotos(): void {
-  document.querySelectorAll<HTMLElement>(".story-photo[data-occ]").forEach((fig) => {
-    const key = fig.getAttribute("data-occ") || "";
-    fetch(`https://api.gbif.org/v1/occurrence/${encodeURIComponent(key)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((occ) => {
-        const html = occ ? storyPhotoHtml(occ, Number(fig.getAttribute("data-media") || 0), fig.getAttribute("data-caption") || "") : "";
-        if (html) { fig.innerHTML = html; fig.hidden = false; }
-      })
-      .catch(() => undefined);
+const records = new Map<string, Promise<any>>();
+
+/** A GBIF record, asked for once (a story's card and the story itself show the same photo). */
+function record(key: string): Promise<any> {
+  if (!records.has(key)) {
+    records.set(key, fetch(`https://api.gbif.org/v1/occurrence/${encodeURIComponent(key)}`)
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  }
+  return records.get(key)!;
+}
+
+function loadStoryPhotos(within: HTMLElement): void {
+  within.querySelectorAll<HTMLElement>(".story-photo[data-occ][hidden]").forEach((fig) => {
+    void record(fig.getAttribute("data-occ") || "").then((occ) => {
+      const html = occ ? storyPhotoHtml(occ, Number(fig.getAttribute("data-media") || 0), fig.getAttribute("data-caption") || "") : "";
+      if (html) { fig.innerHTML = html; fig.hidden = false; }
+    });
   });
+}
+
+/** 2026-12-25: a card's photo and its credit; "" when the licence or the record does not allow showing it (the card then
+ * shows the story's map). */
+export function cardPhotoHtml(occ: any, media: number): { img: string; credit: string } | null {
+  const p = occ ? photosFromOccurrence(occ, false)[media] : null;
+  if (!p || !p.show) return null;
+  return { img: `<img src="${esc(gbifImageCacheUrl(p.occurrenceKey, p.identifier, "500x"))}" alt="" referrerpolicy="no-referrer" />`, credit: photoCreditHtml(p) };
+}
+
+function loadCard(card: HTMLElement): void {
+  const pic = card.querySelector<HTMLElement>(".card-pic");
+  if (!pic) return;
+  const map = () => void previews().then((p) => {
+    const url = previewFor(p, card.getAttribute("data-story") || "", pic.getAttribute("data-src") || "");
+    if (url) pic.style.backgroundImage = `url("${url}")`;
+  });
+  const key = pic.getAttribute("data-occ");
+  if (!key) { map(); return; }
+  void record(key).then((occ) => {
+    const got = cardPhotoHtml(occ, Number(pic.getAttribute("data-media") || 0));
+    if (!got) { map(); return; }
+    pic.innerHTML = got.img;
+    pic.querySelector("img")?.addEventListener("error", () => { pic.innerHTML = ""; map(); }, { once: true });
+    const credit = card.querySelector(".card-credit");
+    if (credit) credit.innerHTML = got.credit;
+  });
+}
+
+function loadCards(root: HTMLElement): void {
+  const cards = [...root.querySelectorAll<HTMLElement>(".card")];
+  if (typeof IntersectionObserver === "undefined") { cards.forEach(loadCard); return; }
+  const near = new IntersectionObserver((entries: any[]) => {
+    for (const e of entries) if (e.isIntersecting) { near.unobserve(e.target); loadCard(e.target as HTMLElement); }
+  }, { rootMargin: "400px" });
+  cards.forEach((c) => near.observe(c));
+}
+
+/** Shuts the open story, if any; returns its card. */
+function shutStory(root: HTMLElement): HTMLElement | null {
+  stopOthers(null);
+  root.querySelectorAll<HTMLElement>(".story-slot:not([hidden])").forEach((slot) => { slot.hidden = true; });
+  const card = root.querySelector<HTMLElement>(".card.open");
+  card?.classList.remove("open");
+  card?.querySelector("a")?.setAttribute("aria-expanded", "false");
+  return card;
+}
+
+/** Opens a story under its card and plays it (a story that begins with pictures of its own starts with those). */
+function openStory(root: HTMLElement, id: string): boolean {
+  const art = [...root.querySelectorAll<HTMLElement>("article.story")].find((a) => a.id === id);
+  const slot = art ? art.closest<HTMLElement>(".story-slot") : null;
+  if (!art || !slot) return false;
+  if (!slot.hidden) return true;
+  shutStory(root);
+  slot.hidden = false;
+  const card = slot.previousElementSibling as HTMLElement | null;
+  card?.classList.add("open");
+  card?.querySelector("a")?.setAttribute("aria-expanded", "true");
+  loadStoryPhotos(slot);
+  void previews().then((p) => framePreview(art.querySelector(".story-frame"), p));
+  art.scrollIntoView({ block: "start" });
+  art.focus({ preventScroll: true });
+  const f = art.querySelector<HTMLElement>(".story-frame");
+  if (f && !art.querySelector(".dams")) play(f);
+  return true;
 }
 
 if (typeof document !== "undefined") {
   const root = document.getElementById("stories");
   if (root) {
     initPageSearch({ storiesPage: true }); // 2026-12-15: the header search
-    root.innerHTML = storiesHtml();
-    loadStoryPhotos();
+    const how = root.getAttribute("data-page") === "how";
+    // a tour's old address on the Stories page (a shared link, a bookmark): its own page now
+    const wanted = storyIdFromPath(location.pathname) || decodeURIComponent(location.hash.slice(1));
+    if (!how && (wanted === "how" || storyIsFull(wanted))) location.replace(`/how-to.html${wanted === "how" ? "" : `#${wanted}`}`);
+    root.innerHTML = storiesHtml(how ? "how" : "stories");
+    const lead = root.querySelector<HTMLElement>(".story-lead");
+    if (lead) loadStoryPhotos(lead);
+    loadCards(root);
     const playFilm = initFilm(root);
     initDams(root);
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;
       if (b) play(b.closest(".story-frame"));
+      // pressing the open story's card again shuts it, as does its ✕; the address forgets it
+      const link = e.target && e.target.closest ? e.target.closest(".card a[aria-controls]") : null;
+      const shut = e.target && e.target.closest ? e.target.closest(".card-close") : null;
+      if (shut || (link && link.getAttribute("aria-expanded") === "true")) {
+        e.preventDefault();
+        const card = shutStory(root);
+        history.pushState(null, "", how ? "/how-to.html" : "/stories");
+        card?.scrollIntoView({ block: "center" });
+        card?.querySelector("a")?.focus({ preventScroll: true });
+      }
       const sh = e.target && e.target.closest ? e.target.closest(".share-toggle") : null;
       if (sh) toggleShare(sh);
       const cp = e.target && e.target.closest ? e.target.closest("[data-copy]") : null;
@@ -304,17 +427,21 @@ if (typeof document !== "undefined") {
       const f = document.querySelector<HTMLElement>(".story-frame.expanded");
       if (f) setExpanded(f, false);
     });
-    previewBehind();
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    // 2026-12-14: /stories/<id> (a shared story): scroll to it and play it
-    const shared = storyIdFromPath(location.pathname);
-    const card = shared ? document.getElementById(shared) : null;
-    if (card) {
-      card.scrollIntoView({ block: "start" });
-      const f = card.querySelector<HTMLElement>(".story-frame");
-      // 2026-12-25: a story that opens with pictures of its own starts there, not at its map
-      if (f && !card.querySelector(".dams")) play(f);
-      else if (shared === LEAD_STORY && playFilm) playFilm();
+    // a story's address: #<id> on the page, /stories/<id> when shared
+    const fromHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id) { shutStory(root); return; }
+      if (!openStory(root, id)) document.getElementById(id)?.scrollIntoView();
+    };
+    window.addEventListener("hashchange", fromHash);
+    window.addEventListener("popstate", () => { if (!location.hash) shutStory(root); });
+    if (location.hash) fromHash();
+    else {
+      const shared = storyIdFromPath(location.pathname);
+      if (shared && !openStory(root, shared) && shared === LEAD_STORY) {
+        document.getElementById(shared)?.scrollIntoView({ block: "start" });
+        if (playFilm) playFilm();
+      }
     }
   }
 }

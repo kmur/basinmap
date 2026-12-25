@@ -80,7 +80,7 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
     for (const s of (g && g.stories) || []) {
       const title = String(s.headline || titleOf(String(s.id)) || s.id);
       const sc = Math.max(matchLevel(title, query) * 2, matchLevel(s.lede, query) >= 2 ? 1 : 0);
-      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: String(g.question || ""), act: { type: "url", url: `/stories.html#${encodeURIComponent(String(s.id))}` } }]);
+      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: String(g.question || ""), act: { type: "url", url: `${s.full ? "/how-to.html" : "/stories.html"}#${encodeURIComponent(String(s.id))}` } }]);
     }
   }
   scored.sort((a, b) => b[0] - a[0] || a[1].label.localeCompare(b[1].label));

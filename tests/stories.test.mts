@@ -38,7 +38,7 @@ test("Read the story has the story only: no link parameters or embed instruction
     assert.ok(!banned.test(t), `${st.id}: ${t}`);
   }
   assert.equal(readerText("Fish live here (m=env). Change v= to move it. In WordPress: [basinmap]. Warm all year."), "Fish live here. Warm all year.");
-  const read = [...storiesHtml().matchAll(/<summary>Read the story<\/summary><p>([^<]*)<\/p>/g)].map((m) => m[1]);
+  const read = [...(storiesHtml() + storiesHtml("how")).matchAll(/<summary>Read the story<\/summary><p>([^<]*)<\/p>/g)].map((m) => m[1]);
   assert.equal(read.length, STORY_GROUPS.flatMap((g) => g.stories).length);
   for (const r of read) assert.ok(!/[a-z]=/.test(r), r);
 });
@@ -220,4 +220,34 @@ test("the dorado's before and after: both dams, in its own story once, with its 
   assert.equal(html.split('data-film="dams"').length, 2);
   const card = html.slice(html.indexOf('id="cons-dorado"'), html.indexOf("</article>", html.indexOf('id="cons-dorado"')));
   for (const w of ['data-film="dams"', "Santo Antônio", "Jirau", "10.1111/conl.13046", "10.1590/1982-0224-20190118", "dispute", "story-frame"]) assert.ok(card.includes(w), w);
+});
+
+test("a card for every story, each with its question; the tours on a page of their own (2026-12-25)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { LEAD_STORY, storyPage } = await import("../src/frontend/storydata.ts");
+  const { cardPhotoHtml } = await import("../src/frontend/stories.ts");
+  const asks = new Set<string>();
+  for (const g of STORY_GROUPS) for (const s of g.stories) {
+    const how = g.id === "how";
+    const [here, there] = how ? [storiesHtml("how"), storiesHtml()] : [storiesHtml(), storiesHtml("how")];
+    assert.equal(storyPage(s.id), how ? "/how-to.html" : "/stories.html");
+    assert.ok(!there.includes(`id="${s.id}"`), `${s.id} is on one page`);
+    assert.equal(here.split(`<article class="story${how ? " story-how" : ""}" id="${s.id}"`).length, s.id === LEAD_STORY ? 1 : 2, s.id);
+    if (s.id === LEAD_STORY) continue;
+    // the card stands right before its story, which is shut, and says what it opens
+    const card = here.slice(here.indexOf(`data-story="${s.id}"`), here.indexOf(` id="${s.id}"`));
+    assert.match(card, new RegExp(`href="#${s.id}" aria-expanded="false" aria-controls="${s.id}"`));
+    assert.match(card, /<li class="story-slot" hidden>/);
+    if (how) continue;
+    assert.ok(s.ask && s.ask.endsWith("?") && s.ask.length < 62, s.id);
+    assert.ok(!asks.has(s.ask!), s.ask);
+    asks.add(s.ask!);
+    assert.match(s.photo?.occurrence || "", /^\d+$/, `${s.id} has a photo`);
+  }
+  const occ = { key: 1, media: [{ type: "StillImage", identifier: "https://x.org/1.jpg", license: "http://creativecommons.org/licenses/by-nc/4.0/", creator: "A. B." }] };
+  assert.match(cardPhotoHtml(occ, 0)!.credit, /A\. B\./);
+  assert.doesNotMatch(cardPhotoHtml(occ, 0)!.img, /<a /, "the credit's links stay out of the card's link");
+  assert.equal(cardPhotoHtml({ ...occ, media: [{ ...occ.media[0], license: "http://creativecommons.org/licenses/by-nd/4.0/" }] }, 0), null);
+  assert.equal(cardPhotoHtml(null, 0), null);
+  assert.match(readFileSync(new URL("../src/frontend/index.html", import.meta.url), "utf8"), /href="\/how-to\.html"/);
 });

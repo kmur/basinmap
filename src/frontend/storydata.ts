@@ -191,9 +191,10 @@ export interface ScriptStep {
 
 // 2026-12-14: reader: the story's text for the Stories page when the embed text cannot be trimmed to it (readerText);
 // headline: the Stories page's title for it (the embed examples keep their plain titles); script: its own tour
+// 2026-12-25: ask: the question on the story's card (the headline where there is none)
 export interface StoryGroup { id: string; question: string; blurb: string;
   stories: { id: string; lede: string; reader?: string; headline?: string; script?: ScriptStep[]; route?: StoryRoute;
-    full?: boolean; photo?: StoryPhoto; image?: string }[] } // 2026-12-14: full: plays on the whole site (its tools), not the embed
+    full?: boolean; photo?: StoryPhoto; image?: string; ask?: string }[] } // 2026-12-14: full: plays on the whole site (its tools), not the embed
 
 /** 2026-12-15: a photo beside a story on the Stories page: one photo of one GBIF record, chosen once so its credit
  * stays the same; its licence is read from GBIF each time (photos.ts), and one that no longer allows showing it
@@ -216,7 +217,7 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [32.0985, -22.7375, 13.4], ground: true, picture: "20210428", say: "28 April 2021. No open water can be seen. The adults die when the pool dries, but their eggs are already in the clay." },
         { at: [32.0985, -22.7375, 13.4], ground: true, picture: "20210920", say: "20 September 2021: dust again. In between, a pool filled and dried, time enough for a whole generation. Aquarists keep these eggs in damp peat for months to copy this clay." },
       ]},
-    { id: "club-species", lede: "The lyretail killifish in the warm coastal forest of Gabon: a species of the month, placed on the map.",
+    { id: "club-species", ask: "What is a lyretail killifish's home like?", lede: "The lyretail killifish in the warm coastal forest of Gabon: a species of the month, placed on the map.",
       photo: { occurrence: "6469796133", caption: "Aphyosemion australe from Gabon, photographed in 2026 (iNaturalist research-grade observation)." },
       reader: "The lyretail killifish, Aphyosemion australe, also sold as the Cape Lopez lyretail after the coast of Gabon where it was described, lives in small streams and swamps of the coastal lowland forest of Gabon and Congo. Each basin is coloured by its July air temperature, the coolest season there, on a scale whose warm colours begin at 16 °C: even then every basin with records is warm. That is the air, not the water. Streams under forest run cooler than the open country, and FishBase gives 21 to 24 °C for this fish: warm, not hot. Click a dot for who found the fish there and when, or a basin for the other species that share its water." ,
       headline: "The lyretail killifish: a stream fish that never meets winter",
@@ -226,7 +227,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [9.85, -1.9, 11], ground: true, open: "record", say: "Streams near Rabi, south of Cape Lopez, the coast that gave it its trade name: forest from above, and a record with who collected the fish and when." },
         { at: [9.85, -1.9, 9], open: "basin", say: "Its river basin: the other species recorded in the same water, and the climate month by month." },
       ]},
-    { id: "club-wafrica", lede: "Africa's killifish genera each keep to their own region, from the Upper Guinea forests to the savannas of the east." ,
+    { id: "club-wafrica", ask: "Which part of Africa is home to which killifish?",
+      photo: { occurrence: "1315054310", caption: "Fundulopanchax mirabilis from southwest Cameroon, 2015 (iNaturalist observation)." },
+      lede: "Africa's killifish genera each keep to their own region, from the Upper Guinea forests to the savannas of the east." ,
       headline: "Africa's killifishes: every region its own genera",
       script: [
         { say: "Africa's killifishes, coloured by genus, over river basins coloured by annual rainfall. The genera keep to their own regions." },
@@ -237,7 +240,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [35.5, -5, 4.6], only: ["Nothobranchius"], metric: "season_dry", say: "Nothobranchius, the annual killifishes, in East Africa's savannas. Now the colour is dry months a year: where the rains stop for months, their pools dry out every year." },
         { at: [51, -12, 4], only: ["Pachypanchax"], say: "Pachypanchax, the one African genus of a family otherwise of Asia, lives off the mainland: on Madagascar and the Seychelles." },
       ]},
-    { id: "club-annuals", lede: "Annual killifishes of drying pools against stream killifishes of the rainforest, and why hobbyists keep some eggs in peat." ,
+    { id: "club-annuals", ask: "Why do some fish eggs wait months in dry mud?",
+      photo: { occurrence: "4904113609", caption: "Nothobranchius derhami, a killifish of seasonal pools, from Kisumu, Kenya, 2024 (iNaturalist observation)." },
+      lede: "Annual killifishes of drying pools against stream killifishes of the rainforest, and why hobbyists keep some eggs in peat." ,
       headline: "Why some killifish eggs spend months in peat",
       script: [
         { say: "Nothobranchius, the annual killifishes, and Aphyosemion, killifishes of forest streams. The basins are coloured by the number of dry months a year." },
@@ -250,7 +255,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [22, -3, 3.4], fold: true, only: ["Aphyosemion"], say: "Aphyosemion live where the map is pale: rainforest streams that flow all year, so their eggs never have to survive drying." },
         { say: "The ecology behind the husbandry: hobbyists store Nothobranchius eggs for months in barely damp peat, standing in for that soil, while most Aphyosemion eggs are hatched in water." },
       ]},
-    { id: "club-riftlakes", lede: "Lakes Tanganyika, Malawi and Victoria: three flocks of cichlids found nowhere else, one of them hit hard by an introduced predator.",
+    { id: "club-riftlakes", ask: "Which lakes hold hundreds of fishes found nowhere else?",
+      photo: { occurrence: "5837821339", caption: "Tropheus moorii in Lake Tanganyika, Tanzania, 2025 (iNaturalist observation)." },
+      lede: "Lakes Tanganyika, Malawi and Victoria: three flocks of cichlids found nowhere else, one of them hit hard by an introduced predator.",
       reader: "The African Great Lakes each hold their own flock of cichlids, most of them found in one lake and nowhere else. By one count Lake Tanganyika has at least 241 cichlid species, all but two endemic to its basin; Lake Malawi has the most, several hundred; Lake Victoria had hundreds before Nile perch, introduced in the 1950s, helped drive around 200 of them to extinction. Tropheus graze algae on Tanganyika's rocky shores, Maylandia are among the rock-dwelling mbuna of Lake Malawi, and most of Lake Victoria's species were described as Haplochromis.",
       headline: "Three lakes, three cichlid flocks",
       script: [
@@ -261,7 +268,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [33, -1.2, 6.2], open: "basin", say: "A Lake Victoria basin and the cichlid species recorded in it: the records are the evidence of what lived here." },
         { say: "Three flocks, each in its own lake: the map shows the records behind them, and the key names the genus of each dot." },
       ] },
-    { id: "club-biotope", lede: "Everything recorded in one stretch of the Rio Negro: the starting point for a biotope aquarium." ,
+    { id: "club-biotope", ask: "Who are the cardinal tetra's neighbours?",
+      photo: { occurrence: "4458474089", caption: "Cardinal tetras, Paracheirodon axelrodi, over leaf litter in Amazonas, Brazil, 2023 (iNaturalist observation)." },
+      lede: "Everything recorded in one stretch of the Rio Negro: the starting point for a biotope aquarium." ,
       headline: "A biotope tank from the records: the Rio Negro at Barcelos",
       reader: "Barcelos, on the middle Rio Negro, is the heart of the Amazon's ornamental fish trade: cardinal tetras and discus are caught in the blackwater streams around it. For a biotope aquarium the question is which fishes actually live together in one stretch of river, and the records are the place to begin. The map opens on a basin beside Barcelos with every cichlid recorded there, tetras and their relatives as rings, and the basin's climate month by month. It is a starting list, not a stocking list: it names everything recorded, and some of it, such as the peacock basses, grows far too big for a home aquarium and eats the rest. The water matters as much as the names: the Rio Negro is a blackwater river, very soft and acid and stained brown by the forest's leaves. The list grows as new records reach GBIF. For a biotope from another river, open the full map and click its basin.",
       script: [
@@ -272,7 +281,9 @@ export const STORY_GROUPS: StoryGroup[] = [
       ]},
   ] },
   { id: "came", question: "Where did it come from?", blurb: "Fishes moved by people, and where they turned up.", stories: [
-    { id: "cons-texas", lede: "Two Florida killifishes now living in Texas: introduced without crossing a border." ,
+    { id: "cons-texas", ask: "Why are Florida fish living in Texas?",
+      photo: { occurrence: "6130360660", caption: "A bluefin killifish, Lucania goodei, at home in Florida, 2026 (iNaturalist observation)." },
+      lede: "Two Florida killifishes now living in Texas: introduced without crossing a border." ,
       headline: "How two Florida killifishes reached Texas",
       script: [
         { say: "The bluefin killifish and the flagfish, both native to Florida, with river basins coloured by the year either was first recorded there." },
@@ -282,7 +293,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-97.1, 28.07, 9], only: ["Jordanella floridae"], say: "The flagfish has records since 2019 from roadside ditches and creeks around Port Bay near Rockport." },
         { say: "A fish does not have to cross a border to be introduced: moved a few states west, outside its native range, it is as much a non-native species as one from another continent." },
       ]},
-    { id: "cons-introduced", lede: "Tilapias, African fishes farmed worldwide, and the escapes that followed." ,
+    { id: "cons-introduced", ask: "Where have farmed tilapias escaped?",
+      photo: { occurrence: "6130270081", caption: "A Nile tilapia, Oreochromis niloticus, caught in Florida in 2026 (iNaturalist observation)." },
+      lede: "Tilapias, African fishes farmed worldwide, and the escapes that followed." ,
       headline: "Tilapias: native to Africa, escaped worldwide",
       script: [
         { say: "Tilapias are native to the rivers and lakes of Africa and the Middle East, and one of the world's most farmed fishes. Basins are coloured by cichlid records their publishers state as introduced." },
@@ -291,7 +304,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [121.5, 13, 5.2], metric: "none", say: "The Philippines: again, every dot is outside the native range. Tilapias are farmed here, and live wild in lakes and rivers." },
         { at: [20, 10, 1.6], say: "The world again, coloured by records stated as introduced. Pale does not always mean native: many records do not say either way. Zoom to a region you know: which basins have tilapias reached?" },
       ]},
-    { id: "cons-spread", lede: "The northern snakehead in the eastern United States, year by year since it was first found." ,
+    { id: "cons-spread", ask: "How fast did the snakehead spread?",
+      photo: { occurrence: "6195241425", caption: "A northern snakehead, Channa argus, in Virginia, 2026 (iNaturalist observation)." },
+      lede: "The northern snakehead in the eastern United States, year by year since it was first found." ,
       headline: "The northern snakehead's spread, year by year",
       script: [
         { say: "The northern snakehead is native to East Asia and introduced in the United States. Basins are coloured by the year it was first recorded in each." },
@@ -299,7 +314,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-77.08, 38.71, 9], open: "record", say: "Little Hunting Creek on the Potomac in Virginia, where a northern snakehead was caught in May 2004; they soon turned up along the tidal river." },
         { at: [-80, 38.5, 5.2], fold: true, say: "Every basin reached so far. A late year can be a late survey rather than a late arrival, and one odd record can mislead: the purple basin near Philadelphia rests on a single record dated 1880, almost certainly a wrong date." },
       ]},
-    { id: "club-release", lede: "Aquarium fishes living wild in Florida, against the winter temperatures that decide where they survive." ,
+    { id: "club-release", ask: "What decides where an aquarium fish survives in the wild?",
+      photo: { occurrence: "5938475142", caption: "A suckermouth armoured catfish (Loricariidae) living wild in Florida, 2026 (iNaturalist observation)." },
+      lede: "Aquarium fishes living wild in Florida, against the winter temperatures that decide where they survive." ,
       headline: "Never release: where aquarium fish survive Florida's winters",
       reader: "Sailfin plecos in the canals around Miami, oscars and other cichlids in its ponds and ditches: South Florida is home to dozens of tropical fishes that escaped or were released from home aquariums and ornamental fish farms. What decides where they can live is winter. The map colours each river basin by its average January air temperature, split at 16 °C: warm colours where tropical fish can usually get through the winter, blues where a cold spell can kill them. Plecos are the dots; cichlids, gouramis, snakeheads and tetras are the rings. Play steps through the year: the warm band shrinks south in winter and spreads north in summer, and the records crowd into the mildest corner of the peninsula. The 16 °C line is a rough guide, not a hard limit: springs, canals and deep ponds stay warmer than the air on a cold night. Blue Spring, on the St. Johns River about 350 km north of Miami, shows how: its spring run stays near 22 °C (72 °F) all year, warm enough that hundreds of manatees shelter there in winter, and it has some of the most recorded sailfin plecos in central Florida. None of these groups is native to Florida, so every mark is an introduced fish. Never release aquarium fish or plants; a club or a shop can rehome them. (Florida's native catfishes and livebearers are left off this map.)",
       script: [
@@ -311,7 +328,9 @@ export const STORY_GROUPS: StoryGroup[] = [
       ]},
   ] },
   { id: "risk", question: "What is at risk?", blurb: "Threatened natives and the pressures on them.", stories: [
-    { id: "cons-pupfish", lede: "The endangered desert pupfish and the introduced livebearers that share its last waters at the Salton Sea." ,
+    { id: "cons-pupfish", ask: "Who shares the desert pupfish's last streams?",
+      photo: { occurrence: "6170829648", caption: "A desert pupfish, Cyprinodon macularius, in California, 2026 (iNaturalist observation)." },
+      lede: "The endangered desert pupfish and the introduced livebearers that share its last waters at the Salton Sea." ,
       headline: "Desert pupfish and the livebearers in its last streams",
       script: [
         { say: "The endangered desert pupfish, native to the Salton Sea basin, with four livebearers from elsewhere: the sailfin and shortfin mollies, the porthole livebearer and the western mosquitofish." },
@@ -320,7 +339,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-115.83, 33.5, 11], ground: true, open: "record", say: "Salt Creek on the north shore of the Salton Sea, one of the pupfish's two natural streams." },
         { at: [-115.83, 33.5, 11], ground: true, fold: true, say: "Trapped in the irrigation drains, about 1 fish in 100 was a pupfish. Where few introduced fish got in, in screened ponds, more than 9 in 10 were. Pupfish were fewer where porthole livebearers and tilapias were common." },
       ]},
-    { id: "cons-tecopa", lede: "A pupfish that lived only in the outflow of a desert hot spring, and the bathhouses, mosquitofish and relatives that ended it." ,
+    { id: "cons-tecopa", ask: "What became of the fish of a hot spring?",
+      photo: { occurrence: "6163394598", caption: "A living relative: the Amargosa pupfish, Cyprinodon nevadensis, in California, 2026 (iNaturalist observation)." },
+      lede: "A pupfish that lived only in the outflow of a desert hot spring, and the bathhouses, mosquitofish and relatives that ended it." ,
       headline: "The Tecopa pupfish: lost at a desert hot spring",
       script: [
         { say: "Around Tecopa in the Mojave Desert, east of Death Valley: the Amargosa pupfish and its subspecies, with the introduced western mosquitofish." },
@@ -329,7 +350,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { ground: true, only: ["Gambusia affinis"], say: "Bluegill and western mosquitofish were introduced, and the Tecopa pupfish interbred with the related Amargosa River pupfish. Mosquitofish are still recorded at the springs." },
         { at: [-116.23, 35.87, 10], say: "Surveys in 1972 and 1977 found none. In 1981 it became the first animal removed from the US endangered species list because it was extinct. Its relatives, the Amargosa River and Shoshone pupfish, are still recorded nearby." },
       ]},
-    { id: "cons-threatened", lede: "Africa's threatened killifishes, many confined to a few small forest streams." ,
+    { id: "cons-threatened", ask: "How small can a fish's whole world be?",
+      photo: { occurrence: "4597461975", caption: "Aphyosemion lugens, an endangered killifish, from southern Cameroon, 1987 (iNaturalist observation)." },
+      lede: "Africa's threatened killifishes, many confined to a few small forest streams." ,
       headline: "Africa's threatened killifishes: small streams, high stakes",
       script: [
         { say: "Africa's own killifishes, over basins coloured by records of species listed as threatened (IUCN Critically Endangered, Endangered or Vulnerable)." },
@@ -337,7 +360,7 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [10.05, 2.39, 8], open: "basin", say: "The basin of the lower Campo River, among the darkest on this map: many records of threatened species, and the others that share their water. When a fish lives in so few streams, a single road, farm or logging site can reach much of its world." },
         { at: [12, 1.5, 3.5], fold: true, say: "Introduced fishes are one of the pressures on narrow-range natives: the tilapia story shows what is being added." },
       ]},
-    { id: "cons-dorado", lede: "It swims from the mouth of the Amazon to the foot of the Andes to spawn. Now two dams stand across its route.",
+    { id: "cons-dorado", ask: "What stops the longest journey in fresh water?", lede: "It swims from the mouth of the Amazon to the foot of the Andes to spawn. Now two dams stand across its route.",
       reader: "The dorado or gilded catfish makes the longest known migration of any fish that lives only in fresh water. The young drift from the foot of the Andes down to the Amazon estuary, grow up there, and years later swim thousands of kilometres back to spawn. On the Madeira, the Amazon's largest tributary, two dams now stand across the route: Santo Antônio, which began to fill its reservoir in September 2011, and Jirau, 100 km upstream, which closed the river in October 2012. Fish keep a chemical record of the waters they have lived in, in the stones of their ears. Of 84 dorado caught in the upper Madeira before the dams, 66 had hatched there, grown up near the Atlantic and come back. Of 58 caught above the dams in 2015, three had, and all three had returned before the river was closed; the others had never left. In Bolivia, some 1,500 km upstream, fishers on the Ichilo caught 0.78 kg of dorado a day each in 1998 to 2007, and under 0.13 kg in 2015 to 2017. The firms that run the dams dispute that the dams caused the fall. A fishway at Santo Antônio was built to let fish pass; the study found no sign that dorado had. The satellite pictures are from Landsat, courtesy of the U.S. Geological Survey.",
       headline: "The dorado: the longest migration in fresh water, and the two dams across it",
       // chosen for showing the whole fish and no people
@@ -360,7 +383,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-65.2, -15.6, 6.2], stops: [5], say: "5, the Ichilo in Bolivia, some 1,500 km above the dams. Fishers here caught 0.78 kg of dorado a day each in 1998 to 2007, and under 0.13 kg in 2015 to 2017." },
         { at: [-61.5, -8, 3.9], say: "Before the dams, 66 of 84 dorado caught in the upper Madeira had made the full journey. The firms that run the dams dispute that the dams caused the fall. Each dot is a GBIF record: which other rivers still run open to the Andes?" },
       ] },
-    { id: "cons-risk", lede: "Nile tilapia escaped from fish farms into the Zambezi: the rivers downstream it could reach next without help." ,
+    { id: "cons-risk", ask: "Where could the Nile tilapia turn up next?",
+      photo: { occurrence: "6184813998", caption: "A Nile tilapia, Oreochromis niloticus, in Kenya, 2026 (iNaturalist observation)." },
+      lede: "Nile tilapia escaped from fish farms into the Zambezi: the rivers downstream it could reach next without help." ,
       headline: "Nile tilapia in the Zambezi: where it could reach next",
       script: [
         { say: "The Nile tilapia, a fish of the Nile and West Africa farmed across the continent, in the middle Zambezi. Basins downstream of its records stated as introduced are traced along the rivers." },
@@ -371,14 +396,18 @@ export const STORY_GROUPS: StoryGroup[] = [
       ]},
   ] },
   { id: "look", question: "Where should we look?", blurb: "What the records say about sampling, not only about the fish.", stories: [
-    { id: "sci-gaps", lede: "Basins with few characin records beside well-recorded ones: where to survey next in the Amazon." ,
+    { id: "sci-gaps", ask: "Where has almost nobody looked?",
+      photo: { occurrence: "6185408947", caption: "Serrasalmus elongatus, a piranha, from Amazonas, Brazil, 2026 (iNaturalist observation)." },
+      lede: "Basins with few characin records beside well-recorded ones: where to survey next in the Amazon." ,
       headline: "Where to survey next: gaps along Amazon rivers",
       script: [
         { say: "Characins of the Madeira, Purus and Juruá lowlands. Basins are banded by how many GBIF records each holds; dashed outlines mark gaps." },
         { find: "gap", say: "A gap in space: {here} records here, but {records} in basins up- or downstream on the same rivers. Little sampling, or records not yet published.", otherwise: "Dashed outlines mark basins with few records but records up- or downstream on the same rivers." },
         { say: "An empty basin means not sampled, not absent. The gaps are a starting point for planning fieldwork or a grant." },
       ]},
-    { id: "sci-oldnew", lede: "Old records or recent surveys: when a quiet basin means nobody has looked lately.",
+    { id: "sci-oldnew", ask: "Is the fish gone, or did nobody go back?",
+      photo: { occurrence: "6579823422", caption: "Congochromis sabinae, a cichlid of the Congo basin, from the Democratic Republic of the Congo, 2025 (iNaturalist observation)." },
+      lede: "Old records or recent surveys: when a quiet basin means nobody has looked lately.",
       reader: "Before calling a species lost from a basin, check when anyone last looked. Cichlids of the Congo basin, with river basins banded by their records: purple marks basins with more than five records but none in the last 25 years, a historic baseline with no recent survey; blue marks basins with recent records; orange and grey, few or none at all. Much of the region's record comes from museum collections made decades ago, so purple basins are where a species' absence from recent data says more about who has been there than about the fish. On the full map, the year filter shows the historic and the recent records apart, so the same basin seen both ways shows whether a species is missing from recent surveys or was simply not looked for. For a paper or a grant, the purple basins are the case for resurveys." ,
       headline: "Old records, no recent surveys: Congo basin cichlids",
       script: [
@@ -386,7 +415,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { find: "historic", say: "A gap in time: {records} records here, the last in {year}. Before calling a species lost from this basin, check when anyone last looked.", otherwise: "Purple basins hold a historic baseline with no recent survey. Before calling a species lost from one, check when anyone last looked." },
         { say: "Much of the region's record comes from museum collections made decades ago. The purple basins are the case for resurveys." },
       ]},
-    { id: "sci-expedition", lede: "Six stops in nine days of July 2002: a museum fish survey in Gabon's coastal forest, retraced from its GBIF records.",
+    { id: "sci-expedition", ask: "Can you retrace a fish survey from 2002?",
+      photo: { occurrence: "5133210511", caption: "Aphyosemion australe from Ogooué-Maritime, Gabon, the province of the survey, 2022 (iNaturalist observation)." },
+      lede: "Six stops in nine days of July 2002: a museum fish survey in Gabon's coastal forest, retraced from its GBIF records.",
       headline: "Retracing a 2002 fish survey in Gabon's coastal forest",
       reader: "In July 2002 a museum team, named in the records as Lavoué, Mamonekene and Pauwels, collected fishes in small rivers around Rabi, in the coastal forest of south-west Gabon. Their specimens are in the Muséum national d'Histoire naturelle in Paris and their records are on GBIF, each with its place, date and field notes. Retraced stop by stop, the records show the survey's route: a pumping-station bridge, the Echira, streams along the oil-field roads and the M'bari, over nine days. Filtered to that team and that year, the map shows what they found; unfiltered, every record in the same streams, from before and since.",
       route: { stops: [
@@ -406,7 +437,9 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [9.85, -1.868, 13], stops: [6], years: [2002, 2002], collector: "lavou", open: "record", say: "Stop 6, 19 July: the M'bari, the last stream of the survey." },
         { say: "The filter off: every record in these streams, from every collector and year, to set the survey beside what came before and since." },
       ] },
-    { id: "sci-firstyear", lede: "When each basin first recorded a native killifish: the history of collecting, drawn on a map." ,
+    { id: "sci-firstyear", ask: "When was this fish first found in each river?",
+      photo: { occurrence: "6130703577", caption: "A blackspotted topminnow, Fundulus olivaceus, from Louisiana, 2026 (iNaturalist observation)." },
+      lede: "When each basin first recorded a native killifish: the history of collecting, drawn on a map." ,
       headline: "A century of collecting the blackspotted topminnow",
       script: [
         { say: "Fundulus olivaceus, a native killifish of the southeastern United States, with each basin coloured by the year of its first record there." },
@@ -604,6 +637,11 @@ export function fillStep(text: string, vals: Record<string, string | number | un
 /** The same view on the full site (no embed, no tour). */
 export function storyFullUrl(view: string): string {
   return view.replace(/[?&](demo|embed|controls|caption|tb|tt)=[^&#]*/g, (m) => (m[0] === "?" ? "?" : "")).replace("?&", "?").replace(/\?$/, "");
+}
+
+/** 2026-12-25: the page a story is on: How do I…? tours have their own. */
+export function storyPage(id: string): string {
+  return storyIsFull(id) ? "/how-to.html" : "/stories.html";
 }
 
 /** 2026-12-24: the story that opens the Stories page, above the questions, as its own picture strip. */
