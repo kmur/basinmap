@@ -47,6 +47,8 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
 - **A Tools menu** with everything the site can do, and a simpler first visit.
 - **Stories rebuilt** as picture cards, two of them with satellite pictures; the how-to tours have
   [their own page](#map-stories-and-tours).
+- **Make your own map story:** a few map views with your own words, shared as one link. See
+  [Making your own story](#making-your-own-story).
 
 <details>
 <summary>Earlier in December 2026</summary>
@@ -224,7 +226,7 @@ The list of names behind the search is published for other tools (see [DATA_ACCE
 
 **Tools.** The **Tools** button in the header lists what the site can do, by purpose: screen an invasive species, check a
 species list or paper, see what is new, see two groups on one map, compare two basins or several countries, find sampling
-gaps, see the land by date (NASA satellite pictures), check your own localities and digitise a published map. It also
+gaps, see the land by date (NASA satellite pictures), check your own localities, digitise a published map and make a map story. It also
 holds the tour, the stories and the guides. `?tool=<id>` opens a tool from a link.
 
 **Check a species list or paper.** Paste a species list or a table, or open a PDF or text file. Every species name the
@@ -441,7 +443,7 @@ another site (`demo=story&story=<id>`). Each story's preview picture shows its o
 **Tours in any map.** Every embedded map has a **▶ Tour** button; `demo=1` (or `demo=genus:Apistogramma`) plays a
 general tour by itself and `demo=0` turns the button off. The full site's **Tour** button does the same.
 
-**Writing a story.** Stories live in [`src/frontend/storydata.ts`](src/frontend/storydata.ts): a view (the map link
+**Adding a story to the Stories page.** Its stories live in [`src/frontend/storydata.ts`](src/frontend/storydata.ts): a view (the map link
 it opens), the question it answers (`ask`), a headline, a one-line lede, the answer (`answer`), something to try (`turn`),
 a photo from a GBIF record (`photo`), the text for Read the story, and a script of up to eight steps. A step has a
 caption (`say`) and any of: a place to fly to (`at`: longitude, latitude, zoom), the groups to show (`only`), a basin
@@ -452,6 +454,17 @@ above without basin colours (`ground`), a satellite picture of one day (`picture
 (`spread`), a step length (`ms`), and, for How do I…? tours, actions on the site's own controls (`ui`: press, fill a box from text or a
 sample file, choose from a list, wait). A story with `full: true` plays on the whole site. The tests check every
 story's places, captions and step count, and that every button a tour presses exists on the site.
+
+### Making your own story
+
+Anyone can tell a story with the map at `/story-maker` (Tools → **Make a map story**, or from the Stories page). Set the
+map, press **Add this view**, write a heading and a few sentences, and repeat, for up to 20 steps. A step can carry a photo
+from a GBIF record, and the story an introduction and sources. **Share** gives one link, which plays the story at `/story`.
+
+There is no account, no copy on our server and no public list. The whole story is packed into the link, in the part that
+browsers do not send, and drafts stay in the author's own browser. A link therefore cannot be changed once it is sent;
+share a new one instead. Readers are told that the words are a visitor's, not basinmap.org's. The code is in
+`src/frontend/storymaker.ts`, `story.ts`, `storycode.ts` and `storyphoto.ts`; AGENTS.md has the rules for changing it.
 
 ---
 
