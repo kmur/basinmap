@@ -23,8 +23,10 @@ const NOW = new Date().getFullYear();
 const FEW = typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches ? 12 : 30; // species shown before "Show all"
 const WHOLE_MAX = 12; // basins read together for "the whole river upstream"
 
+let regionNames: any = null; // made once: a search asks for every country at every key
+
 function countryName(code: string): string {
-  try { return new Intl.DisplayNames([navigator.language || "en"], { type: "region" }).of(code) || code; } catch (_err) { return code; }
+  try { return (regionNames ??= new Intl.DisplayNames([navigator.language || "en"], { type: "region" })).of(code) || code; } catch (_err) { return code; }
 }
 
 // --- what every river needs ------------------------------------------------------------------------------
@@ -739,6 +741,7 @@ function sources(): Promise<Sources> {
     return { datasets, indexes, search: searchTaxa, country: countryName, places: placesReader((id) => manifests.get(id) || Promise.resolve(null), (path) => readJson(at(path), 20000)),
       rivers: async (place, dataset) => {
         const d = datasets.find((x) => x.id === dataset);
+        if (!dataset) return askHits(await names(), place, countryName, null, await wholes().catch(() => null), await lakes().catch(() => null)).map((h) => ({ ...h, url: pageOfHit(h) }));
         const [n, shores, table] = await Promise.all([names(), lakes(), readJson("/basin-maps.json").catch(() => null)]);
         return !d ? [] : askHits(n, place, countryName, null, null, shores).filter((h) => mapsWith(table, [{ id: "", version: "" }, { id: String(d.id), version: String(d.version) }], h.id).length > 1);
       } };
@@ -754,6 +757,8 @@ function drawAsk(note = ""): void {
   bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName,
     filtered, line: (q) => mayBeFiltered(q, countryName), openMap: (act) => window.location.assign(act.url) });
   $("ask-input").focus({ preventScroll: true });
+  const find = new URLSearchParams(window.location.search).get("find"); // from the search of a page without rivers (pagesearch.ts)
+  if (find) { $("ask-input").value = find.slice(0, 80); $("ask-input").dispatchEvent(new Event("input")); }
   void drawMine($("rv-mine"));
 }
 

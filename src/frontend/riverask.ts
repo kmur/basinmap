@@ -1,7 +1,7 @@
 // 2026-12-24: "What lives in your river?": one search box, the visitor's own place, and a few rivers to start with. On
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
 import { basinItems, nameOfBasin, namesRiver, nearNames, stemOf, type BasinNames } from "./basinnames.ts";
-import { fold } from "./globalsearch.ts";
+import { afterDrawing, fold } from "./globalsearch.ts";
 import type { Found } from "./groupplace.ts"; // the type alone: this file is in the page's first few
 
 export interface AskOptions {
@@ -129,6 +129,7 @@ export function bindAsk(root: any, o: AskOptions): void {
   let hits: AskHit[] = [];
   let at = 0;
   let seq = 0;
+  let hitsFor = ""; // the line that the list answers
   const draw = () => {
     list.hidden = !hits.length;
     input.setAttribute("aria-expanded", String(Boolean(hits.length)));
@@ -144,6 +145,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     const [names, towns, rivers, lakes] = await Promise.all([o.names().catch(() => null), o.towns ? o.towns().catch(() => null) : null, o.rivers ? o.rivers().catch(() => null) : null, o.lakes ? o.lakes().catch(() => null) : null]);
     clearTimeout(slow);
     if (mine !== seq) return;
+    hitsFor = q;
     hits = askHits(names, q, o.country, towns, rivers, lakes);
     const line = o.filtered && o.line ? o.line(q) : null;
     if (line) { // counted map by map: a second or two the first time
@@ -161,11 +163,18 @@ export function bindAsk(root: any, o: AskOptions): void {
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
       : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
     draw();
+    if (waiting === q && hits.length) go(hits[0]);
+    waiting = "";
   };
   const go = (h: AskHit) => { if (h.act) o.openMap?.(h.act); else o.open(h); };
   let waiting = ""; // Enter pressed while the records were being counted
-  input.addEventListener("input", () => { waiting = ""; void search(); });
+  const typed = afterDrawing();
+  input.addEventListener("input", () => { waiting = ""; seq++; typed.ask(() => { void search(); }); });
   input.addEventListener("keydown", (e: any) => {
+    if (e.key === "Enter") { // pressed before the last letter was looked up: the answer opens when it is there
+      typed.now();
+      if (hitsFor !== String(input.value || "").trim()) { e.preventDefault(); waiting = String(input.value || "").trim(); return; }
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!hits.length) return; e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; draw(); }
     else if (e.key === "Enter" && hits[at]) { e.preventDefault(); go(hits[at]); }
     else if (e.key === "Enter") waiting = String(input.value || "").trim();

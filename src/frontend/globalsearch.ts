@@ -16,31 +16,46 @@ export interface GsItem {
 }
 
 export const GROUP_TITLES: Record<string, string> = {
-  filtered: "Maps of a group in a place", species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
+  filtered: "Fishes of a place", species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
   localities: "Places in this map's records",
 };
 const ORDER = ["filtered", "species", "pages", "maps", "places", "basins", "watersheds", "stories", "localities"];
 
+/** 2026-12-25: what a text folds to, kept: every key typed in a search box compares the line with tens of thousands of names. */
+interface Folded { text: string; words: string[]; stems: string[] | null }
+const KEPT_MOST = 200_000; // then it starts again, so that a page left open does not grow
+const kept = new Map<string, Folded>();
+
+function folded(text: any): Folded {
+  const raw = String(text ?? "");
+  let f = kept.get(raw);
+  if (!f) {
+    const plain = raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (kept.size >= KEPT_MOST) kept.clear();
+    f = { text: plain, words: plain.split(" "), stems: null };
+    kept.set(raw, f);
+  }
+  return f;
+}
+
 /** Lower case, accents removed, punctuation to spaces. */
 export function fold(text: any): string {
-  return String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ").trim();
+  return folded(text).text;
 }
+
+// plural or singular: "loach" finds "loaches", "loaches" finds "loach"
+const stemsOf = (f: Folded): string[] => (f.stems ??= f.words.map((w) => w.replace(/(es|s)$/, "")));
 
 /** How well `text` matches the query: 3 the whole text, 2 every query word starts a word of the text, 1 the
  * query appears inside it, 0 no match. */
 export function matchLevel(text: any, query: string): number {
-  const t = fold(text);
-  const q = fold(query);
-  if (!q || !t) return 0;
-  if (t === q) return 3;
-  const words = t.split(" ");
-  const qw = q.split(" ");
-  if (qw.every((w) => words.some((x) => x.startsWith(w)))) return 2;
-  // plural or singular: "loach" finds "loaches", "loaches" finds "loach"
-  const stem = (w: string) => w.replace(/(es|s)$/, "");
-  if (qw.every((w) => words.some((x) => stem(x) === stem(w) && stem(w).length >= 3))) return 2;
-  return t.includes(q) ? 1 : 0;
+  const t = folded(text);
+  const q = folded(query);
+  if (!q.text || !t.text) return 0;
+  if (t.text === q.text) return 3;
+  if (q.words.every((w) => t.words.some((x) => x.startsWith(w)))) return 2;
+  if (stemsOf(q).every((w) => w.length >= 3 && stemsOf(t).includes(w))) return 2;
+  return t.text.includes(q.text) ? 1 : 0;
 }
 
 /** 2026-12-21: look for HUC-8 watersheds only on a map that reaches the US, and only for 2–8 digits (a code's start)
@@ -133,4 +148,19 @@ export function safeUrl(url: string, origin: string): string {
   } catch (_err) {
     return "";
   }
+}
+
+/** 2026-12-25: runs the last thing asked for once the browser has drawn: the letter just typed appears at once, and letters
+ *  typed quickly are looked up together. `now` runs what still waits, for an Enter pressed right after the last letter. */
+export function afterDrawing(): { ask: (run: () => void) => void; now: () => void } {
+  let run: (() => void) | null = null;
+  let timer: any = null;
+  const now = () => { clearTimeout(timer); const r = run; run = null; r?.(); };
+  return { now, ask: (next) => {
+    run = next;
+    clearTimeout(timer);
+    // a tab in the background gets no frames: the time alone starts it there
+    timer = setTimeout(now, 90);
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { if (run === next) { clearTimeout(timer); timer = setTimeout(now, 20); } });
+  } };
 }

@@ -353,6 +353,7 @@ function queryForms(q: string, raw: string): string[] {
 }
 
 function matchScore(e: TaxonEntry, q: string): number {
+  if (!e.norm.includes(q)) return -1; // 2026-12-25: every rule below needs it; most names of most maps end here
   if (e.norm === q) return 0;
   if (e.kind === "species" && e.norm.startsWith(`${q} `) && !e.norm.includes(" x ")) return 0.5; // 2026-12-24: "Salmo" means Salmo salar before Salmostoma
   if (e.norm.startsWith(q)) return 1;
@@ -360,8 +361,7 @@ function matchScore(e: TaxonEntry, q: string): number {
   // snakehead as readily as the snakehead betta (a betta)
   if (e.kind === "common" && (e.norm.endsWith(` ${q}`) || e.norm.endsWith(` ${q}s`))) return 1;
   if (e.norm.split(" ").some((w) => w.startsWith(q))) return 2;
-  if (e.norm.includes(q)) return 3;
-  return -1;
+  return 3;
 }
 
 /**
@@ -420,6 +420,7 @@ export function searchTaxa(entries: TaxonEntry[], query: string, limit: number):
       const cap = fuzzyLimit(word);
       if (!cap) continue;
       for (const e of entries) {
+        if (words.length === 1 && e.norm.includes(" ")) continue;
         const t = e.norm.split(" ");
         if (t.length !== words.length) continue;
         if (words.length === 2 && !t[1 - target].startsWith(words[1 - target])) continue;
