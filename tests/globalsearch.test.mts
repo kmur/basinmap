@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrange, fold, mapHits, matchLevel, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "../src/frontend/globalsearch.ts";
+import { afterDrawing, arrange, fold, mapHits, matchLevel, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "../src/frontend/globalsearch.ts";
 
 const datasets = [
   { id: "default", title: "Killifish (Cyprinodontiformes): worldwide", theme: "Fishes", description: "Killifishes, livebearers and pupfishes worldwide." },
@@ -99,4 +99,18 @@ test("the keyboard hint follows the platform", () => {
   assert.equal(searchKeyHint("macOS"), "⌘K");
   assert.equal(searchKeyHint("Win32"), "Ctrl K");
   assert.equal(searchKeyHint(""), "Ctrl K");
+});
+
+test("letters typed quickly are looked up once, and Enter does not wait", async () => {
+  const got: string[] = [];
+  const typed = afterDrawing();
+  for (const q of ["s", "sa", "sal"]) typed.ask(() => got.push(q));
+  assert.deepEqual(got, [], "the letter is drawn first");
+  await new Promise((done) => setTimeout(done, 200));
+  assert.deepEqual(got, ["sal"]);
+  typed.ask(() => got.push("salmo"));
+  typed.now();
+  typed.now();
+  await new Promise((done) => setTimeout(done, 200));
+  assert.deepEqual(got, ["sal", "salmo"]);
 });
