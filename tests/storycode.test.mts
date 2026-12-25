@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../src/frontend/storycode.ts";
+import * as T from "../src/frontend/storytemplates.ts";
 import { prompt, readDrafts } from "../src/frontend/storymaker.ts";
 
 const DAY = "2026-12-25";
@@ -89,7 +90,39 @@ test("GBIF records by address or number", () => {
 test("what a story still needs before it is shared", () => {
   assert.equal(S.missing(S.emptyStory()).length, 2);
   assert.deepEqual(S.missing(story()), []);
-  assert.deepEqual(S.missing({ ...story(), steps: [{ heading: "", text: "", view: "" }] }), ["Step 1 has no map yet.", "Step 1 has no words yet."]);
+  assert.deepEqual(S.missing({ ...story(), steps: [{ heading: "", text: "", view: "" }] }), ["Add at least one step."]);
+  const [a] = story().steps, blank = { heading: "", text: " ", view: "" };
+  assert.deepEqual(S.missing({ ...story(), steps: [a, blank, { ...blank, heading: "Words" }, { ...a, heading: "", text: "" }] }), ["Step 3 has no map yet.", "Step 4 has no words yet."]);
+});
+
+test("templates: whole, short, and their buttons change an open map only", () => {
+  const at = "dataset=default&taxon=genus:Nothobranchius&m=season_dry&th=40&mo=3&y=1900-1950&v=1,2,3";
+  assert.equal(new Set(T.TEMPLATES.map((t) => t.id)).size, T.TEMPLATES.length);
+  for (const t of T.TEMPLATES) {
+    const steps = T.templateSteps(t);
+    assert.ok(steps.length >= 3 && steps.length <= 6);
+    steps.forEach((s, i) => {
+      assert.ok(S.isBlank(s));
+      assert.equal(T.guideOf(s.guide)!.name, t.steps[i].name);
+      const set = t.steps[i].set;
+      if (!set) return;
+      const v = S.cleanView(T.withSettings(at, set.view, 2026), DAY);
+      assert.ok(S.sameMap(at, v), t.id);
+      assert.ok(v.includes(`m=${set.view.m}`) && !v.includes("th=40") && v.includes("v=1,2,3"), v);
+    });
+  }
+  assert.equal(T.withSettings(at, { m: "none", y: "2000-NOW" }, 2026), "dataset=default&taxon=genus:Nothobranchius&v=1,2,3&m=none&y=2000-2026");
+  assert.ok(!T.withSettings(at, { m: "none", y: "" }, 2026).includes("y="));
+  for (const k of ["fish.9", "nope.0", "constructor.0", 3, null]) assert.equal(T.guideOf(k), null);
+});
+
+test("a template's guide stays in the draft and never reaches the link", async () => {
+  const steps = T.templateSteps(T.TEMPLATES[0]);
+  const got = readDrafts(JSON.stringify([{ id: "a", updated: 1, story: { ...story(), steps: [...steps, { ...steps[0], guide: "<b>" }] } }]), DAY)[0].story;
+  assert.equal(got.steps[1].guide, "fish.1");
+  assert.equal(got.steps[4].guide, undefined);
+  const back = await S.decodeStory(await S.encodeStory(got), DAY);
+  assert.ok(back!.steps.every((s) => !("guide" in s)));
 });
 
 test("the example is a whole story within the limits", () => {

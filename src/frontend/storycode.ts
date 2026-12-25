@@ -248,12 +248,18 @@ export function readingMs(s: StoryStep): number {
   return Math.max(6000, Math.min(30000, 2500 + Math.round(((s.heading.length + s.text.length) / 15) * 1000)));
 }
 
-/** Why a story cannot be shared yet; [] when it can. */
+/** A step without a map, words or photo: one of a template's that was not used. */
+export function isBlank(s: StoryStep): boolean {
+  return !s.view && !s.heading.trim() && !s.text.trim() && !s.photo;
+}
+
+/** Why a story cannot be shared yet; [] when it can. Blank steps are no reason: they are left out. */
 export function missing(s: UserStory): string[] {
   const out: string[] = [];
   if (!s.title) out.push("Give your story a title.");
-  if (!s.steps.length) out.push("Add at least one step.");
+  if (s.steps.every(isBlank)) out.push("Add at least one step.");
   s.steps.forEach((x, i) => {
+    if (isBlank(x)) return;
     if (!x.view) out.push(`Step ${i + 1} has no map yet.`);
     if (!x.heading && !x.text) out.push(`Step ${i + 1} has no words yet.`);
   });
