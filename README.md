@@ -44,6 +44,7 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
   species, and the community of its basin.
 - **Filters by size, food, place in the water and journeys** for a river's fishes, and the **dams on the way** when
   screening where a species could spread downstream.
+- **What’s behind the name on the bag?** A killifish label such as "Fp. gardneri Makurdi", looked up in the records.
 - **A Tools menu** with everything the site can do, and a simpler first visit.
 - **Stories rebuilt** as picture cards, two of them with satellite pictures; the how-to tours have
   [their own page](#map-stories-and-tours).
@@ -241,6 +242,12 @@ never sent, and no language model is used. A scanned PDF without a text layer ca
 the temperature, pH and hardness FishBase reports for the whole species, where it reports them. Basin values are labelled
 as those of the air and the land, not of the water. **Explore this basin's community** opens the basin with most of its
 records on the wild species it lives with.
+
+**What's behind the name on the bag?** (`/bag`, or under Tools) reads a killifish label as hobbyists write it, "Aph.
+australe Cap Esterias BSWG 97/24", into a fish, a place and a collecting code. It looks the place up in the locality texts
+of the GBIF records and shows its river, its rain and temperature by month and the killifishes recorded beside it. When
+no record names the place, it says so and shows the fish as a whole. Codes are not looked up, because the records seldom
+carry them, and a match does not prove where a fish in a bag came from. `/bag?name=<label>` links to one answer.
 
 **Records on GBIF.** A species page's **Records on GBIF** section, read live from GBIF when opened, shows the
 **type specimens** GBIF holds (holotypes, paratypes and others, with institution, catalogue number, locality and
