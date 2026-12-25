@@ -202,6 +202,28 @@ def split_villages(source: Path, out: Path) -> None:
         (out / f"{start}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def split_shapes(data: Path, dist: Path) -> None:
+    """2026-12-25: outlines for the small maps (minimap.ts). basin-shapes/<ppp>.json: the basins of one level 3 basin (the
+    first three digits of the Pfafstetter code) by HYBAS_ID; country-shapes/<CC>.json: one country, and
+    country-shapes/<CC>-states.json its states."""
+    for name in ("basin-shapes", "country-shapes"):
+        source = data / f"{name}.txt"
+        if not source.exists():
+            continue
+        parts: dict = {}
+        for line in source.read_text(encoding="utf-8").splitlines():
+            key, shape = line.split("\t")
+            if name == "basin-shapes":
+                pfaf, key = key.split(" ")
+                part = pfaf[:3]
+            else:
+                part = f"{key.split('-')[0]}-states" if "-" in key else key
+            parts.setdefault(part, {})[key] = shape
+        (dist / name).mkdir(exist_ok=True)
+        for part, shapes in parts.items():
+            (dist / name / f"{part}.json").write_text(json.dumps(shapes, separators=(",", ":")), encoding="utf-8")
+
+
 def preload_modules(page: Path, assets: Path) -> None:
     """2026-12-24: names every module the page's code imports, so that they are fetched together and not one layer of
     imports after the other (each a round trip, slow on a phone). Those of the page's first script go in the head; the
@@ -285,6 +307,7 @@ def build_dist() -> Dict[str, Path]:
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
+    split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     for page in ("index.html", "river.html", "bag.html", "collector.html", "killi-names.html", "place.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
