@@ -251,8 +251,8 @@ def build_dist() -> Dict[str, Path]:
     if (FRONTEND_DIR / "stories.html").exists():
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
-    # 2026-12-24: the river page (/river)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir)):
+    # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
