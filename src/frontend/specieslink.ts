@@ -82,9 +82,13 @@ export function planMultiSpeciesLink(search: string, index: any, liveIds: string
 /** The species key a map-less species link asks for, and the address to use instead of the shorthand. */
 export function speciesLinkKey(search: string): { key: string; search: string } {
   const p = new URLSearchParams(search || "");
-  if (p.get("dataset")) return { key: "", search: "" }; // a map was named: nothing to resolve
   const report = p.get("report");
   const sp = p.get("species") || "";
+  if (p.get("dataset")) { // a map was named: nothing to look up, but the shorthand still means the species' page
+    if (report || !KEY.test(sp)) return { key: "", search: "" };
+    p.set("report", "species");
+    return { key: "", search: `?${p.toString()}` };
+  }
   if (!KEY.test(sp)) return { key: "", search: "" };
   if (report === "species") return { key: sp, search: "" };
   if (!report) {

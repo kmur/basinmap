@@ -1948,7 +1948,7 @@ button.fc-label:hover { text-decoration: underline; }
 .fc-taxon .fc-label { font-style: italic; }
 .fc-all, .fc-zoom { background: rgba(255, 255, 255, 0.85); border-radius: 999px; padding: 0.15rem 0.55rem; font-size: 0.75rem; }
 @media (max-width: 767px) {
-  .place-bar.filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; right: 0.75rem; max-width: none; }
+  .place-bar.filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; right: 4.4rem; max-width: none; } /* clear of the zoom buttons */
   .place-bar.filter-chips::-webkit-scrollbar { display: none; }
   .fc-chip, .fc-all, .fc-zoom { flex: none; }
   body.layer-picker-open .place-bar.filter-chips { display: none; }
