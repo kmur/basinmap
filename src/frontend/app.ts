@@ -146,7 +146,7 @@ import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin,
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
-import { arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
+import { afterDrawing, arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
 import { RIVERS_ATTRIBUTION, RIVER_TEMP_CREDIT, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
@@ -154,7 +154,7 @@ import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import { pageHits } from "./sitepages.js";
 import type { GsItem } from "./globalsearch.js";
-import { findFiltered, mayBeFiltered, placesReader, regionInSentence, regionNamed, type Found, type Sources } from "./groupplace.js"; // 2026-12-25: "cichlids in Mexico"
+import { findFiltered, mayBeFiltered, placePageUrl, placesReader, regionInSentence, regionNamed, type Found, type Sources } from "./groupplace.js"; // 2026-12-25: "cichlids in Mexico"
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
@@ -1411,6 +1411,11 @@ async function filteredSources(): Promise<Sources> {
     places: async (id, states) => (id === cur && state.countries && (!states || state.places) ? placesDoc() : read(id, states)),
     rivers: async (place, dataset) => {
       const d = state.datasets.find((x) => x.id === dataset);
+      if (!dataset) {
+        lakesLoad ??= fetchJsonWithTimeout("/lakes.json", 15000).catch(() => { lakesLoad = null; return null; });
+        const [shores, whole] = await Promise.all([lakesLoad, fetchJsonWithTimeout("/whole-rivers.json", 15000).catch(() => null), loadWorldNames(), loadHucNames("06").catch(() => undefined)]);
+        return askHits(basinNames, place, inWords, null, whole, shores).map((h) => ({ ...h, url: pageOfHit(h) }));
+      }
       basinMaps ??= fetchJsonWithTimeout("/basin-maps.json", 8000).catch(() => null);
       lakesLoad ??= fetchJsonWithTimeout("/lakes.json", 15000).catch(() => { lakesLoad = null; return null; });
       const [lakes, table] = await Promise.all([lakesLoad, basinMaps, loadWorldNames()]);
@@ -1588,7 +1593,8 @@ function initGlobalSearch(): void {
       });
     }, 180);
   };
-  input.addEventListener("input", () => {
+  const typed = afterDrawing();
+  const onType = () => {
     const q = String(input.value || "");
     const mine = ++seq;
     active = -1;
@@ -1605,7 +1611,7 @@ function initGlobalSearch(): void {
     lookUp(q, mine);
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
-    if (q.trim().length >= 2) void loadWorldNames().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
+    if (q.trim().length >= 2 && !basinNames?.world.size) void loadWorldNames().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
     if (!hucUnits && wantsWatersheds(q, reachesUS())) {
       void loadHucNames(state.levels.find((l) => l.primary)?.key ?? "06").then(() => hucFile("units.json")).then((u: any) => {
         if (!u) return;
@@ -1627,8 +1633,13 @@ function initGlobalSearch(): void {
         });
       }, 200);
     }
+  };
+  input.addEventListener("input", () => {
+    seq++; // answers to the line before this one come too late
+    typed.ask(onType);
   });
   input.addEventListener("keydown", (ev: any) => {
+    if (/^(Enter|Arrow(Up|Down))$/.test(String(ev.key))) typed.now(); // pressed before the last letter was looked up
     const n = items.length;
     if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(String(input.value), false); ev.preventDefault(); }
@@ -6142,7 +6153,7 @@ async function fillOtherMapsForCountries(codes: string[]): Promise<void> {
       ${escapeHtml(sum.records.toLocaleString("en-US"))} records${sum.top.length ? ` <span class="muted-note">(most recorded: ${sum.top.map((n) => `<em>${escapeHtml(n)}</em>`).join(", ")})</span>` : ""}
       · <a href="?${escapeHtml(params.toString())}">Open in that map</a></li>`);
   });
-  box.innerHTML = `<h3>In other maps</h3>` + (lines.length
+  box.innerHTML = `<h3>In other maps</h3><p><a href="${escapeHtml(placePageUrl(codes))}">All fishes here on one page</a></p>` + (lines.length
     ? `<ul class="xmap-list">${lines.join("")}</ul>`
     : `<p class="muted-note">None of the other maps has records here.</p>`);
 }

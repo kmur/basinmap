@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arrange } from "../src/frontend/globalsearch.ts";
 import { buildTaxonEntries, searchTaxa } from "../src/frontend/explore.ts";
-import { GROUP_WORDS, REGIONS, countIn, countriesNamed, findFiltered, groupsNamed, mayBeFiltered, placesReader, regionCodes, regionNamed, splitQuery, statesNamed, type Sources } from "../src/frontend/groupplace.ts";
+import { GROUP_WORDS, REGIONS, countIn, countriesNamed, findFiltered, groupsNamed, mayBeFiltered, placesReader, regionCodes, regionNamed, riverAndWhere, splitQuery, statesNamed, type Sources } from "../src/frontend/groupplace.ts";
 import { MAX_COUNTRIES, parseCountryCodes } from "../src/frontend/countrymulti.ts";
 import { parseView } from "../src/frontend/viewstate.ts";
 import { countryName } from "../src/frontend/report.ts";
@@ -95,8 +95,23 @@ test("cichlids in Mexico: the map, counted, as a link", async () => {
   assert.equal(read.filter((p) => p === "/c").length, 1, "each file is read once");
 });
 
-test("every fish of a place: its report", async () => {
-  assert.equal((await ask("fish in Mexico"))![0][2], "/?report=country&country=MX");
+test("every fish of a place: its page", async () => {
+  const urls = async (q: string, more: any = {}) => (await findFiltered(q, { ...src, ...more }))!.items.map((i) => i.act.url);
+  assert.deepEqual(await urls("fish in Mexico"), ["/place?in=MX"]);
+  assert.deepEqual(await urls("fish in mex"), ["/place?in=MX"]);
+  assert.deepEqual(await urls("fishes of West Africa"), ["/place?in=west-africa"]);
+  assert.deepEqual(await urls("fish in California"), ["/place?in=US-CA"]);
+  // a river, with or without "of", and with the state that says which
+  const rivers = async (place: string, dataset: string) => (dataset || !/^santa ana( river)?$/.test(place) ? [] : [
+    { id: "2", label: "Santa Ana", detail: "River basin: Lempa · El Salvador", url: "/river?basin=2" }, { id: "1", label: "Santa Ana", detail: "Santa Ana · CA", url: "/river?basin=1" }]);
+  for (const q of ["fishes of santa ana river (CA)", "fishes of the Santa Ana River, California"]) assert.deepEqual(await urls(q, { rivers }), ["/river?basin=1"], q);
+  assert.deepEqual(await urls("santa ana river fishes", { rivers }), ["/river?basin=2", "/river?basin=1"]);
+});
+
+test("the state or country behind a river", () => {
+  assert.deepEqual(riverAndWhere("santa ana river ca", src.country), { river: "santa ana river", where: ["CA", "California"] });
+  assert.equal(riverAndWhere("rio negro brazil", src.country)!.river, "rio negro");
+  assert.equal(riverAndWhere("santa ana river", src.country), null);
 });
 
 test("nothing there is said, and never offered as a map", async () => {

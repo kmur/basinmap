@@ -698,10 +698,14 @@ export const CONTINENT_NAMES: Record<string, string> = {
   unknown: "Unknown",
 };
 
+const regionNames = new Map<string, any>(); // 2026-12-25: making one takes longer than all its answers, and a search asks for every country
+
 export function countryName(code: string, locale: string): string {
   if (!code || code === "unknown") return "Country not recorded";
+  const lang = locale || "en";
   try {
-    const dn = new (Intl as any).DisplayNames([locale || "en"], { type: "region" });
+    let dn = regionNames.get(lang);
+    if (!dn) regionNames.set(lang, (dn = new (Intl as any).DisplayNames([lang], { type: "region" })));
     const name = dn.of(code);
     if (name && name !== code) return name;
   } catch (_err) {

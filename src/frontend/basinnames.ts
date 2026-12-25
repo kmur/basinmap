@@ -189,7 +189,7 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
   const q = bare(query).replace(/ (river|basin|watershed)$/, "");
   const full = fold(query);
   const starts = (b: BasinName) => {
-    if (!q || / basin (near|at) /.test(b.name) || bare(b.name).split(" ").slice(0, q.split(" ").length).join(" ") !== q) return 0;
+    if (!q || !fold(b.name).includes(q) || / basin (near|at) /.test(b.name) || bare(b.name).split(" ").slice(0, q.split(" ").length).join(" ") !== q) return 0;
     return `${fold(b.name).replace(/^(lower|middle|upper) /, "")} `.startsWith(`${full} `) ? 9.3 : 9; // "rio grande" is not "Grande Rivière"
   };
   for (const b of names.byId.values()) {

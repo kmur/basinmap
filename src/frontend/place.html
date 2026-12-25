@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Every fish of a place · basinmap.org</title>
+    <meta name="description" content="The freshwater fishes recorded in a country, a state or a part of the world: how many killifishes, cichlids, catfishes and all the others, and every species by name." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Every fish of a place" />
+    <meta property="og:description" content="The freshwater fishes recorded in a country, a state or a part of the world: how many killifishes, cichlids, catfishes and all the others, and every species by name." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">Map</a><a href="/river">Find a river</a><a href="/stories.html">Stories</a><a href="/collector">Killifish collectors</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <h1 id="pl-title">Every fish of a place</h1>
+      <p class="rv-lead" id="pl-lead">Counting the species of every map…</p>
+      <div id="pl-out"><p class="rv-loading" id="pl-progress" role="status">Reading the maps…</p></div>
+    </main>
+    <footer class="rv-foot">
+      <p>Records: <a href="https://www.gbif.org">GBIF</a>; the download behind each map is cited on that map. Species names: Catalogue of Life. Threatened: IUCN Red List. Introduced: GRIIS national lists.</p>
+      <p>Reading about fishes in Chrome? We recommend the free <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> extension: it marks the fish names on web pages and in PDFs, with the name used today beside an old one.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to count the fishes.</p></noscript>
+    <script type="module" src="/assets/place.js"></script>
+  </body>
+</html>
