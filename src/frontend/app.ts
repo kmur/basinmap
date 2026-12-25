@@ -1468,7 +1468,7 @@ function initGlobalSearch(): void {
     } else if (a.type === "country") {
       openCountryReport(String(a.code));
     } else if (a.type === "basin") { // 2026-12-24
-      void openBasinById(String(a.id), String(a.level), String(a.name));
+      void openRiverFromLink(String(a.id), String(a.name)); // and the map moves there: a river on another continent was only outlined
     } else if (a.type === "huc" && a.hit) { // 2026-12-21: the left panel's watershed search, with this one chosen
       const go: any = getEl("btn-go-search");
       if (go && go.offsetParent) go.click();
@@ -2822,7 +2822,7 @@ async function openBasinById(hid: string, level: string, name?: string): Promise
 }
 
 /** /?river=<HYBAS_ID>, "See it on the map" of the river page: the map moves there and the basin's card opens. */
-async function openRiverFromLink(hid: string): Promise<void> {
+async function openRiverFromLink(hid: string, name?: string): Promise<void> {
   const map = state.mapInstance;
   const level = levelOfBasin(hid);
   if (!map || !state.levelLayers[level]) return;
@@ -2837,7 +2837,7 @@ async function openRiverFromLink(hid: string): Promise<void> {
     map.easeTo({ duration: 0, offset: [0, up], center: [Number(b.lon), Number(b.lat)], zoom: Array.isArray(range) && range[1] > range[0] ? Math.min(Math.max(wanted, range[0] + 0.2), range[1] - 0.2) : wanted });
     await basinDrawnAt(map, Number(b.lon), Number(b.lat));
   }
-  await openBasinById(hid, level);
+  await openBasinById(hid, level, name);
 }
 
 async function openHucBasin(hid: string): Promise<void> {
