@@ -630,6 +630,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The suggested export title follows the view until someone types their own.
 - A new file in `src/frontend/data/` or `stories-media/` needs its source in THIRD_PARTY_NOTICES.md.
 - A list whose items have `role="button"` needs `role="group"` on the `ul`, and its other rows `role="none"`. `legendByKeys()` lets the keyboard into a map key only while it scrolls.
+- Stories on phones: the details sheet stands on the caption bar (`body.sheet.demo-dock`), a step with `open: "record"` puts the record's card first, the Tour button is hidden while a tour plays, and the player's buttons are 34 px high.
 - The site rehearsed with the live site's data (`public_data_url` https://data.basinmap.org): all pages, and the 26 embeds of the live site's stories, open without a missing file.
 
 ## 2026-12-25: "Through time" seen from afar (owner's night round; staging)
