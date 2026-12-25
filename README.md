@@ -47,6 +47,8 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
 - **A Tools menu** with everything the site can do, and a simpler first visit.
 - **Stories rebuilt** as picture cards, two of them with satellite pictures; the how-to tours have
   [their own page](#map-stories-and-tours).
+- **Make your own map story:** a few map views with your own words, shared as one link. See
+  [Making your own story](#making-your-own-story).
 
 <details>
 <summary>Earlier in December 2026</summary>
@@ -224,7 +226,7 @@ The list of names behind the search is published for other tools (see [DATA_ACCE
 
 **Tools.** The **Tools** button in the header lists what the site can do, by purpose: screen an invasive species, check a
 species list or paper, see what is new, see two groups on one map, compare two basins or several countries, find sampling
-gaps, see the land by date (NASA satellite pictures), check your own localities and digitise a published map. It also
+gaps, see the land by date (NASA satellite pictures), check your own localities, digitise a published map and make a map story. It also
 holds the tour, the stories and the guides. `?tool=<id>` opens a tool from a link.
 
 **Check a species list or paper.** Paste a species list or a table, or open a PDF or text file. Every species name the
@@ -389,7 +391,7 @@ map with most records and the accepted name, even from a synonym, an author or a
 
 ## Map stories and tours
 
-The [Stories page](https://basinmap.org/stories) (`/stories.html`, also **▶ Map stories** in the header) holds 19
+The [Stories page](https://basinmap.org/stories) (`/stories.html`, also **▶ Map stories** in the header) holds
 one-minute stories told with the map. It opens with one told in satellite pictures: a savanna pool in Mozambique through a
 year, and the killifish that waits in its dust. The others are picture cards, each with the question it answers and a photo
 from a GBIF record. A card opens its story in place: press **▶ Play the story** and the map flies to each place, recolours
@@ -397,14 +399,9 @@ the basins, filters the records, opens a record or a basin, and captions each st
 sentence or two, something to try yourself, **Read the story** (the same story as text), sharing, embedding and the next
 story.
 
-**The stories,** grouped by the question they answer:
-
-| Question | Stories |
-|---|---|
-| Where does it live? | The fish that lives in a puddle and waits in the dust · The lyretail killifish: a stream fish that never meets winter · Africa's killifishes: every region its own genera · Why some killifish eggs spend months in peat · Three lakes, three cichlid flocks · A biotope tank from the records: the Rio Negro at Barcelos |
-| Where did it come from? | How two Florida killifishes reached Texas · Tilapias: native to Africa, escaped worldwide · The northern snakehead's spread, year by year · Never release: where aquarium fish survive Florida's winters |
-| What is at risk? | Desert pupfish and the livebearers in its last streams · The Tecopa pupfish: lost at a desert hot spring · Africa's threatened killifishes: small streams, high stakes · The dorado: the longest migration in fresh water, and the two dams across it · Nile tilapia in the Zambezi: where it could reach next |
-| Where should we look? | Where to survey next: gaps along Amazon rivers · Old records, no recent surveys: Congo basin cichlids · Retracing a 2002 fish survey in Gabon's coastal forest · A century of collecting the blackspotted topminnow |
+The stories are grouped by subject. Among them are the northern snakehead's spread year by year, three African lakes and
+their cichlids, a biotope tank from the records of the Rio Negro, the Tecopa pupfish lost at a desert hot spring, and a
+2002 fish survey in Gabon retraced stop by stop. The full list is in `src/frontend/storydata.ts`.
 
 The dorado's story opens with the Madeira river before and after its two dams, in Landsat pictures. Stories play in the embedded map, so they look as they would on another website. **Retracing a 2002 fish survey** is
 an expedition story: it draws the survey's route through six numbered stops, filters the records to that team and
@@ -441,7 +438,7 @@ another site (`demo=story&story=<id>`). Each story's preview picture shows its o
 **Tours in any map.** Every embedded map has a **▶ Tour** button; `demo=1` (or `demo=genus:Apistogramma`) plays a
 general tour by itself and `demo=0` turns the button off. The full site's **Tour** button does the same.
 
-**Writing a story.** Stories live in [`src/frontend/storydata.ts`](src/frontend/storydata.ts): a view (the map link
+**Adding a story to the Stories page.** Its stories live in [`src/frontend/storydata.ts`](src/frontend/storydata.ts): a view (the map link
 it opens), the question it answers (`ask`), a headline, a one-line lede, the answer (`answer`), something to try (`turn`),
 a photo from a GBIF record (`photo`), the text for Read the story, and a script of up to eight steps. A step has a
 caption (`say`) and any of: a place to fly to (`at`: longitude, latitude, zoom), the groups to show (`only`), a basin
@@ -452,6 +449,17 @@ above without basin colours (`ground`), a satellite picture of one day (`picture
 (`spread`), a step length (`ms`), and, for How do I…? tours, actions on the site's own controls (`ui`: press, fill a box from text or a
 sample file, choose from a list, wait). A story with `full: true` plays on the whole site. The tests check every
 story's places, captions and step count, and that every button a tour presses exists on the site.
+
+### Making your own story
+
+Anyone can tell a story with the map at `/story-maker` (Tools → **Make a map story**, or from the Stories page). Set the
+map, press **Add this view**, write a heading and a few sentences, and repeat, for up to 20 steps. A step can carry a photo
+from a GBIF record, and the story an introduction and sources. **Share** gives one link, which plays the story at `/story`.
+
+There is no account, no copy on our server and no public list. The whole story is packed into the link, in the part that
+browsers do not send, and drafts stay in the author's own browser. A link therefore cannot be changed once it is sent;
+share a new one instead. Readers are told that the words are a visitor's, not basinmap.org's. The code is in
+`src/frontend/storymaker.ts`, `story.ts`, `storycode.ts` and `storyphoto.ts`; AGENTS.md has the rules for changing it.
 
 ---
 
@@ -713,7 +721,7 @@ Embeds can carry a caption (`caption=`) in their top bar.
   name (Catalogue of Life), how the name matched (exact, without author, or at species level for a subspecies), the
   maps with records and ready `map_url` and `embed_url` links.
 - **Species lists named as you group them:** `?species=<key>,<key>,…&label=<name>` shows the list under that name
-  (for example "Rivulus (AKA catalogue)"), each species keeping its accepted name.
+  (for example "Rivulus (club catalogue)"), each species keeping its accepted name.
 - **Where an embed opens:** on the species' records together with any host or file points, leaving out a
   few-record species' stray records and, when 85% or more of the records are in one region (the Americas count as
   one), other continents; records elsewhere stay on the map. `v=<lon>,<lat>,<zoom>` in the address always wins. A map
