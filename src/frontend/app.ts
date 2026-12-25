@@ -2002,7 +2002,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   const runScriptStep = async (k: number, n: number, total: number) => {
     const sc = script[k];
     layersPanel(false);
-    if (sc.fold) (document.querySelector('.embed-details-head [data-ed="close"]') as HTMLElement | null)?.click();
+    if (sc.fold) {
+      (document.querySelector('.embed-details-head [data-ed="close"]') as HTMLElement | null)?.click();
+      // 2026-12-25: with the details go the ring around the opened record
+      map.getSource("gbif-pick")?.setData({ type: "FeatureCollection", features: [] });
+    }
     if (state.spread.on && state.spread.until) setSpreadYear(0);
     if (script.some((s) => s.ground)) setGround(Boolean(sc.ground));
     if (script.some((s) => s.picture)) showPicture(sc.picture || "");
@@ -3766,7 +3770,7 @@ function drawStoryRoute(map: any, route: any, active: number[] | undefined): voi
     map.addLayer({ id: "story-route-stop", type: "circle", source: sid, filter: ["==", ["get", "kind"], "stop"],
       paint: { "circle-radius": 10, "circle-color": "#ffffff", "circle-stroke-color": "#0b2538", "circle-stroke-width": 2 } });
     map.addLayer({ id: "story-route-num", type: "symbol", source: sid, filter: ["==", ["get", "kind"], "stop"],
-      layout: { "text-field": ["to-string", ["get", "n"]], "text-size": 12, "text-font": LETTER_FONT, "text-allow-overlap": true, "icon-allow-overlap": true },
+      layout: { "text-field": ["get", "mark"], "text-size": 12, "text-font": LETTER_FONT, "text-allow-overlap": true, "icon-allow-overlap": true },
       paint: { "text-color": "#0b2538" } });
   }
   map.setPaintProperty("story-route-stop", "circle-color", activeStopsExpr(active, "#f59e0b", "#ffffff"));
