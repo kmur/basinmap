@@ -225,6 +225,10 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=cyprinidae&taxon=species:Barbus%20barbus&m=none&controls=layers&v=3.5,50.8,5&caption=The%20barbel%20and%20the%20drowned%20rivers",
         name: "The barbel and the drowned rivers", text: "The barbel, Barbus barbus, native on the continent and in English rivers that run east, which were joined to the Rhine by land in the ice ages, and introduced in rivers that run west.",
         wp: '[basinmap view="https://basinmap.org/?dataset=cyprinidae&taxon=species:Barbus%20barbus&m=none&controls=layers&v=3.5,50.8,5&caption=The%20barbel%20and%20the%20drowned%20rivers" layout="responsive" title="The barbel and the drowned rivers"]' },
+      { id: "data-newyear", title: "Dates that are not dates: the Oyapock, 1976", tags: "Fill the width · v=…",
+        view: "/?dataset=characiformes&m=none&controls=layers&v=-52.2,3.2,7.4&caption=The%20fishes%20of%20the%20Oyapock",
+        name: "The fishes of the Oyapock", text: "Tetras and their relatives in the Oyapock, the river between French Guiana and Brazil. Many records here are dated 1 January 1976, though they come from a journey in the autumn of that year.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=characiformes&m=none&controls=layers&v=-52.2,3.2,7.4&caption=The%20fishes%20of%20the%20Oyapock" layout="responsive" title="The fishes of the Oyapock"]' },
       { id: "sci-expedition", title: "Retracing a 2002 fish survey at Rabi, Gabon", tags: "Fill the width · v=… · caption=… · a story route", view: "/?dataset=default&v=9.916,-1.907,11.2&controls=layers&caption=Retracing%20a%202002%20fish%20survey%20at%20Rabi%2C%20Gabon",
         name: "A 2002 fish survey at Rabi, Gabon", text: "In July 2002 a museum team (the records name Lavoué, Mamonekene and Pauwels) collected fishes in small rivers around Rabi, in the coastal forest of south-west Gabon; the specimens are in the Muséum national d'Histoire naturelle in Paris, and their records are on GBIF. Played as a story, the map follows the survey stop by stop in date order, along a numbered route, showing only that team's records of that year, then shows every record in the same streams. A route like this works for any collecting trip whose records are on GBIF: the stops are the records' own places and dates.",
         wp: '[basinmap view="https://basinmap.org/?dataset=default&v=9.916,-1.907,11.2&controls=layers&caption=Retracing%20a%202002%20fish%20survey%20at%20Rabi%2C%20Gabon" layout="responsive" title="A 2002 fish survey at Rabi, Gabon"]' }
@@ -351,6 +355,10 @@ export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?:
   // cichlid places around Lake Upemba: up to 1950 with de Witte's undated ones, and after 1950 (n records; GBIF, 2026-12-25)
   "upemba-old": { url: "/stories-media/upemba/to-1950.json", dots: true },
   "upemba-new": { url: "/stories-media/upemba/since-1951.json", dots: true, color: "#1d4ed8" },
+  // fishes of the Oyapock dated 1 January 1976 and in autumn 1976, one collector; tetras dated 1 January of any year (GBIF, 2026-12-25)
+  newyear: { url: "/stories-media/newyear/one-day.json", dots: true },
+  autumn: { url: "/stories-media/newyear/autumn.json", dots: true, color: "#1d4ed8" },
+  january: { url: "/stories-media/newyear/first-of-january.json", dots: true },
   // GBIF places of common carp in the United States, 1877 to 1899 (n records a place; 2026-12-25)
   carp: { url: "/stories-media/carp/before-1900.json", dots: true },
   // GBIF places of the flagfish in Florida to 0.01 degree (n records a place): dated up to 1970 (all of them specimens), and
@@ -1088,6 +1096,24 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [29.5, -4.6, 7.2], stops: [3], say: "47 say Burundi. A Belgian survey led by Max Poll caught them in Lake Tanganyika in 1947, most of them off Nyanza." },
         { at: [-92.93, 17.99, 7], stops: [4], say: "21 say Costa Rica. But where a place is written on them, it is in Mexico, like a lagoon at Villahermosa. Two mistakes on one label." },
         { at: [-15, 6, 2.2], say: "One spot in the ocean, lakes on two continents. This map leaves zero positions out. The next time a dot looks odd, read its label before you believe it." },
+      ] },
+    // 2026-12-25: GBIF, CardObs (MNHN), a1d21898-1f56-4e38-8f71-e2b821187790: 1,840 records of 1976-01-01 at 39 places on the
+    // Oyapock and 396 with days, September to November 1976; tetras (X2) with coordinates on 1 January 6,701, on 2 January 961
+    { id: "data-newyear", ask: "Who caught 1,840 fishes on New Year's Day?",
+      bar: "New Year's Day on the Oyapock",
+      answer: "Nobody. They come from a long river, the Oyapock, and from the year 1976; the day, it seems, was never handed on. Many databases cannot store a year alone, so they write 1 January. GBIF is full of such New Year's catches.",
+      turn: "Your turn: click a few dots and look at the dates. How many fall on the first of a month?",
+      photo: { occurrence: "6186023699", caption: "Hypomasticus despaxi, one of the fishes of the Oyapock, in French Guiana, 2023 (iNaturalist observation)." },
+      lede: "39 places on a wild river, 260 km from end to end, all in one day. It must have been quite a party.",
+      headline: "The busiest New Year's Day in fish science",
+      reader: "The Oyapock is the river between French Guiana and Brazil. It is full of rapids; in the names of places on it saut means a rapid, and Trois Sauts, three rapids, is a village near its upper end. On GBIF 1,840 records of fishes from this river carry one collector, F. d'Aubanton of the museum in Paris, and one date: 1 January 1976. They come from 39 places between the mouth and Trois Sauts, about 260 km apart in a straight line and much further by canoe. Nobody can do that in a day. The same data set holds a clue. Another 396 records by the same collector from the same river do have days, and they run from September to November 1976. So there was an expedition in the autumn. Most likely the other fishes are from it too, or from another trip that year, and only the year reached the database. A date field often wants a day and a month. Where they are missing, a program puts in the first of each. It happens all over the world. Among tetras and their relatives GBIF has 6,701 mapped records from 1 January, and 961 from 2 January. The first days of the other months are too full as well: there a month was known, and no day. For a map this does no harm. But whoever wants to know when a fish breeds, when it migrates or in which season it was caught should leave out the first of January, and look twice at the first of any month. A good database can write 1976 and leave it at that. The date is then less exact, and more true.",
+      script: [
+        { at: [-52.2, 3.2, 7.4], bare: true, shade: "newyear", say: "The Oyapock, the river between French Guiana and Brazil. 1,840 fishes were recorded here at 39 places by one collector, on one day: 1 January 1976. What a day!" },
+        { at: [-52.34, 3.1, 10], ground: true, bare: true, shade: "newyear", say: "Look at the river. There is forest on both sides and one rapid after the other. From the first place to the last it is 260 km as the crow flies. Nobody does that in a day." },
+        { at: [-52.2, 3.2, 7.4], bare: true, shade: "autumn", say: "Here is a clue: more fishes, same river, same collector, but with real dates, from September to November 1976. So there was a long journey, and it was in the autumn." },
+        { at: [-52.2, 3.2, 7.4], bare: true, shade: "newyear", say: "For the 1,840, it seems, only the year was handed on. A database that wants a day and a month then writes the first of January. Nobody lied. A blank was filled in." },
+        { at: [-62, -8, 2.7], bare: true, shade: "january", say: "It happens everywhere. These tetras and their relatives were all caught on 1 January, it says: 6,701 records. For 2 January there are 961." },
+        { at: [-52.2, 3.2, 7.4], say: "On a map this does no harm. But if you ask when a fish breeds or migrates, leave the first of January out, and look twice at the first of any month." },
       ] },
     // 2026-12-25: GBIF 4990160130 and 4990147728 (ARMS-MBON, doi 10.14284/620, CC BY); that the name is wrong is our reading
     { id: "data-sweden", ask: "How did a desert fish turn up in Sweden?",
