@@ -656,6 +656,11 @@ export const counts = (s: { standing: Standing }) => s.standing !== "doubtful" &
 
 /** Groups of LIFE_GROUPS that are no fishes. */
 export const NOT_FISH_GROUPS = new Set(["crayfish", "mussel", "frog"]);
+/** What the species that are no fishes are, here: "mussels", "crayfish and mussels". */
+export function notFishWords(species: LifeSpecies[]): string {
+  const here = new Set(species.filter(counts).map((s) => s.group));
+  return list([["crayfish", "crayfish"], ["mussel", "mussels"], ["frog", "frogs"]].filter(([id]) => here.has(id)).map(([, w]) => w));
+}
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);
 /** Threatened worldwide, and wild here. */
@@ -694,7 +699,7 @@ export function lifeSaid(life: RiverLife): [string, string] {
   const threatened = life.species.filter(atRisk).length;
   const gone = life.species.filter((s) => counts(s) && !unsure(s) && EXTINCT.has(s.iucn)).length;
   const fishes = life.species.filter((s) => counts(s) && !NOT_FISH_GROUPS.has(s.group)).length;
-  const kinds = fishes < counted ? ` (${fishes.toLocaleString("en-US")} ${fishes === 1 ? "fish" : "fishes"}; the rest are crayfish, mussels or frogs)` : "";
+  const kinds = fishes < counted ? ` (${fishes.toLocaleString("en-US")} ${fishes === 1 ? "fish" : "fishes"}; the rest are ${notFishWords(life.species)})` : "";
   return [`${counted.toLocaleString("en-US")} species recorded${kinds}: ${list(parts)}.`, [
     threatened ? `${threatened} of the wild ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
     gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
