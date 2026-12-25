@@ -218,6 +218,28 @@ export function sameMap(a: string, b: string): boolean {
   return rest(a) === rest(b);
 }
 
+/** Whether the map shows what a step keeps: the same settings, and the same place but for a hair. */
+export function sameScene(a: string, b: string): boolean {
+  const read = (q: string) => {
+    const p = new URLSearchParams(q);
+    const v = (p.get("v") || "").split(",").map(Number);
+    p.delete("v");
+    if (p.get("m") === "none") p.delete("m");
+    return { v, lvl: p.get("lvl"), rest: [...p].filter(([k]) => k !== "lvl").map(([k, x]) => `${k}=${x}`).sort().join("&") };
+  };
+  const x = read(a), y = read(b);
+  if (x.rest !== y.rest || (x.lvl && y.lvl && x.lvl !== y.lvl)) return false;
+  const px = 512 * 2 ** (x.v[2] || 0) / 360; // pixels in a degree
+  return Math.abs(x.v[0] - y.v[0]) * px < 12 && Math.abs(x.v[1] - y.v[1]) * px < 12 && Math.abs(x.v[2] - y.v[2]) < 0.06
+    && Math.abs((x.v[3] || 0) - (y.v[3] || 0)) < 2 && Math.abs((x.v[4] || 0) - (y.v[4] || 0)) < 2;
+}
+
+/** The fish a view shows, as GBIF can be asked for it: "genus:Tilapia" in its address. "" when it shows none. */
+export function fishOf(view: string): string {
+  const t = parseView(view, "").taxon;
+  return t && ["species", "subspecies", "genus", "family"].includes(t.kind) ? t.label : "";
+}
+
 /** Zoom steps to add so that a map of another size shows the same area: a phone's narrow map moves out, a large one in
  * (a little: past 1 the scene would no longer be the one its author saw). */
 export function zoomShift(taken: [number, number] | undefined, now: [number, number]): number {

@@ -1,10 +1,11 @@
 // 2026-12-25: /story-maker: a visitor makes a map story. The full site stands in a frame; "Add this view" keeps what it
 // shows as a step (app.ts storyView), and the visitor writes a few words to it. Nothing is sent anywhere: drafts stay in
 // this browser (localStorage), and a finished story travels in its link (storycode.ts).
-import { EXAMPLE, LONG_LINK, MAX_STEPS, MAX_TEXT, cleanStory, decodeStory, emptyStory, encodeStory, escapeText, fileName, isBlank, missing, readStoryFile, recordOf, sameMap,
+import { EXAMPLE, LONG_LINK, MAX_STEPS, MAX_TEXT, cleanStory, decodeStory, emptyStory, encodeStory, escapeText, fileName, fishOf, isBlank, missing, readStoryFile, recordOf, sameMap, sameScene,
   storyFile, storyLink } from "./storycode.ts";
 import type { StoryStep, UserStory } from "./storycode.ts";
-import { recordPhotos, stepPhotoHtml } from "./storyphoto.ts";
+import { findPhotos, recordPhotos, stepPhotoHtml } from "./storyphoto.ts";
+import { gbifImageCacheUrl } from "./photos.ts";
 import { TEMPLATES, guideOf, templateSteps, withSettings } from "./storytemplates.ts";
 
 type Step = StoryStep & { thumb?: string; guide?: string };
@@ -105,6 +106,7 @@ function start(): void {
 
   // --- the map ----------------------------------------------------------------------------------------------------
   const site = (): any => { try { return (frame.contentWindow as any).basinmapStory || null; } catch (_err) { return null; } };
+  const quick = (): any => { try { return site()?.view(true) || null; } catch (_err) { return null; } };
   const viewNow = (): any => { try { return site()?.view() || null; } catch (_err) { return null; } };
   let wanted: StoryStep | null = null; // a step whose map is loading
   let hintText = "";
@@ -114,6 +116,10 @@ function start(): void {
     return open >= 0 && steps[open] && !steps[open].view ? open : steps.findIndex((s) => !s.view);
   }
   let putRun = 0;
+  let last = ""; // the last view of the map, to come back to from another page of the site
+  let differs = 0; // how long the map has shown something else than the open step
+  /** The open step, when it has a map of its own and the map now shows something else. */
+  const moved = (v: any): boolean => { const s = draft.story.steps[open]; return Boolean(v && !wanted && s?.view && !sameScene(v.view, s.view)); };
   function put(s: Step, move: boolean): void {
     const run = ++putRun;
     void Promise.resolve(site().show({ view: s.view, basin: s.basin, layers: s.layers, off: s.off }, move)).then(() => {
@@ -122,7 +128,12 @@ function start(): void {
     });
   }
   setInterval(() => {
-    const v = viewNow();
+    const v = quick();
+    if (v) last = v.view;
+    differs = moved(v) ? differs + 1 : 0;
+    const update = $("mk-update");
+    update.hidden = differs < 9; // the map may still be on its way to the step
+    if (!update.hidden) update.textContent = `Update step ${open + 1}`;
     const to = waiting();
     const full = to < 0 && draft.story.steps.length >= MAX_STEPS;
     const guide = to < 0 ? null : guideOf(draft.story.steps[to].guide);
@@ -198,7 +209,8 @@ function start(): void {
   // --- the list of steps ------------------------------------------------------------------------------------------
   function list(): void {
     const steps = draft.story.steps;
-    $("mk-count").textContent = steps.length ? `(${steps.length})` : "";
+    const ready = steps.filter((s) => s.view).length;
+    $("mk-count").textContent = steps.length ? `(${ready < steps.length ? `${ready} of ` : ""}${steps.length})` : "";
     const active = document.activeElement as HTMLInputElement | null;
     const kept = active && $("mk-steps").contains(active) ? { sel: active.dataset.f ? `[data-f="${active.dataset.f}"]` : active.dataset.do ? `[data-do="${active.dataset.do}"][data-i="${active.dataset.i}"]` : "", a: active.selectionStart, b: active.selectionEnd } : null;
     const used = guideOf(steps.find((s) => s.guide)?.guide)?.template;
@@ -220,10 +232,10 @@ function start(): void {
         ${on ? `<div class="mk-edit">
           ${guide ? `<p class="mk-ask">${escapeText(guide.ask)}</p>` : ""}
           ${s.view ? "" : `<p class="mk-nomap">${escapeText(guide ? guide.map : "This step has no map yet.")} <button type="button" data-do="tomap">Go to the map</button></p>`}
-          <label class="mk-field"><span>Heading</span><input type="text" data-f="heading" maxlength="90" value="${escapeText(s.heading)}" autocomplete="off" /></label>
+          <label class="mk-field"><span>Heading <small>optional</small></span><input type="text" data-f="heading" maxlength="90" value="${escapeText(s.heading)}" autocomplete="off" /></label>
           <label class="mk-field"><span>Text <small id="mk-left"></small></span><textarea rows="5" data-f="text" maxlength="${MAX_TEXT}" placeholder="${escapeText(guide ? "Your answer, in a sentence or two" : prompt(i))}">${escapeText(s.text)}</textarea></label>
           <div class="mk-photo" id="mk-photo"></div>
-          <label class="mk-field"><span>Photo from GBIF (optional)</span><input type="text" data-f="photo" value="${s.photo ? `https://www.gbif.org/occurrence/${s.photo.record}` : ""}" placeholder="Link of a GBIF record with a photo" autocomplete="off" /></label>
+          <div class="mk-row mk-photo-row"><button type="button" class="sp-btn" data-do="photos">${s.photo ? "Another photo" : "Add a photo"}</button>${s.photo ? `<button type="button" class="sp-btn" data-do="nophoto">Take the photo away</button>` : ""}</div>
           ${guide && !last ? `<div class="mk-row mk-onward"><button type="button" class="sp-btn sp-primary" data-do="next" data-i="${i}">Next step</button></div>` : ""}
           <div class="mk-row"><button type="button" class="sp-btn" data-do="retake" data-i="${i}">Use the map as it is now</button>
             <button type="button" class="sp-btn" data-do="up" data-i="${i}" aria-label="Move step ${i + 1} up"${i ? "" : " disabled"}>↑</button>
@@ -301,6 +313,19 @@ function start(): void {
     editStep(open)?.querySelector<HTMLElement>('[data-f="heading"]')?.focus();
     changed();
   });
+  /** The open step takes the map as it is now. */
+  function retake(i: number): void {
+    const step = draft.story.steps[i];
+    const before = { ...step };
+    if (!take(step)) { toast("The map is still opening. Try again in a moment."); return; }
+    changed();
+    list();
+    toast(`Step ${i + 1} now shows this map.`, () => {
+      for (const k of ["view", "size", "basin", "layers", "off", "thumb"] as const) { delete step[k]; if (before[k]) (step as any)[k] = before[k]; }
+      list(); changed(); showOnMap(step);
+    });
+  }
+  $("mk-update").addEventListener("click", () => { $("mk-update").hidden = true; differs = 0; if (draft.story.steps[open]) retake(open); });
   document.querySelector(".mk-scroll")!.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-do]");
     if (!b) return;
@@ -339,14 +364,7 @@ function start(): void {
       editStep(i);
       if (open === i) showOnMap(steps[i]);
     } else if (what === "retake") {
-      const before = { ...steps[i] };
-      if (!take(steps[i])) { toast("The map is still opening. Try again in a moment."); return; }
-      const step = steps[i];
-      changed();
-      toast(`Step ${i + 1} now shows this map.`, () => {
-        for (const k of ["view", "size", "basin", "layers", "off", "thumb"] as const) { delete step[k]; if (before[k]) (step as any)[k] = before[k]; }
-        list(); changed(); showOnMap(step);
-      });
+      retake(i);
     } else if (what === "up" || what === "down") {
       const to = i + (what === "up" ? -1 : 1);
       if (to < 0 || to >= steps.length) return;
@@ -361,6 +379,14 @@ function start(): void {
       list();
       changed();
       toast(`Step ${i + 1} removed.`, () => { if (draft.story !== story) return; story.steps.splice(i, 0, gone); open = i; editStep(i); changed(); });
+    } else if (what === "photos") {
+      choosePhoto(steps[open]);
+    } else if (what === "nophoto") {
+      const step = steps[open], gone = step.photo;
+      delete step.photo;
+      list();
+      changed();
+      toast("Photo taken away.", () => { step.photo = gone; list(); changed(); });
     } else if (what === "photo") {
       const s = steps[open];
       const now = s.photo!;
@@ -369,7 +395,7 @@ function start(): void {
   });
   $("mk-hint").addEventListener("click", (e) => {
     const id = (e.target as HTMLElement).id;
-    if (id === "mk-back") frame.contentWindow!.location.replace("/?map=1");
+    if (id === "mk-back") frame.contentWindow!.location.replace(last ? `/?${last}` : "/?map=1");
     const set = id === "mk-set" ? guideOf(draft.story.steps[waiting()]?.guide)?.set : null;
     const v = set ? viewNow() : null;
     if (v) void site().show({ view: withSettings(v.view, set!.view, new Date().getFullYear()), basin: v.basin, layers: v.layers, off: v.off }, true);
@@ -378,21 +404,55 @@ function start(): void {
     const el = e.target as HTMLInputElement;
     const s = draft.story.steps[open];
     if (!s || !el.dataset.f) return;
-    if (el.dataset.f === "photo") {
-      const record = recordOf(el.value);
-      if (record) s.photo = { record, n: 0 }; else delete s.photo;
-      if (el.value.trim() && !record) $("mk-photo").innerHTML = "<p>This is not the address of a GBIF record. Click a dot on the map: its card links to one.</p>";
-      else void photo(s);
-    } else {
-      (s as any)[el.dataset.f] = el.value;
-      const name = $("mk-steps").children[open]?.querySelector(".mk-n");
-      if (name) name.textContent = nameOf(s);
-      left();
-    }
+    (s as any)[el.dataset.f] = el.value;
+    const name = $("mk-steps").children[open]?.querySelector(".mk-n");
+    if (name) name.textContent = nameOf(s);
+    left();
     changed();
   });
   for (const f of ["title", "author", "intro", "sources"] as const) {
     $(`mk-${f}`).addEventListener("input", (e) => { draft.story[f] = (e.target as HTMLInputElement).value; changed(); });
+  }
+
+  // --- photos -----------------------------------------------------------------------------------------------------
+  /** The fish a step is about: the one on its map, or on the map now, or in the steps before it. */
+  function fishFor(s: Step): string {
+    const at = draft.story.steps.indexOf(s);
+    const now = quick();
+    return fishOf(s.view) || (now && (fishOf(now.view) || now.fish)) || [...draft.story.steps.slice(0, Math.max(0, at)).reverse()].map((x) => fishOf(x.view)).find(Boolean) || "";
+  }
+  function choosePhoto(s: Step): void {
+    const fish = fishFor(s);
+    show(`<h2 id="mk-dialog-title">Add a photo</h2>
+      <p>These photos belong to records on GBIF, the collection the map is made from. The photographer's name is shown with the photo.</p>
+      <form id="mk-find" class="mk-find"><label class="mk-field"><span>Scientific name of the fish</span><input type="text" id="mk-fish" value="${escapeText(fish)}" placeholder="Poecilia reticulata" autocomplete="off" spellcheck="false" /></label><button class="sp-btn">Find photos</button></form>
+      <p class="mk-note" id="mk-found" role="status"></p><div class="mk-grid" id="mk-grid"></div>
+      <details class="mk-more"><summary>I have the link of a GBIF record</summary><label class="mk-field"><span>Link</span><input type="text" id="mk-record" placeholder="https://www.gbif.org/occurrence/…" autocomplete="off" /></label>
+        <button type="button" class="sp-btn" id="mk-use-record">Use this record's photo</button></details>
+      <button type="button" class="sp-btn" data-close>Close</button>`);
+    const use = (record: string, n: number) => { s.photo = { record, n }; dialog.close(); list(); changed(); $("mk-photo").scrollIntoView({ block: "nearest" }); };
+    const note = $("mk-found"), grid = $("mk-grid");
+    let run = 0;
+    const find = async (name: string) => {
+      const mine = ++run;
+      grid.innerHTML = "";
+      if (!name) { note.textContent = "Type a name, or search for the fish on the map first."; return; }
+      note.textContent = `Looking for photos of ${name}…`;
+      const got = await findPhotos(name);
+      if (mine !== run || !grid.isConnected) return;
+      note.textContent = !got ? "GBIF did not answer. Try again in a moment." : got.length ? `${name}: choose one.` : `No photo of ${name} that may be shown here. Check the spelling, or try the genus alone.`;
+      grid.innerHTML = (got || []).map((c, i) => `<button type="button" data-n="${i}" aria-label="Photo ${i + 1}${c.photo.creator ? ` by ${escapeText(c.photo.creator)}` : ""}"><img src="${escapeText(gbifImageCacheUrl(c.photo.occurrenceKey, c.photo.identifier, "200x"))}" alt="" loading="lazy" referrerpolicy="no-referrer" /></button>`).join("");
+      grid.querySelectorAll<HTMLElement>("button").forEach((b) => {
+        b.querySelector("img")!.addEventListener("error", () => b.remove());
+        b.addEventListener("click", () => { const c = got![Number(b.dataset.n)]; use(c.photo.occurrenceKey, c.n); });
+      });
+    };
+    $("mk-find").addEventListener("submit", (e) => { e.preventDefault(); void find($<HTMLInputElement>("mk-fish").value.trim()); });
+    $("mk-use-record").addEventListener("click", () => {
+      const record = recordOf($<HTMLInputElement>("mk-record").value);
+      if (record) use(record, 0); else note.textContent = "That is not the link of a GBIF record. It looks like https://www.gbif.org/occurrence/ and a number.";
+    });
+    void find(fish);
   }
 
   // --- my stories, files ------------------------------------------------------------------------------------------
@@ -450,6 +510,14 @@ function start(): void {
     const unused = draft.story.steps.length - story.steps.length;
     if (gaps.length) {
       show(`<h2 id="mk-dialog-title">Almost ready to share</h2><ul>${gaps.map((g) => `<li>${escapeText(g)}</li>`).join("")}</ul><button type="button" class="sp-btn sp-primary" data-close>Back to the story</button>`);
+      dialog.querySelector("[data-close]")!.addEventListener("click", () => setTimeout(() => { // to what is missing
+        showTab(true);
+        const at = draft.story.steps.findIndex((s) => !isBlank(s) && (!s.view || (!s.heading.trim() && !s.text.trim())));
+        if (story.title && at >= 0) { open = at; editStep(at); }
+        const el = !story.title ? $("mk-title") : at >= 0 ? $("mk-steps").querySelector<HTMLElement>('[data-f="text"]') : null;
+        el?.scrollIntoView({ block: "center" });
+        el?.focus({ preventScroll: true });
+      }));
       return;
     }
     const link = storyLink(location.origin, await encodeStory(story));

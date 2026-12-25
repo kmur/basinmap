@@ -587,3 +587,12 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Springs: labels never overlap, the largest first, one name per spring (`springsGeojson`), none under the toolbar or the keys (`clearSpringLabels`). With a report open the keys are lower (`.beside-report`).
 - The three killifish tools stand in a group of their own in Tools; the Killifish button and the search entries stay (owner).
 - **The Fish Taxonomy Highlighter is recommended** (owner): beside the paper reader, under the search, in Tools, on species pages and at the foot of the river and killifish pages, never in embeds. One address, `EXTENSION_URL` in tools.ts; a test compares the pages with it. Do not say that the extension links to basinmap: the owner keeps the two unconnected for now.
+
+## 2026-12-25: story maker after a first-time user's try (owner's night round; staging)
+
+- Photos are chosen from a grid (`findPhotos` in storyphoto.ts: GBIF records of the step's fish, live animals first, only photos the site may show). A record's link still works. `storyView().fish` gives the scientific name when the address holds a common one.
+- With a finished step open and the map moved, a second button appears beside the main one: "Update step 1". `sameScene` decides whether the map still shows the step; the main button keeps going forward.
+- In the maker's frame a river found by "Find a river" opens on the map, not on its own page. "Back to the map" returns to the last view. After "Almost ready to share" the maker goes to what is missing.
+- The maker asks for the view twice a second with `view(true)`, which skips looking for the open basin.
+- In embeds on phones the key vanished when a script opened a basin (the class `embed-details` was set while the sheet stayed closed). Fixed in `setupEmbed`, so it holds for every embed.
+- Known: a reader's map is wider than the author's, so readers see a little more to the sides.
