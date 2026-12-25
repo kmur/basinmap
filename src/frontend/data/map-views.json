@@ -73,7 +73,7 @@ null,
 ]
 ],
 "siluriformes": [
-"v0.1.1-siluriformes",
+"v0.1.2-siluriformes",
 null,
 [
 -83.0,
@@ -83,7 +83,7 @@ null,
 ]
 ],
 "characiformes": [
-"v0.1.1-characiformes",
+"v0.1.2-characiformes",
 [
 -125.9,
 -55.2,
@@ -203,7 +203,7 @@ null,
 ]
 ],
 "gobies": [
-"v0.1.0-gobies",
+"v0.1.1-gobies",
 null,
 [
 -11.1,
@@ -442,7 +442,7 @@ null,
 ]
 ],
 "shads": [
-"v0.1.0-shads",
+"v0.1.1-shads",
 null,
 [
 -136.5,
