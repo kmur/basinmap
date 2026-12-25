@@ -2266,3 +2266,6 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
   linear-gradient(270deg, var(--bg-surface) 40%, transparent) 100% 0 / 2rem 100% no-repeat local,
   linear-gradient(90deg, rgba(15, 41, 64, 0.32), transparent) 0 0 / 0.8rem 100% no-repeat scroll,
   linear-gradient(270deg, rgba(15, 41, 64, 0.32), transparent) 100% 0 / 0.8rem 100% no-repeat scroll; }
+
+/* the map credits: links told from the text by more than colour (WCAG 1.4.1) */
+.maplibregl-ctrl.maplibregl-ctrl-attrib a { text-decoration: underline; }

@@ -184,12 +184,16 @@ export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; onePanel?
     h.setAttribute("role", "separator");
     h.setAttribute("aria-orientation", "vertical");
     h.setAttribute("aria-label", "Resize this panel");
+    h.setAttribute("aria-valuemin", String(PANEL_LIMITS.drawer.min));
+    h.setAttribute("aria-valuemax", String(PANEL_LIMITS.drawer.max));
+    h.setAttribute("aria-valuenow", String(Math.round(s.drawers[id] || d.getBoundingClientRect().width || PANEL_LIMITS.drawer.min)));
     h.title = "Resize this panel. Drag, or use the arrow keys; double-click to reset.";
     h.tabIndex = 0;
     d.insertBefore(h, d.firstChild);
     const setW = (w: number) => {
       const v = clampWidth("drawer", w, window.innerWidth, 0);
       s.drawers[id] = v;
+      h.setAttribute("aria-valuenow", String(Math.round(v)));
       d.style.width = `${v}px`;
     };
     if (s.drawers[id] && wide()) d.style.width = `${clampWidth("drawer", s.drawers[id], window.innerWidth, 0)}px`;
