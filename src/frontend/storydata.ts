@@ -648,7 +648,7 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [9.94, -2.141], label: "The last stream, in the south", date: "25 July 2002" },
       ] },
       script: [
-        { at: [9.9, -1.9, 9.4], metric: "none", years: [2002, 2002], collector: "lavou", shade: "rabi", say: "Rabi, in the coastal forest of Gabon, July 2002. Oil has been pumped here since 1989. A museum team is fishing the streams between the wells: 21 places in 19 days, from 1 to 3. The bigger the dot, the more records." },
+        { at: [9.9, -1.9, 9.4], metric: "none", years: [2002, 2002], collector: "lavou", shade: "rabi", say: "Rabi, in the coastal forest of Gabon, July 2002. Oil has been pumped here since 1989. A museum team is fishing the streams between the wells: 21 places in 19 days, the first at 1, the last at 3. Bigger dots: more records." },
         { at: [9.865, -1.92, 12], stops: [2], ground: true, years: [2002, 2002], collector: "lavou", say: "From above: forest, cut by the roads and clearings of the oil field. The team used the roads too. Several stops lie beside a bridge or along a track." },
         { at: [9.853, -1.897, 13], stops: [2], metric: "none", years: [2002, 2002], collector: "lavou", open: "record", say: "2, a stream near the bridge of the water pumping station, 11 July: 24 records from one stop. Barbs, a cichlid, a spiny eel, a climbing perch, and this killifish." },
         { at: [9.9, -1.9, 9.4], fold: true, metric: "none", years: [2002, 2002], collector: "lavou", shade: "rabi", say: "The whole catch: 254 records of at least 45 species. Electric catfishes, elephantfishes that sense their way with weak currents, a freshwater pipefish, and visitors from the sea." },
