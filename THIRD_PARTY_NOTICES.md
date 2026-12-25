@@ -11,9 +11,13 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/lakes.json`, `river-towns.json`, `basin-names-world.json` (names) | GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth (public domain) |
 | `src/frontend/data/fish-traits.json`, `fish-water.json` (size, food, habits and water of fishes) | FishBase (Froese and Pauly, eds., version 04/2025), CC BY-NC 4.0: non-commercial use only, with credit; not used in embeds |
 | `src/frontend/fonts/open-sans-semibold/` (letters on the map) | Open Sans by Steve Matteson, Apache License 2.0, as map glyphs from [MapLibre's demo tiles](https://github.com/maplibre/demotiles) |
+| `src/frontend/data/collectors.json` (records of killifish collectors) | GBIF occurrence records; each data set's own licence (CC0, CC BY 4.0 or CC BY-NC 4.0) is in the file under `datasets` and on the collectors page |
+| `src/frontend/data/killi-names.json` (names killifish have carried) | GBIF Backbone Taxonomy, https://doi.org/10.15468/39omei, CC BY 4.0 |
+| `src/frontend/data/fish-names.json` (fish names for the paper reader), `species-lite.json` | Catalogue of Life, CC BY 4.0 |
 | `src/frontend/data/dams.json` | Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0 |
 | `src/frontend/stories-media/pool/` (satellite pictures) | Contains modified Copernicus Sentinel data 2020–2021; free to reuse with that credit ([terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)) |
 | `src/frontend/stories-media/madeira/` (satellite pictures) | Landsat 5 and 8, courtesy of the U.S. Geological Survey; public domain |
+| `src/frontend/stories-media/`, the other files (places and outlines) | Places: GBIF occurrence records, credited with each story; borders and the old Aral shore: Natural Earth (public domain) |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
 
 The maps' data (GBIF records, river basins, rivers, lakes, names, photos) is not in this repository. Each source keeps
