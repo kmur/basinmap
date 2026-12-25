@@ -720,3 +720,18 @@ export function groupBySpecies(features: any[], entries: KeyEntry[]): any[] {
   }
   return Array.from(groups.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
+
+/** 2026-12-25: a species' other names, the telling ones first: its older genera ("Tilapia nilotica"), then other names, then
+ *  subspecies; misspellings of the present name ("Oreochromis nilotics") last. */
+export function bestSynonyms(list: string[], name: string): string[] {
+  const stem = (e: string) => e.replace(/(?:us|um|is|a|e|i)$/, "");
+  const [genus, ep = ""] = name.split(" ");
+  const rank = (n: string): number => {
+    const w = n.split(" ");
+    if (w.length !== 2) return 2;
+    const same = stem(w[1]) === stem(ep);
+    if (w[0] === genus && w[1] !== ep && ep.length > 4 && w[1].slice(0, 4) === ep.slice(0, 4)) return 3;
+    return same && w[0] !== genus ? 0 : 1;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}

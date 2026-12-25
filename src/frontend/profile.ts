@@ -13,7 +13,7 @@ export interface ProfileRow {
 }
 
 export const PROFILE_ABOUT =
-  "Conditions in the basins where it has been recorded (each basin counted once; bar: middle half, whiskers: 10th to 90th percentile). Basin averages, not the water it lives in, and not limits of what it tolerates.";
+  "Conditions in the basins where it has been recorded (each basin counted once; bar: middle half, whiskers: the middle 8 in 10). The lowest and highest basin may rest on a single stray, captive or mistaken record: records far from the others count here too. Basin averages, not the water it lives in, and not limits of what it tolerates.";
 
 /** Profile rows in the order of `defs` ({key, label, unit}), converted with conv(key, raw). */
 export function profileRows(doc: any, speciesKey: any, defs: any[], conv: any): ProfileRow[] {
@@ -94,7 +94,7 @@ export function profileBarHtml(row: ProfileRow, esc: any, marker: any): string {
       <span class="prof-box" style="left:${p25}%;width:${Math.max(0.5, p75 - p25)}%"></span>
       <span class="prof-median" style="left:${p50}%"></span>${mark}
     </div>
-    <div class="prof-ends"><span>lowest basin ${esc(fmt(q[0]))}${esc(unit)}</span><span>highest basin ${esc(fmt(q[6]))}${esc(unit)}</span></div></div>`;
+    <div class="prof-ends"><span>lowest basin ${esc(fmt(q[0]))}${esc(unit)}</span><span>8 in 10 basins: ${esc(fmt(q[1]))} to ${esc(fmt(q[5]))}${esc(unit)}</span><span>highest basin ${esc(fmt(q[6]))}${esc(unit)}</span></div></div>`;
 }
 
 /** 2026-12-24: values that are names with a number (freshwater ecoregion, main rock type). A median or a range of them means

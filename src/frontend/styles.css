@@ -2191,7 +2191,13 @@ html.asking .workspace { visibility: hidden; }
 /* phones: the species card is in the sheet only when a tool asked for it, and then alone */
 body.sheet:not(.embed) .inspector.species-asked #species-key-card:not(.hidden) { display: block !important; }
 body.sheet:not(.embed) .inspector.species-asked > .panel-card:not(#species-key-card) { display: none !important; }
+body.sheet.side-open:not(.embed) .inspector { visibility: hidden; } /* the layers and search panel alone */
 body:not(.embed) #btn-tools-phone { order: -2; }
+/* 2026-12-25: keyboards: past the header and the left panel, about 60 stops */
+.skip-map { position: absolute; left: -999px; top: 0.5rem; z-index: 9000; background: #fff; color: #0f4c47; font-weight: 700; padding: 0.6rem 0.9rem; border-radius: 8px; }
+.skip-map:focus { left: 0.5rem; outline: 3px solid #f59e0b; }
+body.embed .skip-map { display: none; }
+#map-area:focus { outline: none; }
 /* 2026-12-24: the Tools menu and its steps on the map (tools.ts) */
 .brand-tools { font: inherit; font-weight: 700; font-size: 0.95rem; color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; padding: 0.35rem 0.95rem; cursor: pointer; white-space: nowrap; }
 .brand-tools:hover { background: rgba(255, 255, 255, 0.14); }

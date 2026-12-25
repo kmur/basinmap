@@ -267,9 +267,9 @@ species they named and every GBIF record with their name as collector, also thos
 FishBase and its museum publish is counted once. The records are a copy, dated on the page;
 The first page also searches all of them by fish, place or country (`/collector?q=Makokou`). `data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
 
-**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias,
-Rivulus and Aphanius were split, with where the species of each are today, and finds what an old name is called now. The killifishes of
-North and Central America are not covered. The names come from the GBIF Backbone Taxonomy, corrected and completed with the Catalogue of Life; `data-pipeline/killi_names.py` renews them.
+**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus, Aphyosemion, Roloffia, Cynolebias,
+Rivulus, Cyprinodon and Aphanius were split, with where the species of each are today, and finds what an old name is called now. It covers the
+egg-laying killifishes of the whole world, about 1,150 species; goodeids and livebearers are left out. The names come from the GBIF Backbone Taxonomy, corrected and completed with the Catalogue of Life; `data-pipeline/killi_names.py` renews them.
 
 **Records on GBIF.** A species page's **Records on GBIF** section, read live from GBIF when opened, shows the
 **type specimens** GBIF holds (holotypes, paratypes and others, with institution, catalogue number, locality and
@@ -535,7 +535,7 @@ Provenance card ("What this map leaves out"):
 | Islands | Records on islands HydroBASINS does not cover (Hawaii, Réunion and others) are counted in stand-in basins drawn from the coastline. |
 | At sea | Records at sea are never moved into a basin. Those farther from shore than the map's limit are left out: 25 km for invasive fishes (carp in the IJsselmeer, which the coastline data draws as sea), ancient fishes (sturgeons feed at sea) and lampreys (adults live at sea); 10 km for every other map (brackish and coastal species, and rough coastal coordinates); 1 km for a map that sets no limit. Each map's reason is in its definition (`offshore_note`). |
 | Fossils | Records from paleontology collections are left out (`data-pipeline/exclusions.py`). |
-| Far from the rest | A record far from the rest of its species' records (more than 10 times their typical spread, at least 500 km) with no other records of the species nearby, or an isolated one whose locality mentions an aquarium or captivity, is kept but hidden on the map by default, marked in basin lists ("far-off records only"), and left out of the species' box, countries and states. An aquarium-bred specimen georeferenced to the aquarium is the typical case. Records stated as introduced are never hidden; the invasive watch list does not use this rule (`data-pipeline/far_records.py`). |
+| Far from the rest | A record far from the rest of its species' records (more than 10 times their typical spread, at least 500 km) with no other records of the species nearby and out of its usual reach (300 to 1,500 km, from the distance between the places it is known from), or an isolated one whose locality mentions an aquarium or captivity, is kept but hidden on the map by default, marked in basin lists ("far-off records only"), and left out of the species' box, countries and states. An aquarium-bred specimen georeferenced to the aquarium is the typical case. Records stated as introduced are never hidden; the invasive watch list does not use this rule (`data-pipeline/far_records.py`). |
 | Counted once | River pages, country and state reports and the all-fishes colouring join fishes that the Catalogue of Life holds under two names, and set apart old names, strays and fishes that live only in the sea. |
 | Sensitive species | Threatened and traded species are shown at basin level only. Observations submitted for them are published with coordinates generalised to 0.1°. |
 | Record drops | A build warns when a species lost more than 10% (and more than 100) of its records since the live release. |

@@ -294,7 +294,8 @@ export function annualPrecip(vals: any): number | null {
   return p ? Math.round(p.reduce((a, v) => a + v, 0)) : null;
 }
 
-export function monthlyTableHtml(monthly: any, escape: any): string {
+/** `year`: false over a species' basins, where the sum of twelve medians is not the median year. */
+export function monthlyTableHtml(monthly: any, escape: any, year = true): string {
   const t = monthly && Array.isArray(monthly.air_temp_c) ? monthly.air_temp_c : [];
   const p = monthly && Array.isArray(monthly.precip_mm) ? monthly.precip_mm : [];
   if (t.length !== 12 && p.length !== 12) return "";
@@ -304,9 +305,9 @@ export function monthlyTableHtml(monthly: any, escape: any): string {
   };
   const at = annualMeanTemp(t);
   const ap = annualPrecip(p);
-  return `<table class="month-table"><thead><tr><th></th>${MONTH_SHORT.map((m) => `<th>${m}</th>`).join("")}<th>Year</th></tr></thead><tbody>
-    ${t.length === 12 ? `<tr><th>°C</th>${t.map((v: any) => `<td>${cell(v, 1)}</td>`).join("")}<td>${at === null ? "–" : escape(at.toFixed(1))}</td></tr>` : ""}
-    ${p.length === 12 ? `<tr><th>mm</th>${p.map((v: any) => `<td>${cell(v, 0)}</td>`).join("")}<td>${ap === null ? "–" : escape(String(ap))}</td></tr>` : ""}
+  return `<table class="month-table"><thead><tr><th></th>${MONTH_SHORT.map((m) => `<th>${m}</th>`).join("")}${year ? "<th>Year</th>" : ""}</tr></thead><tbody>
+    ${t.length === 12 ? `<tr><th>°C</th>${t.map((v: any) => `<td>${cell(v, 1)}</td>`).join("")}${year ? `<td>${at === null ? "–" : escape(at.toFixed(1))}</td>` : ""}</tr>` : ""}
+    ${p.length === 12 ? `<tr><th>mm</th>${p.map((v: any) => `<td>${cell(v, 0)}</td>`).join("")}${year ? `<td>${ap === null ? "–" : escape(String(ap))}</td>` : ""}</tr>` : ""}
   </tbody></table>`;
 }
 

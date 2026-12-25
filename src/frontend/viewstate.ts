@@ -9,6 +9,7 @@ import { parseSpeciesKeys } from "./specieslink.ts";
 
 export interface ViewState {
   dataset?: string;
+  river?: string; // 2026-12-25: the open basin, when its report is not open; the page start reads it itself (app.ts)
   taxon?: { kind: string; label: string };
   moreTaxa?: { kind: string; label: string }[]; // 2026-12-13: taxon=family:A,genus:B shows several groups together
   species?: string[]; // comma-separated CoL/species keys from external links (?species=K1,K2,...)
@@ -84,10 +85,11 @@ export function encodeView(v: ViewState): string {
     if (val !== undefined && val !== null && val !== "") p.push([k, String(val)]);
   };
   add("dataset", v.dataset);
+  if (v.river && !v.report && !v.embed) add("river", v.river);
   if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "countries", "species"]) add(k, v.report[k]);
   if (v.taxon && v.taxon.label) add("taxon", [v.taxon, ...(v.moreTaxa || [])].map((t) => `${t.kind}:${t.label}`).join(","));
   if (!v.report && v.species && v.species.length >= 2) add("species", v.species.join(","));
-  if (!v.report && v.species && v.species.length >= 2 && v.groupLabel) add("label", v.groupLabel);
+  if (v.groupLabel && !v.report && ((v.species && v.species.length >= 2) || (v.taxon && v.moreTaxa && v.moreTaxa.length))) add("label", v.groupLabel);
   add("points", v.pointsUrl);
   if (v.pointsUrl) add("pointsLabel", v.pointsLabel);
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
@@ -196,7 +198,8 @@ export function parseView(search: string, today: string): ViewState {
     const spKeys = parseSpeciesKeys(p.get("species"));
     if (spKeys.length >= 2) v.species = spKeys;
     const gl = String(p.get("label") || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
-    if (spKeys.length >= 2 && gl) v.groupLabel = gl;
+    if ((spKeys.length >= 2 || v.moreTaxa) && gl) // 2026-12-25: or several groups together, "Darters" for six genera
+      v.groupLabel = gl;
   }
   const pts = pointsFileUrl(p.get("points"));
   if (pts) {

@@ -130,6 +130,12 @@ function joinLines(text: string, idx: NameIndex): string {
     .replace(/([A-Z][a-z]+)[ \t]*\r?\n\f([^\n]{0,160})\n([a-z][a-z-]+)/g, (w, g, head, ep) => (idx.has(normalizeAlias(`${g} ${ep}`)) ? `${g} ${ep}\n\f${head}\n` : w));
 }
 
+/** A subspecies' name that is now a species of the same genus, other than the one it was put under; "" otherwise. */
+function raisedTo(idx: NameIndex, genus: string, third: string, bi: string): string {
+  const own = `${genus} ${third}`, keys = idx.get(own), was = idx.get(bi);
+  return keys && was && !keys.some((k) => was.includes(k)) ? own : "";
+}
+
 /** Species epithet -> the genera that have it. */
 function epithets(idx: NameIndex): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
@@ -230,9 +236,11 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
     }
     const bi = normalizeAlias(`${genus} ${ep}`);
     const tri = sub && !NOT_EPITHET.has(sub) ? normalizeAlias(`${genus} ${ep} ${sub}`) : "";
-    const name = tri && idx.has(tri) ? tri : bi;
+    // 2026-12-25: "Carassius auratus gibelio" is a species of its own today: offered, not read as the goldfish without a word
+    const third = tri && !idx.has(tri) ? raisedTo(idx, normalizeAlias(genus), normalizeAlias(sub), bi) : "";
+    const name = tri && (idx.has(tri) || third) ? tri : bi;
     const g2 = normalizeAlias(genus);
-    if (!idx.has(name) && ((!genera.has(g2) && !genusLike(g2, normalizeAlias(ep), byEpithet)) // not a known genus: "In this", "Lake victoria"
+    if (!idx.has(name) && !third && ((!genera.has(g2) && !genusLike(g2, normalizeAlias(ep), byEpithet)) // not a known genus: "In this", "Lake victoria"
       || ORDINARY.test(ep))) { // "Tilapia culture"
       NAME_RE.lastIndex = m.index + g.length; // past the first word only, so a name right after is found
       continue;
@@ -242,6 +250,14 @@ export function findMentions(text: string, idx: NameIndex, genera: Set<string> =
     if (idx.has(name)) readList(genus, m.index + whole.slice(0, length).trimEnd().length);
   }
   return [...out.values()].sort((a, b) => first.get(a.name)! - first.get(b.name)!);
+}
+
+/** Of a pasted list (short lines), those in which no name was found: "largemouth bass". Running text gives none. */
+export function passedOver(text: string, found: string[]): string[] {
+  const lines = String(text || "").split(/[\n;]|,(?=\s*[A-Za-z])/).map((x) => x.replace(/\s+/g, " ").replace(/^[\s\d.*•-]+/, "").trim()).filter((x) => /[a-z]{3}/i.test(x));
+  if (!lines.length || lines.filter((x) => x.length <= 45 && x.split(" ").length <= 5).length < lines.length * 0.8) return [];
+  const names = found.map(normalizeAlias);
+  return [...new Set(lines.filter((x) => { const n = normalizeAlias(x); return x.length <= 45 && !names.some((f) => n.includes(f) || f.includes(n)); }))];
 }
 
 /** The text of a PDF's page from the pieces its reader gives, line breaks inside a sentence taken out: "Betta\nsplendens". */
@@ -284,7 +300,7 @@ export function resolveMentions(mentions: Mention[], idx: NameIndex, mapsDoc: an
       // a misspelling of a known name of the same genus: offered, not applied
       const [g, ...rest] = m.name.split(" ");
       const ep = rest.join(" ");
-      let best = "", bestD = Infinity;
+      let best = rest.length === 2 ? raisedTo(idx, g, rest[1], `${g} ${rest[0]}`) : "", bestD = best ? 0 : Infinity;
       for (const n of byGenus.get(g) || []) {
         const e2 = n.slice(g.length + 1);
         const lim = fuzzyLimit(ep);

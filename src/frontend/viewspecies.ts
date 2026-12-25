@@ -40,14 +40,14 @@ export function gridOver(b: ViewBounds, n = 14): [number, number][] {
 }
 
 /** Several basins' species over every map (riverlife.ts), joined; what is no wild or introduced species there is left out by the caller. */
-export function joinBasins(lists: { key: string; name: string; family: string; iucn: string; count: number; map: string }[][]): { list: ViewSpecies[]; rows: Map<string, any> } {
+export function joinBasins(lists: { key: string; name: string; common?: string; family: string; iucn: string; count: number; map: string }[][]): { list: ViewSpecies[]; rows: Map<string, any> } {
   const by = new Map<string, ViewSpecies>(), rows = new Map<string, any>();
   for (const l of lists) for (const s of l) {
     const cur = by.get(s.key) || { key: s.key, basins: 0, records: 0 };
     cur.basins++;
     cur.records += s.count;
     by.set(s.key, cur);
-    if (!rows.has(s.key)) rows.set(s.key, { key: s.key, name: s.name, family: s.family, iucn: s.iucn, map: s.map });
+    if (!rows.has(s.key)) rows.set(s.key, { key: s.key, name: s.name, common: s.common || "", family: s.family, iucn: s.iucn, map: s.map });
   }
   return { list: [...by.values()].sort((a, b) => b.records - a.records || b.basins - a.basins || (a.key < b.key ? -1 : 1)), rows };
 }
@@ -68,13 +68,13 @@ export function speciesInBasins(species: any, ids: Set<string>): ViewSpecies[] {
 }
 
 /** CSV of the list; `rowOf` gives the species row (name, family, iucn) for a key. */
-export function viewSpeciesCsv(list: ViewSpecies[], rowOf: (key: string) => any, head: string): string {
+export function viewSpeciesCsv(list: ViewSpecies[], rowOf: (key: string) => any, head: string, commonOf: (row: any) => string = (row) => String(row.common || "")): string {
   const q = (v: any) => {
     const t = String(v ?? "");
     return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   // 2026-12-14: authority column
-  const lines = ["species_key,scientific_name,authority,family,iucn,basins_in_view,records_in_view",
-    ...list.map((s) => { const r = rowOf(s.key) || {}; return [s.key, q(r.name || ""), q(r.authorship || ""), q(r.family || ""), r.iucn || "", s.basins, s.records].join(","); })];
+  const lines = ["species_key,scientific_name,authority,family,iucn,basins_in_view,records_in_view,common_name",
+    ...list.map((s) => { const r = rowOf(s.key) || {}; return [s.key, q(r.name || ""), q(r.authorship || ""), q(r.family || ""), r.iucn || "", s.basins, s.records, q(commonOf(r))].join(","); })];
   return `# ${head}\n${lines.join("\n")}\n`;
 }

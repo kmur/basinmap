@@ -9,7 +9,9 @@ import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./trait
 import { riverNote, storiesHere } from "./rivernotes.ts";
 import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
-import { askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
+import { askHits, askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
+import { buildTaxonEntries, searchTaxa } from "./explore.ts";
+import { findFiltered, mayBeFiltered, placesReader, type Found, type Sources } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { LISTS, publishedLists } from "./nativity.ts";
 import { checkedOf, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
@@ -387,7 +389,7 @@ function storiesHtml(life: RiverLife): string {
   if (gone.length) cards.push(`<div class="rv-panel"><h3>Gone for good</h3><p>Once recorded here, now extinct everywhere${gone.some((s) => s.iucn === "EW") ? " or alive only in captivity (EW)" : ""}, by the IUCN Red List.</p>${listHtml(gone, (s) => (s.last ? `last ${s.last}` : "undated"))}
     <p class="rv-care">A later year than the known loss is usually when a shell or an old specimen was catalogued, or a fish that some still list under this name.</p></div>`);
   if (joined.length || pairs.length) cards.push(`<div class="rv-panel"><h3>One fish, two names</h3>
-    ${joined.map((s) => `<p>${esc(s.note)}</p><p class="rv-care">Here: ${s.joined.map((j) => `<em>${esc(j.name)}</em> ${esc(yearsText(j))}, ${num(j.count)} records`).join("; ")}, joined with <em>${esc(s.name)}</em>, ${num(s.count - s.joined.reduce((a, j) => a + j.count, 0))} records.</p>`).join("")}
+    ${joined.map((s) => `<p>${esc(s.note)}</p><p class="rv-care">Here: ${s.joined.map((j) => `<em>${esc(j.name)}</em> ${esc(yearsText(j))}, ${num(j.count)} records`).join("; ")}${(() => { const own = s.count - s.joined.reduce((a, j) => a + j.count, 0); return own > 0 ? `, joined with <em>${esc(s.name)}</em>, ${num(own)} record${own === 1 ? "" : "s"}` : `; none yet under the present name, <em>${esc(s.name)}</em>`; })()}.</p>`).join("")}
     ${pairs.length ? `<p>Perhaps also one species under two names, not joined here:</p><ul>${pairs.map(([a, b]) => `<li><span><em>${esc(a.name)}</em> then <em>${esc(b.name)}</em></span><span>${a.last} / ${b.first}</span></li>`).join("")}</ul>` : ""}
     <p class="rv-care">Without this, a new name looks like one fish lost and another arrived.</p></div>`);
   return cards.length ? `<section class="rv-sec" aria-labelledby="st-h"><h2 id="st-h">What stands out</h2><div class="rv-cards">${cards.join("")}</div></section>` : "";
@@ -721,9 +723,36 @@ function bindReaders(): void {
   });
 }
 
+/** 2026-12-25: every map's names and lists of places, for a line such as "cichlids in Mexico" (as filteredSources in app.ts). */
+let sourcesLoad: Promise<Sources> | null = null;
+function sources(): Promise<Sources> {
+  sourcesLoad ??= (async (): Promise<Sources> => {
+    const at = await dataAt();
+    const doc = await readJson(at("/releases/datasets.json"));
+    const datasets: any[] = doc && Array.isArray(doc.datasets) ? doc.datasets : [];
+    const manifests = new Map(datasets.map((d) => [String(d.id), readJson(at(String(d.manifest_path || "/releases/manifest.json"))).catch(() => null)] as [string, Promise<any>]));
+    const indexes = await Promise.all(datasets.map(async (d) => {
+      const layers = (await manifests.get(String(d.id)))?.layers || {};
+      const [index, aliases] = await Promise.all([layers.species_index, layers.taxonomy_aliases].map((f) => (f ? readJson(at(String(f)), 20000).catch(() => null) : null)));
+      return { id: String(d.id), title: String(d.title || d.id), entries: index ? buildTaxonEntries(index, aliases) : [] };
+    }));
+    return { datasets, indexes, search: searchTaxa, country: countryName, places: placesReader((id) => manifests.get(id) || Promise.resolve(null), (path) => readJson(at(path), 20000)),
+      rivers: async (place, dataset) => {
+        const d = datasets.find((x) => x.id === dataset);
+        const [n, shores, table] = await Promise.all([names(), lakes(), readJson("/basin-maps.json").catch(() => null)]);
+        return !d ? [] : askHits(n, place, countryName, null, null, shores).filter((h) => mapsWith(table, [{ id: "", version: "" }, { id: String(d.id), version: String(d.version) }], h.id).length > 1);
+      } };
+  })();
+  sourcesLoad.catch(() => { sourcesLoad = null; });
+  return sourcesLoad;
+}
+
+const filtered = async (q: string): Promise<Found | null> => findFiltered(q, await sources());
+
 function drawAsk(note = ""): void {
   $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
-  bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName });
+  bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName,
+    filtered, line: (q) => mayBeFiltered(q, countryName), openMap: (act) => window.location.assign(act.url) });
   $("ask-input").focus({ preventScroll: true });
   void drawMine($("rv-mine"));
 }

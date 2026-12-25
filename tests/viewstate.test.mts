@@ -137,6 +137,10 @@ test("2026-12-19: label= names a species list and survives the round trip", () =
   const v = parseView("?species=72PBS,4QXYZ,ABC12&label=Rivulus%20(AKA%20catalogue)%3Cb%3E", "2026-12-19");
   assert.equal(v.groupLabel, "Rivulus (AKA catalogue) b");
   assert.equal(parseView(`?${encodeView(v)}`, "2026-12-19").groupLabel, "Rivulus (AKA catalogue) b");
+  const several = parseView("?taxon=genus:Etheostoma,genus:Percina&label=Darters", "2026-12-25"); // 2026-12-25: several groups together
+  assert.equal(several.groupLabel, "Darters");
+  assert.equal(parseView(`?${encodeView(several)}`, "2026-12-25").groupLabel, "Darters");
+  assert.equal(parseView("?taxon=genus:Percina&label=Darters", "2026-12-25").groupLabel, undefined);
   assert.equal(parseView("?label=Rivulus", "2026-12-19").groupLabel, undefined); // only with a species list
   assert.equal(parseView(`?species=A1,B2&label=${"x".repeat(90)}`, "2026-12-19").groupLabel?.length, 60);
 });
@@ -157,4 +161,10 @@ test("points= takes an https file and its label, and stays in the address", () =
 test("fading the other dots travels in the address", () => {
   assert.equal(parseView("?m=threatened_count&fd=1").fadeOthers, true);
   assert.equal(parseView("?m=threatened_count&fd=yes").fadeOthers, undefined);
+});
+
+test("the open basin is in the address, but not beside a report or in an embedded map", () => {
+  assert.equal(encodeView({ dataset: "cyprinidae", river: "7060041400" }), "dataset=cyprinidae&river=7060041400");
+  assert.doesNotMatch(encodeView({ river: "7060041400", report: { report: "maps" } }), /river/);
+  assert.doesNotMatch(encodeView({ river: "7060041400", embed: true }), /river/);
 });
