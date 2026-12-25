@@ -515,3 +515,10 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - "ded." on a label is the date of the gift, "leg." of collecting; "Todd leg., Roloff ded." is Todd's. Aquarium fish are listed but count for no country.
 - Sensitive species: no place, point, number or record link in the file itself.
 - The page has its own small map: the site's `rf=c=` filter shows single records only from about zoom 9, so its embed looked empty.
+
+## 2026-12-25: three more stories (owner; staging)
+
+- `cons-aral` (conservationist), `ich-casiquiare` (ichthyologist), `club-austro` (killifish hobbyist). The old Aral shore (`stories-media/aral/sea-1950s.json`) is Natural Earth 1:10m historic lakes, public domain. A shape in `STORY_SHAPES` may have its own `color`.
+- `trace: "system"` traces again when a step moves to another river system (it used to stay on the first one).
+- Sources: Aral catches from National Geographic 2018; the lost Syr Darya sturgeon from a 2015 to 2016 survey (Sci Rep 2020, PMC6971001); the Casiquiare as a filter from Winemiller and others 2008; annual life arising separately from Furness and others 2015 (PMC4344141).
+- The map gives the Casiquiare to the Amazon, as HydroBASINS does. Pygocentrus nattereri has records in the Orinoco too; the story says that they may be mistaken names. No single record of a sturgeon is opened.

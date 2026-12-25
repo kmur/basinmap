@@ -1936,8 +1936,8 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
         map.addSource(id, { type: "geojson", data: new URL(url, location.origin).toString() });
         const areas = ["==", ["geometry-type"], "Polygon"];
-        map.addLayer({ id, type: "fill", source: id, filter: areas, paint: { "fill-color": "#b45309", "fill-opacity": 0.4 } }, before);
-        map.addLayer({ id: `${id}-line`, type: "line", source: id, filter: areas, paint: { "line-color": "#7c2d12", "line-width": 1.4 } }, before);
+        map.addLayer({ id, type: "fill", source: id, filter: areas, paint: { "fill-color": STORY_SHAPES[n].color || "#b45309", "fill-opacity": 0.4 } }, before);
+        map.addLayer({ id: `${id}-line`, type: "line", source: id, filter: areas, paint: { "line-color": STORY_SHAPES[n].color || "#7c2d12", "line-width": 1.4 } }, before);
         // places of the story's own, sized by their records (n): a collector's records alone show only close up
         map.addLayer({ id: `${id}-dots`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": STORY_SHAPE_DOT,
           "circle-opacity": 0.75, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1,
@@ -1949,14 +1949,13 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
   /** The river system around a place, coloured in, without its panel; kept while the next steps ask for it too. */
   const showSystem = async (on: boolean) => {
     if (!on) { if (state.trace.kind === "system") clearTrace(); return; }
-    if (state.trace.kind === "system") return;
     const c = map.getCenter();
     const level = activeLevelKey();
     if (!networkEntry(level)) return;
     await basinDrawnAt(map, c.lng, c.lat);
     const fill = (state.levelLayers[level]?.fill || []).filter((id: string) => map.getLayer(id));
     const id = fill.length ? map.queryRenderedFeatures(map.project(c), { layers: fill })[0]?.properties?.hybas_id : "";
-    if (!id || !alive()) return;
+    if (!id || !alive() || (state.trace.kind === "system" && state.trace.ids.includes(String(id)))) return; // the same river still
     await setTrace("system", level, String(id), "");
     if (state.trace.kind !== "system") return;
     (state.trace as any).color = traceExpression("system", state.trace.ids, null, ""); // one colour: no basin was chosen
