@@ -143,7 +143,7 @@ import { HOST_ANSWER_MS, fullscreenPlan } from "./fullscreen.js";
 import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin, manifestBase } from "./basemerge.js";
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
-import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
+import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
 import { arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
@@ -1922,14 +1922,53 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       map.setPaintProperty(id, "raster-opacity", d === day ? 1 : 0);
     }
   };
+  // 2026-12-25: a story's own outlines over the map (STORY_SHAPES), under the dots; "" takes them away
+  const showShape = (name: string) => {
+    const own = Boolean(STORY_SHAPES[name]?.dots);
+    if (own !== storyOwnDots) { storyOwnDots = own; renderMapKey(); }
+    for (const n of new Set(script.map((s) => s.shade || "").filter(Boolean))) {
+      const id = `story-shape-${n}`;
+      const url = STORY_SHAPES[n]?.url;
+      if (!url) continue;
+      if (!map.getSource(id)) {
+        if (n !== name) continue;
+        const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+        map.addSource(id, { type: "geojson", data: new URL(url, location.origin).toString() });
+        const areas = ["==", ["geometry-type"], "Polygon"];
+        map.addLayer({ id, type: "fill", source: id, filter: areas, paint: { "fill-color": "#b45309", "fill-opacity": 0.4 } }, before);
+        map.addLayer({ id: `${id}-line`, type: "line", source: id, filter: areas, paint: { "line-color": "#7c2d12", "line-width": 1.4 } }, before);
+        // places of the story's own, sized by their records (n): a collector's records alone show only close up
+        map.addLayer({ id: `${id}-dots`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": STORY_SHAPE_DOT,
+          "circle-opacity": 0.75, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1,
+          "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "n"]], 1, 3, 15, 13] } }, map.getLayer("story-route-line") ? "story-route-line" : undefined);
+      }
+      for (const l of [id, `${id}-line`, `${id}-dots`]) map.setLayoutProperty(l, "visibility", n === name ? "visible" : "none");
+    }
+  };
+  /** The river system around a place, coloured in, without its panel; kept while the next steps ask for it too. */
+  const showSystem = async (on: boolean) => {
+    if (!on) { if (state.trace.kind === "system") clearTrace(); return; }
+    if (state.trace.kind === "system") return;
+    const c = map.getCenter();
+    const level = activeLevelKey();
+    if (!networkEntry(level)) return;
+    await basinDrawnAt(map, c.lng, c.lat);
+    const fill = (state.levelLayers[level]?.fill || []).filter((id: string) => map.getLayer(id));
+    const id = fill.length ? map.queryRenderedFeatures(map.project(c), { layers: fill })[0]?.properties?.hybas_id : "";
+    if (!id || !alive()) return;
+    await setTrace("system", level, String(id), "");
+    if (state.trace.kind !== "system") return;
+    (state.trace as any).color = traceExpression("system", state.trace.ids, null, ""); // one colour: no basin was chosen
+    applyTraceLayers();
+  };
   // the dots hold every year's records, so they wait out of sight while the years play
   let awayDots: string[] = [];
   const dotsAway = (on: boolean) => {
     if (on) {
-      if (awayDots.length) return;
       const ids = state.mapLayerIds;
-      awayDots = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
+      const shown = [...ids.speciesBins, ...((ids as any).groupBins || []), ...ids.bins, ...ids.occurrences]
         .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      awayDots = [...new Set([...awayDots, ...shown])];
     }
     for (const id of awayDots) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "none" : "visible");
     if (!on) awayDots = [];
@@ -1960,7 +1999,6 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     if (state.spread.on && state.spread.until) setSpreadYear(0);
     if (script.some((s) => s.ground)) setGround(Boolean(sc.ground));
     if (script.some((s) => s.picture)) showPicture(sc.picture || "");
-    if (script.some((s) => s.bare)) dotsAway(Boolean(sc.bare));
     // 2026-12-14: the colouring and the year and collector filters are the story's only where its script sets them;
     // a How do I…? tour changes them with the site's own controls, and the next step must not put them back
     if (scriptSetsColour) {
@@ -1978,7 +2016,11 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       state.recordFilters = { ...state.recordFilters, collector };
       syncMapFiltersAndLayers();
     }
+    // after the colouring and the filters, which draw the dots again
+    if (script.some((s) => s.bare)) dotsAway(Boolean(sc.bare));
     if (route) drawStoryRoute(map, route, sc.stops);
+    showShape(sc.shade || "");
+    if (!sc.trace && script.some((s) => s.trace)) await showSystem(false);
     // the step's place: its own, else the last one before it, else where the story opened
     let at: any = null;
     for (let j = k; j >= 0 && !at; j--) at = script[j].at || null;
@@ -1987,6 +2029,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     const c = map.getCenter();
     if (Math.abs(c.lng - center[0]) > 1e-4 || Math.abs(c.lat - center[1]) > 1e-4 || Math.abs(map.getZoom() - zoom) > 0.05) await flyAndWait(center, zoom);
     if (!alive()) return;
+    if (sc.trace) { await showSystem(true); if (!alive()) return; }
     if (sc.find) {
       const vals = await findPlace(sc.find);
       if (!alive()) return;
@@ -2137,6 +2180,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
     demoMonthPlaying = false;
     storyPictureNote = "";
     dotsAway(false);
+    showShape("");
     if (script.length && state.hiddenSpecies.size) { state.hiddenSpecies = new Set(); syncMapFiltersAndLayers(); renderSpeciesKey(); }
     if (script.length && (state.minYear !== startYears[0] || state.maxYear !== startYears[1] || state.recordFilters.collector !== startCollector)) {
       state.minYear = startYears[0];
@@ -12321,6 +12365,8 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
   let title = "Dots";
   let note = "";
   let empty = ""; // 2026-12-20: why no dots of the chosen taxon show
+  // 2026-12-25: a story shows places of its own instead of the map's dots
+  if (storyOwnDots) return { title: "Dots: the story's records, by place", items: [{ colour: STORY_SHAPE_DOT, label: "bigger: more records" }], note: "", empty: "" };
   const n = (v: any) => Number(v) || 0;
   if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
     title = `Dots: ${state.selection.label}, by genus`;
@@ -12390,6 +12436,8 @@ function keyEmptyReason(counts: Map<string, number> | null, keys: any[]): string
   return state.placeFilter && state.placeFilter.mode === "only" ? "place" : "screen";
 }
 
+let storyOwnDots = false; // 2026-12-25: a story's own places are on the map (STORY_SHAPES, points)
+const STORY_SHAPE_DOT = "#c2410c";
 let storyPictureNote = ""; // 2026-12-24: a story shows a satellite picture of a place known from a survey, not from GBIF
 
 function keyEmptyHtml(reason: string): string {

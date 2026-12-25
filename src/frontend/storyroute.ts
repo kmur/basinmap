@@ -4,7 +4,7 @@
 // Pure functions.
 
 export interface RouteStop { at: [number, number]; label: string; date?: string }
-export interface StoryRoute { stops: RouteStop[]; roundKm?: number }
+export interface StoryRoute { stops: RouteStop[]; roundKm?: number; loose?: boolean } // 2026-12-25: loose: places, not a journey: no line
 
 /** A position rounded to a grid of about km kilometres (0 or none: as given). */
 export function roundStop(lon: number, lat: number, km?: number): [number, number] {
@@ -19,7 +19,7 @@ export function roundStop(lon: number, lat: number, km?: number): [number, numbe
 export function routeGeoJSON(route: StoryRoute): any {
   const pts = route.stops.map((s) => roundStop(s.at[0], s.at[1], route.roundKm));
   const features: any[] = [];
-  if (pts.length > 1) features.push({ type: "Feature", properties: { kind: "line" }, geometry: { type: "LineString", coordinates: pts } });
+  if (pts.length > 1 && !route.loose) features.push({ type: "Feature", properties: { kind: "line" }, geometry: { type: "LineString", coordinates: pts } });
   route.stops.forEach((s, i) => features.push({ type: "Feature", properties: { kind: "stop", n: i + 1, label: s.label, date: s.date || "" },
     geometry: { type: "Point", coordinates: pts[i] } }));
   return { type: "FeatureCollection", features };
