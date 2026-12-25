@@ -49,9 +49,10 @@ class Collectors(unittest.TestCase):
         self.assertEqual(kc.beside("Parker-Import 1975, Berkenkamp ded. I. 1976", r"\bberkenkamp\b"), [])
 
     def test_a_number_that_is_not_a_jars(self):
-        a, b = rec(1, "10210", "Volcan", ds="permit"), rec(2, "10210", "Volcan", ds="permit")
-        self.assertEqual(kc.jar(a), kc.jar(b))
-        self.assertNotEqual(kc.jar(a, {"permit": ""}), kc.jar(b, {"permit": ""}))
+        people = {"people": [{"id": "x", "name": "X Volcan", "short": "Volcan", "surname": "Volcan", "years": "", "bio": "", "sources": [], "match": r"\bvolcan\b", "after": []}], "leave_out": {}, "aquarium": {}, "country": {}, "country_of_place": {}, "wrong_country": {}, "same_number": {"permit": ""}, "leave_out_datasets": {"dna": ""}}
+        rs = [rec(k, "10210", "Volcan", ds=ds, species="A b", year=2012) for k, ds in ((1, "permit"), (2, "permit"), (3, "museum"), (4, "museum"), (5, "dna"))]
+        rows = kc.build(people, {"x": rs}, [], {"species": []}, {}, {}, "2026-12-25")["people"][0]["records"]
+        self.assertEqual(sorted((r["g"], r.get("y"), r["n"]) for r in rows), [(1, None, ""), (2, None, ""), (3, 2012, "10210")])
         self.assertEqual([kc.museum(*x) for x in [("INBIO-VE", "MCNG-Pe7127"), ("CIMC, UFRJ", "CIMC 8628"), ("University of Texas Biodiversity Collections (UTBC)", "1"), ("USNM", "USNM 1")]], ["MCNG", "CIMC", "UTBC", "USNM"])
 
     def test_a_common_surname(self):

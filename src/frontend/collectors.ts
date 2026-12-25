@@ -161,7 +161,7 @@ function drawPerson(doc: Doc, p: Person): void {
       ${v ? `<div><div class="bag-map" id="col-map" role="region" aria-label="Map of the places with coordinates"></div>
         <p class="rv-care">The dots are the places with coordinates: ${s.dots} of the ${s.records} records. Choose a dot to see its fish. The other places are in the list below.</p></div>` : ""}
       <div class="rv-panel"><h3>Where</h3><ul class="bag-places">${s.countries.slice(0, 10).map(([c, n]) => `<li>${esc(countryName(c))} <span class="rv-care">${many(n, "record")}</span></li>`).join("")}</ul>
-        ${v ? "" : `<p class="rv-care">${s.dots ? `Only ${s.dots} of these records have` : "None of these records has"} coordinates, so there is no map. The places are in the list below.</p>`}
+        ${v ? "" : `<p class="rv-care">${s.dots ? `Only ${s.dots} of these records ${s.dots === 1 ? "has" : "have"}` : "None of these records has"} coordinates, so there is no map. The places are in the list below.</p>`}
         ${s.aquarium ? `<p class="rv-care">${many(s.aquarium, "more record")} ${s.aquarium === 1 ? "is of" : "are of"} aquarium fish.</p>` : ""}
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
       ${s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}

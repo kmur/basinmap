@@ -36,9 +36,9 @@ def get(url: str) -> Any:
         return json.load(r)
 
 
-def jar(r: Dict[str, Any], same_number: Any = ()) -> tuple:
+def jar(r: Dict[str, Any]) -> tuple:
     """What one jar is called, the same for the museum in Tervuren and for FishBase's copy of its list."""
-    s = "" if r.get("datasetKey") in same_number else str(r.get("catalogNumber") or "")
+    s = str(r.get("catalogNumber") or "")
     m = re.match(r"BE_RMCA_Vert\.(\d{4})\.(\d{3})\.P\.(\d+)", s)
     if m:
         return ("RMCA", m[1][2:] + m[2], int(m[3]))
@@ -159,7 +159,9 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
         for r in records[p["id"]]:
             if str(r["key"]) in people["leave_out"] or r["datasetKey"] in people.get("leave_out_datasets", ()) or not p.get("passed_on") and another_collected(str(r.get("recordedBy") or ""), p["match"]):
                 continue
-            jars.setdefault(jar(r, people.get("same_number", ())), []).append(r)
+            permit = r["datasetKey"] in people.get("same_number", ())
+            r = {**r, "catalogNumber": "", "year": None} if permit else r  # number and date are the permit's
+            jars.setdefault(jar(r), []).append(r)
         rows = []
         for rs in jars.values():
             for r in rs:
