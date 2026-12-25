@@ -8019,6 +8019,92 @@ async function restoreSnapshot(s: ViewSnapshot): Promise<{ applied: string[]; sk
   return { applied, skipped, rendered };
 }
 
+// --- 2026-12-25: visitors' own stories (storymaker.ts, story.ts) ----------------------------------------------------
+// The story maker holds the full site in a frame, the player an embed; both are pages of this site, so they can call
+// these two functions directly (a page of another site cannot reach into the frame).
+
+/** What a story step keeps of the map as it is now; null while the map is still opening. */
+function storyView(): any {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map || !state.manifest || !state.viewReady) return null;
+  const v = collectView(false);
+  v.metric = v.metric || DEFAULT_METRIC;
+  // which size of basin "auto" shows depends on the zoom, and the player's map may be smaller: keep the size seen here
+  if (!v.level || v.level === "auto") v.level = activeLevelKey() || undefined;
+  const box = map.getContainer();
+  const layers = ["rivers", "riverTemperature", "lakes", "huc8"].filter((k) => snapshotToggleAvailable(k) && (getEl(SNAPSHOT_TOGGLES[k].input) as any).checked);
+  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], basin: openBasinPoint(map) || undefined, layers,
+    off: [...state.hiddenSpecies].map(String), map: state.dataset ? shortTitle(state.dataset.title) : "", taxon: state.selection ? state.selection.label : "" };
+}
+
+/** A place on screen inside the basin whose card is open (the outlined one), as near its middle as can be; null when no
+ *  basin is open or it is out of view. */
+function openBasinPoint(map: any): [number, number] | null {
+  const lit = styleLayers(map).filter((l: any) => /^basin-sel-fill-/.test(l.id)).map((l: any) => l.id);
+  if (!lit.length) return null;
+  const { clientWidth: w, clientHeight: h } = map.getContainer();
+  const hits: { x: number; y: number }[] = [];
+  const step = Math.max(6, Math.round(Math.min(w, h) / 60));
+  for (let y = step; y < h; y += step) for (let x = step; x < w; x += step) if (map.queryRenderedFeatures([x, y], { layers: lit }).length) hits.push({ x, y });
+  if (!hits.length) return null;
+  const mx = hits.reduce((a, p) => a + p.x, 0) / hits.length, my = hits.reduce((a, p) => a + p.y, 0) / hits.length;
+  const best = hits.reduce((a, p) => ((p.x - mx) ** 2 + (p.y - my) ** 2 < (a.x - mx) ** 2 + (a.y - my) ** 2 ? p : a));
+  const at = map.unproject([best.x, best.y]).wrap();
+  return [Math.round(at.lng * 1e4) / 1e4, Math.round(at.lat * 1e4) / 1e4];
+}
+
+let storyRun = 0;
+/** Shows a story step on this map. `move`: the map already shows another step of the same story, so everything its
+ *  address says is set here and the map flies there; otherwise the address has done that. */
+async function storyShow(s: { view: string; basin?: [number, number]; layers?: string[]; off?: string[] }, move: boolean): Promise<void> {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map || !state.manifest) return;
+  const run = ++storyRun;
+  const v = parseView(s.view, isoDate(new Date()));
+  stopPlayback();
+  (document.querySelector('.embed-details-head [data-ed="close"]') as HTMLElement | null)?.click();
+  const layers = Object.fromEntries(["rivers", "riverTemperature", "lakes", "huc8"].filter(snapshotToggleAvailable).map((k) => [k, Boolean(s.layers?.includes(k))]));
+  const look: ViewSnapshot = { schema: SNAPSHOT_SCHEMA, layers };
+  if (move) {
+    const hide = v.hide || [];
+    Object.assign(look, { background: v.background || DEFAULT_BASEMAP, ...(v.date ? { date: v.date } : {}), hillshade: Boolean(v.hillshade), elevation: Boolean(v.elevation),
+      terrain: v.terrain || 0, basins: !hide.includes("basins"), level: v.level || "auto", metric: v.metric || DEFAULT_METRIC, month: v.month ?? 0,
+      monthScale: v.lockScale ? "lock" : v.monthScale || "auto", opacity: { ...defaultOpacity(), ...(v.opacity || {}) },
+      layers: { ...layers, records: !hide.includes("records"), approved: !hide.includes("approved") } });
+    const season = monthlyMetricById(look.metric!)?.season;
+    if (season) { look.threshold = v.threshold ?? SEASON_DEFAULTS[season]; look.seasonTotal = Boolean(v.seasonTotal); }
+    const span = (state.manifest as any).temporal_coverage;
+    const years = v.years || [span && span.min_year > 0 ? span.min_year : 1900, span && span.max_year > 0 ? span.max_year : new Date().getFullYear()];
+    if (state.minYear !== years[0] || state.maxYear !== years[1]) {
+      [state.minYear, state.maxYear] = years;
+      syncMapFiltersAndLayers();
+    }
+  }
+  const off = new Set(s.off || []);
+  const hidden = new Set<any>(state.keyEntries.map((k: any) => k.key).filter((k: any) => off.has(String(k))));
+  if (hidden.size !== state.hiddenSpecies.size || [...hidden].some((k) => !state.hiddenSpecies.has(k))) {
+    state.hiddenSpecies = hidden;
+    syncMapFiltersAndLayers();
+    renderSpeciesKey();
+  }
+  void restoreSnapshot(look); // its settings are in place when it returns; what it waits for is the camera, not given here
+  if (move && v.camera) {
+    const to = { center: [v.camera.lng, v.camera.lat], zoom: v.camera.zoom, bearing: v.camera.bearing, pitch: v.camera.pitch };
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) map.jumpTo(to);
+    else {
+      const there = new Promise<void>((res) => { map.once("moveend", () => res()); setTimeout(res, 4000); });
+      map.flyTo({ ...to, duration: 2200 });
+      await there;
+    }
+  }
+  if (s.basin) {
+    await mapSettled(6000);
+    if (run === storyRun) await openBasinAt(s.basin[0], s.basin[1]);
+  }
+}
+if (typeof window !== "undefined") (window as any).basinmapStory = { view: storyView, show: storyShow };
+
 /** The host bridge's commands for saved views. */
 function hostCommands(): Record<string, any> {
   return {
@@ -14058,6 +14144,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
+  if (id === "story") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -14107,6 +14194,10 @@ async function runTool(id: ToolId): Promise<void> {
     toolStore(waitingText(id, Date.now()));
     toolNext(id);
   } else if (id === "list") openChecklist();
+  else if (id === "story") { // 2026-12-25: the maker opens on this view
+    const now = storyView();
+    window.location.href = `/story-maker${now ? `#view=${encodeURIComponent(now.view)}` : ""}`;
+  }
   else if (id === "points" || id === "digitise") {
     if (getEl("loc-drawer")?.classList.contains("hidden")) getEl("btn-localities")?.click();
     if (id === "digitise") getEl("loc-figure")?.click();
@@ -14153,6 +14244,7 @@ function bindTools(): void {
  *  in an embedded map. */
 function offerTour(openedSearch: string): void {
   // The address as the page was opened: the URL sync adds the camera (v=) moments later.
+  if (window.name === "story-maker-map") return; // 2026-12-25: the map of the story maker, which says what to do itself
   if (embedMode || tour.started || askedNow || !shouldOfferTour(openedSearch, tourSeen(), welcomeAddress())) return;
   const viewport = document.querySelector(".map-viewport");
   if (!viewport || getEl("tour-offer")) return;

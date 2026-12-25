@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Make a map story · basinmap.org</title>
+    <meta name="description" content="Tell a story about a fish or a river with a few map views and your own words, and share it as one link. Free, no account." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Make a map story · basinmap.org" />
+    <meta property="og:description" content="Tell a story about a fish or a river with a few map views and your own words, and share it as one link." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/storypages.css" />
+  </head>
+  <body class="make-page">
+    <header class="sp-top">
+      <a class="sp-home" href="/?map=1">basinmap.org</a>
+      <h1>Make a map story</h1>
+      <nav aria-label="Your stories"><button type="button" class="sp-link" id="mk-mine">My stories</button><button type="button" class="sp-link" id="mk-new">New story</button></nav>
+    </header>
+    <div class="mk-tabs" role="group" aria-label="Show">
+      <button type="button" id="mk-tab-map" aria-pressed="true">Map</button>
+      <button type="button" id="mk-tab-story" aria-pressed="false">Story <span id="mk-count"></span></button>
+    </div>
+    <main class="make">
+      <section class="mk-side" aria-label="Your story">
+        <div class="mk-scroll">
+          <label class="mk-field"><span>Title</span><input id="mk-title" type="text" maxlength="100" placeholder="What is your story about?" autocomplete="off" /></label>
+          <label class="mk-field"><span>Your name (shown to readers, optional)</span><input id="mk-author" type="text" maxlength="80" autocomplete="off" /></label>
+          <div id="mk-start"></div>
+          <ol id="mk-steps" class="mk-steps"></ol>
+          <details class="mk-more"><summary>Introduction and sources</summary>
+            <label class="mk-field"><span>Introduction, shown with the first step</span><textarea id="mk-intro" rows="3" maxlength="500"></textarea></label>
+            <label class="mk-field"><span>Sources, one per line (a paper, a web address)</span><textarea id="mk-sources" rows="4" maxlength="1500"></textarea></label>
+          </details>
+          <p class="mk-note" id="mk-saved" role="status"></p>
+        </div>
+        <div class="mk-foot">
+          <a class="sp-btn" id="mk-preview" target="_blank" aria-disabled="true">Preview</a>
+          <button type="button" class="sp-btn sp-primary" id="mk-share">Share</button>
+        </div>
+      </section>
+      <section class="mk-map" aria-label="Map">
+        <div class="mk-bar">
+          <button type="button" class="sp-btn sp-primary" id="mk-add" disabled>+ Add this view</button>
+          <p id="mk-hint" role="status">Opening the map…</p>
+        </div>
+        <iframe id="mk-frame" name="story-maker-map" title="basinmap.org map"></iframe>
+      </section>
+    </main>
+    <div id="mk-toast" class="mk-toast" role="status" hidden></div>
+    <dialog id="mk-dialog" class="mk-dialog" aria-labelledby="mk-dialog-title"></dialog>
+    <noscript><p class="play-loading">The story maker needs JavaScript.</p></noscript>
+    <script type="module" src="/assets/storymaker.js"></script>
+  </body>
+</html>

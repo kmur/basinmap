@@ -2,7 +2,7 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together";
+export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
@@ -17,6 +17,7 @@ export const TOOLS: Tool[] = [
   { id: "countries", group: "Places", title: "Compare countries", what: "Species found in all of them, in any, or in only one." },
   { id: "gaps", group: "Places", title: "Find sampling gaps", what: "Basins with few records whose neighbours on the river have many." },
   { id: "satellite", group: "Places", title: "See the land by date", what: "NASA satellite pictures of one day, or two days compared: floods, dry seasons, burns." },
+  { id: "story", group: "Tell a story", title: "Make a map story", what: "A few map views with your own words, shared as one link. No account needed." },
   { id: "points", group: "Your data", title: "Check your own localities", what: "Your list of places on the map, each with its basin. It stays in this browser." },
   { id: "digitise", group: "Your data", title: "Digitise a published map", what: "Turn the symbols on a map from a paper into points with their source." },
 ];
