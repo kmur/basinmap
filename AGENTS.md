@@ -508,6 +508,14 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Where a place has a species of `sensitive.json`, the map stays wide and single records are not linked. The page never says that a bag's fish come from the place found.
 - 2026-12-25: A river chosen in the top search moves the map there (`openRiverFromLink`), as the river page's link does; a pop-up's ✕ is 40 px on touch screens.
 
+## 2026-12-25: killifish collectors (owner; staging)
+
+- `/collector` and `/collector?who=<id>`, 30 people (`collector.html`, `collectors.ts`, end of `river.css`; tests/collectors.test.mts). The records are a dated copy, `src/frontend/data/collectors.json`: most have no coordinates and so are in no release. `data-pipeline/killi_collectors.py` writes it (about 90 seconds; run it after a new killifish map); people, biographies with sources and corrections with their reasons are in `killi_collectors.json`. A new person is one entry there: check the outliers in year and country for namesakes (a common surname such as Costa needs a stricter `match`). `passed_on` (Berkenkamp) keeps fish that another collected and the person gave to a museum, and the page says "collected by". `leave_out_datasets` holds the DNA sequences (many from one fish), `same_number` a list whose numbers and dates are the permit's, `spelling` one spelling for each name beside.
+- FishBase republishes the Tervuren museum's list: about a fifth of the records are doubles. They are joined by catalogue number (`jar`), the museum's own first.
+- "ded." on a label is the date of the gift, "leg." of collecting; "Todd leg., Roloff ded." is Todd's. Aquarium fish are listed but count for no country.
+- Sensitive species: no place, point, number or record link in the file itself.
+- The page has its own small map: the site's `rf=c=` filter shows single records only from about zoom 9, so its embed looked empty.
+
 ## 2026-12-25: three more stories (owner; staging)
 
 - `cons-aral` (conservationist), `ich-casiquiare` (ichthyologist), `club-austro` (killifish hobbyist). The old Aral shore (`stories-media/aral/sea-1950s.json`) is Natural Earth 1:10m historic lakes, public domain. A shape in `STORY_SHAPES` may have its own `color`.
