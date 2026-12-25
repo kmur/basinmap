@@ -4,7 +4,14 @@
 export const LISTS = {
   world: { name: "Tedesco and others 2017", url: "https://doi.org/10.1038/sdata.2017.141", about: "native or introduced fishes of 3,119 river basins of the world" },
   usgs: { name: "U.S. Geological Survey 2022", url: "https://doi.org/10.5066/P9C4N10N", about: "native ranges of the freshwater fishes of North America, by watershed" },
+  mussels: { name: "Hopper and others 2023", url: "https://doi.org/10.1038/s41597-023-02635-9", about: "the native mussels of the United States, by region and state" },
+  europe: { name: "West Palaearctic freshwater bivalves 2025", url: "https://doi.org/10.1038/s41597-025-05318-9", about: "the mussels of Europe and its neighbours, records checked by specialists" },
+  nas: { name: "USGS Nonindigenous Aquatic Species", url: "https://nas.er.usgs.gov/", about: "where crayfishes and mussels were introduced in the United States, by watershed" },
+  fishbase: { name: "FishBase 2025", url: "https://www.fishbase.org/", about: "native or introduced by country" },
+  sealife: { name: "SeaLifeBase 2024", url: "https://www.sealifebase.org/", about: "native or introduced by country, for crayfishes and mussels" },
 };
+/** Ends the source of a label that holds for a whole country, not for this river. */
+export const BY_COUNTRY = ", by country";
 
 export interface Said {
   /** The world list, which takes each river as one: "" when it does not name the species there. */
@@ -15,6 +22,11 @@ export interface Said {
   /** USGS, by watershed. "outside": its native range is mapped, none of it here. */
   usgs: "" | "native" | "introduced" | "outside";
   few?: boolean; // the world list knows it from other rivers, does not name it in this one, and there are only a few records in the whole river
+  /** Mussels and crayfishes (nativity-other): which list calls it native or introduced here; "stray" as `few`. */
+  other?: "" | "mussels" | "europe" | "nas" | "brought" | "stray";
+  /** FishBase, for the countries of the records here: only where they all agree. */
+  lands?: "" | "native" | "introduced";
+  landNames?: string[]; // their ISO codes
   listed: string; // the name the lists use, where it is not ours
 }
 
@@ -44,7 +56,46 @@ function placeOf(doc: any, codes: string[]): { river: number; us: number[]; all:
 }
 
 /** What the lists say of a species in the basins with these Pfafstetter codes. null: neither has a word on it. */
-export function saidOf(doc: any, name: string, codes: string[]): Said | null {
+export function saidOf(doc: any, name: string, codes: string[], countries: string[] = []): Said | null {
+  const main = riverSaid(doc, name, codes), other = otherSaid(doc?.other, name, codes), land = landSaid(doc?.countries, name, countries);
+  if (!main && !other && !land) return null;
+  return { ...(main || { world: "", elsewhere: false, river: "", part: false, usgs: "", listed: other?.listed || "" }), other: other?.by || "", lands: land?.lands || "", landNames: land?.names || [] };
+}
+
+/** One region's lists, joined: the rivers (nativity-7), mussels and crayfishes (nativity-other-7), countries
+ *  (nativity-countries-7, CC BY-NC, so not for embeds: withLands false). A list that does not load is left out. */
+export async function publishedLists(region: string, read: (url: string) => Promise<any>, withLands = true): Promise<any> {
+  const get = (url: string) => read(url).catch(() => null);
+  const [doc, other, countries] = await Promise.all([get(`/nativity-${region}.json`), ["1", "2", "7", "8"].includes(region) ? get(`/nativity-other-${region}.json`) : null, withLands ? get(`/nativity-countries-${region}.json`) : null]);
+  return doc || other || countries ? { ...(doc || {}), other, countries } : null;
+}
+
+const around = (at: number[], codes: string[]): number[] => at.flatMap((u, i) => { const t = String(u); return codes.some((c) => t.startsWith(c) || c.startsWith(t)) ? [i] : []; });
+
+function otherSaid(doc: any, name: string, codes: string[]): { by: Said["other"]; listed: string } | null {
+  const row: string[] | undefined = doc?.schema === "basinmap-nativity-other/1" ? doc.species[name] : undefined;
+  if (!row || !codes.length) return null;
+  const key = codes.join(" "), kept = near.get(doc) || new Map<string, number[]>();
+  near.set(doc, kept);
+  if (!kept.has(key)) kept.set(key, around(doc.at, codes));
+  const here = kept.get(key)!;
+  const [us = "", europe = "", nas = "", brought = "", stray = "", listed = ""] = row;
+  const n = (runs: string) => (runs ? here.filter((i) => has(runs, i)).length : 0);
+  // over many basins: native somewhere in them is native to the river, and a stray only where no basin has it otherwise
+  const by = n(us) ? "mussels" : n(europe) ? "europe" : n(nas) ? "nas" : n(brought) ? "brought" : n(stray) ? "stray" : "";
+  return by ? { by, listed } : null;
+}
+const near = new WeakMap<object, Map<string, number[]>>();
+
+function landSaid(doc: any, name: string, countries: string[]): { lands: "native" | "introduced"; names: string[] } | null {
+  const row: string[] | undefined = doc?.schema === "basinmap-nativity-countries/1" ? doc.species[name] : undefined;
+  if (!row) return null;
+  const native = (row[0] || "").split(" "), introduced = (row[1] || "").split(" ");
+  const n = countries.filter((c) => native.includes(c)), i = countries.filter((c) => introduced.includes(c));
+  return n.length && !i.length ? { lands: "native", names: n } : i.length && !n.length ? { lands: "introduced", names: i } : null;
+}
+
+function riverSaid(doc: any, name: string, codes: string[]): Said | null {
   if (!doc || doc.schema !== "basinmap-nativity/1" || !codes.length) return null;
   const row: string[] | undefined = doc.species[name];
   if (!row) return null;

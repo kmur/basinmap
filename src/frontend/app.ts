@@ -194,6 +194,7 @@ import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notC
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
+import { publishedLists } from "./nativity.js";
 import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
@@ -3097,7 +3098,7 @@ const nativityLoad = new Map<string, Promise<any>>();
 /** What published lists say of native and introduced fishes in one region (nativity.ts; under 150 KB). */
 function loadNativity(region: string): Promise<any> {
   if (!/^[1-9]$/.test(region)) return Promise.resolve(null);
-  if (!nativityLoad.has(region)) nativityLoad.set(region, fetchJsonWithTimeout(`/nativity-${region}.json`, 15000).catch(() => { nativityLoad.delete(region); return null; }));
+  if (!nativityLoad.has(region)) nativityLoad.set(region, publishedLists(region, (url) => fetchJsonWithTimeout(url, 15000), !embedMode).then((doc) => { if (!doc) nativityLoad.delete(region); return doc; })); // embeds go without FishBase's countries
   return nativityLoad.get(region)!;
 }
 
@@ -8204,7 +8205,7 @@ async function restoreSnapshot(s: ViewSnapshot): Promise<{ applied: string[]; sk
 // these two functions directly (a page of another site cannot reach into the frame).
 
 /** What a story step keeps of the map as it is now; null while the map is still opening. */
-function storyView(): any {
+function storyView(quick = false): any { // quick: without looking for the open basin, for the maker's twice a second
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map || !state.manifest || !state.viewReady) return null;
   const v = collectView(false);
@@ -8213,8 +8214,9 @@ function storyView(): any {
   if (!v.level || v.level === "auto") v.level = activeLevelKey() || undefined;
   const box = map.getContainer();
   const layers = ["rivers", "riverTemperature", "lakes", "huc8"].filter((k) => snapshotToggleAvailable(k) && (getEl(SNAPSHOT_TOGGLES[k].input) as any).checked);
-  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], basin: openBasinPoint(map) || undefined, layers,
-    off: [...state.hiddenSpecies].map(String), map: state.dataset ? shortTitle(state.dataset.title) : "", taxon: state.selection ? state.selection.label : "" };
+  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], basin: quick ? undefined : openBasinPoint(map) || undefined, layers,
+    off: [...state.hiddenSpecies].map(String), map: state.dataset ? shortTitle(state.dataset.title) : "", taxon: state.selection ? state.selection.label : "",
+    fish: state.selection && state.keyEntries.length ? String(state.keyEntries[0].name) : "" }; // a common name in the address has no scientific one
 }
 
 /** A place on screen inside the basin whose card is open (the outlined one), as near its middle as can be; null when no
@@ -8574,7 +8576,9 @@ function setupEmbed(): void {
       const last = records[records.length - 1]?.target as HTMLElement | undefined;
       const where = last && (last.id === "basin-scalars" || last.closest?.("#basin-scalars")) ? "basin" : last && (last.id === "occurrence-details" || last.closest?.("#occurrence-details")) ? "record" : "";
       if (where) syncDetailsHeading(where);
-      if (state.viewReady && !embedCompact) {
+      // on a phone the sheet opens by itself after a tap; while it stays closed (a story opened the basin) the key stays
+      const shut = document.body.classList.contains("sheet") && (inspector as HTMLElement).dataset.sheet === "closed";
+      if (state.viewReady && !embedCompact && !shut) {
         document.body.classList.add("embed-details"); // compact: no details panel
         if (document.body.classList.contains("embed-details-min")) (head.querySelector('[data-ed="fold"]') as HTMLElement | null)?.click(); // new details: unfold
       }
@@ -14301,7 +14305,7 @@ function askRiver(): void {
   };
   let townsLoad: Promise<any> | null = null;
   bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
-    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
+    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(window.name === "story-maker-map" ? `/?river=${encodeURIComponent(hit.id)}` : pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });
