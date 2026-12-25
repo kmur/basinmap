@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats, SPREAD_BANDS } from "../src/frontend/spread.ts";
+import { spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, spreadRange, spreadStats, SPREAD_BANDS } from "../src/frontend/spread.ts";
 
 const doc = { species: {
   A: [["7060000001", 1885, 3, 0], ["7060000002", 2015, 1, 1], ["7060000003", 0, 2, 0]],
@@ -34,4 +34,11 @@ test("map expression: reached basins only when playing a year", () => {
   assert.deepEqual(early.slice(2, 4), ["7060000001", SPREAD_BANDS.colors[0]]);
   assert.equal(early.length, 5);
   assert.equal(spreadExpression([], 0), "rgba(0,0,0,0)");
+});
+
+test("outlines: from afar only reached basins have one, in their colour", () => {
+  const b = spreadBasins(doc, ["A", "B"]);
+  const o = spreadOutline(b, 1900, "#0b2538");
+  assert.deepEqual(o.color.slice(3), [3, spreadExpression(b, 1900), 4.5, "#0b2538"]);
+  assert.equal(spreadOutline([], 0, "#000").color[4], "rgba(0,0,0,0)");
 });
