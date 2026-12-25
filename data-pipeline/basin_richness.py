@@ -85,6 +85,21 @@ def is_stray(lite: list, region: str) -> bool:
     return len(lite) > 2 and region in str(lite[2]).split()
 
 
+def same_fish(source: str) -> dict:
+    """samefish.ts -> {key of the name folded away: key of the name kept}."""
+    return {m[1]: m[2] for m in re.finditer(r'^  "(\w+)": \["[^"]+", "(\w+)"', source, re.M)}
+
+
+def one_name(species: dict, same: dict) -> dict:
+    """A map's {species: {basin: records}} with a fish listed under two names as one."""
+    out: dict = {}
+    for key, basins in species.items():
+        to = out.setdefault(same.get(key, key), {})
+        for b, n in basins.items():
+            to[b] = to.get(b, 0) + n
+    return out
+
+
 def richness(maps: list, lite: dict, pfaf: dict) -> tuple[dict, dict, dict]:
     """maps: [{species key: {basin: records}}]; pfaf: {level 6 basin: Pfafstetter code} -> species per level 6 code and per
     level 3 code, and {species: {level 6 code: records}}. A code of level 3 begins the codes of the level 6 basins inside it."""
@@ -115,6 +130,7 @@ def main() -> None:
     names = json.loads(a.out.with_name("basin-names-world.json").read_text(encoding="utf-8"))["basins"]
     pfaf = {str(r[0]): r[1] for r in names}
     old = set(re.findall(r'^  "(\w+)":', a.out.parent.with_name("oldnames.ts").read_text(encoding="utf-8"), re.M))
+    same = same_fish(a.out.parent.with_name("samefish.ts").read_text(encoding="utf-8"))
     maps = [d for d in get(a.data, "/releases/datasets.json")["datasets"] if d["id"] not in SKIP | NOT_FISH]
 
     threatened: set = set()
@@ -130,7 +146,7 @@ def main() -> None:
     with ThreadPoolExecutor(6) as ex:
         read = list(ex.map(one, maps))
     unnamed = {str(b) for m in read for v in m.values() for b in v} - set(pfaf)
-    fine, wide, records = richness(read, lite, pfaf)
+    fine, wide, records = richness([one_name(m, same) for m in read], lite, pfaf)
     doc = {"schema": "basinmap-basin-richness/1", "about": "Fish species recorded in each basin over all maps, by Pfafstetter code: level 6 (fine) and level 3 (wide). Made by data-pipeline/basin_richness.py.",
            "maps": [[d["id"], d["version"]] for d in maps], "fine": fine, "wide": wide}
     a.out.write_text(json.dumps(doc, separators=(",", ":")).replace(',"', ',\n"') + "\n", encoding="utf-8")

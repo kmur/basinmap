@@ -5,6 +5,7 @@
 //  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
 import { introducedRecords } from "./establishment.ts";
 import { OLD_NAMES } from "./oldnames.ts";
+import { SAME_FISH } from "./samefish.ts";
 import { LISTS, saidOf, type Said } from "./nativity.ts";
 
 import type { FishTraits } from "./traits.ts";
@@ -475,6 +476,9 @@ export const RENAMES: Rename[] = [
     note: "The largemouth bass was Micropterus salmoides until 2023, when fisheries scientists gave that name to the Florida bass and the largemouth became Micropterus nigricans. Records under both names here are counted as one fish; a few could be stocked Florida bass." },
   { from: "Ambassis agrammus", to: "Pseudoambassis agrammus", since: 2024, where: (id) => id[0] === "5",
     note: "The sailfin glassfish was called Ambassis agrammus until it was moved to the genus Pseudoambassis (Ghazali and others 2024, in Eschmeyer's Catalog of Fishes). Records under both names here are counted as one fish." },
+  // one fish that the names list holds under two genera (samefish.ts)
+  ...Object.values(SAME_FISH).map(([from, , to]) => ({ from, to, since: 0, where: () => true,
+    note: `The Catalogue of Life lists this fish under two names, ${to} and ${from}. Records under both names here are counted as one fish.` })),
 ];
 
 /** Folds each earlier name into the present one, where both are recorded and the place rule holds. */
