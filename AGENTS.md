@@ -601,7 +601,8 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The species a collector named now come from `killi-names.json` (authors checked with Catalogue of Life), no longer from the Backbone's authors: run `killi_names.py` before `killi_collectors.py`. `named_by()` matches whole surnames only ("Costa" is not "Lustosa-Costa").
 - `/collector?q=` searches all people's records (`whoFound()`); an old name is first turned into today's with `killi-names.json`. `&q=` on a person's page fills in the record search.
 - `/bag`: if no record names the place, `villagesOf()` looks in `villages/<two letters>.txt`, cut by `build_dist.py` from `killi-villages.txt` (GeoNames, settlements of Africa within 50 to 100 km of a killifish record). Doubled letters do not count (Misaje, Missaje). A village must lie within 3 degrees of the range of the fish, and the text says that this proves nothing.
-- `codeText()` reads "93/29" as year and stop. It is a common pattern, not a rule, and the page says "if". No sourced list of what collectors' letters mean was found, so none is given.
+- Codes: `killi-codes.txt` (code|year|country|people; copied by hand on 2026-12-25 from killifishcollections.net/expeditions, which calls its code lists public information; its texts and photos are not free to use). `readCode()` needs letters and year; with the letters alone it says so. `codeText()` reads an unknown "93/29" as year and stop, with an "if".
+- Biographies in `killi_collectors.json` were checked against a second source on 2026-12-25; `killi_collectors.py` copies them into `collectors.json`. No second source was found for Lambert, and none at all for David Blair. Sources disagree on de Rham's year of birth (1935 or 1936).
 
 ## 2026-12-25: exports of the all-fishes colours, and credits (night readiness check; staging)
 

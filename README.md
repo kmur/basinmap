@@ -255,8 +255,8 @@ records on the wild species it lives with.
 **What's behind the name on the bag?** (`/bag`, or under Tools) reads a killifish label as hobbyists write it, "Aph.
 australe Cap Esterias BSWG 97/24", into a fish, a place and a collecting code. It looks the place up in the locality texts
 of the GBIF records and shows its river, its rain and temperature by month and the killifishes recorded beside it. When
-no record names the place, it says so and shows the fish as a whole. Codes are not looked up, because the records seldom
-carry them, and a match does not prove where a fish in a bag came from. If no record names the place, the page looks for an
+no record names the place, it says so and shows the fish as a whole. A code such as LEC 93/29 is
+looked up in a list of some 270 collecting trips (The Killifish Collections Project): who, where and in which year. A match does not prove where a fish in a bag came from. If no record names the place, the page looks for an
 African village of that name in or near the range of the fish and shows it on a map ("Misaje" is Missaje, Cameroon). The
 village names are from GeoNames (CC BY 4.0); `data-pipeline/killi_villages.py` renews them. `/bag?name=<label>` links to one answer.
 
