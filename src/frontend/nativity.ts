@@ -6,7 +6,8 @@ export const LISTS = {
   usgs: { name: "U.S. Geological Survey 2022", url: "https://doi.org/10.5066/P9C4N10N", about: "native ranges of the freshwater fishes of North America, by watershed" },
   mussels: { name: "Hopper and others 2023", url: "https://doi.org/10.1038/s41597-023-02635-9", about: "the native mussels of the United States, by region and state" },
   europe: { name: "West Palaearctic freshwater bivalves 2025", url: "https://doi.org/10.1038/s41597-025-05318-9", about: "the mussels of Europe and its neighbours, records checked by specialists" },
-  nas: { name: "USGS Nonindigenous Aquatic Species", url: "https://nas.er.usgs.gov/", about: "where crayfishes and mussels were introduced in the United States, by watershed" },
+  nas: { name: "USGS Nonindigenous Aquatic Species", url: "https://nas.er.usgs.gov/", about: "where crayfishes and mussels were introduced in the United States, by watershed, and where the best-known crayfishes are native" },
+  santos: { name: "Santos and others 2009", url: "https://doi.org/10.1371/journal.pbio.1000056", about: "poison frogs: the countries where wild ones were collected or are known" },
   fishbase: { name: "FishBase 2025", url: "https://www.fishbase.org/", about: "native or introduced by country" },
   sealife: { name: "SeaLifeBase 2024", url: "https://www.sealifebase.org/", about: "native or introduced by country, for crayfishes and mussels" },
 };
@@ -23,7 +24,7 @@ export interface Said {
   usgs: "" | "native" | "introduced" | "outside";
   few?: boolean; // the world list knows it from other rivers, does not name it in this one, and there are only a few records in the whole river
   /** Mussels and crayfishes (nativity-other): which list calls it native or introduced here; "stray" as `few`. */
-  other?: "" | "mussels" | "europe" | "nas" | "nas-part" | "brought" | "stray";
+  other?: "" | "mussels" | "europe" | "nas" | "nas-part" | "nas-native" | "brought" | "stray";
   /** FishBase, for the countries of the records here: only where they all agree. "elsewhere": in no country of this region. */
   lands?: "" | "native" | "introduced" | "elsewhere";
   landNames?: string[]; // their ISO codes
@@ -79,10 +80,10 @@ function otherSaid(doc: any, name: string, codes: string[]): { by: Said["other"]
   near.set(doc, kept);
   if (!kept.has(key)) kept.set(key, around(doc.at, codes));
   const here = kept.get(key)!;
-  const [us = "", europe = "", nas = "", brought = "", stray = "", listed = ""] = row;
+  const [us = "", europe = "", nas = "", brought = "", stray = "", listed = "", described = ""] = row;
   const n = (runs: string) => (runs ? here.filter((i) => has(runs, i)).length : 0);
   // over many basins: native somewhere in them is native to the river, and a stray only where no basin has it otherwise
-  const by = n(us) ? "mussels" : n(europe) ? "europe" : n(nas) ? (n(nas) * 2 >= here.length ? "nas" : "nas-part") : n(brought) ? "brought" : n(stray) ? "stray" : "";
+  const by = n(us) ? "mussels" : n(europe) ? "europe" : n(described) && n(described) >= n(nas) ? "nas-native" : n(nas) ? (n(nas) * 2 >= here.length ? "nas" : "nas-part") : n(brought) ? "brought" : n(stray) ? "stray" : "";
   return by ? { by, listed } : null;
 }
 const near = new WeakMap<object, Map<string, number[]>>();

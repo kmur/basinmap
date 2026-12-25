@@ -107,7 +107,8 @@ export function askHits(names: BasinNames | null, q: string, country: (cc: strin
   // a river of that very name first, then the town, then what only resembles it: "Lyon" is not Lyons in Australia
   const named = (h: { id: string; label: string }) => fold(stemOf(String(h.label).replace(/^(Lower|Middle|Upper) /, "").replace(/: the whole basin$/, "")).replace(/(, part |, \d+ km | (at|near|between|below|above) ).*$/, "")) === fold(q.trim());
   // "Murray and Darling: the whole basin" before the Murray's parts; a stretch of coast after the river's own basins
-  const wide = (h: { label: string }) => fold(h.label).startsWith(`${fold(q.trim())} and `) ? (h.label.endsWith("whole basin") ? 0 : 2) : 1;
+  // a region named for its great rivers ("Atlantic Iberia: Tagus, Douro ...") after a river that bears the name itself
+  const wide = (h: { label: string }) => /: .*: the whole basin$/.test(h.label) && !fold(h.label).includes(fold(q.trim())) ? 2 : fold(h.label).startsWith(`${fold(q.trim())} and `) ? (h.label.endsWith("whole basin") ? 0 : 2) : 1;
   const first = rivers.filter((h) => named(h) || wide(h) !== 1).sort((a, b) => wide(a) - wide(b));
   if (first.length > 4 && wide(first[first.length - 1]) === 2) first.splice(3, 0, first.pop()!);
   const lake = lakeHits(q, lakes, country);

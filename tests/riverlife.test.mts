@@ -194,6 +194,7 @@ test("the question: the whole of a great river first, then its parts; the exampl
   addWorldNames(names, read("basin-names-world.json"));
   assert.equal(askHits(names, "nile", () => "Egypt")[0].label, "Nile: the whole basin");
   assert.match(askHits(names, "seine", () => "France")[0].label, /Seine/);
+  assert.equal(askHits(names, "Miño", () => "Spain")[0].label, "Minho"); // before the region that is named for its neighbours
   for (const r of EXAMPLE_RIVERS) assert.match((names.byId.get(r.id) || names.world.get(r.id))!.name, new RegExp(r.name), r.id);
 });
 
@@ -399,4 +400,13 @@ test("mussels, crayfishes and countries: more published lists", () => {
   // same epithet, another family: Coregonus nobilis of Lake Lucerne is not the bighead carp, Aristichthys nobilis
   assert.notEqual(at(eu, "Coregonus nobilis", "Salmonidae", rhine, ["CH"]).standing, "introduced");
   assert.equal(at(eu, "Sinanodonta lauta", "Unionidae", "283999", ["RU"], 118).standing, "introduced");
+  assert.equal(at(us, "Ophichthys cuchia", "Synbranchidae", "749999", ["US"], 30).standing, "introduced"); // of southern Asia
+  // native ranges that USGS describes in words, and the countries of a study of poison frogs
+  const allegheny = at(us, "Faxonius obscurus", "Cambaridae", names.get("7060612640") as string, ["US"]);
+  assert.equal(allegheny.standing, "wild");
+  const south = { ...read("nativity-6"), countries: read("nativity-countries-6") };
+  const frog = at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["PE"]);
+  assert.deepEqual([frog.standing, frog.checked], ["wild", "Santos and others 2009, by country"]);
+  assert.equal(at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["BR"]).checked, ""); // not collected there: says nothing
+  assert.equal(at(eu, "Sardina pilchardus", "Alosidae", "232999", ["PT"]).standing, "sea");
 });
