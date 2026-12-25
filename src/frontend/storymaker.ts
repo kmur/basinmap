@@ -218,7 +218,7 @@ function start(): void {
     else if (!photos.length) box.innerHTML = "<p>This record has no photo.</p>";
     else {
       const p = photos[at.n] || photos[0];
-      box.innerHTML = `<figure style="margin:0">${stepPhotoHtml(p)}</figure>${p.show ? "" : "<p>Its licence does not let us show it, so readers get this link.</p>"}
+      box.innerHTML = `<figure style="margin:0">${stepPhotoHtml(p)}</figure>${p.show ? "" : "<p>It cannot be shown here, so readers get this link.</p>"}
         ${photos.length > 1 ? `<div class="mk-row"><button type="button" class="sp-btn" data-do="photo">Next of ${photos.length} photos</button></div>` : ""}`;
     }
   }
