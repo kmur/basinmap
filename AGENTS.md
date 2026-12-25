@@ -543,6 +543,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - On a wide map the dots are grouped and a year filter does not change them. A story that compares years there needs its own
   places (`shade` with `bare`), as `start-dot` does with `stories-media/flagfish/`.
 - A step with `fold` now also takes away the ring around the record opened before it.
+
 ## 2026-12-25: templates in the story maker (owner; staging)
 
 - `storytemplates.ts`: five templates (a fish and its home, my river, a fish out of place, then and now, from my tank to the wild). A template lays out empty steps, each with a question and what to show on the map; a step's `set` is a button that sets the map (only settings in `LIVE`, a test checks it). A new template is one entry there.
