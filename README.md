@@ -721,7 +721,7 @@ Embeds can carry a caption (`caption=`) in their top bar.
   name (Catalogue of Life), how the name matched (exact, without author, or at species level for a subspecies), the
   maps with records and ready `map_url` and `embed_url` links.
 - **Species lists named as you group them:** `?species=<key>,<key>,…&label=<name>` shows the list under that name
-  (for example "Rivulus (AKA catalogue)"), each species keeping its accepted name.
+  (for example "Rivulus (club catalogue)"), each species keeping its accepted name.
 - **Where an embed opens:** on the species' records together with any host or file points, leaving out a
   few-record species' stray records and, when 85% or more of the records are in one region (the Americas count as
   one), other continents; records elsewhere stay on the map. `v=<lon>,<lat>,<zoom>` in the address always wins. A map
