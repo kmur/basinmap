@@ -2,6 +2,8 @@
 // river pages (riverlife.ts, data-pipeline/species_lite.py): one jar of the Chinese paddlefish mapped to Brazil does not
 // make it a Brazilian fish. They stay listed, with the reason, and out of the counts until asked for.
 // Unit-tested in tests/placedoubt.test.mts.
+import { OLD_NAMES } from "./oldnames.ts";
+import { SAME_FISH } from "./samefish.ts";
 import { LIFE_SKIP, THREATENED, liteOf, standingOf, type RawSpecies } from "./riverlife.ts";
 
 /** Parts of the world (first digit of a HydroBASINS ID, riverlife.ts NATIVE_REGIONS) -> countries with basins there. */
@@ -28,6 +30,7 @@ export function regionsOfCountry(code: string): string {
 }
 
 export const DOUBT_WHY = "Nearly all its records are from another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake.";
+export const OLD_NAME_WHY = "An old name that only a few museum records from before 1960 carry. Today's species lists do not hold it as a species of its own.";
 const SETTLED = 100; // records: too many to be a mistake (standingOf uses the same number)
 
 export interface PlaceSpecies { key: string; count: number; iucn?: string }
@@ -36,11 +39,18 @@ export interface PlaceSpecies { key: string; count: number; iucn?: string }
  *  species' records in the country whose publisher says it was introduced: those are a statement, not a mistake. */
 export function doubtfulInPlace(species: PlaceSpecies[], country: string, lite: any, saidIntroduced: (key: string) => number = () => 0, regionsOf?: (key: string) => string[]): Map<string, string> {
   const out = new Map<string, string>();
+  // names that are no species of their own: a jar's old name, or a fish that is in the list under its other name too
+  const listed = new Set((species || []).map((s) => String(s.key)));
+  for (const s of species || []) {
+    const same = SAME_FISH[String(s.key)];
+    if (OLD_NAMES[String(s.key)]) out.set(String(s.key), OLD_NAME_WHY);
+    else if (same && listed.has(same[1])) out.set(String(s.key), `Another name of ${same[2]}, which is in the list and counted there.`);
+  }
   const regions = regionsOfCountry(country);
   if (!regions || !lite) return out;
   for (const s of species || []) {
     const { away, griis } = liteOf(lite, String(s.key));
-    if (!away || Number(s.count) >= SETTLED || griis.includes(country) || griis.includes(`${country}!`)) continue;
+    if (out.has(String(s.key)) || !away || Number(s.count) >= SETTLED || griis.includes(country) || griis.includes(`${country}!`)) continue;
     const from = away.split(" ").map((a) => a[0]);
     // the parts of the world this country reaches into, or, where known, those in which the species has its records there:
     // an arapaima in Washington is a stray although the United States reach into the Arctic part too

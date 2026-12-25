@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, regionsHere, regionsOfCountry, setApart } from "../src/frontend/placedoubt.ts";
+import { SAME_FISH } from "../src/frontend/samefish.ts";
 import { OLD_NAMES } from "../src/frontend/oldnames.ts";
 import { rankHits } from "../src/frontend/crosssearch.ts";
 import { checklistCsv, outletMisleads } from "../src/frontend/report.ts";
@@ -97,4 +98,14 @@ test("a stray in a country of two parts: judged by the part its records are in",
   const doc = { species: { A: [["7080000010", 1990, 2, 0]] }, basin_info: { "7080000010": ["x", "US"] } };
   assert.equal(doubtfulInPlace([{ key: "A", count: 2 }], "US", two).size, 0);
   assert.equal(doubtfulInPlace([{ key: "A", count: 2 }], "US", two, undefined, regionsHere(doc, "US")).size, 1);
+});
+
+test("a fish listed twice, or under a jar's old name, counts once", () => {
+  const rows = (...keys: string[]) => keys.map((key) => ({ key, count: 140 }));
+  const doubt = doubtfulInPlace(rows("LDP7B", "3BL2Z"), "US", { species: {} }); // Allohistium and Etheostoma cinereum
+  assert.deepEqual([...doubt.keys()], ["LDP7B"]);
+  assert.match(doubt.get("LDP7B")!, /Another name of Etheostoma cinereum/);
+  assert.equal(doubtfulInPlace(rows("LDP7B"), "US", { species: {} }).size, 0, "alone it stays: the fish is there");
+  assert.deepEqual([...doubtfulInPlace(rows("M4PQY"), "US", { species: {} }).keys()], ["M4PQY"]); // Acipenser agassizii
+  for (const [key, [from, to, kept]] of Object.entries(SAME_FISH)) assert.ok(key !== to && from !== kept && !SAME_FISH[to], from);
 });

@@ -79,7 +79,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   wrap.className = "psearch";
   wrap.id = "psearch";
   wrap.setAttribute("role", "search");
-  wrap.innerHTML = `<input id="psearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search fishes, maps, stories…"
+  wrap.innerHTML = `<input id="psearch-q" type="search" role="combobox" autocomplete="off" spellcheck="false" placeholder="Search fishes, maps, stories…"
       aria-label="Search basinmap.org: fishes, maps and stories" aria-autocomplete="list" aria-expanded="false" aria-controls="psearch-results"
       title="Search (press / to jump here)" />
     <div id="psearch-results" class="psearch-results" role="listbox" aria-label="Search results" hidden></div>`;

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from basin_richness import is_stray, middle, richness, studied, study  # noqa: E402
+from basin_richness import one_name, same_fish, is_stray, middle, richness, studied, study  # noqa: E402
 
 
 class TestRichness(unittest.TestCase):
@@ -43,6 +43,11 @@ class TestRichness(unittest.TestCase):
         self.assertEqual(out["threatened"], {"fine": {"731801": 1}, "wide": {"731": 1}})  # W is widespread
         out = study({"P": {"742801": 40, "733101": 1}}, threatened={"P"})
         self.assertEqual(out["threatened"]["fine"], {"742801": 1})  # one record far from the other 40
+
+    def test_one_fish_under_two_names(self):
+        same = same_fish('export const X = {\n  "A1": ["Allohistium cinereum", "B2", "Etheostoma cinereum"],\n};')
+        self.assertEqual(same, {"A1": "B2"})
+        self.assertEqual(one_name({"A1": {"7": 2, "8": 1}, "B2": {"7": 3}}, same), {"B2": {"7": 5, "8": 1}})
 
 
 if __name__ == "__main__":
