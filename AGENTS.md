@@ -515,6 +515,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - "ded." on a label is the date of the gift, "leg." of collecting; "Todd leg., Roloff ded." is Todd's. Aquarium fish are listed but count for no country.
 - Sensitive species: no place, point, number or record link in the file itself.
 - The page has its own small map: the site's `rf=c=` filter shows single records only from about zoom 9, so its embed looked empty.
+- 2026-12-25: **Old killifish names** (`/killi-names`, `?q=<name>`; owner's idea; staging): `killi-names.html`, `killinames.ts`, end of `river.css`, tests/killinames.test.mts. `data-pipeline/killi_names.py` (10 seconds; GBIF Backbone) writes `src/frontend/data/killi-names.json`; the six chapters with their sources, corrections and misspelt genera are in `data-pipeline/killi_names.json`. A species counts under an old genus if it was described in it or the Backbone lists that combination; same author year and same stem of the last word mean one description. The Backbone keeps Austrolebias whole (Alonso and others, 2023, split it) and Chromaphyosemion partly apart.
 
 ## 2026-12-25: three more stories (owner; staging)
 
