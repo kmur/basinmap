@@ -6,6 +6,8 @@ import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits } from "./crosssearch.ts";
 import { arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
+import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
+import { countryName } from "./report.ts";
 import { speciesInMaps } from "./mappicker.ts";
 import { pageHits } from "./sitepages.ts";
 import { STORY_GROUPS, storyById, storyPage } from "./storydata.ts";
@@ -34,6 +36,8 @@ const CSS = `
   .psearch input { font-size: 16px; } .psearch-results { left: 0; right: 0; width: auto; } }
 `;
 
+const inWords = (cc: string) => countryName(cc, navigator.language || "en");
+const PAGE_ORDER = ["filtered", "stories", "pages", "species", "maps"]; // stories lead on these pages, after a map asked for by group and place
 const NO_MAP = "\u0000"; // these pages have no current map
 
 function esc(v: any): string {
@@ -56,8 +60,7 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
   const species = speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6);
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
-  // stories lead on these pages
-  const order = ["stories", "pages", "species", "maps"];
+  const order = PAGE_ORDER;
   const all = [...stories, ...pageHits(qt, 4), ...species, ...maps];
   return arrange(all).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items))).flatMap((g) => g.items);
 }
@@ -93,6 +96,8 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   let items: GsItem[] = [];
   let active = -1;
   let seq = 0;
+  let filtered: { q: string; found: Found | null } = { q: "", found: null };
+  let looking = "";
   // The map list now (small); every map's species list once a name is typed (about 2 MB for all maps).
   const base = getJson("/api/config").then((cfg: any) => String((cfg && cfg.public_data_url) || "/api/r2").replace(/\/+$/, ""))
     .catch(() => "/api/r2");
@@ -101,9 +106,11 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     datasets = Array.isArray(doc && doc.datasets) ? doc.datasets : [];
     if (input.value.trim()) update();
   }).catch(() => undefined);
+  const places = placesReader(async (id) => { const d = datasets.find((x: any) => x.id === id); return d ? getJson(join(await base, String(d.manifest_path || "/releases/manifest.json"))) : null; },
+    async (path) => getJson(join(await base, path)));
   const loadSpecies = (): Promise<any> => {
     if (loading) return loading;
-    loading = base.then((b) => Promise.all(datasets.slice(0, 40).map(async (d: any) => {
+    loading = base.then((b) => Promise.all(datasets.map(async (d: any) => {
       try {
         const man = await getJson(join(b, String(d.manifest_path || "/releases/manifest.json")));
         const layers = (man && man.layers) || {};
@@ -122,14 +129,15 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     const q = input.value.trim();
     if (!q) { close(); return; }
     let i = 0;
-    const order = ["stories", "pages", "species", "maps"];
+    const order = PAGE_ORDER;
     const grouped = arrange(items).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items)));
     const html = grouped.map((g) => `<div class="ps-group"><div class="ps-title">${esc(g.title)}</div>${g.items.map((it) => {
       const n = i++;
       return `<button type="button" role="option" class="ps-item${n === active ? " active" : ""}" data-pi="${n}" aria-selected="${n === active}">
         <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
-    box.innerHTML = html + (pending ? `<p class="ps-note">Looking in every map…</p>` : html ? "" : `<p class="ps-note">No story, map or fish called “${esc(q)}”.</p>`);
+    const said = filtered.q === input.value ? filtered.found?.note || "" : "";
+    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note">No story, map or fish called “${esc(q)}”.</p>`);
     box.hidden = false;
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-pi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => { ev.preventDefault(); choose(Number(el.getAttribute("data-pi"))); }));
@@ -138,10 +146,29 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     const q = input.value;
     const mine = ++seq;
     items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin);
+    if (filtered.q === q && filtered.found) {
+      const maps = filtered.found.items;
+      items = filtered.found.said ? [...maps, ...items] : [...items.filter((i) => i.group === "stories" || i.group === "pages" || i.group === "species"), ...maps, ...items.filter((i) => i.group === "maps")];
+      items = arrange(items).sort((a, b) => PAGE_ORDER.indexOf(groupOf(a.items)) - PAGE_ORDER.indexOf(groupOf(b.items))).flatMap((g) => g.items);
+    }
     if (active >= items.length || active < 0) active = items.length ? 0 : -1;
     const want = q.trim().length >= 3 && !groups && datasets.length > 0;
     render(want);
     if (want) void loadSpecies().then(() => { if (mine === seq) update(); });
+    else if (groups && filtered.q !== q && looking !== q && mayBeFiltered(q, inWords)) {
+      looking = q;
+      render(false);
+      setTimeout(() => {
+        if (input.value !== q) return;
+        void findFiltered(q, { datasets, indexes: groups!, places, country: inWords, search: searchTaxa }).catch(() => null).then((found) => {
+          if (input.value !== q) return;
+          looking = "";
+          filtered = { q, found };
+          active = -1;
+          update();
+        });
+      }, 180);
+    } else if (looking && looking !== q) looking = "";
   };
   const choose = (n: number) => {
     const it = items[n];

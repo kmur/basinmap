@@ -137,6 +137,10 @@ test("2026-12-19: label= names a species list and survives the round trip", () =
   const v = parseView("?species=72PBS,4QXYZ,ABC12&label=Rivulus%20(AKA%20catalogue)%3Cb%3E", "2026-12-19");
   assert.equal(v.groupLabel, "Rivulus (AKA catalogue) b");
   assert.equal(parseView(`?${encodeView(v)}`, "2026-12-19").groupLabel, "Rivulus (AKA catalogue) b");
+  const several = parseView("?taxon=genus:Etheostoma,genus:Percina&label=Darters", "2026-12-25"); // 2026-12-25: several groups together
+  assert.equal(several.groupLabel, "Darters");
+  assert.equal(parseView(`?${encodeView(several)}`, "2026-12-25").groupLabel, "Darters");
+  assert.equal(parseView("?taxon=genus:Percina&label=Darters", "2026-12-25").groupLabel, undefined);
   assert.equal(parseView("?label=Rivulus", "2026-12-19").groupLabel, undefined); // only with a species list
   assert.equal(parseView(`?species=A1,B2&label=${"x".repeat(90)}`, "2026-12-19").groupLabel?.length, 60);
 });

@@ -2,6 +2,7 @@
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
 import { basinItems, nameOfBasin, namesRiver, nearNames, stemOf, type BasinNames } from "./basinnames.ts";
 import { fold } from "./globalsearch.ts";
+import type { Found } from "./groupplace.ts"; // the type alone: this file is in the page's first few
 
 export interface AskOptions {
   names: () => Promise<BasinNames | null>; // loaded at the first key press
@@ -12,6 +13,9 @@ export interface AskOptions {
   onMap?: (hit: AskHit) => void; // the second way into a river: its place on the map
   nearMe?: () => void;
   country: (code: string) => string;
+  filtered?: (q: string) => Promise<Found | null>; // 2026-12-25: "cichlids in Mexico" (groupplace.ts): maps, before the rivers
+  line?: (q: string) => { said: boolean } | null; // is it such a line? (groupplace.ts mayBeFiltered)
+  openMap?: (act: any) => void;
 }
 
 /** Well recorded rivers of five continents. */
@@ -30,7 +34,7 @@ const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp
 
 export function askHtml(heading = "h1", nearMe = true): string {
   return `<${heading} class="ask-q" id="ask-q">What lives in your river?</${heading}>
-    <p class="ask-lead">Type a river, a lake or a town to see its fishes, crayfish and mussels: what is wild, what people brought in, and how that changed through time.</p>
+    <p class="ask-lead">Type a river, a lake or a town to see its fishes, crayfish and mussels: what is wild, what people brought in, and how that changed through time. Or ask for a map, such as “cichlids in Mexico”.</p>
     <div class="ask-box" role="search"><input id="ask-input" type="search" autocomplete="off" spellcheck="false" placeholder="Danube, Potomac, Rio Negro…" aria-labelledby="ask-q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ask-list" />
       ${nearMe ? `<button type="button" id="ask-near" class="ask-near" title="Your browser asks first; basinmap.org does not store your location">Use my location</button>` : ""}</div>
     <div id="ask-list" class="ask-list" role="listbox" aria-label="Rivers" hidden></div>
@@ -38,7 +42,7 @@ export function askHtml(heading = "h1", nearMe = true): string {
     <div class="ask-examples"><span>Or start with</span> ${EXAMPLE_RIVERS.map((r) => `<button type="button" class="life-chip" data-ask-id="${esc(r.id)}"${r.whole ? ` data-whole="1"` : ""} title="${esc(r.why)}">${esc(r.name)}</button>`).join("")}</div>`;
 }
 
-export interface AskHit { id: string; label: string; detail: string; whole?: boolean; lake?: string }
+export interface AskHit { id: string; label: string; detail: string; whole?: boolean; lake?: string; act?: any } // act: a map, not a river
 
 /** The river page of a hit. */
 export const pageOfHit = (h: AskHit) => `/river?basin=${encodeURIComponent(h.id)}${h.whole ? "&whole=1" : ""}${h.lake ? `&lake=${encodeURIComponent(h.lake)}` : ""}`;
@@ -130,7 +134,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     input.setAttribute("aria-expanded", String(Boolean(hits.length)));
     if (hits.length) input.setAttribute("aria-activedescendant", `ask-o${at}`);
     else input.removeAttribute("aria-activedescendant");
-    list.innerHTML = hits.map((h, i) => `<div role="option" id="ask-o${i}" class="ask-hit${i === at ? " on" : ""}" aria-selected="${i === at}" data-i="${i}"><div class="ask-what"><strong>${esc(h.label)}</strong><span>${esc(h.detail)}</span></div>${o.onMap && !h.whole && !h.lake ? `<button type="button" tabindex="-1" class="link-btn ask-to-map" data-map="${i}" title="Its place on the map">On the map</button>` : ""}</div>`).join("");
+    list.innerHTML = hits.map((h, i) => `<div role="option" id="ask-o${i}" class="ask-hit${i === at ? " on" : ""}" aria-selected="${i === at}" data-i="${i}"><div class="ask-what"><strong>${esc(h.label)}</strong><span>${esc(h.detail)}</span></div>${o.onMap && !h.act && !h.whole && !h.lake ? `<button type="button" tabindex="-1" class="link-btn ask-to-map" data-map="${i}" title="Its place on the map">On the map</button>` : ""}</div>`).join("");
   };
   const search = async () => {
     const mine = ++seq;
@@ -141,20 +145,33 @@ export function bindAsk(root: any, o: AskOptions): void {
     clearTimeout(slow);
     if (mine !== seq) return;
     hits = askHits(names, q, o.country, towns, rivers, lakes);
-    const near = hits.length ? "" : nearNames(names, q, 1)[0] || ""; // "colombia river"
+    const line = o.filtered && o.line ? o.line(q) : null;
+    if (line) { // counted map by map: a second or two the first time
+      if (line.said) { hits = []; draw(); }
+      note.textContent = "Counting the records there…";
+      const found = await o.filtered!(q).catch(() => null);
+      if (mine !== seq) return;
+      const maps: AskHit[] = (found?.items || []).map((i) => ({ id: "", label: i.label, detail: i.detail, act: i.act }));
+      hits = line.said ? maps : [...hits.slice(0, 5), ...maps];
+      if (hits.length || found?.note) { at = 0; note.textContent = hits.length ? "" : found!.note; draw(); if (waiting === q && hits.length) go(hits[0]); waiting = ""; return; }
+    }
+    const near = hits.length || line?.said ? "" : nearNames(names, q, 1)[0] || ""; // "colombia river"
     if (near) hits = askHits(names, near, o.country, towns, rivers, lakes);
     at = 0;
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
       : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
     draw();
   };
-  input.addEventListener("input", () => void search());
+  const go = (h: AskHit) => { if (h.act) o.openMap?.(h.act); else o.open(h); };
+  let waiting = ""; // Enter pressed while the records were being counted
+  input.addEventListener("input", () => { waiting = ""; void search(); });
   input.addEventListener("keydown", (e: any) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!hits.length) return; e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; draw(); }
-    else if (e.key === "Enter" && hits[at]) { e.preventDefault(); o.open(hits[at]); }
+    else if (e.key === "Enter" && hits[at]) { e.preventDefault(); go(hits[at]); }
+    else if (e.key === "Enter") waiting = String(input.value || "").trim();
     else if (e.key === "Escape" && hits.length) { e.stopPropagation(); hits = []; draw(); }
   });
-  list.addEventListener("mousedown", (e: any) => { const map = e.target.closest("[data-map]"); if (map && o.onMap) { e.preventDefault(); o.onMap(hits[Number(map.dataset.map)]); return; } const el = e.target.closest("[data-i]"); if (el) { e.preventDefault(); o.open(hits[Number(el.dataset.i)]); } });
+  list.addEventListener("mousedown", (e: any) => { const map = e.target.closest("[data-map]"); if (map && o.onMap) { e.preventDefault(); o.onMap(hits[Number(map.dataset.map)]); return; } const el = e.target.closest("[data-i]"); if (el) { e.preventDefault(); go(hits[Number(el.dataset.i)]); } });
   root.querySelectorAll("[data-ask-id]").forEach((b: any) => b.addEventListener("click", () => o.open({ id: String(b.dataset.askId), label: "", detail: "", whole: b.dataset.whole === "1" })));
   root.querySelector("#ask-near")?.addEventListener("click", () => o.nearMe?.());
 }
