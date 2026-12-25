@@ -14475,7 +14475,7 @@ const groupInWords = () => (state.dataset ? shortTitle(state.dataset.title).toLo
 /** After "See it on the map" on a river page: the page is about every group, the dots are one map's. */
 function sayWhichDots(): void {
   if (!state.dataset || !state.showOccurrences || waitingTool(toolStore(), Date.now())) return;
-  toolGuide(`The dots are records of one group: <strong>${escapeHtml(groupInWords())}</strong>. For another, choose its map ${window.innerWidth <= 700 ? "at the top" : "under “Map”"}.`, 15000);
+  toolGuide(`The dots are records of one group: <strong>${escapeHtml(groupInWords())}</strong>. For another, choose its map under “${window.innerWidth <= 700 ? "Layers" : "Map"}”.`, 15000);
 }
 
 /** Show a card of the panels and mark it for a moment. */
