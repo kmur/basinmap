@@ -53,6 +53,7 @@ export interface ExportInfo {
   bounds: number[] | null; // [west, south, east, north]
   credits: string[];
   link: string;
+  everyMap?: boolean; // the colours count the records of every map
 }
 
 function lon(v: number): string {
@@ -63,6 +64,15 @@ function lon(v: number): string {
 function lat(v: number): string {
   const a = Math.abs(v);
   return `${Math.round(a * 10) / 10}°${v < 0 ? "S" : v > 0 ? "N" : ""}`;
+}
+
+/** 2026-12-25: colours over every map stand on every map's records, not on the open map's download alone. */
+export const EVERY_MAP_CREDIT = "Data: GBIF.org occurrence downloads of every map on basinmap.org; DOIs: basinmap.org/?report=maps";
+
+/** What an export is called until someone renames it: the taxon shown and its map, or the colours when no records are. */
+export function exportTitle(i: { map: string; taxon: string; everyMap: string }): string {
+  if (i.everyMap) return i.everyMap === "Fish species, all maps" ? "Fish species recorded in each river basin" : i.everyMap;
+  return i.taxon ? `${i.taxon}: ${i.map}` : i.map;
 }
 
 /** Plain-language image description for alt text, kept under about 1,000 characters for social sites. */
@@ -78,7 +88,7 @@ export function describeExport(i: ExportInfo): string {
     else parts.push(`The view spans about ${lon(w)} to ${lon(e)} and ${lat(s)} to ${lat(n)}.`);
   }
   if (i.background) parts.push(`Background: ${i.background}.`);
-  parts.push(`Data: GBIF.org occurrence download doi:${i.doi}; HydroBASINS; ${i.credits.join("; ")}.`);
+  parts.push(`${[i.everyMap ? EVERY_MAP_CREDIT : "", i.doi ? `${i.everyMap ? "dots" : "Data"}: GBIF.org occurrence download doi:${i.doi}` : ""].filter(Boolean).join("; ")}; HydroBASINS; ${i.credits.join("; ")}.`);
   if (i.link) parts.push(`Interactive map: ${i.link}`);
   let text = parts.join(" ");
   if (text.length > 1000) text = `${text.slice(0, 997)}…`;

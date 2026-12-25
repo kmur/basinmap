@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bagIndex, findBag, leftOut, placeQueries, readBag, shortFor, sortPlaces } from "../src/frontend/bagname.ts";
+import { bagIndex, codeText, findBag, leftOut, placeQueries, readBag, shortFor, sortPlaces, villageFile, villagesOf } from "../src/frontend/bagname.ts";
 import { locWords, toPlace } from "../src/frontend/locsearch.ts";
 
 const row = (key: string, name: string, n: number, bbox: number[], vernacular: string[] = []) => ({ key, name, genus: name.split(" ")[0], occurrence_count: n, bbox, vernacular, first_year: 1960, last_year: 2020 });
@@ -69,4 +69,20 @@ test("Cape is also Cap", async () => {
   const f = await findBag(readBag("Aph. australe Cape Esterias", idx), idx, async (q) => { asked.push(q); return [{ places: [["Cap Estérias, forest creek", 9.3, 0.6, 2, ["A"], "GA", 1, "1"]] }]; });
   assert.equal(f.level, "fish");
   assert.ok(asked.includes("cap esterias") && locWords("Cap Estérias").includes("esterias"));
+});
+
+test("a village no record names is found near the range, however it is spelt", () => {
+  const text = "Missaje\t6.58\t10.55\tCM\tMaisaji\nMissaje\t-20.00\t30.00\tZW\nMissaje Town Two\t6.60\t10.50\tCM\nAmbohitra\t-12.48\t49.20\tMG\tJoffreville\n";
+  const box = [5, 4, 12, 10];
+  assert.deepEqual(villagesOf(text, ["misaje"], box).map((v) => [v.name, v.country, v.also]), [["Missaje", "CM", []]]);
+  assert.deepEqual(villagesOf(text, ["maisaji"], box)[0].also, ["Maisaji"]);
+  assert.equal(villagesOf(text, ["joffreville"], [44, -20, 50, -12])[0].name, "Ambohitra");
+  assert.deepEqual([villagesOf(text, ["misaje"], null), villagesOf(text, ["village"], box)], [[], []]);
+  assert.deepEqual([villageFile(["village", "misaje"]), villageFile(["village"]), villageFile([])], ["mi", "", ""]);
+});
+
+test("a code is read as a trip only where it can be one", () => {
+  assert.match(codeText("LEC 93/29"), /stop 29 of a trip in 1993/);
+  assert.match(codeText("TZ 2013-12"), /stop 12 of a trip in 2013/);
+  assert.deepEqual([codeText("MZCS 222"), codeText("AB 40/3")], ["", ""]);
 });
