@@ -51,6 +51,16 @@ class Names(unittest.TestCase):
         n = kn.folded([name(1, "Aphyosemion elegans", "(Boulenger, 1899)"), name(2, "Aphyosemion doublei", "Ahl, 1928"), name(3, "Haplochilus doublei", "Ahl, 1928", "SYNONYM", acceptedKey=2)], cat)
         self.assertEqual([(x["taxonomicStatus"], x.get("acceptedKey")) for x in n], [("ACCEPTED", None), ("SYNONYM", 1), ("SYNONYM", 1)])
 
+    def test_a_species_moved_since(self):
+        n = kn.renamed([name(1, "Lacustricola jeanneli", "(Pellegrin, 1935)")], {"Lacustricola jeanneli": "Eremodon jeanneli"})
+        self.assertEqual([(x["canonicalName"], x["taxonomicStatus"]) for x in n], [("Eremodon jeanneli", "ACCEPTED"), ("Lacustricola jeanneli", "SYNONYM")])
+
+    def test_goodeids_and_livebearers_are_only_counted(self):
+        c = lambda n, f: {"id": n, "name": n, "by": "A, 1900", "of": n, "ok": True, "syn": False, "slip": False, "sure": True, "family": f}
+        cat = [c("Fundulus a", "Fundulidae"), c("Cyprinodon b", "Cyprinodontidae"), c("Goodea c", "Goodeidae"), c("Poecilia d", "Poeciliidae"), c("Anableps e", "Anablepidae"), c("Oxyzygonectes f", "Anablepidae")]
+        self.assertEqual([x["canonicalName"] for x in kn.missing([], cat)], ["Fundulus a", "Cyprinodon b", "Oxyzygonectes f"])
+        self.assertEqual(kn.left_out(cat), {"goodeids": 1, "livebearers": 2})
+
     def test_the_ending_follows_the_genus(self):
         self.assertEqual({kn.stem(n) for n in ("F. gularis", "A. gulare")}, {"gular"})
 

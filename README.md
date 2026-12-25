@@ -267,9 +267,9 @@ species they named and every GBIF record with their name as collector, also thos
 FishBase and its museum publish is counted once. The records are a copy, dated on the page;
 The first page also searches all of them by fish, place or country (`/collector?q=Makokou`). `data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
 
-**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias,
-Rivulus and Aphanius were split, with where the species of each are today, and finds what an old name is called now. The killifishes of
-North and Central America are not covered. The names come from the GBIF Backbone Taxonomy, corrected and completed with the Catalogue of Life; `data-pipeline/killi_names.py` renews them.
+**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus, Aphyosemion, Roloffia, Cynolebias,
+Rivulus, Cyprinodon and Aphanius were split, with where the species of each are today, and finds what an old name is called now. It covers the
+egg-laying killifishes of the whole world, about 1,150 species; goodeids and livebearers are left out. The names come from the GBIF Backbone Taxonomy, corrected and completed with the Catalogue of Life; `data-pipeline/killi_names.py` renews them.
 
 **Records on GBIF.** A species page's **Records on GBIF** section, read live from GBIF when opened, shows the
 **type specimens** GBIF holds (holotypes, paratypes and others, with institution, catalogue number, locality and

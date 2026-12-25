@@ -1,10 +1,10 @@
-// 2026-12-25: /killi-names, what became of the old killifish names: seven chapters (Haplochilus, Fundulus in Africa, Aphyosemion,
-// Roloffia, Cynolebias, Rivulus, Aphanius), each with where its species are today, and a search over every name a killifish has carried.
+// 2026-12-25: /killi-names, what became of the old killifish names: eight chapters (Haplochilus, Fundulus, Aphyosemion,
+// Roloffia, Cynolebias, Rivulus, Cyprinodon, Aphanius), each with where its species are today, and a search over every name a killifish has carried.
 // The names are read ahead of time (data-pipeline/killi_names.py). ?q=<name> opens one. Unit-tested in tests/killinames.test.mts.
 
 export interface Name { s: string; a: string; y: number; f: string; g: string[]; n: string[]; o: [string, string][]; k?: string }
 export interface Chapter { id: string; genera: string[]; title: string; when: string; text: string[]; sources: [string, string][] }
-export interface Doc { read: string; notes: Record<string, string>; genera: Record<string, number>; chapters: Chapter[]; species: Name[] }
+export interface Doc { read: string; left: { goodeids: number; livebearers: number }; notes: Record<string, string>; genera: Record<string, number>; chapters: Chapter[]; species: Name[] }
 
 const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 const genusOf = (name: string) => name.split(" ")[0];
@@ -95,7 +95,7 @@ function chapter(doc: Doc, c: Chapter): string {
 function found(doc: Doc, typed: string): string {
   if (plain(typed).replace(/ /g, "").length < 3) return "";
   const hits = lookUp(doc.species, typed), SHOWN = 12;
-  if (!hits.length) return `<p class="rv-panel">No killifish here carries or carried that name. Check the spelling, or type only the last word. The killifishes of North and Central America, such as Fundulus, Cyprinodon and the goodeids, are not covered.</p>`;
+  if (!hits.length) return `<p class="rv-panel">No killifish here carries or carried that name. Check the spelling, or type only the last word. Goodeids and livebearers, such as guppies and platies, are not covered.</p>`;
   return `<p class="rv-care">${many(hits.length, "species", "species")}${hits.length > SHOWN ? `, the first ${SHOWN} shown` : ""}</p>${hits.slice(0, SHOWN).map(({ row, as }) => {
     const chain = row.g.map((g) => `<li><em>${esc(g)}</em></li>`).join("");
     const last = (n: string) => stem(plain(n).split(" ").pop() || "");
@@ -117,10 +117,10 @@ async function start(): Promise<void> {
     const doc: Doc = await r.json();
     const then = firstBefore(doc.species, 1924), now = new Set(doc.species.map((s) => genusOf(s.s))).size;
     out.innerHTML = `<nav class="life-chips" aria-label="Chapters" style="margin-top:1.4rem">${doc.chapters.map((c) => `<a class="life-chip" href="#${esc(c.id)}">${esc(c.genera[0])}</a>`).join("")}</nav>
-      <dl class="col-facts"><div><dt>Known before 1924</dt><dd>${then.known}</dd></div>${then.genera.slice(0, 3).map(([g, n]) => `<div><dt>described as ${esc(g)}</dt><dd>${n}</dd></div>`).join("")}<div><dt>Known today</dt><dd>${doc.species.length}</dd></div><div><dt>in genera</dt><dd>${now}</dd></div></dl>
+      <dl class="col-facts"><div><dt>Known before 1924</dt><dd>${then.known}</dd></div>${then.genera.slice(0, 3).map(([g, n]) => `<div><dt>described as ${esc(g)}</dt><dd>${n}</dd></div>`).join("")}<div><dt>Known today</dt><dd>${doc.species.length.toLocaleString("en-US")}</dd></div><div><dt>in genera</dt><dd>${now}</dd></div></dl>
       <p class="rv-care">Choose a genus in any list to see its species.</p>
       ${doc.chapters.map((c) => chapter(doc, c)).join("")}
-      <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">The counts are of today’s accepted species in the killifish families of Africa, Asia, Europe and South America, with the African lampeyes. Those of North and Central America, such as Fundulus, Cyprinodon and the goodeids, are left out. A species counts under an old genus if it was described in it or if the source lists it there later; combinations the source has missed are missing here. The genera of a species are given with the one it was described in first and today’s last; those between are in the order the genera were published, which need not be the order of the moves. An author in brackets described the fish in another genus. Specialists do not agree on every split, and other lists may use another genus.</p></section>`;
+      <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">The ${doc.species.length.toLocaleString("en-US")} species are today’s accepted egg-laying killifishes of the whole world. Left out are the ${doc.left.goodeids} goodeids and the ${doc.left.livebearers} livebearers, which belong to the same order; with them it has about ${(Math.round((doc.species.length + doc.left.goodeids + doc.left.livebearers) / 50) * 50).toLocaleString("en-US")} species. Subspecies are not counted. A species counts under an old genus if it was described in it or if the source lists it there later; combinations the source has missed are missing here. The genera of a species are given with the one it was described in first and today’s last; those between are in the order the genera were published, which need not be the order of the moves. An author in brackets described the fish in another genus. Specialists do not agree on every split, and other lists may use another genus.</p></section>`;
     $("kn-data").innerHTML = `Names: <a href="https://www.gbif.org/dataset/d7dddbf4-2cf0-4f39-9b2a-bb099caae36c">GBIF Backbone Taxonomy</a> (CC BY 4.0), corrected and completed with the <a href="https://www.checklistbank.org/dataset/317069">Catalogue of Life</a> (CC BY 4.0), read on ${esc(new Date(`${doc.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}.`;
     const q = $("kn-q");
     const look = () => {
