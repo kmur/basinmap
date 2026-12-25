@@ -24,34 +24,39 @@ Challenge**.
 
 ### What's new
 
-These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
+These are on staging since 24 and 25 December 2026. Only the 13 new maps are on basinmap.org already:
 
 - **What lives in your river.** The site opens with that question. A river's page lists every fish, crayfish, mussel and
   frog recorded there on all maps together, tells wild from introduced and doubtful, and plays **this river through
   time**. See [River pages](#river-pages).
 - **Every basin has a name.** All 16,397 river basins and the 292 larger ones are named after their river, or described by
-  the nearest town where no river name could be confirmed. 705 whole rivers and 673 lakes are found by name too. See
+  the nearest town where no river name could be confirmed. The great rivers keep their names down to their mouths. 705 whole rivers and 673 lakes are found by name too. See
   [Basin names](#basin-names).
 - **Native and introduced from published lists**, with the source named for each species, or a plain statement that there
   is none.
-- **13 more maps, 51 in all:** shads, sculpins, gobies, river stingrays, freshwater drum, lungfishes, botias and
+- **13 more maps, 51 in all** (live since 25 December)**:** shads, sculpins, gobies, river stingrays, freshwater drum, lungfishes, botias and
   hillstream loaches, ricefishes, glassfishes, pufferfishes, blue-eyes, pygmy sunfishes and southern smelts.
 - **Five colourings over every map:** fish species, how well studied, fishes found almost nowhere else, the threatened
   ones among those, and **where to protect, where to look first**, which joins narrow ranges, threat and sampling.
 - **How well a river has been searched**, and **how alike two rivers are**, estimated with published methods and
   explained in plain words.
+- **A group and a place in one search:** "cichlids in Mexico" opens that map with that country's records.
 - **Check a paper or species list.** Open a PDF or paste names: which species GBIF has no record of in that river basin.
+  The paper's collecting sites go on the map with their basins, and a page can be shown with the name marked.
 - **For aquarists:** trade names in the search, reported water temperature, pH and hardness, photos at the top of a
   species, and the community of its basin.
 - **Filters by size, food, place in the water, journeys and tie to the sea** for a river's fishes, and the **dams on the way** when
   screening where a species could spread downstream.
-- **What’s behind the name on the bag?** A killifish label such as "Fp. gardneri Makurdi", looked up in the records.
-- **Killifish collectors:** what 30 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected, where and when.
-- **Old killifish names:** what became of Haplochilus, Roloffia, Cynolebias, Rivulus and Aphanius, and what an old name is called today.
+- **Three killifish pages,** under **Killifish** at the top of the map. **What’s behind the name on the bag?** looks up a label
+  such as "Fp. gardneri Makurdi" in the records.
+  **Killifish collectors** shows what 30 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected,
+  where and when. **Old killifish names** tells what became of Haplochilus, Fundulus, Roloffia, Cynolebias, Rivulus, Cyprinodon and
+  Aphanius, and what an old name is called today.
 - **A Tools menu** with everything the site can do, and a simpler first visit.
-- **Stories rebuilt** as picture cards, two of them with satellite pictures; the how-to tours have
+- **Stories rebuilt** as picture cards, now 51, grouped by seven kinds of reader, some with satellite pictures; the how-to tours have
   [their own page](#map-stories-and-tours).
-- **Make your own map story:** a few map views with your own words, shared as one link. See
+- **Make your own map story:** a few map views with your own words, shared as one link.
+  Five templates help with the start. See
   [Making your own story](#making-your-own-story).
 
 <details>
@@ -157,7 +162,7 @@ list. It covers one stretch of river and its basin, or with `&whole=1` the whole
 - **How well it has been searched:** from how many species were recorded only once or twice, the page says how many new
   ones the next 100 records would likely bring, and how many may be missing (sample coverage, Chao and Jost 2012; Chao1).
   Nothing is estimated under 50 records or 5 species.
-- **Filters** by size, food, place in the water and journeys (FishBase). The filter says how many species it leaves out for
+- **Filters** by size, food, place in the water, journeys and tie to the sea (FishBase). The filter says how many species it leaves out for
   want of data.
 - **Notes for five readers:** newcomers, anglers, aquarists, conservationists and scientists; a table to download, with the
   reason and source for each label; and a ready citation with the DOIs of all maps read.
@@ -188,9 +193,10 @@ in view · Back to the records" prompt that appears on its own) brings the map b
 If the browser runs out of graphics memory (3D terrain and hillshade use the most), the map offers a reload that keeps
 the view.
 
-**Basin colourings.** The "Colour basins by" menu has four colourings over every fish map: **fish species**, **how well
+**Basin colourings.** The "Colour basins by" menu has five colourings over every fish map: **fish species**, **how well
 studied**, **fishes found almost nowhere else** (with records in at most three river basins of the world) and the
-**threatened** ones among those. The rest are for the open map: climate (annual,
+**threatened** ones among those, and **where to protect, where to look first**, five classes that join narrow ranges, threat and
+sampling (a first screening, not a formal assessment). The rest are for the open map: climate (annual,
 month by month, rainy and dry seasons), records (occurrences, species, threatened species, few GBIF records,
 introduced), BasinATLAS environment (elevation, forest, lakes, protected area, human footprint), terrain, geology and
 flooding (slope, aridity, karst, floodplain inundation, wetland extent, modelled groundwater depth, dominant surface
@@ -215,7 +221,8 @@ shows its GBIF details, a **confidence label** (high, medium or low, with the re
 moved into a basin, GBIF quality flags, date) and, when the record has one, a **photo** with its credit and licence.
 
 **Search.** The box at the top finds rivers, lakes, species, groups, maps, countries and stories over the whole site (`/` or
-Ctrl K jumps to it). It knows everyday names and about 500 names from the aquarium trade and angling. The box in the left
+Ctrl K jumps to it). It knows everyday names and about 500 names from the aquarium trade and angling, and reads
+a group and a place in one line ("cichlids in Mexico", "Mexican cichlids"). The box in the left
 panel finds a species, genus or family. Choosing one opens its card at the top of the right panel, with
 its lineage (*Whole map › Fundulidae › Fundulus*: each step widens the map to it), its species with colours and
 record counts, and an **In view only** switch that keeps the species with records in the basins on screen. A family
@@ -255,10 +262,10 @@ records on the wild species it lives with.
 
 **What's behind the name on the bag?** (`/bag`, or under Tools) reads a killifish label as hobbyists write it, "Aph.
 australe Cap Esterias BSWG 97/24", into a fish, a place and a collecting code. It looks the place up in the locality texts
-of the GBIF records and shows its river, its rain and temperature by month and the killifishes recorded beside it. When
-no record names the place, it says so and shows the fish as a whole. A code such as LEC 93/29 is
-recognised, but not looked up, because the records seldom carry codes, and a match does not prove where a fish in a bag came from. If no record names the place, the page looks for an
-African village of that name in or near the range of the fish and shows it on a map ("Misaje" is Missaje, Cameroon). The
+of the GBIF records and shows its river, its rain and temperature by month and the killifishes recorded beside it. If no
+record names the place, the page says so, shows the fish as a whole, and looks for an African village of that name in or near
+the range of the fish, shown on a map ("Misaje" is Missaje, Cameroon). A code such as LEC 93/29 is recognised but not looked
+up, because the records seldom carry codes. A match does not prove where a fish in a bag came from. The
 village names are from GeoNames (CC BY 4.0); `data-pipeline/killi_villages.py` renews them. `/bag?name=<label>` links to one answer.
 
 **Every fish of a place** (`/place?in=MX`, or type "fish in Mexico" in any search box) counts the species of all maps together for a country, a state (`US-CA`) or a part of the world (`west-africa`): how many killifishes, cichlids, catfishes and the rest, with a link to each map, the full list of species, and a CSV file. "Fishes of the Santa Ana River" opens that river's page, which lists every fish recorded in it.
@@ -430,11 +437,13 @@ the basins, filters the records, opens a record or a basin, and captions each st
 sentence or two, something to try yourself, **Read the story** (the same story as text), sharing, embedding and the next
 story.
 
-The stories are grouped by subject. Among them are the northern snakehead's spread year by year, three African lakes and
+The 51 stories are grouped by seven kinds of reader: getting started, conservationist, aquarium hobbyist, ichthyologist,
+historian, data nerd and cartographer. Among them are the northern snakehead's spread year by year, three African lakes and
 their cichlids, a biotope tank from the records of the Rio Negro, the Tecopa pupfish lost at a desert hot spring, and a
 2002 fish survey in Gabon retraced stop by stop. The full list is in `src/frontend/storydata.ts`.
 
-The dorado's story opens with the Madeira river before and after its two dams, in Landsat pictures. Stories play in the embedded map, so they look as they would on another website. **Retracing a 2002 fish survey** is
+The dorado's story opens with the Madeira river before and after its two dams, and the Aral Sea's with the lake as it shrank, in
+Landsat pictures. Stories play in the embedded map, so they look as they would on another website. **Retracing a 2002 fish survey** is
 an expedition story: it draws the survey's route through six numbered stops, filters the records to that team and
 year at each stop (the filter comes off at the end), and lights the stops in turn.
 
@@ -485,7 +494,8 @@ story's places, captions and step count, and that every button a tour presses ex
 
 Anyone can tell a story with the map at `/story-maker` (Tools → **Make a map story**, or from the Stories page). Set the
 map, press **Add this view**, write a heading and a few sentences, and repeat, for up to 20 steps. A step can carry a photo
-from a GBIF record, and the story an introduction and sources. **Share** gives one link, which plays the story at `/story`.
+from a GBIF record, and the story an introduction and sources. Five templates (a fish and its home, my river, a fish out of place, then and now,
+from my tank to the wild) lay out the steps and ask the questions; the words stay the visitor's own. **Share** gives one link, which plays the story at `/story`.
 
 There is no account, no copy on our server and no public list. The whole story is packed into the link, in the part that
 browsers do not send, and drafts stay in the author's own browser. A link therefore cannot be changed once it is sent;
@@ -950,11 +960,10 @@ maximum, 1991-2021).
 
 ## Status (December 2026)
 
-- **Live on basinmap.org:** 38 maps, each built from its own GBIF download, with the reports, layers, embeds and tools
+- **Live on basinmap.org:** 51 maps, each built from its own GBIF download, with the reports, layers, embeds and tools
   listed under "Earlier in December 2026" at the top.
 - **On staging, not on basinmap.org yet:** the river pages and everything else in the first list under
-  [What's new](#whats-new). Before they move, production needs the data of the 13 new maps
-  (`scripts/production_plan.py --dataset <id>` prints each build).
+  [What's new](#whats-new), except the 13 newer maps.
 - **Not on every map yet:** the BasinATLAS colourings added in December (water through the year, land use, ecoregions,
   wetland, groundwater, surface rock) reach each map as it is rebuilt on shared base `hb-v1c-ha-v10-2`.
 - **Next map rebuilds:** class and order for every species (the site already shows them once a build carries them).
