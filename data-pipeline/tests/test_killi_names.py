@@ -34,6 +34,23 @@ class Names(unittest.TestCase):
     def test_no_genus_before_its_time(self):
         self.assertEqual(self.rows(name(1, "Ophthalmolebias constanciae", "Myers, 1942"))[0]["f"], "")
 
+    def test_brackets_when_the_genus_changed(self):
+        r = self.rows(name(1, "Fundulopanchax gularis", "Boulenger, 1902"), name(2, "Fundulus gulare", "Boulenger, 1902", "SYNONYM", acceptedKey=1), name(3, "Haplochilus elegans", "Boulenger, 1899"))
+        self.assertEqual([(x["s"], x["a"]) for x in r], [("Fundulopanchax gularis", "(Boulenger, 1902)"), ("Haplochilus elegans", "Boulenger, 1899")])
+
+    def test_the_catalogue_corrects_the_backbone(self):
+        col = lambda i, n, by, of, ok=False, slip=False: {"id": i, "name": n, "by": by, "of": of, "ok": ok, "syn": not ok, "slip": slip, "sure": ok, "family": "Nothobranchiidae"}
+        cat = [col("a", "Aphyosemion ferranti", "(Boulenger, 1910)", "a", ok=True), col("b", "Haplochilus ferranti", "Boulenger, 1910", "a"), col("c", "Haplochilus andamanicus ferranti", "Boulenger, 1910", "a"),
+               col("d", "Haplochilus twinus", "Ahl, 1928", "a"), col("e", "Haplochilus twimus", "Ahl, 1928", "a", slip=True)]
+        r = kn.rows_of([*GENERA, name(1, "Aphyosemion ferranti", "Boulenger, 1910", basionym="Haplochilus andamanicus ferranti Boulenger, 1910"),
+                        name(2, "Haplochilus twinus", "Ahl, 1928", "SYNONYM", acceptedKey=1), name(3, "Haplochilus twimus", "Ahl, 1928", "SYNONYM", acceptedKey=1)], TEXT, lambda n: "", cat)[0]
+        self.assertEqual((r["f"], r["a"], r["o"], r["n"]), ("Haplochilus ferranti", "(Boulenger, 1910)", [["Haplochilus twinus", "Ahl, 1928"]], ["Haplochilus twimus"]))
+
+    def test_a_species_the_catalogue_joins_to_another(self):
+        cat = [{"id": "a", "name": "Aphyosemion elegans", "by": "(Boulenger, 1899)", "of": "a", "ok": True}, {"id": "b", "name": "Aphyosemion doublei", "by": "Ahl, 1928", "of": "a", "ok": False}]
+        n = kn.folded([name(1, "Aphyosemion elegans", "(Boulenger, 1899)"), name(2, "Aphyosemion doublei", "Ahl, 1928"), name(3, "Haplochilus doublei", "Ahl, 1928", "SYNONYM", acceptedKey=2)], cat)
+        self.assertEqual([(x["taxonomicStatus"], x.get("acceptedKey")) for x in n], [("ACCEPTED", None), ("SYNONYM", 1), ("SYNONYM", 1)])
+
     def test_the_ending_follows_the_genus(self):
         self.assertEqual({kn.stem(n) for n in ("F. gularis", "A. gulare")}, {"gular"})
 

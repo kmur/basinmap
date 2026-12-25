@@ -587,3 +587,11 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Springs: labels never overlap, the largest first, one name per spring (`springsGeojson`), none under the toolbar or the keys (`clearSpringLabels`). With a report open the keys are lower (`.beside-report`).
 - The three killifish tools stand in a group of their own in Tools; the Killifish button and the search entries stay (owner).
 - **The Fish Taxonomy Highlighter is recommended** (owner): beside the paper reader, under the search, in Tools, on species pages and at the foot of the river and killifish pages, never in embeds. One address, `EXTENSION_URL` in tools.ts; a test compares the pages with it. Do not say that the extension links to basinmap: the owner keeps the two unconnected for now.
+
+## 2026-12-25: old killifish names, after a critical review (owner; staging)
+
+- Owner's rules: keep the Wikipedia links, for accessibility, and do not take Huber as the final word.
+- `killi_names.py` now reads two sources. The Backbone is the base. Catalogue of Life 26 (ChecklistBank dataset 317069) corrects it and adds the Aphaniidae and newer species. The Catalogue is not the base because it files Trigonectes under the moths.
+- The Backbone writes "andamanicus" where an old name had "var." ("Haplochilus andamanicus ferranti"). Such first names are replaced. The three real "var." names are in `first` in `killi_names.json`, checked in the Catalog of Fishes.
+- Authors stand in brackets if the first genus is not today's (ICZN 51.3); a test holds this for every row.
+- Misspellings can be searched but are not listed as names. A name older than today's shows its reason from `notes`, or says that none is known.
