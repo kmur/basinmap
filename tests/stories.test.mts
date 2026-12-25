@@ -208,6 +208,23 @@ test("the lead story: open at the top of the page, its pictures on the site, the
   }
 });
 
+test("every picture strip is whole, and names only a story there is (2026-12-25)", async () => {
+  const { existsSync } = await import("node:fs");
+  const { LEAD_STORY } = await import("../src/frontend/storydata.ts");
+  const { FILMS, filmHtml } = await import("../src/frontend/storyfilm.ts");
+  assert.ok(FILMS[LEAD_STORY], "the lead story has one");
+  for (const [id, film] of Object.entries(FILMS)) {
+    assert.ok(storyById(id), id);
+    const days = film.frames.map((f) => f.day);
+    assert.deepEqual(days, [...days].sort(), id);
+    for (const url of [...days.map(film.image), film.extra.src]) assert.ok(existsSync(new URL(`../src/frontend${url}`, import.meta.url)), url);
+    assert.ok(film.frames[film.extra.frame], `${id}: the outline's picture`);
+    assert.equal(film.guesses.filter(([, answer]) => answer.startsWith("Yes")).length, 1, `${id}: one right guess`);
+    for (let i = 0; i < days.length; i++) assert.doesNotMatch(film.chart(360, i) + film.tag(i), /NaN|undefined/, id);
+    assert.ok(filmHtml(id).includes(film.play) && !filmHtml(id).includes("undefined"), id);
+  }
+});
+
 test("years play forwards, and only on a map coloured by first records (2026-12-24)", () => {
   for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.spread) {
     assert.ok(sc.spread[0] < sc.spread[1], st.id);
