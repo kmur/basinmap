@@ -77,8 +77,8 @@ These are on staging since 24 and 25 December 2026, not on basinmap.org yet:
   smelts, gudgeons, freshwater eels, salmon and trout, carps and minnows, and burbot (see [Maps](#maps)).
 - **December 2026: map stories and how-to tours.** A [Stories page](https://basinmap.org/stories) of one-minute
   tours told with the map: press play and the map moves, colours, filters and opens records while a caption tells the
-  story, then hands over. 17 stories in four questions (Where does it live? Where did it come from? What is at risk?
-  Where should we look?) and a fifth section, **How do I…?**, of eight tours that use the site's own tools as a
+  story, then hands over. Stories for seven kinds of reader (getting started, conservationist, killifish hobbyist,
+  ichthyologist, historian, data nerd, cartographer) and a fifth section, **How do I…?**, of eight tours that use the site's own tools as a
   visitor would. Every story has its own link with a preview picture, can be emailed or embedded, and plays in full
   screen on phones. See [Map stories and tours](#map-stories-and-tours).
 - **December 2026: Your localities reads more.** Excel workbooks (.xlsx), USGS NAS search results, and tables copied
