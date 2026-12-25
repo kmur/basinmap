@@ -4,7 +4,7 @@
 // Unit-tested in tests/placedoubt.test.mts.
 import { OLD_NAMES } from "./oldnames.ts";
 import { SAME_FISH } from "./samefish.ts";
-import { LIFE_SKIP, THREATENED, liteOf, standingOf, type RawSpecies } from "./riverlife.ts";
+import { FOSSIL_WHY, LIFE_SKIP, THREATENED, isFossil, liteOf, standingOf, type RawSpecies } from "./riverlife.ts";
 
 /** Parts of the world (first digit of a HydroBASINS ID, riverlife.ts NATIVE_REGIONS) -> countries with basins there. */
 const COUNTRIES_IN: Record<string, string> = {
@@ -33,7 +33,7 @@ export const DOUBT_WHY = "Nearly all its records are from another part of the wo
 export const OLD_NAME_WHY = "An old name that only a few museum records from before 1960 carry. Today's species lists do not hold it as a species of its own.";
 const SETTLED = 100; // records: too many to be a mistake (standingOf uses the same number)
 
-export interface PlaceSpecies { key: string; count: number; iucn?: string }
+export interface PlaceSpecies { key: string; name?: string; count: number; iucn?: string }
 
 /** A country's or state's species that are only strays there: key -> why. `saidIntroduced`: the share (0 to 1) of a
  *  species' records in the country whose publisher says it was introduced: those are a statement, not a mistake. */
@@ -43,7 +43,8 @@ export function doubtfulInPlace(species: PlaceSpecies[], country: string, lite: 
   const listed = new Set((species || []).map((s) => String(s.key)));
   for (const s of species || []) {
     const same = SAME_FISH[String(s.key)];
-    if (OLD_NAMES[String(s.key)]) out.set(String(s.key), OLD_NAME_WHY);
+    if (isFossil(s.name)) out.set(String(s.key), FOSSIL_WHY);
+    else if (OLD_NAMES[String(s.key)]) out.set(String(s.key), OLD_NAME_WHY);
     else if (same && listed.has(same[1])) out.set(String(s.key), `Another name of ${same[2]}, which is in the list and counted there.`);
   }
   const regions = regionsOfCountry(country);

@@ -14,6 +14,8 @@ test("which addresses ask for a map-less species page", () => {
   assert.deepEqual(speciesLinkKey("?report=species&species=CHA1"), { key: "CHA1", search: "" });
   assert.deepEqual(speciesLinkKey("?species=CHA1&v=1,2,3"), { key: "CHA1", search: "?species=CHA1&v=1%2C2%2C3&report=species" });
   assert.deepEqual(speciesLinkKey("?dataset=cichlidae&report=species&species=X"), { key: "", search: "" }, "a named map wins");
+  assert.deepEqual(speciesLinkKey("?dataset=cichlidae&species=X1"), { key: "", search: "?dataset=cichlidae&species=X1&report=species" }, "as the river page links");
+  assert.deepEqual(speciesLinkKey("?dataset=cichlidae&species=A,B"), { key: "", search: "" }, "several species: another road");
   assert.deepEqual(speciesLinkKey("?report=basin&species=X"), { key: "", search: "" });
   assert.deepEqual(speciesLinkKey("?species=<script>"), { key: "", search: "" });
   assert.deepEqual(speciesLinkKey(""), { key: "", search: "" });

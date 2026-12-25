@@ -346,7 +346,10 @@ function beyond(sp: RawSpecies, pfaf: string): Beyond | undefined {
 }
 
 /** Extinct for millions of years: fossils that a museum recorded as plain specimens. */
-const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes", "Vorhisia"]);
+const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes", "Vorhisia", "Dastilbe", "Notogoneus", "Erismatopterus", "Percopsiformorum", "Tarsichthys", "Taubateia"]);
+const FOSSIL_SPECIES = new Set(["Acipenser albertensis"]); // of genera that still live
+export const isFossil = (name: unknown): boolean => FOSSIL_GENERA.has(String(name).split(" ")[0]) || FOSSIL_SPECIES.has(String(name).split(" ").slice(0, 2).join(" "));
+export const FOSSIL_WHY = "A fossil: this fish died out millions of years ago.";
 
 /** Introduced because it is on another continent than all of its native range. */
 export function fromElsewhere(name: string, hybasId: unknown): boolean {
@@ -427,7 +430,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   const intro = introducedRecords(sp.est);
   const native = Math.max(0, Number(sp.est && sp.est.native) || 0);
   const far = Math.max(0, Number(sp.far) || 0);
-  if (FOSSIL_GENERA.has(String(sp.scientificName).split(" ")[0])) return { standing: "doubtful", why: "A fossil: this fish died out millions of years ago.", by: "fossil", checked: "" };
+  if (isFossil(sp.scientificName)) return { standing: "doubtful", why: FOSSIL_WHY, by: "fossil", checked: "" };
   if (/ [×x] /.test(String(sp.scientificName))) return { standing: "doubtful", why: "A hybrid of two species, not a species of its own.", by: "fossil", checked: "" };
   if (OLD_NAMES[String(sp.taxonKey)]) return { standing: "doubtful", why: `An old name that only a few museum records from before 1960 carry. Today's species lists do not hold it as a species of its own; the fish is most likely here under its present name.`, by: "fossil", checked: "" };
   // a handful of records nobody calls introduced, in a country that does not list the fish: a European perch in Virginia is more likely a wrong name
