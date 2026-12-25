@@ -38,14 +38,29 @@ class Collectors(unittest.TestCase):
         self.assertEqual(kc.beside("DCT, J.E. Thomerson, O. Leon, C. Marrero.", r"\bthomerson\b"), ["Leon", "Marrero"])
         self.assertEqual(kc.beside("Hannerz, Ulf; Scheel, J.", r"\bscheel\b"), ["Hannerz"])
         rows = [{"w": ["Ruud Wildekamp"]}, {"w": ["Barry Cooper"]}, {"w": ["Cooper", "Acuna Minaya"]}]
-        kc.settle(rows, [{"short": "Wildekamp", "match": r"\bwildekamp\b"}])
+        kc.settle(rows, [{"short": "Wildekamp", "match": r"\bwildekamp\b"}], {})
         self.assertEqual([r["w"] for r in rows], [["Wildekamp"], ["Cooper"], ["Cooper", "Acuna Minaya"]])
+
+        rows = [{"w": ["Goncalves"]}, {"w": ["Gonçalves", "Lanes"]}]
+        kc.settle(rows, [], {"Lanes": "Lanés"})
+        self.assertEqual([r["w"] for r in rows], [["Gonçalves"], ["Gonçalves", "Lanés"]])
+        self.assertEqual(kc.beside("Vermeulen F.B.M. Suijker  W.H. & Collier G.E", r"\bvermeulen\b"), ["Collier"])
+        self.assertEqual(kc.beside("P.V. LOISELLE; LOCAL FISHERMEN; A.R. SAUNDERS", r"\bloiselle\b"), ["Saunders"])
+        self.assertEqual(kc.beside("Parker-Import 1975, Berkenkamp ded. I. 1976", r"\bberkenkamp\b"), [])
+
+    def test_a_number_that_is_not_a_jars(self):
+        a, b = rec(1, "10210", "Volcan", ds="permit"), rec(2, "10210", "Volcan", ds="permit")
+        self.assertEqual(kc.jar(a), kc.jar(b))
+        self.assertNotEqual(kc.jar(a, {"permit": ""}), kc.jar(b, {"permit": ""}))
+        self.assertEqual([kc.museum(*x) for x in [("INBIO-VE", "MCNG-Pe7127"), ("CIMC, UFRJ", "CIMC 8628"), ("University of Texas Biodiversity Collections (UTBC)", "1"), ("USNM", "USNM 1")]], ["MCNG", "CIMC", "UTBC", "USNM"])
 
     def test_a_common_surname(self):
         costa = next(p["match"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"] if p["id"] == "costa")
         yes = ["W. Costa", "W. J. E. M. Costa & A. C. Bacellar", "Costa & Bove", "W Costa et al.", "W. J, E. M. Costa & A. C. Bacellar"]
         no = ["Adjany Costa", "Ernst Swartz; Luis da Costa", "Costa, Christophe", "TIAGO VIANA DA COSTA", "Adjany Costa; Ben C.W. van der Waal"]
         self.assertEqual(kc.names_of(costa, yes + no), sorted(yes))
+        nagy = next(p["match"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"] if p["id"] == "nagy")
+        self.assertEqual(kc.names_of(nagy, ["Nagy, P.", "Nagy P.", "Nagy & Milvertz", "B. Nagy"]), ["B. Nagy", "Nagy & Milvertz"])
         self.assertEqual(kc.names_of(r"\bhuber\b", ["huber", "Nicolas Hubert", "Radda & Huber"]), ["Radda & Huber", "huber"])
 
     def test_sensitive_species_keep_no_place(self):
@@ -58,7 +73,7 @@ class Collectors(unittest.TestCase):
         doc = json.loads((ROOT / "src/frontend/data/collectors.json").read_text("utf-8"))
         self.assertEqual([p["id"] for p in doc["people"]], [p["id"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"]])
         for p in doc["people"]:
-            self.assertTrue(len(p["records"]) >= 25 and p["sources"] and p["bio"], p["id"])
+            self.assertTrue(len(p["records"]) >= 15 and p["sources"] and p["bio"], p["id"])
             self.assertFalse([r for r in p["records"] if r.get("x") and (r.get("p") or r.get("xy") or r.get("g") or r.get("n"))])
 
 

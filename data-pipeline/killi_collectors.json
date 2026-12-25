@@ -465,21 +465,303 @@
      "a small catfish"
     ]
    ]
+  },
+  {
+   "id": "taphorn",
+   "name": "Donald C. Taphorn",
+   "surname": "Taphorn",
+   "short": "Taphorn",
+   "years": "born 1951",
+   "match": "\\btaphorn\\b",
+   "bio": "American ichthyologist, who founded the fish collection of the university in Guanare, Venezuela, and taught there until 2007. Taphorn has helped to describe about 100 fishes of South America.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Donald_C._Taphorn"
+    ]
+   ],
+   "after": [
+    [
+     "Creagrutus taphorni",
+     "a characin"
+    ],
+    [
+     "Farlowella taphorni",
+     "a twig catfish"
+    ],
+    [
+     "Hypostomus taphorni",
+     "an armoured catfish"
+    ]
+   ]
+  },
+  {
+   "id": "vermeulen",
+   "name": "Frans B. M. Vermeulen",
+   "surname": "Vermeulen",
+   "short": "Vermeulen",
+   "years": "",
+   "match": "\\bvermeulen\\b",
+   "bio": "Killifish aquarist of Aruba, who has collected killifishes in northern South America and helped to describe several.",
+   "sources": [
+    [
+     "ETYFish Project, New World families",
+     "https://etyfish.org/cyprinodontiformes2/"
+    ]
+   ],
+   "after": [
+    [
+     "Anablepsoides fransvermeuleni",
+     "found by Frans and Marjan Vermeulen"
+    ],
+    [
+     "Rachovia fransvermeuleni",
+     "found by Vermeulen"
+    ]
+   ]
+  },
+  {
+   "id": "volcan",
+   "name": "Matheus V. Volcan",
+   "surname": "Volcan",
+   "short": "Volcan",
+   "years": "",
+   "match": "\\bvolcan\\b",
+   "bio": "Brazilian ecologist and coordinator of the Instituto Pró-Pampa, who studies the seasonal killifishes of southern Brazil: which there are, how they live and how to keep them from dying out.",
+   "sources": [
+    [
+     "Escavador (curriculum)",
+     "https://www.escavador.com/sobre/953406/matheus-vieira-volcan"
+    ]
+   ],
+   "after": []
+  },
+  {
+   "id": "daget",
+   "name": "Jacques Daget",
+   "surname": "Daget",
+   "short": "Daget",
+   "years": "1919–2009",
+   "match": "\\bdaget\\b",
+   "bio": "French ichthyologist, professor at the natural history museum in Paris, who studied the freshwater fishes of West Africa.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Jacques_Daget"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/?p=11209"
+    ]
+   ],
+   "after": [
+    [
+     "Epiplatys dageti",
+     ""
+    ],
+    [
+     "Chrysichthys dageti",
+     "a catfish"
+    ],
+    [
+     "Coptodon dageti",
+     "a cichlid"
+    ]
+   ]
+  },
+  {
+   "id": "loiselle",
+   "name": "Paul V. Loiselle",
+   "surname": "Loiselle",
+   "short": "Loiselle",
+   "years": "1945–2025",
+   "match": "\\bloiselle\\b",
+   "bio": "American ichthyologist, curator of freshwater fishes at the New York Aquarium, best known for work on cichlids and for 14 years of field work on the threatened freshwater fishes of Madagascar. The oldest of these records are from Ghana, Togo and Benin, around 1970.",
+   "sources": [
+    [
+     "Mongabay (obituary)",
+     "https://news.mongabay.com/short-article/2025/08/paul-v-loiselle-champion-of-cichlids-died-april-15-aged-79"
+    ],
+    [
+     "Biotope Aquarium Project",
+     "https://biotopeaquariumproject.com/bap-experts/paul-v-loiselle/"
+    ]
+   ],
+   "after": [
+    [
+     "Ptychochromis loisellei",
+     "a cichlid of Madagascar"
+    ],
+    [
+     "Paretroplus loisellei",
+     "a cichlid of Madagascar"
+    ]
+   ]
+  },
+  {
+   "id": "nagy",
+   "name": "Béla Nagy",
+   "surname": "Nagy",
+   "short": "Nagy",
+   "years": "",
+   "match": "\\bnagy\\b(?!,? ?P\\.)",
+   "bio": "Hungarian independent researcher of the seasonal killifishes of Africa, who has described more than twenty species of Nothobranchius, alone or with others.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/B%C3%A9la_Nagy_(ichthyologist)"
+    ]
+   ],
+   "after": []
+  },
+  {
+   "id": "malumbres",
+   "name": "Francisco Malumbres",
+   "surname": "Malumbres",
+   "short": "Malumbres",
+   "years": "",
+   "match": "\\bmalumbres\\b",
+   "bio": "Killifish hobbyist from Madrid, who started several expeditions to Equatorial Guinea and has helped to describe killifishes from there. Most of these fish are in the natural history museum in Madrid.",
+   "sources": [
+    [
+     "ETYFish Project",
+     "https://etyfish.org/?p=11209"
+    ],
+    [
+     "Graellsia, 2022",
+     "https://graellsia.revistas.csic.es/index.php/graellsia/article/view/701/1058"
+    ]
+   ],
+   "after": [
+    [
+     "Aphyosemion malumbresi",
+     "found by Malumbres and others"
+    ]
+   ]
+  },
+  {
+   "id": "berkenkamp",
+   "name": "Heinz Otto Berkenkamp",
+   "surname": "Berkenkamp",
+   "short": "Berkenkamp",
+   "years": "",
+   "match": "\\bberkenkamp\\b",
+   "bio": "German aquarist and amateur ichthyologist, who identified and distributed killifishes. Others collected most of these fish; Berkenkamp gave them to the museum in Hamburg.",
+   "sources": [
+    [
+     "ETYFish Project",
+     "https://etyfish.org/?p=11209"
+    ]
+   ],
+   "after": [
+    [
+     "Epiplatys berkenkampi",
+     ""
+    ]
+   ],
+   "passed_on": true
+  },
+  {
+   "id": "romand",
+   "name": "Raymond Romand",
+   "surname": "Romand",
+   "short": "Romand",
+   "years": "",
+   "match": "\\bromand\\b",
+   "bio": "French ichthyologist, who studied the freshwater fishes of West Africa from the 1970s to the 1990s, later at the Université Blaise Pascal in France, who named several killifishes of Guinea, Liberia and Côte d’Ivoire.",
+   "sources": [
+    [
+     "ZooBank",
+     "https://www.zoobank.org/Authors/501742E4-3D8D-4E9F-81E9-45A2C6F53314"
+    ],
+    [
+     "Romand and Ozouf-Costaz, 1995",
+     "https://roloffia.com/library/R/Romand_1995.pdf"
+    ]
+   ],
+   "after": []
+  },
+  {
+   "id": "eberl",
+   "name": "Wolfgang Eberl",
+   "surname": "Eberl",
+   "short": "Eberl",
+   "years": "",
+   "match": "\\beberl\\b",
+   "bio": "Killifish collector from Schorndorf in Germany, who has travelled in Gabon and helped to describe Aphyosemion grelli from there.",
+   "sources": [
+    [
+     "Vertebrate Zoology 63",
+     "https://senckenberg.de/wp-content/uploads/2019/08/03_vertebrate_zoology_63-2_valdesalici_155-160.pdf"
+    ]
+   ],
+   "after": []
+  },
+  {
+   "id": "brosset",
+   "name": "André Brosset",
+   "surname": "Brosset",
+   "short": "Brosset",
+   "years": "",
+   "match": "\\bbrosset\\b",
+   "bio": "French zoologist, author of books on bats and on life in the rain forest of Gabon, who collected killifishes around Makokou in Gabon and later in French Guiana.",
+   "sources": [
+    [
+     "Open Library",
+     "https://openlibrary.org/authors/OL857841A"
+    ],
+    [
+     "Huber, 1980 (in French)",
+     "https://www.killi-data.org/researchers-huber-pz-report_trip_Gabon_parallel_distribution-1980-Huber.pdf"
+    ]
+   ],
+   "after": []
+  },
+  {
+   "id": "blair",
+   "name": "David Blair",
+   "surname": "Blair",
+   "short": "Blair",
+   "years": "",
+   "match": "\\bblair\\b",
+   "bio": "Collected fishes in Ghana, Nigeria and Cameroon between 1968 and 1970, and described Pronothobranchius seymouri with Paul Loiselle. We have found no published biography.",
+   "sources": [
+    [
+     "Museum of Comparative Zoology, Harvard",
+     "https://mczbase.mcz.harvard.edu/guid/MCZ:Ich:46896"
+    ]
+   ],
+   "after": []
   }
  ],
  "leave_out": {
   "583593500": "Huber, 1957, Stanleyville: he was five years old",
   "583471893": "Clausen, 1982: an aquarium strain that others collected in Tanzania (TCS 82/18)",
-  "583593184": "Costa, Naples, 1861: a namesake"
+  "583593184": "Costa, Naples, 1861: a namesake",
+  "2476508053": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
+  "2476509051": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
+  "2476510031": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
+  "2476547946": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
+  "2476592940": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place"
  },
  "aquarium": {
   "864536382": "a strain from New York",
-  "189150796": "given from the USA"
+  "189150796": "given from the USA",
+  "5860138787": "Bavarian collection, with a point in the middle of Germany",
+  "5860040748": "Bavarian collection, with a point in the middle of Germany"
  },
  "country_of_place": {
   "garabinzam": [
    "CG",
    "Geneva’s records say DR Congo; those of Paris and Tervuren, for the same village, Congo-Brazzaville"
+  ],
+  "divenié": [
+   "CG",
+   "the record says DR Congo; Divénié is in the Republic of the Congo"
+  ],
+  "diafarab": [
+   "ML",
+   "some records leave the country out"
   ]
  },
  "country": {
@@ -494,6 +776,14 @@
   "4454509045": [
    "CD",
    "the record says “Congo Belge”, with a point in Zambia"
+  ],
+  "4521244798": [
+   "GA",
+   "the place says Gabon, the country is left out"
+  ],
+  "4521301040": [
+   "GA",
+   "the place says Gabon, the country is left out"
   ]
  },
  "wrong_country": {
@@ -503,5 +793,22 @@
     "the records say Mauritius (MU) for places in Rio Grande do Sul, Brazil"
    ]
   }
+ },
+ "leave_out_datasets": {
+  "d8cd16ba-bb74-4420-821e-083f2bac17c2": "INSDC Sequences: DNA sequences, several from one fish, and the fish is often listed by its museum too"
+ },
+ "same_number": {
+  "ffe38a37-d659-4b1a-a935-5a5264e3cc0a": "ICMBio: the number is that of the permit, not of the jar"
+ },
+ "spelling": {
+  "Lilyestron": "Lilyestrom",
+  "Craig Lilyestron": "Lilyestrom",
+  "Suyker": "Suijker",
+  "Petneházi": "Petneházy",
+  "San Juan": "Sanjuan",
+  "Tirback": "Tirbak",
+  "Fellman": "Fellmann",
+  "Garcia Lova": "Garcia Lora",
+  "Lanes": "Lanés"
  }
 }

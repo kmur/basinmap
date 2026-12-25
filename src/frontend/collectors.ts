@@ -5,7 +5,7 @@
 import { BASEMAPS } from "./explore.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[] }
-export interface Person { id: string; name: string; short: string; years: string; bio: string; sources: [string, string][];
+export interface Person { id: string; name: string; short: string; years: string; given?: 1; bio: string; sources: [string, string][];
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[] }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
 
@@ -88,7 +88,9 @@ const FIRST = 25;
 const MUSEUMS: Record<string, string> = { RMCA: "Africa Museum, Tervuren", MNHN: "Natural History Museum, Paris", MHNG: "Natural History Museum, Geneva", NHMD: "Natural History Museum of Denmark, Copenhagen",
   NHMUK: "Natural History Museum, London", ZMH: "Zoological Museum, Hamburg", ZMA: "Naturalis, Leiden", USNM: "Smithsonian, Washington", CAS: "California Academy of Sciences", ANSP: "Academy of Natural Sciences, Philadelphia",
   UFRJ: "Federal University of Rio de Janeiro", FMNH: "Field Museum, Chicago", ZFMK: "Museum Koenig, Bonn", "PUC-RS": "Pontifical Catholic University, Porto Alegre", UMMZ: "University of Michigan", SAIAB: "South African Institute for Aquatic Biodiversity",
-  MTD: "Museum of Zoology, Dresden", AMNH: "American Museum of Natural History, New York" };
+  MTD: "Museum of Zoology, Dresden", MNCN: "National Museum of Natural Sciences, Madrid", MCNG: "Museum of Natural Sciences, Guanare", MCZ: "Museum of Comparative Zoology, Harvard", ROM: "Royal Ontario Museum, Toronto",
+  INHS: "Illinois Natural History Survey", UF: "Florida Museum of Natural History", AUM: "Auburn University Museum", UFRGS: "Federal University of Rio Grande do Sul", MCP: "Pontifical Catholic University, Porto Alegre", ICMBio: "Chico Mendes Institute, Brazil",
+  IAvH: "Humboldt Institute, Colombia", ZSM: "Bavarian State Collection of Zoology, Munich", UTBC: "University of Texas", AMNH: "American Museum of Natural History, New York" };
 
 function countryName(code: string): string {
   if (!code) return "";
@@ -141,10 +143,10 @@ function drawMap(p: Person, v: { lon: number; lat: number; zoom: number }): void
   } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The places are in the list below.</p>`; }
 }
 
-function row(r: Rec): string {
+function row(r: Rec, given?: 1): string {
   const where = r.x ? "Place not shown: threatened or traded" : r.a ? `${r.p && !/^aquarium$/i.test(r.p) ? `${esc(r.p)} · ` : ""}aquarium fish` : esc(r.p || "No place given");
   const no = r.x ? "" : r.g ? `<a href="https://www.gbif.org/occurrence/${r.g}" target="_blank" rel="noopener noreferrer">${esc(r.n || "record")}</a>` : esc(r.n);
-  return `<tr><td>${fish(r.s, r.k)}${r.t ? ` <span class="col-type">${esc(r.t)}</span>` : ""}</td><td>${where}${r.w ? `<br /><span class="rv-care">with ${esc(r.w.join(", "))}</span>` : ""}</td><td>${esc(countryName(r.a ? "" : r.c))}</td><td class="col-year">${r.y || ""}</td><td><span title="${esc(MUSEUMS[r.m] || "")}">${esc(r.m)}</span> <span class="rv-care">${no}${r.f ? " (via FishBase)" : ""}</span></td></tr>`;
+  return `<tr><td>${fish(r.s, r.k)}${r.t ? ` <span class="col-type">${esc(r.t)}</span>` : ""}</td><td>${where}${r.w ? `<br /><span class="rv-care">${given ? "collected by" : "with"} ${esc(r.w.join(", "))}</span>` : ""}</td><td>${esc(countryName(r.a ? "" : r.c))}</td><td class="col-year">${r.y || ""}</td><td><span title="${esc(MUSEUMS[r.m] || "")}">${esc(r.m)}</span> <span class="rv-care">${no}${r.f ? " (via FishBase)" : ""}</span></td></tr>`;
 }
 
 function drawPerson(doc: Doc, p: Person): void {
@@ -161,7 +163,7 @@ function drawPerson(doc: Doc, p: Person): void {
       <div class="rv-panel"><h3>Where</h3><ul class="bag-places">${s.countries.slice(0, 10).map(([c, n]) => `<li>${esc(countryName(c))} <span class="rv-care">${many(n, "record")}</span></li>`).join("")}</ul>
         ${v ? "" : `<p class="rv-care">${s.dots ? `Only ${s.dots} of these records have` : "None of these records has"} coordinates, so there is no map. The places are in the list below.</p>`}
         ${s.aquarium ? `<p class="rv-care">${many(s.aquarium, "more record")} ${s.aquarium === 1 ? "is of" : "are of"} aquarium fish.</p>` : ""}
-        ${s.beside.length ? `<p>Collected with ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
+        ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
       ${s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
       <div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>
       ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">Killifishes and livebearers whose name is accepted today, alone or with others.</p></div>` : ""}
@@ -173,13 +175,13 @@ function drawPerson(doc: Doc, p: Person): void {
       <p class="rv-care" id="col-count" aria-live="polite"></p>
       <div class="col-scroll"><table class="col-table"><thead><tr><th>Fish</th><th>Place, as written</th><th>Country</th><th>Year</th><th>Museum and number</th></tr></thead><tbody id="col-rows"></tbody></table></div>
       <button type="button" class="btn" id="col-all" hidden>Show all</button></section>
-    <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">These are the records of killifishes and livebearers that carry the name on GBIF: what museums have put online, not everything ${esc(p.name)} collected. A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once. Some fish were bred in an aquarium first, and a few places or countries are wrong on the record itself.</p></section>`;
+    <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">These are the records of killifishes and livebearers that carry the name on GBIF: what museums have put online, not everything ${esc(p.name)} ${p.given ? "passed on" : "collected"}. A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once, and DNA sequences are not counted. Some fish were bred in an aquarium first, and a few places or countries are wrong on the record itself.</p></section>`;
   if (v) drawMap(p, v);
   let all = false, only = false;
   const fill = () => {
     const q = $("col-q").value, rows = matching(only ? types : p.records, q, countryName);
     const cut = !all && rows.length > FIRST + 5;
-    $("col-rows").innerHTML = (cut ? rows.slice(0, FIRST) : rows).map(row).join("");
+    $("col-rows").innerHTML = (cut ? rows.slice(0, FIRST) : rows).map((r) => row(r, p.given)).join("");
     $("col-count").textContent = rows.length ? `${many(rows.length, "record")}${cut ? `, the first ${FIRST} shown` : ""}` : "No record has all of these words.";
     $("col-all").hidden = !cut;
     $("col-all").textContent = `Show all ${rows.length}`;

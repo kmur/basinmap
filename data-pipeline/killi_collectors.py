@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import unicodedata
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -35,9 +36,9 @@ def get(url: str) -> Any:
         return json.load(r)
 
 
-def jar(r: Dict[str, Any]) -> tuple:
+def jar(r: Dict[str, Any], same_number: Any = ()) -> tuple:
     """What one jar is called, the same for the museum in Tervuren and for FishBase's copy of its list."""
-    s = str(r.get("catalogNumber") or "")
+    s = "" if r.get("datasetKey") in same_number else str(r.get("catalogNumber") or "")
     m = re.match(r"BE_RMCA_Vert\.(\d{4})\.(\d{3})\.P\.(\d+)", s)
     if m:
         return ("RMCA", m[1][2:] + m[2], int(m[3]))
@@ -78,6 +79,15 @@ def place(text: str) -> str:
     return "" if not parts or parts[-1].lower() == "no data" else parts[-1][:160]
 
 
+def museum(held: str, number: str) -> str:
+    """One short name for each: "CIMC, UFRJ" is CIMC, "University of Texas Biodiversity Collections (UTBC)" UTBC."""
+    if number.startswith("MCNG"):
+        return "MCNG"  # published by INBIO-VE
+    short = re.search(r"\((\w+)\)$", held)
+    held = short[1] if short else held.split(",")[0]
+    return {"P": "RMCA", "MRAC": "RMCA", "Bavarian State Collection of Zoology": "ZSM"}.get(held, held)
+
+
 def join(rs: List[Dict[str, Any]], match: str) -> Dict[str, Any]:
     """One row from the records of one jar: the museum's own first, gaps filled from the other."""
     rs = sorted(rs, key=lambda r: (r.get("institutionCode") == FISHBASE, r["key"]))
@@ -89,14 +99,14 @@ def join(rs: List[Dict[str, Any]], match: str) -> Dict[str, Any]:
     held = "RMCA" if lone and jar(rs[0])[0] == "RMCA" else number.split(" ")[0] if lone else rs[0].get("institutionCode") or ("ZMA" if number.startswith("ZMA") else "")
     return {"key": rs[0]["key"], "name": first(lambda r: r.get("species")) or first(lambda r: r.get("genus")) or "", "cc": first(lambda r: r.get("countryCode")) or "",
             "place": first(lambda r: place(r.get("locality"))) or "", "year": first(lambda r: collected(str(r.get("recordedBy") or ""), r.get("year"))),
-            "by": by, "museum": held, "number": number, "type": first(lambda r: r.get("typeStatus")) or "",
+            "by": by, "museum": museum(str(held), number), "number": number, "type": first(lambda r: r.get("typeStatus")) or "",
             "xy": next(([round(r["decimalLongitude"], 3), round(r["decimalLatitude"], 3)] for r in rs if r.get("decimalLatitude") is not None), None),
             "aquarium": bool(re.search(r"\baquarium\b", text, re.I)) and "In aquarium until" not in text, "fishbase": lone}
 
 
 INITIALS = re.compile(r"^(?:[A-Z]{1,3}|(?:[A-Z]\.?[ -]?){1,5})$")
-FIRST = {"Ulf", "Dirk", "Lothar", "Vollrad"}  # "Hannerz, Ulf" is one person
-NOBODY = {"al", "et al", "etc", "e.a", "others", "mitreisende"}
+FIRST = {"Donald", "Ulf", "Dirk", "Lothar", "Vollrad"}  # "Hannerz, Ulf" is one person
+NOBODY = {"al", "et al", "etc", "e.a", "others", "mitreisende", "local fishermen", "commercial local fishermen", "villagers"}
 
 
 def beside(by: str, match: str) -> List[str]:
@@ -107,16 +117,27 @@ def beside(by: str, match: str) -> List[str]:
         if INITIALS.match(n) or n in FIRST:
             continue
         n = re.sub(r"^(?:[A-Z]{1,3}[. ]\s*|[A-Z]\.)+(?=\w)", "", n)  # "D. C. Taphorn", "MR Britto"
-        n = re.sub(r"(?:\s+[A-Z]\.?)+$", "", n).strip(" .")  # "Scheel J."
+        n = re.sub(r"(?:\s+(?:[A-Z]\.){0,2}[A-Z]\.?)+$", "", n).strip(" .")  # "Scheel J.", "Collier G.E."
+        if re.search(r"\d", n):
+            continue  # "Parker-Import 1975"
         if len(re.sub(r"[^A-Za-zÀ-ÿ]", "", n)) > 2 and n.lower() not in NOBODY and not re.search(match, n, re.I):
-            n = n[0].upper() + n[1:]
+            n = n.title() if n.isupper() else n[0].upper() + n[1:]
             if n not in out:
                 out.append(n)
     return out
 
 
-def settle(rows: List[Dict[str, Any]], people: List[Dict[str, Any]]) -> None:
+def settle(rows: List[Dict[str, Any]], people: List[Dict[str, Any]], spelling: Dict[str, str]) -> None:
     """One spelling for each person beside: "Ruud Wildekamp", "Purzl" and "gery" are Wildekamp, Pürzl and Géry."""
+    accents = lambda n: sum(ord(c) > 127 for c in n)
+    fold = lambda n: unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().lower()
+    best: Dict[str, str] = {}
+    for r in rows:
+        r.update({"w": [spelling.get(n, n) for n in r["w"]]} if "w" in r else {})
+        for n in r.get("w", []):
+            best[fold(n)] = max(best.get(fold(n), n), n, key=accents)  # "Goncalves" is Gonçalves
+    for r in rows:
+        r.update({"w": [best[fold(n)] for n in r["w"]]} if "w" in r else {})
     alone = {n for r in rows for n in r.get("w", []) if " " not in n}
     for r in rows:
         if "w" in r:
@@ -136,9 +157,9 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
     for p in people["people"]:
         jars: Dict[tuple, List[Dict[str, Any]]] = {}
         for r in records[p["id"]]:
-            if str(r["key"]) in people["leave_out"] or another_collected(str(r.get("recordedBy") or ""), p["match"]):
+            if str(r["key"]) in people["leave_out"] or r["datasetKey"] in people.get("leave_out_datasets", ()) or not p.get("passed_on") and another_collected(str(r.get("recordedBy") or ""), p["match"]):
                 continue
-            jars.setdefault(jar(r), []).append(r)
+            jars.setdefault(jar(r, people.get("same_number", ())), []).append(r)
         rows = []
         for rs in jars.values():
             for r in rs:
@@ -173,7 +194,7 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
             if others:
                 row["w"] = others
             rows.append(row)
-        settle(rows, people["people"])
+        settle(rows, people["people"], people.get("spelling", {}))
         rows.sort(key=lambda r: (" " not in r["s"], r["s"], r.get("y") or 9999, r["c"], r.get("p", ""), r.get("g", 0)))
         named: Dict[str, Dict[str, Any]] = {}
         for n in names:
@@ -182,7 +203,7 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
                 k = find(n["canonicalName"])
                 named.setdefault(k or n["canonicalName"], {"s": accepted.get(k, n["canonicalName"]), "by": who.strip("()"), **({"k": k} if k else {})})
         out["people"].append({**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")},
-                              "after": [{"s": s, "note": note, **({"k": find(s)} if find(s) else {})} for s, note in p["after"]],
+                              **({"given": 1} if p.get("passed_on") else {}), "after": [{"s": s, "note": note, **({"k": find(s)} if find(s) else {})} for s, note in p["after"]],
                               "named": sorted(named.values(), key=lambda n: (n["by"][-4:], n["s"])), "records": rows})
     out["datasets"] = sorted(datasets, key=lambda d: -datasets[d])
     return out
