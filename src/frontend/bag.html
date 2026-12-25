@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What’s behind the name on the bag? · basinmap.org</title>
+    <meta name="description" content="Type a killifish label, such as Fp. gardneri Makurdi: where the fish was recorded, its river, its rain and dry months, and its neighbours." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="What’s behind the name on the bag?" />
+    <meta property="og:description" content="Type a killifish label, such as Fp. gardneri Makurdi: where the fish was recorded, its river, its rain and dry months, and its neighbours." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the search</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">Map</a><a href="/river">Find a river</a><a href="/stories.html">Stories</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <h1>What’s behind the name on the bag?</h1>
+      <p class="rv-lead">Many killifish are sold with the place their ancestors came from. Type the label as it is written and see that place in the GBIF records: its river, its rain and dry months, and the fishes that live beside yours.</p>
+      <form id="bag-form" class="ask-box bag-box" role="search">
+        <input id="bag-q" name="name" type="search" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Fp. gardneri Makurdi" aria-label="The name on the bag: fish and place" />
+        <button type="submit" class="btn btn-primary">Look it up</button>
+      </form>
+      <div class="ask-examples bag-examples" id="bag-examples"></div>
+      <div id="bag-out" aria-live="polite"></div>
+    </main>
+    <footer class="rv-foot">
+      <p>Records and place names: <a href="https://www.gbif.org">GBIF</a>, as their publishers wrote them. Basins and climate: HydroSHEDS (HydroBASINS, BasinATLAS). Names of rivers: GeoNames, Wikidata and Natural Earth. Species names: Catalogue of Life. What you type is looked up by the page in your browser.</p>
+      <p><a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Read any web page with basinmap</a>: a free Chrome extension that marks fish names and links them here.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to look names up.</p></noscript>
+    <script type="module" src="/assets/bag.js"></script>
+  </body>
+</html>

@@ -2,7 +2,7 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story";
+export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
@@ -11,6 +11,7 @@ export const TOOLS: Tool[] = [
   { id: "list", group: "Species", title: "Check a species list or paper", what: "Paste names or open a PDF: old names, spelling, and what GBIF has of them in a river basin." },
   { id: "web", group: "Species", title: "Read any web page with basinmap", what: "A free Chrome extension marks fish names on any page, with the same names, and links them to these maps. Opens the Chrome Web Store.",
     href: "https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" },
+  { id: "bag", group: "Species", title: "What’s behind the name on the bag?", what: "For killifish keepers: a label such as Fp. gardneri Makurdi, and the river, seasons and neighbours of that place." },
   { id: "new", group: "Species", title: "See what is new", what: "Records that reached this map since its last release." },
   { id: "basins", group: "Places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
   { id: "together", group: "Species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
