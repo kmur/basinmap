@@ -596,3 +596,9 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The Backbone writes "andamanicus" where an old name had "var." ("Haplochilus andamanicus ferranti"). Such first names are replaced. The three real "var." names are in `first` in `killi_names.json`, checked in the Catalog of Fishes.
 - Authors stand in brackets if the first genus is not today's (ICZN 51.3); a test holds this for every row.
 - Misspellings can be searched but are not listed as names. A name older than today's shows its reason from `notes`, or says that none is known.
+
+## 2026-12-25: exports of the all-fishes colours, and credits (night readiness check; staging)
+
+- Colours over every map (`overEveryMap`) belong to every map's GBIF download, not the open one's. `coloursOverEveryMap()` decides title, subtitle, credits and image description in exports; the credit points to `?report=maps`, which lists every DOI. Dots drawn as well are credited apart.
+- The suggested export title follows the view until someone types their own.
+- A new file in `src/frontend/data/` or `stories-media/` needs its source in THIRD_PARTY_NOTICES.md.
