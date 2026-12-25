@@ -119,7 +119,7 @@ import { EXTENSION_URL, SCREEN_EXAMPLE, toolOfAddress, toolStep, toolsHtml, wait
 import { sparkbarHtml, sparkSeriesFor } from "./sparkbar.js";
 import { jumpLinks, reportIdentity } from "./jumplinks.js";
 import { isLivebearer, keepGroupBins, keptRelatives, withoutLivebearersText, keepNames, keepRecords, livebearersOf, type Livebearers } from "./livebearers.js";
-import { buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
+import { yearRange, buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
 import { leftOutHtml } from "./leftout.js";
 import { citationBibtex, citationRis, citationText } from "./citation.js";
 import { breakdownHtml } from "./breakdown.js";
@@ -193,9 +193,9 @@ import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml,
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
-import { nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
+import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
-import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
+import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
@@ -1448,6 +1448,11 @@ function initGlobalSearch(): void {
     const inWords = (cc: string) => countryName(cc, navigator.language || "en");
     const whole = state.levels.some((l) => l.key === "03") ? wholeBasins(basinNames, qt, inWords, 1) : []; // a great river as a whole first
     const rivers = [...whole, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - whole.length, inWords)];
+    if (!rivers.length && !rows.length && !places.length && groups) { // 2026-12-25: "Danbue", "Misissippi"
+      const near = nearNames(basinNames, qt, 1)[0];
+      if (near) rivers.push(...[...wholeBasins(basinNames, near, inWords, 1), ...basinItems(basinNames, near, "06", 4, inWords)]
+        .map((h, i) => (i ? h : { ...h, detail: `Nothing is called “${qt}”; the nearest name is ${near}. ${h.detail}` })));
+    }
     const all = [...speciesItems(rows, cur, linkOf, 6), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...loc];
     items = arrange(all).flatMap((g) => g.items);
@@ -4397,7 +4402,7 @@ function renderReportBody(): void {
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records${wide && !r.life && !reading ? " · this map" : tileScope}</div><div class="metric-value">${reading ? "…" : escapeHtml(Number(wide && r.life ? (r.life as LifeRead).life.records : props.occurrence_count || 0).toLocaleString("en-US"))}</div>${wide && r.life ? `<div class="metric-note">with those named only to a genus or family, or set apart</div>` : ""}</div>
       <div class="metric-tile"><div class="metric-label">Species${tileScope}</div><div class="metric-value">${reading ? "…" : escapeHtml((counts ? counts.total : totalSpecies).toLocaleString("en-US"))}</div>${wideFish && counts && wideFish < counts.total
-        ? `<div class="metric-note">${escapeHtml(wideFish.toLocaleString("en-US"))} fishes; the rest are crayfish, mussels or frogs</div>` : ""}${reading ? "" : apartNote(wide ? inPool.apart.length : own.apart.length, r.apart, true)}</div>
+        ? `<div class="metric-note">${escapeHtml(wideFish.toLocaleString("en-US"))} fishes; the rest are ${notFishWords((r.life as LifeRead).life.species)}</div>` : ""}${reading ? "" : apartNote(wide ? inPool.apart.length : own.apart.length, r.apart, true)}</div>
       <div class="metric-tile"><div class="metric-label">Threatened species${tileScope}</div><div class="metric-value">${reading ? "…" : escapeHtml(threat.wild)}</div>${r.life ? `<div class="metric-note">wild here, threatened worldwide${threat.other ? `; +${threat.other} introduced or unsure` : ""}</div>` : ""}</div>
       <div class="metric-tile"><div class="metric-label">Years${wide && !lifeYears ? " · this map" : tileScope}</div><div class="metric-value">${reading ? "…" : lifeYears ? escapeHtml(lifeYears) : props.min_year ? `${escapeHtml(props.min_year)}–${escapeHtml(props.max_year)}` : "undated"}</div></div>
     </div>
@@ -4898,6 +4903,20 @@ async function resetMap(): Promise<void> {
   }
 }
 
+/** Years or another record filter is set: the overview dots, which stand for all records, step aside. */
+function recordsFiltered(): boolean {
+  return state.minYear > releaseYears[0] || state.maxYear < releaseYears[1] || recordFilterClauses(state.recordFilters).length > 0;
+}
+
+/** The zoom from which single records are drawn. */
+const recordsFromZoom = (): number => Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
+
+/** 2026-12-25: filtered records are asked for, and this zoom draws none: say so, and offer the way there. */
+function filteredTooFarOut(): boolean {
+  const map = state.mapInstance;
+  return Boolean(state.usingMapLibre && map && state.showOccurrences && recordsFiltered() && map.getZoom() < recordsFromZoom());
+}
+
 /** 2026-12-20: the chip strip over the map (it took the place bar's spot and replaced it). */
 function renderFilterChips(): void {
   const bar = getEl("place-bar");
@@ -4907,7 +4926,8 @@ function renderFilterChips(): void {
   const map = state.mapInstance;
   const minZ = pf ? placeMinZoom(pf.codes, (state.manifest as any)?.layers?.place_bin_zooms) : 0;
   const zoomIn = Boolean(chips.some((c) => c.id === "place") && pf && pf.mode === "only" && map && map.getZoom() < minZ);
-  const extra = (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>` : "")
+  const extra = (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>`
+    : filteredTooFarOut() ? `<button type="button" class="fc-time" data-chip-act="zoomrecords" title="Filters work on single records, which are drawn from zoom ${recordsFromZoom()}">Zoom in to see these records</button>` : "")
     + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Colour basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "")
     + (resetWanted() ? `<button type="button" class="fc-reset" data-chip-act="reset" title="Undo the colours, layers, filters and tracing you added. The map stays at this place.">↺ Reset map</button>` : "");
   const html = chipsHtml(chips, extra);
@@ -4941,7 +4961,7 @@ function toolsBottomPx(el: any): number {
 }
 
 function updatePlaceZoomHint(): void {
-  if (state.placeFilter) renderFilterChips();
+  if (state.placeFilter || recordsFiltered()) { renderFilterChips(); renderDotKey(); }
 }
 
 function openFiltersCard(): void {
@@ -4994,6 +5014,7 @@ function bindPlaceBar(): void {
       for (const c of currentFilterChips()) if (c.removable) removeFilterChip(c.id);
     } else if (act === "place" && pf) setPlaceFilter(pf.codes, pf.mode === "fade" ? "only" : "fade", false);
     else if (act === "zoomplace" && pf) setPlaceFilter(pf.codes, pf.mode, true);
+    else if (act === "zoomrecords") state.mapInstance?.easeTo({ zoom: recordsFromZoom() + 0.05 });
     else if (act === "time") void startSpread(0).then(() => { if (state.spread.on && !state.spread.playing) toggleSpreadPlay(); });
     else if (act === "focus") document.body.classList.remove("embed-hud-folded");
     else if (act === "reference" && state.pinned) {
@@ -9655,7 +9676,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   }));
   const threat = threatOf(inReport, (r as any).life);
   const notFish = everyMap && (r as any).life ? ((r as any).life as LifeRead).life.species.filter((s) => NOT_FISH_GROUPS.has(s.group) && livesHere(s)).length : 0;
-  if (notFish) scope.push(`${notFish.toLocaleString("en-US")} of the species are crayfish, mussels or frogs; the rest are fishes.`);
+  if (notFish) scope.push(`${notFish.toLocaleString("en-US")} of the species are ${notFishWords(((r as any).life as LifeRead).life.species)}; the rest are fishes.`);
   let climateHtml = "";
   let habitat: any[] = [];
   let context: any[] = [];
@@ -11179,7 +11200,8 @@ function syncMapFiltersAndLayers(): void {
     const filtering = Boolean(state.selectedSpecies || taxonFilter);
     // Stage 13: record filters apply to GBIF record points only (bins and basin colours count all records).
     const recordClauses = recordFilterClauses(state.recordFilters);
-    const recordFiltering = recordClauses.length > 0;
+    // 2026-12-25: a narrower range of years too: the overview dots kept showing all years under a chip that said "1900–1950"
+    const recordFiltering = recordsFiltered();
     // 2026-12-12: one place alone (country or state codes in the tiles); "fade" leaves the filter alone and dims instead.
     const placeExpr = state.placeFilter && state.placeFilter.mode === "only" ? placeExpression(state.placeFilter.codes) : null;
     const withPlace = (f: any) => (placeExpr ? (f ? ["all", f, placeExpr] : placeExpr) : f);
@@ -11725,18 +11747,16 @@ function bindControls(): void {
       syncMapFiltersAndLayers();
     });
   }
-  if (yearMin) {
-    yearMin.addEventListener("change", () => {
-      state.minYear = Number(yearMin.value || 1900);
-      syncMapFiltersAndLayers();
-    });
-  }
-  if (yearMax) {
-    yearMax.addEventListener("change", () => {
-      state.maxYear = Number(yearMax.value || 2030);
-      syncMapFiltersAndLayers();
-    });
-  }
+  // 2026-12-25: the box just changed counts; if the other one contradicts it, that end opens ("1990" over "1950": since 1990)
+  const readYears = (from: boolean) => {
+    [state.minYear, state.maxYear] = yearRange(yearMin?.value, yearMax?.value, releaseYears, from);
+    if (yearMin) yearMin.value = String(state.minYear);
+    if (yearMax) yearMax.value = String(state.maxYear);
+    syncMapFiltersAndLayers();
+    renderFilterChips();
+  };
+  yearMin?.addEventListener("change", () => readYears(true));
+  yearMax?.addEventListener("change", () => readYears(false));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -12133,6 +12153,7 @@ function checkRecordsAway(): void {
   const pill = getEl("records-away");
   if (!map || !pill) return;
   const layers = recordLayersShown(map);
+  if (filteredTooFarOut()) { pill.classList.add("hidden"); return; } // the chips say to zoom in
   if (recordsLoading(map)) { pill.classList.add("hidden"); return; } // 2026-12-22: not known yet; asked again once they are in
   let n = 1;
   if (state.showOccurrences !== false && layers.length) {
@@ -12551,6 +12572,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
   if (storyDotsAway && !storyOwnDots) return { title, items, note, empty };
   if (storyOwnDots) return { title: "Dots: the story's records, by place", items: [{ colour: storyOwnDots, label: "bigger: more records" }], note: "", empty: "" };
   const n = (v: any) => Number(v) || 0;
+  if (filteredTooFarOut()) return { title, items, note, empty }; // none are drawn yet: the chips offer to zoom in
   if (state.showOccurrences && state.selection && state.keyEntries.some((k) => k.genus)) {
     title = `Dots: ${state.selection.label}, by genus`;
     const kc = mapKeyCounts(); // 2026-12-19: the place's records, or those on screen

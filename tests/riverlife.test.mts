@@ -27,9 +27,10 @@ test("one list over all maps: each species once, renamed ones joined, the watch 
   assert.match(bass.note, /2023/);
 });
 
-test("Florida keeps both names; other continents are not joined", () => {
+test("Florida keeps both names; Europe joins them, other continents do not", () => {
   assert.equal(mergeLife(lists, lite, "7060386750", -81.5, 28.1).species.length, 7);
-  assert.equal(mergeLife(lists, lite, "2060000010", 2, 47).species.length, 7);
+  assert.equal(mergeLife(lists, lite, "2060000010", 2, 47).species.length, 6);
+  assert.equal(mergeLife(lists, lite, "1060000010", 25, -28).species.length, 7);
 });
 
 test("where a species stands", () => {
@@ -59,9 +60,9 @@ test("where a species stands", () => {
 test("the summary counts what is known to live here and says what was set aside", () => {
   const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
   assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, sea: 0, doubtful: 1 });
-  assert.equal(lifeSummary(life), "5 species recorded (4 fishes; the rest are crayfish, mussels or frogs): 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
+  assert.equal(lifeSummary(life), "5 species recorded (4 fishes; the rest are mussels): 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
   assert.match(lifeSummary(mergeLife([], lite, POTOMAC, 0, 0)), /nobody has surveyed/);
-  assert.equal(lifeSaid(life)[0], "5 species recorded (4 fishes; the rest are crayfish, mussels or frogs): 2 wild, 2 introduced and 1 perhaps introduced.");
+  assert.equal(lifeSaid(life)[0], "5 species recorded (4 fishes; the rest are mussels): 2 wild, 2 introduced and 1 perhaps introduced.");
   assert.match(lifeSaid(life)[1], /^1 of the wild ones/);
   assert.deepEqual(groupsHere(life.species).map((g) => [g.id, g.n]), [["bass", 2], ["carp", 2], ["mussel", 1]]);
 });
@@ -79,7 +80,7 @@ test("through time", () => {
 });
 
 test("two names that may be one fish are pointed out, not joined", () => {
-  const rows = mergeLife([lists[1]], lite, "2060000010", 2, 47).species.map((s) => ({ ...s, common: s.name.startsWith("Micropterus") ? "Black bass" : s.common }));
+  const rows = mergeLife([lists[1]], lite, "1060000010", 25, -28).species.map((s) => ({ ...s, common: s.name.startsWith("Micropterus") ? "Black bass" : s.common }));
   assert.deepEqual(maybeRenamed(rows).map(([a, b]) => [a.name, b.name]), [["Micropterus salmoides", "Micropterus nigricans"]]);
 });
 
@@ -404,6 +405,8 @@ test("mussels, crayfishes and countries: more published lists", () => {
   // native ranges that USGS describes in words, and the countries of a study of poison frogs
   const allegheny = at(us, "Faxonius obscurus", "Cambaridae", names.get("7060612640") as string, ["US"]);
   assert.equal(allegheny.standing, "wild");
+  assert.match(at(us, "Faxonius virilis", "Cambaridae", "782500", ["US"]).checked, /^USGS/);
+  assert.equal(at(eu, "Salvelinus malma", "Salmonidae", "226999", ["DE"], 27).standing, "doubtful"); // a North Pacific char in the Danube
   const south = { ...read("nativity-6"), countries: read("nativity-countries-6") };
   const frog = at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["PE"]);
   assert.deepEqual([frog.standing, frog.checked], ["wild", "Santos and others 2009, by country"]);

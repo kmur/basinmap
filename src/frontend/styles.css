@@ -2009,6 +2009,9 @@ body.printing-report .report-jump { display: none !important; }
   width: min(600px, calc(100% - 4rem)); box-sizing: border-box; padding: 0.3rem 0.55rem; background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(15, 23, 42, 0.15);
   border-radius: 999px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14); font-size: 0.78rem; }
 .time-strip.hidden { display: none; }
+/* beside an open report the map is narrow: the count is in the legend too (2026-12-25: "All" and × lay over the map buttons) */
+.time-strip { container-type: inline-size; }
+@container (max-width: 470px) { .ts-title, .ts-count { display: none; } }
 .ts-title { color: var(--text-muted, #4b6173); white-space: nowrap; }
 .ts-btn { border: 0; background: #e6f4f1; color: #0f766e; border-radius: 999px; min-width: 26px; height: 26px; cursor: pointer; font: inherit; }
 .ts-btn:hover, .ts-btn:focus-visible { background: #cdebe5; outline: none; }

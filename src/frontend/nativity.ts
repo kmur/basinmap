@@ -25,6 +25,7 @@ export interface Said {
   few?: boolean; // the world list knows it from other rivers, does not name it in this one, and there are only a few records in the whole river
   /** Mussels and crayfishes (nativity-other): which list calls it native or introduced here; "stray" as `few`. */
   other?: "" | "mussels" | "europe" | "nas" | "nas-part" | "nas-native" | "brought" | "stray";
+  also?: boolean; // nas-native: introduced to other watersheds here
   /** FishBase, for the countries of the records here: only where they all agree. "elsewhere": in no country of this region. */
   lands?: "" | "native" | "introduced" | "elsewhere";
   landNames?: string[]; // their ISO codes
@@ -60,7 +61,7 @@ function placeOf(doc: any, codes: string[]): { river: number; us: number[]; all:
 export function saidOf(doc: any, name: string, codes: string[], countries: string[] = []): Said | null {
   const main = riverSaid(doc, name, codes), other = otherSaid(doc?.other, name, codes), land = landSaid(doc?.countries, name, countries);
   if (!main && !other && !land) return null;
-  return { ...(main || { world: "", elsewhere: false, river: "", part: false, usgs: "", listed: other?.listed || "" }), other: other?.by || "", lands: land?.lands || "", landNames: land?.names || [] };
+  return { ...(main || { world: "", elsewhere: false, river: "", part: false, usgs: "", listed: other?.listed || "" }), other: other?.by || "", also: Boolean(other?.also), lands: land?.lands || "", landNames: land?.names || [] };
 }
 
 /** One region's lists, joined: the rivers (nativity-7), mussels and crayfishes (nativity-other-7), countries
@@ -73,7 +74,7 @@ export async function publishedLists(region: string, read: (url: string) => Prom
 
 const around = (at: number[], codes: string[]): number[] => at.flatMap((u, i) => { const t = String(u); return codes.some((c) => t.startsWith(c) || c.startsWith(t)) ? [i] : []; });
 
-function otherSaid(doc: any, name: string, codes: string[]): { by: Said["other"]; listed: string } | null {
+function otherSaid(doc: any, name: string, codes: string[]): { by: Said["other"]; listed: string; also: boolean } | null {
   const row: string[] | undefined = doc?.schema === "basinmap-nativity-other/1" ? doc.species[name] : undefined;
   if (!row || !codes.length) return null;
   const key = codes.join(" "), kept = near.get(doc) || new Map<string, number[]>();
@@ -84,7 +85,7 @@ function otherSaid(doc: any, name: string, codes: string[]): { by: Said["other"]
   const n = (runs: string) => (runs ? here.filter((i) => has(runs, i)).length : 0);
   // over many basins: native somewhere in them is native to the river, and a stray only where no basin has it otherwise
   const by = n(us) ? "mussels" : n(europe) ? "europe" : n(described) && n(described) >= n(nas) ? "nas-native" : n(nas) ? (n(nas) * 2 >= here.length ? "nas" : "nas-part") : n(brought) ? "brought" : n(stray) ? "stray" : "";
-  return by ? { by, listed } : null;
+  return by ? { by, listed, also: by === "nas-native" && n(nas) > 0 } : null;
 }
 const near = new WeakMap<object, Map<string, number[]>>();
 
