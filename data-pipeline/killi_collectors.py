@@ -45,6 +45,9 @@ def jar(r: Dict[str, Any]) -> tuple:
     if m:
         return ("RMCA", "", int(m[1]))
     if r.get("institutionCode") == FISHBASE:
+        m = re.match(r"P A(\d{4})\.(\d{4})", s)  # 2000 and later: "P A0064.0271" is 2000.064.P.0271
+        if m:
+            return ("RMCA", "0" + m[1], int(m[2]))
         m = re.match(r"P (\d{5})\.(\d{4})", s)
         if m:
             return ("RMCA", m[1], int(m[2]))
@@ -91,14 +94,33 @@ def join(rs: List[Dict[str, Any]], match: str) -> Dict[str, Any]:
             "aquarium": bool(re.search(r"\baquarium\b", text, re.I)) and "In aquarium until" not in text, "fishbase": lone}
 
 
+INITIALS = re.compile(r"^(?:[A-Z]{1,3}|(?:[A-Z]\.?[ -]?){1,5})$")
+FIRST = {"Ulf", "Dirk", "Lothar", "Vollrad"}  # "Hannerz, Ulf" is one person
+NOBODY = {"al", "et al", "etc", "e.a", "others", "mitreisende"}
+
+
 def beside(by: str, match: str) -> List[str]:
-    """The others on the label: "Clausen, H.S.; Scheel, J." has Clausen beside Scheel. Initials alone are no name."""
-    out = []
-    for n in re.split(r"\s*[&;|]\s*|\bu\.\s", by.split(" leg")[0]):
-        n = n.split(",")[0].strip()
-        if len(re.sub(r"[^A-Za-zÀ-ÿ]", "", n)) > 2 and not re.search(match, n, re.I) and n not in out:
-            out.append(n[0].upper() + n[1:])
+    """The others on the label, by surname: "Clausen, H.S.; Scheel, J." has Clausen beside Scheel. Initials alone are no name."""
+    out: List[str] = []
+    for n in re.split(r"\s*[&;|/,]\s*|\bu\.\s*|\s(?:and|et|y)\s", re.split(r"\bleg\b", by)[0]):
+        n = re.sub(r"^(?:Dr|Prof)\.?\s+", "", re.sub(r"\s*\([^)]*\)", "", n.strip())).strip()
+        if INITIALS.match(n) or n in FIRST:
+            continue
+        n = re.sub(r"^(?:[A-Z]{1,3}[. ]\s*|[A-Z]\.)+(?=\w)", "", n)  # "D. C. Taphorn", "MR Britto"
+        n = re.sub(r"(?:\s+[A-Z]\.?)+$", "", n).strip(" .")  # "Scheel J."
+        if len(re.sub(r"[^A-Za-zÀ-ÿ]", "", n)) > 2 and n.lower() not in NOBODY and not re.search(match, n, re.I):
+            n = n[0].upper() + n[1:]
+            if n not in out:
+                out.append(n)
     return out
+
+
+def settle(rows: List[Dict[str, Any]], people: List[Dict[str, Any]]) -> None:
+    """One spelling for each person beside: "Ruud Wildekamp", "Purzl" and "gery" are Wildekamp, Pürzl and Géry."""
+    alone = {n for r in rows for n in r.get("w", []) if " " not in n}
+    for r in rows:
+        if "w" in r:
+            r["w"] = list(dict.fromkeys(next((p["short"] for p in people if "&" not in p["short"] and re.search(p["match"], n, re.I)), n.split()[-1] if n.split()[-1] in alone else n) for n in r["w"]))
 
 
 def names_of(match: str, written: List[str]) -> List[str]:
@@ -127,6 +149,7 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
             for word, (cc, _why) in people["country_of_place"].items():
                 if word in j["place"].lower():
                     j["cc"] = cc
+            j["cc"] = people["wrong_country"].get(p["id"], {}).get(j["cc"], [j["cc"]])[0]
             if str(j["key"]) in people["country"]:
                 j["cc"], j["xy"] = people["country"][str(j["key"])][0], None
             row = {"s": accepted.get(k, j["name"]), "c": j["cc"], "m": j["museum"]}
@@ -150,6 +173,7 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
             if others:
                 row["w"] = others
             rows.append(row)
+        settle(rows, people["people"])
         rows.sort(key=lambda r: (" " not in r["s"], r["s"], r.get("y") or 9999, r["c"], r.get("p", ""), r.get("g", 0)))
         named: Dict[str, Dict[str, Any]] = {}
         for n in names:
@@ -157,7 +181,7 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
             if n.get("taxonomicStatus") == "ACCEPTED" and re.search(rf"\b{p['surname']}\b", who):
                 k = find(n["canonicalName"])
                 named.setdefault(k or n["canonicalName"], {"s": accepted.get(k, n["canonicalName"]), "by": who.strip("()"), **({"k": k} if k else {})})
-        out["people"].append({**{k: p[k] for k in ("id", "name", "years", "bio", "sources")},
+        out["people"].append({**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")},
                               "after": [{"s": s, "note": note, **({"k": find(s)} if find(s) else {})} for s, note in p["after"]],
                               "named": sorted(named.values(), key=lambda n: (n["by"][-4:], n["s"])), "records": rows})
     out["datasets"] = sorted(datasets, key=lambda d: -datasets[d])

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { matching, placesOf, speciesOf, sumOf, viewOf, yearsOf, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
-const person = (records: Rec[]): Person => ({ id: "x", name: "X", years: "", bio: "", sources: [], after: [], named: [], records });
+const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
 const P = person([rec("Aphyosemion celiae", { k: "A", y: 1969, t: "Holotype", p: "Mambanda, near Kumba", xy: [9.4, 4.6] }), rec("Aphyosemion celiae", { k: "A", y: 1971 }),
   rec("Epiplatys", { p: "Lambaréné", c: "GA" }), rec("Epiplatys grahami", { a: 1, c: "NG", w: ["Clausen"] })]);
 

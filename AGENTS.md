@@ -510,7 +510,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 
 ## 2026-12-25: killifish collectors (owner; staging)
 
-- `/collector` and `/collector?who=roloff|clausen|scheel|huber|amiet|gery` (`collector.html`, `collectors.ts`, end of `river.css`; tests/collectors.test.mts). The records are a dated copy, `src/frontend/data/collectors.json`: most have no coordinates and so are in no release. `data-pipeline/killi_collectors.py` writes it (about 25 seconds; run it after a new killifish map); people, biographies with sources and corrections with their reasons are in `killi_collectors.json`. A new person is one entry there.
+- `/collector` and `/collector?who=<id>`, 18 people (`collector.html`, `collectors.ts`, end of `river.css`; tests/collectors.test.mts). The records are a dated copy, `src/frontend/data/collectors.json`: most have no coordinates and so are in no release. `data-pipeline/killi_collectors.py` writes it (about 90 seconds; run it after a new killifish map); people, biographies with sources and corrections with their reasons are in `killi_collectors.json`. A new person is one entry there: check the outliers in year and country for namesakes (a common surname such as Costa needs a stricter `match`).
 - FishBase republishes the Tervuren museum's list: about a fifth of the records are doubles. They are joined by catalogue number (`jar`), the museum's own first.
 - "ded." on a label is the date of the gift, "leg." of collecting; "Todd leg., Roloff ded." is Todd's. Aquarium fish are listed but count for no country.
 - Sensitive species: no place, point, number or record link in the file itself.

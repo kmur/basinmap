@@ -5,7 +5,7 @@
 import { BASEMAPS } from "./explore.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[] }
-export interface Person { id: string; name: string; years: string; bio: string; sources: [string, string][];
+export interface Person { id: string; name: string; short: string; years: string; bio: string; sources: [string, string][];
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[] }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
 
@@ -87,6 +87,7 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("
 const FIRST = 25;
 const MUSEUMS: Record<string, string> = { RMCA: "Africa Museum, Tervuren", MNHN: "Natural History Museum, Paris", MHNG: "Natural History Museum, Geneva", NHMD: "Natural History Museum of Denmark, Copenhagen",
   NHMUK: "Natural History Museum, London", ZMH: "Zoological Museum, Hamburg", ZMA: "Naturalis, Leiden", USNM: "Smithsonian, Washington", CAS: "California Academy of Sciences", ANSP: "Academy of Natural Sciences, Philadelphia",
+  UFRJ: "Federal University of Rio de Janeiro", FMNH: "Field Museum, Chicago", ZFMK: "Museum Koenig, Bonn", "PUC-RS": "Pontifical Catholic University, Porto Alegre", UMMZ: "University of Michigan", SAIAB: "South African Institute for Aquatic Biodiversity",
   MTD: "Museum of Zoology, Dresden", AMNH: "American Museum of Natural History, New York" };
 
 function countryName(code: string): string {
@@ -101,7 +102,7 @@ const folded = (rows: string[], shown: number, what: string) => `<ul class="bag-
 function cards(doc: Doc): string {
   return `<div class="col-cards">${doc.people.map((p) => {
     const s = sumOf(p);
-    return `<a class="rv-panel col-card" href="/collector?who=${esc(p.id)}"><h2>${esc(p.name)}</h2><p class="rv-care">${esc(p.years)}</p><p>${many(s.species, "species", "species")} in ${many(s.records, "record")}${s.types ? `, ${s.types} of them type specimens` : ""}.</p><p class="rv-care">${s.countries.slice(0, 3).map(([c]) => esc(countryName(c))).join(", ")}</p></a>`;
+    return `<a class="rv-panel col-card" href="/collector?who=${esc(p.id)}"><h2>${esc(p.name)}</h2>${p.years ? `<p class="rv-care">${esc(p.years)}</p>` : ""}<p>${many(s.species, "species", "species")} in ${many(s.records, "record")}${s.types ? `, ${s.types} of them type specimens` : ""}.</p><p class="rv-care">${s.countries.slice(0, 3).map(([c]) => esc(countryName(c))).join(", ")}</p></a>`;
   }).join("")}</div>`;
 }
 
@@ -151,7 +152,7 @@ function drawPerson(doc: Doc, p: Person): void {
   const out = $("col-out");
   const v = viewOf(p.records, Math.min(560, window.innerWidth - 32), 384);
   const others = doc.people.filter((o) => o !== p);
-  const known = (name: string) => others.find((o) => plain(o.name).endsWith(` ${plain(name)}`));
+  const known = (name: string) => others.find((o) => o.short === name);
   out.innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
       <dl class="col-facts"><div><dt>Records</dt><dd>${s.records.toLocaleString("en-US")}</dd></div><div><dt>Species</dt><dd>${s.species}</dd></div><div><dt>Type specimens</dt><dd>${s.types}</dd></div>${s.from ? `<div><dt>Dated</dt><dd>${span(s)}</dd></div>` : ""}</dl></section>
     <div class="bag-two">
@@ -163,8 +164,8 @@ function drawPerson(doc: Doc, p: Person): void {
         ${s.beside.length ? `<p>Collected with ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
       ${s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
       <div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>
-      <div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${p.named.length ? folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species") : "<p>None.</p>"}<p class="rv-care">Killifishes whose name is accepted today, alone or with others.</p></div>
-      <div class="rv-panel"><h3>Named after ${esc(p.name)}</h3><ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)}${x.note ? ` <span class="rv-care">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul></div>
+      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">Killifishes and livebearers whose name is accepted today, alone or with others.</p></div>` : ""}
+      ${p.after.length ? `<div class="rv-panel"><h3>Named after ${esc(p.name)}</h3><ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)}${x.note ? ` <span class="rv-care">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
     </div>
     <section class="rv-sec" id="col-list"><h2>Every record</h2>
       <p class="rv-sub">Kept in ${s.museums.filter(([m]) => m).slice(0, 5).map(([m, n]) => `${esc(MUSEUMS[m] || m)} (${n})`).join("; ")}.</p>
@@ -202,7 +203,8 @@ async function start(): Promise<void> {
     document.title = `${p.name}, killifish collector · basinmap.org`;
     $("col-title").textContent = p.name;
     $("col-lead").textContent = p.years;
-    $("col-people").innerHTML = `<a class="life-chip" href="/collector">All collectors</a>${doc.people.map((o) => `<a class="life-chip${o === p ? " on" : ""}" href="/collector?who=${esc(o.id)}"${o === p ? ' aria-current="page"' : ""}>${esc(o.name.split(" ").pop())}</a>`).join("")}`;
+    $("col-lead").hidden = !p.years;
+    $("col-people").innerHTML = `<a class="life-chip" href="/collector">All collectors</a>${doc.people.map((o) => `<a class="life-chip${o === p ? " on" : ""}" href="/collector?who=${esc(o.id)}"${o === p ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
     drawPerson(doc, p);
   } catch (_err) {
     out.innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`;

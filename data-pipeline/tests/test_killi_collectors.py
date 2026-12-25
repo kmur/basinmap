@@ -27,25 +27,38 @@ class Collectors(unittest.TestCase):
         self.assertEqual(kc.collected("Roloff leg. XI.1963, ded. IX.1974", 1974), 1963)
         self.assertEqual(kc.collected("Clausen u. Scheel leg. 1966, Zoologisches Museum K", 1992), 1966)
         self.assertEqual(kc.collected("Scheel, J.J.", 1969), 1969)
+        self.assertEqual(kc.jar(rec(1, "P A0064.0271A0064.0291", "x", institutionCode="FishBase")), kc.jar(rec(2, "BE_RMCA_Vert.2000.064.P.0271-0291", "x")))
         self.assertTrue(kc.another_collected("Todd leg. 1964, Roloff ded. IX.1966", r"\broloff\b"))
         self.assertFalse(kc.another_collected("Roloff leg. 1964", r"\broloff\b") or kc.another_collected("leg. Roloff", r"\broloff\b"))
 
     def test_names_beside(self):
         self.assertEqual(kc.beside("Clausen, H.S.; Scheel, J.", r"\bscheel\b"), ["Clausen"])
         self.assertEqual(kc.beside("J. & G. Gery", r"\bg[eé]ry\b"), [])
+        self.assertEqual(kc.beside("Watters, Cooper & Schmidt", r"\bwatters\b"), ["Cooper", "Schmidt"])
+        self.assertEqual(kc.beside("DCT, J.E. Thomerson, O. Leon, C. Marrero.", r"\bthomerson\b"), ["Leon", "Marrero"])
+        self.assertEqual(kc.beside("Hannerz, Ulf; Scheel, J.", r"\bscheel\b"), ["Hannerz"])
+        rows = [{"w": ["Ruud Wildekamp"]}, {"w": ["Barry Cooper"]}, {"w": ["Cooper", "Acuna Minaya"]}]
+        kc.settle(rows, [{"short": "Wildekamp", "match": r"\bwildekamp\b"}])
+        self.assertEqual([r["w"] for r in rows], [["Wildekamp"], ["Cooper"], ["Cooper", "Acuna Minaya"]])
+
+    def test_a_common_surname(self):
+        costa = next(p["match"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"] if p["id"] == "costa")
+        yes = ["W. Costa", "W. J. E. M. Costa & A. C. Bacellar", "Costa & Bove", "W Costa et al.", "W. J, E. M. Costa & A. C. Bacellar"]
+        no = ["Adjany Costa", "Ernst Swartz; Luis da Costa", "Costa, Christophe", "TIAGO VIANA DA COSTA", "Adjany Costa; Ben C.W. van der Waal"]
+        self.assertEqual(kc.names_of(costa, yes + no), sorted(yes))
         self.assertEqual(kc.names_of(r"\bhuber\b", ["huber", "Nicolas Hubert", "Radda & Huber"]), ["Radda & Huber", "huber"])
 
     def test_sensitive_species_keep_no_place(self):
-        people = {"people": [{"id": "x", "name": "X Roloff", "surname": "Roloff", "years": "", "bio": "", "sources": [], "match": r"\broloff\b", "after": []}], "leave_out": {}, "aquarium": {}, "country": {}, "country_of_place": {}}
+        people = {"people": [{"id": "x", "name": "X Roloff", "short": "Roloff", "surname": "Roloff", "years": "", "bio": "", "sources": [], "match": r"\broloff\b", "after": []}], "leave_out": {}, "aquarium": {}, "country": {}, "country_of_place": {}, "wrong_country": {}}
         r = rec(5, "N1", "Roloff", species="A b", countryCode="SL", locality="Kenema", decimalLatitude=8, decimalLongitude=-11)
         row = kc.build(people, {"x": [r]}, [], {"species": [{"key": "K", "name": "A b"}]}, {}, {"K": {}}, "2026-12-25")["people"][0]["records"][0]
         self.assertEqual(row, {"s": "A b", "c": "SL", "m": "", "k": "K", "x": 1})
 
     def test_the_published_file(self):
         doc = json.loads((ROOT / "src/frontend/data/collectors.json").read_text("utf-8"))
-        self.assertEqual([p["id"] for p in doc["people"]], ["roloff", "clausen", "scheel", "huber", "amiet", "gery"])
+        self.assertEqual([p["id"] for p in doc["people"]], [p["id"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"]])
         for p in doc["people"]:
-            self.assertTrue(p["records"] and p["sources"])
+            self.assertTrue(len(p["records"]) >= 25 and p["sources"] and p["bio"], p["id"])
             self.assertFalse([r for r in p["records"] if r.get("x") and (r.get("p") or r.get("xy") or r.get("g") or r.get("n"))])
 
 
