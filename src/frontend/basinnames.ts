@@ -11,7 +11,7 @@ export interface BasinName {
   name: string;
   context: string; // the larger river or the sea it drains to
   aliases: string[]; // local names and other spellings, for search
-  how?: string; // names made by data-pipeline/basin_names.py: a, b a river; c a coast named from its rivers; d described by place
+  how?: string; // names made by data-pipeline/basin_names.py: a, b a river; c a coast named from its rivers; d described by place. basin_names_check.py: h by hand, m the river that flows through
   cc?: string; // its country (ISO 3166-1), for search results
   rank?: number; // the made file's order: most land upstream first
 }
@@ -56,9 +56,12 @@ export function addWorldNames(names: BasinNames, doc: any): void {
   });
 }
 
+/** Does a made name name a river (or a lake), rather than a coast or a place? */
+export const namesRiver = (b: { how?: string }) => b.how !== "c" && b.how !== "d";
+
 /** "Part of" a larger basin, also when that one is described rather than named after a river. */
 export function partOf(b: { name: string; how?: string }): string {
-  if (b.how !== "c" && b.how !== "d") return `Part of ${b.name}`;
+  if (namesRiver(b)) return `Part of ${b.name}`;
   const said = b.name.replace(/^Coast /, "the coast ").replace(/^Tributary /, "a tributary ").replace(/^River /, "a river basin ").replace(/^Basin /, "a basin ");
   return `Part of ${said}`;
 }
@@ -115,14 +118,14 @@ export function nameOfBasin(names: BasinNames | null, props: any): ShownName | n
   const made = names.world.get(id);
   let parent: BasinName | undefined;
   for (let n = pfaf.length - 1; n >= 6 && !parent; n--) parent = names.byPfaf.get(pfaf.slice(0, n)) || names.worldByPfaf.get(pfaf.slice(0, n));
-  if (huc) {
-    if (Number(huc.level) <= 6) return { name: huc.name, context: [made && (made.how === "a" || made.how === "b") && fold(stemOf(made.name)) !== fold(huc.name) ? made.name : "", made ? made.context : "", huc.states].filter(Boolean).join(" · "), source: "huc" };
-    const within = parent && parent.how !== "c" && parent.how !== "d" && stemOf(parent.name) !== huc.name;
+  if (huc && !(made && made.how === "h" && made.level === "03")) { // the large basins are named by hand
+    if (Number(huc.level) <= 6) return { name: huc.name, context: [made && namesRiver(made) && fold(stemOf(made.name)) !== fold(huc.name) ? made.name : "", made ? made.context : "", huc.states].filter(Boolean).join(" · "), source: "huc" };
+    const within = parent && namesRiver(parent) && stemOf(parent.name) !== huc.name;
     return { name: `Part of ${huc.name}`, context: within ? `Within ${parent!.name}` : huc.states, source: "huc" };
   }
-  if (made) return { name: made.name, context: made.context, source: made.how === "d" ? "place" : "matched" };
+  if (made) return { name: made.name, context: made.context, source: made.how === "d" ? "place" : made.how === "h" ? "river" : "matched" };
   if (!parent) return null;
-  return { name: partOf(parent), context: parent.context, source: !parent.how ? "river" : parent.how === "d" ? "place" : "matched" };
+  return { name: partOf(parent), context: parent.context, source: !parent.how || parent.how === "h" ? "river" : parent.how === "d" ? "place" : "matched" };
 }
 
 /** The basin's properties with its name filled in. A name the data itself holds is kept. */
@@ -137,7 +140,8 @@ export function withBasinName<T>(names: BasinNames | null, props: T): T {
 export function nameBasinInfo(names: BasinNames | null, info: any): void {
   if (!names || !info) return;
   for (const [id, row] of Object.entries(info) as [string, any][]) {
-    const n = names.byId.get(id) || names.huc.get(id) || names.world.get(id);
+    const made = names.world.get(id);
+    const n = names.byId.get(id) || (made && made.how === "h" && made.level === "03" ? made : names.huc.get(id) || made);
     if (n && Array.isArray(row) && isCodeName(row[0])) row[0] = n.name;
   }
 }
@@ -196,7 +200,7 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
   for (const [id, h] of names.huc) { // US basins named from their HUC-8s; the river's own name finds them too
     if (h.level !== level || names.byId.has(id)) continue;
     const made = names.world.get(id);
-    const river = made && made.how !== "d" && made.how !== "c" ? made : null;
+    const river = made && namesRiver(made) ? made : null;
     const row: BasinName = { id, pfaf: "", level, name: h.name, context: h.states, aliases: river ? [river.name, ...river.aliases] : [] };
     const s = Math.max(score(row) - (matchLevel(h.name, query) ? 1 : 0), river ? starts(river) : 0);
     if (s > 0) scored.push([s, made?.rank ?? 0, { ...row, context: [river ? river.name : "", h.states].filter(Boolean).join(" · ") }]);
@@ -255,7 +259,7 @@ export function nearNames(names: BasinNames | null, query: string, limit = 3): s
     const f = fold(plain);
     if (f !== q && f.length >= 4 && near(q, f, q.length >= 8 ? 2 : 1)) best.set(plain, Math.min(best.get(plain) ?? Infinity, rank));
   };
-  for (const b of names.world.values()) if (b.how === "a" || b.how === "b") look(b.name, b.rank ?? 0);
+  for (const b of names.world.values()) if (namesRiver(b) && b.level === "06") look(b.name, b.rank ?? 0);
   const other = (n: string) => Number(fold(n)[0] !== q[0]); // the first letter is seldom the wrong one: "Tames" is the Thames
   return [...best].sort((a, b) => other(a[0]) - other(b[0]) || a[1] - b[1]).slice(0, limit).map(([n]) => n);
 }

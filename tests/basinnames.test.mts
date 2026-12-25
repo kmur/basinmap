@@ -84,7 +84,7 @@ test("the worldwide file: every level 6 and level 3 basin once, each with a name
   assert.equal(all.world.size, 16689);
   for (const r of world.basins) {
     assert.ok(typeof r[2] === "string" && r[2] && !isCodeName(r[2]), String(r[0]));
-    assert.ok(world.contexts[r[3]] !== undefined && ["a", "b", "c", "d"].includes(r[5]), String(r[0]));
+    assert.ok(world.contexts[r[3]] !== undefined && ["a", "b", "c", "d", "h", "m"].includes(r[5]), String(r[0]));
   }
 });
 
@@ -134,7 +134,8 @@ test("rivers in other languages, and two-letter rivers", () => {
 
 test("no reach flows into its own river, and rivers end where they do", () => {
   const ctx = (id: number) => { const r = world.basins.find((b: any) => b[0] === id); return `${r[2]}: ${world.contexts[r[3]]}`; };
-  assert.equal(ctx(4060960480).split(": ")[1], "Flows to the Bay of Bengal"); // the Ganges
+  assert.equal(ctx(4060960480), "Ganges near Rajshahi: Flows to the Padma · Ganges and Brahmaputra basin");
+  assert.equal(called(452100), "Meghna | Flows to the Bay of Bengal"); // where Ganges, Brahmaputra and Meghna are one
   assert.match(ctx(4061077930), /^Mekong/); // not the Bassac
   assert.doesNotMatch(ctx(8060193730), /^Coppermine/);
   for (const r of world.basins) assert.ok(!/ {2}/.test(r[2]), r[2]);
@@ -147,4 +148,31 @@ test("a misspelt river finds the nearest name; nonsense finds none", () => {
   assert.equal(nearNames(all, "Missisippi")[0], "Mississippi");
   assert.equal(nearNames(all, "Rhien")[0], "Rhine");
   assert.deepEqual(nearNames(all, "xqzwv"), []);
+});
+
+// --- 2026-12-25: the great rivers down to their mouths, and the large basins by hand (basin_names_check.py) -------
+const called = (code: number) => { const r = world.basins.find((b: any) => b[1] === code); return r ? `${r[2]} | ${world.contexts[r[3]]}` : ""; };
+
+test("the large basins carry the names people know", () => {
+  for (const [code, want] of [[615, /^Orinoco \| Flows to the Atlantic Ocean/], [436, /^Pearl and Red River/], [622, /^Amazon/], [434, /^Yangtze/], [432, /^Yellow River/], [132, /^Congo/], [172, /^Nile/], [342, /^Lena/], [442, /^Mekong/]] as [number, RegExp][])
+    assert.match(called(code), want, String(code));
+  const large = world.basins.filter((r: any) => String(r[1]).length === 3);
+  assert.ok(large.every((r: any) => !/^(River|Tributary) /.test(r[2])), large.filter((r: any) => /^(River|Tributary) /.test(r[2])).map((r: any) => r[2]).join("; "));
+  assert.equal(basinItems(all, "pearl river", "03", 3)[0].label, "Pearl and Red River, with nearby coast");
+  assert.equal(basinItems(all, "orinoco", "03", 3)[0].label, "Orinoco");
+});
+
+test("a great river has its name at its mouth, and one name along its course", () => {
+  for (const [code, want] of [[615100, "Orinoco"], [622100, "Amazon"], [622931, "Amazon"], [434917, "Yangtze"], [642471, "Paraguay"], [452413, "Ganges"], [452595, "Brahmaputra"], [144410, "White Volta"], [172471, "Blue Nile"], [122915, "Zambezi"], [624101, "Tocantins"], [725301, "Saint Lawrence"], [725603, "Lake Huron"], [831810, "Back"], [312419, "Ob"]] as [number, string][])
+    assert.ok(called(code).startsWith(want), `${code}: ${called(code)}`);
+  for (const r of world.basins) assert.ok(!/Rampart|Robert-Bourassa Dam|Three Gorges|\?|the Lake |, part \d/.test(`${r[2]} ${world.contexts[r[3]]}`), `${r[1]} ${r[2]} ${world.contexts[r[3]]}`);
+});
+
+test("a large basin's hand name wins over the watersheds inside it", () => {
+  const some = parseBasinNames(raw);
+  addWorldNames(some, world);
+  const row = world.basins.find((r: any) => r[1] === 742);
+  addHucNames(some, "03", [String(row[0])], () => [{ name: "Lower Platte", pct: 90, states: "NE" }]);
+  assert.equal(nameOfBasin(some, { hybas_id: row[0], pfaf_id: 742 })?.name, row[2]);
+  assert.equal(nameOfBasin(some, { hybas_id: row[0], pfaf_id: 742 })?.source, "river");
 });

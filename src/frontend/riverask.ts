@@ -1,6 +1,6 @@
 // 2026-12-24: "What lives in your river?": one search box, the visitor's own place, and a few rivers to start with. On
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
-import { basinItems, nameOfBasin, nearNames, stemOf, type BasinNames } from "./basinnames.ts";
+import { basinItems, nameOfBasin, namesRiver, nearNames, stemOf, type BasinNames } from "./basinnames.ts";
 import { fold } from "./globalsearch.ts";
 
 export interface AskOptions {
@@ -62,7 +62,7 @@ export const lakesAt = (lakes: any, id: string): { name: string; town: string }[
 /** Great rivers as one basin (level 3), for search. */
 export function wholeBasins(names: BasinNames | null, q: string, country: (cc: string) => string, limit = 2): any[] {
   const begins = (name: string) => `${fold(name)} `.startsWith(`${fold(q.trim())} `); // "Rhine and Meuse, with nearby coast" for the Rhine
-  const one = (id: string) => { const b = names?.world.get(id); return b ? b.how === "a" || b.how === "b" : true; };
+  const one = (id: string) => { const b = names?.world.get(id); return b ? namesRiver(b) : true; };
   return basinItems(names, q, "03", limit, country).filter((h) => one(String(h.act.id)) || begins(h.label))
     .map((h) => ({ ...h, label: one(String(h.act.id)) ? `${h.label}: the whole basin` : `${h.label}: all together`, detail: String(h.detail).split(" · ")[0] })); // it is in many countries
 }

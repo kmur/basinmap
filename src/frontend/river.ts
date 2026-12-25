@@ -1,7 +1,7 @@
 // 2026-12-24: the river page (/river?basin=<HYBAS_ID>): everything recorded in one river, and "this river through time".
 // It reads the maps' own files for the basin (riverdata.ts), sorts and counts them (riverlife.ts) and draws no map, so
 // it opens quickly on a phone. Without a river in the address it asks which one (riverask.ts).
-import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
+import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, namesRiver, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { hucEntries } from "./huc8.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
@@ -600,7 +600,7 @@ async function drawParts(r: River): Promise<void> {
   if (!w) return;
   const n = await names(r.id[0]).catch(() => null);
   const at = n?.world.get(r.id)?.pfaf || "";
-  const parts = !n || !at ? [] : [...n.world].filter(([, b]) => b.level === "06" && b.pfaf.startsWith(at) && (b.how === "a" || b.how === "b") && !/^Tributary of |, part \d|, \d+ km /.test(b.name)).sort((a, b) => (a[1].rank ?? 0) - (b[1].rank ?? 0));
+  const parts = !n || !at ? [] : [...n.world].filter(([, b]) => b.level === "06" && b.pfaf.startsWith(at) && namesRiver(b) && !/^Tributary of |, part \d|, \d+ km /.test(b.name)).sort((a, b) => (a[1].rank ?? 0) - (b[1].rank ?? 0));
   if (river === r && parts.length) w.innerHTML = `<details><summary>This is a whole river system. Open one of its stretches or side rivers</summary><p class="rv-parts">${parts.slice(0, 60).map(([id, b]) => `<a href="${esc(pageOf(id))}">${esc(nameOfBasin(n!, { hybas_id: id, pfaf_id: b.pfaf })?.name || b.name)}</a>`).join(" · ")}${parts.length > 60 ? ` · and ${parts.length - 60} smaller ones: search for them by name` : ""}</p></details>`;
 }
 
@@ -620,7 +620,7 @@ async function drawNear(r: River): Promise<void> {
   el.innerHTML = `<h2>Along the water</h2>
     ${down ? `<p>Downstream</p><div class="rv-near">${link(down, nameFor(down))}</div>` : ""}
     ${ups.length ? `<p>Upstream</p><div class="rv-near">${ups.map((x: any) => link(String(x[0]), nameFor(String(x[0])))).join("")}</div>` : ""}
-    ${big && (big.how === "a" || big.how === "b") ? `<p>The larger basin</p><div class="rv-near">${link(big.id, big.name)}</div>` : ""}`;
+    ${big && namesRiver(big) ? `<p>The larger basin</p><div class="rv-near">${link(big.id, big.name)}</div>` : ""}`;
   const w = $("rv-whole");
   if (w && count > 1) {
     w.innerHTML = r.whole ? `Showing ${r.basins.length === count ? `all ${count} basins` : `the ${r.basins.length} largest of ${count} basins`} from here up to the springs. <a href="${esc(pageOf(r.id))}">Show only this basin</a>`

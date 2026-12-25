@@ -685,7 +685,13 @@ second file again (about 5 GB of downloads, 4 minutes of work after that):
 pip install numpy scipy shapely
 python3 data-pipeline/basin_names_inputs.py --work /path/to/folder
 python3 data-pipeline/basin_names.py --work /path/to/folder --out src/frontend/data/basin-names-world.json
+python3 data-pipeline/basin_names_check.py --hydrobasins /path/to/folder   # hand corrections; can be run on its own, and again
 ```
+
+`basin_names_check.py` puts in the hand-named large basins (`basin_names_large.tsv`, level 3) and the rivers of level 6
+that the sources miss or have wrong (`basin_names_rivers.tsv`: a stretch of a river and its name, one a line), and
+carries a river's name down to its mouth. To correct a whole river rather than one basin, add a line to the second table
+and run it.
 
 `data-pipeline/lakes.py` (same folder) makes the lakes (`lakes.json`), and `data-pipeline/river_towns.py` the towns that
 find a river (`river-towns.json`, GeoNames).

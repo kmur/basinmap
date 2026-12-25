@@ -1,0 +1,258 @@
+# The large basins (HydroBASINS level 3), named by hand 2026-12-25: Pfafstetter code, name, where it drains, other names.
+# basin_names_check.py puts them into basin-names-world.json. Codes that are
+# not here keep the made name. Codes ending in 2, 4, 6 or 8 are mostly one great river; the odd ones are the coasts and lesser rivers between them.
+111	Red Sea coast of Africa: Barka and Anseba	Flows to the Red Sea	Baraka
+112	Horn of Africa: Nugaal, with nearby coast	Flows to the Indian Ocean and the Gulf of Aden	
+113	Socotra	Island in the Arabian Sea	
+114	Jubba and Shebele	Flows to the Indian Ocean	Shabelle|Juba|Webi Shabeelle
+115	East African Rift: Omo, Lake Turkana and Awash	Inland basin, no outlet to the sea	Turkana|Awash|Danakil
+116	Lake Rukwa	Inland basin, no outlet to the sea	Rungwa
+117	Rufiji, Ruvuma and Tana, with nearby coast	Flows to the Indian Ocean	Great Ruaha|Rovuma|Pangani|Galana
+121	Coast north of the Zambezi Delta, near Chinde	Flows to the Mozambique Channel	
+123	Save, Pungwe and Buzi, with nearby coast	Flows to the Mozambique Channel	Punguè|Sabi|Runde
+125	South-east African coast: Tugela, Maputo and Gourits	Flows to the Indian Ocean	Thukela|Great Fish|Great Kei|Breede|Gamtoos
+126	Olifants and Berg (Western Cape), with nearby coast	Flows to the Atlantic Ocean	
+128	Namib coast: Swakop, Omaruru and Ugab	Flows to the Atlantic Ocean	
+129	Okavango and the Kalahari pans	Inland basin, no outlet to the sea	Cubango|Boteti|Makgadikgadi|Etosha
+131	Cuanza and Cunene, with nearby coast	Flows to the Atlantic Ocean	Kwanza|Kunene
+133	Ogooué, Sanaga and Kouilou, with nearby coast	Flows to the Atlantic Ocean	Ogowe|Nyong|Ntem|Niari
+134	Bioko, São Tomé and Príncipe	Islands in the Gulf of Guinea	Fernando Po|Malabo
+141	Eastern Niger Delta and Imo	Flows to the Gulf of Guinea	Port Harcourt|Bonny
+142	Niger and Benue	Flows to the Gulf of Guinea	Niger|Benue|Benoué
+143	Ouémé, Mono and Ogun, with nearby coast	Flows to the Bight of Benin	Osun
+145	Upper Guinea: Bandama, Komoé, Sassandra and Gambia	Flows to the Atlantic Ocean	Comoé|Cavalla|Geba|Corubal|Moa|St. Paul
+147	Coast near the mouth of the Senegal	Flows to the Atlantic Ocean	Ndiago
+151	Atlantic Morocco and Western Sahara: Sebou, Oum Er-Rbia and Saguia el-Hamra	Flows to the Atlantic Ocean	Tensift|Sous|Bou Regreg
+152	Canary Islands and Madeira	Islands in the Atlantic Ocean	Madeira|Tenerife
+153	Moulouya, Chelif and Medjerda, with nearby coast	Flows to the Mediterranean Sea	Cheliff|Majardah
+154	Atlas chotts and the north-western Sahara	Inland basin, no outlet to the sea	Chott Melrhir|Chott ech Chergui|Djelfa
+155	Central Sahara, around the Hoggar	Inland basin, no outlet to the sea	Ouargla|Ahaggar|Tassili
+156	Mediterranean coast of Libya	Flows to the Mediterranean Sea	Tripoli|Gulf of Sidra
+157	Fezzan and the Libyan Sahara	Inland basin, no outlet to the sea	Sabha
+158	Western Desert: Kharga, Dakhla and Siwa oases	Inland basin, no outlet to the sea	Al Kharijah|Qattara
+159	Northern Darfur and Wadi Howar	Inland basin, no outlet to the sea	Iriba
+161	Bodélé and the northern Lake Chad basin	Inland basin, no outlet to the sea	Bahr el Ghazal|Borkou|Ténéré
+162	Chari, Logone and Lake Chad	Inland basin, Lake Chad	Chari|Shari|Logone|Lac Tchad
+171	Nile Delta coast near Alexandria	Flows to the Mediterranean Sea	Alexandria|Mariout
+173	Eastern Nile Delta	Flows to the Mediterranean Sea	Damietta
+181	Madagascar: Betsiboka, Mangoky and Tsiribihina	Flows to the Indian Ocean and the Mozambique Channel	Madagascar|Onilahy|Sofia
+184	Comoros and Mayotte	Islands in the Mozambique Channel	Moroni
+185	Glorioso Islands and Aldabra	Islands in the Indian Ocean	
+186	Farquhar Atoll	Island in the Indian Ocean	
+187	Desnœufs and the Amirante Islands	Islands in the Indian Ocean	
+211	Ceyhan, Seyhan, Büyük Menderes and Orontes, with nearby coast	Flows to the Mediterranean Sea and the Aegean Sea	Great Menderes|Meander|Asi|Gediz|Levant
+212	Crete and the Aegean Islands	Islands in the Mediterranean Sea	Crete|Kriti
+213	Balkan coast: Drin, Maritsa, Struma and Vardar	Flows to the Adriatic Sea and the Aegean Sea	Evros|Neretva|Axios|Haliacmon
+218	Sardinia and Corsica	Islands in the Mediterranean Sea	Tirso|Flumendosa|Sardegna|Corse
+219	Sicily and Malta	Islands in the Mediterranean Sea	Simeto|Salso|Sicilia
+217	Balearic Islands	Islands in the Mediterranean Sea	Mallorca|Menorca|Ibiza|Palma
+221	Southern Black Sea coast: Kızılırmak, Sakarya, Yeşilırmak and Rioni	Flows to the Black Sea	Kelkit|Çoruh
+224	Mius, Kalmius and Salhyr, with nearby coast	Flows to the Sea of Azov	Crimea
+226	Dniester and Southern Bug, with nearby coast	Flows to the Black Sea	Dnister|Nistru|Pivdennyi Buh
+231	Atlantic Iberia: Tagus, Douro, Guadiana and Guadalquivir	Flows to the Atlantic Ocean	Tajo|Tejo|Duero|Miño|Minho
+232	Rhine, Elbe, Loire, Seine and Meuse, with nearby coast	Flows to the North Sea and the Atlantic Ocean	Weser|Garonne|Scheldt|Maas
+233	Great Britain: Thames, Severn, Trent and Tay	Flows to the North Sea, the Irish Sea and the Atlantic Ocean	Britain|England|Scotland|Wales
+234	Ireland: Shannon, Barrow and Bann	Flows to the Atlantic Ocean and the Irish Sea	Ireland|Suir
+235	Rockall	Islet in the Atlantic Ocean	
+236	Faroe Islands	Islands in the Atlantic Ocean	Tórshavn
+237	Shetland	Islands in the Atlantic Ocean	Lerwick
+241	Jutland, the Danish islands and Peene	Flows to the Baltic Sea and the North Sea	Gudenå|Denmark|Warnow
+242	Vistula, Oder, Neman and Daugava, with nearby coast	Flows to the Baltic Sea	Wisła|Odra|Nemunas|Narva
+243	Neva and Finland: Lake Ladoga, Volkhov and Kemijoki	Flows to the Gulf of Finland and the Gulf of Bothnia	Neva|Ladoga|Svir|Onega
+244	Göta älv, Torne, Ångerman and the rivers of Sweden	Flows to the Baltic Sea and the Kattegat	Klarälven|Dalälven|Ume älv|Lule älv|Tornionjoki
+245	Gotland	Island in the Baltic Sea	Gothemsån
+251	Norwegian coast: Glomma, Drammen and Namsen	Flows to the Skagerrak and the Norwegian Sea	Glåma|Drammenselva
+252	Kola and Lapland: Kem, Vyg, Tana and Ponoy	Flows to the White Sea and the Barents Sea	Paatsjoki|Niva|Alta|Teno
+253	Svalbard	Islands in the Arctic Ocean	Longyearbyen|Spitsbergen
+261	Northern Dvina, Pechora, Mezen and Onega, with nearby coast	Flows to the White Sea and the Barents Sea	Severnaya Dvina|Vychegda
+262	Novaya Zemlya	Islands in the Arctic Ocean	
+263	Franz Josef Land	Islands in the Arctic Ocean	
+271	Iceland: Þjórsá, Jökulsá á Fjöllum and Hvítá	Flows to the Atlantic Ocean	Thjórsá|Skjálfandafljót|Iceland
+272	Jan Mayen	Island in the Norwegian Sea	Olonkinbyen
+281	Eastern Caspian and Karakum: Harirud, Murghab and Atrek	Drains towards the Caspian Sea; many rivers end in the desert	Hari|Marghab|Tejen
+282	Ural and Emba, with nearby coast	Flows to the Caspian Sea	Zhayyq|Zhem|Uil
+284	Kura, Aras, Terek and Sefid Rud, with nearby coast	Flows to the Caspian Sea	Araks|Kür
+291	Helmand and Sistan	Inland basin, no outlet to the sea	Hirmand|Arghandab|Hamun
+292	Iranian plateau: Kavir, Lut and Zayandeh Rud	Inland basin, no outlet to the sea	Tehran|Isfahan|Namak
+293	Southern Iran and Makran: Hingol, Dasht and Mand	Flows to the Persian Gulf and the Gulf of Oman	Zohreh
+295	Eastern Arabian coast: Oman and the Emirates	Flows to the Persian Gulf and the Arabian Sea	Dubai|Muscat
+296	Red Sea coast of Arabia, Yemen and Hadhramaut	Flows to the Red Sea and the Gulf of Aden	Wadi Hajr|Tihama
+297	Central Arabia and the Rub' al Khali	Inland basin, no outlet to the sea	Riyadh|Empty Quarter|Wadi ad-Dawasir
+298	Northern Arabia: Nafud and Wadi ar-Rummah	Inland basin, no outlet to the sea	Buraydah
+299	Jordan and the Dead Sea	Flows to the Dead Sea	Yarmuk|Sea of Galilee|Kinneret|Azraq
+311	Yamal: Yuribey and Mordyyakha	Flows to the Kara Sea	
+312	Ob and Irtysh	Flows to the Gulf of Ob	Ob|Irtysh|Ertis
+313	Taz, Pur and Nadym, with nearby coast	Flows to the Gulf of Ob	
+321	Bolshaya Kheta and Tanama, with nearby coast	Flows to the Yenisei Gulf	
+322	Yenisei, Angara and Lake Baikal	Flows to the Kara Sea	Yenisey|Yenisei|Selenga
+331	Taymyr: Khatanga, Pyasina, Olenyok and Anabar	Flows to the Kara Sea and the Laptev Sea	Kotuy|Kheta|Olenëk
+332	Severnaya Zemlya	Islands in the Arctic Ocean	
+341	Lena Delta	Flows to the Laptev Sea	
+351	Kolyma, Indigirka and Yana, with nearby coast	Flows to the East Siberian Sea and the Laptev Sea	Omolon|Alazeya
+352	New Siberian Islands	Islands in the Arctic Ocean	Kotelny
+353	Northern Chukotka: Amguema and Ekityki	Flows to the Chukchi Sea	
+354	Anadyr, Penzhina and Kamchatka, with nearby coast	Flows to the Bering Sea and the Sea of Okhotsk	Anadyr’
+355	Commander and Near Islands	Islands in the Bering Sea	Attu
+356	Northern Okhotsk coast: Tauy, Okhota and Inya	Flows to the Sea of Okhotsk	
+361	Great Lakes Basin of Mongolia: Zavkhan and Khovd	Inland basin, no outlet to the sea	Uvs Nuur|Khyargas|Dzavhan Gol|Ulaangom
+411	Sakhalin: Tym and Poronay	Flows to the Sea of Okhotsk	Sakhalin
+412	Hokkaido and the southern Kurils: Ishikari and Tokachi	Flows to the Sea of Japan and the Pacific Ocean	Hokkaidō|Teshio
+413	Honshu, Shikoku and Kyushu: Tone, Shinano and Kitakami	Flows to the Pacific Ocean and the Sea of Japan	Honshū|Kyūshū|Lake Biwa|Yodo
+414	Izu and Ogasawara Islands	Islands in the Pacific Ocean	Hachijō|Bonin
+415	Ryukyu Islands	Islands in the East China Sea	Okinawa|Iriomote|Ishigaki
+421	Uda and Tugur, with nearby coast	Flows to the Sea of Okhotsk	
+423	Tumen, Razdolnaya and Tumnin, with nearby coast	Flows to the Sea of Japan	Primorye|Suifen
+424	Liao, Yalu, Han and Nakdong, with nearby coast	Flows to the Yellow Sea and the Bohai Sea	Korea|Amnok|Xiliao|Namhan
+431	Hai and Luan	Flows to the Bohai Sea	Hai He
+432	Yellow River	Flows to the Bohai Sea	Huang He|Huang|Hwang Ho
+433	Shandong and northern Jiangsu coast: Yi and Shu	Flows to the Yellow Sea	Baima He|Shandong
+434	Yangtze	Flows to the East China Sea	Chang Jiang|Chang|Jinsha
+435	Qiantang, Min and Ou, with nearby coast	Flows to the East China Sea	Suzhou Creek|Fuchun|Lake Tai
+436	Pearl and Red River, with nearby coast	Flows to the South China Sea	Zhujiang|Zhu Jiang|Xi|Xijiang|West River|Sông Hồng|Hongshui|Han Jiang
+437	Taiwan: Zhuoshui and Gaoping	Flows to the Taiwan Strait and the Pacific Ocean	Taiwan
+439	Hainan and the Paracel Islands	Flows to the South China Sea	Hainan|Haikou|Nandu
+441	Vietnamese coast: Đồng Nai, Cả, Mã and Ba	Flows to the South China Sea	Sông Nhà Bè|Dong Nai|Lam
+443	Chao Phraya and Tha Chin, with nearby coast	Flows to the Gulf of Thailand	Chao Phraya|Menam
+444	Malay Peninsula: Pahang, Perak, Kelantan and Tapi, with the Mae Klong	Flows to the Gulf of Thailand, the Andaman Sea and the South China Sea	
+445	Irrawaddy, Salween and Sittaung, with nearby coast	Flows to the Andaman Sea	Ayeyarwady|Thanlwin|Nu|Chindwin
+446	Andaman and Nicobar Islands	Islands in the Indian Ocean	Port Blair
+451	Rakhine and Chittagong coast: Kaladan and Karnaphuli	Flows to the Bay of Bengal	Meghna|Feni|Arakan
+453	Godavari, Krishna, Mahanadi and Cauvery, with nearby coast	Flows to the Bay of Bengal	Kaveri|Penner|Brahmani
+454	Narmada, Tapi, Mahi and the Western Ghats coast	Flows to the Arabian Sea	Tapti|Periyar|Malabar
+455	Luni, Rann of Kutch and Ghaggar	Flows to the Arabian Sea	Ghaggar-Hakra|Kathiawar|Nara
+457	Hub, Lyari and Porali, with nearby coast	Flows to the Arabian Sea	Karachi
+458	Sri Lanka: Mahaweli, Kelani and Kalu	Flows to the Indian Ocean	Sri Lanka|Ceylon
+461	Amu Darya and the southern Aral Sea	Inland basin, no outlet to the sea	Oxus|Panj|Zarafshon
+462	Syr Darya, Chu and the northern Aral Sea	Inland basin, no outlet to the sea	Jaxartes|Naryn|Talas|Tashkent
+463	Ili and Lake Balkhash	Inland basin, no outlet to the sea	Ile|Balqash|Karatal
+471	Dzungaria: Manas and Ebi Lake	Inland basin, no outlet to the sea	Ürümqi|Junggar
+472	Gobi Lakes of Mongolia, near Bayankhongor	Inland basin, no outlet to the sea	Valley of the Lakes|Bayanhongor
+473	Hexi Corridor: Heihe and Shiyang	Inland basin, no outlet to the sea	Zhangye|Hei|Ruo Shui
+474	Ongi and the central Gobi	Inland basin, no outlet to the sea	Arvayheer
+475	Eastern Gobi and Inner Mongolia	Inland basin, no outlet to the sea	Tongyangdao
+481	Turpan and Hami	Inland basin, no outlet to the sea	Turfan|Aydingkol
+483	Qaidam	Inland basin, no outlet to the sea	Tsaidam|Golmud
+491	Changtang lakes of Tibet: Siling and Nam Co	Inland basin, no outlet to the sea	Qiangtang|Tangra Yumco|Seling Co
+492	Northern Changtang and Hoh Xil	Inland basin, no outlet to the sea	Kekexili
+511	Sumatra: Musi, Batang Hari and Indragiri	Flows to the South China Sea, the Strait of Malacca and the Indian Ocean	Masi|Sumatera|Kampar|Rokan
+512	Nias, Mentawai and Simeulue	Islands in the Indian Ocean	Gunungsitoli
+513	Riau and Lingga Islands	Islands in the South China Sea	Batam|Bintan
+514	Bangka and Belitung	Islands in the Java Sea	Billiton|Cerucuk
+515	Java, Madura and Bali: Bengawan Solo, Brantas and Citarum	Flows to the Java Sea and the Indian Ocean	Java|Jawa|Progo
+516	Western Lesser Sunda Islands: Lombok, Sumbawa, Flores and Sumba	Islands in the Indian Ocean and the Flores Sea	Mataram
+517	Timor, Wetar and Tanimbar	Islands in the Banda Sea and the Timor Sea	Loes|Comoro
+521	Borneo: Kapuas, Barito, Mahakam and Rajang	Flows to the South China Sea, the Java Sea and the Makassar Strait	Kalimantan|Sarawak|Sabah|Kinabatangan
+522	Natuna and Anambas Islands	Islands in the South China Sea	Ranai
+523	Spratly Islands	Islands in the South China Sea	Loaita
+524	Philippines: Cagayan, Rio Grande de Mindanao and Agusan	Flows to the Pacific Ocean and the South China Sea	Luzon|Mindanao|Pampanga|Palawan
+525	Sulawesi	Flows to the Makassar Strait, the Gulf of Bone and the Celebes Sea	Celebes|Tallo|Makassar
+526	Kangean and Masalembu Islands	Islands in the Java Sea	Raas
+531	New Guinea: Sepik, Fly, Mamberamo and Digul	Flows to the Pacific Ocean and the Arafura Sea	Papua|Ramu|Kikori|Purari
+532	Seram, Buru, Ambon, Kai and Aru	Islands in the Banda Sea	Ceram|Moluccas
+533	Halmahera	Islands in the Molucca Sea	Ternate|Moluccas
+534	Raja Ampat Islands	Islands in the Ceram Sea	Waisai|Waigeo|Misool
+535	Biak and Yapen	Islands in the Pacific Ocean	
+536	Bismarck Archipelago: New Britain and New Ireland	Islands in the Bismarck Sea	Kokopo|Rabaul|Manus
+537	Solomon Islands and Bougainville	Islands in the Solomon Sea	Honiara|Guadalcanal
+538	D'Entrecasteaux Islands, Woodlark and Louisiade	Islands in the Solomon Sea	Kulumadau
+541	Palau and the Caroline Islands	Islands in the Pacific Ocean	Koror|Yap|Pohnpei
+542	Okinotorishima	Islet in the Philippine Sea	
+543	Guam and the Mariana Islands	Islands in the Pacific Ocean	Saipan|Pago
+545	Nauru, Gilbert and Marshall Islands	Islands in the Pacific Ocean	Tarawa|Kiribati
+551	Tuvalu, Rotuma	Islands in the Pacific Ocean	Funafuti
+552	Fiji: Rewa and Sigatoka	Islands in the Pacific Ocean	Viti Levu|Vanua Levu
+553	Vanuatu and the Santa Cruz Islands	Islands in the Coral Sea	Port-Vila|Espiritu Santo
+554	New Caledonia	Islands in the Coral Sea	Tontouta|Grande Terre
+555	Norfolk Island	Island in the Pacific Ocean	Kingston
+557	Lord Howe Island	Island in the Tasman Sea	
+561	Western Australian coast: Murchison, Gascoyne, Ashburton and Swan	Flows to the Indian Ocean	Pilbara|Fortescue|Blackwood
+562	Northern Australia: Fitzroy, Victoria, Daly and Flinders	Flows to the Timor Sea and the Gulf of Carpentaria	Kimberley|Arnhem Land|Mitchell|Roper
+563	Eastern Australian coast: Fitzroy, Burdekin, Clarence and Hunter	Flows to the Coral Sea and the Tasman Sea	Snowy|Brisbane|Burnett
+565	Southern Australian coast: Torrens, Pallinup and the Nullarbor	Flows to the Great Australian Bight	South Para
+566	Western Australian salt lakes and Great Victoria Desert	Inland basin, no outlet to the sea	Kalgoorlie
+567	Western and Barkly deserts: Sturt Creek and Lake Woods	Inland basin, no outlet to the sea	Playford|Great Sandy Desert
+568	Lake Eyre basin: Cooper Creek, Diamantina and Georgina	Inland basin, Lake Eyre	Kati Thanda|Finke|Warburton|Alice Springs
+569	Tasmania: Derwent, Gordon and Tamar	Flows to the Tasman Sea and the Southern Ocean	Tasmania|Pieman
+571	North Island of New Zealand: Waikato and Whanganui	Flows to the Tasman Sea and the Pacific Ocean	Te Ika-a-Māui
+572	South Island of New Zealand: Clutha, Waitaki and Buller	Flows to the Pacific Ocean and the Tasman Sea	Te Waipounamu|Mata-Au
+573	Stewart Island	Island in the Southern Ocean	Rakiura|Freshwater
+574	Auckland, Campbell and Macquarie Islands	Islands in the Southern Ocean	
+575	Antipodes and Bounty Islands	Islands in the Southern Ocean	Bollons
+611	Atrato and the Gulf of Urabá	Flows to the Caribbean Sea	Atrato
+612	Magdalena and Cauca	Flows to the Caribbean Sea	Magdalena|Cauca
+613	Lake Maracaibo and Venezuelan coast: Catatumbo, Tocuyo and Tuy	Flows to the Caribbean Sea	Táchira
+614	Trinidad, Tobago, Curaçao and Margarita	Islands in the Caribbean Sea	Caroni|Aruba
+615	Orinoco	Flows to the Atlantic Ocean	Río Orinoco|Apure|Meta|Guaviare|Caroní
+616	Guianas: Essequibo, Courantyne, Maroni and Araguari	Flows to the Atlantic Ocean	Mazaruni|Cuyuni|Oyapock|Corantijn|Coppename
+621	Macapá and the smaller islands of the Amazon mouth	Islands in the Amazon mouth	Caviana|Mexiana
+622	Amazon	Flows to the Atlantic Ocean	Amazonas|Solimões
+623	Marajó, Anapu and Pacajá	Flows to the Pará, the southern mouth of the Amazon	Marajo|Jacundá
+624	Tocantins and Araguaia	Flows to Marajó Bay	
+625	Guamá and Acará	Flows to Marajó Bay	
+631	Mearim, Itapecuru and Gurupi, with nearby coast	Flows to the Atlantic Ocean	Pindaré
+633	Jaguaribe, Piranhas and Paraíba do Norte, with nearby coast	Flows to the Atlantic Ocean	Potengi|Acaraú
+635	Doce, Paraíba do Sul, Jequitinhonha and Contas, with nearby coast	Flows to the Atlantic Ocean	
+641	Uruguay, Jacuí and Ribeira, with nearby coast	Flows to the Río de la Plata and the Atlantic Ocean	Río Negro|Ibicuí|Patos
+642	Paraná and Paraguay	Flows to the Río de la Plata	Paraná|Paraguay|La Plata
+643	Samborombón and Matanza, with nearby coast	Flows to the Río de la Plata	Buenos Aires
+644	Mar Chiquita, Río Dulce and Salinas Grandes	Inland basin, no outlet to the sea	Primero
+651	Río Salado (Buenos Aires) and the Pampas coast	Flows to the Atlantic Ocean	Quequén Grande
+652	Colorado and Desaguadero	Flows to the Atlantic Ocean	Desaguadero|Salado|Río Colorado
+653	Patagonia: Río Negro, Chubut and Santa Cruz	Flows to the Atlantic Ocean	Limay|Neuquén|Deseado
+654	Falkland Islands	Islands in the Atlantic Ocean	Malvinas|San Carlos
+661	Chilean Patagonia and Tierra del Fuego: Baker, Palena and Aysén	Flows to the Pacific Ocean	Serrano|Yelcho
+662	Central and northern Chile: Bío Bío, Maule, Maipo and Loa	Flows to the Pacific Ocean	Biobío|Itata|Rapel
+663	Juan Fernández Islands	Islands in the Pacific Ocean	Róbinson Crusoe
+664	Altiplano: Lakes Titicaca and Poopó	Inland basin, no outlet to the sea	Desaguadero|Uyuni
+671	Pacific coast of Peru: Santa, Ocoña and Chira	Flows to the Pacific Ocean	Pisco|Majes|Rímac
+672	Pacific coast of Colombia and Ecuador: Guayas, San Juan, Patía and Esmeraldas	Flows to the Pacific Ocean	Tuira|Mira|Chocó
+673	Galápagos	Islands in the Pacific Ocean	Puerto Ayora
+711	Churchill (Manitoba) and Seal, with nearby coast	Flows to Hudson Bay	Reindeer Lake|Cochrane
+712	Nelson, Saskatchewan and Lake Winnipeg	Flows to Hudson Bay	Red River of the North|Winnipeg
+713	Hayes, Severn, Albany and Moose, with nearby coast	Flows to Hudson Bay and James Bay	Attawapiskat|Winisk|Abitibi
+721	Eastern James Bay: La Grande, Nottaway, Eastmain and Rupert	Flows to James Bay and Hudson Bay	Great Whale|Harricana
+722	Ungava: Koksoak, George, Leaf and Arnaud	Flows to Ungava Bay	Caniapiscau|Rivière aux Feuilles
+723	Labrador and Newfoundland: Churchill, Romaine and Natashquan	Flows to the Atlantic Ocean and the Gulf of Saint Lawrence	Exploits|Humber|Little Mecatina
+724	Saguenay, Manicouagan and Moisie, with nearby coast	Flows to the Saint Lawrence	Péribonka|Lac Saint-Jean|Outardes
+726	Saint John, Miramichi and Restigouche, with Nova Scotia	Flows to the Bay of Fundy and the Gulf of Saint Lawrence	Aroostook
+731	Eastern United States: Hudson, Delaware, Susquehanna and Potomac	Flows to the Atlantic Ocean	Connecticut|Merrimack|Kennebec|Penobscot|James
+732	South-eastern United States: Mobile, Apalachicola, Savannah and Pee Dee	Flows to the Atlantic Ocean and the Gulf of Mexico	Alabama|Tombigbee|Altamaha|Santee|Florida
+741	Pearl (Mississippi) and Lake Pontchartrain	Flows to the Gulf of Mexico	Amite
+742	Mississippi and Missouri	Flows to the Gulf of Mexico	Mississippi|Missouri|Ohio|Arkansas
+743	Atchafalaya and Calcasieu, with nearby coast	Flows to the Gulf of Mexico	Bayou Lafourche
+751	Texas coast: Brazos, Colorado, Trinity, Sabine and Nueces	Flows to the Gulf of Mexico	Guadalupe|Neches
+752	Rio Grande	Flows to the Gulf of Mexico	Río Bravo
+753	Gulf and Caribbean side of Mexico and Central America: Usumacinta and Pánuco	Flows to the Gulf of Mexico and the Caribbean Sea	Grijalva|Papaloapan|Patuca|Coco|Motagua|San Juan
+761	Bahamas	Islands in the Atlantic Ocean	Nassau
+762	Cuba: Cauto, with the Cayman Islands	Islands in the Caribbean Sea	Cuba
+763	Jamaica: Black River and Rio Cobre	Islands in the Caribbean Sea	Jamaica
+764	Hispaniola: Artibonite and Yaque del Norte	Flows to the Caribbean Sea and the Atlantic Ocean	Haiti|Dominican Republic
+765	Puerto Rico and the Lesser Antilles	Islands in the Caribbean Sea	Dominica|Guadeloupe|Virgin Islands
+771	Pacific side of Mexico and Central America: Balsas, Santiago and Yaqui	Flows to the Pacific Ocean and the Gulf of California	Lerma|Lempa|Fuerte|Sonora
+772	Colorado	Flows to the Gulf of California	Colorado River|Gila
+773	Great Basin: Humboldt, Bear and Sevier	Inland basin, no outlet to the sea	Great Salt Lake|Owens
+774	California: Sacramento, San Joaquin and Klamath, with Baja California	Flows to the Pacific Ocean	Salinas|Eel|Pit
+781	Oregon coast: Rogue and Umpqua	Flows to the Pacific Ocean	
+782	Columbia and Snake	Flows to the Pacific Ocean	Columbia|Snake
+783	British Columbia coast: Fraser, Skeena, Stikine and Nass	Flows to the Pacific Ocean	Thompson|Puget Sound|Nechako
+811	Southern Alaska: Kuskokwim, Copper, Susitna and Nushagak	Flows to the Bering Sea and the Gulf of Alaska	Alsek
+813	Northern Alaska: Colville, Noatak and Kobuk	Flows to the Chukchi Sea and the Beaufort Sea	Kuparuk|Selawik
+821	Yukon North Slope: Firth and Babbage	Flows to the Beaufort Sea	Kongakut
+822	Mackenzie, Peace and Athabasca	Flows to the Beaufort Sea	Mackenzie|Deh Cho|Slave|Liard
+823	Anderson, Horton and Hornaday, with nearby coast	Flows to the Beaufort Sea	Carnwath
+831	Back, Coppermine and Hayes (Nunavut), with nearby coast	Flows to the Arctic Ocean	Burnside
+832	Thelon, Kazan and Dubawnt	Flows to Hudson Bay	Thelon|Kazan|Baker Lake
+833	Southampton Island and Coats Island	Islands in Hudson Bay	Boas
+841	Banks Island: Thomsen and Bernard	Island in the Arctic Ocean	
+842	Victoria Island: Kuujjua and Nanook	Island in the Arctic Ocean	
+843	Prince of Wales Island (Nunavut)	Island in the Arctic Ocean	
+844	Somerset Island	Island in the Arctic Ocean	
+851	Northern and eastern Baffin Island	Flows to Baffin Bay and Lancaster Sound	Gifford|Clyde|Bylot Island
+852	Southern and western Baffin Island: Koukdjuak and Soper	Flows to the Foxe Basin and Hudson Strait	Amadjuak|Nettilling Lake
+861	Western Queen Elizabeth Islands: Melville and Prince Patrick	Islands in the Arctic Ocean	
+862	Devon, Cornwallis and Bathurst Islands	Islands in the Arctic Ocean	Canadian Arctic Archipelago
+863	Ellesmere and Axel Heiberg Islands	Islands in the Arctic Ocean	
+911	Eastern Greenland	Flows to the Greenland Sea	Ittoqqortoormiit
+912	Southern Greenland	Flows to the Davis Strait and the Atlantic Ocean	Kangerlussuaq|Nuuk
+913	Western Greenland, from Disko Bay to Melville Bay	Flows to Baffin Bay	Ilulissat
+914	Northern Greenland	Flows to the Arctic Ocean	Qaanaaq
