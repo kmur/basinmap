@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import shutil
+import unicodedata
 import subprocess
 import tempfile
 from pathlib import Path
@@ -186,6 +187,21 @@ def split_by_region(dist: Path) -> None:
         (dist / "basin-maps" / f"{part}.json").write_text(json.dumps(mine, separators=(",", ":")), encoding="utf-8")
 
 
+def split_villages(source: Path, out: Path) -> None:
+    """2026-12-25: villages/<two letters>.txt for /bag, each line of killi-villages.txt under the first two letters of each word of its names."""
+    if not source.exists():
+        return
+    parts: dict = {}
+    for line in source.read_text(encoding="utf-8").splitlines():
+        f = line.split("\t")
+        plain = unicodedata.normalize("NFKD", " ".join([f[0], *f[4:]])).encode("ascii", "ignore").decode().lower()
+        for start in {w[:2] for w in re.split("[^a-z]+", plain) if len(w) > 2}:
+            parts.setdefault(start, []).append(line)
+    out.mkdir(exist_ok=True)
+    for start, lines in parts.items():
+        (out / f"{start}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def preload_modules(page: Path, assets: Path) -> None:
     """2026-12-24: names every module the page's code imports, so that they are fetched together and not one layer of
     imports after the other (each a round trip, slow on a phone). Those of the page's first script go in the head; the
@@ -268,6 +284,7 @@ def build_dist() -> Dict[str, Path]:
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)
+    split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     for page in ("index.html", "river.html", "bag.html", "collector.html", "killi-names.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)

@@ -203,7 +203,7 @@ import { EXAMPLE_RIVERS, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, yearsTogether, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
-import { EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
+import { EVERY_MAP_CREDIT, EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, exportTitle, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import { metricFullName,
   BasinLevel,
   MetricDef,
@@ -6557,13 +6557,17 @@ function populateBasinControls(manifest: ReleaseManifest): void {
 
 // --- Map export (PNG / PDF) ---------------------------------------------------------------------
 
+let suggestedTitle = "";
+
 function openExportModal(): void {
   const modal = getEl("export-modal");
   if (!modal || !state.usingMapLibre) return;
   const titleInput = getEl("export-map-title");
-  if (titleInput && !titleInput.value) {
-    const ds = state.dataset ? state.dataset.title : "basinmap.org";
-    titleInput.value = state.selection ? `${state.selection.label}: ${ds}` : ds;
+  // the suggested title follows the view until someone writes their own (2026-12-25)
+  if (titleInput && (!titleInput.value || titleInput.value === suggestedTitle)) {
+    suggestedTitle = exportTitle({ map: state.dataset ? state.dataset.title : "basinmap.org", taxon: state.selection ? state.selection.label : "",
+      everyMap: onOpeningView() && state.showBasins ? metricFullName(displayMetric() as any) : "" });
+    titleInput.value = suggestedTitle;
   }
   const status = getEl("export-status");
   if (status) status.textContent = "";
@@ -6696,8 +6700,14 @@ function shownReferenceLayers(): ReferenceLayersShown {
     springs: styleLayers(map).some((l: any) => l.source === "springs" && drawn(l.id)), huc8: styleLayers(map).some((l: any) => l.source === "huc8" && drawn(l.id)) };
 }
 
+/** Colours that count the records of every map are drawn (2026-12-25: they were credited to the open map's download alone). */
+const coloursOverEveryMap = (): boolean => state.showBasins && overEveryMap(displayMetric().id);
+
 function exportCredits(manifest: any): string[] {
-  const out = [`Data: GBIF.org occurrence download doi:${manifest.provenance?.gbif_doi || ""}`, "HydroBASINS (Lehner & Grill 2013)"];
+  const doi = manifest.provenance?.gbif_doi || "";
+  const out = !coloursOverEveryMap() ? [`Data: GBIF.org occurrence download doi:${doi}`]
+    : [EVERY_MAP_CREDIT, ...(state.showOccurrences ? [`Dots: GBIF.org occurrence download doi:${doi}`] : [])];
+  out.push("HydroBASINS (Lehner & Grill 2013)");
   if (manifest.environment) out.push("BasinATLAS (Linke et al. 2019, CC BY 4.0)");
   const mm = selectedMonthly();
   if (mm) out.push("climate WorldClim v1.4, 1950–2000 averages");
@@ -6828,7 +6838,8 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   const metric = displayMetric();
   const rf = describeFilters(state.recordFilters);
   const refs = referenceLayerNames(shownReferenceLayers()); // 2026-12-21: e.g. "HydroRIVERS rivers"
-  const sub = `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · basins: ${traceKey()?.label || metric.label}${refs.length ? ` · ${refs.join(" · ")}` : ""}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
+  const of = coloursOverEveryMap() && !state.showOccurrences ? "" : `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · `;
+  const sub = `${of}basins: ${traceKey()?.label || metric.label}${refs.length ? ` · ${refs.join(" · ")}` : ""}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
   if (qrText) {
@@ -7024,6 +7035,7 @@ function exportInfo(title: string): ExportInfo | null {
   const map = state.mapInstance;
   if (!manifest) return null;
   const metric = displayMetric();
+  const every = coloursOverEveryMap();
   const domain = state.metricDomains[`${activeLevelKey()}:${metric.id}`];
   let metricText = "";
   if (state.showBasins) {
@@ -7053,9 +7065,10 @@ function exportInfo(title: string): ExportInfo | null {
   }
   const bm = state.basemap !== "none" ? BASEMAPS.find((x) => x.id === state.basemap) : null;
   const background = state.basemap === "gibs" ? `NASA Terra MODIS satellite imagery, ${state.gibsDate}` : bm ? bm.label : "none";
-  const credits = exportCredits(manifest).filter((c) => !c.startsWith("Data: GBIF") && !c.startsWith("HydroBASINS") && !c.startsWith("Made with") && !c.startsWith("Background:"));
+  const credits = exportCredits(manifest).filter((c) => !c.startsWith("Data: GBIF") && !c.startsWith("Dots: GBIF") && !c.startsWith("HydroBASINS") && !c.startsWith("Made with") && !c.startsWith("Background:"));
   return {
-    title, dataset: state.dataset ? state.dataset.title : "", release: manifest.current_version, doi: manifest.provenance?.gbif_doi || "",
+    title, dataset: state.dataset && !(every && !state.showOccurrences) ? state.dataset.title : "", release: manifest.current_version,
+    doi: every && !state.showOccurrences ? "" : manifest.provenance?.gbif_doi || "", everyMap: every,
     background, layers, metric: metricText, bounds, credits, link: exportLink(),
     selection: [state.selection ? state.selection.label : "", placeFilterText(), livebearersHidden() ? "livebearers hidden" : "",
       fadeKind() === "threatened" ? "species that are not threatened faded" : fadeKind() ? "records not stated as introduced faded" : ""].filter(Boolean).join("; "),

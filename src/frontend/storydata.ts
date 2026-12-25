@@ -1002,7 +1002,7 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [31.1, 29.2, 6.4], stops: [1], say: "Cairo, 1799. Napoleon's army holds the city, and scholars have come with it. One of them, the zoologist Étienne Geoffroy Saint-Hilaire, goes to the fish market." },
         { at: [31.23, 30.02, 11], ground: true, stops: [1], say: "There he finds a green fish in an armour of hard scales, with a row of little fins on its back. The fishermen call it bichir. Several say they have never seen another one." },
         { at: [31.23, 30.02, 11], ground: true, stops: [1], say: "He pays well, and still gets only three or four a year. It lives at the bottom, he writes, in the deepest mud. Two of his fishes from 1799 are still in Paris." },
-        { at: [31.1, 29.2, 6.4], stops: [1], say: "Those two have no dot: their labels name no place to map. The dots here are later fishes from Cairo, the last with a date from the 1850s. No newer dated find from Egypt is on GBIF." },
+        { at: [31.1, 29.2, 6.4], stops: [1], say: "Those two have no dot: their labels name no place to map. Three later fishes from Cairo do have one, here under the 1. GBIF has no dated find from Egypt that is newer than the 1850s." },
         { at: [14, 12, 3.7], say: "But the bichir lives on, from the Gambia to Ethiopia. It breathes air, and its line is one of the oldest among living fishes. Geoffroy had found a relic, on a market stall." },
       ] },
     // 2026-12-25: NEMESIS (Smithsonian), Cyprinus carpio: 345 fish in 1877, 260,000 by rail in 1882 to 298 of 301 districts, Troutdale 1880

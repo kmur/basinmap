@@ -1,7 +1,7 @@
 // Stage 12f unit tests for src/frontend/exportview.ts and src/frontend/qr.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXPORT_SIZES, cropForAspect, describeExport, descriptionFileName, exportSizeById, qrWithQuietZone } from "../src/frontend/exportview.ts";
+import { EXPORT_SIZES, cropForAspect, describeExport, descriptionFileName, exportTitle, exportSizeById, qrWithQuietZone } from "../src/frontend/exportview.ts";
 import { qrMatrix, qrVersionFor } from "../src/frontend/qr.ts";
 
 test("social sizes and the crop that gives the target shape", () => {
@@ -34,6 +34,12 @@ test("image description reads as plain alt text and stays short", () => {
   assert.match(d, /Interactive map: https:\/\/basinmap.org/);
   assert.match(describeExport({ ...info, bounds: [-180, -85, 180, 85] }), /whole world/);
   assert.ok(describeExport({ ...info, layers: new Array(80).fill("a very long layer description") }).length <= 1000);
+  const every = describeExport({ ...info, everyMap: true, doi: "", dataset: "" });
+  assert.match(every, /Data: GBIF\.org occurrence downloads of every map on basinmap\.org; DOIs: basinmap\.org\/\?report=maps; HydroBASINS/);
+  assert.ok(!every.includes("doi:"), "colours over every map are not credited to one map's download");
+  assert.match(describeExport({ ...info, everyMap: true }), /report=maps; dots: GBIF\.org occurrence download doi:10/);
+  assert.equal(exportTitle({ map: "Killifish: worldwide", taxon: "", everyMap: "Fish species, all maps" }), "Fish species recorded in each river basin");
+  assert.equal(exportTitle({ map: "Killifish: worldwide", taxon: "Rivulus", everyMap: "" }), "Rivulus: Killifish: worldwide");
   assert.equal(descriptionFileName("killifish-2026-12-09.png"), "killifish-2026-12-09-description.txt");
 });
 
