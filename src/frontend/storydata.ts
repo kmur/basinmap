@@ -117,6 +117,18 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=percidae&taxon=species:Gymnocephalus%20schraetser&m=none&lvl=06&controls=layers&v=18.6,46.3,4.7&caption=One%20fish%2C%20eleven%20countries%2C%20one%20river",
         name: "One fish, eleven countries, one river", text: "The schraetzer (Gymnocephalus schraetser), a perch of the Danube and its tributaries, with records in eleven countries. Played as a story, the map first shades those countries, then the land that drains into the Danube, which explains them all. Country outlines: Natural Earth.",
         wp: '[basinmap view="https://basinmap.org/?dataset=percidae&taxon=species:Gymnocephalus%20schraetser&m=none&lvl=06&controls=layers&v=18.6,46.3,4.7&caption=One%20fish%2C%20eleven%20countries%2C%20one%20river" layout="responsive" title="One fish, eleven countries, one river"]' },
+      { id: "cons-aral", title: "The Aral Sea and its sturgeons", tags: "Fill the width · taxon=genus:…",
+        view: "/?dataset=ancient-fishes&taxon=genus:Pseudoscaphirhynchus&m=none&controls=layers&v=61.5,43.5,5.2&caption=The%20Aral%20Sea%20and%20its%20sturgeons",
+        name: "The Aral Sea and its sturgeons", text: "The shovelnose sturgeons of the Amu Darya and the Syr Darya, the two rivers that fed the Aral Sea. Played as a story, the map lays the shore of the late 1950s over a satellite picture of recent years, then follows the river to the fields that take its water and to the sturgeons that still live in it. Old shore: Natural Earth.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=ancient-fishes&taxon=genus:Pseudoscaphirhynchus&m=none&controls=layers&v=61.5,43.5,5.2&caption=The%20Aral%20Sea%20and%20its%20sturgeons" layout="responsive" title="The Aral Sea and its sturgeons"]' },
+      { id: "ich-casiquiare", title: "The Casiquiare, between the Orinoco and the Amazon", tags: "Fill the width · taxon=species:…,species:…",
+        view: "/?dataset=characiformes&taxon=species:Pygocentrus%20cariba,species:Pygocentrus%20nattereri,species:Paracheirodon%20axelrodi&m=none&lvl=06&controls=layers&v=-64,0.5,4.2&caption=The%20river%20that%20joins%20the%20Orinoco%20and%20the%20Amazon",
+        name: "The river that joins the Orinoco and the Amazon", text: "Two piranhas that keep to one river system each, Pygocentrus cariba in the Orinoco and Pygocentrus nattereri in the Amazon, and the cardinal tetra, Paracheirodon axelrodi, which lives in both. Between them the Casiquiare, a natural channel, takes water from the Orinoco to the Rio Negro.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=characiformes&taxon=species:Pygocentrus%20cariba,species:Pygocentrus%20nattereri,species:Paracheirodon%20axelrodi&m=none&lvl=06&controls=layers&v=-64,0.5,4.2&caption=The%20river%20that%20joins%20the%20Orinoco%20and%20the%20Amazon" layout="responsive" title="The river that joins the Orinoco and the Amazon"]' },
+      { id: "club-austro", title: "Annual killifishes of two continents", tags: "Fill the width · taxon=genus:…,genus:…",
+        view: "/?dataset=default&taxon=genus:Austrolebias,genus:Nothobranchius&m=none&controls=layers&v=-8,-14,2.2&caption=Two%20continents%2C%20one%20trick",
+        name: "Two continents, one trick", text: "The annual killifishes Austrolebias, of the grasslands of southern South America, and Nothobranchius, of Africa's savannas. Played as a story, the map runs a year of rain on both continents, then the summer and the winter of Uruguay, where heat and not a dry season empties the pools.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=genus:Austrolebias,genus:Nothobranchius&m=none&controls=layers&v=-8,-14,2.2&caption=Two%20continents%2C%20one%20trick" layout="responsive" title="Two continents, one trick"]' },
       { id: "sci-expedition", title: "Retracing a 2002 fish survey at Rabi, Gabon", tags: "Fill the width · v=… · caption=… · a story route", view: "/?dataset=default&v=9.916,-1.907,11.2&controls=layers&caption=Retracing%20a%202002%20fish%20survey%20at%20Rabi%2C%20Gabon",
         name: "A 2002 fish survey at Rabi, Gabon", text: "In July 2002 a museum team (the records name Lavoué, Mamonekene and Pauwels) collected fishes in small rivers around Rabi, in the coastal forest of south-west Gabon; the specimens are in the Muséum national d'Histoire naturelle in Paris, and their records are on GBIF. Played as a story, the map follows the survey stop by stop in date order, along a numbered route, showing only that team's records of that year, then shows every record in the same streams. A route like this works for any collecting trip whose records are on GBIF: the stops are the records' own places and dates.",
         wp: '[basinmap view="https://basinmap.org/?dataset=default&v=9.916,-1.907,11.2&controls=layers&caption=Retracing%20a%202002%20fish%20survey%20at%20Rabi%2C%20Gabon" layout="responsive" title="A 2002 fish survey at Rabi, Gabon"]' }
@@ -228,8 +240,10 @@ export interface StoryPhoto { occurrence: string; media?: number; caption?: stri
 
 /** 2026-12-25: outlines a story lays over the map. Countries: Natural Earth 1:50m (public domain), by way of the
  * world-atlas package. */
-export const STORY_SHAPES: Record<string, { url: string; dots?: boolean }> = {
+export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?: string }> = {
   schraetzer: { url: "/stories-media/borders/schraetzer.json" },
+  // the shore of the late 1950s: Natural Earth 1:10m historic lakes (public domain)
+  aral: { url: "/stories-media/aral/sea-1950s.json", color: "#0369a1" },
   // the places of the 1865 and 1866 records of tetras and their relatives, n records each (MCZ Harvard, doi 10.15468/p5rupv)
   thayer: { url: "/stories-media/thayer/places.json", dots: true },
 };
@@ -283,6 +297,23 @@ export const STORY_GROUPS: StoryGroup[] = [
       ]},
   ] },
   { id: "conservation", question: "Conservationist", blurb: "Threatened fishes, and what stands in their way.", stories: [
+    // 2026-12-25: the old shore over today's satellite picture; no single sturgeon record is opened (critically endangered)
+    { id: "cons-aral", ask: "What happened to the fishes of the Aral Sea?",
+      bar: "The Aral Sea and its sturgeons",
+      answer: "The rivers that fed the sea were turned onto cotton fields, and the sea and its fishes went. But not all: shovelnose sturgeons still live in the Amu Darya, and a dam has brought fish back to the northern part.",
+      turn: "Your turn: press Layers, choose the satellite background and follow the Amu Darya to its end. Where does the water go?",
+      photo: { occurrence: "6919457474", caption: "An Amu Darya shovelnose sturgeon, Pseudoscaphirhynchus kaufmanni, in Turkmenistan, 2026 (iNaturalist observation)." },
+      lede: "One of the largest lakes on Earth dried out within a lifetime. Two of its sturgeons are still in the river.",
+      headline: "The sea that went away, and the sturgeons that stayed",
+      reader: "Around 1960 the Aral Sea covered some 68,000 square kilometres, and only three lakes on Earth were larger. Two rivers fed it from the mountains, the Amu Darya and the Syr Darya. From the 1960s their water was turned onto cotton fields in the desert. The sea shrank, grew saltier than the ocean and lost its fishes, and the catch fell from 48,000 tonnes in 1957 to nothing in 1987. Three small shovelnose sturgeons lived in the rivers, found nowhere else in the world. The one of the Syr Darya has not been seen since the 1960s; a survey in 2015 and 2016 found neither the fish nor a fisher who had met it lately. The two of the Amu Darya are critically endangered, but alive: most of their records with a place on GBIF are from 2012 and later, many posted by people who met them. In 2005 Kazakhstan finished a dam south of the mouth of the Syr Darya. The northern sea rose and freshened, freshwater fishes came back from the river, and so did the fishing boats: 7,106 tonnes were landed in 2016. The outline in this story is the shore of the late 1950s. The picture under it is a satellite mosaic of recent years.",
+      script: [
+        { at: [60, 44.9, 5.8], ground: true, shade: "aral", say: "The blue shape is the Aral Sea in the late 1950s: 68,000 square kilometres, the fourth largest lake on Earth. Under it is the land as satellites see it now." },
+        { at: [59.6, 44.1, 7.2], ground: true, say: "The same place without the old sea: salt and sand. The dot in the south is a sturgeon collected in 1978 at Muynak, once a fishing port. The shore is now many kilometres away." },
+        { at: [60.7, 41.7, 7.4], ground: true, say: "Follow the Amu Darya upstream. The green is irrigated land. From the 1960s the water of the sea's two rivers was turned onto fields like these, most of them cotton." },
+        { at: [61.6, 41, 6.2], metric: "none", say: "But look at the dots. Shovelnose sturgeons, found only in these rivers, still live in the Amu Darya. Most records with a place are from 2012 and later. Both species here are critically endangered." },
+        { at: [65, 44.2, 5.6], metric: "none", say: "The other river, the Syr Darya, had a shovelnose of its own. Nobody has recorded it alive since the 1960s, and a search in 2015 and 2016 found none." },
+        { at: [60.9, 46.3, 7.6], ground: true, shade: "aral", say: "In the north there is water again. A dam finished in 2005 keeps the Syr Darya's water in this part. The sea freshened, fish came back, and boats with them: no catch in 1987, 7,106 tonnes in 2016." },
+      ] },
     { id: "cons-dorado", ask: "What stops the longest journey in fresh water?",
       answer: "Two dams on the Madeira, on the evidence so far. Of 58 dorado caught above them in 2015, only 3 had made the journey, all before the river was closed. The firms that run the dams dispute that they caused the fall.",
       turn: "Your turn: follow another river from the Amazon up to the Andes. Are there dorado records on the way?",
@@ -407,6 +438,23 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [22, -3, 3.4], fold: true, only: ["Aphyosemion"], say: "Aphyosemion live where the map is pale: rainforest streams that flow all year, so their eggs never have to survive drying." },
         { say: "The ecology behind the husbandry: hobbyists store Nothobranchius eggs for months in barely damp peat, standing in for that soil, while most Aphyosemion eggs are hatched in water." },
       ]},
+    // 2026-12-25: annual killifishes on two continents (Furness and others 2015; pool dates from Villa Soriano, Uruguay)
+    { id: "club-austro", ask: "Who else waits in the mud?",
+      bar: "Two continents, one trick",
+      answer: "Austrolebias, in the grasslands of southern South America. Like Africa's Nothobranchius they live fast in pools that dry out and leave their eggs in the mud. The two came to it separately, and by different clocks: rain rules one, summer heat the other.",
+      turn: "Your turn: press Layers and step through the months for both. When would you wet the eggs?",
+      photo: { occurrence: "6520005658", caption: "Austrolebias bellottii from Buenos Aires Province, Argentina, August 2026 (iNaturalist observation)." },
+      lede: "Two groups of killifishes, an ocean apart, bury their eggs in drying pools. Only one of them wants a warm tank.",
+      headline: "Austrolebias and Nothobranchius: the same life, invented twice",
+      reader: "Nothobranchius in Africa and Austrolebias in South America live the same way. A pool fills, the eggs in its bed hatch, the fish grow and breed within weeks, the pool dries, the adults die, and the next generation waits as eggs in the mud. They are not close relatives, and studies of the killifish family tree find that eggs able to wait like this arose separately in Africa and in South America. The clocks differ. In East Africa rain decides: pools fill in the rainy season and dry when it ends. In Uruguay and southern Brazil rain can fall in any month, and heat decides: pools fill in autumn, around April, and dry in late spring, around November. So Austrolebias swim through the southern winter. In pools studied in western Uruguay the water fell below 10 °C, and warmed again to 20 °C and more in spring. That is why people who keep them do not give them a tropical tank. A species can depend on a few pools, on land that is wanted for fields and pasture, and some are listed as threatened. Wild ones should stay in their pools.",
+      script: [
+        { at: [-8, -14, 2.2], say: "Two groups of killifishes that leave their eggs in drying mud: Austrolebias in South America, Nothobranchius in Africa. An ocean apart, and not close relatives: they came to this life separately." },
+        { at: [37, -8, 4.4], only: ["Nothobranchius"], metric: "month_precip", month: 0, play: true, ms: 14000, say: "Africa's clock is rain. Watch a year in the south-east: the pools fill when the rains come and dry out when they end." },
+        { at: [-55, -31.5, 5], only: ["Austrolebias"], metric: "month_precip", month: 0, play: true, ms: 14000, say: "Now the same year in Uruguay and southern Brazil. There is no dry season to wait for: rain can fall in any month. So what dries these pools?" },
+        { at: [-55, -31.5, 5], only: ["Austrolebias"], metric: "month_air_temp", month: 0, say: "Heat. This is January, high summer. The sun takes the water faster than rain brings it. The pools are dry, and the eggs wait in the mud." },
+        { at: [-55, -31.5, 5], only: ["Austrolebias"], metric: "month_air_temp", month: 6, say: "July, winter. The pools filled around April, and the fish are swimming. In western Uruguay their water was measured below 10 °C. By November the pools dry again." },
+        { at: [-8, -14, 2.2], metric: "none", say: "One trick, two clocks. For a fish room it means two rooms: warm for Nothobranchius, cool for Austrolebias. A tropical tank is no home for a fish that swims through winter." },
+      ] },
     { id: "club-wafrica", ask: "Which part of Africa is home to which killifish?",
       answer: "From west to east: Callopanchax and Scriptaphyosemion in Upper Guinea, Fundulopanchax around the Gulf of Guinea, Aphyosemion in the rainforest to the Congo, Nothobranchius in the eastern savannas, Pachypanchax on Madagascar and the Seychelles. Only Epiplatys is at home from Senegal to the Congo basin.",
       turn: "Your turn: click a genus in the key to hide it, and see who is left in your corner of Africa.",
@@ -468,6 +516,23 @@ export const STORY_GROUPS: StoryGroup[] = [
       ]},
   ] },
   { id: "ichthyology", question: "Ichthyologist", blurb: "Where species arise, and how well their rivers are known.", stories: [
+    // 2026-12-25: the Casiquiare (Winemiller and others 2008; Willis and others on the same survey)
+    { id: "ich-casiquiare", ask: "Which river flows into two rivers?",
+      bar: "The river that joins the Orinoco and the Amazon",
+      answer: "The Orinoco. Part of its water leaves by the Casiquiare and ends in the Amazon. Some fishes live on both sides. Others, like two red-bellied piranhas, keep to one, because the water changes on the way.",
+      turn: "Your turn: click a name in the key to show one fish alone. Which side is it on?",
+      photo: { occurrence: "6235173118", caption: "A piranha of the Orinoco, Pygocentrus cariba, from Casanare, Colombia, 2026 (iNaturalist observation)." },
+      lede: "In southern Venezuela a natural channel joins South America's two great river systems. Not every fish uses it.",
+      headline: "The Casiquiare: a door between the Orinoco and the Amazon",
+      reader: "Rivers are supposed to join, not to part. In southern Venezuela the Orinoco parts: some of its water leaves through a natural channel, the Casiquiare, and runs to the Rio Negro and so to the Amazon. Alexander von Humboldt travelled it in 1800. For fishes it is a door between the two greatest river systems of northern South America, so one might expect the same fishes on both sides. Some are: the cardinal tetra has records in the Orinoco, along the Casiquiare and in the Rio Negro. Others are not. The red-bellied piranha of the Amazon, Pygocentrus nattereri, is replaced in the Orinoco by a close relative with a dark spot on its shoulder, Pygocentrus cariba. The two are easily confused, so some records from the other side may be mistaken names. A team that studied 452 fish species at 269 places looked to the water for the reason. The channel starts clear and ends black, stained and acid like the Rio Negro, and different fishes live along it. They called it a filter: a door that lets some fishes through and stops others. It is also a warning for a map like this one. Basins are drawn as if every drop of water had one way to the sea, so a basin map has to put the Casiquiare on one side.",
+      script: [
+        { at: [-64, 0.5, 4.2], only: ["Pygocentrus cariba", "Pygocentrus nattereri"], say: "Two red-bellied piranhas, close relatives. Pygocentrus cariba lives in the north, Pygocentrus nattereri in the south. Between them runs a line you cannot see yet." },
+        { at: [-66.8, 7, 5], trace: "system", only: ["Pygocentrus cariba", "Pygocentrus nattereri"], say: "The Orinoco's land, home of Pygocentrus cariba. Dots of the other species in it may be mistaken names: the two look very much alike." },
+        { at: [-61, -4.5, 4.3], trace: "system", only: ["Pygocentrus cariba", "Pygocentrus nattereri"], say: "The Amazon's land, home of Pygocentrus nattereri. Two river systems, two piranhas. It looks like a closed border. It is not." },
+        { at: [-65.86, 3.12, 11.5], ground: true, say: "Here, in southern Venezuela, the Orinoco does what rivers hardly ever do: it splits. The thin arm that leaves to the south is the Casiquiare. Its water runs to the Rio Negro, and so to the Amazon." },
+        { at: [-66.6, 2.6, 6.6], trace: "system", only: ["Paracheirodon axelrodi"], say: "The map must choose, and gives the Casiquiare to the Amazon, coloured here. The cardinal tetra need not choose: it lives on both sides and along the channel. So why do the piranhas not cross?" },
+        { at: [-66.6, 2.6, 6.6], say: "The water changes on the way, from clear to black and acid. A study of 452 fish species at 269 places called the Casiquiare a filter: it lets some fishes through and stops others." },
+      ] },
     { id: "club-riftlakes", ask: "Which lakes hold hundreds of fishes found nowhere else?",
       answer: "Lakes Tanganyika, Malawi and Victoria in East Africa. Most of their cichlids live in one lake and nowhere else, so a species lost there is lost everywhere.",
       turn: "Your turn: click a basin beside one of the lakes. How many cichlid species does its panel list?",
