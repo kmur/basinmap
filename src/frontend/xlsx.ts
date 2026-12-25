@@ -102,7 +102,7 @@ export function excelDate(serial: number, date1904 = false): string {
   return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso.slice(0, 16).replace("T", " ");
 }
 
-/** A number as written, without float noise (3.4651283000000002 -> 3.4651283). */
+/** A number as written, without float noise (3.2057500000000002 -> 3.20575). */
 export function plainNumber(v: string): string {
   const n = Number(v);
   if (!isFinite(n)) return v;

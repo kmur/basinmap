@@ -1,7 +1,7 @@
 // 2026-12-25: /bag, "What's behind the name on the bag?": a killifish label looked up in the GBIF records of the killifish
 // map (bagname.ts reads it), with the river, seasons and neighbours of the place. Draws the page; keeps and sends nothing.
 import { addWorldNames, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
-import { bagIndex, codeText, findBag, foundWords, leftOut, readBag, readCode, villageFile, villagesOf, type BagFind, type BagIndex, type BagName, type BagSpecies } from "./bagname.ts";
+import { bagIndex, codeText, findBag, foundWords, leftOut, readBag, villageFile, villagesOf, type BagFind, type BagIndex, type BagName, type BagSpecies } from "./bagname.ts";
 import { seasonsText } from "./climate.ts";
 import { locWords, pickShards, shardUrl } from "./locsearch.ts";
 import { climateChartSvg } from "./report.ts";
@@ -11,7 +11,7 @@ import { waterHtml, waterOf } from "./traits.ts";
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const $ = (id: string): any => document.getElementById(id);
 const many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
-const EXAMPLES = ["Fp. gardneri Makurdi", "Aph. australe Cap Esterias", "N. guentheri Zanzibar", "Chr. bivittatum Funge", "Fp. gardneri Misaje", "Aph. striatum LEC 93/29"];
+const EXAMPLES = ["Fp. gardneri Makurdi", "Aph. australe Cap Esterias", "N. guentheri Zanzibar", "Chr. bivittatum Funge", "Fp. gardneri Misaje"];
 const MOST_SHARDS = 6; // locality files read for one search
 
 interface Data { at: (path: string) => string; idx: BagIndex; places: any; basins: string; ofSpecies: any; sensitive: any }
@@ -97,21 +97,6 @@ async function drawVillage(bag: BagName, f: BagFind, mine: number): Promise<void
   el.hidden = false;
 }
 
-/** Who collected under a code, from the list of the Killifish Collections Project. */
-async function drawCodes(codes: string[], mine: number): Promise<void> {
-  const text = await fetch("/killi-codes.txt").then((r) => (r.ok && !/html/.test(r.headers.get("content-type") || "") ? r.text() : "")).catch(() => "");
-  const el = $("bag-codes");
-  if (mine !== turn || !el) return;
-  const join = (l: string[]) => esc(l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0]);
-  el.innerHTML = codes.slice(0, 3).map((code) => {
-    const { trips, sure, stop } = readCode(text, code);
-    if (!trips.length) return `<p><strong>${esc(code)}</strong> is not in the list of collecting trips we have. ${codeText(code)}</p>`;
-    const lines = trips.slice(0, 4).map((t) => `<strong>${esc(t.code)}</strong>: ${join(t.people)}, ${esc(t.country)}, ${t.year}`);
-    if (!sure) return `<p><strong>${esc(code)}</strong> has the same letters as ${trips.length === 1 ? "this trip" : "these trips"}, but not the year:</p><ul class="bag-places">${lines.map((l) => `<li>${l}.</li>`).join("")}</ul>`;
-    return trips.length === 1 ? `<p>${lines[0]}.${stop ? ` The ${esc(stop)} after it is usually the number of the stop.` : ""}</p>` : `<p>${trips.length} trips carried this code:</p><ul class="bag-places">${lines.map((l) => `<li>${l}.</li>`).join("")}</ul>`;
-  }).join("") + `<p class="rv-care">Codes: <a href="https://killifishcollections.net/expeditions/" target="_blank" rel="noopener noreferrer">The Killifish Collections Project</a>, where the page of a trip may list its stops.</p>`;
-}
-
 let turn = 0;
 
 async function look(text: string, push: boolean): Promise<void> {
@@ -150,11 +135,10 @@ async function draw(d: Data, bag: BagName, f: BagFind & { used: string[] }, mine
   const s = bag.species;
   const read = [s ? `Read as ${fishName(s)}` : `Read as a <em>${esc(bag.genus)}</em> without a species name`, bag.place ? `from “${esc(bag.place)}”` : ""].filter(Boolean).join(" ");
   const others = bag.others.length ? ` The name also fits ${bag.others.map((o) => `<button type="button" class="link-btn" data-bag="${esc(`${o.name} ${bag.place}`.trim())}"><em>${esc(o.name)}</em></button>`).join(", ")}.` : "";
-  const code = bag.codes.length ? ` ${esc(bag.codes.join(", "))} looks like a collecting code.` : "";
+  const code = bag.codes.length ? ` ${esc(bag.codes.join(", "))} looks like a collecting code. Codes are not looked up, because GBIF records seldom carry them. ${codeText(bag.codes[0])}` : "";
   out.innerHTML = `<section class="rv-sec"><h2>${head}</h2>
       <p class="rv-sub">${sub}</p>
       <p class="bag-read">${read}.${others}${code}</p>
-      ${bag.codes.length ? `<div class="bag-codes" id="bag-codes"></div>` : ""}
       ${f.rivers.length > 1 ? `<div class="life-chips bag-rivers" id="bag-rivers" role="group" aria-label="River basins with a place of that name"></div>` : ""}
       <div id="bag-place"></div></section>
     <section class="rv-sec" id="bag-village" hidden></section>
@@ -162,7 +146,6 @@ async function draw(d: Data, bag: BagName, f: BagFind & { used: string[] }, mine
     <section class="rv-sec"><h2>What this can and cannot tell you</h2>
       <p class="rv-sub">It finds records with the same name and place. It cannot show that the fish in your bag come from there: only their history from keeper to keeper can. Keep the whole label, code included, and do not cross fish from different places, even of one species.</p></section>`;
   void drawVillage(bag, f, mine);
-  if (bag.codes.length) void drawCodes(bag.codes, mine);
   if (f.rivers.length) {
     const n = await namesFor(f.rivers.map((r) => r.basin));
     if (mine !== turn) return;

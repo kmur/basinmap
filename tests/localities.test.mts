@@ -269,20 +269,20 @@ test("USGS NAS search results (the How do I…? sample): whole names, not the sp
   assert.equal(rows.filter((r) => r.status === "rejected").length, 0);
 });
 
-// 2026-12-14: killifish collection lists (killifishcollections.net expedition pages): a latitude above its longitude
+// 2026-12-14: killifish collection lists: a latitude above its longitude
 // in one table cell, with ′ or ’ for minutes, º or ° for degrees, and sometimes no minute mark at all.
-const AD25_PLAIN = [
+const CELLS_PLAIN = [
   "Code", "Population", "Coordinates", "Original species name", "Valid species name",
-  "AD-25-625", "Route de Déhané", "N 03º 27.9077′", "", "E 10º 07.5646′", "Chromaphyosemion sp.", "", "Epiplatys infrafasciatus",
+  "QX-24-625", "Route de Zéhané", "N 03º 12.3450′", "", "E 10º 04.2180′", "Chromaphyosemion sp.", "", "Epiplatys infrafasciatus",
   "Aphyosemion sp.", "", "Epiplatys infrafasciatus",
-  "AD-25-628", "…", "N 03º 38.0091′", "", "E 10º 06.9443′", "Chromaphyosemion sp.", "Aphyosemion sp.",
-  "AD-25-640", "Olem", "N 02° 44.8727’", "", "E 10° 14.82222’", "Chromaphyosemion melanogaster (?)", "Aphyosemion melanogaster (?)",
-  "AD-25-644", "…", "N 04° 21.7637", "", "E 09° 37.6271", "Epiplatys infrafasciatus", "", "Chromaphyosemion sp. Kompina",
-  "Epiplatys infrafasciatus", "", "Aphyosemion sp. Kompina",
+  "QX-24-628", "…", "N 03º 41.5072′", "", "E 10º 09.1206′", "Chromaphyosemion sp.", "Aphyosemion sp.",
+  "QX-24-640", "Olan", "N 02° 36.2514’", "", "E 10° 11.40555’", "Chromaphyosemion melanogaster (?)", "Aphyosemion melanogaster (?)",
+  "QX-24-644", "…", "N 04° 18.4022", "", "E 09° 33.9108", "Epiplatys infrafasciatus", "", "Chromaphyosemion sp. Rompina",
+  "Epiplatys infrafasciatus", "", "Aphyosemion sp. Rompina",
 ].join("\n");
 
 test("a web table pasted as plain text, one cell per line: rows rebuilt, each latitude joined to its longitude", () => {
-  const t = readTable(AD25_PLAIN);
+  const t = readTable(CELLS_PLAIN);
   assert.deepEqual(t.headers, ["Code", "Population", "Coordinates", "Original species name / Valid species name"]);
   assert.equal(t.rows.length, 4);
   const m = suggestMapping(t);
@@ -291,23 +291,23 @@ test("a web table pasted as plain text, one cell per line: rows rebuilt, each la
   assert.equal(t.headers[m.locality], "Population", "not taken for latitude ('Popu-lat-ion')");
   const rows = reviewRows(t, m);
   assert.deepEqual(rows.map((r) => r.status), ["ok", "ok", "ok", "ok"]);
-  assert.ok(Math.abs(rows[0].lat! - (3 + 27.9077 / 60)) < 1e-6 && Math.abs(rows[0].lon! - (10 + 7.5646 / 60)) < 1e-6);
-  assert.ok(Math.abs(rows[3].lat! - (4 + 21.7637 / 60)) < 1e-6, "no minute mark");
-  assert.equal(t.rows[2][1], "Olem");
-  assert.match(t.rows[3][3], /Kompina/);
+  assert.ok(Math.abs(rows[0].lat! - (3 + 12.3450 / 60)) < 1e-6 && Math.abs(rows[0].lon! - (10 + 4.2180 / 60)) < 1e-6);
+  assert.ok(Math.abs(rows[3].lat! - (4 + 18.4022 / 60)) < 1e-6, "no minute mark");
+  assert.equal(t.rows[2][1], "Olan");
+  assert.match(t.rows[3][3], /Rompina/);
 });
 
 test("a latitude and longitude run together (a two-line cell copied without its line break)", () => {
-  const p = parsePair("N 03º 27.9077′E 10º 07.5646′");
+  const p = parsePair("N 03º 12.3450′E 10º 04.2180′");
   assert.ok(p.ok);
-  assert.ok(Math.abs(p.lat.value! - 3.4651283) < 1e-6 && Math.abs(p.lon.value! - 10.1260767) < 1e-6);
+  assert.ok(Math.abs(p.lat.value! - 3.20575) < 1e-6 && Math.abs(p.lon.value! - 10.0703) < 1e-6);
   assert.ok(parsePair("N 03° 48.8533′; E 10° 12.8876’").ok, "the paste handler's '; ' between a cell's lines");
 });
 
 test("the same table copied from the page (HTML): cells with their lines kept apart read as rows", () => {
   const tables = [[["Code", "Population", "Coordinates", "Original species name", "Valid species name"],
-    ["AD-25-625", "Route de Déhané", "N 03º 27.9077′; E 10º 07.5646′", "Chromaphyosemion sp.; Epiplatys infrafasciatus", "Aphyosemion sp.; Epiplatys infrafasciatus"],
-    ["AD-25-644", "…", "N 04° 21.7637; E 09° 37.6271", "Epiplatys infrafasciatus; Chromaphyosemion sp. Kompina", "Epiplatys infrafasciatus; Aphyosemion sp. Kompina"]]];
+    ["QX-24-625", "Route de Zéhané", "N 03º 12.3450′; E 10º 04.2180′", "Chromaphyosemion sp.; Epiplatys infrafasciatus", "Aphyosemion sp.; Epiplatys infrafasciatus"],
+    ["QX-24-644", "…", "N 04° 18.4022; E 09° 33.9108", "Epiplatys infrafasciatus; Chromaphyosemion sp. Rompina", "Epiplatys infrafasciatus; Aphyosemion sp. Rompina"]]];
   const t = readTable(tableToText(tables[pickTable(tables)]));
   const rows = reviewRows(t, suggestMapping(t));
   assert.deepEqual(rows.map((r) => r.status), ["ok", "ok"]);
@@ -333,9 +333,9 @@ test("auto-mapping: Spanish headings with extra words", () => {
 
 test("auto-mapping: of two species columns, the valid name; ids and altitudes are not coordinates", () => {
   const t = readTable("Field no\tCollecting site\tAlt (m)\tS\tE\tOriginal species name\tValid species name\n"
-    + "1\tStream near Olem\t45\t-2.7479\t10.2470\tChromaphyosemion melanogaster\tAphyosemion melanogaster\n"
-    + "2\tRoute de Déhané\t30\t-3.4651\t10.1261\tChromaphyosemion sp.\tAphyosemion sp.\n"
-    + "3\tKompina\t12\t-4.3627\t9.6271\tChromaphyosemion loennbergii\tAphyosemion loennbergii");
+    + "1\tStream near Olan\t45\t-2.6042\t10.1901\tChromaphyosemion melanogaster\tAphyosemion melanogaster\n"
+    + "2\tRoute de Zéhané\t30\t-3.2058\t10.0703\tChromaphyosemion sp.\tAphyosemion sp.\n"
+    + "3\tRompina\t12\t-4.3067\t9.5652\tChromaphyosemion loennbergii\tAphyosemion loennbergii");
   const { mapping: m, how } = suggestMappingDetailed(t);
   const at = (f: string) => t.headers[(m as any)[f]];
   assert.equal(at("lat"), "S");
@@ -355,7 +355,7 @@ test("auto-mapping: no heading row at all, every column found from its values", 
 test("auto-mapping: a visitor's own column choices come back for a list with the same headings", () => {
   const t = readTable("Station\tA\tB\tNote\nRabi\t-1.9\t9.85\tx\nEchira\t-1.94\t9.99\ty");
   const mine = { ...suggestMapping(t), lat: 1, lon: 2, locality: 0, notes: 3 };
-  const again = suggestMappingDetailed(readTable("Station\tA\tB\tNote\nOlem\t-2.7\t10.2\tz"), mine);
+  const again = suggestMappingDetailed(readTable("Station\tA\tB\tNote\nOlan\t-2.7\t10.2\tz"), mine);
   assert.equal(again.mapping.locality, 0);
   assert.equal(again.how.lat, "remembered");
   assert.equal(headingsKey(t), "station|a|b|note");
