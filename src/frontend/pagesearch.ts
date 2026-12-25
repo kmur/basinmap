@@ -7,6 +7,7 @@ import { PER_MAP, otherHits, otherLink, rankHits } from "./crosssearch.ts";
 import { arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { speciesInMaps } from "./mappicker.ts";
+import { pageHits } from "./sitepages.ts";
 import { STORY_GROUPS, storyById, storyPage } from "./storydata.ts";
 
 const CSS = `
@@ -45,7 +46,7 @@ async function getJson(url: string): Promise<any> {
   return r.json();
 }
 
-/** The page's results for a query: stories first, then species in any map, then maps. */
+/** The page's results for a query: stories first, then collectors and pages, species in any map, and maps. */
 export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string): GsItem[] {
   const qt = String(q || "").trim();
   if (qt.length < 2) return [];
@@ -56,8 +57,8 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   const species = speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6);
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
   // stories lead on these pages
-  const order = ["stories", "species", "maps"];
-  const all = [...stories, ...species, ...maps];
+  const order = ["stories", "pages", "species", "maps"];
+  const all = [...stories, ...pageHits(qt, 4), ...species, ...maps];
   return arrange(all).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items))).flatMap((g) => g.items);
 }
 
@@ -121,7 +122,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     const q = input.value.trim();
     if (!q) { close(); return; }
     let i = 0;
-    const order = ["stories", "species", "maps"];
+    const order = ["stories", "pages", "species", "maps"];
     const grouped = arrange(items).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items)));
     const html = grouped.map((g) => `<div class="ps-group"><div class="ps-title">${esc(g.title)}</div>${g.items.map((it) => {
       const n = i++;

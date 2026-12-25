@@ -541,3 +541,8 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - A template never writes for the visitor. Its questions are shown in the maker only: a draft's step keeps `guide` ("template.step") in localStorage, and it does not enter the link.
 - A step may now stand without a map. "Add this view" fills the open one, or the first without a map, and says which ("Use for step 2"). Steps left blank are dropped when the story is shared (`isBlank`), and the share window says so.
 - On a phone a new story opens on the Story tab, where the templates are.
+
+## 2026-12-25: the killifish pages in the menu and the search (owner; staging)
+
+- `#killi-menu` in the top bar of the map (behind the three lines on phones) links to `/collector`, `/killi-names` and `/bag`; the other pages link to the collectors in their top bar.
+- `sitepages.ts` puts the 30 collectors and the site's own pages in both search boxes (`globalsearch.ts`, `pagesearch.ts`). It holds the names itself, since collectors.json is about 1 MB; a test compares the two, so a new collector goes in both. A result with `lead` (the name typed in full) puts its group first.

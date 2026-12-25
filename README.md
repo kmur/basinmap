@@ -251,13 +251,13 @@ of the GBIF records and shows its river, its rain and temperature by month and t
 no record names the place, it says so and shows the fish as a whole. Codes are not looked up, because the records seldom
 carry them, and a match does not prove where a fish in a bag came from. `/bag?name=<label>` links to one answer.
 
-**Killifish collectors** (`/collector`, or under Tools) has a page each for 30 well-known collectors, among them Erhard
+**Killifish collectors** (`/collector`, under **Killifish** at the top of the map, or by typing a collector's name in the search box) has a page each for 30 well-known collectors, among them Erhard
 Roloff, Jørgen J. Scheel, Jean H. Huber, Jacques Géry, Ruud Wildekamp and Wilson Costa: a map, the years, the species, the type specimens, the
 species they named and every GBIF record with their name as collector, also those without coordinates. A specimen that both
 FishBase and its museum publish is counted once. The records are a copy, dated on the page;
 `data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
 
-**Old killifish names** (`/killi-names`, or under Tools) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias and
+**Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus in Africa, Aphyosemion, Roloffia, Cynolebias and
 Rivulus were split, with where the species of each are today, and finds what an old name is called now. The names come from the GBIF
 Backbone Taxonomy; `data-pipeline/killi_names.py` renews them.
 
