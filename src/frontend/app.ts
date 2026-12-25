@@ -164,7 +164,7 @@ import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntri
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
-import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
+import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, SPREAD_DOT_RADIUS, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
 import { statusOf, ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, INTRODUCED_VALUES, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
@@ -5979,6 +5979,7 @@ function nestedOutlines(): boolean {
 
 function outlinePaint(level: number): { color: string; width: any } {
   const bare = bareBasins();
+  if (state.spread.on && level === Number(state.spread.level)) return spreadOutline(state.spread.basins, state.spread.until, bare ? "#3d5a73" : "#0b2538");
   if (level >= 7 && nestedOutlines()) {
     // small catchments inside the darker sub-basin and major-basin borders
     return { color: bare ? "#7d93a6" : "#4b6478", width: ["interpolate", ["linear"], ["zoom"], 6, 0.3, 12, 0.9] };
@@ -11224,7 +11225,7 @@ function syncMapFiltersAndLayers(): void {
         map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
         map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : both(onlyFilter, lbRecords)));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
-        map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
+        map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS : state.spread.on ? SPREAD_DOT_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
         map.setPaintProperty(layerId, "circle-stroke-color", grouping ? DOT_OUTLINE : "#ffffff");
         map.setPaintProperty(layerId, "circle-stroke-width", 0.8 * dotRing());

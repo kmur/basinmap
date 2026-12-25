@@ -618,3 +618,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Colours over every map (`overEveryMap`) belong to every map's GBIF download, not the open one's. `coloursOverEveryMap()` decides title, subtitle, credits and image description in exports; the credit points to `?report=maps`, which lists every DOI. Dots drawn as well are credited apart.
 - The suggested export title follows the view until someone types their own.
 - A new file in `src/frontend/data/` or `stories-media/` needs its source in THIRD_PARTY_NOTICES.md.
+
+## 2026-12-25: "Through time" seen from afar (owner's night round; staging)
+
+- Below zoom 4.5 the dark outlines of thousands of sub-basins covered the first-record colours. `spreadOutline` (spread.ts) gives only the reached basins a line there, in their own colour, and brings the dark outlines in between zoom 3 and 4.5. The overview dots are smaller from afar (`SPREAD_DOT_RADIUS`). Other colourings are unchanged.
