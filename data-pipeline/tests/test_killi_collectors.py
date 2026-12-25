@@ -14,6 +14,11 @@ def rec(key, number, by, **more):
 
 
 class Collectors(unittest.TestCase):
+    def test_who_named_a_fish_follows_the_corrected_names(self):
+        checked = [{"s": "A omega", "a": "(Sonnenberg, 2007)", "f": "C omega", "n": []}, {"s": "A b", "a": "(Radda, 1970)", "f": "F b", "n": [], "k": "K1"}, {"s": "A c", "a": "Lustosa-Radda, 2023", "f": "A c", "n": []}]
+        had = [{"s": "C omega", "by": "Radda, 1971"}, {"s": "Poecilia d", "by": "Radda, 1980"}]
+        self.assertEqual(kc.named_by("Radda", had, checked), [{"s": "A b", "by": "(Radda, 1970)", "k": "K1"}, {"s": "Poecilia d", "by": "Radda, 1980"}])
+
     def test_one_jar_published_twice_is_one_row(self):
         museum = rec(2, "BE_RMCA_Vert.1973.039.P.1573-1575", "Roloff, E.", institutionCode="RMCA", species="A b", year=1964, locality="Guinea;;Kenema")
         copy = rec(1, "P 73039.157373039.1575", "Roloff E.", institutionCode="FishBase", species="A b", decimalLatitude=8.05, decimalLongitude=-11.2)
