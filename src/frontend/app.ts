@@ -164,7 +164,7 @@ import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntri
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
 import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
-import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadRange, spreadStats } from "./spread.js";
+import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, SPREAD_DOT_RADIUS, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
 import { statusOf, ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, INTRODUCED_VALUES, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
@@ -5979,6 +5979,7 @@ function nestedOutlines(): boolean {
 
 function outlinePaint(level: number): { color: string; width: any } {
   const bare = bareBasins();
+  if (state.spread.on && level === Number(state.spread.level)) return spreadOutline(state.spread.basins, state.spread.until, bare ? "#3d5a73" : "#0b2538");
   if (level >= 7 && nestedOutlines()) {
     // small catchments inside the darker sub-basin and major-basin borders
     return { color: bare ? "#7d93a6" : "#4b6478", width: ["interpolate", ["linear"], ["zoom"], 6, 0.3, 12, 0.9] };
@@ -8205,7 +8206,7 @@ async function restoreSnapshot(s: ViewSnapshot): Promise<{ applied: string[]; sk
 // these two functions directly (a page of another site cannot reach into the frame).
 
 /** What a story step keeps of the map as it is now; null while the map is still opening. */
-function storyView(): any {
+function storyView(quick = false): any { // quick: without looking for the open basin, for the maker's twice a second
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map || !state.manifest || !state.viewReady) return null;
   const v = collectView(false);
@@ -8214,8 +8215,9 @@ function storyView(): any {
   if (!v.level || v.level === "auto") v.level = activeLevelKey() || undefined;
   const box = map.getContainer();
   const layers = ["rivers", "riverTemperature", "lakes", "huc8"].filter((k) => snapshotToggleAvailable(k) && (getEl(SNAPSHOT_TOGGLES[k].input) as any).checked);
-  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], basin: openBasinPoint(map) || undefined, layers,
-    off: [...state.hiddenSpecies].map(String), map: state.dataset ? shortTitle(state.dataset.title) : "", taxon: state.selection ? state.selection.label : "" };
+  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], basin: quick ? undefined : openBasinPoint(map) || undefined, layers,
+    off: [...state.hiddenSpecies].map(String), map: state.dataset ? shortTitle(state.dataset.title) : "", taxon: state.selection ? state.selection.label : "",
+    fish: state.selection && state.keyEntries.length ? String(state.keyEntries[0].name) : "" }; // a common name in the address has no scientific one
 }
 
 /** A place on screen inside the basin whose card is open (the outlined one), as near its middle as can be; null when no
@@ -8575,7 +8577,9 @@ function setupEmbed(): void {
       const last = records[records.length - 1]?.target as HTMLElement | undefined;
       const where = last && (last.id === "basin-scalars" || last.closest?.("#basin-scalars")) ? "basin" : last && (last.id === "occurrence-details" || last.closest?.("#occurrence-details")) ? "record" : "";
       if (where) syncDetailsHeading(where);
-      if (state.viewReady && !embedCompact) {
+      // on a phone the sheet opens by itself after a tap; while it stays closed (a story opened the basin) the key stays
+      const shut = document.body.classList.contains("sheet") && (inspector as HTMLElement).dataset.sheet === "closed";
+      if (state.viewReady && !embedCompact && !shut) {
         document.body.classList.add("embed-details"); // compact: no details panel
         if (document.body.classList.contains("embed-details-min")) (head.querySelector('[data-ed="fold"]') as HTMLElement | null)?.click(); // new details: unfold
       }
@@ -11221,7 +11225,7 @@ function syncMapFiltersAndLayers(): void {
         map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
         map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : both(onlyFilter, lbRecords)));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
-        map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS
+        map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS : state.spread.on ? SPREAD_DOT_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
         map.setPaintProperty(layerId, "circle-stroke-color", grouping ? DOT_OUTLINE : "#ffffff");
         map.setPaintProperty(layerId, "circle-stroke-width", 0.8 * dotRing());
@@ -14302,7 +14306,7 @@ function askRiver(): void {
   };
   let townsLoad: Promise<any> | null = null;
   bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
-    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
+    lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(window.name === "story-maker-map" ? `/?river=${encodeURIComponent(hit.id)}` : pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-species")?.addEventListener("click", () => { closeQuestion(); markTourSeen(); focusSearch(); });
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });

@@ -22,3 +22,28 @@ export function stepPhotoHtml(p: Photo): string {
   if (!p.show) return `<figcaption><a href="${escapeText(p.link)}" target="_blank" rel="noopener noreferrer">Photo at its source</a> (${escapeText(p.reason)})</figcaption>`;
   return `<a href="${escapeText(p.link)}" target="_blank" rel="noopener noreferrer"><img src="${escapeText(gbifImageCacheUrl(p.occurrenceKey, p.identifier, "500x"))}" alt="${escapeText(p.creator ? `Photo by ${p.creator}` : "Photo")}" referrerpolicy="no-referrer" /></a><figcaption>${photoCreditHtml(p)}</figcaption>`;
 }
+
+export interface PhotoChoice { photo: Photo; n: number }
+
+/** One photo from each record of a search that this site may show; `n` is its place among the record's photos. */
+export function choicesOf(json: any): PhotoChoice[] {
+  return (json && Array.isArray(json.results) ? json.results : []).flatMap((occ: any) => {
+    const all = photosFromOccurrence(occ, false);
+    const n = all.findIndex((p) => p.show && !p.document);
+    return n < 0 ? [] : [{ photo: all[n], n }];
+  });
+}
+
+/** Photos of a fish on GBIF, those of living animals first; null when GBIF did not answer. */
+export async function findPhotos(name: string): Promise<PhotoChoice[] | null> {
+  const ask = async (more: string): Promise<PhotoChoice[] | null> => {
+    try {
+      const r = await fetch(`https://api.gbif.org/v1/occurrence/search?mediaType=StillImage&limit=40&scientificName=${encodeURIComponent(name)}${more}`);
+      return r.ok ? choicesOf(await r.json()) : null;
+    } catch (_err) { return null; }
+  };
+  const [alive, all] = await Promise.all([ask("&basisOfRecord=HUMAN_OBSERVATION"), ask("")]);
+  if (!alive && !all) return null;
+  const seen = new Set<string>();
+  return [...(alive || []).slice(0, 18), ...(all || [])].filter((c) => !seen.has(c.photo.occurrenceKey) && Boolean(seen.add(c.photo.occurrenceKey))).slice(0, 24);
+}

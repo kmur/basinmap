@@ -62,7 +62,7 @@ export function shortFor(short: string, genus: string): boolean {
 }
 
 // a collector's or a trip's letters, then the year or number and the stop: "LEC 93/29", "TZ 2013-12", "MZCS 222"
-const CODE = /(^|[\s"'“”‘’(,])([A-Z]{2,6}[ -]?\d{1,4}(?:[/-]\d{1,4}){0,2}[a-z]?)(?=$|[\s"'“”‘’),.;])/g;
+const CODE = /(^|[\s"'“”‘’(,])((?:[A-Z]{2,10}[ -]?\d{1,4}(?:[/-]\d{1,4}){0,2}|[A-Z] ?\d{2}[/-]\d{1,3})[a-z]?)(?=$|[\s"'“”‘’),.;])/g;
 const NOT_A_PLACE = new Set("sp spec species cf aff var ssp subsp pair pairs trio eggs egg fry wild caught strain aquarium commercial import male males female females new unknown location loc population pop panchax killi killifish lyretail".split(" "));
 /** Words that a label adds and a record often leaves out, or the other way round. */
 const LOOSE = new Set("island islands isle river riv rio village vill town city lake lac creek stream swamp pool road province state district region area north south east west".split(" "));
@@ -205,7 +205,24 @@ export function villagesOf(text: string, words: string[], bbox: number[] | null)
   return out.sort((a, b) => far(a) - far(b));
 }
 
-/** "LEC 93/29": on many labels the year of the trip and the number of the stop. Only a likely year is read. */
+export interface Trip { code: string; year: number; country: string; people: string[] }
+
+/** What a code means, from killi-codes.txt: the trips of its letters and year, else of its letters alone, and the stop. */
+export function readCode(text: string, code: string): { trips: Trip[]; sure: boolean; stop: string } {
+  const m = code.match(/^([A-Z]{1,10})[ -]?(\d{1,4})?(?:[/-](\d{1,4}[a-z]?))?/);
+  if (!m) return { trips: [], sure: false, stop: "" };
+  const [, letters, number = "", stop = ""] = m;
+  const all: Trip[] = text.split("\n").filter((l) => l.split(/[ |]/)[0] === letters).map((l) => {
+    const [c, year, country, people] = l.split("|");
+    return { code: c, year: Number(year), country, people: people.split("; ") };
+  });
+  const same = all.filter((t) => t.code.replace(/\D/g, "").slice(-2) === (number.length === 2 || number.length === 4 ? number.slice(-2) : ""));
+  const bare = all.filter((t) => !/\d/.test(t.code)); // "CXC 12": a code without a year
+  if (!same.length && bare.length) return { trips: bare, sure: true, stop: stop || number };
+  return { trips: same.length ? same : letters.length > 2 ? all : [], sure: same.length > 0, stop: same.length ? stop : "" };
+}
+
+/** A code whose trip is not known. "LEC 93/29": on many labels the year of the trip and the number of the stop. */
 export function codeText(code: string): string {
   const m = code.match(/[ -]?(\d{2}|\d{4})[/-](\d{1,3})[a-z]?$/);
   const y = m ? Number(m[1]) : 0, year = m && m[1].length === 2 ? (y > 50 ? 1900 + y : 2000 + y) : y;

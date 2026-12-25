@@ -590,6 +590,15 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The three killifish tools stand in a group of their own in Tools; the Killifish button and the search entries stay (owner).
 - **The Fish Taxonomy Highlighter is recommended** (owner): beside the paper reader, under the search, in Tools, on species pages and at the foot of the river and killifish pages, never in embeds. One address, `EXTENSION_URL` in tools.ts; a test compares the pages with it. Do not say that the extension links to basinmap: the owner keeps the two unconnected for now.
 
+## 2026-12-25: story maker after a first-time user's try (owner's night round; staging)
+
+- Photos are chosen from a grid (`findPhotos` in storyphoto.ts: GBIF records of the step's fish, live animals first, only photos the site may show). A record's link still works. `storyView().fish` gives the scientific name when the address holds a common one.
+- With a finished step open and the map moved, a second button appears beside the main one: "Update step 1". `sameScene` decides whether the map still shows the step; the main button keeps going forward.
+- In the maker's frame a river found by "Find a river" opens on the map, not on its own page. "Back to the map" returns to the last view. After "Almost ready to share" the maker goes to what is missing.
+- The maker asks for the view twice a second with `view(true)`, which skips looking for the open basin.
+- In embeds on phones the key vanished when a script opened a basin (the class `embed-details` was set while the sheet stayed closed). Fixed in `setupEmbed`, so it holds for every embed.
+- Known: a reader's map is wider than the author's, so readers see a little more to the sides.
+
 ## 2026-12-25: old killifish names, after a critical review (owner; staging)
 
 - Owner's rules: keep the Wikipedia links, for accessibility, and do not take Huber as the final word.
@@ -603,10 +612,15 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The species a collector named now come from `killi-names.json` (authors checked with Catalogue of Life), no longer from the Backbone's authors: run `killi_names.py` before `killi_collectors.py`. `named_by()` matches whole surnames only ("Costa" is not "Lustosa-Costa").
 - `/collector?q=` searches all people's records (`whoFound()`); an old name is first turned into today's with `killi-names.json`. `&q=` on a person's page fills in the record search.
 - `/bag`: if no record names the place, `villagesOf()` looks in `villages/<two letters>.txt`, cut by `build_dist.py` from `killi-villages.txt` (GeoNames, settlements of Africa within 50 to 100 km of a killifish record). Doubled letters do not count (Misaje, Missaje). A village must lie within 3 degrees of the range of the fish, and the text says that this proves nothing.
-- `codeText()` reads "93/29" as year and stop. It is a common pattern, not a rule, and the page says "if". No sourced list of what collectors' letters mean was found, so none is given.
+- Codes: `killi-codes.txt` (code|year|country|people; copied by hand on 2026-12-25 from killifishcollections.net/expeditions, which calls its code lists public information; its texts and photos are not free to use). `readCode()` needs letters and year; with the letters alone it says so. `codeText()` reads an unknown "93/29" as year and stop, with an "if".
+- Biographies in `killi_collectors.json` were checked against a second source on 2026-12-25; `killi_collectors.py` copies them into `collectors.json`. No second source was found for Lambert, and none at all for David Blair. Sources disagree on de Rham's year of birth (1935 or 1936).
 
 ## 2026-12-25: exports of the all-fishes colours, and credits (night readiness check; staging)
 
 - Colours over every map (`overEveryMap`) belong to every map's GBIF download, not the open one's. `coloursOverEveryMap()` decides title, subtitle, credits and image description in exports; the credit points to `?report=maps`, which lists every DOI. Dots drawn as well are credited apart.
 - The suggested export title follows the view until someone types their own.
 - A new file in `src/frontend/data/` or `stories-media/` needs its source in THIRD_PARTY_NOTICES.md.
+
+## 2026-12-25: "Through time" seen from afar (owner's night round; staging)
+
+- Below zoom 4.5 the dark outlines of thousands of sub-basins covered the first-record colours. `spreadOutline` (spread.ts) gives only the reached basins a line there, in their own colour, and brings the dark outlines in between zoom 3 and 4.5. The overview dots are smaller from afar (`SPREAD_DOT_RADIUS`). Other colourings are unchanged.
