@@ -158,3 +158,9 @@ test("fading the other dots travels in the address", () => {
   assert.equal(parseView("?m=threatened_count&fd=1").fadeOthers, true);
   assert.equal(parseView("?m=threatened_count&fd=yes").fadeOthers, undefined);
 });
+
+test("the open basin is in the address, but not beside a report or in an embedded map", () => {
+  assert.equal(encodeView({ dataset: "cyprinidae", river: "7060041400" }), "dataset=cyprinidae&river=7060041400");
+  assert.doesNotMatch(encodeView({ river: "7060041400", report: { report: "maps" } }), /river/);
+  assert.doesNotMatch(encodeView({ river: "7060041400", embed: true }), /river/);
+});

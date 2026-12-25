@@ -747,3 +747,10 @@ export function knownIn(s: LifeSpecies, year: number): "before" | "during" | "af
 export function yearsText(s: { first: number; last: number }): string {
   return !s.first ? "no date" : s.first === s.last ? String(s.first) : `${s.first}–${s.last}`;
 }
+
+/** 2026-12-25: for the page of a species whose name was split, over the whole world: what the name stood for before. */
+export function splitNameNote(name: string): string {
+  const r = RENAMES.find((x) => x.since > 0 && (x.from === name || x.to === name));
+  if (!r) return "";
+  return `${r.note.split(" Records under both names here")[0]} Records keep the name they were published with, so many shown under ${r.from} may be of ${r.to}. The lists of a river join the two.`;
+}

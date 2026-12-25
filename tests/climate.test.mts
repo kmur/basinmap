@@ -109,3 +109,9 @@ test("the year in one line: wettest, driest and coolest months", () => {
   assert.equal(seasonsText({}), "");
   assert.equal(peakMonths([1, 2, null, 4, 5, 6, 7, 8, 9, 10, 11, 12], true, 1), null);
 });
+
+test("over a species' basins the month table has no year", () => {
+  const m = { air_temp_c: Array(12).fill(20), precip_mm: Array(12).fill(10) };
+  assert.match(monthlyTableHtml(m, String), /Year/);
+  assert.doesNotMatch(monthlyTableHtml(m, String, false), /Year|120/);
+});

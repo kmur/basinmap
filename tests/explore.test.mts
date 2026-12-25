@@ -27,6 +27,7 @@ import {
   selectionBounds,
   selectionFilter,
   synonymsByKey,
+  bestSynonyms,
 } from "../src/frontend/explore.ts";
 
 const index = {
@@ -324,4 +325,9 @@ test("crosses stand after the species, without a letter (2026-12-25)", async () 
     assert.equal(key[2].letter, "");
     assert.ok(!key[0].hybrid && !key[1].hybrid);
   }
+});
+
+test("older genera come first among the other names, misspellings last", () => {
+  assert.deepEqual(bestSynonyms(["Oreochromis nilotics", "Chromis guentheri", "Tilapia nilotica", "Oreochromis niloticus baringoensis"], "Oreochromis niloticus"),
+    ["Tilapia nilotica", "Chromis guentheri", "Oreochromis niloticus baringoensis", "Oreochromis nilotics"]);
 });

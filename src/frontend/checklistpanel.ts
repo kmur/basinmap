@@ -6,7 +6,7 @@
 
 import { FINDING_NAMES, auditBasin, auditCsv, auditDwc, contextText } from "./basinaudit.ts";
 import type { AuditSource, BasinAudit } from "./basinaudit.ts";
-import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, pageText, withOtherFish, resolveMentions } from "./checklist.ts";
+import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, pageText, passedOver, withOtherFish, resolveMentions } from "./checklist.ts";
 import type { FoundName, NameIndex } from "./checklist.ts";
 import { loadPdfjs } from "./figurepanel.ts";
 import { QUIET, type LifeSpecies } from "./riverlife.ts";
@@ -35,6 +35,7 @@ let last: FoundName[] = [];
 let lastFallback = false;
 let lastOpen: string[] = []; // "Betta sp." and the like
 let lastOutside: string[] = []; // names of genera that no map here has
+let passed: string[] = []; // lines of a pasted list in which no name was found
 let doc: { name: string; text: string; pages: number; pdf?: any } | null = null; // the file opened, each page after a PAGE mark
 let audit: BasinAudit | null = null;
 let auditOf: ListBasin | null = null;
@@ -80,6 +81,11 @@ export function initChecklist(h: ChecklistHooks): void {
     syncDwc();
   });
   $("checklist-results")?.addEventListener("input", (e: any) => { if (e.target.id === "cl-basin") void suggestBasins(String(e.target.value)); });
+  $("checklist-results")?.addEventListener("keydown", (e: any) => { // Enter takes the first river found
+    if (e.key !== "Enter" || e.target.id !== "cl-basin") return;
+    e.preventDefault();
+    document.querySelector<HTMLElement>("#cl-basins [data-basin]")?.click();
+  });
   $("checklist-results")?.addEventListener("click", (e: any) => {
     const b = e.target && e.target.closest ? e.target.closest("[data-use]") : null;
     if (!b) return;
@@ -130,6 +136,7 @@ async function findNames(): Promise<void> {
     const cur = merged.get(m.name);
     if (cur) { cur.count += m.count; if (!m.refs) delete cur.refs; cur.contexts = [...cur.contexts, ...m.contexts].slice(0, 3); if (!m.qualifier) cur.qualifier = ""; } else merged.set(m.name, { ...m });
   }
+  passed = doc ? [] : passedOver(String(($("checklist-text") || {}).value || ""), mentions.flatMap((m) => [m.written, m.name]));
   audit = null;
   ticked = new Set();
   sites = findSites(text);
@@ -143,19 +150,26 @@ function mapsHtml(f: FoundName): string {
     <span class="muted">${h.records.toLocaleString("en-US")} records, ${h.basins} basin${h.basins === 1 ? "" : "s"}</span>`).join("<br/>");
 }
 
+/** A three-part name whose third word is a species today. */
+const raised = (f: FoundName) => f.name.split(" ").length === 3 && f.suggestion === `${f.name.split(" ")[0]} ${f.name.split(" ")[2]}`;
+
 function statusHtml(f: FoundName): string {
-  if (corrected.has(f.name) && f.status !== "spelling") return `<span class="cl-chip cl-syn">spelling corrected</span>`;
+  if (corrected.has(f.name) && f.status !== "spelling") return `<span class="cl-chip cl-syn">as you chose</span>`;
   switch (f.status) {
     case "accepted": return f.qualifier ? `<span class="cl-chip cl-warn">source unsure (${esc(f.qualifier)})</span>` : `<span class="cl-chip cl-ok">accepted name</span>`;
     case "synonym": return `<span class="cl-chip cl-syn">synonym</span>`;
     case "several": return `<span class="cl-chip cl-warn">name of ${f.keys.length} species</span>`;
     case "unmapped": return `<span class="cl-chip">on no map here</span>`;
-    case "spelling": return `<span class="cl-chip cl-warn">spelling?</span>`;
+    case "spelling": return raised(f) ? `<span class="cl-chip cl-warn">now a species?</span>` : `<span class="cl-chip cl-warn">spelling?</span>`;
     default: return `<span class="cl-chip">not found</span>`;
   }
 }
 
 function acceptedHtml(f: FoundName): string {
+  if (f.status === "spelling" && raised(f)) {
+    return `Written as a subspecies; today's lists have a species <em>${esc(cap(f.suggestion))}</em>. <button type="button" class="link-btn" data-name="${esc(f.name)}" data-use="${esc(f.suggestion)}">Use it</button>
+      or <button type="button" class="link-btn" data-name="${esc(f.name)}" data-use="${esc(f.name.split(" ").slice(0, 2).join(" "))}">keep <em>${esc(cap(f.name.split(" ").slice(0, 2).join(" ")))}</em></button>`;
+  }
   if (f.status === "spelling") {
     return `Did you mean <em>${esc(cap(f.suggestion))}</em>? <button type="button" class="link-btn" data-name="${esc(f.name)}" data-use="${esc(f.suggestion)}">Use it</button>`;
   }
@@ -173,11 +187,13 @@ function acceptedHtml(f: FoundName): string {
   return `<em>${esc(f.accepted[0] || "")}</em>${flags ? ` ${flags}` : ""}`;
 }
 
+const passedHtml = () => (passed.length ? `<p class="muted-note">Passed over, because only scientific names are read here: ${passed.slice(0, 20).map(esc).join(", ")}${passed.length > 20 ? ` and ${passed.length - 20} more` : ""}. The search on the map finds everyday names.</p>` : "");
+
 function render(): void {
   const out = $("checklist-results");
   if (!out) return;
   if (!last.length) {
-    out.innerHTML = `${sitesHtml()}<p class="muted-note">No species names found. Names are found when written as genus and species (or with an abbreviated genus, like <em>A. australe</em>) and known to a basinmap map.</p>`;
+    out.innerHTML = `${sitesHtml()}<p class="muted-note">No species names found. Names are found when written as genus and species (or with an abbreviated genus, like <em>A. australe</em>) and known to a basinmap map.</p>${passedHtml()}`;
     void placeSites();
     return;
   }
@@ -196,6 +212,7 @@ function render(): void {
     <p class="cl-jumps">${sites.length ? `<button type="button" class="link-btn" data-jump=".cl-sites">${sites.length} place${sites.length === 1 ? "" : "s"} with coordinates</button> · ` : ""}<button type="button" class="link-btn" data-jump=".cl-compare">Compare with a river basin</button></p>
     ${links ? `<ul class="cl-links">${links}</ul>` : ""}
     ${last.some((f) => f.qualifier) ? `<p class="muted-note">Names written with cf., aff. or gr. are listed but not opened on a map: the source was unsure of them.</p>` : ""}
+    ${passedHtml()}
     ${lastOpen.length ? `<p class="muted-note">Not looked up, because no species is named: <em>${lastOpen.slice(0, 30).map(esc).join(", ")}</em>${lastOpen.length > 30 ? ` and ${lastOpen.length - 30} more` : ""}</p>` : ""}
     ${lastOutside.length ? `<p class="muted-note">Perhaps species too, but not fishes or amphibians that we know: <em>${lastOutside.slice(0, 30).map(esc).join(", ")}</em>${lastOutside.length > 30 ? ` and ${lastOutside.length - 30} more` : ""}.</p>` : ""}
     ${lastFallback ? `<p class="muted-note">Synonyms are checked for the open map only for now; the full names list (all maps) is published with the next map update.</p>` : ""}
@@ -323,18 +340,19 @@ async function compare(id: string): Promise<void> {
   audit = auditBasin(last, basin.species, new Date().getUTCFullYear());
   ticked = new Set();
   renderAudit(box);
+  box.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 function renderAudit(box: any): void {
   const a = audit!, b = auditOf!;
   const n = (f: string) => a.rows.filter((r) => r.findings.includes(f as any)).length;
   const on = a.rows.length - n("no-map");
-  const say = [`${on - n("no-record")} of the ${on} species named that our maps cover have GBIF records in this basin`, n("no-record") ? `${n("no-record")} have none` : "", n("old-name") ? `${n("old-name")} under an older name` : "",
+  const say = [`${on - n("no-record")} of the ${on} species named that our maps cover have GBIF records in this basin`, n("no-record") ? `${n("no-record")} ${n("no-record") === 1 ? "has" : "have"} none` : "", n("old-name") ? `${n("old-name")} under an older name` : "",
     n("threatened") ? `${n("threatened")} threatened worldwide` : "", n("quiet") ? `${n("quiet")} without a record for ${QUIET} years or more` : ""].filter(Boolean).join(", ");
   const link = (key: string, name: string, col = false) => `<a href="${esc(col ? `https://www.catalogueoflife.org/data/taxon/${key}` : hooks!.linkFor({ species: key }))}" target="_blank" rel="noopener"><em>${esc(name)}</em></a>`;
   const none = n("no-record");
   box.innerHTML = `<h4>${esc(b.name)}</h4>
-    <p class="cl-gap${none ? "" : " cl-gap-none"}"><strong>${none}</strong> of ${on} species named in the text ${none === 1 ? "has" : "have"} no GBIF record in this basin.${none ? ` <button type="button" class="link-btn" data-audit="gaps">Tick these</button> where the paper reports them from here, then save them as Darwin Core below.` : ""}</p>
+    <p class="cl-gap${none ? "" : " cl-gap-none"}">${none ? `<strong>${none}</strong> of ${on} species named in the text ${none === 1 ? "has" : "have"} no GBIF record in this basin.` : on ? `<strong>${on === 1 ? "The one species" : `All ${on} species`}</strong> named in the text that our maps cover ${on === 1 ? "has" : "have"} GBIF records in this basin.` : "Our maps cover none of the species named in the text."}${none ? ` <button type="button" class="link-btn" data-audit="gaps">Tick these</button> where the paper reports them from here, then save them as Darwin Core below.` : ""}</p>
     <p class="cl-summary">${esc(say)}.</p>
     ${a.unplaced.length ? `<p class="muted-note">Left out until you check them in the table above: ${a.unplaced.slice(0, 20).map((f) => `<em>${esc(f.written)}</em>`).join(", ")}${a.unplaced.length > 20 ? ` and ${a.unplaced.length - 20} more` : ""}.</p>` : ""}
     <p class="muted-note">This is one basin of the map, often one stretch of a longer river: a species missing here may have records just upstream or downstream.</p>

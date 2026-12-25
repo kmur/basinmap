@@ -330,3 +330,11 @@ test("water, land use and ecoregion colourings and details (2026-12-19)", async 
   const m = METRICS.find((x: any) => x.id === "env_ecoregion");
   assert.equal(JSON.stringify(choroplethExpression(m, [0, 1], 1)).includes('"at"'), true);
 });
+
+test("a checklist over every map names the other downloads and each species' standing", () => {
+  const csv = checklistCsv([{ scientificName: "Morone saxatilis", taxonKey: "M", count: 3 }], { title: "t", version: "v", doi: "10.1/a", otherDois: ["10.1/a", "10.1/b"], standingOf: () => "Introduced" }).split("\n");
+  assert.match(csv[1], /https:\/\/doi\.org\/10\.1\/b;/);
+  assert.match(csv[2], /^# standing/);
+  assert.match(csv[3], /,standing$/);
+  assert.match(csv[4], /,Introduced$/);
+});

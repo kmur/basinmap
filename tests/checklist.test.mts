@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, resolveMentions, withOtherFish } from "../src/frontend/checklist.ts";
+import { fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, passedOver, resolveMentions, withOtherFish } from "../src/frontend/checklist.ts";
 
 // species-names.json and species-maps.json, small
 const names = namesIndex({ schema: "basinmap-species-names/1", names: {
@@ -115,4 +115,16 @@ test("a fish that no map has is known as a species, with today's name", () => {
   const f = resolveMentions(findMentions("Sciaena squamosissima, Solea solea, Solea border and Tilapia zillii", idx, generaOf(idx), main), idx, maps, live, other);
   assert.deepEqual(f.map((x) => [x.name, x.status, x.accepted[0], x.other?.sea]), [["sciaena squamosissima", "unmapped", "Plagioscion squamosissimus", false], ["solea solea", "unmapped", "Solea solea", true], ["tilapia zillii", "synonym", "Coptodon zillii", undefined]]);
   assert.equal(withOtherFish(main, null).idx, main);
+});
+
+test("a subspecies that is now a species of its own is offered, not read as the species it was put under", () => {
+  const idx = namesIndex({ schema: "basinmap-species-names/1", names: { "carassius auratus": ["CAU"], "carassius gibelio": ["CGI"], "salmo trutta": ["STR"], "salmo fario": ["STR"] } })!;
+  const [a, b] = resolveMentions(findMentions("Carassius auratus gibelio, and Salmo trutta fario", idx), idx, maps, live);
+  assert.deepEqual([a.written, a.status, a.suggestion], ["Carassius auratus gibelio", "spelling", "carassius gibelio"]);
+  assert.equal(b.name, "salmo trutta", "a synonym of the same species changes nothing");
+});
+
+test("lines of a pasted list without a scientific name are named; running text gives none", () => {
+  assert.deepEqual(passedOver("Micropterus salmoides\nlargemouth bass\n3. brook trout, Betta splendens", ["Micropterus salmoides", "Betta splendens"]), ["largemouth bass", "brook trout"]);
+  assert.deepEqual(passedOver("We caught many fishes in the river during the spring of that year, among them Betta splendens.", ["Betta splendens"]), []);
 });

@@ -96,7 +96,7 @@ export const METRICS: MetricDef[] = [
     bands: { edges: [0, 1, 2, 3, 4], colors: ["#cfd4d9", "#c7dcef", "#5b8fc4", "#fdae6b", "#b30000"],
       labels: ["No fish of narrow range known", "Narrow range, fairly well studied", "Narrow range, little studied: look", "Threatened, fairly well studied: protect", "Threatened, little studied: both"] },
     source: "GBIF records of every fish map on basinmap.org; IUCN Red List category as given by GBIF; sample coverage, Chao and Jost 2012; basins of HydroBASINS level 6",
-    about: "Narrow range: records in at most three river basins of the world. Threatened: such a fish is CR, EN or VU. A first screening for conservation work and expeditions, not an assessment of Key Biodiversity Areas: grey can also mean that nobody has looked." },
+    about: "Narrow range: records in at most three river basins of the world. Threatened: such a fish is CR, EN or VU. A first screening for conservation work and expeditions, not an assessment of Key Biodiversity Areas: grey can also mean that nobody has looked. A great river, seen from afar, has the colour of everything found in it, though perhaps only one of its smaller basins is meant: zoom in to see which." },
   { id: "occurrence_count", envKey: "", label: "Number of records", unit: "records", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "species_count", envKey: "", label: "Number of species", unit: "species", kind: "count", ramp: GREENS, group: "GBIF records" },
   { id: "threatened_count", envKey: "", label: "Records of threatened species", term: "IUCN CR, EN, VU", unit: "records", kind: "count", ramp: REDS, group: "GBIF records" },
@@ -670,8 +670,12 @@ export function checklistCsv(species: any[], meta: any): string {
   const withMaps = (species || []).some((s) => Array.isArray(s.maps));
   const lines = [
     `# ${meta.title || "basinmap.org checklist"}; release ${meta.version || ""}; GBIF occurrence download https://doi.org/${meta.doi || ""}`,
-    "scientificName,scientificNameAuthorship,taxonKey,family,iucnRedListCategory,records,firstYear,lastYear" + (withMaps ? ",maps" : "") + (meta.doubt ? ",doubtful" : ""),
+    "scientificName,scientificNameAuthorship,taxonKey,family,iucnRedListCategory,records,firstYear,lastYear" + (withMaps ? ",maps" : "") + (meta.doubt ? ",doubtful" : "") + (meta.standingOf ? ",standing" : ""),
   ];
+  // 2026-12-25: a list over every map: the downloads of the others, whose species have no authority in the open map's index
+  const more = (meta.otherDois || []).filter((d: string) => d && d !== meta.doi);
+  if (meta.standingOf) lines.splice(1, 0, "# standing: wild or introduced in this basin, basinmap.org's best estimate from published lists and the records; no official statement");
+  if (more.length) lines.splice(1, 0, `# Species of the other maps from these GBIF occurrence downloads: ${more.map((d: string) => `https://doi.org/${d}`).join(" ")}; their authorship is not given here`);
   if (meta.left) lines.splice(1, 0, `# ${meta.left} species left out as doubtful or as fishes of the sea; the report on basinmap.org names them`);
   // 2026-12-14: the authority (Darwin Core scientificNameAuthorship), from the species index when the caller has it
   const authorityOf = typeof meta.authorityOf === "function" ? meta.authorityOf : () => "";
@@ -679,7 +683,8 @@ export function checklistCsv(species: any[], meta: any): string {
     lines.push([s.scientificName || s.name, s.authorship || authorityOf(s.taxonKey || s.key) || "", s.taxonKey || s.key, s.family, s.iucnRedListCategory || s.iucn || "", s.count,
       s.firstYear || "", s.lastYear || "",
       ...(withMaps ? [(s.maps || []).map((m: any) => String(m.title || m.id).split(/[(:]/)[0].trim()).join(" | ")] : []),
-      ...(meta.doubt ? [meta.doubt.has(String(s.taxonKey || s.key)) ? "yes" : ""] : [])].map(csvCell).join(","));
+      ...(meta.doubt ? [meta.doubt.has(String(s.taxonKey || s.key)) ? "yes" : ""] : []),
+      ...(meta.standingOf ? [meta.standingOf(String(s.taxonKey || s.key))] : [])].map(csvCell).join(","));
   }
   return lines.join("\n") + "\n";
 }
