@@ -2336,3 +2336,4 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
 .ext-line { display: block; margin: 0.15rem 0 0.4rem; text-align: center; font-size: 0.8rem; color: #0f766e; }
 #checklist-copy[hidden] { display: none; }
 @media (max-width: 768px) { .ext-line { display: none; } }
+@media (max-width: 640px) { .legend-richness.legend-words .legend-bands { display: block; } .legend-richness.legend-words .legend-bands li { white-space: normal; } }
