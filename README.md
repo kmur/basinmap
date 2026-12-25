@@ -391,7 +391,7 @@ map with most records and the accepted name, even from a synonym, an author or a
 
 ## Map stories and tours
 
-The [Stories page](https://basinmap.org/stories) (`/stories.html`, also **▶ Map stories** in the header) holds 19
+The [Stories page](https://basinmap.org/stories) (`/stories.html`, also **▶ Map stories** in the header) holds
 one-minute stories told with the map. It opens with one told in satellite pictures: a savanna pool in Mozambique through a
 year, and the killifish that waits in its dust. The others are picture cards, each with the question it answers and a photo
 from a GBIF record. A card opens its story in place: press **▶ Play the story** and the map flies to each place, recolours
@@ -399,14 +399,9 @@ the basins, filters the records, opens a record or a basin, and captions each st
 sentence or two, something to try yourself, **Read the story** (the same story as text), sharing, embedding and the next
 story.
 
-**The stories,** grouped by the question they answer:
-
-| Question | Stories |
-|---|---|
-| Where does it live? | The fish that lives in a puddle and waits in the dust · The lyretail killifish: a stream fish that never meets winter · Africa's killifishes: every region its own genera · Why some killifish eggs spend months in peat · Three lakes, three cichlid flocks · A biotope tank from the records: the Rio Negro at Barcelos |
-| Where did it come from? | How two Florida killifishes reached Texas · Tilapias: native to Africa, escaped worldwide · The northern snakehead's spread, year by year · Never release: where aquarium fish survive Florida's winters |
-| What is at risk? | Desert pupfish and the livebearers in its last streams · The Tecopa pupfish: lost at a desert hot spring · Africa's threatened killifishes: small streams, high stakes · The dorado: the longest migration in fresh water, and the two dams across it · Nile tilapia in the Zambezi: where it could reach next |
-| Where should we look? | Where to survey next: gaps along Amazon rivers · Old records, no recent surveys: Congo basin cichlids · Retracing a 2002 fish survey in Gabon's coastal forest · A century of collecting the blackspotted topminnow |
+The stories are grouped by subject. Among them are the northern snakehead's spread year by year, three African lakes and
+their cichlids, a biotope tank from the records of the Rio Negro, the Tecopa pupfish lost at a desert hot spring, and a
+2002 fish survey in Gabon retraced stop by stop. The full list is in `src/frontend/storydata.ts`.
 
 The dorado's story opens with the Madeira river before and after its two dams, in Landsat pictures. Stories play in the embedded map, so they look as they would on another website. **Retracing a 2002 fish survey** is
 an expedition story: it draws the survey's route through six numbered stops, filters the records to that team and
