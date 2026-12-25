@@ -3,7 +3,9 @@
 
     python3 data-pipeline/killi_names.py --data <the site's public data address> --out src/frontend/data/killi-names.json
 
-Reads the GBIF Backbone Taxonomy: the accepted species of the killifish families and the lampeyes, and their synonyms.
+Reads the GBIF Backbone Taxonomy: the accepted species of the African, Asian and South American killifish families and the
+lampeyes, and their synonyms. The other egg-laying families, such as those of Fundulus and Cyprinodon, come from the
+Catalogue of Life; goodeids and livebearers are left out and only counted (`left`).
 A synonym with the same author year and the same last word (with another ending) is the same description under another
 genus; the rest are names once given to what is now one species. An authorship without brackets means that the species is
 still, or in that synonym was first, in that genus; the brackets are missing in many rows of the Backbone, so they are set
@@ -30,6 +32,9 @@ COL = 317069  # Catalogue of Life 26, December 2026, on ChecklistBank
 COL_ORDER = "335"  # Cyprinodontiformes there
 APHANIIDAE = {"Aphanius", "Aphaniops", "Tellia", "Anatolichthys", "Apricaphanius", "Esmaeilius", "Kosswigichthys", "Paraphanius"}
 COL_FAMILIES = {"Nothobranchiidae", "Aplocheilidae", "Procatopodidae", "Rivulidae"}
+# read from the Catalogue alone: the other egg-laying families. Goodeids and livebearers are left out (owner, 2026-12-25)
+COL_ONLY = {"Cyprinodontidae", "Fundulidae", "Profundulidae", "Valenciidae", "Pantanodontidae", "Fluviphylacidae"}
+EGG_LAYERS = {"Oxyzygonectes"}  # of a family of livebearers
 
 TEXT = Path(__file__).with_name("killi_names.json")
 
@@ -71,10 +76,10 @@ def col_names(get_json: Any) -> List[Dict[str, Any]]:
 
 
 def missing(names: List[Dict[str, Any]], col: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """The Aphaniidae and the newer species of the other families, with their synonyms, written as the Backbone writes names."""
+    """The families read from the Catalogue and the newer species of the other families, with their synonyms, written as the Backbone writes names."""
     accepted = {n["canonicalName"] for n in names if n["taxonomicStatus"] == "ACCEPTED"}
     here = {c["of"] for c in col if c["name"] in accepted}
-    ids = {c["id"] for c in col if c["ok"] and c["sure"] and len(c["name"].split()) == 2 and (c["name"].split()[0] in APHANIIDAE or (c["family"] in COL_FAMILIES and c["id"] not in here))}
+    ids = {c["id"] for c in col if c["ok"] and c["sure"] and len(c["name"].split()) == 2 and (c["name"].split()[0] in APHANIIDAE or (c["family"] in COL_FAMILIES | COL_ONLY and c["id"] not in here) or c["name"].split()[0] in EGG_LAYERS)}
     return [{"key": c["id"], "canonicalName": c["name"], "authorship": c["by"], "rank": "SPECIES" if len(c["name"].split()) == 2 else "SUBSPECIES", "taxonomicStatus": "ACCEPTED" if c["id"] in ids else "SYNONYM", **({} if c["id"] in ids else {"acceptedKey": c["of"]})} for c in col if c["of"] in ids]
 
 
@@ -100,6 +105,15 @@ def folded(names: List[Dict[str, Any]], col: Sequence[Dict[str, Any]]) -> List[D
     by = {c["name"]: c["by"] for c in col if year(c["by"])}
     return [{**n, "taxonomicStatus": "SYNONYM", "acceptedKey": end(n["key"]), "authorship": by.get(n["canonicalName"], n.get("authorship"))} if n["key"] in into
             else {**n, "acceptedKey": end(n["acceptedKey"])} if n.get("acceptedKey") else n for n in names]
+
+
+def renamed(names: List[Dict[str, Any]], today: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Species that the Backbone still has under yesterday's genus (`today` in killi_names.json); the old name stays as a synonym."""
+    out = []
+    for n in names:
+        new = today.get(n["canonicalName"]) if n["taxonomicStatus"] == "ACCEPTED" else None
+        out += [{**n, "canonicalName": new}, {**n, "key": f"{n['key']}-old", "taxonomicStatus": "SYNONYM", "acceptedKey": n["key"]}] if new else [n]
+    return out
 
 
 def likely_same(a: str, b: str) -> bool:
@@ -179,11 +193,18 @@ def rows_of(names: List[Dict[str, Any]], text: Dict[str, Any], find: Any, col: S
             same.setdefault(first.split()[0], first)
         genera = sorted((g for g in same if g in years and g not in bad), key=lambda g: (g == name.split()[0], g != first.split(" ")[0], years[g]))
         others = [o for o in others if not ids or not owners.get(o[0], set()) & here or owners[o[0]] & ids]  # the Catalogue gives the rest to other species
+        others = [o for o in others if o[0] not in text.get("misapplied", ())]  # a name of another fish that this one was taken for
         others, spare = one_each(others, slips, {c["name"] for c in mine})
         spare += [n for n in [*(s["canonicalName"] for s in under.get(n["key"], [])), *(c["name"] for c in mine if c["syn"])] if len(n.split()) == 2 and n not in {o[0] for o in others}]
         k, moved = find(name), first.split(" ")[0] != name.split()[0] if first else "(" in author or years.get(name.split()[0], 0) > y
         out.append({"s": name, "a": f"({tidy(author)})" if moved else tidy(author), "y": y, "f": first, "g": genera, "n": sorted({v for v in [*same.values(), *spare] if v not in (name, first) and " andamanicus " not in v}), "o": others, **({"k": k} if k else {})})
     return sorted(out, key=lambda r: r["s"])
+
+
+def left_out(col: Sequence[Dict[str, Any]]) -> Dict[str, int]:
+    """How many species of the order the page leaves out: the goodeids and the livebearers with their egg-laying kin."""
+    heads = [c for c in col if c["ok"] and len(c["name"].split()) == 2 and c["name"].split()[0] not in EGG_LAYERS]
+    return {"goodeids": sum(c["family"] == "Goodeidae" for c in heads), "livebearers": sum(c["family"] in ("Poeciliidae", "Anablepidae") for c in heads)}
 
 
 def genus_years(names: List[Dict[str, Any]], text: Dict[str, Any]) -> Dict[str, int]:
@@ -210,9 +231,10 @@ def main() -> None:
     col = col_names(get)
     names = folded(list(found.values()), col)
     names += missing(names, col)
+    names = renamed(names, text["today"])
     years, rows = genus_years(names, text), rows_of(names, text, find, col)
     used = {g for r in rows for g in r["g"]}
-    doc = {"schema": "basinmap-killi-names/1", "read": date.today().isoformat(), "genera": {g: years[g] for g in sorted(used)}, "notes": text["notes"], "chapters": text["chapters"], "species": rows}
+    doc = {"schema": "basinmap-killi-names/1", "read": date.today().isoformat(), "left": left_out(col), "genera": {g: years[g] for g in sorted(used)}, "notes": text["notes"], "chapters": text["chapters"], "species": rows}
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(len(rows), "species;", sum(not r["f"] for r in rows), "without a first name;", sum("k" not in r for r in rows), "not on the site")
 

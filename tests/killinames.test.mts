@@ -53,7 +53,7 @@ test("where the species of an old genus are today", () => {
 test("before 1924 most were described as Haplochilus", () => {
   const b = firstBefore(doc.species, 1924);
   assert.equal(b.genera[0][0], "Haplochilus");
-  assert.ok(b.known > 80 && b.known < 130);
+  assert.ok(b.known > 160 && b.known < 200);
 });
 
 test("every row and chapter is whole", () => {
@@ -61,6 +61,9 @@ test("every row and chapter is whole", () => {
     assert.equal(s.g[s.g.length - 1], s.s.split(" ")[0], s.s);
     if (s.f) assert.ok(s.f.split(" ").length >= 2 && doc.genera[s.f.split(" ")[0]] <= s.y, `${s.s}: ${s.f}`);
   }
+  const has = (g: string) => doc.species.filter((s) => s.s.startsWith(`${g} `)).length;
+  assert.ok(has("Fundulus") > 35 && has("Cyprinodon") > 40 && doc.species.length > 1100);
+  assert.deepEqual(["Goodea", "Poecilia", "Gambusia", "Crenichthys", "Xiphophorus", "Anableps"].map(has), [0, 0, 0, 0, 0, 0]);
   for (const c of doc.chapters) assert.ok(c.sources.length && c.genera.every((g) => todayOf(doc.species, g).length > 3), c.id);
   assert.ok(!/aka\.org|American Killifish/i.test(JSON.stringify(doc)));
 });
