@@ -1941,7 +1941,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         // places of the story's own, sized by their records (n): a collector's records alone show only close up
         map.addLayer({ id: `${id}-dots`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": STORY_SHAPE_DOT,
           "circle-opacity": 0.75, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1,
-          "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "n"]], 1, 3, 15, 13] } }, map.getLayer("story-route-line") ? "story-route-line" : undefined);
+          "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "n"]], 1, 4.5, 15, 13] } }, map.getLayer("story-route-line") ? "story-route-line" : undefined);
       }
       for (const l of [id, `${id}-line`, `${id}-dots`]) map.setLayoutProperty(l, "visibility", n === name ? "visible" : "none");
     }

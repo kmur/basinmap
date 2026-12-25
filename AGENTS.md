@@ -522,3 +522,4 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - `data-sweden`: that the two DNA records (GBIF 4990160130, 4990147728) are wrong is our reading of a freshwater desert fish in the sea; the story says "almost certainly". They are not on the map (offshore), so the route's numbers mark them.
 - `map-square`: iNaturalist publishes a random point in a 0.2 degree cell for threatened species; `stories-media/square/cells.json` draws two of the cells.
 - Tried and dropped: "fish records follow the roads" in the Everglades. Only about 7% of killifish records there lie within 1.5 km of the main roads.
+- Refined the same day: `sci-expedition` now shows the whole catch of the 2002 Rabi survey (254 records, MNHN; `stories-media/rabi/places.json`), not only its killifishes; `sci-firstyear` names collectors (`stories-media/topminnow/black.json`: places of J. D. and R. Y. Black, 1938 and 1939; their records are held twice, by UMMZ and UTBC).
