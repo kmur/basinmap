@@ -165,10 +165,17 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   ...["223", "225", "243", "282", "283"].map((at) => ({ at, standing: "wild" as Standing, names: EUROPES_MUSSELS, why: "Native to the rivers of eastern Europe that flow to the Baltic, Black, Azov and Caspian Seas.", checked: BOLOTOV })),
   { at: "7", standing: "doubtful", names: ["Unio nanus"], why: "A mussel of Europe. American records under this name are most likely old labels." },
   // where the river list and FishBase differ, or only FishBase speaks (countries, read 2026-12-25)
+  // the Danube: small fishes of the karst, whose water crosses under the divide
   ...["226", "227"].flatMap((at) => [
+    { at, standing: "introduced" as Standing, names: ["Aulopyge huegelii"], why: "Native to karst rivers of the Adriatic; brought to Šator Lake, whose water goes to the Una.", checked: "Tutman and others 2026, doi 10.5852/ejt.2026.1042.3201" },
+    { at, standing: "maybe" as Standing, names: ["Phoxinellus alepidotus"], why: "Brought to Šator Lake, whose water goes to the Una. It may be native to Glamočko polje, a karst field whose water goes partly to the Una and partly to the Adriatic.", checked: "Palandačić and others 2024, doi 10.1002/ece3.70648" },
+    { at, standing: "maybe" as Standing, names: ["Squalius tenellus"], why: "Native to karst fields on the Adriatic side, close to the divide. We found no source that says how it came to the Una's side, or whether it is only the map's border." },
+    { at, standing: "wild" as Standing, names: ["Telestes fontinalis"], why: "Native to Krbavsko polje, a karst field whose water goes underground to the Una.", checked: "Acta Zoologica Academiae Scientiarum Hungaricae 2016, doi 10.17109/AZH.62.2.191.2016" },
+    { at, standing: "wild" as Standing, names: ["Telestes karsticus", "Telestes polylepis"], why: "Native to small karst streams of the Dobra and Mrežnica, which go to the Kupa.", checked: "Bogutskaya and others 2012, doi 10.3897/zookeys.180.2127" },
+    { at, standing: "doubtful" as Standing, names: ["Salmo taleri"], why: "Known only from the Zeta in Montenegro, on the Adriatic side.", checked: "FishBase 2025, by country" },
     { at, standing: "introduced" as Standing, names: ["Coregonus peled"], why: "Native to northern Russia; stocked in the countries of the Danube.", checked: "FishBase 2025, by country" },
-    { at, standing: "doubtful" as Standing, names: ["Salvelinus malma"], why: "A char of the North Pacific. Records here are most likely the chars of the Alps under an old name.", checked: "FishBase 2025, by country" },
     { at, standing: "doubtful" as Standing, names: ["Phoxinus septimaniae"], why: "A minnow of southern France.", checked: "FishBase 2025, by country" }]),
+  { at: "2", standing: "doubtful", names: ["Salvelinus malma"], why: "A char of the North Pacific. Records in Europe are most likely the chars of the Alps and the north under an old name.", checked: "FishBase 2025, by country" },
   { at: "132", standing: "introduced", names: ["Oreochromis mortimeri"], why: "Native to the middle Zambezi; brought to the Congo.", checked: "FishBase 2025, by country" },
   { at: "132", standing: "doubtful", names: ["Labeo worthingtoni"], why: "A fish of Lake Malawi, not of the Congo.", checked: "FishBase 2025, by country" },
   { at: "261", standing: "wild", names: EASTERN_MUSSELS, why: "Native to the rivers of northern Russia that flow to the Arctic Ocean.", checked: BOLOTOV },
@@ -535,6 +542,10 @@ export const RENAMES: Rename[] = [
     // The Florida bass keeps salmoides: Florida and the hybrid zone of the south-eastern coastal plain are left out.
     where: (id, lon, lat) => id[0] === "2" || id[0] === "7" && lon < -52 && lat > 26 && !(lat < 34.5 && lon > -89),
     note: "The largemouth bass was Micropterus salmoides until 2023, when fisheries scientists gave that name to the Florida bass and the largemouth became Micropterus nigricans. Records under both names here are counted as one fish; a few could be stocked Florida bass." },
+  { from: "Serranochromis robustus", to: "Serranochromis jallae", since: 2020,
+    // robustus stays the fish of Lake Malawi and the Shire, and of the rivers of south-eastern Africa it was brought to; the Luangwa is open
+    where: (id, lon, lat) => id[0] === "1" && lat > -20 && lat < -8.2 && (lon < 30 || (lon < 32.3 && lat > -11.2)),
+    note: "The nembwe of the Okavango, the upper Zambezi and the upper Congo was counted as a form of Serranochromis robustus, a fish of Lake Malawi, until 2020, when it became a species of its own, Serranochromis jallae (Stauffer and others 2020, 10.11646/zootaxa.4858.1.9). Records under both names here are counted as one fish." },
   { from: "Rhodeus sericeus", to: "Rhodeus amarus", since: 2007, where: (id, lon) => id[0] === "2" && lon < 45,
     note: "The European bitterling was long counted as a form of Rhodeus sericeus, a fish of eastern Asia, and is now a species of its own, Rhodeus amarus (Kottelat and Freyhof 2007). Records under both names here are counted as one fish." },
   { from: "Ambassis agrammus", to: "Pseudoambassis agrammus", since: 2024, where: (id) => id[0] === "5",

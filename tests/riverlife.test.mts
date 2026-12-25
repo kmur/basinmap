@@ -407,6 +407,7 @@ test("mussels, crayfishes and countries: more published lists", () => {
   assert.equal(allegheny.standing, "wild");
   assert.match(at(us, "Faxonius virilis", "Cambaridae", "782500", ["US"]).checked, /^USGS/);
   assert.equal(at(eu, "Salvelinus malma", "Salmonidae", "226999", ["DE"], 27).standing, "doubtful"); // a North Pacific char in the Danube
+  assert.deepEqual(["Aulopyge huegelii", "Telestes karsticus", "Squalius tenellus", "Salmo taleri"].map((n) => at(eu, n, "Leuciscidae", "227406", ["BA"], 9).standing), ["introduced", "wild", "maybe", "doubtful"]);
   const south = { ...read("nativity-6"), countries: read("nativity-countries-6") };
   const frog = at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["PE"]);
   assert.deepEqual([frog.standing, frog.checked], ["wild", "Santos and others 2009, by country"]);
