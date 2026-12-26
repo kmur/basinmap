@@ -1,0 +1,22 @@
+{
+  "id": "mountain-carps",
+  "title": "Mountain carps and tiny carps (Psilorhynchidae, Paedocyprididae)",
+  "theme": "Fishes",
+  "description": "Two small families of Asian fishes: the mountain carps, which cling to stones in fast streams of the Himalaya, the Western Ghats and Myanmar, and the tiny carps of peat swamps in Sumatra and Borneo, one of which is among the smallest vertebrates known.",
+  "taxa": [
+    {
+      "key": "KVMJV",
+      "name": "Psilorhynchidae",
+      "rank": "family"
+    },
+    {
+      "key": "D5DG8",
+      "name": "Paedocyprididae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "All live in fresh water. Limit chosen before the first build (2026-12-26)."
+}

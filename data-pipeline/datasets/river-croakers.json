@@ -1,0 +1,37 @@
+{
+  "id": "river-croakers",
+  "title": "River croakers (Plagioscion, Pachyurus and relatives)",
+  "theme": "Fishes",
+  "description": "Croakers that left the sea: the silver croakers and their relatives in the Amazon, Orinoco, Paraná and São Francisco, important food fishes, and the giant croaker of the Mekong and Chao Phraya. Silver croaker was stocked in reservoirs far outside its native range in Brazil. The freshwater drum of North America has its own map.",
+  "taxa": [
+    {
+      "key": "KVPBT",
+      "name": "Plagioscion",
+      "rank": "genus"
+    },
+    {
+      "key": "KVKLF",
+      "name": "Pachyurus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVMVD",
+      "name": "Pachypops",
+      "rank": "genus"
+    },
+    {
+      "key": "KVNCV",
+      "name": "Petilipinnis",
+      "rank": "genus"
+    },
+    {
+      "key": "KV33H",
+      "name": "Boesemania",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "River genera of Sciaenidae, a sea family. Limit chosen before the first build (2026-12-26)."
+}

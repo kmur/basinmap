@@ -1,0 +1,112 @@
+{
+  "id": "river-anchovies",
+  "title": "River anchovies, sprats and pellonas (Engraulidae, Ehiravidae, Pristigasteridae)",
+  "theme": "Fishes",
+  "description": "Small silvery relatives of the herrings that live in rivers: the anchovies of the Amazon, one of them among the smallest fishes of South America, the grenadier anchovies of the Yangtze, the river sprats of the Mekong and of Africa, the kilkas of the Black and Caspian Seas, and the large pellonas. Also the denticle herring of Benin and Nigeria, the last of an ancient line.",
+  "taxa": [
+    {
+      "key": "KTYSD",
+      "name": "Anchoviella",
+      "rank": "genus"
+    },
+    {
+      "key": "KV4FH",
+      "name": "Coilia",
+      "rank": "genus"
+    },
+    {
+      "key": "KV94Y",
+      "name": "Setipinna",
+      "rank": "genus"
+    },
+    {
+      "key": "KV7MR",
+      "name": "Lycengraulis",
+      "rank": "genus"
+    },
+    {
+      "key": "KTWTS",
+      "name": "Amazonsprattus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVHLJ",
+      "name": "Jurengraulis",
+      "rank": "genus"
+    },
+    {
+      "key": "KV7MS",
+      "name": "Lycothrissa",
+      "rank": "genus"
+    },
+    {
+      "key": "KV7MT",
+      "name": "Pterengraulis",
+      "rank": "genus"
+    },
+    {
+      "key": "DLST",
+      "name": "Anchovia surinamensis",
+      "rank": "species"
+    },
+    {
+      "key": "56NJS",
+      "name": "Thryssa scratchleyi",
+      "rank": "species"
+    },
+    {
+      "key": "56NJR",
+      "name": "Thryssa rastrosa",
+      "rank": "species"
+    },
+    {
+      "key": "D53R2",
+      "name": "Ehiravidae",
+      "rank": "family"
+    },
+    {
+      "key": "KV63K",
+      "name": "Pristigaster",
+      "rank": "genus"
+    },
+    {
+      "key": "76BDR",
+      "name": "Pellona flavipinnis",
+      "rank": "species"
+    },
+    {
+      "key": "76BDF",
+      "name": "Pellona castelnaeana",
+      "rank": "species"
+    },
+    {
+      "key": "76BF8",
+      "name": "Pellona altamazonica",
+      "rank": "species"
+    },
+    {
+      "key": "3PG7C",
+      "name": "Ilisha amazonica",
+      "rank": "species"
+    },
+    {
+      "key": "3PG8M",
+      "name": "Ilisha novacula",
+      "rank": "species"
+    },
+    {
+      "key": "3PG8D",
+      "name": "Ilisha megaloptera",
+      "rank": "species"
+    },
+    {
+      "key": "KV7K5",
+      "name": "Denticipitidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "River genera and species of three families that hold many sea fishes, and Denticipitidae. Limit chosen before the first build (2026-12-26)."
+}

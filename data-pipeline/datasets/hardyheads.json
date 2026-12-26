@@ -1,0 +1,37 @@
+{
+  "id": "hardyheads",
+  "title": "Hardyheads and river silversides (Craterocephalidae, Atherina boyeri)",
+  "theme": "Fishes",
+  "description": "Small, slender schooling fishes: the hardyheads of Australian and New Guinean rivers, desert springs and coasts, several of them confined to a few waters, the big-scale sand smelt of Mediterranean lakes and lagoons, and small silversides of Cuba and Madagascar. The silversides of the American mainland have their own map.",
+  "taxa": [
+    {
+      "key": "VQXB6",
+      "name": "Craterocephalidae",
+      "rank": "family"
+    },
+    {
+      "key": "688WN",
+      "name": "Atherina boyeri",
+      "rank": "species"
+    },
+    {
+      "key": "3TJ5V",
+      "name": "Leptatherina wallacei",
+      "rank": "species"
+    },
+    {
+      "key": "KTX3Q",
+      "name": "Alepidomus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVWFZ",
+      "name": "Teramulus",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Freshwater families, genera and species of the Old World silversides. Limit chosen before the first build (2026-12-26)."
+}

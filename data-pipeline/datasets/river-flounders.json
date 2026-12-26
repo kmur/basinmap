@@ -1,0 +1,22 @@
+{
+  "id": "river-flounders",
+  "title": "River flounders (Platichthys, Rhombosolea retiaria)",
+  "theme": "Fishes",
+  "description": "Flounders that grow up in rivers: the European flounder, common in the lower Rhine, Thames and Baltic rivers, the starry flounder of the North Pacific, and the black flounder of New Zealand. They spawn at sea or in river mouths, and weirs keep them out of much of their old range.",
+  "taxa": [
+    {
+      "key": "KVPS9",
+      "name": "Platichthys",
+      "rank": "genus"
+    },
+    {
+      "key": "4SK9D",
+      "name": "Rhombosolea retiaria",
+      "rank": "species"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Flounders spawn at sea: records more than 10 km offshore are left out. Expect a large at-sea count in the run summary. Limit chosen before the first build (2026-12-26)."
+}

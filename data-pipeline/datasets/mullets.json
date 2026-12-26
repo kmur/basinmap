@@ -1,0 +1,17 @@
+{
+  "id": "mullets",
+  "title": "Mullets (Mugilidae)",
+  "theme": "Fishes",
+  "description": "Mullets, grey schooling fishes that feed on mud and algae in river mouths, lagoons and lower rivers worldwide. Most spawn at sea; the mountain mullets of Central America and the Caribbean and the Cestraeus of Pacific islands live in clear, fast streams. Fished and farmed since antiquity.",
+  "taxa": [
+    {
+      "key": "KVH3R",
+      "name": "Mugilidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Most mullets grow up in estuaries and spawn at sea: records more than 10 km offshore are left out. Expect a large at-sea count in the run summary. Limit chosen before the first build (2026-12-26)."
+}
