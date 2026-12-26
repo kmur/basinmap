@@ -12,6 +12,8 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/nativity-countries-*.json` (countries where a species is native or introduced) | FishBase (Froese and Pauly, eds., version 04/2025) and SeaLifeBase (Palomares and Pauly, eds., version 07/2024), CC BY-NC 4.0: non-commercial use only, with credit; not used in embeds. Poison frogs: tables S3 and S11 of Santos et al. (2009), Amazonian Amphibian Diversity Is Primarily Derived from Late Miocene Andean Lineages, https://doi.org/10.1371/journal.pbio.1000056, CC BY 4.0, reduced to countries |
 | `src/frontend/data/lakes.json`, `river-towns.json`, `basin-names-world.json` (names) | GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth (public domain) |
 | `src/frontend/data/fish-traits.json`, `fish-water.json` (size, food, habits and water of fishes) | FishBase (Froese and Pauly, eds., version 04/2025), CC BY-NC 4.0: non-commercial use only, with credit; not used in embeds |
+| `src/frontend/data/basin-shapes.txt` (outlines of river basins, simplified) | HydroBASINS v1c (Lehner and Grill 2013), HydroSHEDS, https://www.hydrosheds.org; free to use with credit under the [HydroSHEDS licence](https://www.hydrosheds.org/products/hydrobasins) |
+| `src/frontend/data/country-shapes.txt` (outlines of countries and states, simplified) | Natural Earth v5.1.2, public domain |
 | `src/frontend/fonts/open-sans-semibold/` (letters on the map) | Open Sans by Steve Matteson, Apache License 2.0, as map glyphs from [MapLibre's demo tiles](https://github.com/maplibre/demotiles) |
 | `src/frontend/data/collectors.json` (records of killifish collectors) | GBIF occurrence records; each data set's own licence (CC0, CC BY 4.0 or CC BY-NC 4.0) is in the file under `datasets` and on the collectors page |
 | `src/frontend/data/killi-names.json` (names killifish have carried) | GBIF Backbone Taxonomy, https://doi.org/10.15468/39omei, CC BY 4.0; Catalogue of Life, CC BY 4.0 |
@@ -19,7 +21,7 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/fish-names.json` (fish names for the paper reader) | Catalogue of Life, CC BY 4.0 |
 | `src/frontend/data/species-lite.json` (everyday names, countries of introduction) | Made from the maps' own files: names from GBIF and the Catalogue of Life (CC BY 4.0), countries from GRIIS checklists on GBIF |
 | `src/frontend/data/dams.json` | Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0 |
-| `src/frontend/stories-media/pool/` (satellite pictures) | Contains modified Copernicus Sentinel data 2020–2021; free to reuse with that credit ([terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)) |
+| `src/frontend/stories-media/lagoon/` (satellite pictures) | Contains modified Copernicus Sentinel data 2022–2023; free to reuse with that credit ([terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)) |
 | `src/frontend/stories-media/madeira/`, `aral/` (satellite pictures) | Landsat 1 to 8, courtesy of the U.S. Geological Survey; public domain |
 | `src/frontend/stories-media/`, the other files (places and outlines) | Places: GBIF occurrence records, credited with each story; borders and the old Aral shore: Natural Earth (public domain) |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
