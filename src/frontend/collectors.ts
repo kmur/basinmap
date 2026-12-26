@@ -141,7 +141,7 @@ const isNamed = (p: { name: string }, text: string) => plain(text).split(/\s+/).
 
 const GROUPS: [string, string, string[]][] = [ // address, title, and what the two kinds of page call them
   ["killifishes", "Killifishes and livebearers", ["Killifishes", "Killifishes and livebearers"]], ["cichlids", "Cichlids", ["Cichlids"]], ["catfishes", "Catfishes", ["Catfishes"]], ["characins", "Characins", ["Characins"]],
-  ["carps", "Barbs, carps and loaches", ["Barbs and other carps", "Carps and minnows", "Loaches"]], ["rainbowfishes", "Rainbowfishes and silversides", ["Rainbowfishes and silversides"]],
+  ["carps", "Barbs, danios, carps and loaches", ["Barbs and other carps", "Carps and minnows", "Loaches"]], ["rainbowfishes", "Rainbowfishes and silversides", ["Rainbowfishes and silversides"]],
   ["gouramis", "Bettas and gouramis", ["Bettas and gouramis"]], ["snakeheads", "Climbing perches and snakeheads", ["Climbing perches and snakeheads"]], ["elephantfishes", "Elephantfishes and other old lineages", ["Elephantfishes", "Elephantfishes and other old lineages"]],
   ["gobies", "Gobies and sleepers", ["Gobies and sleepers"]], ["eels", "Eels and spiny eels", ["Spiny eels", "Eels and spiny eels"]], ["knifefishes", "Knifefishes", ["Knifefishes"]], ["darters", "Perches and darters", ["Perches and darters"]],
   ["sunfishes", "Sunfishes and black bass", ["Sunfishes and black bass"]], ["salmon", "Salmon, trout and whitefishes", ["Salmon, trout and whitefishes"]],

@@ -20,6 +20,10 @@ def specimen(key, col, by, names, **more):
 
 
 class Ichthyologists(unittest.TestCase):
+    def test_a_namesake_is_known_by_the_company(self):
+        fang = {"surname": "Fang", "active": [1995, 2011], "not_with": "Chen|Ding"}
+        self.assertEqual([ich.own_year(a, fang) for a in ("Kullander & Fang, 2009", "Chen & Fang, 2009", "Fang, 1930")], [2009, None, None])
+
     def test_whose_name(self):
         self.assertEqual(ich.year_of("(Günther, 1864)", "Günther", [1853, 1914]), 1864)
         self.assertEqual(ich.year_of("Regan & Trewavas, 1932", "Trewavas", [1925, 1995]), 1932)

@@ -76,7 +76,7 @@ test("people by group of fishes, decade and nationality: under each that fits, a
   const offer = choices(caught, named, { group: "cichlids" }), list = (k: "group" | "decade" | "nation") => offer[k].map((o) => [o.title, o.n]);
   assert.deepEqual(list("nation"), [["American", 1], ["British", 1]], "only what still finds somebody");
   assert.deepEqual(list("decade"), [["1890s", 1], ["1900s", 1], ["1930s", 1], ["1960s", 1]]);
-  assert.deepEqual(list("group"), [["Killifishes and livebearers", 2], ["Cichlids", 2], ["Barbs, carps and loaches", 1]], "its own list stays whole");
+  assert.deepEqual(list("group"), [["Killifishes and livebearers", 2], ["Cichlids", 2], ["Barbs, danios, carps and loaches", 1]], "its own list stays whole");
 });
 
 test("decades in a row are drawn together", () => {
