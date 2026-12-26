@@ -822,3 +822,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   the person's own records with the same words for the place. The table is downloaded; nothing is ever sent to a museum. Withheld places (`x`) are in none of it.
 - `named-by.json` (build_dist.py) and `namedby.ts`: the link from a species' author to the person, by the species' key in each person's checked list, never by surname.
 - Words: a record "names" somebody as collector or as giver. Don't write that a person caught every fish. ?sort=surname|dates|records|species orders the cards.
+
+## 2026-12-26: expeditions
+
+- `data-pipeline/expeditions.json` and `expeditions.py` -> `expedition-<id>.json`, drawn by `expedition.ts` on /collector?who=<id>. The person must be in killi_collectors.json too; run killi_collectors.py first.
+  The museum's `fieldNumber` is the stop (Harvard's THAYER061). A date is only as exact as the record; no line is drawn between stops. Another expedition needs a `station` pattern of its museum.
+- Not yet built, counted on GBIF (fish records, with coordinates, dated): Catherwood Peru 1955 (723, 674, 678), Third Asiatic in China 1921 to 1926 (1,319, 1,093, 162), Oklahoma museum 1927 (1,322, 1,275, 1,322),
+  Hassler 1871 to 1872 (1,439, 1,413, 1,393; mostly sea), lakes Kivu, Edward and Albert (2,758, 146, 2,758), Lang and Chapin in the Congo (1,406, 277, 174).

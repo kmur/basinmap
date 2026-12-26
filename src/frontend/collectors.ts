@@ -6,6 +6,7 @@
 
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
+import { drawTrip, type Trip } from "./expedition.ts";
 import { BASEMAPS } from "./explore.ts";
 import { elsewhere, nationalities, nationality, neighbours } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
@@ -15,7 +16,7 @@ export interface Rec { s: string; k?: string; c: string; m: string; y?: number; 
   o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
 export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1;
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
-  all?: 1; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
+  all?: 1; trip?: 1; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
 
 const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -148,10 +149,10 @@ const GROUPS: [string, string, string[]][] = [ // address, title, and what the t
   ["sunfishes", "Sunfishes and black bass", ["Sunfishes and black bass"]], ["salmon", "Salmon, trout and whitefishes", ["Salmon, trout and whitefishes"]],
   ["mussels", "Freshwater mussels", ["Freshwater mussels"]], ["crayfishes", "Crayfishes", ["Crayfishes"]], ["frogs", "Poison frogs", ["Poison frogs"]]];
 
-export interface Front { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; records: number; species: number; types: number; countries: string[]; by: [string, number, number][]; gave?: number }
+export interface Front { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; records: number; species: number; types: number; countries: string[]; by: [string, number, number][]; gave?: number; trip?: 1 }
 export interface NamedFront { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; species: number; did?: string; by: [string, number][] }
 export interface Choice { group?: string; decade?: string; nation?: string } // as in the address: group=cichlids&decade=1900&nation=DE
-interface Someone { id: string; name: string; short: string; gave?: number; years: string; url: string; nation: string[]; decades: number[]; caught: number; caughtSpecies: number; named: number; what: string; where: string; did?: string }
+interface Someone { trip?: 1; id: string; name: string; short: string; gave?: number; years: string; url: string; nation: string[]; decades: number[]; caught: number; caughtSpecies: number; named: number; what: string; where: string; did?: string }
 
 /** Everybody on both kinds of page, or those of one group of animals, decade of work and nationality: what they caught first, then what they named. */
 export function peopleOf(caught: Front[], named: NamedFront[], pick: Choice = {}): Someone[] {
@@ -210,7 +211,7 @@ function drawAll(caught: Front[], named: NamedFront[], pick: Choice): void {
     }
     $("col-none").hidden = !any;
     const what = group ? esc(group[1].toLowerCase()) : "";
-    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(shown.length, "person", "people")}${group && !order ? ", most records or names first" : ""}.${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part(what ? `Collectors of ${what}` : "Field collectors and expeditions", shown.filter((p) => p.caught))}${part(what ? `Authors who named ${what}${shown.some((p) => !p.caught && !p.named) ? ", and others who worked with them" : ""}` : "Authors of names, and curators", shown.filter((p) => !p.caught))}`;
+    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(shown.length, "person", "people")}${group && !order ? ", most records or names first" : ""}.${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part("Expeditions", shown.filter((p) => p.trip))}${part(what ? `Collectors of ${what}` : "Field collectors", shown.filter((p) => p.caught && !p.trip))}${part(what ? `Authors who named ${what}${shown.some((p) => !p.caught && !p.named) ? ", and others who worked with them" : ""}` : "Authors of names, and curators", shown.filter((p) => !p.caught))}`;
   };
   const go = () => {
     const url = new URL(window.location.href);
@@ -261,27 +262,43 @@ function yearChart(p: Person, of: "y" | "e" = "y"): string {
     <text x="10" y="${H - 7}" font-size="12" fill="#475569">${rows[0].y}</text><text x="${W - 10}" y="${H - 7}" text-anchor="end" font-size="12" fill="#475569">${rows[rows.length - 1].y}</text></svg>`;
 }
 
+/** A map of the page: land and names below, `dots` with the layers given. Throws where the browser cannot draw it. */
+function pageMap(el: any, v: { lon: number; lat: number; zoom: number }, dots: any, layers: any[], more: any = {}): any {
+  const lib = (window as any).maplibregl, base: any = BASEMAPS[0];
+  const layer = (name: string, ext: string) => [`https://tiles.maps.eox.at/wmts/1.0.0/${name}/default/g/{z}/{y}/{x}.${ext}`];
+  const map = new lib.Map({ container: el, center: [v.lon, v.lat], zoom: v.zoom, maxZoom: 11, cooperativeGestures: true, attributionControl: { compact: true }, dragRotate: false, ...more,
+    style: { version: 8, sources: {
+      land: { type: "raster", tiles: base.tiles, tileSize: 256, maxzoom: base.maxzoom, attribution: base.attribution },
+      names: { type: "raster", tiles: layer("overlay_base_bright_3857", "png"), tileSize: 256, maxzoom: 14 },
+      dots: { type: "geojson", data: dots },
+    }, layers: [{ id: "sea", type: "background", paint: { "background-color": "#dfe9f0" } }, { id: "land", type: "raster", source: "land" }, { id: "names", type: "raster", source: "names" }, ...layers] } });
+  map.addControl(new lib.NavigationControl({ showCompass: false }));
+  map.touchZoomRotate.disableRotation();
+  for (const [on, look] of [["mouseenter", "pointer"], ["mouseleave", ""]]) map.on(on, "dots", () => { map.getCanvas().style.cursor = look; });
+  el.map = map;
+  return map;
+}
+
+/** The stops of an expedition: dated ones dark, the others pale, the open one ringed. */
+function tripMap(el: any, spots: [number, number][], dots: any): any {
+  const v = viewOf(spots.map((xy) => ({ s: "", c: "", m: "", xy })), Math.min(560, window.innerWidth - 32), 384);
+  try {
+    if (!v) throw new Error("no place");
+    return pageMap(el, v, dots, [{ id: "dots", type: "circle", source: "dots", layout: { "circle-sort-key": ["get", "on"] }, paint: { "circle-radius": ["case", ["==", ["get", "on"], 1], 11, ["==", ["get", "no"], ""], 5, 7], "circle-color": ["case", ["==", ["get", "on"], 1], "#c2410c", ["==", ["get", "no"], ""], "#94a3b8", "#0b2c42"], "circle-opacity": 0.9, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }]);
+  } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The stops are in the list.</p>`; return null; }
+}
+
 function drawMap(p: Person, v: { lon: number; lat: number; zoom: number }): void {
   const lib = (window as any).maplibregl, el = $("col-map");
   if (!lib) { el.innerHTML = `<p class="rv-loading">The map could not be loaded.</p>`; return; }
-  const places = placesOf(p), base: any = BASEMAPS[0];
-  const layer = (name: string, ext: string) => [`https://tiles.maps.eox.at/wmts/1.0.0/${name}/default/g/{z}/{y}/{x}.${ext}`];
+  const places = placesOf(p);
   try {
-    const map = new lib.Map({ container: el, center: [v.lon, v.lat], zoom: v.zoom, maxZoom: 11, cooperativeGestures: true, attributionControl: { compact: true }, dragRotate: false,
-      style: { version: 8, sources: {
-        land: { type: "raster", tiles: base.tiles, tileSize: 256, maxzoom: base.maxzoom, attribution: base.attribution },
-        names: { type: "raster", tiles: layer("overlay_base_bright_3857", "png"), tileSize: 256, maxzoom: 14 },
-        dots: { type: "geojson", data: { type: "FeatureCollection", features: places.map((d, i) => ({ type: "Feature", properties: { i, n: d.records.length }, geometry: { type: "Point", coordinates: [d.lon, d.lat] } })) } },
-      }, layers: [{ id: "sea", type: "background", paint: { "background-color": "#dfe9f0" } }, { id: "land", type: "raster", source: "land" }, { id: "names", type: "raster", source: "names" },
-        { id: "dots", type: "circle", source: "dots", paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 5, 40, 13], "circle-color": "#c2410c", "circle-opacity": 0.85, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }] } });
-    map.addControl(new lib.NavigationControl({ showCompass: false }));
-    map.touchZoomRotate.disableRotation();
+    const map = pageMap(el, v, { type: "FeatureCollection", features: places.map((d, i) => ({ type: "Feature", properties: { i, n: d.records.length }, geometry: { type: "Point", coordinates: [d.lon, d.lat] } })) },
+      [{ id: "dots", type: "circle", source: "dots", paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 5, 40, 13], "circle-color": "#c2410c", "circle-opacity": 0.85, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }]);
     map.on("click", "dots", (e: any) => {
       const d = places[e.features[0].properties.i], names = tally(d.records.map((r) => r.s || "Not identified")), years = [...new Set(d.records.map((r) => r.y).filter(Boolean))].sort();
       new lib.Popup({ maxWidth: "260px" }).setLngLat([d.lon, d.lat]).setHTML(`<strong>${esc(d.records.find((r) => r.p)?.p || "No place name")}</strong><br />${names.slice(0, 6).map(([n, c]) => `<em>${esc(n)}</em> (${c})`).join("<br />")}${names.length > 6 ? `<br />and ${names.length - 6} more` : ""}${years.length ? `<br />${years.join(", ")}` : ""}`).addTo(map);
     });
-    for (const [on, look] of [["mouseenter", "pointer"], ["mouseleave", ""]]) map.on(on, "dots", () => { map.getCanvas().style.cursor = look; });
-    (el as any).map = map;
   } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The places are in the list below.</p>`; }
 }
 
@@ -327,7 +344,7 @@ function morePanels(p: Person): string {
 
 const aboutAll = (p: Person) => `These are the fish records on GBIF that name ${esc(p.name)} as ${p.given ? "the one who passed them on" : `collector${p.giver ? " or as giver" : ""}`}: what museums have put online, not everything that was collected. ${p.giver ? `The museum in London names ${esc(p.short)} only as the giver of ${p.records.filter((r) => r.d).length} of the ${p.records.length} records; they come from the same rivers and years, so they are counted here and marked. ` : ""}A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once. Fish names are today’s; the label may have an older one. The place of a threatened species is not shown.${p.records.some((r) => r.a) ? " Some fish were bred in an aquarium first." : ""}${p.note ? ` ${esc(p.note)}` : ""}`;
 
-function drawPerson(people: Front[], p: Person): void {
+function drawPerson(people: Front[], p: Person): (title: string, keys: number[]) => void {
   if (p.all) map = "";
   const repairs = repairsOf(p), giver = p.given ? p.records.length : p.records.filter((r) => r.d).length;
   const placed = p.records.filter((r) => r.v).length, entered = yearsOf(p, "e");
@@ -353,18 +370,19 @@ function drawPerson(people: Front[], p: Person): void {
       ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
       ${p.after.length ? `<div class="rv-panel"><h3>Named after ${esc(p.name)}</h3><ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)}${x.note ? ` <span class="rv-care">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
     </div>
+    <section class="rv-sec" id="trip" hidden></section>
     <section class="rv-sec" id="col-list"><h2>Every record</h2>
       <p class="rv-sub">Kept in ${s.museums.filter(([m]) => m).slice(0, 5).map(([m, n]) => `${esc(MUSEUMS[m] || m)} (${n})`).join("; ")}.</p>
-      <div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Fish, place, year or museum" aria-label="Find in these records" />${types.length ? `<button type="button" class="life-chip" id="col-types" aria-pressed="false">Type specimens <span>${types.length}</span></button>` : ""}<button type="button" class="life-chip on" id="col-pick" hidden></button><button type="button" class="life-chip on" id="col-gap" hidden></button></div>
+      <div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Fish, place, year or museum" aria-label="Find in these records" />${types.length ? `<button type="button" class="life-chip" id="col-types" aria-pressed="false">Type specimens <span>${types.length}</span></button>` : ""}<button type="button" class="life-chip on" id="col-pick" hidden></button><button type="button" class="life-chip on" id="col-gap" hidden></button><button type="button" class="life-chip on" id="col-stop" hidden></button></div>
       <p class="rv-care" id="col-count" aria-live="polite"></p>
       <div class="col-scroll"><table class="col-table"><thead><tr><th>Fish</th><th>Place, as written</th><th>Country</th><th>Year</th><th>Museum and number</th></tr></thead><tbody id="col-rows"></tbody></table></div>
       <button type="button" class="btn" id="col-all" hidden>Show all</button></section>
     ${repairPanel(p, repairs)}
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${p.all ? aboutAll(p) : `These are the records of killifishes and livebearers that carry the name on GBIF: what museums have put online, not everything ${esc(p.name)} ${p.given ? "passed on" : "collected"}. A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once, and DNA sequences are not counted. Some fish were bred in an aquarium first, and a few places or countries are wrong on the record itself.`}</p></section>`;
   if (v) drawMap(p, v);
-  let shown = FIRST, only = false, gap: Gap | "" = "", pick: ["o" | "b", string] | null = null; // pick: one group of fishes or one river
+  let stop: Set<number> | null = null, shown = FIRST, only = false, gap: Gap | "" = "", pick: ["o" | "b", string] | null = null; // pick: one group of fishes or one river
   const fill = () => {
-    const q = $("col-q").value, rows = matching((gap ? repairs.gaps[gap] : p.records).filter((r) => !only || r.t).filter((r) => !pick || r[pick[0]] === pick[1]), q, countryName);
+    const q = $("col-q").value, rows = matching((gap ? repairs.gaps[gap] : p.records).filter((r) => (!only || r.t) && (!stop || stop.has(r.g || 0))).filter((r) => !pick || r[pick[0]] === pick[1]), q, countryName);
     const cut = rows.length > shown + 5;
     $("col-rows").innerHTML = (cut ? rows.slice(0, shown) : rows).map((r) => row(r, p.given, gap ? repairNote(r, repairs, gap) : "")).join("");
     $("col-count").textContent = rows.length ? `${many(rows.length, "record")}${cut ? `, the first ${shown} shown` : ""}` : "No record has all of these words.";
@@ -405,6 +423,23 @@ function drawPerson(people: Front[], p: Person): void {
   $("col-q").value = new URLSearchParams(window.location.search).get("q") || "";
   fill();
   if ($("col-q").value) $("col-list").scrollIntoView();
+  $("col-stop").addEventListener("click", () => { stop = null; $("col-stop").hidden = true; fill(); });
+  return (title, keys) => { // the records of one stop of an expedition
+    stop = new Set(keys);
+    shown = FIRST;
+    $("col-q").value = "";
+    $("col-stop").hidden = false;
+    $("col-stop").textContent = `${title} ×`;
+    $("col-stop").setAttribute("aria-label", `Only ${title}. Show every record again`);
+    fill();
+    $("col-list").scrollIntoView({ behavior: "smooth" });
+  };
+}
+
+async function drawExpedition(p: Person, show: (title: string, keys: number[]) => void): Promise<void> {
+  const t: Trip = await read(`expedition-${p.id}`), box = $("trip");
+  box.hidden = false; // before the map, which measures its frame
+  drawTrip(box, t, p.short, { esc, fish, folded, map: tripMap, show, museums: tally(p.records.map((r) => MUSEUMS[r.m] || r.m)) });
 }
 
 export type Share = [string, number, number]; // level 6 basin, the person's fish records there, all of them on our maps (data-pipeline/collector_rivers.py)
@@ -441,12 +476,13 @@ async function start(): Promise<void> {
     const p: Person | undefined = card && (await read(`collector-${card.id}`)).people[0];
     $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${p?.read || front.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}. <details class="col-more"><summary>The ${front.datasets.length} collections and lists they come from</summary>${front.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.</details>`;
     if (!p) { drawAll(front.people, (await read("ichthyologists")).people, { group: ask.get("group") || "", decade: ask.get("decade") || "", nation: ask.get("nation") || "" }); return; }
-    document.title = `${p.name}, ${p.all ? "fish" : "killifish"} collector · basinmap.org`;
+    document.title = `${p.name}${p.trip ? "" : `, ${p.all ? "fish" : "killifish"} collector`} · basinmap.org`;
     $("col-title").textContent = p.name;
     $("col-lead").textContent = [nationalities(p.nation), p.years].filter(Boolean).join(", ");
     $("col-lead").hidden = !$("col-lead").textContent;
     $("col-people").innerHTML = neighbours(front.people, card!, "/collector");
-    drawPerson(front.people, p);
+    const show = drawPerson(front.people, p);
+    if (p.trip) drawExpedition(p, show).catch(() => { $("trip").hidden = true; });
     drawShares(p).catch(() => undefined);
   } catch (_err) {
     out.innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`;

@@ -2465,3 +2465,10 @@ body.embed .site-nav { display: none; }
 .empty-note li { margin: 0.3rem 0; }
 .empty-note .empty-src { font-size: 0.92em; color: var(--text-muted); }
 .data-status-box .empty-note { margin: 0; font-size: inherit; }
+
+/* 2026-12-26: the stops of an expedition on /collector */
+.trip-stops { list-style: none; margin: 0; padding: 0; max-height: 28rem; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 10px; background: #fff; }
+.trip-stops li + li { border-top: 1px solid var(--border-color); }
+.trip-stop { display: block; width: 100%; padding: 0.5rem 0.8rem; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.trip-stop:hover, .trip-stop[aria-current="true"] { background: #e6f2ef; }
+.trip-stop .rv-care { display: block; margin: 0; }
