@@ -6,7 +6,8 @@ import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, 
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
 import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./traits.ts";
 import { riverNote, storiesHere } from "./rivernotes.ts";
-import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
+import { emptyNoteHtml } from "./emptynote.ts"; // 2026-12-26
+import { completeness, completenessHtml, FAIRLY } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists } from "./riverdata.ts";
 import { askHits, askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
 import { basinTiles, compositionHtml, tilesHtml } from "./glance.ts"; // 2026-12-26
@@ -17,6 +18,7 @@ import { findFiltered, mayBeFiltered, placesReader, type Found, type Sources } f
 import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts"; // 2026-12-26
 import { LISTS } from "./nativity.ts";
+import { collectorsIn, samplingHtml, samplingOf } from "./sampling.ts";
 import { checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -319,7 +321,19 @@ function timeHtml(life: RiverLife): string {
       </div>
       <div class="tm-all" id="tm-all"></div>
     </div>
+    <div class="rv-panel" id="sampling"></div>
   </section>`;
+}
+
+/** 2026-12-26: when the records were made and by whom. The collectors are added once their file is read. */
+let basinCollectors: Promise<any> | null = null;
+async function drawSampling(r: River): Promise<void> {
+  const s = samplingOf(r.lists);
+  const put = (doc: any) => { const box = $("sampling"); if (box && river === r) box.innerHTML = `<h3>Sampling history</h3>${samplingHtml(s, collectorsIn(doc, r.basins), NOW, esc)}`; };
+  put(null);
+  basinCollectors ??= readJson("/basin-collectors.json").catch(() => null);
+  const doc = await basinCollectors;
+  if (collectorsIn(doc, r.basins).length) put(doc);
 }
 
 // --- the stories in it ---------------------------------------------------------------------------------------------
@@ -438,18 +452,17 @@ function forReader(life: RiverLife): string {
   }
   if (reader === "expert") {
     const kinds: Record<string, number> = {};
-    const sets = new Map<string, { name: string; n: number }>();
+    const sets = new Set<string>();
     const dois = new Set<string>(doisOf());
     for (const l of river?.lists || []) {
       if (l.id === "invasive-watch") continue;
       for (const [k, n] of Object.entries(l.entry.basis_of_record || {})) kinds[k] = (kinds[k] || 0) + Number(n);
-      for (const d of l.entry.datasets || []) { const had = sets.get(d.datasetKey) || { name: d.datasetName, n: 0 }; had.n += Number(d.count) || 0; sets.set(d.datasetKey, had); }
+      for (const d of l.entry.datasets || []) sets.add(String(d.datasetName));
     }
     const total = Object.values(kinds).reduce((a, b) => a + b, 0) || 1;
     const nice = (k: string) => k.toLowerCase().replace(/_/g, " ");
-    const top = [...sets.entries()].sort((a, b) => b[1].n - a[1].n);
-    return `<dl>${top.length ? `<dt>Evidence</dt><dd>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${esc(nice(k))} ${Math.max(1, Math.round((n / total) * 100))}%`).join(", ")}</dd>
-      <dt>Largest sources</dt><dd>${top.slice(0, 5).map(([, d]) => `${esc(d.name)} (${num(d.n)})`).join("; ")}${top.length > 5 ? `; ${top.length - 5} more` : ""}</dd>` : `<dt>Evidence</dt><dd>Kinds of record and their publishers are listed on the pages of single stretches. The links are at the top of this page.</dd>`}
+    return `<dl>${sets.size ? `<dt>Evidence</dt><dd>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${esc(nice(k))} ${Math.max(1, Math.round((n / total) * 100))}%`).join(", ")}</dd>
+      <dt>Sources</dt><dd>${num(sets.size)} dataset${sets.size === 1 ? "" : "s"}. The largest, and the periods they cover, are under <a href="#sampling">Sampling history</a>.</dd>` : `<dt>Evidence</dt><dd>Kinds of record and their publishers are listed on the pages of single stretches. The links are at the top of this page.</dd>`}
       <dt>GBIF downloads</dt><dd>${[...dois].slice(0, 40).map((d) => `<a href="https://doi.org/${esc(d)}">${esc(d.replace("10.15468/", ""))}</a>`).join(", ")}</dd>
       <dt>Unit</dt><dd>HydroBASINS level ${Number(levelOfBasin(river!.id))}, ${esc(river!.basins.length > 1 ? `${river!.basins.length} basins upstream of ${river!.id}` : river!.id)}</dd></dl>
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the largemouth and Florida bass, and the tubenose gobies). Pairs that look like one species are pointed out, not joined.</p>
@@ -618,12 +631,13 @@ function drawRiver(r: River): void {
   const places = basinPlaces(Object.entries(life.countries).sort((a, b) => b[1] - a[1]).map(([c]) => countryName(c)));
   const mine = r.whole ? undefined : followedRivers().find((f) => f.id === r.id);
   const news = mine && !r.failed.length ? newsFor(mine, life) : null;
+  const known = completeness(life.species.filter(counts).map((s) => s.count));
   $("river-body").innerHTML = `<div class="rv-head"><div><h1>${esc(title)}</h1>
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
     <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
     <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
-    ${life.species.length ? completenessHtml(completeness(life.species.filter(counts).map((s) => s.count)), esc) : ""}
+    ${life.species.length ? completenessHtml(known, esc) : ""}${known && known.coverage >= FAIRLY ? "" : emptyNoteHtml()}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
       <a class="btn" href="${esc(bigMapOf(r))}">See it on the map</a>
       <button type="button" class="btn btn-ghost" id="rv-share">Share</button></div>
@@ -653,6 +667,7 @@ function drawRiver(r: River): void {
   if (!life.species.length) return;
   followLabel();
   $("rv-follow")?.addEventListener("click", toggleFollow);
+  void drawSampling(r);
   bindTime(life);
   bindReaders();
   drawTime();

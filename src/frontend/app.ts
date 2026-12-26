@@ -103,7 +103,8 @@ import {
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { type Fauna, type FaunaScope, faunaHtml, faunaRows, similarityNote } from "./similarity.js"; // 2026-12-24
-import { completeness, completenessHtml, completenessMethod, completenessText, type Completeness } from "./completeness.js"; // 2026-12-24
+import { emptyNoteHtml } from "./emptynote.js"; // 2026-12-26
+import { FAIRLY, completeness, completenessHtml, completenessMethod, completenessText, type Completeness } from "./completeness.js"; // 2026-12-24
 import { ALL_FISHES, FISH_NARROW, FISH_PRIORITY, FISH_STUDIED, opensOnAllFishes, overEveryMap, parseRichness, parseStudy, richnessExpression, type Richness } from "./richness.js"; // 2026-12-24
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
@@ -214,6 +215,7 @@ import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
 import { EXAMPLE_RIVERS, askHits, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
+import { type CollectorHere, type Sampling, collectorsIn, samplingHtml, samplingOf, samplingShort } from "./sampling.js";
 import { FEW_RECORDS, RiverGap, effortNote, fewRecordsNote, yearsTogether, effortText, onlyHere, onlyHereBadgeHtml, recordedNearby, recordsByBasin, riverGaps, riverRecordsText, samplingEffort } from "./effort.js";
 import { EVERY_MAP_CREDIT, EXPORT_SIZES, ExportInfo, cropForAspect, describeExport, exportTitle, descriptionFileName, exportSizeById, qrWithQuietZone } from "./exportview.js";
 import { metricFullName,
@@ -581,6 +583,8 @@ function syncProvenance(): void {
       <p>Each map has its own GBIF download, with a DOI to cite: <a href="/?report=maps">the maps and their downloads</a>. Basins: HydroSHEDS. Climate and land: BasinATLAS. Names: Catalogue of Life.</p>${companionHtml()}`;
   }
   if (one) one.hidden = every;
+  const why = getEl("data-empty");
+  if (why && !why.innerHTML) why.innerHTML = emptyNoteHtml();
 }
 
 /** Back to every fish as colours, after the tour. */
@@ -1000,7 +1004,7 @@ function renderGapList(body: any, title: any, r: any): void {
   if (r.status !== "ok") { body.innerHTML = `<p class="muted-note">This map has no river network for this list.</p>`; return; }
   const rows = r.rows.slice(0, 300);
   body.innerHTML = `<p class="muted-note">${escapeHtml(r.rows.length.toLocaleString("en-US"))} basin${r.rows.length === 1 ? "" : "s"} in view (of ${escapeHtml(r.total.toLocaleString("en-US"))} on this map) with ${FEW_RECORDS} or fewer of this map's records,
-      but records within ${NEAR_HOPS} basins up- or downstream. <strong>Only records of ${escapeHtml(groupInWords())} count here</strong>; for another group, choose its map under “Map”. Few records may mean little sampling or few published records, not absence: candidates for a look, not predictions.</p>
+      but records within ${NEAR_HOPS} basins up- or downstream. <strong>Only records of ${escapeHtml(groupInWords())} count here</strong>; for another group, choose its map under “Map”. Few records may mean little sampling or few published records, not absence: candidates for a look, not predictions.</p>${emptyNoteHtml()}
     <div class="btn-row"><button id="gap-refresh" class="btn btn-small btn-primary" type="button">Update for this view</button>
       <button id="gap-csv" class="btn btn-small btn-ghost" type="button"${r.rows.length ? "" : " disabled"}>Download CSV</button></div>
     ${rows.length ? `<div class="table-scroll"><table class="species-table"><thead><tr><th>Basin</th><th class="num">Records here</th><th class="num">Basins nearby with records</th><th class="num">Their records</th></tr></thead>
@@ -3350,12 +3354,12 @@ function bindApart(r: any): void {
 }
 
 const lifeView: { id: string; life: RiverLife | null; filter: LifeFilter; all: boolean; unread: number; page: string;
-  whole: RiverLife["species"]; downloads: string[]; level: string; title: string } = // whole: livebearers too while they are hidden
-  { whole: [], downloads: [], level: "", title: "", id: "", life: null, filter: { group: "", standing: "", query: "" }, all: false, unread: 0, page: "" };
+  sampling: Sampling | null; collectors: CollectorHere[]; whole: RiverLife["species"]; downloads: string[]; level: string; title: string } = // whole: livebearers too while they are hidden
+  { sampling: null, collectors: [], whole: [], downloads: [], level: "", title: "", id: "", life: null, filter: { group: "", standing: "", query: "" }, all: false, unread: 0, page: "" };
 
 const LIFE_FEW = 10;
 
-interface LifeRead { life: RiverLife; unread: number; downloads: string[] }
+interface LifeRead { life: RiverLife; unread: number; downloads: string[]; sampling: Sampling }
 
 /** A basin's species joined over every map, how many maps could not be read, and the GBIF downloads of those with records. */
 async function readLife(props: any, level: string, shard: any): Promise<LifeRead> {
@@ -3366,7 +3370,7 @@ async function readLife(props: any, level: string, shard: any): Promise<LifeRead
   const doi = downloadsOf(await basinMaps, state.datasets);
   if (state.manifest?.provenance?.gbif_doi) doi.set(own.id, state.manifest.provenance.gbif_doi);
   return { life: mergeLife(lists, lite, String(props.hybas_id), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, native), unread: others.filter((o) => o.status === "unread").length,
-    downloads: lists.map((l) => doi.get(l.id) || "").filter(Boolean) };
+    downloads: lists.map((l) => doi.get(l.id) || "").filter(Boolean), sampling: samplingOf(lists) };
 }
 
 /** Threatened species of a list, wild here and the rest: the report panel and the full report count them alike. */
@@ -3382,6 +3386,9 @@ function shownLife(life: RiverLife): RiverLife["species"] {
   return life.species.filter((s) => !gone.has(s.key));
 }
 
+/** How well a basin is studied; where that is little or not known, also why it can look empty (2026-12-26). */
+const studiedHtml = (c: Completeness | null): string => `${completenessHtml(c, escapeHtml)}${c && c.coverage >= FAIRLY ? "" : emptyNoteHtml()}`;
+
 /** The open basin report's species over every map, read once. */
 function reportLife(r: any): Promise<LifeRead | null> {
   r.lifeRead ??= readLife(r.props, r.level, r.shard).then((x) => (r.life = x)).catch(() => null);
@@ -3396,7 +3403,7 @@ function fillReportCompleteness(r: any): void {
       const one = r.scope === "this" && state.datasets.length > 1; // "This map only": what this map lists, without what is set apart
       const doubt = one && !r.apart ? doubtfulOf(r, r.shard.species || []) : new Map();
       const own = one ? (r.shard.species || []).filter((sp: any) => !doubt.has(String(sp.taxonKey))) : [];
-      box.innerHTML = completenessHtml(one ? completeness(own.map((sp: any) => Number(sp.count) || 0)) : completenessOf(r.life.life), escapeHtml);
+      box.innerHTML = studiedHtml(one ? completeness(own.map((sp: any) => Number(sp.count) || 0)) : completenessOf(r.life.life));
     }
   };
   if (r.life) put(); else void reportLife(r).then((x) => { if (x && state.report === r) redrawReport(); }); // its counts may change too
@@ -3408,7 +3415,7 @@ async function fillLife(props: any, level: string, shard: any, ticket: number): 
   if (!box) return;
   const id = String(props.hybas_id);
   box.innerHTML = `<h3>What lives here</h3><p class="muted-note busy-line">Reading ${state.datasets.length > 1 ? `all ${state.datasets.length} maps` : "the records"} for this basin…</p>`;
-  const { life, unread, downloads } = await readLife(props, level, shard);
+  const { life, unread, downloads, sampling } = await readLife(props, level, shard);
   if (ticket !== cardTicket || getEl("life-card") !== box) return;
   const whole = life.species;
   life.species = shownLife(life);
@@ -3417,17 +3424,31 @@ async function fillLife(props: any, level: string, shard: any, ticket: number): 
   if (community) { lifeView.filter = { group: "", standing: "wild", query: "" }; lifeTraitsOpen = true; }
   lifePreset = "";
   const parent = (String(props.shard_path || "").match(/basins_l08\/(\d{10})\.json$/) || [])[1] || "";
-  Object.assign(lifeView, { id, life, all: false, unread, whole, downloads, level, title: String(props.basin_name || `Basin ${id}`),
+  Object.assign(lifeView, { id, life, all: false, unread, whole, downloads, sampling, collectors: [], level, title: String(props.basin_name || `Basin ${id}`),
     page: !isStandIn(props) && basinFile("v", id, parent) ? `/river.html?basin=${id}${parent ? `&in=${parent}` : ""}` : "" });
   renderLife();
   renderCardSpecies(); // its GRIIS badges know now what is wild here
   if (community) scrollWithin(box);
+  void fillCollectors(id, life);
   if (embedMode) return; // FishBase is for non-commercial use, and an embed may stand on any page
   fishTraits ??= fetchJsonWithTimeout("/fish-traits.json", 20000).catch(() => { fishTraits = null; return null; });
   const traits = await fishTraits;
   if (!traits || lifeView.life !== life || getEl("life-card") !== box) return;
   addTraits(life.species, traits);
   renderLife();
+}
+
+let basinCollectors: Promise<any> | null = null; // 2026-12-26: basin-collectors.json (sampling.ts), read when a basin is first opened
+let lifeSamplingOpen = false;
+
+/** The collectors with a page of ours who fished in the open basin, for its sampling history. */
+async function fillCollectors(id: string, life: RiverLife): Promise<void> {
+  basinCollectors ??= fetchJsonWithTimeout("/basin-collectors.json", 15000).catch(() => { basinCollectors = null; return null; });
+  const here = collectorsIn(await basinCollectors, [id]);
+  if (!here.length || lifeView.life !== life) return;
+  lifeView.collectors = here;
+  const box = document.querySelector("#life-card .sam-body");
+  if (box && lifeView.sampling) box.innerHTML = samplingHtml(lifeView.sampling, here, new Date().getFullYear(), escapeHtml);
 }
 
 let fishTraits: Promise<any> | null = null; // 2026-12-24: fish-traits.json (traits.ts), read when a basin is first opened
@@ -3490,7 +3511,8 @@ function renderLife(): void {
     : `<a href="${escapeHtml(speciesListLink(window.location.pathname, s.map, [s.key]))}" title="Its map: where it is recorded"><em>${escapeHtml(s.name)}</em></a>`);
   box.innerHTML = `<h3>What lives here</h3>
     <p class="life-summary">${escapeHtml(lifeSummary(life))}</p>
-    ${life.species.length ? completenessHtml(completenessOf(life), escapeHtml) : ""}
+    ${life.species.length ? studiedHtml(completenessOf(life)) : emptyNoteHtml()}
+    ${life.species.length && lifeView.sampling?.records ? `<details class="sampling"${lifeSamplingOpen ? " open" : ""}><summary><strong>Sampling history:</strong> ${escapeHtml(samplingShort(lifeView.sampling))}</summary><div class="sam-body">${samplingHtml(lifeView.sampling, lifeView.collectors, new Date().getFullYear(), escapeHtml)}</div></details>` : ""}
     ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
     ${life.species.length ? `<div class="life-chips" role="group" aria-label="Native, introduced or uncertain">${standingChipsHtml(life, f, escapeHtml)}</div>
     <div class="life-chips" role="group" aria-label="Groups">${groupChipsHtml(life, f, escapeHtml)}</div>
@@ -3502,6 +3524,7 @@ function renderLife(): void {
   box.querySelectorAll("[data-life-group]").forEach((b: any) => b.addEventListener("click", () => { f.group = String(b.dataset.lifeGroup); lifeView.all = false; renderLife(); }));
   box.querySelectorAll("[data-life-standing]").forEach((b: any) => b.addEventListener("click", () => { const v: any = String(b.dataset.lifeStanding); f.standing = f.standing === v ? "" : v; lifeView.all = false; renderLife(); }));
   const setTraits = (traits: any, back: string) => { f.traits = traits; lifeTraitsOpen = true; lifeView.all = false; renderLife(); box.querySelector(back)?.focus({ preventScroll: true }); };
+  box.querySelector(".sampling")?.addEventListener("toggle", (e: any) => { if (e.target.classList.contains("sampling")) lifeSamplingOpen = e.target.open; });
   box.querySelector(".life-traits")?.addEventListener("toggle", (e: any) => { lifeTraitsOpen = e.target.open; });
   box.querySelectorAll("[data-life-trait]").forEach((s: any) => s.addEventListener("change", () => setTraits({ ...f.traits, [s.dataset.lifeTrait]: String(s.value) }, `[data-life-trait="${s.dataset.lifeTrait}"]`)));
   box.querySelector("[data-life-trait-clear]")?.addEventListener("click", () => setTraits({}, ".life-traits summary"));

@@ -760,6 +760,23 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 `beforecollections.ts`: Belon to Artedi on the front page of `/collector` (`#before` opens it). Books, no records, so no pages of their own (told to Ken).
 
+## 2026-12-26: "Sampling history" of a river
+
+- `sampling.ts` draws it, as a panel under "This river through time" (`#sampling`) and as a closed line on the basin card: records before 1950, 1950 to 1999,
+  2000 on and without a year, the middle year, the three largest sources, the share of preserved specimens and the longest silence of 25 years or more.
+  All from the basin files already read; the watch list is left out, because it repeats other maps' records. The Science tab links here.
+- Basin files hold no `recordedBy`, `recordedByID` or `institutionCode`. Old museum records often leave the collector's field empty, so a "top three
+  collectors" would mislead. Named are only people with a page on `/collector`, from `basin-collectors.json` (level 6: [person, records, first year, last year]):
+  records with the museum's own coordinates in the basin, without aquarium fish, givers, places we set at a village, or withheld places.
+- The counts are those of the person's page and can include fishes on none of our maps, so do not divide them by a river's records; for shares there is `collector-rivers.json`.
+- Never list other names, such as those of citizen scientists. After `killi_collectors.py` run `basin_collectors.py` (3 seconds; needs `basins.pmtiles`).
+
+## 2026-12-26: "Why a basin can look empty" (owner; staging)
+
+- `emptynote.ts` holds one short text, folded, on the river page, the basin card and the basin report (each where sampling is not known or below `FAIRLY`; `studiedHtml()` in app.ts), the list of few records and "About the data". Keep it one text, about 120 words, practical and not political.
+- Its figures: GBIF occurrence search, all records, 19 families (Cichlidae, Mormyridae, Clariidae, Nothobranchiidae, Alestidae, Mochokidae, Cyprinidae, Distichodontidae, Claroteidae, Poeciliidae, Channidae, Osphronemidae, Bagridae, Danionidae, Cobitidae, Balitoridae, Siluridae, Characidae, Loricariidae) by Catalogue of Life key, facets `publishingCountry` and `basisOfRecord`, and `year`. When matching a family name, name the phylum Chordata too: Cyprinidae and Clariidae otherwise come back as Animalia without an error. "Publishing country" is where the publisher sits.
+- Colonial collecting explains DR Congo, not the tropics as a whole: in Gabon and Cameroon most dated records are later. Do not generalise it.
+
 ## 2026-12-26: betta people, two officers in Nigeria, and species whose site is kept back
 
 - **Site withheld** (Ken; staging). The authors of *Betta mulyadii* and *Betta iaspis* (2025) keep the exact sites back, to protect the wild fish from the trade. They stand under `withheld` in
@@ -771,3 +788,17 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   them. Like Major G. E. Bruce, Gardner is only in `donorName`; other London collectors may hide the same way.
 - Cantor's year of death differs between sources (1854 or 1860). George Evans Bruce (1867-1949) is only ETYFish's "possibly".
 - `wrong_country` in `collected` (Cantor): countries London has by mistake; "Dukhan", put in Qatar, is not where Cantor was.
+
+## 2026-12-26: William N. Eschmeyer, and links to Wikidata and Bionomia
+
+- Eschmeyer's page is about the Catalog of Fishes, not about fishes named: all 51 species still in use are of the sea. The chain of names (Catalogue of Life from FishBase from the Catalog of Fishes) is what
+  ChecklistBank says of dataset 1010.
+- `wikidata` and `bionomia` in ichthyologists.json and killi_collectors.json: found by the person's Wikipedia page, or by the exact name with the same year of birth (or, without years, the description
+  "ichthyologist"). `bionomia` only if the item has a Bionomia ID (P6944). No link for the doubtful ones: Karl Lohberger, David Blair, Patrick de Rham (the only item of that name is another person, born 1972).
+
+## 2026-12-26: a collector's share of a river on today's map
+
+- `data-pipeline/collector_rivers.py` -> `collector-rivers.json`, the panel "<name> on today's map" on /collector. Both numbers are fish records on our maps (species_basins.json of every fish map), so the
+  share is sound; see its docstring for what is left out. From 20 records and 10% on. Run it after killi_collectors.py. Records placed by us at a village (`v`) don't count: Bates has nearly none with a
+  museum's coordinates, so there is no share for the Dja.
+- `misplaced` in `other_fishes`: a place whose coordinates at the museum lie in another country (Roloff's "Entre Blama et Baoma", Sierra Leone, which Geneva puts in Nigeria).

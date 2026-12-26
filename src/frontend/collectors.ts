@@ -5,13 +5,14 @@
 // the groups of fishes, the rivers with their names today, the years in which the museum entered the fish, and their other animals and plants.
 
 import { beforeCollections } from "./beforecollections.ts";
+import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { BASEMAPS } from "./explore.ts";
-import { nationalities, nationality, neighbours } from "./neighbours.ts";
+import { elsewhere, nationalities, nationality, neighbours } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[];
   o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
-export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][]; see?: [string, string][];
+export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1;
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
   all?: 1; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
@@ -294,7 +295,7 @@ function drawPerson(people: Front[], p: Person): void {
   const v = viewOf(p.records, Math.min(560, window.innerWidth - 32), 384);
   const others = people.filter((o) => o.id !== p.id);
   const known = (name: string) => others.find((o) => o.short === name);
-  out.innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
+  out.innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
       <dl class="col-facts"><div><dt>Records</dt><dd>${s.records.toLocaleString("en-US")}</dd></div>${s.species ? `<div><dt>Species</dt><dd>${s.species.toLocaleString("en-US")}</dd></div>` : ""}<div><dt>Type specimens</dt><dd>${s.types}</dd></div>${p.all && entered.length ? `<div><dt>Reached London</dt><dd>${entered[0].y} to ${entered[entered.length - 1].y}</dd></div>` : s.from ? `<div><dt>Dated</dt><dd>${span(s)}</dd></div>` : ""}</dl></section>
     <div class="bag-two">
       ${v ? `<div><div class="bag-map" id="col-map" role="region" aria-label="Map of the places with coordinates"></div>
@@ -303,6 +304,7 @@ function drawPerson(people: Front[], p: Person): void {
         ${v ? "" : `<p class="rv-care">${s.dots === s.records ? "These are too few places for a map." : `${s.dots ? `Only ${s.dots} of these records ${s.dots === 1 ? "has" : "have"}` : "None of these records has"} coordinates, so there is no map. The places are in the list below.`}</p>`}
         ${s.aquarium ? `<p class="rv-care">${many(s.aquarium, "more record")} ${s.aquarium === 1 ? "is of" : "are of"} aquarium fish.</p>` : ""}
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
+      <div class="rv-panel" id="col-shares" hidden></div>
       ${p.all ? morePanels(p) : ""}
       ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered each fish in its books. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
       ${!(p.all && entered.length) && s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
@@ -345,6 +347,26 @@ function drawPerson(people: Front[], p: Person): void {
   if ($("col-q").value) $("col-list").scrollIntoView();
 }
 
+export type Share = [string, number, number]; // level 6 basin, the person's fish records there, all of them on our maps (data-pipeline/collector_rivers.py)
+
+/** "more than half", "about a third": the counts beside it are exact. */
+export function shareText(mine: number, all: number): string {
+  const part = mine / all;
+  return part >= 0.95 ? "nearly all" : part > 0.55 ? "more than half" : part >= 0.45 ? "about half" : part >= 0.29 ? "about a third" : part >= 0.225 ? "about a quarter" : part >= 0.175 ? "about a fifth" : `about ${Math.round(part * 100)}%`;
+}
+
+/** Rivers whose map would look different without this person. Filled in after the page, and left out if a file cannot be read. */
+async function drawShares(p: Person): Promise<void> {
+  const box = $("col-shares"), rows: Share[] = (await read("collector-rivers")).people[p.id] || [];
+  if (!box || !rows.length) return;
+  const names = parseBasinNames(await read("basin-names").catch(() => null));
+  for (const part of new Set(rows.map((r) => r[0][0]))) addWorldNames(names, await read(`basin-names/${part}`).catch(() => null) || {});
+  const river = (id: string) => nameOfBasin(names, { hybas_id: id, pfaf_id: names.world.get(id)?.pfaf || "" })?.name || `River basin ${id}`;
+  box.innerHTML = `<h3>${p.given ? `What passed through ${esc(p.short)}’s hands on today’s map` : `${esc(p.short)} on today’s map`}</h3><ul class="bag-places">${rows.map(([id, mine, all]) => `<li><a href="/river?basin=${esc(id)}">${esc(river(id))}</a> <span class="rv-care">${shareText(mine, all)} of the fish records: ${mine.toLocaleString("en-US")} of ${all.toLocaleString("en-US")}</span></li>`).join("")}</ul>
+    <p class="rv-care">Parts of rivers where one name stands behind many of the records on our maps. Many records there say where ${esc(p.short)} worked, not that more fishes live there than next door.</p>`;
+  box.hidden = false;
+}
+
 async function read(file: string): Promise<any> {
   const r = await fetch(`/${file}.json`);
   if (!r.ok) throw new Error(String(r.status));
@@ -365,6 +387,7 @@ async function start(): Promise<void> {
     $("col-lead").hidden = !$("col-lead").textContent;
     $("col-people").innerHTML = neighbours(front.people, card!, "/collector");
     drawPerson(front.people, p);
+    drawShares(p).catch(() => undefined);
   } catch (_err) {
     out.innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`;
   }
