@@ -7,7 +7,7 @@ export const SCOPE = "See where freshwater species live, what their habitats are
 
 export interface FrontCard { id: string; title: string; text: string; go: string; href?: string; img: string; alt: string; credit?: { text: string; href?: string } }
 
-/** A species a day, each with an openly licensed photo of a wild fish (CC BY 4.0; THIRD_PARTY_NOTICES.md). */
+/** A species a day, each with an openly licensed photo taken in its river (CC BY 4.0; THIRD_PARTY_NOTICES.md). */
 export const SPECIES_OF_THE_DAY: { key: string; name: string; file: string; by: string; source: string }[] = [
   { key: "3BL2Q", name: "rainbow darter", file: "darter.jpg", by: "Dominic", source: "https://www.gbif.org/occurrence/6129816411" },
   { key: "49JFH", name: "sockeye salmon", file: "sockeye.jpg", by: "Caleb Catto", source: "https://www.gbif.org/occurrence/6519040391" },

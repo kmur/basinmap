@@ -674,9 +674,9 @@ export function checklistCsv(species: any[], meta: any): string {
   ];
   // 2026-12-25: a list over every map: the downloads of the others, whose species have no authority in the open map's index
   const more = (meta.otherDois || []).filter((d: string) => d && d !== meta.doi);
-  if (meta.standingOf) lines.splice(1, 0, "# standing: wild or introduced in this basin, basinmap.org's best estimate from published lists and the records; no official statement");
+  if (meta.standingOf) lines.splice(1, 0, "# standing: native (documented or presumed) or introduced in this basin, basinmap.org's best estimate from published lists and the records; no official statement");
   if (more.length) lines.splice(1, 0, `# Species of the other maps from these GBIF occurrence downloads: ${more.map((d: string) => `https://doi.org/${d}`).join(" ")}; their authorship is not given here`);
-  if (meta.left) lines.splice(1, 0, `# ${meta.left} species left out as doubtful or as fishes of the sea; the report on basinmap.org names them`);
+  if (meta.left) lines.splice(1, 0, `# ${meta.left} species left out as uncertain records or as fishes of the sea; the report on basinmap.org names them`);
   // 2026-12-14: the authority (Darwin Core scientificNameAuthorship), from the species index when the caller has it
   const authorityOf = typeof meta.authorityOf === "function" ? meta.authorityOf : () => "";
   for (const s of species || []) {

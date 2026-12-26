@@ -18,6 +18,8 @@ test("habitat: 8 in 10 basins, or all of a few", () => {
   assert.equal(habitatTiles([t], 3)[0].value, "-4.9 to 28 °C");
   assert.equal(habitatTiles([row("forest_pc", [9, 9, 9, 9, 9, 9, 9])], 1)[0].value, "9%");
   assert.match(habitatSentence([t, row("precip_mm", [1, 2, 3, 2000, 5, 6, 7])], 41), /^Its typical basin is hot and wet\. Eight in ten of its 41 basins/);
+  assert.match(habitatSentence([t], 30, "native"), /Its typical native basin is hot\. Eight in ten of its 30 native basins lie/);
+  assert.equal(habitatSentence([t], 1), "Its one basin on record is hot.");
   assert.equal(habitatSentence([], 4), "");
 });
 

@@ -2,7 +2,7 @@ import { lakeHits, lakesAt, pageOfHit, riverHits, townHits } from "../src/fronte
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LIFE_GROUPS, atRisk, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSaid, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, threatSplit, threatText, timeStory, yearsText } from "../src/frontend/riverlife.ts";
+import { LIFE_GROUPS, countLabels, isLabel, labelId, labelName, atRisk, countStandings, fromElsewhere, groupOf, groupsHere, knownIn, lifeSaid, lifeSummary, maybeRenamed, mergeLife, perDecade, standingOf, threatSplit, threatText, timeStory, yearsText } from "../src/frontend/riverlife.ts";
 
 const lite = { species: { A1: ["Bluegill", "US ZA"], B1: ["Large-mouth bass", "US"], B2: ["Large-mouth black bass"], C1: ["Common carp", "US!"], D1: ["Fallfish"], E1: ["Old mussel"], F1: ["", "", "7"] } };
 const sp = (taxonKey: string, scientificName: string, count: number, firstYear: number | null, lastYear: number | null, more: any = {}) => ({ taxonKey, scientificName, count, firstYear, lastYear, iucnRedListCategory: "LC", family: "F", ...more });
@@ -40,7 +40,7 @@ test("where a species stands", () => {
   assert.equal(standingOf(s({ est: { native: 3, introduced: 1 } }), POTOMAC, ["US"], ["US"]).standing, "wild", "publishers here say native");
   assert.equal(standingOf(s({}), POTOMAC, ["US"], ["US!"]).standing, "maybe");
   assert.equal(standingOf(s({}), POTOMAC, ["US"], ["CA"]).standing, "wild");
-  assert.equal(standingOf(s({ far: 10 }), POTOMAC, ["US"], []).standing, "wild", "far, but in its own part of the world");
+  assert.equal(standingOf(s({ far: 10 }), POTOMAC, ["US"], []).standing, "doubtful", "only far-off records and no source");
   assert.match(standingOf(s({ far: 10 }), POTOMAC, ["US"], []).why, /few have looked/);
   assert.equal(standingOf(s({ far: 10 }), "2060023010", ["DE"], [], "2").standing, "doubtful");
   // strays: nearly all its records are in another part of the world
@@ -60,10 +60,10 @@ test("where a species stands", () => {
 test("the summary counts what is known to live here and says what was set aside", () => {
   const life = mergeLife(lists, lite, POTOMAC, -77, 38.9);
   assert.deepEqual(countStandings(life.species), { wild: 2, introduced: 2, maybe: 1, sea: 0, doubtful: 1 });
-  assert.equal(lifeSummary(life), "5 species recorded (4 fishes; the rest are mussels): 2 wild, 2 introduced and 1 perhaps introduced. 1 of the wild ones is threatened with extinction worldwide. 1 more is doubtful and not counted.");
+  assert.equal(lifeSummary(life), "5 species recorded (4 fishes; the rest are mussels): 2 presumed native, 2 introduced and 1 possibly introduced. 1 of the native ones is threatened with extinction worldwide. 1 more is an uncertain record and not counted.");
   assert.match(lifeSummary(mergeLife([], lite, POTOMAC, 0, 0)), /nobody has surveyed/);
-  assert.equal(lifeSaid(life)[0], "5 species recorded (4 fishes; the rest are mussels): 2 wild, 2 introduced and 1 perhaps introduced.");
-  assert.match(lifeSaid(life)[1], /^1 of the wild ones/);
+  assert.equal(lifeSaid(life)[0], "5 species recorded (4 fishes; the rest are mussels): 2 presumed native, 2 introduced and 1 possibly introduced.");
+  assert.match(lifeSaid(life)[1], /^1 of the native ones/);
   assert.deepEqual(groupsHere(life.species).map((g) => [g.id, g.n]), [["bass", 2], ["carp", 2], ["mussel", 1]]);
 });
 
@@ -154,7 +154,7 @@ test("doubtful species are left out until asked for; search also finds an earlie
   assert.deepEqual(filterLife(life.species, { ...none, standing: "doubtful" }).map((s) => s.name), ["Strayus farawayi"]);
   assert.deepEqual(filterLife(life.species, { ...none, query: "salmoides" }).map((s) => s.name), ["Micropterus nigricans"]);
   assert.match(groupChipsHtml(life, none, esc), /All groups <span>5</);
-  assert.match(standingChipsHtml(life, none, esc), /Doubtful <span>1</);
+  assert.match(standingChipsHtml(life, none, esc), /Uncertain record <span>1</);
   const row = speciesRowHtml({ ...life.species[0], common: "<b>" }, () => "", esc);
   assert.ok(!row.includes("<b>"), "names are escaped");
 });
@@ -226,7 +226,7 @@ test("a town finds its river; a river of that name comes first", () => {
 
 test("introduced species are not among the threatened ones", () => {
   const life = mergeLife([{ id: "cichlidae", title: "", entry: entry([sp("X1", "Oreochromis mossambicus", 5, 1990, 2020, { iucnRedListCategory: "VU" }), sp("X2", "Cichla temensis", 5, 1990, 2020, { iucnRedListCategory: "VU" })], 10) }], lite, "6060280400", -60, -2);
-  assert.match(lifeSummary(life), /1 of the wild ones is threatened/);
+  assert.match(lifeSummary(life), /1 of the native ones is threatened/);
 });
 
 test("a river's own fauna: what is never native there is introduced, or doubtful when it is hardly recorded", () => {
@@ -256,10 +256,12 @@ test("a river's own fauna: what is never native there is introduced, or doubtful
   assert.equal(at("Faxonius rusticus", 50, "742673", "7060612840").standing, "wild"); // the Ohio, its home
 });
 
-test("a few records far from all others: wild with a note, not counted as threatened", () => {
+test("a few records far from all others: an uncertain record, unless a source has the species there", () => {
   const far = (countries: string[]) => standingOf({ scientificName: "Strayus farawayi", taxonKey: "F1", count: 1, far: 1 } as any, "7060453930", countries, [], "", "725833");
-  assert.equal(far(["US"]).standing, "wild"); // may be the last of a native: the sturgeon of the Rhône
-  assert.equal(far(["MX"]).standing, "wild");
+  assert.equal(far(["US"]).standing, "doubtful");
+  const said = { world: "", elsewhere: false, river: "", part: false, usgs: "", listed: "", lands: "native", landNames: ["US"] } as any;
+  const known = standingOf({ scientificName: "Strayus farawayi", taxonKey: "F1", count: 1, far: 1 } as any, "7060453930", ["US"], [], "", "725833", false, said);
+  assert.deepEqual([known.standing, labelId(known), /far from the others/.test(known.why)], ["wild", "presumed", true]); // may be the last of a native: the sturgeon of the Rhône
   const s = { standing: "wild", iucn: "CR", why: far(["MX"]).why } as any;
   assert.equal(atRisk(s), false);
   assert.equal(atRisk({ ...s, why: "" }), true);
@@ -364,7 +366,7 @@ test("threatened species: the wild ones and the rest, however the list was read 
   assert.equal(t.wild, 1);
   assert.equal(t.wild + t.other, rows.filter((r) => ["CR", "EN", "VU"].includes(r.iucn)).length);
   assert.deepEqual(threatSplit([{ key: "a", iucn: "EN" }, { key: "b", iucn: "LC" }], null), { wild: 1, other: 0 });
-  assert.equal(threatText({ wild: 150, other: 8 }), "150 wild · 8 introduced or unsure");
+  assert.equal(threatText({ wild: 150, other: 8 }), "150 native · 8 introduced or uncertain");
 });
 
 test("mussels, crayfishes and countries: more published lists", () => {
@@ -413,4 +415,19 @@ test("mussels, crayfishes and countries: more published lists", () => {
   assert.deepEqual([frog.standing, frog.checked], ["wild", "Santos and others 2009, by country"]);
   assert.equal(at(south, "Ranitomeya reticulata", "Dendrobatidae", "622999", ["BR"]).checked, ""); // not collected there: says nothing
   assert.equal(at(eu, "Sardina pilchardus", "Alosidae", "232999", ["PT"]).standing, "sea");
+});
+
+test("native by a source and native by default are told apart (2026-12-26)", () => {
+  const is = (standing: string, checked = "", why = "") => ({ standing, checked, why }) as any;
+  assert.equal(labelName(is("wild", "Tedesco and others 2017")), "Documented native");
+  assert.equal(labelName(is("wild")), "Presumed native");
+  assert.equal(labelName(is("wild", "FishBase 2025, by country")), "Presumed native", "native to the country is not native to the river");
+  assert.equal(labelName(is("introduced", "Tedesco and others 2017")), "Documented introduced");
+  assert.equal(labelName(is("introduced", "", "12 of its 30 records here say it was introduced.")), "Documented introduced");
+  assert.equal(labelName(is("introduced", "", "Native to another part of the world.")), "Presumed introduced");
+  assert.deepEqual([labelName(is("maybe")), labelName(is("doubtful"))], ["Possibly introduced", "Uncertain record"]);
+  const rows = [is("wild", "Tedesco and others 2017"), is("wild"), is("maybe")];
+  const c = countLabels(rows);
+  assert.deepEqual([c.wild, c.native, c.presumed, c.maybe], [2, 1, 1, 1]);
+  assert.deepEqual([rows.filter((s) => isLabel(s, "wild")).length, rows.filter((s) => isLabel(s, "native")).length], [2, 1], "older links filter by wild: both kinds");
 });

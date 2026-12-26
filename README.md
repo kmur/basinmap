@@ -2,7 +2,7 @@
 
 basinmap.org answers one question for any river in the world: **what lives here?** It joins public GBIF occurrence
 records to HydroSHEDS river basins, over 51 maps of freshwater fishes, crayfishes, mussels and frogs, and shows for each
-river what has been recorded, since when, what is wild and what people introduced, and how well the river has been
+river what has been recorded, since when, what is native and what people introduced, and how well the river has been
 searched. People can also compare rivers, check a species list or a paper against the records, export maps and data,
 embed maps in their own sites, and submit observations for publication to GBIF. Built for the **GBIF Ebbe Nielsen
 Challenge**.
@@ -27,8 +27,12 @@ Challenge**.
 These are on staging since 24 and 25 December 2026. Only the 13 new maps are on basinmap.org already:
 
 - **What lives in your river.** The site opens with that question. A river's page lists every fish, crayfish, mussel and
-  frog recorded there on all maps together, tells wild from introduced and doubtful, and plays **this river through
+  frog recorded there on all maps together, tells documented and presumed native from introduced and uncertain, and plays **this river through
   time**. See [River pages](#river-pages).
+- **Clearer labels and cleaner climate profiles.** The word "wild" is gone from the lists: native by a published source and
+  native by default are told apart. A species' temperature, rainfall and habitat ranges now stand on its native basins; a
+  choice above them takes in every record that passes the checks, or all published records, and the basins left out are
+  listed with the reason. The climate match says first that it is exploratory screening, not a prediction.
 - **Every basin has a name.** All 16,397 river basins and the 292 larger ones are named after their river, or described by
   the nearest town where no river name could be confirmed. The great rivers keep their names down to their mouths. 705 whole rivers and 673 lakes are found by name too. See
   [Basin names](#basin-names).
@@ -150,7 +154,9 @@ list. It covers one stretch of river and its basin, or with `&whole=1` the whole
 
 - **What is there,** in groups people know (catfishes, darters, mussels), each with a line for beginners and its first and
   last year of record. A species on two maps counts once, and a renamed species' two names are joined.
-- **Wild, introduced, perhaps introduced, doubtful or sea fish.** These are set apart before anything is counted. Fishes
+- **Documented native, presumed native, introduced, possibly introduced, uncertain record or sea fish.** Every species in a
+  list wears one of these labels. "Documented" means that a published source says so for this river; "presumed native" that
+  nothing says people brought it, or only a list by country has it as native. Uncertain records are not counted. Fishes
   are checked first against two published lists, the USGS native ranges by watershed (2022) and the native and introduced
   fishes of 3,119 river basins (Tedesco and others 2017). The mussels of the United States, Europe and Russia, and
   crayfishes moved within the United States, have lists of their own, and a list by country (FishBase) helps where
@@ -295,7 +301,7 @@ basinmap.org (also from a saved PDF).
   climate, habitat readings and the species recorded up- or downstream on the same river (see below).
 - **Species reports** show the species' records and a wider view; "Also known as" (its synonyms in the map's
   taxonomy); how many species of its genus and family the map has; up to three photos with photographer, licence and
-  source; **where it has been recorded**: range bars across its basins for temperature, rainfall, elevation, forest
+  source; **where it has been recorded**: range bars across its native basins (or those that pass the checks, or all) for temperature, rainfall, elevation, forest
   cover and other BasinATLAS values (median, middle half and range), and the median climate of its basins month by
   month; its countries (with a GRIIS introduced-species column), states and basins (each opening that basin's
   report); and the species most often **recorded in the same basins**, with the rest of its genus among them; a
@@ -687,6 +693,8 @@ AGENTS.md has the details), and ship the changed files:
 | `fish_traits.py`, `old_names.py` | FishBase's size, food, habits and water; old names to set apart |
 | `nativity.py` | Native and introduced by river, once when a batch of maps is done |
 | `nativity_more.py` | Mussels, crayfishes, and fishes by country, after `nativity.py` |
+| `far_from_home.mts` | A few records far from every basin where a source has the species native: uncertain. After `nativity_more.py`, run with Node |
+| `basin_env.py` | BasinATLAS values of every level 6 basin, by region, for species profiles over chosen basins |
 | `basin_richness.py` | The colourings over every map. Run it last |
 
 They read many files, so watch the hosting plan's daily or monthly request limit, which staging and production share.

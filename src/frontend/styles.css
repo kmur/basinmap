@@ -866,6 +866,13 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 /* Stage 15 part 4: environmental profile */
 .profile-box { margin-top: 0.6rem; font-size: 0.8rem; }
 .profile-box summary { cursor: pointer; font-size: 0.85rem; }
+.prof-sets { border: 0; margin: 0.4rem 0 0.2rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
+.prof-sets legend { font-weight: 600; padding: 0; margin-bottom: 0.15rem; }
+.prof-sets label { cursor: pointer; }
+.prof-sets small { color: var(--text-muted); }
+.prof-left ul { margin: 0.3rem 0; padding-left: 1.1rem; max-height: 16rem; overflow: auto; }
+.prof-left li { margin: 0.25rem 0; }
+.cm-warning { margin: 0.4rem 0; padding: 0.35rem 0.55rem; border-left: 3px solid #d9a21b; background: #fdf6e0; color: #4f3a05; font-size: 0.78rem; line-height: 1.4; }
 .prof-row { margin: 0.35rem 0; }
 .prof-label { font-size: 0.76rem; }
 .prof-track { position: relative; height: 10px; background: #f1f5f9; border-radius: 5px; margin-top: 2px; }
@@ -2093,7 +2100,8 @@ body.embed .map-overlay-hud #hud-dotkey { overflow-y: auto; }
 .life-chip.on { background: var(--bg-header); border-color: var(--bg-header); color: #fff; }
 .life-chip.on span { color: #cfe0ec; }
 .life-chip[data-life-standing]::before { content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.35rem; background: var(--standing); vertical-align: -0.02rem; }
-.is-wild { --standing: #0d9488; }
+.is-wild, .is-native { --standing: #0d9488; }
+.is-presumed { --standing: #7fc4bb; }
 .is-introduced { --standing: #c2410c; }
 .is-maybe { --standing: #d9a21b; }
 .is-sea { --standing: #2b7fc4; }
@@ -2105,6 +2113,8 @@ body.embed .map-overlay-hud #hud-dotkey { overflow-y: auto; }
 .life-nums { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .life-nums small { display: block; color: var(--text-muted); font-size: 0.74rem; }
 .life-badge { display: inline-block; font-size: 0.68rem; font-weight: 600; line-height: 1.35; padding: 0 0.4rem; border-radius: 999px; border: 1px solid var(--standing); color: #3a2a12; background: #fff; }
+.life-badge.is-native { background: #dff3ef; color: #0b4f48; }
+.life-badge.is-presumed { border-style: dashed; border-color: #4f9d93; color: #2f5d57; }
 .life-badge.is-introduced { background: #fdeee6; color: #8a2c07; }
 .life-badge.is-maybe { background: #fdf6e0; color: #6b4e05; }
 .life-badge.is-sea { background: #e3f0fb; color: #174f7d; }
@@ -2420,3 +2430,4 @@ body.embed .site-nav { display: none; }
   .top-bar .auth-area { width: auto; }
   .gsearch { flex: 1 1 9rem; min-width: 9rem; }
 }
+.species-table td .link-btn { text-align: left; }

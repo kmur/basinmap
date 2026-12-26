@@ -43,7 +43,10 @@ export const DEFAULT_BASE = "hb-v1c-ha-v10-1"; // the shared base with the clima
 export const CLIMATE_PATH = "addons/climate_l06.json";
 
 export const MATCH_ABOUT =
-  "Compares the air climate of every river basin with the basins where this species has been recorded: mean, warmest and coldest month temperatures, yearly and seasonal rainfall (WorldClim 1950–2000 averages via BasinATLAS). 10 = almost the same climate as one of its basins. It is a first screen, not a prediction: water temperature, winter ice, flow, habitat, water chemistry, a way in (stocking, the aquarium trade, ballast water) and the species already there are not part of it, and a species recorded in few basins looks narrower than it is.";
+  "Compares the air climate of every river basin with the basins where this species has been recorded: mean, warmest and coldest month temperatures, yearly and seasonal rainfall (WorldClim 1950–2000 averages via BasinATLAS). 10 = almost the same climate as one of its basins. The score is not a chance of establishment and has not been tested as one: water temperature, winter ice, flow, habitat, water chemistry, a way in (stocking, the aquarium trade, ballast water) and the species already there are not part of it, and a species recorded in few basins looks narrower than it is.";
+
+/** 2026-12-26: stands beside the button, above the results and in the CSV: before the map is read, not under it. */
+export const MATCH_WARNING = "Exploratory screening, not a prediction. A high score says that the air climate is alike, not that the species could arrive, live or establish there.";
 
 export const SCORE_COLORS: Record<number, string> = { 10: "#bd0026", 9: "#f03b20", 8: "#fd8d3c", 7: "#feb24c", 6: "#fed976", 5: "#ffeda0" };
 export const SOURCE_COLOR = "#1f4e5f";
@@ -100,10 +103,10 @@ export function parseClimate(doc: any): ClimateTable {
   return { ids, index, t, p, feat, scale };
 }
 
-/** The species' basins whose climate counts. "native": basins with no record stated as introduced (publishers'
- * statements only; most records state nothing). With 10 or more such basins, basins holding a single record are
+/** The species' basins whose climate counts. `keep`: the basins chosen by profilesets.ts (native ones, or those that pass
+ * the checks); without it, "native" leaves out only basins with a record stated as introduced. With 10 or more such basins, basins holding a single record are
  * left out too, so one stray or mislabelled record does not widen the climate. "all": every basin with records. */
-export function sourceBasins(rows: any[], basis: string, regions: Set<string> | null = null): { ids: string[]; recorded: Set<string>; left: { introduced: number; single: number; region: number } } {
+export function sourceBasins(rows: any[], basis: string, regions: Set<string> | null = null, keep: Set<string> | null = null): { ids: string[]; recorded: Set<string>; left: { introduced: number; single: number; region: number } } {
   const recorded = new Set<string>();
   const all: { id: string; records: number; introduced: number }[] = [];
   let outside = 0;
@@ -116,7 +119,7 @@ export function sourceBasins(rows: any[], basis: string, regions: Set<string> | 
     all.push({ id, records: Number(r[2]) || 0, introduced: Number(r[3]) || 0 });
   }
   if (basis === "all") return { ids: all.map((b) => b.id), recorded, left: { introduced: 0, single: 0, region: outside } };
-  const native = all.filter((b) => b.introduced === 0);
+  const native = all.filter((b) => (keep ? keep.has(b.id) : b.introduced === 0));
   const introduced = all.length - native.length;
   const multi = native.filter((b) => b.records > 1);
   const useMulti = multi.length >= 10;
@@ -134,7 +137,7 @@ export interface RegionStat {
 export const ONSET_BASINS = 3;
 export const ONSET_WINDOW = 30;
 export const REGION_DEFAULT_NOTE =
-  `Ticked at first: the regions where it was recorded earliest (in ${ONSET_BASINS} basins within ${ONSET_WINDOW} years of the first region), a guess at its native range from the records' dates, not a published range.`;
+  `Ticked at first where its basins are not told apart: the regions where it was recorded earliest (in ${ONSET_BASINS} basins within ${ONSET_WINDOW} years of the first region), a guess at its native range from the records' dates, not a published range.`;
 
 /** Per HydroBASINS region: basins with records and when records began there. Using the third basin's first year,
  * not the earliest record, keeps one misdated or fossil record from moving a region forward. */
@@ -252,7 +255,7 @@ export function regionCounts(rows: MatchRow[]): { region: string; n: number }[] 
 export function matchSummary(res: MatchResult, rows: MatchRow[], minScore: number, basis: string, regionNames: string[] = []): string {
   if (!res.sources.length) return "None of the chosen basins has climate values (islands HydroBASINS leaves out have none).";
   const where = regionNames.length ? ` in ${regionNames.join(", ")}` : "";
-  const from = basis === "all" ? `every basin with records${where}` : `its basins${where} with no record stated as introduced`;
+  const from = basis === "all" ? `every basin with records${where}` : basis === "checked" ? `its basins${where} whose records pass the checks` : basis === "judged" ? `its documented or presumed native basins${where}` : `its basins${where} with no record stated as introduced`;
   const n = rows.length;
   return `From ${res.sources.length.toLocaleString("en-US")} basin${res.sources.length === 1 ? "" : "s"} (${from}): ` +
     `${n.toLocaleString("en-US")} basin${n === 1 ? "" : "s"} with no record yet score ${minScore} or more.`;
@@ -278,5 +281,5 @@ export function matchCsv(rows: MatchRow[], label: string, centre: (id: string) =
     const c = centre(r.id);
     lines.push([label, r.id, regionOf(r.id), r.score, r.dist.toFixed(3), r.nearest, c ? c[0].toFixed(3) : "", c ? c[1].toFixed(3) : ""].map(cell).join(","));
   }
-  return lines.join("\n") + "\n";
+  return lines.join("\n") + `\n# ${MATCH_WARNING}\n`;
 }

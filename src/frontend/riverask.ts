@@ -37,7 +37,7 @@ const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp
 export function askHtml(heading = "h1", nearMe = true, front = false): string {
   return `<${heading} class="ask-q" id="ask-q">What lives in your river?</${heading}>
     <p class="ask-lead">${front ? "Type a river, a lake or a town to see what lives there. Or a fish, a country, or a line such as “cichlids in Mexico”."
-      : "Type a river, a lake or a town to see its fishes, crayfish and mussels: what is wild, what people brought in, and how that changed through time. Or ask for a map, such as “cichlids in Mexico”."}</p>
+      : "Type a river, a lake or a town to see its fishes, crayfish and mussels: what is native, what people brought in, and how that changed through time. Or ask for a map, such as “cichlids in Mexico”."}</p>
     <div class="ask-box" role="search"><input id="ask-input" type="search" autocomplete="off" spellcheck="false" placeholder="${front ? "Rio Negro, cardinal tetra, Kenya…" : "Danube, Potomac, Rio Negro…"}" aria-labelledby="ask-q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ask-list" />
       ${nearMe ? `<button type="button" id="ask-near" class="ask-near" title="Your browser asks first; basinmap.org does not store your location">Use my location</button>` : ""}</div>
     <div id="ask-list" class="ask-list" role="listbox" aria-label="Rivers, species and places" hidden></div>

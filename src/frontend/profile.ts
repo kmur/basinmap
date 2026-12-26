@@ -13,7 +13,7 @@ export interface ProfileRow {
 }
 
 export const PROFILE_ABOUT =
-  "Conditions in the basins where it has been recorded (each basin counted once; bar: middle half, whiskers: the middle 8 in 10). The lowest and highest basin may rest on a single stray, captive or mistaken record: records far from the others count here too. Basin averages, not the water it lives in, and not limits of what it tolerates.";
+  "Conditions in the basins where it has been recorded (each basin counted once; bar: middle half, whiskers: the middle 8 in 10). Basin averages, not the water it lives in, and not limits of what it tolerates.";
 
 /** Profile rows in the order of `defs` ({key, label, unit}), converted with conv(key, raw). */
 export function profileRows(doc: any, speciesKey: any, defs: any[], conv: any): ProfileRow[] {
@@ -137,14 +137,14 @@ export function classRowHtml(row: ClassRow, esc: any, limit = 5): string {
     ${rest.length ? `<div class="muted prof-rest">${rest.length} more: ${esc(sharePc(rest.reduce((a, x) => a + x.n, 0), row.basins))}</div>` : ""}</div>`;
 }
 
-export function profileCsv(rows: ProfileRow[], label: string, basins: number, classes: ClassRow[] = []): string {
-  const lines = ["species,variable,unit,basins,min,p10,p25,median,p75,p90,max,record_weighted_median,class,basins_in_class"];
+export function profileCsv(rows: ProfileRow[], label: string, basins: number, classes: ClassRow[] = [], used = ""): string {
+  const lines = ["species,variable,unit,basins,min,p10,p25,median,p75,p90,max,record_weighted_median,class,basins_in_class,basins_used"];
   const cell = (s: any) => {
     const t = String(s);
     const q = String.fromCharCode(34);
     return t.includes(",") || t.includes(q) ? q + t.split(q).join(q + q) + q : t;
   };
-  for (const r of rows) lines.push([label, r.label, r.unit, basins, ...r.q.map(fmt), fmt(r.weighted), "", ""].map(cell).join(","));
-  for (const c of classes) for (const x of c.shares) lines.push([label, c.label, "", c.basins, "", "", "", "", "", "", "", "", x.name, x.n].map(cell).join(","));
+  for (const r of rows) lines.push([label, r.label, r.unit, basins, ...r.q.map(fmt), fmt(r.weighted), "", "", used].map(cell).join(","));
+  for (const c of classes) for (const x of c.shares) lines.push([label, c.label, "", c.basins, "", "", "", "", "", "", "", "", x.name, x.n, used].map(cell).join(","));
   return lines.join("\n") + "\n";
 }

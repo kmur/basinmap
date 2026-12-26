@@ -92,7 +92,7 @@ export function doubtfulInBasin(species: (RawSpecies & { maps?: { id: string }[]
     const { away, griis, sea } = liteOf(lite, String(s.taxonKey));
     const on = (s.maps || []).find((m) => m.id !== "invasive-watch" && !LIFE_SKIP.has(m.id)); // as on the river page
     const st = standingOf({ ...s, map: on ? on.id : map }, hybasId, here, griis, away, pfaf, sea);
-    if (st.standing === "doubtful" || st.standing === "sea") out.set(String(s.taxonKey), st.why);
+    if ((st.standing === "doubtful" && st.by !== "far") || st.standing === "sea") out.set(String(s.taxonKey), st.why);
   }
   return out;
 }
@@ -107,7 +107,7 @@ export function setApart<T extends { iucn?: string; iucnRedListCategory?: string
 export function apartHtml(rows: { name: string; count: number; why: string }[], shown: boolean, esc: (s: any) => string, sea = false): string {
   if (!rows.length) return "";
   const n = rows.length;
-  return `<details class="apart-box"><summary>${n} ${sea ? "species set apart as doubtful or as fishes of the sea," : "doubtful species"} ${shown ? "included in" : "left out of"} the species counts and the list</summary>
+  return `<details class="apart-box"><summary>${n} ${sea ? "species set apart as uncertain records or as fishes of the sea," : "species known only from uncertain records"} ${shown ? "included in" : "left out of"} the species counts and the list</summary>
     <ul>${rows.map((r) => `<li><em>${esc(r.name)}</em> <span class="muted">(${esc(r.count.toLocaleString("en-US"))} record${r.count === 1 ? "" : "s"})</span>: ${esc(r.why)}</li>`).join("")}</ul>
     <button type="button" class="btn btn-small btn-ghost" id="report-apart" aria-pressed="${shown}">${shown ? "Leave them out" : "Include them"}</button></details>`;
 }

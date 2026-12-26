@@ -51,12 +51,14 @@ export function habitatTiles(rows: ProfileRow[], basins: number): Tile[] {
   });
 }
 
-/** One sentence above the tiles. */
-export function habitatSentence(rows: ProfileRow[], basins: number): string {
+/** One sentence above the tiles. `which`: the basins used (profilesets.ts), "" for all with a record. */
+export function habitatSentence(rows: ProfileRow[], basins: number, which: "native" | "checked" | "" = ""): string {
   const words = climateWords(rows);
   if (!words) return "";
-  if (basins === 1) return `The one river basin it is recorded in is ${words}.`;
-  return `Its typical basin is ${words}. ${basins < 5 ? `All ${basins}` : `Eight in ten of its ${basins.toLocaleString("en-US")}`} basins lie within these figures:`;
+  const kind = which === "native" ? "native basin" : "basin";
+  const passed = which === "checked" ? " with records that pass our checks" : "";
+  if (basins === 1) return `Its one ${kind}${passed || (which ? " with records" : " on record")} is ${words}.`;
+  return `Its typical ${kind} is ${words}. ${basins < 5 ? `All ${basins}` : `Eight in ten of its ${basins.toLocaleString("en-US")}`} ${kind}s${passed} lie within these figures:`;
 }
 
 export const HABITAT_NOTE = "Averages of whole river basins, from BasinATLAS: air, not water, and land, not the stream itself.";

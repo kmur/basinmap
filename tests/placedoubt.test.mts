@@ -37,7 +37,7 @@ test("a basin follows the river page's rules", () => {
   assert.deepEqual([...doubtfulInBasin(rows, "6060453440", "624", { BR: 9 }, "ancient-fishes", lite).keys()], ["G"]);
   const s = setApart(rows, (x) => x.taxonKey, new Map([["G", "why"]]));
   assert.deepEqual([s.kept.length, s.apart.length], [1, 1]);
-  assert.match(apartHtml([{ name: "Lepisosteus osseus", count: 2, why: "why" }], false, esc), /1 doubtful species left out[\s\S]*Include them/);
+  assert.match(apartHtml([{ name: "Lepisosteus osseus", count: 2, why: "why" }], false, esc), /1 species known only from uncertain records left out[\s\S]*Include them/);
   assert.equal(apartHtml([], false, esc), "");
 });
 
@@ -49,7 +49,7 @@ test("a fish of the sea is set apart from a river's list, and so is an old name"
   assert.equal(out.size, 2);
   assert.match(out.get("S")!, /sea/);
   assert.match([...out.values()][1], /old name/i);
-  assert.match(apartHtml([{ name: "Sardinops sagax", count: 5, why: "w" }], false, esc, true), /1 species set apart as doubtful or as fishes of the sea, left out/);
+  assert.match(apartHtml([{ name: "Sardinops sagax", count: 5, why: "w" }], false, esc, true), /1 species set apart as uncertain records or as fishes of the sea, left out/);
 });
 
 test("the flow at one small river mouth is not given for a whole coast", () => {
@@ -61,7 +61,7 @@ test("the flow at one small river mouth is not given for a whole coast", () => {
 
 test("a CSV says what was left out, or which rows are doubtful", () => {
   const sp = [{ name: "Psephurus gladius", key: "P", count: 1 }];
-  assert.match(checklistCsv([], { left: 1 }), /# 1 species left out as doubtful or as fishes of the sea/);
+  assert.match(checklistCsv([], { left: 1 }), /# 1 species left out as uncertain records or as fishes of the sea/);
   const csv = checklistCsv(sp, { doubt: new Map([["P", "why"]]) });
   assert.match(csv, /,doubtful\n/);
   assert.match(csv, /,yes\n$/);

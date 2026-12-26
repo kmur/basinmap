@@ -51,7 +51,7 @@ const two = (v: number | null) => (v === null ? "–" : v.toFixed(2));
 
 /** What the scores mean here, in plain words. */
 export function readingOf(s: Similarity, a: Fauna, b: Fauna, scope: FaunaScope): string {
-  const what = scope === "wild" ? "wild species" : "species";
+  const what = scope === "wild" ? "native species" : "species";
   if (s.jaccard === null) {
     const none = inScope(a, scope).length ? b.name : a.name;
     return `No ${what} recorded in ${none}, so the two cannot be scored.`;
@@ -99,11 +99,11 @@ export function faunaRows(a: Fauna, b: Fauna): FaunaRow[] {
     row("records", "GBIF records, all maps", a.records, b.records),
     row("species", "Species, all maps", inScope(a, "all").length, inScope(b, "all").length),
     { key: "found", label: "New species expected in 100 more records", a: toCome(a), b: toCome(b), diff: "" },
-    row("wild", "Wild species", inScope(a, "wild").length, inScope(b, "wild").length),
-    row("introduced", "Introduced or perhaps introduced", count(a, (s) => s.standing !== "wild"), count(b, (s) => s.standing !== "wild")),
-    row("threatened", "Threatened wild species", count(a, threatened), count(b, threatened)),
+    row("wild", "Native species (documented or presumed)", inScope(a, "wild").length, inScope(b, "wild").length),
+    row("introduced", "Introduced or possibly introduced", count(a, (s) => s.standing !== "wild"), count(b, (s) => s.standing !== "wild")),
+    row("threatened", "Threatened native species", count(a, threatened), count(b, threatened)),
     { key: "shared", label: "Species in both basins, introduced ones included", a: `${n(all.onlyA.length)} only here`, b: `${n(all.onlyB.length)} only here`, diff: `${n(all.both.length)} shared` },
-    { key: "jaccard", label: "Similarity of wild species (Jaccard / Sørensen / Simpson)", a: "", b: "", diff: wild.jaccard === null ? "–" : `${two(wild.jaccard)} / ${two(wild.sorensen)} / ${two(wild.simpson)}` },
+    { key: "jaccard", label: "Similarity of native species (Jaccard / Sørensen / Simpson)", a: "", b: "", diff: wild.jaccard === null ? "–" : `${two(wild.jaccard)} / ${two(wild.sorensen)} / ${two(wild.simpson)}` },
   ];
 }
 
@@ -114,7 +114,7 @@ export function faunaHtml(a: Fauna, b: Fauna, scope: FaunaScope, esc: (s: any) =
   const score = (label: string, v: number | null, what: string) => `<div class="metric-tile"><div class="metric-label">${label}</div><div class="metric-value">${two(v)}</div><div class="metric-note">${what}</div></div>`;
   const list = (title: string, rows: FaunaSpecies[]) => (rows.length ? `<details class="fauna-list"><summary>${esc(title)} (${rows.length.toLocaleString("en-US")})</summary><p>${[...rows].sort((x, y) => x.name.localeCompare(y.name)).map((x) => `<em>${esc(x.name)}</em>`).join(", ")}</p></details>` : "");
   return `<div class="fauna">
-    <div class="life-chips" role="group" aria-label="Species compared">${tab("wild", "Wild species")}${tab("all", "With introduced species")}</div>
+    <div class="life-chips" role="group" aria-label="Species compared">${tab("wild", "Native species")}${tab("all", "With introduced species")}</div>
     <p>${esc(readingOf(s, a, b, scope))}</p>
     ${caution ? `<p class="muted-note">${esc(caution)}</p>` : ""}
     ${s.jaccard === null ? "" : `<div class="metric-grid">${score("Jaccard", s.jaccard, "Share of all their species that both have")}${score("Sørensen", s.sorensen, "The same, with shared species counted twice")}${score("Simpson", s.simpson, "Share of the shorter list that the longer one has too")}</div>
