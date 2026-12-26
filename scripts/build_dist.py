@@ -208,6 +208,8 @@ def split_collectors(dist: Path) -> None:
         decades = sorted(named | {d for d, n in tens.items() if n > 1 or len(p["records"]) < 50})  # one record alone may be a slip of the pen
         front.append({**{k: p[k] for k in ("id", "name", "short", "years")}, "nation": p.get("nation", []), "decades": decades, "records": len(p["records"]), "species": len({r.get("k") or r["s"] for r in p["records"] if " " in r["s"]}),
                       "types": sum(1 for r in p["records"] if r.get("t")), "gave": len(p["records"]) if p.get("given") else sum(1 for r in p["records"] if r.get("d")), "countries": [c for c, _n in lands.most_common(3)], "by": [[g, n, len(kinds)] for g, (n, kinds) in sorted(by.items(), key=lambda kv: -kv[1][0])]})
+        if (dist / f"expedition-{p['id']}.json").exists():
+            p["trip"] = front[-1]["trip"] = 1
         one = {"read": doc["read"], "datasets": doc["datasets"], "people": [p]}
         (dist / f"collector-{p['id']}.json").write_text(json.dumps(one, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (dist / "collectors-front.json").write_text(json.dumps({"read": doc["read"], "datasets": doc["datasets"], "people": front}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -341,7 +343,7 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)

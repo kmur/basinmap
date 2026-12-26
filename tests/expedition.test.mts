@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { isDated, parties, stopDate, stopPlace, type Trip } from "../src/frontend/expedition.ts";
+
+test("a date says no more than the record", () => {
+  assert.deepEqual([["1865-09-04/1865-09-07", "day"], ["1865-07-31", "day"], ["1865-12-29/1866-01-02", "day"], ["1865-10-01/1865-10-31", "month"], ["1865", "year"], ["", ""]].map(([d, how]) => stopDate({ d, how } as any)),
+    ["4 to 7 September 1865", "31 July 1865", "29 December 1865 to 2 January 1866", "October 1865", "1865, month not known", "No date"]);
+});
+
+test("the place in today's words, unless the museum was unsure of them", () => {
+  assert.deepEqual(["Para [Belem and environs]", "Jatuarana [probably in Igarape or Lagoa SW of Parintins]", "Obidos, Rio Amazonas at Obidos"].map(stopPlace), ["Belem and environs", "Jatuarana", "Obidos, Rio Amazonas at Obidos"]);
+});
+
+test("the published stops: in order, of the journey's years, each record once and never a withheld one", () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}.json`, import.meta.url), "utf8"));
+  const t: Trip = read("expedition-thayer"), dated = t.stops.filter(isDated), keys = t.stops.flatMap((s) => s.g);
+  const mine = new Set(read("collectors").people.find((p: any) => p.id === "thayer").records.filter((r: any) => !r.x).map((r: any) => r.g));
+  assert.deepEqual(dated.map((s) => s.d), dated.map((s) => s.d).sort());
+  assert.ok(t.stops.every((s) => !s.d || /^186[56]/.test(s.d)));
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.every((k) => mine.has(k)), "run expeditions.py after killi_collectors.py");
+  assert.equal(parties(t.stops)[0][0], "Louis Agassiz");
+});

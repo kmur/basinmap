@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""An expedition's stops in the order of their dates, for its page on /collector.
+
+expeditions.json names the expedition and how its museum numbers the stops; collectors.json (killi_collectors.py, run that
+first) has its records. This reads the same records on GBIF for what collectors.json leaves out, the number of the stop and
+the full date, and writes src/frontend/data/expedition-<id>.json:
+  stops      [{n: number, p: place as the museum writes it, xy, d: date as on GBIF, how: "day", "month", "year" or "",
+               w: who collected there, g: GBIF keys of the records}], dated ones first, by date
+  described  [{s: today's name, by: author and year, n: records that are types}]
+A date is the one most records of the stop have. Records whose place is withheld have no key in collectors.json, so they are in
+no stop.
+
+  python3 data-pipeline/expeditions.py --out src/frontend/data        (a minute)"""
+import argparse
+import json
+import re
+import time
+from calendar import monthrange
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any, Dict, List
+
+from ichthyologists import ORDER, ask, fish_orders, written_names
+
+HERE = Path(__file__).resolve().parent
+PEOPLE = HERE.parent / "src/frontend/data/collectors.json"
+
+
+def precision(date: str) -> str:
+    """"1865-09-04/1865-09-07" is known to the day, "1865-09-01/1865-09-30" and "1865-09" to the month, "1865" to the year."""
+    first, _, last = date.partition("/")
+    if re.fullmatch(r"\d{4}-\d\d", date):
+        return "month"
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", first):
+        return "year" if re.fullmatch(r"\d{4}", date) else ""
+    if not last or last == first:
+        return "day"
+    if first[:7] == last[:7]:
+        return "month" if first.endswith("-01") and int(last[8:]) == monthrange(int(first[:4]), int(first[5:7]))[1] else "day"
+    a, b = (int(x[:4]) * 12 + int(x[5:7]) for x in (first, last))
+    return "day" if b - a == 1 and int(last[8:]) < int(first[8:]) else ""  # a few days over the end of a month; longer says too little
+
+
+def most(values: List[Any]) -> Any:
+    return Counter(values).most_common(1)[0][0] if values else None
+
+
+def stops_of(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], rule: Dict[str, Any]) -> List[Dict[str, Any]]:
+    by: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        m = re.match(rule["station"], r.get("fieldNumber") or "")
+        if m and m[1] not in rule["skip"] and r["key"] in records:
+            by[m[1]].append(r)
+    out = []
+    for n, some in by.items():
+        mine = [records[r["key"]] for r in some]
+        spot = most([tuple(r["xy"]) for r in mine if r.get("xy") and not all(float(v).is_integer() for v in r["xy"])])
+        date = most([r["eventDate"] for r in some if precision(r.get("eventDate") or "") in ("day", "month")]) or most([r["eventDate"] for r in some if r.get("eventDate")]) or ""
+        if date and int(date[:4]) not in rule["years"]:
+            date = ""
+        out.append({"n": n, "p": most([r["locality"] for r in some if r.get("locality")]) or "", **({"xy": list(spot)} if spot else {}), "d": date, "how": precision(date),
+                    "w": [w for w, c in Counter(w for r in mine for w in r.get("w", [])).most_common(4) if c * 4 > len(mine)], "g": sorted(r["key"] for r in some)})
+    known = lambda s: s["how"] in ("day", "month")
+    return sorted(out, key=lambda s: (not known(s), s["d"] if known(s) else "", int(s["n"])))
+
+
+def described(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Species with a type among the records, by today's name; GBIF writes the author behind the name."""
+    names: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        mine = records.get(r["key"])
+        if mine and mine.get("t") and " " in mine["s"]:
+            row = names.setdefault(mine["s"], {"s": mine["s"], **({"k": mine["k"]} if mine.get("k") else {}), "by": "", "n": 0})
+            row["n"] += 1
+            for full in (r.get("scientificName") or "", r.get("acceptedScientificName") or ""):
+                m = re.match(re.escape(mine["s"]) + r" (\(?[A-ZÀ-Þ].*\d{4}\)?)$", full)
+                row["by"] = row["by"] or (m[1] if m else "")
+    return sorted(names.values(), key=lambda s: s["s"])
+
+
+def read(rule: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
+    orders = [*fish_orders(), ORDER]
+    names = [n for n in written_names(5000, q=rule["search"], taxonKey=orders) if re.search(rule["match"], n, re.I)]
+
+    def page(a: Any) -> Dict[str, Any]:
+        for wait in (3, 8, 15, 30, 0):
+            try:
+                return ask("occurrence/search", limit=300, offset=a[1], taxonKey=orders, recordedBy=a[0])
+            except Exception:  # GBIF turns away many quick questions
+                if not wait:
+                    raise
+                time.sleep(wait)
+        return {}
+    chunks = [names[i:i + 8] for i in range(0, len(names), 8)]
+    first = list(ex.map(page, [(c, 0) for c in chunks]))
+    more = [(c, at) for c, r in zip(chunks, first) for at in range(300, r["count"], 300)]
+    return list({x["key"]: x for r in [*first, *ex.map(page, more)] for x in r["results"]}.values())
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", required=True, type=Path)
+    out = ap.parse_args().out
+    people = {p["id"]: p for p in json.loads(PEOPLE.read_text("utf-8"))["people"]}
+    with ThreadPoolExecutor(3) as ex:
+        for rule in json.loads((HERE / "expeditions.json").read_text("utf-8"))["expeditions"]:
+            records = {r["g"]: r for r in people[rule["id"]]["records"] if "g" in r and not r.get("x")}
+            rows = read(rule, ex)
+            doc = {"schema": "basinmap-expedition/1", "id": rule["id"], "note": rule["note"], "people": rule["people"], "works": rule["works"], "stops": stops_of(rows, records, rule), "described": described(rows, records)}
+            (out / f"expedition-{rule['id']}.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
+            print(rule["id"], len(rows), "records", len(doc["stops"]), "stops", Counter(s["how"] for s in doc["stops"]), len(doc["described"]), "described")
+
+
+if __name__ == "__main__":
+    main()

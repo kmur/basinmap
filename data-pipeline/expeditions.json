@@ -1,0 +1,40 @@
+{
+ "about": "Expeditions with a page of their own stops: /collector?who=<id>. Edited by hand; expeditions.py adds the stops with their dates from GBIF. station: how the museum numbers a stop (first group: the number). skip: numbers without a place, or after the expedition. people and works: only what the sources of the page say.",
+ "expeditions": [
+  {
+   "id": "thayer",
+   "search": "Thayer",
+   "match": "\\bthayer exp|\\bstephen v\\. ?r\\. thayer",
+   "station": "^THAYER ?0*([1-9]\\d{0,2})(?!\\d)",
+   "skip": ["33"],
+   "years": [1865, 1866],
+   "note": "The museum numbers the stops after the list of M. M. Dick (1977) and Horacio Higuchi (1996), who worked them out from labels, letters and Elizabeth Agassiz’s journal. Many dates are known only to the month or the year. Most points are of the town or river mouth in a gazetteer and can be up to 100 km off. Several parties travelled at once, so the numbers follow the dates, not one route.",
+   "people": [
+    ["Louis Agassiz", "leader, on the Amazon with the main party", "/ichthyologists?who=agassiz"],
+    ["Elizabeth Agassiz", "kept the journal and wrote most of the book"],
+    ["Charles F. Hartt", "geologist, on the rivers of the east coast with Edward Copeland"],
+    ["Edward Copeland", "volunteer, with Charles Hartt"],
+    ["Orestes H. St. John", "geologist, inland by the São Francisco and the Parnaíba"],
+    ["Joel Asaph Allen", "zoologist, inland with St. John as far as Bahia"],
+    ["Joao M. S. Coutinho", "major of the Brazilian army, sent along on the Amazon"],
+    ["William James", "volunteer, later famous as a philosopher"],
+    ["Stephen V. R. Thayer", "volunteer, son of the sponsor"],
+    ["Walter Hunnewell", "volunteer"],
+    ["Newton Dexter", "volunteer"],
+    ["Thomas Ward", "volunteer"],
+    ["George Sceva", "preparator, around Lagoa Santa and Cantagalo"],
+    ["Bourget", "French naturalist in Rio de Janeiro, who joined there"],
+    ["Jacques Burkhardt", "artist, who painted the fresh fishes"],
+    ["Dom Pedro II", "emperor of Brazil, who had fishes collected for the expedition"]
+   ],
+   "works": [
+    ["Louis and Elizabeth Agassiz, A Journey in Brazil", "https://www.gutenberg.org/ebooks/56171", "the journal of the expedition"],
+    ["Higuchi 1996, An updated list of ichthyological collecting stations of the Thayer Expedition", "https://mczbase.mcz.harvard.edu/specimen_images/publications/Breviora_550_cites_Higuchi_1996_Updated_Stations_Thayer_Expedition.pdf", "every stop with its date and collector"],
+    ["Jacques Burkhardt’s drawings, Harvard Library", "https://curiosity.lib.harvard.edu/jacques-burkhardt-scientific-drawings", "the fishes as they looked when caught"],
+    ["Thayer Expedition Papers, Harvard", "https://library.mcz.harvard.edu/thayer", "letters and notes"],
+    ["Hartt 1870, Geology and Physical Geography of Brazil", "", "the scientific results on land"],
+    ["Eigenmann 1908, Preliminary descriptions of new tetragonopterid characins", "", "new tetras from these jars, 42 years later"]
+   ]
+  }
+ ]
+}
