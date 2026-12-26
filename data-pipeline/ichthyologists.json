@@ -392,6 +392,1520 @@
      "a toothless characin"
     ]
    ]
+  },
+  {
+   "id": "boulenger",
+   "name": "George Albert Boulenger",
+   "short": "Boulenger",
+   "surname": "Boulenger",
+   "years": "1858–1937",
+   "nation": [
+    "BE",
+    "GB"
+   ],
+   "active": [
+    1877,
+    1937
+   ],
+   "bio": "Zoologist from Brussels. He worked at the natural history museum there, then from 1882 until 1920 at the British Museum in London, where he described about 1,100 fishes, along with hundreds of frogs and reptiles. When the Congo was opened to collectors its fishes came to him, and he became the great authority on the freshwater fishes of Africa. In 1921, already retired, he named the blind Congo cave barb, the first cave fish known from Africa. After that he turned to roses.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/George_Albert_Boulenger"
+    ]
+   ],
+   "after": [
+    [
+     "Boulengerochromis microlepis",
+     "the giant cichlid of Lake Tanganyika, for the genus name"
+    ],
+    [
+     "Boulengeromyrus knoepffleri",
+     "an elephantfish of Gabon, for the genus name"
+    ],
+    [
+     "Lepidiolamprologus boulengeri",
+     "a cichlid of Lake Tanganyika"
+    ],
+    [
+     "Labeobarbus boulengeri",
+     "a barb of the Congo basin"
+    ],
+    [
+     "Euchilichthys boulengeri",
+     "a catfish of the Congo basin"
+    ]
+   ],
+   "spelling": {
+    "C. Christy": "Cuthbert Christy"
+   }
+  },
+  {
+   "id": "bleeker",
+   "name": "Pieter Bleeker",
+   "short": "Bleeker",
+   "surname": "Bleeker",
+   "years": "1819–1878",
+   "nation": [
+    "NL"
+   ],
+   "active": [
+    1844,
+    1879
+   ],
+   "every_museum": true,
+   "bio": "Physician from Zaandam in the Netherlands. From 1842 to 1860 he was a medical officer of the Dutch colonial army in what is now Indonesia. He bought fishes from local fishermen, had others sent by a network of contacts at outposts, and brought together well over 12,000 specimens. Back home he published them in the Atlas Ichthyologique, with more than 1,500 plates. More than 500 papers and 1,900 new species of fishes go back to him. Many of his specimens are in Leiden.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Pieter_Bleeker"
+    ]
+   ],
+   "after": [
+    [
+     "Luciosoma bleekeri",
+     "a cyprinid of Southeast Asia"
+    ],
+    [
+     "Hemiarius bleekeri",
+     "a catfish; Bleeker had found the first one"
+    ],
+    [
+     "Triplophysa bleekeri",
+     "a stone loach of China"
+    ]
+   ]
+  },
+  {
+   "id": "eigenmann",
+   "name": "Carl H. Eigenmann",
+   "short": "C. H. Eigenmann",
+   "surname": "Eigenmann",
+   "years": "1863–1927",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1885,
+    1942
+   ],
+   "every_museum": true,
+   "bio": "Born in Flehingen in Baden, he came to the United States in 1877 and spent his working life at Indiana University, where he was professor of zoology from 1891 and the first dean of the graduate school. He studied blind cave fishes, then the fishes of South America. In 1908 he went to British Guiana and came back with about 25,000 specimens; Colombia followed in 1912, and the high Andes of Peru, Bolivia and Chile in 1918 and 1919. The Freshwater Fishes of British Guiana and The American Characidae are his main works. Many of the early papers were written with his wife, Rosa Smith Eigenmann.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Carl_H._Eigenmann"
+    ]
+   ],
+   "after": [
+    [
+     "Carlana eigenmanni",
+     "a characin of Central America, named after Carl Eigenmann twice over"
+    ],
+    [
+     "Astroblepus eigenmanni",
+     "a climbing catfish of the Andes"
+    ],
+    [
+     "Copella eigenmanni",
+     "a splashing tetra"
+    ]
+   ]
+  },
+  {
+   "id": "rosa-eigenmann",
+   "name": "Rosa Smith Eigenmann",
+   "short": "R. S. Eigenmann",
+   "surname": "Eigenmann & Eigenmann",
+   "years": "1858–1947",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1888,
+    1894
+   ],
+   "every_museum": true,
+   "search": "Eigenmann",
+   "bio": "Rosa Smith, born in Monmouth, Illinois, was the first woman in the United States known for work on fishes. In San Diego she became a full member of the natural history society in 1879, reported for the San Diego Union, and named the blind goby that lives under the rocks at Point Loma. In 1887 she married Carl Eigenmann. Together they wrote A Revision of the South American Nematognathi, on catfishes, and a catalogue of the freshwater fishes of South America. In 1893 she gave up research to look after the family.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Rosa_Smith_Eigenmann"
+    ],
+    [
+     "San Diego Natural History Museum",
+     "https://www.sdnhm.org/about-us/history/rosa-smith-eigenmann-1858-1947/"
+    ]
+   ],
+   "note": "Shown here are the fishes named by both Eigenmanns together. The ones she named alone, as Rosa Smith, live in the sea."
+  },
+  {
+   "id": "cuvier",
+   "name": "Georges Cuvier",
+   "short": "Cuvier",
+   "surname": "Cuvier",
+   "years": "1769–1832",
+   "nation": [
+    "FR"
+   ],
+   "active": [
+    1795,
+    1834
+   ],
+   "every_museum": true,
+   "bio": "Naturalist from Montbéliard, from 1795 at the natural history museum in Paris, who founded comparative anatomy and established that species die out. For Le Règne Animal he put the fishes in a new order, and with Achille Valenciennes he began the Histoire naturelle des poissons, meant to cover every fish known. The first volumes came out in 1828; he died in 1832, with most of the work still to be done. His ranking of human races, and his treatment of the body of the Khoikhoi woman Sarah Baartman, fed scientific racism.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Georges_Cuvier"
+    ]
+   ],
+   "after": [
+    [
+     "Hepsetus cuvieri",
+     "the African pike of the Zambezi and its neighbours"
+    ]
+   ],
+   "note": "The Histoire naturelle des poissons was written by two people. Each fish is listed here only if the Catalogue of Life credits the name to Cuvier; the others are on the page of Achille Valenciennes."
+  },
+  {
+   "id": "valenciennes",
+   "name": "Achille Valenciennes",
+   "short": "Valenciennes",
+   "surname": "Valenciennes",
+   "years": "1794–1865",
+   "nation": [
+    "FR"
+   ],
+   "active": [
+    1820,
+    1866
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from Paris, a student of Georges Cuvier. Early on he sorted the animals that Alexander von Humboldt had brought from tropical America, and the two became friends for life. With Cuvier he wrote the Histoire naturelle des poissons. When Cuvier died in 1832 he went on alone, up to volume 22 in 1849. From 1832 he held the museum’s chair for molluscs and worms, so fishes were not even his official job.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Achille_Valenciennes"
+    ]
+   ],
+   "note": "The Histoire naturelle des poissons was written by two people. Each fish is listed here only if the Catalogue of Life credits the name to Valenciennes; the others are on the page of Georges Cuvier."
+  },
+  {
+   "id": "steindachner",
+   "name": "Franz Steindachner",
+   "short": "Steindachner",
+   "surname": "Steindachner",
+   "years": "1834–1919",
+   "nation": [
+    "AT"
+   ],
+   "active": [
+    1859,
+    1920
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Vienna, who ran the fish collection of its natural history museum from 1860 and the whole museum from 1898. Louis Agassiz called him to Harvard, and in 1871 and 1872 he sailed around South America on the Hassler expedition. Back in Vienna he turned down a chair at Harvard and worked on the river fishes of South America, but also on those of Africa, Asia and Europe. In 1903, at 69 years old, he went collecting in Brazil once more.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Franz_Steindachner"
+    ],
+    [
+     "Natural History Museum Vienna, history of the fish collection",
+     "https://nhm-wien.ac.at/en/research/1_zoology_vertebrates/fish_collection/history"
+    ]
+   ],
+   "after": [
+    [
+     "Geophagus steindachneri",
+     "the redhump eartheater, a cichlid of Colombia"
+    ],
+    [
+     "Gnathocharax steindachneri",
+     "a characin of the Amazon and Orinoco"
+    ],
+    [
+     "Synodontis steindachneri",
+     "an upside-down catfish of West Africa"
+    ],
+    [
+     "Luciobarbus steindachneri",
+     "a barb of Portugal and Spain"
+    ],
+    [
+     "Raiamas steindachneri",
+     "a cyprinid of West Africa"
+    ],
+    [
+     "Hypomasticus steindachneri",
+     "a headstander of Brazil"
+    ]
+   ]
+  },
+  {
+   "id": "ahl",
+   "name": "Ernst Ahl",
+   "short": "Ahl",
+   "surname": "Ahl",
+   "years": "1898–1945",
+   "nation": [
+    "DE"
+   ],
+   "active": [
+    1922,
+    1940
+   ],
+   "every_museum": true,
+   "bio": "Zoologist at the museum in Berlin, where he worked on fishes, frogs and reptiles from about 1922 to 1939, and editor of the magazine Das Aquarium from 1927 to 1934. Aquarium shops and hobbyists gave him fishes to name. He described more than 500 animals, 231 of them fishes, but many had been named before, and his early fame faded. He was a member of the Nazi party, served in both world wars, and was killed in Yugoslavia in 1945.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Ernst_Ahl"
+    ],
+    [
+     "German herpetological society for the history of terrarium keeping",
+     "https://lght.de/artikel/ernst-ahl-1898-1945-sein-leben-und-seine-bedeutung-fuer-die-herpetologie-und-terrarienkunde/"
+    ]
+   ]
+  },
+  {
+   "id": "regan",
+   "name": "Charles Tate Regan",
+   "short": "Regan",
+   "surname": "Regan",
+   "years": "1878–1943",
+   "nation": [
+    "GB"
+   ],
+   "active": [
+    1902,
+    1938
+   ],
+   "bio": "Ichthyologist from Sherborne in Dorset. He joined the natural history museum in London in 1901, became its keeper of zoology, and led the whole museum from 1927 to 1938. In orderly revisions he sorted out one group of fishes after another, among them the cichlids of both America and Africa. The Siamese fighting fish, Betta splendens, has its name from him. Ethelwynn Trewavas began as his assistant and went on with his work.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Charles_Tate_Regan"
+    ]
+   ],
+   "after": [
+    [
+     "Apistogramma regani",
+     "a dwarf cichlid of the Amazon"
+    ],
+    [
+     "Julidochromis regani",
+     "the convict julie, a cichlid of Lake Tanganyika"
+    ],
+    [
+     "Tylochromis regani",
+     "a cichlid of the Congo basin"
+    ],
+    [
+     "Crenicichla regani",
+     "a small pike cichlid of the Amazon"
+    ],
+    [
+     "Astroblepus regani",
+     "a climbing catfish"
+    ]
+   ]
+  },
+  {
+   "id": "pellegrin",
+   "name": "Jacques Pellegrin",
+   "short": "Pellegrin",
+   "surname": "Pellegrin",
+   "years": "1873–1944",
+   "nation": [
+    "FR"
+   ],
+   "active": [
+    1898,
+    1945
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from Paris, who joined the city’s natural history museum in 1897 and took degrees in both medicine and science. He became assistant director in 1908, and in 1937 head of the department of fishes and reptiles. He wrote a monograph on the cichlids in 1903, and later the standard books on the freshwater fishes of French West Africa, North Africa, Asia Minor and Madagascar. In all he described about 350 new species.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Jacques_Pellegrin"
+    ]
+   ],
+   "after": [
+    [
+     "Enteromius pellegrini",
+     "a small barb of Lake Kivu and its neighbours"
+    ],
+    [
+     "Geophagus pellegrini",
+     "the yellowhump eartheater, a cichlid of Colombia"
+    ],
+    [
+     "Petrocephalus pellegrini",
+     "an elephantfish"
+    ]
+   ]
+  },
+  {
+   "id": "poll",
+   "name": "Max Poll",
+   "short": "Poll",
+   "surname": "Poll",
+   "years": "1908–1991",
+   "nation": [
+    "BE"
+   ],
+   "active": [
+    1930,
+    1995
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Ruisbroek in Belgium, conservator at the Congo museum in Tervuren and professor at the free university of Brussels. In 1946 and 1947 he took part in the Belgian expedition to Lake Tanganyika, whose fishes he worked on for decades. Aquarists owe him the names of Neolamprologus brichardi, Neolamprologus pulcher and the lionhead cichlid. He also revised Africa’s upside-down catfishes, the genus Synodontis.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Max_Poll"
+    ],
+    [
+     "Royal Belgian Institute of Natural Sciences, the Lake Tanganyika expedition",
+     "https://biblio.naturalsciences.be/rbins-publications/scientific-results-from-the-exploration-hydrobiological-lake-tanganyika-1946-1947/vol-3-5a-1953-poissons-non-cichlidae/irscnb_d1528_0089a5b_3-5a-part-1-red.pdf"
+    ]
+   ],
+   "after": [
+    [
+     "Synodontis polli",
+     "an upside-down catfish of Lake Tanganyika"
+    ],
+    [
+     "Microsynodontis polli",
+     "a dwarf catfish of West Africa"
+    ],
+    [
+     "Phenacogrammus polli",
+     "an African tetra"
+    ],
+    [
+     "Polypterus polli",
+     "a bichir of the Congo basin"
+    ],
+    [
+     "Placidochromis polli",
+     "a cichlid of Lake Malawi"
+    ]
+   ],
+   "spelling": {
+    "Poll Max (Dr.)": "Max Poll",
+    "L'inst. Royal des Sci. Nat. Belgique": "Royal Belgian Institute of Natural Sciences",
+    "Exploration Hydrobiologique du lac Tanganika": "Lake Tanganyika expedition of 1946 and 1947",
+    "Mission hydrobiologique belge au lac Tanganika": "Lake Tanganyika expedition of 1946 and 1947",
+    "Mission G. F. de Witte": "G.-F. de Witte",
+    "P. Brichard": "Pierre Brichard"
+   }
+  },
+  {
+   "id": "myers",
+   "name": "George S. Myers",
+   "short": "Myers",
+   "surname": "Myers",
+   "years": "1905–1985",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1924,
+    1985
+   ],
+   "every_museum": true,
+   "namesakes": true,
+   "bio": "American ichthyologist who spent most of his career at Stanford, after a time as head of the fish division of the United States National Museum. No professional stood closer to aquarists: he advised William Innes on Exotic Aquarium Fishes and edited its later editions. The neon tetra and the ram have their names from him, and so have the killifish genera Aphyosemion and Fundulopanchax. In February 1956 he and Stanley Weitzman also named the cardinal tetra, one day after Leonard Schultz had published another name for it, Cheirodon axelrodi. After a long dispute the commission on animal names decided for Schultz’s.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/George_S._Myers"
+    ],
+    [
+     "Sports Illustrated 1965, on the cardinal tetra",
+     "https://vault.si.com/vault/1965/05/03/the-strange-fish-and-stranger-times-of-dr-herbert-r-axelrod"
+    ],
+    [
+     "Zoology Jottings, on the cardinal tetra",
+     "https://zoologyweblog.blogspot.com/2015/01/water-life-magazine-1936-1958-part-4.html"
+    ]
+   ],
+   "after": [
+    [
+     "Hypostomus myersi",
+     "an armoured catfish of the Paraná basin"
+    ]
+   ]
+  },
+  {
+   "id": "hubbs",
+   "name": "Carl L. Hubbs",
+   "short": "Hubbs",
+   "surname": "Hubbs",
+   "years": "1894–1979",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1915,
+    1985
+   ],
+   "every_museum": true,
+   "leave_out": "Gambusia (?:alvarezi|heterochir|hurtadoi|georgei)|Dionda diaboli",
+   "bio": "Ichthyologist born in Williams, Arizona. He was curator of fishes at the University of Michigan from 1920 to 1944, then at the Scripps Institution of Oceanography in La Jolla. With Laura Hubbs, his wife, and their three children he drove through the deserts of the American West summer after summer, collecting in springs and dwindling creeks. He showed how often wild fishes cross with other species, and published more than 700 papers. His son Clark Hubbs became an ichthyologist too, and is not counted here.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Carl_Leavitt_Hubbs"
+    ],
+    [
+     "National Academy of Sciences, biographical memoir",
+     "https://www.nasonline.org/wp-content/uploads/2024/06/hubbs-carl-l.pdf"
+    ]
+   ],
+   "after": [
+    [
+     "Moxostoma hubbsi",
+     "the copper redhorse of Quebec"
+    ],
+    [
+     "Novumbra hubbsi",
+     "the Olympic mudminnow of Washington State"
+    ],
+    [
+     "Pteronotropis hubbsi",
+     "the bluehead shiner"
+    ],
+    [
+     "Lampetra hubbsi",
+     "the Kern brook lamprey of California"
+    ],
+    [
+     "Allodontichthys hubbsi",
+     "the whitepatched splitfin of Mexico"
+    ],
+    [
+     "Oryzias hubbsi",
+     "a ricefish of Java"
+    ]
+   ],
+   "spelling": {
+    "C. L. Hubbs & family": "Carl L. Hubbs and family"
+   }
+  },
+  {
+   "id": "jordan",
+   "name": "David Starr Jordan",
+   "short": "Jordan",
+   "surname": "Jordan",
+   "years": "1851–1931",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1874,
+    1934
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Gainesville, New York, president of Indiana University and from 1891 to 1913 the first president of Stanford. With Barton Warren Evermann he wrote The Fishes of North and Middle America, four volumes from 1896 to 1900 that covered every fish then known there. With his students he named fishes from Indiana’s creeks to Japan. He was also a leader of the eugenics movement in the United States, who held that people he called unfit should not have children and should in many cases be sterilized by force.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/David_Starr_Jordan"
+    ],
+    [
+     "California Academy of Sciences, The problematic legacy of David Starr Jordan",
+     "https://calacademy.org/the-problematic-legacy-of-david-starr-jordan"
+    ]
+   ],
+   "after": [
+    [
+     "Jordanella floridae",
+     "the American flagfish, for the genus name"
+    ],
+    [
+     "Etheostoma jordani",
+     "the greenbreast darter"
+    ],
+    [
+     "Chirostoma jordani",
+     "a silverside of Mexico"
+    ],
+    [
+     "Ptychidio jordani",
+     "a cyprinid of southern China"
+    ]
+   ]
+  },
+  {
+   "id": "agassiz",
+   "name": "Louis Agassiz",
+   "short": "Agassiz",
+   "surname": "Agassiz",
+   "years": "1807–1873",
+   "nation": [
+    "CH",
+    "US"
+   ],
+   "active": [
+    1828,
+    1874
+   ],
+   "every_museum": true,
+   "bio": "Naturalist from Môtier in Switzerland. At 22 he described the fishes that Johann Baptist von Spix had brought from Brazil. Books on fossil fishes and on the freshwater fishes of central Europe followed. In 1847 he became professor at Harvard, where he founded the Museum of Comparative Zoology, and in 1865 and 1866 he led the Thayer Expedition to Brazil, which filled the museum with fishes of the Amazon. He taught that human races had been created separately and that Black people stood at the bottom, and he was one of the most influential voices of racist science in the United States.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Louis_Agassiz"
+    ],
+    [
+     "Harvard, report on the legacy of slavery",
+     "https://legacyofslaveryreport.harvard.edu/report/race-scientists-louis-agassiz-john-collins-warren-and-jeffries-wyman"
+    ]
+   ],
+   "after": [
+    [
+     "Apistogramma agassizii",
+     "Agassiz’s dwarf cichlid of the Amazon"
+    ],
+    [
+     "Forbesichthys agassizii",
+     "the spring cavefish"
+    ],
+    [
+     "Ambassis agassizii",
+     "Agassiz’s glassfish of Australia"
+    ],
+    [
+     "Leporinus agassizii",
+     "a headstander of the Amazon"
+    ]
+   ]
+  },
+  {
+   "id": "hamilton",
+   "name": "Francis Hamilton",
+   "short": "Hamilton",
+   "surname": "Hamilton",
+   "years": "1762–1829",
+   "nation": [
+    "GB"
+   ],
+   "active": [
+    1807,
+    1830
+   ],
+   "bio": "Physician and naturalist from Callander in Scotland, born Francis Buchanan; he took the name Hamilton in 1815 with his mother’s estate. From 1794 to 1815 he served in Bengal, and surveyed the land, people, plants and animals of Mysore, Nepal and Bengal. His Account of the Fishes Found in the River Ganges, published in 1822, named more than 100 new fishes, among them the zebrafish. The drawings were probably made by Haludar, a young Bengali artist.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Francis_Buchanan-Hamilton"
+    ]
+   ],
+   "after": [
+    [
+     "Psilorhynchus hamiltoni",
+     "a small torrent fish of Bengal"
+    ]
+   ],
+   "note": "No type specimens are shown: Hamilton left hardly any, and what museums list under these names online was caught by others, later. The book gives the rivers.",
+   "types_in": []
+  },
+  {
+   "id": "day",
+   "name": "Francis Day",
+   "short": "Day",
+   "surname": "Day",
+   "years": "1829–1889",
+   "nation": [
+    "GB"
+   ],
+   "active": [
+    1865,
+    1890
+   ],
+   "every_museum": true,
+   "bio": "Army surgeon from Maresfield in Sussex, who went to Madras in 1852 and became inspector-general of fisheries for India and Burma in 1871. The Fishes of India, two volumes with plates of almost every species, is still in use. He was on bad terms with Albert Günther of the British Museum, and in 1883 sold a large part of his collection to the Australian Museum in Sydney instead.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Francis_Day"
+    ]
+   ],
+   "after": [
+    [
+     "Pseudosphromenus dayi",
+     "the spiketail paradisefish of Kerala, Day’s paradisefish"
+    ]
+   ],
+   "spelling": {
+    "Francis T. Day": "Francis Day",
+    "F. Day": "Francis Day"
+   }
+  },
+  {
+   "id": "goode",
+   "name": "George Brown Goode",
+   "short": "Goode",
+   "surname": "Goode",
+   "years": "1851–1896",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1874,
+    1897
+   ],
+   "every_museum": true,
+   "bio": "Museum man from New Albany, Indiana, assistant secretary of the Smithsonian Institution in charge of the United States National Museum, and for a time commissioner of fisheries. His main work was on fishes of the sea: Oceanic Ichthyology, with Tarleton Bean, came out just before he died at 45. Aquarists know him for a fish of the Florida swamps, the American flagfish, which he and Bean named Jordanella floridae after their friend David Starr Jordan. Jordan returned the favour with Goodea, and so a whole family, the splitfins or Goodeidae, carries his name.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/George_Brown_Goode"
+    ]
+   ],
+   "after": [
+    [
+     "Lucania goodei",
+     "the bluefin killifish"
+    ],
+    [
+     "Goodea atripinnis",
+     "the blackfin goodea of Mexico, for the genus name"
+    ]
+   ]
+  },
+  {
+   "id": "walbaum",
+   "name": "Johann Julius Walbaum",
+   "short": "Walbaum",
+   "surname": "Walbaum",
+   "years": "1724–1799",
+   "nation": [
+    "DE"
+   ],
+   "active": [
+    1792,
+    1792
+   ],
+   "bio": "Physician in Lübeck, born in Wolfenbüttel. In 1788 to 1793 he brought out a new edition of the works of Peter Artedi, who had drowned at 30, and in the volume of 1792 he gave two-part names to fishes that travellers and earlier books had only described. That is how a doctor in Lübeck came to name five Pacific salmon, from reports on Kamchatka. He was also one of the first to use gloves, made of sheep gut, to prevent infection. His collection was destroyed when Lübeck was bombed in the Second World War.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Johann_Julius_Walbaum"
+    ],
+    [
+     "Catalog of Fishes, Walbaum 1792",
+     "https://research.calacademy.org/research/ichthyology/catalog/getref.asp?id=4572"
+    ]
+   ],
+   "note": "Walbaum named these fishes from books, not from specimens, so no type specimens are shown.",
+   "types_in": []
+  },
+  {
+   "id": "cope",
+   "name": "Edward Drinker Cope",
+   "short": "Cope",
+   "surname": "Cope",
+   "years": "1840–1897",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1861,
+    1899
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from Philadelphia, best known for the Bone Wars, the race with Othniel Marsh to dig up and name dinosaurs. Between bones he worked on living fishes: those of the Appalachian rivers, and those that expeditions brought from the Peruvian Amazon. Many of his fishes are at the Academy of Natural Sciences in Philadelphia. He also held that human races could be ranked, with his own on top.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Edward_Drinker_Cope"
+    ]
+   ],
+   "after": [
+    [
+     "Copella arnoldi",
+     "the splashing tetra, for the genus name, which honours Cope"
+    ]
+   ]
+  },
+  {
+   "id": "girard",
+   "name": "Charles Girard",
+   "short": "Girard",
+   "surname": "Girard",
+   "years": "1822–1895",
+   "nation": [
+    "FR",
+    "US"
+   ],
+   "active": [
+    1850,
+    1893
+   ],
+   "every_museum": true,
+   "bio": "Naturalist from Mulhouse, a student of Louis Agassiz, whom he followed to Harvard in 1847. Around 1850 Spencer Baird took him to the Smithsonian Institution. There he spent ten years naming the fishes, reptiles and crayfishes that the railroad and boundary surveys sent home from the American West. During the Civil War he supplied the Confederates, and then he lived in Paris as a doctor.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Charles_Fr%C3%A9d%C3%A9ric_Girard"
+    ]
+   ],
+   "after": [
+    [
+     "Girardinus metallicus",
+     "the metallic livebearer of Cuba, for the genus name"
+    ],
+    [
+     "Girardinichthys viviparus",
+     "a splitfin of the valley of Mexico, for the genus name"
+    ]
+   ],
+   "spelling": {
+    "Washington museum": "National Museum, Washington"
+   }
+  },
+  {
+   "id": "bloch",
+   "name": "Marcus Elieser Bloch",
+   "short": "Bloch",
+   "surname": "Bloch",
+   "years": "1723–1799",
+   "nation": [
+    "DE"
+   ],
+   "active": [
+    1779,
+    1801
+   ],
+   "every_museum": true,
+   "bio": "Physician from Ansbach, who practised in Berlin and was the doctor of Moses Mendelssohn. He took up fishes only when he was past 50. His Allgemeine Naturgeschichte der Fische, twelve volumes from 1782 to 1795 with large coloured plates, was the finest fish book of its century. About 800 of his 1,400 specimens are still in Berlin, some of the oldest types of all. After his death Johann Gottlob Schneider finished his Systema Ichthyologiae, published in 1801.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Marcus_Elieser_Bloch"
+    ]
+   ],
+   "note": "Names of 1801 are by Bloch and Schneider together.",
+   "types_in": [
+    "ZMB"
+   ]
+  },
+  {
+   "id": "meek",
+   "name": "Seth Eugene Meek",
+   "short": "Meek",
+   "surname": "Meek",
+   "years": "1859–1914",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1884,
+    1928
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Hicksville, Ohio, who worked at the Field Museum in Chicago. He wrote the first book on the freshwater fishes of Mexico, collected in Nicaragua and Guatemala, and from 1910 explored the rivers of Panama with Samuel Hildebrand, before the canal joined them. The firemouth was named after him.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Seth_Eugene_Meek"
+    ],
+    [
+     "Meek 1904, on the freshwater fishes of Mexico",
+     "https://archive.org/download/biostor-143920/biostor-143920.pdf"
+    ]
+   ],
+   "after": [
+    [
+     "Thorichthys meeki",
+     "the firemouth, a cichlid of Mexico and Guatemala"
+    ],
+    [
+     "Cyprinodon meeki",
+     "the Mezquital pupfish"
+    ],
+    [
+     "Brycon meeki",
+     "a characin of Colombia and Panama"
+    ],
+    [
+     "Macrhybopsis meeki",
+     "the sicklefin chub of the Missouri and Mississippi"
+    ]
+   ],
+   "note": "Names after 1914 were published by Samuel Hildebrand from their joint work, after Meek had died.",
+   "spelling": {
+    "S. E. Meek, S. F. Hildebrand": "Seth Eugene Meek and Samuel F. Hildebrand",
+    "S. Meek & S. Hildebrand": "Seth Eugene Meek and Samuel F. Hildebrand"
+   }
+  },
+  {
+   "id": "allen",
+   "name": "Gerald R. Allen",
+   "short": "Allen",
+   "surname": "Allen",
+   "years": "born 1942",
+   "nation": [
+    "US",
+    "AU"
+   ],
+   "active": [
+    1970,
+    2026
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist born in Los Angeles, curator of fishes at the Western Australian Museum in Perth from 1974 to 1997. Divers know his books on coral reef fishes. In fresh water he is the great authority on rainbowfishes, most of which he named, and on the fishes of New Guinea, where he has worked in river after river. He has written more than 30 books and about 400 papers.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Gerald_R._Allen"
+    ]
+   ],
+   "after": [
+    [
+     "Chilatherina alleni",
+     "a rainbowfish of New Guinea"
+    ],
+    [
+     "Stenogobius alleni",
+     "a goby of New Guinea"
+    ],
+    [
+     "Schismatogobius alleni",
+     "a goby of New Guinea"
+    ],
+    [
+     "Leptachirus alleni",
+     "a sole of New Guinea’s rivers"
+    ]
+   ]
+  },
+  {
+   "id": "suttkus",
+   "name": "Royal D. Suttkus",
+   "short": "Suttkus",
+   "surname": "Suttkus",
+   "years": "1920–2009",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1950,
+    2012
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Bellville, Ohio, who came to Tulane University in New Orleans in 1950 and stayed for the rest of the century. He seined the rivers of the American South year after year at the same places. The collection he built, now named after him, holds about seven million fishes and is one of the largest in the world. About 35 new species came out of it.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Royal_D._Suttkus"
+    ]
+   ],
+   "after": [
+    [
+     "Scaphirhynchus suttkusi",
+     "the Alabama sturgeon"
+    ],
+    [
+     "Percina suttkusi",
+     "the Gulf logperch"
+    ],
+    [
+     "Notropis suttkusi",
+     "the rocky shiner"
+    ]
+   ]
+  },
+  {
+   "id": "berg",
+   "name": "Lev S. Berg",
+   "short": "L. S. Berg",
+   "surname": "Berg",
+   "years": "1876–1950",
+   "nation": [
+    "RU"
+   ],
+   "active": [
+    1898,
+    1950
+   ],
+   "every_museum": true,
+   "leave_out": "rubropictus|albicrux|laevigatulus|platensis|catamarcensis|riojanus|spegazzinii|Cristiceps",
+   "namesakes": true,
+   "bio": "Geographer and ichthyologist from Bender in Bessarabia, now Moldova. He worked at the zoological museum in Saint Petersburg, studied the Aral Sea, and was president of the Soviet geographical society from 1940 until he died. His Freshwater Fishes of the USSR and Adjacent Countries remained the main book on these fishes for half a century. He also argued against Darwin, with a theory of evolution by inner laws. A ship named after him lies on the dried-up floor of the Aral Sea.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Lev_Berg"
+    ]
+   ],
+   "note": "Carlos Berg of Buenos Aires signed as Berg too, and has a page of his own. The two are told apart here by where the fishes live."
+  },
+  {
+   "id": "evermann",
+   "name": "Barton Warren Evermann",
+   "short": "Evermann",
+   "surname": "Evermann",
+   "years": "1853–1932",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1886,
+    1935
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Monroe County, Iowa, a student of David Starr Jordan. He joined the United States Fish Commission in 1888, went on its surveys of rivers and lakes across the country, and became its chief of scientific inquiry. With Jordan he wrote The Fishes of North and Middle America. Later he was director of the California Academy of Sciences in San Francisco.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Barton_Warren_Evermann"
+    ]
+   ]
+  },
+  {
+   "id": "gilbert",
+   "name": "Charles Henry Gilbert",
+   "short": "Gilbert",
+   "surname": "Gilbert",
+   "years": "1859–1928",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1878,
+    1930
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Rockford, Illinois, David Starr Jordan’s first partner: in 1879 and 1880 the two surveyed the fishes of the Pacific coast together. In 1891 he became one of Stanford’s founding professors. He named about 620 fishes, many of them from the deep sea, and in later life was the leading expert on Pacific salmon. He told their age from their scales and confirmed that they come back to the stream they were born in.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Charles_Henry_Gilbert"
+    ]
+   ]
+  },
+  {
+   "id": "garman",
+   "name": "Samuel Garman",
+   "short": "Garman",
+   "surname": "Garman",
+   "years": "1843–1927",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1874,
+    1929
+   ],
+   "every_museum": true,
+   "bio": "Naturalist from Indiana County, Pennsylvania. He went west with John Wesley Powell and fossil hunting with Edward Drinker Cope, became a special student of Louis Agassiz in 1872, and then kept the fishes and reptiles of the Museum of Comparative Zoology at Harvard for more than fifty years. He is best known for his work on sharks and rays, but The Cyprinodonts of 1895 was also the first big book on killifishes and livebearers.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Samuel_Garman"
+    ],
+    [
+     "Garman 1895, The Cyprinodonts",
+     "https://biodiversitylibrary.org/bibliography/13764"
+    ]
+   ],
+   "after": [
+    [
+     "Hypostomus garmani",
+     "an armoured catfish of the São Francisco basin"
+    ]
+   ]
+  },
+  {
+   "id": "nichols",
+   "name": "John Treadwell Nichols",
+   "short": "Nichols",
+   "surname": "Nichols",
+   "years": "1883–1958",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1909,
+    1960
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Boston, who joined the American Museum of Natural History in New York in 1907 and was its curator of fishes until 1952. In 1913 he founded Copeia, still the leading journal on fishes, frogs and reptiles, now called Ichthyology & Herpetology. His largest work is The Fresh-Water Fishes of China of 1943, based on what the museum’s Asian expeditions brought back.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/John_Treadwell_Nichols"
+    ]
+   ],
+   "after": [
+    [
+     "Gnathopogon nicholsi",
+     "a gudgeon of China"
+    ],
+    [
+     "Romanogobio johntreadwelli",
+     "a gudgeon of China"
+    ],
+    [
+     "Chagunius nicholsi",
+     "a cyprinid of Myanmar"
+    ]
+   ]
+  },
+  {
+   "id": "kottelat",
+   "name": "Maurice Kottelat",
+   "short": "Kottelat",
+   "surname": "Kottelat",
+   "years": "born 1957",
+   "nation": [
+    "CH"
+   ],
+   "active": [
+    1976,
+    2026
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist born in Delémont in Switzerland. Since 1980 he has worked in the rivers of Southeast Asia and Europe, for most of that time as a freelance scientist without a museum post. More than 440 new fishes are his, among them Paedocypris progenetica, one of the smallest vertebrates known. With Jörg Freyhof he wrote the Handbook of European Freshwater Fishes, which showed that Europe has far more species than people had thought.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Maurice_Kottelat"
+    ]
+   ],
+   "after": [
+    [
+     "Kottelatlimia pristes",
+     "a loach of Borneo and its neighbours, for the genus name"
+    ],
+    [
+     "Rasbora kottelati",
+     "a rasbora of Borneo"
+    ],
+    [
+     "Neogastromyzon kottelati",
+     "a hillstream loach of Borneo"
+    ],
+    [
+     "Tondanichthys kottelati",
+     "a halfbeak of Sulawesi"
+    ],
+    [
+     "Salmo kottelati",
+     "a trout of Turkey"
+    ],
+    [
+     "Oxynoemacheilus kottelati",
+     "a stone loach of Turkey"
+    ]
+   ]
+  },
+  {
+   "id": "smith",
+   "name": "Hugh McCormick Smith",
+   "short": "Smith",
+   "surname": "Smith",
+   "years": "1865–1941",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1891,
+    1945
+   ],
+   "every_museum": true,
+   "leave_out": "senticeps|callidus|jacksoni|Oligolepis stomias|Coryogalops|limosus|keiensis|vonbondei",
+   "namesakes": true,
+   "bio": "Physician from Washington, who joined the United States Fish Commission in 1886 and led the Bureau of Fisheries from 1913 to 1922. In the Philippines he found Mistichthys luzonensis, a tiny goby that long counted as the smallest fish of all. Then he went to Siam, now Thailand, as adviser on fisheries, and became the first head of its fisheries department in 1926. He collected there until 1933. The Fresh-Water Fishes of Siam, or Thailand came out in 1945, after he had died, and has been the starting point for work on the country’s fishes ever since.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Hugh_McCormick_Smith"
+    ],
+    [
+     "Smithsonian Institution Archives",
+     "https://siarchives.si.edu/collections/auth_per_fbr_eacp315"
+    ]
+   ],
+   "note": "Smith is a common name: other Smiths who named fishes, such as J. L. B. Smith of South Africa, are left out as far as they could be told apart.",
+   "spelling": {
+    "H. Smith": "Hugh McCormick Smith",
+    "H. M. Smith": "Hugh McCormick Smith",
+    "H. Deignan": "Herbert G. Deignan"
+   }
+  },
+  {
+   "id": "herre",
+   "name": "Albert W. Herre",
+   "short": "Herre",
+   "surname": "Herre",
+   "years": "1868–1962",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1923,
+    1962
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Toledo, Ohio, who was also an expert on lichens. He was chief of fisheries in Manila from 1919 to 1928, then curator at Stanford’s natural history museum until 1946. He named gobies and carp-like fishes of the Philippines, among them the barbs that had evolved in Lake Lanao. Most of those barbs have not been seen for decades.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Albert_William_Herre"
+    ],
+    [
+     "California Academy of Sciences, biography",
+     "https://research.calacademy.org/research/library/special/bios/Herre.pdf"
+    ]
+   ],
+   "after": [
+    [
+     "Mesonoemacheilus herrei",
+     "a stone loach of southern India"
+    ]
+   ]
+  },
+  {
+   "id": "pallas",
+   "name": "Peter Simon Pallas",
+   "short": "Pallas",
+   "surname": "Pallas",
+   "years": "1741–1811",
+   "nation": [
+    "DE"
+   ],
+   "active": [
+    1766,
+    1832
+   ],
+   "bio": "Naturalist from Berlin, called to the academy in Saint Petersburg by Catherine the Great in 1767. From 1768 to 1774 he led an expedition through the Urals and Siberia to Lake Baikal and beyond, and in 1793 and 1794 another to the Crimea. He described its plants, mammals, birds and fishes, among them the golomyanka, the oilfish of Baikal. Most of his fishes appeared in Zoographia Rosso-Asiatica, which reached readers only after he had died.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Peter_Simon_Pallas"
+    ]
+   ],
+   "after": [
+    [
+     "Thymallus pallasii",
+     "the East Siberian grayling"
+    ]
+   ],
+   "types_in": [],
+   "note": "No type specimens are shown: Pallas left hardly any, and what museums list under these names online was caught by others, later."
+  },
+  {
+   "id": "fowler",
+   "name": "Henry Weed Fowler",
+   "short": "Fowler",
+   "surname": "Fowler",
+   "years": "1878–1965",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1898,
+    1977
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from Holmesburg, now part of Philadelphia, a student of David Starr Jordan. He worked at the city’s Academy of Natural Sciences for more than sixty years, from 1940 until he died as curator of fishes. He was among the most prolific authors on fishes ever, with work on every continent; many of his names proved to be older species under a new label. In 1936 and 1937 he took part in an expedition to Bolivia.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Henry_Weed_Fowler"
+    ],
+    [
+     "US Geological Survey, on Fowler and the Academy’s collection",
+     "https://www.usgs.gov/publications/contributions-henry-weed-fowler-1878-1965-brief-early-history-ichthyology-academy"
+    ]
+   ]
+  },
+  {
+   "id": "ringuelet",
+   "name": "Raúl A. Ringuelet",
+   "short": "Ringuelet",
+   "surname": "Ringuelet",
+   "years": "1914–1982",
+   "nation": [
+    "AR"
+   ],
+   "active": [
+    1938,
+    1985
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from La Plata in Argentina, who founded the study of lakes and rivers in the country and led its institute of limnology from 1968 to 1982. He worked on leeches and harvestmen as well as fishes. Los peces argentinos de agua dulce, written with Raúl Arámburu and Armonía Alonso de Arámburu in 1967, is still the book people use to identify Argentine freshwater fishes.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Ra%C3%BAl_Adolfo_Ringuelet"
+    ],
+    [
+     "Profile of Ringuelet, in Spanish",
+     "https://www.produccion-animal.com.ar/produccion_peces/ictiologos/34-Raul_Adolfo_Ringuelet.pdf"
+    ]
+   ],
+   "note": "He named very few fishes: he matters for his books and for the institute."
+  },
+  {
+   "id": "rafinesque",
+   "name": "Constantine Samuel Rafinesque",
+   "short": "Rafinesque",
+   "surname": "Rafinesque",
+   "years": "1783–1840",
+   "active": [
+    1808,
+    1842
+   ],
+   "bio": "Naturalist born in a suburb of Constantinople to a French father and a German mother, almost entirely self-taught. He lived in Sicily, came to the United States in 1815, and lost his books and collections in a shipwreck on arrival. In 1818 he travelled down the Ohio River, and in 1820 published Ichthyologia Ohiensis, the first book on its fishes. He named everything he saw, often from a glance, and colleagues stopped taking him seriously. Yet the names of the smallmouth bass, the lake sturgeon and the flathead catfish are his. He died poor in Philadelphia.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Constantine_Samuel_Rafinesque"
+    ],
+    [
+     "Rafinesque 1820, Ichthyologia Ohiensis, at the Biodiversity Heritage Library",
+     "https://www.biodiversitylibrary.org/item/30031"
+    ],
+    [
+     "Its page on the diamond fish",
+     "https://www.biodiversitylibrary.org/page/6340364"
+    ],
+    [
+     "Library of America, Audubon’s The Eccentric Naturalist",
+     "https://storyoftheweek.loa.org/2022/04/the-eccentric-naturalist.html"
+    ]
+   ],
+   "nation": [
+    "FR",
+    "US"
+   ],
+   "invented": [
+    [
+     "Litholepis adamantinus",
+     "devil-jack diamond fish"
+    ],
+    [
+     "Perca nigropunctata",
+     "black dotted perch"
+    ],
+    [
+     "Aplocentrus calliops",
+     "bride perch, or red-eye",
+     "Bodianus calliops"
+    ],
+    [
+     "Pogostoma leucops",
+     "barbot"
+    ],
+    [
+     "Catostomus anisopturus",
+     "buffalo carp sucker"
+    ],
+    [
+     "Catostomus fasciolaris",
+     "rough-head sucker"
+    ],
+    [
+     "Catostomus megastomus",
+     "big-mouth sucker"
+    ],
+    [
+     "Pylodictis limosus",
+     "toad mudcat; the genus name lives on, for the flathead catfish"
+    ],
+    [
+     "Accipenser macrostomus",
+     "bigmouth sturgeon"
+    ],
+    [
+     "Dinectus truncatus",
+     "double fin",
+     "Dinoctus truncatus"
+    ]
+   ],
+   "invented_story": "In 1818 Rafinesque visited John James Audubon, the painter of birds, in Henderson, Kentucky. In the book of 1820 eleven fishes of the Ohio rest on Audubon’s word alone, and it took until 1886 before David Starr Jordan found out why nobody could find them: Audubon had made them up. The best is the devil-jack diamond fish, up to ten feet long, with scales that stopped bullets. Rafinesque wrote of it: “I have seen it, but only at a distance.” Audubon later told of a night when Rafinesque swung Audubon’s violin at bats and wrecked it, which may or may not explain the joke. One of the eleven, the black buffalo, is a real fish, Ictiobus niger, and is counted above. The other ten are listed here and count nowhere on this site.",
+   "types_in": [],
+   "note": "No type specimens are shown: Rafinesque left hardly any, and what museums list under these names online was caught by others, later."
+  },
+  {
+   "id": "linnaeus",
+   "name": "Carl Linnaeus",
+   "short": "Linnaeus",
+   "surname": "Linnaeus",
+   "years": "1707–1778",
+   "nation": [
+    "SE"
+   ],
+   "active": [
+    1758,
+    1778
+   ],
+   "every_museum": true,
+   "bio": "Naturalist from Sweden, professor in Uppsala, who gave living things the two-part names that everyone still uses. For animals they start with the tenth edition of his Systema Naturae, in 1758. For fishes he built on his friend Peter Artedi, who had drowned in Amsterdam in 1735 and whose book on fishes Linnaeus published. Most of the fish specimens he kept, 168 of them now in London, came from Charleston in South Carolina, sent by the physician Alexander Garden; local people, many of them enslaved, had caught and dried them.",
+   "sources": [
+    [
+     "Linnean Society, The true collectors of Linnaeus’ pressed fish collection",
+     "https://linnean.org/news/2022/10/09/black-history-month-the-true-collectors-of-linnaeus-pressed-fish-collection"
+    ],
+    [
+     "Dictionary of Scientific Biography, on Peter Artedi",
+     "https://encyclopedia.com/science/dictionaries-thesauruses-pictures-and-press-releases/artedi-peter"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Carl_Linnaeus"
+    ]
+   ],
+   "types_in": [
+    "NRM",
+    "BMNH",
+    "NHMUK",
+    "ZMUU",
+    "UUZM"
+   ]
+  },
+  {
+   "id": "kullander",
+   "name": "Sven O. Kullander",
+   "short": "Kullander",
+   "surname": "Kullander",
+   "years": "born 1952",
+   "nation": [
+    "SE"
+   ],
+   "active": [
+    1976,
+    2026
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist born in Sollefteå in Sweden, senior curator of fishes and reptiles at the Swedish Museum of Natural History in Stockholm, now retired. The cichlids of South America are his main subject, from the dwarf cichlids to the pike cichlids: his Cichlid Fishes of the Amazon River Drainage of Peru of 1986 is a classic. He has also worked on the small carps, loaches and snakeheads of Myanmar, often with his wife, the ichthyologist Fang Fang.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Sven_O._Kullander"
+    ],
+    [
+     "Swedish Museum of Natural History",
+     "https://www.nrm.se/english/researchandcollections/zoology/staffandcontacts/svenokullander.782_en.html"
+    ]
+   ],
+   "after": [
+    [
+     "Saxatilia sveni",
+     "a pike cichlid of Colombia"
+    ],
+    [
+     "Geophagus sveni",
+     "an eartheater cichlid of the Tocantins"
+    ],
+    [
+     "Apistogramma kullanderi",
+     "a dwarf cichlid of the Xingu basin"
+    ]
+   ],
+   "spelling": {
+    "F. Fang": "Fang Fang",
+    "Gosse Jean-Pierre (M.), S.M. Léopold III": "Jean-Pierre Gosse and King Léopold III"
+   }
+  },
+  {
+   "id": "scopoli",
+   "name": "Giovanni Antonio Scopoli",
+   "short": "Scopoli",
+   "surname": "Scopoli",
+   "years": "1723–1788",
+   "nation": [
+    "IT"
+   ],
+   "active": [
+    1763,
+    1788
+   ],
+   "bio": "Physician and naturalist from Cavalese in the mountains near Trento, best known for the plants and insects of Carniola, today’s Slovenia. From 1754 to 1769 he was doctor to the mercury miners of Idrija; later he taught in Schemnitz and Pavia, and he wrote letters to Linnaeus, whom he never met. Fishes were a side matter to him, yet he matters to every aquarist: his textbook of 1777, Introductio ad historiam naturalem, set up a whole row of genera that are still in use, among them the snakeheads Channa and the walking catfishes Clarias. He took many of these names from Laurens Theodoor Gronovius of Leiden, whose own books don’t count under today’s rules.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Giovanni_Antonio_Scopoli"
+    ],
+    [
+     "Catalog of Fishes, Scopoli 1777",
+     "https://researcharchive.calacademy.org/research/ichthyology/catalog/getref.asp?id=3990"
+    ],
+    [
+     "ICZN, Opinion 261 on Gronovius",
+     "https://insecta.bio.spbu.ru/z/ICZN-Op&Dir/works-G.htm"
+    ]
+   ],
+   "types_in": [],
+   "note": "No type specimens are shown: Scopoli left hardly any, and what museums list under these names online was caught by others, later."
+  },
+  {
+   "id": "gray",
+   "name": "John Edward Gray",
+   "short": "Gray",
+   "surname": "Gray",
+   "years": "1800–1875",
+   "nation": [
+    "GB"
+   ],
+   "active": [
+    1824,
+    1875
+   ],
+   "every_museum": true,
+   "namesakes": true,
+   "bio": "Zoologist from Walsall in Staffordshire, who joined the British Museum in 1824 and was its keeper of zoology from 1840 to 1874, before Albert Günther. He built it into one of the largest animal collections of the world and wrote catalogue after catalogue. Most of his fishes came from India and China: Major-General Thomas Hardwicke had them drawn by local artists, and Gray published the drawings as Illustrations of Indian Zoology from 1830 to 1835. Among them are the clown knifefish and the yoyo loach. He also bought several Penny Blacks on the day the stamp came out, to keep them.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/John_Edward_Gray"
+    ],
+    [
+     "Dictionary of National Biography",
+     "https://en.wikisource.org/wiki/Gray,_John_Edward_(DNB00)"
+    ]
+   ],
+   "after": [
+    [
+     "Salvelinus grayi",
+     "Gray’s charr of Lough Melvin in Ireland"
+    ]
+   ]
+  },
+  {
+   "id": "carlos-berg",
+   "name": "Carlos Berg",
+   "short": "C. Berg",
+   "surname": "Berg",
+   "years": "1843–1902",
+   "nation": [
+    "AR"
+   ],
+   "active": [
+    1893,
+    1901
+   ],
+   "every_museum": true,
+   "namesakes": true,
+   "leave_out": "Benthophilus|Paraschistura|cristat|Batrachocottus|nikolskii|comephoroides|Nemachilus|Cottus",
+   "bio": "Naturalist born in Tukums in what is now Latvia, first an expert on insects at the museum in Riga. In 1873 he moved to Buenos Aires, travelled in Patagonia, and in 1892 became director of the national museum. From there he named fishes of Argentina and Uruguay, among them the pejerrey of the Río de la Plata, one of the most popular food fishes of the country.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Carlos_Berg"
+    ]
+   ],
+   "note": "Lev Berg of Saint Petersburg signed his fishes Berg as well, from 1898 on. The two are told apart here by where the fishes live."
   }
  ]
 }
