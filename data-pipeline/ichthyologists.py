@@ -6,9 +6,9 @@
 Three sources: the names with the person as author, from the Catalogue of Life (ChecklistBank); the maps on which each species
 is (releases/species-maps.json); and the type specimens in the Natural History Museum in London, from GBIF, which say where a
 fish came from and who sent it. Only freshwater fishes are listed; the others are counted. A type specimen counts for a species
-only if the museum has it under the person's own name for that species: a type of a later synonym is another fish. For a
+only if it stands under the person's own name for that species: a type of a later synonym is another fish. For a
 sensitive species the place and the record are left out. People, biographies and sources are in ichthyologists.json, edited by
-hand. A new person is one entry there and one line in src/frontend/sitepages.ts.
+hand: with `every_museum` the type specimens of all museums on GBIF count, for people who did not work in London. A new person is one entry there and one line in src/frontend/sitepages.ts.
 """
 from __future__ import annotations
 
@@ -34,7 +34,9 @@ TYPES = ["Type", "Syntype", "Holotype", "Lectotype", "Paralectotype", "Paratype"
 GROUPS = {"cichlidae": "Cichlids", "siluriformes": "Catfishes", "characiformes": "Characins", "cyprinidae": "Carps and minnows", "gobionidae": "Carps and minnows", "tincidae": "Carps and minnows",
           "default": "Killifishes and livebearers", "nemacheilidae": "Loaches", "hillstream-loaches": "Loaches", "cobitidae": "Loaches", "synbranchiformes": "Eels and spiny eels", "anguillidae": "Eels and spiny eels",
           "gobies": "Gobies and sleepers", "eleotridae": "Gobies and sleepers", "ancient-fishes": "Elephantfishes and other old lineages", "lungfishes": "Elephantfishes and other old lineages",
-          "salmonidae": "Salmon, trout and whitefishes", "gouramis-snakeheads": "Gouramis, snakeheads and climbing perches", "gymnotiformes": "Knifefishes"}
+          "salmonidae": "Salmon, trout and whitefishes", "gouramis-snakeheads": "Gouramis, snakeheads and climbing perches", "gymnotiformes": "Knifefishes",
+          "melanotaeniidae": "Rainbowfishes and silversides", "blue-eyes": "Rainbowfishes and silversides", "atherinopsidae": "Rainbowfishes and silversides",
+          "percidae": "Perches and darters", "centrarchidae": "Sunfishes and black bass", "catostomidae": "Carps and minnows"}
 RIVER_FAMILIES = {"Cyprinidae", "Cichlidae", "Mochokidae", "Nemacheilidae"}  # where the Catalogue says nothing of the water
 
 
@@ -57,13 +59,14 @@ def is_fish(usage: Dict[str, Any]) -> bool:
     return any(c["name"] in FISHES for c in usage["classification"])
 
 
-def own_type(r: Dict[str, Any], epithet: str, surname: str) -> bool:
-    """The museum has the fish under the person's own name of this species, now or at first."""
-    try:
-        names = str(json.loads(r.get("dynamicProperties") or "{}").get("determinationNames") or "").split(" | ")
-    except (ValueError, AttributeError):
-        names = []
-    return any(re.search(rf"(?<![\w-]){surname}(?![\w-])", n) and any(stem(w.strip("(),")) == stem(epithet) for w in n.split()[1:4]) for n in [str(r.get("scientificName") or ""), *names])
+def own_type(r: Dict[str, Any], epithet: str, surname: str, named: int) -> bool:
+    """The type stands under the person's own name of this species. The museum in London files it under the name it is a type of, and
+    lists today's name beside: that one doesn't count, it may be a type of a later synonym. Other museums give only today's name, so
+    there a fish caught after the name was published is left out, and so are FishBase's copies."""
+    name = str(r.get("scientificName") or "")
+    if r.get("institutionCode") == "FishBase" or r.get("typeStatus") not in TYPES or r.get("datasetKey") != LONDON and (r.get("year") or 0) > named:
+        return False
+    return bool(re.search(rf"(?<![\w-]){surname}(?![\w-])", name)) and any(stem(w.strip("(),")) == stem(epithet) for w in name.split()[1:4])
 
 
 def sender(r: Dict[str, Any], spelling: Dict[str, str]) -> str:
@@ -71,6 +74,7 @@ def sender(r: Dict[str, Any], spelling: Dict[str, str]) -> str:
     who = str(r.get("recordedBy") or "").strip() or giver(r).strip()
     who = re.sub(r"\s+", " ", re.sub(r"\bF\.?R\.?S\.?", "", who)).strip(" ,|").replace("|", " and ")
     who = re.sub(r"^(?:(?:Mr|Dr|Herr|Professor)\.?\s+)+", "", who)
+    who = who.title() if who.islower() else who  # Paris writes "goudot"
     return spelling.get(who, who)
 
 
@@ -132,7 +136,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
     for r in types:
         ranks = {c["rank"]: c for c in ((r.get("classifications") or {}).get(COL) or {}).get("classification") or []}
         key = ranks.get("SPECIES", {}).get("key")
-        if key not in accepted or not own_type(r, accepted[key]["s"].split()[1], p["surname"]):
+        if key not in accepted or not own_type(r, accepted[key]["s"].split()[1], p["surname"], accepted[key]["y"]):
             continue
         known = maps["species"].get(key)
         careful = bool(known and len(known) > 2 and known[2].get("sensitive"))
@@ -148,14 +152,14 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
     other = Counter()
     for u in usages:
         classes = {c["name"] for c in u["classification"]}
-        kind = "Frogs and other amphibians" if "Amphibia" in classes else "Reptiles" if classes & {"Reptilia", "Squamata", "Testudines"} else ""
+        kind = "Mammals" if "Mammalia" in classes else "Birds" if "Aves" in classes else "Frogs and other amphibians" if "Amphibia" in classes else "Reptiles" if classes & {"Reptilia", "Squamata", "Testudines"} else ""
         if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and year_of(u["usage"]["name"].get("authorship") or "", p["surname"], p["active"]):
             other[kind] += 1
     key_of = {v[0]: k for k, v in maps["species"].items()}
     return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")},
             "species": sorted(accepted.values(), key=lambda r: r["s"]), "gone": one_spelling(sorted(gone.values(), key=lambda r: r["s"])),
             "also": [["Fishes of the sea", sea], *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
-            "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], **({"page": p["page"]} if p.get("page") else {})}
+            "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], **({"everywhere": 1} if p.get("every_museum") else {})}
 
 
 def names_by(surname: str) -> List[Dict[str, Any]]:
@@ -169,9 +173,9 @@ def names_by(surname: str) -> List[Dict[str, Any]]:
             return out
 
 
-def types_of(surname: str, ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
-    """London's type specimens of fishes with the surname anywhere in the record. The Backbone has no class for bony fishes."""
-    where = {"q": surname, "datasetKey": LONDON, "phylumKey": 44}
+def types_of(surname: str, ex: ThreadPoolExecutor, everywhere: bool = False) -> List[Dict[str, Any]]:
+    """London's type specimens of fishes, or those of every museum, with the surname anywhere in the record. The Backbone has no class for bony fishes."""
+    where = {"q": surname, **({} if everywhere else {"datasetKey": LONDON}), "phylumKey": 44}
     facets = ask("occurrence/search", limit=0, facet="orderKey", facetLimit=500, **where)["facets"]
     orders = [c["name"] for c in facets[0]["counts"]] if facets else []
     fishes = [o for o, d in zip(orders, ex.map(lambda o: ask(f"species/{o}"), orders)) if d.get("class") in (None, "Elasmobranchii", "Dipneusti", "Petromyzonti")]
@@ -188,6 +192,7 @@ def collected_by(names: List[str], ex: ThreadPoolExecutor) -> Dict[str, Any]:
 
 def summary(doc: Dict[str, Any]) -> Dict[str, Any]:
     return {**{k: doc[k] for k in ("id", "name", "short", "years")}, "species": len(doc["species"]), "gone": len(doc["gone"]), "types": sum(1 for s in doc["species"] if s.get("t")),
+            "by": Counter(s["o"] for s in doc["species"]).most_common(),
             "groups": [g for g, _n in Counter(s["o"] for s in doc["species"]).most_common() if g != "Other fishes"][:3]}
 
 
@@ -195,7 +200,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--data", required=True, help="the site's public data address")
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--only", help="read this one person again and leave the others as they are")
+    ap.add_argument("--only", help="read these people again (ids with commas) and leave the others as they are")
     a = ap.parse_args()
     maps = get(f"{a.data.rstrip('/')}/releases/species-maps.json")
     people = json.loads(PEOPLE.read_text("utf-8"))["people"]
@@ -203,10 +208,10 @@ def main() -> None:
     with ThreadPoolExecutor(6) as ex:
         for p in people:
             path = a.out / f"ichthyologist-{p['id']}.json"
-            if a.only and p["id"] != a.only:
+            if a.only and p["id"] not in a.only.split(","):
                 docs.append(json.loads(path.read_text("utf-8")))
                 continue
-            doc = build(p, names_by(p["surname"]), types_of(p["surname"], ex), maps, date.today().isoformat())
+            doc = build(p, names_by(p["surname"]), types_of(p["surname"], ex, bool(p.get("every_museum"))), maps, date.today().isoformat())
             if p.get("collected"):
                 doc["collected"] = collected_by(p["collected"], ex)
             path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

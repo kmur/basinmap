@@ -6,7 +6,7 @@ export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?:
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[] }
 export interface Author { id: string; name: string; short: string; years: string; bio: string; sources: [string, string][]; species: Named[]; gone: Gone[];
-  also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; records: number; countries: [string, number][] }; read: string }
+  everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; records: number; countries: [string, number][] }; read: string }
 export interface Card { id: string; name: string; short: string; years: string; species: number; gone: number; types: number; groups: string[] }
 
 const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -87,7 +87,7 @@ function row(s: Named): string {
 /** What it is about, and what is missing. */
 function about(p: Author, typed: number): string {
   return `${p.species.length ? `This page is about fishes that ${esc(p.short)} named, alone or with others, not about fishes ${esc(p.short)} caught. A species is here if it lives in fresh water and the Catalogue of Life still uses the name; “provisional” is the Catalogue’s own word for a name it has not settled. Brackets mean that the fish was first placed in another genus. ` : ""}${typed
-    ? `The type specimens, the fish on which a name rests, are those of the Natural History Museum in London that are on GBIF: ${typed} of the ${p.species.length} species have one there. Others are in other museums, or not online. Countries are today’s, as the museum gives them, and an old label can be wrong. The place of a threatened species is not shown.` : esc(p.note)}`;
+    ? `The type specimens, the fish on which a name rests, are those ${p.everywhere ? "of all museums that are on GBIF under the name" : "of the Natural History Museum in London that are on GBIF"}: ${typed} of the ${p.species.length} species have one there. Others are ${p.everywhere ? "" : "in other museums, or "}not online. Countries are today’s, as the museum gives them, and an old label can be wrong. The place of a threatened species is not shown.` : esc(p.note)}`;
 }
 
 function drawPerson(p: Author): void {
@@ -102,7 +102,7 @@ function drawPerson(p: Author): void {
     senders.length ? panel("Who sent them", `${folded(senders.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}</span></li>`), 10, "names")}<p class="rv-care">Collectors, or givers where the museum has no collector. Names as the museum writes them.</p>`) : "",
     years.length > 1 ? panel("When they were named", `${yearChart(years)}<p class="rv-care">Species by the year of the name, only those still in use.</p>`) : "",
     p.after.length ? panel(`Named after ${p.name}`, `<ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.note)}</span></li>`).join("")}</ul>`) : "",
-    p.collected ? panel("Fishes collected in person", `<p>${many(p.collected.records, "fish record")} on GBIF ${p.collected.records === 1 ? "names" : "name"} ${esc(p.short)} as collector, most of them from ${p.collected.countries.filter(([c]) => c).slice(0, 4).map(([c, n]) => `${esc(countryName(c))} (${n})`).join(", ")}. <a href="${esc(gbif)}" target="_blank" rel="noopener noreferrer">See them on GBIF</a></p>`) : "",
+    p.collected ? panel("Fishes collected in person", `<p>${many(p.collected.records, "fish record")} on GBIF ${p.collected.records === 1 ? "names" : "name"} ${esc(p.short)} as collector, most of them from ${p.collected.countries.filter(([c]) => c && c !== "ZZ").slice(0, 4).map(([c, n]) => `${esc(countryName(c))} (${n})`).join(", ")}. <a href="${esc(gbif)}" target="_blank" rel="noopener noreferrer">See them on GBIF</a></p>`) : "",
     also.length && p.species.length ? panel("Not only freshwater fishes", `<ul class="bag-places">${also.map(([name, n]) => `<li>${esc(name)} <span class="rv-care">${species(n)}</span></li>`).join("")}</ul><p class="rv-care">Also named by ${esc(p.short)} and still in use. Counted here, not listed.</p>`) : ""].join("");
   out.innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
       ${p.species.length ? `<dl class="col-facts"><div><dt>Freshwater species named</dt><dd>${p.species.length}</dd></div>${typed ? `<div><dt>With type specimens online</dt><dd>${typed}</dd></div>` : ""}<div><dt>Names given up since</dt><dd>${p.gone.length}</dd></div><div><dt>Named in</dt><dd>${years.length > 1 ? `${years[0].y} to ${years[years.length - 1].y}` : years[0].y}</dd></div></dl>` : ""}</section>
@@ -149,8 +149,10 @@ async function start(): Promise<void> {
     $("col-title").textContent = p.name;
     $("col-lead").textContent = p.years;
     $("col-lead").hidden = !p.years;
-    $("col-people").innerHTML = `<a class="life-chip" href="/ichthyologists">All ichthyologists</a>${people.map((o) => `<a class="life-chip${o === card ? " on" : ""}" href="/ichthyologists?who=${esc(o.id)}"${o === card ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
-    $("col-data").innerHTML = `Names: <a href="https://www.catalogueoflife.org">Catalogue of Life</a>. Type specimens: <a href="https://www.gbif.org/dataset/7e380070-f762-11e1-a439-00145eb45e9a">Natural History Museum, London</a>, through <a href="https://www.gbif.org">GBIF</a>. Read on ${esc(new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}.`;
+    $("col-people").innerHTML = `<a class="life-chip" href="/collector">All people</a>${people.map((o) => `<a class="life-chip${o === card ? " on" : ""}" href="/ichthyologists?who=${esc(o.id)}"${o === card ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
+    const line = $("col-people"), on = line.querySelector(".on");
+    if (on && line.scrollWidth > line.clientWidth) line.scrollLeft = on.offsetLeft - line.offsetLeft - (line.firstElementChild as HTMLElement).offsetWidth - 12; // one line on phones
+    $("col-data").innerHTML = `Names: <a href="https://www.catalogueoflife.org">Catalogue of Life</a>. Type specimens: ${p.everywhere ? "the museums named in the list" : `<a href="https://www.gbif.org/dataset/7e380070-f762-11e1-a439-00145eb45e9a">Natural History Museum, London</a>`}, through <a href="https://www.gbif.org">GBIF</a>. Read on ${esc(new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}.`;
     drawPerson(p);
   } catch (_err) {
     $("col-out").innerHTML = `<p class="banner">The names could not be read just now. Please try again in a moment.</p>`;

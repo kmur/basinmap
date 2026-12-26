@@ -711,3 +711,12 @@ for those they caught, so they have a page type of their own (`ichthyologists.ht
   found by collector's name; `named_all` lists every freshwater fish Thys named.
 - William John Ansorge is at `/collector?who=ansorge`: `anywhere` also takes records without a country; a river without a page here has "" as its basin.
 - GBIF's pages of a search overlap, so some records never come (45 of Bates's 562 were missing): always read them with `every()`.
+
+## 2026-12-26: "Historical collectors and collections", people by group of fishes
+
+Ken: "perhaps the killifish collectors could be renamed into historical collectors and collections separated by family". `/collector` is the front
+page for both kinds of people (who caught, who named), has its own place in the site menu, and `?group=cichlids` shows one group; a person stands under
+each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the names in it are those of the two pipeline scripts.
+- `build_dist.py` splits `collectors.json`: `collectors-front.json` for the cards, `collector-<id>.json` for one page. The whole file is read only for a search.
+- In London a type is filed under the name it is a type of; today's name stands beside it and does not count (`own_type`). `every_museum` takes the
+  types of all museums, for people who did not work in London; there a fish caught after the name was published is left out.

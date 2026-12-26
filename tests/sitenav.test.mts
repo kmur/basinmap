@@ -10,7 +10,7 @@ const links = (html: string) => [...html.matchAll(/<nav[^>]*aria-label="Site"[^>
 
 test("the same ways through the site on every page", () => {
   const river = links(read("river"));
-  assert.deepEqual(river, ["/?map=1", "/river", "/?map=1&amp;tool=menu", "/papers", "/stories.html", "/collector"].map((h) => `href="${h}"`));
+  assert.deepEqual(river, ["/?map=1", "/river", "/?map=1&amp;tool=menu", "/papers", "/stories.html", "/collector", "/bag"].map((h) => `href="${h}"`));
   for (const f of ["place", "bag", "collector", "ichthyologists", "killi-names", "stories", "embed", "papers", "habitat", "compare"]) assert.deepEqual(links(read(f)), river, f);
   const app = read("index");
   for (const h of ["/river", "/papers", "/stories.html", "/collector"]) assert.ok(app.includes(`href="${h}"`), h);

@@ -235,6 +235,141 @@
      "a cichlid of Lake Ejagham in Cameroon, named by Thys van den Audenaerde in 1967 in thanks for help at the museum"
     ]
    ]
+  },
+  {
+   "id": "peters",
+   "name": "Wilhelm Peters",
+   "short": "Peters",
+   "surname": "Peters",
+   "years": "1815–1883",
+   "active": [
+    1844,
+    1883
+   ],
+   "every_museum": true,
+   "bio": "Naturalist from Koldenbüttel in Schleswig, who both caught and named fishes. In 1842 he set out for Mozambique, and over the next years he explored its coast and the lower Zambezi, the first big survey of the fishes there. Back in Berlin he described his catch in Naturwissenschaftliche Reise nach Mossambique, among it the Mozambique tilapia, and from 1858 he headed the city’s zoological museum. The guppy and the African butterflyfish have their names from him too, and so has the genus Nothobranchius.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Wilhelm_Peters"
+    ],
+    [
+     "ETYFish Project, on the Zambezi survey",
+     "https://etyfish.org/mormyridae/"
+    ],
+    [
+     "ETYFish Project, on Nothobranchius",
+     "https://etyfish.org/cyprinodontiformes1/"
+    ]
+   ],
+   "spelling": {
+    "Peters, Wch": "Wilhelm Peters",
+    "Peters, WCH": "Wilhelm Peters",
+    "Peters": "Wilhelm Peters",
+    "Wilhelm Carl Hartwig Peters": "Wilhelm Peters",
+    "W Peters": "Wilhelm Peters"
+   },
+   "after": [
+    [
+     "Petrocephalus petersi",
+     "an elephantfish, for the first big fish survey of the lower Zambezi"
+    ],
+    [
+     "Nimbapanchax petersi",
+     "a killifish of West Africa"
+    ],
+    [
+     "Gnathonemus petersii",
+     "the elephantnose fish, probably after Peters"
+    ],
+    [
+     "Distichodus petersii",
+     "a relative of the characins, probably after Peters"
+    ]
+   ]
+  },
+  {
+   "id": "guichenot",
+   "name": "Alphonse Guichenot",
+   "short": "Guichenot",
+   "surname": "Guichenot",
+   "years": "1809–1876",
+   "active": [
+    1839,
+    1876
+   ],
+   "every_museum": true,
+   "bio": "Antoine Alphonse Guichenot, zoologist at the natural history museum in Paris, his native city, who worked on fishes and reptiles. He took part in the scientific exploration of Algeria and wrote its volume on reptiles and fishes (1850). He also described fishes that others brought to Paris, from Chile, Cuba, Madagascar and China. Most of his fishes live in the sea, so the list of river fishes is short.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Antoine_Alphonse_Guichenot"
+    ]
+   ],
+   "spelling": {
+    "Maillard": "Louis Maillard",
+    "Ramon De La Sagra": "Ramón de la Sagra",
+    "F Poey": "Felipe Poey"
+   },
+   "collected": [
+    "guichenot"
+   ],
+   "after": [
+    [
+     "Coreius guichenoti",
+     "a carp of the Yangtze"
+    ],
+    [
+     "Paracanthobrama guichenoti",
+     "a carp of China"
+    ]
+   ]
+  },
+  {
+   "id": "gill",
+   "name": "Theodore Gill",
+   "short": "Gill",
+   "surname": "Gill",
+   "years": "1837–1914",
+   "active": [
+    1855,
+    1914
+   ],
+   "every_museum": true,
+   "bio": "Theodore Nicholas Gill, zoologist from New York, who spent his life at the Smithsonian Institution in Washington, for years as its librarian, and was professor of zoology there until 1910. His one big field trip took him to the West Indies in 1858, above all for the freshwater fishes of Trinidad. Through the 1860s he named fishes that others sent to Washington and Philadelphia. He cared more for how fishes are related than for single species: many of the families and orders in use today go back to him.",
+   "sources": [
+    [
+     "Dictionary of Scientific Biography",
+     "https://www.encyclopedia.com/science/dictionaries-thesauruses-pictures-and-press-releases/gill-theodore-nicholas"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Theodore_Gill"
+    ],
+    [
+     "Gill 1858, on the fishes of Trinidad",
+     "https://nyaspubs.onlinelibrary.wiley.com/doi/10.1111/j.1749-6632.1858.tb00373.x"
+    ]
+   ],
+   "spelling": {
+    "J. Bransford": "John F. Bransford",
+    "J. F. Bransford": "John F. Bransford",
+    "T. Gill": "Theodore Gill",
+    "J. Dow": "John M. Dow",
+    "J. Orton": "James Orton",
+    "W. Stimpson": "William Stimpson",
+    "H. Henshaw": "Henry W. Henshaw"
+   },
+   "after": [
+    [
+     "Poecilia gillii",
+     "Gill’s molly, of Central America"
+    ],
+    [
+     "Cyphocharax gillii",
+     "a toothless characin"
+    ]
+   ]
   }
  ]
 }

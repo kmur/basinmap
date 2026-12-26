@@ -44,7 +44,7 @@ test("the menu shows what the open map can do", () => {
 
 test("the killifish tools stand together at the end, and keep their addresses (2026-12-25)", () => {
   const own = TOOLS.filter((t) => t.group === "Killifish specialist tools").map((t) => t.id);
-  assert.deepEqual(own, ["bag", "collectors", "names"]);
+  assert.deepEqual(own, ["bag", "names"]);
   const html = toolsHtml(() => true, String);
   assert.ok(html.lastIndexOf("<section") === html.indexOf('<section class="tools-special"'));
 });
