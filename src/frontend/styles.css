@@ -1410,6 +1410,7 @@ body:not(.embed) .map-overlay-hud { flex-wrap: wrap; right: 0.75rem; }
 .taxon-lineage .here { font-weight: 600; }
 /* 2026-12-13: a family's species grouped by genus; large families coloured by genus */
 .species-key .key-genus-head { margin: 0.45rem 0 0.1rem; font-size: 0.78rem; color: var(--text-muted, #4b6173); }
+.key-genus-li { display: block; } /* 2026-12-26: its species below the genus, not beside it on top of its count */
 .key-genus-sp { margin: 0 0 0.3rem 1.4rem; font-size: 0.8rem; }
 .key-genus-sp summary { cursor: pointer; color: var(--text-muted, #4b6173); }
 .key-inview { margin: 0.2rem 0 0.4rem; }

@@ -523,7 +523,33 @@ function genusOf(r: any): string {
 
 /** True when a family selection should be coloured by genus rather than by species. */
 export function useGenusKey(kind: string, rows: SpeciesRow[]): boolean {
-  return kind === "family" && rows.length > GENUS_KEY_ABOVE && new Set(rows.map(genusOf)).size > 1;
+  return kind === "family" && rows.length > GENUS_KEY_ABOVE && severalGenera(rows);
+}
+
+/** 2026-12-26: whether these species can be told apart by genus at all. */
+export function severalGenera(rows: SpeciesRow[]): boolean {
+  return new Set(rows.map(genusOf)).size > 1;
+}
+
+/** 2026-12-26: how a selection's dots are coloured: as asked in "Colour dots by" where that is possible, else by
+ * size (a large family by genus). A family searched for had stayed by genus whatever the menu said. */
+export function keyColouring(kind: string, rows: SpeciesRow[], asked: string): "genus" | "species" {
+  if (asked === "species") return "species";
+  if (asked === "genus" && severalGenera(rows)) return "genus";
+  return useGenusKey(kind, rows) ? "genus" : "species";
+}
+
+/** 2026-12-26: a species key whose letters and colours go to the species most recorded here (records per species key
+ * in a place or on screen); the others stay in the key, grey and unlettered, for the map's filter. */
+export function assignSpeciesKeyHere(rows: SpeciesRow[], here: Map<string, number>, synonymsByKey: Map<any, string[]>): KeyEntry[] {
+  const n = (r: SpeciesRow) => here.get(String(r.key)) || 0;
+  const inPlace = rows.filter((r) => n(r) > 0);
+  if (!inPlace.length) return assignSpeciesKey(rows, synonymsByKey);
+  const total = new Map(rows.map((r) => [String(r.key), r.occurrence_count || 0]));
+  const lettered = assignSpeciesKey(inPlace.map((r) => ({ ...r, occurrence_count: n(r) })), synonymsByKey)
+    .map((e) => ({ ...e, count: total.get(String(e.key)) || 0 }));
+  const rest = assignSpeciesKey(rows.filter((r) => n(r) <= 0), synonymsByKey).map((e) => ({ ...e, letter: "", color: OTHER_SPECIES_COLOR }));
+  return [...lettered, ...rest];
 }
 
 /**

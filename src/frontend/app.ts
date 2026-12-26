@@ -28,9 +28,11 @@ import {
   assignSpeciesKey,
   assignGenusKey,
   MAX_KEY_SPECIES,
+  assignSpeciesKeyHere,
+  keyColouring,
+  severalGenera,
   OTHER_SPECIES_COLOR,
   keyGenera,
-  useGenusKey,
   basemapLayers,
   basemapSources,
   buildTaxonEntries,
@@ -7954,7 +7956,8 @@ function collectView(withReport: boolean): ViewState {
     records: encodeFilters(state.recordFilters) || undefined,
     spread: state.spread.on ? state.spread.until : undefined,
     risk: state.trace.kind === "risk" ? state.trace.basis : undefined,
-    dots: dots.mode && dots.mode !== dots.def ? dots.mode : undefined,
+    // 2026-12-26: also this map's default when it was chosen and changes the taxon shown (a small family by genus)
+    dots: dots.mode && (dots.mode !== dots.def || (state.selection && selectionColouring(selectedRows()) !== selectionColouring(selectedRows(), ""))) ? dots.mode : undefined,
     dotsOnly: dotsGrouping() && dots.only ? dots.only : undefined,
     fadeOthers: fadeKind() ? true : undefined,
     hideLivebearers: hideLivebearers || undefined,
@@ -11873,11 +11876,20 @@ function rebuildDotGroups(): void {
   dots.sig = colourSignature(dots.view);
   dots.counts = null;
   if (dots.only && !dots.groups.some((g: any) => g.label === dots.only)) dots.only = "";
+  syncDotMenu();
+}
+
+/** 2026-12-26: the menu says how the dots are coloured now. While a taxon is shown that is by genus or by species. */
+function syncDotMenu(): void {
   const sel = getEl("dot-mode");
-  if (sel) {
-    sel.value = dots.mode || "one";
-    for (const opt of [...sel.options] as any[]) if (opt.value !== "one") opt.disabled = !state.useSpeciesKey;
+  if (!sel) return;
+  const rows = state.selection && state.keyEntries.length ? selectedRows() : null;
+  const names: any = { genus: "Genus", species: "Species" };
+  for (const opt of [...sel.options] as any[]) {
+    opt.disabled = rows ? !names[opt.value] || (opt.value === "genus" && !severalGenera(rows)) : opt.value !== "one" && !state.useSpeciesKey;
+    if (names[opt.value]) opt.textContent = rows ? names[opt.value] : `${names[opt.value]} (top 10 in view)`;
   }
+  sel.value = rows ? (state.keyEntries.some((k) => k.genus) ? "genus" : "species") : dots.mode || "one";
 }
 
 /** Called when a release's species index has loaded (start-up and dataset switches). */
@@ -11931,18 +11943,23 @@ function renderDotKey(): void {
   renderMapKey(); // 2026-12-13: the key on the map follows the same state
   const box = getEl("dot-key");
   if (!box) return;
-  const sel = getEl("dot-mode");
-  if (sel && dots.mode && sel.value !== dots.mode) sel.value = dots.mode;
+  syncDotMenu();
+  if (state.selection && state.keyEntries.length) {
+    const byGenus = state.keyEntries.some((k) => k.genus);
+    const grey = state.keyEntries.some((k) => !k.genus && !k.letter && !k.hybrid);
+    const text = byGenus ? "The most recorded genera have their own colours. Choose Species to tell the species apart."
+      : !grey ? "Each species has its own letter."
+        : keyFollowsView(selectedRows()) ? `Letters and colours go to the species on screen, up to ${MAX_KEY_SPECIES}; the rest are grey.`
+          : `The ${MAX_KEY_SPECIES} most recorded species have letters and colours; the rest are grey.`;
+    box.innerHTML = `<p class="muted-note">${text}</p>`;
+    return;
+  }
   if (!(dots.mode === "family" || dots.mode === "genus" || dots.mode === "species")) {
     box.innerHTML = "";
     return;
   }
   if (!state.useSpeciesKey) {
     box.innerHTML = `<p class="muted-note">This release's records do not carry species keys, so dots use one colour.</p>`;
-    return;
-  }
-  if (state.keyEntries.length) {
-    box.innerHTML = `<p class="muted-note">While a search is shown, dots use the species key.</p>`;
     return;
   }
   const colourOf = new Map<string, string>();
@@ -12003,7 +12020,7 @@ function bindControls(): void {
     dots.chosen = true;
     dots.only = "";
     rebuildDotGroups();
-    syncMapFiltersAndLayers();
+    if (!state.selection || !rebuildKey()) syncMapFiltersAndLayers();
   });
   getEl("dot-key")?.addEventListener("click", (e: any) => {
     const btn = e.target && e.target.closest ? e.target.closest("[data-dot-group]") : null;
@@ -12387,27 +12404,52 @@ function buildKeyEntries(): void {
   const entry = state.selection;
   if (!entry) { state.keyEntries = []; return; }
   const rows = selectedRows();
-  const keyKind = (entry as any).taxaFromLink ? "family" : String(entry.kind || "");
+  const asked = askedColouring();
   const pc = placeCounts();
-  if (pc) {
-    const here = (r: SpeciesRow) => (pc.get(String(r.key)) || 0) > 0;
-    const inPlace = rows.filter(here);
-    if (inPlace.length && inPlace.length <= MAX_KEY_SPECIES) {
-      const total = new Map(rows.map((r) => [String(r.key), r.occurrence_count || 0]));
-      const lettered = assignSpeciesKey(inPlace.map((r) => ({ ...r, occurrence_count: pc.get(String(r.key)) || 0 })), state.synonyms)
-        .map((e) => ({ ...e, count: total.get(String(e.key)) || 0 }));
-      const rest = assignSpeciesKey(rows.filter((r) => !here(r)), state.synonyms).map((e) => ({ ...e, letter: "", color: OTHER_SPECIES_COLOR }));
-      state.keyEntries = [...lettered, ...rest];
+  if (pc && asked !== "genus") {
+    const inPlace = rows.filter((r) => (pc.get(String(r.key)) || 0) > 0).length;
+    if (inPlace && (inPlace <= MAX_KEY_SPECIES || asked === "species")) {
+      state.keyEntries = assignSpeciesKeyHere(rows, pc, state.synonyms);
       return;
     }
   }
-  state.keyEntries = useGenusKey(keyKind, rows) ? assignGenusKey(rows, state.synonyms) : assignSpeciesKey(rows, state.synonyms);
+  if (selectionColouring(rows) === "genus") state.keyEntries = assignGenusKey(rows, state.synonyms);
+  else if (!pc && keyFollowsView(rows)) state.keyEntries = assignSpeciesKeyHere(rows, mapView.counts || new Map(), state.synonyms);
+  else state.keyEntries = assignSpeciesKey(rows, state.synonyms);
+}
+
+/** 2026-12-26: genus or species when the reader (or the link) chose it in "Colour dots by", else "". */
+function askedColouring(): string {
+  return dots.chosen && (dots.mode === "genus" || dots.mode === "species") ? dots.mode : "";
+}
+
+function selectionColouring(rows: SpeciesRow[], asked = askedColouring()): "genus" | "species" {
+  const entry: any = state.selection;
+  return keyColouring(entry?.taxaFromLink ? "family" : String(entry?.kind || ""), rows, asked);
+}
+
+/** 2026-12-26: by species as asked, with more species than letters: the ones on screen get them. */
+function keyFollowsView(rows: SpeciesRow[]): boolean {
+  return askedColouring() === "species" && rows.length > MAX_KEY_SPECIES;
+}
+
+/** The key again, after another choice or another view: true when its colours changed. */
+function rebuildKey(): boolean {
+  const looks = () => state.keyEntries.map((k) => `${k.key}${k.letter}${k.color}`).join("|");
+  const before = looks();
+  buildKeyEntries();
+  if (looks() === before) return false;
+  renderSpeciesKey();
+  syncMapFiltersAndLayers();
+  return true;
 }
 
 function applySelection(entry: TaxonEntry | null): void {
   if (entry) leaveOpeningView();
   state.selection = entry;
   state.hiddenSpecies = new Set<any>();
+  mapView.counts = null; // the last selection's
+  mapView.sig = "";
   buildKeyEntries();
   keyView.counts = null;
   if (keyView.on && entry) void refreshKeyInView();
@@ -12862,6 +12904,7 @@ async function refreshMapKeyView(): Promise<void> {
   } catch (_err) {
     mapView.counts = null;
   }
+  if (state.selection && !placeCounts() && keyFollowsView(selectedRows()) && rebuildKey()) return; // it drew the key too
   renderMapKey();
 }
 
@@ -12947,7 +12990,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
     note = `${kc ? `${kc.why} ` : ""}Click a genus to hide or show it.`;
     empty = keyEmptyReason(pc, state.keyEntries.map((k) => k.key));
   } else if (state.showOccurrences && state.selection && state.keyEntries.length) {
-    title = `Dots: ${state.selection.label}`;
+    title = `Dots: ${state.selection.label}${askedColouring() === "species" && severalGenera(selectedRows()) ? ", by species" : ""}`;
     const lettered = state.keyEntries.filter((k) => k.letter);
     const others = state.keyEntries.filter((k) => !k.letter && !k.hybrid);
     const crosses = state.keyEntries.filter((k) => k.hybrid);
@@ -13201,7 +13244,7 @@ function renderSpeciesKey(): void {
     ${single ? `<div id="species-hero" aria-live="polite"></div>${speciesInfoHtml(single)}<div id="species-water" data-key="${escapeHtml(String(single.key))}"></div>` : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
-      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
+      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? keyFollowsView(rows) ? ` (letters for up to ${MAX_KEY_SPECIES} species on screen; the rest in grey)` : ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
     ${keyViewAvailable() && rows.length > 1 ? `<label class="layer-toggle key-inview"><input type="checkbox" id="key-inview"${keyView.on ? " checked" : ""} />
       <span>In view only <small>${keyView.on && !keyView.counts ? "counting…" : "species with records in the basins on screen, with their records there"}</small></span></label>` : ""}
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}

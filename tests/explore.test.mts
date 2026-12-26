@@ -331,3 +331,20 @@ test("older genera come first among the other names, misspellings last", () => {
   assert.deepEqual(bestSynonyms(["Oreochromis nilotics", "Chromis guentheri", "Tilapia nilotica", "Oreochromis niloticus baringoensis"], "Oreochromis niloticus"),
     ["Tilapia nilotica", "Chromis guentheri", "Oreochromis niloticus baringoensis", "Oreochromis nilotics"]);
 });
+
+test("the dots of a family can be coloured by genus or by species, as asked", async () => {
+  const X: any = await import("../src/frontend/explore.ts");
+  const rows: any[] = Array.from({ length: 30 }, (_, i) => ({ key: i + 1, name: `${i < 28 ? "Mastacembelus" : "Macrognathus"} sp${i}`,
+    genus: i < 28 ? "Mastacembelus" : "Macrognathus", occurrence_count: 100 - i }));
+  assert.equal(X.keyColouring("family", rows, ""), "genus", "a large family starts by genus");
+  assert.equal(X.keyColouring("family", rows, "species"), "species", "but not when species is chosen");
+  assert.equal(X.keyColouring("family", rows.slice(25), ""), "species");
+  assert.equal(X.keyColouring("family", rows.slice(25), "genus"), "genus", "a small family by genus when chosen");
+  assert.equal(X.keyColouring("genus", rows.slice(0, 20), "genus"), "species", "one genus cannot be told apart by genus");
+  // the species on screen get the letters, though others have more records on the whole map
+  const k = X.assignSpeciesKeyHere(rows, new Map([["29", 5], ["30", 9]]), new Map());
+  assert.equal(k.length, 30, "every species stays in the key for the map's filter");
+  assert.deepEqual(k.filter((e: any) => e.letter).map((e: any) => [e.key, e.letter, e.count]), [[30, "A", 71], [29, "B", 72]]);
+  assert.ok(k.slice(2).every((e: any) => e.color === X.OTHER_SPECIES_COLOR));
+  assert.deepEqual(X.assignSpeciesKeyHere(rows, new Map(), new Map()), X.assignSpeciesKey(rows, new Map()), "nothing counted yet: by the whole map");
+});
