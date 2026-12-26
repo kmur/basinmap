@@ -156,7 +156,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and year_of(u["usage"]["name"].get("authorship") or "", p["surname"], p["active"]):
             other[kind] += 1
     key_of = {v[0]: k for k, v in maps["species"].items()}
-    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")},
+    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")}, **who_when(p),
             "species": sorted(accepted.values(), key=lambda r: r["s"]), "gone": one_spelling(sorted(gone.values(), key=lambda r: r["s"])),
             "also": [["Fishes of the sea", sea], *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
             "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], **({"everywhere": 1} if p.get("every_museum") else {})}
@@ -190,8 +190,14 @@ def collected_by(names: List[str], ex: ThreadPoolExecutor) -> Dict[str, Any]:
     return {"names": names, "records": len(fishes), "countries": Counter(r.get("countryCode") or "" for r in fishes).most_common()}
 
 
+def who_when(p: Dict[str, Any]) -> Dict[str, Any]:
+    """Nationalities only where a source gives them; the years of work stand in for the decades of somebody who named nothing."""
+    return {**({"nation": p["nation"]} if p.get("nation") else {}), "active": p["active"]}
+
+
 def summary(doc: Dict[str, Any]) -> Dict[str, Any]:
-    return {**{k: doc[k] for k in ("id", "name", "short", "years")}, "species": len(doc["species"]), "gone": len(doc["gone"]), "types": sum(1 for s in doc["species"] if s.get("t")),
+    named = {r["y"] // 10 * 10 for r in doc["species"] + doc["gone"]}
+    return {**{k: doc[k] for k in ("id", "name", "short", "years")}, "nation": doc.get("nation", []), "decades": sorted(named) or list(range(doc["active"][0] // 10 * 10, doc["active"][1] + 1, 10)), "species": len(doc["species"]), "gone": len(doc["gone"]), "types": sum(1 for s in doc["species"] if s.get("t")),
             "by": Counter(s["o"] for s in doc["species"]).most_common(),
             "groups": [g for g, _n in Counter(s["o"] for s in doc["species"]).most_common() if g != "Other fishes"][:3]}
 

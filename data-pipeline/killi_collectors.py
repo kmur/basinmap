@@ -307,7 +307,7 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
             if n.get("taxonomicStatus") == "ACCEPTED" and re.search(rf"\b{p['surname']}\b", who):
                 k = find(n["canonicalName"])
                 named.setdefault(k or n["canonicalName"], {"s": accepted.get(k, n["canonicalName"]), "by": who, **({"k": k} if k else {})})
-        out["people"].append({**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")},
+        out["people"].append({**{k: p[k] for k in ("id", "name", "short", "years", "nation", "bio", "sources") if k in p},
                               **({"given": 1} if p.get("passed_on") else {}), "after": [{"s": s, "note": note, **({"k": find(s)} if find(s) else {})} for s, note in p["after"]],
                               "named": named_by(p["surname"], list(named.values()), checked), "records": rows})
     out["datasets"] = sorted(datasets, key=lambda d: -datasets[d])
@@ -393,7 +393,7 @@ def person_with_every_fish(p: Dict[str, Any], base: str, leave_out: Dict[str, st
     rows = all_fishes(p, records, maps, leave_out)
     used = {str(r["g"]) for r in rows if "g" in r}
     datasets = sorted({r["datasetKey"] for r in records if str(r["key"]) in used})
-    return {**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]], **({"giver": 1} if any("d" in r for r in rows) else {}), **({"note": p["every_fish"]["note"]} if p["every_fish"].get("note") else {}),
+    return {**{k: p[k] for k in ("id", "name", "short", "years", "nation", "bio", "sources") if k in p}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]], **({"giver": 1} if any("d" in r for r in rows) else {}), **({"note": p["every_fish"]["note"]} if p["every_fish"].get("note") else {}),
             "also": other_life(p), "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], "named": all_named(p, base) if p["every_fish"].get("named_all") else [], "records": rows}, datasets
 
 

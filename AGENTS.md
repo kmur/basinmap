@@ -725,3 +725,5 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   corrected as before. Renew with `--widen all`, or a few ids: about five minutes in all, Taphorn alone one minute. Look at new names before you
   publish: Vermeulen's 1906 sea fishes, Blair's Texan ones and Nagy's Canadian ones belong to other people.
 - The museum in Geneva has French Guiana as "France" (`wrong_country`) and the date of collecting in the text of the place (`harvested`).
+- Three lists on `/collector` can be combined: `?group=`, `?decade=` (decades in which somebody caught or named fishes, not of birth) and `?nation=`.
+  `nation` in the two pipeline files holds country codes, only where a source gives the nationality; its word is in `neighbours.ts`.

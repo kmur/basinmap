@@ -5,12 +5,12 @@
 // the groups of fishes, the rivers with their names today, the years in which the museum entered the fish, and their other animals and plants.
 
 import { BASEMAPS } from "./explore.ts";
-import { neighbours } from "./neighbours.ts";
+import { nationalities, nationality, neighbours } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[];
   o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
-export interface Person { id: string; name: string; short: string; years: string; given?: 1; bio: string; sources: [string, string][];
+export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][];
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
   all?: 1; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
@@ -143,35 +143,69 @@ const GROUPS: [string, string, string[]][] = [ // address, title, and what the t
   ["gobies", "Gobies and sleepers", ["Gobies and sleepers"]], ["eels", "Eels and spiny eels", ["Spiny eels", "Eels and spiny eels"]], ["knifefishes", "Knifefishes", ["Knifefishes"]], ["darters", "Perches and darters", ["Perches and darters"]],
   ["sunfishes", "Sunfishes and black bass", ["Sunfishes and black bass"]], ["salmon", "Salmon, trout and whitefishes", ["Salmon, trout and whitefishes"]]];
 
-export interface Front { id: string; name: string; short: string; years: string; records: number; species: number; types: number; countries: string[]; by: [string, number, number][] }
-export interface NamedFront { id: string; name: string; short: string; years: string; species: number; by: [string, number][] }
-interface Someone { id: string; name: string; years: string; url: string; caught: number; caughtSpecies: number; named: number; what: string; where: string }
+export interface Front { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; records: number; species: number; types: number; countries: string[]; by: [string, number, number][] }
+export interface NamedFront { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; species: number; by: [string, number][] }
+export interface Choice { group?: string; decade?: string; nation?: string } // as in the address: group=cichlids&decade=1900&nation=DE
+interface Someone { id: string; name: string; years: string; url: string; nation: string[]; decades: number[]; caught: number; caughtSpecies: number; named: number; what: string; where: string }
 
-/** Everybody on both kinds of page, or those with fishes of one group: what they caught first, then what they named. */
-export function peopleOf(caught: Front[], named: NamedFront[], group = ""): Someone[] {
-  const kinds = GROUPS.find((g) => g[0] === group)?.[2], sum = (rows: any[], i: number) => rows.filter((r) => !kinds || kinds.includes(r[0])).reduce((a, r) => a + r[i], 0);
-  const a = caught.map((p) => ({ id: p.id, name: p.name, years: p.years, url: `/collector?who=${p.id}`, caught: sum(p.by, 1), caughtSpecies: kinds ? sum(p.by, 2) : p.species, named: 0, what: p.types && !kinds ? `, ${p.types} of them type specimens` : "", where: p.countries.map(countryName).join(", ") }));
-  const b = named.map((p) => ({ id: p.id, name: p.name, years: p.years, url: `/ichthyologists?who=${p.id}`, caught: 0, caughtSpecies: 0, named: sum(p.by, 1), what: "", where: "" }));
+/** Everybody on both kinds of page, or those of one group of fishes, decade of work and nationality: what they caught first, then what they named. */
+export function peopleOf(caught: Front[], named: NamedFront[], pick: Choice = {}): Someone[] {
+  const kinds = GROUPS.find((g) => g[0] === pick.group)?.[2], sum = (rows: any[], i: number) => rows.filter((r) => !kinds || kinds.includes(r[0])).reduce((a, r) => a + r[i], 0);
+  const fits = (p: { nation: string[]; decades: number[] }) => (!pick.decade || p.decades.includes(Number(pick.decade))) && (!pick.nation || p.nation.includes(pick.nation));
+  const a = caught.filter(fits).map((p) => ({ ...p, url: `/collector?who=${p.id}`, caught: sum(p.by, 1), caughtSpecies: kinds ? sum(p.by, 2) : p.species, named: 0, what: p.types && !kinds ? `, ${p.types} of them type specimens` : "", where: p.countries.map(countryName).join(", ") }));
+  const b = named.filter(fits).map((p) => ({ ...p, url: `/ichthyologists?who=${p.id}`, caught: 0, caughtSpecies: 0, named: sum(p.by, 1), what: "", where: "" }));
   return [...a.filter((p) => p.caught).sort((x, y) => (kinds ? y.caught - x.caught : 0)), ...b.filter((p) => p.named || !kinds).sort((x, y) => (kinds ? y.named - x.named : 0))];
 }
 
-/** The groups that somebody caught or named, with how many people; the order is that of the list above. */
-export const groupList = (caught: Front[], named: NamedFront[]): { id: string; title: string; n: number }[] => GROUPS.map(([id, title]) => ({ id, title, n: peopleOf(caught, named, id).length })).filter((g) => g.n);
-
-function cards(people: Someone[]): string {
-  return `<div class="col-cards">${people.map((p) => `<a class="rv-panel col-card" href="${esc(p.url)}"><h2>${esc(p.name)}</h2>${p.years ? `<p class="rv-care">${esc(p.years)}</p>` : ""}<p>${p.caught ? `Caught: ${many(p.caughtSpecies, "species", "species")} in ${many(p.caught, "record")}${p.what}.`
-    : p.named ? `Named: ${many(p.named, "species", "species")} still in use.` : "Looked after a museum’s fishes."}</p>${p.where ? `<p class="rv-care">${esc(p.where)}</p>` : ""}</a>`).join("")}</div>`;
+/** What each of the three lists offers, with how many people fit it together with the other two choices. */
+export function choices(caught: Front[], named: NamedFront[], pick: Choice): Record<keyof Choice, { id: string; title: string; n: number }[]> {
+  const all = [...caught, ...named], count = (id: string, title: string, of: keyof Choice) => ({ id, title, n: peopleOf(caught, named, { ...pick, [of]: id }).length });
+  const some = (of: keyof Choice, rows: { id: string; title: string; n: number }[]) => rows.filter((r) => r.n || r.id === pick[of]);
+  return { group: some("group", GROUPS.map(([id, title]) => count(id, title, "group"))),
+    decade: some("decade", [...new Set(all.flatMap((p) => p.decades))].sort((x, y) => x - y).map((d) => count(String(d), `${d}s`, "decade"))),
+    nation: some("nation", [...new Set(all.flatMap((p) => p.nation))].map((c) => count(c, nationality(c), "nation")).sort((x, y) => x.title.localeCompare(y.title))) };
 }
 
-/** The front page: a search over every record, the groups of fishes, and a card for each person, of one group or all. */
-function drawAll(caught: Front[], named: NamedFront[], group: string): void {
-  const groups = groupList(caught, named), on = groups.find((g) => g.id === group), shown = peopleOf(caught, named, on?.id);
-  const part = (title: string, rows: Someone[]) => (rows.length ? `<section class="rv-sec"><h2>${title}</h2>${cards(rows)}</section>` : "");
-  const chip = (id: string, title: string, n: number) => `<a class="life-chip${(on?.id || "") === id ? " on" : ""}" href="/collector${id ? `?group=${id}` : ""}"${(on?.id || "") === id ? ' aria-current="page"' : ""}>${esc(title)} <span>${n}</span></a>`;
-  $("col-out").innerHTML = `<nav class="life-chips col-groups" aria-label="By group of fishes">${chip("", "All fishes", caught.length + named.length)}${groups.map((g) => chip(g.id, g.title, g.n)).join("")}</nav>
+/** "1930s, 1950s to 1970s": decades without a gap are drawn together. */
+export function decadesText(decades: number[]): string {
+  const runs: number[][] = [];
+  for (const d of decades) if (runs.length && d - runs[runs.length - 1][1] === 10) runs[runs.length - 1][1] = d; else runs.push([d, d]);
+  return runs.map(([from, to]) => (from === to ? `${from}s` : `${from}s to ${to}s`)).join(", ");
+}
+
+function cards(people: Someone[]): string {
+  return `<div class="col-cards">${people.map((p) => `<a class="rv-panel col-card" href="${esc(p.url)}"><h2>${esc(p.name)}</h2><p class="rv-care">${esc([nationalities(p.nation), p.years].filter(Boolean).join(", ") || "Nationality and years not known to us")}</p><p>${p.caught ? `Caught: ${many(p.caughtSpecies, "species", "species")} in ${many(p.caught, "record")}${p.what}.`
+    : p.named ? `Named: ${many(p.named, "species", "species")} still in use.` : "Looked after a museum’s fishes."}</p>${p.where || p.decades.length ? `<p class="rv-care">${esc([p.where, decadesText(p.decades)].filter(Boolean).join(" · "))}</p>` : ""}</a>`).join("")}</div>`;
+}
+
+/** The front page: a search over every record, three lists to choose from, and a card for each person who fits. */
+function drawAll(caught: Front[], named: NamedFront[], pick: Choice): void {
+  const LISTS: [keyof Choice, string, string][] = [["group", "Group of fishes", "All fishes"], ["decade", "Decade of work", "All decades"], ["nation", "Nationality", "All nationalities"]];
+  $("col-out").innerHTML = `<div class="col-lists">${LISTS.map(([id, title]) => `<label>${title}<select id="col-by-${id}"></select></label>`).join("")}<button type="button" class="link-btn" id="col-none" hidden>Show everybody</button></div>
     <div class="col-find" role="search"><input id="col-who" type="search" autocomplete="off" spellcheck="false" placeholder="A person, a fish or a place: Scheel, gardneri, Tanzania" aria-label="Find a person, a fish or a place" /></div>
-    <div id="col-hits" aria-live="polite"></div><div id="col-everyone">${part(on ? `They caught ${esc(on.title.toLowerCase())}` : "They caught them", shown.filter((p) => p.caught))}${part(on ? `They named ${esc(on.title.toLowerCase())}` : "They named them or looked after them", shown.filter((p) => !p.caught))}
-    ${on ? `<p class="rv-care">Sorted by the number of records or names.</p>` : ""}</div>`;
+    <div id="col-hits" aria-live="polite"></div><div id="col-everyone"></div>`;
+  const part = (title: string, rows: Someone[]) => (rows.length ? `<section class="rv-sec"><h2>${title}</h2>${cards(rows)}</section>` : "");
+  const fill = () => {
+    const offer = choices(caught, named, pick), shown = peopleOf(caught, named, pick), group = GROUPS.find((g) => g[0] === pick.group), any = LISTS.some(([id]) => pick[id]);
+    for (const [id, , all] of LISTS) {
+      $(`col-by-${id}`).innerHTML = `<option value="">${all}</option>${offer[id].map((o) => `<option value="${esc(o.id)}">${esc(o.title)} (${o.n})</option>`).join("")}`;
+      $(`col-by-${id}`).value = pick[id] || "";
+    }
+    $("col-none").hidden = !any;
+    const what = group ? esc(group[1].toLowerCase()) : "";
+    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(shown.length, "person", "people")}${group ? ", most records or names first" : ""}.${pick.decade ? " A decade counts if somebody caught or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part(what ? `They caught ${what}` : "They caught them", shown.filter((p) => p.caught))}${part(what ? `They named ${what}` : "They named them or looked after them", shown.filter((p) => !p.caught))}`;
+  };
+  const go = () => {
+    const url = new URL(window.location.href);
+    for (const [id] of LISTS) if (pick[id]) url.searchParams.set(id, pick[id]!); else url.searchParams.delete(id);
+    window.history.replaceState(null, "", url);
+    fill();
+  };
+  for (const [id] of LISTS) $(`col-by-${id}`).addEventListener("change", (e: any) => { pick = { ...pick, [id]: e.target.value }; go(); });
+  $("col-none").addEventListener("click", () => { pick = {}; go(); });
+  const offered = choices(caught, named, {});
+  for (const [id] of LISTS) if (!offered[id].some((o) => o.id === pick[id])) delete pick[id]; // an address with something we do not have
+  fill();
   const q = $("col-who"), everybody = peopleOf(caught, named);
   let doc: Doc | null = null, names: Name[] = [], asked = false;
   const look = () => {
@@ -320,11 +354,11 @@ async function start(): Promise<void> {
     const ask = new URLSearchParams(window.location.search), who = plain(ask.get("who")), card = front.people.find((x) => x.id === who);
     const p: Person | undefined = card && (await read(`collector-${card.id}`)).people[0];
     $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${p?.read || front.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}. <details class="col-more"><summary>The ${front.datasets.length} collections and lists they come from</summary>${front.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.</details>`;
-    if (!p) { drawAll(front.people, (await read("ichthyologists")).people, ask.get("group") || ""); return; }
+    if (!p) { drawAll(front.people, (await read("ichthyologists")).people, { group: ask.get("group") || "", decade: ask.get("decade") || "", nation: ask.get("nation") || "" }); return; }
     document.title = `${p.name}, ${p.all ? "fish" : "killifish"} collector · basinmap.org`;
     $("col-title").textContent = p.name;
-    $("col-lead").textContent = p.years;
-    $("col-lead").hidden = !p.years;
+    $("col-lead").textContent = [nationalities(p.nation), p.years].filter(Boolean).join(", ");
+    $("col-lead").hidden = !$("col-lead").textContent;
     $("col-people").innerHTML = neighbours(front.people, card!, "/collector");
     drawPerson(front.people, p);
   } catch (_err) {
