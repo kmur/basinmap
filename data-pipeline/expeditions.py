@@ -10,7 +10,7 @@ the full date, and writes src/frontend/data/expedition-<id>.json:
 A date is the one most records of the stop have. Records whose place is withheld have no key in collectors.json, so they are in
 no stop.
 
-  python3 data-pipeline/expeditions.py --out src/frontend/data        (a minute)"""
+  python3 data-pipeline/expeditions.py --out src/frontend/data [--only catherwood]        (a minute)"""
 import argparse
 import json
 import re
@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from ichthyologists import ORDER, ask, fish_orders, written_names
+from killi_collectors import given_back
 
 HERE = Path(__file__).resolve().parent
 PEOPLE = HERE.parent / "src/frontend/data/collectors.json"
@@ -62,7 +63,7 @@ def stops_of(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], rul
         out.append({"n": n, "p": most([r["locality"] for r in some if r.get("locality")]) or "", **({"xy": list(spot)} if spot else {}), "d": date, "how": precision(date),
                     "w": [w for w, c in Counter(w for r in mine for w in r.get("w", [])).most_common(4) if c * 4 > len(mine)], "g": sorted(r["key"] for r in some)})
     known = lambda s: s["how"] in ("day", "month")
-    return sorted(out, key=lambda s: (not known(s), s["d"] if known(s) else "", int(s["n"])))
+    return sorted(out, key=lambda s: (not known(s), s["d"] if known(s) else "", int(re.match(r"\d+", s["n"])[0]), s["n"]))
 
 
 def described(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -95,16 +96,20 @@ def read(rule: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
     chunks = [names[i:i + 8] for i in range(0, len(names), 8)]
     first = list(ex.map(page, [(c, 0) for c in chunks]))
     more = [(c, at) for c, r in zip(chunks, first) for at in range(300, r["count"], 300)]
-    return list({x["key"]: x for r in [*first, *ex.map(page, more)] for x in r["results"]}.values())
+    return given_back(list({x["key"]: x for r in [*first, *ex.map(page, more)] for x in r["results"]}.values()), ex)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, type=Path)
-    out = ap.parse_args().out
+    ap.add_argument("--only", help="renew this one expedition")
+    a = ap.parse_args()
+    out = a.out
     people = {p["id"]: p for p in json.loads(PEOPLE.read_text("utf-8"))["people"]}
     with ThreadPoolExecutor(3) as ex:
         for rule in json.loads((HERE / "expeditions.json").read_text("utf-8"))["expeditions"]:
+            if a.only and rule["id"] != a.only:
+                continue
             records = {r["g"]: r for r in people[rule["id"]]["records"] if "g" in r and not r.get("x")}
             rows = read(rule, ex)
             doc = {"schema": "basinmap-expedition/1", "id": rule["id"], "note": rule["note"], "people": rule["people"], "works": rule["works"], "stops": stops_of(rows, records, rule), "described": described(rows, records)}

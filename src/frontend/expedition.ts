@@ -23,6 +23,7 @@ export const isDated = (s: Stop) => s.how === "day" || s.how === "month";
 /** The place in today's words where the museum adds them in brackets: "Para [Belem and environs]". */
 export function stopPlace(p: string): string {
   const m = /\[([^\]]+)\]/.exec(p)?.[1] || "";
+  p = p.replace(/\.$/, "");
   return m && !/^(\(error\)|exact|probably|presumably|no )/i.test(m) ? m : p.replace(/\s*\[[^\]]*\]/g, "") || p;
 }
 
@@ -41,7 +42,7 @@ export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, ma
   const item = (s: Stop, i: number, no: string) => `<li><button type="button" class="trip-stop" data-stop="${i}">${no ? `<b>${no}</b> ` : ""}<span>${esc(stopPlace(s.p))}</span><span class="rv-care">${esc(stopDate(s))}${s.w.length ? ` · ${esc(s.w.join(", "))}` : ""} · ${many(s.g.length, "record")}</span></button></li>`;
   const who = parties(t.stops).filter(([, n]) => n > 1);
   el.innerHTML = `<h2>The journey, stop by stop</h2>
-    <p class="rv-sub">${dated.length} stops have a date to the day or the month, numbered in that order. ${rest.length} more have only a year, or none, and are listed after them.</p>
+    <p class="rv-sub">${dated.length} stops have a date to the day or the month, numbered in that order.${rest.length ? ` ${rest.length} more have only a year, or none, and are listed after them.` : ""}</p>
     <div class="col-lists"><label>Collected by<select id="trip-who"><option value="">Everybody</option>${who.map(([w, n]) => `<option value="${esc(w)}">${esc(w)} (${n})</option>`).join("")}</select></label></div>
     <div class="bag-two trip"><div><div class="bag-map" id="trip-map" role="region" aria-label="Map of the stops"></div>
         <div class="rv-actions"><button type="button" class="btn" id="trip-back">Previous stop</button><button type="button" class="btn" id="trip-next">Next stop</button></div><p id="trip-here" aria-live="polite"></p></div>

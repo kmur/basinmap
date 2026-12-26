@@ -6,34 +6,187 @@
    "search": "Thayer",
    "match": "\\bthayer exp|\\bstephen v\\. ?r\\. thayer",
    "station": "^THAYER ?0*([1-9]\\d{0,2})(?!\\d)",
-   "skip": ["33"],
-   "years": [1865, 1866],
+   "skip": [
+    "33"
+   ],
+   "years": [
+    1865,
+    1866
+   ],
    "note": "The museum numbers the stops after the list of M. M. Dick (1977) and Horacio Higuchi (1996), who worked them out from labels, letters and Elizabeth Agassiz’s journal. Many dates are known only to the month or the year. Most points are of the town or river mouth in a gazetteer and can be up to 100 km off. Several parties travelled at once, so the numbers follow the dates, not one route.",
    "people": [
-    ["Louis Agassiz", "leader, on the Amazon with the main party", "/ichthyologists?who=agassiz"],
-    ["Elizabeth Agassiz", "kept the journal and wrote most of the book"],
-    ["Charles F. Hartt", "geologist, on the rivers of the east coast with Edward Copeland"],
-    ["Edward Copeland", "volunteer, with Charles Hartt"],
-    ["Orestes H. St. John", "geologist, inland by the São Francisco and the Parnaíba"],
-    ["Joel Asaph Allen", "zoologist, inland with St. John as far as Bahia"],
-    ["Joao M. S. Coutinho", "major of the Brazilian army, sent along on the Amazon"],
-    ["William James", "volunteer, later famous as a philosopher"],
-    ["Stephen V. R. Thayer", "volunteer, son of the sponsor"],
-    ["Walter Hunnewell", "volunteer"],
-    ["Newton Dexter", "volunteer"],
-    ["Thomas Ward", "volunteer"],
-    ["George Sceva", "preparator, around Lagoa Santa and Cantagalo"],
-    ["Bourget", "French naturalist in Rio de Janeiro, who joined there"],
-    ["Jacques Burkhardt", "artist, who painted the fresh fishes"],
-    ["Dom Pedro II", "emperor of Brazil, who had fishes collected for the expedition"]
+    [
+     "Louis Agassiz",
+     "leader, on the Amazon with the main party",
+     "/ichthyologists?who=agassiz"
+    ],
+    [
+     "Elizabeth Agassiz",
+     "kept the journal and wrote most of the book"
+    ],
+    [
+     "Charles F. Hartt",
+     "geologist, on the rivers of the east coast with Edward Copeland"
+    ],
+    [
+     "Edward Copeland",
+     "volunteer, with Charles Hartt"
+    ],
+    [
+     "Orestes H. St. John",
+     "geologist, inland by the São Francisco and the Parnaíba"
+    ],
+    [
+     "Joel Asaph Allen",
+     "zoologist, inland with St. John as far as Bahia"
+    ],
+    [
+     "Joao M. S. Coutinho",
+     "major of the Brazilian army, sent along on the Amazon"
+    ],
+    [
+     "William James",
+     "volunteer, later famous as a philosopher"
+    ],
+    [
+     "Stephen V. R. Thayer",
+     "volunteer, son of the sponsor"
+    ],
+    [
+     "Walter Hunnewell",
+     "volunteer"
+    ],
+    [
+     "Newton Dexter",
+     "volunteer"
+    ],
+    [
+     "Thomas Ward",
+     "volunteer"
+    ],
+    [
+     "George Sceva",
+     "preparator, around Lagoa Santa and Cantagalo"
+    ],
+    [
+     "Bourget",
+     "French naturalist in Rio de Janeiro, who joined there"
+    ],
+    [
+     "Jacques Burkhardt",
+     "artist, who painted the fresh fishes"
+    ],
+    [
+     "Dom Pedro II",
+     "emperor of Brazil, who had fishes collected for the expedition"
+    ]
    ],
    "works": [
-    ["Louis and Elizabeth Agassiz, A Journey in Brazil", "https://www.gutenberg.org/ebooks/56171", "the journal of the expedition"],
-    ["Higuchi 1996, An updated list of ichthyological collecting stations of the Thayer Expedition", "https://mczbase.mcz.harvard.edu/specimen_images/publications/Breviora_550_cites_Higuchi_1996_Updated_Stations_Thayer_Expedition.pdf", "every stop with its date and collector"],
-    ["Jacques Burkhardt’s drawings, Harvard Library", "https://curiosity.lib.harvard.edu/jacques-burkhardt-scientific-drawings", "the fishes as they looked when caught"],
-    ["Thayer Expedition Papers, Harvard", "https://library.mcz.harvard.edu/thayer", "letters and notes"],
-    ["Hartt 1870, Geology and Physical Geography of Brazil", "", "the scientific results on land"],
-    ["Eigenmann 1908, Preliminary descriptions of new tetragonopterid characins", "", "new tetras from these jars, 42 years later"]
+    [
+     "Louis and Elizabeth Agassiz, A Journey in Brazil",
+     "https://www.gutenberg.org/ebooks/56171",
+     "the journal of the expedition"
+    ],
+    [
+     "Higuchi 1996, An updated list of ichthyological collecting stations of the Thayer Expedition",
+     "https://mczbase.mcz.harvard.edu/specimen_images/publications/Breviora_550_cites_Higuchi_1996_Updated_Stations_Thayer_Expedition.pdf",
+     "every stop with its date and collector"
+    ],
+    [
+     "Jacques Burkhardt’s drawings, Harvard Library",
+     "https://curiosity.lib.harvard.edu/jacques-burkhardt-scientific-drawings",
+     "the fishes as they looked when caught"
+    ],
+    [
+     "Thayer Expedition Papers, Harvard",
+     "https://library.mcz.harvard.edu/thayer",
+     "letters and notes"
+    ],
+    [
+     "Hartt 1870, Geology and Physical Geography of Brazil",
+     "",
+     "the scientific results on land"
+    ],
+    [
+     "Eigenmann 1908, Preliminary descriptions of new tetragonopterid characins",
+     "",
+     "new tetras from these jars, 42 years later"
+    ]
+   ]
+  },
+  {
+   "id": "catherwood",
+   "search": "Catherwood",
+   "match": "catherwood peru|^catherwood$|^catherwood exp\\w*\\.?( \\(ansp\\))?$|\\|catherwood|^expedicao catherwood",
+   "station": "^P55-0*(\\d+[A-Z]?)$",
+   "skip": [
+    "15",
+    "10",
+    "5"
+   ],
+   "years": [
+    1955
+   ],
+   "note": "The museum’s numbers follow the days: P55-27B is the second catch of 27 September. Three numbers with one record each (P55-15, P55-10 and P55-5) carry the place of another day’s catch, so they are not counted as stops. One large catch near Iquitos (P55-0) has only the month, October, and stands before the dated ones of that month. The points were worked out later from the descriptions of the places and can be up to 40 km off. Three more species with type specimens, Chaetostoma changae, C. daidalmatos and C. stroumpoulos, are threatened: the site shows no places for them, so they are in no stop.",
+   "people": [
+    [
+     "Ruth Patrick",
+     "leader, founder of the limnology department in Philadelphia"
+    ],
+    [
+     "Charles C. G. Chaplin",
+     "British-born student of the fishes of the Bahamas, at six of the stops"
+    ],
+    [
+     "Matthew H. Hohn",
+     "worked on the diatoms"
+    ],
+    [
+     "Frederick A. Aldrich",
+     "zoologist, later in Newfoundland"
+    ],
+    [
+     "Yvonne H. Swabey",
+     "worked on the chemistry of the water"
+    ],
+    [
+     "P. Allard",
+     "on the labels of the Río Rondos"
+    ],
+    [
+     "J. Henry",
+     "on labels of the Nanay"
+    ],
+    [
+     "G. Althaus",
+     "on one label near Iquitos"
+    ],
+    [
+     "Vargas",
+     "on the labels of the Río Bella"
+    ]
+   ],
+   "works": [
+    [
+     "Patrick and others 1966, The Catherwood Foundation Peruvian-Amazon Expedition: Limnological and Systematic Studies",
+     "https://books.google.com/books?id=TVnrOgjJD0AC",
+     "the results: water, algae, protozoa and insects, but not the fishes"
+    ],
+    [
+     "Böhlke 1958, two tiny tetras from Tingo María, in Copeia",
+     "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=33476",
+     "Tyttocharax rhinodus and T. atopodus"
+    ],
+    [
+     "Böhlke 1970, Leptodoras myersi",
+     "https://publication.plazi.org/GgServer/html/2F77879FFFE0FFBCFEF285A1DE48FE29",
+     "a thorny catfish from the Amazon at Iquitos"
+    ],
+    [
+     "Kullander 1986, Cichlid fishes of the Amazon River drainage of Peru",
+     "https://www.svenkullander.se/publications/Kullander_Peru_1986.pdf",
+     "describes Bujurquina huallagae and Crenicichla sedentaria"
+    ]
    ]
   }
  ]

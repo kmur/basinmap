@@ -41,6 +41,7 @@ export const COLLECTORS: [string, string, string?][] = [
   ["lange", "Gary Lange"],
   ["natterer", "Johann Natterer"],
   ["thayer", "Thayer Expedition", "Louis Agassiz Brazil William James"],
+  ["catherwood", "Catherwood Expedition to Peru", "Ruth Patrick Iquitos Tingo Maria 1955"],
   ["axelrod", "Herbert R. Axelrod", "Herbert Axelrod cardinal tetra"],
   ["schwartz", "Adolfo Schwartz"],
   ["figueiredo", "José Lima de Figueiredo", "Jose Lima de Figueiredo"],

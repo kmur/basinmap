@@ -14,11 +14,13 @@ test("the place in today's words, unless the museum was unsure of them", () => {
 
 test("the published stops: in order, of the journey's years, each record once and never a withheld one", () => {
   const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}.json`, import.meta.url), "utf8"));
-  const t: Trip = read("expedition-thayer"), dated = t.stops.filter(isDated), keys = t.stops.flatMap((s) => s.g);
-  const mine = new Set(read("collectors").people.find((p: any) => p.id === "thayer").records.filter((r: any) => !r.x).map((r: any) => r.g));
-  assert.deepEqual(dated.map((s) => s.d), dated.map((s) => s.d).sort());
-  assert.ok(t.stops.every((s) => !s.d || /^186[56]/.test(s.d)));
-  assert.equal(new Set(keys).size, keys.length);
-  assert.ok(keys.every((k) => mine.has(k)), "run expeditions.py after killi_collectors.py");
-  assert.equal(parties(t.stops)[0][0], "Louis Agassiz");
+  for (const [id, years, most] of [["thayer", /^186[56]/, "Louis Agassiz"], ["catherwood", /^1955/, "Matthew H. Hohn"]] as [string, RegExp, string][]) {
+    const t: Trip = read(`expedition-${id}`), dated = t.stops.filter(isDated), keys = t.stops.flatMap((s) => s.g);
+    const mine = new Set(read("collectors").people.find((p: any) => p.id === id).records.filter((r: any) => !r.x).map((r: any) => r.g));
+    assert.deepEqual(dated.map((s) => s.d), dated.map((s) => s.d).sort());
+    assert.ok(t.stops.every((s) => !s.d || years.test(s.d)));
+    assert.equal(new Set(keys).size, keys.length);
+    assert.ok(keys.every((k) => mine.has(k)), "run expeditions.py after killi_collectors.py");
+    assert.equal(parties(t.stops)[0][0], most);
+  }
 });
