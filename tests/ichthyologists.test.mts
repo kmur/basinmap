@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { groupsOf, mainType, matching, speciesBy, yearsOf, type Author, type Named } from "../src/frontend/ichthyologists.ts";
+import { animals, groupsOf, mainType, matching, speciesBy, yearsOf, type Author, type Named } from "../src/frontend/ichthyologists.ts";
 
 const read = (n: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${n}.json`, import.meta.url), "utf-8"));
 const row = (s: string, more: Partial<Named> = {}): Named => ({ s, a: "Trewavas, 1935", y: 1935, o: "Cichlids", ...more });
@@ -36,4 +36,8 @@ test("the pages as published: no place of a threatened fish, and the front page'
     assert.equal(new Set(p.species.map((s) => s.s)).size, p.species.length);
     assert.ok(groupsOf(p).every((g) => decodeURIComponent(g.url.split("label=")[1] || "").length <= 60));
   }
+});
+
+test("a page says what animals it is about", () => {
+  assert.deepEqual([animals().all, animals(["frogs"]).one, animals(["fishes", "crayfishes", "frogs"]).all, animals(["mussels", "crayfishes"]).one], ["freshwater fishes", "poison frog", "freshwater fishes, crayfishes and poison frogs", "species"]);
 });

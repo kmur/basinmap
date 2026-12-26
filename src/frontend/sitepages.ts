@@ -46,7 +46,7 @@ export const COLLECTORS: [string, string, string?][] = [
   ["figueiredo", "José Lima de Figueiredo", "Jose Lima de Figueiredo"],
 ];
 /** The same for /ichthyologists (data/ichthyologists.json). */
-export const ICHTHYOLOGISTS: [string, string, string?][] = [
+export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
   ["guenther", "Albert Günther", "Albert Guenther"],
   ["trewavas", "Ethelwynn Trewavas"],
   ["lohberger", "Karl Lohberger"],
@@ -96,12 +96,25 @@ export const ICHTHYOLOGISTS: [string, string, string?][] = [
   ["scopoli", "Giovanni Antonio Scopoli", "Johann Anton Scopoli"],
   ["gray", "John Edward Gray"],
   ["carlos-berg", "Carlos Berg", "Karl Berg"],
+  ["lea", "Isaac Lea", "", "freshwater mussels"],
+  ["say", "Thomas Say", "", "freshwater mussels"],
+  ["conrad", "Timothy Abbott Conrad", "", "freshwater mussels"],
+  ["simpson", "Charles Torrey Simpson", "", "freshwater mussels"],
+  ["ortmann", "Arnold E. Ortmann", "Arnold Edward Ortmann", "freshwater mussels and crayfishes"],
+  ["haas", "Fritz Haas", "", "freshwater mussels"],
+  ["stansbery", "David H. Stansbery", "David Stansbery", "freshwater mussels"],
+  ["latendresse", "John Latendresse", "Tennessee pearls Latendrese", "freshwater mussels"],
+  ["hobbs", "Horton H. Hobbs Jr.", "Horton Hobbs", "crayfishes"],
+  ["faxon", "Walter Faxon", "", "crayfishes"],
+  ["hagen", "Hermann August Hagen", "Hermann Hagen", "crayfishes"],
+  ["riek", "Edgar F. Riek", "Edgar Riek", "crayfishes"],
+  ["myers-daly", "Charles W. Myers and John W. Daly", "Charles Myers John Daly", "poison frogs"],
 ];
 const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 
 /** address, title, what it is, and other words it is looked for by. */
 const PAGES: [string, string, string, string][] = [
-  ["/collector", "Historical collectors and collections", "Who caught the fishes and who named them, by kind of fish", "killifish fish collector collectors people killi cichlid history"],
+  ["/collector", "Historical collectors and collections", "Who caught the fishes, mussels, crayfishes and poison frogs, and who named them", "mussel mussels crayfish frog killifish fish collector collectors people killi cichlid history"],
   ["/ichthyologists", "Ichthyologists", "Who named the fishes: from Linnaeus and Bloch to Trewavas and Kottelat, and who sent them the specimens", "ichthyologist author authors described named fishes museum curator type specimens"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
@@ -123,12 +136,12 @@ export function pageHits(query: string, limit: number): GsItem[] {
   if (fold(query).length < 3) return [];
   const item = (label: string, detail: string, url: string, lead: boolean): GsItem =>
     ({ group: "pages", label, detail, act: { type: "url", url }, ...(lead ? { lead } : {}) });
-  const asked = ([, name, also]: [string, string, string?]) => matchLevel(name, query) >= 2 || Boolean(also && matchLevel(also, query) >= 2);
+  const asked = ([, name, also]: [string, string, string?, string?]) => matchLevel(name, query) >= 2 || Boolean(also && matchLevel(also, query) >= 2);
   const people = COLLECTORS.filter(asked)
     .map(([id, name, also]) => item(name, `${ONLY_KILLIFISH.has(id) ? "Killifish collector" : "Fish collector"}: what they found, where and when`, `/collector?who=${id}`,
       named(`${name} ${also || ""}`, query)));
   const authors = ICHTHYOLOGISTS.filter(asked)
-    .map(([id, name, also]) => item(name, "Ichthyologist: the fishes they named, and where these came from", `/ichthyologists?who=${id}`, named(`${name} ${also || ""}`, query)));
+    .map(([id, name, also, life]) => item(name, life ? `The people behind the ${life}` : "Ichthyologist: the fishes they named, and where these came from", `/ichthyologists?who=${id}`, named(`${name} ${also || ""}`, query)));
   const pages = PAGES.filter(([, title, , words]) => matchLevel(`${title} ${words}`, query) >= 2)
     .map(([url, title, what]) => item(title, what, url, /\bcollectors?\b/.test(fold(query)) || matchLevel(title, query) === 3));
   return [...people, ...authors, ...pages].slice(0, limit);
