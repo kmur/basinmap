@@ -1645,7 +1645,7 @@ function initGlobalSearch(): void {
       return;
     }
     const wantOthers = q.trim().length >= 3 && state.datasets.length > 1;
-    enterFor = "";
+    if (enterFor !== q) enterFor = "";
     lookUp(q, mine);
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
@@ -14694,6 +14694,9 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   state.rowByKey = new Map<string, any>(state.speciesRows.map((r: any) => [String(r.key), r]));
   state.synonyms = synonymsByKey(aliases, index);
   state.taxonEntries = buildTaxonEntries(index, aliases);
+  // 2026-12-26: a line typed before this map's names were here is looked up again; it had found nothing on this map
+  const typedAt: any = getEl("gsearch-q");
+  if (typedAt && document.activeElement === typedAt && String(typedAt.value || "").trim()) typedAt.dispatchEvent(new Event("input"));
   localitiesEntriesChanged(); // Stage 17: match the user's species names against the new list
   setupDotGroups();
   updateLocalitySearchVisibility();
