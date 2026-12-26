@@ -676,3 +676,12 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - Rock types carry a hint on hardness only where geology is clear (limestone, granite, gneiss), never as a measurement.
 - FishBase values stand on this page (non-commercial): do not embed it. `pagedata.ts` holds what `/river` and `/habitat` read alike.
 - The Tools menu's "habitat" opens this page with the species chosen; `?part=habitat` still opens the report at its habitat.
+
+## 2026-12-26: /compare, two or three species side by side (owner; staging)
+
+- `/compare?species=<map>:<key>,<map>:<key>&basins=native|checked|all` (`compare.html`, `comparepage.ts`; sums, words and files in `sidebyside.ts`; tests/sidebyside.test.mts). `compare.ts` is something else: two river basins on the map. A species is read by `readHome()` in `speciesdata.ts`, shared with `/habitat`, as are the search box (`bindSpeciesSearch`) and `gbif()`, which asks two questions at a time because GBIF answers 429 to more.
+- Three species at most: `SIDE_COLORS` are told apart by readers with any colour vision in all pairs; no fourth colour was. The shared basins are dark on the map (`drawMini` with `colors` and `size`).
+- One choice of basins (native, passing checks, all) for all species; the default is the widest that any of them needs (`commonSet`). Absence is worded by the sampling of the basins where only one is recorded (`basin-study.json`), and only within the parts of the world where the other is known.
+- Record quality: three GBIF facet queries a species, live, over all its records. GBIF names the facet of issues `nonTaxonomicIssues` when a checklist key is given; name issues are `taxonomicIssue`. "Captive" and "managed" are set on the same records, so the largest counts, not the sum. A label "a caution" is not a verdict.
+- The package (.zip, `packFiles`) holds the tables, a README with settings, releases, GBIF DOIs, methods and citations, and BibTeX and RIS. FishBase values are on the page but never in the package (non-commercial). Do not embed the page.
+- `csvSource()` in citation.ts writes settings, release and citation as "# " lines under the CSVs of the profile, its basins, the climate match and the downstream risk. New CSV downloads should end with it.

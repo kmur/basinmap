@@ -33,6 +33,8 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
   native by default are told apart. A species' temperature, rainfall and habitat ranges now stand on its native basins; a
   choice above them takes in every record that passes the checks, or all published records, and the basins left out are
   listed with the reason. The climate match says first that it is exploratory screening, not a prediction.
+- **Compare species side by side** (`/compare`): two or three species with their shared basins and overlap scores, climate and
+  land on one scale, checks of their GBIF records, and one download of all tables with settings, versions, methods and sources.
 - **Every basin has a name.** All 16,397 river basins and the 292 larger ones are named after their river, or described by
   the nearest town where no river name could be confirmed. The great rivers keep their names down to their mouths. 705 whole rivers and 673 lakes are found by name too. See
   [Basin names](#basin-names).
