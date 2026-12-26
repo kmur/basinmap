@@ -23,6 +23,11 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/dams.json` | Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0 |
 | `src/frontend/stories-media/lagoon/` (satellite pictures) | Contains modified Copernicus Sentinel data 2022–2023; free to reuse with that credit ([terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)) |
 | `src/frontend/stories-media/madeira/`, `aral/` (satellite pictures) | Landsat 1 to 8, courtesy of the U.S. Geological Survey; public domain |
+| `src/frontend/stories-media/front/darter.jpg` | Photo by Dominic, [GBIF occurrence 6129816411](https://www.gbif.org/occurrence/6129816411), CC BY 4.0; cropped |
+| `src/frontend/stories-media/front/sockeye.jpg` | Photo by Caleb Catto, [GBIF occurrence 6519040391](https://www.gbif.org/occurrence/6519040391), CC BY 4.0; cropped |
+| `src/frontend/stories-media/front/tetra.jpg` | Photo by Joseph Aubert, [GBIF occurrence 6480336588](https://www.gbif.org/occurrence/6480336588), CC BY 4.0; cropped |
+| `src/frontend/stories-media/front/madeira.jpg` (satellite picture) | Landsat 8, courtesy of the U.S. Geological Survey; public domain |
+| `src/frontend/stories-media/front/studied.jpg` (our own map) | Background: OpenStreetMap contributors and others, rendering by EOX; basins: HydroSHEDS; colours from GBIF records |
 | `src/frontend/stories-media/`, the other files (places and outlines) | Places: GBIF occurrence records, credited with each story; borders and the old Aral shore: Natural Earth (public domain) |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
 

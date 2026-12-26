@@ -2,31 +2,37 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "names";
+export type ToolId = "habitat" | "with" | "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "names";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
 /** The Fish Taxonomy Highlighter in the Chrome Web Store. The .html pages carry the same address (tests/tools.test.mts). */
 export const EXTENSION_URL = "https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk";
 
+// 2026-12-26: grouped by what a visitor wants to do, and with the two findings that stood only far down a species page
 export const TOOLS: Tool[] = [
-  { id: "screen", group: "Species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
-  { id: "list", group: "Species", title: "Check a paper or species list", what: "Open a PDF or paste names: which species GBIF has no record of in that river basin, old names, spelling, and a Darwin Core table." },
-  { id: "web", group: "Species", title: "Install the Chrome extension", what: "Recommended, free: the Fish Taxonomy Highlighter marks fish names on web pages and in PDFs as you read. Opens the Chrome Web Store.",
+  { id: "habitat", group: "Understand a species", title: "See a species’ habitat", what: "Temperature, rain, elevation, forest and more of the river basins it is recorded in, and the climate through the year." },
+  { id: "with", group: "Understand a species", title: "See what is found with it", what: "The species of its group recorded in most of the same river basins." },
+  { id: "screen", group: "Understand a species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
+  { id: "together", group: "Understand a species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
+  { id: "basins", group: "Compare places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
+  { id: "countries", group: "Compare places", title: "Compare countries", what: "Species found in all of them, in any, or in only one." },
+  { id: "satellite", group: "Compare places", title: "See the land by date", what: "NASA satellite pictures of one day, or two days compared: floods, dry seasons, burns." },
+  { id: "gaps", group: "Find what is missing", title: "Find sampling gaps", what: "Basins with few records whose neighbours on the river have many." },
+  { id: "new", group: "Find what is missing", title: "See what is new", what: "Records that reached this map since its last release." },
+  { id: "list", group: "Recover data from papers", title: "Check a paper or species list", what: "Open a PDF or paste names: which species GBIF has no record of in that river basin, old names, spelling, and a Darwin Core table." },
+  { id: "digitise", group: "Recover data from papers", title: "Digitise a published map", what: "Turn the symbols on a map from a paper into points with their source." },
+  { id: "points", group: "Recover data from papers", title: "Check your own localities", what: "Your list of places on the map, each with its basin. It stays in this browser." },
+  { id: "web", group: "Recover data from papers", title: "Install the Chrome extension", what: "Recommended, free: the Fish Taxonomy Highlighter marks fish names on web pages and in PDFs as you read. Opens the Chrome Web Store.",
     href: EXTENSION_URL },
-  { id: "new", group: "Species", title: "See what is new", what: "Records that reached this map since its last release." },
-  { id: "basins", group: "Places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
-  { id: "together", group: "Species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
-  { id: "countries", group: "Places", title: "Compare countries", what: "Species found in all of them, in any, or in only one." },
-  { id: "gaps", group: "Places", title: "Find sampling gaps", what: "Basins with few records whose neighbours on the river have many." },
-  { id: "satellite", group: "Places", title: "See the land by date", what: "NASA satellite pictures of one day, or two days compared: floods, dry seasons, burns." },
   { id: "story", group: "Tell a story", title: "Make a map story", what: "A few map views with your own words, shared as one link. No account needed." },
-  { id: "points", group: "Your data", title: "Check your own localities", what: "Your list of places on the map, each with its basin. It stays in this browser." },
-  { id: "digitise", group: "Your data", title: "Digitise a published map", what: "Turn the symbols on a map from a paper into points with their source." },
   { id: "bag", group: "Killifish specialist tools", title: "What’s behind the name on the bag?", what: "For killifish keepers: a label such as Fp. gardneri Makurdi, and the river, seasons and neighbours of that place." },
   { id: "collectors", group: "Killifish specialist tools", title: "Killifish collectors", what: "What Roloff, Scheel, Huber, Wildekamp and others collected, where and when, and the species they named." },
   { id: "names", group: "Killifish specialist tools", title: "Old killifish names", what: "How Haplochilus, Fundulus, Roloffia, Cynolebias and Rivulus were split, and what an old name is called today." },
 ];
+
+/** ?tool=menu: the menu itself, as the other pages of the site link to it (2026-12-26). */
+export const asksForMenu = (search: string): boolean => new URLSearchParams(search || "").get("tool") === "menu";
 
 const IDS = new Set<string>(TOOLS.filter((t) => !t.href).map((t) => t.id));
 
@@ -38,6 +44,9 @@ export function toolOfAddress(search: string): ToolId | "" {
 
 /** An example for the screening tool, for a visitor with no species in mind. */
 export const SCREEN_EXAMPLE = { name: "northern snakehead", href: "/?dataset=gouramis-snakeheads&taxon=species:Channa%20argus&tool=screen" };
+
+/** An example for the two tools that open a species' report. */
+export const SPECIES_EXAMPLE = { name: "cardinal tetra", key: "4CPDX", dataset: "characiformes" };
 
 const WAIT_MS = 10 * 60 * 1000; // a tool that still waits for its species or basin after this is forgotten
 
@@ -62,6 +71,10 @@ export function toolStep(id: ToolId, now: ToolNow): { step: "ready" | "species" 
   if (id === "screen") {
     if (now.species) return { step: "ready", say: `${now.species}: use Spread over time, Downstream basins at risk and the climate search in the panel.` };
     return { step: "species", say: now.selected > 1 ? "Screening works on one species at a time. Type its name in the search at the top." : "Which species? Type its name in the search at the top." };
+  }
+  if (id === "habitat" || id === "with") { // 2026-12-26: both stand in the species' report
+    if (now.species) return { step: "ready", say: "" };
+    return { step: "species", say: now.selected > 1 ? "This looks at one species at a time. Type its name in the search at the top." : "Which species? Type its name in the search at the top." };
   }
   if (id === "basins") {
     if (now.pinned) return now.basin && !now.sameBasin

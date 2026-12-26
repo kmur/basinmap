@@ -4,6 +4,7 @@
 // 2026-12-24: a PDF or text file as well (its text layer, read here in the browser), and the comparison of the list with the
 // GBIF records of one river basin (basinaudit.ts).
 
+import { takeListText } from "./checklisttext.js";
 import { FINDING_NAMES, auditBasin, auditCsv, auditDwc, contextText } from "./basinaudit.ts";
 import type { AuditSource, BasinAudit } from "./basinaudit.ts";
 import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, pageText, passedOver, withOtherFish, resolveMentions } from "./checklist.ts";
@@ -97,6 +98,11 @@ export function initChecklist(h: ChecklistHooks): void {
 export function openChecklist(): void {
   $("checklist-modal")?.classList.remove("hidden");
   setTimeout(() => $("checklist-text")?.focus(), 0);
+  let store: Storage | null = null;
+  try { store = window.sessionStorage; } catch (_e) { /* no storage */ }
+  const given = takeListText(store); // 2026-12-26: from /papers
+  const box = $("checklist-text");
+  if (given && box) { box.value = given; void findNames(); }
 }
 
 export function closeChecklist(): void {

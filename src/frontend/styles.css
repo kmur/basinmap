@@ -1512,13 +1512,6 @@ body.embed .embed-cite-btn { margin-left: 0.15rem; }
 .featured-list .featured-head { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin: 0.5rem 0 0.1rem; list-style: none; }
 .featured-list .featured-story strong { color: var(--accent); }
 .featured-list .featured-all { font-size: 0.82rem; font-weight: 600; }
-.brand-stories { /* 2026-12-14: the invitation in the top bar: warm, filled and bold, unlike the status pills */
-  display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.9rem; padding: 0.4rem 1rem; border-radius: 999px;
-  background: #fbbf24; color: #0b2538 !important; font-weight: 800; font-size: 0.95rem; text-decoration: none !important; white-space: nowrap;
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25), 0 2px 8px rgba(0, 0, 0, 0.25); transition: background 0.15s, transform 0.15s, box-shadow 0.15s; }
-.brand-stories:hover, .brand-stories:focus-visible { background: #fcd34d; transform: translateY(-1px); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.35), 0 4px 12px rgba(0, 0, 0, 0.3); }
-.brand-stories:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-body.embed .brand-stories { display: none; }
 /* 2026-12-14: Map stories card, top of the sidebar */
 .stories-card { border-left: 4px solid var(--accent); }
 .stories-card .muted-note { margin: 0 0 0.4rem; font-size: 0.82rem; color: var(--text-muted); }
@@ -1599,7 +1592,6 @@ body.sheet { overscroll-behavior-y: contain; } /* no pull-to-refresh while dragg
   .btn-small { min-height: 40px; }
   .hud-dotkey .mk-item, .hud-dotkey .mk-page { min-height: 38px; }
   .brand-home { display: inline-flex; align-items: center; min-height: 40px; }
-  .brand-stories { min-height: 40px; }
   .embed-bar button, .embed-bar a { min-height: 38px; display: inline-flex; align-items: center; }
   .stories-list .story-link { min-height: 48px; }
   .featured-link { min-height: 44px; }
@@ -1728,7 +1720,6 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
 @media (max-width: 700px) {
   body:not(.embed) .top-bar { flex-wrap: nowrap; gap: 0.5rem; }
   body:not(.embed) .brand-group { flex: 1; align-items: center; gap: 0.6rem; min-width: 0; }
-  body:not(.embed) .brand-stories { white-space: nowrap; }
   body:not(.embed) .header-menu-btn { display: inline-flex; align-items: center; justify-content: center; margin-left: auto;
     min-width: 44px; min-height: 40px; background: transparent; color: #f8fafc; border: 1px solid rgba(248, 250, 252, 0.35);
     border-radius: 6px; font-size: 1.15rem; cursor: pointer; }
@@ -1798,8 +1789,6 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
 /* room for the search box: the subtitle stays on one line and gives way on narrower desktops */
 .brand-subtitle { white-space: nowrap; }
 @media (max-width: 1500px) { body:not(.embed) .brand-subtitle { display: none; } }
-.bs-short { display: none; }
-@media (max-width: 420px) { body:not(.embed) .bs-long { display: none; } body:not(.embed) .bs-short { display: inline; } } /* "▶ Stories" on small phones */
 body.embed .gsearch, body.embed .gsearch-btn { display: none !important; }
 @media (max-width: 700px) {
   body:not(.embed) .gsearch-btn { display: inline-flex; align-items: center; justify-content: center; margin-left: auto;
@@ -2152,7 +2141,6 @@ html.asking .workspace { visibility: hidden; }
   body:not(.embed) .top-bar { padding-inline: 0.6rem; gap: 0.35rem; }
   body:not(.embed) .brand-group { gap: 0.4rem; }
   body:not(.embed) .brand-group > :first-child { font-size: 0.95rem; }
-  body:not(.embed) .brand-stories { padding-inline: 0.55rem; font-size: 0.85rem; }
 }
 
 /* 2026-12-24: "About the data" in the header: release, map files, service (were three badges) */
@@ -2199,10 +2187,6 @@ body:not(.embed) #btn-tools-phone { order: -2; }
 body.embed .skip-map { display: none; }
 #map-area:focus { outline: none; }
 /* 2026-12-24: the Tools menu and its steps on the map (tools.ts) */
-.brand-tools { font: inherit; font-weight: 700; font-size: 0.95rem; color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; padding: 0.35rem 0.95rem; cursor: pointer; white-space: nowrap; }
-.brand-tools:hover { background: rgba(255, 255, 255, 0.14); }
-.brand-tools:focus-visible { outline: 2px solid #9fd8d1; outline-offset: 2px; }
-body.embed .brand-tools { display: none; }
 .tools-dialog { width: min(60rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; border: 0; border-radius: 12px; padding: 1rem 1.2rem; background: var(--bg-surface); color: var(--text-main); }
 .tools-dialog::backdrop { background: rgba(11, 37, 56, 0.5); }
 .versus-dialog { width: min(34rem, calc(100vw - 1.5rem)); }
@@ -2213,7 +2197,8 @@ body.embed .brand-tools { display: none; }
 .overlay-examples .muted-note { display: block; }
 .tools-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .tools-head h2 { margin: 0; font-size: 1.25rem; text-transform: none; letter-spacing: 0; color: var(--text-main); }
-.tools-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.2rem; }
+.tools-list { columns: 3 16rem; column-gap: 1.2rem; }
+.tools-list section { break-inside: avoid; padding-bottom: 0.3rem; }
 .tools-list h3 { margin: 0.8rem 0 0.4rem; }
 .tools-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .tool-card { display: grid; gap: 0.15rem; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 1px solid var(--border-color); border-radius: 8px; padding: 0.6rem 0.75rem; cursor: pointer; }
@@ -2224,7 +2209,7 @@ body.embed .brand-tools { display: none; }
 .tool-guide a, .tool-guide .link-btn { color: #9fe0d8; }
 .tool-guide-close { font: inherit; background: none; border: 0; color: #fff; cursor: pointer; padding: 0 0.2rem; }
 .tool-shown { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
-@media (max-width: 700px) { .brand-tools { display: none; } .tool-guide { left: 0.75rem; transform: none; max-width: calc(100% - 5rem); } } /* phones: Tools is among the map's buttons */
+@media (max-width: 700px) { .tool-guide { left: 0.75rem; transform: none; max-width: calc(100% - 5rem); } } /* phones: Tools is among the map's buttons */
 
 /* 2026-12-24: how alike two basins' fishes are (similarity.ts), in a report's "Compared with" */
 .fauna { margin-bottom: 0.9rem; }
@@ -2333,7 +2318,7 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
 .cl-gap strong { font-size: 1.5rem; }
 .cl-gap .link-btn { font: inherit; }
 .cl-gap-none { border-left-color: var(--accent); background: #eef6f5; }
-.tools-special { grid-column: 1 / -1; margin-top: 0.8rem; padding-top: 0.2rem; border-top: 1px solid var(--border-color); }
+.tools-special { column-span: all; margin-top: 0.8rem; padding-top: 0.2rem; border-top: 1px solid var(--border-color); }
 .tools-special ul { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 
 /* 2026-12-25: the Fish Taxonomy Highlighter, recommended beside the paper reader. Chrome on a phone takes no extensions. */
@@ -2352,4 +2337,86 @@ body.embed.sheet.demo-dock .inspector[data-sheet="half"] { height: calc((100vh -
   body.embed .embed-bar { max-width: calc(100% - 4.4rem); }
   body.embed.demo-dock .embed-bar #embed-tour-btn { display: none; }
   body.embed .demo-caption .demo-ctl .btn { min-height: 34px; padding: 0.2rem 0.5rem; }
+}
+
+/* 2026-12-26: the opening page says what the whole site is: its name line, the four ways in and its figures (frontcards.ts) */
+.river-ask .ask-in { max-width: 66rem; padding: 4.5vh 0 2rem; }
+.river-ask .ask-in > .ask-q, .river-ask .ask-in > .ask-box, .river-ask .ask-in > .ask-list { max-width: 42rem; margin-left: auto; margin-right: auto; }
+.ask-brand { margin: 0 0 0.6rem; font-weight: 700; color: var(--accent-strong); font-size: 1.02rem; }
+.ask-scope { max-width: 44rem; margin: 1.6rem auto 1rem; font-size: 1.05rem; line-height: 1.5; color: var(--text-main); text-wrap: balance; }
+.front-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; text-align: left; }
+.front-card { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; }
+.front-card:hover { border-color: var(--accent); }
+.front-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #e6eef2; }
+.fc-text { padding: 0.8rem 0.95rem 0.3rem; flex: 1; display: flex; flex-direction: column; }
+.fc-text h3 { margin: 0; font-size: 1.06rem; text-transform: none; letter-spacing: 0; color: var(--text-main); }
+.fc-text p { margin: 0.3rem 0 0.7rem; font-size: 0.93rem; line-height: 1.42; color: var(--text-muted); }
+.fc-go { margin-top: auto; align-self: flex-start; padding: 0.25rem 0; border: 0; background: none; font: inherit; font-size: 0.95rem; font-weight: 650; color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fc-go::after { content: ""; position: absolute; inset: 0; } /* the whole card opens it */
+.fc-go:focus-visible { outline: 3px solid #9fd8d1; border-radius: 4px; }
+.fc-credit { position: relative; z-index: 1; align-self: flex-start; padding: 0 0.95rem 0.6rem; font-size: 0.75rem; color: var(--text-muted); }
+.fc-credit a { color: inherit; }
+.atlas-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin: 1.6rem 0 0.4rem; }
+.atlas-numbers div { display: flex; flex-direction: column-reverse; }
+.atlas-numbers dt { font-size: 0.88rem; color: var(--text-muted); }
+.atlas-numbers dd { margin: 0; font-size: 1.55rem; font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.atlas-note { max-width: 46rem; margin: 0.3rem auto 0; font-size: 0.84rem; line-height: 1.45; color: var(--text-muted); }
+.river-ask .ask-other { margin-top: 1.4rem; }
+@media (max-width: 1000px) { .front-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) {
+  .front-cards { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .front-card { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); }
+  .front-card img { grid-row: 1 / span 2; height: 100%; aspect-ratio: auto; }
+  .atlas-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 2026-12-26: reports begin with the finding (glance.ts); the river page has the same parts */
+.sr-lead { margin: 0.7rem 0; font-size: 1.02rem; line-height: 1.5; color: var(--text-main); }
+.sr-empty { display: none; }
+.glance-say { margin: 0.2rem 0 0.6rem; font-size: 0.95rem; line-height: 1.45; }
+.glance-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
+.glance-tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.glance-tiles div { background: #edf7f5; border-radius: 10px; padding: 0.55rem 0.7rem; }
+.glance-tiles dt { font-size: 0.8rem; color: var(--text-muted); }
+.glance-tiles dd { margin: 0.1rem 0 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+.glance-tiles .gt-note { font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
+.glance-chart svg, .rv-climate svg { max-width: 100%; height: auto; }
+.glance-key { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-left: 0.4rem; vertical-align: -1px; }
+.glance-bars { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.35rem; }
+.glance-bars li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(4rem, 1fr) 5.2rem; gap: 0.6rem; align-items: center; }
+.glance-bars .link-btn { text-align: left; font: inherit; font-size: 0.93rem; }
+.gb-bar { height: 0.6rem; border-radius: 999px; background: #e6edf2; overflow: hidden; }
+.gb-bar span { display: block; height: 100%; background: var(--accent); }
+.gb-n { font-size: 0.82rem; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.glance-comp { margin: 0.6rem 0 0.8rem; }
+.gc-bar { display: flex; gap: 2px; height: 1.1rem; border-radius: 6px; overflow: hidden; }
+.gc-bar span { min-width: 3px; }
+.gc-key { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.88rem; }
+.gc-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; vertical-align: -1px; margin-right: 0.35rem; }
+
+/* 2026-12-26: the ways through the site in the top bar, alike in weight; the stories were a yellow button that outshone them */
+.site-nav { display: flex; align-items: center; gap: 0.15rem; }
+.site-nav a, .site-nav button { font: inherit; font-weight: 650; font-size: 0.95rem; color: #fff; background: transparent; border: 0; border-radius: 8px; padding: 0.4rem 0.65rem; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.site-nav a:hover, .site-nav button:hover { background: rgba(255, 255, 255, 0.14); }
+.site-nav a:focus-visible, .site-nav button:focus-visible { outline: 2px solid #9fd8d1; outline-offset: 1px; }
+.killi-menu > summary { border-color: transparent; border-radius: 8px; padding: 0.4rem 0.65rem; font-weight: 650; }
+.nv-short { display: none; }
+body.embed .site-nav { display: none; }
+@media (min-width: 701px) {
+  .gsearch { order: 1; }
+  .top-bar .status-pills { order: 2; }
+  .top-bar .auth-area { order: 3; }
+  .top-bar .killi-menu { margin-right: auto; }
+}
+@media (min-width: 701px) and (max-width: 1250px) { .nv-long { display: none; } .nv-short { display: inline; } .site-nav a, .site-nav button, .killi-menu > summary { padding-inline: 0.45rem; } }
+@media (max-width: 700px) {
+  .site-nav { flex-direction: column; align-items: stretch; }
+  .site-nav a, .site-nav button { text-align: left; min-height: 44px; display: flex; align-items: center; padding-inline: 0.5rem; }
+  .killi-menu > summary { padding-inline: 0.5rem; min-height: 44px; display: flex; align-items: center; }
+}
+.basins-loading { top: 45%; font-size: 1rem; padding: 0.6rem 1.1rem; } /* 2026-12-26: in the middle of the empty map */
+@media (max-width: 700px) { .basins-loading { top: 45%; white-space: normal; text-align: center; width: max-content; max-width: 80vw; } }
+@media (min-width: 701px) and (max-width: 1060px) { /* tablets: one row where it fits */
+  .top-bar .auth-area { width: auto; }
+  .gsearch { flex: 1 1 9rem; min-width: 9rem; }
 }
