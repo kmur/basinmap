@@ -132,45 +132,66 @@ const fish = (s: string, k?: string) => { const n = s ? `<em>${esc(s)}</em>` : "
 const span = (s: Sum) => (s.from ? (s.from === s.to ? String(s.from) : `${s.from} to ${s.to}`) : "");
 const folded = (rows: string[], shown: number, what: string) => `<ul class="bag-places">${rows.slice(0, shown).join("")}</ul>${rows.length > shown ? `<details class="col-more"><summary>All ${rows.length} ${what}</summary><ul class="bag-places">${rows.slice(shown).join("")}</ul></details>` : ""}`;
 
-const isNamed = (p: Person, text: string) => plain(text).split(/\s+/).filter(Boolean).every((w) => plain(p.name).split(/[\s.]+/).some((x) => x.startsWith(w)));
+const isNamed = (p: { name: string }, text: string) => plain(text).split(/\s+/).filter(Boolean).every((w) => plain(p.name).split(/[\s.]+/).some((x) => x.startsWith(w)));
 
-/** The front page: a search over every record, and a card for each person. */
-function drawAll(doc: Doc): void {
-  $("col-out").innerHTML = `<div class="col-find" role="search"><input id="col-who" type="search" autocomplete="off" spellcheck="false" placeholder="Who found it? Try gardneri, Synodontis or Tanzania" aria-label="Find a fish, a place or a collector" /></div>
-    <div id="col-hits" aria-live="polite"></div><div id="col-everyone">${everyone(doc.people)}</div>`;
-  const q = $("col-who");
-  let names: Name[] = [], asked = false;
+const GROUPS: [string, string, string[]][] = [ // address, title, and what the two kinds of page call them
+  ["killifishes", "Killifishes and livebearers", ["Killifishes", "Killifishes and livebearers"]], ["cichlids", "Cichlids", ["Cichlids"]], ["catfishes", "Catfishes", ["Catfishes"]], ["characins", "Characins", ["Characins"]],
+  ["carps", "Barbs, carps and loaches", ["Barbs and other carps", "Carps and minnows", "Loaches"]], ["rainbowfishes", "Rainbowfishes and silversides", ["Rainbowfishes and silversides"]],
+  ["gouramis", "Gouramis, climbing perches and snakeheads", ["Climbing perches and snakeheads", "Gouramis, snakeheads and climbing perches"]], ["elephantfishes", "Elephantfishes and other old lineages", ["Elephantfishes", "Elephantfishes and other old lineages"]],
+  ["gobies", "Gobies and sleepers", ["Gobies and sleepers"]], ["eels", "Eels and spiny eels", ["Spiny eels", "Eels and spiny eels"]], ["knifefishes", "Knifefishes", ["Knifefishes"]], ["darters", "Perches and darters", ["Perches and darters"]],
+  ["sunfishes", "Sunfishes and black bass", ["Sunfishes and black bass"]], ["salmon", "Salmon, trout and whitefishes", ["Salmon, trout and whitefishes"]]];
+
+export interface Front { id: string; name: string; short: string; years: string; records: number; species: number; types: number; countries: string[]; by: [string, number, number][] }
+export interface NamedFront { id: string; name: string; short: string; years: string; species: number; by: [string, number][] }
+interface Someone { id: string; name: string; years: string; url: string; caught: number; caughtSpecies: number; named: number; what: string; where: string }
+
+/** Everybody on both kinds of page, or those with fishes of one group: what they caught first, then what they named. */
+export function peopleOf(caught: Front[], named: NamedFront[], group = ""): Someone[] {
+  const kinds = GROUPS.find((g) => g[0] === group)?.[2], sum = (rows: any[], i: number) => rows.filter((r) => !kinds || kinds.includes(r[0])).reduce((a, r) => a + r[i], 0);
+  const a = caught.map((p) => ({ id: p.id, name: p.name, years: p.years, url: `/collector?who=${p.id}`, caught: sum(p.by, 1), caughtSpecies: kinds ? sum(p.by, 2) : p.species, named: 0, what: p.types && !kinds ? `, ${p.types} of them type specimens` : "", where: p.countries.map(countryName).join(", ") }));
+  const b = named.map((p) => ({ id: p.id, name: p.name, years: p.years, url: `/ichthyologists?who=${p.id}`, caught: 0, caughtSpecies: 0, named: sum(p.by, 1), what: "", where: "" }));
+  return [...a.filter((p) => p.caught).sort((x, y) => (kinds ? y.caught - x.caught : 0)), ...b.filter((p) => p.named || !kinds).sort((x, y) => (kinds ? y.named - x.named : 0))];
+}
+
+/** The groups that somebody caught or named, with how many people; the order is that of the list above. */
+export const groupList = (caught: Front[], named: NamedFront[]): { id: string; title: string; n: number }[] => GROUPS.map(([id, title]) => ({ id, title, n: peopleOf(caught, named, id).length })).filter((g) => g.n);
+
+function cards(people: Someone[]): string {
+  return `<div class="col-cards">${people.map((p) => `<a class="rv-panel col-card" href="${esc(p.url)}"><h2>${esc(p.name)}</h2>${p.years ? `<p class="rv-care">${esc(p.years)}</p>` : ""}<p>${p.caught ? `Caught: ${many(p.caughtSpecies, "species", "species")} in ${many(p.caught, "record")}${p.what}.`
+    : p.named ? `Named: ${many(p.named, "species", "species")} still in use.` : "Looked after a museum’s fishes."}</p>${p.where ? `<p class="rv-care">${esc(p.where)}</p>` : ""}</a>`).join("")}</div>`;
+}
+
+/** The front page: a search over every record, the groups of fishes, and a card for each person, of one group or all. */
+function drawAll(caught: Front[], named: NamedFront[], group: string): void {
+  const groups = groupList(caught, named), on = groups.find((g) => g.id === group), shown = peopleOf(caught, named, on?.id);
+  const part = (title: string, rows: Someone[]) => (rows.length ? `<section class="rv-sec"><h2>${title}</h2>${cards(rows)}</section>` : "");
+  const chip = (id: string, title: string, n: number) => `<a class="life-chip${(on?.id || "") === id ? " on" : ""}" href="/collector${id ? `?group=${id}` : ""}"${(on?.id || "") === id ? ' aria-current="page"' : ""}>${esc(title)} <span>${n}</span></a>`;
+  $("col-out").innerHTML = `<nav class="life-chips col-groups" aria-label="By group of fishes">${chip("", "All fishes", caught.length + named.length)}${groups.map((g) => chip(g.id, g.title, g.n)).join("")}</nav>
+    <div class="col-find" role="search"><input id="col-who" type="search" autocomplete="off" spellcheck="false" placeholder="A person, a fish or a place: Scheel, gardneri, Tanzania" aria-label="Find a person, a fish or a place" /></div>
+    <div id="col-hits" aria-live="polite"></div><div id="col-everyone">${part(on ? `They caught ${esc(on.title.toLowerCase())}` : "They caught them", shown.filter((p) => p.caught))}${part(on ? `They named ${esc(on.title.toLowerCase())}` : "They named them or looked after them", shown.filter((p) => !p.caught))}
+    ${on ? `<p class="rv-care">Sorted by the number of records or names.</p>` : ""}</div>`;
+  const q = $("col-who"), everybody = peopleOf(caught, named);
+  let doc: Doc | null = null, names: Name[] = [], asked = false;
   const look = () => {
     const t = q.value.trim(), url = new URL(window.location.href);
     if (t) url.searchParams.set("q", t); else url.searchParams.delete("q");
     window.history.replaceState(null, "", url);
-    const people = t ? doc.people.filter((p) => isNamed(p, t)) : [], hits = people.length ? [] : whoFound(doc.people, t, countryName, names);
-    const short = plain(t).length < 3 && !people.length;
-    if (t && !short && !people.length && !hits.length && !asked) { // perhaps an old name
-      asked = true;
-      fetch("/killi-names.json").then((r) => r.json()).then((d: any) => { names = d.species || []; look(); }).catch(() => undefined);
-    }
+    const people = t ? everybody.filter((p) => isNamed(p, t)) : [], short = plain(t).length < 3 && !people.length;
     $("col-everyone").hidden = Boolean(t) && !short;
-    $("col-hits").innerHTML = !t || short ? "" : people.length ? cards(people) : hits.length
+    if (!t || short || people.length) { $("col-hits").innerHTML = people.length ? cards(people) : ""; return; }
+    if (!doc) { // everybody's records, read when somebody first looks for a fish or a place
+      $("col-hits").innerHTML = `<p class="rv-loading">Reading the records…</p>`;
+      if (!asked) { asked = true; Promise.all([read("collectors"), read("killi-names")]).then(([d, n]) => { doc = d; names = n.species || []; look(); }).catch(() => { asked = false; $("col-hits").innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`; }); }
+      return;
+    }
+    const hits = whoFound(doc.people, t, countryName, names);
+    $("col-hits").innerHTML = hits.length
       ? `<p class="rv-care">${hits[0].q === t ? "" : `Looked up under today’s name. `}${hits.length === 1 ? "One of these collectors has" : `${hits.length} of these collectors have`} records of it.</p><ul class="bag-places col-hits">${hits.map((h) => `<li><a href="/collector?who=${esc(h.p.id)}&amp;q=${encodeURIComponent(h.q)}">${esc(h.p.name)}</a> <span class="rv-care">${many(h.n, "record")}${hits[0].q === t ? "" : ` of <em>${esc(h.q)}</em>`}</span></li>`).join("")}</ul>`
       : `<p class="rv-panel">None of these ${doc.people.length} collectors has a record with all of these words.</p>`;
   };
   q.value = new URLSearchParams(window.location.search).get("q") || "";
   q.addEventListener("input", look);
   if (q.value) look();
-}
-
-/** Killifish people, and those with every kind of fish apart. */
-function everyone(people: Person[]): string {
-  const all = people.filter((p) => p.all);
-  return `${all.length ? `<section class="rv-sec"><h2>Every kind of freshwater fish</h2>${cards(all)}</section>` : ""}<section class="rv-sec"><h2>Killifishes</h2>${cards(people.filter((p) => !p.all))}</section>`;
-}
-
-function cards(people: Person[]): string {
-  return `<div class="col-cards">${people.map((p) => {
-    const s = sumOf(p);
-    return `<a class="rv-panel col-card" href="/collector?who=${esc(p.id)}"><h2>${esc(p.name)}</h2>${p.years ? `<p class="rv-care">${esc(p.years)}</p>` : ""}<p>${many(s.species, "species", "species")} in ${many(s.records, "record")}${s.types ? `, ${s.types} of them type specimens` : ""}.</p><p class="rv-care">${s.countries.slice(0, 3).map(([c]) => esc(countryName(c))).join(", ")}</p></a>`;
-  }).join("")}</div>`;
 }
 
 function yearChart(p: Person, of: "y" | "e" = "y"): string {
@@ -225,13 +246,13 @@ function morePanels(p: Person): string {
 
 const aboutAll = (p: Person) => `These are the fish records on GBIF that name ${esc(p.name)} as collector${p.giver ? " or as giver" : ""}: what museums have put online, not everything that was collected. ${p.giver ? `The museum in London names ${esc(p.short)} only as the giver of ${p.records.filter((r) => r.d).length} of the ${p.records.length} records; they come from the same rivers and years, so they are counted here and marked. ` : ""}A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once. Fish names are today’s; the label may have an older one. The place of a threatened species is not shown.${p.note ? ` ${esc(p.note)}` : ""}`;
 
-function drawPerson(doc: Doc, p: Person): void {
+function drawPerson(people: Front[], p: Person): void {
   if (p.all) map = "";
   const placed = p.records.filter((r) => r.v).length, entered = yearsOf(p, "e");
   const s = sumOf(p), list = speciesOf(p), types = p.records.filter((r) => r.t);
   const out = $("col-out");
   const v = viewOf(p.records, Math.min(560, window.innerWidth - 32), 384);
-  const others = doc.people.filter((o) => o !== p);
+  const others = people.filter((o) => o.id !== p.id);
   const known = (name: string) => others.find((o) => o.short === name);
   out.innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
       <dl class="col-facts"><div><dt>Records</dt><dd>${s.records.toLocaleString("en-US")}</dd></div><div><dt>Species</dt><dd>${s.species}</dd></div><div><dt>Type specimens</dt><dd>${s.types}</dd></div>${p.all && entered.length ? `<div><dt>Reached London</dt><dd>${entered[0].y} to ${entered[entered.length - 1].y}</dd></div>` : s.from ? `<div><dt>Dated</dt><dd>${span(s)}</dd></div>` : ""}</dl></section>
@@ -284,25 +305,28 @@ function drawPerson(doc: Doc, p: Person): void {
   if ($("col-q").value) $("col-list").scrollIntoView();
 }
 
+async function read(file: string): Promise<any> {
+  const r = await fetch(`/${file}.json`);
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
 async function start(): Promise<void> {
   const out = $("col-out");
   try {
-    const r = await fetch("/collectors.json");
-    if (!r.ok) throw new Error(String(r.status));
-    const doc: Doc = await r.json();
-    const who = new URLSearchParams(window.location.search).get("who") || "";
-    const p = doc.people.find((x) => x.id === plain(who));
-    const read = p?.read || doc.read;
-    $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}. <details class="col-more"><summary>The ${doc.datasets.length} collections and lists they come from</summary>${doc.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.</details>`;
-    if (!p) { drawAll(doc); return; }
+    const front: { read: string; datasets: Doc["datasets"]; people: Front[] } = await read("collectors-front");
+    const ask = new URLSearchParams(window.location.search), who = plain(ask.get("who")), card = front.people.find((x) => x.id === who);
+    const p: Person | undefined = card && (await read(`collector-${card.id}`)).people[0];
+    $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${p?.read || front.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}. <details class="col-more"><summary>The ${front.datasets.length} collections and lists they come from</summary>${front.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.</details>`;
+    if (!p) { drawAll(front.people, (await read("ichthyologists")).people, ask.get("group") || ""); return; }
     document.title = `${p.name}, ${p.all ? "fish" : "killifish"} collector · basinmap.org`;
     $("col-title").textContent = p.name;
     $("col-lead").textContent = p.years;
     $("col-lead").hidden = !p.years;
-    $("col-people").innerHTML = `<a class="life-chip" href="/collector">All collectors</a>${doc.people.map((o) => `<a class="life-chip${o === p ? " on" : ""}" href="/collector?who=${esc(o.id)}"${o === p ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
+    $("col-people").innerHTML = `<a class="life-chip" href="/collector">All people</a>${front.people.map((o) => `<a class="life-chip${o === card ? " on" : ""}" href="/collector?who=${esc(o.id)}"${o === card ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
     const row = $("col-people"), on = row.querySelector(".on");
     if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.firstElementChild as HTMLElement).offsetWidth - 12; // one line on phones
-    drawPerson(doc, p);
+    drawPerson(front.people, p);
   } catch (_err) {
     out.innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`;
   }

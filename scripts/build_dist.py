@@ -16,6 +16,7 @@ import shutil
 import unicodedata
 import subprocess
 import tempfile
+from collections import Counter
 from pathlib import Path
 from typing import Dict, List
 
@@ -187,6 +188,28 @@ def split_by_region(dist: Path) -> None:
         (dist / "basin-maps" / f"{part}.json").write_text(json.dumps(mine, separators=(",", ":")), encoding="utf-8")
 
 
+def split_collectors(dist: Path) -> None:
+    """2026-12-26: collector-<id>.json for one collector's page and collectors-front.json for the cards of /collector. The whole
+    file, with everybody's records, is read only when a visitor searches in it."""
+    if not (dist / "collectors.json").exists():
+        return
+    doc = json.loads((dist / "collectors.json").read_text(encoding="utf-8"))
+    front = []
+    for p in doc["people"]:
+        by: dict = {}
+        for r in p["records"]:
+            n, kinds = by.setdefault(r.get("o", "Killifishes"), [0, set()])
+            by[r.get("o", "Killifishes")][0] = n + 1
+            if " " in r["s"]:
+                kinds.add(r.get("k") or r["s"])
+        lands = Counter(r["c"] for r in p["records"] if r["c"] and not r.get("a"))
+        front.append({**{k: p[k] for k in ("id", "name", "short", "years")}, "records": len(p["records"]), "species": len({r.get("k") or r["s"] for r in p["records"] if " " in r["s"]}),
+                      "types": sum(1 for r in p["records"] if r.get("t")), "countries": [c for c, _n in lands.most_common(3)], "by": [[g, n, len(kinds)] for g, (n, kinds) in sorted(by.items(), key=lambda kv: -kv[1][0])]})
+        one = {"read": doc["read"], "datasets": doc["datasets"], "people": [p]}
+        (dist / f"collector-{p['id']}.json").write_text(json.dumps(one, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (dist / "collectors-front.json").write_text(json.dumps({"read": doc["read"], "datasets": doc["datasets"], "people": front}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def split_villages(source: Path, out: Path) -> None:
     """2026-12-25: villages/<two letters>.txt for /bag, each line of killi-villages.txt under the first two letters of each word of its names."""
     if not source.exists():
@@ -306,6 +329,7 @@ def build_dist() -> Dict[str, Path]:
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)
+    split_collectors(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html"):

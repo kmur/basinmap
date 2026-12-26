@@ -15,7 +15,7 @@ def usage(key, name, author, status="accepted", now=None, env=("freshwater",), c
 
 
 def specimen(key, col, by, names, **more):
-    return {"key": key, "typeStatus": "Syntype", "countryCode": "GT", "recordedBy": by, "institutionCode": "NHMUK", "catalogNumber": str(key), "dynamicProperties": json.dumps({"determinationNames": names}),
+    return {"key": key, "typeStatus": "Syntype", "countryCode": "GT", "recordedBy": by, "institutionCode": "NHMUK", "catalogNumber": str(key), "dynamicProperties": json.dumps({"determinationNames": names + " | Aa bella (Günther, 1864)"}), "scientificName": names, "datasetKey": ich.LONDON,
             "classifications": {ich.COL: {"classification": [{"rank": "SPECIES", "key": col}]}}, **more}
 
 
@@ -38,10 +38,12 @@ class Ichthyologists(unittest.TestCase):
                   usage("a", "Bb bellus", "Günther, 1864", "synonym", ("A", "Aa bella")), usage("z", "Zz honorum", "Günther, 1862", "synonym", ("Z", "Zz old")), usage("y", "Zz hornorum", "Günther, 1862", "synonym", ("Z", "Zz old")),
                   usage("F", "Rana g", "Günther, 1858", classes=("Amphibia",))]
         types = [specimen(1, "A", "O Salvin", "Bb bellus Günther, 1864", locality="Lake Amatitlan"), specimen(2, "A", "x", "Other name Smith, 1900"), specimen(3, "T", "y", "Tt rarus Günther, 1866", locality="secret")]
+        self.assertFalse(ich.own_type({"scientificName": "Aa bella (Günther, 1864)", "typeStatus": "Paratype", "year": 1960}, "bella", "Günther", 1864), "caught too late")
+        self.assertTrue(ich.own_type({"scientificName": "Aa bella (Günther, 1864)", "typeStatus": "Syntype", "year": 1860}, "bella", "Günther", 1864))
         d = ich.build(p, usages, types, maps, "2026-12-26")
         self.assertEqual([s["s"] for s in d["species"]], ["Aa bella", "Tt rarus"])
         self.assertEqual([(t["w"], t["p"]) for t in d["species"][0]["t"]], [("O Salvin", "Lake Amatitlan")])
-        self.assertEqual(d["species"][1]["t"], [{"t": "Syntype", "c": "GT", "w": "y", "x": 1}])
+        self.assertEqual(d["species"][1]["t"], [{"t": "Syntype", "c": "GT", "w": "Y", "x": 1}])
         self.assertEqual(d["gone"], [{"s": "Zz honorum", "y": 1862, "now": "Zz old", "k": "Z", "also": ["Zz hornorum"]}])
         self.assertEqual(d["also"], [["Fishes of the sea", 1], ["Frogs and other amphibians", 1]])
 

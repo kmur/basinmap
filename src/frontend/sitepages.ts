@@ -44,12 +44,15 @@ export const ICHTHYOLOGISTS: [string, string, string?][] = [
   ["trewavas", "Ethelwynn Trewavas"],
   ["lohberger", "Karl Lohberger"],
   ["deckert", "Kurt Deckert"],
+  ["peters", "Wilhelm Peters"],
+  ["guichenot", "Alphonse Guichenot"],
+  ["gill", "Theodore Gill"],
 ];
 const EVERY_FISH = new Set(["bates", "thys", "ansorge"]); // all fishes, not only killifishes
 
 /** address, title, what it is, and other words it is looked for by. */
 const PAGES: [string, string, string, string][] = [
-  ["/collector", "Fish collectors", "Who found them: 29 killifish collectors, and Bates, Ansorge and Thys van den Audenaerde for every kind of fish", "killifish collector collectors people killi"],
+  ["/collector", "Historical collectors and collections", "Who caught the fishes and who named them, by kind of fish", "killifish fish collector collectors people killi cichlid history"],
   ["/ichthyologists", "Ichthyologists", "Who named the fishes: Günther, Trewavas and others, and who sent them the specimens", "ichthyologist author authors described named fishes museum curator type specimens"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],

@@ -39,7 +39,9 @@ FISHBASE = "FishBase"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"  # Catalogue of Life in GBIF, whose keys the maps use
 CHORDATES = 44
 GROUPS = {"Siluriformes": "Catfishes", "Cypriniformes": "Barbs and other carps", "Characiformes": "Characins", "Cichliformes": "Cichlids", "Osteoglossiformes": "Elephantfishes",
-          "Synbranchiformes": "Spiny eels", "Cyprinodontiformes": "Killifishes", "Anabantiformes": "Climbing perches and snakeheads", "Gobiiformes": "Gobies and sleepers", "Gonorynchiformes": "Shellears"}
+          "Synbranchiformes": "Spiny eels", "Cyprinodontiformes": "Killifishes", "Anabantiformes": "Climbing perches and snakeheads", "Gobiiformes": "Gobies and sleepers", "Gonorynchiformes": "Shellears",
+          "Atheriniformes": "Rainbowfishes and silversides", "Gymnotiformes": "Knifefishes", "Salmoniformes": "Salmon, trout and whitefishes",
+          "Percidae": "Perches and darters", "Centrarchidae": "Sunfishes and black bass"}  # by order, or by family where the order holds too much
 
 
 def get(url: str) -> Any:
@@ -195,7 +197,7 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
         water = next((str(r["waterBody"]) for r in rs if r.get("waterBody")), "")
         text = f"{j['place']} {water}"
         row = {"s": known[0] if known else cls.get("SPECIES", {}).get("name") or cls.get("GENUS", {}).get("name") or j["name"], "c": rule["country"].get(j["cc"], [j["cc"]])[0], "m": j["museum"],
-               "o": GROUPS.get(cls.get("ORDER", {}).get("name", ""), "Other fishes")}
+               "o": GROUPS.get(cls.get("FAMILY", {}).get("name", "")) or GROUPS.get(cls.get("ORDER", {}).get("name", ""), "Other fishes")}
         if known:
             row["k"] = k
         if j["year"]:

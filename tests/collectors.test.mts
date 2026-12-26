@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { groupsOf, matching, placesOf, riversOf, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
+import { groupList, groupsOf, matching, peopleOf, placesOf, riversOf, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
 const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
@@ -61,4 +61,14 @@ test("George Latimer Bates: all kinds of fishes, and no place of a threatened on
   assert.ok(p.records.every((r) => !r.y || r.y < 1940), "no namesake of our time");
   const world = JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names-world.json", import.meta.url), "utf-8")).basins.map((b: any) => String(b[0]));
   for (const [name, , basin] of p.rivers!) assert.ok(world.includes(basin), name);
+});
+
+test("people by group of fishes: a person stands under each group they caught or named", () => {
+  const caught = [{ id: "bates", name: "B", short: "B", years: "", records: 9, species: 5, types: 1, countries: ["CM"], by: [["Cichlids", 5, 2], ["Killifishes", 4, 3]] }, { id: "scheel", name: "S", short: "S", years: "", records: 20, species: 8, types: 0, countries: [], by: [["Killifishes", 20, 8]] }] as any;
+  const named = [{ id: "trewavas", name: "T", short: "T", years: "", species: 12, by: [["Cichlids", 10], ["Loaches", 1], ["Carps and minnows", 1]] }, { id: "deckert", name: "D", short: "D", years: "", species: 0, by: [] }] as any;
+  assert.deepEqual(peopleOf(caught, named, "killifishes").map((p) => [p.id, p.caught]), [["scheel", 20], ["bates", 4]], "most first");
+  assert.deepEqual(peopleOf(caught, named, "cichlids").map((p) => p.url), ["/collector?who=bates", "/ichthyologists?who=trewavas"]);
+  assert.equal(peopleOf(caught, named, "carps")[0].named, 2, "loaches are with the carps");
+  assert.equal(peopleOf(caught, named).length, 4);
+  assert.deepEqual(groupList(caught, named).map((g) => [g.id, g.n]), [["killifishes", 2], ["cichlids", 2], ["carps", 1]]);
 });

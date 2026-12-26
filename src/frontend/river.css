@@ -460,3 +460,5 @@
 /* 2026-12-26: /ichthyologists: a short list has no "Show all", and a long name in a list starts at the left */
 .river-page .btn[hidden] { display: none; }
 .bag-places .link-btn { text-align: left; }
+.col-groups { margin-top: 1rem; }
+.col-groups a { text-decoration: none; }
