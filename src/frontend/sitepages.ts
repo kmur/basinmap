@@ -116,6 +116,7 @@ const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are onli
 const PAGES: [string, string, string, string][] = [
   ["/collector", "Historical collectors and collections", "Who caught the fishes, mussels, crayfishes and poison frogs, and who named them", "mussel mussels crayfish frog killifish fish collector collectors people killi cichlid history"],
   ["/ichthyologists", "Ichthyologists", "Who named the fishes: from Linnaeus and Bloch to Trewavas and Kottelat, and who sent them the specimens", "ichthyologist author authors described named fishes museum curator type specimens"],
+  ["/collector#before", "Before collections", "The fish books before Linnaeus: Belon, Rondelet, Salviani, Gessner, Willughby and Ray, Artedi", "guillaume rondelet pierre belon ippolito salviani conrad gessner gesner francis willughby john ray peter artedi 1554 1686"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
   ["/river", "Find a river", "What lives in a river", "rivers"],

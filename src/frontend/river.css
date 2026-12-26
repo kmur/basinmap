@@ -181,6 +181,10 @@
 .col-card p { margin: 0.35rem 0 0; }
 #col-people a { text-decoration: none; }
 .col-bio { max-width: 46rem; }
+.col-before { margin: 1rem 0; }
+.col-before summary { cursor: pointer; font-weight: 600; }
+.col-before li, .col-before p { max-width: 46rem; }
+.col-before li { margin-bottom: 0.6rem; }
 .col-facts { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; margin: 1rem 0 0; }
 .col-facts dt { color: var(--text-muted); font-size: 0.86rem; }
 .col-facts dd { margin: 0; font-size: 1.35rem; font-weight: 650; }

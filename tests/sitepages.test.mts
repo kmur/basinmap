@@ -19,6 +19,7 @@ test("the ichthyologists are found by name, and the list is that of their page",
   for (const [q, id] of [["Günther", "guenther"], ["gunther", "guenther"], ["Guenther", "guenther"], ["trewavas", "trewavas"], ["lohberger", "lohberger"], ["kurt deckert", "deckert"]])
     assert.deepEqual(urls(q), [`/ichthyologists?who=${id}`], q);
   assert.equal(urls("ichthyologists")[0], "/ichthyologists");
+  assert.deepEqual([urls("rondelet"), urls("latendresse"), urls("axelrod")], [["/collector#before"], ["/ichthyologists?who=latendresse"], ["/collector?who=axelrod"]]);
 });
 
 test("the pages by what they are about", () => {
