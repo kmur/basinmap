@@ -465,7 +465,7 @@
     1879
    ],
    "every_museum": true,
-   "bio": "Physician from Zaandam in the Netherlands. From 1842 to 1860 he was a medical officer of the Dutch colonial army in what is now Indonesia. He bought fishes from local fishermen, had others sent by a network of contacts at outposts, and brought together well over 12,000 specimens. Back home he published them in the Atlas Ichthyologique, with more than 1,500 plates. More than 500 papers and 1,900 new species of fishes go back to him. Many of his specimens are in Leiden.",
+   "bio": "Physician from Zaandam in the Netherlands. From 1842 to 1860 he was a medical officer of the Dutch colonial army in what is now Indonesia. He bought fishes from local fishermen, had others sent by a network of contacts at outposts, and brought together well over 12,000 specimens. Back home he published them in the Atlas Ichthyologique, with more than 1,500 plates. More than 500 papers and 1,900 new species of fishes go back to him. The genus Betta is his, from 1850, and so is Betta anabatoides of Borneo, from 1851; the pearl gourami and the licorice gouramis, Parosphromenus, have their names from him too. Many of his specimens are in Leiden.",
    "sources": [
     [
      "Wikipedia",
@@ -484,6 +484,16 @@
     [
      "Triplophysa bleekeri",
      "a stone loach of China"
+    ]
+   ],
+   "see": [
+    [
+     "Theodore Cantor",
+     "/ichthyologists?who=cantor"
+    ],
+    [
+     "Charles Tate Regan",
+     "/ichthyologists?who=regan"
     ]
    ]
   },
@@ -718,7 +728,7 @@
     1902,
     1938
    ],
-   "bio": "Ichthyologist from Sherborne in Dorset. He joined the natural history museum in London in 1901, became its keeper of zoology, and led the whole museum from 1927 to 1938. In orderly revisions he sorted out one group of fishes after another, among them the cichlids of both America and Africa. The Siamese fighting fish, Betta splendens, has its name from him. Ethelwynn Trewavas began as his assistant and went on with his work.",
+   "bio": "Ichthyologist from Sherborne in Dorset. He joined the natural history museum in London in 1901, became its keeper of zoology, and led the whole museum from 1927 to 1938. In orderly revisions he sorted out one group of fishes after another, among them the cichlids of both America and Africa. In 1910 he sorted the labyrinth fishes of Asia and gave the Siamese fighting fish its name, Betta splendens. Until then it had gone under pugnax, Cantor’s name for a betta of Penang. Four more bettas and the snakeskin gourami are his from the same year. Ethelwynn Trewavas began as his assistant and went on with his work.",
    "sources": [
     [
      "Wikipedia",
@@ -745,6 +755,16 @@
     [
      "Astroblepus regani",
      "a climbing catfish"
+    ]
+   ],
+   "see": [
+    [
+     "Theodore Cantor",
+     "/ichthyologists?who=cantor"
+    ],
+    [
+     "Pieter Bleeker",
+     "/ichthyologists?who=bleeker"
     ]
    ]
   },
@@ -1109,6 +1129,62 @@
    "spelling": {
     "Francis T. Day": "Francis Day",
     "F. Day": "Francis Day"
+   }
+  },
+  {
+   "id": "cantor",
+   "name": "Theodore Cantor",
+   "short": "Cantor",
+   "surname": "Cantor",
+   "years": "born 1809",
+   "nation": [
+    "DK"
+   ],
+   "active": [
+    1836,
+    1850
+   ],
+   "every_museum": true,
+   "bio": "Physician and zoologist from Copenhagen, and a nephew of the botanist Nathaniel Wallich. Cantor took a degree in Halle in 1833 and joined the Bengal Medical Service in 1835. In 1840 and 1841 Cantor was with British troops on Chusan, an island off China, and in 1842 named the northern snakehead, the oriental weatherfish and the round-tailed paradisefish. Later came posts in Penang and Malacca. The Catalogue of Malayan Fishes of 1849 named the Penang betta as Macropodus pugnax. Its account took in other bettas too, the Siamese fighting fish among them, which Regan gave a name of its own in 1910. Most of the catalogue is about fishes of the sea and of river mouths. The collection went to Calcutta, and in 1860 to London. The king cobra has its scientific name from Cantor too. The sources give 1854 or 1860 as the year of death.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Theodore_Cantor"
+    ],
+    [
+     "National Herbarium of the Netherlands",
+     "https://www.nationaalherbarium.nl/FMcollectors/C/CantorTE.htm"
+    ],
+    [
+     "Wikipedia, on the Penang betta",
+     "https://en.wikipedia.org/wiki/Penang_betta"
+    ],
+    [
+     "Alfred 1961, on Cantor’s freshwater fishes in London",
+     "https://archive.org/details/bulletin-raffles-museum-26-183-186"
+    ],
+    [
+     "Cantor’s Catalogue of Malayan Fishes, 1849",
+     "https://archive.org/details/biostor-235123"
+    ]
+   ],
+   "after": [],
+   "see": [
+    [
+     "Pieter Bleeker",
+     "/ichthyologists?who=bleeker"
+    ],
+    [
+     "Charles Tate Regan",
+     "/ichthyologists?who=regan"
+    ]
+   ],
+   "collected": {
+    "search": "Cantor",
+    "match": "theodore.*cantor|^cantor$",
+    "wrong_country": [
+     "QA"
+    ]
    }
   },
   {

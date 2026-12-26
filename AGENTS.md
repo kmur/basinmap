@@ -758,3 +758,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 ## 2026-12-26: "Before collections"
 
 `beforecollections.ts`: Belon to Artedi on the front page of `/collector` (`#before` opens it). Books, no records, so no pages of their own (told to Ken).
+
+## 2026-12-26: betta people, two officers in Nigeria, and species whose site is kept back
+
+- **Site withheld** (Ken; staging). The authors of *Betta mulyadii* and *Betta iaspis* (2025) keep the exact sites back, to protect the wild fish from the trade. They stand under `withheld` in
+  `data-pipeline/sensitive_taxa.json` with the province, and in `WITHHELD` in `src/worker/sensitive.ts` (a test holds the two together). No record of them becomes a point on a map (`normalize_row` treats
+  it as one without coordinates; the `verbatimScientificName` counts too, since GBIF's Backbone has only "Betta"), visitors' records get a 1 degree position, and collectors' pages give the province
+  only, without a link to the record. Do not write the district anywhere, although the paper has it.
+- "Bettas and gouramis" (family Osphronemidae) is a group of its own on /collector, split from "Climbing perches and snakeheads": `FAMILIES` in ichthyologists.py, `GROUPS` in killi_collectors.py.
+- `spelled` in `every_fish`: more ways a museum wrote the surname, each searched by itself. London has R. D. Gardner as "Leiut R Gardiner" on the first jars, the syntypes of *Fundulopanchax gardneri* among
+  them. Like Major G. E. Bruce, Gardner is only in `donorName`; other London collectors may hide the same way.
+- Cantor's year of death differs between sources (1854 or 1860). George Evans Bruce (1867-1949) is only ETYFish's "possibly".
+- `wrong_country` in `collected` (Cantor): countries London has by mistake; "Dukhan", put in Qatar, is not where Cantor was.

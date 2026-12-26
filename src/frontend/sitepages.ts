@@ -44,6 +44,10 @@ export const COLLECTORS: [string, string, string?][] = [
   ["axelrod", "Herbert R. Axelrod", "Herbert Axelrod cardinal tetra"],
   ["schwartz", "Adolfo Schwartz"],
   ["figueiredo", "José Lima de Figueiredo", "Jose Lima de Figueiredo"],
+  ["linke", "Horst Linke"],
+  ["mulyadi", "Mulyadi Tjoa Hong Tjai", "Betta mulyadii"],
+  ["gardner", "R. D. Gardner", "Captain Gardner gardneri"],
+  ["bruce", "Major G. E. Bruce", "George Evans Bruce"],
 ];
 /** The same for /ichthyologists (data/ichthyologists.json). */
 export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
@@ -71,6 +75,7 @@ export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
   ["agassiz", "Louis Agassiz"],
   ["hamilton", "Francis Hamilton", "Francis Buchanan-Hamilton"],
   ["day", "Francis Day"],
+  ["cantor", "Theodore Cantor", "Theodor Edward Cantor"],
   ["goode", "George Brown Goode"],
   ["walbaum", "Johann Julius Walbaum"],
   ["cope", "Edward Drinker Cope"],

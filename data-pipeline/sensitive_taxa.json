@@ -1,5 +1,5 @@
 {
-  "about": "Stage 18: taxa treated as sensitive beyond IUCN CR, EN and VU (which every release flags from the species' own IUCN category). 'cites' lists CITES-listed taxa in the groups basinmap.org maps; 'trade' lists taxa targeted by collectors or the pet and aquarium trade (curated; add a short reason and a source for each). Genus entries cover every species of the genus. Sensitive species stay mapped from public GBIF records; the flag affects what basinmap.org itself publishes from user submissions and lists (Stage 18 parts 2-3). Check 'cites' against the current CITES appendices (checklist.cites.org) when CITES amends them.",
+  "about": "Stage 18: taxa treated as sensitive beyond IUCN CR, EN and VU (which every release flags from the species' own IUCN category). 'cites' lists CITES-listed taxa in the groups basinmap.org maps; 'trade' lists taxa targeted by collectors or the pet and aquarium trade (curated; add a short reason and a source for each). 'withheld' lists species whose authors keep the exact site back: basinmap.org shows no point of them at all, not even a public GBIF record, only the 'place' (a province); the same names stand in src/worker/sensitive.ts. Genus entries cover every species of the genus. Sensitive species stay mapped from public GBIF records; the flag affects what basinmap.org itself publishes from user submissions and lists (Stage 18 parts 2-3). Check 'cites' against the current CITES appendices (checklist.cites.org) when CITES amends them.",
   "sources": {
     "cites": "CITES Appendices I, II and III (Appendix II entries for Dendrobatidae and Aromobatidae as listed since the 4 April 2017 appendices; no fishes of Cyprinodontiformes, Cichlidae, Melanotaeniidae, Poeciliidae, Channidae or Cyprinus are listed). Checked 2026-12-10 against a secondary list; confirm at checklist.cites.org."
   },
@@ -21,5 +21,9 @@
     {"name": "Allobates zaparo", "rank": "species", "appendix": "II"},
     {"name": "Anomaloglossus rufulus", "rank": "species", "appendix": "II"}
   ],
-  "trade": []
+  "trade": [],
+  "withheld": [
+    {"name": "Betta mulyadii", "rank": "species", "place": "Riau, Sumatra", "reason": "the authors keep the exact site back, to protect the wild fish from the ornamental fish trade", "source": "https://zenodo.org/records/15427905"},
+    {"name": "Betta iaspis", "rank": "species", "place": "Jambi, Sumatra", "reason": "the authors keep the exact site back, to protect the wild fish from the ornamental fish trade", "source": "https://zenodo.org/records/15427903"}
+  ]
 }
