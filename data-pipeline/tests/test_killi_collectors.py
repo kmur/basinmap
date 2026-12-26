@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def rec(key, number, by, **more):
     return {"key": key, "catalogNumber": number, "recordedBy": by, "datasetKey": more.pop("ds", "d"), **more}
 
+PROVINCES = ("", "Riau, Sumatra", "Jambi, Sumatra")  # all that is said of a species whose authors keep the site back
+
 
 class Collectors(unittest.TestCase):
     def test_who_named_a_fish_follows_the_corrected_names(self):
@@ -112,8 +114,9 @@ class Collectors(unittest.TestCase):
         doc = json.loads((ROOT / "src/frontend/data/collectors.json").read_text("utf-8"))
         self.assertEqual([p["id"] for p in doc["people"]], [p["id"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"]])
         for p in doc["people"]:
-            self.assertTrue((len(p["records"]) >= 15 or p["id"] in ("lange", "schwartz", "figueiredo")) and p["sources"] and p["bio"], p["id"])
-            self.assertFalse([r for r in p["records"] if r.get("x") and (r.get("p") or r.get("xy") or r.get("g") or r.get("n"))])
+            self.assertTrue((len(p["records"]) >= 15 or p["id"] in ("lange", "schwartz", "figueiredo", "mulyadi")) and p["sources"] and p["bio"], p["id"])
+            self.assertFalse([r for r in p["records"] if kc.withheld([r["s"]]) and (not r.get("x") or r.get("p") not in PROVINCES[1:])], "the exact site is its authors' secret")
+            self.assertFalse([r for r in p["records"] if r.get("x") and (r.get("p", "") not in PROVINCES or r.get("xy") or r.get("g") or r.get("n"))])
 
 
 if __name__ == "__main__":

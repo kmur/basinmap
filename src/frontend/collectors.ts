@@ -123,6 +123,7 @@ const MUSEUMS: Record<string, string> = { RMCA: "Africa Museum, Tervuren", WAM: 
   UFRJ: "Federal University of Rio de Janeiro", FMNH: "Field Museum, Chicago", ZFMK: "Museum Koenig, Bonn", "PUC-RS": "Pontifical Catholic University, Porto Alegre", UMMZ: "University of Michigan", SAIAB: "South African Institute for Aquatic Biodiversity",
   MTD: "Museum of Zoology, Dresden", MNCN: "National Museum of Natural Sciences, Madrid", MCNG: "Museum of Natural Sciences, Guanare", MCZ: "Museum of Comparative Zoology, Harvard", ROM: "Royal Ontario Museum, Toronto",
   GNM: "Gothenburg Natural History Museum", INHS: "Illinois Natural History Survey", UF: "Florida Museum of Natural History", AUM: "Auburn University Museum", UFRGS: "Federal University of Rio Grande do Sul", MCP: "Pontifical Catholic University, Porto Alegre", ICMBio: "Chico Mendes Institute, Brazil",
+  MZB: "Museum Zoologicum Bogoriense, Indonesia", NCUMB: "Museum of Biology, Nanchang University",
   IAvH: "Humboldt Institute, Colombia", ZSM: "Bavarian State Collection of Zoology, Munich", UTBC: "University of Texas", AMNH: "American Museum of Natural History, New York" };
 
 function countryName(code: string): string {
@@ -140,7 +141,7 @@ const isNamed = (p: { name: string }, text: string) => plain(text).split(/\s+/).
 const GROUPS: [string, string, string[]][] = [ // address, title, and what the two kinds of page call them
   ["killifishes", "Killifishes and livebearers", ["Killifishes", "Killifishes and livebearers"]], ["cichlids", "Cichlids", ["Cichlids"]], ["catfishes", "Catfishes", ["Catfishes"]], ["characins", "Characins", ["Characins"]],
   ["carps", "Barbs, carps and loaches", ["Barbs and other carps", "Carps and minnows", "Loaches"]], ["rainbowfishes", "Rainbowfishes and silversides", ["Rainbowfishes and silversides"]],
-  ["gouramis", "Gouramis, climbing perches and snakeheads", ["Climbing perches and snakeheads", "Gouramis, snakeheads and climbing perches"]], ["elephantfishes", "Elephantfishes and other old lineages", ["Elephantfishes", "Elephantfishes and other old lineages"]],
+  ["gouramis", "Bettas and gouramis", ["Bettas and gouramis"]], ["snakeheads", "Climbing perches and snakeheads", ["Climbing perches and snakeheads"]], ["elephantfishes", "Elephantfishes and other old lineages", ["Elephantfishes", "Elephantfishes and other old lineages"]],
   ["gobies", "Gobies and sleepers", ["Gobies and sleepers"]], ["eels", "Eels and spiny eels", ["Spiny eels", "Eels and spiny eels"]], ["knifefishes", "Knifefishes", ["Knifefishes"]], ["darters", "Perches and darters", ["Perches and darters"]],
   ["sunfishes", "Sunfishes and black bass", ["Sunfishes and black bass"]], ["salmon", "Salmon, trout and whitefishes", ["Salmon, trout and whitefishes"]],
   ["mussels", "Freshwater mussels", ["Freshwater mussels"]], ["crayfishes", "Crayfishes", ["Crayfishes"]], ["frogs", "Poison frogs", ["Poison frogs"]]];
@@ -269,7 +270,7 @@ function drawMap(p: Person, v: { lon: number; lat: number; zoom: number }): void
 }
 
 function row(r: Rec, given?: 1): string {
-  const where = r.x ? "Place not shown: threatened or traded" : r.a ? `${r.p && !/^aquarium$/i.test(r.p) ? `${esc(r.p)} · ` : ""}aquarium fish` : esc(r.p || "No place given");
+  const where = r.x && r.p ? `${esc(r.p)}; the exact site is withheld to protect the wild fish` : r.x ? "Place not shown: threatened or traded" : r.a ? `${r.p && !/^aquarium$/i.test(r.p) ? `${esc(r.p)} · ` : ""}aquarium fish` : esc(r.p || "No place given");
   const no = r.x ? "" : r.g ? `<a href="https://www.gbif.org/occurrence/${r.g}" target="_blank" rel="noopener noreferrer">${esc(r.n || "record")}</a>` : esc(r.n);
   return `<tr><td>${fish(r.s, r.k)}${r.t ? ` <span class="col-type">${esc(r.t)}</span>` : ""}</td><td>${where}${r.w ? `<br /><span class="rv-care">${given ? "collected by" : "with"} ${esc(r.w.join(", "))}</span>` : ""}${r.d ? `<br /><span class="rv-care">the museum has the name only as its giver</span>` : ""}</td><td>${esc(countryName(r.a ? "" : r.c))}</td><td class="col-year">${r.y || (r.e ? `<span class="rv-care" title="The year in which the museum entered it">entered ${r.e}</span>` : "")}</td><td><span title="${esc(MUSEUMS[r.m] || "")}">${esc(r.m)}</span> <span class="rv-care">${no}${r.f ? " (via FishBase)" : ""}</span></td></tr>`;
 }
@@ -303,7 +304,7 @@ function drawPerson(people: Front[], p: Person): void {
         ${s.aquarium ? `<p class="rv-care">${many(s.aquarium, "more record")} ${s.aquarium === 1 ? "is of" : "are of"} aquarium fish.</p>` : ""}
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
       ${p.all ? morePanels(p) : ""}
-      ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered each fish in its books. Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.</p></div>` : ""}
+      ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered each fish in its books. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
       ${!(p.all && entered.length) && s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
       ${list.length ? `<div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>` : ""}
       ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}

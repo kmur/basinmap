@@ -33,6 +33,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
+from sensitive import withheld
+
 GBIF = "https://api.gbif.org/v1"
 BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"
 ORDER = 547  # Cyprinodontiformes in the GBIF Backbone
@@ -44,7 +46,7 @@ COL = "7ddf754f-d193-4cc9-b351-99906754a03b"  # Catalogue of Life in GBIF, whose
 CHORDATES = 44
 GROUPS = {"Siluriformes": "Catfishes", "Cypriniformes": "Barbs and other carps", "Characiformes": "Characins", "Cichliformes": "Cichlids", "Osteoglossiformes": "Elephantfishes",
           **dict.fromkeys(("Osteoglossidae", "Arapaimidae", "Notopteridae", "Pantodontidae"), "Elephantfishes and other old lineages"),
-          "Synbranchiformes": "Spiny eels", "Cyprinodontiformes": "Killifishes", "Anabantiformes": "Climbing perches and snakeheads", "Gobiiformes": "Gobies and sleepers", "Gonorynchiformes": "Shellears",
+          "Synbranchiformes": "Spiny eels", "Cyprinodontiformes": "Killifishes", "Anabantiformes": "Climbing perches and snakeheads", "Osphronemidae": "Bettas and gouramis", "Gobiiformes": "Gobies and sleepers", "Gonorynchiformes": "Shellears",
           "Atheriniformes": "Rainbowfishes and silversides", "Gymnotiformes": "Knifefishes", "Salmoniformes": "Salmon, trout and whitefishes",
           "Percidae": "Perches and darters", "Centrarchidae": "Sunfishes and black bass"}  # by order, or by family where the order holds too much
 
@@ -205,6 +207,7 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
         cls = next((c for c in map(ranks, rs) if "SPECIES" in c), None) or ranks(rs[0])
         k = cls.get("SPECIES", {}).get("key", "")
         known = maps.get(k)
+        hidden = withheld((cls.get("SPECIES", {}).get("name", ""), j["name"]))
         water = next((str(r["waterBody"]) for r in rs if r.get("waterBody")), "")
         text = f"{j['place']} {water}"
         row = {"s": known[0] if known else cls.get("SPECIES", {}).get("name") or cls.get("GENUS", {}).get("name") or j["name"], "c": rule["country"].get(j["cc"], [j["cc"]])[0], "m": j["museum"],
@@ -223,7 +226,9 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
         year = entered(j["number"])
         if year and year <= rule["until"]:
             row["e"] = year
-        if known and len(known) > 2 and known[2].get("sensitive"):
+        if hidden:
+            row.update({"x": 1, "p": hidden["place"]})  # its authors keep the site back: the province only
+        elif known and len(known) > 2 and known[2].get("sensitive"):
             row["x"] = 1  # its place and its record are not given
         else:
             row.update({"g": j["key"], "n": j["number"], "p": j["place"]})
@@ -354,6 +359,9 @@ def all_of(name: str) -> List[Dict[str, Any]]:
 def fishes_near(p: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
     """Every fish whose record has the surname anywhere, in the countries where the person was. The Backbone has no class for fishes."""
     rule = p["every_fish"]
+    if rule.get("spelled"):  # a museum's slip in the name: each spelling is a search of its own
+        ways = [fishes_near({**p, "surname": way, "every_fish": {**rule, "spelled": []}}, ex) for way in (p["surname"], *rule["spelled"])]
+        return list({r["key"]: r for found in ways for r in found}.values())
     where = {"q": p["surname"], "phylumKey": CHORDATES}
     if rule.get("anywhere"):
         pass  # also records without a country
