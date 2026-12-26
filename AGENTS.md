@@ -720,3 +720,8 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `build_dist.py` splits `collectors.json`: `collectors-front.json` for the cards, `collector-<id>.json` for one page. The whole file is read only for a search.
 - In London a type is filed under the name it is a type of; today's name stands beside it and does not count (`own_type`). `every_museum` takes the
   types of all museums, for people who did not work in London; there a fish caught after the name was published is left out.
+- Killifish collectors have all their fishes since 2026-12-26 (Ken: "expand their collections to other fish they collected"). `other_fishes` in
+  `killi_collectors.json` says how the name is written, where (`only_in`) and when (`years`) this person worked; the killifishes are still read and
+  corrected as before. Renew with `--widen all`, or a few ids: about five minutes in all, Taphorn alone one minute. Look at new names before you
+  publish: Vermeulen's 1906 sea fishes, Blair's Texan ones and Nagy's Canadian ones belong to other people.
+- The museum in Geneva has French Guiana as "France" (`wrong_country`) and the date of collecting in the text of the place (`harvested`).

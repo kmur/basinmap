@@ -15,6 +15,10 @@ names Bates only as the giver of a fish, in a field that GBIF does not search by
 species are linked by the site's own list of every map (releases/species-maps.json). `--only bates` renews one person and
 leaves the others as they are. Without `countries` in `every_fish` (Dirk Thys van den Audenaerde) the records are found by the
 collector's name alone, wherever they are from; `named_all` adds every freshwater fish the person named (ichthyologists.py).
+
+`other_fishes` widens a killifish collector to the other fishes: the killifishes stay as they are read here, with their corrections, and the
+rest is added. Among all fishes many more people share a surname, so `names` says exactly how this person is written, `only_in` where
+they were and `years` when; a year outside those is a slip of the pen and is left out. `--widen` renews only this part.
 """
 from __future__ import annotations
 
@@ -101,25 +105,31 @@ def museum(held: str, number: str) -> str:
     return {"P": "RMCA", "MRAC": "RMCA", "Bavarian State Collection of Zoology": "ZSM"}.get(held, held)
 
 
+def harvested(r: Dict[str, Any]) -> Optional[int]:
+    """The museum in Geneva writes the date beside the place: "Date de récolte: 01.05.1970 - 31.05.1970"."""
+    m = re.search(r"Date de récolte: \d\d\.\d\d\.(\d{4})", str(r.get("verbatimLocality") or ""))
+    return int(m[1]) if m else None
+
+
 def join(rs: List[Dict[str, Any]], match: str) -> Dict[str, Any]:
     """One row from the records of one jar: the museum's own first, gaps filled from the other."""
     rs = sorted(rs, key=lambda r: (r.get("institutionCode") == FISHBASE, r["key"]))
     first = lambda f: next((v for v in (f(r) for r in rs) if v not in (None, "")), None)
     by = str(first(lambda r: r.get("recordedBy")) or "")
-    text = " ".join(str(r.get(k) or "") for r in rs for k in ("locality", "occurrenceRemarks"))
+    text = " ".join(str(r.get(k) or "") for r in rs for k in ("locality", "verbatimLocality", "occurrenceRemarks"))
     number = str(rs[0].get("catalogNumber") or "")
     lone = rs[0].get("institutionCode") == FISHBASE
     held = "RMCA" if lone and jar(rs[0])[0] == "RMCA" else number.split(" ")[0] if lone else rs[0].get("institutionCode") or ("ZMA" if number.startswith("ZMA") else "")
     return {"key": rs[0]["key"], "name": first(lambda r: r.get("species")) or first(lambda r: r.get("genus")) or "", "cc": first(lambda r: r.get("countryCode")) or "",
-            "place": first(lambda r: place(r.get("locality"))) or "", "year": first(lambda r: collected(str(r.get("recordedBy") or ""), r.get("year"))),
+            "place": first(lambda r: place(r.get("locality"))) or "", "year": first(lambda r: collected(str(r.get("recordedBy") or ""), r.get("year"))) or first(harvested),
             "by": by, "museum": museum(str(held), number), "number": number, "type": first(lambda r: r.get("typeStatus")) or "",
             "xy": next(([round(r["decimalLongitude"], 3), round(r["decimalLatitude"], 3)] for r in rs if r.get("decimalLatitude") is not None), None),
-            "aquarium": bool(re.search(r"\baquarium\b", text, re.I)) and "In aquarium until" not in text, "fishbase": lone}
+            "aquarium": bool(re.search(r"\baquarium\b|\bcaptivité\b", text, re.I)) and "In aquarium until" not in text, "fishbase": lone}
 
 
 INITIALS = re.compile(r"^(?:[A-Z]{1,3}|(?:[A-Z]\.?[ -]?){1,5})$")
 FIRST = {"Donald", "Ulf", "Dirk", "Lothar", "Vollrad"}  # "Hannerz, Ulf" is one person
-NOBODY = {"al", "et al", "etc", "e.a", "others", "mitreisende", "local fishermen", "commercial local fishermen", "villagers"}
+NOBODY = {"al", "et al", "etc", "e.a", "others", "mitreisende", "local fishermen", "commercial local fishermen", "villagers", "class", "local residents"}
 
 
 def beside(by: str, match: str) -> List[str]:
@@ -204,6 +214,8 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
             row["y"] = j["year"]
         if j["type"]:
             row["t"] = j["type"]
+        if j["aquarium"] and rule.get("aquarium", True):
+            row["a"] = 1
         if not any(re.search(p["match"], str(r.get("recordedBy") or ""), re.I) for r in rs):
             row["d"] = 1  # the museum names the person only as the giver
         year = entered(j["number"])
@@ -364,14 +376,14 @@ def other_life(p: Dict[str, Any]) -> Dict[str, Any]:
     return {"groups": sorted(counts, key=lambda c: -c[1]), "names": sorted(names)}
 
 
-def all_named(p: Dict[str, Any], base: str) -> List[Dict[str, Any]]:
+def all_named(p: Dict[str, Any], base: str, groups: bool = False) -> List[Dict[str, Any]]:
     """Every freshwater fish the person named whose name the Catalogue of Life still uses, not only killifishes."""
     import ichthyologists as ich  # it builds on this module
 
     first, last = p["every_fish"]["named_all"]
     maps = get(f"{base}/releases/species-maps.json")
     doc = ich.build({**p, "surname": p["every_fish"].get("author", p["surname"]), "active": [first, last]}, ich.names_by(p["every_fish"].get("author", p["surname"])), [], maps, "")
-    return sorted(({"s": s["s"], "by": s["a"], **({"k": s["k"]} if "k" in s else {})} for s in doc["species"]), key=lambda n: (re.findall(r"\d{4}", n["by"])[-1:], n["s"]))
+    return sorted(({"s": s["s"], "by": s["a"], **({"k": s["k"]} if "k" in s else {}), **({"o": s["o"]} if groups else {})} for s in doc["species"]), key=lambda n: (re.findall(r"\d{4}", n["by"])[-1:], n["s"]))
 
 
 def person_with_every_fish(p: Dict[str, Any], base: str, leave_out: Dict[str, str], ex: ThreadPoolExecutor, today: str) -> tuple:
@@ -383,6 +395,50 @@ def person_with_every_fish(p: Dict[str, Any], base: str, leave_out: Dict[str, st
     datasets = sorted({r["datasetKey"] for r in records if str(r["key"]) in used})
     return {**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]], **({"giver": 1} if any("d" in r for r in rows) else {}), **({"note": p["every_fish"]["note"]} if p["every_fish"].get("note") else {}),
             "also": other_life(p), "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], "named": all_named(p, base) if p["every_fish"].get("named_all") else [], "records": rows}, datasets
+
+
+def in_chunks(names: List[str], n: int = 15) -> List[List[str]]:
+    return [names[i:i + n] for i in range(0, len(names), n)]  # more names make the address too long for GBIF
+
+
+def fish_orders() -> List[str]:
+    """The Backbone has no class for bony fishes: their orders stand directly under the chordates."""
+    out: List[Dict[str, Any]] = []
+    while True:
+        page = ask(f"species/{CHORDATES}/children", limit=500, offset=len(out))
+        out += page["results"]
+        if page["endOfRecords"]:
+            return [str(c["key"]) for c in out if c.get("rank") == "ORDER" and c["key"] != ORDER]
+
+
+def widen(person: Dict[str, Any], p: Dict[str, Any], people: Dict[str, Any], orders: List[str], maps: Dict[str, Any], base: str, ex: ThreadPoolExecutor, today: str) -> List[str]:
+    """Adds the fishes that are not killifishes to `person`, as made by build(). Answers with the datasets they came from."""
+    rule = p["other_fishes"]
+    names = []
+    for surname in rule.get("search", [p["surname"]]):
+        names += names_of(rule["names"], written_names(q=surname, taxonKey=orders))
+    seen: Dict[int, Dict[str, Any]] = {}
+    for some in in_chunks(sorted(set(names))):
+        seen.update((r["key"], r) for r in every(ex, taxonKey=orders, recordedBy=some))
+    ok = lambda r: (not rule.get("only_in") or r.get("countryCode") in rule["only_in"]) and (p.get("passed_on") or not another_collected(str(r.get("recordedBy") or ""), p["match"]))
+    records = [r for r in seen.values() if ok(r)]
+    how = {"until": 0, "country": rule.get("wrong_country", {}), "rivers": [], "villages": [], "not_beside": rule.get("not_beside", [])}
+    rows = [r for r in all_fishes({**p, "every_fish": how}, records, maps, people["leave_out"]) if r["o"] != "Killifishes"]
+    for r in rows:
+        if "y" in r and not rule["years"][0] <= r["y"] <= rule["years"][1]:
+            del r["y"]
+    had = [{**r, "o": "Killifishes"} for r in person["records"] if r.get("o", "Killifishes") == "Killifishes"]
+    settle(had + rows, people["people"], people.get("spelling", {}))
+    person["records"] = sorted(had + rows, key=lambda r: (" " not in r["s"], r["s"], r.get("y") or 9999, r["c"], r.get("p", ""), r.get("g", 0)))
+    person["named"] = [n for n in person["named"] if not n.get("o")]
+    if rule.get("named"):
+        known = {n["s"] for n in person["named"]}
+        more = [n for n in all_named({**p, "every_fish": {"named_all": rule["named"], "author": rule.get("author", p["surname"])}}, base, True) if not n["o"].startswith("Killifishes") and n["s"] not in known | set(rule.get("not_named", ()))]  # killi-names.json has those, corrected
+        person["named"] = sorted(person["named"] + more, key=lambda n: (re.findall(r"\d{4}", n["by"])[-1:], n["s"]))
+    if rows or any(n.get("o") for n in person["named"]):
+        person.update({"all": 1, "read": today})
+    used = {str(r["g"]) for r in rows if "g" in r}
+    return sorted({r["datasetKey"] for r in records if str(r["key"]) in used})
 
 
 def read_killifish(people: Dict[str, Any], killi: List[Dict[str, Any]], base: str, today: str) -> Dict[str, Any]:
@@ -406,13 +462,19 @@ def main() -> None:
     ap.add_argument("--data", required=True, help="the site's public data address")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--only", help="renew this one person (with every_fish) and leave the others as they are")
+    ap.add_argument("--widen", help="renew the other fishes of these killifish collectors: their ids with commas, or all")
     a = ap.parse_args()
     base = a.data.rstrip("/")
     people = json.loads(PEOPLE.read_text("utf-8"))
     today = date.today().isoformat()
     whole = [p for p in people["people"] if p.get("every_fish")]
     killi = [p for p in people["people"] if not p.get("every_fish")]
-    if a.only:
+    wider = [p for p in killi if p.get("other_fishes") and (not a.widen or a.widen == "all" or p["id"] in a.widen.split(","))]
+    if a.widen:
+        whole, doc = [], json.loads(a.out.read_text("utf-8"))
+        had = {d["key"]: d for d in doc["datasets"]}
+        doc["datasets"] = list(had)
+    elif a.only:
         whole = [p for p in whole if p["id"] == a.only]
         if not whole:
             ap.error(f"{a.only} has no every_fish in {PEOPLE.name}")
@@ -422,7 +484,14 @@ def main() -> None:
         doc["datasets"] = list(had)
     else:
         doc, had = read_killifish(people, killi, base, today), {}
+    if a.only:
+        wider = []
+    if wider:
+        orders, maps = fish_orders(), get(f"{base}/releases/species-maps.json")["species"]
     with ThreadPoolExecutor(6) as ex:
+        for p in wider:
+            datasets = widen(next(q for q in doc["people"] if q["id"] == p["id"]), p, people, orders, maps, base, ex, today)
+            doc["datasets"] += [d for d in datasets if d not in doc["datasets"]]
         for p in whole:
             person, datasets = person_with_every_fish(p, base, people["leave_out"], ex, today)
             doc["people"].append(person)

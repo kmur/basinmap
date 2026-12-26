@@ -36,7 +36,18 @@
      "a small tetra"
     ]
    ],
-   "short": "Roloff"
+   "short": "Roloff",
+   "other_fishes": {
+    "names": "^(?!.*(?:matheus|\\bM\\.? ?Z)).*\\broloff\\b",
+    "years": [
+     1950,
+     1975
+    ],
+    "named": [
+     1950,
+     2026
+    ]
+   }
   },
   {
    "id": "clausen",
@@ -69,7 +80,27 @@
      "a barb"
     ]
    ],
-   "short": "Clausen"
+   "short": "Clausen",
+   "other_fishes": {
+    "names": "\\bclausen,? ?H\\.?(?: ?S\\.?)?(?![a-z])|\\bclausen & scheel|\\bH\\. ?(?:S\\. ?)?clausen|stenholt.clausen|^clausen$",
+    "years": [
+     1950,
+     1975
+    ],
+    "only_in": [
+     "NG",
+     "GH",
+     "CM",
+     "CI",
+     "TG",
+     "BJ",
+     "CD"
+    ],
+    "named": [
+     1950,
+     2026
+    ]
+   }
   },
   {
    "id": "scheel",
@@ -98,7 +129,31 @@
      "named by Huber and Radda, who called him teacher and friend"
     ]
    ],
-   "short": "Scheel"
+   "short": "Scheel",
+   "other_fishes": {
+    "names": "\\bscheel,? J|\\bJ\\. ?(?:J\\. ?)?scheel|& scheel|^scheel(?: \\(dr\\.\\))?$",
+    "years": [
+     1950,
+     1975
+    ],
+    "only_in": [
+     "CM",
+     "GQ",
+     "GH",
+     "NG",
+     "SN",
+     "BR",
+     "CO",
+     "PY",
+     "PE",
+     "VE",
+     "DK"
+    ],
+    "named": [
+     1950,
+     2026
+    ]
+   }
   },
   {
    "id": "huber",
@@ -127,7 +182,24 @@
      ""
     ]
    ],
-   "short": "Huber"
+   "short": "Huber",
+   "other_fishes": {
+    "names": "\\bhuber jean\\b|\\bhuber J\\.(?!oe)|\\bJ\\. ?H\\. huber|^huber & radda$|^huber$",
+    "years": [
+     1970,
+     2010
+    ],
+    "only_in": [
+     "CG",
+     "GA",
+     "CM",
+     "GQ"
+    ],
+    "named": [
+     1970,
+     2026
+    ]
+   }
   },
   {
    "id": "amiet",
@@ -156,7 +228,18 @@
      "a genus of African frogs"
     ]
    ],
-   "short": "Amiet"
+   "short": "Amiet",
+   "other_fishes": {
+    "names": "\\bamiet\\b",
+    "years": [
+     1965,
+     2005
+    ],
+    "named": [
+     1965,
+     2026
+    ]
+   }
   },
   {
    "id": "gery",
@@ -185,7 +268,24 @@
      "named after his wife"
     ]
    ],
-   "short": "Géry"
+   "short": "Géry",
+   "other_fishes": {
+    "names": "(?:\\bJ(?:acques|\\.)? ?g[eé]ry\\b)|\\bg[eé]ry,? J|^gery(?:, planquette.*)?$",
+    "years": [
+     1945,
+     1995
+    ],
+    "wrong_country": {
+     "FR": [
+      "GF",
+      "the rivers named are in French Guiana: Maroni, Comté, Mana"
+     ]
+    },
+    "named": [
+     1945,
+     2026
+    ]
+   }
   },
   {
    "id": "radda",
@@ -210,7 +310,18 @@
      "Aphyosemion raddai",
      ""
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\bradda\\b",
+    "years": [
+     1965,
+     1990
+    ],
+    "named": [
+     1965,
+     2026
+    ]
+   }
   },
   {
    "id": "puerzl",
@@ -231,7 +342,18 @@
      "Fundulopanchax puerzli",
      "collected and first kept by Pürzl"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\bp[uü]rzl\\b",
+    "years": [
+     1970,
+     1995
+    ],
+    "named": [
+     1970,
+     2026
+    ]
+   }
   },
   {
    "id": "lambert",
@@ -252,7 +374,31 @@
      "Aphyosemion lambertorum",
      "also for the French aquarist André Lambert"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "^lambert J\\.$|\\bJ\\. ?G\\. lambert|^J\\. lambert$",
+    "years": [
+     1945,
+     1995
+    ],
+    "only_in": [
+     "CD",
+     "GA",
+     "CF",
+     "CG",
+     "GN",
+     "TD",
+     "CM",
+     "NG"
+    ],
+    "named": [
+     1945,
+     2026
+    ],
+    "not_named": [
+     "Petrotilapia microgalana"
+    ]
+   }
   },
   {
    "id": "thys",
@@ -397,7 +543,25 @@
      "Scriptaphyosemion etzeli",
      ""
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\betzel\\b",
+    "years": [
+     1965,
+     2005
+    ],
+    "named": [
+     1965,
+     2026
+    ],
+    "only_in": [
+     "TH",
+     "PY",
+     "CI",
+     "ID",
+     "PA"
+    ]
+   }
   },
   {
    "id": "buytaert",
@@ -426,7 +590,22 @@
      "Aphyosemion wachtersi",
      ""
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\b(?:buytaert|wachters)\\b",
+    "years": [
+     1970,
+     2000
+    ],
+    "search": [
+     "Buytaert",
+     "Wachters"
+    ],
+    "named": [
+     1970,
+     2026
+    ]
+   }
   },
   {
    "id": "wildekamp",
@@ -455,7 +634,18 @@
      "Nothobranchius ruudwildekampi",
      ""
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\bwildekamp\\b",
+    "years": [
+     1970,
+     2010
+    ],
+    "named": [
+     1970,
+     2026
+    ]
+   }
   },
   {
    "id": "seegers",
@@ -484,7 +674,18 @@
      "Nothobranchius seegersi",
      "first collected by Seegers"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\bseegers\\b",
+    "years": [
+     1970,
+     2000
+    ],
+    "named": [
+     1970,
+     2026
+    ]
+   }
   },
   {
    "id": "watters",
@@ -505,7 +706,18 @@
      "Nothobranchius wattersi",
      ""
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "wildekamp.*watters",
+    "years": [
+     1990,
+     2010
+    ],
+    "named": [
+     1990,
+     2026
+    ]
+   }
   },
   {
    "id": "derham",
@@ -538,7 +750,22 @@
      "Anablepsoides derhami",
      "collected by de Rham in Peru"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\brham\\b",
+    "years": [
+     1960,
+     2012
+    ],
+    "named": [
+     1960,
+     2026
+    ],
+    "search": [
+     "Rham"
+    ],
+    "author": "Rham"
+   }
   },
   {
    "id": "thomerson",
@@ -558,7 +785,18 @@
      "https://www.siue.edu/news/obituaries/2015/thomerson-je.shtml"
     ]
    ],
-   "after": []
+   "after": [],
+   "other_fishes": {
+    "names": "\\bthomerson\\b",
+    "years": [
+     1955,
+     2005
+    ],
+    "named": [
+     1955,
+     2026
+    ]
+   }
   },
   {
    "id": "costa",
@@ -579,7 +817,28 @@
      "Listrura costai",
      "a small catfish"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\bW\\. ?(?:J\\. ?E\\. ?M\\. ?)costa\\b|^W\\. costa$",
+    "years": [
+     1980,
+     2026
+    ],
+    "named": [
+     1980,
+     2026
+    ],
+    "not_named": [
+     "Pareiorhina cepta",
+     "Cambeva pascuali",
+     "Pimelodus speciosus",
+     "Pseudacanthicus major",
+     "Rineloricaria rodriquezae",
+     "Enteromius nzigidaherai",
+     "Enteromius ruforum",
+     "Rineloricaria harenae"
+    ]
+   }
   },
   {
    "id": "taphorn",
@@ -612,7 +871,18 @@
      "Hypostomus taphorni",
      "an armoured catfish"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\btaphorn\\b",
+    "years": [
+     1965,
+     2026
+    ],
+    "named": [
+     1965,
+     2026
+    ]
+   }
   },
   {
    "id": "vermeulen",
@@ -637,7 +907,25 @@
      "Rachovia fransvermeuleni",
      "found by Vermeulen"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "^F\\. vermeulen(?: & W\\. suyker)?$|frans.*vermeulen|^vermeulen F\\.P\\.$",
+    "years": [
+     1985,
+     2015
+    ],
+    "only_in": [
+     "GY",
+     "VE",
+     "CO",
+     "SR",
+     "GF"
+    ],
+    "named": [
+     1985,
+     2026
+    ]
+   }
   },
   {
    "id": "volcan",
@@ -653,7 +941,18 @@
      "https://www.escavador.com/sobre/953406/matheus-vieira-volcan"
     ]
    ],
-   "after": []
+   "after": [],
+   "other_fishes": {
+    "names": "\\bvolcan\\b",
+    "years": [
+     2000,
+     2026
+    ],
+    "named": [
+     2000,
+     2026
+    ]
+   }
   },
   {
    "id": "daget",
@@ -690,7 +989,18 @@
      "Coptodon dageti",
      "a cichlid"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "^(?!.*\\bdr v\\b).*\\bdaget\\b",
+    "years": [
+     1940,
+     1985
+    ],
+    "named": [
+     1940,
+     2026
+    ]
+   }
   },
   {
    "id": "loiselle",
@@ -719,7 +1029,18 @@
      "Paretroplus loisellei",
      "a cichlid of Madagascar"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "^(?!.*phillip).*\\bloiselle\\b",
+    "years": [
+     1965,
+     2010
+    ],
+    "named": [
+     1965,
+     2026
+    ]
+   }
   },
   {
    "id": "nagy",
@@ -735,7 +1056,24 @@
      "https://en.wikipedia.org/wiki/B%C3%A9la_Nagy_(ichthyologist)"
     ]
    ],
-   "after": []
+   "after": [],
+   "other_fishes": {
+    "names": "\\bnagy,? B\\.|^nagy$",
+    "years": [
+     2005,
+     2026
+    ],
+    "only_in": [
+     "TZ",
+     "KE",
+     "CD",
+     "TD"
+    ],
+    "named": [
+     2005,
+     2026
+    ]
+   }
   },
   {
    "id": "malumbres",
@@ -760,7 +1098,18 @@
      "Aphyosemion malumbresi",
      "found by Malumbres and others"
     ]
-   ]
+   ],
+   "other_fishes": {
+    "names": "\\bmalumbres\\b(?!-)",
+    "years": [
+     1980,
+     2015
+    ],
+    "named": [
+     1980,
+     2026
+    ]
+   }
   },
   {
    "id": "berkenkamp",
@@ -786,7 +1135,18 @@
      ""
     ]
    ],
-   "passed_on": true
+   "passed_on": true,
+   "other_fishes": {
+    "names": "\\bberkenkamp\\b",
+    "years": [
+     1965,
+     1990
+    ],
+    "named": [
+     1965,
+     2026
+    ]
+   }
   },
   {
    "id": "romand",
@@ -806,7 +1166,18 @@
      "https://roloffia.com/library/R/Romand_1995.pdf"
     ]
    ],
-   "after": []
+   "after": [],
+   "other_fishes": {
+    "names": "\\bromand\\b",
+    "years": [
+     1970,
+     1995
+    ],
+    "named": [
+     1970,
+     2026
+    ]
+   }
   },
   {
    "id": "eberl",
@@ -846,7 +1217,18 @@
      "https://fr.wikipedia.org/wiki/Andr%C3%A9_Brosset"
     ]
    ],
-   "after": []
+   "after": [],
+   "other_fishes": {
+    "names": "^brosset(?:, A\\.)?$",
+    "years": [
+     1955,
+     1995
+    ],
+    "named": [
+     1955,
+     2026
+    ]
+   }
   },
   {
    "id": "blair",
@@ -862,7 +1244,24 @@
      "https://mczbase.mcz.harvard.edu/guid/MCZ:Ich:46896"
     ]
    ],
-   "after": []
+   "after": [],
+   "other_fishes": {
+    "names": "\\bdavid blair\\b|\\bD\\. blair\\b",
+    "years": [
+     1965,
+     1985
+    ],
+    "only_in": [
+     "GH",
+     "NG",
+     "CM",
+     "DZ"
+    ],
+    "named": [
+     1965,
+     2026
+    ]
+   }
   },
   {
    "id": "bates",
@@ -1338,6 +1737,85 @@
       }
      ]
     ]
+   }
+  },
+  {
+   "id": "lacorte",
+   "name": "Rosario LaCorte",
+   "surname": "LaCorte",
+   "short": "LaCorte",
+   "years": "1929–2024",
+   "match": "\\bR\\.? ?(?:S\\.? ?)?lacorte\\b(?!, P\\.)",
+   "bio": "Aquarist from Elizabeth, New Jersey, known for breeding fishes that others could not, the neon tetra among them in the 1950s. Between 1977 and 1988 LaCorte went on five collecting expeditions to South America, some of them with the ichthyologists Stanley Weitzman, Naércio Menezes and Heraldo Britski. Most of the fishes that are online are in the Smithsonian in Washington. LaCorte wrote about it all in An Aquarist’s Journey (2018).",
+   "sources": [
+    [
+     "Museum of Aquarium and Pet History",
+     "https://moaph.org/article-archives/the-passing-of-a-legend-rosario-la-corte-1929-2024"
+    ],
+    [
+     "FishBase",
+     "https://www.fishbase.se/summary/49654"
+    ]
+   ],
+   "after": [
+    [
+     "Nematobrycon lacortei",
+     "the rainbow tetra of Colombia"
+    ],
+    [
+     "Maratecoara lacortei",
+     "an annual killifish of Brazil"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "written": "lacorte",
+    "not_beside": [
+     "Lacorte",
+     "LaCorte"
+    ]
+   }
+  },
+  {
+   "id": "lange",
+   "name": "Gary Lange",
+   "surname": "Lange",
+   "short": "Lange",
+   "years": "",
+   "match": "\\blange, G\\.|\\bG\\. lange\\b|\\bgary (?:W\\.? )?lange\\b",
+   "bio": "American aquarist and rainbowfish specialist, who founded the Rainbowfish Study Group of North America in 1987 and has travelled to West Papua since 2005 to find rainbowfishes. In August 2010 Lange and Johannes Graf caught a golden rainbowfish in small forest creeks near Dekai; five years later it was named after Lange.",
+   "sources": [
+    [
+     "Raleigh Aquarium Society",
+     "https://www.raleighaquariumsociety.org/bio-gary-lange"
+    ],
+    [
+     "ANGFA, on the golden rainbowfish",
+     "https://rainbowfish.angfa.org.au/rainbowfish_species/maccullochi/melanotaenia_garylangei.html"
+    ]
+   ],
+   "after": [
+    [
+     "Melanotaenia garylangei",
+     "a rainbowfish; Lange found it"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "countries": [
+     "ID",
+     "PG"
+    ],
+    "also": [],
+    "written": "lange",
+    "note": "Very few of Lange’s fishes are in the museum lists that GBIF has: this is a small part of what the travels brought home."
    }
   }
  ],
