@@ -6,7 +6,7 @@
 
 The "Sampling history" of a river (sampling.ts) names these people. A match is a record on the person's own page
 (collectors.json, read by killi_collectors.py) whose coordinates the museum gave and which lie in the level 6 basin.
-Left out: fish kept in an aquarium, records that name the person only as the giver, places we set at a village ourselves,
+Left out: photos on iNaturalist, fish kept in an aquarium, records that name the person only as the giver, places we set at a village ourselves,
 and species whose places are not given. No other names of collectors or observers are read or kept.
 Run it after killi_collectors.py.
 """
@@ -20,6 +20,7 @@ from pathlib import Path
 from pmtiles_writer import decode_mvt_tile, iter_directory_entries, lat_to_tile_y, lon_to_tile_x, parse_pmtiles_header, tile_id_to_zxy
 
 LEFT_OUT = ("a", "d", "v", "x")
+NOT_MUSEUMS = ("iNaturalist",)
 
 
 def rings_of(commands: list) -> list:
@@ -52,7 +53,7 @@ def inside(rings: list, x: float, y: float) -> bool:
 
 
 def usable(record: dict) -> bool:
-    return "xy" in record and not any(record.get(k) for k in LEFT_OUT)
+    return "xy" in record and record.get("m") not in NOT_MUSEUMS and not any(record.get(k) for k in LEFT_OUT)
 
 
 def points_in(tiles: Path, points: set) -> dict:

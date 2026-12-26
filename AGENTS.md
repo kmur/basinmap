@@ -767,7 +767,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   All from the basin files already read; the watch list is left out, because it repeats other maps' records. The Science tab links here.
 - Basin files hold no `recordedBy`, `recordedByID` or `institutionCode`. Old museum records often leave the collector's field empty, so a "top three
   collectors" would mislead. Named are only people with a page on `/collector`, from `basin-collectors.json` (level 6: [person, records, first year, last year]):
-  records with the museum's own coordinates in the basin, without aquarium fish, givers, places we set at a village, or withheld places.
+  records with the museum's own coordinates in the basin, without iNaturalist photos, aquarium fish, givers, places we set at a village, or withheld places.
 - The counts are those of the person's page and can include fishes on none of our maps, so do not divide them by a river's records; for shares there is `collector-rivers.json`.
 - Never list other names, such as those of citizen scientists. After `killi_collectors.py` run `basin_collectors.py` (3 seconds; needs `basins.pmtiles`).
 
