@@ -29,6 +29,8 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
 - **What lives in your river.** The site opens with that question. A river's page lists every fish, crayfish, mussel and
   frog recorded there on all maps together, tells documented and presumed native from introduced and uncertain, and plays **this river through
   time**. See [River pages](#river-pages).
+- **Sampling history.** Each river's page and basin card says when its records were made (before 1950, 1950 to 1999, 2000 on, or
+  no year given), which museums and surveys supplied most, and which collectors with a page here fished there.
 - **Clearer labels and cleaner climate profiles.** The word "wild" is gone from the lists: native by a published source and
   native by default are told apart. A species' temperature, rainfall and habitat ranges now stand on its native basins; a
   choice above them takes in every record that passes the checks, or all published records, and the basins left out are

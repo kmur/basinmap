@@ -757,3 +757,14 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 ## 2026-12-26: "Before collections"
 
 `beforecollections.ts`: Belon to Artedi on the front page of `/collector` (`#before` opens it). Books, no records, so no pages of their own (told to Ken).
+
+## 2026-12-26: "Sampling history" of a river
+
+- `sampling.ts` draws it, as a panel under "This river through time" (`#sampling`) and as a closed line on the basin card: records before 1950, 1950 to 1999,
+  2000 on and without a year, the middle year, the three largest sources, the share of preserved specimens and the longest silence of 25 years or more.
+  All from the basin files already read; the watch list is left out, because it repeats other maps' records. The Science tab links here.
+- Basin files hold no `recordedBy`, `recordedByID` or `institutionCode`. Old museum records often leave the collector's field empty, so a "top three
+  collectors" would mislead. Named are only people with a page on `/collector`, from `basin-collectors.json` (level 6: [person, records, first year, last year]):
+  records with the museum's own coordinates in the basin, without aquarium fish, givers, places we set at a village, or withheld places.
+- Do not show a collector's share of a river's records: the person's page counts records that are on none of our maps, so the two numbers do not belong together.
+- Never list other names, such as those of citizen scientists. After `killi_collectors.py` run `basin_collectors.py` (3 seconds; needs `basins.pmtiles`).
