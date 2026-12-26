@@ -598,6 +598,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - **Picture strips** (`FILMS`, storyfilm.ts): one entry a story (pictures, question, chart, sources). `LEAD_STORY` (storydata.ts) opens the page; `/stories?lead=cons-aral` shows the page with the Aral Sea strip (storysea.ts, 11 Landsat pictures, public domain).
 - **"The fishes that never existed"** (`hist-rafinesque`, 2026-12-26, owner; staging). Facts from Rafinesque's book of 1820 itself (BHL item 30031 = archive.org ichthyologiaohie00rafi: eleven accounts name Mr. Audubon) and Jordan 1886 (the joke, told at third hand). The owner is not sure about citing Woodman 2016, so nothing rests on that paper; do not say that Audubon admitted it. The black buffalo is one of the eleven and real: do not call all eleven invented. New story field `scan`: a page of an old book with its source, on the Stories page only.
 - **"Bates on the Dja"** (`hist-bates`, 2026-12-26, owner; staging). Boulenger 1903 and Bates's own bird papers of 1909 and 1911 (Ibis). The "constant help" and the fish-hooks stand in the bird papers: do not write that they are about fishes, and do not call the helpers fishers. Bates's points come from the village on the label (`v:1`), so they are approximate; Esamesa and Assobam have no sure point. "Again" compares GBIF Backbone species (57, 47 found again in 1,815 CC0 and CC BY records after Bates, 118 species); the ten others are not lost. I. Forbin's first name was not found. What shapes the map here is Forbin (1,040 of 1,815), not Bates, of whose 152 Dja records only 43 have a point; the quiet neighbour is the Boumba (131 records, six places, 27,340 km² beside 34,218 km²).
+- **"The fish maps of 1908"** (`map-illinois`, 2026-12-26, owner; staging). The dots of the atlas are read from the scans by `data-pipeline/atlas_1908.py` (98 species maps, V to CII; four maps are used so far). Do not call them the first of their kind: no source says so. The story compares only where people looked in both times: since 2000 the bigeye chub is absent in the Kaskaskia, Embarras, Little Wabash and Big Muddy at 314 places with Cypriniformes records (HydroBASINS level 6, places to 0.01 degree). A GBIF record "in Illinois" of 2007 at Azalia, Indiana, has a wrong longitude and is left out. BHL's page scans are open at bhl-open-data.s3.amazonaws.com; its page numbers are not in reading order (look them up in data/page.txt.gz).
 - **The killifish lagoon opens the Stories page** (owner's choice, 2026-12-25; `club-lagoon`, storylagoon.ts; staging). It replaces `club-pool`, whose place came from a list with no stated licence (Reichard 2018, figshare); the pool, its data and pictures are out of the site. Place: GBIF 1230405712 (SAIAB voucher 75976, "Off channel lagoon", 2 June 2005, WGS84 to one arcsecond, CC BY 4.0). Chosen after looking for open water (Sentinel-2, 2017 to 2026) at all 16 places with a CC BY record of the species: the only one with a clear flood (72 ha on 2023-03-19 in 3 km, none by late April). Water was seen there in 2021 and 2023 only of 2020 to 2025, so do not write "every year".
 - `STORY_SHAPES.color` now colours dots and their key as well. A year or collector filter hides the grouped dots below zoom 9, so a story that needs them wider brings its places as a shape (`thayer`, `upemba-old`, `upemba-new`, `carp`, `newyear`) with `bare`.
 - Steps with `ground` show no first-record colours over the satellite picture (`storyGround`), and no "No records of these on screen" beside a place that is the point of the step. The key's count looks again when it finds nothing, up to four times: after a flight the dots were still loading and it said 0 beside them.
@@ -759,6 +760,17 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 `beforecollections.ts`: Belon to Artedi on the front page of `/collector` (`#before` opens it). Books, no records, so no pages of their own (told to Ken).
 
+## 2026-12-26: "Sampling history" of a river
+
+- `sampling.ts` draws it, as a panel under "This river through time" (`#sampling`) and as a closed line on the basin card: records before 1950, 1950 to 1999,
+  2000 on and without a year, the middle year, the three largest sources, the share of preserved specimens and the longest silence of 25 years or more.
+  All from the basin files already read; the watch list is left out, because it repeats other maps' records. The Science tab links here.
+- Basin files hold no `recordedBy`, `recordedByID` or `institutionCode`. Old museum records often leave the collector's field empty, so a "top three
+  collectors" would mislead. Named are only people with a page on `/collector`, from `basin-collectors.json` (level 6: [person, records, first year, last year]):
+  records with the museum's own coordinates in the basin, without iNaturalist photos, aquarium fish, givers, places we set at a village, or withheld places.
+- The counts are those of the person's page and can include fishes on none of our maps, so do not divide them by a river's records; for shares there is `collector-rivers.json`.
+- Never list other names, such as those of citizen scientists. After `killi_collectors.py` run `basin_collectors.py` (3 seconds; needs `basins.pmtiles`).
+
 ## 2026-12-26: "Why a basin can look empty" (owner; staging)
 
 - `emptynote.ts` holds one short text, folded, on the river page, the basin card and the basin report (each where sampling is not known or below `FAIRLY`; `studiedHtml()` in app.ts), the list of few records and "About the data". Keep it one text, about 120 words, practical and not political.
@@ -791,3 +803,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Three tables: NAMED, MAYBE (the lists say "cf.", sources differ, or a paper leaves it open) and OPEN (a genus only; the whole genus is opened). A number no source names is answered with a sentence (`codeNote`), never a guess.
 - Papers win over Wikipedia and Wikidata. Do not add from PlanetCatfish, CorydorasWorld, DATZ or Das Aquarium (Ken). C and CW numbers are few: there is no open list, only papers and some articles.
 - Names are looked up as the map has them, old names too (Corydoras was split in 2024). The species card lists a fish's numbers with links to the sources (`codesOf`).
+
+## 2026-12-26: a collector's share of a river on today's map
+
+- `data-pipeline/collector_rivers.py` -> `collector-rivers.json`, the panel "<name> on today's map" on /collector. Both numbers are fish records on our maps (species_basins.json of every fish map), so the
+  share is sound; see its docstring for what is left out. From 20 records and 10% on. Run it after killi_collectors.py. Records placed by us at a village (`v`) don't count: Bates has nearly none with a
+  museum's coordinates, so there is no share for the Dja.
+- `misplaced` in `other_fishes`: a place whose coordinates at the museum lie in another country (Roloff's "Entre Blama et Baoma", Sierra Leone, which Geneva puts in Nigeria).

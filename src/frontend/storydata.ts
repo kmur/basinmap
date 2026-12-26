@@ -225,6 +225,10 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=cyprinidae&taxon=species:Cyprinus%20carpio&m=none&controls=layers&v=-96,39,3.7&caption=Carp%20by%20rail",
         name: "Carp by rail", text: "The common carp, Cyprinus carpio, brought from Germany by the US Fish Commission in 1877 and sent around the country by train. Played as a story, the map shows the records from before 1900, then all of them.",
         wp: '[basinmap view="https://basinmap.org/?dataset=cyprinidae&taxon=species:Cyprinus%20carpio&m=none&controls=layers&v=-96,39,3.7&caption=Carp%20by%20rail" layout="responsive" title="Carp by rail"]' },
+      { id: "map-illinois", title: "The bigeye chub, gone and back again", tags: "Fill the width · taxon=…",
+        view: "/?dataset=cyprinidae&taxon=species:Hybopsis%20amblops&m=none&controls=layers&v=-89.2,40.35,5&caption=The%20bigeye%20chub%20in%20Illinois",
+        name: "The bigeye chub in Illinois", text: "Records of the bigeye chub, a small fish of clear streams, in Illinois and around it. Played as a story, the map lays the dots of a printed atlas of 1908 over today's records: one fish vanished and came back, another has spread north.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=cyprinidae&taxon=species:Hybopsis%20amblops&m=none&controls=layers&v=-89.2,40.35,5&caption=The%20bigeye%20chub%20in%20Illinois" layout="responsive" title="The bigeye chub in Illinois"]' },
       { id: "map-divide", title: "Trout on both sides of the Continental Divide", tags: "Fill the width · taxon=…",
         view: "/?dataset=salmonidae&taxon=species:Oncorhynchus%20virginalis&m=none&controls=layers&v=-110.5,43.8,6.3&caption=The%20creek%20that%20runs%20to%20two%20oceans",
         name: "The creek that runs to two oceans", text: "The Yellowstone cutthroat trout, Oncorhynchus virginalis, on both sides of the Continental Divide. Played as a story, the map goes to Two Ocean Pass, where a creek splits and runs to two oceans.",
@@ -379,6 +383,15 @@ export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?:
   djaBasin: { url: "/stories-media/dja/basin.json", color: "#0d9488" },
   djaSince: { url: "/stories-media/dja/since-bates.json", dots: true },
   djaBoumba: { url: "/stories-media/dja/dja-and-boumba.json", dots: true }, // the same, with the Boumba basin (HydroBASINS 1061093980) and its records
+  // The atlas of Illinois fishes, 1908 (2026-12-26): dots read from the scans (data-pipeline/atlas_1908.py), and GBIF
+  // records of the same fishes from 2000 on, CC0 and CC BY (n records a place)
+  ilLooked: { url: "/stories-media/illinois/map-4.json", dots: true, color: "#dc2626" },
+  ilShiner: { url: "/stories-media/illinois/common-shiner-1908.json", dots: true, color: "#1f2937" },
+  ilChub1908: { url: "/stories-media/illinois/bigeye-chub-1908.json", dots: true, color: "#1f2937" },
+  ilChubNow: { url: "/stories-media/illinois/bigeye-chub-since-2000.json", dots: true, color: "#0d9488" },
+  ilMosq1908: { url: "/stories-media/illinois/mosquitofish-1908.json", dots: true, color: "#1f2937" },
+  ilMosqNow: { url: "/stories-media/illinois/mosquitofish-since-2000.json", dots: true, color: "#0d9488" },
+  ilLookedNow: { url: "/stories-media/illinois/places-since-2000.json", dots: true, color: "#0d9488" },
   // GBIF places of common carp in the United States, 1877 to 1899 (n records a place; 2026-12-25)
   carp: { url: "/stories-media/carp/before-1900.json", dots: true },
   // GBIF places of the flagfish in Florida to 0.01 degree (n records a place): dated up to 1970 (all of them specimens), and
@@ -1295,6 +1308,30 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-116.3, 36.5, 9.6], years: [1880, 2000], say: "Only records up to the year 2000, nearly all from museums. The square is gone. What is left are the places where people did find the fish." },
         { at: [-116.3, 36.5, 9.6], shade: "square", say: "The square is iNaturalist's. It hides the exact place of threatened species: each dot goes to a random point in a cell of 0.2 degrees. Of its 700 records of this fish, 699 are blurred." },
         { at: [-116.3, 35.9, 9.6], shade: "square", say: "Further south, a second square. Blurring protects the fish. But a dot can be up to 28 km from the truth, so read its uncertainty before you measure anything from it." },
+      ] },
+    // 2026-12-26: Forbes & Richardson 1908 (The Fishes of Illinois, and its atlas, BHL item 51920); bigeye chub: Warren & Burr
+    // 1988 (Ohio J. Sci. 88: 181), Tiemann and others 2022 (doi 10.1080/02705060.2022.2085199); mosquitofish: Smith 1965
+    // (Biological Notes 54, Illinois Natural History Survey). Records: GBIF, 2000 on, CC0 and CC BY, one with a wrong
+    // longitude left out (White River at Azalia is in Indiana)
+    { id: "map-illinois", ask: "What did the fish maps of 1908 already know?",
+      bar: "The fish maps of 1908",
+      answer: "That a map of a fish is also a map of where people looked. Stephen Forbes and Robert Richardson printed every place they had searched in Illinois, and asked readers to compare each fish with it. That is why their dots can still be set beside today's.",
+      turn: "Your turn: zoom in on eastern Illinois and click the dots. Which bigeye chubs are old, and which are from after the return?",
+      photo: { occurrence: "5840170262", caption: "A bigeye chub, Hybopsis amblops, in eastern Illinois, 2025 (iNaturalist observation). For thirty years nobody had found one in the state." },
+      scan: { src: "/stories-media/illinois/map-4-1908.jpg", width: 900, height: 1550, href: "https://www.biodiversitylibrary.org/page/14992352",
+        alt: "Printed map of the rivers of Illinois, titled IV, Water Courses and Distribution of Collections, with several hundred red dots along the streams.",
+        caption: "Map IV of the atlas of 1908. Every red dot is a place where they had looked for fishes.", credit: "See the page in the Biodiversity Heritage Library", from: "Copy: University of Illinois Urbana-Champaign. Public domain." },
+      lede: "More than a century ago, two naturalists drew 98 maps of fishes. The most important one shows no fish at all.",
+      headline: "The map to read first",
+      reader: "In 1908 the state of Illinois published a book on its fishes, by Stephen Forbes and Robert Richardson, with an atlas. It has 98 maps of fishes, one for each kind, with a dot for every place where it was found. Before them stands Map IV, with red dots for all the places where anyone on the survey had fished. The atlas says why: For an accurate idea of the significance of these species maps, each should be compared with Map IV. Without it, nobody can tell a place without the fish from a place where nobody looked. The collecting had taken from 1876 to 1903, with more than 200,000 fishes from more than 450 places. High-school teachers fished the streams near them for the survey, and got a named set of specimens for their school in return. Then the authors put the maps to work. They saw that many fishes, such as the common shiner, were nearly missing in the flat south of the state, although people had looked there. They compared the maps with a map of the glaciers and found a match: on the land left by an older glacier, fine clay keeps the streams muddy. We read the dots of four of the maps from the scanned pages and placed them by the county lines, to within a few kilometres. For the common shiner we found 159; the book says 161 places. Where dots are printed over each other, a few are missed. Beside them are records from 2000 on, from GBIF, shared freely (CC0 or CC BY). The bigeye chub was on 53 dots in 1908. It needs clear water and clean gravel. By the late 1950s it had gone from most streams, mostly because of silt from farmland, and after 1961 nobody found it in Illinois. In the 1990s it turned up again in the Little Vermilion River, and it has spread since in the streams of the Vermilion and its neighbours. In the other rivers where it lived in 1908, the Kaskaskia, the Embarras, the Little Wabash and the Big Muddy, there is no record from this century, although other fishes of the carp and sucker order were recorded there at more than 300 places. So there the empty space means something. The mosquitofish went the other way. In 1908 it had 14 dots, 11 of them in the far south. A list of 1965 says that it was found elsewhere only because people had released it. Now it is recorded from the south to the Chicago area. The last map of the story is a Map IV for our own time: 3,373 places with records of the carp and sucker order from 2000 on. Read it first.",
+      script: [
+        { at: [-89.2, 40.35, 5], bare: true, shade: "ilLooked", say: "Illinois, 1908. Stephen Forbes and Robert Richardson print 98 maps of fishes. But first they print this one, with no fish on it: every place where they had looked." },
+        { at: [-89.2, 40.35, 5], bare: true, shade: "ilShiner", say: "“Each should be compared with Map IV”, says the atlas. Here is the common shiner. The south is nearly empty, though they had looked there. Their reason: an old glacier left fine clay, and muddy streams." },
+        { at: [-88.7, 40, 5.5], bare: true, shade: "ilChub1908", say: "1908: the bigeye chub, a small fish that needs clear water. 53 places. Then silt from the fields filled the streams. After 1961 nobody found it in Illinois." },
+        { at: [-88.7, 40, 5.5], bare: true, shade: "ilChubNow", say: "It came back. In the 1990s it turned up in the Little Vermilion River, and these are its records from 2000 on. In the rivers farther south, people have recorded other fishes at more than 300 places, but no bigeye chub." },
+        { at: [-89.2, 40.35, 5], bare: true, shade: "ilMosq1908", say: "1908: the mosquitofish, 14 places, most of them in the far south." },
+        { at: [-89.2, 40.35, 5], bare: true, shade: "ilMosqNow", say: "From 2000 on: the mosquitofish up to Chicago. People had carried it north and released it. The same old map shows one fish that shrank back and one that spread." },
+        { at: [-89.2, 40.35, 5], bare: true, shade: "ilLookedNow", say: "And a Map IV for our time: where fishes of the carp and sucker order were recorded from 2000 on. Read it before you believe any empty space. That rule is from 1908, and it still holds." },
       ] },
     // 2026-12-25: USGS, Two Ocean Pass (Koel and others 2020, Water 12:1629); distances as on the sign there
     { id: "map-divide", ask: "How did a trout swim over the Rocky Mountains?",
