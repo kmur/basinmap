@@ -815,3 +815,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 - `not_with` in ichthyologists.json: co-authors that mark a namesake. Lee-Shing Fang (gobies, with Chen) and others signed "Fang" in the same years as Fang Fang.
 - Wikidata's query service refuses browser-like user agents from programs: name the program as its error message asks.
+
+## 2026-12-26: collectors after ChatGPT's review
+
+- `repairs.ts`: "What could be improved" on /collector?who=: records without a point, year or place name, points in whole degrees, and the same species and number written in two ways. Suggestions come only from
+  the person's own records with the same words for the place. The table is downloaded; nothing is ever sent to a museum. Withheld places (`x`) are in none of it.
+- `named-by.json` (build_dist.py) and `namedby.ts`: the link from a species' author to the person, by the species' key in each person's checked list, never by surname.
+- Words: a record "names" somebody as collector or as giver. Don't write that a person caught every fish. ?sort=surname|dates|records|species orders the cards.

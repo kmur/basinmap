@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { choices, decadesText, groupsOf, matching, peopleOf, placesOf, riversOf, shareText, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
+import { choices, decadesText, groupsOf, matching, peopleOf, placesOf, riversOf, shareText, sorted, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
 const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
@@ -99,4 +99,12 @@ test("the row above a page: this person, the ones beside them, and the way to ev
 
 test("a share of a river in words", () => {
   assert.deepEqual([[31, 31], [4439, 8310], [27, 31], [31, 90], [43, 179], [253, 1233], [96, 711]].map(([a, b]) => shareText(a, b)), ["nearly all", "about half", "more than half", "about a third", "about a quarter", "about a fifth", "about 14%"]);
+});
+
+test("the order of the cards", () => {
+  const p = (short: string, years: string, decades: number[], caught: number, caughtSpecies: number, named = 0) => ({ short, years, decades, caught, caughtSpecies, named });
+  const people = [p("Scheel", "1916–1989", [1950], 693, 130), p("de Rham", "", [1970], 3657, 600), p("Günther", "1830–1914", [1850], 0, 0, 900), p("Bates", "1863–1940", [1890], 519, 700)];
+  const by = (how: string) => sorted(people, how).map((x) => x.short);
+  assert.deepEqual([by(""), by("surname"), by("dates"), by("records"), by("species"), by("toString")], [["Scheel", "de Rham", "Günther", "Bates"], ["Bates", "Günther", "de Rham", "Scheel"], ["Günther", "Bates", "Scheel", "de Rham"],
+    ["de Rham", "Scheel", "Bates", "Günther"], ["Günther", "Bates", "de Rham", "Scheel"], ["Scheel", "de Rham", "Günther", "Bates"]]);
 });
