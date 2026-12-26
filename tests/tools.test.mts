@@ -54,7 +54,7 @@ test("the Chrome extension is recommended with one store address everywhere (202
   const pages = readdirSync(dir).filter((f) => f.endsWith(".html"));
   const links = pages.flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/https:\/\/chromewebstore[^"]*/g)].map((m) => ({ f, url: m[0] })));
   for (const l of links) assert.equal(l.url, EXTENSION_URL, l.f);
-  for (const f of ["index.html", "river.html", "bag.html", "collector.html", "killi-names.html"]) assert.ok(links.some((l) => l.f === f), f);
+  for (const f of ["index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "killi-names.html"]) assert.ok(links.some((l) => l.f === f), f);
   const index = readFileSync(new URL("index.html", dir), "utf8");
   const dialog = index.slice(index.indexOf('id="checklist-modal"'), index.indexOf('id="cl-page"'));
   assert.ok(dialog.includes(EXTENSION_URL), "beside the paper reader");

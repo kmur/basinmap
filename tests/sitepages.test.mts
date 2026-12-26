@@ -2,15 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { arrange } from "../src/frontend/globalsearch.ts";
-import { COLLECTORS, pageHits } from "../src/frontend/sitepages.ts";
+import { COLLECTORS, ICHTHYOLOGISTS, pageHits } from "../src/frontend/sitepages.ts";
 
 const urls = (q: string) => pageHits(q, 4).map((h) => h.act.url);
 
 test("each collector is found by name, and the list is that of the page", () => {
   const people = JSON.parse(readFileSync(new URL("../src/frontend/data/collectors.json", import.meta.url), "utf-8")).people;
   assert.deepEqual(COLLECTORS.map((c) => c.slice(0, 2)), people.map((p: any) => [p.id, p.name]));
-  for (const [q, id] of [["Scheel", "scheel"], ["radda", "radda"], ["jorgen scheel", "scheel"], ["gery", "gery"], ["Pürzl", "puerzl"], ["puerzl", "puerzl"], ["Thys", "thys"], ["wachters", "buytaert"], ["wild", "wildekamp"], ["Bates", "bates"], ["george latimer", "bates"]])
+  for (const [q, id] of [["Scheel", "scheel"], ["radda", "radda"], ["jorgen scheel", "scheel"], ["gery", "gery"], ["Pürzl", "puerzl"], ["puerzl", "puerzl"], ["Thys", "thys"], ["wachters", "buytaert"], ["wild", "wildekamp"], ["Bates", "bates"], ["ansorge", "ansorge"], ["george latimer", "bates"]])
     assert.deepEqual(urls(q), [`/collector?who=${id}`], q);
+});
+
+test("the ichthyologists are found by name, and the list is that of their page", () => {
+  const people = JSON.parse(readFileSync(new URL("../src/frontend/data/ichthyologists.json", import.meta.url), "utf-8")).people;
+  assert.deepEqual(ICHTHYOLOGISTS.map((c) => c.slice(0, 2)), people.map((p: any) => [p.id, p.name]));
+  for (const [q, id] of [["Günther", "guenther"], ["gunther", "guenther"], ["Guenther", "guenther"], ["trewavas", "trewavas"], ["lohberger", "lohberger"], ["kurt deckert", "deckert"]])
+    assert.deepEqual(urls(q), [`/ichthyologists?who=${id}`], q);
+  assert.equal(urls("ichthyologists")[0], "/ichthyologists");
 });
 
 test("the pages by what they are about", () => {

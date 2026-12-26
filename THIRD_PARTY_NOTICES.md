@@ -16,6 +16,7 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/country-shapes.txt` (outlines of countries and states, simplified) | Natural Earth v5.1.2, public domain |
 | `src/frontend/fonts/open-sans-semibold/` (letters on the map) | Open Sans by Steve Matteson, Apache License 2.0, as map glyphs from [MapLibre's demo tiles](https://github.com/maplibre/demotiles) |
 | `src/frontend/data/collectors.json` (records of killifish collectors) | GBIF occurrence records; each data set's own licence (CC0, CC BY 4.0 or CC BY-NC 4.0) is in the file under `datasets` and on the collectors page |
+| `src/frontend/data/ichthyologist*.json` (fishes named by a person, and their type specimens) | Catalogue of Life, CC BY 4.0; Natural History Museum (London) specimen records through GBIF, https://doi.org/10.15468/qd8kth, CC0 |
 | `src/frontend/data/killi-names.json` (names killifish have carried) | GBIF Backbone Taxonomy, https://doi.org/10.15468/39omei, CC BY 4.0; Catalogue of Life, CC BY 4.0 |
 | `src/frontend/data/killi-villages.txt` (villages and towns of Africa near killifish records) | GeoNames, https://www.geonames.org, CC BY 4.0; reduced and rounded |
 | `src/frontend/data/fish-names.json` (fish names for the paper reader) | Catalogue of Life, CC BY 4.0 |

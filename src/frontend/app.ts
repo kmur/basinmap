@@ -14974,7 +14974,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
-  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "names") return window.parent === window; // not inside the story maker
+  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "ichthyologists" || id === "names") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -15036,6 +15036,7 @@ async function runTool(id: ToolId): Promise<void> {
     window.location.href = rows.length && rows.length <= MOST ? comparePageUrl(rows.map((x: any) => x.key)) : "/compare";
   } else if (id === "bag") window.location.href = "/bag";
   else if (id === "collectors") window.location.href = "/collector";
+  else if (id === "ichthyologists") window.location.href = "/ichthyologists";
   else if (id === "names") window.location.href = "/killi-names";
   else if (id === "story") { // 2026-12-25: the maker opens on this view
     const now = storyView();

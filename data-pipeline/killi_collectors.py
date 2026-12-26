@@ -13,7 +13,8 @@ is matched as a whole word, and single records that cannot be theirs are listed 
 2026-12-26: a person with `every_fish` (George Latimer Bates) has all fishes, not only killifishes. The museum in London often
 names Bates only as the giver of a fish, in a field that GBIF does not search by: those records count too and are marked. Their
 species are linked by the site's own list of every map (releases/species-maps.json). `--only bates` renews one person and
-leaves the others as they are.
+leaves the others as they are. Without `countries` in `every_fish` (Dirk Thys van den Audenaerde) the records are found by the
+collector's name alone, wherever they are from; `named_all` adds every freshwater fish the person named (ichthyologists.py).
 """
 from __future__ import annotations
 
@@ -220,7 +221,7 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
                 row["v"] = 1  # placed at the village it names, not by the museum
         if j["fishbase"]:
             row["f"] = 1
-        others = beside(j["by"], p["match"])
+        others = [n for n in beside(j["by"], p["match"]) if not n.startswith(p.get("short", "?")) and n not in rule.get("not_beside", ())]  # "van den Audenaerde, D Thys" is one person
         if others:
             row["w"] = others
         rows.append(row)
@@ -303,10 +304,24 @@ def ask(path: str, **q: Any) -> Dict[str, Any]:
     return get(f"{GBIF}/{path}?{urlencode(q, doseq=True)}")
 
 
-def written_names(taxon: int, **where: Any) -> List[str]:
+def every(ex: ThreadPoolExecutor, **where: Any) -> List[Dict[str, Any]]:
+    """Every record of a search. GBIF's pages overlap and then leave records out, so other page sizes are read until none is missing."""
+    n = ask("occurrence/search", limit=0, **where)["count"]
+    got: Dict[int, Dict[str, Any]] = {}
+    for size in (300, 170, 230, 110, 70, 290, 45):
+        for page in ex.map(lambda o: ask("occurrence/search", limit=size, offset=o, **where)["results"], range(0, n, size)):
+            got.update((r["key"], r) for r in page)
+        if len(got) >= n:
+            break
+    else:
+        print("missing", n - len(got), "of", n, "records", str(where)[:120])
+    return [got[k] for k in sorted(got)]
+
+
+def written_names(**where: Any) -> List[str]:
     out: List[str] = []
     while True:
-        facets = ask("occurrence/search", taxonKey=taxon, limit=0, facet="recordedBy", facetLimit=1000, facetOffset=len(out), **where)["facets"]
+        facets = ask("occurrence/search", limit=0, facet="recordedBy", facetLimit=1000, facetOffset=len(out), **where)["facets"]
         got = [c["name"] for c in facets[0]["counts"]] if facets else []
         out += got
         if len(got) < 1000:
@@ -314,23 +329,23 @@ def written_names(taxon: int, **where: Any) -> List[str]:
 
 
 def all_of(name: str) -> List[Dict[str, Any]]:
-    out: List[Dict[str, Any]] = []
-    while True:
-        r = ask("occurrence/search", taxonKey=ORDER, recordedBy=name, limit=300, offset=len(out))
-        out += r["results"]
-        if r["endOfRecords"]:
-            return out
+    with ThreadPoolExecutor(1) as one:
+        return every(one, taxonKey=ORDER, recordedBy=name)
 
 
 def fishes_near(p: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
     """Every fish whose record has the surname anywhere, in the countries where the person was. The Backbone has no class for fishes."""
     rule = p["every_fish"]
-    where = {"q": p["surname"], "phylumKey": CHORDATES, "country": rule["countries"]}
+    where = {"q": p["surname"], "phylumKey": CHORDATES}
+    if rule.get("anywhere"):
+        pass  # also records without a country
+    elif rule.get("countries"):
+        where["country"] = rule["countries"]
+    else:
+        where = {"recordedBy": names_of(p["match"], written_names(**where)), "phylumKey": CHORDATES}
     orders = [c["name"] for c in ask("occurrence/search", limit=0, facet="orderKey", facetLimit=500, **where)["facets"][0]["counts"]]
     fishes = [o for o, d in zip(orders, ex.map(lambda o: ask(f"species/{o}"), orders)) if not d.get("class")]
-    n = ask("occurrence/search", limit=0, taxonKey=fishes, **where)["count"]
-    pages = ex.map(lambda o: ask("occurrence/search", taxonKey=fishes, limit=300, offset=o, **where)["results"], range(0, n, 300))
-    return list({r["key"]: r for page in pages for r in page}.values())
+    return every(ex, taxonKey=fishes, **where)
 
 
 def other_life(p: Dict[str, Any]) -> Dict[str, Any]:
@@ -339,12 +354,22 @@ def other_life(p: Dict[str, Any]) -> Dict[str, Any]:
     counts = []
     names = set()
     for title, taxon in rule["also"]:
-        where = {"q": p["surname"], "country": rule["countries"], **taxon}
+        where = {"q": p["surname"], **({"country": rule["countries"]} if rule.get("countries") else {}), **taxon}
         facets = ask("occurrence/search", limit=0, facet="recordedBy", facetLimit=1000, **where)["facets"]
         theirs = [c for c in (facets[0]["counts"] if facets else []) if re.search(rule["written"], c["name"], re.I)]
         names |= {c["name"] for c in theirs}
         counts.append([title, sum(c["count"] for c in theirs)])
     return {"groups": sorted(counts, key=lambda c: -c[1]), "names": sorted(names)}
+
+
+def all_named(p: Dict[str, Any], base: str) -> List[Dict[str, Any]]:
+    """Every freshwater fish the person named whose name the Catalogue of Life still uses, not only killifishes."""
+    import ichthyologists as ich  # it builds on this module
+
+    first, last = p["every_fish"]["named_all"]
+    maps = get(f"{base}/releases/species-maps.json")
+    doc = ich.build({**p, "surname": p["every_fish"].get("author", p["surname"]), "active": [first, last]}, ich.names_by(p["every_fish"].get("author", p["surname"])), [], maps, "")
+    return sorted(({"s": s["s"], "by": s["a"], **({"k": s["k"]} if "k" in s else {})} for s in doc["species"]), key=lambda n: (re.findall(r"\d{4}", n["by"])[-1:], n["s"]))
 
 
 def person_with_every_fish(p: Dict[str, Any], base: str, leave_out: Dict[str, str], ex: ThreadPoolExecutor, today: str) -> tuple:
@@ -354,15 +379,15 @@ def person_with_every_fish(p: Dict[str, Any], base: str, leave_out: Dict[str, st
     rows = all_fishes(p, records, maps, leave_out)
     used = {str(r["g"]) for r in rows if "g" in r}
     datasets = sorted({r["datasetKey"] for r in records if str(r["key"]) in used})
-    return {**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]],
-            "also": other_life(p), "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], "named": [], "records": rows}, datasets
+    return {**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]], **({"giver": 1} if any("d" in r for r in rows) else {}), **({"note": p["every_fish"]["note"]} if p["every_fish"].get("note") else {}),
+            "also": other_life(p), "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], "named": all_named(p, base) if p["every_fish"].get("named_all") else [], "records": rows}, datasets
 
 
 def read_killifish(people: Dict[str, Any], killi: List[Dict[str, Any]], base: str, today: str) -> Dict[str, Any]:
     layers = get(f"{base}/releases/manifest.json")["layers"]
     index, aliases, sensitive = (get(base + p) for p in (layers["species_index"], layers["taxonomy_aliases"], layers["sensitive"]["path"]))
     with ThreadPoolExecutor(6) as ex:
-        jobs = [ex.submit(written_names, ORDER, continent="AFRICA"), *(ex.submit(written_names, f) for f in FAMILIES)]
+        jobs = [ex.submit(written_names, taxonKey=ORDER, continent="AFRICA"), *(ex.submit(written_names, taxonKey=f) for f in FAMILIES)]
         written = sorted({n for j in jobs for n in j.result()})
         records = {}
         for p in killi:

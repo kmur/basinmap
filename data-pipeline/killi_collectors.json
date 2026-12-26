@@ -261,8 +261,12 @@
    "short": "Thys",
    "years": "born 1934",
    "match": "\\baudenaerde\\b",
-   "bio": "Belgian ichthyologist, honorary director of the Africa Museum in Tervuren and professor emeritus in Leuven. Collected all fishes, and with them many killifishes.",
+   "bio": "Belgian ichthyologist, born in Mechelen. In 1962 he became the second ichthyologist of the Africa Museum in Tervuren, and from 1980 he was its director; he also taught in Leuven. He sorted out the tilapias in the 1960s, and brought back fishes of every kind from Senegal, Sierra Leone, Ivory Coast, Cameroon and Gabon, on which much of what is known of West Africa’s river fishes rests.",
    "sources": [
+    [
+     "Africa Museum, history of the fish section",
+     "https://www.africamuseum.be/en/research/discover/biology/vertebrates/history_ichtyology"
+    ],
     [
      "Wikipedia",
      "https://en.wikipedia.org/wiki/Dirk_Thys_van_den_Audenaerde"
@@ -275,9 +279,96 @@
    "after": [
     [
      "Aphyosemion thysi",
-     ""
+     "a killifish"
+    ],
+    [
+     "Hylopanchax thysi",
+     "a lampeye"
+    ],
+    [
+     "Chrysichthys thysi",
+     "a catfish; Thys collected its holotype"
+    ],
+    [
+     "Coptodon thysi",
+     "a tilapia of Lake Bermin in Cameroon"
+    ],
+    [
+     "Doumea thysi",
+     "a small catfish"
+    ],
+    [
+     "Enteromius thysi",
+     "a barb; Thys collected it on Bioko"
+    ],
+    [
+     "Parakneria thysi",
+     "a fish of rapids in the Congo; Thys collected it"
+    ],
+    [
+     "Sargochromis thysi",
+     "a cichlid"
+    ],
+    [
+     "Synodontis thysi",
+     "a squeaker catfish; Thys collected its holotype"
     ]
-   ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {
+     "ZZ": [
+      "",
+      "the record has no country"
+     ]
+    },
+    "rivers": [],
+    "villages": [],
+    "written": "audenaerde",
+    "author": "Audenaerde",
+    "named_all": [
+     1957,
+     2015
+    ],
+    "also": [
+     [
+      "Birds",
+      {
+       "classKey": 212
+      }
+     ],
+     [
+      "Mammals",
+      {
+       "classKey": 359
+      }
+     ],
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ],
+     [
+      "Lizards and snakes",
+      {
+       "classKey": 11592253
+      }
+     ],
+     [
+      "Insects",
+      {
+       "classKey": 216
+      }
+     ],
+     [
+      "Plants",
+      {
+       "kingdomKey": 6
+      }
+     ]
+    ]
+   }
   },
   {
    "id": "etzel",
@@ -1016,6 +1107,236 @@
        "kingdomKey": 6
       }
      ]
+    ],
+    "note": "For the Benito River the museum’s “Congo” is corrected to Equatorial Guinea."
+   }
+  },
+  {
+   "id": "ansorge",
+   "name": "William John Ansorge",
+   "surname": "Ansorge",
+   "short": "Ansorge",
+   "years": "1850–1913",
+   "match": "\\bansorge\\b",
+   "bio": "Physician and explorer, born in Bengal, who taught at the Royal College of Mauritius before he became a doctor. He was a medical officer in Uganda from 1895 to 1898, about which he wrote Under the African Sun (1899), and later in Southern Nigeria. From there, and from journeys through Portuguese Guinea, Gabon, the country of the Shiloango and Angola, he sent fishes, birds and mammals to the museums in London, Tring, Paris and Tervuren. George Boulenger described many of the fishes as new. He died in Luanda.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/William_John_Ansorge"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/distichodontidae/"
+    ],
+    [
+     "Under the African Sun, Internet Archive",
+     "https://archive.org/details/underafricansund00anso"
+    ]
+   ],
+   "after": [
+    [
+     "Polypterus ansorgii",
+     "the Guinean bichir"
+    ],
+    [
+     "Phractolaemus ansorgii",
+     "the snake mudhead"
+    ],
+    [
+     "Thysochromis ansorgii",
+     "a cichlid"
+    ],
+    [
+     "Neolebias ansorgii",
+     "a small characin"
+    ],
+    [
+     "Nannocharax ansorgii",
+     "a small characin"
+    ],
+    [
+     "Citharidium ansorgii",
+     "a lutefish"
+    ],
+    [
+     "Nannopetersius ansorgii",
+     "an African tetra"
+    ],
+    [
+     "Epiplatys ansorgii",
+     "a killifish"
+    ],
+    [
+     "Microctenopoma ansorgii",
+     "the rainbow ctenopoma"
+    ],
+    [
+     "Petrocephalus ansorgii",
+     "an elephantfish"
+    ],
+    [
+     "Heteromormyrus ansorgii",
+     "an elephantfish"
+    ],
+    [
+     "Synodontis ansorgii",
+     "a squeaker catfish"
+    ],
+    [
+     "Chrysichthys ansorgii",
+     "a catfish"
+    ],
+    [
+     "Phractura ansorgii",
+     "a whiptailed catfish"
+    ],
+    [
+     "Enteromius ansorgii",
+     "a barb"
+    ],
+    [
+     "Labeobarbus ansorgii",
+     "a barb"
+    ],
+    [
+     "Labeo ansorgii",
+     "a carp"
+    ],
+    [
+     "Raiamas ansorgii",
+     "a carp"
+    ],
+    [
+     "Mastacembelus ansorgii",
+     "a spiny eel"
+    ]
+   ],
+   "every_fish": {
+    "anywhere": true,
+    "countries": [
+     "AO",
+     "CD",
+     "CG",
+     "GA",
+     "GW",
+     "NG",
+     "UG",
+     "KE",
+     "TZ",
+     "BJ",
+     "ST",
+     "GQ"
+    ],
+    "until": 1915,
+    "country": {
+     "ZZ": [
+      "",
+      "the record has no country"
+     ],
+     "ES": [
+      "",
+      "a flying gurnard that London puts in Spain, entered with fishes from Africa"
+     ]
+    },
+    "not_beside": [
+     "Boulenger"
+    ],
+    "rivers": [
+     [
+      "Lucala",
+      "\\blucall?[ae]\\b",
+      "still the Lucala, which flows to the Cuanza",
+      "1061327880"
+     ],
+     [
+      "Quanza",
+      "\\b[qcg]uanz[ai]\\b|\\bcambamb[eo]\\b|\\bdondo\\b|\\b[ck]unga\\b",
+      "the Cuanza",
+      "1061327980"
+     ],
+     [
+      "Bengo",
+      "\\bbengo\\b|\\bcabiri\\b",
+      "still the Bengo, north of Luanda",
+      ""
+     ],
+     [
+      "Chiloango",
+      "\\bt?s?chiloango\\b|\\bluali\\b|\\blebu[zj]i\\b|\\blu[ck]ul+a\\b|\\bloango river\\b|\\bbuco.za[un]\\b|\\bkuka.muno\\b|\\bmayili\\b|\\blundo\\b|\\bn'kutu\\b",
+      "the Shiloango with its side rivers, in Cabinda and DR Congo",
+      "1060020050"
+     ],
+     [
+      "Ethiop",
+      "\\bethiop\\b|\\bsapell?e\\b",
+      "the Ethiope, in the Niger Delta",
+      ""
+     ],
+     [
+      "Niger",
+      "\\bniger\\b(?! delta)|\\bagberi\\b|\\babo\\b",
+      "the lower Niger",
+      "1060022420"
+     ],
+     [
+      "Geba",
+      "\\bgeba\\b",
+      "still the Geba, in Guinea-Bissau",
+      ""
+     ],
+     [
+      "Corbal",
+      "\\bcor?bal\\b|\\bcrobal\\b",
+      "the Corubal, in Guinea-Bissau",
+      ""
+     ],
+     [
+      "Ogowe",
+      "\\bogo[wo]u?[eé]\\b|gounie\\b|\\babanga\\b|\\blambar[eé]n[eé]\\b",
+      "the Ogooué, in Gabon",
+      "1060020570"
+     ]
+    ],
+    "villages": [],
+    "written": "^(?!.*\\b(?:E\\.? ?C|Eric)\\b).*\\bansorge\\b",
+    "note": "Museums often give only the country or a river. The Shiloango runs along today’s border, so some of its records may be under the wrong one of Angola and DR Congo.",
+    "also": [
+     [
+      "Birds",
+      {
+       "classKey": 212
+      }
+     ],
+     [
+      "Mammals",
+      {
+       "classKey": 359
+      }
+     ],
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ],
+     [
+      "Lizards and snakes",
+      {
+       "classKey": 11592253
+      }
+     ],
+     [
+      "Insects",
+      {
+       "classKey": 216
+      }
+     ],
+     [
+      "Plants",
+      {
+       "kingdomKey": 6
+      }
+     ]
     ]
    }
   }
@@ -1028,7 +1349,8 @@
   "2476509051": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
   "2476510031": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
   "2476547946": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
-  "2476592940": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place"
+  "2476592940": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
+  "899112216": "a darter from Oklahoma, 1963: another Ansorge"
  },
  "aquarium": {
   "864536382": "a strain from New York",

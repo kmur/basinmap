@@ -1,0 +1,50 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import ichthyologists as ich  # noqa: E402
+
+
+def usage(key, name, author, status="accepted", now=None, env=("freshwater",), classes=("Teleostei",)):
+    u = {"id": key, "status": status, "name": {"scientificName": name, "authorship": author}, "environments": list(env)}
+    if now:
+        u["accepted"] = {"id": now[0], "name": {"scientificName": now[1]}}
+    return {"usage": u, "classification": [{"rank": "class", "name": c} for c in classes]}
+
+
+def specimen(key, col, by, names, **more):
+    return {"key": key, "typeStatus": "Syntype", "countryCode": "GT", "recordedBy": by, "institutionCode": "NHMUK", "catalogNumber": str(key), "dynamicProperties": json.dumps({"determinationNames": names}),
+            "classifications": {ich.COL: {"classification": [{"rank": "SPECIES", "key": col}]}}, **more}
+
+
+class Ichthyologists(unittest.TestCase):
+    def test_whose_name(self):
+        self.assertEqual(ich.year_of("(Günther, 1864)", "Günther", [1853, 1914]), 1864)
+        self.assertEqual(ich.year_of("Regan & Trewavas, 1932", "Trewavas", [1925, 1995]), 1932)
+        self.assertIsNone(ich.year_of("Boulenger in Günther, 1864", "Günther", [1853, 1914]))
+        self.assertIsNone(ich.year_of("Günther, 1980", "Günther", [1853, 1914]))
+        self.assertIsNone(ich.year_of("Smith-Günther, 1864", "Günther", [1853, 1914]))
+
+    def test_senders(self):
+        self.assertEqual(ich.sender({"recordedBy": "Mr  O Salvin"}, {"O Salvin": "Osbert Salvin"}), "Osbert Salvin")
+        self.assertEqual(ich.sender({"dynamicProperties": json.dumps({"donorName": "Dr John Rae"})}, {}), "John Rae")
+
+    def test_a_page(self):
+        p = {"id": "g", "name": "G", "short": "G", "surname": "Günther", "years": "", "active": [1853, 1914], "bio": "", "sources": [], "after": []}
+        maps = {"maps": [{"id": "cichlidae"}], "species": {"A": ["Aa bella", [[0, 9, 2]]], "T": ["Tt rarus", [[0, 5, 1]], {"sensitive": 1}], "Z": ["Zz old", [[0, 3, 1]]]}}
+        usages = [usage("A", "Aa bella", "(Günther, 1864)"), usage("T", "Tt rarus", "Günther, 1866"), usage("S", "Ss maris", "Günther, 1860", env=("marine",)),
+                  usage("a", "Bb bellus", "Günther, 1864", "synonym", ("A", "Aa bella")), usage("z", "Zz honorum", "Günther, 1862", "synonym", ("Z", "Zz old")), usage("y", "Zz hornorum", "Günther, 1862", "synonym", ("Z", "Zz old")),
+                  usage("F", "Rana g", "Günther, 1858", classes=("Amphibia",))]
+        types = [specimen(1, "A", "O Salvin", "Bb bellus Günther, 1864", locality="Lake Amatitlan"), specimen(2, "A", "x", "Other name Smith, 1900"), specimen(3, "T", "y", "Tt rarus Günther, 1866", locality="secret")]
+        d = ich.build(p, usages, types, maps, "2026-12-26")
+        self.assertEqual([s["s"] for s in d["species"]], ["Aa bella", "Tt rarus"])
+        self.assertEqual([(t["w"], t["p"]) for t in d["species"][0]["t"]], [("O Salvin", "Lake Amatitlan")])
+        self.assertEqual(d["species"][1]["t"], [{"t": "Syntype", "c": "GT", "w": "y", "x": 1}])
+        self.assertEqual(d["gone"], [{"s": "Zz honorum", "y": 1862, "now": "Zz old", "k": "Z", "also": ["Zz hornorum"]}])
+        self.assertEqual(d["also"], [["Fishes of the sea", 1], ["Frogs and other amphibians", 1]])
+
+
+if __name__ == "__main__":
+    unittest.main()

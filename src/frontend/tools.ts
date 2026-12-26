@@ -2,7 +2,7 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "habitat" | "compare" | "with" | "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "names";
+export type ToolId = "habitat" | "compare" | "with" | "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "ichthyologists" | "names";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
@@ -16,6 +16,7 @@ export const TOOLS: Tool[] = [
   { id: "with", group: "Understand a species", title: "See what is found with it", what: "The species of its group recorded in most of the same river basins." },
   { id: "screen", group: "Understand a species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
   { id: "together", group: "Understand a species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
+  { id: "ichthyologists", group: "Understand a species", title: "Who named the fishes", what: "Günther, Trewavas and others: the freshwater fishes they named, where the type specimens came from, and who sent them." },
   { id: "basins", group: "Compare places", title: "Compare two river basins", what: "Shared species, climate and habitat, side by side." },
   { id: "countries", group: "Compare places", title: "Compare countries", what: "Species found in all of them, in any, or in only one." },
   { id: "satellite", group: "Compare places", title: "See the land by date", what: "NASA satellite pictures of one day, or two days compared: floods, dry seasons, burns." },
@@ -28,7 +29,7 @@ export const TOOLS: Tool[] = [
     href: EXTENSION_URL },
   { id: "story", group: "Tell a story", title: "Make a map story", what: "A few map views with your own words, shared as one link. No account needed." },
   { id: "bag", group: "Killifish specialist tools", title: "What’s behind the name on the bag?", what: "For killifish keepers: a label such as Fp. gardneri Makurdi, and the river, seasons and neighbours of that place." },
-  { id: "collectors", group: "Killifish specialist tools", title: "Fish collectors", what: "What Roloff, Scheel, Huber, Wildekamp and other killifish people collected, where and when, and what George Latimer Bates found of every kind of fish." },
+  { id: "collectors", group: "Killifish specialist tools", title: "Fish collectors", what: "What Roloff, Scheel, Huber, Wildekamp and other killifish people collected, where and when, and every kind of fish that Bates, Ansorge and Thys van den Audenaerde brought back." },
   { id: "names", group: "Killifish specialist tools", title: "Old killifish names", what: "How Haplochilus, Fundulus, Roloffia, Cynolebias and Rivulus were split, and what an old name is called today." },
 ];
 

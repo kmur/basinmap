@@ -36,12 +36,21 @@ export const COLLECTORS: [string, string, string?][] = [
   ["brosset", "André Brosset"],
   ["blair", "David Blair"],
   ["bates", "George Latimer Bates"],
+  ["ansorge", "William John Ansorge"],
 ];
-const EVERY_FISH = new Set(["bates"]); // all fishes, not only killifishes
+/** The same for /ichthyologists (data/ichthyologists.json). */
+export const ICHTHYOLOGISTS: [string, string, string?][] = [
+  ["guenther", "Albert Günther", "Albert Guenther"],
+  ["trewavas", "Ethelwynn Trewavas"],
+  ["lohberger", "Karl Lohberger"],
+  ["deckert", "Kurt Deckert"],
+];
+const EVERY_FISH = new Set(["bates", "thys", "ansorge"]); // all fishes, not only killifishes
 
 /** address, title, what it is, and other words it is looked for by. */
 const PAGES: [string, string, string, string][] = [
-  ["/collector", "Fish collectors", "Who found them: 30 killifish collectors, and G. L. Bates for every kind of fish", "killifish collector collectors people killi"],
+  ["/collector", "Fish collectors", "Who found them: 29 killifish collectors, and Bates, Ansorge and Thys van den Audenaerde for every kind of fish", "killifish collector collectors people killi"],
+  ["/ichthyologists", "Ichthyologists", "Who named the fishes: Günther, Trewavas and others, and who sent them the specimens", "ichthyologist author authors described named fishes museum curator type specimens"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
   ["/river", "Find a river", "What lives in a river", "rivers"],
@@ -62,10 +71,13 @@ export function pageHits(query: string, limit: number): GsItem[] {
   if (fold(query).length < 3) return [];
   const item = (label: string, detail: string, url: string, lead: boolean): GsItem =>
     ({ group: "pages", label, detail, act: { type: "url", url }, ...(lead ? { lead } : {}) });
-  const people = COLLECTORS.filter(([, name, also]) => matchLevel(name, query) >= 2 || (also && matchLevel(also, query) >= 2))
+  const asked = ([, name, also]: [string, string, string?]) => matchLevel(name, query) >= 2 || Boolean(also && matchLevel(also, query) >= 2);
+  const people = COLLECTORS.filter(asked)
     .map(([id, name, also]) => item(name, `${EVERY_FISH.has(id) ? "Collector of all kinds of fishes" : "Killifish collector"}: what they found, where and when`, `/collector?who=${id}`,
       named(`${name} ${also || ""}`, query)));
+  const authors = ICHTHYOLOGISTS.filter(asked)
+    .map(([id, name, also]) => item(name, "Ichthyologist: the fishes they named, and where these came from", `/ichthyologists?who=${id}`, named(`${name} ${also || ""}`, query)));
   const pages = PAGES.filter(([, title, , words]) => matchLevel(`${title} ${words}`, query) >= 2)
     .map(([url, title, what]) => item(title, what, url, /\bcollectors?\b/.test(fold(query)) || matchLevel(title, query) === 3));
-  return [...people, ...pages].slice(0, limit);
+  return [...people, ...authors, ...pages].slice(0, limit);
 }
