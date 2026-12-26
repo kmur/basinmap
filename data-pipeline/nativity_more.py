@@ -54,7 +54,8 @@ OLDER = {"Pseudoon olivarium": "Obovaria olivaria", "Sulcularia viridis": "Press
 FB_NAMES = {"Ophichthys cuchia": "Monopterus cuchia"}  # the name FishBase has
 NAS_NAMES = {"Potamilus fragilis": "Leptodea fragilis"}
 # Countries left out: names that meant another fish there, or a fish that was native in one of the country's rivers.
-NOT_LAND = {("Coregonus lavaretus", ""), ("Acipenser ruthenus", "DE"), ("Cyprinus carpio", "GR"), ("Astacus astacus", "SE"), ("Astacus astacus", "NO")}
+NOT_LAND = {("Coregonus lavaretus", ""), ("Acipenser ruthenus", "DE"), ("Cyprinus carpio", "GR"), ("Astacus astacus", "SE"), ("Astacus astacus", "NO"),
+            ("Mugil cephalus", "RU")}  # FishBase has it introduced, yet from the coastal waters of Primorye, its own range
 # Canada's side of two faunal regions, by the river of nativity.py's first list
 CANADA = {"Saint.Laurent": "stLawrenceGreatLakes", "Moose": "stLawrenceGreatLakes", "Albany": "stLawrenceGreatLakes", "Rupert": "stLawrenceGreatLakes", "Eastmain": "stLawrenceGreatLakes",
           "Nelson": "greatPlains", "Churchill": "greatPlains"}
@@ -185,6 +186,8 @@ def by_country(folder: Path, lib: str) -> dict:
         s = {"native": "n", "endemic": "n", "extirpated": "n", "introduced": "i"}.get(str(r["Status"]).lower())
         if not c or not s or r["SpecCode"] not in called:
             continue
+        if r["C_Code"] == "840B" and s == "n":
+            out[called[r["SpecCode"]]]["Hawaii"] = "n"  # not only to the mainland, which is another part of the world
         had = out[called[r["SpecCode"]]].get(c)
         out[called[r["SpecCode"]]][c] = s if had in (None, s) else "n"  # native in one part of the country
     return out

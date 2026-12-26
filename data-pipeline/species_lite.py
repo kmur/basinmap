@@ -384,6 +384,17 @@ SHARED = {frozenset(p) for p in ("12", "24", "56", "67")}
 SEA_GENERA = {"Anguilla", "Netuma", "Plotosus", "Terapon", "Eleotris", "Guavina", "Gobiomorus", "Lethenteron", "Stenodus", "Coregonus", "Osmerus", "Spirinchus", "Margaritifera",
                "Alosa", "Nematalosa", "Sardinops", "Sardinella", "Hilsa", "Amblygaster", "Herklotsichthys", "Anodontostoma", "Tenualosa", "Awaous", "Glossogobius", "Sicyopterus", "Sicyopus", "Stiphodon", "Lentipes", "Sicydium", "Periophthalmus", "Mugilogobius", "Redigobius", "Pseudogobius"}
 
+# 2026-12-26: mullets, snooks, tarpons, flagtails, pipefishes, sawfishes and sharks. They cross salt water by themselves, along
+# coasts that our river records leave blank, so neither the distance nor a river list's silence says that people brought them.
+ROVERS = {"Agonostomus", "Aldrichetta", "Cestraeus", "Chaenomugil", "Chelon", "Liza", "Crenimugil", "Dajaus", "Ellochelon", "Gracilimugil", "Joturus", "Minimugil", "Moolgarda", "Mugil", "Myxus", "Neochelon", "Neomyxus", "Oedalechilus", "Osteomugil", "Parachelon",
+          "Paramugil", "Planiliza", "Plicomugil", "Pseudomyxus", "Squalomugil", "Trachystoma", "Centropomus", "Kuhlia", "Megalops", "Enneacampus", "Hippichthys", "Microphis", "Pseudophallus", "Syngnathus", "Carcharhinus", "Glyphis", "Pristis", "Anoxypristis"}
+# not these: the first was taken from the Amur to the Black Sea, the second is African and its American records are old names
+MOVED = {"Planiliza haematocheilus", "Planiliza haematocheila", "Chelon dumerili"}
+
+
+def rover(name: str) -> bool:
+    return name.split(" ")[0] in ROVERS and name not in MOVED
+
 
 def _km(a, b) -> float:
     h = math.sin((a[1] - b[1]) / 2) ** 2 + math.cos(a[1]) * math.cos(b[1]) * math.sin((a[0] - b[0]) / 2) ** 2
@@ -447,6 +458,8 @@ def strays(species: dict, names: dict) -> dict:
             # unless it is one of the African killifishes that museums and hobbyists sent around the world
             if r not in away and n <= 2 and r in of_genus.get(g, {}) and (len(here) > 1 or g in KEPT_GENERA):
                 away[r] = n
+        if rover(names[k]):  # one or two jars across an ocean are still strays; many places are its own way there
+            away = {r: n for r, n in away.items() if n < SETTLED}
         if away:
             out[k] = " ".join(sorted(r + ("!" if n >= SETTLED else "") for r, n in away.items()))
     return out

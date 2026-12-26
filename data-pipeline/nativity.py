@@ -32,7 +32,7 @@ import shapely
 
 from basin_maps import base36
 from basin_names import load_basins
-from species_lite import SEA_GENERA, SKIP, get
+from species_lite import ROVERS, SEA_GENERA, SKIP, SETTLED, get, rover
 
 NOT_FISH = {"crayfish", "unionida", "dendrobatidae"}
 # lists older than the split of a species: the name they used for the fish of both
@@ -52,7 +52,10 @@ RIVER_SHARE, WIDE_SHARE, HUC_SHARE = 0.5, 0.7, 10
 FEW, RARE, RARE_SHARE, NAMED_SHARE, NAMED_MIN, LOOKED = 4, 10, 0.005, 0.7, 10, 150
 # at home in the tidal end of rivers, which lists of river fishes often leave out: their silence says nothing
 MOUTHS = {"Ambassis", "Nesogobius", "Prototroctes", "Retropinna", "Leptocottus", "Menidia", "Pomatoschistus", "Dormitator", "Mugil", "Platichthys", "Syngnathus", "Fundulus luciae", "Fundulus majalis", "Fundulus heteroclitus",
-          "Cyprinodon variegatus", "Acipenser brevirostrum", "Acipenser oxyrinchus", "Acipenser sturio"} | SEA_GENERA - {"Coregonus", "Stenodus", "Lethenteron", "Margaritifera"}
+          "Cyprinodon variegatus", "Acipenser brevirostrum", "Acipenser oxyrinchus", "Acipenser sturio",
+          # 2026-12-26: the maps of mullets, snooks and tarpons, pipefishes, soles, flounders, noodlefishes, anchovies, sharks and rays, hardyheads; ROVERS are in species_lite.py
+          "Rhinomugil", "Typhlus", "Doryichthys", "Brachirus", "Cynoglossus", "Dagetichthys", "Synaptura", "Synclidopus", "Achirus", "Monochir", "Gymnachirus", "Trinectes", "Passer", "Rhombosolea", "Plecoglossus", "Hemisalanx", "Neosalangichthys", "Neosalanx",
+          "Parasalanx", "Protosalanx", "Salangichthys", "Metasalanx", "Salanx", "Anchovia", "Anchoviella", "Lycengraulis", "Pterengraulis", "Coilia", "Ilisha", "Pellona", "Setipinna", "Thryssa", "Clupeonella", "Gilchristella", "Dayella", "Ehirava", "Hemitrygon", "Urogymnus", "Atherina", "Leptatherina", "Ctenogobius", "Gobioides", "Erotelis", "Harengula", "Ariopsis", "Cathorops", "Membras"} | ROVERS | SEA_GENERA - {"Coregonus", "Stenodus", "Lethenteron", "Margaritifera"}
 BIG = 300_000  # km2: "native to the Mississippi" does not say where in it
 
 
@@ -251,10 +254,14 @@ def main() -> None:
             if b in basins and basins[b][2]:
                 in_river[k][basins[b][2]] += n
     called = {k: listed(k, {basins[b][2] for b in where if b in basins} - {""}) for k, where in seen.items() if k in names}
+
+    def mouth(k: str) -> bool:
+        return any(x in MOUTHS for x in (called[k], called[k].split(" ")[0], names[k]))
+
     named, asked, looked = Counter(), Counter(), Counter()
     for k, rows in in_river.items():
         for river, n in rows.items():
-            if n > FEW and called.get(k) and native_in.get(called[k]):
+            if n > FEW and called.get(k) and native_in.get(called[k]) and not mouth(k):
                 asked[river] += 1
                 looked[river] += n
                 named[river] += river in world[called[k]]
@@ -265,7 +272,7 @@ def main() -> None:
     def few(k: str, river: str) -> bool:
         n, whole = in_river[k][river], sum(records[k].values())
         name = called.get(k)
-        if not name or name in MOUTHS or name.split(" ")[0] in MOUTHS or names[k] in MOUTHS:
+        if not name or mouth(k):
             return False
         return river in good and river not in world[name] and "n" in world[name].values() and 0 < n and (n <= FEW or (n <= RARE and n < RARE_SHARE * whole))
 
@@ -312,7 +319,7 @@ def main() -> None:
                 row[3] = ranges([us_no[b] for b, v in near.items() if "n" in v])
                 row[4] = ranges([us_no[b] for b, v in near.items() if "i" in v and "n" not in v])
                 row[3] = row[3] or ("-" if us_no else "")  # "-": its range is mapped, and it is elsewhere
-            far = "x" if name and native_in[name] and region not in native_in[name] else ""  # native only to other regions
+            far = "x" if name and native_in[name] and region not in native_in[name] and not (rover(n) and len(here) >= SETTLED) else ""  # native only to other regions
             odd = ranges([river_no[r] for r in {basins[b][2] for b in here} - {""} if few(k, r)])
             said["few"] += len(odd.split())
             if any(row) or far or odd:

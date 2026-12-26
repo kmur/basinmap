@@ -836,3 +836,12 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   genus and species from the verbatim record. The map builds have no such help: look at that dataset before the next rebuild.
 - Not yet built, counted on GBIF (fish records, with coordinates, dated): Third Asiatic in China 1921 to 1926 (1,319, 1,093, 162), Oklahoma museum 1927 (1,322, 1,275, 1,322),
   Hassler 1871 to 1872 (1,439, 1,413, 1,393; mostly sea), lakes Kivu, Edward and Albert (2,758, 146, 2,758), Lang and Chapin in the Congo (1,406, 277, 174).
+
+## 2026-12-26: native labels for the twelve maps of river mouths and coasts
+
+- `ROVERS` in `species_lite.py` (mullets, snooks, tarpons, flagtails, pipefishes, sawfishes, sharks) swim through the sea: five basins or more across an ocean
+  are not "away" for them, and `far_from_home.mts` leaves their families out. One or two jars there are still uncertain.
+- `MOUTHS` in `nativity.py` has the new genera of river mouths. They no longer count when it is judged how complete a river's list is, which moved 52 older
+  labels: the Pánuco's list now counts as good, those of the Helge å and the Gudenå do not.
+- FishBase has Hawaii as a country of its own ("840B"). A fish native there was read as native to the mainland alone, so Hawaii's own gobies and
+  flagtail read "introduced"; fixed in `nativity_more.py`.

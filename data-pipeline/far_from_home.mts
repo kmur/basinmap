@@ -16,6 +16,8 @@ const FAR_KM = 1500;
 /** Mussels and crayfishes have lists for the United States and Europe alone, so a gap elsewhere says less. */
 const FAR_KM_SHELL = 3000;
 const SHELL = new Set(["unionida", "crayfish"]);
+/** They swim from river to river through the sea (ROVERS in species_lite.py). */
+const ROVERS = new Set(["Mugilidae", "Kuhliidae", "Megalopidae", "Centropomidae", "Syngnathidae", "Pristidae", "Carcharhinidae"]);
 const FEW = 10;
 const SHARE = 0.05;
 
@@ -44,6 +46,7 @@ for (const [id, version] of local("basin-maps").maps as string[][]) {
   const [index, basins] = await Promise.all([read(`/releases/${version}/species_index.json`), read(`/releases/${version}/species_basins.json`)]);
   if (Number(basins.level) !== 6) continue;
   for (const s of index.species) {
+    if (ROVERS.has(s.family)) continue;
     const uses = judgeBasins({ key: s.key, name: s.name, family: s.family, map: id }, basins.species[s.key] || [], basins.basin_info || {}, env, lite, lists);
     const home = uses.filter((b) => b.standing === "wild" && b.checked).map((b) => env.get(b.id)).filter((x) => typeof x?.[1] === "number") as any[][];
     if (!home.length) continue; // no source anywhere: nothing to measure from
