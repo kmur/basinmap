@@ -546,6 +546,8 @@ basinmap.org uses **public scientific data only**:
   maps. Values that FishBase estimates from related species are left out.
 - **Dams:** **Global Dam Watch v1.0** (CC BY 4.0), those on the main course of a basin's river.
 - **Names of rivers, lakes and towns:** **GeoNames**, **Wikidata**, **Natural Earth** and the USGS watershed names.
+- **Aquarium numbers of catfishes** (L, LDA, C and CW): **Wikipedia** (CC BY-SA 4.0), **Wikidata** (CC0) and the papers that
+  describe the species. Nothing is taken from the hobby's own databases or magazines.
 - **US watersheds:** the **USGS Watershed Boundary Dataset** (WBD), 8-digit hydrologic units, public domain, as a
   cross-reference for US basins.
 - **Rivers and lakes:** **HydroRIVERS** via RiverATLAS v1.0 and **HydroLAKES** via LakeATLAS v1.0 (HydroSHEDS, CC BY
@@ -1038,6 +1040,7 @@ maximum, 1991-2021).
 | Native and introduced fishes: Tedesco and others 2017 (doi 10.1038/sdata.2017.141); USGS native ranges, Daniel and Neilson 2022 (doi 10.5066/P9C4N10N) | CC0; CC0 |
 | Native mussels and introduced crayfishes: Hopper and others 2023 (doi 10.1038/s41597-023-02635-9); West Palaearctic freshwater bivalves 2025 (doi 10.1038/s41597-025-05318-9); USGS Nonindigenous Aquatic Species | CC BY 4.0; see the notice; public domain |
 | Native or introduced by country: FishBase 04/2025, SeaLifeBase 07/2024 | CC BY-NC 4.0, not in embeds |
+| Aquarium numbers of catfishes (`fishcodes.ts`): Wikipedia; Wikidata; papers | CC BY-SA 4.0; CC0; facts, cited |
 | Satellite pictures in stories: Copernicus Sentinel-2; Landsat (U.S. Geological Survey) | Free to reuse with credit; Public domain |
 | Satellite pictures on /habitat: Sentinel-2 cloudless 2016 by EOX IT Services GmbH; JRC Global Surface Water (EC JRC/Google; Pekel and others 2016) | CC BY 4.0; free to use with credit |
 | Springs: USGS and Water Quality Portal; NOAA 1980 list (PANGAEA); OpenStreetMap | Public domain; CC BY 4.0; ODbL |
