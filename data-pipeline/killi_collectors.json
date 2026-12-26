@@ -1905,6 +1905,358 @@
     "written": "lange",
     "note": "Very few of Lange’s fishes are in the museum lists that GBIF has: this is a small part of what the travels brought home."
    }
+  },
+  {
+   "id": "natterer",
+   "name": "Johann Natterer",
+   "surname": "Natterer",
+   "short": "Natterer",
+   "years": "1787–1843",
+   "nation": [
+    "AT"
+   ],
+   "match": "\\bnatterer\\b(?! *m\\. *vienne)",
+   "bio": "Zoologist and collector from Laxenburg near Vienna, who went to Brazil in 1817 with the expedition sent for the wedding of the archduchess Leopoldina. When Vienna called it off in 1821 Natterer stayed, and went on collecting until 1835, from the Paraguay to the Rio Negro. About 2,000 fishes reached Vienna, with many sketches and watercolours of them. They became the start of the scientific fish collection there. Natterer published only one paper on them, on the South American lungfish. Johann Jakob Heckel named the cichlids and Rudolf Kner many of the armoured catfishes. The diaries burned in 1848, in the Vienna revolution.",
+   "sources": [
+    [
+     "Natural History Museum Vienna, history of the fish collection",
+     "https://nhm-wien.ac.at/en/research/1_zoology_vertebrates/fish_collection/history"
+    ],
+    [
+     "Linda Hall Library",
+     "https://www.lindahall.org/about/news/scientist-of-the-day/johann-natterer/"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Johann_Natterer"
+    ]
+   ],
+   "after": [
+    [
+     "Pygocentrus nattereri",
+     "the red-bellied piranha"
+    ],
+    [
+     "Copella nattereri",
+     "the spotted tetra"
+    ],
+    [
+     "Corydoras nattereri",
+     "the blue corydoras"
+    ],
+    [
+     "Brycon nattereri",
+     "a characin of central Brazil"
+    ],
+    [
+     "Trachydoras nattereri",
+     "a thorny catfish"
+    ],
+    [
+     "Farlowella nattereri",
+     "a twig catfish"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "anywhere": true,
+    "written": "natterer",
+    "note": "Only a few dozen of Natterer’s 2,000 fishes are online: most are in Vienna, whose fish collection is not on GBIF. The list says little about where Natterer went.",
+    "years": [
+     1817,
+     1835
+    ],
+    "not_beside": [
+     "Cujaba",
+     "Suaguragua",
+     "Caicara"
+    ]
+   },
+   "see": [
+    [
+     "Franz Steindachner, who named more of the Vienna fishes",
+     "/ichthyologists?who=steindachner"
+    ]
+   ]
+  },
+  {
+   "id": "thayer",
+   "name": "Thayer Expedition",
+   "surname": "Thayer",
+   "short": "the Thayer Expedition",
+   "years": "1865–1866",
+   "nation": [
+    "US"
+   ],
+   "match": "\\bthayer exp|\\bstephen v\\. ?r\\. thayer",
+   "bio": "The expedition that Louis Agassiz led to Brazil from April 1865 to August 1866, paid for by the Boston businessman Nathaniel Thayer. Its first aim was the freshwater fishes. The party split up to work several rivers at once: the geologists Charles Hartt and Orestes St. John, the Brazilian major João Martins da Silva Coutinho, and young volunteers, among them William James, later famous as a philosopher, and the sponsor’s son Stephen. The artist Jacques Burkhardt made nearly 2,000 watercolours of the fresh fishes and their surroundings. Some 34,000 fishes were catalogued at Harvard. Few were named at the time: Franz Steindachner, Carl Eigenmann and others found new species among them for decades.",
+   "sources": [
+    [
+     "Museum of Comparative Zoology, on its fish expeditions",
+     "https://mcz.harvard.edu/ichthyology-expeditions"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Thayer_Expedition"
+    ],
+    [
+     "Louis and Elizabeth Agassiz, A Journey in Brazil",
+     "https://www.gutenberg.org/ebooks/56171"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "anywhere": true,
+    "countries": [
+     "BR"
+    ],
+    "written": "thayer",
+    "not_beside": [
+     "And party",
+     "Agassiz",
+     "James",
+     "et al"
+    ],
+    "note": "These are the fishes of the whole party, not those that Louis Agassiz caught in person. Who is named beside the expedition led the group that caught the fish.",
+    "years": [
+     1865,
+     1866
+    ]
+   },
+   "see": [
+    [
+     "Louis Agassiz",
+     "/ichthyologists?who=agassiz"
+    ],
+    [
+     "Franz Steindachner",
+     "/ichthyologists?who=steindachner"
+    ],
+    [
+     "Carl H. Eigenmann",
+     "/ichthyologists?who=eigenmann"
+    ]
+   ]
+  },
+  {
+   "id": "axelrod",
+   "name": "Herbert R. Axelrod",
+   "surname": "Axelrod",
+   "short": "Axelrod",
+   "years": "1927–2017",
+   "nation": [
+    "US"
+   ],
+   "match": "\\bh(?:erbert)?\\.? ?(?:r\\.?)? ?(?:axelrod|axlerod)\\b|\\baxelrod,? ?h|^axelrod\\b(?! aquarium|, d)",
+   "bio": "Publisher from Bayonne, New Jersey, who started the magazine Tropical Fish Hobbyist and built its publishing house into the largest for pet books. Axelrod collected fishes on many journeys, above all in Brazil, often with Harald Schultz, Fritz Terofal or Martin Brittan, and sent them to museums. The cardinal tetra made the name famous. In February 1956 two papers named it: Leonard Schultz’s in Axelrod’s own magazine, dated the 20th, called it Cheirodon axelrodi; George Myers and Stanley Weitzman’s, dated the 21st, Hyphessobrycon cardinalis. The dates were disputed, and in 1957 the commission on animal names decided for axelrodi by a split vote. Axelrod had the fish from a dealer in New Jersey; Harald Sioli had found it in Brazil in 1953.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Herbert_R._Axelrod"
+    ],
+    [
+     "Zoology Jottings, on the naming of the cardinal tetra",
+     "https://zoologyweblog.blogspot.com/2015/01/water-life-magazine-1936-1958-part-4.html"
+    ]
+   ],
+   "after": [
+    [
+     "Paracheirodon axelrodi",
+     "the cardinal tetra"
+    ],
+    [
+     "Hyphessobrycon herbertaxelrodi",
+     "the black neon tetra"
+    ],
+    [
+     "Hyphessobrycon axelrodi",
+     "the calypso tetra of Trinidad"
+    ],
+    [
+     "Corydoras axelrodi",
+     "the pink corydoras"
+    ],
+    [
+     "Brittanichthys axelrodi",
+     "a small characin of the Rio Negro"
+    ],
+    [
+     "Schultzites axelrodi",
+     "a characin of Colombia"
+    ],
+    [
+     "Neolebias axelrodi",
+     "a small characin of West Africa"
+    ],
+    [
+     "Sundadanio axelrodi",
+     "a tiny carp of Sumatra and its neighbours"
+    ],
+    [
+     "Chilatherina axelrodi",
+     "a rainbowfish of New Guinea"
+    ],
+    [
+     "Melanotaenia herbertaxelrodi",
+     "the Lake Tebera rainbowfish"
+    ],
+    [
+     "Cynotilapia axelrodi",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Parananochromis axelrodi",
+     "a cichlid of West Africa"
+    ],
+    [
+     "Sternarchorhynchus axelrodi",
+     "a tube-snouted knifefish"
+    ],
+    [
+     "Labeobarbus axelrodi",
+     "a barb of West Africa"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "anywhere": true,
+    "written": "ax(?:elrod|lerod)",
+    "not_beside": [
+     "Axelrod",
+     "Axlerod",
+     "Herbert",
+     "Harald",
+     "Et al*",
+     "Party"
+    ]
+   },
+   "see": [
+    [
+     "George S. Myers",
+     "/ichthyologists?who=myers"
+    ],
+    [
+     "Adolfo Schwartz",
+     "/collector?who=schwartz"
+    ]
+   ]
+  },
+  {
+   "id": "schwartz",
+   "name": "Adolfo Schwartz",
+   "surname": "Schwartz",
+   "short": "Schwartz",
+   "years": "",
+   "match": "^(?!.*\\b(?:thomas|nolan)\\b).*(?:\\ba(?:dolfo|\\.)? ?schwartz\\b|\\bschwartz,? a\\b)",
+   "bio": "Collector and exporter of aquarium fishes, who sent new fishes from the Rio Negro and its tributaries in Brazil, and from Peru, to the United States in the 1980s and early 1990s. Warren Burgess named several of them, among them Adolfo’s catfish. Corydoras virginiae is named for Virginia Schwartz, Adolfo’s wife.",
+   "sources": [
+    [
+     "Seriously Fish, on Corydoras adolfoi",
+     "https://www.seriouslyfish.com/species/hoplisoma-adolfoi"
+    ],
+    [
+     "Wikipedia, on Corydoras virginiae",
+     "https://en.wikipedia.org/wiki/Brochis_virginiae"
+    ]
+   ],
+   "after": [
+    [
+     "Corydoras adolfoi",
+     "Adolfo’s catfish, of the upper Rio Negro"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "countries": [
+     "BR",
+     "PE"
+    ],
+    "written": "\\ba\\.? ?schwartz|schwartz,? a\\b",
+    "note": "Little is written about Adolfo Schwartz. Hans-Willi Schwartz (1909–1981), an earlier exporter in Manaus for whom Corydoras schwartzi is named, is somebody else, and the records under W. or H. W. Schwartz are not shown here."
+   },
+   "see": [
+    [
+     "Herbert R. Axelrod",
+     "/collector?who=axelrod"
+    ]
+   ]
+  },
+  {
+   "id": "figueiredo",
+   "name": "José Lima de Figueiredo",
+   "surname": "Figueiredo",
+   "short": "Lima de Figueiredo",
+   "years": "born 1943",
+   "nation": [
+    "BR"
+   ],
+   "match": "\\bj\\. ?l\\. ?(?:de )?figueiredo|\\bfigueiredo, j\\. ?l|\\bj\\. figueiredo & a\\. boffi",
+   "bio": "Ichthyologist from São Paulo, who looked after the fishes of the city’s zoological museum from 1969, headed its fish section from 1993 to 1998, and retired at 70. Lima de Figueiredo’s own work was on the sea: from 1968 on cruises along the coast of southern Brazil, about 17,000 fishes were brought home, and with Naércio Menezes came the manuals of Brazil’s marine fishes. Freshwater ichthyologists owe Lima de Figueiredo advice and access to the collection, and thanked with names.",
+   "sources": [
+    [
+     "Arquivos de Zoologia 2014, a life in review, in Portuguese",
+     "https://revistas.usp.br/azmz/article/download/88063/90950/"
+    ],
+    [
+     "Wikipedia, on Pterygoplichthys joselimaianus",
+     "https://en.wikipedia.org/wiki/Pterygoplichthys_joselimaianus"
+    ],
+    [
+     "Wikipedia, on Leporacanthicus joselimai",
+     "https://en.wikipedia.org/wiki/Leporacanthicus_joselimai"
+    ]
+   ],
+   "after": [
+    [
+     "Pterygoplichthys joselimaianus",
+     "the gold spot pleco"
+    ],
+    [
+     "Leporacanthicus joselimai",
+     "the sultan pleco, of the Tapajós"
+    ],
+    [
+     "Creagrutus figueiredoi",
+     "a small characin of Brazil"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "countries": [
+     "BR"
+    ],
+    "written": "figueiredo",
+    "note": "Almost nothing of this work is online under the collector’s name: the museum in São Paulo has the fishes, but few of its records name Lima de Figueiredo, and most were fishes of the sea.",
+    "not_beside": [
+     "Figueiredo"
+    ],
+    "named_all": [
+     1971,
+     2026
+    ]
+   },
+   "leave_out": "varii|akroa|marconii|pertapeh|acherontos|anachoretes|punctata|riachuelensis"
   }
  ],
  "leave_out": {

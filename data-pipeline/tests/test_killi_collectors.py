@@ -112,7 +112,7 @@ class Collectors(unittest.TestCase):
         doc = json.loads((ROOT / "src/frontend/data/collectors.json").read_text("utf-8"))
         self.assertEqual([p["id"] for p in doc["people"]], [p["id"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"]])
         for p in doc["people"]:
-            self.assertTrue((len(p["records"]) >= 15 or p["id"] == "lange") and p["sources"] and p["bio"], p["id"])
+            self.assertTrue((len(p["records"]) >= 15 or p["id"] in ("lange", "schwartz", "figueiredo")) and p["sources"] and p["bio"], p["id"])
             self.assertFalse([r for r in p["records"] if r.get("x") and (r.get("p") or r.get("xy") or r.get("g") or r.get("n"))])
 
 

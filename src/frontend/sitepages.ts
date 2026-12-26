@@ -39,6 +39,11 @@ export const COLLECTORS: [string, string, string?][] = [
   ["ansorge", "William John Ansorge"],
   ["lacorte", "Rosario LaCorte", "Rosario La Corte"],
   ["lange", "Gary Lange"],
+  ["natterer", "Johann Natterer"],
+  ["thayer", "Thayer Expedition", "Louis Agassiz Brazil William James"],
+  ["axelrod", "Herbert R. Axelrod", "Herbert Axelrod cardinal tetra"],
+  ["schwartz", "Adolfo Schwartz"],
+  ["figueiredo", "José Lima de Figueiredo", "Jose Lima de Figueiredo"],
 ];
 /** The same for /ichthyologists (data/ichthyologists.json). */
 export const ICHTHYOLOGISTS: [string, string, string?][] = [

@@ -734,3 +734,13 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - The museum in Geneva has French Guiana as "France" (`wrong_country`) and the date of collecting in the text of the place (`harvested`).
 - Three lists on `/collector` can be combined: `?group=`, `?decade=` (decades in which somebody caught or named fishes, not of birth) and `?nation=`.
   `nation` in the two pipeline files holds country codes, only where a source gives the nationality; its word is in `neighbours.ts`.
+
+## 2026-12-26: Natterer, Axelrod, Schwartz, Lima de Figueiredo and the Thayer Expedition
+
+- All five are `every_fish` people in `killi_collectors.json`. `years` in it drops years outside a journey (the years on Natterer's and some of
+  Thayer's records are those of the museum's book). `see` gives links to other pages of the site, on `/collector` and `/ichthyologists`.
+- The Thayer Expedition is a page of its own: its records are the party's, not Louis Agassiz's own catch.
+- "A. Schwartz" is Adolfo; W. and H. W. Schwartz are Hans-Willi Schwartz of Manaus, for whom Corydoras schwartzi is named. Leave them out.
+- Vienna has Natterer's 2,000 fishes but is not on GBIF, and São Paulo's records seldom name Lima de Figueiredo: the pages say so.
+- `collected` in `ichthyologists.json` can be `{"search", "match"}`: GBIF's names are looked up and matched, ships named after people are left out,
+  and the page says so when the link has only the most used names. Names that a namesake shares ("C. Hubbs", "C. Gilbert") are left out.

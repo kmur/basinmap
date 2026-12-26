@@ -510,6 +510,16 @@
      "Copella eigenmanni",
      "a splashing tetra"
     ]
+   ],
+   "collected": {
+    "search": "Eigenmann",
+    "match": "^(?!r\\. s\\. eigenmann$)(?!rosa).*\\beigenmann\\b"
+   },
+   "see": [
+    [
+     "The Thayer Expedition",
+     "/collector?who=thayer"
+    ]
    ]
   },
   {
@@ -641,6 +651,20 @@
     [
      "Hypomasticus steindachneri",
      "a headstander of Brazil"
+    ]
+   ],
+   "collected": {
+    "search": "Steindachner",
+    "match": "\\bsteindachner\\b"
+   },
+   "see": [
+    [
+     "Johann Natterer",
+     "/collector?who=natterer"
+    ],
+    [
+     "The Thayer Expedition",
+     "/collector?who=thayer"
     ]
    ]
   },
@@ -803,6 +827,10 @@
     "Mission hydrobiologique belge au lac Tanganika": "Lake Tanganyika expedition of 1946 and 1947",
     "Mission G. F. de Witte": "G.-F. de Witte",
     "P. Brichard": "Pierre Brichard"
+   },
+   "collected": {
+    "search": "Poll",
+    "match": "\\bm(?:ax|\\.)? poll\\b|^poll$|^poll,? m|\\bbrien, poll\\b"
    }
   },
   {
@@ -839,6 +867,16 @@
     [
      "Hypostomus myersi",
      "an armoured catfish of the Paraná basin"
+    ]
+   ],
+   "collected": {
+    "search": "Myers",
+    "match": "\\bg(?:eorge|\\.)? ?s\\.?\\]? ?myers|\\bmyers, g(?:eorge|\\.) ?s|\\bg\\. myers"
+   },
+   "see": [
+    [
+     "Herbert R. Axelrod and the cardinal tetra",
+     "/collector?who=axelrod"
     ]
    ]
   },
@@ -896,6 +934,10 @@
    ],
    "spelling": {
     "C. L. Hubbs & family": "Carl L. Hubbs and family"
+   },
+   "collected": {
+    "search": "Hubbs",
+    "match": "\\bcarl (?:l\\. |leavitt |l )?hubbs|\\bhubbs, carl|\\bc\\.? ?l\\.?(?:,? .{0,12}&? .{0,8})? hubbs|\\bhubbs, c\\. ?l"
    }
   },
   {
@@ -940,7 +982,11 @@
      "Ptychidio jordani",
      "a cyprinid of southern China"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Jordan",
+    "match": "\\bdavid s(?:\\.|tarr) jordan|\\bjordan, d(?:avid|\\.) ?s|\\bd\\.? ?s\\.? ?jordan|\\bd\\. jordan & (?:b\\. evermann|c\\. gilbert|s\\. meek)"
+   }
   },
   {
    "id": "agassiz",
@@ -984,6 +1030,12 @@
     [
      "Leporinus agassizii",
      "a headstander of the Amazon"
+    ]
+   ],
+   "see": [
+    [
+     "The Thayer Expedition to Brazil",
+     "/collector?who=thayer"
     ]
    ]
   },
@@ -1244,6 +1296,10 @@
    "spelling": {
     "S. E. Meek, S. F. Hildebrand": "Seth Eugene Meek and Samuel F. Hildebrand",
     "S. Meek & S. Hildebrand": "Seth Eugene Meek and Samuel F. Hildebrand"
+   },
+   "collected": {
+    "search": "Meek",
+    "match": "\\bs\\.? ?e?\\.? ?meek\\b|\\bseth (?:e\\.? |eugene )?meek|\\bmeek, s"
    }
   },
   {
@@ -1285,7 +1341,11 @@
      "Leptachirus alleni",
      "a sole of New Guinea’s rivers"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Allen",
+    "match": "\\ballen, g(?:erald|\\.)? ?r|\\bg\\.? ?r\\.? ?allen\\b|\\bgerald (?:r\\.? ?)?allen"
+   }
   },
   {
    "id": "suttkus",
@@ -1321,7 +1381,11 @@
      "Notropis suttkusi",
      "the rocky shiner"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Suttkus",
+    "match": "\\bsuttkus, r|\\br(?:oyal|\\.)? ?(?:d\\.?)? ?suttkus|^suttkus$|,\\s+suttkus,"
+   }
   },
   {
    "id": "berg",
@@ -1368,7 +1432,11 @@
      "Wikipedia",
      "https://en.wikipedia.org/wiki/Barton_Warren_Evermann"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Evermann",
+    "match": "\\bb\\.? ?w?\\.? ?evermann|\\bbarton (?:w\\.? |warren )?evermann|\\bevermann, b|^evermann$"
+   }
   },
   {
    "id": "gilbert",
@@ -1390,7 +1458,11 @@
      "Wikipedia",
      "https://en.wikipedia.org/wiki/Charles_Henry_Gilbert"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Gilbert",
+    "match": "\\bcharles h(?:\\.|enry) gilbert|\\bgilbert, charles h|\\bjordan\\b.*\\bc\\. ?(?:h\\. ?)?gilbert|\\bc\\. ?h\\. gilbert|^c\\. gilbert, j\\. snyder|^c\\. gilbert & (?:j\\. swain|s\\. meek)"
+   }
   },
   {
    "id": "garman",
@@ -1458,7 +1530,11 @@
      "Chagunius nicholsi",
      "a cyprinid of Myanmar"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Nichols",
+    "match": "^(?!.*presented).*(?:\\bj\\.? ?t\\.? ?nichols|\\bjohn t(?:\\.|readwell) nichols|\\bnichols, j(?:\\.|ohn) ?t)"
+   }
   },
   {
    "id": "kottelat",
@@ -1506,7 +1582,11 @@
      "Oxynoemacheilus kottelati",
      "a stone loach of Turkey"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Kottelat",
+    "match": "^(?!.*\\bded\\.).*\\bkottelat\\b"
+   }
   },
   {
    "id": "smith",
@@ -1540,6 +1620,10 @@
     "H. Smith": "Hugh McCormick Smith",
     "H. M. Smith": "Hugh McCormick Smith",
     "H. Deignan": "Herbert G. Deignan"
+   },
+   "collected": {
+    "search": "Smith",
+    "match": "^(?!.*mcgrouther).*(?:\\bhugh m(?:\\.|ccormick)? smith|\\bsmith, hugh|\\bh\\. ?m\\. smith|\\bhm smith|\\bsmith, h\\. ?m)"
    }
   },
   {
@@ -1572,7 +1656,11 @@
      "Mesonoemacheilus herrei",
      "a stone loach of southern India"
     ]
-   ]
+   ],
+   "collected": {
+    "search": "Herre",
+    "match": "^(?!.*(?:\\bded\\.|donated|presented|\\(from)).*\\bherre\\b"
+   }
   },
   {
    "id": "pallas",
@@ -1735,7 +1823,13 @@
    ],
    "invented_story": "In 1818 Rafinesque visited John James Audubon, the painter of birds, in Henderson, Kentucky. In the book of 1820 eleven fishes of the Ohio rest on Audubon’s word alone, and it took until 1886 before David Starr Jordan found out why nobody could find them: Audubon had made them up. The best is the devil-jack diamond fish, up to ten feet long, with scales that stopped bullets. Rafinesque wrote of it: “I have seen it, but only at a distance.” Audubon later told of a night when Rafinesque swung Audubon’s violin at bats and wrecked it, which may or may not explain the joke. One of the eleven, the black buffalo, is a real fish, Ictiobus niger, and is counted above. The other ten are listed here and count nowhere on this site.",
    "types_in": [],
-   "note": "No type specimens are shown: Rafinesque left hardly any, and what museums list under these names online was caught by others, later."
+   "note": "No type specimens are shown: Rafinesque left hardly any, and what museums list under these names online was caught by others, later.",
+   "see": [
+    [
+     "The story of Audubon’s invented fishes",
+     "/stories#hist-rafinesque"
+    ]
+   ]
   },
   {
    "id": "linnaeus",
@@ -1816,6 +1910,10 @@
    "spelling": {
     "F. Fang": "Fang Fang",
     "Gosse Jean-Pierre (M.), S.M. Léopold III": "Jean-Pierre Gosse and King Léopold III"
+   },
+   "collected": {
+    "search": "Kullander",
+    "match": "^(?!.*\\(ded\\)|kullander, sj).*\\bkullander\\b"
    }
   },
   {
