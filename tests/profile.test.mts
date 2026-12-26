@@ -42,7 +42,7 @@ test("bar html and csv", () => {
   assert.equal(fmt(1234.5), "1,235");
   assert.equal(fmt(12.34), "12.3");
   const csv = profileCsv(profileRows(doc, "A", defs, conv), "Gambusia, x", 12);
-  assert.equal(csv.split("\n")[1], '"Gambusia, x",Air temperature,°C,12,10,12,15,20,25,28,30,21,,');
+  assert.equal(csv.split("\n")[1], '"Gambusia, x",Air temperature,°C,12,10,12,15,20,25,28,30,21,,,');
 });
 
 test("ecoregions and rock types are shares of its basins, never a median", () => {

@@ -1,25 +1,24 @@
 // 2026-12-24: how a river's species are shown, on the basin card and on the river page alike. Strings in, HTML out;
 // unit-tested in tests/riverlife.test.mts.
-import { STANDINGS, THREATENED, countStandings, counts, groupsHere, yearsText, type LifeSpecies, type RiverLife, type Standing } from "./riverlife.ts";
+import { NATIVE_LABELS, STANDINGS, THREATENED, countLabels, counts, groupsHere, isLabel, labelAbout, labelId, labelName, yearsText, type LifeSpecies, type RiverLife, type Standing, type StandingChoice } from "./riverlife.ts";
 import { fitsTraits, traitsHtml, type TraitChoice } from "./traits.ts";
 
 export type Esc = (s: any) => string;
 
-export interface LifeFilter { group: string; standing: Standing | ""; query: string; traits?: TraitChoice } // group "" and standing "": all
+export interface LifeFilter { group: string; standing: StandingChoice | ""; query: string; traits?: TraitChoice } // group "" and standing "": all
 
 export const IUCN_NAMES: Record<string, string> = { CR: "Critically Endangered", EN: "Endangered", VU: "Vulnerable", NT: "Near Threatened", LC: "Least Concern", DD: "Data Deficient", NE: "Not evaluated", EX: "Extinct", EW: "Extinct in the Wild" };
 
 /** The species a filter leaves. Doubtful ones and sea fishes, marked so, show only under their own button or when typed by name. */
 export function filterLife(species: LifeSpecies[], f: LifeFilter): LifeSpecies[] {
   const q = f.query.trim().toLowerCase();
-  return species.filter((s) => (!f.group || s.group === f.group) && (f.standing ? s.standing === f.standing : counts(s) || q.length >= 3) && fitsTraits(s.traits, f.traits)
+  return species.filter((s) => (!f.group || s.group === f.group) && (f.standing ? isLabel(s, f.standing) : counts(s) || q.length >= 3) && fitsTraits(s.traits, f.traits)
     && (!q || [s.common, s.name, s.family, ...s.joined.map((j) => j.name)].some((t) => t.toLowerCase().includes(q))));
 }
 
 export function standingBadgeHtml(s: LifeSpecies, esc: Esc): string {
-  if (s.standing === "wild") return "";
-  const about = STANDINGS.find((x) => x.id === s.standing)!;
-  return `<span class="life-badge is-${s.standing}" title="${esc(s.why || about.about)}">${esc(about.name)}</span>`;
+  const id = labelId(s);
+  return `<span class="life-badge is-${id}" title="${esc(s.why || labelAbout(id))}">${esc(labelName(s))}</span>`;
 }
 
 export function iucnHtml(code: string, esc: Esc, all = false): string {
@@ -29,7 +28,7 @@ export function iucnHtml(code: string, esc: Esc, all = false): string {
 
 /** Buttons for the groups present. Counts follow the standing chosen. */
 export function groupChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc): string {
-  const pool = life.species.filter((s) => (f.standing ? s.standing === f.standing : counts(s)) && fitsTraits(s.traits, f.traits));
+  const pool = life.species.filter((s) => (f.standing ? isLabel(s, f.standing) : counts(s)) && fitsTraits(s.traits, f.traits));
   const n = new Map<string, number>();
   for (const s of pool) n.set(s.group, (n.get(s.group) || 0) + 1);
   const chip = (id: string, name: string, k: number) => `<button type="button" class="life-chip${f.group === id ? " on" : ""}" data-life-group="${esc(id)}" aria-pressed="${f.group === id}">${esc(name)} <span>${k}</span></button>`;
@@ -37,10 +36,13 @@ export function groupChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc): string
   return chip("", "All groups", pool.length) + shown.map((g) => chip(g.id, g.name, n.get(g.id) || 0)).join("");
 }
 
-/** Buttons for wild, introduced, perhaps introduced, sea fishes and doubtful, with their numbers. */
+/** Buttons for native (all, documented, presumed), introduced, possibly introduced, sea fishes and uncertain records. */
 export function standingChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc): string {
-  const c = countStandings(life.species.filter((s) => (!f.group || s.group === f.group) && fitsTraits(s.traits, f.traits)));
-  return STANDINGS.filter((s) => countStandings(life.species)[s.id]).map((s) => `<button type="button" class="life-chip is-${s.id}${f.standing === s.id ? " on" : ""}" data-life-standing="${s.id}" aria-pressed="${f.standing === s.id}" title="${esc(s.about)}">${esc(s.name)} <span>${c[s.id]}</span></button>`).join("");
+  const c = countLabels(life.species.filter((s) => (!f.group || s.group === f.group) && fitsTraits(s.traits, f.traits)));
+  const all = countLabels(life.species);
+  const both = all.native && all.presumed; // "All native" only where there are two kinds of it
+  const chips: { id: StandingChoice; name: string; about: string }[] = [...STANDINGS.filter((s) => s.id === "wild" && (both || f.standing === "wild")).map((s) => ({ ...s, name: "All native" })), ...NATIVE_LABELS, ...STANDINGS.filter((s) => s.id !== "wild")];
+  return chips.filter((s) => all[s.id]).map((s) => `<button type="button" class="life-chip is-${s.id}${f.standing === s.id ? " on" : ""}" data-life-standing="${s.id}" aria-pressed="${f.standing === s.id}" title="${esc(s.about)}">${esc(s.name)} <span>${c[s.id]}</span></button>`).join("");
 }
 
 /** 2026-12-24: the choices by size, food and habits (traits.ts), over the species the buttons above leave. */

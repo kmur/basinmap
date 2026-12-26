@@ -159,13 +159,14 @@ import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
 import { addToLocalities, connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
+import { PROFILE_SETS, basinsCsv, basinsOfSet, defaultSet, judgeBasins, leftText, profileFrom, type BasinUse, type ProfileSet } from "./profilesets.js"; // 2026-12-26
 import { PROFILE_ABOUT, basinCount, classRowHtml, classRows, sharePc, type ClassRow, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { basinsInBounds, gridOver, joinBasins, speciesInBasins, viewSpeciesCsv } from "./viewspecies.js";
 import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams, gbifSearchPage, recordRow, recordsParams, searchUrl, taxonParams } from "./gbifrecords.js";
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
-import { MATCH_ABOUT, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
+import { MATCH_ABOUT, MATCH_WARNING, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, SPREAD_DOT_RADIUS, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
@@ -197,9 +198,9 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
-import { LIFE_SKIP, NATIVE_SHORT, NOT_FISH_GROUPS, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
+import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
-import { filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
+import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
 import { EXAMPLE_RIVERS, askHits, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
@@ -3108,7 +3109,7 @@ function renderViewSpecies(body: any, title: any, r: any): void {
       <div class="metric-tile"><div class="metric-label">Species</div><div class="metric-value">${escapeHtml(r.list.length.toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Basins in view</div><div class="metric-value">${escapeHtml(Number(r.basins).toLocaleString("en-US"))}</div></div>
     </div>
-    <p class="muted-note">Species with records in the basins (${escapeHtml(lvlText)}) that reach into the view, ${r.every ? "from the GBIF data of every map, without doubtful records and fishes of the sea" : `from the ${escapeHtml(state.dataset ? shortTitle(state.dataset.title).toLowerCase() : "open")} map's GBIF data`}.${r.unread ? ` ${r.unread} maps could not be read.` : ""} Pan or zoom, then press “Species in view” again to update.</p>
+    <p class="muted-note">Species with records in the basins (${escapeHtml(lvlText)}) that reach into the view, ${r.every ? "from the GBIF data of every map, without uncertain records and fishes of the sea" : `from the ${escapeHtml(state.dataset ? shortTitle(state.dataset.title).toLowerCase() : "open")} map's GBIF data`}.${r.unread ? ` ${r.unread} maps could not be read.` : ""} Pan or zoom, then press “Species in view” again to update.</p>
     <div class="btn-row">
       <button id="vs-refresh" class="btn btn-small btn-primary" type="button">Update for this view</button>
       ${r.every ? "" : `<button id="vs-show" class="btn btn-small btn-ghost" type="button"${r.list.length ? "" : " disabled"}>Show them on the map</button>`}
@@ -3290,16 +3291,16 @@ function doubtfulOf(r: any, pool: any[]): Map<string, string> {
 }
 
 const SAID_BADGE = `<span class="life-badge is-introduced" title="The publishers of these records say the species was introduced here">Introduced</span>`;
-const doubtBadge = (why: string | undefined) => (why ? `<span class="life-badge is-doubtful" title="${escapeHtml(why)}">${why.startsWith("Lives in the sea") ? "Sea fish" : "Doubtful"}</span>` : "");
+const doubtBadge = (why: string | undefined) => (why ? `<span class="life-badge is-doubtful" title="${escapeHtml(why)}">${why.startsWith("Lives in the sea") ? "Sea fish" : "Uncertain record"}</span>` : "");
 
 /** The same for a CSV: what was left out in its first lines, or a column that says which are doubtful. */
 const doubtMeta = (doubt: Map<string, string>, shown: boolean) => ({ doubt: shown && doubt.size ? doubt : null, left: shown ? 0 : doubt.size });
 
 /** The printable report's line. */
 const apartText = (names: string[], shown: boolean) => (!names.length ? ""
-  : `${shown ? "Included, though marked" : "Left out"} as doubtful or as fishes of the sea (records far from where a species lives may be aquarium or museum specimens, released pets or mistakes; records from a river mouth may be fishes of the coast): ${names.join(", ")}.`);
+  : `${shown ? "Included, though marked" : "Left out"} as uncertain records or as fishes of the sea (records far from where a species lives may be aquarium or museum specimens, released pets or mistakes; records from a river mouth may be fishes of the coast): ${names.join(", ")}.`);
 
-const apartNote = (n: number, shown: boolean, sea = false) => (n && !shown ? `<div class="metric-note">+${n} doubtful${sea ? " or of the sea" : ""}, left out</div>` : "");
+const apartNote = (n: number, shown: boolean, sea = false) => (n && !shown ? `<div class="metric-note">+${n} uncertain${sea ? " or of the sea" : ""}, left out</div>` : "");
 
 function bindApart(r: any): void {
   getEl("report-apart")?.addEventListener("click", () => {
@@ -3454,7 +3455,7 @@ function renderLife(): void {
     <p class="life-summary">${escapeHtml(lifeSummary(life))}</p>
     ${life.species.length ? completenessHtml(completenessOf(life), escapeHtml) : ""}
     ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
-    ${life.species.length ? `<div class="life-chips" role="group" aria-label="Wild, introduced or doubtful">${standingChipsHtml(life, f, escapeHtml)}</div>
+    ${life.species.length ? `<div class="life-chips" role="group" aria-label="Native, introduced or uncertain">${standingChipsHtml(life, f, escapeHtml)}</div>
     <div class="life-chips" role="group" aria-label="Groups">${groupChipsHtml(life, f, escapeHtml)}</div>
     ${traitChoicesHtml(life, f, lifeTraitsOpen, escapeHtml)}
     ${left.length ? `<ul class="life-list">${shown.map((s) => speciesRowHtml(s, link, escapeHtml)).join("")}</ul>` : `<p class="muted-note">${escapeHtml(noneLeft(f))}</p>`}
@@ -4520,7 +4521,7 @@ function renderReportBody(): void {
   const standing = standingIn(r.life?.life);
   const rows = species
     .map((sp: any) => `<tr>
-        <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${doubtBadge(doubt.get(keyOf(sp)))} ${introducedBadge(standing(keyOf(sp)))} ${watchBadgeHtml(sp.taxonKey, watch, escapeHtml)} ${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries, wild(sp.taxonKey))} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
+        <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${doubtBadge(doubt.get(keyOf(sp)))} ${reportBadge(standing(keyOf(sp)))} ${watchBadgeHtml(sp.taxonKey, watch, escapeHtml)} ${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries, wild(sp.taxonKey))} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
         ${mapCell(sp)}
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
@@ -4575,7 +4576,7 @@ function renderReportBody(): void {
       <div class="metric-tile"><div class="metric-label">Records${wide && !r.life && !reading ? " · this map" : tileScope}</div><div class="metric-value">${reading ? "…" : escapeHtml(Number(wide && r.life ? (r.life as LifeRead).life.records : props.occurrence_count || 0).toLocaleString("en-US"))}</div>${wide && r.life ? `<div class="metric-note">with those named only to a genus or family, or set apart</div>` : ""}</div>
       <div class="metric-tile"><div class="metric-label">Species${tileScope}</div><div class="metric-value">${reading ? "…" : escapeHtml((counts ? counts.total : totalSpecies).toLocaleString("en-US"))}</div>${wideFish && counts && wideFish < counts.total
         ? `<div class="metric-note">${escapeHtml(wideFish.toLocaleString("en-US"))} fishes; the rest are ${notFishWords((r.life as LifeRead).life.species)}</div>` : ""}${reading ? "" : apartNote(wide ? inPool.apart.length : own.apart.length, r.apart, true)}</div>
-      <div class="metric-tile"><div class="metric-label">Threatened species${tileScope}</div><div class="metric-value">${reading ? "…" : escapeHtml(threat.wild)}</div>${r.life ? `<div class="metric-note">wild here, threatened worldwide${threat.other ? `; +${threat.other} introduced or unsure` : ""}</div>` : ""}</div>
+      <div class="metric-tile"><div class="metric-label">Threatened species${tileScope}</div><div class="metric-value">${reading ? "…" : escapeHtml(threat.wild)}</div>${r.life ? `<div class="metric-note">native here, threatened worldwide${threat.other ? `; +${threat.other} introduced or uncertain` : ""}</div>` : ""}</div>
       <div class="metric-tile"><div class="metric-label">Years${wide && !lifeYears ? " · this map" : tileScope}</div><div class="metric-value">${reading ? "…" : lifeYears ? escapeHtml(lifeYears) : props.min_year ? `${escapeHtml(props.min_year)}–${escapeHtml(props.max_year)}` : "undated"}</div></div>
     </div>
     ${effortHtml(...effortScope, ownSampled)}
@@ -4696,7 +4697,7 @@ function renderReportBody(): void {
   });
   getEl("report-csv")?.addEventListener("click", () => {
     const csv = checklistCsv(species, { title: `${props.basin_name || props.hybas_id} (HYBAS_ID ${props.hybas_id})`, version: manifest?.current_version, doi, authorityOf: authorityOfKey, ...doubtMeta(doubt, r.apart),
-      otherDois: allMaps && r.life ? (r.life as LifeRead).downloads : [], standingOf: r.life ? (key: string) => { const s = standing(key); return s ? STANDINGS.find((x) => x.id === s.standing)!.name : ""; } : null });
+      otherDois: allMaps && r.life ? (r.life as LifeRead).downloads : [], standingOf: r.life ? (key: string) => { const s = standing(key); return s ? labelName(s) : ""; } : null });
     downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), exportFileName(`checklist ${props.basin_name || props.hybas_id}`, "csv", new Date()));
   });
 }
@@ -5390,9 +5391,11 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
   const nb = pdoc ? basinCount(pdoc, row.key) : 0;
   const months = pdoc ? profileMonths(pdoc, row.key) : null;
   const plevel = (manifest.layers as any)?.profiles ? levelLabel(Number((manifest.layers as any).profiles.level)).toLowerCase() : "";
+  const kept: SpeciesProfile | null = r.profile || null;
+  const setLine = kept?.judged ? `<p class="meta"><strong>Records used: ${escapeHtml(PROFILE_SETS.find((x) => x.id === kept.set)!.name.toLowerCase())}.</strong> ${escapeHtml(PROFILE_SETS.find((x) => x.id === kept.set)!.about)}${leftText(kept.judged.uses, kept.set) ? ` Left out: ${escapeHtml(leftText(kept.judged.uses, kept.set))}. ${escapeHtml(kept.judged.uses.filter((b) => b.standing === "doubtful" && !kept.used!.has(b.id)).slice(0, 6).map((b) => `${useBasinName(kept.judged!, b.id)}${b.country ? ` (${countryName(b.country, "en")})` : ""}`).join("; "))}` : ""}</p>` : "";
   if (prow.length) {
     profileTitle = `Where it has been recorded: conditions (${nb} basin${nb === 1 ? "" : "s"})`;
-    profileHtml = `${nb < 5 ? `<p class="meta">Only ${escapeHtml(nb)} basin${nb === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
+    profileHtml = `${setLine}${nb < 5 ? `<p class="meta">Only ${escapeHtml(nb)} basin${nb === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
       ${prow.map((pr) => profileBarHtml(pr, escapeHtml, null)).join("")}
       ${((r.classes || []) as ClassRow[]).map((c) => classRowHtml(c, escapeHtml)).join("")}
       <p class="meta">${escapeHtml(PROFILE_ABOUT)} Source: BasinATLAS v1.0${plevel ? `, ${escapeHtml(plevel)}` : ""}, CC BY 4.0.</p>`;
@@ -5403,7 +5406,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
   const mchart = mm ? climateChartSvg(mm, 520, 220) : "";
   const top = r.topBasin;
   if (mm && mchart) {
-    climateTitle = `Climate through the year: median of its ${nb} basin${nb === 1 ? "" : "s"}`;
+    climateTitle = `Climate through the year: median of ${kept?.judged && kept.set !== "all" ? `${nb} ${kept.set === "native" ? "native" : "checked"}` : `its ${nb}`} basin${nb === 1 ? "" : "s"}`;
     const pooled = bothSides(row);
     climateHtml = `${pooled ? `<p class="meta">${BOTH_SIDES}</p>` : seasonsLine(mm, true)}${mchart}<p class="legend-line"><span class="legend-swatch" style="background:#93c5fd"></span>Precipitation (mm per month)
          <span class="legend-swatch" style="background:#dc2626;border-radius:50%"></span>Mean air temperature (°C)</p>
@@ -6435,7 +6438,7 @@ function updateChoropleth(): void {
 function traceKey(): { label: string; stops: { color: string; label: string }[]; caption: string } | null {
   const t = state.trace;
   if (!t.ids.length) return null;
-  if (t.kind === "climate") return { label: "Climate match", stops: [{ color: SOURCE_COLOR, label: "climate from" }, { color: RECORDED_COLOR, label: "other records" },
+  if (t.kind === "climate") return { label: "Climate alike (exploratory)", stops: [{ color: SOURCE_COLOR, label: "climate from" }, { color: RECORDED_COLOR, label: "other records" },
     { color: SCORE_COLORS[10], label: "10" }, { color: SCORE_COLORS[8], label: "8" }, { color: SCORE_COLORS[6], label: "6" }],
     caption: `Shaded: basins with no record yet scored by how close their climate is to the basins it was taken from (dark blue), ${cm.min} or more out of 10; other basins with records in purple.` };
   if (t.kind === "risk") return { label: "Downstream at risk", stops: [{ color: RISK_SOURCE, label: "source" }, { color: RISK_COLORS[0], label: "next" },
@@ -9880,7 +9883,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   if (apartLine) scope.push(apartLine);
   const wild = wildIn((r as any).life?.life);
   const standing = standingIn((r as any).life?.life);
-  const ours = (key: any) => { const s = standing(key); return s && (s.standing === "introduced" || s.standing === "maybe") ? `${STANDINGS.find((x) => x.id === s.standing)!.name} (our estimate)` : ""; };
+  const ours = (key: any) => { const s = standing(key); return s && counts(s) ? `${labelName(s)} (our estimate)` : ""; };
   const species = sortChecklist(inReport, "count").map((sp: any) => ({
     name: sp.scientificName, family: sp.family || "", iucn: sp.iucnRedListCategory || "NE", count: Number(sp.count || 0),
     years: sp.firstYear ? `${sp.firstYear}–${sp.lastYear}` : "", linksHtml: referenceLinksHtml(sp.taxonKey, sp.scientificName, 5, standing(sp.taxonKey)),
@@ -9981,9 +9984,11 @@ async function openFullReport(): Promise<void> {
   if (r.kind === "species") {
     // The species report reads the habitat profile and the basin table: load them first.
     reportProgress(15, "Loading the species' habitat and basin tables…");
-    try { r.profileDoc = await ensureProfiles(); } catch (_err) { r.profileDoc = null; }
+    r.profile = await speciesProfile(r.row, profileChoice).catch(() => null);
+    r.profileDoc = r.profile?.doc || null;
+    if (r.profile?.judged) await loadWorldNames();
     try { r.basinsDoc = await ensureSpeciesBasins(); } catch (_err) { r.basinsDoc = null; }
-    r.classes = await speciesClasses(r.row?.key).catch(() => []);
+    r.classes = await speciesClasses(r.row?.key, r.profile?.used || null).catch(() => []);
     reportProgress(22, "Loading the main basin's climate and a few photos…");
     r.water = await fishWater(r.row?.key).catch(() => null);
     await loadSpeciesReportExtras(r);
@@ -12483,8 +12488,8 @@ const standingIn = (life: RiverLife | null | undefined): ((key: any) => LifeSpec
   const by = new Map((life?.species || []).flatMap((s) => [s.key, ...s.joined.map((j) => j.key)].map((k) => [k, s] as [string, LifeSpecies])));
   return (key) => by.get(String(key));
 };
-const introducedBadge = (s: LifeSpecies | undefined): string => (s && (s.standing === "introduced" || s.standing === "maybe")
-  ? `<span class="life-badge is-${s.standing === "maybe" ? "maybe" : "introduced"}" title="${escapeHtml(s.why)}">${escapeHtml(STANDINGS.find((x) => x.id === s.standing)!.name)}</span>` : "");
+/** Its label in a report's list; doubtful records and sea fishes have their own badge there (doubtBadge). */
+const reportBadge = (s: LifeSpecies | undefined): string => (s && counts(s) ? standingBadgeHtml(s, escapeHtml) : "");
 
 /** 2026-12-14: a species' authority from the species index (for checklist CSVs). */
 function authorityOfKey(key: any): string {
@@ -13167,14 +13172,15 @@ function profileDefs(): any[] {
 let basinClasses: Promise<any> | null = null;
 
 /** 2026-12-24: the freshwater ecoregions and rock types of a species' basins, as shares (profile.ts classRows). */
-async function speciesClasses(key: any): Promise<ClassRow[]> {
+async function speciesClasses(key: any, used: Set<string> | null = null): Promise<ClassRow[]> {
   const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
   if (!layer || Number(layer.level) !== 6) return []; // basin-classes.json is for level 6
   basinClasses ??= fetchJsonWithTimeout("/basin-classes.json", 15000).catch(() => { basinClasses = null; return null; });
   const [doc, classes] = await Promise.all([ensureSpeciesBasins().catch(() => null), basinClasses]);
   const rocks = metricById("env_lithology").bands;
   const rock = (id: number) => { const i = rocks ? rocks.edges.indexOf(id) : -1; return i >= 0 ? rocks!.labels[i] : ""; };
-  return classRows(doc && doc.species ? doc.species[String(key)] : null, classes, [
+  const rows = doc && doc.species ? doc.species[String(key)] : null;
+  return classRows(rows && used ? rows.filter((r: any[]) => used.has(String(r[0]))) : rows, classes, [
     { key: "ecoregion", label: metricById("env_ecoregion").label, at: 0, name: feowName },
     { key: "lithology", label: metricById("env_lithology").label, at: 1, name: rock },
   ]);
@@ -13193,42 +13199,118 @@ async function ensureProfiles(): Promise<any> {
   return profileDoc;
 }
 
+// 2026-12-26: which basins the profile stands on (profilesets.ts): native ones at first, never the strays unasked
+
+const envRegions = new Map<string, Promise<any>>();
+/** The environment of a region's basins (basin-env-<region>.json, under 220 KB on the wire), loaded once. */
+function loadBasinEnv(region: string): Promise<any> {
+  if (!envRegions.has(region)) envRegions.set(region, fetchJsonWithTimeout(`/basin-env-${region}.json`, 20000).catch(() => { envRegions.delete(region); return null; }));
+  return envRegions.get(region)!;
+}
+
+interface JudgedSpecies { key: string; release: string; uses: BasinUse[]; env: Map<string, any[]>; columns: string[] }
+let judged: { key: string; release: string; ready: Promise<JudgedSpecies | null>; doc: JudgedSpecies | null } | null = null;
+
+/** Each basin of a species with its label and whether it passes the checks; null when a file it needs is missing. Kept
+ *  for the species asked for last. */
+function judgedBasins(row: any): Promise<JudgedSpecies | null> {
+  const key = String(row.key), release = String(state.manifest?.current_version || "");
+  if (judged && judged.key === key && judged.release === release) return judged.ready;
+  const mine: NonNullable<typeof judged> = { key, release, doc: null, ready: Promise.resolve(null) };
+  mine.ready = (async () => {
+    const doc = await ensureSpeciesBasins();
+    if (!doc || Number(doc.level) !== 6) return null; // the environment files are of level 6
+    const rows: any[] = doc.species?.[key] || [];
+    const regions = [...new Set(rows.map((r) => String(r[0])[0]))].filter((r) => /^[1-9]$/.test(r));
+    const [lite, envs, lists] = await Promise.all([loadSpeciesLite(), Promise.all(regions.map(loadBasinEnv)), Promise.all(regions.map((r) => loadNativity(r).catch(() => null)))]);
+    if (!lite || !envs.length || envs.some((e) => !e)) return null;
+    const env = new Map<string, any[]>(rows.map((r) => [String(r[0]), envs[regions.indexOf(String(r[0])[0])]?.basins[String(r[0])]] as [string, any[]]).filter(([, v]) => v));
+    const uses = judgeBasins({ key, name: String(row.name), family: String(row.family || ""), map: state.dataset ? String(state.dataset.id) : "default", bbox: row.bbox }, rows, doc.basin_info || {}, env, lite, Object.fromEntries(regions.map((r, i) => [r, lists[i]])));
+    return (mine.doc = { key, release, uses, env, columns: envs[0].columns });
+  })().catch(() => null).then((d) => { if (!d && judged === mine) judged = null; return d; });
+  judged = mine;
+  return mine.ready;
+}
+
+interface SpeciesProfile { doc: any; rows: any[]; n: number; months: any; set: ProfileSet; judged: JudgedSpecies | null; used: Set<string> | null }
+let profileChoice: ProfileSet | "" = ""; // the reader's choice of basins, for every species; "": the default of each
+
+/** A species' environmental profile. Without `choice` it is the default: native basins, or those that pass the checks where
+ *  hardly any native one is on record. `doc` has the form of profiles.json. Null when the map has no profiles. */
+async function speciesProfile(row: any, choice: ProfileSet | "" = ""): Promise<SpeciesProfile | null> {
+  if (!(state.manifest?.layers as any)?.profiles) return null;
+  const j = await judgedBasins(row);
+  if (!j || !j.uses.length) { // every published record, as the map's build worked it out
+    const doc = await ensureProfiles();
+    return { doc, rows: profileRows(doc, row.key, profileDefs(), profileConv), n: basinCount(doc, row.key), months: profileMonths(doc, row.key), set: "all", judged: null, used: null };
+  }
+  const set = choice || defaultSet(j.uses);
+  const used = basinsOfSet(j.uses, set);
+  const doc = { species: { [String(row.key)]: profileFrom(used, j.env, j.columns) } };
+  return { doc, rows: profileRows(doc, row.key, profileDefs(), profileConv), n: basinCount(doc, row.key), months: profileMonths(doc, row.key), set, judged: j, used: new Set(used.map((b) => b.id)) };
+}
+
+const useBasinName = (j: JudgedSpecies, id: string): string => nameOfBasin(basinNames, { hybas_id: id, pfaf_id: j.env.get(id)?.[0] })?.name || `Basin ${id}`;
+
+/** The choice of records, and the basins it leaves out with the reason for each. */
+function profileSetsHtml(p: SpeciesProfile, boxId: string): string {
+  const j = p.judged;
+  if (!j) return `<p class="muted-note">These ranges cover every published record, strays and mistakes included: the files that tell them apart could not be read.</p>`;
+  const def = defaultSet(j.uses);
+  const left = j.uses.filter((b) => !p.used!.has(b.id)).sort((a, b) => Number(b.standing === "doubtful") - Number(a.standing === "doubtful") || b.records - a.records);
+  const shown = left.slice(0, 60);
+  return `<fieldset class="prof-sets"><legend>Records used</legend>${PROFILE_SETS.map((s) => { const n = basinsOfSet(j.uses, s.id).length;
+    return `<label title="${escapeHtml(s.about)}"><input type="radio" name="${boxId}-set" value="${s.id}"${p.set === s.id ? " checked" : ""}${n ? "" : " disabled"} /> ${escapeHtml(s.name)} <small>${n.toLocaleString("en-US")} basin${n === 1 ? "" : "s"}${s.id === def ? ", default" : ""}</small></label>`; }).join("")}</fieldset>
+    <p class="muted-note">${escapeHtml(PROFILE_SETS.find((s) => s.id === p.set)!.about)}${def === "checked" && p.set === "checked" ? " Its native basins on record are too few for a range of their own." : ""}</p>
+    ${left.length ? `<details class="prof-left"><summary>${left.length.toLocaleString("en-US")} basin${left.length === 1 ? "" : "s"} left out: ${escapeHtml(leftText(j.uses, p.set))}</summary>
+      <ul>${shown.map((b) => `<li><a href="/river.html?basin=${escapeHtml(b.id)}" target="_blank" rel="noopener">${escapeHtml(useBasinName(j, b.id))}</a>${b.country ? `, ${escapeHtml(countryName(b.country, "en"))}` : ""} <span class="muted">(${b.records.toLocaleString("en-US")} record${b.records === 1 ? "" : "s"}${b.first ? `, first in ${b.first}` : ""})</span> <span class="life-badge is-${escapeHtml(b.standing)}">${escapeHtml(b.label)}</span> ${escapeHtml(b.why)}</li>`).join("")}</ul>
+      ${left.length > shown.length ? `<p class="muted-note">…and ${(left.length - shown.length).toLocaleString("en-US")} more in the table of basins.</p>` : ""}</details>` : ""}`;
+}
+
 async function renderProfileBox(row: any, boxId = "profile-box"): Promise<void> {
   const box = getEl(boxId);
   if (!box || !(state.manifest?.layers as any)?.profiles) return;
-  box.innerHTML = `<p class="muted-note">Loading the environmental profile…</p>`;
-  let doc: any = null;
+  if (!box.querySelector(".profile-box")) box.innerHTML = `<p class="muted-note">Loading the environmental profile…</p>`;
+  const asked = profileChoice;
+  let p: SpeciesProfile | null = null;
   try {
-    doc = await ensureProfiles();
+    p = await speciesProfile(row, asked);
+    if (p?.judged) await loadWorldNames();
   } catch (err: any) {
     box.innerHTML = `<p class="muted-note">Could not load the profile: ${escapeHtml(err?.message || err)}</p>`;
     return;
   }
-  if (getEl(boxId) !== box) return;
-  const rows = profileRows(doc, row.key, profileDefs(), profileConv);
-  const n = basinCount(doc, row.key);
-  if (!rows.length) { box.innerHTML = ""; return; }
-  const months = profileMonths(doc, row.key);
+  if (getEl(boxId) !== box || asked !== profileChoice) return;
+  if (!p || (!p.rows.length && !p.judged)) { box.innerHTML = ""; return; }
+  const { rows, n, months } = p;
+  const setName = p.judged ? PROFILE_SETS.find((s) => s.id === p!.set)!.name : "All published records";
   let classes: ClassRow[] = [];
-  box.innerHTML = `<details class="profile-box"${n >= 3 ? " open" : ""}><summary><strong>Where it has been recorded: conditions</strong>
+  const wasOpen = box.querySelector("details.profile-box") as HTMLDetailsElement | null;
+  const leftOpen = Boolean((box.querySelector("details.prof-left") as HTMLDetailsElement | null)?.open);
+  box.innerHTML = `<details class="profile-box"${wasOpen ? (wasOpen.open ? " open" : "") : n >= 3 ? " open" : ""}><summary><strong>Where it has been recorded: conditions</strong>
       <span class="muted"> (${escapeHtml(n)} basin${n === 1 ? "" : "s"})</span></summary>
+    ${profileSetsHtml(p, boxId)}
     ${n < 5 ? `<p class="muted-note">Only ${escapeHtml(n)} basin${n === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
     ${rows.map((r) => profileBarHtml(r, escapeHtml, null)).join("")}
     <div data-prof-classes></div>
-    ${months ? `<p class="muted-note" style="margin-top:0.4rem">Median of its basins, by month:</p>${bothSides(row) ? `<p class="muted-note">${BOTH_SIDES}</p>` : seasonsLine(months.t && months.p ? { air_temp_c: months.t, precip_mm: months.p } : {}, true)}${monthlyTableHtml({ air_temp_c: months.t || [], precip_mm: months.p || [] }, escapeHtml, false)}` : ""}
-    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="${boxId}-csv">Download CSV</button></div>
-    <p class="muted-note">${escapeHtml(PROFILE_ABOUT)} Source: BasinATLAS v1.0, ${escapeHtml(levelLabel(Number((state.manifest?.layers as any).profiles.level)).toLowerCase())}.</p></details>`;
-  getEl(`${boxId}-csv`)?.addEventListener("click", () => {
-    const blob = new Blob([profileCsv(rows, row.name, n, classes)], { type: "text/csv" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `profile-${String(row.name).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  });
+    ${months ? `<p class="muted-note" style="margin-top:0.4rem">Median of these basins, by month:</p>${bothSides(row) ? `<p class="muted-note">${BOTH_SIDES}</p>` : seasonsLine(months.t && months.p ? { air_temp_c: months.t, precip_mm: months.p } : {}, true)}${monthlyTableHtml({ air_temp_c: months.t || [], precip_mm: months.p || [] }, escapeHtml, false)}` : ""}
+    <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="${boxId}-csv">Download CSV</button>
+      ${p.judged ? `<button type="button" class="btn btn-small btn-ghost" id="${boxId}-basins" title="Every basin with records: used or left out, why, and its own values">Table of basins (CSV)</button>` : ""}</div>
+    <p class="muted-note">${escapeHtml(PROFILE_ABOUT)} ${p.judged ? "Native and introduced are our best estimates by published lists and rules, as on the river pages; no expert has reviewed them. " : ""}Source: BasinATLAS v1.0, ${escapeHtml(levelLabel(Number((state.manifest?.layers as any).profiles.level)).toLowerCase())}.</p></details>`;
+  const left = box.querySelector("details.prof-left") as HTMLDetailsElement | null;
+  if (left && leftOpen) left.open = true;
+  const file = String(row.name).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
+  getEl(`${boxId}-csv`)?.addEventListener("click", () => downloadBlob(new Blob([profileCsv(rows, row.name, n, classes, setName)], { type: "text/csv" }), `profile-${file}.csv`));
+  const j = p.judged, set = p.set;
+  if (j) getEl(`${boxId}-basins`)?.addEventListener("click", () => downloadBlob(new Blob([basinsCsv(row.name, j.uses, set, j.env, j.columns, (id) => useBasinName(j, id))], { type: "text/csv" }), `profile-basins-${file}.csv`));
+  box.querySelectorAll(`input[name="${boxId}-set"]`).forEach((el: any) => el.addEventListener("change", () => {
+    profileChoice = el.value as ProfileSet;
+    const other = boxId === "profile-box" ? "sr-profile" : "profile-box"; // the panel and the open report show one choice
+    if (getEl(other)?.querySelector(".prof-sets")) void renderProfileBox(row, other);
+    void renderProfileBox(row, boxId).then(() => (getEl(boxId)?.querySelector(`input[value="${profileChoice}"]`) as HTMLElement | null)?.focus());
+  }));
   const slot = box.querySelector("[data-prof-classes]");
-  classes = await speciesClasses(row.key).catch(() => []);
+  classes = await speciesClasses(row.key, p.used).catch(() => []);
   if (slot && slot.isConnected) slot.innerHTML = classes.map((c) => classRowHtml(c, escapeHtml)).join("");
 }
 
@@ -13237,9 +13319,9 @@ async function basinVsSpeciesHtml(props: any): Promise<string> {
   const rows0 = selectedRows();
   if (rows0.length !== 1 || !(state.manifest?.layers as any)?.profiles) return "";
   const sp = rows0[0];
-  let doc: any = null;
-  try { doc = await ensureProfiles(); } catch (_e) { return ""; }
-  const rows = profileRows(doc, sp.key, profileDefs(), profileConv);
+  const p = await speciesProfile(sp, profileChoice).catch(() => null);
+  if (!p) return "";
+  const rows = p.rows;
   if (!rows.length) return "";
   const words: Record<string, any> = { air_temp_c: { more: "warmer", less: "colder" }, precip_mm: { more: "wetter", less: "drier" },
     elevation_m: { more: "higher", less: "lower" }, aridity_index: { more: "more humid", less: "more arid" } };
@@ -13254,8 +13336,8 @@ async function basinVsSpeciesHtml(props: any): Promise<string> {
   }
   return `<div class="profile-compare"><h3>Compared with the basins of <em>${escapeHtml(sp.name)}</em></h3>
     ${bars.join("")}
-    ${notes.length ? `<ul class="prof-notes">${notes.join("")}</ul>` : `<p class="muted-note">Within the usual range of its basins for every value.</p>`}
-    <p class="muted-note">The dot is this basin. Ranges are where it has been recorded, not what it tolerates.</p></div>`;
+    ${notes.length ? `<ul class="prof-notes">${notes.join("")}</ul>` : `<p class="muted-note">Within the usual range of these basins for every value.</p>`}
+    <p class="muted-note">The dot is this basin. The ranges are of ${escapeHtml(p.set === "native" ? `its ${p.n.toLocaleString("en-US")} documented or presumed native basins` : p.set === "checked" ? `the ${p.n.toLocaleString("en-US")} basins whose records pass our checks` : `all ${p.n.toLocaleString("en-US")} basins with a record`)}, not what it tolerates.</p></div>`;
 }
 
 // --- Stage 15 part 3: other species recorded in the same basins ------------------------------
@@ -13307,7 +13389,7 @@ async function renderCoBox(row: any): Promise<void> {
       return cong.length ? `<p class="muted-note"><strong>Same genus in its basins:</strong> ${cong.map((c) => `<button type="button" class="link-button" data-co-key="${escapeHtml(c.key)}"><em>${escapeHtml(c.name)}</em></button> (${escapeHtml(c.shared)})`).join(", ")}</p>` : "";
     })()}
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" id="co-show">Show with the top 5 on the map</button>
-      ${embedMode ? "" : `<button type="button" class="btn btn-small btn-primary" id="co-community" title="Opens the basin with the most records of this species: its wild species, with filters by size, food and habits">Explore this basin's community</button>`}</div>
+      ${embedMode ? "" : `<button type="button" class="btn btn-small btn-primary" id="co-community" title="Opens the basin with the most records of this species: its native species, with filters by size, food and habits">Explore this basin's community</button>`}</div>
     <p class="muted-note">${escapeHtml(COOCCUR_ABOUT)} Counted on ${escapeHtml(levelLabel(Number(layer.level)).toLowerCase())}.</p></div>`;
   box.querySelectorAll("[data-co-key]").forEach((el: any) => el.addEventListener("click", () => {
     const entry = state.taxonEntries.find((e) => e.kind === "species" && String(e.speciesKeys[0]) === String(el.dataset.coKey));
@@ -13415,11 +13497,21 @@ function climateSpeciesRows(key: any): any[] | null {
   return doc && doc.species ? doc.species[String(key)] || [] : null;
 }
 
+/** 2026-12-26: the rows the chosen basins leave, once they are judged (judgedBasins); `keep`: null before, or for every basin. */
+function climateRows(key: any, rows: any[], basis: string): { rows: any[]; keep: Set<string> | null } {
+  const j = judged && judged.key === String(key) ? judged.doc : null;
+  if (!j || basis === "all") return { rows, keep: null };
+  const keep = new Set(basinsOfSet(j.uses, basis === "checked" ? "checked" : "native").map((b) => b.id));
+  return { rows: rows.filter((r) => keep.has(String(r[0]))), keep };
+}
+
 /** The regions ticked for this species: the reader's choice, else the regions with its earliest records. */
-function climateRegions(key: any, rows: any[]): Set<string> {
-  if (cm.regionsKey !== String(key) || !cm.regions) {
-    cm.regions = defaultRegions(regionStats(rows));
-    cm.regionsKey = String(key);
+function climateRegions(key: any, rows: any[], native = false): Set<string> {
+  const now = `${key} ${cm.basis} ${native}`;
+  if (cm.regionsKey !== now || !cm.regions) {
+    const stats = regionStats(rows);
+    cm.regions = native && cm.basis === "native" ? new Set(stats.map((r) => r.code)) : defaultRegions(stats);
+    cm.regionsKey = now;
   }
   return cm.regions;
 }
@@ -13427,13 +13519,14 @@ function climateRegions(key: any, rows: any[]): Set<string> {
 function climateRegionsHtml(key: any): string {
   const rows = climateSpeciesRows(key);
   if (!rows) return ""; // shown once the basin list is loaded (by the first run, not on selection: it can be several MB)
-  const stats = regionStats(rows);
+  const own = climateRows(key, rows, cm.basis);
+  const stats = regionStats(own.rows);
   if (stats.length < 2) return "";
-  const ticked = climateRegions(key, rows);
+  const ticked = climateRegions(key, own.rows, Boolean(own.keep));
   return `<fieldset class="cm-regions"><legend>Climate from</legend>
     ${stats.map((r) => `<label><input type="checkbox" data-cm-region="${escapeHtml(r.code)}"${ticked.has(r.code) ? " checked" : ""} />
       ${escapeHtml(r.name)} <small>${escapeHtml(r.basins.toLocaleString("en-US"))} basin${r.basins === 1 ? "" : "s"}${r.onset ? ` · records from ${escapeHtml(r.onset)}` : ""}</small></label>`).join("")}
-    <p class="muted-note">${escapeHtml(REGION_DEFAULT_NOTE)}</p></fieldset>`;
+    <p class="muted-note">${escapeHtml(own.keep && cm.basis === "native" ? "Regions with documented or presumed native basins, by the rules of the river pages: our best estimate, not a published range." : REGION_DEFAULT_NOTE)}</p></fieldset>`;
 }
 
 function climateAvailable(): any {
@@ -13468,7 +13561,7 @@ function climateHidden(key: any): boolean {
 function climateTitle(key: any): string {
   const intro = (state.spread.doc && state.spread.doc.species ? state.spread.doc.species[String(key)] || [] : []).some((r: any) => Number(r[3]) > 0);
   const griis = state.griis && state.griis.species && state.griis.species[String(key)];
-  return intro || griis || /invasive/i.test(String((state.dataset as any)?.theme || "")) ? "Climate match for invasion screening" : "Basins with a similar climate";
+  return intro || griis || /invasive/i.test(String((state.dataset as any)?.theme || "")) ? "Climate screening (exploratory)" : "Similar climates (exploratory)";
 }
 
 function renderClimateBox(single: any): void {
@@ -13485,12 +13578,14 @@ function renderClimateBox(single: any): void {
   box.innerHTML = `<div class="risk-box cm-box">
       <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>${on ? `<button type="button" class="btn btn-small btn-ghost" id="cm-clear-top">Clear</button>` : ""}
         <select id="cm-basis" aria-label="Climate from">
-          <option value="native"${cm.basis !== "all" ? " selected" : ""}>from basins with no record stated as introduced</option>
+          <option value="native"${cm.basis === "native" ? " selected" : ""}>from documented or presumed native basins</option>
+          <option value="checked"${cm.basis === "checked" ? " selected" : ""}>from basins whose records pass the checks</option>
           <option value="all"${cm.basis === "all" ? " selected" : ""}>from every basin with records</option>
         </select>
         <select id="cm-min" aria-label="Lowest score shown">
           ${[9, 8, 7, 6].map((v) => `<option value="${v}"${cm.min === v ? " selected" : ""}>score ${v} or more</option>`).join("")}
         </select></div>
+      <p class="cm-warning">${escapeHtml(MATCH_WARNING)}</p>
       ${climateRegionsHtml(single.key)}
       ${cm.error ? `<p class="muted-note">${escapeHtml(cm.error)}</p>` : on ? climateResultHtml() : `<p class="muted-note">Scores every river basin in the world by how close its air temperature and rainfall through the year are to the basins where it has been recorded, and colours the ones with no record yet.</p>`}
     </div>`;
@@ -13505,7 +13600,7 @@ function renderClimateBox(single: any): void {
     if (el.checked) set.add(String(el.dataset.cmRegion));
     else set.delete(String(el.dataset.cmRegion));
     cm.regions = set;
-    cm.regionsKey = String(single.key);
+    cm.regionsKey = `${single.key} ${cm.basis} ${Boolean(climateRows(single.key, climateSpeciesRows(single.key) || [], cm.basis).keep)}`;
     if (on) {
       cm.basis = String((getEl("cm-basis") as any)?.value || cm.basis);
       cm.min = Number((getEl("cm-min") as any)?.value || cm.min);
@@ -13538,16 +13633,19 @@ async function runClimateMatch(single: any): Promise<void> {
   cm.error = "";
   if (box) box.innerHTML = `<div class="risk-box cm-box"><p class="muted-note">Loading the climate of every basin (about 2 MB) and its basins…</p></div>`;
   try {
-    const [table, doc] = await Promise.all([ensureClimateTable(), ensureSpeciesBasins(), loadNetwork(av.level, "").catch(() => null)]);
+    const [table, doc, , found] = await Promise.all([ensureClimateTable(), ensureSpeciesBasins(), loadNetwork(av.level, "").catch(() => null), judgedBasins(single), loadWorldNames()]);
+    if (!found && cm.basis === "checked") cm.basis = "native";
     if (box) box.innerHTML = `<div class="risk-box cm-box"><p class="muted-note">Comparing ${escapeHtml(table.ids.length.toLocaleString("en-US"))} basins…</p></div>`;
     await new Promise((r) => setTimeout(r, 30));
     const rows: any[] = doc && doc.species ? doc.species[String(single.key)] || [] : [];
-    const stats = regionStats(rows);
-    const regions = climateRegions(single.key, rows);
+    const own = climateRows(single.key, rows, cm.basis);
+    if (!own.rows.length && own.keep) throw new Error(cm.basis === "native" ? "None of its basins is documented or presumed native; choose another set of basins." : "No basin's records pass the checks; choose every basin with records.");
+    const stats = regionStats(own.rows);
+    const regions = climateRegions(single.key, own.rows, Boolean(own.keep));
     const all = stats.every((r) => regions.has(r.code));
     const names = all ? [] : stats.filter((r) => regions.has(r.code)).map((r) => r.name);
     if (!regions.size) throw new Error("Tick at least one region under Climate from.");
-    const src = sourceBasins(rows, cm.basis, all ? null : regions);
+    const src = sourceBasins(rows, cm.basis, all ? null : regions, own.keep);
     if (!src.ids.length && cm.basis !== "all") throw new Error("Every basin with records in the ticked regions has records stated as introduced; tick another region or choose every basin with records.");
     cm.res = climateMatch(table, src.ids, src.recorded, src.left);
     cm.rows = matchRows(table, cm.res, cm.min);
@@ -13555,11 +13653,11 @@ async function runClimateMatch(single: any): Promise<void> {
     cm.label = String(single.name || state.selection?.label || single.key);
     const layer = matchLayer(cm.res, cm.rows);
     state.trace = { kind: "climate", level: av.level, id: "", main: "", ids: layer.ids, depth: null,
-      summary: matchSummary(cm.res, cm.rows, cm.min, cm.basis, names), color: layer.color };
+      summary: matchSummary(cm.res, cm.rows, cm.min, cm.basis === "native" && own.keep ? "judged" : cm.basis, names), color: layer.color };
   } catch (err: any) {
     cm.res = null;
     const msg = String(err?.message || err);
-    cm.error = /404|not found/i.test(msg) ? "The climate table is not published yet for this map's basins." : /^(Tick|Every basin)/.test(msg) ? msg : `Could not work this out: ${msg}`;
+    cm.error = /404|not found/i.test(msg) ? "The climate table is not published yet for this map's basins." : /^(Tick|Every basin|None of|No basin)/.test(msg) ? msg : `Could not work this out: ${msg}`;
     if (state.trace.kind === "climate") clearTrace();
     renderClimateBox(single);
     return;
@@ -13572,12 +13670,12 @@ async function runClimateMatch(single: any): Promise<void> {
 function climateResultHtml(): string {
   const res = cm.res;
   if (!res) return "";
-  const top = cm.rows.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-cm-basin="${escapeHtml(r.id)}">Basin ${escapeHtml(r.id)}</button>
+  const top = cm.rows.slice(0, 12).map((r: any) => `<li><button type="button" class="link-button" data-cm-basin="${escapeHtml(r.id)}" title="Basin ${escapeHtml(r.id)}">${escapeHtml(riskBasinName(r.id))}</button>
       <span class="muted">${escapeHtml(regionOf(r.id))} · score ${escapeHtml(r.score)}</span></li>`).join("");
   const regions = regionCounts(cm.rows).slice(0, 6).map((g) => `${escapeHtml(g.region)} ${escapeHtml(g.n.toLocaleString("en-US"))}`).join(" · ");
   const left: string[] = [];
   if (res.left.region) left.push(`${res.left.region} in regions not ticked`);
-  if (res.left.introduced) left.push(`${res.left.introduced} with records stated as introduced`);
+  if (res.left.introduced) left.push(`${res.left.introduced} ${judged?.doc && judged.key === cm.key ? "introduced, possibly introduced or uncertain" : "with records stated as introduced"}`);
   if (res.left.single) left.push(`${res.left.single} with a single record`);
   if (res.left.noClimate) left.push(`${res.left.noClimate} without climate values`);
   return `<p class="muted-note risk-summary">${escapeHtml(state.trace.summary)}${left.length ? ` Left out: ${escapeHtml(left.join(", "))}.` : ""}</p>
@@ -14061,7 +14159,7 @@ function elsewhereHtml(rows: BasinElsewhere[], others: number, full: boolean): s
   if (!rows.length) return `<p class="muted-note">None of the other ${others} map${others === 1 ? "" : "s"} has records in this basin.</p>`;
   const can = state.usingMapLibre;
   return `<ul class="elsewhere-list">${rows.map((r) => `<li><a href="${escapeHtml(r.link)}">${escapeHtml(r.title)}</a>:
-      ${escapeHtml(r.species.toLocaleString("en-US"))} species, ${escapeHtml(r.records.toLocaleString("en-US"))} records${r.threatened ? `, ${escapeHtml(r.threatened)} threatened` : ""}${r.apart ? ` <span class="muted">(${escapeHtml(r.apart)} doubtful or of the sea left out)</span>` : ""}
+      ${escapeHtml(r.species.toLocaleString("en-US"))} species, ${escapeHtml(r.records.toLocaleString("en-US"))} records${r.threatened ? `, ${escapeHtml(r.threatened)} threatened` : ""}${r.apart ? ` <span class="muted">(${escapeHtml(r.apart)} uncertain or of the sea left out)</span>` : ""}
       ${r.top.length ? `<div class="muted-note">Most recorded: ${r.top.slice(0, full ? 4 : 3).map((n) => `<em>${escapeHtml(n)}</em>`).join(", ")}</div>` : ""}
       ${can && !state.overlaySel.includes(r.id) ? `<button type="button" class="link-btn" data-elsewhere-ov="${escapeHtml(r.id)}">Show its records on this map</button>` : ""}</li>`).join("")}</ul>`;
 }

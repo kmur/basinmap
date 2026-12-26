@@ -194,8 +194,8 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
         <button type="button" class="btn btn-small" id="pl-csv">Download the list (CSV)</button></div>
       <p class="rv-said" id="pl-said" role="status"></p><ul class="tm-list" id="pl-list"></ul></section>
     ${apart(life.sea, "sea fish", "sea fishes", "They live in the sea and come at most into the mouths of rivers, so they are not counted here.")}
-    ${life.doubtful.length ? `<details class="col-more pl-apart"><summary>${many(life.doubtful.length, "doubtful species", "doubtful species")}, not counted</summary><ul class="bag-places">${life.doubtful.map((s) => `<li><em>${esc(s.name)}</em> (${many(s.count, "record")}): ${esc(s.why)}</li>`).join("")}</ul></details>` : ""}
-    <p class="rv-care">These are the species of basinmap.org’s maps with GBIF records here: not every fish that lives here has a record, and fishes of a few small families have no map. Wild and introduced fishes are counted together. A record counts if it names a species.</p>
+    ${life.doubtful.length ? `<details class="col-more pl-apart"><summary>${many(life.doubtful.length, "uncertain record", "uncertain records")}, not counted</summary><ul class="bag-places">${life.doubtful.map((s) => `<li><em>${esc(s.name)}</em> (${many(s.count, "record")}): ${esc(s.why)}</li>`).join("")}</ul></details>` : ""}
+    <p class="rv-care">These are the species of basinmap.org’s maps with GBIF records here: not every fish that lives here has a record, and fishes of a few small families have no map. Native and introduced fishes are counted together. A record counts if it names a species.</p>
     <p class="rv-care">Looking for a smaller area? <a href="/river">Choose a river</a> to see everything recorded in it.</p>`;
   let chosen = "", all = false;
   const mapOf = new Map([...life.fishes, ...life.others].flatMap((g) => g.maps.map((m) => [m.id, m] as [string, PlaceMap])));

@@ -111,22 +111,44 @@ export const LIFE_SKIP = new Set(["siluriformes-base"]);
 
 export type Standing = "wild" | "introduced" | "maybe" | "sea" | "doubtful";
 export const STANDINGS: { id: Standing; name: string; about: string }[] = [
-  { id: "wild", name: "Wild", about: "A published list calls it native here, or nothing we have says people brought it. The story of each species says which." },
-  { id: "introduced", name: "Introduced", about: "People brought it: a published list or most publishers who say anything about it here say so, or it comes from another continent." },
-  { id: "maybe", name: "Perhaps introduced", about: "The sources disagree, or it is on the national list of introduced species (GRIIS) and nothing says whether it was brought to this river. It can be native in one river and introduced in the next." },
+  { id: "wild", name: "Native", about: "Documented or presumed native: the label of each species says which." },
+  { id: "introduced", name: "Introduced", about: "People brought it. Documented: a published list, or most publishers who say anything about it here, say so. Presumed: it comes from another part of the world, and we have no source for this river." },
+  { id: "maybe", name: "Possibly introduced", about: "The sources disagree, or it is on the national list of introduced species (GRIIS) and nothing says whether it was brought to this river. It can be native in one river and introduced in the next." },
   { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the tidal part of a river: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
-  { id: "doubtful", name: "Doubtful", about: "Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate; or with a few records in a river whose published list does not name it; or a fossil or a hybrid." },
+  { id: "doubtful", name: "Uncertain record", about: "Not counted. Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate; or with a few records in a river whose published list does not name it; or a fossil or a hybrid." },
 ];
+
+/** 2026-12-26: what a reader sees. "Wild" stood both for species a list calls native and for species nobody has labelled; the
+ *  two are now apart. "native": a published source names it native in this river. "presumed": nothing says people brought
+ *  it, or only a list by country has it as native. Filters take these, and "wild" for both (older links have it). */
+export type StandingLabel = Exclude<Standing, "wild"> | "native" | "presumed";
+export type StandingChoice = Standing | StandingLabel;
+export const NATIVE_LABELS: { id: "native" | "presumed"; name: string; about: string }[] = [
+  { id: "native", name: "Documented native", about: "A published source calls it native to this river. Click the species to see which." },
+  { id: "presumed", name: "Presumed native", about: "No published source for this river. Nothing we have says people brought it, or only a list by country calls it native. A lack of evidence, not proof." },
+];
+export const labelId = (s: { standing: Standing; checked: string }): StandingLabel => (s.standing !== "wild" ? s.standing : s.checked && !s.checked.endsWith(BY_COUNTRY) ? "native" : "presumed");
+/** Whether an introduction is documented: by a list, or by the publishers of the records here. */
+export const introducedBySource = (s: { standing: Standing; checked: string; why: string }): boolean => s.standing === "introduced" && Boolean(s.checked || / records here say it was introduced/.test(s.why));
+/** The words for one species, as on its badge and in the downloaded tables. */
+export function labelName(s: { standing: Standing; checked: string; why: string }): string {
+  const id = labelId(s);
+  if (id === "introduced") return introducedBySource(s) ? "Documented introduced" : "Presumed introduced";
+  return NATIVE_LABELS.find((x) => x.id === id)?.name || STANDINGS.find((x) => x.id === id)!.name;
+}
+export const labelAbout = (id: StandingChoice): string => NATIVE_LABELS.find((x) => x.id === id)?.about || STANDINGS.find((x) => x.id === id)!.about;
+/** Does a species pass a filter? "wild": native, documented or presumed. */
+export const isLabel = (s: { standing: Standing; checked: string }, choice: StandingChoice): boolean => s.standing === choice || labelId(s) === choice;
 
 /** The disclaimer on what is native and what is not (the owner asked for it, 2026-12-24). The short form stands by the
  *  labels and in the downloaded table; the long one opens beneath it on the river page. */
-export const NATIVE_SHORT = "“Wild” and “introduced” are our best estimates. We follow published lists where they cover this river; the rest is not checked, and no expert has reviewed it. They are not an official statement of what is native.";
+export const NATIVE_SHORT = "“Native” and “introduced” are our best estimates. “Documented” means that a published source says so; “presumed” means that we have none for this river, and nothing says otherwise. No expert has reviewed the labels, and they are not an official statement.";
 export const NATIVE_LONG: [string, string][] = [
   ["How we decide.", "For fishes we look first in two published lists: the native ranges of North American fishes by watershed (U.S. Geological Survey, 2022) and the native and introduced fishes of 3,119 river basins of the world (Tedesco and others, 2017). Mussels of the United States and Europe, and the best-known crayfishes of the United States, have lists of their own. Some rivers also have an entry of our own, written from a published work. Where none of these covers a species, a list by country (FishBase) helps where every country here agrees, and then simple rules decide: what the publishers of the records say, the national lists of introduced species (GRIIS), where else the species is recorded, and our own list."],
   ["What has been checked.", "Click a species: its story names the published source, or says that there is none. The downloaded table has the same in the column “checked against”. A source that ends in “by country” is weaker: a fish native to Brazil need not be native to this river. Most native crayfishes, the frogs, and the mussels of the southern continents have no source yet. No ichthyologist has reviewed our own list yet."],
-  ["The lists have limits too.", "A mussel counts as native where it has been recorded in its region of the country, and nobody has checked every one of those records. The world list takes each river as one, so “native to the Mississippi” does not say where in it. All lists contain mistakes, and experts disagree about some species. Where our own list and the world list contradict each other, we say “perhaps introduced”."],
-  ["“Wild” does not prove native.", "It also covers species that nobody has labelled. Native fish are stocked too."],
-  ["The totals depend on it.", "The numbers of wild, introduced and threatened species on this page change when a label is corrected."],
+  ["The lists have limits too.", "A mussel counts as native where it has been recorded in its region of the country, and nobody has checked every one of those records. The world list takes each river as one, so “native to the Mississippi” does not say where in it. All lists contain mistakes, and experts disagree about some species. Where our own list and the world list contradict each other, we say “possibly introduced”."],
+  ["“Presumed native” is no proof.", "It covers species that nobody has labelled, and those that only a list by country calls native. Native fish are stocked too, so even a documented native can be there because people put it there."],
+  ["The totals depend on it.", "The numbers of native, introduced and threatened species on this page change when a label is corrected."],
   ["Please do not rely on it alone", "to stock, move or remove fish, to follow fishing rules, or for a permit, legal or conservation decision. Ask the fisheries or wildlife agency for the river, or use a published regional work."],
 ];
 
@@ -474,13 +496,21 @@ function settleRiver(st: Stand, said: Said | null): Stand {
   return st;
 }
 
+/** 2026-12-26: without a source that has the species here or in the country, far-off records do not make it "presumed
+ *  native": all of them far from the others of its kind, or a few of them far from every basin where a source has it native. */
+function farAlone(st: Stand, said: Said | null): Stand {
+  if (st.standing !== "wild" || st.checked) return st;
+  if (st.why.endsWith(FAR_NOTE)) return { ...st, standing: "doubtful", by: "far" };
+  return said?.farFromHome && !st.why ? { ...st, standing: "doubtful", why: "Every river where a published source has it as native is more than 1,500 km away, and there are only a few records here: a wrong name, a specimen from elsewhere or a released fish are as likely as an unknown native.", by: "far" } : st;
+}
+
 const standAs = (st: Stand) => ({ standing: st.standing, why: st.why, checked: st.checked });
 
 const FAR_NOTE = "Either few have looked in between, or it is a mistake.";
 export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = "", sea = false, said: Said | null = null): Stand {
   const rule = ruleOf(sp, hybasId, countries, griis, away, pfaf, sea);
   if (rule.standing === "introduced" && !rule.checked && (rule.by === "local" || rule.by === "rule") && USGS_HOME.has(String(sp.scientificName))) rule.checked = LISTS.nas.name;
-  return settle(rule, said, sp.map === "dendrobatidae" || sp.family === "Dendrobatidae" ? "santos" : /^(Astacidae|Cambaridae|Cambaroididae|Parastacidae|Unionidae|Margaritiferidae)$/.test(String(sp.family)) || ["crayfish", "unionida"].includes(String(sp.map)) ? "sealife" : "fishbase", Number(sp.count) || 0);
+  return farAlone(settle(rule, said, sp.map === "dendrobatidae" || sp.family === "Dendrobatidae" ? "santos" : /^(Astacidae|Cambaridae|Cambaroididae|Parastacidae|Unionidae|Margaritiferidae)$/.test(String(sp.family)) || ["crayfish", "unionida"].includes(String(sp.map)) ? "sealife" : "fishbase", Number(sp.count) || 0), said);
 }
 
 /** Far from home here: the USGS species profile (nas.er.usgs.gov) says which part of the world they are native to. */
@@ -662,6 +692,13 @@ export function countStandings(species: LifeSpecies[]): Record<Standing, number>
   return out;
 }
 
+/** Species of each label, "wild" being both kinds of native. */
+export function countLabels(species: LifeSpecies[]): Record<StandingChoice, number> {
+  const out = { ...countStandings(species), native: 0, presumed: 0 };
+  for (const s of species) if (s.standing === "wild") out[labelId(s) as "native" | "presumed"]++;
+  return out;
+}
+
 /** Counted among the river's species: neither doubtful nor a fish of the sea. */
 export const counts = (s: { standing: Standing }) => s.standing !== "doubtful" && s.standing !== "sea";
 
@@ -674,7 +711,6 @@ export function notFishWords(species: LifeSpecies[]): string {
 }
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);
-/** Threatened worldwide, and wild here. */
 /** Wild only by records far from all others of its kind: listed, but not counted as threatened, extinct or gone quiet. */
 export const unsure = (s: LifeSpecies) => s.why.endsWith(FAR_NOTE);
 export const atRisk = (s: LifeSpecies) => s.standing === "wild" && THREATENED.has(s.iucn) && !unsure(s);
@@ -686,7 +722,7 @@ export function threatSplit(rows: { key: string; iucn: string }[], life: LifeSpe
   const n = life ? all.filter((r) => wild.has(r.key)).length : all.length;
   return { wild: n, other: all.length - n };
 }
-export const threatText = (t: { wild: number; other: number }): string => (t.other ? `${t.wild} wild · ${t.other} introduced or unsure` : `${t.wild} wild`);
+export const threatText = (t: { wild: number; other: number }): string => (t.other ? `${t.wild} native · ${t.other} introduced or uncertain` : `${t.wild} native`);
 export const EXTINCT = new Set(["EX", "EW"]);
 
 /** The groups present, with how many species each has here (doubtful ones and sea fishes left out). */
@@ -703,25 +739,25 @@ export function lifeSummary(life: RiverLife): string {
 
 /** The same in two parts: how many live here, then what is at risk and what was set aside. */
 export function lifeSaid(life: RiverLife): [string, string] {
-  const c = countStandings(life.species);
+  const c = countLabels(life.species);
   const counted = life.species.length - c.doubtful - c.sea;
   if (!counted) return ["No species recorded here on any of our maps. That usually means nobody has surveyed or published here, not that nothing lives here.", ""];
-  const parts = [c.wild ? `${c.wild.toLocaleString("en-US")} wild` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} perhaps introduced` : ""].filter(Boolean);
+  const parts = [c.native ? `${c.native.toLocaleString("en-US")} documented native` : "", c.presumed ? `${c.presumed.toLocaleString("en-US")} presumed native` : "", c.introduced ? `${c.introduced.toLocaleString("en-US")} introduced` : "", c.maybe ? `${c.maybe.toLocaleString("en-US")} possibly introduced` : ""].filter(Boolean);
   const threatened = life.species.filter(atRisk).length;
   const gone = life.species.filter((s) => counts(s) && !unsure(s) && EXTINCT.has(s.iucn)).length;
   const fishes = life.species.filter((s) => counts(s) && !NOT_FISH_GROUPS.has(s.group)).length;
   const kinds = fishes < counted ? ` (${fishes.toLocaleString("en-US")} ${fishes === 1 ? "fish" : "fishes"}; the rest are ${notFishWords(life.species)})` : "";
   return [`${counted.toLocaleString("en-US")} species recorded${kinds}: ${list(parts)}.`, [
-    threatened ? `${threatened} of the wild ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
+    threatened ? `${threatened} of the native ones ${threatened === 1 ? "is" : "are"} threatened with extinction worldwide.` : "",
     gone ? `${gone} ${gone === 1 ? "is" : "are"} now extinct.` : "",
-    c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is" : "are"} doubtful and not counted.` : "",
+    c.doubtful ? `${c.doubtful} more ${c.doubtful === 1 ? "is an uncertain record" : "are uncertain records"} and not counted.` : "",
     c.sea ? `${c.sea} ${c.sea === 1 ? "fish" : "fishes"} of the sea or of river mouths ${c.sea === 1 ? "is" : "are"} not counted either.`.replace(c.doubtful ? "" : " either", "") : ""].filter(Boolean).join(" ")];
 }
 
 // --- through time ----------------------------------------------------------------------------------------
 
 export interface TimeStory {
-  quiet: LifeSpecies[]; // wild species with no record for a long time, longest first
+  quiet: LifeSpecies[]; // native species with no record for a long time, longest first
   arrived: LifeSpecies[]; // first recorded lately, newest first
   since: number; // "lately" starts here
   quietBefore: number;
