@@ -2,6 +2,7 @@
 // releases/datasets.json and offers "open in <map>" links. Pure helpers (unit-tested in
 // tests/crosssearch.test.mts); app.ts loads each map's species index on first use.
 
+import { readCode } from "./fishcodes.ts";
 import { fold } from "./globalsearch.ts";
 import { guessSpecies } from "./oldpairs.ts";
 
@@ -36,7 +37,8 @@ export function otherHits(groups: any[], search: any, query: string, perMap: num
 /** 2026-12-25: does a hit start with what was typed, in one of its words? "salmonicaudus" for "Salmo" does too, but not in
  *  its first word: while the other maps are still being read, only a scientific name that begins with the words typed, or an
  *  everyday name that has them, is shown, so that a chance match is never the first answer. */
-export function sureHit(h: { label: string; kind: string }, query: string): boolean {
+export function sureHit(h: { label: string; kind: string; hint?: string }, query: string): boolean {
+  if (readCode(query)) return Boolean(h.hint); // "L46": only what stands for it is found at all (fishcodes.ts)
   const q = fold(query), name = fold(h.label);
   return Boolean(q) && (name.startsWith(q) || (h.kind === "common" && ` ${name}`.includes(` ${q}`)));
 }

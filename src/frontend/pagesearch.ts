@@ -4,8 +4,9 @@
 // ranking as the map page (globalsearch.ts); the box and its styles are added to the page's own <header>.
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, withGuesses } from "./crosssearch.ts";
-import { afterDrawing, arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
+import { LIFE_SKIP, afterDrawing, arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
+import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { countryName } from "./report.ts";
 import { speciesInMaps } from "./mappicker.ts";
@@ -48,6 +49,11 @@ async function getJson(url: string): Promise<any> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
+}
+
+/** The maps of the catalog that the search may open: 2026-12-26, not the test copy of the catfish map, which came first. */
+export function offeredMaps(doc: any): any[] {
+  return (Array.isArray(doc && doc.datasets) ? doc.datasets : []).filter((d: any) => d && !LIFE_SKIP.has(String(d.id)));
 }
 
 /** The page's results for a query: stories first, then collectors and pages, species in any map, and maps. */
@@ -103,7 +109,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     .catch(() => "/api/r2");
   const join = (b: string, p: string) => `${b}${p.startsWith("/") ? p : `/${p}`}`;
   void base.then((b) => getJson(join(b, "/releases/datasets.json"))).then((doc: any) => {
-    datasets = Array.isArray(doc && doc.datasets) ? doc.datasets : [];
+    datasets = offeredMaps(doc);
     if (input.value.trim()) update();
   }).catch(() => undefined);
   const places = placesReader(async (id) => { const d = datasets.find((x: any) => x.id === id); return d ? getJson(join(await base, String(d.manifest_path || "/releases/manifest.json"))) : null; },
@@ -136,7 +142,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
       return `<button type="button" role="option" class="ps-item${n === active ? " active" : ""}" data-pi="${n}" aria-selected="${n === active}">
         <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
-    const said = filtered.q === input.value ? filtered.found?.note || "" : "";
+    const said = filtered.q === input.value ? filtered.found?.note || "" : groups && !items.some((i) => i.group === "species") ? codeNote(q) : "";
     box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note">No story, map or fish called “${esc(q)}”.</p>`);
     box.hidden = false;
     input.setAttribute("aria-expanded", "true");

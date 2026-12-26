@@ -17,6 +17,7 @@ export interface AskOptions {
   line?: (q: string) => { said: boolean } | null; // is it such a line? (groupplace.ts mayBeFiltered)
   openMap?: (act: any) => void;
   taxa?: (q: string) => Promise<AskHit[]>; // 2026-12-26: countries, and the species, genera and families of every map (asktaxa.ts)
+  about?: (q: string) => string; // 2026-12-26: "L46", when no map has the fish of that number (fishcodes.ts)
 }
 
 /** Well recorded rivers of five continents. */
@@ -175,11 +176,12 @@ export function bindAsk(root: any, o: AskOptions): void {
       const sure = (taxa || []).filter((h) => h.sure), rest = (taxa || []).filter((h) => !h.sure);
       hits = [...rivers_.filter(exact), ...sure, ...rivers_.filter((h) => !exact(h)), ...(rivers_.length ? [] : rest)].slice(0, 12);
     }
-    const near = hits.length || line?.said ? "" : nearNames(names, q, 1)[0] || ""; // "colombia river"
+    const about = hits.length ? "" : o.about?.(q) || "";
+    const near = hits.length || line?.said || about ? "" : nearNames(names, q, 1)[0] || ""; // "colombia river"
     if (near) hits = askHits(names, near, o.country, towns, rivers, lakes);
     at = 0;
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
-      : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : looked ? `No river, lake, town, country or species called “${q}” found. For a river, try the larger one it flows into, or the nearest larger town.` : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
+      : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : about ? about : looked ? `No river, lake, town, country or species called “${q}” found. For a river, try the larger one it flows into, or the nearest larger town.` : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
     draw();
     if (waiting === q && hits.length) go(hits[0]);
     waiting = "";

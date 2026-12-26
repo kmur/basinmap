@@ -3,6 +3,7 @@
 //  1. join the maps' lists (a species on two maps counts once) and sort them into groups people know;
 //  2. say where each species stands before anything is counted: wild, introduced, maybe introduced, doubtful;
 //  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
+import { LIFE_SKIP } from "./globalsearch.ts";
 import { introducedRecords } from "./establishment.ts";
 import { OLD_NAMES } from "./oldnames.ts";
 import { SAME_FISH } from "./samefish.ts";
@@ -108,7 +109,7 @@ export function groupOf(mapId: string, family: string): string {
 }
 
 /** Maps that repeat other maps' species: a test copy; the watch list is used for species no other map has. */
-export const LIFE_SKIP = new Set(["siluriformes-base"]);
+export { LIFE_SKIP };
 
 // --- where a species stands ------------------------------------------------------------------------------
 

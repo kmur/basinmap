@@ -278,8 +278,6 @@ Kokanee: Oncorhynchus nerka
 Krib: Pelvicachromis pulcher
 Kribensis: Pelvicachromis pulcher
 Kuhli loach: Pangio kuhlii, Pangio semicincta
-L046: Hypancistrus zebra
-L46: Hypancistrus zebra
 Laker: Salvelinus namaycush
 Lambchop rasbora: Trigonostigma espei
 Landlocked salmon: Salmo salar

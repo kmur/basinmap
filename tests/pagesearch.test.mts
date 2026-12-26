@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeAlias } from "../src/frontend/explore.ts";
-import { pageResults } from "../src/frontend/pagesearch.ts";
+import { offeredMaps, pageResults } from "../src/frontend/pagesearch.ts";
 
 const entry = (kind: string, label: string) => ({ kind, label, detail: "", speciesKeys: [1], norm: normalizeAlias(label) });
 const datasets = [
@@ -35,4 +35,10 @@ test("embed page: stories link to the Stories page; short queries give nothing",
   assert.deepEqual(pageResults("k", datasets, groups, true, "https://basinmap.org"), []);
   // two letters: stories and maps, no species search yet
   assert.ok(pageResults("ch", datasets, groups, true, "https://basinmap.org").every((i) => i.group !== "species"));
+});
+
+test("the test copy of the catfish map is not offered, for a number or a name", () => {
+  const datasets = offeredMaps({ datasets: [{ id: "siluriformes-base", title: "Catfishes (shared base test)" }, { id: "siluriformes", title: "Catfishes (Siluriformes)" }] });
+  assert.deepEqual(datasets.map((d) => d.id), ["siluriformes"]);
+  assert.deepEqual(offeredMaps(null), []);
 });
