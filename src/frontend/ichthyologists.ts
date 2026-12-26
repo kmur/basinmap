@@ -7,8 +7,9 @@ export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?:
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[] }
 export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; bio: string; sources: [string, string][]; species: Named[]; gone: Gone[];
-  everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; records: number; countries: [string, number][] }; read: string }
-export interface Card { id: string; name: string; short: string; years: string; species: number; gone: number; types: number; groups: string[] }
+  everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; records: number; countries: [string, number][] };
+  genera?: { s: string; a: string; y: number; n: number }[]; invented?: [string, string][]; invented_story?: string; read: string } // genera: n species today; invented: fishes that never were
+export interface Card { id: string; name: string; short: string; years: string; species: number; genera?: number; gone: number; types: number; groups: string[] }
 
 const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -66,7 +67,7 @@ const folded = (rows: string[], shown: number, what: string) => `<ul class="bag-
 
 function cards(people: Card[]): string {
   return `<div class="col-cards">${people.map((p) => `<a class="rv-panel col-card" href="/ichthyologists?who=${esc(p.id)}"><h2>${esc(p.name)}</h2>${p.years ? `<p class="rv-care">${esc(p.years)}</p>` : ""}<p>${p.species
-    ? `Named ${many(p.species, "freshwater species", "freshwater species")} still in use${p.types ? `; type specimens of ${p.types} are on GBIF` : ""}.` : "Looked after a museum’s fishes."}</p>${p.groups.length ? `<p class="rv-care">${esc(p.groups.join(", "))}</p>` : ""}</a>`).join("")}</div>`;
+    ? `Named ${many(p.species, "freshwater species", "freshwater species")} still in use${p.genera ? `, and ${many(p.genera, "genus", "genera")}` : ""}${p.types ? `; type specimens of ${p.types} are on GBIF` : ""}.` : "Looked after a museum’s fishes."}</p>${p.groups.length ? `<p class="rv-care">${esc(p.groups.join(", "))}</p>` : ""}</a>`).join("")}</div>`;
 }
 
 function yearChart(rows: { y: number; n: number }[]): string {
@@ -88,7 +89,7 @@ function row(s: Named): string {
 /** What it is about, and what is missing. */
 function about(p: Author, typed: number): string {
   return `${p.species.length ? `This page is about fishes that ${esc(p.short)} named, alone or with others, not about fishes ${esc(p.short)} caught. A species is here if it lives in fresh water and the Catalogue of Life still uses the name; “provisional” is the Catalogue’s own word for a name it has not settled. Brackets mean that the fish was first placed in another genus. ` : ""}${typed
-    ? `The type specimens, the fish on which a name rests, are those ${p.everywhere ? "of all museums that are on GBIF under the name" : "of the Natural History Museum in London that are on GBIF"}: ${typed} of the ${p.species.length} species have one there. Others are ${p.everywhere ? "" : "in other museums, or "}not online. Countries are today’s, as the museum gives them, and an old label can be wrong. The place of a threatened species is not shown.` : esc(p.note)}`;
+    ? `The type specimens, the fish on which a name rests, are those ${p.everywhere ? "of all museums that are on GBIF under the name" : "of the Natural History Museum in London that are on GBIF"}: ${typed} of the ${p.species.length} species have one there. Others are ${p.everywhere ? "" : "in other museums, or "}not online. Countries are today’s, as the museum gives them, and an old label can be wrong. The place of a threatened species is not shown.` : ""} ${esc(p.note)}`.trim();
 }
 
 function drawPerson(p: Author): void {
@@ -102,17 +103,20 @@ function drawPerson(p: Author): void {
     lands.length ? panel("Where they came from", `${folded(lands.map(([c, n]) => `<li>${button(countryName(c))} <span class="rv-care">${species(n)}</span></li>`), 10, "countries")}<p class="rv-care">Countries of the type specimens.</p>`) : "",
     senders.length ? panel("Who sent them", `${folded(senders.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}</span></li>`), 10, "names")}<p class="rv-care">Collectors, or givers where the museum has no collector. Names as the museum writes them.</p>`) : "",
     years.length > 1 ? panel("When they were named", `${yearChart(years)}<p class="rv-care">Species by the year of the name, only those still in use.</p>`) : "",
+    p.genera?.length ? panel("Genera named", `${folded(p.genera.map((g) => `<li><em>${esc(g.s)}</em> <span class="rv-care">${g.y}, ${species(g.n)} today</span></li>`), 10, "genera")}<p class="rv-care">Genera of freshwater fishes that are still in use, with all their living species, whoever named those.</p>`) : "",
     p.after.length ? panel(`Named after ${p.name}`, `<ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.note)}</span></li>`).join("")}</ul>`) : "",
     p.collected ? panel("Fishes collected in person", `<p>${many(p.collected.records, "fish record")} on GBIF ${p.collected.records === 1 ? "names" : "name"} ${esc(p.short)} as collector, most of them from ${p.collected.countries.filter(([c]) => c && c !== "ZZ").slice(0, 4).map(([c, n]) => `${esc(countryName(c))} (${n})`).join(", ")}. <a href="${esc(gbif)}" target="_blank" rel="noopener noreferrer">See them on GBIF</a></p>`) : "",
     also.length && p.species.length ? panel("Not only freshwater fishes", `<ul class="bag-places">${also.map(([name, n]) => `<li>${esc(name)} <span class="rv-care">${species(n)}</span></li>`).join("")}</ul><p class="rv-care">Also named by ${esc(p.short)} and still in use. Counted here, not listed.</p>`) : ""].join("");
   out.innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
-      ${p.species.length ? `<dl class="col-facts"><div><dt>Freshwater species named</dt><dd>${p.species.length}</dd></div>${typed ? `<div><dt>With type specimens online</dt><dd>${typed}</dd></div>` : ""}<div><dt>Names given up since</dt><dd>${p.gone.length}</dd></div><div><dt>Named in</dt><dd>${years.length > 1 ? `${years[0].y} to ${years[years.length - 1].y}` : years[0].y}</dd></div></dl>` : ""}</section>
+      ${p.species.length ? `<dl class="col-facts"><div><dt>Freshwater species named</dt><dd>${p.species.length}</dd></div>${p.genera?.length ? `<div><dt>Genera named</dt><dd>${p.genera.length}</dd></div>` : ""}${typed ? `<div><dt>With type specimens online</dt><dd>${typed}</dd></div>` : ""}<div><dt>Species names given up since</dt><dd>${p.gone.length}</dd></div><div><dt>Named in</dt><dd>${years.length > 1 ? `${years[0].y} to ${years[years.length - 1].y}` : years[0].y}</dd></div></dl>` : ""}</section>
     ${panels ? `<div class="bag-two">${panels}</div>` : ""}
     ${p.species.length ? `<section class="rv-sec" id="col-list"><h2>Every freshwater fish ${esc(p.short)} named</h2>
       ${p.species.length > 5 ? `<div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Fish, year, place or sender" aria-label="Find in these species" /></div>` : ""}
       <p class="rv-care" id="col-count" aria-live="polite"></p>
       <div class="col-scroll"><table class="col-table"><thead><tr><th>Fish, author and year</th><th>Type specimen from</th><th>Country</th><th>Kind of type</th><th>Museum and number</th></tr></thead><tbody id="col-rows"></tbody></table></div>
       <button type="button" class="btn" id="col-all" hidden>Show all</button></section>` : ""}
+    ${p.invented?.length ? `<section class="rv-sec" id="invented"><h2>Fishes that never existed</h2><p class="rv-sub">${esc(p.invented_story)}</p>
+      <ul class="bag-places">${p.invented.map(([s, what]) => `<li><em>${esc(s)}</em> <span class="rv-care">${esc(what)}</span> <span class="col-type">invented</span></li>`).join("")}</ul></section>` : ""}
     ${p.gone.length ? `<section class="rv-sec"><h2>Names given up since</h2><p class="rv-sub">Fishes that ${esc(p.short)} took for new and that go by another name today, mostly because somebody had named them before.</p>
       ${folded(p.gone.map((g) => `<li><em>${esc(g.s)}</em>${g.also ? ` <span class="rv-care">(also spelt ${g.also.map((x) => `<em>${esc(x)}</em>`).join(", ")})</span>` : ""} <span class="rv-care">${g.y}, today</span> ${fish(g.now, g.k)}</li>`), 10, "names")}</section>` : ""}
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${about(p, typed)}</p></section>`;

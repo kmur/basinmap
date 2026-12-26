@@ -704,6 +704,13 @@ Ken asked for Albert Günther, Ethelwynn Trewavas, Karl Lohberger and Kurt Decke
 for those they caught, so they have a page type of their own (`ichthyologists.html`, `ichthyologists.ts`), not a `/collector` page.
 - `data-pipeline/ichthyologists.py` writes `data/ichthyologist-<id>.json` and `ichthyologists.json`. A new person is one entry in
   `ichthyologists.json` beside it and one line in `sitepages.ts`; `--only <id>` renews one. Eponyms only with a source that says so.
+- 2026-12-26, 42 more authors, Linnaeus to Kullander. Surnames repeat: Carlos Berg and Lev Berg sign alike and overlap in years, as do Carl
+  and Clark Hubbs, Hugh M. and J. L. B. Smith. Look through the species of a new person before publishing and use `leave_out`,
+  `namesakes` and a narrow `active`. For authors before about 1820 most "types" on GBIF are later fishes under their name: `types_in`.
+- `genera`: genera in use with the person as author and how many living species each holds (Scopoli named one freshwater species, but twelve genera).
+- Senders are written one way (`tidy`, `one_person`); what is still odd goes in `spelling`, keyed by the tidied name.
+- `invented`: Audubon's joke fishes in Rafinesque's book, listed apart and never counted. Told from the book of 1820 and Audubon's own
+  account; Ken did not want Woodman's paper of 2016 cited, so no facts that rest on it alone.
 - ChecklistBank pages overlap unless the search is sorted (`sortBy=NAME`): without it a quarter of Günther's names was missing.
 - A type specimen counts only under the person's own name for that species (`own_type`); a type of a later synonym is another fish.
 - Senders are spelt as the museum has them; `spelling` joins those that are surely one person. "Colonel Bates" on fishes from Brazil is left as "Bates".

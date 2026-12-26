@@ -31,6 +31,26 @@ class Ichthyologists(unittest.TestCase):
         self.assertEqual(ich.sender({"recordedBy": "Mr  O Salvin"}, {"O Salvin": "Osbert Salvin"}), "Osbert Salvin")
         self.assertEqual(ich.sender({"dynamicProperties": json.dumps({"donorName": "Dr John Rae"})}, {}), "John Rae")
 
+    def test_one_way_to_write_a_name(self):
+        for raw, name in (("Eigenmann, Carl H.; et al", "Carl H. Eigenmann"), ("Haseman;John;;", "John Haseman"), ("Poll M.", "M. Poll"), ("Kullander, SO", "S. O. Kullander"), ("Unknown", ""), ("O Salvin", "O. Salvin"),
+                          ("Inconnu And Washington Usnm, M.", "Washington museum"), ("S. E. Meek, S. F. Hildebrand", "S. E. Meek, S. F. Hildebrand"), ("Captain Dow", "Captain Dow"), ("de Witte, G.-F.", "G.-F. de Witte")):
+            self.assertEqual(ich.tidy(raw), name)
+        self.assertEqual(ich.one_person(["C. Eigenmann", "C. H. Eigenmann", "Carl H. Eigenmann", "C. X. Eigenmann", "J. Clark"]),
+                         {"C. Eigenmann": "Carl H. Eigenmann", "C. H. Eigenmann": "Carl H. Eigenmann", "Carl H. Eigenmann": "Carl H. Eigenmann", "J. Clark": "J. Clark"})
+
+    def test_types_that_cannot_be_the_authors(self):
+        def of(museum, status="Syntype"):
+            return ich.own_type({"scientificName": "Aa bella (Cope, 1870)", "typeStatus": status, "institutionCode": museum}, "bella", "Cope", 1870)
+        self.assertEqual([of("ANSP"), of("MCP"), of("ROM", "Type")], [True, False, False])
+
+    def test_genera_namesakes_and_inventions(self):
+        maps = {"maps": [{"id": "cichlidae"}], "species": {"A": ["Aa bella", [[0, 9, 2]]]}}
+        p = {"id": "r", "name": "R", "short": "R", "surname": "Raf", "years": "", "active": [1808, 1842], "bio": "", "sources": [], "leave_out": "alienus", "invented": [["Dd fictus", "diamond fish"]], "invented_story": "A joke."}
+        genera = [usage("1", "Aa", "Raf, 1820", env=("freshwater", "marine")), usage("2", "Mm", "Raf, 1820", env=("marine",)), usage("3", "Bb", "Raf, 1920"), usage("4", "Ff", "Raf, 1819")]
+        self.assertEqual([g["s"] for g in ich.rank_one(p, genera, maps)], ["Aa", "Ff"])
+        d = ich.build(p, [usage("A", "Aa bella", "Raf, 1820"), usage("x", "Aa alienus", "Raf, 1820"), usage("d", "Dd fictus", "Raf, 1820", "synonym", ("A", "Aa bella"))], [], maps, "2026-12-26")
+        self.assertEqual(([s["s"] for s in d["species"]], d["gone"], d["invented"]), (["Aa bella"], [], [["Dd fictus", "diamond fish"]]))
+
     def test_a_page(self):
         p = {"id": "g", "name": "G", "short": "G", "surname": "Günther", "years": "", "active": [1853, 1914], "bio": "", "sources": [], "after": []}
         maps = {"maps": [{"id": "cichlidae"}], "species": {"A": ["Aa bella", [[0, 9, 2]]], "T": ["Tt rarus", [[0, 5, 1]], {"sensitive": 1}], "Z": ["Zz old", [[0, 3, 1]]]}}
@@ -42,7 +62,7 @@ class Ichthyologists(unittest.TestCase):
         self.assertTrue(ich.own_type({"scientificName": "Aa bella (Günther, 1864)", "typeStatus": "Syntype", "year": 1860}, "bella", "Günther", 1864))
         d = ich.build(p, usages, types, maps, "2026-12-26")
         self.assertEqual([s["s"] for s in d["species"]], ["Aa bella", "Tt rarus"])
-        self.assertEqual([(t["w"], t["p"]) for t in d["species"][0]["t"]], [("O Salvin", "Lake Amatitlan")])
+        self.assertEqual([(t["w"], t["p"]) for t in d["species"][0]["t"]], [("O. Salvin", "Lake Amatitlan")])
         self.assertEqual(d["species"][1]["t"], [{"t": "Syntype", "c": "GT", "w": "Y", "x": 1}])
         self.assertEqual(d["gone"], [{"s": "Zz honorum", "y": 1862, "now": "Zz old", "k": "Z", "also": ["Zz hornorum"]}])
         self.assertEqual(d["also"], [["Fishes of the sea", 1], ["Frogs and other amphibians", 1]])
