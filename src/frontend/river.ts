@@ -6,7 +6,8 @@ import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, 
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
 import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./traits.ts";
 import { riverNote, storiesHere } from "./rivernotes.ts";
-import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
+import { emptyNoteHtml } from "./emptynote.ts"; // 2026-12-26
+import { completeness, completenessHtml, FAIRLY } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists } from "./riverdata.ts";
 import { askHits, askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
 import { basinTiles, compositionHtml, tilesHtml } from "./glance.ts"; // 2026-12-26
@@ -630,12 +631,13 @@ function drawRiver(r: River): void {
   const places = basinPlaces(Object.entries(life.countries).sort((a, b) => b[1] - a[1]).map(([c]) => countryName(c)));
   const mine = r.whole ? undefined : followedRivers().find((f) => f.id === r.id);
   const news = mine && !r.failed.length ? newsFor(mine, life) : null;
+  const known = completeness(life.species.filter(counts).map((s) => s.count));
   $("river-body").innerHTML = `<div class="rv-head"><div><h1>${esc(title)}</h1>
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
     <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
     <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
-    ${life.species.length ? completenessHtml(completeness(life.species.filter(counts).map((s) => s.count)), esc) : ""}
+    ${life.species.length ? completenessHtml(known, esc) : ""}${known && known.coverage >= FAIRLY ? "" : emptyNoteHtml()}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
       <a class="btn" href="${esc(bigMapOf(r))}">See it on the map</a>
       <button type="button" class="btn btn-ghost" id="rv-share">Share</button></div>

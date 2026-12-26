@@ -46,7 +46,7 @@ test("collectors: only those with a page, added up over a river's basins", () =>
   const doc = { people: { thys: "Dirk Thys", bates: "George Bates" }, basins: { 1: [["thys", 5, 1964, 1970], ["bates", 2, 0, 0], ["nobody", 9, 1900, 1900]], 2: [["thys", 1, 1959, 1959], ["bates", 1, 1905, 1905]] } };
   const here = collectorsIn(doc, ["1", "2", "3"]);
   assert.deepEqual(here, [{ id: "thys", name: "Dirk Thys", n: 6, from: 1959, to: 1970 }, { id: "bates", name: "George Bates", n: 3, from: 1905, to: 1905 }]);
-  assert.match(samplingHtml(samplingOf([list("a", 1, { 1960: 1 })]), here, 2026, esc), /collector\?who=thys">Dirk Thys<\/a> \(6 records, 1959–1970\)/);
+  assert.match(samplingHtml(samplingOf([list("a", 1, { 1960: 1 })]), here, 2026, esc), /collector\?who=thys">Dirk Thys<\/a> 6 \(1959–1970\)/);
   assert.deepEqual(collectorsIn(null, ["1"]), []);
 });
 

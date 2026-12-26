@@ -50,7 +50,9 @@
      1950,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21395152",
+   "bionomia": 1
   },
   {
    "id": "clausen",
@@ -106,7 +108,8 @@
      1950,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21391142"
   },
   {
    "id": "scheel",
@@ -162,7 +165,8 @@
      1950,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21395156"
   },
   {
    "id": "huber",
@@ -211,7 +215,8 @@
      1970,
      2026
     ]
-   }
+   },
+   "wikidata": "Q22110064"
   },
   {
    "id": "amiet",
@@ -254,7 +259,8 @@
      1965,
      2026
     ]
-   }
+   },
+   "wikidata": "Q3166599"
   },
   {
    "id": "gery",
@@ -303,7 +309,8 @@
      1945,
      2026
     ]
-   }
+   },
+   "wikidata": "Q1677989"
   },
   {
    "id": "radda",
@@ -342,7 +349,8 @@
      1965,
      2026
     ]
-   }
+   },
+   "wikidata": "Q6060633"
   },
   {
    "id": "puerzl",
@@ -377,7 +385,8 @@
      1970,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21394610"
   },
   {
    "id": "lambert",
@@ -425,7 +434,8 @@
     "not_named": [
      "Petrotilapia microgalana"
     ]
-   }
+   },
+   "wikidata": "Q13220110"
   },
   {
    "id": "thys",
@@ -544,7 +554,8 @@
       }
      ]
     ]
-   }
+   },
+   "wikidata": "Q19587557"
   },
   {
    "id": "etzel",
@@ -594,7 +605,8 @@
      "ID",
      "PA"
     ]
-   }
+   },
+   "wikidata": "Q21395533"
   },
   {
    "id": "buytaert",
@@ -727,7 +739,9 @@
      1970,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21390126",
+   "bionomia": 1
   },
   {
    "id": "watters",
@@ -763,7 +777,8 @@
      1990,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21502572"
   },
   {
    "id": "derham",
@@ -848,7 +863,8 @@
      1955,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21393403"
   },
   {
    "id": "costa",
@@ -893,7 +909,8 @@
      "Enteromius ruforum",
      "Rineloricaria harenae"
     ]
-   }
+   },
+   "wikidata": "Q21387655"
   },
   {
    "id": "taphorn",
@@ -940,7 +957,8 @@
      1965,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21341596"
   },
   {
    "id": "vermeulen",
@@ -983,7 +1001,8 @@
      1985,
      2026
     ]
-   }
+   },
+   "wikidata": "Q22104782"
   },
   {
    "id": "volcan",
@@ -1064,7 +1083,8 @@
      1940,
      2026
     ]
-   }
+   },
+   "wikidata": "Q3158619"
   },
   {
    "id": "loiselle",
@@ -1107,7 +1127,8 @@
      1965,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21338831"
   },
   {
    "id": "nagy",
@@ -1143,7 +1164,8 @@
      2005,
      2026
     ]
-   }
+   },
+   "wikidata": "Q22102589"
   },
   {
    "id": "malumbres",
@@ -1219,7 +1241,8 @@
      1965,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21395272"
   },
   {
    "id": "romand",
@@ -1253,7 +1276,8 @@
      1970,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21395552"
   },
   {
    "id": "eberl",
@@ -1269,7 +1293,8 @@
      "https://senckenberg.de/wp-content/uploads/2019/08/03_vertebrate_zoology_63-2_valdesalici_155-160.pdf"
     ]
    ],
-   "after": []
+   "after": [],
+   "wikidata": "Q21503093"
   },
   {
    "id": "brosset",
@@ -1307,7 +1332,9 @@
      1955,
      2026
     ]
-   }
+   },
+   "wikidata": "Q21393822",
+   "bionomia": 1
   },
   {
    "id": "blair",
@@ -1590,7 +1617,9 @@
      ]
     ],
     "note": "For the Benito River the museum’s “Congo” is corrected to Equatorial Guinea."
-   }
+   },
+   "wikidata": "Q539650",
+   "bionomia": 1
   },
   {
    "id": "ansorge",
@@ -1819,7 +1848,9 @@
       }
      ]
     ]
-   }
+   },
+   "wikidata": "Q21392784",
+   "bionomia": 1
   },
   {
    "id": "lacorte",
@@ -1981,7 +2012,9 @@
      "Franz Steindachner, who named more of the Vienna fishes",
      "/ichthyologists?who=steindachner"
     ]
-   ]
+   ],
+   "wikidata": "Q78618",
+   "bionomia": 1
   },
   {
    "id": "thayer",
@@ -2045,7 +2078,8 @@
      "Carl H. Eigenmann",
      "/ichthyologists?who=eigenmann"
     ]
-   ]
+   ],
+   "wikidata": "Q124560671"
   },
   {
    "id": "axelrod",
@@ -2152,7 +2186,8 @@
      "Adolfo Schwartz",
      "/collector?who=schwartz"
     ]
-   ]
+   ],
+   "wikidata": "Q3177624"
   },
   {
    "id": "schwartz",
@@ -2319,7 +2354,8 @@
      "Mulyadi Tjoa Hong Tjai",
      "/collector?who=mulyadi"
     ]
-   ]
+   ],
+   "wikidata": "Q21388257"
   },
   {
    "id": "mulyadi",

@@ -81,12 +81,12 @@ export function samplingHtml(s: Sampling, people: CollectorHere[], now: number, 
   if (!s.records) return "";
   const eras = s.eras.filter((e) => e.n || e.id !== "none");
   const top = s.sources.slice(0, 3);
-  const years = (p: CollectorHere) => (p.from ? `, ${p.from}${p.to > p.from ? `–${p.to}` : ""}` : "");
+  const years = (p: CollectorHere) => (p.from ? ` (${p.from}${p.to > p.from ? `–${p.to}` : ""})` : "");
   return `<p class="sam-said">${esc(samplingText(s, now))}</p>
     <div class="sam-bar" aria-hidden="true">${eras.filter((e) => e.n).map((e) => `<i class="sam-${e.id}" style="flex-grow:${e.n}" title="${esc(`${e.name}: ${said(e.n)} (${share(e.n, s.records)})`)}"></i>`).join("")}</div>
     <ul class="sam-eras">${eras.map((e) => `<li><i class="sam-${e.id}" aria-hidden="true"></i>${esc(e.name)} <strong>${said(e.n)}</strong> <span>${share(e.n, s.records)}</span></li>`).join("")}</ul>
     <dl class="sam-facts">${s.dated ? `<dt>Middle year</dt><dd>${s.median}: half of the ${s.dated < s.records ? "dated " : ""}records are from then or earlier</dd>` : ""}
       ${top.length ? `<dt>Main sources</dt><dd>${top.map((d) => `${esc(d.name)} (${share(d.n, s.records)})`).join("; ")}${s.sources.length > top.length ? `; ${s.sources.length - top.length} more` : ""}. ${s.specimens ? `Preserved specimens: ${share(s.specimens, s.records)} of the records.` : "No preserved specimens."}</dd>` : ""}
-      ${people.length ? `<dt>Known collectors</dt><dd>${people.map((p) => `<a href="/collector?who=${esc(encodeURIComponent(p.id))}">${esc(p.name)}</a> (${said(p.n)} record${p.n === 1 ? "" : "s"}${years(p)})`).join("; ")}</dd>` : ""}</dl>
+      ${people.length ? `<dt>Known collectors</dt><dd>With their records in collections: ${people.map((p) => `<a href="/collector?who=${esc(encodeURIComponent(p.id))}">${esc(p.name)}</a> ${said(p.n)}${years(p)}`).join("; ")}</dd>` : ""}</dl>
     <details class="sam-how"><summary>How to read this</summary><p>These are the records on our maps, by the year their publishers give for the catch or the sighting. ${people.length ? "Collectors are named only if we have a page on them and a museum places their fish in this basin; the numbers are those of their pages and can include fishes that are not on our maps. " : ""}Many records name no collector, old museum records above all, so nobody can be ranked from them. We do not show the names of private observers.</p></details>`;
 }

@@ -98,7 +98,9 @@
      "Macrognathus guentheri",
      "a spiny eel of India"
     ]
-   ]
+   ],
+   "wikidata": "Q57514",
+   "bionomia": 1
   },
   {
    "id": "trewavas",
@@ -179,7 +181,9 @@
     "Worthington": "E Worthington",
     "L'inst. Royal des Sci. Nat. Belgique": "Royal Belgian Institute of Natural Sciences",
     "Westfield College & (I) B.M.N.H.": "Westfield College, London"
-   }
+   },
+   "wikidata": "Q462110",
+   "bionomia": 1
   },
   {
    "id": "lohberger",
@@ -247,7 +251,9 @@
      "Coptodon deckerti",
      "a cichlid of Lake Ejagham in Cameroon, named by Thys van den Audenaerde in 1967 in thanks for help at the museum"
     ]
-   ]
+   ],
+   "wikidata": "Q15444722",
+   "bionomia": 1
   },
   {
    "id": "peters",
@@ -302,7 +308,9 @@
      "Distichodus petersii",
      "a relative of the characins, probably after Peters"
     ]
-   ]
+   ],
+   "wikidata": "Q58029",
+   "bionomia": 1
   },
   {
    "id": "guichenot",
@@ -342,7 +350,8 @@
      "Paracanthobrama guichenoti",
      "a carp of China"
     ]
-   ]
+   ],
+   "wikidata": "Q2839654"
   },
   {
    "id": "gill",
@@ -391,7 +400,8 @@
      "Cyphocharax gillii",
      "a toothless characin"
     ]
-   ]
+   ],
+   "wikidata": "Q468128"
   },
   {
    "id": "boulenger",
@@ -449,7 +459,9 @@
     "Reptiles",
     "Frogs and other amphibians",
     "Other crustaceans"
-   ]
+   ],
+   "wikidata": "Q435731",
+   "bionomia": 1
   },
   {
    "id": "bleeker",
@@ -495,7 +507,9 @@
      "Charles Tate Regan",
      "/ichthyologists?who=regan"
     ]
-   ]
+   ],
+   "wikidata": "Q446239",
+   "bionomia": 1
   },
   {
    "id": "eigenmann",
@@ -541,7 +555,9 @@
      "The Thayer Expedition",
      "/collector?who=thayer"
     ]
-   ]
+   ],
+   "wikidata": "Q66573",
+   "bionomia": 1
   },
   {
    "id": "rosa-eigenmann",
@@ -569,7 +585,9 @@
      "https://www.sdnhm.org/about-us/history/rosa-smith-eigenmann-1858-1947/"
     ]
    ],
-   "note": "Shown here are the fishes named by both Eigenmanns together. The ones she named alone, as Rosa Smith, live in the sea."
+   "note": "Shown here are the fishes named by both Eigenmanns together. The ones she named alone, as Rosa Smith, live in the sea.",
+   "wikidata": "Q462434",
+   "bionomia": 1
   },
   {
    "id": "cuvier",
@@ -598,7 +616,9 @@
      "the African pike of the Zambezi and its neighbours"
     ]
    ],
-   "note": "The Histoire naturelle des poissons was written by two people. Each fish is listed here only if the Catalogue of Life credits the name to Cuvier; the others are on the page of Achille Valenciennes."
+   "note": "The Histoire naturelle des poissons was written by two people. Each fish is listed here only if the Catalogue of Life credits the name to Cuvier; the others are on the page of Achille Valenciennes.",
+   "wikidata": "Q171969",
+   "bionomia": 1
   },
   {
    "id": "valenciennes",
@@ -621,7 +641,8 @@
      "https://en.wikipedia.org/wiki/Achille_Valenciennes"
     ]
    ],
-   "note": "The Histoire naturelle des poissons was written by two people. Each fish is listed here only if the Catalogue of Life credits the name to Valenciennes; the others are on the page of Georges Cuvier."
+   "note": "The Histoire naturelle des poissons was written by two people. Each fish is listed here only if the Catalogue of Life credits the name to Valenciennes; the others are on the page of Georges Cuvier.",
+   "wikidata": "Q340257"
   },
   {
    "id": "steindachner",
@@ -687,7 +708,9 @@
      "The Thayer Expedition",
      "/collector?who=thayer"
     ]
-   ]
+   ],
+   "wikidata": "Q78583",
+   "bionomia": 1
   },
   {
    "id": "ahl",
@@ -713,7 +736,9 @@
      "German herpetological society for the history of terrarium keeping",
      "https://lght.de/artikel/ernst-ahl-1898-1945-sein-leben-und-seine-bedeutung-fuer-die-herpetologie-und-terrarienkunde/"
     ]
-   ]
+   ],
+   "wikidata": "Q62777",
+   "bionomia": 1
   },
   {
    "id": "regan",
@@ -766,7 +791,9 @@
      "Pieter Bleeker",
      "/ichthyologists?who=bleeker"
     ]
-   ]
+   ],
+   "wikidata": "Q953139",
+   "bionomia": 1
   },
   {
    "id": "pellegrin",
@@ -802,7 +829,8 @@
      "Petrocephalus pellegrini",
      "an elephantfish"
     ]
-   ]
+   ],
+   "wikidata": "Q355798"
   },
   {
    "id": "poll",
@@ -862,7 +890,8 @@
    "collected": {
     "search": "Poll",
     "match": "\\bm(?:ax|\\.)? poll\\b|^poll$|^poll,? m|\\bbrien, poll\\b"
-   }
+   },
+   "wikidata": "Q1890467"
   },
   {
    "id": "myers",
@@ -909,7 +938,8 @@
      "Herbert R. Axelrod and the cardinal tetra",
      "/collector?who=axelrod"
     ]
-   ]
+   ],
+   "wikidata": "Q553408"
   },
   {
    "id": "hubbs",
@@ -969,7 +999,9 @@
    "collected": {
     "search": "Hubbs",
     "match": "\\bcarl (?:l\\. |leavitt |l )?hubbs|\\bhubbs, carl|\\bc\\.? ?l\\.?(?:,? .{0,12}&? .{0,8})? hubbs|\\bhubbs, c\\. ?l"
-   }
+   },
+   "wikidata": "Q549054",
+   "bionomia": 1
   },
   {
    "id": "jordan",
@@ -1017,7 +1049,9 @@
    "collected": {
     "search": "Jordan",
     "match": "\\bdavid s(?:\\.|tarr) jordan|\\bjordan, d(?:avid|\\.) ?s|\\bd\\.? ?s\\.? ?jordan|\\bd\\. jordan & (?:b\\. evermann|c\\. gilbert|s\\. meek)"
-   }
+   },
+   "wikidata": "Q290343",
+   "bionomia": 1
   },
   {
    "id": "agassiz",
@@ -1068,7 +1102,9 @@
      "The Thayer Expedition to Brazil",
      "/collector?who=thayer"
     ]
-   ]
+   ],
+   "wikidata": "Q122972",
+   "bionomia": 1
   },
   {
    "id": "hamilton",
@@ -1097,7 +1133,9 @@
     ]
    ],
    "note": "No type specimens are shown: Hamilton left hardly any, and what museums list under these names online was caught by others, later. The book gives the rivers.",
-   "types_in": []
+   "types_in": [],
+   "wikidata": "Q536945",
+   "bionomia": 1
   },
   {
    "id": "day",
@@ -1129,7 +1167,9 @@
    "spelling": {
     "Francis T. Day": "Francis Day",
     "F. Day": "Francis Day"
-   }
+   },
+   "wikidata": "Q2069778",
+   "bionomia": 1
   },
   {
    "id": "cantor",
@@ -1185,7 +1225,8 @@
     "wrong_country": [
      "QA"
     ]
-   }
+   },
+   "wikidata": "Q1386345"
   },
   {
    "id": "goode",
@@ -1217,7 +1258,8 @@
      "Goodea atripinnis",
      "the blackfin goodea of Mexico, for the genus name"
     ]
-   ]
+   ],
+   "wikidata": "Q1333772"
   },
   {
    "id": "walbaum",
@@ -1244,7 +1286,8 @@
     ]
    ],
    "note": "Walbaum named these fishes from books, not from specimens, so no type specimens are shown.",
-   "types_in": []
+   "types_in": [],
+   "wikidata": "Q68096"
   },
   {
    "id": "cope",
@@ -1284,7 +1327,9 @@
     "Reptiles",
     "Frogs and other amphibians",
     "Other crustaceans"
-   ]
+   ],
+   "wikidata": "Q298933",
+   "bionomia": 1
   },
   {
    "id": "girard",
@@ -1331,7 +1376,9 @@
     "Reptiles",
     "Frogs and other amphibians",
     "Other crustaceans"
-   ]
+   ],
+   "wikidata": "Q94016",
+   "bionomia": 1
   },
   {
    "id": "bloch",
@@ -1357,7 +1404,9 @@
    "note": "Names of 1801 are by Bloch and Schneider together.",
    "types_in": [
     "ZMB"
-   ]
+   ],
+   "wikidata": "Q64268",
+   "bionomia": 1
   },
   {
    "id": "meek",
@@ -1410,7 +1459,9 @@
    "collected": {
     "search": "Meek",
     "match": "\\bs\\.? ?e?\\.? ?meek\\b|\\bseth (?:e\\.? |eugene )?meek|\\bmeek, s"
-   }
+   },
+   "wikidata": "Q2274739",
+   "bionomia": 1
   },
   {
    "id": "allen",
@@ -1455,7 +1506,8 @@
    "collected": {
     "search": "Allen",
     "match": "\\ballen, g(?:erald|\\.)? ?r|\\bg\\.? ?r\\.? ?allen\\b|\\bgerald (?:r\\.? ?)?allen"
-   }
+   },
+   "wikidata": "Q1509982"
   },
   {
    "id": "suttkus",
@@ -1495,7 +1547,8 @@
    "collected": {
     "search": "Suttkus",
     "match": "\\bsuttkus, r|\\br(?:oyal|\\.)? ?(?:d\\.?)? ?suttkus|^suttkus$|,\\s+suttkus,"
-   }
+   },
+   "wikidata": "Q21337640"
   },
   {
    "id": "berg",
@@ -1520,7 +1573,8 @@
      "https://en.wikipedia.org/wiki/Lev_Berg"
     ]
    ],
-   "note": "Carlos Berg of Buenos Aires signed as Berg too, and has a page of his own. The two are told apart here by where the fishes live."
+   "note": "Carlos Berg of Buenos Aires signed as Berg too, and has a page of his own. The two are told apart here by where the fishes live.",
+   "wikidata": "Q44704"
   },
   {
    "id": "evermann",
@@ -1546,7 +1600,9 @@
    "collected": {
     "search": "Evermann",
     "match": "\\bb\\.? ?w?\\.? ?evermann|\\bbarton (?:w\\.? |warren )?evermann|\\bevermann, b|^evermann$"
-   }
+   },
+   "wikidata": "Q614801",
+   "bionomia": 1
   },
   {
    "id": "gilbert",
@@ -1572,7 +1628,9 @@
    "collected": {
     "search": "Gilbert",
     "match": "\\bcharles h(?:\\.|enry) gilbert|\\bgilbert, charles h|\\bjordan\\b.*\\bc\\. ?(?:h\\. ?)?gilbert|\\bc\\. ?h\\. gilbert|^c\\. gilbert, j\\. snyder|^c\\. gilbert & (?:j\\. swain|s\\. meek)"
-   }
+   },
+   "wikidata": "Q531315",
+   "bionomia": 1
   },
   {
    "id": "garman",
@@ -1604,7 +1662,9 @@
      "Hypostomus garmani",
      "an armoured catfish of the São Francisco basin"
     ]
-   ]
+   ],
+   "wikidata": "Q383675",
+   "bionomia": 1
   },
   {
    "id": "nichols",
@@ -1644,7 +1704,9 @@
    "collected": {
     "search": "Nichols",
     "match": "^(?!.*presented).*(?:\\bj\\.? ?t\\.? ?nichols|\\bjohn t(?:\\.|readwell) nichols|\\bnichols, j(?:\\.|ohn) ?t)"
-   }
+   },
+   "wikidata": "Q1640072",
+   "bionomia": 1
   },
   {
    "id": "kottelat",
@@ -1696,7 +1758,8 @@
    "collected": {
     "search": "Kottelat",
     "match": "^(?!.*\\bded\\.).*\\bkottelat\\b"
-   }
+   },
+   "wikidata": "Q123960"
   },
   {
    "id": "smith",
@@ -1734,7 +1797,9 @@
    "collected": {
     "search": "Smith",
     "match": "^(?!.*mcgrouther).*(?:\\bhugh m(?:\\.|ccormick)? smith|\\bsmith, hugh|\\bh\\. ?m\\. smith|\\bhm smith|\\bsmith, h\\. ?m)"
-   }
+   },
+   "wikidata": "Q3142284",
+   "bionomia": 1
   },
   {
    "id": "herre",
@@ -1770,7 +1835,9 @@
    "collected": {
     "search": "Herre",
     "match": "^(?!.*(?:\\bded\\.|donated|presented|\\(from)).*\\bherre\\b"
-   }
+   },
+   "wikidata": "Q425571",
+   "bionomia": 1
   },
   {
    "id": "pallas",
@@ -1799,7 +1866,9 @@
     ]
    ],
    "types_in": [],
-   "note": "No type specimens are shown: Pallas left hardly any, and what museums list under these names online was caught by others, later."
+   "note": "No type specimens are shown: Pallas left hardly any, and what museums list under these names online was caught by others, later.",
+   "wikidata": "Q155914",
+   "bionomia": 1
   },
   {
    "id": "fowler",
@@ -1825,7 +1894,9 @@
      "US Geological Survey, on Fowler and the Academy’s collection",
      "https://www.usgs.gov/publications/contributions-henry-weed-fowler-1878-1965-brief-early-history-ichthyology-academy"
     ]
-   ]
+   ],
+   "wikidata": "Q530335",
+   "bionomia": 1
   },
   {
    "id": "ringuelet",
@@ -1852,7 +1923,8 @@
      "https://www.produccion-animal.com.ar/produccion_peces/ictiologos/34-Raul_Adolfo_Ringuelet.pdf"
     ]
    ],
-   "note": "He named very few fishes: he matters for his books and for the institute."
+   "note": "He named very few fishes: he matters for his books and for the institute.",
+   "wikidata": "Q7299718"
   },
   {
    "id": "rafinesque",
@@ -1951,7 +2023,9 @@
     "Reptiles",
     "Frogs and other amphibians",
     "Other crustaceans"
-   ]
+   ],
+   "wikidata": "Q364857",
+   "bionomia": 1
   },
   {
    "id": "linnaeus",
@@ -1993,8 +2067,14 @@
     [
      "The fish books before Linnaeus",
      "/collector#before"
+    ],
+    [
+     "William N. Eschmeyer, who put all fish names in one catalogue",
+     "/ichthyologists?who=eschmeyer"
     ]
-   ]
+   ],
+   "wikidata": "Q1043",
+   "bionomia": 1
   },
   {
    "id": "kullander",
@@ -2042,7 +2122,66 @@
    "collected": {
     "search": "Kullander",
     "match": "^(?!.*\\(ded\\)|kullander, sj).*\\bkullander\\b"
-   }
+   },
+   "wikidata": "Q3102016",
+   "bionomia": 1
+  },
+  {
+   "id": "eschmeyer",
+   "name": "William N. Eschmeyer",
+   "short": "Eschmeyer",
+   "surname": "Eschmeyer",
+   "years": "1939–2024",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1965,
+    2019
+   ],
+   "bio": "Ichthyologist from Knoxville, Tennessee, and curator of fishes at the California Academy of Sciences in San Francisco for some 40 years. Eschmeyer made the Catalog of Fishes: every scientific name ever given to a fish, with who gave it, when, in which book, where the type specimens are and which name counts today. For it, as many original descriptions as possible were read again, about 100 a day. The genera came out in 1990, all names in three volumes in 1998, about 53,000 species and subspecies, and since then it has lived online, with a new version every month. Ronald Fricke and Richard van der Laan carry it on, and since 2019 it has the name Eschmeyer’s Catalog of Fishes. The fish names on this site come from the Catalogue of Life. That has its fishes from FishBase, and FishBase follows Eschmeyer’s catalogue. So nearly every fish name you read here has passed through this work.",
+   "sources": [
+    [
+     "The Catalog of Fishes itself, to search",
+     "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatmain.asp"
+    ],
+    [
+     "Eschmeyer on how the catalogue was made",
+     "https://researcharchive.calacademy.org/research/informatics/taf/proceedings/Eschmeyer.html"
+    ],
+    [
+     "Sea Around Us, in memory of Eschmeyer",
+     "https://www.seaaroundus.org/remembering-william-n-eschmeyer-1939-2024/"
+    ],
+    [
+     "ChecklistBank, on FishBase and the Catalog of Fishes",
+     "https://www.checklistbank.org/dataset/1010/about"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/William_N._Eschmeyer"
+    ]
+   ],
+   "after": [
+    [
+     "Apteronotus eschmeyeri",
+     "a knifefish of Colombia"
+    ]
+   ],
+   "did": "Made the Catalog of Fishes, the book of all fish names.",
+   "note": "The number of fishes named, which the other pages count, says little here. The Catalogue of Life still uses 51 species that Eschmeyer named, alone or with others. All of them live in the sea, most of them scorpionfishes and their kin, so none is on our maps.",
+   "see": [
+    [
+     "Carl Linnaeus, with whom the names begin",
+     "/ichthyologists?who=linnaeus"
+    ],
+    [
+     "Before collections, the fish books before that",
+     "/collector#before"
+    ]
+   ],
+   "wikidata": "Q9374821",
+   "bionomia": 1
   },
   {
    "id": "scopoli",
@@ -2073,7 +2212,9 @@
     ]
    ],
    "types_in": [],
-   "note": "No type specimens are shown: Scopoli left hardly any, and what museums list under these names online was caught by others, later."
+   "note": "No type specimens are shown: Scopoli left hardly any, and what museums list under these names online was caught by others, later.",
+   "wikidata": "Q84181",
+   "bionomia": 1
   },
   {
    "id": "gray",
@@ -2106,7 +2247,9 @@
      "Salvelinus grayi",
      "Gray’s charr of Lough Melvin in Ireland"
     ]
-   ]
+   ],
+   "wikidata": "Q191963",
+   "bionomia": 1
   },
   {
    "id": "carlos-berg",
@@ -2131,7 +2274,9 @@
      "https://en.wikipedia.org/wiki/Carlos_Berg"
     ]
    ],
-   "note": "Lev Berg of Saint Petersburg signed his fishes Berg as well, from 1898 on. The two are told apart here by where the fishes live."
+   "note": "Lev Berg of Saint Petersburg signed his fishes Berg as well, from 1898 on. The two are told apart here by where the fishes live.",
+   "wikidata": "Q2939307",
+   "bionomia": 1
   },
   {
    "id": "lea",
@@ -2160,7 +2305,9 @@
    "after": [],
    "also": [
     "Snails and other molluscs, living and fossil"
-   ]
+   ],
+   "wikidata": "Q929918",
+   "bionomia": 1
   },
   {
    "id": "say",
@@ -2191,7 +2338,9 @@
     "Snails and other molluscs, living and fossil",
     "Insects",
     "Other crustaceans"
-   ]
+   ],
+   "wikidata": "Q546079",
+   "bionomia": 1
   },
   {
    "id": "conrad",
@@ -2220,7 +2369,9 @@
    "after": [],
    "also": [
     "Snails and other molluscs, living and fossil"
-   ]
+   ],
+   "wikidata": "Q2623589",
+   "bionomia": 1
   },
   {
    "id": "simpson",
@@ -2247,7 +2398,8 @@
     ]
    ],
    "after": [],
-   "namesakes": true
+   "namesakes": true,
+   "wikidata": "Q256452"
   },
   {
    "id": "ortmann",
@@ -2281,7 +2433,9 @@
    "collected": {
     "search": "Ortmann",
     "match": "\\ba(?:rnold)?\\.? ?(?:e(?:dward)?\\.? ?)?ortmann|\\bortmann, a"
-   }
+   },
+   "wikidata": "Q2863354",
+   "bionomia": 1
   },
   {
    "id": "haas",
@@ -2319,7 +2473,9 @@
    "collected": {
     "search": "Haas",
     "match": "\\bf(?:ritz|r|\\.)?\\.? ?haas\\b|\\bhaas,? (?:dr\\.? )?f|^haas$|^dr\\.? haas$"
-   }
+   },
+   "wikidata": "Q3087933",
+   "bionomia": 1
   },
   {
    "id": "stansbery",
@@ -2407,7 +2563,8 @@
      "The freshwater mussels on the map",
      "/?dataset=unionida"
     ]
-   ]
+   ],
+   "wikidata": "Q6244073"
   },
   {
    "id": "hobbs",
@@ -2451,7 +2608,9 @@
     "search": "Hobbs",
     "match": "\\bh(?:orton|\\.)? ?(?:h\\.? ?)?hobbs(?! iii)(?!, iii)|^hobbs|\\bhobbs, h"
    },
-   "note": "Records with Hobbs as collector can also be by the son of the same name."
+   "note": "Records with Hobbs as collector can also be by the son of the same name.",
+   "wikidata": "Q3140859",
+   "bionomia": 1
   },
   {
    "id": "faxon",
@@ -2488,7 +2647,9 @@
    "collected": {
     "search": "Faxon",
     "match": "\\bfaxon\\b"
-   }
+   },
+   "wikidata": "Q7964824",
+   "bionomia": 1
   },
   {
    "id": "hagen",
@@ -2521,7 +2682,9 @@
    "after": [],
    "also": [
     "Insects"
-   ]
+   ],
+   "wikidata": "Q73531",
+   "bionomia": 1
   },
   {
    "id": "riek",
@@ -2559,7 +2722,9 @@
    "collected": {
     "search": "Riek",
     "match": "\\be\\.? ?f?\\.? ?riek|\\briek, e\\.? ?f"
-   }
+   },
+   "wikidata": "Q5817691",
+   "bionomia": 1
   },
   {
    "id": "myers-daly",
