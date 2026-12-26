@@ -206,6 +206,8 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
         j = join(rs, p["match"])
         cls = next((c for c in map(ranks, rs) if "SPECIES" in c), None) or ranks(rs[0])
         k = cls.get("SPECIES", {}).get("key", "")
+        if j["place"] in rule.get("misplaced", {}):  # the museum's point lies in the wrong country
+            j["cc"], j["xy"] = rule["misplaced"][j["place"]][0], None
         known = maps.get(k)
         hidden = withheld((cls.get("SPECIES", {}).get("name", ""), j["name"]))
         water = next((str(r["waterBody"]) for r in rs if r.get("waterBody")), "")
@@ -434,7 +436,7 @@ def widen(person: Dict[str, Any], p: Dict[str, Any], people: Dict[str, Any], ord
         seen.update((r["key"], r) for r in every(ex, taxonKey=orders, recordedBy=some))
     ok = lambda r: (not rule.get("only_in") or r.get("countryCode") in rule["only_in"]) and (p.get("passed_on") or not another_collected(str(r.get("recordedBy") or ""), p["match"]))
     records = [r for r in seen.values() if ok(r)]
-    how = {"until": 0, "country": rule.get("wrong_country", {}), "rivers": [], "villages": [], "not_beside": rule.get("not_beside", [])}
+    how = {"until": 0, "country": rule.get("wrong_country", {}), "misplaced": rule.get("misplaced", {}), "rivers": [], "villages": [], "not_beside": rule.get("not_beside", [])}
     rows = [r for r in all_fishes({**p, "every_fish": how}, records, maps, people["leave_out"]) if r["o"] != "Killifishes"]
     for r in rows:
         if "y" in r and not rule["years"][0] <= r["y"] <= rule["years"][1]:

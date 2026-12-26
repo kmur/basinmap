@@ -783,3 +783,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   ChecklistBank says of dataset 1010.
 - `wikidata` and `bionomia` in ichthyologists.json and killi_collectors.json: found by the person's Wikipedia page, or by the exact name with the same year of birth (or, without years, the description
   "ichthyologist"). `bionomia` only if the item has a Bionomia ID (P6944). No link for the doubtful ones: Karl Lohberger, David Blair, Patrick de Rham (the only item of that name is another person, born 1972).
+
+## 2026-12-26: a collector's share of a river on today's map
+
+- `data-pipeline/collector_rivers.py` -> `collector-rivers.json`, the panel "<name> on today's map" on /collector. Both numbers are fish records on our maps (species_basins.json of every fish map), so the
+  share is sound; see its docstring for what is left out. From 20 records and 10% on. Run it after killi_collectors.py. Records placed by us at a village (`v`) don't count: Bates has nearly none with a
+  museum's coordinates, so there is no share for the Dja.
+- `misplaced` in `other_fishes`: a place whose coordinates at the museum lie in another country (Roloff's "Entre Blama et Baoma", Sierra Leone, which Geneva puts in Nigeria).
