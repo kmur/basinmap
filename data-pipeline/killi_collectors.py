@@ -9,6 +9,11 @@ museum and by FishBase: those are joined by catalogue number. A date on a label 
 ("ded.") is not taken as the year of collecting. For a sensitive species the place, the coordinates and the link to the
 record are left out. Run it again after a new release of the killifish map. No collector's name is guessed: a surname
 is matched as a whole word, and single records that cannot be theirs are listed in killi_collectors.json with the reason.
+
+2026-12-26: a person with `every_fish` (George Latimer Bates) has all fishes, not only killifishes. The museum in London often
+names Bates only as the giver of a fish, in a field that GBIF does not search by: those records count too and are marked. Their
+species are linked by the site's own list of every map (releases/species-maps.json). `--only bates` renews one person and
+leaves the others as they are.
 """
 from __future__ import annotations
 
@@ -30,6 +35,10 @@ FAMILIES = (7658, 7337, 10592937, 3696)  # Nothobranchiidae, Aplocheilidae, Proc
 NAMES = Path(__file__).parents[1] / "src/frontend/data/killi-names.json"  # run killi_names.py first
 PEOPLE = Path(__file__).with_name("killi_collectors.json")
 FISHBASE = "FishBase"
+COL = "7ddf754f-d193-4cc9-b351-99906754a03b"  # Catalogue of Life in GBIF, whose keys the maps use
+CHORDATES = 44
+GROUPS = {"Siluriformes": "Catfishes", "Cypriniformes": "Barbs and other carps", "Characiformes": "Characins", "Cichliformes": "Cichlids", "Osteoglossiformes": "Elephantfishes",
+          "Synbranchiformes": "Spiny eels", "Cyprinodontiformes": "Killifishes", "Anabantiformes": "Climbing perches and snakeheads", "Gobiiformes": "Gobies and sleepers", "Gonorynchiformes": "Shellears"}
 
 
 def get(url: str) -> Any:
@@ -53,7 +62,7 @@ def jar(r: Dict[str, Any]) -> tuple:
         m = re.match(r"P (\d{5})\.(\d{4})", s)
         if m:
             return ("RMCA", m[1], int(m[2]))
-        m = re.match(r"P\s*-?\s*(\d{5,6})(?!\d)", s)
+        m = re.match(r"P\s*-?\s*(\d{5,6})(?!\d)", s) or re.match(r"P\s*-\s*(\d{4})(?![\d.])", s)  # "P - 7084"
         if m:
             return ("RMCA", "", int(m[1]))
     return (str(r.get("datasetKey")), s or str(r.get("key")))
@@ -147,6 +156,75 @@ def settle(rows: List[Dict[str, Any]], people: List[Dict[str, Any]], spelling: D
 
 def names_of(match: str, written: List[str]) -> List[str]:
     return sorted(n for n in written if re.search(match, n, re.I))
+
+
+def giver(r: Dict[str, Any]) -> str:
+    """Who gave the fish to the museum in London: a field of its own list, inside dynamicProperties."""
+    try:
+        return str(json.loads(r.get("dynamicProperties") or "{}").get("donorName") or "")
+    except (ValueError, AttributeError):
+        return ""
+
+
+def entered(number: str) -> Optional[int]:
+    """The year in which the museum in London entered a fish: 1904 in "1904.7.1.131-140". Not the year of collecting."""
+    m = re.match(r"(1[89]\d\d)\.\d+\.\d+\.\d+", number)
+    return int(m[1]) if m else None
+
+
+def ranks(r: Dict[str, Any]) -> Dict[str, Dict[str, str]]:
+    """Order, family and species in the Catalogue of Life, whose keys the maps use."""
+    found = ((r.get("classifications") or {}).get(COL) or {}).get("classification") or []
+    return {c["rank"]: c for c in found}
+
+
+def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str, Any], leave_out: Dict[str, str]) -> List[Dict[str, Any]]:
+    """The rows of a person with `every_fish`: also the fish they only gave, and the river, group and village of each."""
+    rule = p["every_fish"]
+    jars: Dict[tuple, List[Dict[str, Any]]] = {}
+    for r in records:
+        if str(r["key"]) not in leave_out and (re.search(p["match"], str(r.get("recordedBy") or ""), re.I) or re.search(p["match"], giver(r), re.I)):
+            jars.setdefault(jar(r), []).append(r)
+    rows = []
+    for rs in jars.values():
+        j = join(rs, p["match"])
+        cls = next((c for c in map(ranks, rs) if "SPECIES" in c), None) or ranks(rs[0])
+        k = cls.get("SPECIES", {}).get("key", "")
+        known = maps.get(k)
+        water = next((str(r["waterBody"]) for r in rs if r.get("waterBody")), "")
+        text = f"{j['place']} {water}"
+        row = {"s": known[0] if known else cls.get("SPECIES", {}).get("name") or cls.get("GENUS", {}).get("name") or j["name"], "c": rule["country"].get(j["cc"], [j["cc"]])[0], "m": j["museum"],
+               "o": GROUPS.get(cls.get("ORDER", {}).get("name", ""), "Other fishes")}
+        if known:
+            row["k"] = k
+        if j["year"]:
+            row["y"] = j["year"]
+        if j["type"]:
+            row["t"] = j["type"]
+        if not any(re.search(p["match"], str(r.get("recordedBy") or ""), re.I) for r in rs):
+            row["d"] = 1  # the museum names the person only as the giver
+        year = entered(j["number"])
+        if year and year <= rule["until"]:
+            row["e"] = year
+        if known and len(known) > 2 and known[2].get("sensitive"):
+            row["x"] = 1  # its place and its record are not given
+        else:
+            row.update({"g": j["key"], "n": j["number"], "p": j["place"]})
+            river = next((name for name, find, *_ in rule["rivers"] if re.search(find, text, re.I)), None)
+            if river:
+                row["b"] = river
+            spot = next((xy for find, xy, _why in rule["villages"] if re.search(find, j["place"], re.I)), None)
+            if j["xy"] or spot:
+                row["xy"] = j["xy"] or spot
+            if spot and not j["xy"]:
+                row["v"] = 1  # placed at the village it names, not by the museum
+        if j["fishbase"]:
+            row["f"] = 1
+        others = beside(j["by"], p["match"])
+        if others:
+            row["w"] = others
+        rows.append(row)
+    return sorted(rows, key=lambda r: (" " not in r["s"], r["s"], r.get("e") or 9999, r.get("p", ""), r.get("g", 0)))
 
 
 def named_by(surname: str, had: List[Dict[str, Any]], checked: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -244,32 +322,92 @@ def all_of(name: str) -> List[Dict[str, Any]]:
             return out
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--data", required=True, help="the site's public data address")
-    ap.add_argument("--out", required=True, type=Path)
-    a = ap.parse_args()
-    base = a.data.rstrip("/")
-    people = json.loads(PEOPLE.read_text("utf-8"))
+def fishes_near(p: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
+    """Every fish whose record has the surname anywhere, in the countries where the person was. The Backbone has no class for fishes."""
+    rule = p["every_fish"]
+    where = {"q": p["surname"], "phylumKey": CHORDATES, "country": rule["countries"]}
+    orders = [c["name"] for c in ask("occurrence/search", limit=0, facet="orderKey", facetLimit=500, **where)["facets"][0]["counts"]]
+    fishes = [o for o, d in zip(orders, ex.map(lambda o: ask(f"species/{o}"), orders)) if not d.get("class")]
+    n = ask("occurrence/search", limit=0, taxonKey=fishes, **where)["count"]
+    pages = ex.map(lambda o: ask("occurrence/search", taxonKey=fishes, limit=300, offset=o, **where)["results"], range(0, n, 300))
+    return list({r["key"]: r for page in pages for r in page}.values())
+
+
+def other_life(p: Dict[str, Any]) -> Dict[str, Any]:
+    """How much else GBIF has with the person as collector, by group, and the ways the name is written there."""
+    rule = p["every_fish"]
+    counts = []
+    names = set()
+    for title, taxon in rule["also"]:
+        where = {"q": p["surname"], "country": rule["countries"], **taxon}
+        facets = ask("occurrence/search", limit=0, facet="recordedBy", facetLimit=1000, **where)["facets"]
+        theirs = [c for c in (facets[0]["counts"] if facets else []) if re.search(rule["written"], c["name"], re.I)]
+        names |= {c["name"] for c in theirs}
+        counts.append([title, sum(c["count"] for c in theirs)])
+    return {"groups": sorted(counts, key=lambda c: -c[1]), "names": sorted(names)}
+
+
+def person_with_every_fish(p: Dict[str, Any], base: str, leave_out: Dict[str, str], ex: ThreadPoolExecutor, today: str) -> tuple:
+    maps = get(f"{base}/releases/species-maps.json")["species"]
+    key_of = {v[0]: k for k, v in maps.items()}
+    records = fishes_near(p, ex)
+    rows = all_fishes(p, records, maps, leave_out)
+    used = {str(r["g"]) for r in rows if "g" in r}
+    datasets = sorted({r["datasetKey"] for r in records if str(r["key"]) in used})
+    return {**{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]],
+            "also": other_life(p), "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], "named": [], "records": rows}, datasets
+
+
+def read_killifish(people: Dict[str, Any], killi: List[Dict[str, Any]], base: str, today: str) -> Dict[str, Any]:
     layers = get(f"{base}/releases/manifest.json")["layers"]
     index, aliases, sensitive = (get(base + p) for p in (layers["species_index"], layers["taxonomy_aliases"], layers["sensitive"]["path"]))
     with ThreadPoolExecutor(6) as ex:
         jobs = [ex.submit(written_names, ORDER, continent="AFRICA"), *(ex.submit(written_names, f) for f in FAMILIES)]
         written = sorted({n for j in jobs for n in j.result()})
         records = {}
-        for p in people["people"]:
+        for p in killi:
             seen = {r["key"]: r for rs in ex.map(all_of, names_of(p["match"], written)) for r in rs}
             records[p["id"]] = list(seen.values())
         names: List[Dict[str, Any]] = []
         for part in ex.map(lambda o: ask("species/search", datasetKey=BACKBONE, highertaxonKey=ORDER, rank="SPECIES", limit=1000, offset=o)["results"], range(0, 6000, 1000)):
             names += part
-    doc = build(people, records, names, index, aliases["aliases"], sensitive["species"], date.today().isoformat(), json.loads(NAMES.read_text("utf-8"))["species"])
-    titles = {d: get(f"{GBIF}/dataset/{d}") for d in doc["datasets"]}
-    doc["datasets"] = [{"key": d, "title": t["title"], "licence": "CC0" if "zero" in t["license"] else "CC BY-NC 4.0" if "by-nc" in t["license"] else "CC BY 4.0"} for d, t in titles.items()]
+    return build({**people, "people": killi}, records, names, index, aliases["aliases"], sensitive["species"], today, json.loads(NAMES.read_text("utf-8"))["species"])
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--data", required=True, help="the site's public data address")
+    ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--only", help="renew this one person (with every_fish) and leave the others as they are")
+    a = ap.parse_args()
+    base = a.data.rstrip("/")
+    people = json.loads(PEOPLE.read_text("utf-8"))
+    today = date.today().isoformat()
+    whole = [p for p in people["people"] if p.get("every_fish")]
+    killi = [p for p in people["people"] if not p.get("every_fish")]
+    if a.only:
+        whole = [p for p in whole if p["id"] == a.only]
+        if not whole:
+            ap.error(f"{a.only} has no every_fish in {PEOPLE.name}")
+        doc = json.loads(a.out.read_text("utf-8"))
+        doc["people"] = [p for p in doc["people"] if p["id"] != a.only]
+        had = {d["key"]: d for d in doc["datasets"]}
+        doc["datasets"] = list(had)
+    else:
+        doc, had = read_killifish(people, killi, base, today), {}
+    with ThreadPoolExecutor(6) as ex:
+        for p in whole:
+            person, datasets = person_with_every_fish(p, base, people["leave_out"], ex, today)
+            doc["people"].append(person)
+            doc["datasets"] += [d for d in datasets if d not in doc["datasets"]]
+    order = [p["id"] for p in people["people"]]
+    doc["people"].sort(key=lambda p: order.index(p["id"]))
+    titles = {d: get(f"{GBIF}/dataset/{d}") for d in doc["datasets"] if d not in had}
+    doc["datasets"] = [had.get(d) or {"key": d, "title": titles[d]["title"], "licence": "CC0" if "zero" in titles[d]["license"] else "CC BY-NC 4.0" if "by-nc" in titles[d]["license"] else "CC BY 4.0"} for d in doc["datasets"]]
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     for p in doc["people"]:
         rs = p["records"]
-        print(p["id"], len(records[p["id"]]), "->", len(rs), "coords", sum("xy" in r for r in rs), "types", sum("t" in r for r in rs), "careful", sum("x" in r for r in rs), "aquarium", sum("a" in r for r in rs), "named", len(p["named"]), "after", [x["s"] for x in p["after"] if "k" not in x])
+        print(p["id"], len(rs), "coords", sum("xy" in r for r in rs), "types", sum("t" in r for r in rs), "careful", sum("x" in r for r in rs), "aquarium", sum("a" in r for r in rs), "named", len(p["named"]), "after", [x["s"] for x in p["after"] if "k" not in x])
 
 
 if __name__ == "__main__":

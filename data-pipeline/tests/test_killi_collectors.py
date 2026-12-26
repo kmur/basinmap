@@ -24,6 +24,7 @@ class Collectors(unittest.TestCase):
         copy = rec(1, "P 73039.157373039.1575", "Roloff E.", institutionCode="FishBase", species="A b", decimalLatitude=8.05, decimalLongitude=-11.2)
         self.assertEqual(kc.jar(museum), kc.jar(copy))
         self.assertEqual(kc.jar(rec(1, "P - 75150", "x", institutionCode="FishBase")), kc.jar(rec(2, "BE_RMCA_Vert.P.75150", "x")))
+        self.assertEqual(kc.jar(rec(1, "P - 7084", "x", institutionCode="FishBase")), kc.jar(rec(2, "BE_RMCA_Vert.P.7084", "x")))
         j = kc.join([copy, museum], "roloff")
         self.assertEqual((j["key"], j["year"], j["place"], j["xy"], j["fishbase"]), (2, 1964, "Kenema", [-11.2, 8.05], False))
 
@@ -52,6 +53,22 @@ class Collectors(unittest.TestCase):
         self.assertEqual(kc.beside("Vermeulen F.B.M. Suijker  W.H. & Collier G.E", r"\bvermeulen\b"), ["Collier"])
         self.assertEqual(kc.beside("P.V. LOISELLE; LOCAL FISHERMEN; A.R. SAUNDERS", r"\bloiselle\b"), ["Saunders"])
         self.assertEqual(kc.beside("Parker-Import 1975, Berkenkamp ded. I. 1976", r"\bberkenkamp\b"), [])
+
+    def test_every_fish_also_the_given_ones(self):
+        col = lambda key, name, order: {kc.COL: {"classification": [{"rank": "ORDER", "name": order, "key": "o"}, {"rank": "SPECIES", "name": name, "key": key}]}}
+        gave = lambda who: json.dumps({"donorName": who})
+        p = {"match": r"\bbates\b", "every_fish": {"until": 1940, "country": {"CG": ["GQ", "why"]}, "rivers": [["Ja", r"\bja\b(?! & )", "the Dja", "1"], ["Benito", "benito", "the Mbini", "2"]],
+                                                    "villages": [[r"\bbitye\b", [12.37, 3.02], ""]]}}
+        rs = [rec(1, "1907.5.22.179", "", institutionCode="NHMUK", locality="Ja River at Bitye", countryCode="CM", dynamicProperties=gave("George Latimer Bates"), classifications=col("S", "Synodontis b", "Siluriformes")),
+              rec(2, "1901.8.1.111", "G Bates", institutionCode="NHMUK", locality="French Congo", waterBody="Benito River", countryCode="CG", classifications=col("T", "Threatened a", "Cichliformes")),
+              rec(3, "1963.3.12.1", "G Bates", institutionCode="NHMUK", locality="Between the Ja & the Muomu", countryCode="CM", classifications=col("U", "Unmapped c", "Elopiformes")),
+              rec(4, "9", "", locality="Bates Point"), rec(5, "10", "Bates", locality="left out")]
+        rows = {r["s"]: r for r in kc.all_fishes(p, rs, {"S": ["Synodontis batesii", [], {}], "T": ["Threatened a", [], {"sensitive": 1}]}, {"5": ""})}
+        self.assertEqual(sorted(rows), ["Synodontis batesii", "Threatened a", "Unmapped c"])
+        a, b, c = (rows[k] for k in sorted(rows))
+        self.assertEqual((a["k"], a["d"], a["e"], a["b"], a["xy"], a["v"], a["o"]), ("S", 1, 1907, "Ja", [12.37, 3.02], 1, "Catfishes"))
+        self.assertEqual((b["c"], b["x"], "p" in b, "b" in b, "g" in b, "d" in b), ("GQ", 1, False, False, False, False))
+        self.assertEqual(("k" in c, "e" in c, "b" in c, c["o"]), (False, False, False, "Other fishes"))
 
     def test_a_number_that_is_not_a_jars(self):
         people = {"people": [{"id": "x", "name": "X Volcan", "short": "Volcan", "surname": "Volcan", "years": "", "bio": "", "sources": [], "match": r"\bvolcan\b", "after": []}], "leave_out": {}, "aquarium": {}, "country": {}, "country_of_place": {}, "wrong_country": {}, "same_number": {"permit": ""}, "leave_out_datasets": {"dna": ""}}
