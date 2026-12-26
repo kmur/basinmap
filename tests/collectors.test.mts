@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { choices, decadesText, groupsOf, matching, peopleOf, placesOf, riversOf, shareText, sorted, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
+import { choices, decadesText, groupsOf, matching, peopleOf, periods, placesOf, riversOf, shareText, sorted, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
 const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
@@ -68,7 +68,7 @@ test("people by group of fishes, decade and nationality: under each that fits, a
   const caught = [P("bates", ["US"], [1890, 1900], { records: 9, species: 5, types: 1, countries: ["CM"], by: [["Cichlids", 5, 2], ["Killifishes", 4, 3]] }), P("scheel", ["DK"], [1960], { records: 20, species: 8, types: 0, countries: [], by: [["Killifishes", 20, 8]] })] as any;
   const named = [P("trewavas", ["GB"], [1930, 1960], { species: 12, by: [["Cichlids", 10], ["Loaches", 1], ["Carps and minnows", 1]] }), P("agassiz", ["CH", "US"], [1850], { species: 0, by: [] }), P("eberl", [], [], { species: 0, by: [] })] as any;
   const ids = (pick: any) => peopleOf(caught, named, pick).map((p) => p.id);
-  assert.deepEqual(peopleOf(caught, named, { group: "killifishes" }).map((p) => [p.id, p.caught]), [["scheel", 20], ["bates", 4]], "most first");
+  assert.deepEqual(peopleOf(caught, named, { group: "killifishes" }).map((p) => [p.id, p.caught]), [["bates", 4], ["scheel", 20]]);
   assert.deepEqual(peopleOf(caught, named, { group: "cichlids" }).map((p) => p.url), ["/collector?who=bates", "/ichthyologists?who=trewavas"]);
   assert.equal(peopleOf(caught, named, { group: "carps" })[0].named, 2, "loaches are with the carps");
   assert.deepEqual([ids({}).length, ids({ decade: "1960" }), ids({ nation: "US" }), ids({ nation: "CH" })], [5, ["scheel", "trewavas"], ["bates", "agassiz"], ["agassiz"]]);
@@ -76,7 +76,7 @@ test("people by group of fishes, decade and nationality: under each that fits, a
   const offer = choices(caught, named, { group: "cichlids" }), list = (k: "group" | "decade" | "nation") => offer[k].map((o) => [o.title, o.n]);
   assert.deepEqual(list("nation"), [["American", 1], ["British", 1]], "only what still finds somebody");
   assert.deepEqual(list("decade"), [["1890s", 1], ["1900s", 1], ["1930s", 1], ["1960s", 1]]);
-  assert.deepEqual(list("group"), [["Killifishes and livebearers", 2], ["Cichlids", 2], ["Barbs, danios, carps and loaches", 1]], "its own list stays whole");
+  assert.deepEqual(list("group"), [["Barbs, danios, carps and loaches", 1], ["Cichlids", 2], ["Killifishes and livebearers", 2]], "its own list stays whole");
 });
 
 test("decades in a row are drawn together", () => {
@@ -102,9 +102,13 @@ test("a share of a river in words", () => {
 });
 
 test("the order of the cards", () => {
-  const p = (short: string, years: string, decades: number[], caught: number, caughtSpecies: number, named = 0) => ({ short, years, decades, caught, caughtSpecies, named });
-  const people = [p("Scheel", "1916–1989", [1950], 693, 130), p("de Rham", "", [1970], 3657, 600), p("Günther", "1830–1914", [1850], 0, 0, 900), p("Bates", "1863–1940", [1890], 519, 700)];
-  const by = (how: string) => sorted(people, how).map((x) => x.short);
-  assert.deepEqual([by(""), by("surname"), by("dates"), by("records"), by("species"), by("toString")], [["Scheel", "de Rham", "Günther", "Bates"], ["Bates", "Günther", "de Rham", "Scheel"], ["Günther", "Bates", "Scheel", "de Rham"],
-    ["de Rham", "Scheel", "Bates", "Günther"], ["Günther", "Bates", "de Rham", "Scheel"], ["Scheel", "de Rham", "Günther", "Bates"]]);
+  const p = (short: string, first: number | null, caught: number, caughtSpecies: number, named = 0, own = 0) => ({ short, first, caught, caughtSpecies, named, own });
+  const people = [p("Scheel", 1953, 693, 130), p("de Rham", 1963, 3657, 600), p("Nobody", null, 0, 0), p("Günther", 1858, 0, 0, 900), p("Bates", 1900, 519, 700), p("C. L. Hubbs", 1919, 0, 0, 200, 26981), p("the Thayer Expedition", 1865, 6200, 300)];
+  const by = (how: string) => sorted(people, how).map((x) => x.short.split(" ").pop());
+  const surnames = ["Bates", "Günther", "Hubbs", "Nobody", "Rham", "Scheel", "Expedition"];
+  assert.deepEqual([by(""), by("surname"), by("toString")], [surnames, surnames, surnames], "never the order in which the pages were made");
+  assert.deepEqual(by("dates"), ["Günther", "Expedition", "Bates", "Hubbs", "Scheel", "Rham", "Nobody"], "without a year: last");
+  assert.deepEqual(by("records"), ["Hubbs", "Expedition", "Rham", "Scheel", "Bates", "Günther", "Nobody"]);
+  assert.deepEqual(by("species"), ["Günther", "Bates", "Rham", "Expedition", "Hubbs", "Scheel", "Nobody"]);
+  assert.deepEqual(periods(sorted(people, "dates")).map(([when, rows]) => [when, rows.length]), [["1850 to 1899", 2], ["1900 to 1949", 2], ["1950 to 1999", 2], ["Dates not known", 1]]);
 });

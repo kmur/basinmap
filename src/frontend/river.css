@@ -177,8 +177,15 @@
 .col-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-top: 1.4rem; }
 .col-card { color: var(--text-main); text-decoration: none; }
 .col-card:hover, .col-card:focus-visible { border-color: var(--accent); }
-.col-card h2 { margin: 0; font-size: 1.15rem; }
+.col-card h3 { margin: 0; font-size: 1.15rem; }
 .col-card p { margin: 0.35rem 0 0; }
+.col-card .col-role { margin: 0 0 0.3rem; font-size: 0.85rem; color: var(--text-muted); }
+.col-role b { font-size: 1rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.col-order { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.4rem; }
+.col-order[hidden] { display: none; }
+.col-order button { font: inherit; min-height: 2.6rem; padding: 0.4rem 1rem; color: var(--text-main); background: #fff; border: 1px solid var(--border-color); border-radius: 10px; cursor: pointer; }
+.col-order button:hover { border-color: var(--accent); }
+.col-order button[aria-pressed="true"] { color: #fff; background: var(--bg-header); border-color: var(--bg-header); }
 #col-people a { text-decoration: none; }
 .col-bio { max-width: 46rem; }
 .col-before { margin: 1rem 0; }
