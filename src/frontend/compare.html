@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compare species · basinmap.org</title>
+    <meta name="description" content="Two or three fishes side by side: shared river basins, climate and land, the quality of their records, and tables to download with settings, versions and sources." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Compare species" />
+    <meta property="og:description" content="Two or three fishes side by side: shared river basins, climate and land, the quality of their records, and tables to download with settings, versions and sources." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the search</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">World map</a><a href="/river">Rivers</a><a href="/?map=1&amp;tool=menu">Research tools</a><a href="/papers">Papers and data</a><a href="/stories.html">Stories</a><a href="/collector">Killifish</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="hb-find">
+        <label for="cp-q" id="cp-find-label">Which species?</label>
+        <div class="ask-box" role="search"><input id="cp-q" type="search" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cardinal tetra, Oreochromis niloticus…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cp-list" /></div>
+        <div id="cp-list" class="ask-list" role="listbox" aria-label="Species" hidden></div>
+        <p class="ask-note" id="cp-note" role="status"></p>
+      </div>
+      <div id="cp-out"></div>
+    </main>
+    <footer class="rv-foot">
+      <p>Records: <a href="https://www.gbif.org">GBIF</a>, as their publishers wrote them. Basins, climate and land: HydroSHEDS (HydroBASINS, BasinATLAS v1.0, CC BY 4.0), with averages of 1950 to 2000 from WorldClim. Names of rivers: GeoNames (CC BY 4.0), Wikidata and Natural Earth. Species names: Catalogue of Life. Size and food: <a href="https://www.fishbase.org">FishBase</a> (Froese and Pauly, 04/2025), CC BY-NC 4.0; not part of the download.</p>
+      <p>To compare two river basins instead, use <a href="/?map=1&amp;tool=basins">Compare two river basins</a>. One species in depth: <a href="/habitat">Habitat and Biotope Explorer</a>.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to read the records.</p></noscript>
+    <script type="module" src="/assets/comparepage.js"></script>
+  </body>
+</html>

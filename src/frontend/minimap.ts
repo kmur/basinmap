@@ -100,7 +100,9 @@ export function pathOf(rings: Ring[], f: Frame): string {
   }).join("");
 }
 
-export interface Mini { shapes: Ring[][]; spot?: [number, number]; href: string; label: string; maxZoom?: number }
+export interface Mini { shapes: Ring[][]; spot?: [number, number]; href: string; label: string; maxZoom?: number;
+  colors?: string[]; // one a shape, for species side by side (2026-12-26); every shape then keeps its own line
+  size?: [number, number] }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 
@@ -109,7 +111,9 @@ export function miniHtml(m: Mini): string {
   const rings = m.shapes.flat();
   if (!rings.length) return "";
   const main = mainRings(rings), west = westOf(main);
-  const f = frameOf(main, west, m.maxZoom ?? 9);
+  let f = frameOf(main, west, m.maxZoom ?? 9, ...(m.size || []));
+  // a range round the world on a broad picture: the whole world once, not twice side by side
+  if (m.size && TILE * 2 ** f.z < f.w) { const z = Math.ceil(Math.log2(f.w / TILE)), w = TILE * 2 ** z, h = Math.round(w * 0.58); f = { z, w, h, x: Math.round(-w / 2 + px(11, z)), y: Math.round((w - h) * 0.42) }; }
   const paths = m.shapes.map((s) => pathOf(s, f)).filter(Boolean);
   const pts = main.flatMap((x) => inPicture(x, f));
   const wide = Math.max(...[0, 1].map((k) => pts.reduce((a, p) => Math.max(a, p[k]), -1e9) - pts.reduce((a, p) => Math.min(a, p[k]), 1e9)));
@@ -119,14 +123,17 @@ export function miniHtml(m: Mini): string {
   const layer = (url: string) => tiles.map((t) => `<image href="${esc(url.replace("{z}", String(f.z)).replace("{y}", String(t.y)).replace("{x}", String(t.x)))}" x="${t.left}" y="${t.top}" width="${TILE + 0.6}" height="${TILE + 0.6}" />`).join("");
   const land = BASEMAPS[0].tiles[0];
   const d = paths.map((p) => `<path d="${p}" />`).join("");
+  const drawn = m.colors ? `<g class="mini-own" fill-rule="evenodd">${m.shapes.map((s, i) => { const p = pathOf(s, f); return p ? `<path d="${p}" fill="${esc(m.colors![i])}" stroke="${esc(m.colors![i])}" />` : ""; }).join("")}</g>`
+    : `<g class="mini-fill" fill-rule="evenodd">${d}</g><g class="mini-line" mask="url(#mini-out)">${d}</g>`;
+  const tag = m.href ? "a" : "div"; // without an address it is only a picture
   // the line goes round all shapes together: drawn broad, and masked out inside them
-  return `<a class="mini" href="${esc(m.href)}" aria-label="${esc(m.label)}">
+  return `<${tag} class="mini"${m.href ? ` href="${esc(m.href)}"` : ` role="img"`} aria-label="${esc(m.label)}">
       <svg viewBox="0 0 ${f.w} ${f.h}" aria-hidden="true" focusable="false"><defs><mask id="mini-out" maskUnits="userSpaceOnUse" x="0" y="0" width="${f.w}" height="${f.h}"><rect width="${f.w}" height="${f.h}" fill="#fff" /><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="0.8">${d}</g></mask></defs>
         ${layer(land)}
-        <g class="mini-fill" fill-rule="evenodd">${d}</g><g class="mini-line" mask="url(#mini-out)">${d}</g>
+        ${drawn}
         ${layer(land.replace("terrain-light_3857", "overlay_base_bright_3857").replace(".jpg", ".png"))}
         ${spot ? `<circle class="mini-spot" cx="${spot[0].toFixed(1)}" cy="${spot[1].toFixed(1)}" r="6" />` : wide < SMALL ? `<circle class="mini-ring" cx="${f.w / 2}" cy="${f.h / 2}" r="${SMALL}" />` : ""}</svg>
-      <span class="mini-go" aria-hidden="true">Open the map</span></a>
+      ${m.href ? `<span class="mini-go" aria-hidden="true">Open the map</span>` : ""}</${tag}>
     <p class="mini-by">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and others, <a href="https://maps.eox.at">EOX</a></p>`;
 }
 

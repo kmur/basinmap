@@ -128,7 +128,8 @@ import { jumpLinks, reportIdentity } from "./jumplinks.js";
 import { isLivebearer, keepGroupBins, keptRelatives, withoutLivebearersText, keepNames, keepRecords, livebearersOf, type Livebearers } from "./livebearers.js";
 import { yearRange, buildFilterChips, chipKey, chipsHtml, withoutRecordFilter, type FilterChip } from "./filterchips.js";
 import { leftOutHtml } from "./leftout.js";
-import { citationBibtex, citationRis, citationText } from "./citation.js";
+import { citationBibtex, citationRis, citationText, csvSource } from "./citation.js";
+import { MOST, pageOf as compareUrl } from "./sidebyside.js";
 import { breakdownHtml } from "./breakdown.js";
 import { SHEET_MAX_WIDTH, sheetHeights, sheetOnNewDetails, snapSheet, tapSheet } from "./sheet.js";
 import type { SheetState } from "./sheet.js";
@@ -5783,7 +5784,7 @@ async function fillSpeciesHabitat(row: any, r: any): Promise<void> {
   const chart = m && !bothSides(row) ? climateChartSvg({ air_temp_c: m.t || [], precip_mm: m.p || [] }, 460, 180) : "";
   box.innerHTML = `<h3>Habitat at a glance</h3><p class="glance-say">${escapeHtml(habitatSentence(rows, n, p!.set === "native" ? "native" : p!.set === "checked" ? "checked" : ""))}</p>${tilesHtml(tiles, escapeHtml)}
     ${chart ? `<div class="glance-chart">${chart}<p class="muted-note"><span class="glance-key" style="background:#93c5fd"></span> Rain, mm a month <span class="glance-key" style="background:#dc2626"></span> Air temperature, °C. The middle one of its basins, month by month.</p></div>` : ""}
-    <p class="muted-note">${escapeHtml(HABITAT_NOTE)} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>${embedMode ? "" : `<div class="btn-row"><a class="btn btn-small btn-ghost" href="${escapeHtml(habitatPageUrl(row.key))}">Its home river by river: seasons, satellite pictures, collecting places</a></div>`}`;
+    <p class="muted-note">${escapeHtml(HABITAT_NOTE)} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>${embedMode ? "" : `<div class="btn-row"><a class="btn btn-small btn-ghost" href="${escapeHtml(habitatPageUrl(row.key))}">Its home river by river: seasons, satellite pictures, collecting places</a> <a class="btn btn-small btn-ghost" href="${escapeHtml(comparePageUrl([row.key]))}">Compare it with another species</a></div>`}`;
   getEl("sr-to-profile")?.addEventListener("click", () => {
     const part = getEl("sr-profile-section");
     const fold: any = part?.querySelector("details");
@@ -5792,6 +5793,10 @@ async function fillSpeciesHabitat(row: any, r: any): Promise<void> {
   });
 }
 
+/** Two or three species side by side (/compare, comparepage.ts). */
+const comparePageUrl = (keys: any[]): string => compareUrl(keys.map((k) => ({ dataset: state.dataset ? String(state.dataset.id) : "default", key: String(k) })));
+/** The lines under a table that say what it stands on. */
+const tableSource = (...settings: string[]): string => csvSource(state.manifest, state.dataset ? String(state.dataset.title) : "", fullMapUrl(viewLink(false)), isoDate(new Date()), settings);
 /** Its page in the Habitat and Biotope Explorer (/habitat, habitat.ts). */
 const habitatPageUrl = (key: any): string => `/habitat?dataset=${encodeURIComponent(state.dataset ? String(state.dataset.id) : "default")}&species=${encodeURIComponent(String(key))}`;
 
@@ -13470,9 +13475,9 @@ async function renderProfileBox(row: any, boxId = "profile-box"): Promise<void> 
   const left = box.querySelector("details.prof-left") as HTMLDetailsElement | null;
   if (left && leftOpen) left.open = true;
   const file = String(row.name).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
-  getEl(`${boxId}-csv`)?.addEventListener("click", () => downloadBlob(new Blob([profileCsv(rows, row.name, n, classes, setName)], { type: "text/csv" }), `profile-${file}.csv`));
+  getEl(`${boxId}-csv`)?.addEventListener("click", () => downloadBlob(new Blob([profileCsv(rows, row.name, n, classes, setName) + tableSource(`basins used: ${setName || "all with records"}`, PROFILE_ABOUT)], { type: "text/csv" }), `profile-${file}.csv`));
   const j = p.judged, set = p.set;
-  if (j) getEl(`${boxId}-basins`)?.addEventListener("click", () => downloadBlob(new Blob([basinsCsv(row.name, j.uses, set, j.env, j.columns, (id) => useBasinName(j, id))], { type: "text/csv" }), `profile-basins-${file}.csv`));
+  if (j) getEl(`${boxId}-basins`)?.addEventListener("click", () => downloadBlob(new Blob([basinsCsv(row.name, j.uses, set, j.env, j.columns, (id) => useBasinName(j, id)) + tableSource()], { type: "text/csv" }), `profile-basins-${file}.csv`));
   box.querySelectorAll(`input[name="${boxId}-set"]`).forEach((el: any) => el.addEventListener("change", () => {
     profileChoice = el.value as ProfileSet;
     const other = boxId === "profile-box" ? "sr-profile" : "profile-box"; // the panel and the open report show one choice
@@ -13787,7 +13792,7 @@ function renderClimateBox(single: any): void {
       const b = net ? net.byId.get(id) : null;
       return b ? [b.lon, b.lat] : null;
     }, riskBasinName, state.trace.summary);
-    downloadBlob(new Blob([csv], { type: "text/csv" }), `climate-match-${String(cm.label).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.csv`);
+    downloadBlob(new Blob([csv + tableSource()], { type: "text/csv" }), `climate-match-${String(cm.label).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.csv`);
   });
   box.querySelectorAll("[data-cm-basin]").forEach((el: any) => el.addEventListener("click", () => {
     const net = state.networks["06"] ? state.networks["06"].net : null;
@@ -13974,7 +13979,7 @@ function downloadRiskCsv(): void {
   const cache = state.networks[t.level];
   if (t.kind !== "risk" || !t.risk || !cache) return;
   const label = state.selection ? state.selection.label : "";
-  const blob = new Blob([riskCsv(t.risk, cache.net, label, t.dams || null)], { type: "text/csv" });
+  const blob = new Blob([riskCsv(t.risk, cache.net, label, t.dams || null) + tableSource(`level ${Number(t.level)} basins`)], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `downstream-at-risk-${label.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() || "selection"}.csv`;
@@ -14958,7 +14963,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
-  if (id === "story" || id === "habitat" || id === "bag" || id === "collectors" || id === "names") return window.parent === window; // not inside the story maker
+  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "names") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -15015,6 +15020,9 @@ async function runTool(id: ToolId): Promise<void> {
   else if (id === "habitat") { // 2026-12-26: a page of its own, with the species chosen here
     const rows = selectedRows();
     window.location.href = rows.length === 1 ? habitatPageUrl(rows[0].key) : "/habitat";
+  } else if (id === "compare") {
+    const rows = selectedRows();
+    window.location.href = rows.length && rows.length <= MOST ? comparePageUrl(rows.map((x: any) => x.key)) : "/compare";
   } else if (id === "bag") window.location.href = "/bag";
   else if (id === "collectors") window.location.href = "/collector";
   else if (id === "names") window.location.href = "/killi-names";

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { citationText, gbifCitation } from "../src/frontend/citation.ts";
+import { csvSource, citationText, gbifCitation } from "../src/frontend/citation.ts";
 import { fullReportHtml } from "../src/frontend/fullreport.ts";
 
 const manifest = {
@@ -40,4 +40,10 @@ test("reports show the citation, escaped", () => {
   assert.doesNotMatch(fullReportHtml(base), /Cite this report as/);
   const html = fullReportHtml({ ...base, citation: "basinmap.org <x>\nline 2" });
   assert.match(html, /Cite this report as:<\/strong><\/p><pre class="cite">basinmap\.org &lt;x&gt;\nline 2<\/pre>/);
+});
+
+test("the lines under a table: settings, release, sources, each one line behind a #", () => {
+  const t = csvSource({ current_version: "v9", generated_at: "2026-12-01", provenance: { gbif_doi: "10.15468/dl.x" } }, "Cichlids", "https://x/", "2026-12-26", ["basins used:\nNative", ""]);
+  assert.ok(t.trim().split("\n").every((l) => l.startsWith("# ")));
+  for (const need of ["Settings: basins used: Native", "release v9", "10.15468/dl.x", "Accessed 2026-12-26"]) assert.ok(t.includes(need), need);
 });

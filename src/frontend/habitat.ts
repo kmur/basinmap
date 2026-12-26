@@ -2,27 +2,25 @@
 // river basins (year, land, satellite picture, the species recorded there), then at one collecting place (who, when, the
 // habitat they noted, what else was recorded that day). The three scales carry their name on the page and are never mixed.
 // Sums and sentences: biotope.ts; pictures: satpicture.ts. GBIF is read live for the collecting places; nothing is kept.
-import { askTaxa } from "./asktaxa.ts";
-import type { AskHit } from "./riverask.ts";
-import { basinPlaces, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
+import { basinPlaces } from "./basinnames.ts";
 import { caughtWords, findOf, floodWords, inShape, landRows, monthsCaught, placesOf, rainWords, seasonDates, sheetText, warmthWords, withIt, type Find, type LandRow, type Place, type With } from "./biotope.ts";
 import { MONTH_SHORT } from "./climate.ts";
-import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { feowAbout, feowName } from "./feow.ts";
 import { COL_XR_CHECKLIST, gbifSearchPage, searchUrl, taxonParams } from "./gbifrecords.ts";
 import { basinTiles, HABITAT_NOTE, habitatSentence, habitatTiles, speciesSentence, tilesHtml } from "./glance.ts";
-import { afterDrawing, fold } from "./globalsearch.ts";
+import { fold } from "./globalsearch.ts";
 import { groupChipsHtml, type LifeFilter } from "./lifeview.ts";
 import { basinShapes, drawMini, type Ring } from "./minimap.ts";
-import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts";
+import { dataAt, lite, maps, nativity, which } from "./pagedata.ts";
 import { gbifImageCacheUrl, heroPhoto, photosFromSearch } from "./photos.ts";
-import { fmt, profileCompare, profileRows, type ProfileRow } from "./profile.ts";
-import { basinsOfSet, defaultSet, judgeBasins, profileFrom, type BasinUse, type ProfileSet } from "./profilesets.ts";
-import { climateChartSvg, envValue, METRICS } from "./report.ts";
+import { fmt, profileCompare } from "./profile.ts";
+import type { BasinUse } from "./profilesets.ts";
+import { climateChartSvg, envValue } from "./report.ts";
 import { downloadsOf, loadBasinLists, mapsWith, readJson } from "./riverdata.ts";
-import { LIFE_SKIP, mergeLife, THREATENED, type LifeSpecies, type RiverLife } from "./riverlife.ts";
+import { mergeLife, THREATENED, type LifeSpecies, type RiverLife } from "./riverlife.ts";
 import { frameAt, frameOfBasin, SAT_CREDIT, SAT_MAX, SAT_MIN, satHtml, WATER_CREDIT } from "./satpicture.ts";
-import { sensitiveInfo } from "./sensitive.ts";
+import { pageOf as comparePage } from "./sidebyside.ts";
+import { basinName, bindSpeciesSearch, countryName, gbif, goodKey, goodMap, readHome, type Home } from "./speciesdata.ts";
 import { addTraits, traitsText, waterHtml, waterOf, waterText } from "./traits.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -44,105 +42,10 @@ const EXAMPLES: [string, string, string, string][] = [
 const BADGE = { range: "Whole range", basin: "Whole river basin", place: "One place" };
 const badge = (k: keyof typeof BADGE) => `<span class="hb-scale hb-${k}">${BADGE[k]}</span>`;
 
-let regionNames: any = null;
-function countryName(code: string): string {
-  try { return (regionNames ??= new Intl.DisplayNames(["en"], { type: "region" })).of(code) || code; } catch (_err) { return code; }
-}
-
-// --- the search -------------------------------------------------------------------------------------------
-
-let indexLoad: Promise<any[]> | null = null;
-/** Every map's names, about 2 MB: read once somebody types. */
-function indexes(): Promise<any[]> {
-  indexLoad ??= (async () => {
-    const at = await dataAt(), doc = await readJson(at("/releases/datasets.json"));
-    return Promise.all((doc?.datasets || []).filter((d: any) => !LIFE_SKIP.has(String(d.id))).map(async (d: any) => {
-      const layers = (await readJson(at(String(d.manifest_path || "/releases/manifest.json"))).catch(() => null))?.layers || {};
-      const [index, aliases] = await Promise.all([layers.species_index, layers.taxonomy_aliases].map((f) => (f ? readJson(at(String(f)), 20000).catch(() => null) : null)));
-      return { id: String(d.id), title: String(d.title || d.id), entries: index ? buildTaxonEntries(index, aliases) : [] };
-    }));
-  })();
-  indexLoad.catch(() => { indexLoad = null; });
-  return indexLoad;
-}
-
 const pageOf = (dataset: string, key: string, basin = "") => `/habitat?${dataset === "default" ? "" : `dataset=${encodeURIComponent(dataset)}&`}species=${encodeURIComponent(key)}${basin ? `&basin=${encodeURIComponent(basin)}` : ""}`;
-
-/** A species' address on the map as its address here; "" for a genus or a country. */
-function hereOf(h: AskHit): string {
-  const p = new URLSearchParams(String(h.act?.url || "").split("?")[1] || ""), key = p.get("species");
-  return key ? pageOf(p.get("dataset") || "default", key) : "";
-}
-
-function bindSearch(): void {
-  const input = $("hb-q"), list = $("hb-list"), note = $("hb-note");
-  let hits: { label: string; detail: string; url: string }[] = [], at = 0, seq = 0, waiting = false;
-  const draw = () => {
-    list.hidden = !hits.length;
-    input.setAttribute("aria-expanded", String(hits.length > 0));
-    if (hits.length) input.setAttribute("aria-activedescendant", `hb-o${at}`); else input.removeAttribute("aria-activedescendant");
-    list.innerHTML = hits.map((h, i) => `<div role="option" id="hb-o${i}" class="ask-hit${i === at ? " on" : ""}" aria-selected="${i === at}" data-i="${i}"><div class="ask-what"><strong>${esc(h.label)}</strong><span>${esc(h.detail)}</span></div></div>`).join("");
-  };
-  const go = (i: number) => { if (hits[i]) window.location.assign(hits[i].url); };
-  const look = async () => {
-    const mine = ++seq, q = String(input.value).trim();
-    if (q.length < 3) { hits = []; note.textContent = ""; draw(); return; }
-    note.textContent = "Reading the names…";
-    const all = await indexes().catch(() => null);
-    if (mine !== seq) return;
-    hits = !all ? [] : askTaxa(q, { indexes: all, search: searchTaxa, country: (c: string) => c } as any, 14).map((h) => ({ label: h.label, detail: h.detail, url: hereOf(h) })).filter((h) => h.url).slice(0, 8);
-    at = 0;
-    note.textContent = !all ? "The names could not be read. Please try again." : hits.length ? "" : "No species of that name on our maps. Try its scientific name, or the beginning of it.";
-    draw();
-    if (waiting) { waiting = false; go(0); }
-  };
-  const typed = afterDrawing();
-  input.addEventListener("input", () => { waiting = false; typed.ask(() => void look()); });
-  input.addEventListener("keydown", (e: any) => {
-    if (e.key === "ArrowDown" && hits.length) { at = (at + 1) % hits.length; draw(); e.preventDefault(); }
-    else if (e.key === "ArrowUp" && hits.length) { at = (at - 1 + hits.length) % hits.length; draw(); e.preventDefault(); }
-    else if (e.key === "Escape") { hits = []; draw(); }
-    else if (e.key === "Enter") { e.preventDefault(); if (hits.length && !note.textContent) go(at); else { waiting = true; typed.now(); } }
-  });
-  list.addEventListener("mousedown", (e: any) => { const o = e.target.closest("[data-i]"); if (o) { e.preventDefault(); go(Number(o.dataset.i)); } });
-  input.addEventListener("blur", () => setTimeout(() => { list.hidden = true; }, 150));
-  input.addEventListener("focus", () => { if (hits.length) list.hidden = false; });
-}
 
 // --- the species ------------------------------------------------------------------------------------------
 
-interface Home {
-  dataset: string; key: string; keyType: string; row: any; common: string; sensitive: boolean; doi: string;
-  uses: BasinUse[]; used: BasinUse[]; set: ProfileSet; env: Map<string, any[]>; rows: ProfileRow[]; n: number; months: any; names: BasinNames;
-}
-
-/** Map files are known by their place: only the first map stands at the root. */
-const manifestOf = (dataset: string) => (dataset === "default" ? "/releases/manifest.json" : `/releases/datasets/${encodeURIComponent(dataset)}/manifest.json`);
-
-async function readHome(dataset: string, key: string): Promise<Home | null> {
-  const at = await dataAt(), man = await readJson(at(manifestOf(dataset))), l = man?.layers;
-  if (!l?.species_index || !l.species_basins) return null;
-  const [index, doc, sensitive, small] = await Promise.all([readJson(at(l.species_index), 25000), readJson(at(l.species_basins.path), 25000), l.sensitive ? readJson(at(l.sensitive.path)) : null, lite()]);
-  const row = (index?.species || []).find((s: any) => String(s.key) === key);
-  if (!row) return null;
-  const mine: any[] = doc?.species?.[key] || [];
-  const regions = [...new Set(mine.map((r) => String(r[0])[0]))].filter((r) => /^[1-9]$/.test(r));
-  const [envs, lists, known] = await Promise.all([Promise.all(regions.map((r) => readJson(`/basin-env-${r}.json`, 20000).catch(() => null))), Promise.all(regions.map((r) => nativity(r).catch(() => null))),
-    Promise.all(regions.map((r) => names(r).catch(() => parseBasinNames(null))))]);
-  const env = new Map<string, any[]>(mine.map((r) => [String(r[0]), envs[regions.indexOf(String(r[0])[0])]?.basins?.[String(r[0])]] as [string, any[]]).filter(([, v]) => v));
-  const uses = judgeBasins({ key, name: String(row.name), family: String(row.family || ""), map: dataset, bbox: row.bbox }, mine, doc?.basin_info || {}, env, small, Object.fromEntries(regions.map((r, i) => [r, lists[i]])))
-    .sort((a, b) => b.records - a.records);
-  const set = defaultSet(uses), used = basinsOfSet(uses, set);
-  const p = profileFrom(used, env, envs.find(Boolean)?.columns || []);
-  const defs = METRICS.filter((m) => m.envKey && !m.classField && (m.kind === "value" || m.kind === "bands")).map((m) => ({ key: m.envKey, label: m.label, unit: m.unit }));
-  const all = parseBasinNames(null);
-  for (const n of known) for (const part of ["byId", "byPfaf", "huc", "world", "worldByPfaf"] as const) n[part].forEach((v: any, k: string) => (all[part] as Map<string, any>).set(k, v));
-  const said = small?.species?.[key]?.[0] || (row.vernacular || [])[0] || "";
-  return { dataset, key, keyType: String(index.key_type || ""), row, common: said ? upper(String(said)) : "", sensitive: Boolean(sensitiveInfo(sensitive, key)), doi: "", uses, used, set, env,
-    rows: profileRows({ species: { [key]: p } }, key, defs, (k: string, v: any) => envValue(null, k, v)), n: p.n, months: p.m || null, names: all };
-}
-
-const basinName = (h: Home, id: string): { name: string; context: string } => nameOfBasin(h.names, { hybas_id: id, pfaf_id: h.env.get(id)?.[0] || h.names.world.get(id)?.pfaf || "" }) || { name: `River basin ${id}`, context: "" };
 const landOf = (b: BasinUse) => (b.country ? countryName(b.country) : "");
 const fishName = (h: Home) => `<em>${esc(h.row.name)}</em>`;
 /** Its basins lie north and south of the equator, where the rain comes at opposite times. */
@@ -151,12 +54,6 @@ const bothSides = (h: Home) => { const lat = h.used.map((b) => Number(h.env.get(
 let home: Home | null = null;
 const files: Record<string, Promise<any> | undefined> = {};
 const once = (url: string) => (files[url] ??= readJson(url, 20000).catch(() => { files[url] = undefined; return null; }));
-/** GBIF turns callers away for a moment when many ask at once: asked again a little later, twice. */
-const gbif = (url: string) => (files[url] ??= (async () => {
-  for (let go = 0; ; go++) {
-    try { return await readJson(url, 20000); } catch (e) { if (go === 2) { files[url] = undefined; throw e; } await new Promise((r) => setTimeout(r, 1500 * (go + 1))); }
-  }
-})());
 
 function drawHome(h: Home, basin: string): void {
   const s = h.row, title = h.common || s.name;
@@ -174,7 +71,7 @@ function drawHome(h: Home, basin: string): void {
   $("hb-out").innerHTML = `<div class="hb-head"><div><p class="hb-kicker">Habitat and Biotope Explorer</p>
       <h1>${h.common ? `${esc(h.common)} <small><em>${esc(s.name)}</em></small>` : `<em>${esc(s.name)}</em>`}</h1>
       <p class="rv-lead">${esc(speciesSentence({ records, basins: h.used.length, countries: [...lands].map(([c, count]) => ({ name: countryName(c), count })), first: s.first_year || undefined, last: s.last_year || undefined }))}${left ? ` <span class="hb-left">${many(left, "more basin")} with introduced, uncertain or stray records ${left === 1 ? "is" : "are"} left out.</span>` : ""}</p>
-      <div class="rv-actions"><a class="btn btn-primary" href="${esc(report)}">Its full report</a><a class="btn" href="${esc(report.replace("report=species&", ""))}">See it on the map</a></div></div>
+      <div class="rv-actions"><a class="btn btn-primary" href="${esc(report)}">Its full report</a><a class="btn" href="${esc(report.replace("report=species&", ""))}">See it on the map</a><a class="btn" href="${esc(comparePage([{ dataset: h.dataset, key: h.key }]))}">Compare it</a></div></div>
       <div class="mini-box" id="hb-mini"></div><div id="hb-photo"></div></div>
     ${h.used.length ? "" : `<section class="rv-sec"><p class="rv-sub">No record of it has coordinates in a river basin, so there is no habitat to show. Its report has what else is known.</p></section>`}
     ${tiles.length ? `<section class="rv-sec" aria-labelledby="hb-range"><h2 id="hb-range">Its home at a glance ${badge("range")}</h2>
@@ -458,10 +355,10 @@ function drawStart(note = ""): void {
 }
 
 async function start(): Promise<void> {
-  bindSearch();
+  bindSpeciesSearch("hb", (dataset, key) => window.location.assign(pageOf(dataset, key)));
   const q = new URLSearchParams(window.location.search), key = String(q.get("species") || ""), dataset = String(q.get("dataset") || "default");
   if (!key) { drawStart(); $("hb-q").focus({ preventScroll: true }); return; }
-  if (!/^[A-Za-z0-9]{1,20}$/.test(key) || !/^[a-z0-9-]{1,60}$/.test(dataset)) { drawStart("That link does not name a species we know. Search for it here."); return; }
+  if (!goodKey(key) || !goodMap(dataset)) { drawStart("That link does not name a species we know. Search for it here."); return; }
   $("hb-out").innerHTML = `<p class="rv-loading">Reading its rivers…</p>`;
   void maps().catch(() => undefined);
   home = await readHome(dataset, key);
