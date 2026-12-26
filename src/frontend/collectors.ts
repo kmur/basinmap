@@ -4,6 +4,7 @@
 // 2026-12-26: a person with `all` (George Latimer Bates, Dirk Thys van den Audenaerde, William John Ansorge) has every fish they collected, not only killifishes: their page adds
 // the groups of fishes, the rivers with their names today, the years in which the museum entered the fish, and their other animals and plants.
 
+import { beforeCollections } from "./beforecollections.ts";
 import { BASEMAPS } from "./explore.ts";
 import { nationalities, nationality, neighbours } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
@@ -184,7 +185,8 @@ function drawAll(caught: Front[], named: NamedFront[], pick: Choice): void {
   const LISTS: [keyof Choice, string, string][] = [["group", "Group of animals", "All groups"], ["decade", "Decade of work", "All decades"], ["nation", "Nationality", "All nationalities"]];
   $("col-out").innerHTML = `<div class="col-lists">${LISTS.map(([id, title]) => `<label>${title}<select id="col-by-${id}"></select></label>`).join("")}<button type="button" class="link-btn" id="col-none" hidden>Show everybody</button></div>
     <div class="col-find" role="search"><input id="col-who" type="search" autocomplete="off" spellcheck="false" placeholder="A person, a fish or a place: Scheel, gardneri, Tanzania" aria-label="Find a person, a fish or a place" /></div>
-    <div id="col-hits" aria-live="polite"></div><div id="col-everyone"></div>`;
+    <div id="col-hits" aria-live="polite"></div>${beforeCollections(window.location.hash === "#before")}<div id="col-everyone"></div>`;
+  if (window.location.hash === "#before") $("before").scrollIntoView();
   const part = (title: string, rows: Someone[]) => (rows.length ? `<section class="rv-sec"><h2>${title}</h2>${cards(rows)}</section>` : "");
   const fill = () => {
     const offer = choices(caught, named, pick), shown = peopleOf(caught, named, pick), group = GROUPS.find((g) => g[0] === pick.group), any = LISTS.some(([id]) => pick[id]);

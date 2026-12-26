@@ -753,3 +753,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `also` in the same file names the other animals that may be counted for a person; without it a namesake's beetles are counted too.
 - Fossils of these groups are left out, but not species that died out in our time.
 - `did` is the line on the card of somebody who named nothing: Stansbery collected, John Latendresse dealt in shells and grew pearls. Both have a note.
+
+## 2026-12-26: "Before collections"
+
+`beforecollections.ts`: Belon to Artedi on the front page of `/collector` (`#before` opens it). Books, no records, so no pages of their own (told to Ken).
