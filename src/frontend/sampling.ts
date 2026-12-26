@@ -38,10 +38,14 @@ export function share(n: number, of: number): string {
   return p > 0 && p < 1 ? "under 1%" : p > 99 && p < 100 ? "over 99%" : `${Math.round(p)}%`;
 }
 
+/** "most" from 55% on: "most" beside 50% reads as a mistake. */
+const MOST = 0.55;
+const bulk = (s: Sampling) => (Math.max(...s.eras.map((e) => e.n)) >= s.records * MOST ? "most" : "about half of the");
+
 /** The main point in a few words, for the closed line on the card. */
 export function samplingShort(s: Sampling): string {
   const [old, mid, late, none] = s.eras.map((e) => e.n * 2 > s.records);
-  return !s.dated ? "no record has a year" : none ? "most records have no year" : old ? "most records are from before 1950" : mid ? "most records are from 1950 to 1999" : late ? "most records are from 2000 or later" : "records from several periods";
+  return !s.dated ? "no record has a year" : none ? `${bulk(s)} records have no year` : old ? `${bulk(s)} records are from before 1950` : mid ? `${bulk(s)} records are from 1950 to 1999` : late ? `${bulk(s)} records are from 2000 or later` : "records from several periods";
 }
 
 const GAP = 25;
@@ -51,10 +55,11 @@ const FEW = 10;
 export function samplingText(s: Sampling, now: number): string {
   const [old, mid, late, none] = s.eras.map((e) => e.n * 2 > s.records);
   if (!s.dated) return "None of these records gives a year, so nothing can be said about change over time.";
-  const out = [none ? "Most of these records give no year, so when they were made is unknown."
-    : old ? "Most of these records are from before 1950. The list shows more of what lived here then than of the river today."
-    : mid ? "Most of these records are from 1950 to 1999. Later changes may be missing."
-    : late ? "Most of these records are from 2000 or later. The time before is covered more thinly."
+  const lead = bulk(s) === "most" ? "Most of these" : "About half of these";
+  const out = [none ? `${lead} records give no year, so when they were made is unknown.`
+    : old ? `${lead} records are from before 1950. The list shows more of what lived here then than of the river today.`
+    : mid ? `${lead} records are from 1950 to 1999. Later changes may be missing.`
+    : late ? `${lead} records are from 2000 or later. The time before is covered more thinly.`
     : "No single period holds more than half of the records."];
   if (s.records < FEW) out.push(`With only ${s.records} record${s.records === 1 ? "" : "s"}, that is chance more than history.`);
   const ys = Object.keys(s.years).filter((y) => s.years[y] > 0).map(Number).sort((a, b) => a - b);
@@ -85,8 +90,8 @@ export function samplingHtml(s: Sampling, people: CollectorHere[], now: number, 
   return `<p class="sam-said">${esc(samplingText(s, now))}</p>
     <div class="sam-bar" aria-hidden="true">${eras.filter((e) => e.n).map((e) => `<i class="sam-${e.id}" style="flex-grow:${e.n}" title="${esc(`${e.name}: ${said(e.n)} (${share(e.n, s.records)})`)}"></i>`).join("")}</div>
     <ul class="sam-eras">${eras.map((e) => `<li><i class="sam-${e.id}" aria-hidden="true"></i>${esc(e.name)} <strong>${said(e.n)}</strong> <span>${share(e.n, s.records)}</span></li>`).join("")}</ul>
-    <dl class="sam-facts">${s.dated ? `<dt>Middle year</dt><dd>${s.median}: half of the ${s.dated < s.records ? "dated " : ""}records are from then or earlier</dd>` : ""}
+    <dl class="sam-facts">${s.dated >= FEW ? `<dt>Middle year</dt><dd>${s.median}: at least half of the ${s.dated < s.records ? "dated " : ""}records are from then or earlier</dd>` : ""}
       ${top.length ? `<dt>Main sources</dt><dd>${top.map((d) => `${esc(d.name)} (${share(d.n, s.records)})`).join("; ")}${s.sources.length > top.length ? `; ${s.sources.length - top.length} more` : ""}. ${s.specimens ? `Preserved specimens: ${share(s.specimens, s.records)} of the records.` : "No preserved specimens."}</dd>` : ""}
-      ${people.length ? `<dt>Known collectors</dt><dd>With their records in collections: ${people.map((p) => `<a href="/collector?who=${esc(encodeURIComponent(p.id))}">${esc(p.name)}</a> ${said(p.n)}${years(p)}`).join("; ")}</dd>` : ""}</dl>
-    <details class="sam-how"><summary>How to read this</summary><p>These are the records on our maps, by the year their publishers give for the catch or the sighting. ${people.length ? "Collectors are named only if we have a page on them and a museum places their fish in this basin; the numbers are those of their pages and can include fishes that are not on our maps. " : ""}Many records name no collector, old museum records above all, so nobody can be ranked from them. We do not show the names of private observers.</p></details>`;
+      ${people.length ? `<dt>Collectors</dt><dd>Records in collections: ${people.map((p) => `<a href="/collector?who=${esc(encodeURIComponent(p.id))}">${esc(p.name)}</a> ${said(p.n)}${years(p)}`).join("; ")}</dd>` : ""}</dl>
+    <details class="sam-how"><summary>How to read this</summary><p>These are the records on our maps, by the year their publishers give for the catch or the sighting. ${people.length ? "Collectors are named only if we have a page on them and a museum places their fish in this basin; the numbers leave out records without coordinates, and can include fishes that are not on our maps. " : ""}Many records name no collector, old museum records above all, so nobody can be ranked from them. We do not show the names of private observers.</p></details>`;
 }

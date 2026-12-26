@@ -18,6 +18,7 @@ test("eras, records without a year and the middle year, over all maps; the watch
 test("the sentence says when most records were made, and the longest silence", () => {
   const said = (y: any, n = 0) => samplingText(samplingOf([list("a", n || Object.values(y as Record<string, number>).reduce((a, b) => a + b, 0), y)]), 2026);
   assert.match(said({ 1912: 30, 1958: 5, 2010: 2 }), /^Most of these records are from before 1950\. .* None is dated between 1958 and 2010\.$/);
+  assert.match(said({ 1912: 51, 1960: 49 }), /^About half of these records are from before 1950/);
   assert.match(said({ 1970: 20 }), /1950 to 1999.*None is dated after 1970\.$/);
   assert.match(said({ 2015: 20 }), /2000 or later/);
   assert.doesNotMatch(said({ 2015: 20 }), /None is dated/);
@@ -38,7 +39,7 @@ test("one publisher under several keys is one source; names are escaped", () => 
   assert.deepEqual(s.sources, [{ name: "iNat <x>", n: 7 }, { name: "Museum", n: 3 }]);
   const html = samplingHtml(s, [], 2026, esc);
   assert.match(html, /iNat &lt;x&gt; \(70%\); Museum \(30%\)\. Preserved specimens: 30%/);
-  assert.doesNotMatch(html, /Known collectors|No year given/);
+  assert.doesNotMatch(html, /<dt>Collectors|No year given/);
   assert.equal(samplingHtml(samplingOf([]), [], 2026, esc), "");
 });
 
