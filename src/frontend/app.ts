@@ -170,7 +170,7 @@ import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
-import { MATCH_ABOUT, MATCH_WARNING, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
+import { ONSET_BASINS, MATCH_ABOUT, MATCH_WARNING, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, SPREAD_DOT_RADIUS, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
 import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
@@ -13414,6 +13414,7 @@ async function renderProfileBox(row: any, boxId = "profile-box"): Promise<void> 
       <span class="muted"> (${escapeHtml(n)} basin${n === 1 ? "" : "s"})</span></summary>
     ${profileSetsHtml(p, boxId)}
     ${n < 5 ? `<p class="muted-note">Only ${escapeHtml(n)} basin${n === 1 ? "" : "s"}: treat these ranges with care.</p>` : ""}
+    ${p.used && p.used.size > n ? `<p class="muted-note">${(p.used.size - n).toLocaleString("en-US")} of them ${p.used.size - n === 1 ? "has" : "have"} no environmental values (small islands), so the ranges are of ${n.toLocaleString("en-US")}.</p>` : ""}
     ${rows.map((r) => profileBarHtml(r, escapeHtml, null)).join("")}
     <div data-prof-classes></div>
     ${months ? `<p class="muted-note" style="margin-top:0.4rem">Median of these basins, by month:</p>${bothSides(row) ? `<p class="muted-note">${BOTH_SIDES}</p>` : seasonsLine(months.t && months.p ? { air_temp_c: months.t, precip_mm: months.p } : {}, true)}${monthlyTableHtml({ air_temp_c: months.t || [], precip_mm: months.p || [] }, escapeHtml, false)}` : ""}
@@ -13651,7 +13652,7 @@ function climateRegionsHtml(key: any): string {
   const ticked = climateRegions(key, own.rows, Boolean(own.keep));
   return `<fieldset class="cm-regions"><legend>Climate from</legend>
     ${stats.map((r) => `<label><input type="checkbox" data-cm-region="${escapeHtml(r.code)}"${ticked.has(r.code) ? " checked" : ""} />
-      ${escapeHtml(r.name)} <small>${escapeHtml(r.basins.toLocaleString("en-US"))} basin${r.basins === 1 ? "" : "s"}${r.onset ? ` · records from ${escapeHtml(r.onset)}` : ""}</small></label>`).join("")}
+      ${escapeHtml(r.name)} <small>${escapeHtml(r.basins.toLocaleString("en-US"))} basin${r.basins === 1 ? "" : "s"}${r.onset ? ` · in ${Math.min(ONSET_BASINS, r.basins)} basin${Math.min(ONSET_BASINS, r.basins) === 1 ? "" : "s"} by ${escapeHtml(r.onset)}` : ""}</small></label>`).join("")}
     <p class="muted-note">${escapeHtml(own.keep && cm.basis === "native" ? "Regions with documented or presumed native basins, by the rules of the river pages: our best estimate, not a published range." : REGION_DEFAULT_NOTE)}</p></fieldset>`;
 }
 
@@ -13739,7 +13740,7 @@ function renderClimateBox(single: any): void {
     const csv = matchCsv(cm.rows, cm.label, (id) => {
       const b = net ? net.byId.get(id) : null;
       return b ? [b.lon, b.lat] : null;
-    });
+    }, riskBasinName, state.trace.summary);
     downloadBlob(new Blob([csv], { type: "text/csv" }), `climate-match-${String(cm.label).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.csv`);
   });
   box.querySelectorAll("[data-cm-basin]").forEach((el: any) => el.addEventListener("click", () => {

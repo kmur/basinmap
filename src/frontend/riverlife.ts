@@ -112,7 +112,7 @@ export const LIFE_SKIP = new Set(["siluriformes-base"]);
 export type Standing = "wild" | "introduced" | "maybe" | "sea" | "doubtful";
 export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "wild", name: "Native", about: "Documented or presumed native: the label of each species says which." },
-  { id: "introduced", name: "Introduced", about: "People brought it. Documented: a published list, or most publishers who say anything about it here, say so. Presumed: it comes from another part of the world, and we have no source for this river." },
+  { id: "introduced", name: "Introduced", about: "People brought it. Documented: a published list, or most publishers who say anything about it here, say so. Presumed: sources have it as native only elsewhere, and none names this river." },
   { id: "maybe", name: "Possibly introduced", about: "The sources disagree, or it is on the national list of introduced species (GRIIS) and nothing says whether it was brought to this river. It can be native in one river and introduced in the next." },
   { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the tidal part of a river: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
   { id: "doubtful", name: "Uncertain record", about: "Not counted. Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate; or with a few records in a river whose published list does not name it; or a fossil or a hybrid." },
@@ -124,12 +124,12 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
 export type StandingLabel = Exclude<Standing, "wild"> | "native" | "presumed";
 export type StandingChoice = Standing | StandingLabel;
 export const NATIVE_LABELS: { id: "native" | "presumed"; name: string; about: string }[] = [
-  { id: "native", name: "Documented native", about: "A published source calls it native to this river. Click the species to see which." },
+  { id: "native", name: "Documented native", about: "A published source calls it native to this river, or to the larger river or region it belongs to (a list may take the whole Amazon as one). Click the species to see which." },
   { id: "presumed", name: "Presumed native", about: "No published source for this river. Nothing we have says people brought it, or only a list by country calls it native. A lack of evidence, not proof." },
 ];
 export const labelId = (s: { standing: Standing; checked: string }): StandingLabel => (s.standing !== "wild" ? s.standing : s.checked && !s.checked.endsWith(BY_COUNTRY) ? "native" : "presumed");
-/** Whether an introduction is documented: by a list, or by the publishers of the records here. */
-export const introducedBySource = (s: { standing: Standing; checked: string; why: string }): boolean => s.standing === "introduced" && Boolean(s.checked || / records here say it was introduced/.test(s.why));
+/** Whether an introduction is documented: by a list that names it here (not one that only has it as native elsewhere), or by the publishers of the records here. */
+export const introducedBySource = (s: { standing: Standing; checked: string; why: string }): boolean => s.standing === "introduced" && Boolean((s.checked && !/native only to other parts|native range elsewhere/.test(s.checked)) || / records here say it was introduced/.test(s.why));
 /** The words for one species, as on its badge and in the downloaded tables. */
 export function labelName(s: { standing: Standing; checked: string; why: string }): string {
   const id = labelId(s);
@@ -142,7 +142,7 @@ export const isLabel = (s: { standing: Standing; checked: string }, choice: Stan
 
 /** The disclaimer on what is native and what is not (the owner asked for it, 2026-12-24). The short form stands by the
  *  labels and in the downloaded table; the long one opens beneath it on the river page. */
-export const NATIVE_SHORT = "“Native” and “introduced” are our best estimates. “Documented” means that a published source says so; “presumed” means that we have none for this river, and nothing says otherwise. No expert has reviewed the labels, and they are not an official statement.";
+export const NATIVE_SHORT = "“Native” and “introduced” are our best estimates. “Documented” means that a published source says so for this river or the larger river or region it belongs to; “presumed” means that we have none. No expert has reviewed the labels, and they are not an official statement.";
 export const NATIVE_LONG: [string, string][] = [
   ["How we decide.", "For fishes we look first in two published lists: the native ranges of North American fishes by watershed (U.S. Geological Survey, 2022) and the native and introduced fishes of 3,119 river basins of the world (Tedesco and others, 2017). Mussels of the United States and Europe, and the best-known crayfishes of the United States, have lists of their own. Some rivers also have an entry of our own, written from a published work. Where none of these covers a species, a list by country (FishBase) helps where every country here agrees, and then simple rules decide: what the publishers of the records say, the national lists of introduced species (GRIIS), where else the species is recorded, and our own list."],
   ["What has been checked.", "Click a species: its story names the published source, or says that there is none. The downloaded table has the same in the column “checked against”. A source that ends in “by country” is weaker: a fish native to Brazil need not be native to this river. Most native crayfishes, the frogs, and the mussels of the southern continents have no source yet. No ichthyologist has reviewed our own list yet."],
@@ -449,7 +449,7 @@ function settleOther(st: Stand, said: Said): Stand {
   const native = said.other === "mussels" || said.other === "europe";
   if (native) return st.standing === "introduced" ? st : { ...st, standing: "wild", why: said.other === "mussels" ? "On the list of native mussels for this part of the United States." : "Among the native mussels of this river in a dataset checked by specialists.", checked: LISTS[said.other as "mussels" | "europe"].name + as };
   if (said.other === "nas-native") return st.standing === "introduced" ? st : { ...st, standing: "wild", why: st.why || (said.also ? "Partly within the native range that the U.S. Geological Survey describes for it, which also records it as introduced to some of the watersheds here." : "Within the native range that the U.S. Geological Survey describes for it."), checked: LISTS.nas.name + as };
-  if (said.other === "stray") return st.standing === "wild" && !st.by ? { ...st, standing: "doubtful", why: "A mussel of other rivers. The published list does not have it in this part of the United States, and nearly all its records are from elsewhere: probably mislabelled or mistaken.", checked: LISTS.mussels.name + as } : st;
+  if (said.other === "stray") return st.standing === "wild" && !st.by ? { ...st, standing: "doubtful", why: "A mussel of other rivers. The published list does not have it in this part of North America, and nearly all its records are from elsewhere: probably mislabelled or mistaken.", checked: LISTS.mussels.name + as } : st;
   if (st.by === "local" && st.standing === "wild") return st;
   // a whole river, a few of its watersheds: the crayfish is often native to the others
   if (said.other === "nas-part") return st.standing === "wild" && !st.why ? { ...st, why: "The U.S. Geological Survey records it as introduced to parts of this river. It may be native to the rest.", checked: LISTS.nas.name + as } : st;
@@ -501,6 +501,7 @@ function settleRiver(st: Stand, said: Said | null): Stand {
 function farAlone(st: Stand, said: Said | null): Stand {
   if (st.standing !== "wild" || st.checked) return st;
   if (st.why.endsWith(FAR_NOTE)) return { ...st, standing: "doubtful", by: "far" };
+  if (said?.farFromHome === "many" && !st.why) return { ...st, standing: "maybe", why: "Every river where a published source has it as native is more than 1,500 km away, yet it is recorded here again and again. Introduced populations look like that; an unknown native one is possible too.", by: "far" };
   return said?.farFromHome && !st.why ? { ...st, standing: "doubtful", why: "Every river where a published source has it as native is more than 1,500 km away, and there are only a few records here: a wrong name, a specimen from elsewhere or a released fish are as likely as an unknown native.", by: "far" } : st;
 }
 

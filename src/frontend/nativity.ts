@@ -29,7 +29,7 @@ export interface Said {
   /** FishBase, for the countries of the records here: only where they all agree. "elsewhere": in no country of this region. */
   lands?: "" | "native" | "introduced" | "elsewhere";
   landNames?: string[]; // their ISO codes
-  farFromHome?: boolean; // every basin where a source has it native is more than 1,500 km away, and there are only a few records here (far_from_home.mts)
+  farFromHome?: "" | "few" | "many"; // every basin where a source has it native is more than 1,500 km away, with few or many records here (far_from_home.mts)
   listed: string; // the name the lists use, where it is not ours
 }
 
@@ -61,7 +61,8 @@ function placeOf(doc: any, codes: string[]): { river: number; us: number[]; all:
 /** What the lists say of a species in the basins with these Pfafstetter codes. null: neither has a word on it. */
 export function saidOf(doc: any, name: string, codes: string[], countries: string[] = []): Said | null {
   const main = riverSaid(doc, name, codes), other = otherSaid(doc?.other, name, codes), land = landSaid(doc?.countries, name, countries);
-  const farFromHome = codes.length === 1 && doc?.far?.schema === "basinmap-nativity-far/1" && String(doc.far.species[name] || "").split(" ").includes(codes[0]);
+  const far = codes.length === 1 && doc?.far?.schema === "basinmap-nativity-far/1" ? String(doc.far.species[name] || "").split(" ") : [];
+  const farFromHome = far.includes(codes[0]) ? "few" : far.includes(`+${codes[0]}`) ? "many" : "";
   if (!main && !other && !land && !farFromHome) return null;
   return { ...(main || { world: "", elsewhere: false, river: "", part: false, usgs: "", listed: other?.listed || "" }), other: other?.by || "", also: Boolean(other?.also), farFromHome, lands: land?.lands || "", landNames: land?.names || [] };
 }

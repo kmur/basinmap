@@ -431,3 +431,12 @@ test("native by a source and native by default are told apart (2026-12-26)", () 
   assert.deepEqual([c.wild, c.native, c.presumed, c.maybe], [2, 1, 1, 1]);
   assert.deepEqual([rows.filter((s) => isLabel(s, "wild")).length, rows.filter((s) => isLabel(s, "native")).length], [2, 1], "older links filter by wild: both kinds");
 });
+
+test("far from every river that has it native: few records are uncertain, many possibly introduced (2026-12-26)", () => {
+  const far = JSON.parse(readFileSync(new URL("../src/frontend/data/nativity-far-1.json", import.meta.url), "utf8"));
+  const pfaf = String(far.species["Oreochromis niloticus"]).split(" ").find((x) => x[0] === "+")!.slice(1);
+  const at = (doc: any) => standingOf({ scientificName: "Oreochromis niloticus", taxonKey: "x", family: "Cichlidae", count: 37 }, "1990600002", ["RE"], [], "", pfaf, false, saidOf({ far: doc }, "Oreochromis niloticus", [pfaf]));
+  assert.equal(at(far).standing, "maybe");
+  assert.equal(at({ ...far, species: { "Oreochromis niloticus": pfaf } }).standing, "doubtful");
+  assert.equal(labelName({ standing: "introduced", why: "Native to another part of the world.", checked: "Tedesco and others 2017, which lists it as native only to other parts of the world" }), "Presumed introduced");
+});

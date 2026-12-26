@@ -275,11 +275,11 @@ function cell(v: any): string {
 }
 
 /** CSV of the matches; `centre(id)` gives [lon, lat] when the river network is loaded. */
-export function matchCsv(rows: MatchRow[], label: string, centre: (id: string) => [number, number] | null): string {
-  const lines = [["species", "hybas_id", "region", "climate_score", "distance_sd", "most_similar_recorded_basin", "centre_lon", "centre_lat"].join(",")];
+export function matchCsv(rows: MatchRow[], label: string, centre: (id: string) => [number, number] | null, nameOf: (id: string) => string = () => "", settings = ""): string {
+  const lines = [["species", "hybas_id", "region", "climate_score", "distance_sd", "most_similar_recorded_basin", "centre_lon", "centre_lat", "basin_name"].join(",")];
   for (const r of rows) {
     const c = centre(r.id);
-    lines.push([label, r.id, regionOf(r.id), r.score, r.dist.toFixed(3), r.nearest, c ? c[0].toFixed(3) : "", c ? c[1].toFixed(3) : ""].map(cell).join(","));
+    lines.push([label, r.id, regionOf(r.id), r.score, r.dist.toFixed(3), r.nearest, c ? c[0].toFixed(3) : "", c ? c[1].toFixed(3) : "", nameOf(r.id)].map(cell).join(","));
   }
-  return lines.join("\n") + `\n# ${MATCH_WARNING}\n`;
+  return lines.join("\n") + `\n# ${MATCH_WARNING}\n${settings ? `# ${settings}\n` : ""}`;
 }

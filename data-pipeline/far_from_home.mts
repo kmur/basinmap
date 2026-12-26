@@ -1,6 +1,7 @@
 // 2026-12-26: records that would read "presumed native" though every basin where a source has the species native lies far
 // away: seven angelfish jars from Manitoba, a single Mexican cichlid from Malaysia. Written for each region of the world as
-// src/frontend/data/nativity-far-<region>.json: {species: {name: "pfaf pfaf ..."}}; riverlife.ts then calls them uncertain.
+// src/frontend/data/nativity-far-<region>.json: {species: {name: "pfaf +pfaf ..."}}; riverlife.ts then calls
+// them uncertain, or possibly introduced ("+") where there are many records (Nile tilapia on Réunion).
 //
 //   node --experimental-strip-types data-pipeline/far_from_home.mts --data <copy of the maps' files, or their address> --out src/frontend/data
 //
@@ -50,7 +51,7 @@ for (const [id, version] of local("basin-maps").maps as string[][]) {
     // much of the species lies out there: then the lists are poor, not the records
     const sum = (list: { records: number }[]) => list.reduce((a, b) => a + b.records, 0);
     if (sum(away) > SHARE * sum(uses.filter((b) => b.standing === "wild"))) continue;
-    for (const b of away) if (b.records < FEW) ((found[b.id[0]] ??= {})[s.name] ??= new Set()).add(String(env.get(b.id)![0]));
+    for (const b of away) ((found[b.id[0]] ??= {})[s.name] ??= new Set()).add(`${b.records < FEW ? "" : "+"}${env.get(b.id)![0]}`);
   }
 }
 for (const [r, species] of Object.entries(found).sort()) {

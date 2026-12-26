@@ -137,6 +137,9 @@ export function classRowHtml(row: ClassRow, esc: any, limit = 5): string {
     ${rest.length ? `<div class="muted prof-rest">${rest.length} more: ${esc(sharePc(rest.reduce((a, x) => a + x.n, 0), row.basins))}</div>` : ""}</div>`;
 }
 
+/** A number for a table: no thousands mark. */
+const plain = (v: number): string => fmt(v).replace(/,/g, "");
+
 export function profileCsv(rows: ProfileRow[], label: string, basins: number, classes: ClassRow[] = [], used = ""): string {
   const lines = ["species,variable,unit,basins,min,p10,p25,median,p75,p90,max,record_weighted_median,class,basins_in_class,basins_used"];
   const cell = (s: any) => {
@@ -144,7 +147,7 @@ export function profileCsv(rows: ProfileRow[], label: string, basins: number, cl
     const q = String.fromCharCode(34);
     return t.includes(",") || t.includes(q) ? q + t.split(q).join(q + q) + q : t;
   };
-  for (const r of rows) lines.push([label, r.label, r.unit, basins, ...r.q.map(fmt), fmt(r.weighted), "", "", used].map(cell).join(","));
+  for (const r of rows) lines.push([label, r.label, r.unit, basins, ...r.q.map(plain), plain(r.weighted), "", "", used].map(cell).join(","));
   for (const c of classes) for (const x of c.shares) lines.push([label, c.label, "", c.basins, "", "", "", "", "", "", "", "", x.name, x.n, used].map(cell).join(","));
   return lines.join("\n") + "\n";
 }
