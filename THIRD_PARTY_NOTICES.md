@@ -19,6 +19,7 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/data/ichthyologist*.json` (fishes named by a person, and their type specimens) | Catalogue of Life, CC BY 4.0; Natural History Museum (London) specimen records through GBIF, https://doi.org/10.15468/qd8kth, CC0 |
 | `src/frontend/data/killi-names.json` (names killifish have carried) | GBIF Backbone Taxonomy, https://doi.org/10.15468/39omei, CC BY 4.0; Catalogue of Life, CC BY 4.0 |
 | `src/frontend/data/killi-villages.txt` (villages and towns of Africa near killifish records) | GeoNames, https://www.geonames.org, CC BY 4.0; reduced and rounded |
+| `src/frontend/fishcodes.ts` (aquarium numbers of catfishes: the tables) | Made from Wikipedia's [L-number](https://en.wikipedia.org/wiki/L-number) list and species articles, by their authors, CC BY-SA 4.0, changed (names brought up to date, papers added); Wikidata, CC0; and the papers named in the file. The tables are offered under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) too |
 | `src/frontend/data/fish-names.json` (fish names for the paper reader) | Catalogue of Life, CC BY 4.0 |
 | `src/frontend/data/species-lite.json` (everyday names, countries of introduction) | Made from the maps' own files: names from GBIF and the Catalogue of Life (CC BY 4.0), countries from GRIIS checklists on GBIF |
 | `src/frontend/data/dams.json` | Global Dam Watch v1.0 (Lehner et al. 2024), CC BY 4.0 |

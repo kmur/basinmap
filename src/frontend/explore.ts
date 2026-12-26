@@ -1,6 +1,7 @@
 // Stage 9: basemaps, dataset selector, family/genus/species/synonym search and the lettered species key.
 // Pure helpers only (no DOM, no window access at import) so they can be unit-tested; app.ts does the DOM wiring.
 
+import { codeHits, readCode } from "./fishcodes.ts";
 import { TRADE_NAMES } from "./tradenames.ts";
 import { USUAL_NAMES } from "./usualnames.ts";
 
@@ -371,6 +372,7 @@ function matchScore(e: TaxonEntry, q: string): number {
 export function searchTaxa(entries: TaxonEntry[], query: string, limit: number): TaxonEntry[] {
   const q = normalizeAlias(query);
   if (q.length < 2) return [];
+  if (readCode(query)) return codeHits(entries, query, limit); // 2026-12-26: "L46", "CW010": aquarium numbers of catfishes
   const forms = queryForms(q, query);
   const reviewedTarget = REVIEWED_NAMES[q] ? normalizeAlias(REVIEWED_NAMES[q]) : "";
   const best = new Map<TaxonEntry, number>();

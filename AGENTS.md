@@ -783,3 +783,11 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   ChecklistBank says of dataset 1010.
 - `wikidata` and `bionomia` in ichthyologists.json and killi_collectors.json: found by the person's Wikipedia page, or by the exact name with the same year of birth (or, without years, the description
   "ichthyologist"). `bionomia` only if the item has a Bionomia ID (P6944). No link for the doubtful ones: Karl Lohberger, David Blair, Patrick de Rham (the only item of that name is another person, born 1972).
+
+## 2026-12-26: aquarium numbers of catfishes in the search, "L46" (owner; staging)
+
+- `fishcodes.ts`: L, LDA, C and CW numbers as a redirect inside `searchTaxa`, so every search box has it. A line that is a number (`readCode`: "L46", "l-046", "LDA 25", "Hypancistrus sp. L46") finds only what the number stands for,
+  as the species itself, with the reason and the source in `hint`. No entries are added to the maps' name lists.
+- Three tables: NAMED, MAYBE (the lists say "cf.", sources differ, or a paper leaves it open) and OPEN (a genus only; the whole genus is opened). A number no source names is answered with a sentence (`codeNote`), never a guess.
+- Papers win over Wikipedia and Wikidata. Do not add from PlanetCatfish, CorydorasWorld, DATZ or Das Aquarium (Ken). C and CW numbers are few: there is no open list, only papers and some articles.
+- Names are looked up as the map has them, old names too (Corydoras was split in 2024). The species card lists a fish's numbers with links to the sources (`codesOf`).

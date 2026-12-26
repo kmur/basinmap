@@ -111,6 +111,7 @@ import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpress
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, regionsHere, setApart } from "./placedoubt.js";
 import { PER_MAP, otherHits, otherLink, rankHits, shouldSearchOthers, sureHit, withGuesses } from "./crosssearch.js";
 import { guessSpecies } from "./oldpairs.js"; // 2026-12-26
+import { codeNote, codesOf } from "./fishcodes.js"; // 2026-12-26: "L46"
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, dotNoun, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
@@ -1518,7 +1519,7 @@ function initGlobalSearch(): void {
         <span class="gs-label">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}</span>
         <span class="gs-detail">${escapeHtml(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
-    const said = filtered.q === q ? filtered.found?.note || "" : "";
+    const said = (filtered.q === q && filtered.found?.note) || (!pending && !items.some((it) => it.group === "species") ? codeNote(q) : "");
     const counting = looking === q && !pending;
     box.innerHTML = (pending || counting ? `<p class="gs-note" role="status">${counting ? "Counting the records there…" : "Looking in every map. Better matches may follow…"}</p>` : "")
       + (said ? `<p class="gs-note" role="status">${escapeHtml(said)}</p>` : "") + html + (pending || counting ? ""
@@ -1549,7 +1550,7 @@ function initGlobalSearch(): void {
     const rivers = [...whole, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - whole.length, inWords)];
     const line = filtered.q === q ? filtered.found : null;
     const asked = Boolean(mayBeFiltered(qt, inWords)?.said); // a line, not a name: no nearest river, no search in the place names
-    if (!rivers.length && !rows.length && !places.length && groups && !asked) { // 2026-12-25: "Danbue", "Misissippi"
+    if (!rivers.length && !rows.length && !places.length && groups && !asked && !codeNote(qt)) { // 2026-12-25: "Danbue", "Misissippi"
       const near = nearNames(basinNames, qt, 1)[0];
       if (near) rivers.push(...[...wholeBasins(basinNames, near, inWords, 1), ...basinItems(basinNames, near, "06", 4, inWords)]
         .map((h, i) => (i ? h : { ...h, detail: `Nothing is called “${qt}”; the nearest name is ${near}. ${h.detail}` })));
@@ -12714,6 +12715,12 @@ function commonNamesHtml(row: any): string {
   return c.others.length ? `<div class="muted-note">Common names: ${escapeHtml(c.others.slice(0, 4).join(", "))}</div>` : "";
 }
 
+/** 2026-12-26: "Aquarium numbers: L046, L098", with where that was read (fishcodes.ts). */
+function codesHtml(row: any): string {
+  const { codes, sources } = codesOf([String(row.name), ...(state.synonyms.get(row.key) || []).map(String)]);
+  return codes.length ? `<div class="muted-note">Aquarium number${codes.length > 1 ? "s" : ""}: ${escapeHtml(codes.join(", "))} (from ${sources.map((s) => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.name)}</a>`).join(", ")})</div>` : "";
+}
+
 function speciesTitle(row: any): string {
   const main = commonNames(row, namesRanked).main;
   return main ? `${row.name} · ${main}` : String(row.name);
@@ -12737,6 +12744,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. GBIF records stay mapped.</div>` : ""}
       ${commonNamesHtml(row)}
       ${splitNameNote(String(row.name)) ? `<div class="muted-note">${escapeHtml(splitNameNote(String(row.name)))}</div>` : ""}
+      ${codesHtml(row)}
       ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => synonymHtml(n)).join(", ")}${everySyn.length > syn.length ? ` and ${everySyn.length - syn.length} more` : ""}${syn.some((n: string) => bhlNameUrl(n)) ? ` <span class="syn-note">(each links to old literature in the Biodiversity Heritage Library)</span>` : ""}</div>` : ""}
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length || inatSlot ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}${inatSlot}</div>` : ""}
@@ -14895,7 +14903,7 @@ function askRiver(): void {
     taxa: async (q) => {
       for (let i = 0; i < 80 && !mapsKnown; i++) await new Promise((done) => setTimeout(done, 100));
       return askTaxa(q, await filteredSources());
-    }, openMap: (act) => { closeQuestion(); markTourSeen(); if (act.type === "filtered") openFiltered(act); else window.location.assign(act.url); } });
+    }, about: codeNote, openMap: (act) => { closeQuestion(); markTourSeen(); if (act.type === "filtered") openFiltered(act); else window.location.assign(act.url); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-tools")?.addEventListener("click", () => openTools());
   getEl("ask-tour")?.addEventListener("click", () => { closeQuestion(); startTour(); });

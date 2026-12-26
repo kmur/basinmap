@@ -6,6 +6,7 @@ import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, withGuesses } from "./crosssearch.ts";
 import { afterDrawing, arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
+import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { countryName } from "./report.ts";
 import { speciesInMaps } from "./mappicker.ts";
@@ -136,7 +137,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
       return `<button type="button" role="option" class="ps-item${n === active ? " active" : ""}" data-pi="${n}" aria-selected="${n === active}">
         <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
-    const said = filtered.q === input.value ? filtered.found?.note || "" : "";
+    const said = filtered.q === input.value ? filtered.found?.note || "" : groups && !items.some((i) => i.group === "species") ? codeNote(q) : "";
     box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note">No story, map or fish called “${esc(q)}”.</p>`);
     box.hidden = false;
     input.setAttribute("aria-expanded", "true");
