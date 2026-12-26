@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { choices, decadesText, groupsOf, matching, peopleOf, placesOf, riversOf, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
+import { choices, decadesText, groupsOf, matching, peopleOf, placesOf, riversOf, shareText, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
 const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
@@ -95,4 +95,8 @@ test("the row above a page: this person, the ones beside them, and the way to ev
   const ids = (i: number) => [...neighbours(people, people[i], "/collector").matchAll(/who=(\w)/g)].map((m) => m[1]).join("");
   assert.deepEqual([ids(0), ids(3), ids(6)], ["abcde", "bcdef", "cdefg"]);
   assert.match(neighbours(people, people[3], "/collector"), /life-chip on" href="\/collector\?who=d" aria-current="page"/);
+});
+
+test("a share of a river in words", () => {
+  assert.deepEqual([[31, 31], [4439, 8310], [27, 31], [31, 90], [43, 179], [253, 1233], [96, 711]].map(([a, b]) => shareText(a, b)), ["nearly all", "about half", "more than half", "about a third", "about a quarter", "about a fifth", "about 14%"]);
 });
