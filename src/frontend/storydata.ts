@@ -205,6 +205,10 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=characiformes&taxon=species:Salminus%20brasiliensis,species:Psalidodon%20gymnodontus,species:Astyanax%20dissimilis,species:Oligosarcus%20longirostris&m=none&controls=layers&v=-54,-25.4,5.4&caption=Above%20and%20below%20the%20Igua%C3%A7u%20Falls",
         name: "Above and below the Iguaçu Falls", text: "The dorado, Salminus brasiliensis, of the Paraná below the Iguaçu Falls, and three tetras of the river above them, Psalidodon gymnodontus, Astyanax dissimilis and Oligosarcus longirostris.",
         wp: '[basinmap view="https://basinmap.org/?dataset=characiformes&taxon=species:Salminus%20brasiliensis,species:Psalidodon%20gymnodontus,species:Astyanax%20dissimilis,species:Oligosarcus%20longirostris&m=none&controls=layers&v=-54,-25.4,5.4&caption=Above%20and%20below%20the%20Igua%C3%A7u%20Falls" layout="responsive" title="Above and below the Iguaçu Falls"]' },
+      { id: "hist-rafinesque", title: "Real and invented fishes of the Ohio", tags: "Fill the width · a story route",
+        view: "/?dataset=ancient-fishes&m=none&controls=layers&v=-87.4,38.1,6&caption=The%20Ohio%20River%27s%20real%20giants",
+        name: "The Ohio River's real giants", text: "Sturgeons, paddlefish, gars and the bowfin in the Ohio River and around it. Played as a story, the map sets them against the fishes that John James Audubon is said to have invented, and that Constantine Rafinesque described in 1820.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=ancient-fishes&m=none&controls=layers&v=-87.4,38.1,6&caption=The%20Ohio%20River%27s%20real%20giants" layout="responsive" title="The real giants of the Ohio River"]' },
       { id: "hist-day", title: "The cardinal tetra's home", tags: "Fill the width · taxon=…",
         view: "/?dataset=characiformes&taxon=species:Paracheirodon%20axelrodi&m=none&controls=layers&v=-65.5,0.8,5&caption=Where%20the%20cardinal%20tetra%20lives",
         name: "Where the cardinal tetra lives", text: "The cardinal tetra, Paracheirodon axelrodi, of the upper Rio Negro and the Orinoco. In 1956 it was named twice within two days.",
@@ -332,7 +336,9 @@ export interface StoryGroup { id: string; question: string; blurb: string;
     // 2026-12-25: answer: the card's question answered in a sentence or two, under the map; turn: what to try when the tour
     // ends; bar: the name in the map's title bar (else the view's caption or the map's name)
     // go: a button after the answer, to the place on the site where the visitor does the same
-    answer?: string; turn?: string; bar?: string; go?: { href: string; label: string } }[] } // 2026-12-14: full: plays on the whole site (its tools), not the embed
+    answer?: string; turn?: string; bar?: string; go?: { href: string; label: string };
+    // 2026-12-26: scan: a page or picture from an old book, a file of the site, with its source
+    scan?: { src: string; width: number; height: number; alt: string; caption: string; href: string; credit: string; from: string } }[] } // 2026-12-14: full: plays on the whole site (its tools), not the embed
 
 /** 2026-12-15: a photo beside a story on the Stories page: one photo of one GBIF record, chosen once so its credit
  * stays the same; its licence is read from GBIF each time (photos.ts), and one that no longer allows showing it
@@ -359,6 +365,10 @@ export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?:
   newyear: { url: "/stories-media/newyear/one-day.json", dots: true },
   autumn: { url: "/stories-media/newyear/autumn.json", dots: true, color: "#1d4ed8" },
   january: { url: "/stories-media/newyear/first-of-january.json", dots: true },
+  // where Rafinesque (1820) said Audubon's diamond fish lived: the Ohio from its mouth to the falls (river: Natural Earth, public domain;
+  // widened to be seen), and GBIF places of the black buffalo, CC0 records only (n records a place; 2026-12-26)
+  diamondFish: { url: "/stories-media/ohio/diamond-fish.json", color: "#7c3aed" },
+  blackBuffalo: { url: "/stories-media/ohio/black-buffalo.json", dots: true },
   // GBIF places of common carp in the United States, 1877 to 1899 (n records a place; 2026-12-25)
   carp: { url: "/stories-media/carp/before-1900.json", dots: true },
   // GBIF places of the flagfish in Florida to 0.01 degree (n records a place): dated up to 1970 (all of them specimens), and
@@ -978,6 +988,32 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-67.97, -3.12, 11.6], stops: [5], years: [1865, 1866], collector: "william james", open: "record", say: "5, the Içá, far to the west. The collector is a 23-year-old medical student, sent up this river without Agassiz: William James, later a founder of American psychology." },
         { at: [-56, -6, 3.6], fold: true, years: [1865, 1866], collector: "thayer", shade: "thayer", say: "Agassiz hoped these fishes would prove Darwin wrong. They did not. But new species were still being described from his jars half a century later." },
         { at: [-56, -6, 3.6], say: "And every tetra record on this map from Brazil since then. The jars of 1865 are the oldest layer: what lived in these rivers before the dams, the farms and the cities." },
+      ] },
+    // 2026-12-26: Rafinesque, Ichthyologia Ohiensis (Lexington 1820; archive.org ichthyologiaohie00rafi = BHL item 30031): read in full
+    // for "Audubon", which names the source of eleven species: 17, 19, 20, 54, 56, 62, 65, 80, 91, 100, 101. The joke: Jordan, Popular
+    // Science Monthly 29 (1886), from Kirtland, from Bachman. Black buffalo places: 414 GBIF records under CC0, to 0.1 degree
+    { id: "hist-rafinesque", ask: "Which fishes of the Ohio never existed?",
+      bar: "The fishes that never existed",
+      answer: "The bulletproof diamond fish, for one. Constantine Rafinesque's book of 1820 credits eleven of its fishes to John James Audubon, who is said to have made them up as a joke. One of the eleven names is still in use, for a real fish: the black buffalo.",
+      turn: "Your turn: click a dot on the Ohio. Which of these giants is it, and when was it last seen there?",
+      photo: { occurrence: "6334678026", caption: "A black buffalo, Ictiobus niger, in the state of Ohio, May 2026 (iNaturalist observation). A real fish, with a name that goes back to what Audubon told Rafinesque." },
+      scan: { src: "/stories-media/ohio/diamond-fish-1820.jpg", width: 835, height: 670, href: "https://www.biodiversitylibrary.org/page/6340364",
+        alt: "Printed text of 1820: 91st Species. Devil-Jack Diamond-fish. Litholepis adamantinus. This may be reckoned the wonder of the Ohio. It is only found as far up as the falls, and probably lives also in the Mississippi. I have seen it, but only at a distance, and have been shown some of its singular scales. I have principally relied upon the description and figure given me by Mr. Audubon. Its length is from 4 to 10 feet. One was caught which weighed 400 lbs.",
+        caption: "An invented fish, described in earnest: Rafinesque, Ichthyologia Ohiensis, 1820, page 76.", credit: "Read it in the Biodiversity Heritage Library", from: "Copy: Harvard University, Museum of Comparative Zoology, Ernst Mayr Library. Public domain." },
+      lede: "Ten feet long, 400 pounds, and proof against bullets. It has a scientific name and a place in a famous book. It never lived.",
+      headline: "The fishes that never existed",
+      reader: "In 1818 the naturalist Constantine Rafinesque travelled down the Ohio to describe its fishes, which hardly anyone had studied. At Henderson, Kentucky, he visited John James Audubon, a shopkeeper who drew birds and was not yet famous. Audubon gave him drawings and descriptions of fishes. Rafinesque put them in his book, Ichthyologia Ohiensis, in 1820. It has 111 species, and for eleven of them he names Audubon as his source. The best is the devil-jack diamond fish, Litholepis adamantinus, the wonder of the Ohio: 4 to 10 feet long, lying on the water like a log, with scales that strike fire with steel and are ball proof. Rafinesque relied mostly on Audubon, but he also wrote: I have seen it, but only at a distance. Another was the flatnose doublefin, taken near Henderson in the spring of 1818 by Mr. Audubon. Even Rafinesque had doubts there, and asked whether it was only a sturgeon wrongly drawn. For decades naturalists searched for these fishes. In 1886 David Starr Jordan told the reason in print: a practical joke. He had it from Jared Kirtland, who had it from John Bachman, who worked with Audubon. So we know it at third hand. The joke has hidden how good Rafinesque was. Many of his names for real fishes of these rivers still stand, among them the channel catfish, the freshwater drum, the shovelnose sturgeon and the shortnose gar. And one of the eleven came true. Audubon had told him of a buffalo-fish, entirely black, larger than the common one. Rafinesque never saw it, and named it anyway. Today the black buffalo, Ictiobus niger, carries that name, a real fish with records from the Ohio to Texas. Whether Audubon meant this fish or made one up and was right by luck, the book does not tell. The dots of the black buffalo are GBIF records in the public domain (CC0), by place.",
+      route: { loose: true, stops: [
+        { at: [-87.59, 37.84], label: "Henderson, Kentucky: Audubon's home", date: "1818" },
+        { at: [-85.77, 38.27], label: "The Falls of the Ohio, at Louisville" },
+      ] },
+      script: [
+        { at: [-87.4, 38.1, 6], bare: true, stops: [1], say: "1, Henderson on the Ohio, 1818. The naturalist Constantine Rafinesque comes down the river to describe its fishes. He visits John James Audubon, who draws birds and is not yet famous. Audubon has fishes for him, too." },
+        { at: [-87.4, 37.8, 6.4], bare: true, shade: "diamondFish", stops: [2], say: "INVENTED: the devil-jack diamond fish. 10 feet long, with scales that stop bullets, from the river's mouth up to the falls, 2. That is the coloured stretch. Rafinesque even wrote that he had seen one, “but only at a distance”." },
+        { at: [-87.59, 37.85, 11.5], ground: true, bare: true, stops: [1], say: "INVENTED: the flatnose doublefin, “taken with the seine near Hendersonville in the spring of 1818 by Mr. Audubon”. Here Rafinesque had doubts: is it only a sturgeon, wrongly drawn? He printed it all the same." },
+        { at: [-87.4, 38.1, 6], bare: true, shade: "diamondFish", stops: [1], say: "His book of 1820 credits eleven fishes to Audubon. Naturalists looked for them for decades. In 1886 one of them told why nobody could find them: it was said to have been a joke." },
+        { at: [-87.4, 38.1, 6], say: "REAL: sturgeons, paddlefish and gars, the true giants of the river. Rafinesque gave the shovelnose sturgeon and the shortnose gar their names, in that same book, and they still stand." },
+        { at: [-91, 37.6, 4.3], bare: true, shade: "blackBuffalo", say: "REAL, and a surprise. One of the eleven was a buffalo-fish, “entirely black”. Rafinesque never saw it. Today a real fish carries that name: the black buffalo, Ictiobus niger. These are its records." },
       ] },
     // 2026-12-25: dates, mailing and the vote: ICZN Opinion 485 (1957); the place: Catalog of Fishes (stream near Tomar) and Seriously Fish
     { id: "hist-day", ask: "How did one day decide the name of a fish?",

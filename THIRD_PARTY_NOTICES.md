@@ -29,6 +29,7 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/stories-media/front/tetra.jpg` | Photo by Joseph Aubert, [GBIF occurrence 6480336588](https://www.gbif.org/occurrence/6480336588), CC BY 4.0; cropped |
 | `src/frontend/stories-media/front/madeira.jpg` (satellite picture) | Landsat 8, courtesy of the U.S. Geological Survey; public domain |
 | `src/frontend/stories-media/front/studied.jpg` (our own map) | Background: OpenStreetMap contributors and others, rendering by EOX; basins: HydroSHEDS; colours from GBIF records |
+| `src/frontend/stories-media/ohio/diamond-fish-1820.jpg` | Part of page 76 of Rafinesque, Ichthyologia Ohiensis (1820), [Biodiversity Heritage Library](https://www.biodiversitylibrary.org/page/6340364), copy of the Ernst Mayr Library, Museum of Comparative Zoology, Harvard University; public domain |
 | `src/frontend/stories-media/`, the other files (places and outlines) | Places: GBIF occurrence records, credited with each story; borders and the old Aral shore: Natural Earth (public domain) |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
 
