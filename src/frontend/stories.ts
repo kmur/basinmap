@@ -81,6 +81,7 @@ function articleHtml(s: Story): string {
         ${s.answer ? `<p class="story-answer"><strong>In short.</strong> ${esc(s.answer)}</p>` : ""}
         ${s.go ? `<p class="story-go"><a class="btn" href="${esc(s.go.href)}">${esc(s.go.label)}</a></p>` : ""}
         ${/* the card shows the fish; its caption comes after the map, so that a late photo does not push the map away */ ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
+        ${s.scan ? `<figure class="story-scan"><a href="${esc(s.scan.href)}"><img src="${esc(s.scan.src)}" alt="${esc(s.scan.alt)}" width="${esc(s.scan.width)}" height="${esc(s.scan.height)}" loading="lazy" /></a><figcaption>${esc(s.scan.caption)} <a href="${esc(s.scan.href)}">${esc(s.scan.credit)}</a>. ${esc(s.scan.from)}</figcaption></figure>` : ""}
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
         <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
         <div class="story-share" hidden></div>
