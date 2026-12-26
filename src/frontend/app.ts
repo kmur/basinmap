@@ -207,6 +207,7 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
+import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
@@ -5742,7 +5743,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   body.innerHTML = `
     <div id="sr-hero" aria-live="polite"></div>
     <p class="sr-lead">${commonNames(row, namesRanked).main ? `<strong>${escapeHtml(commonNames(row, namesRanked).main)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
-      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
+      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${row.authorship ? ` <span class="muted">${escapeHtml(row.authorship)}</span>` : ""} ${namedSlot(row)}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
@@ -12696,6 +12697,18 @@ function authorityOfKey(key: any): string {
   return row ? String(row.authorship || "") : "";
 }
 
+/** 2026-12-26: where a species' author has a page here (namedby.ts), the link comes in after one small file is read. */
+let namedBy: Promise<NamedBy> | null = null;
+function namedSlot(row: any): string {
+  if (!row.authorship) return "";
+  setTimeout(() => {
+    namedBy ??= fetchJsonWithTimeout("/named-by.json", 8000);
+    namedBy!.then((doc) => document.querySelectorAll<HTMLElement>(".named-slot:empty").forEach((el) => { el.innerHTML = namedByHtml(whoNamed(doc, el.dataset.key || "", el.dataset.by), escapeHtml); }))
+      .catch(() => { namedBy = null; });
+  }, 0);
+  return `<span class="named-slot muted" data-key="${escapeHtml(String(row.key))}" data-by="${escapeHtml(String(row.authorship))}"></span>`;
+}
+
 /** 2026-12-14: a synonym, linked to its BHL page: historical literature often uses the old name. */
 function synonymHtml(name: string): string {
   const url = bhlNameUrl(name);
@@ -12747,7 +12760,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
   if (inatSlot) setTimeout(fillInatSlots, 0);
   const flags = [row.provisional ? "provisionally accepted" : "", row.extinct ? "extinct" : ""].filter(Boolean);
   return `<div class="species-info">
-      <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span></div>
+      <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span> ${namedSlot(row)}</div>
       <div class="muted-note">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
       ${taxonomyBlockHtml(row)}
       ${originalDescriptionHtml(row.key)}

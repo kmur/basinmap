@@ -207,10 +207,23 @@ def split_collectors(dist: Path) -> None:
         named = {int(y) // 10 * 10 for n in p["named"] for y in re.findall(r"\d{4}", n["by"])[-1:]}
         decades = sorted(named | {d for d, n in tens.items() if n > 1 or len(p["records"]) < 50})  # one record alone may be a slip of the pen
         front.append({**{k: p[k] for k in ("id", "name", "short", "years")}, "nation": p.get("nation", []), "decades": decades, "records": len(p["records"]), "species": len({r.get("k") or r["s"] for r in p["records"] if " " in r["s"]}),
-                      "types": sum(1 for r in p["records"] if r.get("t")), "countries": [c for c, _n in lands.most_common(3)], "by": [[g, n, len(kinds)] for g, (n, kinds) in sorted(by.items(), key=lambda kv: -kv[1][0])]})
+                      "types": sum(1 for r in p["records"] if r.get("t")), "gave": len(p["records"]) if p.get("given") else sum(1 for r in p["records"] if r.get("d")), "countries": [c for c, _n in lands.most_common(3)], "by": [[g, n, len(kinds)] for g, (n, kinds) in sorted(by.items(), key=lambda kv: -kv[1][0])]})
         one = {"read": doc["read"], "datasets": doc["datasets"], "people": [p]}
         (dist / f"collector-{p['id']}.json").write_text(json.dumps(one, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (dist / "collectors-front.json").write_text(json.dumps({"read": doc["read"], "datasets": doc["datasets"], "people": front}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def named_by(dist: Path) -> None:
+    """2026-12-26: named-by.json, who of the people on /ichthyologists and /collector named a species, by its key on our maps:
+    [name, address, "key key ..."]. From each person's own checked list, so another author of the same surname is not in it."""
+    people: dict = {}
+    for f in [*sorted(dist.glob("ichthyologist-*.json")), dist / "collectors.json"]:
+        doc = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        for p, rows, page in [(doc, doc.get("species", []), "ichthyologists"), *((p, p["named"], "collector") for p in doc.get("people", []))]:
+            keys = [s["k"] for s in rows if s.get("k")]
+            if keys and p["name"] not in people:
+                people[p["name"]] = [p["name"], f"/{page}?who={p['id']}", " ".join(keys)]
+    (dist / "named-by.json").write_text(json.dumps({"people": list(people.values())}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def split_villages(source: Path, out: Path) -> None:
@@ -333,6 +346,7 @@ def build_dist() -> Dict[str, Path]:
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)
     split_collectors(DIST_DIR)
+    named_by(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html"):
