@@ -46,6 +46,17 @@ class SensitiveList(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sensitive.load_list(bad)
 
+    def test_species_whose_authors_keep_the_site_back(self) -> None:
+        self.assertEqual(sensitive.withheld(["", "Betta mulyadii Ding, Lei, Haryono, Shi & Zhang, 2025"])["place"], "Riau, Sumatra")
+        self.assertIsNone(sensitive.withheld(["Betta", "Betta splendens", None]))
+        out = sensitive.build([("B", "Betta iaspis", "")])["species"]["B"]
+        self.assertEqual((out["reasons"], out["withheld"]), (["site withheld"], "Jambi, Sumatra"))
+        import ingest_gbif_download as ingest
+        fish = {"decimalLatitude": "1.0", "decimalLongitude": "101.0", "taxonRank": "SPECIES", "species": "Betta splendens"}
+        self.assertIsNotNone(ingest.normalize_row(fish))
+        self.assertIsNone(ingest.normalize_row({**fish, "species": "Betta mulyadii"}), "no point on any map")
+        self.assertIsNone(ingest.normalize_row({**fish, "species": "", "taxonRank": "GENUS", "verbatimScientificName": "Betta iaspis"}))
+
 
 if __name__ == "__main__":
     unittest.main()

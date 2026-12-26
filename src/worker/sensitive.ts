@@ -6,6 +6,11 @@
 const CACHE_MS = 10 * 60 * 1000;
 const SENSITIVE_IUCN = new Set(["CR", "EN", "VU"]);
 
+/** Species whose authors keep the exact site back: `withheld` in data-pipeline/sensitive_taxa.json (tests/sensitive.test.mts holds the
+ *  two together). They count although no map has them yet, and their public position is far coarser: about a province. */
+export const WITHHELD = ["betta mulyadii", "betta iaspis"];
+const SITE_WITHHELD = "site withheld by its authors";
+
 /** Genus and epithet, lower case: the key names are matched on (authorship and subspecies ignored). */
 export function binomial(name: unknown): string {
   return String(name ?? "").trim().split(/\s+/).slice(0, 2).join(" ").toLowerCase();
@@ -33,7 +38,7 @@ async function readJson(bucket: R2Bucket, key: string): Promise<any> {
  */
 export async function sensitiveSpeciesNames(bucket: R2Bucket | undefined, now = Date.now()): Promise<Map<string, string>> {
   if (cache && now - cache.at < CACHE_MS) return cache.names;
-  const names = new Map<string, string>();
+  const names = new Map<string, string>(WITHHELD.map((n) => [n, SITE_WITHHELD]));
   if (bucket) {
     const catalog = await readJson(bucket, "releases/datasets.json");
     const manifestKeys: string[] = [];
@@ -64,8 +69,14 @@ export interface Generalised {
   informationWithheld: string | null;
 }
 
-/** The public position of a record: exact, or the 0.1° grid (about 11 km) for sensitive species. */
+/** The public position of a record: exact, or the 0.1° grid (about 11 km) for sensitive species, or 1° where the site is withheld. */
 export function generalise(lat: number, lon: number, uncertaintyM: number | null | undefined, sensitiveReason: string | null): Generalised {
+  if (sensitiveReason === SITE_WITHHELD) {
+    return {
+      isSensitive: 1, publicLat: Math.round(lat), publicLon: Math.round(lon), publicUncertaintyM: Math.max(Number(uncertaintyM || 0), 100000),
+      informationWithheld: "Coordinates generalized to a 1 degree grid (about 110 km) because the authors of the species withhold its exact site. Exact coordinates and locality retained privately for authorized reviewers.",
+    };
+  }
   if (sensitiveReason !== null) {
     return {
       isSensitive: 1,

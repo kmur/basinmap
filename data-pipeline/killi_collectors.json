@@ -2257,6 +2257,221 @@
     ]
    },
    "leave_out": "varii|akroa|marconii|pertapeh|acherontos|anachoretes|punctata|riachuelensis"
+  },
+  {
+   "id": "linke",
+   "name": "Horst Linke",
+   "surname": "Linke",
+   "short": "Linke",
+   "years": "born 1938",
+   "nation": [
+    "DE"
+   ],
+   "match": "^(?!.*(?:nikolas|ronny|marco|aimee|julie|\\bm\\. linke)).*\\blinke\\b",
+   "bio": "Aquarist, photographer and author from Berlin, known above all for labyrinth fishes, the bettas and gouramis, and for dwarf cichlids. Linke has travelled more often than can be counted, to see how the fishes live and to bring them home alive, and was the first to introduce several species to the hobby. In 1990 Linke and Norbert Neugebauer found a licorice gourami in southern Borneo that Maurice Kottelat named Parosphromenus linkei the next year. With Wolfgang Staeck, Linke collected in Bolivia and Peru in the 1980s. Linke is an honorary member of the International Association for Labyrinth Fish.",
+   "sources": [
+    [
+     "Internationale Gemeinschaft für Labyrinthfische, on Linke’s 85th birthday, in German",
+     "https://www.igl-home.de/2023/06/13/horst-linke-wird-85/"
+    ],
+    [
+     "Seriously Fish, on Parosphromenus linkei",
+     "https://seriouslyfish.com/species/parosphromenus-linkei"
+    ],
+    [
+     "FishBase, on Apistogramma linkei",
+     "https://www.fishbase.se/summary/Apistogramma-linkei.html"
+    ],
+    [
+     "Pagewizz, on Linke’s book, in German",
+     "https://pagewizz.com/buch-uber-labyrinthfische-ein-lebenswerk-von-horst-linke-27798/"
+    ]
+   ],
+   "after": [
+    [
+     "Parosphromenus linkei",
+     "a licorice gourami of Borneo"
+    ],
+    [
+     "Apistogramma linkei",
+     "a dwarf cichlid of Bolivia"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "anywhere": true,
+    "written": "linke",
+    "not_beside": [
+     "Linke"
+    ],
+    "note": "Museums have only a small part of what Linke brought home: most of the fishes went to aquarists, alive."
+   },
+   "see": [
+    [
+     "Maurice Kottelat",
+     "/ichthyologists?who=kottelat"
+    ],
+    [
+     "Mulyadi Tjoa Hong Tjai",
+     "/collector?who=mulyadi"
+    ]
+   ]
+  },
+  {
+   "id": "mulyadi",
+   "name": "Mulyadi Tjoa Hong Tjai",
+   "surname": "Tjoa",
+   "short": "Mulyadi",
+   "years": "",
+   "match": "\\bmulyadi tjoa\\b",
+   "bio": "Field collector of wild bettas in Sumatra. Betta mulyadii, a small red fighting fish of Riau, was named after Mulyadi in 2025, for discovering it and for sharing knowledge from the field about the genus for some 30 years. Mulyadi first recorded it in 2012 and caught the type specimens in 2022 and 2023, partly with Johan Raharjo, and also those of Betta iaspis of Jambi, which the same paper names. Both live in small, shrinking swamps beside or inside oil palm plantations. Little else about Mulyadi’s life is online.",
+   "sources": [
+    [
+     "Ding and others 2025, the paper that names both bettas, in ZooKeys",
+     "https://pmc.ncbi.nlm.nih.gov/articles/PMC12099314"
+    ],
+    [
+     "Zenodo, the account of Betta mulyadii",
+     "https://zenodo.org/records/15427905"
+    ],
+    [
+     "Zenodo, the account of Betta iaspis",
+     "https://zenodo.org/records/15427903"
+    ]
+   ],
+   "after": [
+    [
+     "Betta mulyadii",
+     "a red fighting fish of Riau, Sumatra"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "anywhere": true,
+    "written": "tjoa",
+    "not_beside": [
+     "Mulyadi"
+    ],
+    "note": "The authors of the two species keep the exact sites back, to protect the wild fish from the ornamental fish trade. So only the province is given here, and no point is shown on any map of this site."
+   },
+   "see": [
+    [
+     "Horst Linke",
+     "/collector?who=linke"
+    ],
+    [
+     "Pieter Bleeker, who named the genus Betta",
+     "/ichthyologists?who=bleeker"
+    ]
+   ]
+  },
+  {
+   "id": "gardner",
+   "name": "R. D. Gardner",
+   "surname": "Gardner",
+   "short": "Gardner",
+   "years": "",
+   "match": "\\bgard'?i?ner\\b",
+   "bio": "Officer in Nigeria, a lieutenant in the books of the museum in London and a captain elsewhere. In 1908 Gardner sent London fishes from the Ethiope River at Kwale, kribs among them, and in 1910 and 1911 more from the headwaters of the Cross River and from swamps near Awka. A jar from Okwoga held the killifishes that George Albert Boulenger named Fundulus gardneri in 1911: today’s Fundulopanchax gardneri, the steel-blue killifish, which aquarists all over the world keep. No account of Gardner’s life is known.",
+   "sources": [
+    [
+     "ETYFish Project",
+     "https://etyfish.org/cyprinodontiformes1/"
+    ],
+    [
+     "Seriously Fish, on Fundulopanchax gardneri",
+     "https://www.seriouslyfish.com/species/fundulopanchax-gardneri-gardneri"
+    ],
+    [
+     "The type specimens in London, on GBIF",
+     "https://www.gbif.org/occurrence/1056090504"
+    ]
+   ],
+   "after": [
+    [
+     "Fundulopanchax gardneri",
+     "the steel-blue killifish"
+    ]
+   ],
+   "every_fish": {
+    "until": 1915,
+    "country": {},
+    "countries": [
+     "NG"
+    ],
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "spelled": [
+     "Gardiner"
+    ],
+    "written": "\\bgardi?ner\\b",
+    "note": "London writes the name as Gardner on some jars and as Gardiner on others, the first Fundulopanchax gardneri among them. Same rank, same years, same country: we take them for one person."
+   },
+   "see": [
+    [
+     "Major G. E. Bruce, at the same rivers in the same years",
+     "/collector?who=bruce"
+    ],
+    [
+     "George Albert Boulenger, who named the fishes",
+     "/ichthyologists?who=boulenger"
+    ]
+   ]
+  },
+  {
+   "id": "bruce",
+   "name": "Major G. E. Bruce",
+   "surname": "Bruce",
+   "short": "Bruce",
+   "years": "",
+   "match": "\\bg\\.? ?e\\.? bruce\\b",
+   "bio": "Officer in Nigeria who sent fishes to the museum in London from 1908 to 1911: from the lagoon at Lagos, the river at Aro near Abeokuta, Ibadan, the Niger at Asaba, and the headwaters of the Cross River, where Gardner’s fishes come from too. George Albert Boulenger described several new species from them. One of them is the African red-eyed tetra, Arnoldichthys spilopterus. Two were named after Bruce: an elephantfish from Aro, today’s Marcusenius brucii, and in 1911 a killifish from a pool at Udi, Haplochilus brucii, which turned out to be the same species as Fundulopanchax gardneri. ETYFish thinks this is possibly George Evans Bruce (1867–1949); we found no proof.",
+   "sources": [
+    [
+     "ETYFish Project, on Marcusenius brucii",
+     "https://etyfish.org/ETYFish_Mormyridae.pdf"
+    ],
+    [
+     "FishBase, on Marcusenius brucii",
+     "https://www.fishbase.se/summary/Marcusenius-brucii"
+    ]
+   ],
+   "after": [
+    [
+     "Marcusenius brucii",
+     "an elephantfish of Nigeria"
+    ]
+   ],
+   "every_fish": {
+    "until": 1915,
+    "country": {},
+    "countries": [
+     "NG"
+    ],
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "written": "\\bbruce\\b"
+   },
+   "see": [
+    [
+     "R. D. Gardner, at the same rivers in the same years",
+     "/collector?who=gardner"
+    ],
+    [
+     "George Albert Boulenger, who named the fishes",
+     "/ichthyologists?who=boulenger"
+    ]
+   ]
   }
  ],
  "leave_out": {

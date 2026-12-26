@@ -763,3 +763,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `emptynote.ts` holds one short text, folded, on the river page, the basin card and the basin report (each where sampling is not known or below `FAIRLY`; `studiedHtml()` in app.ts), the list of few records and "About the data". Keep it one text, about 120 words, practical and not political.
 - Its figures: GBIF occurrence search, all records, 19 families (Cichlidae, Mormyridae, Clariidae, Nothobranchiidae, Alestidae, Mochokidae, Cyprinidae, Distichodontidae, Claroteidae, Poeciliidae, Channidae, Osphronemidae, Bagridae, Danionidae, Cobitidae, Balitoridae, Siluridae, Characidae, Loricariidae) by Catalogue of Life key, facets `publishingCountry` and `basisOfRecord`, and `year`. When matching a family name, name the phylum Chordata too: Cyprinidae and Clariidae otherwise come back as Animalia without an error. "Publishing country" is where the publisher sits.
 - Colonial collecting explains DR Congo, not the tropics as a whole: in Gabon and Cameroon most dated records are later. Do not generalise it.
+
+## 2026-12-26: betta people, two officers in Nigeria, and species whose site is kept back
+
+- **Site withheld** (Ken; staging). The authors of *Betta mulyadii* and *Betta iaspis* (2025) keep the exact sites back, to protect the wild fish from the trade. They stand under `withheld` in
+  `data-pipeline/sensitive_taxa.json` with the province, and in `WITHHELD` in `src/worker/sensitive.ts` (a test holds the two together). No record of them becomes a point on a map (`normalize_row` treats
+  it as one without coordinates; the `verbatimScientificName` counts too, since GBIF's Backbone has only "Betta"), visitors' records get a 1 degree position, and collectors' pages give the province
+  only, without a link to the record. Do not write the district anywhere, although the paper has it.
+- "Bettas and gouramis" (family Osphronemidae) is a group of its own on /collector, split from "Climbing perches and snakeheads": `FAMILIES` in ichthyologists.py, `GROUPS` in killi_collectors.py.
+- `spelled` in `every_fish`: more ways a museum wrote the surname, each searched by itself. London has R. D. Gardner as "Leiut R Gardiner" on the first jars, the syntypes of *Fundulopanchax gardneri* among
+  them. Like Major G. E. Bruce, Gardner is only in `donorName`; other London collectors may hide the same way.
+- Cantor's year of death differs between sources (1854 or 1860). George Evans Bruce (1867-1949) is only ETYFish's "possibly".
+- `wrong_country` in `collected` (Cantor): countries London has by mistake; "Dukhan", put in Qatar, is not where Cantor was.
