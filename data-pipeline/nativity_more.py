@@ -55,6 +55,7 @@ FB_NAMES = {"Ophichthys cuchia": "Monopterus cuchia"}  # the name FishBase has
 NAS_NAMES = {"Potamilus fragilis": "Leptodea fragilis"}
 # Countries left out: names that meant another fish there, or a fish that was native in one of the country's rivers.
 NOT_LAND = {("Coregonus lavaretus", ""), ("Acipenser ruthenus", "DE"), ("Cyprinus carpio", "GR"), ("Astacus astacus", "SE"), ("Astacus astacus", "NO"),
+            ("Atherina boyeri", "NL"),  # FishBase gives both views: carried by ships, and native
             ("Mugil cephalus", "RU")}  # FishBase has it introduced, yet from the coastal waters of Primorye, its own range
 # Canada's side of two faunal regions, by the river of nativity.py's first list
 CANADA = {"Saint.Laurent": "stLawrenceGreatLakes", "Moose": "stLawrenceGreatLakes", "Albany": "stLawrenceGreatLakes", "Rupert": "stLawrenceGreatLakes", "Eastmain": "stLawrenceGreatLakes",

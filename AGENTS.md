@@ -845,3 +845,5 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   labels: the Pánuco's list now counts as good, those of the Helge å and the Gudenå do not.
 - FishBase has Hawaii as a country of its own ("840B"). A fish native there was read as native to the mainland alone, so Hawaii's own gobies and
   flagtail read "introduced"; fixed in `nativity_more.py`.
+- GRIIS lists fishes moved within their own country, so flounders in the White Sea and Gulf killifish in Texas read "possibly introduced" at home.
+  `LOCAL` in `riverlife.ts` names their own coasts, after FishBase's notes on each country. The sailfin molly is there too; others of the kind may remain.

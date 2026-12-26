@@ -444,3 +444,12 @@ test("far from every river that has it native: few records are uncertain, many p
   assert.equal(at({ ...far, species: { "Oreochromis niloticus": pfaf } }).standing, "doubtful");
   assert.equal(labelName({ standing: "introduced", why: "Native to another part of the world.", checked: "Tedesco and others 2017, which lists it as native only to other parts of the world" }), "Presumed introduced");
 });
+
+test("2026-12-26: a fish moved within its own country is native on its own coast", () => {
+  const at = (name: string, pfaf: string, c: string) => standingOf({ scientificName: name, taxonKey: "X", count: 9 } as any, "2060000000", [c], [c], "", pfaf);
+  assert.equal(at("Platichthys flesus", "261410", "RU").standing, "wild");
+  assert.equal(at("Planiliza haematocheilus", "423060", "RU").standing, "wild");
+  assert.equal(at("Planiliza haematocheilus", "223100", "RU").standing, "introduced");
+  assert.equal(at("Syngnathus abaster", "283130", "RU").standing, "maybe", "the Volga: not its own");
+  assert.equal(at("Fundulus grandis", "751930", "US").standing, "wild");
+});
