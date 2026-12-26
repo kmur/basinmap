@@ -43,6 +43,7 @@ FISHBASE = "FishBase"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"  # Catalogue of Life in GBIF, whose keys the maps use
 CHORDATES = 44
 GROUPS = {"Siluriformes": "Catfishes", "Cypriniformes": "Barbs and other carps", "Characiformes": "Characins", "Cichliformes": "Cichlids", "Osteoglossiformes": "Elephantfishes",
+          **dict.fromkeys(("Osteoglossidae", "Arapaimidae", "Notopteridae", "Pantodontidae"), "Elephantfishes and other old lineages"),
           "Synbranchiformes": "Spiny eels", "Cyprinodontiformes": "Killifishes", "Anabantiformes": "Climbing perches and snakeheads", "Gobiiformes": "Gobies and sleepers", "Gonorynchiformes": "Shellears",
           "Atheriniformes": "Rainbowfishes and silversides", "Gymnotiformes": "Knifefishes", "Salmoniformes": "Salmon, trout and whitefishes",
           "Percidae": "Perches and darters", "Centrarchidae": "Sunfishes and black bass"}  # by order, or by family where the order holds too much
@@ -210,8 +211,9 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
                "o": GROUPS.get(cls.get("FAMILY", {}).get("name", "")) or GROUPS.get(cls.get("ORDER", {}).get("name", ""), "Other fishes")}
         if known:
             row["k"] = k
-        if j["year"]:
-            row["y"] = j["year"]
+        first, last = rule.get("years", (0, 9999))
+        if j["year"] and first <= j["year"] <= last:
+            row["y"] = j["year"]  # other years are those of the museum's book
         if j["type"]:
             row["t"] = j["type"]
         if j["aquarium"] and rule.get("aquarium", True):
@@ -332,13 +334,15 @@ def every(ex: ThreadPoolExecutor, **where: Any) -> List[Dict[str, Any]]:
     return [got[k] for k in sorted(got)]
 
 
-def written_names(**where: Any) -> List[str]:
+def written_names(most: int = 10**6, **where: Any) -> List[str]:
+    """The names of collectors, most used first. A search word also finds authors of species, so it can bring more names than
+    GBIF will list; `most` stops before."""
     out: List[str] = []
     while True:
         facets = ask("occurrence/search", limit=0, facet="recordedBy", facetLimit=1000, facetOffset=len(out), **where)["facets"]
         got = [c["name"] for c in facets[0]["counts"]] if facets else []
         out += got
-        if len(got) < 1000:
+        if len(got) < 1000 or len(out) >= most:
             return out
 
 
@@ -393,7 +397,7 @@ def person_with_every_fish(p: Dict[str, Any], base: str, leave_out: Dict[str, st
     rows = all_fishes(p, records, maps, leave_out)
     used = {str(r["g"]) for r in rows if "g" in r}
     datasets = sorted({r["datasetKey"] for r in records if str(r["key"]) in used})
-    return {**{k: p[k] for k in ("id", "name", "short", "years", "nation", "bio", "sources") if k in p}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]], **({"giver": 1} if any("d" in r for r in rows) else {}), **({"note": p["every_fish"]["note"]} if p["every_fish"].get("note") else {}),
+    return {**{k: p[k] for k in ("id", "name", "short", "years", "nation", "bio", "sources", "see") if k in p}, "all": 1, "read": today, "rivers": [[name, today_, basin] for name, _find, today_, basin in p["every_fish"]["rivers"]], **({"giver": 1} if any("d" in r for r in rows) else {}), **({"note": p["every_fish"]["note"]} if p["every_fish"].get("note") else {}),
             "also": other_life(p), "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p["after"]], "named": all_named(p, base) if p["every_fish"].get("named_all") else [], "records": rows}, datasets
 
 

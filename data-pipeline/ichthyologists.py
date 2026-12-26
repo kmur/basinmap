@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
-from killi_collectors import COL, ask, every, get, giver, museum, place
+from killi_collectors import COL, ORDER, ask, every, fish_orders, get, giver, in_chunks, museum, place, written_names
 
 CHECKLISTBANK = "https://api.checklistbank.org"
 CATALOGUE = "3LXR"  # the newest extended release of the Catalogue of Life
@@ -228,7 +228,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and year_of(u["usage"]["name"].get("authorship") or "", p["surname"], p["active"]):
             other[kind] += 1
     key_of = {v[0]: k for k, v in maps["species"].items()}
-    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources")}, **who_when(p),
+    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see") if k in p}, **who_when(p),
             "species": sorted(accepted.values(), key=lambda r: r["s"]), "gone": one_spelling(sorted(gone.values(), key=lambda r: r["s"])),
             "also": [] if p.get("namesakes") else [["Fishes of the sea", sea], *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
             "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p.get("after", [])], **({"everywhere": 1} if p.get("every_museum") else {}), **({"invented": [row[:2] for row in p["invented"]], "invented_story": p["invented_story"]} if p.get("invented") else {})}
@@ -256,10 +256,20 @@ def types_of(surname: str, ex: ThreadPoolExecutor, everywhere: bool = False) -> 
     return every(ex, taxonKey=fishes, typeStatus=TYPES, **where)
 
 
-def collected_by(names: List[str], ex: ThreadPoolExecutor) -> Dict[str, Any]:
-    """Fishes the person collected, by country, for those who also travelled."""
-    fishes = [r for r in every(ex, recordedBy=names, phylumKey=44) if not r.get("class")]
-    return {"names": names, "records": len(fishes), "countries": Counter(r.get("countryCode") or "" for r in fishes).most_common()}
+def collected_by(who: Any, ex: ThreadPoolExecutor) -> Dict[str, Any]:
+    """Fishes the person collected, by country, for those who also travelled. `who` is a list of names as GBIF has them, or
+    {"search": surname, "match": pattern}, which finds the names; `names` then holds the 15 most used, for a link."""
+    if isinstance(who, list):
+        fishes = [r for r in every(ex, recordedBy=who, phylumKey=44) if not r.get("class")]
+        return {"names": who, "records": len(fishes), "countries": Counter(r.get("countryCode") or "" for r in fishes).most_common()}
+    orders = [*fish_orders(), ORDER]
+    names = [n for n in written_names(5000, q=who["search"], taxonKey=orders) if len(n) < 200 and not re.search(r"\bR/V\b", n) and re.search(who["match"], n, re.I)]  # the most used first; some ships have the names of people
+    countries: Counter = Counter()
+    records = 0
+    for r in ex.map(lambda some: ask("occurrence/search", limit=0, taxonKey=orders, recordedBy=some, facet="country", facetLimit=300), in_chunks(names, 6)):
+        records += r["count"]
+        countries.update({c["name"]: c["count"] for c in (r["facets"][0]["counts"] if r["facets"] else [])})
+    return {"names": names[:15], **({"ways": len(names)} if len(names) > 15 else {}), "records": records, "countries": countries.most_common()}
 
 
 def who_when(p: Dict[str, Any]) -> Dict[str, Any]:
