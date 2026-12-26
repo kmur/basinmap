@@ -98,6 +98,7 @@ export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
   ["rafinesque", "Constantine Samuel Rafinesque", "John James Audubon invented fishes"],
   ["linnaeus", "Carl Linnaeus", "Carl von Linné Carolus"],
   ["kullander", "Sven O. Kullander", "Sven Kullander"],
+  ["eschmeyer", "William N. Eschmeyer", "Bill Eschmeyer Catalog of Fishes catalogue"],
   ["scopoli", "Giovanni Antonio Scopoli", "Johann Anton Scopoli"],
   ["gray", "John Edward Gray"],
   ["carlos-berg", "Carlos Berg", "Karl Berg"],
