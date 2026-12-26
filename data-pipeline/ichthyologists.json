@@ -1119,11 +1119,15 @@
     1807,
     1830
    ],
-   "bio": "Physician and naturalist from Callander in Scotland, born Francis Buchanan; he took the name Hamilton in 1815 with his mother’s estate. From 1794 to 1815 he served in Bengal, and surveyed the land, people, plants and animals of Mysore, Nepal and Bengal. His Account of the Fishes Found in the River Ganges, published in 1822, named more than 100 new fishes, among them the zebrafish. The drawings were probably made by Haludar, a young Bengali artist.",
+   "bio": "Physician and naturalist from Callander in Scotland, born Francis Buchanan; he took the name Hamilton in 1815 with his mother’s estate. From 1794 to 1815 he served in Bengal, and surveyed the land, people, plants and animals of Mysore, Nepal and Bengal. His Account of the Fishes Found in the River Ganges, published in 1822, named more than 100 new fishes, among them the zebrafish, Danio rerio, and its larger relative Danio dangila. Like many names in the book, dangila is what the fish was called in Bengal, and rerio probably is too. The drawings were probably made by Haludar, a young Bengali artist.",
    "sources": [
     [
      "Wikipedia",
      "https://en.wikipedia.org/wiki/Francis_Buchanan-Hamilton"
+    ],
+    [
+     "ETYFish Project, on danios",
+     "http://www.etyfish.org/danionidae/"
     ]
    ],
    "after": [
@@ -1135,7 +1139,13 @@
    "note": "No type specimens are shown: Hamilton left hardly any, and what museums list under these names online was caught by others, later. The book gives the rivers.",
    "types_in": [],
    "wikidata": "Q536945",
-   "bionomia": 1
+   "bionomia": 1,
+   "see": [
+    [
+     "Sunder Lal Hora, who named danios and hill-stream fishes a century later",
+     "/ichthyologists?who=hora"
+    ]
+   ]
   },
   {
    "id": "day",
@@ -1840,6 +1850,62 @@
    "bionomia": 1
   },
   {
+   "id": "hora",
+   "name": "Sunder Lal Hora",
+   "short": "Hora",
+   "surname": "Hora",
+   "years": "1896–1955",
+   "nation": [
+    "IN"
+   ],
+   "active": [
+    1920,
+    1956
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist from Hafizabad, in what is now Pakistan, who joined the Zoological Survey of India in 1919 and soon had charge of its fishes. From 1942 to 1947 Hora was director of fisheries in Bengal, and from May 1947 until death in December 1955 director of the Survey. The best-known work is on the fishes of torrents and how they hold on to the rocks: loaches, garras and catfishes of the hills of India and Burma. Two danios of Burma are among the names: Danio choprae of 1928, after Bashambhar Nath Chopra, and Danio feegradei of 1937, after the malaria officer Egbert Stanley Feegrade. Each had collected the holotype of the fish. The dwarf pufferfish of southern India, now common in aquariums, was named with K. Krishnan Nair in 1941. To explain why the Western Ghats have fishes like those of Malaya, Hora proposed that they had spread along the Satpura hills. Later studies found that some of the examples were not related and had come to look alike in the same kind of water. Hora also warned early that dams cut off fishes that migrate. The catfish genus Horabagrus of the Western Ghats bears the name.",
+   "sources": [
+    [
+     "Roonwal 1956, obituary in the Records of the Indian Museum",
+     "https://zsi.gov.in/PDFVolumes/records/054/03-04/0107-0137.pdf"
+    ],
+    [
+     "Obituary in Nature, 1956",
+     "https://www.nature.com/articles/177359a0.pdf"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Sunder_Lal_Hora"
+    ],
+    [
+     "ETYFish Project, on danios",
+     "http://www.etyfish.org/danionidae/"
+    ]
+   ],
+   "after": [
+    [
+     "Salmostoma horai",
+     "a small silvery minnow, the Hora razorbelly minnow"
+    ]
+   ],
+   "see": [
+    [
+     "Francis Hamilton, who named the zebrafish",
+     "/ichthyologists?who=hamilton"
+    ],
+    [
+     "Francis Day",
+     "/ichthyologists?who=day"
+    ]
+   ],
+   "collected": {
+    "search": "Hora",
+    "match": "^(?!.*(?:via hora|1923 - )).*(?:\\bs\\.? ?l\\.? ?hora\\b|\\bhora,? ?s\\.? ?l\\b|prashad & s\\. hora|hora, sunder|sunder lal hora)"
+   },
+   "wikidata": "Q3503841",
+   "note": "Most of the type specimens cannot be found online: only 17 of these species have one here. Among the fishes under Hora’s own name as collector is a catch of 1938 from the foot of the Himalaya near Siliguri, now in San Francisco. It has zebrafish and Danio dangila in it, both named by Hamilton."
+  },
+  {
    "id": "pallas",
    "name": "Peter Simon Pallas",
    "short": "Pallas",
@@ -2124,7 +2190,143 @@
     "match": "^(?!.*\\(ded\\)|kullander, sj).*\\bkullander\\b"
    },
    "wikidata": "Q3102016",
+   "bionomia": 1,
+   "see": [
+    [
+     "Fang Fang Kullander",
+     "/ichthyologists?who=fang"
+    ],
+    [
+     "Ralf Britz",
+     "/ichthyologists?who=britz"
+    ]
+   ]
+  },
+  {
+   "id": "fang",
+   "name": "Fang Fang Kullander",
+   "short": "Fang",
+   "surname": "Fang",
+   "years": "1962–2010",
+   "nation": [
+    "CN",
+    "SE"
+   ],
+   "active": [
+    1995,
+    2011
+   ],
+   "not_with": "Chen|Ding|Kuo",
+   "every_museum": true,
+   "bio": "Ichthyologist born in Beijing, who studied fishes in Zhanjiang and Hebei and worked at the Institute of Zoology of the Chinese Academy of Sciences. Fang first came to the Swedish Museum of Natural History in Stockholm in 1992, wrote a doctoral thesis there on the danios of South and Southeast Asia, and from 2003 was a curator in the Swedish FishBase team. Papers appeared under the name Fang Fang. Most of the fishes named are danios and garras, seven garras from the hills of Rakhine in Myanmar among them. Danio kyathit of northern Myanmar was named in 1998, and Danio tinwini and Danio quagga in 2009, with Sven Kullander, Fang’s husband. Fieldwork went to rivers all over China, and twice to Myanmar.",
+   "sources": [
+    [
+     "Sven Kullander, in memory of Fang Fang",
+     "https://www.svenkullander.se/fang/fang.html"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Fang_Fang_Kullander"
+    ],
+    [
+     "ETYFish Project, on danios",
+     "http://www.etyfish.org/danionidae/"
+    ]
+   ],
+   "after": [
+    [
+     "Devario fangae",
+     "a danio of Myanmar that Fang was first to tell apart"
+    ],
+    [
+     "Devario fangfangae",
+     "a danio"
+    ],
+    [
+     "Alburnoides fangfangae",
+     "a small river fish of Albania"
+    ],
+    [
+     "Fangfangia spinicleithralis",
+     "a tiny fish of Borneo, in a genus of its own"
+    ]
+   ],
+   "see": [
+    [
+     "Sven O. Kullander",
+     "/ichthyologists?who=kullander"
+    ],
+    [
+     "Ralf Britz",
+     "/ichthyologists?who=britz"
+    ],
+    [
+     "Francis Hamilton, who named the zebrafish",
+     "/ichthyologists?who=hamilton"
+    ]
+   ],
+   "collected": {
+    "search": "Fang",
+    "match": "^(?!.*\\(ded\\)).*(?:\\bf\\. fang\\b|\\bfang,? f\\b|^fang fang)"
+   },
+   "wikidata": "Q4947589",
    "bionomia": 1
+  },
+  {
+   "id": "britz",
+   "name": "Ralf Britz",
+   "short": "Britz",
+   "surname": "Britz",
+   "years": "",
+   "nation": [
+    "DE"
+   ],
+   "active": [
+    1995,
+    2026
+   ],
+   "every_museum": true,
+   "bio": "Ichthyologist who studied and taught in Tübingen, worked at the Smithsonian in Washington from 2002, was a researcher at the Natural History Museum in London from 2004, and is now at the Senckenberg collections in Dresden. Britz studies how fishes are built, above all the smallest ones, and names fishes of Myanmar, India and Indonesia. Among them are Paedocypris of the peat swamps, one of the smallest of all fishes, with Kottelat and others, and Danionella dracula, whose males have teeth of bare bone like fangs. Danionella cerebrum of 2021 has no bone over its brain, so that neurobiologists can watch the brain at work. With Sven Kullander, Britz revised the small Badis and Dario in 2002.",
+   "sources": [
+    [
+     "Natural History Museum, London",
+     "https://nhm.ac.uk/our-science/people/ralf-britz.html"
+    ],
+    [
+     "Senckenberg, on Danionella cerebrum",
+     "https://www.senckenberg.de/en/press-releases/12-mm-fish-produces-140-decibel-sound/"
+    ],
+    [
+     "Natural History Museum, on Badis britzi",
+     "https://nhm.ac.uk/discover/news/2015/may/two-fishes-named-after-museum-scientits.html"
+    ],
+    [
+     "ETYFish Project, on danios",
+     "http://www.etyfish.org/danionidae/"
+    ]
+   ],
+   "after": [
+    [
+     "Badis britzi",
+     "a small chameleonfish from one stream in the Western Ghats"
+    ]
+   ],
+   "note": "We found no source for the year of birth.",
+   "see": [
+    [
+     "Sven O. Kullander",
+     "/ichthyologists?who=kullander"
+    ],
+    [
+     "Fang Fang Kullander",
+     "/ichthyologists?who=fang"
+    ]
+   ],
+   "collected": {
+    "search": "Britz",
+    "match": "^(?!.*(?:peter|\\(ded\\)|\\broe/)).*\\bbritz\\b"
+   },
+   "wikidata": "Q21341156"
   },
   {
    "id": "eschmeyer",

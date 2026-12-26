@@ -801,3 +801,8 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   share is sound; see its docstring for what is left out. From 20 records and 10% on. Run it after killi_collectors.py. Records placed by us at a village (`v`) don't count: Bates has nearly none with a
   museum's coordinates, so there is no share for the Dja.
 - `misplaced` in `other_fishes`: a place whose coordinates at the museum lie in another country (Roloff's "Entre Blama et Baoma", Sierra Leone, which Geneva puts in Nigeria).
+
+## 2026-12-26: Hora, Fang Fang and Britz
+
+- `not_with` in ichthyologists.json: co-authors that mark a namesake. Lee-Shing Fang (gobies, with Chen) and others signed "Fang" in the same years as Fang Fang.
+- Wikidata's query service refuses browser-like user agents from programs: name the program as its error message asks.

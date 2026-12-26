@@ -56,6 +56,11 @@ def year_of(authorship: str, surname: str, years: List[int]) -> Optional[int]:
     return y if years[0] <= y <= years[1] else None
 
 
+def own_year(authorship: str, p: Dict[str, Any]) -> Optional[int]:
+    """`year_of`, without the names of another author of that surname and those years, known by the company they keep (`not_with`)."""
+    return None if p.get("not_with") and re.search(p["not_with"], authorship) else year_of(authorship, p["surname"], p["active"])
+
+
 def stem(epithet: str) -> str:
     """The same for "affine" and "affinis": the ending follows the genus."""
     return re.sub(r"(?:ensis|ense|us|um|is|er|on|os|a|e|i)$", "", epithet.lower())
@@ -168,7 +173,7 @@ def rank_one(p: Dict[str, Any], usages: List[Dict[str, Any]], maps: Dict[str, An
     out = []
     for u in usages:
         name = u["usage"]["name"]
-        y = year_of(name.get("authorship") or "", p["surname"], p["active"])
+        y = own_year(name.get("authorship") or "", p)
         kind = kind_of(u, p.get("kinds", ["fishes"]))
         if y and kind and u["usage"]["status"] == "accepted" and not u["usage"].get("extinct") and (kind != "fishes" or name["scientificName"] in ours or u["usage"].get("environments") == ["freshwater"]):
             out.append({"s": name["scientificName"], "a": name["authorship"], "y": y, "id": u["usage"]["id"]})
@@ -196,7 +201,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
     invented = {name for row in p.get("invented", []) for name in (row[0], *row[2:])}  # fishes that never were, told to the author as a joke
     fishes = [u for u in fishes if u["usage"]["name"]["scientificName"] not in invented]
     for u in fishes:
-        y = year_of(u["usage"]["name"].get("authorship") or "", p["surname"], p["active"])
+        y = own_year(u["usage"]["name"].get("authorship") or "", p)
         if y and u["usage"]["status"] in ("accepted", "provisionally accepted"):
             kind = kind_of(u, kinds)
             if kind != "fishes" and u["usage"].get("extinct") and u["usage"]["id"] not in maps["species"]:
@@ -210,7 +215,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
     for u in fishes:  # names no longer used: as first written, with the year of the person's own work
         name = u["usage"]["name"]
         written = name.get("authorship") or ""
-        y = year_of(written, p["surname"], p["active"])
+        y = own_year(written, p)
         now = u["usage"].get("accepted")
         if not y or not now or "synonym" not in u["usage"]["status"] or written.startswith("("):
             continue
@@ -246,7 +251,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
             kind = "Snails and other molluscs, living and fossil" if "Mollusca" in classes else "Insects" if "Insecta" in classes else "Other crustaceans" if classes & {"Malacostraca", "Ostracoda", "Copepoda", "Branchiopoda"} else ""
         if p.get("also") is not None and kind not in p["also"] or kind_of(u, kinds):
             continue
-        if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and year_of(u["usage"]["name"].get("authorship") or "", p["surname"], p["active"]):
+        if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and own_year(u["usage"]["name"].get("authorship") or "", p):
             other[kind] += 1
     key_of = {v[0]: k for k, v in maps["species"].items()}
     return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see", "kinds", "did", "wikidata", "bionomia") if k in p}, **who_when(p),
