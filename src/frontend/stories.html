@@ -108,6 +108,16 @@
       .story-next { margin: 1rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--border); } .story-next a { font-weight: 600; }
       .story-scan { margin: 0.8rem 0; max-width: 34rem; }
       .story-scan img { display: block; width: 100%; height: auto; border-radius: 6px; }
+      /* two pages of a book: one below the other on a phone, an open book where there is room */
+      .story-spread > a { display: grid; gap: 0.5rem; }
+      @media (min-width: 720px) {
+        .story-spread { max-width: 62rem; }
+        .story-spread > a { grid-template-columns: 1fr 1fr; gap: 0; position: relative; }
+        .story-spread > a::after { content: ""; position: absolute; inset: 0 calc(50% - 1.4rem); pointer-events: none;
+          background: linear-gradient(to right, transparent, rgba(60, 40, 10, 0.32) 50%, transparent); }
+        .story-spread img:first-child { border-radius: 6px 0 0 6px; }
+        .story-spread img:last-child { border-radius: 0 6px 6px 0; }
+      }
       .story-scan figcaption { margin-top: 0.3rem; font-size: 0.8rem; color: #4b6173; line-height: 1.4; }
       .story-slot .story-photo { margin: 0.8rem 0; }
       .story-slot { grid-column: 1 / -1; } .story-slot[hidden] { display: none; } .story-slot .story { position: relative; margin: 0; } .story-slot .story:focus { outline: none; }
