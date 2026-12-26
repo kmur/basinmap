@@ -15,7 +15,7 @@ class BasinCollectors(unittest.TestCase):
 
     def test_only_sure_records_count(self):
         self.assertTrue(usable({"xy": [1, 2]}))
-        for left_out in ({}, {"xy": [1, 2], "a": 1}, {"xy": [1, 2], "d": 1}, {"xy": [1, 2], "v": 1}, {"xy": [1, 2], "x": 1}):
+        for left_out in ({}, {"xy": [1, 2], "a": 1}, {"xy": [1, 2], "d": 1}, {"xy": [1, 2], "v": 1}, {"xy": [1, 2], "x": 1}, {"xy": [1, 2], "m": "iNaturalist"}):
             self.assertFalse(usable(left_out))
         people = [{"id": "a", "records": [{"xy": [1, 2], "y": 1960}, {"xy": [1, 2]}, {"xy": [1, 2], "y": 1950}, {"xy": [9, 9]}]}, {"id": "b", "records": [{"xy": [1, 2]}, {"xy": [1, 2], "a": 1}]}]
         self.assertEqual(together(people, {(1, 2): "77"}), {"77": [["a", 3, 1950, 1960], ["b", 1, 0, 0]]})
