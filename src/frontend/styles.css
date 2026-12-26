@@ -2432,3 +2432,12 @@ body.embed .site-nav { display: none; }
   .gsearch { flex: 1 1 9rem; min-width: 9rem; }
 }
 .species-table td .link-btn { text-align: left; }
+
+/* 2026-12-26: "Why a basin can look empty" (emptynote.ts) */
+.empty-note { margin: 0.4rem 0 0.6rem; font-size: 0.88rem; line-height: 1.5; }
+.empty-note > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.empty-note p { margin: 0.4rem 0; }
+.empty-note ul { margin: 0.4rem 0; padding-left: 1.1rem; }
+.empty-note li { margin: 0.3rem 0; }
+.empty-note .empty-src { font-size: 0.92em; color: var(--text-muted); }
+.data-status-box .empty-note { margin: 0; font-size: inherit; }

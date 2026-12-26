@@ -209,6 +209,10 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=ancient-fishes&m=none&controls=layers&v=-87.4,38.1,6&caption=The%20Ohio%20River%27s%20real%20giants",
         name: "The Ohio River's real giants", text: "Sturgeons, paddlefish, gars and the bowfin in the Ohio River and around it. Played as a story, the map sets them against the fishes that John James Audubon is said to have invented, and that Constantine Rafinesque described in 1820.",
         wp: '[basinmap view="https://basinmap.org/?dataset=ancient-fishes&m=none&controls=layers&v=-87.4,38.1,6&caption=The%20Ohio%20River%27s%20real%20giants" layout="responsive" title="The real giants of the Ohio River"]' },
+      { id: "hist-bates", title: "One collector in the forest of Cameroon", tags: "Fill the width · a story route",
+        view: "/?dataset=siluriformes&m=none&controls=layers&v=12.8,3,6.6&caption=Catfishes%20of%20the%20Dja%2C%20Cameroon",
+        name: "Catfishes of the Dja, Cameroon", text: "Catfishes in and around the Dja River in southern Cameroon. Played as a story, the map follows George Latimer Bates, who sent hundreds of fishes from here to London between about 1900 and 1920, and shows what has been recorded in the same river basin since.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=siluriformes&m=none&controls=layers&v=12.8,3,6.6&caption=Catfishes%20of%20the%20Dja%2C%20Cameroon" layout="responsive" title="Catfishes of the Dja, Cameroon"]' },
       { id: "hist-day", title: "The cardinal tetra's home", tags: "Fill the width · taxon=…",
         view: "/?dataset=characiformes&taxon=species:Paracheirodon%20axelrodi&m=none&controls=layers&v=-65.5,0.8,5&caption=Where%20the%20cardinal%20tetra%20lives",
         name: "Where the cardinal tetra lives", text: "The cardinal tetra, Paracheirodon axelrodi, of the upper Rio Negro and the Orinoco. In 1956 it was named twice within two days.",
@@ -369,6 +373,12 @@ export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?:
   // widened to be seen), and GBIF places of the black buffalo, CC0 records only (n records a place; 2026-12-26)
   diamondFish: { url: "/stories-media/ohio/diamond-fish.json", color: "#7c3aed" },
   blackBuffalo: { url: "/stories-media/ohio/black-buffalo.json", dots: true },
+  // Bates in Cameroon (2026-12-26): places by the village on the label (collectors.json); the Dja's basin (HydroBASINS,
+  // simplified); later records in it, CC0 and CC BY, without FishBase's copies
+  batesFishes: { url: "/stories-media/dja/bates.json", dots: true, color: "#7c3aed" },
+  djaBasin: { url: "/stories-media/dja/basin.json", color: "#0d9488" },
+  djaSince: { url: "/stories-media/dja/since-bates.json", dots: true },
+  djaBoumba: { url: "/stories-media/dja/dja-and-boumba.json", dots: true }, // the same, with the Boumba basin (HydroBASINS 1061093980) and its records
   // GBIF places of common carp in the United States, 1877 to 1899 (n records a place; 2026-12-25)
   carp: { url: "/stories-media/carp/before-1900.json", dots: true },
   // GBIF places of the flagfish in Florida to 0.01 degree (n records a place): dated up to 1970 (all of them specimens), and
@@ -1015,6 +1025,34 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-87.4, 38.1, 6], bare: true, shade: "diamondFish", stops: [1], say: "His book of 1820 credits eleven fishes to Audubon. Naturalists looked for them for decades. In 1886 one of them told why nobody could find them: it was said to have been a joke." },
         { at: [-87.4, 38.1, 6], say: "REAL: sturgeons, paddlefish and gars, the true giants of the river. Rafinesque gave the shovelnose sturgeon and the shortnose gar their names, in that same book, and they still stand." },
         { at: [-91, 37.6, 4.3], bare: true, shade: "blackBuffalo", say: "REAL, and a surprise. One of the eleven was a buffalo-fish, “entirely black”. Rafinesque never saw it. Today a real fish carries that name: the black buffalo, Ictiobus niger. These are its records." },
+      ] },
+    // 2026-12-26: Boulenger 1903 (Proc. Zool. Soc. London, p. 21; bhl part 70061); Bates 1909 and 1911 (Ibis: archive.org
+    // biostor-285255 and biostor-285197): Efulen, Bitye, the fish-hooks and the "constant help" stand there, about birds.
+    // Records: collectors.json (bates) and GBIF in the Dja basin (HydroBASINS above 1061094560), CC0 and CC BY, without
+    // FishBase's copies. Places of Bates's records come from the village on the label, not from a measured point
+    { id: "hist-bates", ask: "Who sent the fishes of the Dja to London?",
+      bar: "Bates on the Dja",
+      answer: "George Latimer Bates, who lived near this river in Cameroon, with constant help from people whose names were not written down. Bates's records from the Dja hold 57 species; 47 of them have been recorded in the basin again since.",
+      go: { href: "/collector?who=bates", label: "See every fish Bates sent" },
+      turn: "Your turn: click a dot near the Dja. Who collected that fish, and how long ago?",
+      photo: { occurrence: "5176394808", caption: "Enteromius jae at Somalomo on the Dja, May 2025 (iNaturalist observation). Boulenger named the fish after the river, then written Ja, from what Bates sent." },
+      scan: { src: "/stories-media/dja/register-1904.jpg", width: 1100, height: 519, href: "https://www.gbif.org/occurrence/1055445935",
+        alt: "Handwritten museum register, 26 October 1904: a list of frogs, reptiles and fishes in spirit, among them Microsynodontis batesii and Chiloglanis batesii, from Efulen and the Ja River, Cameroon, collected by Mr. G. L. Bates.",
+        caption: "Fishes from the “Ja R.” reach the museum in London: a page of its register, 26 October 1904. Two of the catfishes already carry Bates's name.", credit: "See the record at GBIF", from: "Copy: The Trustees of the Natural History Museum, London (CC BY 4.0), cut to the lines about Bates." },
+      lede: "“Ja River” is all that most of the labels say. Behind those two words are one collector, many unnamed helpers, and a river that is still seldom visited.",
+      headline: "One collector, many hands",
+      reader: "George Latimer Bates, born in Illinois in 1863, went to West Africa in 1895 and lived for years in the forest of southern Cameroon. George Boulenger, who studied fishes at the museum in London, asked for fishes of the rivers there. In 1903 Boulenger described the first large collection, with nine new species. Most came from the Kribi River and from streams near the village of Efulen. Bates had by then made short trips to the Dja, a river that runs east and south to the Congo and was then written Ja. From December 1905 Bates's headquarters was Bitye, a village near the river's western bend. GBIF has 519 records of fishes from Bates, of 169 species, and 152 of them are from the Dja. Bates did not work alone. All my work has been done with constant help from the natives, Bates wrote in 1911 in a paper on birds. Hunters shot birds for Bates, and others caught them; Bates paid them with fish-hooks, which served as a kind of money. Who caught the fishes, and how, those papers do not say, and the helpers are not named. The labels say little too. Of the 152 records from the Dja only 43 can be put on a map, and only by the village on the label: the fish may have been caught some miles away, as Bitye itself is ten or fifteen miles from the river. And later? The orange-brown dots are 1,815 records from the Dja's basin after Bates, from museums that share them freely (CC0 or CC BY). They hold 118 species. More than half, 1,040, were collected by one person, I. Forbin, in the mid-1990s, and are kept in the museum in Tervuren in Belgium; most of the others come from the 1970s and from a team from the United States in 2011. So a few visits have drawn the map of this river. Next door is the basin of the Boumba, about four fifths as large. It has 131 such records, from six places. Nothing says that it has fewer fishes; fewer people have looked, or shared what they found. Of the 57 species in Bates's records from the Dja, 47 are there again. The other ten are not proved lost: some names have changed or were given by mistake, and nobody may have looked in the right stream. After 2011 the open records from the Dja are only a handful, many of them photographs by visitors. That does not mean that the fishes are gone. It means that hardly anyone has shared a look.",
+      route: { loose: true, stops: [
+        { at: [10.7, 2.77], label: "Efulen", date: "from 1901" },
+        { at: [12.37, 3.02], label: "Bitye, near the Dja: Bates's headquarters", date: "from December 1905" },
+      ] },
+      script: [
+        { at: [10.6, 2.95, 7.6], bare: true, shade: "batesFishes", stops: [1], say: "1, Efulen in Cameroon, about 1901. George Latimer Bates lives in the forest here. The museum in London asks for fishes, and Bates sends them. The first large collection has nine species new to science." },
+        { at: [13.4, 2.9, 7], bare: true, shade: "djaBasin", stops: [2], say: "2, Bitye, from December 1905. The coloured land drains to the Dja, a river on its way to the Congo. Bates wrote “Ja”, and so a small fish of this river is called Enteromius jae." },
+        { at: [12.45, 3.12, 9.6], ground: true, bare: true, stops: [2], say: "“All my work has been done with constant help from the natives,” Bates wrote in 1911, about collecting birds. Bates paid them in fish-hooks. Their names, and who caught the fishes, are not in those papers." },
+        { at: [12.35, 3.35, 8], bare: true, shade: "batesFishes", stops: [2], say: "152 of Bates's records are from the Dja. Only 43 can be mapped, most of them under the 2, and only by the village on the label. So these dots are approximate. Most labels just say “Ja River”." },
+        { at: [13.2, 2.95, 7.1], bare: true, shade: "djaSince", say: "Who drew today's map, then? 1,815 freely shared records after Bates, 1,040 of them by one collector, I. Forbin, in the mid-1990s. Of the 57 species that Bates sent from the Dja, 47 are here again." },
+        { at: [13.7, 2.95, 6.9], bare: true, shade: "djaBoumba", say: "Next door, coloured: the basin of the Boumba, about four fifths as large. It has 131 records, from six places. That does not mean fewer fishes: as far as the records tell, nobody has collected there for long." },
       ] },
     // 2026-12-25: dates, mailing and the vote: ICZN Opinion 485 (1957); the place: Catalog of Fishes (stream near Tomar) and Seriously Fish
     { id: "hist-day", ask: "How did one day decide the name of a fish?",
