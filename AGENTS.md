@@ -849,3 +849,14 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   flagtail read "introduced"; fixed in `nativity_more.py`.
 - GRIIS lists fishes moved within their own country, so flounders in the White Sea and Gulf killifish in Texas read "possibly introduced" at home.
   `LOCAL` in `riverlife.ts` names their own coasts, after FishBase's notes on each country. The sailfin molly is there too; others of the kind may remain.
+
+## 2026-12-26: "How this fish reached science" on the species report (owner; staging)
+
+- `reached.ts` draws it after the photos; `first_specimens.py` -> `first-specimens.json` (one type specimen for each species, 13,545 of 20,073) and `lineage.py` -> `lineage.json` (merged in and split
+  off, 4,454 species). `split_beginnings` in build_dist.py puts both, with the people it is named after and killifish genera, into `beginnings/<last character of the key>.json`, so a report reads one small file.
+- Run both after new maps, and `first_specimens.py` after killi_collectors.py too. Philadelphia's types are nearly all missing while GBIF has only their families: run it again once that is right.
+- Rules, each tested: a step nobody recorded is left out; a giver is not a collector; `e`, the year London entered a fish, is not the year of the catch; a sensitive species (`x`) shows no place, number or
+  record; a link to a person comes from the record or the species key, never from a surname; a paratype or paralectotype does not fix the name. The section is absent without a type, an author with a page or a person it is named after.
+- Merged and split follow the Catalogue of Life. A split is found only where somebody once wrote the form as a subspecies ("Epiplatys sexfasciatus togolensis"), and only if that species name has belonged to one fish.
+  The years are of the names, not of the change; never show them as dates of a merger or split. The genera (`was`) are in the order of the genera's age: never draw them as a sequence.
+- `museums.ts` has the museums' names for this and for /collector.

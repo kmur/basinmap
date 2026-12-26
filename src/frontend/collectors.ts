@@ -11,6 +11,7 @@ import { BASEMAPS } from "./explore.ts";
 import { elsewhere, nationalities, nationality, neighbours, bySurname } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
 import { repairsCsv, repairsOf, type Gap, type Repairs } from "./repairs.ts";
+import { MUSEUMS } from "./museums.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[];
   o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
@@ -121,13 +122,6 @@ const $ = (id: string): any => document.getElementById(id);
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
 const FIRST = 25;
 const MORE = 1000; // rows a press adds: some people have twenty thousand records
-const MUSEUMS: Record<string, string> = { RMCA: "Africa Museum, Tervuren", WAM: "Western Australian Museum, Perth", LACM: "Natural History Museum of Los Angeles County", NRM: "Natural History Museum, Stockholm", MNHN: "Natural History Museum, Paris", MHNG: "Natural History Museum, Geneva", NHMD: "Natural History Museum of Denmark, Copenhagen",
-  NHMUK: "Natural History Museum, London", ZMH: "Zoological Museum, Hamburg", ZMA: "Naturalis, Leiden", USNM: "Smithsonian, Washington", CAS: "California Academy of Sciences", ANSP: "Academy of Natural Sciences, Philadelphia",
-  UFRJ: "Federal University of Rio de Janeiro", FMNH: "Field Museum, Chicago", ZFMK: "Museum Koenig, Bonn", "PUC-RS": "Pontifical Catholic University, Porto Alegre", UMMZ: "University of Michigan", SAIAB: "South African Institute for Aquatic Biodiversity",
-  MTD: "Museum of Zoology, Dresden", MNCN: "National Museum of Natural Sciences, Madrid", MCNG: "Museum of Natural Sciences, Guanare", MCZ: "Museum of Comparative Zoology, Harvard", ROM: "Royal Ontario Museum, Toronto",
-  GNM: "Gothenburg Natural History Museum", INHS: "Illinois Natural History Survey", UF: "Florida Museum of Natural History", AUM: "Auburn University Museum", UFRGS: "Federal University of Rio Grande do Sul", MCP: "Pontifical Catholic University, Porto Alegre", ICMBio: "Chico Mendes Institute, Brazil",
-  MZB: "Museum Zoologicum Bogoriense, Indonesia", NCUMB: "Museum of Biology, Nanchang University",
-  IAvH: "Humboldt Institute, Colombia", ZSM: "Bavarian State Collection of Zoology, Munich", UTBC: "University of Texas", AMNH: "American Museum of Natural History, New York" };
 
 function countryName(code: string): string {
   if (!code) return "";

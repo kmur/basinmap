@@ -209,6 +209,7 @@ import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, b
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
 import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
+import { beginningsFile, reachedHtml } from "./reached.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
@@ -5759,6 +5760,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     ${has("cooccurrence") ? `<section class="report-section" id="sr-with"><h3>Recorded in the same basins</h3><p class="muted-note">Loading…</p></section>` : ""}
     <div id="sr-also"></div>
     <div id="sr-photos" class="photo-block" aria-live="polite"></div>
+    <section class="report-section sr-empty" id="sr-reached"></section>
     <section class="report-section">
       <h3>Basins with records</h3>
       <div id="sr-basins"><p class="muted-note">Loading…</p></div>
@@ -5796,6 +5798,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   void fillSpeciesWith(row, r);
   void renderSpeciesBasins(row, r);
   void fillAlsoIn(row, r);
+  void fillReached(row, r);
   getEl("sr-gbif")?.addEventListener("toggle", (e: any) => { if (e.target.open && !r.gbif) void loadGbifRecords(row, r); });
 }
 
@@ -5924,6 +5927,18 @@ async function fillAlsoIn(row: any, r: any): Promise<void> {
   const maps = mapsForSpecies(idx, key, state.datasets.map((d) => d.id));
   // 2026-12-18: from an embed, another map's page opens on basinmap.org in a new tab
   box.innerHTML = alsoInHtml(maps, state.dataset.id, (id) => `${embedMode ? siteHome() : ""}?dataset=${encodeURIComponent(id)}&report=species&species=${encodeURIComponent(key)}`, escapeHtml);
+  if (embedMode) box.querySelectorAll("a").forEach((a: any) => { a.target = "_blank"; a.rel = "noopener"; });
+}
+
+/** 2026-12-26: "How this fish reached science", with the species merged into it and split from it (reached.ts); nothing when we know nothing. */
+async function fillReached(row: any, r: any): Promise<void> {
+  const key = String(row.key), theme = state.dataset ? String(state.dataset.theme || "") : "Fishes";
+  const [file, named, refs] = await Promise.all([fetchJsonWithTimeout(beginningsFile(key), 10000).catch(() => null), loadNamedBy().catch(() => null), ensureSpeciesRefs().catch(() => null)]);
+  const box = getEl("sr-reached");
+  if (!file || !box || state.report !== r) return;
+  box.innerHTML = reachedHtml(file.species[key], { key, name: String(row.name), authorship: String(row.authorship || ""), records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0) },
+    { museums: file.museums, named, paper: publishedInUrl(publishedInFor(refs, key)), noun: theme === "Fishes" || !theme ? "fish" : "species", country: (code) => countryName(code, navigator.language || "en"), home: embedMode ? siteHome().replace(/\/$/, "") : "" }, escapeHtml);
+  box.classList.toggle("sr-empty", !box.innerHTML);
   if (embedMode) box.querySelectorAll("a").forEach((a: any) => { a.target = "_blank"; a.rel = "noopener"; });
 }
 
@@ -12700,11 +12715,11 @@ function authorityOfKey(key: any): string {
 
 /** 2026-12-26: where a species' author has a page here (namedby.ts), the link comes in after one small file is read. */
 let namedBy: Promise<NamedBy> | null = null;
+const loadNamedBy = (): Promise<NamedBy> => (namedBy ??= fetchJsonWithTimeout("/named-by.json", 8000));
 function namedSlot(row: any): string {
   if (!row.authorship) return "";
   setTimeout(() => {
-    namedBy ??= fetchJsonWithTimeout("/named-by.json", 8000);
-    namedBy!.then((doc) => document.querySelectorAll<HTMLElement>(".named-slot:empty").forEach((el) => { el.innerHTML = namedByHtml(whoNamed(doc, el.dataset.key || "", el.dataset.by), escapeHtml); }))
+    loadNamedBy().then((doc) => document.querySelectorAll<HTMLElement>(".named-slot:empty").forEach((el) => { el.innerHTML = namedByHtml(whoNamed(doc, el.dataset.key || "", el.dataset.by), escapeHtml); }))
       .catch(() => { namedBy = null; });
   }, 0);
   return `<span class="named-slot muted" data-key="${escapeHtml(String(row.key))}" data-by="${escapeHtml(String(row.authorship))}"></span>`;

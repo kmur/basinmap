@@ -726,6 +726,7 @@ AGENTS.md has the details), and ship the changed files:
 | `nativity.py` | Native and introduced by river, once when a batch of maps is done |
 | `nativity_more.py` | Mussels, crayfishes, and fishes by country, after `nativity.py` |
 | `far_from_home.mts` | A few records far from every basin where a source has the species native: uncertain. After `nativity_more.py`, run with Node |
+| `first_specimens.py`, `lineage.py` | "How this fish reached science" on the species reports: type specimens, and species merged and split |
 | `basin_env.py` | BasinATLAS values of every level 6 basin, by region, for species profiles over chosen basins |
 | `basin_richness.py` | The colourings over every map. Run it last |
 
