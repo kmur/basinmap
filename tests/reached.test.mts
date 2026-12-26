@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { beginningsFile, leadOf, lineageHtml, reachedHtml, stripHtml, type Beginning } from "../src/frontend/reached.ts";
+
+const esc = (s: any) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const fish = (name: string, authorship: string) => ({ key: "K1", name, authorship, records: 12, basins: 1 });
+
+test("a giver is not a collector, and the museum's year is not that of the catch", () => {
+  const b: Beginning = { t: "Syntype", m: "NHMUK", c: 3, w: "Leiut R. Gardiner", d: 1, who: ["gardner", "R. D. Gardner"], e: 1910, p: "Okwoga", g: 7, n: "1910.9.7.2-4", o: "Fundulus gardneri", was: ["Fundulus", "Aphyosemion"] };
+  const html = stripHtml(b, fish("Fundulopanchax gardneri", "(Boulenger, 1911)"), {}, esc);
+  assert.match(html, /By 1910<\/span>.*Given by <strong><a href="\/collector\?who=gardner">R\. D\. Gardner/);
+  assert.doesNotMatch(html, /Collected by/);
+  assert.match(html, /In the museum by 1910, named in 1911\./);
+  assert.match(html, /The year is when the museum entered it/);
+  assert.match(html, /as <em>Fundulus gardneri<\/em>/);
+  assert.match(html, /Also placed in <em>Fundulus<\/em> and <em>Aphyosemion<\/em> at one time/);
+});
+
+test("a withheld place has no place, number or link", () => {
+  const html = stripHtml({ t: "Holotype", m: "USNM", w: "A. B", y: 1960, x: 1, p: "secret creek", g: 99, n: "USNM 5", land: "NG" }, fish("A b", "C, 1962"), { country: () => "Nigeria" }, esc);
+  assert.doesNotMatch(html, /secret|gbif\.org|USNM 5/);
+  assert.match(html, /Nigeria/);
+  assert.match(html, /Collected in 1960 and named two years later\./);
+});
+
+test("unknown steps are left out, and nothing is said where nothing is known", () => {
+  const named = { people: [["Theodore Gill", "/ichthyologists?who=gill", "K1"]] as [string, string, string][] };
+  assert.equal(stripHtml({}, fish("Epiplatys sexfasciatus", "Gill, 1862"), {}, esc), "");
+  const html = stripHtml({}, fish("Epiplatys sexfasciatus", "Gill, 1862"), { named }, esc);
+  assert.match(html, /no type specimen/);
+  assert.doesNotMatch(html, /Collected|Kept in/);
+  assert.match(html, /Named by <strong><a href="\/ichthyologists\?who=gill">Theodore Gill/);
+  assert.equal(reachedHtml(undefined, fish("A b", "C, 1900"), {}, esc), "");
+  assert.equal(leadOf({ t: "Type" }, 1900), "");
+  assert.match(leadOf({ t: "Syntype", y: 1875 }, 1875), /same year, 1875/);
+});
+
+test("of two authors only one has a page: the text stays whole", () => {
+  const named = { people: [["Carl Eigenmann", "/ichthyologists?who=eigenmann", "K1"]] as [string, string, string][] };
+  const html = stripHtml({}, fish("A b", "(Eigenmann & Fisher, 1914)"), { named }, esc);
+  assert.match(html, /<strong>Eigenmann &amp; Fisher<\/strong>/);
+  assert.match(html, /About <a href="\/ichthyologists\?who=eigenmann">/);
+  assert.match(html, /in another genus than today’s/);
+});
+
+test("merged and split: forms of one species stand together, and only species on a map have a link", () => {
+  const b: Beginning = { in: [["Haplochilus rubropunctatus", "Steindachner, 1867"]], out: [["infrafasciatus", "Günther, 1866", "Epiplatys infrafasciatus", "6FV28"], ["petersii", "Sauvage, 1882", "Nimbapanchax petersi", ""], ["rathkei", "Radda, 1970", "Epiplatys infrafasciatus", "6FV28"]] };
+  const html = lineageHtml(b, fish("Epiplatys sexfasciatus", "Gill, 1862"), {}, esc);
+  assert.equal(html.split("species=6FV28").length, 2);
+  assert.match(html, /<em>infrafasciatus<\/em> Günther, 1866 and <em>rathkei<\/em> Radda, 1970/);
+  assert.match(html, /<li><em>Nimbapanchax petersi<\/em>/);
+  assert.match(html, /not when it was merged or split/);
+  const many = lineageHtml({ in: Array.from({ length: 11 }, (_, i) => [`A n${i}`, "B, 1900"] as [string, string]) }, fish("A b", "C, 1899"), {}, esc);
+  assert.match(many, /3 more names/);
+  assert.doesNotMatch(many, /Split from it|rs-out/);
+});
+
+test("the file of a species", () => assert.equal(beginningsFile("6G6RC"), "/beginnings/C.json"));

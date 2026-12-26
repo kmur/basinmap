@@ -1,0 +1,110 @@
+// 2026-12-26: "How this fish reached science" on the species report: collected or given, kept in a museum, named, known today; and
+// under it which species were merged into it and which were split off. From beginnings/<x>.json (build_dist.py), made by
+// data-pipeline/first_specimens.py and lineage.py. A step nobody recorded is left out, never guessed. A giver is not a
+// collector, the year a museum entered a fish is not the year of the catch, and a withheld place (`x`) has no number and no link.
+// Unit-tested in tests/reached.test.mts.
+
+import { MUSEUMS } from "./museums.ts";
+import type { NamedBy } from "./namedby.ts";
+import { whoNamed } from "./namedby.ts";
+
+export interface Beginning {
+  t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string;
+  o?: string; was?: string[]; after?: [string, string][];
+  in?: [string, string][]; out?: [string, string, string, string][];
+}
+export interface Today { key: string; name: string; authorship: string; records: number; basins: number }
+export interface Extras { museums?: Record<string, string>; named?: NamedBy | null; paper?: string; noun?: string; country?: (code: string) => string; home?: string }
+
+type Esc = (s: any) => string;
+const many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
+const WORDS = ["", "one year", "two years", "three years", "four years", "five years", "six years", "seven years", "eight years", "nine years", "ten years"];
+const listed = (rows: string[]) => (rows.length > 1 ? `${rows.slice(0, -1).join(", ")} and ${rows[rows.length - 1]}` : rows[0] || "");
+export const yearOf = (authorship: string): number => Number(/\b(1[789]\d\d|20\d\d)\b/.exec(authorship)?.[1] || 0);
+
+/** Which file has a species. */
+export const beginningsFile = (key: string): string => `/beginnings/${encodeURIComponent(key.slice(-1))}.json`;
+
+/** What a type specimen is, in words; `n` is how many jars of that kind we found. */
+export function typeWords(t: string, jars = 1): string {
+  if (t === "Holotype") return "Holotype: the one specimen that fixes the name";
+  if (t === "Lectotype") return "Lectotype: chosen later as the one specimen that fixes the name";
+  if (t === "Syntype") return jars > 1 ? `Syntypes: one of ${jars} records of the specimens on which the name rests together` : "Syntypes: the name rests on these specimens together";
+  if (t === "Paralectotype" || t === "Paratype") return `${t}: one of the other first specimens. Another one fixes the name`;
+  return "Type specimen";
+}
+
+/** The sentence over the strip. */
+export function leadOf(b: Beginning, named: number): string {
+  if (!b.t || !named) return "";
+  if (b.y) {
+    const n = named - b.y;
+    return n <= 0 ? `${b.d ? "Given" : "Collected"} and named in the same year, ${named}.` : `Collected in ${b.y} and named ${WORDS[n] || `${n} years`} later.`;
+  }
+  return b.e && b.e <= named ? `In the museum by ${b.e}${b.e === named ? " and named the same year" : `, named in ${named}`}.` : "";
+}
+
+/** The authors of a name: their pages if every one of them has one, else the text and, apart from it, the pages there are. */
+function authors(s: Today, x: Extras, esc: Esc): [string, string] {
+  const said = s.authorship.replace(/[()]/g, "").replace(/,?\s*\b(1[789]\d\d|20\d\d)\b.*$/, "").trim();
+  const who = x.named ? whoNamed(x.named, s.key, s.authorship) : [];
+  const links = who.map((p) => `<a href="${esc((x.home || "") + p.url)}">${esc(p.name)}</a>`);
+  return who.length && who.length === said.split(/\s*(?:,|&| and )\s*/).filter(Boolean).length ? [listed(links), ""] : [esc(said), who.length ? `About ${listed(links)}` : ""];
+}
+
+const step = (when: string, what: string, more: string[]) => `<li><span class="rs-when">${when}</span><div class="rs-what">${what}</div>${more.filter(Boolean).map((m) => `<div class="rs-more">${m}</div>`).join("")}</li>`;
+
+/** The steps, from the specimen to today's name; "" when there is nothing to tell beyond the name itself. */
+export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
+  const named = yearOf(s.authorship), home = x.home || "", out: string[] = [];
+  const known = x.named ? whoNamed(x.named, s.key, s.authorship).length > 0 : false;
+  if (!b.t && !known && !b.after?.length) return "";
+  const gaps: string[] = [];
+  if (b.t) {
+    const year = b.y ? String(b.y) : b.e ? `By ${b.e}` : named ? `By ${named}` : "";
+    const page = b.who ? `${home}/collector?who=${encodeURIComponent(b.who[0])}` : "";
+    const one = b.w && b.who && !/[,&;]| and /.test(b.w);
+    const who = !b.w ? "" : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(b.w);
+    const place = [b.x ? "" : b.p || "", b.land && x.country ? x.country(b.land) : ""].filter(Boolean).join(", ");
+    out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [esc(place), b.x ? "We withhold the place to protect the fish." : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
+    if (b.d) gaps.push("The museum’s record names who gave these specimens, not who collected them.");
+    else if (!b.w) gaps.push("The museum’s record on GBIF does not say who collected it.");
+    const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";
+    const number = b.n ? (code && !b.n.toUpperCase().includes(code.toUpperCase()) && code !== "PUC-RS" ? `${code} ${b.n}` : b.n) : "";
+    out.push(step("", museum ? `Kept in <strong>${esc(museum)}</strong>` : "Kept in a museum", [`${esc(typeWords(b.t, b.l))}.${b.c && b.c > 1 ? ` ${many(b.c, "specimen")} under this number.` : ""}`,
+      b.g && !b.x ? `<a href="https://www.gbif.org/occurrence/${Number(b.g)}" target="_blank" rel="noopener noreferrer">${esc(number || "The record on GBIF")} ↗</a>` : ""]));
+  } else gaps.push("We found no type specimen of it on GBIF, so the story starts with the name.");
+  const [by, about] = authors(s, x, esc);
+  const moved = s.authorship.trim().startsWith("(");
+  out.push(step(named ? String(named) : "", by ? `Named by <strong>${by}</strong>` : "Named", [about, b.o && b.o !== s.name ? `as <em>${esc(b.o)}</em>` : moved ? "in another genus than today’s" : "",
+    b.after?.length ? `after ${listed(b.after.map(([n, url]) => `<a href="${esc(home + url)}">${esc(n)}</a>`))}` : "", x.paper ? `<a href="${esc(x.paper)}" target="_blank" rel="noopener noreferrer">First description ↗</a>` : ""]));
+  out.push(step("Today", `Known as <strong><em>${esc(s.name)}</em></strong>`, [`${many(s.records, "record")} in ${many(s.basins, "basin")} on this map`, b.was?.length ? `Also placed in ${listed(b.was.map((g) => `<em>${esc(g)}</em>`))} at one time` : ""]));
+  const lead = leadOf(b, named);
+  return `${lead ? `<p class="rs-lead">${esc(lead)}</p>` : ""}<ol class="rs-steps">${out.join("")}</ol>${gaps.length ? `<p class="muted-note">${esc(gaps.join(" "))}</p>` : ""}`;
+}
+
+const SHOWN = 8;
+const fold = (rows: string[], what: string) => `<ul>${rows.slice(0, SHOWN).join("")}</ul>${rows.length > SHOWN ? `<details><summary>${rows.length - SHOWN} more ${what}</summary><ul>${rows.slice(SHOWN).join("")}</ul></details>` : ""}`;
+
+/** What was merged into it on the left, itself in the middle, what was split off on the right. */
+export function lineageHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
+  const merged = b.in || [], split = new Map<string, { key: string; forms: string[] }>();
+  for (const [word, by, now, key] of b.out || []) {
+    if (!split.has(now)) split.set(now, { key, forms: [] });
+    split.get(now)!.forms.push(`<em>${esc(word)}</em> ${esc(by)}`);
+  }
+  if (!merged.length && !split.size) return "";
+  const left = merged.map(([name, by]) => `<li><em>${esc(name)}</em> <span class="rs-by">${esc(by.replace(/[()]/g, ""))}</span></li>`);
+  const right = [...split].map(([now, v]) => `<li>${v.key ? `<a href="${esc(`${x.home || ""}/?report=species&species=${encodeURIComponent(v.key)}`)}"><em>${esc(now)}</em></a>` : `<em>${esc(now)}</em>`} <span class="rs-by">as ${listed(v.forms)}</span></li>`);
+  const title = merged.length && split.size ? "Merged into it, and split from it" : merged.length ? "Merged into it" : "Split from it";
+  return `<h4>${title}</h4><div class="rs-tree${merged.length ? " has-in" : ""}${split.size ? " has-out" : ""}">
+    ${merged.length ? `<div class="rs-in"><h5>Once species or forms of their own, now counted as this one</h5>${fold(left, "names")}</div>` : ""}
+    <div class="rs-self"><em>${esc(s.name)}</em><span class="rs-by">${esc(s.authorship.replace(/[()]/g, ""))}</span></div>
+    ${split.size ? `<div class="rs-out"><h5>Once counted as forms of this one, now under other species</h5>${fold(right, "species")}</div>` : ""}</div>
+    <p class="muted-note">Each year is when a name was given, not when it was merged or split. This follows the Catalogue of Life; specialists may see it otherwise, and a split that left no old name behind is missing here.</p>`;
+}
+
+export function reachedHtml(b: Beginning | undefined, s: Today, x: Extras, esc: Esc): string {
+  const row = b || {}, strip = stripHtml(row, s, x, esc), tree = lineageHtml(row, s, x, esc);
+  return strip || tree ? `<h3>${strip ? `How this ${esc(x.noun || "fish")} reached science` : "Its name through time"}</h3>${strip}${tree}` : "";
+}

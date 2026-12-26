@@ -243,6 +243,38 @@ def named_by(dist: Path) -> None:
     (dist / "named-by.json").write_text(json.dumps({"people": list(people.values())}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def split_beginnings(data: Path, dist: Path) -> None:
+    """2026-12-26: beginnings/<last character of the species key>.json for "How this fish reached science" (reached.ts): the type
+    specimen of first-specimens.json, the mergers and splits of lineage.json, the people it is named after (from the
+    checked lists on their pages) and, for killifishes, the genera it has been in and its first name."""
+    if not (data / "first-specimens.json").exists():
+        return
+    read = lambda name: json.loads((data / name).read_text(encoding="utf-8")) if (data / name).exists() else {}
+    first, lines = read("first-specimens.json"), read("lineage.json")
+    rows: dict = {k: dict(v) for k, v in first["species"].items()}
+    for k, v in lines.get("species", {}).items():
+        rows.setdefault(k, {}).update(v)
+    pages = [*((read(f.name), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))), *((p, "collector") for p in read("collectors.json").get("people", []))]
+    for p, page in pages:
+        for s in p.get("after", []):
+            had = rows.setdefault(s["k"], {}).setdefault("after", []) if s.get("k") else None
+            if had is not None and p["name"] not in [h[0] for h in had]:
+                had.append([p["name"], f"/{page}?who={p['id']}"])
+    for s in read("killi-names.json").get("species", []):
+        if s.get("k"):
+            row = rows.setdefault(s["k"], {})
+            row.update({"was": [g for g in s["g"] if g != s["s"].split()[0]], "o": s.get("f") or row.get("o", "")})
+    parts: dict = {}
+    for k, v in rows.items():
+        part = parts.setdefault(k[-1], {"museums": {}, "species": {}})
+        part["species"][k] = {x: y for x, y in v.items() if y not in ("", [])}
+        if v.get("m") in first["museums"]:
+            part["museums"][v["m"]] = first["museums"][v["m"]]
+    (dist / "beginnings").mkdir(exist_ok=True)
+    for name, part in parts.items():
+        (dist / "beginnings" / f"{name}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def split_villages(source: Path, out: Path) -> None:
     """2026-12-25: villages/<two letters>.txt for /bag, each line of killi-villages.txt under the first two letters of each word of its names."""
     if not source.exists():
@@ -367,6 +399,7 @@ def build_dist() -> Dict[str, Path]:
     named_by(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
+    split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
     for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)

@@ -2472,3 +2472,52 @@ body.embed .site-nav { display: none; }
 .trip-stop { display: block; width: 100%; padding: 0.5rem 0.8rem; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .trip-stop:hover, .trip-stop[aria-current="true"] { background: #e6f2ef; }
 .trip-stop .rv-care { display: block; margin: 0; }
+
+/* 2026-12-26: "How this fish reached science" on the species report, and what was merged into it or split from it (reached.ts) */
+#sr-reached { container-type: inline-size; }
+#sr-reached h4 { margin: 1rem 0 0.4rem; font-size: 0.86rem; }
+#sr-reached a { color: var(--accent-strong, #0f766e); }
+.rs-lead { margin: 0 0 0.6rem; }
+.rs-steps { list-style: none; margin: 0; padding: 0; }
+.rs-steps li { position: relative; padding: 0 0 0.9rem 1.3rem; font-size: 0.84rem; }
+.rs-steps li::before { content: ""; position: absolute; left: 0; top: 0.3rem; width: 9px; height: 9px; border-radius: 50%; background: var(--accent, #0f766e); }
+.rs-steps li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 0.9rem; bottom: -0.3rem; width: 1px; background: #9fc7c1; }
+.rs-when { display: block; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rs-more, .rs-by { color: var(--text-muted, #4b6173); font-size: 0.78rem; overflow-wrap: anywhere; }
+.rs-tree { font-size: 0.82rem; }
+.rs-tree h5 { margin: 0 0 0.3rem; font-size: 0.76rem; font-weight: 600; color: var(--text-muted, #4b6173); }
+.rs-tree ul { list-style: none; margin: 0; padding: 0; }
+.rs-tree li { padding: 0.25rem 0.6rem; margin: 0 0 0.3rem; border: 1px solid #d5e3e1; border-radius: 6px; background: #fff; }
+.rs-tree summary { cursor: pointer; margin: 0 0 0.3rem; }
+.rs-self { margin: 0.5rem 0; padding: 0.5rem 0.7rem; border-radius: 6px; background: #e6f4f1; border: 1px solid var(--accent, #0f766e); font-weight: 600; }
+.rs-self .rs-by { display: block; font-weight: 400; }
+.has-in .rs-self::before, .has-out .rs-self::after { content: "↓"; display: block; color: var(--accent, #0f766e); font-weight: 400; line-height: 1; }
+.has-out .rs-self::after { margin-top: 0.3rem; }
+@container (min-width: 660px) {
+  .rs-steps { display: flex; }
+  .rs-steps li { flex: 1 1 0; min-width: 0; padding: 1.1rem 0.9rem 0 0; }
+  .rs-steps li::before { top: 0; }
+  .rs-steps li:not(:last-child)::after { left: 9px; right: 0; top: 4px; bottom: auto; width: auto; height: 1px; }
+  .rs-when { min-height: 1.3em; }
+}
+@container (min-width: 480px) {
+  .rs-tree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: center; }
+  .rs-tree:not(.has-in) { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
+  .rs-tree.has-in.has-out { grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr) minmax(0, 1.1fr); }
+  .rs-self { position: relative; margin: 0; }
+  .rs-in { padding-right: 2.1rem; }
+  .rs-out { padding-left: 2.1rem; }
+  .rs-in li, .rs-out li { position: relative; }
+  /* the branches: a short line from each name to a common one, and an arrow into, or out of, the species */
+  .rs-in ul, .rs-out ul { position: relative; }
+  .rs-in li::after, .rs-out li::before { content: ""; position: absolute; top: 50%; width: 0.9rem; height: 1px; background: #9fc7c1; }
+  .rs-in li::after { left: 100%; }
+  .rs-out li::before { right: 100%; }
+  .rs-in ul::after, .rs-out ul::before { content: ""; position: absolute; top: 0.8rem; bottom: 1.1rem; width: 1px; background: #9fc7c1; }
+  .rs-in ul::after { left: calc(100% + 0.9rem); }
+  .rs-out ul::before { right: calc(100% + 0.9rem); }
+  .has-in .rs-self::before, .has-out .rs-self::after { content: "→"; position: absolute; top: 50%; margin: 0; transform: translateY(-50%); }
+  .has-in .rs-self::before { right: calc(100% + 0.15rem); }
+  .has-out .rs-self::after { left: calc(100% + 0.15rem); }
+}
+@media print { .rs-steps li, .rs-tree li { break-inside: avoid; } }
