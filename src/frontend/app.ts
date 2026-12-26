@@ -103,7 +103,8 @@ import {
 import { FullReport, fullReportHtml, parseReportLink, reportLink, reportSlug } from "./fullreport.js";
 import { BasinSnapshot, basinSnapshot, compareRows, compareText, summaryText } from "./compare.js";
 import { type Fauna, type FaunaScope, faunaHtml, faunaRows, similarityNote } from "./similarity.js"; // 2026-12-24
-import { completeness, completenessHtml, completenessMethod, completenessText, type Completeness } from "./completeness.js"; // 2026-12-24
+import { emptyNoteHtml } from "./emptynote.js"; // 2026-12-26
+import { FAIRLY, completeness, completenessHtml, completenessMethod, completenessText, type Completeness } from "./completeness.js"; // 2026-12-24
 import { ALL_FISHES, FISH_NARROW, FISH_PRIORITY, FISH_STUDIED, opensOnAllFishes, overEveryMap, parseRichness, parseStudy, richnessExpression, type Richness } from "./richness.js"; // 2026-12-24
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
@@ -581,6 +582,8 @@ function syncProvenance(): void {
       <p>Each map has its own GBIF download, with a DOI to cite: <a href="/?report=maps">the maps and their downloads</a>. Basins: HydroSHEDS. Climate and land: BasinATLAS. Names: Catalogue of Life.</p>${companionHtml()}`;
   }
   if (one) one.hidden = every;
+  const why = getEl("data-empty");
+  if (why && !why.innerHTML) why.innerHTML = emptyNoteHtml();
 }
 
 /** Back to every fish as colours, after the tour. */
@@ -1000,7 +1003,7 @@ function renderGapList(body: any, title: any, r: any): void {
   if (r.status !== "ok") { body.innerHTML = `<p class="muted-note">This map has no river network for this list.</p>`; return; }
   const rows = r.rows.slice(0, 300);
   body.innerHTML = `<p class="muted-note">${escapeHtml(r.rows.length.toLocaleString("en-US"))} basin${r.rows.length === 1 ? "" : "s"} in view (of ${escapeHtml(r.total.toLocaleString("en-US"))} on this map) with ${FEW_RECORDS} or fewer of this map's records,
-      but records within ${NEAR_HOPS} basins up- or downstream. <strong>Only records of ${escapeHtml(groupInWords())} count here</strong>; for another group, choose its map under “Map”. Few records may mean little sampling or few published records, not absence: candidates for a look, not predictions.</p>
+      but records within ${NEAR_HOPS} basins up- or downstream. <strong>Only records of ${escapeHtml(groupInWords())} count here</strong>; for another group, choose its map under “Map”. Few records may mean little sampling or few published records, not absence: candidates for a look, not predictions.</p>${emptyNoteHtml()}
     <div class="btn-row"><button id="gap-refresh" class="btn btn-small btn-primary" type="button">Update for this view</button>
       <button id="gap-csv" class="btn btn-small btn-ghost" type="button"${r.rows.length ? "" : " disabled"}>Download CSV</button></div>
     ${rows.length ? `<div class="table-scroll"><table class="species-table"><thead><tr><th>Basin</th><th class="num">Records here</th><th class="num">Basins nearby with records</th><th class="num">Their records</th></tr></thead>
@@ -3382,6 +3385,9 @@ function shownLife(life: RiverLife): RiverLife["species"] {
   return life.species.filter((s) => !gone.has(s.key));
 }
 
+/** How well a basin is studied; where that is little or not known, also why it can look empty (2026-12-26). */
+const studiedHtml = (c: Completeness | null): string => `${completenessHtml(c, escapeHtml)}${c && c.coverage >= FAIRLY ? "" : emptyNoteHtml()}`;
+
 /** The open basin report's species over every map, read once. */
 function reportLife(r: any): Promise<LifeRead | null> {
   r.lifeRead ??= readLife(r.props, r.level, r.shard).then((x) => (r.life = x)).catch(() => null);
@@ -3396,7 +3402,7 @@ function fillReportCompleteness(r: any): void {
       const one = r.scope === "this" && state.datasets.length > 1; // "This map only": what this map lists, without what is set apart
       const doubt = one && !r.apart ? doubtfulOf(r, r.shard.species || []) : new Map();
       const own = one ? (r.shard.species || []).filter((sp: any) => !doubt.has(String(sp.taxonKey))) : [];
-      box.innerHTML = completenessHtml(one ? completeness(own.map((sp: any) => Number(sp.count) || 0)) : completenessOf(r.life.life), escapeHtml);
+      box.innerHTML = studiedHtml(one ? completeness(own.map((sp: any) => Number(sp.count) || 0)) : completenessOf(r.life.life));
     }
   };
   if (r.life) put(); else void reportLife(r).then((x) => { if (x && state.report === r) redrawReport(); }); // its counts may change too
@@ -3490,7 +3496,7 @@ function renderLife(): void {
     : `<a href="${escapeHtml(speciesListLink(window.location.pathname, s.map, [s.key]))}" title="Its map: where it is recorded"><em>${escapeHtml(s.name)}</em></a>`);
   box.innerHTML = `<h3>What lives here</h3>
     <p class="life-summary">${escapeHtml(lifeSummary(life))}</p>
-    ${life.species.length ? completenessHtml(completenessOf(life), escapeHtml) : ""}
+    ${life.species.length ? studiedHtml(completenessOf(life)) : emptyNoteHtml()}
     ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
     ${life.species.length ? `<div class="life-chips" role="group" aria-label="Native, introduced or uncertain">${standingChipsHtml(life, f, escapeHtml)}</div>
     <div class="life-chips" role="group" aria-label="Groups">${groupChipsHtml(life, f, escapeHtml)}</div>

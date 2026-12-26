@@ -757,3 +757,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 ## 2026-12-26: "Before collections"
 
 `beforecollections.ts`: Belon to Artedi on the front page of `/collector` (`#before` opens it). Books, no records, so no pages of their own (told to Ken).
+
+## 2026-12-26: "Why a basin can look empty" (owner; staging)
+
+- `emptynote.ts` holds one short text, folded, on the river page, the basin card and the basin report (each where sampling is not known or below `FAIRLY`; `studiedHtml()` in app.ts), the list of few records and "About the data". Keep it one text, about 120 words, practical and not political.
+- Its figures: GBIF occurrence search, all records, 19 families (Cichlidae, Mormyridae, Clariidae, Nothobranchiidae, Alestidae, Mochokidae, Cyprinidae, Distichodontidae, Claroteidae, Poeciliidae, Channidae, Osphronemidae, Bagridae, Danionidae, Cobitidae, Balitoridae, Siluridae, Characidae, Loricariidae) by Catalogue of Life key, facets `publishingCountry` and `basisOfRecord`, and `year`. When matching a family name, name the phylum Chordata too: Cyprinidae and Clariidae otherwise come back as Animalia without an error. "Publishing country" is where the publisher sits.
+- Colonial collecting explains DR Congo, not the tropics as a whole: in Gabon and Cameroon most dated records are later. Do not generalise it.
