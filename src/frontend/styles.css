@@ -2418,7 +2418,7 @@ body.embed .site-nav { display: none; }
   .top-bar .auth-area { order: 3; }
   .top-bar .killi-menu { margin-right: auto; }
 }
-@media (min-width: 701px) and (max-width: 1250px) { .nv-long { display: none; } .nv-short { display: inline; } .site-nav a, .site-nav button, .killi-menu > summary { padding-inline: 0.45rem; } }
+@media (min-width: 701px) and (max-width: 1290px) { .nv-long { display: none; } .nv-short { display: inline; } .site-nav a, .site-nav button, .killi-menu > summary { padding-inline: 0.45rem; } }
 @media (max-width: 700px) {
   .site-nav { flex-direction: column; align-items: stretch; }
   .site-nav a, .site-nav button { text-align: left; min-height: 44px; display: flex; align-items: center; padding-inline: 0.5rem; }
