@@ -13,6 +13,8 @@ export interface GsItem {
   lead?: boolean;
   /** a map of a group in a place, read from a line that is a species' own name too: after the species */
   after?: boolean;
+  /** what the line may stand for, when nothing has that name (oldpairs.ts): never opened by itself, and after what does */
+  guess?: boolean;
 }
 
 export const GROUP_TITLES: Record<string, string> = {
@@ -108,7 +110,7 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
 
 /** Species, genera and families: one row per name, the maps that have it in the detail. On this map it selects
  * the taxon; otherwise it opens the first other map with it selected (`linkOf` builds that address). */
-export function speciesItems(rows: { label: string; kind: string; detail?: string; maps: { id: string; title: string }[] }[], currentId: string,
+export function speciesItems(rows: { label: string; kind: string; detail?: string; hint?: string; maps: { id: string; title: string }[] }[], currentId: string,
   linkOf: (mapId: string, kind: string, label: string) => string, limit: number): GsItem[] {
   const out: GsItem[] = [];
   for (const r of rows || []) {
@@ -118,9 +120,10 @@ export function speciesItems(rows: { label: string; kind: string; detail?: strin
     const names = others.slice(0, 3).map((m) => m.title).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "");
     // 2026-12-24: a common name or a synonym says whose it is
     const kind = /^((common name|synonym) of|trade\/common name) /.test(r.detail || "") ? r.detail : r.kind;
-    const detail = here ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`;
+    const why = r.hint ? `${r.hint} · ` : ""; // 2026-12-26: a name that is not the one typed says why it is here
+    const detail = why + (here ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`);
     const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
-    out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act });
+    out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act, ...(r.hint?.startsWith("a guess") ? { guess: true } : {}) });
   }
   return out;
 }
@@ -135,7 +138,8 @@ export function placeItems(rows: any[], limit: number): GsItem[] {
 /** Results in display order, each group under its title (a collector or page asked for by name goes first); the flat list is what the arrow keys walk. */
 export function arrange(items: GsItem[]): { title: string; items: GsItem[] }[] {
   // 2026-12-25: "Mexican tetra" is first of all a fish; "tetras in Mexico" is a map (groupplace.ts marks which)
-  const order = items.some((i) => i.group === "filtered" && i.after) ? ["species", "filtered", ...ORDER.filter((g) => g !== "species" && g !== "filtered")]
+  const guessed = items.some((i) => i.guess) && items.every((i) => i.group !== "species" || i.guess);
+  const order = guessed ? [...ORDER.filter((x) => x !== "species" && x !== "localities"), "species", "localities"] : items.some((i) => i.group === "filtered" && i.after) ? ["species", "filtered", ...ORDER.filter((g) => g !== "species" && g !== "filtered")]
     : items.some((i) => i.lead) ? ["pages", ...ORDER.filter((g) => g !== "pages")] : ORDER;
   return order.map((g) => ({ title: GROUP_TITLES[g], items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
 }
