@@ -108,3 +108,10 @@ test("regions: records began earliest, robust to one misdated record; a chosen s
   const res = climateMatch(table, ["7060000001"], new Set(["7060000001"]));
   assert.match(matchSummary(res, [], 8, "native", ["Asia"]), /its basins in Asia with no record stated/);
 });
+
+test("basins chosen beforehand are the sources; the warning is in the table (2026-12-26)", () => {
+  const rows = [["7060000001", 1900, 5, 0], ["7060000002", 1990, 3, 0], ["1060000003", 2000, 4, 0]];
+  const chosen = sourceBasins(rows, "native", null, new Set(["7060000001", "7060000002"]));
+  assert.deepEqual([chosen.ids, chosen.left.introduced, chosen.recorded.size], [["7060000001", "7060000002"], 1, 3]);
+  assert.match(matchCsv([], "X", () => null), /# Exploratory screening, not a prediction/);
+});

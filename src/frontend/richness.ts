@@ -57,5 +57,6 @@ export function opensOnAllFishes(search: string, hash: string, framed: boolean):
   if (framed || hash.replace(/^#/, "")) return false;
   const p = new URLSearchParams(search);
   p.delete("map");
+  p.delete("tool"); // 2026-12-26: a tool opened from another page opens over the same map, not over the killifish
   return [...p.keys()].length === 0;
 }

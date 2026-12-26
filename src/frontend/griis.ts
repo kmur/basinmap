@@ -39,7 +39,7 @@ export function griisBadgeHtml(places: GriisPlace[], name: any, esc: any, native
   const invasive = places.some((p) => p.invasive);
   if (native) { // 2026-12-25: "introduced in Germany" beside a fish that is at home in this German river read as a contradiction
     const all = places.map((p) => name(p.country) + (p.invasive ? " (invasive there)" : "")).join(", ");
-    return `<span class="est-badge est-griis griis-native" title="${esc(`Wild in this river, as far as we know. GRIIS lists it as introduced in ${all}: people have moved it to other waters of the country. Country-level listing, not a statement about this basin.`)}">GRIIS: introduced or moved in parts of ${esc(shown)}</span>`;
+    return `<span class="est-badge est-griis griis-native" title="${esc(`Native in this river, as far as we know. GRIIS lists it as introduced in ${all}: people have moved it to other waters of the country. Country-level listing, not a statement about this basin.`)}">GRIIS: introduced or moved in parts of ${esc(shown)}</span>`;
   }
   const title = `Listed in GRIIS as ${invasive ? "invasive / " : ""}introduced in ${places.map((p) => name(p.country) + (p.invasive ? " (invasive)" : "")).join(", ")}. Country-level listing, not a statement about this basin.`;
   return `<span class="est-badge est-griis" title="${esc(title)}">GRIIS: ${invasive ? "invasive" : "introduced"} in ${esc(shown)}</span>`;
@@ -56,7 +56,7 @@ export function griisSummary(doc: any, key: any, name: any): string {
 /** Plain text for reports and CSV. */
 export function griisText(places: GriisPlace[], name: any, native = false): string {
   if (!places.length) return "";
-  if (native) return `GRIIS: introduced or moved in parts of ${places.map((p) => name(p.country) + (p.invasive ? " (invasive there)" : "")).join(", ")}; wild in this basin`;
+  if (native) return `GRIIS: introduced or moved in parts of ${places.map((p) => name(p.country) + (p.invasive ? " (invasive there)" : "")).join(", ")}; native or presumed native in this basin`;
   return `GRIIS (country-level): ${places.map((p) => name(p.country) + (p.invasive ? " (invasive)" : "")).join(", ")}`;
 }
 

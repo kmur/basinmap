@@ -23,14 +23,14 @@ test("a poorer list inside a richer one is not replacement; two different lists 
   assert.match(readingOf(inside, fauna("A", "ab"), fauna("B", "abcdef"), "wild"), /that A has fewer recorded species/);
   const other = similarity(fauna("A", "abc"), fauna("B", "cde"), "wild");
   assert.equal(other.poorer, 0);
-  assert.match(readingOf(other, fauna("A", "abc"), fauna("B", "cde"), "wild"), /^1 of 5 wild species are recorded in both \(20%\)\. Most of the difference is replacement/);
+  assert.match(readingOf(other, fauna("A", "abc"), fauna("B", "cde"), "wild"), /^1 of 5 native species are recorded in both \(20%\)\. Most of the difference is replacement/);
 });
 
 test("nothing shared, all shared, nothing at all", () => {
   const say = (a: Fauna, b: Fauna) => readingOf(similarity(a, b, "wild"), a, b, "wild");
   assert.match(say(fauna("A", "ab"), fauna("B", "cd")), /share none/);
   assert.match(say(fauna("A", "ab"), fauna("B", "ab")), /the same/);
-  assert.match(say(fauna("A", "ab"), fauna("B", "")), /No wild species recorded in B/);
+  assert.match(say(fauna("A", "ab"), fauna("B", "")), /No native species recorded in B/);
   assert.equal(similarity(fauna("A", ""), fauna("B", ""), "wild").jaccard, null);
 });
 
@@ -57,7 +57,7 @@ test("unequal records are said", () => {
 test("the section escapes names and the note names its source", () => {
   const html = faunaHtml(fauna("<b>", "ab"), fauna("B", "bc"), "wild", esc);
   assert.ok(!html.includes("<b>"));
-  assert.match(html, /aria-pressed="true">Wild species/);
+  assert.match(html, /aria-pressed="true">Native species/);
   assert.match(similarityNote(fauna("A", "ab"), fauna("B", "bc")), /Baselga 2010/);
   assert.match(similarityNote(fauna("A", "ab"), fauna("B", "bc")), /counted: doi:10\.15468\/dl\.x, doi:10\.15468\/dl\.A, doi:10\.15468\/dl\.B\.$/);
 });

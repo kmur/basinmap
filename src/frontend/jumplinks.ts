@@ -17,6 +17,8 @@ const SHORT: [RegExp, string][] = [
   [/^states and provinces/i, "States"],
   [/^records on gbif/i, "GBIF records"],
   [/^photos/i, "Photos"],
+  [/^environmental profile/i, "Profile"],
+  [/^names and classification/i, "Names"],
   [/^contributing datasets/i, "Datasets"],
   [/^about/i, "About"],
 ];

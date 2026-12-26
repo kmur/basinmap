@@ -29,6 +29,7 @@ export interface Said {
   /** FishBase, for the countries of the records here: only where they all agree. "elsewhere": in no country of this region. */
   lands?: "" | "native" | "introduced" | "elsewhere";
   landNames?: string[]; // their ISO codes
+  farFromHome?: "" | "few" | "many"; // every basin where a source has it native is more than 1,500 km away, with few or many records here (far_from_home.mts)
   listed: string; // the name the lists use, where it is not ours
 }
 
@@ -60,16 +61,18 @@ function placeOf(doc: any, codes: string[]): { river: number; us: number[]; all:
 /** What the lists say of a species in the basins with these Pfafstetter codes. null: neither has a word on it. */
 export function saidOf(doc: any, name: string, codes: string[], countries: string[] = []): Said | null {
   const main = riverSaid(doc, name, codes), other = otherSaid(doc?.other, name, codes), land = landSaid(doc?.countries, name, countries);
-  if (!main && !other && !land) return null;
-  return { ...(main || { world: "", elsewhere: false, river: "", part: false, usgs: "", listed: other?.listed || "" }), other: other?.by || "", also: Boolean(other?.also), lands: land?.lands || "", landNames: land?.names || [] };
+  const far = codes.length === 1 && doc?.far?.schema === "basinmap-nativity-far/1" ? String(doc.far.species[name] || "").split(" ") : [];
+  const farFromHome = far.includes(codes[0]) ? "few" : far.includes(`+${codes[0]}`) ? "many" : "";
+  if (!main && !other && !land && !farFromHome) return null;
+  return { ...(main || { world: "", elsewhere: false, river: "", part: false, usgs: "", listed: other?.listed || "" }), other: other?.by || "", also: Boolean(other?.also), farFromHome, lands: land?.lands || "", landNames: land?.names || [] };
 }
 
 /** One region's lists, joined: the rivers (nativity-7), mussels and crayfishes (nativity-other-7), countries
- *  (nativity-countries-7, CC BY-NC, so not for embeds: withLands false). A list that does not load is left out. */
+ *  (nativity-countries-7, CC BY-NC, so not for embeds: withLands false) and what is far from home by them (nativity-far-7). A list that does not load is left out. */
 export async function publishedLists(region: string, read: (url: string) => Promise<any>, withLands = true): Promise<any> {
   const get = (url: string) => read(url).catch(() => null);
-  const [doc, other, countries] = await Promise.all([get(`/nativity-${region}.json`), ["1", "2", "7", "8"].includes(region) ? get(`/nativity-other-${region}.json`) : null, withLands ? get(`/nativity-countries-${region}.json`) : null]);
-  return doc || other || countries ? { ...(doc || {}), other, countries } : null;
+  const [doc, other, countries, far] = await Promise.all([get(`/nativity-${region}.json`), ["1", "2", "7", "8"].includes(region) ? get(`/nativity-other-${region}.json`) : null, withLands ? get(`/nativity-countries-${region}.json`) : null, withLands ? get(`/nativity-far-${region}.json`) : null]);
+  return doc || other || countries || far ? { ...(doc || {}), other, countries, far } : null;
 }
 
 const around = (at: number[], codes: string[]): number[] => at.flatMap((u, i) => { const t = String(u); return codes.some((c) => t.startsWith(c) || c.startsWith(t)) ? [i] : []; });
