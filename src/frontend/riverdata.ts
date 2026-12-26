@@ -25,8 +25,8 @@ export function basinFile(version: string, id: string, parent = ""): string {
 export function mapsWith<T extends { id: string; version: string }>(table: any, maps: T[], id: string): T[] {
   const rows = !table || table.schema !== "basinmap-basin-maps/1" ? null : levelOfBasin(id) === "06" ? table.basins : levelOfBasin(id) === "03" ? table.whole : null;
   if (!rows) return maps;
-  const [low, high] = String(rows[id] || "0").split(".").map((x) => parseInt(x, 36) || 0);
-  const has = new Map<string, boolean>((table.maps || []).map((m: any, i: number) => [`${m[0]} ${m[1]}`, Boolean(((i < 26 ? low : high || 0) >> (i % 26)) & 1)]));
+  const parts = String(rows[id] || "0").split(".").map((x) => parseInt(x, 36) || 0);
+  const has = new Map<string, boolean>((table.maps || []).map((m: any, i: number) => [`${m[0]} ${m[1]}`, Boolean(((parts[Math.floor(i / 26)] || 0) >> (i % 26)) & 1)]));
   return maps.filter((m, i) => i === 0 || has.get(`${m.id} ${m.version}`) !== false);
 }
 

@@ -16,6 +16,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from basin_maps import unpacked
 from species_lite import get
 
 
@@ -29,8 +30,7 @@ def row(basin: dict) -> list:
 
 def versions_for(table: dict, hid: str) -> list:
     """The releases with a file for a basin: the first map's, then those of up to three maps with records there."""
-    low, _, high = str(table["basins"][hid]).partition(".")
-    bits = int(low or "0", 36) | (int(high or "0", 36) << 26)
+    bits = unpacked(str(table["basins"][hid]))
     others = [m[1] for i, m in enumerate(table["maps"]) if i and bits >> i & 1]
     return [table["maps"][0][1], *others[:3]]
 

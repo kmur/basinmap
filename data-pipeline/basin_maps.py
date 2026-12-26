@@ -32,14 +32,28 @@ def base36(n: int) -> str:
     return out or "0"
 
 
+PART = 26  # maps to a number: the browser's bit operations end at 32
+
+
+def packed(n: int) -> str:
+    """Map numbers as bits, the lowest 26 first, in base 36 with a dot between: "2.4" is map 1 and map 28."""
+    out = [base36(n & ((1 << PART) - 1))]
+    while n := n >> PART:
+        out.append(base36(n & ((1 << PART) - 1)))
+    return ".".join(out)
+
+
+def unpacked(text: str) -> int:
+    return sum(int(part or "0", 36) << (PART * i) for i, part in enumerate(text.split(".")))
+
+
 def table(indexes: list) -> dict:
-    """[[basin IDs of map 0], [of map 1], ...] -> {basin: map numbers as bits, base 36}; bits in two halves of 26."""
+    """[[basin IDs of map 0], [of map 1], ...] -> {basin: its maps, as packed() writes them}."""
     bits: dict = {}
     for i, ids in enumerate(indexes):
         for b in ids:
             bits[b] = bits.get(b, 0) | (1 << i)
-    low = (1 << 26) - 1
-    return {b: base36(n & low) + (f".{base36(n >> 26)}" if n >> 26 else "") for b, n in sorted(bits.items())}
+    return {b: packed(n) for b, n in sorted(bits.items())}
 
 
 def whole_rivers(bits: dict, pfaf: dict, wide: dict) -> dict:
@@ -47,12 +61,10 @@ def whole_rivers(bits: dict, pfaf: dict, wide: dict) -> dict:
     6 and 3. A code of level 3 begins the codes of the level 6 basins inside it."""
     by_code: dict = {}
     for b, text in bits.items():
-        low, _, high = text.partition(".")
         code = str(pfaf.get(b, ""))[:3]
         if len(code) == 3:
-            by_code[code] = by_code.get(code, 0) | int(low or "0", 36) | (int(high or "0", 36) << 26)
-    low = (1 << 26) - 1
-    return {b: base36(n & low) + (f".{base36(n >> 26)}" if n >> 26 else "") for b, code in sorted(wide.items()) if (n := by_code.get(str(code)))}
+            by_code[code] = by_code.get(code, 0) | unpacked(text)
+    return {b: packed(n) for b, code in sorted(wide.items()) if (n := by_code.get(str(code)))}
 
 
 ROOM = 120  # bytes: empty files of one basin differ by the length of a map's name; one record adds more than this
@@ -109,8 +121,6 @@ def main() -> None:
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
     maps = [d for d in get(a.data, "/releases/datasets.json")["datasets"] if d["id"] not in SKIP]
-    if len(maps) > 52:
-        raise SystemExit("more than 52 maps: give the table a third half")
     def one(d):
         root = f"/releases/{d['version']}"
         return ({str(b["hybas_id"]): int(b["bytes"]) for b in get(a.data, f"{root}/basins/index.json")},

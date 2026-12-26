@@ -17,6 +17,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from basin_maps import unpacked
 from species_lite import get
 
 NEAR = 12  # river.ts, WHOLE_MAX
@@ -134,8 +135,7 @@ def main() -> None:
         lists = []
         for i, (mid, version, _doi) in enumerate(maps["maps"]):
             def has(x: str) -> bool:
-                low, _, high = str(maps["basins"].get(x, "0")).partition(".")
-                return bool(((int(low or "0", 36) if i < 26 else int(high or "0", 36)) >> (i % 26)) & 1)
+                return bool(unpacked(str(maps["basins"].get(x, "0"))) >> i & 1)
             want = [x for x in ids if has(x)]
             if not want:
                 continue

@@ -1000,6 +1000,7 @@ maximum, 1991-2021).
 
 ## Status (December 2026)
 
+- **On staging:** 63 maps: the twelve of 26 December 2026 (pipefishes, mullets and others, see "The maps") are there alone.
 - **Live on basinmap.org:** 51 maps, each built from its own GBIF download, with the reports, layers, embeds and tools
   listed under "Earlier in December 2026" at the top.
 - **On staging, not on basinmap.org yet:** the river pages and everything else in the first list under

@@ -204,6 +204,10 @@ test("only maps with records are asked, and any whose release the table does not
   const table = { schema: "basinmap-basin-maps/1", maps: maps.map((m) => [m.id, m.version]), basins: { 7060041400: "2.4" } }; // map 1 and map 28
   assert.deepEqual(mapsWith(table, maps, "7060041400").map((m) => m.id), ["m0", "m1", "m28"]);
   assert.deepEqual(mapsWith(table, maps, "7060000010").map((m) => m.id), ["m0"]);
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: `m${i}`, version: "v1" }));
+  const wide = { ...table, maps: many.map((m) => [m.id, m.version]), basins: { 7060041400: "2.4.8", 7060041410: "0.0.1" } };
+  assert.deepEqual(mapsWith(wide, many, "7060041400").map((m) => m.id), ["m0", "m1", "m28", "m55"]);
+  assert.deepEqual(mapsWith(wide, many, "7060041410").map((m) => m.id), ["m0", "m52"]);
   assert.equal(mapsWith(table, maps.map((m) => (m.id === "m5" ? { ...m, version: "v2" } : m)), "7060041400").length, 4);
   assert.equal(mapsWith(null, maps, "7060041400").length, 30);
   assert.equal(mapsWith(table, maps, "7030000010").length, 30, "a table without level 3");

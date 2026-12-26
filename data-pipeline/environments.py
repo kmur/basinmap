@@ -24,6 +24,8 @@ MAPS = {"shads", "gobies", "sculpins", "eleotridae", "latidae", "terapontidae", 
         "pufferfishes", "ricefishes", "glassfishes", "blue-eyes", "retropinnidae",
         "pipefishes", "mullets", "river-croakers", "snooks-tarpons", "river-soles", "river-flounders", "river-anchovies",
         "hardyheads", "noodlefishes", "river-sharks"}
+# The Catalogue of Life says "marine" of a croaker that lives only in the São Francisco, a river of Brazil.
+BY_HAND = {"4BW32": "f"}  # Pachyurus squamipennis
 FAMILIES = {"Ariidae", "Plotosidae"}  # sea catfishes, on the catfish map
 
 
@@ -58,6 +60,7 @@ def main() -> None:
 
     with ThreadPoolExecutor(8) as ex:
         known.update({k: c for k, c in ex.map(ask, need) if c is not None})
+    known.update(BY_HAND)
     OUT.write_text(json.dumps({"schema": "basinmap-environments/1", "about": "Catalogue of Life key: f fresh, b brackish, m sea water. Made by data-pipeline/environments.py.",
                                "species": dict(sorted(known.items()))}, separators=(",", ":")).replace('","', '",\n"') + "\n", encoding="utf-8")
     print(len(need), "asked;", len(known), "known;", sum(map(sea_only, known.values())), "only in the sea")
