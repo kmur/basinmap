@@ -31,7 +31,7 @@ The [MIT licence](LICENSE) covers the code written for basinmap.org. These parts
 | `src/frontend/stories-media/front/studied.jpg` (our own map) | Background: OpenStreetMap contributors and others, rendering by EOX; basins: HydroSHEDS; colours from GBIF records |
 | `src/frontend/stories-media/ohio/diamond-fish-1820.jpg` | Part of page 76 of Rafinesque, Ichthyologia Ohiensis (1820), [Biodiversity Heritage Library](https://www.biodiversitylibrary.org/page/6340364), copy of the Ernst Mayr Library, Museum of Comparative Zoology, Harvard University; public domain |
 | `src/frontend/stories-media/dja/register-1904.jpg` | Part of page 24 of the Zoology Accessions Register, Reptiles & Fishes, 1904 to 1925, by way of [GBIF](https://www.gbif.org/occurrence/1055445935); © The Trustees of the Natural History Museum, London, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); cut and made smaller |
-| `src/frontend/stories-media/dja/basin.json` | Basin of the Dja, simplified, from HydroBASINS (HydroSHEDS, Lehner & Grill 2013) |
+| `src/frontend/stories-media/dja/basin.json`, `dja-and-boumba.json` | Basins of the Dja and the Boumba, simplified, from HydroBASINS (HydroSHEDS, Lehner & Grill 2013) |
 | `src/frontend/stories-media/`, the other files (places and outlines) | Places: GBIF occurrence records, credited with each story; borders and the old Aral shore: Natural Earth (public domain) |
 | `data-pipeline/sample_data/`, `public-r2/` (test data) | Made for testing; not real records and not for reuse as data |
 
