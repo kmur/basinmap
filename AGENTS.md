@@ -696,3 +696,18 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - The Backbone has no class for fishes: `fishes_near()` takes the orders without one. Names and keys come from `classifications` (Catalogue of Life) on the record itself.
 - Points: the museums' own, else the village named on the label (`villages`, `v: 1`), and the page tells how many. "French Congo, Benito River" is Equatorial Guinea today. Sensitive species of any map have no place, river, number or record link.
 - `rivers` are written as on the labels, with today's name and a HydroBASINS basin for the river page; a label can only be read as one river, the first that matches.
+
+## 2026-12-26: /ichthyologists, the people who named the fishes, and every fish of Thys van den Audenaerde
+
+Ken asked for Albert Günther, Ethelwynn Trewavas, Karl Lohberger and Kurt Deckert. They are known for the fishes they named or looked after, not
+for those they caught, so they have a page type of their own (`ichthyologists.html`, `ichthyologists.ts`), not a `/collector` page.
+- `data-pipeline/ichthyologists.py` writes `data/ichthyologist-<id>.json` and `ichthyologists.json`. A new person is one entry in
+  `ichthyologists.json` beside it and one line in `sitepages.ts`; `--only <id>` renews one. Eponyms only with a source that says so.
+- ChecklistBank pages overlap unless the search is sorted (`sortBy=NAME`): without it a quarter of Günther's names was missing.
+- A type specimen counts only under the person's own name for that species (`own_type`); a type of a later synonym is another fish.
+- Senders are spelt as the museum has them; `spelling` joins those that are surely one person. "Colonel Bates" on fishes from Brazil is left as "Bates".
+- Little is known of Lohberger, and Deckert named no fish: `note` says so on the page. Don't pad them.
+- Thys van den Audenaerde stays at `/collector?who=thys`, now with `every_fish` in `killi_collectors.json`: without `countries` the records are
+  found by collector's name; `named_all` lists every freshwater fish Thys named.
+- William John Ansorge is at `/collector?who=ansorge`: `anywhere` also takes records without a country; a river without a page here has "" as its basin.
+- GBIF's pages of a search overlap, so some records never come (45 of Bates's 562 were missing): always read them with `every()`.

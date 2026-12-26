@@ -55,7 +55,7 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
   screening where a species could spread downstream.
 - **Three killifish pages,** under **Killifish** at the top of the map. **What’s behind the name on the bag?** looks up a label
   such as "Fp. gardneri Makurdi" in the records.
-  **Killifish collectors** shows what 30 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected,
+  **Killifish collectors** shows what 29 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected,
   where and when; a page for George Latimer Bates has every kind of fish, not only killifishes. **Old killifish names** tells what became of Haplochilus, Fundulus, Roloffia, Cynolebias, Rivulus, Cyprinodon and
   Aphanius, and what an old name is called today.
 - **A Tools menu** with everything the site can do, and a simpler first visit.
@@ -278,7 +278,7 @@ village names are from GeoNames (CC BY 4.0); `data-pipeline/killi_villages.py` r
 
 **Every fish of a place** (`/place?in=MX`, or type "fish in Mexico" in any search box) counts the species of all maps together for a country, a state (`US-CA`) or a part of the world (`west-africa`): how many killifishes, cichlids, catfishes and the rest, with a link to each map, the full list of species, and a CSV file. "Fishes of the Santa Ana River" opens that river's page, which lists every fish recorded in it. A small map at the head of this page and of every river's page shows where it is and opens the big map there; its outlines come from `data-pipeline/place_shapes.py`.
 
-**Killifish collectors** (`/collector`, under **Killifish** at the top of the map, or by typing a collector's name in the search box) has a page each for 30 well-known collectors, among them Erhard
+**Killifish collectors** (`/collector`, under **Killifish** at the top of the map, or by typing a collector's name in the search box) has a page each for 29 well-known killifish collectors, among them Erhard
 Roloff, Jørgen J. Scheel, Jean H. Huber, Jacques Géry, Ruud Wildekamp and Wilson Costa: a map, the years, the species, the type specimens, the
 species they named and every GBIF record with their name as collector, also those without coordinates. A specimen that both
 FishBase and its museum publish is counted once. The records are a copy, dated on the page;
@@ -286,6 +286,13 @@ The first page also searches all of them by fish, place or country (`/collector?
 George Latimer Bates (`/collector?who=bates`) has a page for every kind of fish that they sent to the museums, mostly from southern Cameroon between 1900 and
 1920: the groups of fishes, the rivers with their names today, the years in which the museum in London entered them, the species named after them, and how many
 birds, plants and other animals GBIF has from them. Where the museum names them only as the giver of a fish, the record says so.
+Dirk Thys van den Audenaerde (`/collector?who=thys`) has such a page too: about 4,100 records of every kind of fish from West and Central Africa, and all
+freshwater fishes that Thys named. William John Ansorge (`/collector?who=ansorge`) has one for the fishes from Angola, the Shiloango, Nigeria, Portuguese Guinea and Gabon.
+
+**Ichthyologists** (`/ichthyologists`, under **Research tools** or by typing a name in the search box) is about the people who named the fishes or looked after them:
+Albert Günther, Ethelwynn Trewavas, Karl Lohberger and Kurt Deckert. A page has the freshwater fishes the person named that still carry the name, with a map link for each group,
+the countries the type specimens came from and who sent them (from the Natural History Museum in London, on GBIF), the names given up since, and the fishes named after them.
+Where little is documented the page is short and says so. `data-pipeline/ichthyologists.py` renews it; a new person is an entry in `data-pipeline/ichthyologists.json`.
 
 **Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus, Aphyosemion, Roloffia, Cynolebias,
 Rivulus, Cyprinodon and Aphanius were split, with where the species of each are today, and finds what an old name is called now. It covers the

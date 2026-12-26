@@ -1,0 +1,240 @@
+{
+ "about": "The people who named the fishes or looked after them, for /ichthyologists: who they were, with sources, and how their work is found. Edited by hand; ichthyologists.py adds the names and the type specimens. active: first and last year of their own names, against namesakes. after: only fishes that a source says are named after them. note: what a page with little on it says about that.",
+ "people": [
+  {
+   "id": "guenther",
+   "name": "Albert Günther",
+   "short": "Günther",
+   "surname": "Günther",
+   "years": "1830–1914",
+   "active": [
+    1853,
+    1914
+   ],
+   "bio": "Zoologist from Esslingen in Germany, who studied theology and medicine before zoology won. In 1857 he was asked to catalogue the reptiles and amphibians of the British Museum in London; he stayed until 1895, from 1875 as keeper of zoology. His Catalogue of the Fishes in the British Museum, eight volumes from 1859 to 1870, covered the fishes then known from the whole world. Most of the new ones came to his desk in jars that travellers, traders and collectors had sent home.",
+   "sources": [
+    [
+     "Dictionary of National Biography",
+     "https://en.wikisource.org/wiki/Dictionary_of_National_Biography,_1927_supplement/G%C3%BCnther,_Albert_Charles_Lewis_Gotthilf"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Albert_G%C3%BCnther"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/cichlidae2/"
+    ]
+   ],
+   "spelling": {
+    "O Salvin": "Osbert Salvin",
+    "Captain Dow": "Captain John M. Dow",
+    "Captain Dows": "Captain John M. Dow",
+    "Cuming": "Hugh Cuming",
+    "Fraser": "Louis Fraser",
+    "Dämel": "Edward Dämel",
+    "Bartlett": "Edward Bartlett",
+    "Hauxwell": "John Hauxwell",
+    "A. Günther": "Günther’s own collection",
+    "Albert K. Günther": "Günther’s own collection",
+    "Antwerp Edgar Pratt": "Antwerp E. Pratt",
+    "Captain Pratt": "Antwerp E. Pratt",
+    "J D. Schmeltz": "Johannes D. Schmeltz",
+    "Colonel Bates": "Bates",
+    "J Dalton": "Dalton",
+    "Zoological Society": "Zoological Society, London",
+    "Otto E. Wucherer": "O Wucherer",
+    "J MacGillivray": "John MacGillivray",
+    "Yarrell": "William Yarrell",
+    "Salvin": "Osbert Salvin",
+    "Scrivener": "Abraham Scrivener",
+    "Swinhoe": "Robert Swinhoe",
+    "Mauhot": "Mouhot",
+    "Earl o. Enniskellen": "Earl of Enniskillen",
+    "G Gunther": "Günther’s own collection"
+   },
+   "after": [
+    [
+     "Nothobranchius guentheri",
+     "a killifish of Zanzibar"
+    ],
+    [
+     "Aulonocara guentheri",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Mylochromis guentheri",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Chromidotilapia guntheri",
+     "a cichlid of West Africa"
+    ],
+    [
+     "Astroblepus guentheri",
+     "a climbing catfish of the Andes"
+    ],
+    [
+     "Euchilichthys guentheri",
+     "a suckermouth catfish of the Congo"
+    ],
+    [
+     "Pseudancistrus guentheri",
+     "an armoured catfish"
+    ],
+    [
+     "Steindachnerina guentheri",
+     "a toothless characin"
+    ],
+    [
+     "Triportheus guentheri",
+     "a keeled characin"
+    ],
+    [
+     "Macrognathus guentheri",
+     "a spiny eel of India"
+    ]
+   ]
+  },
+  {
+   "id": "trewavas",
+   "name": "Ethelwynn Trewavas",
+   "short": "Trewavas",
+   "surname": "Trewavas",
+   "years": "1900–1993",
+   "active": [
+    1925,
+    1995
+   ],
+   "bio": "Ichthyologist from Penzance in Cornwall, a teacher first, then assistant to Charles Tate Regan at the British Museum in London. She joined its staff in 1935, retired in 1961 as deputy keeper of zoology, and went on working on its fishes for the rest of her life. No one did more to sort out the cichlids of Africa, above all those of Lake Malawi and the tilapias. She also went to the fish: to Lake Malawi for the fishery survey of 1939, and later to rivers and lakes elsewhere in Africa.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Ethelwynn_Trewavas"
+    ],
+    [
+     "German Wikipedia",
+     "https://de.wikipedia.org/wiki/Ethelwynn_Trewavas"
+    ],
+    [
+     "Nature 1943, on the Lake Nyasa survey",
+     "https://www.nature.com/articles/151655b0"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/cichlidae5/"
+    ]
+   ],
+   "collected": [
+    "Dr Ethelwynn Trewavas",
+    "E Trewavas  et al"
+   ],
+   "after": [
+    [
+     "Labeotropheus trewavasae",
+     "a cichlid of Lake Malawi, the scrapermouth mbuna"
+    ],
+    [
+     "Copadichromis trewavasae",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Placidochromis trewavasae",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Aulonocara ethelwynnae",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Petrochromis trewavasae",
+     "a cichlid of Lake Tanganyika"
+    ],
+    [
+     "Tylochromis trewavasae",
+     "a cichlid"
+    ],
+    [
+     "Gobiocichla ethelwynnae",
+     "a cichlid of Cameroon"
+    ],
+    [
+     "Neolebias trewavasae",
+     "a small characin of Africa"
+    ],
+    [
+     "Glyptothorax trewavasae",
+     "a catfish of India"
+    ]
+   ],
+   "spelling": {
+    "C Christy": "Cuthbert Christy",
+    "Worthington": "E Worthington",
+    "L'inst. Royal des Sci. Nat. Belgique": "Royal Belgian Institute of Natural Sciences",
+    "Westfield College & (I) B.M.N.H.": "Westfield College, London"
+   }
+  },
+  {
+   "id": "lohberger",
+   "name": "Karl Lohberger",
+   "short": "Lohberger",
+   "surname": "Lohberger",
+   "years": "",
+   "active": [
+    1929,
+    1930
+   ],
+   "bio": "Little is known of him. He published six papers on fishes in 1929 and 1930, on Lake Victoria and the Wami River in Tanzania among others, and then no more. He was probably a colleague of Maximilian Holly at the natural history museum in Vienna: Holly named a cichlid after him, and he a barb after Holly.",
+   "sources": [
+    [
+     "FishBase, on Sarotherodon lohbergeri",
+     "https://fishbase.se/summary/1442"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/cichlidae5/"
+    ],
+    [
+     "Catalog of Fishes, his paper on Lake Victoria",
+     "https://researcharchive.calacademy.org/research/ichthyology/catalog/getref.asp?id=15907"
+    ]
+   ],
+   "after": [
+    [
+     "Sarotherodon lohbergeri",
+     "the keppi, a cichlid of the crater lake Barombi Mbo in Cameroon"
+    ]
+   ],
+   "note": "None of his type specimens is on GBIF, so where these fishes came from is not shown here."
+  },
+  {
+   "id": "deckert",
+   "name": "Kurt Deckert",
+   "short": "Deckert",
+   "surname": "Deckert",
+   "years": "1907–1987",
+   "active": [
+    1937,
+    1987
+   ],
+   "bio": "Zoologist from Berlin, who came to its natural history museum in 1939 and looked after the fishes there from the end of the war until 1973. He saw to it that the collection came back and was put in order again. With Klaus Günther he worked out how deep-sea fishes catch and swallow their prey, from the catches of the ships Valdivia and Dana; their book Wunderwelt der Tiefsee came out in 1950. He also led collecting voyages to the Caribbean, the north-eastern Atlantic and the Black Sea.",
+   "sources": [
+    [
+     "German Wikipedia",
+     "https://de.wikipedia.org/wiki/Kurt_Deckert"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/cichlidae2/"
+    ]
+   ],
+   "note": "Deckert is known for looking after fishes and studying how they are built, not for naming them. We found no fish with his name as author in the Catalogue of Life, and no fish with his name as collector on GBIF. One frog, Tomopterna ahli, has its name from him, from 1938.",
+   "after": [
+    [
+     "Coptodon deckerti",
+     "a cichlid of Lake Ejagham in Cameroon, named by Thys van den Audenaerde in 1967 in thanks for help at the museum"
+    ]
+   ]
+  }
+ ]
+}

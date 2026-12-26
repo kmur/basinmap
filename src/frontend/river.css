@@ -456,3 +456,7 @@
   .cp-q th > span:not(.cp-dot):not(.cp-warn) { font-size: 0.78rem; }
   .cp-table td { min-width: 4.2rem; padding-right: 0.4rem; }
 }
+
+/* 2026-12-26: /ichthyologists: a short list has no "Show all", and a long name in a list starts at the left */
+.river-page .btn[hidden] { display: none; }
+.bag-places .link-btn { text-align: left; }
