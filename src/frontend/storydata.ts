@@ -137,6 +137,10 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=default&taxon=species:Cyprinodon%20diabolis&m=none&controls=layers&v=-51,58,1.6&caption=The%20pupfish%20that%20never%20went%20to%20Sweden",
         name: "The pupfish that never went to Sweden", text: "The Devils Hole pupfish, Cyprinodon diabolis, of one pool in Nevada, and two GBIF records of it from the seas off Sweden and Slovenia that rest on a few scraps of DNA. DNA records: ARMS-MBON, doi 10.14284/620, CC BY 4.0.",
         wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Cyprinodon%20diabolis&m=none&controls=layers&v=-51,58,1.6&caption=The%20pupfish%20that%20never%20went%20to%20Sweden" layout="responsive" title="The pupfish that never went to Sweden"]' },
+      { id: "data-who", title: "Whose nets drew the map", tags: "Fill the width · a story route",
+        view: "/?dataset=cyprinidae&m=none&controls=layers&v=23,-2,3.6&caption=Carps%20and%20barbs%20of%20Central%20Africa",
+        name: "Carps and barbs of Central Africa", text: "Records of the carp family in Central Africa. Played as a story, the map shows who collected the fishes behind the dots: officials writing to one museum, a survey from a Congolese institute, Uganda's fisheries scientists, and one small team in Myanmar.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=cyprinidae&m=none&controls=layers&v=23,-2,3.6&caption=Carps%20and%20barbs%20of%20Central%20Africa" layout="responsive" title="Carps and barbs of Central Africa"]' },
       { id: "data-pale", title: "Few fishes, or few people looking?", tags: "Fill the width · m=all_fishes · lvl=06",
         view: "/?dataset=default&m=all_fishes&lvl=06&hide=records&controls=layers&v=10,25,1.8&caption=Few%20fishes%2C%20or%20few%20people%20looking%3F",
         name: "Few fishes, or few people looking?", text: "Fish species recorded in each river basin, over all the maps of this site. Played as a story, the map switches to how well each basin has been studied, to tell a river with few fishes from a river that few people have searched.",
@@ -377,6 +381,14 @@ export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?:
   // widened to be seen), and GBIF places of the black buffalo, CC0 records only (n records a place; 2026-12-26)
   diamondFish: { url: "/stories-media/ohio/diamond-fish.json", color: "#7c3aed" },
   blackBuffalo: { url: "/stories-media/ohio/black-buffalo.json", dots: true },
+  // "Who drew this map?" (2026-12-26): GBIF records of 19 families, CC0 and CC BY, without copies (n records a place)
+  whoCongoOld: { url: "/stories-media/who/congo-to-1960.json", dots: true, color: "#7c3aed" },
+  whoCongoNew: { url: "/stories-media/who/congo-since-2000.json", dots: true, color: "#7c3aed" },
+  whoWamuini: { url: "/stories-media/who/congo-wamuini.json", dots: true, color: "#0f766e" },
+  whoUganda: { url: "/stories-media/who/uganda-own.json", dots: true, color: "#0f766e" },
+  whoGabon: { url: "/stories-media/who/gabon-since-2000.json", dots: true },
+  whoMyanmar: { url: "/stories-media/who/myanmar.json", dots: true },
+  whoTeam: { url: "/stories-media/who/myanmar-team.json", dots: true, color: "#7c3aed" },
   // Bates in Cameroon (2026-12-26): places by the village on the label (collectors.json); the Dja's basin (HydroBASINS,
   // simplified); later records in it, CC0 and CC BY, without FishBase's copies
   batesFishes: { url: "/stories-media/dja/bates.json", dots: true, color: "#7c3aed" },
@@ -1226,6 +1238,29 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-51, 58, 1.6], stops: [1, 2, 3], say: "Probably the true owner is missing from the library, so the nearest name won. The records say all this themselves: “material sample”, seven reads, the program's name. Read how a dot was made before you believe it." },
       ] },
     // 2026-12-25: counted from basin-richness.json and basin-study.json that day (level 6 basins with a fish record: 10,041)
+    // 2026-12-26: counted at GBIF for the 19 families of emptynote.ts, with a date and a position, without copies (FishBase; the
+    // second copy of Tervuren's records). The dots are the CC0 and CC BY records among them. Sources: the Royal Museum for
+    // Central Africa on its fish collection; Wamuini Lunkayilakio and others 2010 (Cybium 34); GBIF dataset 90b6055a (Uganda);
+    // Kullander and Fang 2008. "Published by" is not "collected by": step 4 is there for that reason
+    { id: "data-who", ask: "Who drew this map?",
+      bar: "Whose nets, whose map",
+      answer: "The people who collected, and the museums that shared. Of the mapped fish records from DR Congo up to 1960, 97% come from one museum in Belgium. In Uganda, four in five records since 2000 come from the country's own scientists.",
+      turn: "Your turn: go to a river you know and click a dot. Who collected that fish, and when?",
+      go: { href: "/ichthyologists?who=kullander", label: "Who is Sven Kullander?" },
+      photo: { occurrence: "5153375863", caption: "Somebody's hand is behind every dot: Distichodus lusosso in DR Congo, April 2025 (iNaturalist observation)." },
+      lede: "Every dot is a fish that somebody caught, labelled, kept and shared. Follow the hands behind the dots, and the map looks different.",
+      headline: "Whose nets drew the map",
+      reader: "A map of fish records looks like a map of fishes. It is also a map of people: who had a net, who was sent where, and who later typed the labels into a computer. For this story we counted the records of 19 mostly freshwater fish families at GBIF, on 26 December 2026, leaving out records that are there twice. DR Congo was a Belgian colony until 30 June 1960. Up to that year 13,904 dated records have a position on the map, and 97% of them were published in Belgium, nearly all by the museum in Tervuren. Officials in the colony were instructed to send fishes there, and expeditions added more. The museum's own history of the collection names no local helpers. Since 2000 Belgium still publishes 60% of the country's records, but the country of the museum does not tell who stood in the river. The name written most often on these newer labels is that of Soleil Wamuini Lunkayilakio, of the teachers' college at Mbanza-Ngungu in DR Congo, who surveyed the Inkisi River between 2005 and 2008 and reported 61 species. Most of those records reach GBIF through Belgium too. Next door it is different. Uganda has 16,294 records since 2000, and 81% were published in Uganda. Many come from old survey files on the computers of its fisheries scientists, which Laban Musinguzi and others gathered and put online. In Gabon only 18 mapped records are from before 1961, and 4,848 are from 2000 or later. So one history does not explain all of Africa. Nor is it only about colonies. In Myanmar 60% of the mapped and freely shared records carry the name of Sven Kullander, Fang Fang or Ralf Britz, all from between 1993 and 2015. In Brazil 83% of the mapped records up to 1960 are in museums in the United States; of those since 2000, 91% were published in Brazil. Some care is needed. Many records have no date, and some of them are old. Many old ones have no position: of 140 dated records from Gabon up to 1960, only 18 can be mapped. And what nobody has put online is missing here, however good it is.",
+      script: [
+        { at: [23, -1.6, 4.1], bare: true, shade: "whoCongoOld", say: "DR Congo, up to 1960. Each dot is a place where somebody caught fishes. 97% of these 13,431 records come from one museum: Tervuren, in Belgium, which ruled the Congo until that year." },
+        { at: [18.5, -4, 5.4], bare: true, shade: "whoCongoOld", say: "Who sent them? Officials in the colony were instructed to send fishes to Tervuren, and expeditions added more. The museum's history of the collection names no local helpers." },
+        { at: [23, -1.6, 4.1], bare: true, shade: "whoCongoNew", say: "The same country since 2000: 8,288 records. Belgium still publishes most of them. But where a museum stands does not tell you who stood in the river." },
+        { at: [15.1, -5.3, 7.6], bare: true, shade: "whoWamuini", say: "These 1,158 carry the name of Soleil Wamuini Lunkayilakio, of the college at Mbanza-Ngungu in DR Congo, who surveyed the Inkisi River. Most of them, too, reach the map through Belgium." },
+        { at: [32.4, 2, 5.8], bare: true, shade: "whoUganda", say: "Next door, Uganda since 2000. These 11,145 records were shared by Uganda itself. Many had been sitting in survey files on its fisheries scientists' computers, until they were gathered and put online." },
+        { at: [11.7, 0.1, 5.9], bare: true, shade: "whoGabon", say: "Gabon since 2000: 4,532 records. Up to 1960 only 18 can be mapped. So the Congo's history is not everyone's history. Each country's map has its own." },
+        { at: [96.5, 22, 4.5], bare: true, shade: "whoMyanmar", say: "Myanmar, every year: 3,323 records, about half of them from the land of the Irrawaddy. Now keep only the ones collected by three people and those who travelled with them." },
+        { at: [96.5, 22, 4.5], bare: true, shade: "whoTeam", say: "1,989 are left. Sven Kullander, Fang Fang and Ralf Britz stand behind 60% of this map. For danios in the northern Irrawaddy it is 86 of 99. A small team can draw a country." },
+      ] },
     { id: "data-pale", ask: "Is a pale river empty, or has nobody looked?",
       bar: "Few fishes, or few people?",
       answer: "Mostly nobody has looked. Of 6,231 basins with fewer than 25 recorded species, 5,014 have too few records to tell. In only 338 has the search been thorough enough to say: few fishes live here.",
