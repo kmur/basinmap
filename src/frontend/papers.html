@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recover species data from papers · basinmap.org</title>
+    <meta name="description" content="Open a paper or paste a species list: old names become today's names, species that GBIF has no record of in that river stand out, and what the paper reports is saved as Darwin Core." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Recover species data from papers" />
+    <meta property="og:description" content="Open a paper or paste a species list: old names become today's names, species that GBIF has no record of in that river stand out, and what the paper reports is saved as Darwin Core." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the text</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">World map</a><a href="/river">Rivers</a><a href="/?map=1&amp;tool=menu">Research tools</a><a href="/papers" aria-current="page">Papers and data</a><a href="/stories.html">Stories</a><a href="/collector">Killifish</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <h1>Recover species data from papers</h1>
+      <p class="rv-lead">Much of what is known about river fishes stands in papers and never reached GBIF. Open a paper or paste its species list:
+        you get today’s names, see which species GBIF has no record of in that river, and save what the paper reports as a Darwin Core table.</p>
+
+      <section class="rv-sec rv-panel" aria-labelledby="try-h">
+        <h2 id="try-h">Start with your text</h2>
+        <form id="pp-form">
+          <label for="pp-text">A species list, or any text with scientific names</label>
+          <textarea id="pp-text" rows="5" spellcheck="false" placeholder="Cheirodon axelrodi, Tilapia zillii…"></textarea>
+          <div class="rv-actions"><button type="submit" class="btn btn-primary">Find its species</button>
+            <button type="button" class="btn btn-ghost" id="pp-example">Use our example</button>
+            <a class="btn btn-ghost" href="/?map=1&amp;tool=list">Open a PDF</a></div>
+          <p class="rv-care" id="pp-said" role="status">The text is read in your browser and not sent to us.</p>
+        </form>
+      </section>
+
+      <section class="rv-sec" aria-labelledby="steps-h">
+        <h2 id="steps-h">From a name in a paper to a record others can use</h2>
+        <ol class="pp-steps">
+          <li><h3>Read</h3><p>Every scientific name in the text, also where the genus is cut to a letter: <i>A. australe</i>.</p></li>
+          <li><h3>Match</h3><p>Old names and misspellings lead to the name used today in the Catalogue of Life.</p></li>
+          <li><h3>Compare</h3><p>Choose the river. Each species is held against its GBIF records in that basin.</p></li>
+          <li><h3>Decide</h3><p>Look at the words around each name, and tick the species that the paper really reports from there.</p></li>
+          <li><h3>Save</h3><p>One Darwin Core row for each species you ticked, with its source.</p></li>
+        </ol>
+      </section>
+
+      <section class="rv-sec" aria-labelledby="ex-h">
+        <h2 id="ex-h">An example: eight fishes and the Rio Negro at Manaus</h2>
+        <p class="rv-sub">We made this list to show the tool; it is not from a paper. The figures are those of December 2026.</p>
+        <div class="table-scroll"><table class="species-table pp-table">
+          <thead><tr><th>As written</th><th>Name used today</th><th class="num">GBIF records in this basin</th><th class="num">Records elsewhere on our maps</th></tr></thead>
+          <tbody>
+            <tr><td><i>Cheirodon axelrodi</i> <span class="pp-old">older name</span></td><td><i>Paracheirodon axelrodi</i></td><td class="num">6, the last in 1979</td><td class="num">290</td></tr>
+            <tr><td><i>Nannostomus eques</i></td><td><i>Nannostomus eques</i></td><td class="num">18, the last in 2008</td><td class="num">1,028</td></tr>
+            <tr><td><i>Apistogramma paucisquamis</i></td><td><i>Apistogramma paucisquamis</i></td><td class="num">1, in 1954</td><td class="num">68</td></tr>
+            <tr><td><i>Poecilocharax weitzmani</i></td><td><i>Poecilocharax weitzmani</i></td><td class="num">3, the last in 2007</td><td class="num">187</td></tr>
+            <tr class="pp-gap"><td><i>Hyphessobrycon epicharis</i> <span class="pp-old">older name</span></td><td><i>Megalamphodus epicharis</i></td><td class="num">none</td><td class="num">36</td></tr>
+            <tr class="pp-gap"><td><i>Hemigrammus bleheri</i> <span class="pp-old">older name</span></td><td><i>Petitella bleheri</i></td><td class="num">none</td><td class="num">159</td></tr>
+            <tr class="pp-gap"><td><i>Dicrossus filamentosus</i></td><td><i>Dicrossus filamentosus</i></td><td class="num">none</td><td class="num">336</td></tr>
+            <tr class="pp-gap"><td><i>Tilapia zillii</i> <span class="pp-old">older name</span></td><td><i>Coptodon zillii</i></td><td class="num">none</td><td class="num">6,263</td></tr>
+          </tbody></table></div>
+        <p class="rv-care">None means that nobody has published a record from this basin, not that the fish is absent. <i>Coptodon zillii</i> is an African and Near Eastern fish: a paper that names it need not report it from the Rio Negro, so you decide what to tick.</p>
+      </section>
+
+      <section class="rv-sec" aria-labelledby="dwc-h">
+        <h2 id="dwc-h">What you save</h2>
+        <p class="rv-sub">Darwin Core is the format in which museums and surveys share records with GBIF. Three of the columns, for one species of the example:</p>
+        <dl class="pp-dwc">
+          <div><dt>scientificName</dt><dd>Megalamphodus epicharis</dd></div>
+          <div><dt>verbatimIdentification</dt><dd>Hyphessobrycon epicharis</dd></div>
+          <div><dt>basisOfRecord</dt><dd>MaterialCitation</dd></div>
+        </dl>
+        <p>The file also holds your citation, the river basin, and the words of the text around each name.</p>
+      </section>
+
+      <section class="rv-sec" aria-labelledby="more-h">
+        <h2 id="more-h">When the paper has a map or a list of places</h2>
+        <ul class="pp-more">
+          <li><a href="/?map=1&amp;tool=digitise">Digitise a published map</a>: lay a figure from the paper over ours and turn its symbols into coordinates.</li>
+          <li><a href="/?map=1&amp;tool=points">Check a list of localities</a>: each place on the map with its river basin, and saved as a Darwin Core Archive.</li>
+          <li><a href="/killi-names">Old killifish names</a>: how <i>Haplochilus</i>, <i>Roloffia</i> and <i>Rivulus</i> were split.</li>
+        </ul>
+      </section>
+
+      <section class="rv-sec" aria-labelledby="not-h">
+        <h2 id="not-h">What it does not do</h2>
+        <ul class="pp-more">
+          <li>A scanned PDF without a text layer cannot be read. Run text recognition on it first.</li>
+          <li>It knows fishes, crayfishes, mussels and amphibians of our maps, and the names of other fishes; not every animal and plant.</li>
+          <li>A name in a paper is not yet a record. Coordinates and dates are left empty for you to add from the paper.</li>
+          <li>basinmap does not publish to GBIF. A registered publisher does, such as a museum, a university or your country’s GBIF node:
+            see <a href="https://www.gbif.org/become-a-publisher">how to publish through GBIF</a>.</li>
+        </ul>
+      </section>
+    </main>
+    <footer class="rv-foot">
+      <p>Records: <a href="https://www.gbif.org">GBIF</a>. Species names: Catalogue of Life. Basins: HydroSHEDS.</p>
+      <p>Reading about fishes in Chrome? We recommend the free <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> extension: it marks the fish names on web pages and in PDFs, with the name used today beside an old one.</p>
+    </footer>
+    <script type="module" src="/assets/papers.js"></script>
+  </body>
+</html>

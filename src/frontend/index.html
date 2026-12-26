@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>basinmap.org — Freshwater life, river basin by river basin</title>
+    <title>basinmap.org: a global atlas of freshwater biodiversity</title>
     <!-- 2026-12-11: description, link previews (Open Graph / Twitter cards) and icons -->
-    <meta name="description" content="Freshwater fishes and frogs mapped river basin by river basin, from GBIF records and HydroSHEDS basins: species lists, basin reports, species pages, locality search and embeddable maps." />
+    <meta name="description" content="Where freshwater fishes, crayfishes, mussels and poison frogs live, in what habitat, how rivers change and where nobody has looked yet: 18,000 species, river basin by river basin." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="basinmap.org" />
-    <meta property="og:title" content="basinmap.org: freshwater species mapped by river basin" />
-    <meta property="og:description" content="Killifish, cichlids, rainbowfishes, poison dart frogs and invasive fishes, river basin by river basin, from GBIF records and HydroSHEDS basins." />
+    <meta property="og:title" content="basinmap.org: a global atlas of freshwater biodiversity" />
+    <meta property="og:description" content="Type a river, a fish or a country: what lives there, in what habitat, and what nobody has recorded yet. Over 18,000 freshwater species from GBIF records, river basin by river basin." />
     <meta property="og:url" content="https://basinmap.org/" />
     <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -63,22 +63,19 @@
       <header class="top-bar">
         <div class="brand-group">
           <h1 class="brand-title"><a class="brand-home" href="/" title="basinmap.org home: the default map, no filters">basinmap.org</a></h1>
-          <span class="brand-subtitle">Freshwater life, river basin by river basin</span>
-          <a class="brand-stories" href="/stories.html" title="One-minute map stories: press play and the map tells it">▶ <span class="bs-long">Map stories</span><span class="bs-short">Stories</span></a>
-          <button id="btn-tools" class="brand-tools" type="button" aria-haspopup="dialog" title="What you can do here: screen a species, compare basins, check a list, and more">Tools</button>
+          <span class="brand-subtitle">A global atlas of freshwater biodiversity</span>
           <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
           <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search fishes, maps, countries and stories">🔍</button>
-          <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: killifish pages, release, citation, submit and sign in">☰</button>
-        </div>
-        <!-- 2026-12-15: one search for the whole site (globalsearch.ts); on phones it opens from 🔍 -->
-        <div id="gsearch" class="gsearch" role="search">
-          <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="A river, a fish, “cichlids in Mexico”…"
-                 aria-label="Search basinmap.org: fishes, maps, countries and stories" role="combobox" aria-autocomplete="list"
-                 aria-expanded="false" aria-controls="gsearch-results" aria-keyshortcuts="/ Control+K Meta+K" title="Search (press / or Ctrl K / ⌘K to jump here)" />
-          <kbd id="gsearch-kbd" class="gs-kbd" aria-hidden="true">/</kbd>
-          <div id="gsearch-results" class="gsearch-results hidden" role="listbox" aria-label="Search results"></div>
+          <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: rivers, tools, papers, stories, killifish pages, citation and sign in">☰</button>
         </div>
         <div id="header-menu" class="header-menu">
+          <!-- 2026-12-26: the same ways through the site as on every other page (tests/sitenav.test.mts) -->
+          <nav class="site-nav" aria-label="Site">
+            <a href="/river">Rivers</a>
+            <button id="btn-tools" type="button" aria-haspopup="dialog" title="What you can do here: screen a species, compare basins, check a list, and more"><span class="nv-long">Research tools</span><span class="nv-short">Tools</span></button>
+            <a href="/papers" title="From a paper to Darwin Core: old names, today's names, and what GBIF lacks"><span class="nv-long">Papers and data</span><span class="nv-short">Papers</span></a>
+            <a href="/stories.html" title="One-minute map stories: press play and the map tells it">Stories</a>
+          </nav>
           <details id="killi-menu" class="killi-menu">
             <summary>Killifish</summary>
             <nav class="killi-box" aria-label="Killifish pages">
@@ -101,6 +98,14 @@
           </details>
         </div>
         <div id="auth-area" class="auth-area" aria-live="polite"></div>
+        </div>
+        <!-- 2026-12-15: one search for the whole site (globalsearch.ts); on phones it opens from 🔍 -->
+        <div id="gsearch" class="gsearch" role="search">
+          <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="A river, a fish, “cichlids in Mexico”…"
+                 aria-label="Search basinmap.org: fishes, maps, countries and stories" role="combobox" aria-autocomplete="list"
+                 aria-expanded="false" aria-controls="gsearch-results" aria-keyshortcuts="/ Control+K Meta+K" title="Search (press / or Ctrl K / ⌘K to jump here)" />
+          <kbd id="gsearch-kbd" class="gs-kbd" aria-hidden="true">/</kbd>
+          <div id="gsearch-results" class="gsearch-results hidden" role="listbox" aria-label="Search results"></div>
         </div>
       </header>
 
@@ -126,7 +131,7 @@
               <label for="taxon-search">Find a species, genus or family</label>
               <div class="taxon-box">
               <input id="taxon-search" type="search" autocomplete="off" spellcheck="false"
-                     placeholder="e.g. Aphanius, Goodeidae, mosquitofish"
+                     placeholder="e.g. cardinal tetra, Cichlidae, Salmo"
                      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-results" />
               <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
               </div>
@@ -411,6 +416,7 @@
 
           <section class="panel-card" id="provenance-card">
             <h2>Provenance &amp; Licensing</h2>
+            <div class="muted-note" id="provenance-all" hidden></div>
             <p class="muted-note" id="provenance-text">Loading release manifest...</p>
           </section>
         </aside>
@@ -433,6 +439,8 @@
           <button id="back-to-map" class="back-to-map phone-only hidden" type="button">↑ Back to the map</button>
           <div id="tool-guide" class="tool-guide hidden" role="status"></div>
           <div id="map-note" class="records-loading map-note hidden" role="status"></div>
+          <!-- 2026-12-26: from the first moment until the basins are drawn, so the sea and an empty map are not taken for the result -->
+          <div id="basins-loading" class="records-loading basins-loading busy" role="status">Drawing the river basins…</div>
           <div id="records-loading" class="records-loading busy hidden" role="status">Loading records…</div>
           <button id="records-away" class="records-away hidden" type="button">No records in view · <strong>Back to the records</strong></button>
           <div id="place-bar" class="place-bar filter-chips hidden" role="region" aria-label="Active map filters"></div>

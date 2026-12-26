@@ -290,7 +290,7 @@ def build_dist() -> Dict[str, Path]:
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
@@ -308,13 +308,13 @@ def build_dist() -> Dict[str, Path]:
     split_by_region(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
-    for page in ("index.html", "river.html", "bag.html", "collector.html", "killi-names.html", "place.html"):
+    for page in ("index.html", "river.html", "bag.html", "collector.html", "killi-names.html", "place.html", "papers.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
     media_dir = FRONTEND_DIR / "stories-media"
     if media_dir.exists():
         for f in sorted(media_dir.glob("*/*")):
-            if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".json") and f.stat().st_size <= 2_000_000:
+            if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".svg", ".json") and f.stat().st_size <= 2_000_000:
                 to = DIST_DIR / "stories-media" / f.parent.name
                 to.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, to / f.name)

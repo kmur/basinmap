@@ -10,11 +10,14 @@ import { riverNote, storiesHere } from "./rivernotes.ts";
 import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
 import { askHits, askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
+import { basinTiles, compositionHtml, tilesHtml } from "./glance.ts"; // 2026-12-26
+import { climateChartSvg } from "./report.ts";
+import { askTaxa } from "./asktaxa.ts"; // 2026-12-26
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { findFiltered, mayBeFiltered, placesReader, type Found, type Sources } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { LISTS, publishedLists } from "./nativity.ts";
-import { checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -421,6 +424,19 @@ function environment(): any {
   return null;
 }
 
+/** 2026-12-26: the land and climate of the basin, and through its species' maps the way back to where else such water is. */
+function habitatHtml(r: River): string {
+  const env = r.basins.length === 1 ? environment() : null; // of one basin; a whole river has no single climate
+  const tiles = env ? basinTiles(env.scalars, env.monthly) : [];
+  if (!tiles.length) return "";
+  const chart = climateChartSvg(env.monthly || {}, 520, 200);
+  return `<section class="rv-sec" aria-labelledby="hab-h"><h2 id="hab-h">Habitat</h2>
+    <p class="rv-sub">The land and climate of this river basin as a whole, not of the stream itself.</p>
+    ${tilesHtml(tiles, esc)}
+    ${chart ? `<details class="rv-climate"><summary>Climate through the year</summary>${chart}<p class="rv-care"><span class="glance-key" style="background:#93c5fd"></span> Rain, mm a month <span class="glance-key" style="background:#dc2626"></span> Air temperature, °C</p></details>` : ""}
+    <p class="rv-care">BasinATLAS v1.0 (Linke and others 2019, CC BY 4.0); climate averages of 1950 to 2000 from WorldClim.</p></section>`;
+}
+
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** Lets the first three species of each genus through, so that seven small sunfishes do not crowd out the catfishes. */
@@ -667,6 +683,8 @@ function drawRiver(r: River): void {
     ${life.species.length ? `<p class="rv-jump"><span>Straight to what matters for</span> ${READERS.filter(([x]) => x !== "new").map(([x, label]) => `<button type="button" data-jump="${x}">${esc(label.toLowerCase())}</button>`).join(" ")}</p>` : ""}
     ${r.failed.length ? `<p class="banner">${r.failed.length} of the maps could not be read, so species may be missing. Reload to try again.</p>` : ""}
     ${news && (news.species.length || news.records) ? newsHtml(news) : ""}
+    ${groupsHere(life.species).length > 1 ? `<section class="rv-sec rv-comp" aria-labelledby="comp-h"><h2 id="comp-h">What lives here, by group</h2>${compositionHtml(groupsHere(life.species), esc)}</section>` : ""}
+    ${habitatHtml(r)}
     ${knownForHtml(life)}
     ${life.species.length ? `${timeHtml(life)}${storiesHtml(life)}
     <section class="rv-sec" aria-labelledby="for-h"><h2 id="for-h">What it means for you</h2>
@@ -743,7 +761,7 @@ function sources(): Promise<Sources> {
   sourcesLoad ??= (async (): Promise<Sources> => {
     const at = await dataAt();
     const doc = await readJson(at("/releases/datasets.json"));
-    const datasets: any[] = doc && Array.isArray(doc.datasets) ? doc.datasets : [];
+    const datasets: any[] = (doc && Array.isArray(doc.datasets) ? doc.datasets : []).filter((d: any) => !LIFE_SKIP.has(String(d.id)));
     const manifests = new Map(datasets.map((d) => [String(d.id), readJson(at(String(d.manifest_path || "/releases/manifest.json"))).catch(() => null)] as [string, Promise<any>]));
     const indexes = await Promise.all(datasets.map(async (d) => {
       const layers = (await manifests.get(String(d.id)))?.layers || {};
@@ -767,7 +785,7 @@ const filtered = async (q: string): Promise<Found | null> => findFiltered(q, awa
 function drawAsk(note = ""): void {
   $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
   bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName,
-    filtered, line: (q) => mayBeFiltered(q, countryName), openMap: (act) => window.location.assign(act.url) });
+    filtered, line: (q) => mayBeFiltered(q, countryName), taxa: async (q) => askTaxa(q, await sources()), openMap: (act) => window.location.assign(act.url) });
   $("ask-input").focus({ preventScroll: true });
   const find = new URLSearchParams(window.location.search).get("find"); // from the search of a page without rivers (pagesearch.ts)
   if (find) { $("ask-input").value = find.slice(0, 80); $("ask-input").dispatchEvent(new Event("input")); }

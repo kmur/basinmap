@@ -12,6 +12,8 @@ export const PANEL_LIMITS: any = {
 export const MIN_MAP_WIDTH = 320;
 const STORE_KEY = "bm.panels";
 let reveal: any = null; // set by setupPanels
+let makeRoom: any = null; // set by setupPanels
+let aside = false; // 2026-12-26: the controls panel stepped aside for a report; not the visitor's choice, so not saved
 const STEP = 16;
 
 /** A panel width kept within its limits and leaving the map at least MIN_MAP_WIDTH. */
@@ -48,12 +50,13 @@ function load(): any {
 }
 
 export const ONE_PANEL_BELOW = 1400;
+export const ROOM_FOR_ALL = 1700; // from this width the controls, the map and a report stand side by side
 
 let remember = true; // 2026-12-15: a tour in a frame changes the panels without saving them
 
 function save(s: any): void {
   if (!remember) return;
-  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (_e) { /* private mode: not remembered */ }
+  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(aside ? { ...s, hideLeft: false } : s)); } catch (_e) { /* private mode: not remembered */ }
 }
 
 function wide(): boolean {
@@ -137,7 +140,7 @@ export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; onePanel?
   if (!inspector.id) inspector.id = "inspector";
   const leftTab = makeTab("left");
   const rightTab = makeTab("right");
-  leftTab.addEventListener("click", () => { s.hideLeft = !s.hideLeft; save(s); apply(); });
+  leftTab.addEventListener("click", () => { aside = false; s.hideLeft = !s.hideLeft; save(s); apply(); });
   rightTab.addEventListener("click", () => { s.hideRight = !s.hideRight; save(s); apply(); });
 
   const drag = (handle: any, kind: string, setWidth: any, getWidth: any) => {
@@ -208,7 +211,17 @@ export function setupPanels(onLayout: any, opts: { hideLeft?: boolean; onePanel?
     // so the map keeps room for its legends
     const one = Boolean(opts.onePanel) && window.innerWidth < ONE_PANEL_BELOW;
     if (side === "right" && (s.hideRight || (one && !s.hideLeft))) { s.hideRight = false; if (one) s.hideLeft = true; save(s); apply(); now(); }
+    if (side === "left") aside = false;
     if (side === "left" && (s.hideLeft || (one && !s.hideRight))) { s.hideLeft = false; if (one) s.hideRight = true; save(s); apply(); now(); }
+  };
+
+  // 2026-12-26: beside an open report the map was 600 px wide on a laptop: the controls panel gives it its room
+  makeRoom = (open: boolean) => {
+    if (open ? s.hideLeft || !wide() || window.innerWidth >= ROOM_FOR_ALL : !aside) return;
+    aside = open;
+    s.hideLeft = open;
+    apply();
+    now();
   };
 
   window.addEventListener("resize", () => {
@@ -232,3 +245,8 @@ export function revealPanel(side: string): void {
   if (reveal && wide()) reveal(side);
 }
 
+
+/** The controls panel steps aside while a report is open, and comes back with its closing (2026-12-26). */
+export function roomForReport(open: boolean): void {
+  if (makeRoom) makeRoom(open);
+}
