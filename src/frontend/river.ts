@@ -1,14 +1,13 @@
 // 2026-12-24: the river page (/river?basin=<HYBAS_ID>): everything recorded in one river, and "this river through time".
 // It reads the maps' own files for the basin (riverdata.ts), sorts and counts them (riverlife.ts) and draws no map, so
 // it opens quickly on a phone. Without a river in the address it asks which one (riverask.ts).
-import { addHucNames, addWorldNames, basinPlaces, nameOfBasin, namesRiver, parseBasinNames, type BasinNames } from "./basinnames.ts";
-import { hucEntries } from "./huc8.ts";
+import { basinPlaces, nameOfBasin, namesRiver, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
 import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./traits.ts";
 import { riverNote, storiesHere } from "./rivernotes.ts";
 import { completeness, completenessHtml } from "./completeness.ts"; // 2026-12-24
-import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists, type MapRef } from "./riverdata.ts";
+import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists } from "./riverdata.ts";
 import { askHits, askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
 import { basinTiles, compositionHtml, tilesHtml } from "./glance.ts"; // 2026-12-26
 import { climateChartSvg } from "./report.ts";
@@ -16,7 +15,8 @@ import { askTaxa } from "./asktaxa.ts"; // 2026-12-26
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { findFiltered, mayBeFiltered, placesReader, type Found, type Sources } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
-import { LISTS, publishedLists } from "./nativity.ts";
+import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts"; // 2026-12-26
+import { LISTS } from "./nativity.ts";
 import { checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -35,50 +35,6 @@ function countryName(code: string): string {
 
 // --- what every river needs ------------------------------------------------------------------------------
 
-let base: Promise<(path: string) => string> | null = null;
-function dataAt(): Promise<(path: string) => string> {
-  base ??= fetch("/api/config").then((r) => {
-    if (r.status === 429) throw new Error("HTTP 429"); // too many requests: say so, rather than look in the wrong place
-    return r.ok ? r.json() : {};
-  }).catch((e) => { if (/429/.test(String(e))) { base = null; throw e; } return {}; }).then((c: any) => {
-    const b = String((c && c.public_data_url) || "").replace(/\/+$/, "");
-    return (path: string) => `${b}${path}`;
-  });
-  return base;
-}
-
-let mapsLoad: Promise<MapRef[]> | null = null;
-function maps(): Promise<MapRef[]> {
-  mapsLoad ??= dataAt().then((at) => readJson(at("/releases/datasets.json"))).then((c: any) => (c && Array.isArray(c.datasets) ? c.datasets : [])
-    .filter((d: any) => d && d.id && d.version && !LIFE_SKIP.has(d.id)).map((d: any) => ({ id: String(d.id), title: String(d.title || d.id), version: String(d.version) })));
-  mapsLoad.catch(() => { mapsLoad = null; });
-  return mapsLoad;
-}
-
-const namesLoads = new Map<string, Promise<BasinNames>>();
-/** River names: all of them for the search, or those of one part of the world (the first digit of its basins' IDs) for a
- *  river's page, a ninth of the size on average. */
-function names(part = ""): Promise<BasinNames> {
-  const had = namesLoads.get(part);
-  if (had) return had;
-  const load = (async () => {
-    const at = await dataAt();
-    const huc = (f: string) => (part && !"78".includes(part) ? null : readJson(at(`/releases/huc8/${f}`)).catch(() => null)); // US watersheds
-    const every = () => readJson("/basin-names-world.json", 25000);
-    const [own, world, cw, units] = await Promise.all([readJson("/basin-names.json").catch(() => null), part ? readJson(`/basin-names/${part}.json`).then((d) => d || every(), every) : every(), huc("l06.json"), huc("units.json")]);
-    const n = parseBasinNames(own);
-    addWorldNames(n, world);
-    if (cw && units) addHucNames(n, "06", Object.keys(cw.basins || {}), (id) => hucEntries(cw, units, id));
-    return n;
-  })();
-  namesLoads.set(part, load);
-  load.catch(() => { namesLoads.delete(part); });
-  return load;
-}
-
-let liteLoad: Promise<any> | null = null;
-const lite = () => (liteLoad ??= readJson("/species-lite.json").catch(() => null));
-
 let traitsLoad: Promise<any> | null = null;
 const fishTraits = () => (traitsLoad ??= readJson("/fish-traits.json", 20000).catch(() => { traitsLoad = null; return null; }));
 let traitsOpen = false;
@@ -90,17 +46,9 @@ const fishWater = () => (waterLoad ??= readJson("/fish-water.json", 20000).then(
 let townsLoad: Promise<any> | null = null;
 const towns = () => (townsLoad ??= readJson("/river-towns.json", 20000).catch(() => { townsLoad = null; return null; }));
 
-/** Which maps have records in a basin, for one part of the world. */
-let whichLoad: Promise<any> | null = null;
-const which = (part: string) => (whichLoad ??= readJson(`/basin-maps/${part}.json`).then((d) => d || readJson("/basin-maps.json")).catch(() => null));
-
 let wholeLoad: Promise<any> | null = null;
 /** Rivers with a page for all their basins together (data-pipeline/whole_rivers.py): [name, lowest basin, basins, 1 if there is a file, context]. */
 const wholes = () => (wholeLoad ??= readJson("/whole-rivers.json").catch(() => null));
-
-const nativeLoad = new Map<string, Promise<any>>();
-/** What the published lists say of native and introduced fishes, for one region of the world (nativity.ts). */
-const nativity = (region: string) => { if (!nativeLoad.has(region)) nativeLoad.set(region, publishedLists(region, readJson)); return nativeLoad.get(region)!; };
 
 let lakeLoad: Promise<any> | null = null;
 const lakes = () => (lakeLoad ??= readJson("/lakes.json").catch(() => null));
@@ -233,7 +181,7 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}
       ${EXTINCT.has(s.iucn) ? "Extinct, by the IUCN Red List." : silent >= QUIET ? `No record for ${silent} years. That may mean it is gone, or that nobody looked.` : ""}</p>
     <p>${esc(groupName(s.group))}${s.family ? `, family ${esc(s.family)}` : ""}. IUCN Red List, worldwide: ${iucnHtml(s.iucn, esc, true)} ${esc(IUCN_NAMES[s.iucn] || "")}</p>
-    <p><a href="${esc(mapOf(s))}">Where it lives: its map</a></p></div>`;
+    <p><a href="${esc(mapOf(s))}">Where it lives: its map</a>${river && !river.whole && levelOfBasin(river.id) === "06" ? ` · <a href="/habitat?dataset=${esc(encodeURIComponent(s.map))}&amp;species=${esc(s.key)}&amp;basin=${esc(river.id)}">Its home in this river: seasons, land, collecting places</a>` : ""}</p></div>`;
 }
 
 /** The river's own story, for fishes on its list. */

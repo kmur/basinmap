@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Habitat and Biotope Explorer · basinmap.org</title>
+    <meta name="description" content="A fish’s home on one page: climate and dry season, land and water, satellite pictures, the fishes of the same rivers, and where and when it was collected." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Habitat and Biotope Explorer" />
+    <meta property="og:description" content="A fish’s home on one page: climate and dry season, land and water, satellite pictures, the fishes of the same rivers, and where and when it was collected." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the search</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">World map</a><a href="/river">Rivers</a><a href="/?map=1&amp;tool=menu">Research tools</a><a href="/papers">Papers and data</a><a href="/stories.html">Stories</a><a href="/collector">Killifish</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="hb-find">
+        <label for="hb-q" id="hb-find-label">Whose home?</label>
+        <div class="ask-box" role="search"><input id="hb-q" type="search" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cardinal tetra, Apistogramma agassizii…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hb-list" /></div>
+        <div id="hb-list" class="ask-list" role="listbox" aria-label="Species" hidden></div>
+        <p class="ask-note" id="hb-note" role="status"></p>
+      </div>
+      <div id="hb-out"></div>
+    </main>
+    <footer class="rv-foot">
+      <p>Records: <a href="https://www.gbif.org">GBIF</a>, as their publishers wrote them. Basins, climate and land: HydroSHEDS (HydroBASINS, BasinATLAS v1.0, CC BY 4.0), with averages of 1950 to 2000 from WorldClim. Names of rivers: GeoNames (CC BY 4.0), Wikidata and Natural Earth. Species names: Catalogue of Life. Size, food and reported water: <a href="https://www.fishbase.org">FishBase</a> (Froese and Pauly, 04/2025), CC BY-NC 4.0.</p>
+      <p>Have a killifish with a place name on its label? <a href="/bag">Look the label up</a>. Reading about fishes in Chrome? We recommend the free <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> extension: it marks the fish names on web pages and in PDFs.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to read the records.</p></noscript>
+    <script type="module" src="/assets/habitat.js"></script>
+  </body>
+</html>

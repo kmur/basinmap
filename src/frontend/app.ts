@@ -5781,7 +5781,7 @@ async function fillSpeciesHabitat(row: any, r: any): Promise<void> {
   const chart = m && !bothSides(row) ? climateChartSvg({ air_temp_c: m.t || [], precip_mm: m.p || [] }, 460, 180) : "";
   box.innerHTML = `<h3>Habitat at a glance</h3><p class="glance-say">${escapeHtml(habitatSentence(rows, n, p!.set === "native" ? "native" : p!.set === "checked" ? "checked" : ""))}</p>${tilesHtml(tiles, escapeHtml)}
     ${chart ? `<div class="glance-chart">${chart}<p class="muted-note"><span class="glance-key" style="background:#93c5fd"></span> Rain, mm a month <span class="glance-key" style="background:#dc2626"></span> Air temperature, °C. The middle one of its basins, month by month.</p></div>` : ""}
-    <p class="muted-note">${escapeHtml(HABITAT_NOTE)} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>`;
+    <p class="muted-note">${escapeHtml(HABITAT_NOTE)} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>${embedMode ? "" : `<div class="btn-row"><a class="btn btn-small btn-ghost" href="${escapeHtml(habitatPageUrl(row.key))}">Its home river by river: seasons, satellite pictures, collecting places</a></div>`}`;
   getEl("sr-to-profile")?.addEventListener("click", () => {
     const part = getEl("sr-profile-section");
     const fold: any = part?.querySelector("details");
@@ -5789,6 +5789,9 @@ async function fillSpeciesHabitat(row: any, r: any): Promise<void> {
     part?.querySelector("h3")?.scrollIntoView({ block: "start", behavior: "smooth" });
   });
 }
+
+/** Its page in the Habitat and Biotope Explorer (/habitat, habitat.ts). */
+const habitatPageUrl = (key: any): string => `/habitat?dataset=${encodeURIComponent(state.dataset ? String(state.dataset.id) : "default")}&species=${encodeURIComponent(String(key))}`;
 
 /** 2026-12-26: the species recorded in most of its basins, before only in the side panel. */
 async function fillSpeciesWith(row: any, r: any): Promise<void> {
@@ -13254,7 +13257,7 @@ function renderSpeciesKey(): void {
   renderSpreadBox();
   renderRiskBox();
   renderClimateBox(single);
-  for (const waits of ["screen", "habitat", "with"] as const) toolNext(waits); // 2026-12-24: the Tools menu waits for a species
+  for (const waits of ["screen", "with"] as const) toolNext(waits); // 2026-12-24: the Tools menu waits for a species
   // 2026-12-24: in an embed the card is behind the closed details panel: its photos, profile and neighbours (GBIF,
   // iNaturalist and two data files) load when the panel first opens
   if (single) whenCardSeen(() => {
@@ -14912,7 +14915,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
-  if (id === "story" || id === "bag" || id === "collectors" || id === "names") return window.parent === window; // not inside the story maker
+  if (id === "story" || id === "habitat" || id === "bag" || id === "collectors" || id === "names") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -14924,7 +14927,7 @@ function chooseOption(select: string, value: string): void {
 }
 
 /** Take the next step of a tool that waits for a species or a basin. */
-function toolNext(kind: "screen" | "basins" | "habitat" | "with"): void {
+function toolNext(kind: "screen" | "basins" | "with"): void {
   if (embedMode || waitingTool(toolStore(), Date.now()) !== kind) return;
   const rows = selectedRows();
   const basin = currentSnapshot();
@@ -14935,9 +14938,9 @@ function toolNext(kind: "screen" | "basins" | "habitat" | "with"): void {
     toolStore(null);
     toolGuide(next.say ? escapeHtml(next.say) : "", 14000);
     if (kind === "screen") showCard("spread-box", "right");
-    else if (kind === "habitat" || kind === "with") {
+    else if (kind === "with") {
       openSpeciesReport(rows[0]);
-      showReportPart(kind === "habitat" ? "sr-habitat" : "sr-with");
+      showReportPart("sr-with");
     } else {
       openBasinReport();
       setTimeout(() => {
@@ -14961,12 +14964,15 @@ async function runTool(id: ToolId): Promise<void> {
   closeWelcome();
   toolStore(null);
   toolGuide("");
-  if (id === "screen" || id === "basins" || id === "habitat" || id === "with") {
+  if (id === "screen" || id === "basins" || id === "with") {
     if (id === "basins") closeReportDrawer(); // the map has to be free to click on
     toolStore(waitingText(id, Date.now()));
     toolNext(id);
   } else if (id === "list") openChecklist();
-  else if (id === "bag") window.location.href = "/bag";
+  else if (id === "habitat") { // 2026-12-26: a page of its own, with the species chosen here
+    const rows = selectedRows();
+    window.location.href = rows.length === 1 ? habitatPageUrl(rows[0].key) : "/habitat";
+  } else if (id === "bag") window.location.href = "/bag";
   else if (id === "collectors") window.location.href = "/collector";
   else if (id === "names") window.location.href = "/killi-names";
   else if (id === "story") { // 2026-12-25: the maker opens on this view
