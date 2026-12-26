@@ -56,7 +56,7 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
 - **Three killifish pages,** under **Killifish** at the top of the map. **What’s behind the name on the bag?** looks up a label
   such as "Fp. gardneri Makurdi" in the records.
   **Killifish collectors** shows what 30 well-known collectors, from Roloff and Scheel to Wildekamp and Costa, collected,
-  where and when. **Old killifish names** tells what became of Haplochilus, Fundulus, Roloffia, Cynolebias, Rivulus, Cyprinodon and
+  where and when; a page for George Latimer Bates has every kind of fish, not only killifishes. **Old killifish names** tells what became of Haplochilus, Fundulus, Roloffia, Cynolebias, Rivulus, Cyprinodon and
   Aphanius, and what an old name is called today.
 - **A Tools menu** with everything the site can do, and a simpler first visit.
 - **Stories rebuilt** as picture cards, now 51, grouped by seven kinds of reader, some with satellite pictures; the how-to tours have
@@ -283,6 +283,9 @@ Roloff, Jørgen J. Scheel, Jean H. Huber, Jacques Géry, Ruud Wildekamp and Wils
 species they named and every GBIF record with their name as collector, also those without coordinates. A specimen that both
 FishBase and its museum publish is counted once. The records are a copy, dated on the page;
 The first page also searches all of them by fish, place or country (`/collector?q=Makokou`). `data-pipeline/killi_collectors.py` renews it. They are what museums have put online, not all that anyone collected.
+George Latimer Bates (`/collector?who=bates`) has a page for every kind of fish that they sent to the museums, mostly from southern Cameroon between 1900 and
+1920: the groups of fishes, the rivers with their names today, the years in which the museum in London entered them, the species named after them, and how many
+birds, plants and other animals GBIF has from them. Where the museum names them only as the giver of a fish, the record says so.
 
 **Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus, Aphyosemion, Roloffia, Cynolebias,
 Rivulus, Cyprinodon and Aphanius were split, with where the species of each are today, and finds what an old name is called now. It covers the

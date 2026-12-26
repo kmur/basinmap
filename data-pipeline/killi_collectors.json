@@ -1,5 +1,5 @@
 {
- "about": "The killifish collectors of /collector: who they were, with sources, and how their names are written on GBIF records. Edited by hand; killi_collectors.py adds the records.",
+ "about": "The collectors of /collector: who they were, with sources, and how their names are written on GBIF records. Edited by hand; killi_collectors.py adds the records. All collected killifishes; a person with every_fish has every fish they collected.",
  "people": [
   {
    "id": "roloff",
@@ -772,6 +772,252 @@
     ]
    ],
    "after": []
+  },
+  {
+   "id": "bates",
+   "name": "George Latimer Bates",
+   "surname": "Bates",
+   "short": "Bates",
+   "years": "1863–1940",
+   "match": "^(?!.*\\b(?:J\\. ?M|Thomas|T)\\b.*bates).*\\bbates\\b",
+   "bio": "American naturalist and farmer, born in Illinois, who went to West Africa in 1895, first to Gabon and the French Congo, and then settled in southern Cameroon. From 1896 to 1928 he sent a steady stream of animals and plants to the British Museum in London. George Boulenger, who had asked him for river fishes, described the new ones there and named several after him. He also found the goliath frog and the hairy frog for science, and wrote the Handbook of the Birds of West Africa (1930).",
+   "sources": [
+    [
+     "Obituary in Nature, 1940",
+     "https://www.nature.com/articles/145291b0.pdf"
+    ],
+    [
+     "Boulenger 1903, on the fishes Bates collected",
+     "https://biodiversitylibrary.org/part/70061"
+    ],
+    [
+     "ETYFish Project",
+     "https://www.etyfish.org/ETYFish_Mochokidae.pdf"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/George_Latimer_Bates"
+    ]
+   ],
+   "after": [
+    [
+     "Aphyosemion batesii",
+     "a killifish"
+    ],
+    [
+     "Benitochromis batesii",
+     "a cichlid"
+    ],
+    [
+     "Brycinus batesii",
+     "a characin"
+    ],
+    [
+     "Chiloglanis batesii",
+     "a suckermouth catfish"
+    ],
+    [
+     "Labeo batesii",
+     "a carp"
+    ],
+    [
+     "Labeobarbus batesii",
+     "a barb"
+    ],
+    [
+     "Microsynodontis batesii",
+     "a dwarf catfish"
+    ],
+    [
+     "Mormyrops batesianus",
+     "an elephantfish"
+    ],
+    [
+     "Paramormyrops batesii",
+     "an elephantfish"
+    ],
+    [
+     "Prolabeo batesi",
+     "a small carp of Sierra Leone"
+    ],
+    [
+     "Raiamas batesii",
+     "a carp"
+    ],
+    [
+     "Synodontis batesii",
+     "a squeaker catfish"
+    ]
+   ],
+   "every_fish": {
+    "countries": [
+     "CM",
+     "GQ",
+     "GA",
+     "CG",
+     "CF",
+     "TD",
+     "NG",
+     "NE",
+     "ML",
+     "SL",
+     "LR",
+     "GN",
+     "CI",
+     "GH",
+     "BJ",
+     "TG",
+     "BF",
+     "SN",
+     "CD",
+     "SA",
+     "YE"
+    ],
+    "until": 1940,
+    "country": {
+     "CG": [
+      "GQ",
+      "the museum says Congo for “French Congo” and the Benito River, today the Mbini, which reaches the sea in Equatorial Guinea"
+     ]
+    },
+    "rivers": [
+     [
+      "Ja",
+      "\\bja\\b(?! & )",
+      "the Dja, in the Congo basin",
+      "1061067090"
+     ],
+     [
+      "Kribi",
+      "\\bkribi\\b",
+      "the Kienké, which reaches the sea at Kribi",
+      "1060021350"
+     ],
+     [
+      "Benito",
+      "\\bbenito\\b",
+      "the Mbini",
+      "1060021220"
+     ],
+     [
+      "Nyong",
+      "\\bn[gy]ong\\b",
+      "still the Nyong",
+      "1060021440"
+     ],
+     [
+      "Bumba",
+      "\\bbumba\\b",
+      "the Boumba, in the Congo basin",
+      "1061093980"
+     ],
+     [
+      "Bagbwe",
+      "\\bbagbwe\\b",
+      "the Bagbé, which flows to the Sewa",
+      "1060025050"
+     ],
+     [
+      "Lobi",
+      "\\blobi\\b",
+      "the Lobé, on the coast near Kribi",
+      "1060021350"
+     ],
+     [
+      "Libi",
+      "\\blibi\\b",
+      "a tributary of the Dja",
+      "1061067090"
+     ],
+     [
+      "Campo",
+      "\\bcampo\\b|\\bmvill?e\\b",
+      "the Ntem",
+      "1060021340"
+     ]
+    ],
+    "villages": [
+     [
+      "\\bbitye\\b",
+      [
+       12.37,
+       3.02
+      ],
+      "GeoNames"
+     ],
+     [
+      "\\bakonolinga\\b",
+      [
+       12.25,
+       3.77
+      ],
+      "GeoNames"
+     ],
+     [
+      "^(?!.*(?:miles|south of)).*\\befulen\\b",
+      [
+       10.7,
+       2.767
+      ],
+      "where the museum in Tervuren puts it"
+     ],
+     [
+      "\\bat kribi\\b",
+      [
+       9.91,
+       2.94
+      ],
+      "GeoNames"
+     ],
+     [
+      "\\bakok\\b",
+      [
+       10.3,
+       2.767
+      ],
+      "where the museum in Tervuren puts it"
+     ]
+    ],
+    "written": "^(?=.*\\bbates\\b)(?=.*(?:\\bG\\.? ?L\\b|\\bGeo(?:rges?)? L))",
+    "also": [
+     [
+      "Birds",
+      {
+       "classKey": 212
+      }
+     ],
+     [
+      "Mammals",
+      {
+       "classKey": 359
+      }
+     ],
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ],
+     [
+      "Lizards and snakes",
+      {
+       "classKey": 11592253
+      }
+     ],
+     [
+      "Insects",
+      {
+       "classKey": 216
+      }
+     ],
+     [
+      "Plants",
+      {
+       "kingdomKey": 6
+      }
+     ]
+    ]
+   }
   }
  ],
  "leave_out": {

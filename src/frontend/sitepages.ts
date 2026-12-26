@@ -1,4 +1,4 @@
-// 2026-12-25: the site's own pages in its search boxes: the killifish collectors, each by name, and the pages that are not
+// 2026-12-25: the site's own pages in its search boxes: the collectors, each by name, and the pages that are not
 // maps or stories. The names are those of data/collectors.json (tests/sitepages.test.mts holds the two together).
 import { fold, matchLevel } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
@@ -35,11 +35,13 @@ export const COLLECTORS: [string, string, string?][] = [
   ["eberl", "Wolfgang Eberl"],
   ["brosset", "André Brosset"],
   ["blair", "David Blair"],
+  ["bates", "George Latimer Bates"],
 ];
+const EVERY_FISH = new Set(["bates"]); // all fishes, not only killifishes
 
 /** address, title, what it is, and other words it is looked for by. */
 const PAGES: [string, string, string, string][] = [
-  ["/collector", "Killifish collectors", "Who found them: a page each for 30 collectors", "collector people killi"],
+  ["/collector", "Fish collectors", "Who found them: 30 killifish collectors, and G. L. Bates for every kind of fish", "killifish collector collectors people killi"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
   ["/river", "Find a river", "What lives in a river", "rivers"],
@@ -61,7 +63,7 @@ export function pageHits(query: string, limit: number): GsItem[] {
   const item = (label: string, detail: string, url: string, lead: boolean): GsItem =>
     ({ group: "pages", label, detail, act: { type: "url", url }, ...(lead ? { lead } : {}) });
   const people = COLLECTORS.filter(([, name, also]) => matchLevel(name, query) >= 2 || (also && matchLevel(also, query) >= 2))
-    .map(([id, name, also]) => item(name, "Killifish collector: what they found, where and when", `/collector?who=${id}`,
+    .map(([id, name, also]) => item(name, `${EVERY_FISH.has(id) ? "Collector of all kinds of fishes" : "Killifish collector"}: what they found, where and when`, `/collector?who=${id}`,
       named(`${name} ${also || ""}`, query)));
   const pages = PAGES.filter(([, title, , words]) => matchLevel(`${title} ${words}`, query) >= 2)
     .map(([url, title, what]) => item(title, what, url, /\bcollectors?\b/.test(fold(query)) || matchLevel(title, query) === 3));

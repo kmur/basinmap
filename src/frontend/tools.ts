@@ -28,7 +28,7 @@ export const TOOLS: Tool[] = [
     href: EXTENSION_URL },
   { id: "story", group: "Tell a story", title: "Make a map story", what: "A few map views with your own words, shared as one link. No account needed." },
   { id: "bag", group: "Killifish specialist tools", title: "What’s behind the name on the bag?", what: "For killifish keepers: a label such as Fp. gardneri Makurdi, and the river, seasons and neighbours of that place." },
-  { id: "collectors", group: "Killifish specialist tools", title: "Killifish collectors", what: "What Roloff, Scheel, Huber, Wildekamp and others collected, where and when, and the species they named." },
+  { id: "collectors", group: "Killifish specialist tools", title: "Fish collectors", what: "What Roloff, Scheel, Huber, Wildekamp and other killifish people collected, where and when, and what George Latimer Bates found of every kind of fish." },
   { id: "names", group: "Killifish specialist tools", title: "Old killifish names", what: "How Haplochilus, Fundulus, Roloffia, Cynolebias and Rivulus were split, and what an old name is called today." },
 ];
 

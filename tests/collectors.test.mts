@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { matching, placesOf, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
+import { groupsOf, matching, placesOf, riversOf, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
 const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
@@ -42,4 +42,23 @@ test("who found a fish: also by its old name, and by place", () => {
   assert.equal(whoFound(doc.people, "Sierra Leone", land)[0].n >= 20, true);
   assert.deepEqual([whoFound(doc.people, "ab", land), whoFound(doc.people, "zzzz", land, names)], [[], []]);
   assert.ok(!doc.people.find((p) => p.id === "radda")!.named.some((n) => n.s === "Aphyosemion omega")); // Sonnenberg's
+});
+
+test("a person with every fish: groups, rivers and the year a museum entered them (2026-12-26)", () => {
+  const rows = [rec("Synodontis batesii", { o: "Catfishes", b: "Ja", e: 1907, p: "Ja River at Bitye" }), rec("Clarias jaensis", { o: "Catfishes", b: "Ja", e: 1909 }),
+    rec("Clarias", { o: "Catfishes", b: "Nyong" }), rec("Elops lacerta", { o: "Other fishes" }), rec("Pomadasys jubelini", { o: "Other fishes" }), rec("Labeo batesii", { o: "Barbs and other carps", b: "Kribi" })];
+  const p: Person = { ...person(rows), all: 1, rivers: [["Kribi", "the Kienké", "2"], ["Ja", "the Dja", "1"], ["Libi", "", "3"]] };
+  assert.deepEqual(groupsOf(p), [{ name: "Catfishes", n: 3, species: 2 }, { name: "Barbs and other carps", n: 1, species: 1 }, { name: "Other fishes", n: 2, species: 2 }]);
+  assert.deepEqual(riversOf(p).map((r) => [r.name, r.basin, r.n]), [["Ja", "1", 2], ["Kribi", "2", 1]]);
+  assert.deepEqual(yearsOf(p, "e").map((y) => y.n), [1, 0, 1]);
+  assert.deepEqual(yearsOf(p), []);
+});
+
+test("George Latimer Bates: all kinds of fishes, and no place of a threatened one", () => {
+  const p: Person = JSON.parse(readFileSync(new URL("../src/frontend/data/collectors.json", import.meta.url), "utf-8")).people.find((x: Person) => x.id === "bates");
+  assert.ok(p.all && p.records.length > 400 && groupsOf(p).length >= 10);
+  for (const r of p.records) if (r.x) assert.ok(!r.p && !r.xy && !r.g && !r.n && !r.b, r.s);
+  assert.ok(p.records.every((r) => !r.y || r.y < 1940), "no namesake of our time");
+  const world = JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names-world.json", import.meta.url), "utf-8")).basins.map((b: any) => String(b[0]));
+  for (const [name, , basin] of p.rivers!) assert.ok(world.includes(basin), name);
 });
