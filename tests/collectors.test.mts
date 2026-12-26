@@ -72,3 +72,11 @@ test("people by group of fishes: a person stands under each group they caught or
   assert.equal(peopleOf(caught, named).length, 4);
   assert.deepEqual(groupList(caught, named).map((g) => [g.id, g.n]), [["killifishes", 2], ["cichlids", 2], ["carps", 1]]);
 });
+
+test("the row above a page: this person, the ones beside them, and the way to everybody", async () => {
+  const { neighbours } = await import("../src/frontend/neighbours.ts");
+  const people = ["a", "b", "c", "d", "e", "f", "g"].map((id) => ({ id, short: id.toUpperCase() }));
+  const ids = (i: number) => [...neighbours(people, people[i], "/collector").matchAll(/who=(\w)/g)].map((m) => m[1]).join("");
+  assert.deepEqual([ids(0), ids(3), ids(6)], ["abcde", "bcdef", "cdefg"]);
+  assert.match(neighbours(people, people[3], "/collector"), /life-chip on" href="\/collector\?who=d" aria-current="page"/);
+});

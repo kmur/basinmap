@@ -37,6 +37,8 @@ export const COLLECTORS: [string, string, string?][] = [
   ["blair", "David Blair"],
   ["bates", "George Latimer Bates"],
   ["ansorge", "William John Ansorge"],
+  ["lacorte", "Rosario LaCorte", "Rosario La Corte"],
+  ["lange", "Gary Lange"],
 ];
 /** The same for /ichthyologists (data/ichthyologists.json). */
 export const ICHTHYOLOGISTS: [string, string, string?][] = [
@@ -48,7 +50,7 @@ export const ICHTHYOLOGISTS: [string, string, string?][] = [
   ["guichenot", "Alphonse Guichenot"],
   ["gill", "Theodore Gill"],
 ];
-const EVERY_FISH = new Set(["bates", "thys", "ansorge"]); // all fishes, not only killifishes
+const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 
 /** address, title, what it is, and other words it is looked for by. */
 const PAGES: [string, string, string, string][] = [
@@ -76,7 +78,7 @@ export function pageHits(query: string, limit: number): GsItem[] {
     ({ group: "pages", label, detail, act: { type: "url", url }, ...(lead ? { lead } : {}) });
   const asked = ([, name, also]: [string, string, string?]) => matchLevel(name, query) >= 2 || Boolean(also && matchLevel(also, query) >= 2);
   const people = COLLECTORS.filter(asked)
-    .map(([id, name, also]) => item(name, `${EVERY_FISH.has(id) ? "Collector of all kinds of fishes" : "Killifish collector"}: what they found, where and when`, `/collector?who=${id}`,
+    .map(([id, name, also]) => item(name, `${ONLY_KILLIFISH.has(id) ? "Killifish collector" : "Fish collector"}: what they found, where and when`, `/collector?who=${id}`,
       named(`${name} ${also || ""}`, query)));
   const authors = ICHTHYOLOGISTS.filter(asked)
     .map(([id, name, also]) => item(name, "Ichthyologist: the fishes they named, and where these came from", `/ichthyologists?who=${id}`, named(`${name} ${also || ""}`, query)));

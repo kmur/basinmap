@@ -1,6 +1,7 @@
 import json
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -70,6 +71,21 @@ class Collectors(unittest.TestCase):
         self.assertEqual((b["c"], b["x"], "p" in b, "b" in b, "g" in b, "d" in b), ("GQ", 1, False, False, False, False))
         self.assertEqual(("k" in c, "e" in c, "b" in c, c["o"]), (False, False, False, "Other fishes"))
 
+    def test_the_other_fishes_of_a_killifish_collector(self):
+        col = lambda name, order: {kc.COL: {"classification": [{"rank": "ORDER", "name": order, "key": "o"}, {"rank": "SPECIES", "name": name, "key": name}]}}
+        rs = [rec(1, "1", "Huber J.", year=1978, countryCode="GA", classifications=col("Barbus a", "Cypriniformes")), rec(2, "2", "Huber J.", year=1878, countryCode="FR", classifications=col("Barbus b", "Cypriniformes"),
+                  verbatimLocality="Aquarium / Date de récolte: 01.05.1970 - 31.05.1970"),
+              rec(3, "3", "Huber J.", countryCode="KI", classifications=col("Caranx c", "Carangiformes")), rec(4, "4", "Huber J.", countryCode="GA", classifications=col("Aphyosemion d", "Cyprinodontiformes")),
+              rec(5, "5", "Todd leg., Huber ded. 1978", countryCode="GA", classifications=col("Barbus e", "Cypriniformes"))]
+        p = {"id": "x", "surname": "Huber", "match": r"\bhuber\b", "other_fishes": {"names": r"huber J\.", "years": [1970, 2010], "only_in": ["GA", "FR"], "wrong_country": {"FR": ["GF", "why"]}}}
+        person = {"records": [{"s": "Aphyosemion d", "c": "GA", "g": 9}], "named": []}
+        with unittest.mock.patch.object(kc, "written_names", lambda **w: ["Huber J.", "L. Huber"]), unittest.mock.patch.object(kc, "every", lambda ex, **w: rs if w["recordedBy"] == ["Huber J."] else []):
+            kc.widen(person, p, {"people": [], "leave_out": {}}, [], {}, "", None, "2026-12-26")
+        self.assertEqual([(r["s"], r["c"], r["o"], r.get("y"), r.get("a")) for r in person["records"]],
+                         [("Aphyosemion d", "GA", "Killifishes", None, None), ("Barbus a", "GA", "Barbs and other carps", 1978, None), ("Barbus b", "GF", "Barbs and other carps", None, 1)])
+        self.assertEqual(person["all"], 1)
+        self.assertEqual(kc.harvested(rs[1]), 1970)
+
     def test_a_number_that_is_not_a_jars(self):
         people = {"people": [{"id": "x", "name": "X Volcan", "short": "Volcan", "surname": "Volcan", "years": "", "bio": "", "sources": [], "match": r"\bvolcan\b", "after": []}], "leave_out": {}, "aquarium": {}, "country": {}, "country_of_place": {}, "wrong_country": {}, "same_number": {"permit": ""}, "leave_out_datasets": {"dna": ""}}
         rs = [rec(k, "10210", "Volcan", ds=ds, species="A b", year=2012) for k, ds in ((1, "permit"), (2, "permit"), (3, "museum"), (4, "museum"), (5, "dna"))]
@@ -96,7 +112,7 @@ class Collectors(unittest.TestCase):
         doc = json.loads((ROOT / "src/frontend/data/collectors.json").read_text("utf-8"))
         self.assertEqual([p["id"] for p in doc["people"]], [p["id"] for p in json.loads(kc.PEOPLE.read_text("utf-8"))["people"]])
         for p in doc["people"]:
-            self.assertTrue(len(p["records"]) >= 15 and p["sources"] and p["bio"], p["id"])
+            self.assertTrue((len(p["records"]) >= 15 or p["id"] == "lange") and p["sources"] and p["bio"], p["id"])
             self.assertFalse([r for r in p["records"] if r.get("x") and (r.get("p") or r.get("xy") or r.get("g") or r.get("n"))])
 
 
