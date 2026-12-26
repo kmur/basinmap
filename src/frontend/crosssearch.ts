@@ -3,6 +3,7 @@
 // tests/crosssearch.test.mts); app.ts loads each map's species index on first use.
 
 import { fold } from "./globalsearch.ts";
+import { guessSpecies } from "./oldpairs.ts";
 
 export interface OtherHit {
   datasetId: string;
@@ -10,6 +11,7 @@ export interface OtherHit {
   kind: string;
   label: string;
   detail: string;
+  hint?: string; // why a name that is not the one typed is shown
 }
 
 /** Hits asked of each map: enough that the species of a genus typed in full are among them. */
@@ -25,7 +27,7 @@ export function otherHits(groups: any[], search: any, query: string, perMap: num
     const hits = search(g.entries, q, perMap) || [];
     for (const h of hits) {
       if (out.length >= limit) return out;
-      out.push({ datasetId: String(g.id), datasetTitle: String(g.title || g.id), kind: String(h.kind), label: String(h.label), detail: String(h.detail || "") });
+      out.push({ datasetId: String(g.id), datasetTitle: String(g.title || g.id), kind: String(h.kind), label: String(h.label), detail: String(h.detail || ""), ...(h.hint ? { hint: String(h.hint) } : {}) });
     }
   }
   return out;
@@ -70,4 +72,14 @@ export function otherLink(hit: OtherHit, base: string): string {
 /** True when the other maps are worth asking: a few letters typed and few or no hits here. */
 export function shouldSearchOthers(query: string, localHits: number, others: number): boolean {
   return others > 0 && String(query || "").trim().length >= 3 && localHits < 3;
+}
+
+/** 2026-12-26: when no map has the name typed, what it may stand for ("Radaella kunzi", oldpairs.ts), before mere spelling
+ *  suggestions; `groups` with the open map first. Hits that need no hint are left as they are. */
+export function withGuesses(hits: OtherHit[], groups: any[], query: string): OtherHit[] {
+  if (hits.some((h) => !h.hint)) return hits;
+  const found = (groups || []).flatMap((g) => (g && Array.isArray(g.entries) ? guessSpecies(g.entries, query) : []).map((x) => ({ sure: x.sure, hit: { datasetId: String(g.id), datasetTitle: String(g.title || g.id),
+    kind: String(x.entry.kind), label: String(x.entry.label), detail: String(x.entry.detail || ""), hint: x.why } })));
+  const sure = found.filter((x) => x.sure).map((x) => x.hit);
+  return sure.length ? [...sure, ...hits] : [...hits, ...found.map((x) => x.hit)];
 }

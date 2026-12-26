@@ -108,7 +108,8 @@ import { ALL_FISHES, FISH_NARROW, FISH_PRIORITY, FISH_STUDIED, opensOnAllFishes,
 import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, introducedShare, regionsHere, setApart } from "./placedoubt.js";
-import { PER_MAP, otherHits, otherLink, rankHits, shouldSearchOthers, sureHit } from "./crosssearch.js";
+import { PER_MAP, otherHits, otherLink, rankHits, shouldSearchOthers, sureHit, withGuesses } from "./crosssearch.js";
+import { guessSpecies } from "./oldpairs.js"; // 2026-12-26
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
 import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, dotNoun, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
@@ -1528,9 +1529,11 @@ function initGlobalSearch(): void {
   };
   const compute = (q: string, groups: any[] | null) => {
     const cur = currentId();
-    const here = searchTaxa(state.taxonEntries, q, 8).map((h: any) => ({ datasetId: cur, datasetTitle: "this map", kind: h.kind, label: h.label, detail: h.detail }));
+    const here = searchTaxa(state.taxonEntries, q, 8).map((h: any) => ({ datasetId: cur, datasetTitle: "this map", kind: h.kind, label: h.label, detail: h.detail, hint: h.hint }));
     const early = !groups && state.datasets.length > 1; // 2026-12-25: "Salmo" showed Melanorivulus salmonicaudus alone until the other maps had answered
-    const rows = speciesInMaps(rankHits([...(early ? here.filter((h: any) => sureHit(h, q)) : here), ...(groups ? otherHits(groups, searchTaxa, q, PER_MAP, 1200) : [])], q), 6);
+    const ranked = rankHits([...(early ? here.filter((h: any) => sureHit(h, q)) : here), ...(groups ? otherHits(groups, searchTaxa, q, PER_MAP, 1200) : [])], q);
+    // 2026-12-26: "Radaella kunzi" is on no list; with every map read, what it may stand for (oldpairs.ts)
+    const rows = speciesInMaps(groups || state.datasets.length < 2 ? withGuesses(ranked, [{ id: cur, title: "this map", entries: state.taxonEntries }, ...(groups || [])], q) : ranked, 6);
     const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, window.location.href);
     const qt = q.trim();
     const places = state.countries && qt.length >= 2
@@ -1623,7 +1626,7 @@ function initGlobalSearch(): void {
         active = -1;
         compute(q, otherIndexes);
         render(q, false);
-        if (enterFor === q && items.length) choose(0);
+        if (enterFor === q && items.length && !items[0].guess) choose(0);
         enterFor = "";
       });
     }, 180);
@@ -1663,7 +1666,7 @@ function initGlobalSearch(): void {
           compute(q, groups);
           render(q, false);
           if (looking === q) return; // lookUp has the last word
-          if (enterFor === q && items.length) choose(0);
+          if (enterFor === q && items.length && !items[0].guess) choose(0);
           enterFor = "";
         });
       }, 200);
@@ -14592,7 +14595,7 @@ function initTaxonSearch(): void {
         return `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="other-map${i === active ? " active" : ""}">
           <span class="kind kind-${escapeHtml(h.kind)}">${escapeHtml(h.kind)}</span>
           <span class="label">${h.kind === "family" || h.kind === "common" ? escapeHtml(h.label) : `<em>${escapeHtml(h.label)}</em>`}</span>
-          <span class="detail">Open in <strong>${escapeHtml(h.datasetTitle)}</strong> · ${escapeHtml(h.detail)}</span></li>`;
+          <span class="detail">Open in <strong>${escapeHtml(h.datasetTitle)}</strong> · ${escapeHtml(h.detail)}${h.hint ? ` <span class="match-hint">${escapeHtml(h.hint)}</span>` : ""}</span></li>`;
       }).join("") : "";
     list.innerHTML = (waiting ? `<li class="other-maps-head" role="presentation">Looking in the other maps…</li>` : "") + (othersFirst ? `${there}${here ? `<li class="other-maps-head" role="presentation">On this map</li>${here}` : ""}` : here + there);
     list.classList.remove("hidden");
@@ -14619,6 +14622,11 @@ function initTaxonSearch(): void {
         if (mine !== seq) return; // typed on meanwhile
         waiting = false;
         others = rankHits(otherHits(groups, searchTaxa, q, PER_MAP, 1200), q).slice(0, 6);
+        if ([...results, ...others].every((h: any) => h.hint)) { // 2026-12-26: "Radaella kunzi" (oldpairs.ts)
+          const mine = guessSpecies(state.taxonEntries, q).map((x) => ({ ...x.entry, hint: x.why }));
+          results = [...mine, ...results.filter((r: any) => !mine.some((m) => m.label === r.label))];
+          if (!mine.length) others = withGuesses(others, groups, q).slice(0, 6);
+        }
         const starts = (x: any) => String(x.label).toLowerCase().startsWith(q.trim().toLowerCase());
         if (active <= 0) othersFirst = others.some(starts) && !results.some(starts);
         if (active < 0 && others.length) active = 0;

@@ -50,14 +50,14 @@ export function statsLine(s: MapStats | null | undefined): string {
 }
 
 /** Species hits from other maps, one line per taxon: [{label, kind, maps: [{id, title}]}], at most ``limit``. */
-export function speciesInMaps(hits: any[], limit: number): { label: string; kind: string; detail: string; maps: { id: string; title: string }[] }[] {
-  const by = new Map<string, { label: string; kind: string; detail: string; maps: { id: string; title: string }[] }>();
+export function speciesInMaps(hits: any[], limit: number): { label: string; kind: string; detail: string; hint?: string; maps: { id: string; title: string }[] }[] {
+  const by = new Map<string, { label: string; kind: string; detail: string; hint?: string; maps: { id: string; title: string }[] }>();
   for (const h of hits || []) {
     const key = `${h.kind}|${norm(h.label)}`;
     let row = by.get(key);
     if (!row) {
       if (by.size >= limit) continue;
-      row = { label: String(h.label), kind: String(h.kind), detail: String(h.detail || ""), maps: [] };
+      row = { label: String(h.label), kind: String(h.kind), detail: String(h.detail || ""), ...(h.hint ? { hint: String(h.hint) } : {}), maps: [] };
       by.set(key, row);
     }
     if (!row.maps.some((m) => m.id === h.datasetId)) row.maps.push({ id: String(h.datasetId), title: String(h.datasetTitle) });
