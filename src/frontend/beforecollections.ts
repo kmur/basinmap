@@ -19,5 +19,5 @@ export function beforeCollections(open: boolean): string {
   return `<details class="rv-panel col-before" id="before"${open ? " open" : ""}><summary>Before collections: the fish books of 1553 to 1738</summary>
     <p>Few fishes from before the 1700s were kept. They were drawn and described, and what is left is the book.</p>
     <ul class="bag-places">${BOOKS.map(([name, years, what, from]) => `<li><strong>${esc(name)}</strong> (${years}) ${esc(what)} <span class="rv-care">Sources: ${from.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></li>`).join("")}</ul>
-    <p>From here on there are names in use and fishes in jars: <a href="/ichthyologists?who=linnaeus">Carl Linnaeus</a>.</p></details>`;
+    <p>From here on there are names in use and fishes in jars: <a href="/ichthyologists?who=linnaeus">Carl Linnaeus</a>. All of them ended up in one catalogue, made by <a href="/ichthyologists?who=eschmeyer">William N. Eschmeyer</a>.</p></details>`;
 }

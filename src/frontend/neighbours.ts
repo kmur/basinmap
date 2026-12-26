@@ -10,3 +10,6 @@ export function neighbours(people: { id: string; short: string }[], here: { id: 
 const ADJECTIVES: Record<string, string> = { AR: "Argentine", AT: "Austrian", AU: "Australian", BE: "Belgian", BR: "Brazilian", CA: "Canadian", CH: "Swiss", DE: "German", DK: "Danish", FR: "French", GB: "British", HU: "Hungarian", IT: "Italian", NL: "Dutch", RU: "Russian", SE: "Swedish", US: "American", ZA: "South African" };
 export const nationality = (code: string) => ADJECTIVES[code] || code;
 export const nationalities = (codes: string[] = []) => codes.map(nationality).join(" and ");
+
+/** Wikidata, and Bionomia where Wikidata knows of a page there: only where the person is surely the same (killi_collectors.json, ichthyologists.json). */
+export const elsewhere = (p: { wikidata?: string; bionomia?: 1 }): string => (/^Q\d+$/.test(p.wikidata || "") ? ` <span class="rv-care">Also on <a href="https://www.wikidata.org/wiki/${p.wikidata}" target="_blank" rel="noopener noreferrer">Wikidata</a>${p.bionomia ? ` and <a href="https://bionomia.net/${p.wikidata}" target="_blank" rel="noopener noreferrer">Bionomia</a>, which links people to their specimens` : ""}.</span>` : "");

@@ -769,3 +769,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   them. Like Major G. E. Bruce, Gardner is only in `donorName`; other London collectors may hide the same way.
 - Cantor's year of death differs between sources (1854 or 1860). George Evans Bruce (1867-1949) is only ETYFish's "possibly".
 - `wrong_country` in `collected` (Cantor): countries London has by mistake; "Dukhan", put in Qatar, is not where Cantor was.
+
+## 2026-12-26: William N. Eschmeyer, and links to Wikidata and Bionomia
+
+- Eschmeyer's page is about the Catalog of Fishes, not about fishes named: all 51 species still in use are of the sea. The chain of names (Catalogue of Life from FishBase from the Catalog of Fishes) is what
+  ChecklistBank says of dataset 1010.
+- `wikidata` and `bionomia` in ichthyologists.json and killi_collectors.json: found by the person's Wikipedia page, or by the exact name with the same year of birth (or, without years, the description
+  "ichthyologist"). `bionomia` only if the item has a Bionomia ID (P6944). No link for the doubtful ones: Karl Lohberger, David Blair, Patrick de Rham (the only item of that name is another person, born 1972).
