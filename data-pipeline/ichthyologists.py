@@ -35,13 +35,14 @@ TYPES = ["Type", "Syntype", "Holotype", "Lectotype", "Paralectotype", "Paratype"
 GROUPS = {"cichlidae": "Cichlids", "siluriformes": "Catfishes", "characiformes": "Characins", "cyprinidae": "Carps and minnows", "gobionidae": "Carps and minnows", "tincidae": "Carps and minnows",
           "default": "Killifishes and livebearers", "nemacheilidae": "Loaches", "hillstream-loaches": "Loaches", "cobitidae": "Loaches", "synbranchiformes": "Eels and spiny eels", "anguillidae": "Eels and spiny eels",
           "gobies": "Gobies and sleepers", "eleotridae": "Gobies and sleepers", "ancient-fishes": "Elephantfishes and other old lineages", "lungfishes": "Elephantfishes and other old lineages",
-          "salmonidae": "Salmon, trout and whitefishes", "gouramis-snakeheads": "Gouramis, snakeheads and climbing perches", "gymnotiformes": "Knifefishes",
+          "salmonidae": "Salmon, trout and whitefishes", "gouramis-snakeheads": "Climbing perches and snakeheads", "gymnotiformes": "Knifefishes",
           "melanotaeniidae": "Rainbowfishes and silversides", "blue-eyes": "Rainbowfishes and silversides", "atherinopsidae": "Rainbowfishes and silversides",
           "percidae": "Perches and darters", "centrarchidae": "Sunfishes and black bass", "catostomidae": "Carps and minnows"}
 KINDS = {"mussels": ("Freshwater mussels", {"Unionida"}, [9301143]), "frogs": ("Poison frogs", {"Dendrobatidae", "Aromobatidae"}, [6732, 3075]),
          "crayfishes": ("Crayfishes", {"Astacidae", "Cambaridae", "Cambaroididae", "Parastacidae"}, [8022, 4479, 9271464, 8670])}  # other animals with a map: group, names in the Catalogue, keys in GBIF
 GROUPS.update({"unionida": "Freshwater mussels", "crayfish": "Crayfishes", "dendrobatidae": "Poison frogs"})
 YOUNG = {"MCP": 1967, "INPA": 1952, "UFRGS": 1970, "MAPA": 1970, "MCN": 1955, "MUCP": 1990}  # museums younger than many a name, whose "types" of it are others
+FAMILIES = {"Osphronemidae": "Bettas and gouramis"}  # a group of its own within its map
 RIVER_FAMILIES = {"Cyprinidae", "Cichlidae", "Mochokidae", "Nemacheilidae"}  # where the Catalogue says nothing of the water
 
 
@@ -139,7 +140,7 @@ def species_row(usage: Dict[str, Any], year: int, maps: Dict[str, Any], kind: st
     if known:
         most = max(known[1], key=lambda m: (maps["maps"][m[0]]["id"] != "invasive-watch", m[1]))
         row.update({"k": key, "m": maps["maps"][most[0]]["id"], "r": most[1], "b": most[2]})
-    row["o"] = KINDS[kind][0] if kind in KINDS else GROUPS.get(row.get("m", ""), "Other fishes")
+    row["o"] = KINDS[kind][0] if kind in KINDS else FAMILIES.get(next((c["name"] for c in usage["classification"] if c["rank"] == "family"), "")) or GROUPS.get(row.get("m", ""), "Other fishes")
     return row
 
 
@@ -292,7 +293,7 @@ def collected_by(who: Any, ex: ThreadPoolExecutor, kinds: List[str] = ["fishes"]
     for r in ex.map(lambda some: ask("occurrence/search", limit=0, taxonKey=orders, recordedBy=some, facet="country", facetLimit=300), in_chunks(names, 6)):
         records += r["count"]
         countries.update({c["name"]: c["count"] for c in (r["facets"][0]["counts"] if r["facets"] else [])})
-    return {"names": names[:15], **({"ways": len(names)} if len(names) > 15 else {}), "records": records, "countries": countries.most_common()}
+    return {"names": names[:15], **({"ways": len(names)} if len(names) > 15 else {}), "records": records, "countries": [c for c in countries.most_common() if c[0] not in who.get("wrong_country", ())]}
 
 
 def who_when(p: Dict[str, Any]) -> Dict[str, Any]:

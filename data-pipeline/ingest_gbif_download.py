@@ -71,7 +71,7 @@ import coastal  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
 import admin1 as admin1_mod  # noqa: E402
 from exclusions import is_paleontology  # noqa: E402
-from sensitive import build as build_sensitive  # noqa: E402
+from sensitive import build as build_sensitive, withheld  # noqa: E402
 import locality_index  # noqa: E402
 import record_drops  # noqa: E402
 
@@ -622,6 +622,8 @@ def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Di
         return None
     if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
         return None
+    if withheld((row.get("species", ""), row.get("scientificName", ""), row.get("verbatimScientificName", ""))):
+        return None  # its authors keep the site back: treated as a record without coordinates
     rank = (row.get("taxonRank") or "").upper()
     species_name = row.get("species") or (row.get("scientificName") if rank in SPECIES_RANKS else "")
     species_key = _taxon_key(row.get("speciesKey"), string_keys) or (
