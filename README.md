@@ -539,6 +539,7 @@ basinmap.org uses **public scientific data only**:
 - **Freshwater ecoregions:** the **Freshwater Ecoregions of the World** (Abell et al. 2008; TNC and WWF) as
   BasinATLAS gives them, with names from feow.org.
 - **Satellite pictures in stories:** Copernicus Sentinel-2 and USGS Landsat, stored with the site.
+- **Satellite pictures on /habitat:** Sentinel-2 cloudless 2016 (EOX) and the JRC Global Surface Water seasonality layer, read from their own servers.
 - **Photos:** images attached to GBIF records, shown through GBIF's image cache, each under its own licence.
 - **Records on GBIF** (species pages): read live from GBIF's public occurrence API when opened, labelled with the
   retrieval date; the maps themselves always come from their own GBIF download.
@@ -1009,6 +1010,7 @@ maximum, 1991-2021).
 | Native mussels and introduced crayfishes: Hopper and others 2023 (doi 10.1038/s41597-023-02635-9); West Palaearctic freshwater bivalves 2025 (doi 10.1038/s41597-025-05318-9); USGS Nonindigenous Aquatic Species | CC BY 4.0; see the notice; public domain |
 | Native or introduced by country: FishBase 04/2025, SeaLifeBase 07/2024 | CC BY-NC 4.0, not in embeds |
 | Satellite pictures in stories: Copernicus Sentinel-2; Landsat (U.S. Geological Survey) | Free to reuse with credit; Public domain |
+| Satellite pictures on /habitat: Sentinel-2 cloudless 2016 by EOX IT Services GmbH; JRC Global Surface Water (EC JRC/Google; Pekel and others 2016) | CC BY 4.0; free to use with credit |
 | Springs: USGS and Water Quality Portal; NOAA 1980 list (PANGAEA); OpenStreetMap | Public domain; CC BY 4.0; ODbL |
 | Freshwater Ecoregions of the World (in BasinATLAS); ecoregion names (feow.org, listed in the feowR package) | CC BY 4.0 via BasinATLAS; © The Nature Conservancy and World Wildlife Fund, non-commercial use with citation and link (feowR itself is CC BY 4.0) |
 | Observations published by basinmap.org to GBIF | CC BY 4.0 or CC0, chosen by each contributor |

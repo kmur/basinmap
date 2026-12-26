@@ -43,6 +43,7 @@ const PAGES: [string, string, string, string][] = [
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
   ["/river", "Find a river", "What lives in a river", "rivers"],
+  ["/habitat", "Habitat and Biotope Explorer", "A species' home: seasons, land, satellite pictures, its neighbours and collecting places", "habitat biotope aquarium climate dry season rain satellite locality microhabitat"],
   ["/papers", "Recover species data from papers", "A paper's species list, today's names, and what GBIF lacks", "paper pdf literature darwin core dwc synonym checklist publication"],
   ["/story-maker", "Make a map story", "A few map views with your own words", "stories maker own"],
 ];

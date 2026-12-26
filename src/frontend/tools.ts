@@ -11,7 +11,7 @@ export const EXTENSION_URL = "https://chromewebstore.google.com/detail/fish-taxo
 
 // 2026-12-26: grouped by what a visitor wants to do, and with the two findings that stood only far down a species page
 export const TOOLS: Tool[] = [
-  { id: "habitat", group: "Understand a species", title: "See a species’ habitat", what: "Temperature, rain, elevation, forest and more of the river basins it is recorded in, and the climate through the year." },
+  { id: "habitat", group: "Understand a species", title: "Habitat and Biotope Explorer", what: "A species’ home on one page: rain and dry season, land, satellite pictures, the fishes of the same river, and where it was collected." },
   { id: "with", group: "Understand a species", title: "See what is found with it", what: "The species of its group recorded in most of the same river basins." },
   { id: "screen", group: "Understand a species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
   { id: "together", group: "Understand a species", title: "See two groups on one map", what: "Mussels over the fishes that carry their young, or a predator over its prey." },
@@ -45,7 +45,7 @@ export function toolOfAddress(search: string): ToolId | "" {
 /** An example for the screening tool, for a visitor with no species in mind. */
 export const SCREEN_EXAMPLE = { name: "northern snakehead", href: "/?dataset=gouramis-snakeheads&taxon=species:Channa%20argus&tool=screen" };
 
-/** An example for the two tools that open a species' report. */
+/** An example for the tool that opens a species' report. */
 export const SPECIES_EXAMPLE = { name: "cardinal tetra", key: "4CPDX", dataset: "characiformes" };
 
 const WAIT_MS = 10 * 60 * 1000; // a tool that still waits for its species or basin after this is forgotten
@@ -72,7 +72,7 @@ export function toolStep(id: ToolId, now: ToolNow): { step: "ready" | "species" 
     if (now.species) return { step: "ready", say: `${now.species}: use Spread over time, Downstream basins at risk and the climate search in the panel.` };
     return { step: "species", say: now.selected > 1 ? "Screening works on one species at a time. Type its name in the search at the top." : "Which species? Type its name in the search at the top." };
   }
-  if (id === "habitat" || id === "with") { // 2026-12-26: both stand in the species' report
+  if (id === "with") { // 2026-12-26: it stands in the species' report
     if (now.species) return { step: "ready", say: "" };
     return { step: "species", say: now.selected > 1 ? "This looks at one species at a time. Type its name in the search at the top." : "Which species? Type its name in the search at the top." };
   }

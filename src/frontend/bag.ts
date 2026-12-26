@@ -198,7 +198,7 @@ async function drawFish(d: Data, s: BagSpecies, f: BagFind, mine: number): Promi
   const b = s.bbox;
   const wide = b ? Math.max(b[2] - b[0], (b[3] - b[1]) * 1.4, 0.5) : 0;
   el.innerHTML = `<h2>${fishName(s)} as a whole</h2>
-    <p class="rv-sub">${rows.length ? `${many(s.records, "GBIF record")} in ${many(rows.length, "river basin")}${s.first ? `, ${s.first} to ${s.last}` : ""}.` : "No GBIF record with coordinates."} <a href="${pageOf(s)}">Its page: range, photos, type specimens and collectors</a></p>
+    <p class="rv-sub">${rows.length ? `${many(s.records, "GBIF record")} in ${many(rows.length, "river basin")}${s.first ? `, ${s.first} to ${s.last}` : ""}.` : "No GBIF record with coordinates."} <a href="${pageOf(s)}">Its page: range, photos, type specimens and collectors</a> · <a href="/habitat?species=${encodeURIComponent(s.key)}">Its home: seasons, land and the fishes beside it</a></p>
     <div class="bag-two">${rows.length ? `<div class="rv-panel"><h3>Where it was recorded most</h3><ul class="bag-places">${rows.slice(0, 8).map((r) => `<li><a href="/river?basin=${esc(r[0])}">${esc(riverName(n, String(r[0])))}</a> <span class="rv-care">${many(Number(r[2]) || 0, "record")}</span></li>`).join("")}</ul></div>` : ""}
     ${!f.rivers.length && b ? mapHtml(s, "", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(1.5, Math.min(7, Math.log2(360 / wide) - 0.6)), `Map of all records of ${s.name}`) : ""}
     ${waterHtml(waterOf(water, s.key), esc)}</div>`;

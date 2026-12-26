@@ -8,10 +8,10 @@ export const SCOPE = "See where freshwater species live, what their habitats are
 export interface FrontCard { id: string; title: string; text: string; go: string; href?: string; img: string; alt: string; credit?: { text: string; href?: string } }
 
 /** A species a day, each with an openly licensed photo taken in its river (CC BY 4.0; THIRD_PARTY_NOTICES.md). */
-export const SPECIES_OF_THE_DAY: { key: string; name: string; file: string; by: string; source: string }[] = [
-  { key: "3BL2Q", name: "rainbow darter", file: "darter.jpg", by: "Dominic", source: "https://www.gbif.org/occurrence/6129816411" },
-  { key: "49JFH", name: "sockeye salmon", file: "sockeye.jpg", by: "Caleb Catto", source: "https://www.gbif.org/occurrence/6519040391" },
-  { key: "687DP", name: "Mexican tetra", file: "tetra.jpg", by: "Joseph Aubert", source: "https://www.gbif.org/occurrence/6480336588" },
+export const SPECIES_OF_THE_DAY: { key: string; map: string; name: string; file: string; by: string; source: string }[] = [
+  { key: "3BL2Q", map: "percidae", name: "rainbow darter", file: "darter.jpg", by: "Dominic", source: "https://www.gbif.org/occurrence/6129816411" },
+  { key: "49JFH", map: "salmonidae", name: "sockeye salmon", file: "sockeye.jpg", by: "Caleb Catto", source: "https://www.gbif.org/occurrence/6519040391" },
+  { key: "687DP", map: "characiformes", name: "Mexican tetra", file: "tetra.jpg", by: "Joseph Aubert", source: "https://www.gbif.org/occurrence/6480336588" },
 ];
 
 const IMG = "/stories-media/front/";
@@ -22,7 +22,7 @@ export function frontCards(day: number): FrontCard[] {
   return [
     { id: "river", title: "Explore a river", text: "Its species, group by group, and how the record of them grew.", go: "Open the Madeira in Brazil", href: "/river?basin=6060457560",
       img: `${IMG}madeira.jpg`, alt: "The Madeira River from space, brown water between forest and fields", credit: { text: "Landsat 8, USGS" } },
-    { id: "species", title: "Explore a species", text: "Where it lives, the climate and land there, and the species found with it.", go: `Open the ${s.name}`, href: `/?species=${s.key}&report=species`,
+    { id: "species", title: "Explore a species", text: "Its home on one page: seasons, land, satellite pictures, and the species found with it.", go: `Open the ${s.name}`, href: `/habitat?dataset=${s.map}&species=${s.key}`,
       img: `${IMG}${s.file}`, alt: `A ${s.name} under water`, credit: { text: `${s.by}, CC BY 4.0`, href: s.source } },
     { id: "tools", title: "Research tools", text: "Compare basins, screen an invasive species, find rivers nobody has sampled.", go: "See all tools",
       img: `${IMG}studied.jpg`, alt: "Map of Europe and North Africa, river basins coloured by how well their fishes are studied", credit: { text: "OpenStreetMap contributors, EOX" } },

@@ -666,3 +666,13 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 - **/papers** (`papers.html`, `papers.ts`): from a paper to Darwin Core. Its text goes to the list tool through sessionStorage (`checklisttext.ts`), never over the network. The figures of its example are of December 2026: check them after new maps.
 - "Drawing the river basins…" (`watchBasinsLoading`) stands from the first moment until basins are drawn; embeds have their own notice.
 - "About the data" speaks of every map on the opening view (`syncProvenance`), of the open map otherwise.
+
+## 2026-12-26: /habitat, the Habitat and Biotope Explorer (owner; staging)
+
+- One species' home on one page (`habitat.html`, `habitat.ts`; sums and sentences in `biotope.ts`, pictures in `satpicture.ts`; tests/biotope.test.mts): `/habitat?dataset=<map>&species=<key>&basin=<HYBAS_ID>`. **Three scales, each with its badge: whole range, whole river basin, one place. Never mix them**: a species of the same basin is not one of the same stream, the air is not the water, and only a record with its collector's words says anything of a microhabitat.
+- The range uses the same native basins as the species report (`judgeBasins`, `defaultSet`, `profileFrom`). The basin's species are those of all maps (`loadBasinLists`, `mergeLife`), natives only.
+- Collecting places come live from GBIF (the first 300 records in the basin's box, then those within its outline plus 0.03 degrees). "Recorded with it" asks for one position and one day; museums often give one position to every stream around a town, so records with the very same place name are told apart. **Species in a map's sensitive.json get neither places nor close-ups.** GBIF turns away many requests at once, so each is tried three times.
+- Satellite: Sentinel-2 cloudless 2016 (EOX, CC BY 4.0) and JRC Global Surface Water, months under water in 2021 (free with credit), straight from their servers, not through our Worker. The dated NASA pictures open on the big map.
+- Rock types carry a hint on hardness only where geology is clear (limestone, granite, gneiss), never as a measurement.
+- FishBase values stand on this page (non-commercial): do not embed it. `pagedata.ts` holds what `/river` and `/habitat` read alike.
+- The Tools menu's "habitat" opens this page with the species chosen; `?part=habitat` still opens the report at its habitat.
