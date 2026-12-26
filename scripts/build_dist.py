@@ -203,7 +203,10 @@ def split_collectors(dist: Path) -> None:
             if " " in r["s"]:
                 kinds.add(r.get("k") or r["s"])
         lands = Counter(r["c"] for r in p["records"] if r["c"] and not r.get("a"))
-        front.append({**{k: p[k] for k in ("id", "name", "short", "years")}, "records": len(p["records"]), "species": len({r.get("k") or r["s"] for r in p["records"] if " " in r["s"]}),
+        tens = Counter((r.get("y") or r["e"]) // 10 * 10 for r in p["records"] if r.get("y") or r.get("e"))
+        named = {int(y) // 10 * 10 for n in p["named"] for y in re.findall(r"\d{4}", n["by"])[-1:]}
+        decades = sorted(named | {d for d, n in tens.items() if n > 1 or len(p["records"]) < 50})  # one record alone may be a slip of the pen
+        front.append({**{k: p[k] for k in ("id", "name", "short", "years")}, "nation": p.get("nation", []), "decades": decades, "records": len(p["records"]), "species": len({r.get("k") or r["s"] for r in p["records"] if " " in r["s"]}),
                       "types": sum(1 for r in p["records"] if r.get("t")), "countries": [c for c, _n in lands.most_common(3)], "by": [[g, n, len(kinds)] for g, (n, kinds) in sorted(by.items(), key=lambda kv: -kv[1][0])]})
         one = {"read": doc["read"], "datasets": doc["datasets"], "people": [p]}
         (dist / f"collector-{p['id']}.json").write_text(json.dumps(one, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

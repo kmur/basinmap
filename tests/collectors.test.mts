@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { groupList, groupsOf, matching, peopleOf, placesOf, riversOf, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
+import { choices, decadesText, groupsOf, matching, peopleOf, placesOf, riversOf, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
 const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
@@ -63,14 +63,30 @@ test("George Latimer Bates: all kinds of fishes, and no place of a threatened on
   for (const [name, , basin] of p.rivers!) assert.ok(world.includes(basin), name);
 });
 
-test("people by group of fishes: a person stands under each group they caught or named", () => {
-  const caught = [{ id: "bates", name: "B", short: "B", years: "", records: 9, species: 5, types: 1, countries: ["CM"], by: [["Cichlids", 5, 2], ["Killifishes", 4, 3]] }, { id: "scheel", name: "S", short: "S", years: "", records: 20, species: 8, types: 0, countries: [], by: [["Killifishes", 20, 8]] }] as any;
-  const named = [{ id: "trewavas", name: "T", short: "T", years: "", species: 12, by: [["Cichlids", 10], ["Loaches", 1], ["Carps and minnows", 1]] }, { id: "deckert", name: "D", short: "D", years: "", species: 0, by: [] }] as any;
-  assert.deepEqual(peopleOf(caught, named, "killifishes").map((p) => [p.id, p.caught]), [["scheel", 20], ["bates", 4]], "most first");
-  assert.deepEqual(peopleOf(caught, named, "cichlids").map((p) => p.url), ["/collector?who=bates", "/ichthyologists?who=trewavas"]);
-  assert.equal(peopleOf(caught, named, "carps")[0].named, 2, "loaches are with the carps");
-  assert.equal(peopleOf(caught, named).length, 4);
-  assert.deepEqual(groupList(caught, named).map((g) => [g.id, g.n]), [["killifishes", 2], ["cichlids", 2], ["carps", 1]]);
+test("people by group of fishes, decade and nationality: under each that fits, and all three together", () => {
+  const P = (id: string, nation: string[], decades: number[], more: any) => ({ id, name: id, short: id, years: "", nation, decades, ...more });
+  const caught = [P("bates", ["US"], [1890, 1900], { records: 9, species: 5, types: 1, countries: ["CM"], by: [["Cichlids", 5, 2], ["Killifishes", 4, 3]] }), P("scheel", ["DK"], [1960], { records: 20, species: 8, types: 0, countries: [], by: [["Killifishes", 20, 8]] })] as any;
+  const named = [P("trewavas", ["GB"], [1930, 1960], { species: 12, by: [["Cichlids", 10], ["Loaches", 1], ["Carps and minnows", 1]] }), P("agassiz", ["CH", "US"], [1850], { species: 0, by: [] }), P("eberl", [], [], { species: 0, by: [] })] as any;
+  const ids = (pick: any) => peopleOf(caught, named, pick).map((p) => p.id);
+  assert.deepEqual(peopleOf(caught, named, { group: "killifishes" }).map((p) => [p.id, p.caught]), [["scheel", 20], ["bates", 4]], "most first");
+  assert.deepEqual(peopleOf(caught, named, { group: "cichlids" }).map((p) => p.url), ["/collector?who=bates", "/ichthyologists?who=trewavas"]);
+  assert.equal(peopleOf(caught, named, { group: "carps" })[0].named, 2, "loaches are with the carps");
+  assert.deepEqual([ids({}).length, ids({ decade: "1960" }), ids({ nation: "US" }), ids({ nation: "CH" })], [5, ["scheel", "trewavas"], ["bates", "agassiz"], ["agassiz"]]);
+  assert.deepEqual([ids({ group: "cichlids", decade: "1900", nation: "US" }), ids({ group: "cichlids", decade: "1900", nation: "GB" })], [["bates"], []]);
+  const offer = choices(caught, named, { group: "cichlids" }), list = (k: "group" | "decade" | "nation") => offer[k].map((o) => [o.title, o.n]);
+  assert.deepEqual(list("nation"), [["American", 1], ["British", 1]], "only what still finds somebody");
+  assert.deepEqual(list("decade"), [["1890s", 1], ["1900s", 1], ["1930s", 1], ["1960s", 1]]);
+  assert.deepEqual(list("group"), [["Killifishes and livebearers", 2], ["Cichlids", 2], ["Barbs, carps and loaches", 1]], "its own list stays whole");
+});
+
+test("decades in a row are drawn together", () => {
+  assert.equal(decadesText([1930, 1950, 1960, 1970]), "1930s, 1950s to 1970s");
+  assert.equal(decadesText([]), "");
+});
+
+test("every nationality has its word", async () => {
+  const { nationality } = await import("../src/frontend/neighbours.ts");
+  for (const file of ["killi_collectors", "ichthyologists"]) for (const p of JSON.parse(readFileSync(new URL(`../data-pipeline/${file}.json`, import.meta.url), "utf8")).people) for (const c of p.nation || []) assert.notEqual(nationality(c), c, p.id);
 });
 
 test("the row above a page: this person, the ones beside them, and the way to everybody", async () => {

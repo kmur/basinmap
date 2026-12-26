@@ -1,12 +1,12 @@
 // 2026-12-26: /ichthyologists, the people who named the freshwater fishes or looked after them. /collector shows what somebody
 // caught; this shows what somebody named, where the type specimens came from and who sent them. ?who=<id> opens one person.
 // Read ahead of time by data-pipeline/ichthyologists.py: ichthyologists.json for the front page, ichthyologist-<id>.json for a person.
-import { neighbours } from "./neighbours.ts";
+import { nationalities, neighbours } from "./neighbours.ts";
 
 export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?: number; n?: string; h?: string } // status, country, sender; x: place and record left out
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[] }
-export interface Author { id: string; name: string; short: string; years: string; bio: string; sources: [string, string][]; species: Named[]; gone: Gone[];
+export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; bio: string; sources: [string, string][]; species: Named[]; gone: Gone[];
   everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; records: number; countries: [string, number][] }; read: string }
 export interface Card { id: string; name: string; short: string; years: string; species: number; gone: number; types: number; groups: string[] }
 
@@ -148,8 +148,8 @@ async function start(): Promise<void> {
     const p: Author = await read(`ichthyologist-${card.id}`);
     document.title = `${p.name}, ichthyologist · basinmap.org`;
     $("col-title").textContent = p.name;
-    $("col-lead").textContent = p.years;
-    $("col-lead").hidden = !p.years;
+    $("col-lead").textContent = [nationalities(p.nation), p.years].filter(Boolean).join(", ");
+    $("col-lead").hidden = !$("col-lead").textContent;
     $("col-people").innerHTML = neighbours(people, card, "/ichthyologists");
     $("col-data").innerHTML = `Names: <a href="https://www.catalogueoflife.org">Catalogue of Life</a>. Type specimens: ${p.everywhere ? "the museums named in the list" : `<a href="https://www.gbif.org/dataset/7e380070-f762-11e1-a439-00145eb45e9a">Natural History Museum, London</a>`}, through <a href="https://www.gbif.org">GBIF</a>. Read on ${esc(new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}.`;
     drawPerson(p);

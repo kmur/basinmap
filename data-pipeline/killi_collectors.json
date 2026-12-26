@@ -6,6 +6,9 @@
    "name": "Erhard Roloff",
    "surname": "Roloff",
    "years": "1903–1980",
+   "nation": [
+    "DE"
+   ],
    "match": "\\broloff\\b",
    "bio": "German aquarist, and one of the first to travel to the tropics to find killifish himself: six times to Sierra Leone, and once each to Liberia, Ecuador, the Dominican Republic, Sri Lanka and Mozambique. Other ichthyologists worked on what he brought home, Scheel and Clausen among them.",
    "sources": [
@@ -54,6 +57,9 @@
    "name": "Herluf Stenholt Clausen",
    "surname": "Clausen",
    "years": "1921–2002",
+   "nation": [
+    "DK"
+   ],
    "match": "\\bclausen\\b",
    "bio": "Danish ichthyologist, born in Los Angeles, who worked for many years at University College Ibadan in Nigeria and is known for his work on the river fishes of West Africa. He often collected with Scheel.",
    "sources": [
@@ -107,6 +113,9 @@
    "name": "Jørgen J. Scheel",
    "surname": "Scheel",
    "years": "1916–1989",
+   "nation": [
+    "DK"
+   ],
    "match": "\\bscheel\\b",
    "bio": "Colonel in the Danish army, aquarist, and an amateur ichthyologist and geneticist. He led expeditions and described many killifishes, and the University of Giessen gave him an honorary doctorate in 1973.",
    "sources": [
@@ -160,6 +169,9 @@
    "name": "Jean H. Huber",
    "surname": "Huber",
    "years": "born 1952",
+   "nation": [
+    "FR"
+   ],
    "match": "\\bhuber\\b",
    "bio": "French ichthyologist, whose thesis of 1978 grew into decades of work on killifishes. Associate of the natural history museum in Paris since 1980, where most of these fish are kept, and author of Killi-Data, a catalogue of the group.",
    "sources": [
@@ -206,6 +218,9 @@
    "name": "Jean-Louis Amiet",
    "surname": "Amiet",
    "years": "1936–2023",
+   "nation": [
+    "FR"
+   ],
    "match": "\\bamiet\\b",
    "bio": "French zoologist at the University of Yaoundé from 1966 to 1995. He studied the killifishes of Cameroon beside its frogs and butterflies, and could tell 160 frogs by their calls.",
    "sources": [
@@ -246,6 +261,9 @@
    "name": "Jacques Géry",
    "surname": "Géry",
    "years": "1917–2007",
+   "nation": [
+    "FR"
+   ],
    "match": "\\bg[eé]ry\\b",
    "bio": "French physician and ichthyologist, best known for the tetras and their relatives. He collected killifish in Guinea, French Guiana and Gabon. His wife Georgette took part, and records in her name are counted here too: “G. Géry”.",
    "sources": [
@@ -293,6 +311,9 @@
    "surname": "Radda",
    "short": "Radda",
    "years": "1936–2022",
+   "nation": [
+    "AT"
+   ],
    "match": "\\bradda\\b",
    "bio": "Zoologist and professor of virology at the University of Vienna, and later president of the Haus des Meeres, Vienna’s public aquarium. Collected in Cameroon and Gabon in the 1970s with Eduard Pürzl and Jean Huber, and described many of the species found there.",
    "sources": [
@@ -329,6 +350,9 @@
    "surname": "Pürzl",
    "short": "Pürzl",
    "years": "",
+   "nation": [
+    "AT"
+   ],
    "match": "\\bp[uü]rzl\\b",
    "bio": "Austrian aquarist and fish photographer, who travelled in West and Central Africa with Alfred Radda and others and brought killifish home alive.",
    "sources": [
@@ -361,6 +385,9 @@
    "surname": "Lambert",
    "short": "Lambert",
    "years": "1923–2013",
+   "nation": [
+    "BE"
+   ],
    "match": "^(?!.*(?:christine|bogaerts)).*\\blambert\\b",
    "bio": "Belgian ichthyologist, known for work on the relationships and ranges of killifishes and for research in Gabon. Described two of its best-loved small killifishes with Jacques Géry.",
    "sources": [
@@ -406,6 +433,9 @@
    "surname": "Thys",
    "short": "Thys",
    "years": "born 1934",
+   "nation": [
+    "BE"
+   ],
    "match": "\\baudenaerde\\b",
    "bio": "Belgian ichthyologist, born in Mechelen. In 1962 he became the second ichthyologist of the Africa Museum in Tervuren, and from 1980 he was its director; he also taught in Leuven. He sorted out the tilapias in the 1960s, and brought back fishes of every kind from Senegal, Sierra Leone, Ivory Coast, Cameroon and Gabon, on which much of what is known of West Africa’s river fishes rests.",
    "sources": [
@@ -522,6 +552,9 @@
    "surname": "Etzel",
    "short": "Etzel",
    "years": "1944–2012",
+   "nation": [
+    "DE"
+   ],
    "match": "\\betzel\\b",
    "bio": "German veterinarian and killifish aquarist, who collected in West Africa in the 1970s and 1980s. Many of these fish reached the museum in Hamburg through Heinz Otto Berkenkamp.",
    "sources": [
@@ -569,6 +602,9 @@
    "surname": "(?:Buytaert|Wachters)",
    "short": "Buytaert & Wachters",
    "years": "",
+   "nation": [
+    "BE"
+   ],
    "match": "\\b(?:buytaert|wachters)\\b",
    "bio": "Two Belgian aquarists who collected together, among other places in the Republic of the Congo in the summer of 1978. John Buytaert lived from 1944 to 2012. Records with either name are counted here.",
    "sources": [
@@ -613,6 +649,9 @@
    "surname": "Wildekamp",
    "short": "Wildekamp",
    "years": "1945–2019",
+   "nation": [
+    "NL"
+   ],
    "match": "\\bwildekamp\\b",
    "bio": "Dutch killifish expert without formal training, a radio and radar technician in the air force. At least 27 field trips between 1976 and 2005, more than 40 years of naming killifish for the museum in Tervuren, and a share in some 40 new species.",
    "sources": [
@@ -653,6 +692,9 @@
    "surname": "Seegers",
    "short": "Seegers",
    "years": "1947–2018",
+   "nation": [
+    "DE"
+   ],
    "match": "\\bseegers\\b",
    "bio": "German ichthyologist, aquarist and photographer, who collected in Tanzania and studied the surface of killifish eggs.",
    "sources": [
@@ -693,6 +735,10 @@
    "surname": "Watters",
    "short": "Watters",
    "years": "",
+   "nation": [
+    "ZA",
+    "CA"
+   ],
    "match": "\\bwatters\\b",
    "bio": "South African-Canadian geologist and killifish enthusiast, who collected Nothobranchius across eastern and southern Africa, often with Barry Cooper and Ruud Wildekamp.",
    "sources": [
@@ -725,6 +771,9 @@
    "surname": "de Rham",
    "short": "de Rham",
    "years": "1936–2022",
+   "nation": [
+    "CH"
+   ],
    "match": "\\brham\\b",
    "bio": "Swiss biologist and aquarist, with a doctorate in botany and soil science, who worked for development agencies and collected in West Africa and Peru as well as in Cameroon. Most of these fish are in the museum in Geneva.",
    "sources": [
@@ -773,6 +822,9 @@
    "surname": "Thomerson",
    "short": "Thomerson",
    "years": "1935–2015",
+   "nation": [
+    "US"
+   ],
    "match": "\\bthomerson\\b",
    "bio": "American ichthyologist from Texas, professor at Southern Illinois University Edwardsville, who collected the killifishes of Venezuela, Belize and Colombia, often with Donald Taphorn.",
    "sources": [
@@ -804,6 +856,9 @@
    "surname": "Costa",
    "short": "Costa",
    "years": "born 1958",
+   "nation": [
+    "BR"
+   ],
    "match": "^costa\\b(?!, chr)|(?:^|[ .])W\\.?(?: ?J\\.?,? ?E\\.? ?M\\.?)? ?Costa\\b",
    "bio": "Brazilian ichthyologist, professor at the Federal University of Rio de Janeiro, who has described more than 160 fishes, most of all the seasonal killifishes of Brazil.",
    "sources": [
@@ -846,6 +901,9 @@
    "surname": "Taphorn",
    "short": "Taphorn",
    "years": "born 1951",
+   "nation": [
+    "US"
+   ],
    "match": "\\btaphorn\\b",
    "bio": "American ichthyologist, who founded the fish collection of the university in Guanare, Venezuela, and taught there until 2007. Taphorn has helped to describe about 100 fishes of South America.",
    "sources": [
@@ -933,6 +991,9 @@
    "surname": "Volcan",
    "short": "Volcan",
    "years": "",
+   "nation": [
+    "BR"
+   ],
    "match": "\\bvolcan\\b",
    "bio": "Brazilian ecologist and coordinator of the Instituto Pró-Pampa, who studies the seasonal killifishes of southern Brazil: which there are, how they live and how to keep them from dying out.",
    "sources": [
@@ -960,6 +1021,9 @@
    "surname": "Daget",
    "short": "Daget",
    "years": "1919–2009",
+   "nation": [
+    "FR"
+   ],
    "match": "\\bdaget\\b",
    "bio": "French ichthyologist, who worked in Africa for some fifteen years and studied the freshwater fishes of West Africa. Professor at the natural history museum in Paris, whose ichthyology laboratory he directed from 1975 to 1984.",
    "sources": [
@@ -1008,6 +1072,9 @@
    "surname": "Loiselle",
    "short": "Loiselle",
    "years": "1945–2025",
+   "nation": [
+    "US"
+   ],
    "match": "\\bloiselle\\b",
    "bio": "American ichthyologist, curator of freshwater fishes at the New York Aquarium, best known for work on cichlids and for 14 years of field work on the threatened freshwater fishes of Madagascar. The oldest of these records are from Ghana, Togo and Benin, around 1970.",
    "sources": [
@@ -1048,6 +1115,9 @@
    "surname": "Nagy",
    "short": "Nagy",
    "years": "",
+   "nation": [
+    "HU"
+   ],
    "match": "\\bnagy\\b(?!,? ?P\\.)",
    "bio": "Hungarian independent researcher of the seasonal killifishes of Africa, who has described more than twenty species of Nothobranchius, alone or with others.",
    "sources": [
@@ -1117,6 +1187,9 @@
    "surname": "Berkenkamp",
    "short": "Berkenkamp",
    "years": "",
+   "nation": [
+    "DE"
+   ],
    "match": "\\bberkenkamp\\b",
    "bio": "German aquarist and amateur ichthyologist, who identified and distributed killifishes. Others collected most of these fish; Berkenkamp gave them to the museum in Hamburg.",
    "sources": [
@@ -1154,6 +1227,9 @@
    "surname": "Romand",
    "short": "Romand",
    "years": "",
+   "nation": [
+    "FR"
+   ],
    "match": "\\bromand\\b",
    "bio": "French ichthyologist, who studied the freshwater fishes of West Africa from the 1970s to the 1990s, was later at the Université Blaise Pascal in France, and named several killifishes of Guinea, Liberia and Côte d’Ivoire.",
    "sources": [
@@ -1201,6 +1277,9 @@
    "surname": "Brosset",
    "short": "Brosset",
    "years": "1926–2004",
+   "nation": [
+    "FR"
+   ],
    "match": "\\bbrosset\\b",
    "bio": "French zoologist, research director at the national research centre CNRS, best known for work on bats and on life in the rain forest. From 1972 to 1982 he directed its laboratory at Makokou in Gabon. He collected killifishes there and later in French Guiana.",
    "sources": [
@@ -1269,6 +1348,9 @@
    "surname": "Bates",
    "short": "Bates",
    "years": "1863–1940",
+   "nation": [
+    "US"
+   ],
    "match": "^(?!.*\\b(?:J\\. ?M|Thomas|T)\\b.*bates).*\\bbates\\b",
    "bio": "American naturalist and farmer, born in Illinois, who went to West Africa in 1895, first to Gabon and the French Congo, and then settled in southern Cameroon. From 1896 to 1928 he sent a steady stream of animals and plants to the British Museum in London. George Boulenger, who had asked him for river fishes, described the new ones there and named several after him. He also found the goliath frog and the hairy frog for science, and wrote the Handbook of the Birds of West Africa (1930).",
    "sources": [
@@ -1745,6 +1827,9 @@
    "surname": "LaCorte",
    "short": "LaCorte",
    "years": "1929–2024",
+   "nation": [
+    "US"
+   ],
    "match": "\\bR\\.? ?(?:S\\.? ?)?lacorte\\b(?!, P\\.)",
    "bio": "Aquarist from Elizabeth, New Jersey, known for breeding fishes that others could not, the neon tetra among them in the 1950s. Between 1977 and 1988 LaCorte went on five collecting expeditions to South America, some of them with the ichthyologists Stanley Weitzman, Naércio Menezes and Heraldo Britski. Most of the fishes that are online are in the Smithsonian in Washington. LaCorte wrote about it all in An Aquarist’s Journey (2018).",
    "sources": [
@@ -1786,6 +1871,9 @@
    "surname": "Lange",
    "short": "Lange",
    "years": "",
+   "nation": [
+    "US"
+   ],
    "match": "\\blange, G\\.|\\bG\\. lange\\b|\\bgary (?:W\\.? )?lange\\b",
    "bio": "American aquarist and rainbowfish specialist, who founded the Rainbowfish Study Group of North America in 1987 and has travelled to West Papua since 2005 to find rainbowfishes. In August 2010 Lange and Johannes Graf caught a golden rainbowfish in small forest creeks near Dekai; five years later it was named after Lange.",
    "sources": [

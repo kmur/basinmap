@@ -7,6 +7,10 @@
    "short": "Günther",
    "surname": "Günther",
    "years": "1830–1914",
+   "nation": [
+    "DE",
+    "GB"
+   ],
    "active": [
     1853,
     1914
@@ -102,6 +106,9 @@
    "short": "Trewavas",
    "surname": "Trewavas",
    "years": "1900–1993",
+   "nation": [
+    "GB"
+   ],
    "active": [
     1925,
     1995
@@ -180,6 +187,9 @@
    "short": "Lohberger",
    "surname": "Lohberger",
    "years": "",
+   "nation": [
+    "AT"
+   ],
    "active": [
     1929,
     1930
@@ -213,6 +223,9 @@
    "short": "Deckert",
    "surname": "Deckert",
    "years": "1907–1987",
+   "nation": [
+    "DE"
+   ],
    "active": [
     1937,
     1987
@@ -242,6 +255,9 @@
    "short": "Peters",
    "surname": "Peters",
    "years": "1815–1883",
+   "nation": [
+    "DE"
+   ],
    "active": [
     1844,
     1883
@@ -294,6 +310,9 @@
    "short": "Guichenot",
    "surname": "Guichenot",
    "years": "1809–1876",
+   "nation": [
+    "FR"
+   ],
    "active": [
     1839,
     1876
@@ -331,6 +350,9 @@
    "short": "Gill",
    "surname": "Gill",
    "years": "1837–1914",
+   "nation": [
+    "US"
+   ],
    "active": [
     1855,
     1914
