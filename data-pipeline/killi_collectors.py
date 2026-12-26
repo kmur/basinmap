@@ -25,12 +25,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import time
 import unicodedata
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 
 from sensitive import withheld
@@ -42,6 +44,7 @@ FAMILIES = (7658, 7337, 10592937, 3696)  # Nothobranchiidae, Aplocheilidae, Proc
 NAMES = Path(__file__).parents[1] / "src/frontend/data/killi-names.json"  # run killi_names.py first
 PEOPLE = Path(__file__).with_name("killi_collectors.json")
 FISHBASE = "FishBase"
+PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"  # its fishes on GBIF, see given_back()
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"  # Catalogue of Life in GBIF, whose keys the maps use
 CHORDATES = 44
 GROUPS = {"Siluriformes": "Catfishes", "Cypriniformes": "Barbs and other carps", "Characiformes": "Characins", "Cichliformes": "Cichlids", "Osteoglossiformes": "Elephantfishes",
@@ -130,14 +133,38 @@ def join(rs: List[Dict[str, Any]], match: str) -> Dict[str, Any]:
             "aquarium": bool(re.search(r"\baquarium\b|\bcaptivité\b", text, re.I)) and "In aquarium until" not in text, "fishbase": lone}
 
 
+def given_back(records: List[Dict[str, Any]], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
+    """The names of the fishes in Philadelphia. Since 2026-12-26 the museum writes the family where the species belongs, and GBIF
+    knows no more than that; genus and species still stand in the record as the museum sent it. GBIF finds today's name for them."""
+    def named(r: Dict[str, Any]) -> Dict[str, Any]:
+        if r.get("datasetKey") != PHILADELPHIA or r.get("genus"):
+            return r
+        sent = {k.rsplit("/", 1)[-1]: v for k, v in patient(f"{GBIF}/occurrence/{r['key']}/verbatim").items() if isinstance(v, str)}
+        genus, word = sent.get("genus", ""), re.fullmatch(r"([a-z-]{3,})( [a-z-]{3,})?", sent.get("specificEpithet", ""))
+        if not genus:
+            return r
+        name = f"{genus} {word[1]}" if word else genus  # "cf. wolfei", "n. sp. 2": the genus only
+        found = patient(f"https://api.gbif.org/v2/species/match?{urlencode({'scientificName': name, 'family': r.get('family', ''), 'checklistKey': COL})}")
+        if found.get("diagnostics", {}).get("matchType") not in ("EXACT", "VARIANT"):
+            print("not matched for sure:", name, found.get("diagnostics", {}).get("matchType"), found.get("usage", {}).get("name"))
+            return {**r, "genus": genus, "species": name if word else None}
+        usage, line = found["usage"], found["classification"]
+        if not word:
+            line = [{**c, "name": genus} if c["rank"] == "GENUS" else c for c in line]  # an unnamed Colomesus is no Sphoeroides
+        rank = {c["rank"]: c["name"] for c in line}
+        return {**r, "genus": rank.get("GENUS"), "species": rank.get("SPECIES"), "scientificName": usage["name"], "acceptedScientificName": (found.get("acceptedUsage") or usage)["name"], "classifications": {COL: {"classification": line}}}
+    return list(ex.map(named, records))
+
+
 INITIALS = re.compile(r"^(?:[A-Z]{1,3}|(?:[A-Z]\.?[ -]?){1,5})$")
 FIRST = {"Donald", "Ulf", "Dirk", "Lothar", "Vollrad"}  # "Hannerz, Ulf" is one person
-NOBODY = {"al", "et al", "etc", "e.a", "others", "mitreisende", "local fishermen", "commercial local fishermen", "villagers", "class", "local residents"}
+NOBODY = {"al", "et al", "etc", "e.a", "others", "mitreisende", "local fishermen", "local fisherman", "commercial local fishermen", "villagers", "class", "local residents"}
 
 
 def beside(by: str, match: str) -> List[str]:
     """The others on the label, by surname: "Clausen, H.S.; Scheel, J." has Clausen beside Scheel. Initials alone are no name."""
     out: List[str] = []
+    by = re.sub(r"(?<=\w)\.?\s*\[[^\]]*\]$", lambda m: "" if re.search(match, m[0], re.I) else m[0], by)  # "M. Hohn [Catherwood Peru Expedition]"
     for n in re.split(r"\s*[&;|/,]\s*|\bu\.\s*|\s(?:and|et|y)\s", re.split(r"\bleg\b", by)[0]):
         n = re.sub(r"^(?:Dr|Prof)\.?\s+", "", re.sub(r"\s*\([^)]*\)", "", n.strip())).strip()
         if INITIALS.match(n) or n in FIRST:
@@ -244,7 +271,7 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
                 row["v"] = 1  # placed at the village it names, not by the museum
         if j["fishbase"]:
             row["f"] = 1
-        others = [n for n in beside(j["by"], p["match"]) if not n.startswith(p.get("short", "?")) and n not in rule.get("not_beside", ())]  # "van den Audenaerde, D Thys" is one person
+        others = [rule.get("called", {}).get(n, n) for n in beside(j["by"], p["match"]) if not n.startswith(p.get("short", "?")) and n not in rule.get("not_beside", ())]  # "van den Audenaerde, D Thys" is one person
         if others:
             row["w"] = others
         rows.append(row)
@@ -323,6 +350,18 @@ def build(people: Dict[str, Any], records: Dict[str, List[Dict[str, Any]]], name
     return out
 
 
+def patient(url: str) -> Dict[str, Any]:
+    """GBIF turns away many quick questions."""
+    for wait in (3, 8, 15, 30, 60):
+        try:
+            return get(url)
+        except HTTPError as error:
+            if error.code != 429 and error.code < 500:
+                raise
+            time.sleep(wait)
+    return get(url)
+
+
 def ask(path: str, **q: Any) -> Dict[str, Any]:
     return get(f"{GBIF}/{path}?{urlencode(q, doseq=True)}")
 
@@ -338,7 +377,7 @@ def every(ex: ThreadPoolExecutor, **where: Any) -> List[Dict[str, Any]]:
             break
     else:
         print("missing", n - len(got), "of", n, "records", str(where)[:120])
-    return [got[k] for k in sorted(got)]
+    return given_back([got[k] for k in sorted(got)], ex)
 
 
 def written_names(most: int = 10**6, **where: Any) -> List[str]:

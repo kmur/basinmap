@@ -2094,6 +2094,82 @@
    "wikidata": "Q124560671"
   },
   {
+   "id": "catherwood",
+   "name": "Catherwood Expedition to Peru",
+   "surname": "Catherwood",
+   "short": "the Catherwood Expedition",
+   "years": "1955",
+   "nation": [
+    "US"
+   ],
+   "match": "catherwood peru|^catherwood$|^catherwood exp\\w*\\.?( \\(ansp\\))?$|\\|catherwood|^expedicao catherwood",
+   "bio": "Ruth Patrick, who had founded the limnology department of the Academy of Natural Sciences of Philadelphia, led this expedition to Peru and Brazil in 1955. The Catherwood Foundation and the American Philosophical Society paid for it. Its subject was the life of whole rivers, from their water and bacteria to algae, insects and fishes. Its fishes on GBIF come from two places in Peru: the streams around Tingo María, by the upper Huallaga, in late September and early October, and the Amazon and the Nanay around Iquitos in October. They went to Philadelphia, where James Böhlke named the first new species among them in 1958. The latest was named in 2023.",
+   "sources": [
+    [
+     "National Academy of Sciences, biographical memoir of Ruth Patrick",
+     "https://www.nasonline.org/wp-content/uploads/2024/06/patrick-ruth.pdf"
+    ],
+    [
+     "The Academy of Natural Sciences, history of its fish collection",
+     "https://www.ansp.org/research/biodiv/ichthyology/history.php"
+    ],
+    [
+     "Patrick and others, the results of the expedition",
+     "https://books.google.com/books?id=TVnrOgjJD0AC"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 0,
+    "country": {
+     "": [
+      "PE",
+      "the museum gives the place in Peru, but no country"
+     ],
+     "BR": [
+      "PE",
+      "the Nanay near Iquitos is in Peru"
+     ]
+    },
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "anywhere": true,
+    "countries": [
+     "PE"
+    ],
+    "written": "catherwood",
+    "not_beside": [
+     "Vic",
+     "ANSP"
+    ],
+    "note": "These are the fishes of the whole party. Who is named beside the expedition caught that fish.",
+    "years": [
+     1955,
+     1955
+    ],
+    "called": {
+     "Hohn": "Matthew H. Hohn",
+     "Matthew Hohn": "Matthew H. Hohn",
+     "Chaplin": "Charles C. G. Chaplin",
+     "Aldrich": "Frederick A. Aldrich",
+     "Frederick Aldrich": "Frederick A. Aldrich",
+     "Patrick": "Ruth Patrick",
+     "Swabey": "Yvonne H. Swabey",
+     "Allard": "P. Allard",
+     "Allan": "P. H. Allan",
+     "Henry": "J. Henry",
+     "Althaus": "G. Althaus"
+    }
+   },
+   "see": [
+    [
+     "Sven O. Kullander, who described its cichlids",
+     "/ichthyologists?who=kullander"
+    ]
+   ]
+  },
+  {
    "id": "axelrod",
    "name": "Herbert R. Axelrod",
    "surname": "Axelrod",

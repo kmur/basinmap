@@ -828,5 +828,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 - `data-pipeline/expeditions.json` and `expeditions.py` -> `expedition-<id>.json`, drawn by `expedition.ts` on /collector?who=<id>. The person must be in killi_collectors.json too; run killi_collectors.py first.
   The museum's `fieldNumber` is the stop (Harvard's THAYER061). A date is only as exact as the record; no line is drawn between stops. Another expedition needs a `station` pattern of its museum.
-- Not yet built, counted on GBIF (fish records, with coordinates, dated): Catherwood Peru 1955 (723, 674, 678), Third Asiatic in China 1921 to 1926 (1,319, 1,093, 162), Oklahoma museum 1927 (1,322, 1,275, 1,322),
+- `--only catherwood` renews one. Catherwood Expedition to Peru, 1955: 681 records (a search for the name also finds the 1948 West Indies trip and two divers). Its `station` is P55-<day>, `skip` has numbers that carry another
+  day's place, and `called` in killi_collectors.json gives its people their first names.
+- Since 2026-12-26 GBIF shows only the family for all 160,100 fishes of Philadelphia (dataset de22e531-395a-468b-8830-bd1a8ad04673): the museum now writes the family in scientificName. `given_back()` in killi_collectors.py reads
+  genus and species from the verbatim record. The map builds have no such help: look at that dataset before the next rebuild.
+- Not yet built, counted on GBIF (fish records, with coordinates, dated): Third Asiatic in China 1921 to 1926 (1,319, 1,093, 162), Oklahoma museum 1927 (1,322, 1,275, 1,322),
   Hassler 1871 to 1872 (1,439, 1,413, 1,393; mostly sea), lakes Kivu, Edward and Albert (2,758, 146, 2,758), Lang and Chapin in the Congo (1,406, 277, 174).
