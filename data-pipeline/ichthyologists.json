@@ -438,7 +438,18 @@
    ],
    "spelling": {
     "C. Christy": "Cuthbert Christy"
-   }
+   },
+   "kinds": [
+    "fishes",
+    "frogs"
+   ],
+   "also": [
+    "Mammals",
+    "Birds",
+    "Reptiles",
+    "Frogs and other amphibians",
+    "Other crustaceans"
+   ]
   },
   {
    "id": "bleeker",
@@ -1185,6 +1196,18 @@
      "Copella arnoldi",
      "the splashing tetra, for the genus name, which honours Cope"
     ]
+   ],
+   "kinds": [
+    "fishes",
+    "crayfishes",
+    "frogs"
+   ],
+   "also": [
+    "Mammals",
+    "Birds",
+    "Reptiles",
+    "Frogs and other amphibians",
+    "Other crustaceans"
    ]
   },
   {
@@ -1221,7 +1244,18 @@
    ],
    "spelling": {
     "Washington museum": "National Museum, Washington"
-   }
+   },
+   "kinds": [
+    "fishes",
+    "crayfishes"
+   ],
+   "also": [
+    "Mammals",
+    "Birds",
+    "Reptiles",
+    "Frogs and other amphibians",
+    "Other crustaceans"
+   ]
   },
   {
    "id": "bloch",
@@ -1829,6 +1863,18 @@
      "The story of Audubon’s invented fishes",
      "/stories#hist-rafinesque"
     ]
+   ],
+   "kinds": [
+    "fishes",
+    "mussels",
+    "crayfishes"
+   ],
+   "also": [
+    "Mammals",
+    "Birds",
+    "Reptiles",
+    "Frogs and other amphibians",
+    "Other crustaceans"
    ]
   },
   {
@@ -2004,6 +2050,487 @@
     ]
    ],
    "note": "Lev Berg of Saint Petersburg signed his fishes Berg as well, from 1898 on. The two are told apart here by where the fishes live."
+  },
+  {
+   "id": "lea",
+   "name": "Isaac Lea",
+   "short": "Lea",
+   "surname": "Lea",
+   "years": "1792–1886",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1827,
+    1886
+   ],
+   "kinds": [
+    "mussels"
+   ],
+   "every_museum": true,
+   "bio": "Publisher from Wilmington, Delaware, partner in a leading Philadelphia house, who began to study river mussels in the 1820s and went on for about fifty years. The first paper was read in 1827. Lea named more freshwater mussels than anybody else, 1,842 kinds of freshwater and land molluscs in all, but took the many shapes that one mussel can have for many species, so most of the names have been given up. The collection is at the National Museum in Washington.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Isaac_Lea"
+    ]
+   ],
+   "after": [],
+   "also": [
+    "Snails and other molluscs, living and fossil"
+   ]
+  },
+  {
+   "id": "say",
+   "name": "Thomas Say",
+   "short": "Say",
+   "surname": "Say",
+   "years": "1787–1834",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1816,
+    1840
+   ],
+   "kinds": [
+    "mussels"
+   ],
+   "every_museum": true,
+   "bio": "Naturalist from Philadelphia, one of the founders of its Academy of Natural Sciences in 1812, and best known for insects, of which Say described more than 1,400. In 1826 Say moved to New Harmony on the Wabash, a settlement built on Robert Owen’s ideas, and American Conchology appeared there from 1830 on. Lucy Way Sistare Say, an illustrator, became the first woman elected to the Academy.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Thomas_Say"
+    ]
+   ],
+   "after": [],
+   "also": [
+    "Snails and other molluscs, living and fossil",
+    "Insects",
+    "Other crustaceans"
+   ]
+  },
+  {
+   "id": "conrad",
+   "name": "Timothy Abbott Conrad",
+   "short": "Conrad",
+   "surname": "Conrad",
+   "years": "1803–1877",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1830,
+    1877
+   ],
+   "kinds": [
+    "mussels"
+   ],
+   "every_museum": true,
+   "bio": "Geologist from Trenton, New Jersey, whose main work was on the fossil shells of the Atlantic coastal plain, of which Conrad named nearly 1,000. Between 1835 and 1847 Conrad also published a Monography of the Family Unionidae, on the river mussels of the United States, at the same time as Isaac Lea, and the two often named the same animals.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Timothy_Abbott_Conrad"
+    ]
+   ],
+   "after": [],
+   "also": [
+    "Snails and other molluscs, living and fossil"
+   ]
+  },
+  {
+   "id": "simpson",
+   "name": "Charles Torrey Simpson",
+   "short": "Simpson",
+   "surname": "Simpson",
+   "years": "1846–1932",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1886,
+    1925
+   ],
+   "kinds": [
+    "mussels"
+   ],
+   "every_museum": true,
+   "bio": "Self-taught naturalist from Tiskilwa, Illinois, hired by the Smithsonian Institution in 1889. The Synopsis of the Naiades, or Pearly Fresh-water Mussels, of 1900 put the thousands of names given by Lea and others in order for the whole world, and later lists were built on it. Simpson retired to Miami, wrote about the wild plants and animals of Florida, and was called the Sage of Biscayne Bay.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Charles_Torrey_Simpson"
+    ]
+   ],
+   "after": [],
+   "namesakes": true
+  },
+  {
+   "id": "ortmann",
+   "name": "Arnold E. Ortmann",
+   "short": "Ortmann",
+   "surname": "Ortmann",
+   "years": "1863–1927",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1890,
+    1927
+   ],
+   "kinds": [
+    "mussels",
+    "crayfishes"
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from Magdeburg in Prussia and a student of Ernst Haeckel, who came to the United States around 1894 and became a citizen in 1900. From 1903 Ortmann looked after the invertebrates of the Carnegie Museum in Pittsburgh. Ortmann’s law, of 1920, says that one mussel species changes its shape along a river, flat in the headwaters and swollen downstream: many supposed species are one. It is still taught.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Arnold_Edward_Ortmann"
+    ]
+   ],
+   "after": [],
+   "also": [
+    "Other crustaceans"
+   ],
+   "collected": {
+    "search": "Ortmann",
+    "match": "\\ba(?:rnold)?\\.? ?(?:e(?:dward)?\\.? ?)?ortmann|\\bortmann, a"
+   }
+  },
+  {
+   "id": "haas",
+   "name": "Fritz Haas",
+   "short": "Haas",
+   "surname": "Haas",
+   "years": "1886–1969",
+   "nation": [
+    "DE"
+   ],
+   "active": [
+    1908,
+    1969
+   ],
+   "kinds": [
+    "mussels"
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from Frankfurt, curator of invertebrates at the Senckenberg Museum from 1911 until the Nazis dismissed Haas, who was Jewish, in 1936. Haas left Germany and built up the department of lower invertebrates at the Field Museum in Chicago, until 1959. The Superfamilia Unionacea of 1969 brought more than 4,000 names of river mussels together under 837 species.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Fritz_Haas"
+    ]
+   ],
+   "after": [
+    [
+     "Enteromius haasianus",
+     "the sicklefin barb of southern Africa"
+    ]
+   ],
+   "also": [
+    "Snails and other molluscs, living and fossil"
+   ],
+   "collected": {
+    "search": "Haas",
+    "match": "\\bf(?:ritz|r|\\.)?\\.? ?haas\\b|\\bhaas,? (?:dr\\.? )?f|^haas$|^dr\\.? haas$"
+   }
+  },
+  {
+   "id": "stansbery",
+   "name": "David H. Stansbery",
+   "short": "Stansbery",
+   "surname": "Stansbery",
+   "years": "1926–2017",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1954,
+    2010
+   ],
+   "kinds": [
+    "mussels"
+   ],
+   "every_museum": true,
+   "bio": "Professor of zoology at Ohio State University and curator of its museum in Columbus, whose mussel collection owes much of its strength to Stansbery’s lifelong collecting. Stansbery was president of the American Malacological Union, sat on the national board of The Nature Conservancy, and was the first chair of the Ohio Natural Areas Council.",
+   "sources": [
+    [
+     "The Columbus Dispatch, obituary",
+     "https://www.legacy.com/us/obituaries/dispatch/name/david-stansbery-obituary?id=18623979"
+    ],
+    [
+     "Ohio State University, on the mollusc collection",
+     "https://mbd.osu.edu/collections/mollusk-division/about"
+    ]
+   ],
+   "after": [],
+   "did": "Collected and looked after the mussels of Ohio State University.",
+   "note": "The Catalogue of Life has no mussel named by Stansbery: this work was collecting, curating and protecting.",
+   "collected": {
+    "search": "Stansbery",
+    "match": "(?<!mark )(?<!michael )\\bd(?:avid|\\.)? ?(?:h(?:onor)?\\.? ?)?stansbery|\\bstansbery, d"
+   },
+   "see": [
+    [
+     "The freshwater mussels on the map",
+     "/?dataset=unionida"
+    ]
+   ]
+  },
+  {
+   "id": "latendresse",
+   "name": "John Latendresse",
+   "short": "Latendresse",
+   "surname": "Latendresse",
+   "years": "1925–2000",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1954,
+    2000
+   ],
+   "kinds": [
+    "mussels"
+   ],
+   "every_museum": true,
+   "bio": "Born in South Dakota, came to Tennessee in 1949, bought river pearls from the people who dived for them, and in 1954 founded the Tennessee Shell Company in Camden. It shipped mussel shells to Japan, where they are cut into the beads around which cultured pearls grow; by the early 1990s that was about 5,000 tons a year, almost half of the American export. In the early 1960s Latendresse set out to grow pearls in American mussels, tested more than 300 waters, and with Chessy Latendresse, who learned the craft and became head technician, harvested a first commercial crop from Birdsong Creek on Kentucky Lake in 1983. Most of them grew in the washboard, Megalonaias nervosa.",
+   "sources": [
+    [
+     "Gemological Institute of America, on the Latendresse family",
+     "https://www.gia.edu/gia-news-research/lure-american-freshwater-pearls-revisiting-latendresse-family"
+    ],
+    [
+     "Tennessee Encyclopedia",
+     "https://tennesseeencyclopedia.net/?p=1737"
+    ],
+    [
+     "JCK",
+     "https://www.jckonline.com/magazine-article/john-robert-latendresse-in-his-own-words/"
+    ]
+   ],
+   "after": [],
+   "did": "Shipped American mussel shells to Japan and grew pearls in Tennessee.",
+   "note": "Latendresse was a dealer and grower, not a collector for museums, so there are no records or names to list.",
+   "see": [
+    [
+     "The washboard and its rivers",
+     "/?report=species&species=6QW49"
+    ],
+    [
+     "The freshwater mussels on the map",
+     "/?dataset=unionida"
+    ]
+   ]
+  },
+  {
+   "id": "hobbs",
+   "name": "Horton H. Hobbs Jr.",
+   "short": "Hobbs",
+   "surname": "Hobbs(?! III)",
+   "years": "1914–1994",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1937,
+    1995
+   ],
+   "kinds": [
+    "crayfishes"
+   ],
+   "every_museum": true,
+   "bio": "Born in Alachua County, Florida, taught there and at the University of Virginia, and came to the National Museum in Washington in 1957, as head curator of zoology and then senior scientist. Hobbs described, alone or with others, 168 crayfishes, more than two in five of those known from North America, and set up the family Cambaridae. Colleagues said “Old Man Crawfish”. The son of the same name, Horton H. Hobbs III, also works on cave animals and crayfishes.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Horton_H._Hobbs_Jr."
+    ],
+    [
+     "Smithsonian Institution Archives",
+     "https://siarchives.si.edu/collections/siris_sic_3691"
+    ]
+   ],
+   "after": [
+    [
+     "Procambarus hortonhobbsi",
+     "a crayfish of Mexico"
+    ]
+   ],
+   "search": "Hobbs",
+   "also": [
+    "Other crustaceans"
+   ],
+   "collected": {
+    "search": "Hobbs",
+    "match": "\\bh(?:orton|\\.)? ?(?:h\\.? ?)?hobbs(?! iii)(?!, iii)|^hobbs|\\bhobbs, h"
+   },
+   "note": "Records with Hobbs as collector can also be by the son of the same name."
+  },
+  {
+   "id": "faxon",
+   "name": "Walter Faxon",
+   "short": "Faxon",
+   "surname": "Faxon",
+   "years": "1848–1920",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1884,
+    1920
+   ],
+   "kinds": [
+    "crayfishes"
+   ],
+   "every_museum": true,
+   "bio": "Zoologist from Jamaica Plain, Massachusetts, at Harvard’s Museum of Comparative Zoology from 1874, in charge of its crustaceans and molluscs. A Revision of the Astacidae, of 1885, was the standard work on crayfishes for decades. The genus Faxonius, with many of the crayfishes of the eastern United States, and Faxonella carry the name. Faxon also showed that Brewster’s warbler is a hybrid of two other birds.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Walter_Faxon"
+    ],
+    [
+     "A Revision of the Astacidae, at the Biodiversity Heritage Library",
+     "https://biodiversitylibrary.org/bibliography/65641"
+    ]
+   ],
+   "after": [],
+   "also": [
+    "Other crustaceans"
+   ],
+   "collected": {
+    "search": "Faxon",
+    "match": "\\bfaxon\\b"
+   }
+  },
+  {
+   "id": "hagen",
+   "name": "Hermann August Hagen",
+   "short": "Hagen",
+   "surname": "Hagen",
+   "years": "1817–1893",
+   "nation": [
+    "DE"
+   ],
+   "active": [
+    1839,
+    1893
+   ],
+   "kinds": [
+    "crayfishes"
+   ],
+   "every_museum": true,
+   "bio": "Physician from Königsberg in Prussia and one of the great experts on dragonflies and lacewings, who came to Harvard in 1867 and in 1870 became the first professor of entomology in America. The Monograph of the North American Astacidae of the same year set the crayfishes of the continent in order.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Hermann_August_Hagen"
+    ],
+    [
+     "Monograph of the North American Astacidae, at the Biodiversity Heritage Library",
+     "https://biodiversitylibrary.org/bibliography/40078"
+    ]
+   ],
+   "after": [],
+   "also": [
+    "Insects"
+   ]
+  },
+  {
+   "id": "riek",
+   "name": "Edgar F. Riek",
+   "short": "Riek",
+   "surname": "Riek",
+   "years": "1920–2016",
+   "nation": [
+    "AU"
+   ],
+   "active": [
+    1942,
+    1980
+   ],
+   "kinds": [
+    "crayfishes"
+   ],
+   "every_museum": true,
+   "bio": "Entomologist, born in Napier, New Zealand, and raised in Queensland, who worked for the CSIRO in Canberra from 1945 to 1976, on fossil insects, wasps and freshwater animals. Riek named many of the spiny crayfishes and yabbies of Australia. After retiring Riek was a pioneer of wine growing around Canberra, and was given the Medal of the Order of Australia for it in 1996.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Edgar_Riek"
+    ]
+   ],
+   "after": [
+    [
+     "Euastacus rieki",
+     "Riek’s crayfish, of the Australian Alps"
+    ]
+   ],
+   "also": [
+    "Insects"
+   ],
+   "collected": {
+    "search": "Riek",
+    "match": "\\be\\.? ?f?\\.? ?riek|\\briek, e\\.? ?f"
+   }
+  },
+  {
+   "id": "myers-daly",
+   "name": "Charles W. Myers and John W. Daly",
+   "short": "Myers and Daly",
+   "surname": "(?:Myers|Daly)",
+   "years": "1936–2018 and 1933–2008",
+   "nation": [
+    "US"
+   ],
+   "active": [
+    1969,
+    2016
+   ],
+   "kinds": [
+    "frogs"
+   ],
+   "every_museum": true,
+   "bio": "A herpetologist and a chemist. Charles Myers, born in St. Louis, was curator at the American Museum of Natural History in New York; John Daly, born in Portland, Oregon, worked at the National Institutes of Health for about fifty years. Together they went after the poisons of the poison frogs, in Panama, Colombia and Ecuador. More than 450 alkaloids came out of it, one of them epibatidine, a painkiller from a frog of Ecuador whose structure took 18 years to find. In 1978 they named, with Borys Malkin, the golden poison frog, Phyllobates terribilis: Myers reckoned that the poison of one could kill ten people.",
+   "sources": [
+    [
+     "American Museum of Natural History, on the golden poison frog",
+     "https://www.amnh.org/explore/news-blogs/golden-poison-frog-discovery"
+    ],
+    [
+     "Wikipedia, Charles W. Myers",
+     "https://en.wikipedia.org/wiki/Charles_William_Myers"
+    ],
+    [
+     "Wikipedia, John W. Daly",
+     "https://en.wikipedia.org/wiki/John_W._Daly"
+    ],
+    [
+     "Epibatidine, at PubMed Central",
+     "https://pmc.ncbi.nlm.nih.gov/articles/PMC4493916/"
+    ]
+   ],
+   "after": [
+    [
+     "Allobates myersi",
+     "a poison frog of the Amazon"
+    ],
+    [
+     "Silverstoneia dalyi",
+     "a small frog of Colombia"
+    ]
+   ],
+   "search": "Myers",
+   "namesakes": true,
+   "collected": {
+    "search": "Myers",
+    "match": "\\bc(?:harles|\\.)? ?(?:w\\.? ?)?me?yers\\b"
+   }
   }
  ]
 }

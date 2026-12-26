@@ -67,6 +67,11 @@ class Ichthyologists(unittest.TestCase):
         self.assertEqual(d["gone"], [{"s": "Zz honorum", "y": 1862, "now": "Zz old", "k": "Z", "also": ["Zz hornorum"]}])
         self.assertEqual(d["also"], [["Fishes of the sea", 1], ["Frogs and other amphibians", 1]])
 
+    def test_other_animals_only_for_those_who_worked_on_them(self):
+        shell = {"classification": [{"name": "Mollusca", "rank": "phylum"}, {"name": "Unionida", "rank": "order"}]}
+        fish = {"classification": [{"name": "Teleostei", "rank": "class"}]}
+        self.assertEqual([ich.kind_of(shell, ["fishes"]), ich.kind_of(shell, ["fishes", "mussels"]), ich.kind_of(fish, ["mussels"]), ich.kind_of(fish, ["fishes"])], ["", "mussels", "", "fishes"])
+
 
 if __name__ == "__main__":
     unittest.main()

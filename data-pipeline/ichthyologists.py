@@ -38,6 +38,9 @@ GROUPS = {"cichlidae": "Cichlids", "siluriformes": "Catfishes", "characiformes":
           "salmonidae": "Salmon, trout and whitefishes", "gouramis-snakeheads": "Gouramis, snakeheads and climbing perches", "gymnotiformes": "Knifefishes",
           "melanotaeniidae": "Rainbowfishes and silversides", "blue-eyes": "Rainbowfishes and silversides", "atherinopsidae": "Rainbowfishes and silversides",
           "percidae": "Perches and darters", "centrarchidae": "Sunfishes and black bass", "catostomidae": "Carps and minnows"}
+KINDS = {"mussels": ("Freshwater mussels", {"Unionida"}, [9301143]), "frogs": ("Poison frogs", {"Dendrobatidae", "Aromobatidae"}, [6732, 3075]),
+         "crayfishes": ("Crayfishes", {"Astacidae", "Cambaridae", "Cambaroididae", "Parastacidae"}, [8022, 4479, 9271464, 8670])}  # other animals with a map: group, names in the Catalogue, keys in GBIF
+GROUPS.update({"unionida": "Freshwater mussels", "crayfish": "Crayfishes", "dendrobatidae": "Poison frogs"})
 YOUNG = {"MCP": 1967, "INPA": 1952, "UFRGS": 1970, "MAPA": 1970, "MCN": 1955, "MUCP": 1990}  # museums younger than many a name, whose "types" of it are others
 RIVER_FAMILIES = {"Cyprinidae", "Cichlidae", "Mochokidae", "Nemacheilidae"}  # where the Catalogue says nothing of the water
 
@@ -59,6 +62,14 @@ def stem(epithet: str) -> str:
 
 def is_fish(usage: Dict[str, Any]) -> bool:
     return any(c["name"] in FISHES for c in usage["classification"])
+
+
+def kind_of(usage: Dict[str, Any], kinds: List[str]) -> str:
+    """Which of the person's `kinds` of animals this is; most people have fishes only."""
+    if "fishes" in kinds and is_fish(usage):
+        return "fishes"
+    names = {c["name"] for c in usage["classification"]}
+    return next((k for k in kinds if k in KINDS and names & KINDS[k][1]), "")
 
 
 def own_type(r: Dict[str, Any], epithet: str, surname: str, named: int) -> bool:
@@ -119,7 +130,7 @@ def sender(r: Dict[str, Any], spelling: Dict[str, str]) -> str:
     return spelling.get(who, who)
 
 
-def species_row(usage: Dict[str, Any], year: int, maps: Dict[str, Any]) -> Dict[str, Any]:
+def species_row(usage: Dict[str, Any], year: int, maps: Dict[str, Any], kind: str = "fishes") -> Dict[str, Any]:
     u, key = usage["usage"], usage["usage"]["id"]
     known = maps["species"].get(key)
     row = {"s": u["name"]["scientificName"], "a": u["name"]["authorship"], "y": year}
@@ -128,7 +139,7 @@ def species_row(usage: Dict[str, Any], year: int, maps: Dict[str, Any]) -> Dict[
     if known:
         most = max(known[1], key=lambda m: (maps["maps"][m[0]]["id"] != "invasive-watch", m[1]))
         row.update({"k": key, "m": maps["maps"][most[0]]["id"], "r": most[1], "b": most[2]})
-    row["o"] = GROUPS.get(row.get("m", ""), "Other fishes")
+    row["o"] = KINDS[kind][0] if kind in KINDS else GROUPS.get(row.get("m", ""), "Other fishes")
     return row
 
 
@@ -157,7 +168,8 @@ def rank_one(p: Dict[str, Any], usages: List[Dict[str, Any]], maps: Dict[str, An
     for u in usages:
         name = u["usage"]["name"]
         y = year_of(name.get("authorship") or "", p["surname"], p["active"])
-        if y and is_fish(u) and u["usage"]["status"] == "accepted" and not u["usage"].get("extinct") and (name["scientificName"] in ours or u["usage"].get("environments") == ["freshwater"]):
+        kind = kind_of(u, p.get("kinds", ["fishes"]))
+        if y and kind and u["usage"]["status"] == "accepted" and not u["usage"].get("extinct") and (kind != "fishes" or name["scientificName"] in ours or u["usage"].get("environments") == ["freshwater"]):
             out.append({"s": name["scientificName"], "a": name["authorship"], "y": y, "id": u["usage"]["id"]})
     return out
 
@@ -176,7 +188,8 @@ def sizes(genera: List[Dict[str, Any]], ex: ThreadPoolExecutor) -> List[Dict[str
 def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str, Any]], maps: Dict[str, Any], today: str) -> Dict[str, Any]:
     if p.get("leave_out"):  # names by somebody else of that surname
         usages = [u for u in usages if not re.search(p["leave_out"], " ".join(str(n["name"]["scientificName"]) for n in (u["usage"], u["usage"].get("accepted")) if n))]
-    fishes = [u for u in usages if is_fish(u)]
+    kinds = p.get("kinds", ["fishes"])
+    fishes = [u for u in usages if kind_of(u, kinds)]
     accepted = {}
     sea = 0
     invented = {name for row in p.get("invented", []) for name in (row[0], *row[2:])}  # fishes that never were, told to the author as a joke
@@ -184,8 +197,11 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
     for u in fishes:
         y = year_of(u["usage"]["name"].get("authorship") or "", p["surname"], p["active"])
         if y and u["usage"]["status"] in ("accepted", "provisionally accepted"):
-            if lives_in_rivers(u, maps):
-                accepted[u["usage"]["id"]] = species_row(u, y, maps)
+            kind = kind_of(u, kinds)
+            if kind != "fishes" and u["usage"].get("extinct") and u["usage"]["id"] not in maps["species"]:
+                continue  # a fossil: those that died out in our time have records
+            if kind != "fishes" or lives_in_rivers(u, maps):
+                accepted[u["usage"]["id"]] = species_row(u, y, maps, kind)
             else:
                 sea += 1
     own = {k: stem(r["s"].split()[1]) for k, r in accepted.items()}
@@ -225,12 +241,16 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
     for u in usages:
         classes = {c["name"] for c in u["classification"]}
         kind = "Mammals" if "Mammalia" in classes else "Birds" if "Aves" in classes else "Frogs and other amphibians" if "Amphibia" in classes else "Reptiles" if classes & {"Reptilia", "Squamata", "Testudines"} else ""
+        if "kinds" in p and not kind:  # for these people `also` names what is surely theirs
+            kind = "Snails and other molluscs, living and fossil" if "Mollusca" in classes else "Insects" if "Insecta" in classes else "Other crustaceans" if classes & {"Malacostraca", "Ostracoda", "Copepoda", "Branchiopoda"} else ""
+        if p.get("also") is not None and kind not in p["also"] or kind_of(u, kinds):
+            continue
         if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and year_of(u["usage"]["name"].get("authorship") or "", p["surname"], p["active"]):
             other[kind] += 1
     key_of = {v[0]: k for k, v in maps["species"].items()}
-    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see") if k in p}, **who_when(p),
+    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see", "kinds", "did") if k in p}, **who_when(p),
             "species": sorted(accepted.values(), key=lambda r: r["s"]), "gone": one_spelling(sorted(gone.values(), key=lambda r: r["s"])),
-            "also": [] if p.get("namesakes") else [["Fishes of the sea", sea], *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
+            "also": [] if p.get("namesakes") else [*([["Fishes of the sea", sea]] if "fishes" in kinds else []), *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
             "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p.get("after", [])], **({"everywhere": 1} if p.get("every_museum") else {}), **({"invented": [row[:2] for row in p["invented"]], "invented_story": p["invented_story"]} if p.get("invented") else {})}
 
 
@@ -245,24 +265,27 @@ def names_by(surname: str, rank: str = "species") -> List[Dict[str, Any]]:
             return out
 
 
-def types_of(surname: str, ex: ThreadPoolExecutor, everywhere: bool = False) -> List[Dict[str, Any]]:
-    """London's type specimens of fishes, or those of every museum, with the surname anywhere in the record. The Backbone has no class for bony fishes."""
-    where = {"q": surname, **({} if everywhere else {"datasetKey": LONDON}), "phylumKey": 44}
+def types_of(surname: str, ex: ThreadPoolExecutor, everywhere: bool = False, kinds: List[str] = ["fishes"]) -> List[Dict[str, Any]]:
+    """London's type specimens of the person's kinds of animals, or those of every museum, with the surname anywhere in the record. The Backbone has no class for bony fishes."""
+    where = {"q": surname, **({} if everywhere else {"datasetKey": LONDON})}
+    others = [key for k in kinds if k in KINDS for key in KINDS[k][2]]
+    found = every(ex, taxonKey=others, typeStatus=TYPES, **where) if others else []
+    if "fishes" not in kinds:
+        return found
+    where["phylumKey"] = 44
     facets = ask("occurrence/search", limit=0, facet="orderKey", facetLimit=500, **where)["facets"]
     orders = [c["name"] for c in facets[0]["counts"]] if facets else []
     fishes = [o for o, d in zip(orders, ex.map(lambda o: ask(f"species/{o}"), orders)) if d.get("class") in (None, "Elasmobranchii", "Dipneusti", "Petromyzonti")]
-    if not fishes:
-        return []
-    return every(ex, taxonKey=fishes, typeStatus=TYPES, **where)
+    return found + (every(ex, taxonKey=fishes, typeStatus=TYPES, **where) if fishes else [])
 
 
-def collected_by(who: Any, ex: ThreadPoolExecutor) -> Dict[str, Any]:
+def collected_by(who: Any, ex: ThreadPoolExecutor, kinds: List[str] = ["fishes"]) -> Dict[str, Any]:
     """Fishes the person collected, by country, for those who also travelled. `who` is a list of names as GBIF has them, or
     {"search": surname, "match": pattern}, which finds the names; `names` then holds the 15 most used, for a link."""
     if isinstance(who, list):
         fishes = [r for r in every(ex, recordedBy=who, phylumKey=44) if not r.get("class")]
         return {"names": who, "records": len(fishes), "countries": Counter(r.get("countryCode") or "" for r in fishes).most_common()}
-    orders = [*fish_orders(), ORDER]
+    orders = [*fish_orders(), ORDER] if "fishes" in kinds else [key for k in kinds for key in KINDS[k][2]]
     names = [n for n in written_names(5000, q=who["search"], taxonKey=orders) if len(n) < 200 and not re.search(r"\bR/V\b", n) and re.search(who["match"], n, re.I)]  # the most used first; some ships have the names of people
     countries: Counter = Counter()
     records = 0
@@ -279,8 +302,8 @@ def who_when(p: Dict[str, Any]) -> Dict[str, Any]:
 
 def summary(doc: Dict[str, Any]) -> Dict[str, Any]:
     named = {r["y"] // 10 * 10 for r in doc["species"] + doc["gone"] + doc.get("genera", [])}
-    return {**{k: doc[k] for k in ("id", "name", "short", "years")}, "nation": doc.get("nation", []), "decades": sorted(named) or list(range(doc["active"][0] // 10 * 10, doc["active"][1] + 1, 10)), "species": len(doc["species"]), "genera": len(doc.get("genera", [])), "gone": len(doc["gone"]), "types": sum(1 for s in doc["species"] if s.get("t")),
-            "by": Counter(s["o"] for s in doc["species"]).most_common(),
+    return {**{k: doc[k] for k in ("id", "name", "short", "years", "kinds", "did") if k in doc}, "nation": doc.get("nation", []), "decades": sorted(named) or list(range(doc["active"][0] // 10 * 10, doc["active"][1] + 1, 10)), "species": len(doc["species"]), "genera": len(doc.get("genera", [])), "gone": len(doc["gone"]), "types": sum(1 for s in doc["species"] if s.get("t")),
+            "by": Counter(s["o"] for s in doc["species"]).most_common() or [(KINDS[k][0], 0) for k in doc.get("kinds", []) if k in KINDS],  # none named: 0 keeps them in their group
             "groups": [g for g, _n in Counter(s["o"] for s in doc["species"]).most_common() if g != "Other fishes"][:3]}
 
 
@@ -299,10 +322,10 @@ def main() -> None:
             if a.only and p["id"] not in a.only.split(","):
                 docs.append(json.loads(path.read_text("utf-8")))
                 continue
-            doc = build(p, names_by(p.get("search", p["surname"])), types_of(p.get("search", p["surname"]), ex, bool(p.get("every_museum"))), maps, date.today().isoformat())
+            doc = build(p, names_by(p.get("search", p["surname"])), types_of(p.get("search", p["surname"]), ex, bool(p.get("every_museum")), p.get("kinds", ["fishes"])), maps, date.today().isoformat())
             doc["genera"] = sizes(rank_one(p, names_by(p.get("search", p["surname"]), "genus"), maps), ex)
             if p.get("collected"):
-                doc["collected"] = collected_by(p["collected"], ex)
+                doc["collected"] = collected_by(p["collected"], ex, p.get("kinds", ["fishes"]))
             path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
             docs.append(doc)
             print(p["id"], "species", len(doc["species"]), "on a map", sum("k" in s for s in doc["species"]), "gone", len(doc["gone"]), "with types", sum("t" in s for s in doc["species"]), doc["also"], "after", [x["s"] for x in doc["after"] if "k" not in x])

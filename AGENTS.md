@@ -745,3 +745,11 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Vienna has Natterer's 2,000 fishes but is not on GBIF, and São Paulo's records seldom name Lima de Figueiredo: the pages say so.
 - `collected` in `ichthyologists.json` can be `{"search", "match"}`: GBIF's names are looked up and matched, ships named after people are left out,
   and the page says so when the link has only the most used names. Names that a namesake shares ("C. Hubbs", "C. Gilbert") are left out.
+
+## 2026-12-26: mussels, crayfishes and poison frogs on /ichthyologists
+
+- `kinds` in `ichthyologists.json` says which animals a person's page lists (`KINDS` in `ichthyologists.py`; fishes if it is missing). Rafinesque, Girard, Cope
+  and Boulenger have fishes and others. The words on the page follow from it (`animals()` in `ichthyologists.ts`).
+- `also` in the same file names the other animals that may be counted for a person; without it a namesake's beetles are counted too.
+- Fossils of these groups are left out, but not species that died out in our time.
+- `did` is the line on the card of somebody who named nothing: Stansbery collected, John Latendresse dealt in shells and grew pearls. Both have a note.
