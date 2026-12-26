@@ -217,7 +217,7 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
   $("pl-q").addEventListener("input", () => { all = false; list(); });
   $("pl-csv").addEventListener("click", () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff", placeCsv(chosenFish(life.species, chosen, String($("pl-q").value || "")))], { type: "text/csv" }));
+    a.href = URL.createObjectURL(new Blob(["\ufeff", placeCsv(chosenFish(life.species, chosen, String($("pl-q").value || ""))), `# ${where}: records counted by country, read ${new Date().toISOString().slice(0, 10)} at ${window.location.href}${chosen ? `; group: ${groupName(chosen)}` : ""}${$("pl-q").value ? `; filter: ${String($("pl-q").value).replace(/\s+/g, " ")}` : ""}\n# Records: GBIF occurrence downloads; release and DOI of each map: ${window.location.origin}/?report=maps\n`], { type: "text/csv" }));
     a.download = `basinmap-fishes-${codes.length > 4 ? fold(where).replace(/ /g, "-") : codes.join("-")}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);

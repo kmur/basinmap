@@ -2,6 +2,8 @@
 // then the data it rests on, each as its authors ask to be cited. Everything comes from the release manifest
 // (GBIF's own download citation, the Catalogue of Life version and DOI, BasinATLAS and coastline sources).
 
+import { BUILD_ID } from "./buildid.ts";
+
 function str(v: any): string {
   return v === undefined || v === null ? "" : String(v).trim();
 }
@@ -141,4 +143,11 @@ export function citationRis(manifest: any, mapTitle: string, link: string, today
     lines.push("ER  - ");
     return lines.join("\r\n");
   }).join("\r\n\r\n") + "\r\n";
+}
+
+/** 2026-12-26: what a table stands on, as "# " lines under it: made where and when, which release, with which settings, and
+ *  what to cite. A table that goes from hand to hand keeps them. */
+export function csvSource(manifest: any, mapTitle: string, link: string, today: string, settings: string[] = []): string {
+  const lines = [...settings.map(str).filter(Boolean).map((s) => `Settings: ${s}`), `Site build: ${BUILD_ID}`, "Cite:", ...citationText(manifest, mapTitle, link, today).split("\n")];
+  return `${lines.map((l) => `# ${l.replace(/\s+/g, " ").trim()}`).join("\n")}\n`;
 }
