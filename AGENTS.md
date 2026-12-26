@@ -824,7 +824,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `repairs.ts`: "What could be improved" on /collector?who=: records without a point, year or place name, points in whole degrees, and the same species and number written in two ways. Suggestions come only from
   the person's own records with the same words for the place. The table is downloaded; nothing is ever sent to a museum. Withheld places (`x`) are in none of it.
 - `named-by.json` (build_dist.py) and `namedby.ts`: the link from a species' author to the person, by the species' key in each person's checked list, never by surname.
-- Words: a record "names" somebody as collector or as giver. Don't write that a person caught every fish. ?sort=surname|dates|records|species orders the cards.
+- Words: a record "names" somebody as collector or as giver. Don't write that a person caught every fish. ?sort=dates|records|species orders the cards.
+- The directory (Ken, 2026-12-26): by surname unless asked otherwise, one list for collectors and authors, no group of animals put first; expeditions always by date; `dates` uses `first`, the year of the earliest catch or name on
+  the person's page (build_dist.py), and who has none comes last. Never show the order of the JSON files, which is that in which pages were made.
 
 ## 2026-12-26: expeditions
 
