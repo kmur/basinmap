@@ -21,7 +21,9 @@ OUT = Path(__file__).with_name("environments.json")
 API = "https://api.checklistbank.org"
 MAPS = {"shads", "gobies", "sculpins", "eleotridae", "latidae", "terapontidae", "moronidae", "percichthyidae", "gonorynchiformes",
         "anguillidae", "osmeridae", "atherinopsidae", "gasterosteidae", "synbranchiformes", "potamotrygonidae",
-        "pufferfishes", "ricefishes", "glassfishes", "blue-eyes", "retropinnidae"}
+        "pufferfishes", "ricefishes", "glassfishes", "blue-eyes", "retropinnidae",
+        "pipefishes", "mullets", "river-croakers", "snooks-tarpons", "river-soles", "river-flounders", "river-anchovies",
+        "hardyheads", "noodlefishes", "river-sharks"}
 FAMILIES = {"Ariidae", "Plotosidae"}  # sea catfishes, on the catfish map
 
 

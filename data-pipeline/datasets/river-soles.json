@@ -1,0 +1,67 @@
+{
+  "id": "river-soles",
+  "title": "Freshwater soles and tonguefishes (Achiridae, Soleidae, Cynoglossus)",
+  "theme": "Fishes",
+  "description": "Flatfishes of rivers: the American soles, from the hogchoker of the Chesapeake to the small soles of the Amazon and Paraná, and the river soles and tonguefishes of Southeast Asia, New Guinea, northern Australia and West Africa. Some are sold to aquarists as freshwater flounders.",
+  "taxa": [
+    {
+      "key": "KTYZ5",
+      "name": "Achiridae",
+      "rank": "family"
+    },
+    {
+      "key": "KVHSH",
+      "name": "Leptachirus",
+      "rank": "genus"
+    },
+    {
+      "key": "KV22G",
+      "name": "Brachirus",
+      "rank": "genus"
+    },
+    {
+      "key": "KV2CC",
+      "name": "Achiroides",
+      "rank": "genus"
+    },
+    {
+      "key": "KVWF2",
+      "name": "Synclidopus",
+      "rank": "genus"
+    },
+    {
+      "key": "6CBJ6",
+      "name": "Dagetichthys lakdoensis",
+      "rank": "species"
+    },
+    {
+      "key": "7B7L8",
+      "name": "Synaptura salinarum",
+      "rank": "species"
+    },
+    {
+      "key": "6C5Y6",
+      "name": "Cynoglossus feldmanni",
+      "rank": "species"
+    },
+    {
+      "key": "6BTZ2",
+      "name": "Cynoglossus microlepis",
+      "rank": "species"
+    },
+    {
+      "key": "6C5XW",
+      "name": "Cynoglossus heterolepis",
+      "rank": "species"
+    },
+    {
+      "key": "6C6B6",
+      "name": "Cynoglossus waandersii",
+      "rank": "species"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Achiridae as a family, and the river genera and species of two sea families. Limit chosen before the first build (2026-12-26)."
+}

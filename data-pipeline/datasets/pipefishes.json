@@ -1,0 +1,52 @@
+{
+  "id": "pipefishes",
+  "title": "River and estuary pipefishes (Syngnathidae)",
+  "theme": "Fishes",
+  "description": "Pipefishes that live in rivers and river mouths: Microphis of Asian, Pacific and African streams (the opossum pipefish also reaches America), Pseudophallus of tropical America, Enneacampus of West Africa and Hippichthys of mangroves, with the few Syngnathus that settle in fresh water. The male carries the eggs. Seahorses and the many pipefishes of the sea are left out.",
+  "taxa": [
+    {
+      "key": "KVJZ6",
+      "name": "Microphis",
+      "rank": "genus"
+    },
+    {
+      "key": "KVQD9",
+      "name": "Pseudophallus",
+      "rank": "genus"
+    },
+    {
+      "key": "KV7RL",
+      "name": "Enneacampus",
+      "rank": "genus"
+    },
+    {
+      "key": "KVFWJ",
+      "name": "Hippichthys",
+      "rank": "genus"
+    },
+    {
+      "key": "53WPT",
+      "name": "Syngnathus scovelli",
+      "rank": "species"
+    },
+    {
+      "key": "53WJY",
+      "name": "Syngnathus abaster",
+      "rank": "species"
+    },
+    {
+      "key": "53WLD",
+      "name": "Syngnathus caspius",
+      "rank": "species"
+    },
+    {
+      "key": "53WQQ",
+      "name": "Syngnathus watermeyeri",
+      "rank": "species"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "River and estuary genera, and the four species of Syngnathus that live in fresh or nearly fresh water. The Catalogue of Life counts Doryichthys, Lophocampus and Oostethus in Microphis. Limit chosen before the first build (2026-12-26)."
+}

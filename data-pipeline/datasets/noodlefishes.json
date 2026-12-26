@@ -1,0 +1,22 @@
+{
+  "id": "noodlefishes",
+  "title": "Ayu and noodlefishes (Plecoglossidae, Salangidae)",
+  "theme": "Fishes",
+  "description": "Fishes of East Asian rivers: the ayu or sweetfish of Japan, Korea, Taiwan and China, which grazes algae from stones, defends its patch and lives one year, and the noodlefishes, glassy and slender, fished in the Yangtze and Lake Taihu and introduced to many Chinese reservoirs.",
+  "taxa": [
+    {
+      "key": "KVMHM",
+      "name": "Plecoglossidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVRKP",
+      "name": "Salangidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Fresh water, estuaries and coasts. Limit chosen before the first build (2026-12-26)."
+}

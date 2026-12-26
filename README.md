@@ -622,6 +622,18 @@ download, a title, a theme, and its limits.
 | Fishes | `blue-eyes` | Blue-eyes, Celebes and Madagascar rainbowfishes | families Pseudomugilidae, Telmatherinidae, Bedotiidae |
 | Fishes | `pygmy-sunfishes` | Pygmy sunfishes | family Elassomatidae |
 | Fishes | `retropinnidae` | Southern smelts and graylings | family Retropinnidae |
+| Fishes | `pipefishes` | River and estuary pipefishes | *Microphis*, *Pseudophallus*, *Enneacampus*, *Hippichthys*; four species of *Syngnathus* |
+| Fishes | `mullets` | Mullets | family Mugilidae |
+| Fishes | `river-croakers` | River croakers | *Plagioscion*, *Pachyurus*, *Pachypops*, *Petilipinnis*, *Boesemania* |
+| Fishes | `snooks-tarpons` | Snooks, tarpons and flagtails | families Centropomidae, Megalopidae, Kuhliidae |
+| Fishes | `leaffishes` | Leaffishes of South America and West Africa | family Polycentridae |
+| Fishes | `river-soles` | Freshwater soles and tonguefishes | family Achiridae; river genera and species of Soleidae and *Cynoglossus* |
+| Fishes | `river-flounders` | River flounders | *Platichthys*, *Rhombosolea retiaria* |
+| Fishes | `river-anchovies` | River anchovies, sprats and pellonas | river Engraulidae and Pristigasteridae; families Ehiravidae, Denticipitidae |
+| Fishes | `hardyheads` | Hardyheads and river silversides | family Craterocephalidae; *Atherina boyeri*, *Leptatherina wallacei*, *Alepidomus*, *Teramulus* |
+| Fishes | `noodlefishes` | Ayu and noodlefishes | families Plecoglossidae, Salangidae |
+| Fishes | `mountain-carps` | Mountain carps and tiny carps | families Psilorhynchidae, Paedocyprididae |
+| Fishes | `river-sharks` | Sawfishes, river sharks and Old World river stingrays | family Pristidae; *Glyphis*, bull shark, river Dasyatidae |
 | Amphibians | `dendrobatidae` | Poison dart frogs | family Dendrobatidae |
 | Invertebrates | `crayfish` | Freshwater crayfish | families Astacidae, Cambaridae, Parastacidae |
 | Invertebrates | `unionida` | Freshwater mussels | order Unionida |
@@ -629,7 +641,8 @@ download, a title, a theme, and its limits.
 
 A species can be in more than one map (snakeheads are in both the gouramis-and-snakeheads map and the watch list).
 Each map counts its own species; river pages count a species once over all maps. Freshwater fishes still without a map
-include mullets, South American river croakers, flagtails, snooks and river pipefishes.
+are few and small: river cardinalfishes (*Glossamia*), priapiumfishes, scats and moonyfishes, freshwater toadfishes,
+threadfins, blennies and clingfishes, cave brotulas, the tule perch, the torrentfish, the congolli and the salamanderfish.
 
 A definition looks like this (fields: `id`, `title`, `theme`, `description`, `taxa`, and optionally `coastal_snap_km`,
 `land_snap_km`, `offshore_max_km` and `offshore_note`):

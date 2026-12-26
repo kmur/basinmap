@@ -1,0 +1,67 @@
+{
+  "id": "river-sharks",
+  "title": "Sawfishes, river sharks and Old World river stingrays",
+  "theme": "Fishes",
+  "description": "Sharks and rays that enter or live in rivers: the sawfishes, among the most threatened of all fishes, the river sharks of northern Australia, New Guinea and the Ganges, the bull shark, which swims far up the Mississippi, Zambezi and Amazon, and the stingrays of the Mekong, Chao Phraya, Borneo and West Africa. South American river stingrays have their own map.",
+  "taxa": [
+    {
+      "key": "KVMJC",
+      "name": "Pristidae",
+      "rank": "family"
+    },
+    {
+      "key": "3GGF9",
+      "name": "Glyphis glyphis",
+      "rank": "species"
+    },
+    {
+      "key": "3GGF6",
+      "name": "Glyphis garricki",
+      "rank": "species"
+    },
+    {
+      "key": "3GGF5",
+      "name": "Glyphis gangeticus",
+      "rank": "species"
+    },
+    {
+      "key": "KV3M5",
+      "name": "Carcharhinus leucas",
+      "rank": "species"
+    },
+    {
+      "key": "KVBQK",
+      "name": "Fluvitrygon",
+      "rank": "genus"
+    },
+    {
+      "key": "KVJCM",
+      "name": "Makararaja",
+      "rank": "genus"
+    },
+    {
+      "key": "7DV7D",
+      "name": "Urogymnus polylepis",
+      "rank": "species"
+    },
+    {
+      "key": "3KTRF",
+      "name": "Hemitrygon laosensis",
+      "rank": "species"
+    },
+    {
+      "key": "6JDLK",
+      "name": "Fontitrygon ukpam",
+      "rank": "species"
+    },
+    {
+      "key": "6JDLP",
+      "name": "Fontitrygon garouaensis",
+      "rank": "species"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Bull sharks and sawfishes live mostly in the sea: records more than 10 km offshore are left out. Expect a large at-sea count in the run summary. Limit chosen before the first build (2026-12-26)."
+}

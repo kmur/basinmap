@@ -1,0 +1,17 @@
+{
+  "id": "leaffishes",
+  "title": "Leaffishes of South America and West Africa (Polycentridae)",
+  "theme": "Fishes",
+  "description": "Small predators that drift like dead leaves until a fish comes close: the Amazon leaffish and Polycentrus of South America, and the African leaffishes of coastal rivers from Côte d'Ivoire to Cameroon. The Asian leaffishes are on the map of gouramis and snakeheads.",
+  "taxa": [
+    {
+      "key": "KVMHY",
+      "name": "Polycentridae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "All live in fresh water. Limit chosen before the first build (2026-12-26)."
+}

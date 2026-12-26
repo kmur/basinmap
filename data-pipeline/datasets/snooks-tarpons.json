@@ -1,0 +1,27 @@
+{
+  "id": "snooks-tarpons",
+  "title": "Snooks, tarpons and flagtails (Centropomidae, Megalopidae, Kuhliidae)",
+  "theme": "Fishes",
+  "description": "Fishes of warm coasts that run far up rivers: the snooks of tropical America, Atlantic and Indo-Pacific tarpon, and the flagtails, among them the jungle perch of Australian rainforest streams and the aholehole of Hawaii. Prized by anglers; dams and weirs cut many off from the sea.",
+  "taxa": [
+    {
+      "key": "7V6",
+      "name": "Centropomidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVH2P",
+      "name": "Megalopidae",
+      "rank": "family"
+    },
+    {
+      "key": "KVFPF",
+      "name": "Kuhliidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Fishes of rivers, estuaries and coasts: records more than 10 km offshore are left out. Limit chosen before the first build (2026-12-26)."
+}
