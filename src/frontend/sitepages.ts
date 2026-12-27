@@ -29,6 +29,7 @@ export const COLLECTORS: [string, string, string?][] = [
   ["daget", "Jacques Daget"],
   ["loiselle", "Paul V. Loiselle"],
   ["nagy", "Béla Nagy"],
+  ["polacik", "Matej Polačik", "Polacik Nothobranchius furzeri Brno"],
   ["malumbres", "Francisco Malumbres"],
   ["berkenkamp", "Heinz Otto Berkenkamp"],
   ["romand", "Raymond Romand"],

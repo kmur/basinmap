@@ -1174,6 +1174,66 @@
    "wikidata": "Q22102589"
   },
   {
+   "id": "polacik",
+   "name": "Matej Polačik",
+   "surname": "Polačik",
+   "short": "Polačik",
+   "years": "",
+   "match": "\\bpola[cč]ik\\b",
+   "bio": "Fish ecologist at the Institute of Vertebrate Biology of the Czech Academy of Sciences in Brno, who studies the seasonal killifishes of Africa: how they grow, age and share a pool with other species of Nothobranchius. In 2013 Radim Blažek, Polačik and Martin Reichard found that Nothobranchius kadleci and Nothobranchius furzeri can breed 17 or 18 days after hatching, the earliest of any vertebrate known then. In 2019 Reichard and Polačik summed up the life of Nothobranchius furzeri in the wild. Polačik has also studied the gobies that spread along the Danube, and was one of the authors who revised the Synodontis catfishes of Lake Tanganyika in 2024. The few records here are from Mozambique and Lake Tanganyika, all caught together with colleagues.",
+   "sources": [
+    [
+     "Institute of Vertebrate Biology",
+     "https://www.ivb.cz/en/person/matej-polacik/"
+    ],
+    [
+     "Blažek, Polačik and Reichard 2013, EvoDevo",
+     "https://pmc.ncbi.nlm.nih.gov/articles/PMC3844391"
+    ],
+    [
+     "Reichard and Polačik 2019, eLife",
+     "https://elifesciences.org/articles/41548"
+    ],
+    [
+     "Englmaier and others 2024, the Synodontis of Lake Tanganyika",
+     "https://doi.org/10.1093/zoolinnean/zlae130"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "countries": [
+     "MZ",
+     "ZM",
+     "TZ"
+    ],
+    "spelled": [
+     "Polacik"
+    ],
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "written": "pola[cč]ik",
+    "called": {
+     "Blazek": "Radim Blažek",
+     "Zimmermann": "Holger Zimmermann",
+     "Bartakova": "Veronika Bartáková",
+     "Reichard": "Martin Reichard"
+    },
+    "not_beside": [
+     "Katete",
+     "Katukula",
+     "Mpende Fisheries",
+     "Cape Kachese",
+     "Chimba Rocks",
+     "Kalambo"
+    ],
+    "note": "The places where Reichard and Polačik’s team found Nothobranchius furzeri are also in a list on figshare. It states no licence, so it is not used here."
+   },
+   "wikidata": "Q92128597"
+  },
+  {
    "id": "malumbres",
    "name": "Francisco Malumbres",
    "surname": "Malumbres",
