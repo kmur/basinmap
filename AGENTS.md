@@ -906,3 +906,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Looked at and left out: Sarah Bowdich Lee (no free digital copy of her Fresh-Water Fishes found), Toshio Asaeda (rights reserved).
 - Lesueur: three prints of river fishes in the National Gallery of Art (CC0). The wiki files them under Cichla and Chalceus (a characin); they are his own suckers and the rock bass. The Le Havre drawings are not free. Mōri Baien: only the
   whole album as one file (National Diet Library), labels in old Japanese; not done. Kako Morita: mostly sea fishes; not done.
+- 2026-12-27, Ken ("I'd like to add killifish illustrations"): added with the other river fishes of the same artists, so that no group stands out: H. L. Todd (report of 1884 and Texas 1894), A. H. Baldwin (Texas 1894), the Fish Commission's unsigned plates
+  (1889 to 1894, one page for all), G. H. Ford, Jobin and Oudart. Artist, specimen and place are read off the printed captions (`words`, the fifth field of a row). `grey` on a person: drawn from specimens in jars. The names under
+  Ford's Zanzibar pictures and Jobin's are the wiki's, unchecked, and the page says so. R. Mintern is a lithographer; his plates are Day's. Todd's "The Mummichog (Female)" is *Fundulus majalis*. Not used: Innes's aquarium books
+  (photographs, or drawings without an artist). On Commons for later: some 50 colour plates of Castelnau's Amazon fishes.

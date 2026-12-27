@@ -16,7 +16,7 @@ export interface Drawing { id: string; as?: string; by?: string; fish: Drawn[]; 
 export interface Card { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first: number; did: string; from?: string; where: string; span: [string, string]; face: [string, number, number]; drawings: number; species: number; groups: string[];
   /** today's name, key on our maps, group, sheets, and the sheet to show with its width and height, family, everyday name */
   fishes: [string, string, string, number, string, number, number, string, string?][] }
-export interface Illustrator extends Omit<Card, "drawings" | "species" | "groups" | "fishes" | "face" | "span"> { face: string; bio: string; sources: [string, string][]; with: [string, string, string][]; holdings: string; keeper?: Keeper; holder: string; rights: string; rightsUrl: string; note: string; rest: string; read: string; left: number; drawings: Drawing[] }
+export interface Illustrator extends Omit<Card, "drawings" | "species" | "groups" | "fishes" | "face" | "span"> { face: string; bio: string; sources: [string, string][]; with: [string, string, string][]; holdings: string; keeper?: Keeper; holder: string; rights: string; rightsUrl: string; note: string; rest: string; grey?: 1; read: string; left: number; drawings: Drawing[] }
 
 export const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -130,7 +130,7 @@ export function figure(d: Drawing, p: Source, large = ""): string {
   return `<figure class="ill${large ? " ill-face" : ""}"${large ? "" : ` id="${esc(d.id)}"`}><a href="${esc(d.url)}" data-sheet="${esc(d.id)}" title="Open the full sheet and zoom in"><img src="${esc(large || d.img)}" width="${d.w}" height="${d.h}"${large ? "" : ' loading="lazy"'} alt="${esc(altOf(d, p))}" /></a>
     <figcaption><strong>${capital(whatIs(d))}</strong>${when ? `<span>${esc(when)}</span>` : ""}${d.as ? `<span>Called “${esc(d.as)}” on the ${printed(p.keeper) ? "plate" : "sheet"}</span>` : ""}${d.by ? `<span>${esc(d.by)}</span>` : ""}${older.length ? `<span class="rv-care">In the ${printed(p.keeper) ? p.keeper : `${p.keeper || "library"}’s catalogue`} as ${listed(older)}</span>` : ""}
     ${doubt.length ? `<span class="ill-doubt">${d.fish.length > 1 ? `${listed([...new Set(doubt.map((f) => `<em>${esc(f.s)}</em>`))])}: today’s name` : "Today’s name"} by synonymy only. The old name was joined with this species later; we have not looked at the fish itself again.</span>` : ""}${water ? `<span class="ill-water">${water}</span>` : ""}
-    ${d.words ? `<details class="col-more"><summary>Written on the sheet</summary><p>${esc(d.words)}</p></details>` : ""}<span class="rv-care">${esc(p.holder)}, ${esc(d.no)}. <a href="${esc(p.rightsUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.rights)}</a></span><span>${originals(d, p.keeper)}</span></figcaption></figure>`;
+    ${d.words ? `<details class="col-more"><summary>${printed(p.keeper) ? "More about the plate" : "Written on the sheet"}</summary><p>${esc(d.words)}</p></details>` : ""}<span class="rv-care">${esc(p.holder)}, ${esc(d.no)}. <a href="${esc(p.rightsUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.rights)}</a></span><span>${originals(d, p.keeper)}</span></figcaption></figure>`;
 }
 
 /** A small picture that leads to the sheet on the illustrator's page. */

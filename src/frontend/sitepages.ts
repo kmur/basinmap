@@ -132,6 +132,12 @@ export const ILLUSTRATORS: [string, string, string?][] = [
   ["day", "Francis Day and his artists", "George Henry Ford Mintern Achilles Griesbach India"],
   ["denton", "Sherman Foote Denton", "New York trout"],
   ["lesueur", "Charles Alexandre Lesueur", "Le Sueur New Harmony suckers"],
+  ["todd", "H. L. Todd", "National Museum Washington"],
+  ["baldwin", "Albertus Hutchinson Baldwin", "Texas rivers"],
+  ["fishcommission", "Artists of the United States Fish Commission", "bulletin"],
+  ["ford", "George Henry Ford", "British Museum Zanzibar"],
+  ["jobin", "Jobin", "Madagascar"],
+  ["oudart", "Paul-Louis Oudart", "Titicaca"],
 ];
 const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 
