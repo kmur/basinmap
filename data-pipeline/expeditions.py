@@ -202,7 +202,7 @@ def main() -> None:
                 continue
             records = {r["g"]: r for r in people[rule["id"]]["records"] if "g" in r and not r.get("x")}
             rows = read(rule, records, ex)
-            doc = {"schema": "basinmap-expedition/1", "id": rule["id"], "note": rule["note"], "people": rule["people"], "works": rule["works"], "stops": (stops_by_place if "places" in rule else stops_by_day if "day" in rule else stops_of)(rows, records, rule), "described": described(rows, records)}
+            doc = {"schema": "basinmap-expedition/1", "id": rule["id"], **({"drawn": rule["drawn"]} if "drawn" in rule else {}), "note": rule["note"], "people": rule["people"], "works": rule["works"], "stops": (stops_by_place if "places" in rule else stops_by_day if "day" in rule else stops_of)(rows, records, rule), "described": described(rows, records)}
             (out / f"expedition-{rule['id']}.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
             print(rule["id"], len(rows), "records", len(doc["stops"]), "stops", Counter(s["how"] for s in doc["stops"]), len(doc["described"]), "described")
 

@@ -209,6 +209,7 @@ import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, b
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
 import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
+import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
@@ -5760,6 +5761,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     ${has("cooccurrence") ? `<section class="report-section" id="sr-with"><h3>Recorded in the same basins</h3><p class="muted-note">Loading…</p></section>` : ""}
     <div id="sr-also"></div>
     <div id="sr-photos" class="photo-block" aria-live="polite"></div>
+    <section class="report-section sr-empty" id="sr-drew"></section>
     <section class="report-section sr-empty" id="sr-reached"></section>
     <section class="report-section">
       <h3>Basins with records</h3>
@@ -5939,6 +5941,12 @@ async function fillReached(row: any, r: any): Promise<void> {
   box.innerHTML = reachedHtml(file.species[key], { key, name: String(row.name), authorship: String(row.authorship || ""), records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0) },
     { museums: file.museums, named, paper: publishedInUrl(publishedInFor(refs, key)), noun: theme === "Fishes" || !theme ? "fish" : "species", country: (code) => countryName(code, navigator.language || "en"), home: embedMode ? siteHome().replace(/\/$/, "") : "" }, escapeHtml);
   box.classList.toggle("sr-empty", !box.innerHTML);
+  const drew = getEl("sr-drew");
+  if (drew) {
+    drew.innerHTML = drewHtml(file.species[key]?.drew, theme === "Fishes" || !theme ? "fish" : "species", embedMode ? siteHome().replace(/\/$/, "") : "");
+    drew.classList.toggle("sr-empty", !drew.innerHTML);
+    if (embedMode) drew.querySelectorAll("a").forEach((a: any) => { a.target = "_blank"; a.rel = "noopener"; });
+  }
   if (embedMode) box.querySelectorAll("a").forEach((a: any) => { a.target = "_blank"; a.rel = "noopener"; });
 }
 

@@ -2521,3 +2521,10 @@ body.embed .site-nav { display: none; }
   .has-out .rs-self::after { left: calc(100% + 0.15rem); }
 }
 @media print { .rs-steps li, .rs-tree li { break-inside: avoid; } }
+
+/* 2026-12-27: small drawings on the species report and an expedition's page */
+.ills-small { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.7rem; margin: 0.6rem 0; }
+.ill-small { color: inherit; font-size: 0.82rem; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
+.ill-small img { display: block; width: 100%; height: 6rem; object-fit: contain; background: #f4efe4; border-radius: 6px; margin-bottom: 0.25rem; }
+.ill-small span { display: block; }
+.ill-small:hover span:first-of-type, .ill-small:focus-visible span:first-of-type { text-decoration: underline; }

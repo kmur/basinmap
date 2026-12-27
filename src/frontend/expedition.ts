@@ -3,8 +3,10 @@
 // drawn between them: the parties travelled apart, and the records know places and dates, not ways.
 // Unit-tested in tests/expedition.test.mts.
 
+import { thumb, type Drawing } from "./drawings.ts";
+
 export interface Stop { n: string; p: string; xy?: [number, number]; d: string; how: "day" | "month" | "year" | ""; w: string[]; g: number[] }
-export interface Trip { note: string; people: [string, string, string?][]; works: [string, string, string][]; stops: Stop[]; described: { s: string; k?: string; by: string; n: number }[] }
+export interface Trip { drawn?: string; note: string; people: [string, string, string?][]; works: [string, string, string][]; stops: Stop[]; described: { s: string; k?: string; by: string; n: number }[] }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -34,10 +36,15 @@ export function parties(stops: Stop[]): [string, number][] {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-type Esc = (s: any) => string;
-export interface Tools { esc: Esc; fish: (s: string, k?: string) => string; folded: (rows: string[], shown: number, what: string) => string; map: (el: any, box: [number, number][], dots: any) => any; show: (title: string, keys: number[]) => void; museums: [string, number][] }
+/** The drawings the library places at a stop; one place can have several stops, so the day is the drawing's own. */
+export const drawnAt = (rows: Drawing[], s: Pick<Stop, "n">): Drawing[] => rows.filter((d) => d.stops?.includes(s.n));
+/** `n` of the rows, from all parts of the list. */
+export const spread = <T>(rows: T[], n: number): T[] => (rows.length <= n ? rows : Array.from({ length: n }, (_v, i) => rows[Math.floor((i * rows.length) / n)]));
 
-export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, map: newMap, show, museums }: Tools): void {
+type Esc = (s: any) => string;
+export interface Tools { esc: Esc; fish: (s: string, k?: string) => string; folded: (rows: string[], shown: number, what: string) => string; map: (el: any, box: [number, number][], dots: any) => any; show: (title: string, keys: number[]) => void; museums: [string, number][]; drawn?: { id: string; name: string; short: string; drawings: Drawing[] } }
+
+export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, map: newMap, show, museums, drawn }: Tools): void {
   const dated = t.stops.filter(isDated), rest = t.stops.filter((s) => !isDated(s)), many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
   const item = (s: Stop, i: number, no: string) => `<li><button type="button" class="trip-stop" data-stop="${i}">${no ? `<b>${no}</b> ` : ""}<span>${esc(stopPlace(s.p))}</span><span class="rv-care">${esc(stopDate(s))}${s.w.length ? ` · ${esc(s.w.join(", "))}` : ""} · ${many(s.g.length, "record")}</span></button></li>`;
   const who = parties(t.stops).filter(([, n]) => n > 1);
@@ -48,7 +55,7 @@ export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, ma
         <div class="rv-actions"><button type="button" class="btn" id="trip-back">Previous stop</button><button type="button" class="btn" id="trip-next">Next stop</button></div><p id="trip-here" aria-live="polite"></p></div>
       <ol class="trip-stops" id="trip-list" tabindex="0" aria-label="Stops">${dated.map((s, i) => item(s, i, String(i + 1))).join("")}${rest.map((s, i) => item(s, dated.length + i, "")).join("")}</ol></div>
     <p class="rv-care">${esc(t.note)}</p>
-    <div class="bag-two">
+    ${drawn ? `<div class="rv-panel" id="trip-drawn"></div>` : ""}<div class="bag-two">
       <div class="rv-panel"><h3>Who took part</h3>${folded(t.people.map(([w, what, url]) => `<li>${url ? `<a href="${esc(url)}">${esc(w)}</a>` : esc(w)} <span class="rv-care">${esc(what)}</span></li>`), 8, "people")}</div>
       <div class="rv-panel"><h3>Species with type specimens from ${esc(name)}</h3>${folded(t.described.map((s) => `<li>${fish(s.s, s.k)} <span class="rv-care">${esc(s.by)}${s.by ? ", " : ""}${many(s.n, "record")}</span></li>`), 8, "species")}<p class="rv-care">Fishes on which somebody founded a name, under the name used today. An older name for the same species can go before it, so not all of them were new.</p></div>
       <div class="rv-panel"><h3>Written about it</h3><ul class="bag-places">${t.works.map(([w, url, what]) => `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(w)}</a>` : esc(w)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>
@@ -58,8 +65,15 @@ export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, ma
   const open = () => all.map((_s, i) => i).filter((i) => !by || all[i].w.includes(by));
   const dots = () => ({ type: "FeatureCollection", features: open().filter((i) => all[i].xy).map((i) => ({ type: "Feature", properties: { i, no: i < dated.length ? String(i + 1) : "", on: i === at ? 1 : 0 }, geometry: { type: "Point", coordinates: all[i].xy } })) });
   const map = newMap($("trip-map"), all.filter((s) => s.xy).map((s) => s.xy!), dots());
+  const pictures = () => {
+    const box = $("trip-drawn"), s = all[at], here = s && drawnAt(drawn?.drawings || [], s);
+    if (!box || !drawn) return;
+    const rows = here?.length ? here : s ? [] : drawn.drawings, some = here?.length ? rows.slice(0, 6) : spread(rows, 6);
+    box.innerHTML = `<h3>${s ? `Drawn at ${esc(stopPlace(s.p))}` : "Drawn on the journey"}</h3><p>${rows.length ? `${many(rows.length, "sheet")} of freshwater fishes by ${esc(drawn.name)}${rows.length > some.length ? `, ${some.length} of them here` : ""}.` : `No sheet by ${esc(drawn.name)} is known to us from this place.`} <a href="/illustrators?who=${esc(drawn.id)}">All of ${esc(drawn.short)}’s drawings</a></p><div class="ills-small">${some.map((d) => thumb(d, drawn.id, drawn.name)).join("")}</div>`;
+  };
   const go = (i: number, move = true) => {
     at = i;
+    pictures();
     el.querySelectorAll("[data-stop]").forEach((b: any) => { const on = Number(b.dataset.stop) === i; b.setAttribute("aria-current", String(on)); if (on) { const list = $("trip-list"); list.scrollTop = b.offsetTop - list.offsetTop - 60; } });
     const s = all[i];
     $("trip-here").innerHTML = s ? `<strong>${i < dated.length ? `${i + 1}. ` : ""}${esc(stopPlace(s.p))}</strong>, ${esc(stopDate(s))}. ${s.xy ? "" : "Its place is not known well enough for the map. "}<button type="button" class="link-btn" id="trip-fish">See its ${many(s.g.length, "record")}</button><br /><span class="rv-care">On the label list: ${esc(s.p)}</span>` : "";
@@ -68,6 +82,7 @@ export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, ma
     if (s?.xy && move) map?.easeTo({ center: s.xy, zoom: Math.max(map.getZoom(), 5) });
   };
   const step = (by1: number) => { const o = open(), k = o.indexOf(at); go(o[k < 0 ? 0 : (k + by1 + o.length) % o.length]); };
+  pictures();
   $("trip-next").addEventListener("click", () => step(1));
   $("trip-back").addEventListener("click", () => step(-1));
   el.querySelectorAll("[data-stop]").forEach((b: any) => b.addEventListener("click", () => go(Number(b.dataset.stop))));

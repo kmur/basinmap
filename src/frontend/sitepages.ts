@@ -123,11 +123,15 @@ export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
   ["riek", "Edgar F. Riek", "Edgar Riek", "crayfishes"],
   ["myers-daly", "Charles W. Myers and John W. Daly", "Charles Myers John Daly", "poison frogs"],
 ];
+/** The same for /illustrators (data/illustrators.json). */
+export const ILLUSTRATORS: [string, string, string?][] = [
+  ["burkhardt", "Jacques Burkhardt", "Jacob Burkhardt"],
+];
 const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 
 /** address, title, what it is, and other words it is looked for by. */
 const PAGES: [string, string, string, string][] = [
-  ["/collector", "Historical collectors and collections", "Who caught the fishes, mussels, crayfishes and poison frogs, and who named them", "mussel mussels crayfish frog killifish fish collector collectors people killi cichlid history"],
+  ["/collector", "Historical collectors and collections", "Who caught the fishes, mussels, crayfishes and poison frogs, who named them and who drew them", "illustrator illustrators artist artists drawing drawings illustration mussel mussels crayfish frog killifish fish collector collectors people killi cichlid history"],
   ["/ichthyologists", "Ichthyologists", "Who named the fishes: from Linnaeus and Bloch to Trewavas and Kottelat, and who sent them the specimens", "ichthyologist author authors described named fishes museum curator type specimens"],
   ["/collector#before", "Before collections", "The fish books before Linnaeus: Belon, Rondelet, Salviani, Gessner, Willughby and Ray, Artedi", "guillaume rondelet pierre belon ippolito salviani conrad gessner gesner francis willughby john ray peter artedi 1554 1686"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
@@ -156,7 +160,9 @@ export function pageHits(query: string, limit: number): GsItem[] {
       named(`${name} ${also || ""}`, query)));
   const authors = ICHTHYOLOGISTS.filter(asked)
     .map(([id, name, also, life]) => item(name, life ? `The people behind the ${life}` : "Ichthyologist: the fishes they named, and where these came from", `/ichthyologists?who=${id}`, named(`${name} ${also || ""}`, query)));
+  const drew = ILLUSTRATORS.filter(asked)
+    .map(([id, name, also]) => item(name, "Illustrator: the fishes they drew, and where", `/illustrators?who=${id}`, named(`${name} ${also || ""}`, query)));
   const pages = PAGES.filter(([, title, , words]) => matchLevel(`${title} ${words}`, query) >= 2)
     .map(([url, title, what]) => item(title, what, url, /\bcollectors?\b/.test(fold(query)) || matchLevel(title, query) === 3));
-  return [...people, ...authors, ...pages].slice(0, limit);
+  return [...people, ...authors, ...drew, ...pages].slice(0, limit);
 }

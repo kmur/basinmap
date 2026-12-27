@@ -264,6 +264,18 @@ def split_beginnings(data: Path, dist: Path) -> None:
         if s.get("k"):
             row = rows.setdefault(s["k"], {})
             row.update({"was": [g for g in s["g"] if g != s["s"].split()[0]], "o": s.get("f") or row.get("o", "")})
+    for f in sorted(data.glob("illustrator-*.json")):  # 2026-12-27: up to three sheets of each person who drew the species
+        p = read(f.name)
+        sheets: dict = {}
+        for d in p["drawings"]:
+            for one in d["fish"]:
+                if one.get("k"):
+                    sheets.setdefault(one["k"], (one["s"], []))[1].append(d)
+        for k, (name, ds) in sheets.items():
+            ds = list({d["id"]: d for d in ds}.values())
+            best = sorted(ds, key=lambda d: (len(d["fish"]), not d.get("date")))[:3]  # sheets of this fish alone first
+            rows.setdefault(k, {}).setdefault("drew", []).append({**{x: p[x] for x in ("id", "name", "holder", "rights", "rightsUrl")}, "n": len(ds), "name_of": name,
+                                                                  "sheets": [{x: d[x] for x in ("id", "fish", "date", "place", "no", "url", "img", "w", "h") if x in d} for d in best]})
     parts: dict = {}
     for k, v in rows.items():
         part = parts.setdefault(k[-1], {"museums": {}, "species": {}})
@@ -378,7 +390,7 @@ def build_dist() -> Dict[str, Path]:
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
@@ -390,7 +402,7 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     split_by_region(DIST_DIR)
@@ -400,7 +412,7 @@ def build_dist() -> Dict[str, Path]:
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
-    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html"):
+    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
     media_dir = FRONTEND_DIR / "stories-media"
@@ -410,6 +422,9 @@ def build_dist() -> Dict[str, Path]:
                 to = DIST_DIR / "stories-media" / f.parent.name
                 to.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, to / f.name)
+    # 2026-12-27: the drawings of /illustrators (/drawings/<person>/<number>.jpg)
+    if (FRONTEND_DIR / "drawings").exists():
+        shutil.copytree(FRONTEND_DIR / "drawings", DIST_DIR / "drawings", dirs_exist_ok=True)
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
     samples_dir = FRONTEND_DIR / "samples"
     if samples_dir.exists():

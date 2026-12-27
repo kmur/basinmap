@@ -3,6 +3,7 @@
  "expeditions": [
   {
    "id": "thayer",
+   "drawn": "burkhardt",
    "search": "Thayer",
    "match": "\\bthayer exp|\\bstephen v\\. ?r\\. thayer",
    "station": "^THAYER ?0*([1-9]\\d{0,2})(?!\\d)",
@@ -74,7 +75,8 @@
     ],
     [
      "Jacques Burkhardt",
-     "artist, who painted the fresh fishes"
+     "artist, who painted the fresh fishes",
+     "/illustrators?who=burkhardt"
     ],
     [
      "Dom Pedro II",

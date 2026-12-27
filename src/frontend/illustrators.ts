@@ -1,0 +1,55 @@
+// 2026-12-27: /illustrators?who=<id>, the people who drew the fishes. They stand in the one directory on /collector with
+// collectors and authors; this is only the page of one person. A drawing is a historical document: it is never counted as a
+// record, and today's name beside it says where that name comes from. Data: data-pipeline/illustrators.py.
+// The drawings themselves are drawn by drawings.ts.
+import { esc, figure, finding, fish, many, plain, speciesDrawn } from "./drawings.ts";
+import type { Card, Illustrator } from "./drawings.ts";
+import { bySurname, nationalities } from "./neighbours.ts";
+
+const FIRST = 24;
+
+function draw(p: Illustrator, $: (id: string) => any): void {
+  const drawn = speciesDrawn(p.drawings);
+  $("col-out").innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
+      <dl class="col-facts"><div><dt>Drawings here</dt><dd>${p.drawings.length}</dd></div><div><dt>Species on them</dt><dd>${drawn.length}</dd></div></dl></section>
+    <div class="bag-two"><div class="rv-panel"><h3>Worked with</h3><ul class="bag-places">${p.with.map(([t, u, what]) => `<li>${u ? `<a href="${esc(u)}">${esc(t)}</a>` : esc(t)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>
+      <div class="rv-panel"><h3>Where the drawings are</h3><p>${esc(p.holdings)}</p></div>
+      ${drawn.length ? `<div class="rv-panel"><h3>Species drawn</h3><details class="col-more"><summary>All ${drawn.length} species</summary><ul class="bag-places">${drawn.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "drawing")}</span></li>`).join("")}</ul></details></div>` : ""}</div>
+    <section class="rv-sec" id="drawings"><h2>The drawings</h2><div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Fish, place or year" aria-label="Find in these drawings" /></div>
+      <p class="rv-care" id="col-count" aria-live="polite"></p><div class="ills" id="col-rows"></div><button type="button" class="btn" id="col-all" hidden></button></section>
+    <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">A drawing shows what an artist saw, often the colours of a living fish that a jar in a museum has lost. It is not a record of where a species lives, and none of our maps or numbers counts it. Which fish it is, is the library’s word, put into today’s names with the Catalogue of Life; we have not identified any fish anew. The place is the one the library gives, and the date that of the sheet or of the fish.${p.left ? ` ${p.left} more sheets of this set, mostly sea fishes and fishes without a name or place, are only at the library.` : ""} ${esc(p.note)}</p></section>`;
+  let whole = false;
+  const q = $("col-q"), fill = () => {
+    const rows = finding(p.drawings, q.value), cut = !whole && rows.length > FIRST;
+    $("col-rows").innerHTML = (cut ? rows.slice(0, FIRST) : rows).map((d) => figure(d, p)).join("");
+    $("col-count").textContent = rows.length ? `${many(rows.length, "drawing")}${cut ? `, the first ${FIRST} shown` : ""}, in the order of their dates; undated ones last` : "No drawing has all of these words.";
+    $("col-all").hidden = !cut;
+    $("col-all").textContent = `Show all ${rows.length}`;
+  };
+  q.value = new URLSearchParams(window.location.search).get("q") || "";
+  q.addEventListener("input", () => { whole = false; fill(); });
+  $("col-all").addEventListener("click", () => { whole = true; fill(); });
+  fill();
+  if (q.value) $("drawings").scrollIntoView();
+}
+
+async function start(): Promise<void> {
+  const $ = (id: string): any => document.getElementById(id);
+  const read = async (file: string) => { const r = await fetch(`/${file}.json`); if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as any; };
+  try {
+    const { people }: { people: Card[] } = await read("illustrators");
+    const who = plain(new URLSearchParams(window.location.search).get("who")), here = people.find((p) => p.id === who);
+    if (!here) { window.location.replace("/collector"); return; }
+    const p: Illustrator = await read(`illustrator-${here.id}`);
+    document.title = `${p.name}, illustrator · basinmap.org`;
+    $("col-title").textContent = p.name;
+    $("col-lead").textContent = [nationalities(p.nation), "illustrator", p.years].filter(Boolean).join(", ");
+    $("col-people").innerHTML = `<a class="life-chip" href="/collector">All people</a>${bySurname(people).map((o) => `<a class="life-chip${o === here ? " on" : ""}" href="/illustrators?who=${esc(o.id)}"${o === here ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
+    $("col-data").textContent = `Drawings and their labels: ${p.holder}, through Wikimedia Commons. Read on ${new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`;
+    draw(p, $);
+  } catch (_err) {
+    $("col-out").innerHTML = `<p class="banner">The drawings could not be read just now. Please try again in a moment.</p>`;
+  }
+}
+
+if (typeof document !== "undefined") void start();
