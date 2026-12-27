@@ -137,16 +137,21 @@ def family(name: str) -> str:
     return next((x["name"] for x in r.get("classification") or [] if x["rank"] == "FAMILY"), "")
 
 
+def is_family(name: str) -> bool:
+    """A family's name, not a species like Jordanella floridae."""
+    return name.endswith("idae") and " " not in name
+
+
 def with_families(rows: List[Dict[str, Any]], ex: ThreadPoolExecutor) -> None:
     """Puts `f`, the family, on every fish that has none yet: of the species, or of the genus where only that is known."""
-    fishes = [o for d in rows for o in d["fish"] if not o.get("f")]
-    ask = sorted({o.get("s") or o["lib"] for o in fishes if not (o.get("s") or o["lib"]).endswith("idae")})
+    fishes = [o for d in rows for o in d["fish"] if not is_family(o.get("f", ""))]
+    ask = sorted({o.get("s") or o["lib"] for o in fishes if not is_family(o.get("s") or o["lib"])})
     known = dict(zip(ask, ex.map(family, ask)))
     genera = sorted({n.split()[0] for n in ask if not known[n]})
     known.update({n: f for g, f in zip(genera, ex.map(family, genera)) for n in ask if not known[n] and n.split()[0] == g})
     for o in fishes:
         name = o.get("s") or o["lib"]
-        if known.get(name, name if name.endswith("idae") else ""):
+        if known.get(name, name if is_family(name) else ""):
             o["f"] = known.get(name) or name
 
 
