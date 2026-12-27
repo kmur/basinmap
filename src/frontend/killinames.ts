@@ -119,8 +119,8 @@ function genusCard(doc: Doc, typed: string): string {
   const kept = g.today.find(([n]) => n === g.genus)?.[1] || 0, rest = g.today.filter(([n]) => n !== g.genus), SHOWN = 6;
   const list = rest.slice(0, SHOWN).map(([n, c]) => `<a href="${genusUrl(n)}"><em>${esc(n)}</em></a> (${c})`).join(", ") + (rest.length > SHOWN ? ` and ${rest.length - SHOWN} more` : "");
   return `<div class="rv-panel kn-hit"><p style="margin:0"><strong><em>${esc(g.genus)}</em></strong> ${kept ? `is a genus name of ${g.year} and still in use, for ${many(kept, "species", "species")} here.` : OTHER_FISHES.has(g.genus) ? `is a genus name of ${g.year} and still in use, but for other fishes. No species here is called that today.` : `is a genus name of ${g.year}. No species here is called that today.`}</p>
-    ${list ? `<p class="rv-care">${kept ? "Others that have carried it are now in" : "The species that have carried it are now in"} ${list}. Names since joined with another species are counted too.</p>` : ""}
-    ${doc.notes[g.genus] ? `<p class="rv-care">${prose(doc, doc.notes[g.genus])}</p>` : ""}</div>`;
+    ${doc.notes[g.genus] ? `<p class="rv-care">${prose(doc, doc.notes[g.genus])}</p>` : ""}
+    ${list ? `<p class="rv-care">${kept ? "Others that have carried it are now in" : "The species that have carried it are now in"} ${list}. Names since joined with another species are counted too.</p>` : ""}</div>`;
 }
 
 function found(doc: Doc, typed: string): string {
