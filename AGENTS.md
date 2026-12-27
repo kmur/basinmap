@@ -909,4 +909,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - 2026-12-27, Ken ("I'd like to add killifish illustrations"): added with the other river fishes of the same artists, so that no group stands out: H. L. Todd (report of 1884 and Texas 1894), A. H. Baldwin (Texas 1894), the Fish Commission's unsigned plates
   (1889 to 1894, one page for all), G. H. Ford, Jobin and Oudart. Artist, specimen and place are read off the printed captions (`words`, the fifth field of a row). `grey` on a person: drawn from specimens in jars. The names under
   Ford's Zanzibar pictures and Jobin's are the wiki's, unchecked, and the page says so. R. Mintern is a lithographer; his plates are Day's. Todd's "The Mummichog (Female)" is *Fundulus majalis*. Not used: Innes's aquarium books
-  (photographs, or drawings without an artist). On Commons for later: some 50 colour plates of Castelnau's Amazon fishes.
+  (photographs, or drawings without an artist).
+- 2026-12-27, Ken ("worth adding illustrations of dart frogs?", "yes on Castelnau plates"): five plates with poison frogs (Daudin 1802, Spix 1824, the naval expedition 1855, Fitzinger 1864, Boulenger's catalogue 1882) and Castelnau's fishes, 40 of the 46 plates
+  by Oudart (the rest sea fishes; 47 and 48 are not on Commons; 25 and 35 are skulls by Delahaye). Only frogs of the poison frog map, no other amphibians. "Book.pdf#47" in illustrator-plates.json is a page of a book scanned whole. `also`: plates of river
+  fishes without a map. "Cycla multifasciata" and "Leporinus maculatus" of Castelnau are not the species that carry those names today: `now` gives only the genus, so no name of today stands there. Not found free: a frog by Prêtre.

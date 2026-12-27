@@ -69,7 +69,13 @@ def in_category(category: str) -> List[Dict[str, Any]]:
 
 
 def by_title(titles: List[str]) -> List[Dict[str, Any]]:
-    return [x for i in range(0, len(titles), 40) for x in labels({"titles": "|".join(titles[i:i + 40])})]
+    """"File:Book.pdf#47" is page 47 of a scanned book."""
+    whole = [t for t in titles if "#" not in t]
+    rows = [x for i in range(0, len(whole), 40) for x in labels({"titles": "|".join(whole[i:i + 40])})]
+    for title, number in (t.split("#") for t in titles if "#" in t):
+        x = labels({"titles": title, "iiurlparam": f"page{number}-{WIDTH}px"})[0]
+        rows.append({**x, "title": f"{title}#{number}", "page": f"{x['page']}?page={number}"})
+    return rows
 
 
 def roman(n: int) -> str:
@@ -168,7 +174,7 @@ def full(x: Dict[str, Any]) -> str:
     """The sheet as large as the viewer shows it: the largest size Wikimedia makes that is not larger than the scan. Whole files are turned
     away (429) sooner or later, for visitors' browsers too; the sizes are https://w.wiki/GHai."""
     size = max((s for s in (500, 960, 1280, 1920) if s < x["w"]), default=500)
-    return re.sub(r"/500px-(?=[^/]*$)", f"/{size}px-", x["thumb"].split("?")[0])
+    return re.sub(r"(?<=[/-])500px-(?=[^/]*$)", f"{size}px-", x["thumb"].split("?")[0])
 
 
 SOURCES = [(r"https?://id\.lib\.harvard\.edu/curiosity/[^\s|]+", "{}"), (r"https?://www\.biodiversitylibrary\.org/page/\d+", "{}"), (r"https?://purl\.org/nga/[^\s|{]+", "{}"),
@@ -264,7 +270,7 @@ def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str,
             sp = now[n]
             one = {"s": sp.get("s", ""), "k": sp.get("k", "") if sp.get("k") in maps["species"] else "", "lib": "" if sp.get("s") == n else n}
             fishes.append({k: v for k, v in one.items() if v})
-        if not any(o.get("k") for o in fishes):
+        if not any(o.get("k") for o in fishes) and number not in p.get("also", []):  # `also`: river fishes without a map
             left += 1
             continue
         book = p["labels"] == "plates"
@@ -304,7 +310,7 @@ def main() -> None:
                 if not a.no_pictures and not to.exists():
                     to.write_bytes(fetch(file))
                     time.sleep(0.3)
-            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active", "labels", "names", "dated", "now")}
+            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active", "labels", "names", "dated", "now", "also")}
             target.write_text(json.dumps({"schema": "basinmap-illustrator/1", **keep, "read": date.today().isoformat(), "left": got["left"], "drawings": got["rows"]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             print(p["id"], got["all"], "sheets,", len(got["rows"]), "kept;", Counter(any(o.get("k") for o in d["fish"]) for d in got["rows"]))
         doc = json.loads(target.read_text(encoding="utf-8"))
@@ -314,7 +320,7 @@ def main() -> None:
         face = next(d for d in doc["drawings"] if d["id"] == p["face"])
         large = a.out.parent / "drawings" / p["id"] / "face.jpg"  # the picture at the top of the page
         if not a.no_pictures and not large.exists():
-            large.write_bytes(fetch(re.sub(r"/\d+px-(?=[^/]*$)", "/960px-" if "/500px-" not in face["full"] else "/500px-", face["full"])))
+            large.write_bytes(fetch(face["full"] if "500px-" in face["full"] else re.sub(r"(?<=[/-])\d+px-(?=[^/]*$)", "960px-", face["full"])))
         doc.update({"face": p["face"], "where": p["where"]})
         target.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did", "from", "where") if k in doc}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),

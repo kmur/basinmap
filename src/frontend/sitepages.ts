@@ -137,7 +137,12 @@ export const ILLUSTRATORS: [string, string, string?][] = [
   ["fishcommission", "Artists of the United States Fish Commission", "bulletin"],
   ["ford", "George Henry Ford", "British Museum Zanzibar"],
   ["jobin", "Jobin", "Madagascar"],
-  ["oudart", "Paul-Louis Oudart", "Titicaca"],
+  ["oudart", "Paul-Louis Oudart", "Titicaca Amazon"],
+  ["barraband", "Jacques Barraband", "poison frog"],
+  ["spix", "Artists of Spix’s Brazilian journey", "poison frogs"],
+  ["fitzinger", "Artists of Fitzinger’s picture atlas", "poison frog"],
+  ["richard", "John H. Richard", "Chile naval expedition poison frog"],
+  ["mintern", "Robert Mintern", "poison frog lithographer"],
 ];
 const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 
@@ -145,7 +150,7 @@ const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are onli
 const PAGES: [string, string, string, string][] = [
   ["/collector", "Historical collectors and collections", "Who caught the fishes, mussels, crayfishes and poison frogs, who named them and who drew them", "illustrator illustrators artist artists drawing drawings illustration mussel mussels crayfish frog killifish fish collector collectors people killi cichlid history"],
   ["/ichthyologists", "Ichthyologists", "Who named the fishes: from Linnaeus and Bloch to Trewavas and Kottelat, and who sent them the specimens", "ichthyologist author authors described named fishes museum curator type specimens"],
-  ["/collector?role=illustrators", "Historical drawings of fishes", "The illustrators, and a picture of every fish that has a drawing", "illustration illustrations illustrated picture pictures art painting paintings watercolour watercolor illustrator illustrators drawing drawings"],
+  ["/collector?role=illustrators", "Historical drawings of fishes and frogs", "The illustrators, and a picture of every species that has a drawing", "poison dart frog frogs illustration illustrations illustrated picture pictures art painting paintings watercolour watercolor illustrator illustrators drawing drawings"],
   ["/collector#before", "Before collections", "The fish books before Linnaeus: Belon, Rondelet, Salviani, Gessner, Willughby and Ray, Artedi", "guillaume rondelet pierre belon ippolito salviani conrad gessner gesner francis willughby john ray peter artedi 1554 1686"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/genus", "Find a genus", "All species of a genus, and those that once carried its name", "genera genus species list"],

@@ -391,6 +391,68 @@
   "Histoire de Madagascar": ["File:Pachypanchax omalonotus.jpg", ["Pachypanchax omalonotus"], "", "1885"]
  },
  "oudart": {
-  "Fishes, plate 27": ["File:F de Castelnau-poissonsPl27.jpg", ["Orestias tschudii", "Orestias pentlandii", "Orestias jussieui"], "", "1856"]
+  "1": ["File:F de Castelnau-poissonsPl01.jpg", ["Serranus carauna", "Serranus niveatus", "Serranus ouatabili", "Centropristis nebulosus"], "", "1856"],
+  "2": ["File:F de Castelnau-poissonsPl02.jpg", ["Pomacanthus pictus", "Pristipoma bicolor"], "", "1856"],
+  "3": ["File:F de Castelnau-poissonsPl03.jpg", ["Heliasis marginatus", "Apogon americanum", "Pomacanthus variabilis"], "", "1856"],
+  "4": ["File:F de Castelnau-poissonsPl04.jpg", ["Johnius amazonicus", "Johnius auratus"], "", "1856"],
+  "5": ["File:F de Castelnau-poissonsPl05.jpg", ["Johnius crouvina", "Xyrichthys splendens"], "", "1856"],
+  "6": ["File:F de Castelnau-poissonsPl06.jpg", ["Chromys uniocellata", "Chromys ucayalensis", "Chromys obscura"], "", "1856"],
+  "7": ["File:F de Castelnau-poissonsPl07.jpg", ["Chromys proxima", "Chromys unimaculata", "Chromis appendiculata"], "", "1856"],
+  "8": ["File:F de Castelnau-poissonsPl08.jpg", ["Chromys punctata", "Chromys unipunctata", "Cycla lacustris"], "", "1856"],
+  "9": ["File:F de Castelnau-poissonsPl09.jpg", ["Chromys acora", "Chromys fasciata", "Aulastoma margravii"], "", "1856"],
+  "10": ["File:F de Castelnau-poissonsPl10.jpg", ["Cycla toucounarai", "Cycla multifasciata", "Cycla conibos"], "", "1856"],
+  "11": ["File:F de Castelnau-poissonsPl11.jpg", ["Acanthurus bahianus", "Holacanthus formosus", "Plataxoides dumerilii"], "", "1856"],
+  "12": ["File:F de Castelnau-poissonsPl12.jpg", ["Chromys lapidifer", "Acanthurus coeruleus", "Clinus fasciatus", "Malthea notata"], "", "1856"],
+  "13": ["File:F de Castelnau-poissonsPl13.jpg", ["Bagrus valenciennei", "Bagrus flavicans"], "", "1856"],
+  "14": ["File:F de Castelnau-poissonsPl14.jpg", ["Bagrus rousseauxii", "Bagrus punctulatus"], "", "1856"],
+  "15": ["File:F de Castelnau-poissonsPl15.jpg", ["Phractocephalus hemiliopterus", "Arius longibarbis"], "", "1856"],
+  "16": ["File:F de Castelnau-poissonsPl16.jpg", ["Genidens granulosus", "Pimelodus bahianus", "Pimelodus versicolor"], "", "1856"],
+  "17": ["File:F de Castelnau-poissonsPl17.jpg", ["Doras weddellii", "Ageneiosus ucayalensis", "Galeichtys araguayensis"], "", "1856"],
+  "18": ["File:F de Castelnau-poissonsPl18.jpg", ["Galeichthys bahiensis", "Callichtys chiquitos", "Callichtys splendens"], "", "1856"],
+  "19": ["File:F de Castelnau-poissonsPl19.jpg", ["Callichthys taiosh", "Platystoma punctifer"], "", "1856"],
+  "20": ["File:F de Castelnau-poissonsPl20.jpg", ["Hypostomus alatus", "Hypostomus asperatus", "Hypostomus pardalis"], "", "1856"],
+  "21": ["File:F de Castelnau-poissonsPl21.jpg", ["Hypostomus subcarinatus", "Hypostomus aurentiacus", "Hypostomus niveatus"], "", "1856"],
+  "22": ["File:F de Castelnau-poissonsPl22.jpg", ["Hypostomus nigricans", "Hypostomus pictus", "Hypostomus spinosus"], "", "1856"],
+  "23": ["File:F de Castelnau-poissonsPl23.jpg", ["Hypostomus vicinus", "Loricaria amazonica", "Loricaria carinata", "Loricaria castanea"], "", "1856"],
+  "24": ["File:F de Castelnau-poissonsPl24.jpg", ["Trichomycterus pentlandi", "Trichomycterus pictus", "Trichomycterus punctatissimus", "Trichomycterus pussillus"], "", "1856"],
+  "26": ["File:F de Castelnau-poissonsPl26.jpg", ["Vastres gigas", "Osteoglossum minus"], "", "1856"],
+  "27": ["File:F de Castelnau-poissonsPl27.jpg", ["Orestias tschudii", "Orestias pentlandii", "Orestias jussieui"], "", "1856"],
+  "28": ["File:F de Castelnau-poissonsPl28.jpg", ["Vandellia plazaii", "Vandellia cirrhosa", "Pristigaster phaeton"], "", "1856"],
+  "29": ["File:F de Castelnau-poissonsPl29.jpg", ["Leporinus bimaculatus", "Leporinus maculatus", "Leporinus vittatus"], "", "1856"],
+  "30": ["File:F de Castelnau-poissonsPl30.jpg", ["Leporinus pachyrus", "Salminus maxillaris", "Epicyrtus paradoxus"], "", "1856"],
+  "31": ["File:F de Castelnau-poissonsPl31.jpg", ["Salminus hilarii", "Prochilodus brama", "Prochilodus nigricans"], "", "1856"],
+  "32": ["File:F de Castelnau-poissonsPl32.jpg", ["Piabuca vittata", "Tetragonopterus fasciatus", "Tetragonopterus orbicularis"], "", "1856"],
+  "33": ["File:F de Castelnau-poissonsPl33.jpg", ["Tetragonopterus sawa", "Tetragonopterus fuscoauratus", "Tetragonopterus vittatus"], "", "1856"],
+  "34": ["File:F de Castelnau-poissonsPl34.jpg", ["Myletes doidyxodon", "Myletes duriventris", "Chalceus carpophagus"], "", "1856"],
+  "36": ["File:F de Castelnau-poissonsPl36.jpg", ["Chalceus hilarii", "Chalceus devillei", "Chalcinus auritus"], "", "1856"],
+  "37": ["File:F de Castelnau-poissonsPl37.jpg", ["Chalcinus trifurcatus", "Serrasalmus humeralis", "Serrasalmus rhombeus"], "", "1856"],
+  "38": ["File:F de Castelnau-poissonsPl38.jpg", ["Serrasalmus gibbus", "Pygocentrus piraya", "Pygopristis serrulatus"], "", "1856"],
+  "39": ["File:F de Castelnau-poissonsPl39.jpg", ["Cynodon vulpinus", "Cynodon scomberoides"], "", "1856"],
+  "40": ["File:F de Castelnau-poissonsPl40.jpg", ["Xiphostoma oseryi", "Xiphostoma maculata", "Rhombus amaraca"], "", "1856"],
+  "41": ["File:F de Castelnau-poissonsPl41.jpg", ["Rhombus bahianus", "Plagusia brasiliensis", "Monochir punctifer"], "", "1856"],
+  "42": ["File:F de Castelnau-poissonsPl42.jpg", ["Murenophis rostrata", "Murenophis curvilineata", "Murenophis punctata", "Murenophis vicina"], "", "1856"],
+  "43": ["File:F de Castelnau-poissonsPl43.jpg", ["Murenophis caramuru", "Murenophis variegata", "Conger limbatus", "Conger microstoma"], "", "1856"],
+  "44": ["File:F de Castelnau-poissonsPl44.jpg", ["Conger multidens", "Ophisurus gomesii", "Synbranchus vittatus"], "", "1856"],
+  "45": ["File:F de Castelnau-poissonsPl45.jpg", ["Sternarchus albifrons", "Sternarchus bonapartii", "Sternarchus lacepedii", "Sternarchus maximiliani"], "", "1856"],
+  "46": ["File:F de Castelnau-poissonsPl46.jpg", ["Carapus sanguinolentus", "Rhamphichthys marmoratus", "Rhamphichthys pantherinus"], "", "1856"],
+  "49": ["File:F de Castelnau-poissonsPl49.jpg", ["Taenura orbignyi", "Uruptera agassizii"], "", "1856"],
+  "50": ["File:F de Castelnau-poissonsPl50.jpg", ["Lepidosiren dissimilis"], "", "1856"]
+ },
+ "barraband": {
+  "Daudin, plate VIII": ["File:Histoire naturelle des rainettes, des grenouilles et des crapauds - dédiée à B.G.E.L. Lacépède (IA histoirenaturell1802daud).pdf#47", ["Hyla tinctoria"], "Rainette à tapirer", "1802", "From above, from below, and a young one. Drawn by Barraband, engraved by Duval."]
+ },
+ "spix": {
+  "Frogs, plate IX": ["File:Animalia nova sive species novae testudinum et ranarum BHL2948579.jpg", ["Hyla trivittata", "Hyla nigerrima"], "", "1824", "The plate from which both frogs were first described. The specimens were from the Teffé River and Ega in Brazil. Figures 3 and 4 are tree frogs, Hyla bipunctata and Hyla variolosa, for which we have no map."]
+ },
+ "fitzinger": {
+  "Amphibians, plate 88": ["File:Bilder-Atlas zur wissenschaftlich-populären Naturgeschichte der Amphibien in ihren sämmtlichen Hauptformen (IA bilderatlaszurw00fitz).pdf#163", ["Dendrobates tinctorius"], "Die bunte Steigkröte", "1864", "Figure 147, at the bottom right. The others are a horned frog of Java, Darwin’s frog of Chile and a water frog of Peru, for which we have no map."]
+ },
+ "richard": {
+  "Plate XXXIV": ["File:The U.S. Naval Astronomical Expedition to the southern hemisphere, during the years 1849-'50-'51-'52 (IA usnavalastronomi02unit).pdf#268", ["Phyllobates auratus", "Trichomycterus maculatus", "Cheirodon pisciculus"], "", "1855", "The poison frog stands at the top, with its hand and foot. The striped frog is Cystignathus taeniatus, for which we have no map. Drawn by J. H. Richard, engraved by Dougal."],
+  "Plate XXIX": ["File:The U.S. Naval Astronomical Expedition to the southern hemisphere, during the years 1849-'50-'51-'52 (IA usnavalastronomi02unit).pdf#304", ["Percichthys chilensis", "Percilia gillissi"], "", "1855", "Drawn by J. H. Richard, engraved by Dougal."],
+  "Plate XXX": ["File:The U.S. Naval Astronomical Expedition to the southern hemisphere, during the years 1849-'50-'51-'52 (IA usnavalastronomi02unit).pdf#307", ["Percichthys melanops", "Basilichthys microlepidotus"], "", "1855", "Drawn by J. H. Richard, engraved by Dougal."]
+ },
+ "mintern": {
+  "Catalogue of the Batrachia Salientia": ["File:Ameerega parvula.jpg", ["Dendrobates parvulus"], "", "1882", "From the book in which George Albert Boulenger first described the frog."]
  }
 }
