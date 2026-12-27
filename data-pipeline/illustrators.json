@@ -971,16 +971,16 @@
     "FR"
    ],
    "first": 1856,
-   "did": "Put fishes of Lake Titicaca on stone for the Count of Castelnau’s journey through South America.",
-   "bio": "Painter, draughtsman and lithographer, born and died in Paris. The plate here is from the fishes of Francis de Castelnau’s expedition through the middle of South America, from Rio de Janeiro to Lima and back down to Pará. It is marked “Oudart lith.”, so he made the print; whose drawing he had before him it does not say.",
+   "did": "Put the fishes of the Count of Castelnau’s journey through South America on stone.",
+   "bio": "Painter, draughtsman and lithographer, born and died in Paris. From 1843 to 1847 Francis de Castelnau crossed South America, from Rio de Janeiro to Lima and back down the Amazon to Pará; the book on its fishes has 50 plates and first pictures of many species. All plates here are marked “Oudart lith.”, so he made the prints; whose drawings he had before him they do not say.",
    "sources": [
     [
      "National Library of France",
      "https://catalogue.bnf.fr/ark:/12148/cb178764057"
     ],
     [
-     "The plate",
-     "https://commons.wikimedia.org/wiki/File:F_de_Castelnau-poissonsPl27.jpg"
+     "The plates",
+     "https://commons.wikimedia.org/wiki/Category:Francis_de_Castelnau%27s_expedition"
     ]
    ],
    "with": [
@@ -990,14 +990,244 @@
      "led the expedition and wrote the book on its fishes"
     ]
    ],
-   "holdings": "The picture is a photograph of the printed plate in the library of Gray, France.",
+   "holdings": "The pictures are photographs of the printed plates in the library of Gray, France.",
    "holder": "Castelnau’s expedition to South America, 1856",
    "dated": "1856",
    "keeper": "book",
+   "labels": "plates",
+   "note": "That Oudart of the plates is Paul-Louis Oudart follows from the surname, the trade and the years. Two plates of skulls are by another lithographer, Delahaye, and are left out. Names of 1855 were often given to fishes already named or since split, so today’s names are less certain here than elsewhere.",
+   "face": "plate-031",
+   "where": "South America",
+   "rest": "of sea fishes",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "also": [
+    "4",
+    "5"
+   ],
+   "now": {
+    "Cycla multifasciata": "Crenicichla",
+    "Leporinus maculatus": "Leporinus",
+    "Rhombus amaraca": "Paralichthys brasiliensis",
+    "Vastres gigas": "Arapaima gigas",
+    "Cynodon vulpinus": "Rhaphiodon vulpinus",
+    "Cynodon scomberoides": "Hydrolycus scomberoides",
+    "Taenura orbignyi": "Potamotrygon orbignyi",
+    "Cheirodon pisciculus": "Cheirodon pisciculus"
+   }
+  },
+  {
+   "id": "barraband",
+   "name": "Jacques Barraband",
+   "short": "Barraband",
+   "years": "1768–1809",
+   "nation": [
+    "FR"
+   ],
+   "first": 1802,
+   "did": "The painter of parrots also drew the dyeing poison frog.",
+   "bio": "French painter from Aubusson, best known for his birds: the parrots, birds of paradise and toucans of François Levaillant’s books. He had worked for the tapestry and porcelain makers of Paris, painted for Napoleon, and taught in Lyon from 1807. He also drew frogs for François-Marie Daudin’s book on tree frogs, frogs and toads of 1802, among them the dyeing poison frog of the Guianas.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Jacques_Barraband"
+    ],
+    [
+     "The book",
+     "https://commons.wikimedia.org/wiki/File:Histoire_naturelle_des_rainettes,_des_grenouilles_et_des_crapauds_-_d%C3%A9di%C3%A9e_%C3%A0_B.G.E.L._Lac%C3%A9p%C3%A8de_(IA_histoirenaturell1802daud).pdf"
+    ]
+   ],
+   "with": [
+    [
+     "François-Marie Daudin",
+     "",
+     "wrote the book on frogs and toads"
+    ],
+    [
+     "Duval",
+     "",
+     "engraved the plate"
+    ]
+   ],
+   "holdings": "The picture is a scan from the printed book.",
+   "holder": "Daudin, Histoire naturelle des rainettes, 1802",
+   "dated": "1802",
+   "keeper": "book",
    "labels": "prints",
-   "note": "That Oudart of the plate is Paul-Louis Oudart follows from the surname, the trade and the years. The book has many more plates of fishes, most of them of the Amazon, which are not here yet.",
-   "face": "fishes-plate-27",
-   "where": "Lake Titicaca",
+   "grey": 1,
+   "note": "Daudin tells a story of parrots that were rubbed with the frog to make their feathers grow yellow; that is where the French name, rainette à tapirer, comes from.",
+   "face": "daudin-plate-viii",
+   "where": "The Guianas",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {}
+  },
+  {
+   "id": "spix",
+   "name": "Artists of Spix’s Brazilian journey",
+   "short": "Spix’s artists",
+   "years": "1824",
+   "nation": [],
+   "first": 1824,
+   "did": "The frogs Johann Baptist von Spix brought back from Brazil.",
+   "from": "Spix’s book on the turtles and frogs of Brazil",
+   "bio": "Johann Baptist von Spix travelled through Brazil with Carl Friedrich Philipp von Martius from 1817 to 1820, sent by the king of Bavaria. His book of 1824 on new turtles and frogs has this plate of two poison frogs from the Amazon. It does not name the artist, and we found none named elsewhere.",
+   "sources": [
+    [
+     "Amphibian Species of the World",
+     "https://amphibiansoftheworld.amnh.org/Amphibia/Anura/Dendrobatoidea/Dendrobatidae/Colostethinae/Ameerega/Ameerega-trivittata"
+    ],
+    [
+     "Biodiversity Heritage Library",
+     "https://www.biodiversitylibrary.org/page/2948579"
+    ]
+   ],
+   "with": [
+    [
+     "Johann Baptist von Spix",
+     "",
+     "collected the frogs and wrote the book"
+    ]
+   ],
+   "holdings": "The picture is a scan of the book in the Ernst Mayr Library at Harvard.",
+   "holder": "Spix, Animalia nova sive species novae testudinum et ranarum, 1824",
+   "dated": "1824",
+   "keeper": "book",
+   "labels": "prints",
+   "grey": 1,
+   "note": "Both poison frogs are now counted as one species, the three-striped poison frog.",
+   "face": "frogs-plate-ix",
+   "where": "Brazil",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {}
+  },
+  {
+   "id": "fitzinger",
+   "name": "Artists of Fitzinger’s picture atlas",
+   "short": "Fitzinger’s artists",
+   "years": "1864",
+   "nation": [],
+   "first": 1864,
+   "did": "A colour plate of frogs from around the world, printed in Vienna.",
+   "from": "Leopold Fitzinger’s picture atlas of amphibians",
+   "bio": "Leopold Fitzinger, who had looked after the reptiles of the museum in Vienna, wrote a popular natural history with an atlas of colour plates. The plates of reptiles and amphibians came out in 1864, printed at the Imperial and Royal Court and State Printing House. The plate here says where it was printed, not who drew it.",
+   "sources": [
+    [
+     "The atlas",
+     "https://commons.wikimedia.org/wiki/File:Bilder-Atlas_zur_wissenschaftlich-popul%C3%A4ren_Naturgeschichte_der_Amphibien_in_ihren_s%C3%A4mmtlichen_Hauptformen_(IA_bilderatlaszurw00fitz).pdf"
+    ]
+   ],
+   "with": [
+    [
+     "Leopold Fitzinger",
+     "",
+     "wrote the book"
+    ]
+   ],
+   "holdings": "The picture is a scan from the printed atlas.",
+   "holder": "Fitzinger, Bilder-Atlas der Amphibien, 1864",
+   "dated": "1864",
+   "keeper": "book",
+   "labels": "prints",
+   "grey": 1,
+   "note": "",
+   "face": "amphibians-plate-88",
+   "where": "Several continents",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {}
+  },
+  {
+   "id": "richard",
+   "name": "John H. Richard",
+   "short": "Richard",
+   "years": "1807–1881",
+   "nation": [],
+   "first": 1855,
+   "did": "Drew river fishes of Chile and a poison frog for the United States Naval Astronomical Expedition.",
+   "bio": "Artist who worked for a printing firm in Philadelphia in the 1840s and in the Smithsonian building in Washington from 1852 to 1855, where he drew the animals of the government’s exploring expeditions. Later he worked in Philadelphia, and from 1875 again in Washington, making casts of fishes for exhibitions. The plates here are from the naval expedition that watched the planets from Santiago de Chile from 1849 to 1852; Charles Girard described its fishes and frogs.",
+   "sources": [
+    [
+     "Smithsonian",
+     "https://artsandculture.google.com/story/aAXhRbFn9xOkLQ"
+    ],
+    [
+     "National Museum of American History",
+     "https://www.si.edu/object/engraving-fish-and-frog-species-trichomycterus-maculatus-cheiroden-pisciculus-cystignathus-taeniatus:nmah_802189"
+    ]
+   ],
+   "with": [
+    [
+     "Charles Girard",
+     "",
+     "described the fishes and frogs"
+    ],
+    [
+     "William H. Dougal",
+     "",
+     "engraved the plates"
+    ]
+   ],
+   "holdings": "The pictures are scans from the printed report. A proof of the plate with the frog is in the National Museum of American History.",
+   "holder": "U.S. Naval Astronomical Expedition, volume 2, 1855",
+   "dated": "1855",
+   "keeper": "report",
+   "labels": "prints",
+   "grey": 1,
+   "note": "",
+   "face": "plate-xxix",
+   "where": "Chile",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {}
+  },
+  {
+   "id": "mintern",
+   "name": "Robert Mintern",
+   "short": "Mintern",
+   "years": "1840–1908",
+   "nation": [
+    "GB"
+   ],
+   "first": 1874,
+   "did": "Lithographer in London who drew animals for the British Museum’s catalogues.",
+   "bio": "With his brother Charles he ran Mintern Brothers, printers and lithographers in Bloomsbury, whose plates stand in many books on animals of the later 1800s. He put many fishes of Francis Day’s Fishes of India on stone. The poison frog here is from George Albert Boulenger’s catalogue of the frogs in the British Museum, 1882.",
+   "sources": [
+    [
+     "Mintern Brothers",
+     "https://lepidoptera.butterflyhouse.com.au/artists/mintern.html"
+    ],
+    [
+     "The plate",
+     "https://commons.wikimedia.org/wiki/File:Ameerega_parvula.jpg"
+    ]
+   ],
+   "with": [
+    [
+     "George Albert Boulenger",
+     "/ichthyologists?who=boulenger",
+     "wrote the catalogue"
+    ],
+    [
+     "Francis Day and his artists",
+     "/illustrators?who=day",
+     "has the plates of fishes he put on stone"
+    ]
+   ],
+   "holdings": "The picture is a scan from the printed catalogue.",
+   "holder": "Catalogue of the Batrachia Salientia, British Museum, 1882",
+   "dated": "1882",
+   "keeper": "book",
+   "labels": "prints",
+   "grey": 1,
+   "note": "That the plate is Mintern’s is what its page on Wikimedia Commons says.",
+   "face": "catalogue-of-the-batrachia-salientia",
+   "where": "Ecuador",
    "rest": "",
    "rights": "Public domain",
    "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",

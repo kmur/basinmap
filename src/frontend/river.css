@@ -492,6 +492,7 @@
 @media (max-width: 860px) { .ill-top { grid-template-columns: minmax(0, 1fr); } .ill-face img { max-height: 24rem; } }
 /* a drawing on the card of its illustrator */
 .col-card > img { display: block; width: calc(100% + 2rem); height: 11.5rem; margin: -1rem -1rem 0.9rem; object-fit: cover; background: #f4efe4; border-radius: 12px 12px 0 0; }
+.col-card > img.tall { object-position: 50% 14%; } /* a frog's or a fish's head, not its legs */
 
 /* 2026-12-27: /genus, and links on genus names (genuslinks.ts) */
 .gn-maps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
