@@ -881,3 +881,13 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - 2026-12-27, Ken ("i would like them to have a separate filter so they are easier to find"): `/collector?role=illustrators` (also authors, collectors, expeditions; `ROLES` in collectors.ts), buttons above the lists; /illustrators without a person
   leads there. With the illustrators chosen the page also shows a picture of every fish drawn (`fishes` in illustrators.json, `fishesDrawn()`), which follows the lists of group, decade and nationality.
 - Kawahara Keiga (`labels: "naturalis"`): the museum gives one name a sheet and visitors of Commons have edited some; sheets with two fishes are read by hand (`names`). Only river fishes with a page are shown. Dates are "1823 to 1829" as the museum has them.
+
+## 2026-12-27: genus names lead to /genus, a genus and its species (owner; staging)
+
+- `/genus?name=Metynnis` (`genus.html`, `genus.ts`; tests/genus.test.mts): the species on our maps, those on none, and those once placed in the genus with today's name, so an old genus (Haplochilus) has a page too.
+  Provisional names of the Catalogue of Life are listed apart and never counted. It also leads to the map, to the illustrators' drawings of the genus and to /killi-names.
+- `data-pipeline/genera.py` -> `genera.json`; run it after new maps, after species_lite.py. It reads only published lists, nothing from GBIF. `split_genera` in build_dist.py cuts it into `/genera/<first two letters>.json`
+  and `/genus-names.json`. The maps' alias lists mix in everyday names ("larsons cling goby"): `plain_words` and `NOT_GENERA` keep them out; look at the genera that are only old after a new map.
+- **The links make themselves** (`genuslinks.ts`): a page without a map loads it as a script of its own and writes `<em>Metynnis</em>` as before; the app calls `watchGenera()` on the species report. In italics every genus is
+  linked, also before a species name without a link; in a `<p>` of running text only genera in use, once a paragraph, and not `ALSO_WORDS` (Argentina, Peter). Nothing inside links, buttons, summaries, headings or `.card`;
+  `data-no-genus` keeps it off anything else. A new page needs only the script line. Not in embeds.

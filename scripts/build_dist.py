@@ -287,6 +287,40 @@ def split_beginnings(data: Path, dist: Path) -> None:
         (dist / "beginnings" / f"{name}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def split_genera(data: Path, dist: Path) -> None:
+    """2026-12-27: genera/<first two letters>.json for /genus (genus.ts), with the illustrators' drawings of each genus and
+    whether /killi-names tells of it; genus-names.json, the names alone, for the links on them (genuslinks.ts)."""
+    if not (data / "genera.json").exists():
+        return
+    doc = json.loads((data / "genera.json").read_text(encoding="utf-8"))
+    genera = doc["genera"]
+    for f in sorted(data.glob("illustrator-*.json")):
+        p = json.loads(f.read_text(encoding="utf-8"))
+        drawn: dict = {}
+        for d in p["drawings"]:
+            for name in {n.split()[0] for x in d["fish"] for n in (x.get("s"), x.get("lib")) if n}:
+                drawn[name] = drawn.get(name, 0) + 1
+        for name, n in drawn.items():
+            if name in genera:
+                genera[name].setdefault("d", []).append([p["id"], p["name"], n])
+    if (data / "killi-names.json").exists():
+        for c in json.loads((data / "killi-names.json").read_text(encoding="utf-8"))["chapters"]:
+            for name in c["genera"]:
+                if name in genera:
+                    genera[name]["k"] = 1
+    parts: dict = {}
+    for name, g in genera.items():
+        part = parts.setdefault(name[:2].lower(), {"maps": {}, "genera": {}})
+        part["genera"][name] = g
+        part["maps"].update({m: doc["maps"][m] for m, _ in g.get("m", [])})
+    (dist / "genera").mkdir(exist_ok=True)
+    for start, part in parts.items():
+        (dist / "genera" / f"{start}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    in_use = lambda g: any(not s[6] for s in g.get("s", [])) or bool(g.get("x"))
+    names = {"now": " ".join(n for n, g in genera.items() if in_use(g)), "old": " ".join(n for n, g in genera.items() if not in_use(g))}
+    (dist / "genus-names.json").write_text(json.dumps(names, separators=(",", ":")), encoding="utf-8")
+
+
 def split_villages(source: Path, out: Path) -> None:
     """2026-12-25: villages/<two letters>.txt for /bag, each line of killi-villages.txt under the first two letters of each word of its names."""
     if not source.exists():
@@ -390,7 +424,7 @@ def build_dist() -> Dict[str, Path]:
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
@@ -412,7 +446,8 @@ def build_dist() -> Dict[str, Path]:
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
-    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html"):
+    split_genera(FRONTEND_DIR / "data", DIST_DIR)
+    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
     media_dir = FRONTEND_DIR / "stories-media"
