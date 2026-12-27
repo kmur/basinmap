@@ -187,7 +187,7 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}
       ${EXTINCT.has(s.iucn) ? "Extinct, by the IUCN Red List." : silent >= QUIET ? `No record for ${silent} years. That may mean it is gone, or that nobody looked.` : ""}</p>
     <p>${esc(groupName(s.group))}${s.family ? `, family ${esc(s.family)}` : ""}. IUCN Red List, worldwide: ${iucnHtml(s.iucn, esc, true)} ${esc(IUCN_NAMES[s.iucn] || "")}</p>
-    <p class="tm-links"><a class="btn btn-small" href="${esc(pageOfSpecies(s))}">Species page</a> <a href="${esc(mapOf(s))}">Where it lives: its map</a>${river && !river.whole && levelOfBasin(river.id) === "06" ? ` · <a href="/habitat?dataset=${esc(encodeURIComponent(s.map))}&amp;species=${esc(s.key)}&amp;basin=${esc(river.id)}">Its home in this river: seasons, land, collecting places</a>` : ""}</p></div>`;
+    <p class="tm-links"><a class="btn btn-small btn-primary" href="${esc(pageOfSpecies(s))}">Species page</a> <a href="${esc(mapOf(s))}">Where it lives: its map</a>${river && !river.whole && levelOfBasin(river.id) === "06" ? ` · <a href="/habitat?dataset=${esc(encodeURIComponent(s.map))}&amp;species=${esc(s.key)}&amp;basin=${esc(river.id)}">Its home in this river: seasons, land, collecting places</a>` : ""}</p></div>`;
 }
 
 /** The river's own story, for fishes on its list. */
