@@ -966,3 +966,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - The search put a last word before a genus, so "Zygonectes" gave only *Melanorivulus zygonectes*, and "Panchax" only *Aplocheilus panchax*. A genus now comes first (`lookUp`), with a card saying where its species are today (`genusLook`, `genusCard`); a species whose last word is the same comes after them. A test runs every genus of the file.
 - `notes` in `killi_names.json` may now also be keyed by a genus; the card shows it. `also`: a genus a species was printed under that both sources miss (Zygonectes notatus and luciae, from the plates in `illustrator-plates.json`).
 - `OTHER_FISHES` (killinames.ts): genera that once held a killifish and are used today for fishes the page leaves out (Gambusia, Poecilia, Esox ...). The card must not call those out of use.
+
+## 2026-12-27: a species' name leads to its species page (owner; staging)
+
+- On the river page a click on a name still opens the short section, so a reader can skim (Ken asked; decided so). The section starts its links with "Species page"
+  (`pageOfSpecies`, `report=species`); "Where it lives: its map" is the map with this species alone. Names elsewhere on the page go to the species page.
+- On the basin card and in "Species in view", names of species from other maps went to their map, those of the open map to the species page. All go to the species page now.

@@ -50,7 +50,7 @@ export function traitChoicesHtml(life: RiverLife, f: LifeFilter, open: boolean, 
   return traitsHtml(filterLife(life.species, { ...f, traits: undefined, query: "" }), f.traits || {}, open, esc);
 }
 
-/** One species: everyday name first, the scientific name as a link to its map. */
+/** One species: everyday name first, the scientific name as a link to its species page. */
 export function speciesRowHtml(s: LifeSpecies, link: (s: LifeSpecies) => string, esc: Esc, allCodes = false): string {
   const was = s.joined.length ? `<div class="life-note" title="${esc(s.note)}">Joined with ${s.joined.map((j) => `<em>${esc(j.name)}</em> (${j.count.toLocaleString("en-US")})`).join(", ")}: one fish, renamed</div>` : "";
   return `<li class="life-row is-${s.standing}">

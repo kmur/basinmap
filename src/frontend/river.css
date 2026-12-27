@@ -90,6 +90,7 @@
 .tm-nums small { display: block; color: var(--text-muted); font-size: 0.72rem; }
 .tm-more { padding: 0 0 0.8rem; font-size: 0.9rem; max-width: 46rem; }
 .tm-more p { margin: 0 0 0.35rem; }
+.tm-links .btn { margin-right: 0.5rem; }
 .tm-dec { position: relative; height: 46px; display: flex; align-items: flex-end; gap: 2px; }
 .tm-dec i { display: block; background: #7ba6c4; border-radius: 3px 3px 0 0; min-height: 0; position: absolute; bottom: 0; }
 .tm-dec i.none { background: none; }
