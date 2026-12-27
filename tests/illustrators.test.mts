@@ -64,6 +64,7 @@ test("the viewer gets the full sheet with who drew it, who keeps it and its righ
   const [p] = sheets([one({ full: "https://example.org/full.jpg", as: "<b>" })], holder);
   assert.ok(p.show && largeUrl(p) === "https://example.org/full.jpg" && !p.sheet!.caption.includes("<b>"));
   for (const s of ["Drawn by Someone", "Library, ARC_1", "Public domain"]) assert.ok(viewerCaptionHtml(p, "").includes(s), s);
+  assert.equal(sheets([one({ full: "https://upload.wikimedia.org/wikipedia/commons/8/8c/A_%281%29.jpg" })], holder)[0].sheet!.again, "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/A_%281%29.jpg/1280px-A_%281%29.jpg");
   assert.equal(largeUrl(sheets([one({})], holder)[0]), "/a.jpg");
 });
 test("the published drawings: each sheet once, with a picture, a source and the journey's own stops", () => {

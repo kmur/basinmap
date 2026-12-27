@@ -117,10 +117,13 @@ type Source = Pick<Illustrator, "name" | "holder" | "rights" | "rightsUrl" | "ke
 const seen = (d: Drawing) => [d.place, drawnOn(d.date)].filter(Boolean).join(", ");
 const altOf = (d: Drawing, p: Source) => `${p.from ? `Plate from ${p.from}:` : `Drawing by ${p.name} of`} ${d.fish.map((f) => f.s || f.lib).join(", ")}${seen(d) ? `, ${seen(d)}` : ""}`;
 
+/** What to ask Wikimedia for when the full sheet does not come at once: the same made size again, or for a whole file its 1280 px copy. */
+const second = (url: string) => (url.includes("//upload.") ? url.replace(/\/\/upload(\.wikimedia\.org\/wikipedia\/commons)\/(\w\/\w\w\/)([^/]+)$/, "//thumb$1/thumb/$2$3/1280px-$3") : `${url}?again`);
+
 /** The sheets as photoviewer.ts shows them: at full size, to zoom into, with who drew them, who keeps them and their rights. */
 export function sheets(rows: Drawing[], p: Source): Photo[] {
   return rows.map((d) => ({ occurrenceKey: "", identifier: d.id, thumb: d.img, link: d.url, creator: p.name, rightsHolder: p.holder, licence: photoLicence(""), dataset: "", origin: "", document: false, show: true, reason: "",
-    sheet: { large: d.full || d.img, alt: altOf(d, p), w: d.w, h: d.h,
+    sheet: { large: d.full || d.img, again: second(d.full || d.img), alt: altOf(d, p), w: d.w, h: d.h,
       caption: `<strong>${capital(whatIs(d))}</strong>${d.as ? ` · called “${esc(d.as)}”` : ""}${seen(d) ? ` · ${esc(seen(d))}` : ""}<br>${p.from ? `Plate from ${esc(p.from)}${d.by ? `. ${esc(d.by)}` : ""}` : `Drawn by ${esc(p.name)}`} · ${esc(p.holder)}, ${esc(d.no)} · <a href="${esc(p.rightsUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.rights)}</a> · ${originals(d, p.keeper)}` } }));
 }
 

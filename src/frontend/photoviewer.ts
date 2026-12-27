@@ -143,7 +143,7 @@ function show(i: number): void {
     const scan = new Image();
     scan.referrerPolicy = "no-referrer";
     scan.onload = () => { if (st?.photos[st.i] === p) { img.src = scan.src; img.removeAttribute("width"); img.removeAttribute("height"); } };
-    scan.onerror = () => { scan.onerror = null; setTimeout(() => { if (st?.photos[st.i] === p) scan.src = `${largeUrl(p)}?again`; }, 2000); }; // Wikimedia asks for patience while it makes a size nobody has asked for yet
+    scan.onerror = () => { scan.onerror = null; setTimeout(() => { if (st?.photos[st.i] === p) scan.src = p.sheet!.again; }, 2000); }; // Wikimedia asks for patience while it makes a size nobody has asked for yet
     img.width = 1920;
     img.height = Math.round((1920 * p.sheet.h) / p.sheet.w);
     img.src = p.thumb;

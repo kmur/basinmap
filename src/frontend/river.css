@@ -175,7 +175,7 @@
 
 /* 2026-12-25: killifish collectors (collector.html) */
 .col-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-top: 1.4rem; }
-.col-card { color: var(--text-main); text-decoration: none; }
+.col-card { overflow: hidden; color: var(--text-main); text-decoration: none; }
 .col-card:hover, .col-card:focus-visible { border-color: var(--accent); }
 .col-card h3 { margin: 0; font-size: 1.15rem; }
 .col-card p { margin: 0.35rem 0 0; }
