@@ -24,7 +24,12 @@
   "Aphyosemion louessense": "Haplochilus lujae var. louessensis",
   "Aphyosemion ogoense": "Haplochilus lujae var. ogoensis"
  },
+ "also": {
+  "Fundulus notatus": "Zygonectes notatus",
+  "Fundulus luciae": "Zygonectes luciae"
+ },
  "notes": {
+  "Zygonectes": "It is an old name for part of Fundulus, and specialists still use it for a subgenus. Some mosquitofishes, now Gambusia, were called Zygonectes too, but livebearers are not covered here.",
   "Nothobranchius amsingki": "The name is older than today’s, but nobody is sure which fish it was: Huber called it doubtful in 2000, and the Catalog of Fishes now counts it under Nothobranchius thierryi.",
   "Nothobranchius papi": "It was printed without a description, so it does not count.",
   "Aphyosemion burundi": "It was printed without a description, so it does not count.",
@@ -77,7 +82,9 @@
   "Pituana",
   "Gynopoecilus",
   "Haplochilichthys",
-  "Cryptolebias"
+  "Cryptolebias",
+  "Lebia",
+  "Hydargira"
  ],
  "chapters": [
   {
@@ -106,12 +113,13 @@
   {
    "id": "fundulus",
    "genera": [
-    "Fundulus"
+    "Fundulus",
+    "Zygonectes"
    ],
    "title": "Fundulus, in America and once in Africa",
    "when": "1803 to 2013",
    "text": [
-    "Lacepède named Fundulus in 1803. It is a genus of North America, where the mummichog, the studfishes and the topminnows carry it. There it has taken others in: Zygonectes, the old name of many topminnows, Plancterus of the plains, and in 2013 Adinia, the diamond killifish. Some lists keep one or another of them as a subgenus.",
+    "Lacepède named Fundulus in 1803. It is a genus of North America, where the mummichog, the studfishes and the topminnows carry it. There it has taken others in. Zygonectes, named by Agassiz in 1854, is an old name for many topminnows, such as the starhead, golden and blackstripe topminnows. They are all Fundulus now, and Zygonectes lives on only as the name of a subgenus. Plancterus of the plains went the same way, and in 2013 Adinia, the diamond killifish.",
     "The name once reached further. The blue gularis, gardneri and several Nothobranchius were first described as Fundulus, and so were three South American fishes. In 1924 George S. Myers published a new killifish from the Congo “with remarks on funduline genera”, and gave the African fishes names of their own: Aphyosemion, and within it Fundulopanchax. The old name lives on in the second, which joins Fundulus and Panchax."
    ],
    "sources": [
