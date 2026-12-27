@@ -259,7 +259,10 @@ test("a card for every story, each with its question; the tours on a page of the
     assert.ok(s.ask && s.ask.endsWith("?") && s.ask.length < 62, s.id);
     assert.ok(!asks.has(s.ask!), s.ask);
     asks.add(s.ask!);
-    assert.match(s.photo?.occurrence || "", /^\d+$/, `${s.id} has a photo`);
+    if (s.photo?.own) { // a file of this site: there, with its creator, licence and source on the card
+      assert.ok(readFileSync(new URL(`../src/frontend${s.photo.own.src}`, import.meta.url)).length > 1000, s.id);
+      assert.ok(card.includes(s.photo.own.creator) && card.includes(s.photo.own.licenceUrl) && card.includes(s.photo.own.source), s.id);
+    } else assert.match(s.photo?.occurrence || "", /^\d+$/, `${s.id} has a photo`);
   }
   const occ = { key: 1, media: [{ type: "StillImage", identifier: "https://x.org/1.jpg", license: "http://creativecommons.org/licenses/by-nc/4.0/", creator: "A. B." }] };
   assert.match(cardPhotoHtml(occ, 0)!.credit, /A\. B\./);

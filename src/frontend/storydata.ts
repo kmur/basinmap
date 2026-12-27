@@ -173,6 +173,10 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=cichlidae&taxon=species:Lamprologus%20callipterus,species:Neolamprologus%20multifasciatus,species:Neolamprologus%20brevis,species:Lamprologus%20ocellatus&m=none&controls=layers&v=29.9,-5.5,5.7&caption=A%20house%20made%20by%20a%20snail",
         name: "A house made by a snail", text: "Four small cichlids of Lake Tanganyika that breed in empty snail shells: Lamprologus callipterus, Neolamprologus multifasciatus, Neolamprologus brevis and Lamprologus ocellatus.",
         wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&taxon=species:Lamprologus%20callipterus,species:Neolamprologus%20multifasciatus,species:Neolamprologus%20brevis,species:Lamprologus%20ocellatus&m=none&controls=layers&v=29.9,-5.5,5.7&caption=A%20house%20made%20by%20a%20snail" layout="responsive" title="A house made by a snail"]' },
+      { id: "hobby-address", title: "Fifty years without an address: Fundulopanchax spoorenbergi", tags: "Fill the width · taxon=…",
+        view: "/?dataset=default&taxon=species:Fundulopanchax%20ndianus&m=none&controls=layers&v=8.7,5.4,7&caption=A%20fish%20without%20an%20address",
+        name: "A fish without an address", text: "Records of the killifish Fundulopanchax ndianus near the border of Nigeria and Cameroon. Played as a story, the map tells of its relative Fundulopanchax spoorenbergi, found in an Amsterdam shop in 1974 and not seen in nature until 2024.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=default&taxon=species:Fundulopanchax%20ndianus&m=none&controls=layers&v=8.7,5.4,7&caption=A%20fish%20without%20an%20address" layout="responsive" title="A fish without an address"]' },
       { id: "hobby-tequila", title: "The tequila splitfin's return", tags: "Fill the width · taxon=…",
         view: "/?dataset=default&taxon=species:Zoogoneticus%20tequila,species:Ameca%20splendens,species:Skiffia%20francesae&m=none&controls=layers&v=-103.2,20.4,7&caption=The%20tequila%20fish%20goes%20home",
         name: "The tequila fish goes home", text: "Three goodeids of one short river at Teuchitlán in western Mexico: the tequila splitfin, Zoogoneticus tequila, lost from it and brought back from aquariums, the butterfly splitfin, Ameca splendens, and the golden skiffia, Skiffia francesae, extinct in the wild.",
@@ -356,7 +360,9 @@ export interface StoryGroup { id: string; question: string; blurb: string;
 /** 2026-12-15: a photo beside a story on the Stories page: one photo of one GBIF record, chosen once so its credit
  * stays the same; its licence is read from GBIF each time (photos.ts), and one that no longer allows showing it
  * becomes a link. Never in embeds or preview pictures. */
-export interface StoryPhoto { occurrence: string; media?: number; caption?: string; whole?: boolean } // whole: a long fish, not cropped on its card
+// 2026-12-27: own: a photo that is a file of this site, for a fish without a free photo at GBIF; occurrence is "" then
+export interface StoryPhoto { occurrence: string; media?: number; caption?: string; whole?: boolean; own?: OwnPhoto } // whole: a long fish, not cropped on its card
+export interface OwnPhoto { src: string; width: number; height: number; alt: string; creator: string; licence: string; licenceUrl: string; source: string; via: string }
 
 /** 2026-12-25: outlines a story lays over the map. Countries: Natural Earth 1:50m (public domain), by way of the
  * world-atlas package. */
@@ -390,6 +396,8 @@ export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?:
   whoGabon: { url: "/stories-media/who/gabon-since-2000.json", dots: true },
   whoMyanmar: { url: "/stories-media/who/myanmar.json", dots: true },
   whoTeam: { url: "/stories-media/who/myanmar-team.json", dots: true, color: "#7c3aed" },
+  // the Cross River's basin with the rivers of Calabar, which share its mouth (HydroBASINS, simplified; 2026-12-27)
+  crossBasin: { url: "/stories-media/spoorenbergi/cross-basin.json", color: "#0d9488" },
   // Bates in Cameroon (2026-12-26): places by the village on the label (collectors.json); the Dja's basin (HydroBASINS,
   // simplified); later records in it, CC0 and CC BY, without FishBase's copies
   batesFishes: { url: "/stories-media/dja/bates.json", dots: true, color: "#7c3aed" },
@@ -737,6 +745,36 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [32.6, -22.6, 6.2], metric: "env_precip_mm", fold: true, only: ["Nothobranchius furzeri"], say: "Why keep the number? The colours show rain in a year: less inland, more towards the coast. The same species, the turquoise killifish, lives in pools that last longer or shorter." },
         { at: [32.4, -23.1, 6.6], metric: "env_precip_mm", only: ["Nothobranchius furzeri"], stops: [1], say: "In one laboratory, fish descended from a dry pool in Zimbabwe had half died by 9 weeks. Those from stop 3 reached 23 weeks. Same species, same tanks. Only the code told them apart." },
         { at: [32.9, -22.3, 6.4], metric: "none", only: ["Nothobranchius furzeri"], say: "So copy the code onto every bag, and never cross two codes, even if the fish look alike. A lost code cannot be found again by looking at the fish." },
+      ] },
+    // 2026-12-27: Popoola and van der Zee 2024 (Zootaxa 5501(4): 596-600: title, figure captions and the passages quoted with
+    // them; the paper itself is behind a paywall): never imported again, first seen in nature on 3 and 4 February 2024, the
+    // anal fins. ETYFish and FishBase: the shop in Amsterdam, the tankmate. March 1974 and "vermutlich": the types' label
+    // (Tervuren, on GBIF). The stream is left out on purpose: small range, and wanted by collectors
+    { id: "hobby-address", ask: "Which aquarium fish had no river for fifty years?",
+      bar: "A fish without an address",
+      answer: "Fundulopanchax spoorenbergi. An aquarist found it in a shop in Amsterdam in 1974, and nobody could say where it was caught. Aquarists kept it going until a Nigerian zoologist found it in the wild in February 2024.",
+      go: { href: "/bag", label: "What's behind the name on your bag?" },
+      turn: "Your turn: click a dot of the tankmate, Fundulopanchax ndianus. Who caught it, and how exactly do they say where?",
+      photo: { occurrence: "", caption: "A male Fundulopanchax spoorenbergi in an aquarium in Stockholm, 2022.",
+        own: { src: "/stories-media/spoorenbergi/male-2022.jpg", width: 560, height: 420, alt: "A slender killifish against a dark background, pale with red bars and bright yellow tips on its dark tail",
+          creator: "Tommy Kronkvist", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+          source: "https://commons.wikimedia.org/wiki/File:Fundulopanchax_spoorenbergi,_pair.jpg", via: "Wikimedia Commons, cropped" } },
+      lede: "It had a name, a place in museums and a following among aquarists. The one thing nobody knew was where it lived.",
+      headline: "Fifty years without an address",
+      reader: "In March 1974 the Dutch aquarist Frank Spoorenberg found a killifish in an Amsterdam aquarium shop that nobody could name. It had been imported with another killifish, Fundulopanchax ndianus. Two years later Heinz Otto Berkenkamp described it as a new species and named it after Spoorenberg: Aphyosemion spoorenbergi, today Fundulopanchax spoorenbergi. A description needs a place, and here there was none. The label of the type specimens, now in the museum in Tervuren, says in German: border area of East Nigeria and West Cameroon, presumably from the area between Calabar and Mamfe. That was a guess, and the tankmate was the clue, because Fundulopanchax ndianus lives in that border country. The trade never imported the fish again, and no biologist found it in nature. But aquarists kept breeding it. In 2019 the Red List had to call it Data Deficient. Then, on 3 and 4 February 2024, Michael Olaoluwa Popoola, a zoologist at Obafemi Awolowo University in Nigeria, found it in a stream in the lower Cross River basin. Popoola and Jouke van der Zee, who works with the museum in Tervuren, published the find that September. Their title is careful: Discovering the likely type locality. Likely, because nobody can prove where the fish of 1974 were caught. The males from the stream also have another pattern on the anal fin than most of the aquarium fish; the authors think that this simply varies within the species. GBIF lists 13 records of the fish, and none of them has a position, so this map cannot show it as a dot. We show the river basin and leave out the stream, because a rare fish that collectors want is safer that way. And the lesson for a fish room is short: write the place on the bag, and keep it there.",
+      route: { loose: true, stops: [
+        { at: [4.9, 52.37], label: "Amsterdam: found in a shop", date: "March 1974" },
+        { at: [8.32, 4.95], label: "Calabar, Nigeria" },
+        { at: [9.31, 5.75], label: "Mamfe, Cameroon" },
+      ] },
+      script: [
+        { at: [4.9, 52.37, 6.5], metric: "none", bare: true, stops: [1], say: "Amsterdam, March 1974. In an aquarium shop Frank Spoorenberg finds a killifish that nobody can name. And nobody can say where it was caught." },
+        { at: [8, 35, 2.2], metric: "none", bare: true, stops: [1, 2], say: "Its one clue is a tankmate, Fundulopanchax ndianus, from West Africa. In 1976 Heinz Otto Berkenkamp names the new fish after Spoorenberg. Now it has a name, but still no river." },
+        { at: [8.7, 5.6, 7.2], metric: "none", only: ["Fundulopanchax ndianus"], say: "These dots are the tankmate. It lives here, in the southeast of Nigeria near the border with Cameroon. So perhaps the new fish came from here too." },
+        { at: [8.8, 5.6, 7.4], metric: "none", bare: true, stops: [2, 3], say: "The label in the museum guesses: “presumably from the area between Calabar and Mamfe”. On the map: from 2 to 3, some 140 km, with many streams in between." },
+        { at: [8.8, 5.6, 7.4], metric: "none", bare: true, stops: [2, 3], say: "That is why it has no dot here. GBIF lists 13 records of it, and not one has a position. The trade never brings it in again. For fifty years it is seen only in aquariums." },
+        { at: [8.7, 6.2, 6.8], metric: "none", bare: true, shade: "crossBasin", say: "February 2024. Michael Olaoluwa Popoola, a zoologist in Nigeria, finds it in a stream in the lower part of the Cross River's basin. It is the first time a biologist sees it in nature." },
+        { at: [8.7, 6.2, 6.8], metric: "none", bare: true, shade: "crossBasin", say: "Popoola and Jouke van der Zee call this the “likely” home of the fish of 1974. We show the basin and not the stream, to protect a rare fish. One line on a bag would have saved fifty years." },
       ] },
     // 2026-12-25: Koblmueller and others 2007; University of Bern 2023 (12 times)
     { id: "hobby-shells", ask: "Who lives in an empty snail shell?",

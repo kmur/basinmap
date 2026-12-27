@@ -6,6 +6,7 @@
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
 import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyPage, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
+import type { OwnPhoto } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
 import { initPageSearch } from "./pagesearch.ts";
 import { FILMS, filmHtml, initFilm } from "./storyfilm.ts";
@@ -41,6 +42,14 @@ function leadHtml(): string {
 
 type Story = (typeof STORY_GROUPS)[number]["stories"][number];
 
+/** 2026-12-27: a photo kept on this site (OwnPhoto), and its credit in the form of photoCreditHtml. */
+export function ownCreditHtml(p: OwnPhoto): string {
+  return `Photo: © ${esc(p.creator)} · <a href="${esc(p.licenceUrl)}" target="_blank" rel="noopener noreferrer license">${esc(p.licence)}</a> · <a href="${esc(p.source)}" target="_blank" rel="noopener noreferrer">source</a> · ${esc(p.via)}`;
+}
+export function ownPhotoHtml(p: OwnPhoto, caption: string): string {
+  return `<a href="${esc(p.source)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy" width="${esc(p.width)}" height="${esc(p.height)}" /></a><figcaption>${caption ? `${esc(caption)} ` : ""}${ownCreditHtml(p)}</figcaption>`;
+}
+
 /** 2026-12-25: a story's card: a picture of its fish (its map where it has no photo) and the question it answers. The
  * credit stands beside the link, not in it. */
 function cardHtml(s: Story): string {
@@ -48,11 +57,12 @@ function cardHtml(s: Story): string {
   if (!ex) return "";
   const photo = s.photo && /^\d+$/.test(s.photo.occurrence)
     ? ` data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}"` : "";
+  const own = s.photo?.own;
   return `<li class="card" data-story="${esc(s.id)}">
-      <div class="card-pic${s.photo?.whole ? " whole" : ""}"${photo} data-src="${esc(ex.view)}"></div>
+      <div class="card-pic${s.photo?.whole ? " whole" : ""}"${photo} data-src="${esc(ex.view)}">${own ? `<img src="${esc(own.src)}" alt="" loading="lazy" />` : ""}</div>
       <div class="card-text"><h3><a href="#${esc(s.id)}" aria-expanded="false" aria-controls="${esc(s.id)}">${esc(s.ask || storyHeadline(s.id))}</a></h3>
         <p>${esc(s.ask ? storyHeadline(s.id) : s.lede)}</p></div>
-      <p class="card-credit"></p>
+      <p class="card-credit">${own ? ownCreditHtml(own) : ""}</p>
     </li>`;
 }
 
@@ -80,7 +90,7 @@ function articleHtml(s: Story): string {
         </div>
         ${s.answer ? `<p class="story-answer"><strong>In short.</strong> ${esc(s.answer)}</p>` : ""}
         ${s.go ? `<p class="story-go"><a class="btn" href="${esc(s.go.href)}">${esc(s.go.label)}</a></p>` : ""}
-        ${/* the card shows the fish; its caption comes after the map, so that a late photo does not push the map away */ ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
+        ${/* the card shows the fish; its caption comes after the map, so that a late photo does not push the map away */ ""}${s.photo?.own ? `<figure class="story-photo">${ownPhotoHtml(s.photo.own, s.photo.caption || "")}</figure>` : ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
         ${s.scan ? `<figure class="story-scan${s.scan.facing ? " story-spread" : ""}"><a href="${esc(s.scan.href)}"><img src="${esc(s.scan.src)}" alt="${esc(s.scan.alt)}" width="${esc(s.scan.width)}" height="${esc(s.scan.height)}" loading="lazy" />${s.scan.facing ? `<img src="${esc(s.scan.facing.src)}" alt="${esc(s.scan.facing.alt)}" width="${esc(s.scan.facing.width)}" height="${esc(s.scan.facing.height)}" loading="lazy" />` : ""}</a><figcaption>${esc(s.scan.caption)} <a href="${esc(s.scan.href)}">${esc(s.scan.credit)}</a>. ${esc(s.scan.from)}</figcaption></figure>` : ""}
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
         <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
@@ -349,7 +359,7 @@ export function cardPhotoHtml(occ: any, media: number): { img: string; credit: s
 
 function loadCard(card: HTMLElement): void {
   const pic = card.querySelector<HTMLElement>(".card-pic");
-  if (!pic) return;
+  if (!pic || pic.querySelector("img")) return; // a photo of this site's own is there already
   const map = () => void previews().then((p) => {
     const url = previewFor(p, card.getAttribute("data-story") || "", pic.getAttribute("data-src") || "");
     if (url) pic.style.backgroundImage = `url("${url}")`;
