@@ -924,3 +924,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   `*_bin_shift` defaults of release_tiling.py). At zoom 8 the wider cell around the dot is taken, and the box says "Counted with the dots right beside it". A plain dot used to zoom in; it now opens the box, with "Zoom to records" in it.
 - A record dot that stands for several carries only the first one's species: the others are asked of GBIF for that spot (`speciesAtSpot`), not while years or record filters are set. A record without a species leads to its genus page.
 - After an automatic change the key says "Sorting the records in view…" until the dots are drawn; it used to list the whole world's most recorded species for a moment.
+
+## 2026-12-27: the family tree that chooses what a map shows (owner; staging)
+
+- Order, family, genus, species, with a map of the river basins beside it. On the species report (open at the species, in the middle of the tree), `/genus` (first on the page), `/place` (only the fishes recorded there, the
+  country outlined and kept in view) and `/tree`, the same alone for other sites: `/tree?species=Fundulopanchax%20walkeri&embed=1`, `?genus=Epiplatys`, `?country=GH` (killifishes; `&map=<id>` for another map). An old name leads to today's.
+  The WordPress plugin takes these addresses as they are: `[basinmap view="https://staging.basinmap.org/tree?genus=Epiplatys" height="900"]`.
+- `taxotree.ts` is pure (tests/taxotree.test.mts), `treemap.ts` reads and draws, `tree.ts` is the page. Up to four choices, species or whole genera, each with a colour and a letter; the four colours are checked in pairs for
+  colour-blind readers, so don't add a fifth. A basin with several is dark. The rest of the open genus is pale.
+- Records come from each map's `species_basins.json`, read only when something of that map is shown; outlines from `/basin-shapes`, with `where.json` saying which file. Nothing goes through GBIF. In the report it loads when scrolled to.
+- **Strays are left off this map** (`isStray`, by species-lite.json), and the note counts them: one jar placed in Berlin put *Epiplatys* on a map of the world.
+- `family-orders.json` comes from `data-pipeline/family_orders.py`, after `genera.py`. `split_families` in build_dist.py cuts `/families/`.
+- Provisional: a genus of two families stands under the first one of genera.json.

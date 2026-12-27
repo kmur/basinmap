@@ -10,6 +10,8 @@ import { drawMini, placeShapes, viewOf } from "./minimap.ts";
 import { doubtfulInPlace } from "./placedoubt.ts";
 import { readJson } from "./riverdata.ts";
 import { GROUP_ABOUT, LIFE_SKIP, THREATENED, groupName, groupOf, liteOf } from "./riverlife.ts";
+import { treeOf } from "./taxotree.ts";
+import { mountTree } from "./treemap.ts";
 
 export interface MapDoc { id: string; title: string; doc: any } // a map and its list of places
 export interface PlaceFish { key: string; name: string; common: string; family: string; iucn: string; count: number; group: string; map: string; listed: boolean }
@@ -186,6 +188,7 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
     threatened ? ` ${many(threatened, "species is", "species are")} threatened worldwide.` : ""}${listed ? ` ${many(listed, "is", "are")} on the national list of introduced species.` : ""}`;
   const most = life.fishes[0]?.species || 1;
   out.innerHTML = `${failed.length ? `<p class="banner">${many(failed.length, "map")} could not be read, so these numbers are too low: ${esc(failed.join(", "))}.</p>` : ""}
+    ${fish.length ? `<section class="rv-sec" id="tree"><h2>Family tree</h2><p class="rv-sub">Only the fishes recorded in ${esc(where)}, with their records there. Open a genus to see its river basins, or choose up to four species or genera to compare.</p><div id="pl-tree"></div></section>` : ""}
     <section class="rv-sec"><h2>By group</h2><p class="rv-sub">Click a group to see its species below, or open its map with only the records from here.</p>
       <ul class="pl-groups">${life.fishes.map((g) => groupRow(g, most)).join("")}</ul>
       ${life.others.length ? `<h3 class="pl-also">Also in the water</h3><ul class="pl-groups">${life.others.map((g) => groupRow(g, Math.max(most, g.species))).join("")}</ul>` : ""}</section>
@@ -197,6 +200,8 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
     ${life.doubtful.length ? `<details class="col-more pl-apart"><summary>${many(life.doubtful.length, "uncertain record", "uncertain records")}, not counted</summary><ul class="bag-places">${life.doubtful.map((s) => `<li><em>${esc(s.name)}</em> (${many(s.count, "record")}): ${esc(s.why)}</li>`).join("")}</ul></details>` : ""}
     <p class="rv-care">These are the species of basinmap.org’s maps with GBIF records here: not every fish that lives here has a record, and fishes of a few small families have no map. Native and introduced fishes are counted together. A record counts if it names a species.</p>
     <p class="rv-care">Looking for a smaller area? <a href="/river">Choose a river</a> to see everything recorded in it.</p>`;
+  const tree = $("pl-tree");
+  if (tree) void readJson("/family-orders.json").catch(() => ({})).then((orders) => mountTree(tree, { families: treeOf(fish, orders), country: codes, where: `in ${where}` }));
   let chosen = "", all = false;
   const mapOf = new Map([...life.fishes, ...life.others].flatMap((g) => g.maps.map((m) => [m.id, m] as [string, PlaceMap])));
   const list = () => {

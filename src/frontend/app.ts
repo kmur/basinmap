@@ -212,6 +212,8 @@ import { publishedLists } from "./nativity.js";
 import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
 import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
+import { speciesId } from "./taxotree.ts";
+import { familyOf, mountTree } from "./treemap.ts";
 import { genusUrl, watchGenera } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
@@ -5765,6 +5767,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     <div id="sr-also"></div>
     <div id="sr-photos" class="photo-block" aria-live="polite"></div>
     <section class="report-section sr-empty" id="sr-drew"></section>
+    <section class="report-section" id="sr-tree"><h3>Family tree and map</h3><div id="sr-tree-box"><p class="muted-note">Loading…</p></div></section>
     <section class="report-section sr-empty" id="sr-reached"></section>
     <section class="report-section">
       <h3>Basins with records</h3>
@@ -5805,6 +5808,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   void renderSpeciesBasins(row, r);
   void fillAlsoIn(row, r);
   void fillReached(row, r);
+  whenSeen("sr-tree", () => void fillTree(row, r));
   getEl("sr-gbif")?.addEventListener("toggle", (e: any) => { if (e.target.open && !r.gbif) void loadGbifRecords(row, r); });
 }
 
@@ -5934,6 +5938,25 @@ async function fillAlsoIn(row: any, r: any): Promise<void> {
   // 2026-12-18: from an embed, another map's page opens on basinmap.org in a new tab
   box.innerHTML = alsoInHtml(maps, state.dataset.id, (id) => `${embedMode ? siteHome() : ""}?dataset=${encodeURIComponent(id)}&report=species&species=${encodeURIComponent(key)}`, escapeHtml);
   if (embedMode) box.querySelectorAll("a").forEach((a: any) => { a.target = "_blank"; a.rel = "noopener"; });
+}
+
+/** Runs when the part comes near the screen: what it reads is a map of its own. */
+function whenSeen(id: string, run: () => void): void {
+  const part = getEl(id);
+  if (!part) return;
+  if (typeof IntersectionObserver === "undefined") { run(); return; }
+  const eye = new IntersectionObserver((seen) => { if (seen.some((s) => s.isIntersecting)) { eye.disconnect(); run(); } }, { rootMargin: "300px" });
+  eye.observe(part);
+}
+
+/** 2026-12-27: the family tree open at this species, with the rest of its genus and a map for comparing them (treemap.ts). */
+async function fillTree(row: any, r: any): Promise<void> {
+  const name = String(row.name), genus = name.split(" ")[0], key = String(row.key), family = await familyOf(genus).catch(() => null);
+  const box = getEl("sr-tree-box"), here = family?.genera.find((g) => g.name === genus)?.rows?.find((s) => s.key === key);
+  if (!box || state.report !== r || box.classList.contains("tx-box")) return; // the report can be drawn twice while the names are read
+  if (!family || !here) { getEl("sr-tree")?.remove(); return; }
+  box.innerHTML = "";
+  mountTree(box, { families: [family], open: [genus], current: key, picks: here.n ? [{ id: speciesId(key), kind: "species", name, refs: [here] }] : [], home: embedMode ? siteHome().replace(/\/$/, "") : "", newTab: embedMode });
 }
 
 /** 2026-12-26: "How this fish reached science", with the species merged into it and split from it (reached.ts); nothing when we know nothing. */
