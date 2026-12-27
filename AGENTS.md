@@ -914,8 +914,6 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   by Oudart (the rest sea fishes; 47 and 48 are not on Commons; 25 and 35 are skulls by Delahaye). Only frogs of the poison frog map, no other amphibians. "Book.pdf#47" in illustrator-plates.json is a page of a book scanned whole. `also`: plates of river
   fishes without a map. "Cycla multifasciata" and "Leporinus maculatus" of Castelnau are not the species that carry those names today: `now` gives only the genus, so no name of today stands there. Not found free: a frog by Prêtre.
 
-  (photographs, or drawings without an artist). On Commons for later: some 50 colour plates of Castelnau's Amazon fishes.
-
 ## 2026-12-27: dots follow the zoom, and a clicked dot names its species (owner; staging)
 
 - **Automatic view.** "Colour dots by" opens on `auto` on the full site: the map's own colouring far out (`defaultDotMode`), genera from zoom 5, species from 7 (`autoDotMode` in dotcolor.ts, with a quarter zoom of
