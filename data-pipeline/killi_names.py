@@ -186,6 +186,8 @@ def rows_of(names: List[Dict[str, Any]], text: Dict[str, Any], find: Any, col: S
                         and "andamanicus" not in c["name"] and c["name"].split()[0] not in bad and years.get(c["name"].split()[0], 9999) <= y}, key=lambda n: (len(n.split()), n))
         if plain and (not first or years.get(first.split()[0], 9999) > y or "andamanicus" in first or first.endswith(" var")) and name not in plain:
             first = plain[0]
+        if name in text.get("also", {}):  # a genus it was printed under that both sources miss (plates in illustrator-plates.json)
+            same.setdefault(text["also"][name].split()[0], text["also"][name])
         first = text["first"].get(name, first)
         if first and years.get(first.split()[0], 9999) > y:
             first = ""  # a misspelt genus, or one younger than the fish: the brackets are missing in the source
@@ -233,7 +235,7 @@ def main() -> None:
     names += missing(names, col)
     names = renamed(names, text["today"])
     years, rows = genus_years(names, text), rows_of(names, text, find, col)
-    used = {g for r in rows for g in r["g"]}
+    used = {g for r in rows for g in r["g"]} | {n.split()[0] for r in rows for n in [*r["n"], *(o[0] for o in r["o"])]} & set(years) - set(text["not_a_genus"])
     doc = {"schema": "basinmap-killi-names/1", "read": date.today().isoformat(), "left": left_out(col), "genera": {g: years[g] for g in sorted(used)}, "notes": text["notes"], "chapters": text["chapters"], "species": rows}
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(len(rows), "species;", sum(not r["f"] for r in rows), "without a first name;", sum("k" not in r for r in rows), "not on the site")

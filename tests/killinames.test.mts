@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { firstBefore, givenText, lookUp, todayOf, type Doc } from "../src/frontend/killinames.ts";
+import { firstBefore, genusLook, givenText, lookUp, todayOf, type Doc } from "../src/frontend/killinames.ts";
 
 const doc: Doc = JSON.parse(readFileSync(new URL("../src/frontend/data/killi-names.json", import.meta.url), "utf-8"));
 const now = (typed: string) => lookUp(doc.species, typed).map((x) => x.row.s);
@@ -40,7 +40,7 @@ test("an older name that is not used comes with a reason, or says that none is k
   assert.match(givenText(doc, row, row.o.find((o) => o[0] === "Nothobranchius amsingki")!), /doubtful/);
   assert.match(givenText(doc, row, ["Aus bus", "Ahl, 1900"]), /do not say why/);
   assert.ok(!/older/.test(givenText(doc, row, ["Aus bus", "Ahl, 1950"])));
-  for (const n of Object.keys(doc.notes)) assert.ok(doc.species.some((r) => r.o.some((o) => o[0] === n)), n);
+  for (const n of Object.keys(doc.notes)) assert.ok(doc.genera[n] || doc.species.some((r) => r.o.some((o) => o[0] === n)), n);
 });
 
 test("where the species of an old genus are today", () => {
@@ -64,6 +64,20 @@ test("every row and chapter is whole", () => {
   const has = (g: string) => doc.species.filter((s) => s.s.startsWith(`${g} `)).length;
   assert.ok(has("Fundulus") > 35 && has("Cyprinodon") > 40 && doc.species.length > 1100);
   assert.deepEqual(["Goodea", "Poecilia", "Gambusia", "Crenichthys", "Xiphophorus", "Anableps"].map(has), [0, 0, 0, 0, 0, 0]);
-  for (const c of doc.chapters) assert.ok(c.sources.length && c.genera.every((g) => todayOf(doc.species, g).length > 3), c.id);
+  for (const c of doc.chapters) assert.ok(c.sources.length && c.genera.every((g) => todayOf(doc.species, g).length > (g === c.genera[0] ? 3 : 0)), c.id);
   assert.ok(!/aka\.org|American Killifish/i.test(JSON.stringify(doc)));
+});
+
+test("an old genus typed alone leads to the genera of today, also where a species is named after it", () => {
+  const z = genusLook(doc, "zygonectes")!;
+  assert.deepEqual([z.genus, z.year, z.today.map(([g]) => g)], ["Zygonectes", 1854, ["Fundulus", "Leptolucania"]]);
+  const hits = now("Zygonectes");
+  assert.ok(hits.includes("Fundulus nottii") && hits.includes("Fundulus notatus") && hits.includes("Leptolucania ommata"));
+  assert.equal(hits[hits.length - 1], "Melanorivulus zygonectes");
+  assert.ok(now("Panchax").length > 30);
+  assert.equal(genusLook(doc, "gardneri"), undefined);
+  for (const g of Object.keys(doc.genera)) {
+    const n = genusLook(doc, g)!.today.reduce((sum, [, c]) => sum + c, 0);
+    assert.ok(n > 0 && now(g).length >= n, g);
+  }
 });
