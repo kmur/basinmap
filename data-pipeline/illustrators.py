@@ -160,11 +160,10 @@ def today(name: str) -> Dict[str, str]:
 
 
 def full(x: Dict[str, Any]) -> str:
-    """The sheet as large as the viewer shows it: 1920 px wide, or the file itself where that is smaller."""
-    thumb = x["thumb"].split("?")[0]
-    if x["w"] > 1920:
-        return re.sub(r"/500px-(?=[^/]*$)", "/1920px-", thumb)
-    return thumb.replace("//thumb.wikimedia.org/", "//upload.wikimedia.org/").replace("/thumb/", "/", 1).rsplit("/", 1)[0]
+    """The sheet as large as the viewer shows it: the largest size Wikimedia makes that is not larger than the scan. Whole files are turned
+    away (429) sooner or later, for visitors' browsers too; the sizes are https://w.wiki/GHai."""
+    size = max((s for s in (500, 960, 1280, 1920) if s < x["w"]), default=500)
+    return re.sub(r"/500px-(?=[^/]*$)", f"/{size}px-", x["thumb"].split("?")[0])
 
 
 SOURCES = [(r"https?://id\.lib\.harvard\.edu/curiosity/[^\s|]+", "{}"), (r"https?://www\.biodiversitylibrary\.org/page/\d+", "{}"), (r"https?://purl\.org/nga/[^\s|{]+", "{}"),
@@ -310,7 +309,7 @@ def main() -> None:
         face = next(d for d in doc["drawings"] if d["id"] == p["face"])
         large = a.out.parent / "drawings" / p["id"] / "face.jpg"  # the picture at the top of the page
         if not a.no_pictures and not large.exists():
-            large.write_bytes(fetch(re.sub(r"/1920px-(?=[^/]*$)", "/960px-", re.sub(r"//upload(\S+/commons)/(\S+/)([^/]+)$", r"//thumb\1/thumb/\2\3/960px-\3", face["full"]))))
+            large.write_bytes(fetch(re.sub(r"/\d+px-(?=[^/]*$)", "/960px-", face["full"])))
         doc.update({"face": p["face"], "where": p["where"]})
         target.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did", "from", "where") if k in doc}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),

@@ -140,14 +140,21 @@ function show(i: number): void {
   img.removeAttribute("width");
   img.removeAttribute("height");
   if (p.sheet) { // a scan of several megabytes: the small picture at the same size until it is here
-    const scan = new Image();
-    scan.referrerPolicy = "no-referrer";
-    scan.onload = () => { if (st?.photos[st.i] === p) { img.src = scan.src; img.removeAttribute("width"); img.removeAttribute("height"); } };
-    scan.onerror = () => { scan.onerror = null; setTimeout(() => { if (st?.photos[st.i] === p) scan.src = p.sheet!.again; }, 2000); }; // Wikimedia asks for patience while it makes a size nobody has asked for yet
+    const ask = (waits: number[]) => { // Wikimedia turns the first request away while it makes a size nobody has asked for yet
+      if (st?.photos[st.i] !== p) return;
+      const scan = new Image();
+      scan.referrerPolicy = "no-referrer";
+      scan.onload = () => { if (st?.photos[st.i] === p) { img.src = scan.src; img.removeAttribute("width"); img.removeAttribute("height"); } };
+      scan.onerror = () => {
+        if (waits.length) setTimeout(() => ask(waits.slice(1)), waits[0]);
+        else if (st?.photos[st.i] === p) q(".pv-caption").insertAdjacentHTML("beforeend", "<br>The large scan does not load just now; this is the small picture.");
+      };
+      scan.src = largeUrl(p);
+    };
     img.width = 1920;
     img.height = Math.round((1920 * p.sheet.h) / p.sheet.w);
     img.src = p.thumb;
-    scan.src = largeUrl(p);
+    ask([2000, 5000, 11000, 20000]);
   } else img.src = largeUrl(p);
   img.alt = p.sheet ? p.sheet.alt : `Photo${st.titles[st.i] ? ` of ${st.titles[st.i]}` : ""}${p.creator ? ` by ${p.creator}` : ""}`;
   img.style.transform = "";
@@ -161,7 +168,7 @@ function show(i: number): void {
   if (many && on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.clientWidth) / 2;
   const reset = q(".pv-zoom-reset");
   if (reset) reset.textContent = "100%";
-  if (many) { const next = new Image(); next.referrerPolicy = "no-referrer"; next.src = largeUrl(st.photos[wrapIndex(st.i + 1, st.photos.length)]); }
+  if (many && !p.sheet) { const next = new Image(); next.referrerPolicy = "no-referrer"; next.src = largeUrl(st.photos[wrapIndex(st.i + 1, st.photos.length)]); }
 }
 
 function close(fromBack = false): void {
