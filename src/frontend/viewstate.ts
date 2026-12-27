@@ -47,7 +47,7 @@ export interface ViewState {
   pointsLabel?: string; // pointsLabel=: what they are (plain, at most 60 characters)
   tourAt?: number[]; // 2026-12-14: tb=lon,lat: where the tour zooms in and which basin it opens (only with embed)
   tourText?: string; // 2026-12-14: tt=: what the tour says there
-  dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13) (left out when it is the map's default)
+  dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13); "auto" (2026-12-27): follows the zoom, the site's default, so named in embeds only
   dotsOnly?: string; // only this family or genus
   springs?: boolean; // 2026-12-24: springs=1: the springs, coloured by water temperature
   hideLivebearers?: boolean; // 2026-12-22: the killifish map without livebearers
@@ -271,7 +271,7 @@ export function parseView(search: string, today: string): ViewState {
   if (sp === "all") v.spread = 0;
   else if (sp && /^\d{4}$/.test(sp) && Number(sp) >= 1600 && Number(sp) <= 2100) v.spread = Number(sp);
   const dc = p.get("dc");
-  if (dc === "one" || dc === "family" || dc === "genus" || dc === "species") v.dots = dc;
+  if (dc === "auto" || dc === "one" || dc === "family" || dc === "genus" || dc === "species") v.dots = dc;
   const dg = (p.get("dg") || "").trim();
   if (dg && dg.length <= 80 && /^[A-Za-z][A-Za-z .-]*$/.test(dg)) v.dotsOnly = dg;
   if (p.get("fd") === "1") v.fadeOthers = true;

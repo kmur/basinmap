@@ -114,7 +114,7 @@ import { guessSpecies } from "./oldpairs.js"; // 2026-12-26
 import { codeNote, codesOf } from "./fishcodes.js"; // 2026-12-26: "L46"
 import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText } from "./sensitive.js";
 import { keysForName, rangeQuestion, rangeStatus } from "./rangecheck.js";
-import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, colourGroups, colourSignature, countFeatures, defaultDotMode, dotNoun, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
+import { BIN_RADIUS, DOT_OUTLINE, GROUP_BIN_RADIUS, ONE_DOT_COLOUR, OTHER_GROUP_COLOUR, SMALL_ON_TOP, autoDotMode, colourGroups, colourSignature, countFeatures, defaultDotMode, dotNoun, groupColourExpression, groupFilter, keyIndex, labelColourExpression, labelFilter, speciesGroups } from "./dotcolor.js";
 import { heroHtml, heroPhoto, photoHtml, photosFromOccurrence, photosFromSearch } from "./photos.js";
 import { openPhotoViewer } from "./photoviewer.js";
 import { figureMapClick, figureState } from "./figurepanel.js";
@@ -168,11 +168,12 @@ import { findFiltered, mayBeFiltered, placePageUrl, placesReader, regionInSenten
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
 import { assignLevel } from "./basinassign.js";
+import { cellOfDot, speciesInCell, spotRange } from "./dotspecies.js"; // 2026-12-27
 import { addToLocalities, connectLocalities, initLocalities, localitiesEntriesChanged, localitiesLegend } from "./locpanel.js";
 import { PROFILE_SETS, basinsCsv, basinsOfSet, defaultSet, judgeBasins, leftText, profileFrom, type BasinUse, type ProfileSet } from "./profilesets.js"; // 2026-12-26
 import { PROFILE_ABOUT, basinCount, classRowHtml, classRows, sharePc, type ClassRow, profileCompare, fmt, profileBarHtml, profileCsv, profileMonths, profileRows } from "./profile.js";
 import { basinsInBounds, gridOver, joinBasins, speciesInBasins, viewSpeciesCsv } from "./viewspecies.js";
-import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams, gbifSearchPage, recordRow, recordsParams, searchUrl, taxonParams } from "./gbifrecords.js";
+import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams, gbifSearchPage, recordRow, recordsParams, searchUrl, taxonParams, COL_XR_CHECKLIST } from "./gbifrecords.js";
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
@@ -5118,7 +5119,7 @@ function currentFilterChips(): FilterChip[] {
 
 // --- 2026-12-22: "Reset": back to how the map looked before the visitor's first action (full site only) ---------------
 
-let resetTo: { look: ViewSnapshot; chips: Set<string>; trace: string; spread: boolean; fade: boolean } | null = null;
+let resetTo: { look: ViewSnapshot; chips: Set<string>; trace: string; spread: boolean; fade: boolean; dots: string } | null = null;
 let resetting = false;
 
 const traceId = () => (state.trace && state.trace.kind ? `${state.trace.kind}:${state.trace.level}:${state.trace.id}` : "");
@@ -5130,7 +5131,7 @@ function watchFirstAction(): void {
     if (!state.viewReady || resetTo) return;
     const look = captureSnapshot();
     if (!look) return;
-    resetTo = { look, chips: new Set(allFilterChips().map(chipKey)), trace: traceId(), spread: Boolean(state.spread.on), fade: Boolean(fadeKind()) };
+    resetTo = { look, chips: new Set(allFilterChips().map(chipKey)), trace: traceId(), spread: Boolean(state.spread.on), fade: Boolean(fadeKind()), dots: dotChoice() };
     for (const type of ["pointerdown", "keydown"]) document.removeEventListener(type, note, true);
   };
   for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, note, true);
@@ -5140,7 +5141,7 @@ function resetWanted(): boolean {
   if (!resetTo || resetting) return false;
   const now = captureSnapshot();
   return Boolean(now && lookChanged(resetTo.look, now)) || (traceId() !== "" && traceId() !== resetTo.trace) || (Boolean(state.spread.on) && !resetTo.spread)
-    || Boolean(fadeKind()) !== resetTo.fade
+    || Boolean(fadeKind()) !== resetTo.fade || dotChoice() !== resetTo.dots
     || allFilterChips().some((c) => c.removable && !resetTo!.chips.has(chipKey(c)));
 }
 
@@ -5157,6 +5158,7 @@ async function resetMap(): Promise<void> {
     for (const c of allFilterChips()) if (c.removable && !to.chips.has(chipKey(c))) removeFilterChip(c.id);
     const { camera: _camera, dataset: _dataset, ...look } = to.look; // the place stays as it is
     await restoreSnapshot(look as ViewSnapshot);
+    if (dotChoice() !== to.dots) setDotMode(to.dots);
     syncMapFiltersAndLayers(); // 2026-12-23: the fade too, when nothing else had changed
   } finally {
     resetting = false;
@@ -8015,7 +8017,8 @@ function collectView(withReport: boolean): ViewState {
     spread: state.spread.on ? state.spread.until : undefined,
     risk: state.trace.kind === "risk" ? state.trace.basis : undefined,
     // 2026-12-26: also this map's default when it was chosen and changes the taxon shown (a small family by genus)
-    dots: dots.mode && (dots.mode !== dots.def || (state.selection && selectionColouring(selectedRows()) !== selectionColouring(selectedRows(), ""))) ? dots.mode : undefined,
+    // 2026-12-27: the automatic view is the site's default and is left out; a colouring chosen by hand is always named
+    dots: dots.auto && !dots.only ? (embedMode ? "auto" : undefined) : !embedMode && dots.chosen ? dots.mode || undefined : dots.mode && (dots.mode !== dots.def || (state.selection && selectionColouring(selectedRows()) !== selectionColouring(selectedRows(), ""))) ? dots.mode : undefined,
     dotsOnly: dotsGrouping() && dots.only ? dots.only : undefined,
     fadeOthers: fadeKind() ? true : undefined,
     hideLivebearers: hideLivebearers || undefined,
@@ -8081,6 +8084,7 @@ function photoEmbedRule(): boolean {
 function viewLink(withReport: boolean, embed?: boolean, local = false): string {
   const v = collectView(withReport);
   if (embed) v.embed = true;
+  if (embed && dots.auto && !dots.only) v.dots = "auto"; // 2026-12-27: an embed follows the zoom only when its address says so
   else if (!embedMode && state.report?.kind === "basin" && levelOfBasin(String(state.report.props.hybas_id)) === state.report.level) v.river = String(state.report.props.hybas_id);
   if (embed && embedCompact) v.compact = true; // 2026-12-13
   if (embed && embedLayers) v.layerControls = true; // 2026-12-13
@@ -8627,6 +8631,7 @@ function storyView(quick = false): any { // quick: without looking for the open 
   if (!state.usingMapLibre || !map || !state.manifest || !state.viewReady) return null;
   const v = collectView(false);
   v.metric = v.metric || DEFAULT_METRIC;
+  if (dots.auto && dots.mode) v.dots = dots.mode; // 2026-12-27: a step keeps the colours it was made with
   // which size of basin "auto" shows depends on the zoom, and the player's map may be smaller: keep the size seen here
   if (!v.level || v.level === "auto") v.level = activeLevelKey() || undefined;
   const box = map.getContainer();
@@ -9369,7 +9374,7 @@ function refreshEmbedCode(): void {
   const tourMode = String((getEl("share-embed-tour") as any)?.value || "button"); // 2026-12-13: guided tour
   const sel: any = state.selection;
   const tourGroup = sel && ["family", "genus", "species"].includes(sel.kind) ? `${sel.kind}:${sel.label}` : "1";
-  const link = withDemo(withCaption(withLayerControls(withMetric(String(getEl("share-link")?.value || "")), Boolean((getEl("share-embed-controls") as any)?.checked)),
+  const link = withDemo(withCaption(withLayerControls(withAutoDots(withMetric(String(getEl("share-link")?.value || ""))), Boolean((getEl("share-embed-controls") as any)?.checked)),
     String((getEl("share-embed-caption") as any)?.value || "")), tourMode === "auto" ? tourGroup : tourMode === "off" ? "0" : ""); // 2026-12-13: caption, tour
   const height = getEl("share-embed-height")?.value || EMBED_DEFAULT_HEIGHT;
   const layoutEl: any = document.querySelector('input[name="share-layout"]:checked');
@@ -9480,7 +9485,8 @@ function scheduleUrlSync(): void {
 
 /** Settings that must be in place before the map is built (background, layer, relief, opacity, years, level). */
 function applyViewEarly(v: ViewState): void {
-  if (v.dots) {
+  dots.auto = v.dots === "auto" || (!v.dots && !embedMode); // 2026-12-27
+  if (v.dots && !dots.auto) {
     dots.mode = v.dots;
     dots.chosen = true;
   }
@@ -11252,9 +11258,9 @@ function initMapLibreIfAvailable(): boolean {
       });
     });
 
-    ids.bins.forEach((layerId) => { // 2026-12-13: family/genus bins get the dot popup below instead
+    ids.bins.forEach((layerId) => { // 2026-12-13: family/genus bins get the dot popup below instead (2026-12-27: these too, outside embeds)
       map.on("click", layerId, (e: any) => {
-        if (consumed(e)) return;
+        if (dotsNameSpecies() || consumed(e)) return;
         map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, (manifest.layers.occurrence_bins_max_zoom ?? 8) + 1) });
       });
     });
@@ -11319,6 +11325,22 @@ function initMapLibreIfAvailable(): boolean {
         return basinTile(levelKey, partIndex, z, x, y);
       },
     });
+    recordTile = async (z: number, x: number, y: number) => {
+      const parts = layerPartitions(manifest.layers.occurrences) as any[];
+      const lon = ((x + 0.5) / 2 ** z) * 360 - 180;
+      const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / 2 ** z))) * 180) / Math.PI;
+      const near = (p: any) => {
+        if (z < Number(p.min_zoom ?? 0) || z > Number(p.max_zoom ?? 24)) return false;
+        const b = p.bounds, d = 360 / 2 ** z;
+        return !Array.isArray(b) || (lon >= b[0] - d && lon <= b[2] + d && lat >= b[1] - d && lat <= b[3] + d);
+      };
+      for (const p of parts.filter(near)) {
+        const url = resolveDataUrl(state.publicDataUrl, p.path);
+        const res = await (locArchives[url] || (locArchives[url] = new pmtilesLib.PMTiles(url))).getZxy(z, x, y);
+        if (res && res.data) return new Uint8Array(res.data);
+      }
+      return null;
+    };
     basinTile = async (levelKey: string, partIndex: number, z: number, x: number, y: number) => {
       const lvl: any = state.levels.find((l) => l.key === levelKey);
       const part = lvl && lvl.pmtiles ? lvl.pmtiles[partIndex] : null;
@@ -11360,6 +11382,7 @@ function initMapLibreIfAvailable(): boolean {
       }
       idleCount += 1;
     });
+    map.on("zoomend", () => dotsFollowZoom()); // 2026-12-27
     map.on("zoomend", () => renderLevelNote());
     map.on("zoomend", () => updatePlaceZoomHint());
     window.addEventListener("resize", () => { if (state.placeFilter) placeBarBelowTools(); });
@@ -11405,7 +11428,7 @@ function initMapLibreIfAvailable(): boolean {
     map.on("click", (e: any) => {
       if (consumed(e)) return;
       const visible = (list: string[]) => list.filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
-      const exactLayers = visible([...ids.occurrences, ...ids.bins, "approved-circle", "user-loc-circle"]);
+      const exactLayers = visible([...ids.occurrences, ...(dotsNameSpecies() ? [] : ids.bins), "approved-circle", "user-loc-circle"]);
       if (exactLayers.length && map.queryRenderedFeatures(e.point, { layers: exactLayers }).length) return; // their own handlers ran
       const layers = visible([...ids.occurrences, ...ids.bins, ...ids.speciesBins, ...ids.groupBins]);
       if (!layers.length) return;
@@ -11415,11 +11438,12 @@ function initMapLibreIfAvailable(): boolean {
       const recordsZoom = (manifest.layers.occurrence_bins_max_zoom ?? 8) + 1;
       if (ids.occurrences.includes(lid)) {
         openRecord(near.filter((f: any) => ids.occurrences.includes(f.layer.id)), e, false);
-      } else if (ids.bins.includes(lid)) {
+      } else if (ids.bins.includes(lid) && !dotsNameSpecies()) {
         map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, recordsZoom) });
       } else {
-        const same = near.filter((f: any) => (ids.speciesBins.includes(lid) ? ids.speciesBins : ids.groupBins).includes(f.layer.id));
-        showDotPopup(map, maplibre, same, near[0].geometry && near[0].geometry.coordinates ? near[0].geometry.coordinates : e.lngLat, recordsZoom, basinAt(map, e.point));
+        const same = near.filter((f: any) => (ids.speciesBins.includes(lid) ? ids.speciesBins : ids.bins.includes(lid) ? ids.bins : ids.groupBins).includes(f.layer.id));
+        showDotPopup(map, maplibre, same, near[0].geometry && near[0].geometry.coordinates ? near[0].geometry.coordinates : e.lngLat, recordsZoom, basinAt(map, e.point),
+          ids.speciesBins.includes(lid) || !dotsNameSpecies() ? null : speciesOfDots(map, same, ids.bins.includes(lid) ? "count" : "group"));
       }
     });
     // 2026-12-23: just after a zoom into finer basins, the old ones are gone and the new ones still on their way: a click
@@ -11468,6 +11492,7 @@ function initMapLibreIfAvailable(): boolean {
     state.mapInstance = map;
     map.on("movestart", (e: any) => { if (e && e.originalEvent) userMovedMap = true; }); // 2026-12-19
     state.usingMapLibre = true;
+    if (dots.mode && dots.auto && !dots.only) { dots.mode = zoomDotMode(""); rebuildDotGroups(); } // 2026-12-27: the names came first
     renderOverlayPicker(); // 2026-12-12: the map menu is drawn before the map engine starts
     // Read-only handle for diagnostics and browser tests (e.g. basinmap.map.queryRenderedFeatures()).
     (window as any).basinmap = { map, state };
@@ -11822,6 +11847,7 @@ const dots = {
   mode: "", // "one" | "family" | "genus"; "" until the species index has loaded
   def: "one", // this map's default
   chosen: false, // set by the reader (the menu) or by a link
+  auto: false, // 2026-12-27: `mode` follows the zoom (the full site's default; an embed only with dc=auto)
   only: "", // show only this family or genus
   groups: [] as any[], // every family/genus of the release
   view: [] as any[], // coloured groups (genus: by records in view)
@@ -11829,6 +11855,7 @@ const dots = {
   sig: "",
   dirty: false,
   retries: 0,
+  sorting: 0, // 2026-12-27: until this time (ms) a new grouping waits for its dots: the key does not list the whole world's
 };
 
 // 2026-12-22: "Hide livebearers" on the killifish map (livebearers.ts)
@@ -11944,18 +11971,80 @@ function syncDotMenu(): void {
   const rows = state.selection && state.keyEntries.length ? selectedRows() : null;
   const names: any = { genus: "Genus", species: "Species" };
   for (const opt of [...sel.options] as any[]) {
+    if (opt.value === "auto") {
+      opt.disabled = !state.useSpeciesKey;
+      const now = dots.auto && !rows && dots.mode !== "one" ? dotNoun(dots.mode, false) : "";
+      opt.textContent = `Automatic: follows the zoom${now ? ` (now ${now})` : ""}`;
+      continue;
+    }
     opt.disabled = rows ? !names[opt.value] || (opt.value === "genus" && !severalGenera(rows)) : opt.value !== "one" && !state.useSpeciesKey;
     if (names[opt.value]) opt.textContent = rows ? names[opt.value] : `${names[opt.value]} (top 10 in view)`;
   }
-  sel.value = rows ? (state.keyEntries.some((k) => k.genus) ? "genus" : "species") : dots.mode || "one";
+  sel.value = dots.auto && state.useSpeciesKey ? "auto" : rows ? (state.keyEntries.some((k) => k.genus) ? "genus" : "species") : dots.mode || "one";
 }
 
 /** Called when a release's species index has loaded (start-up and dataset switches). */
 function setupDotGroups(): void {
   dots.def = state.useSpeciesKey ? defaultDotMode(state.speciesRows) : "one";
-  if (!dots.chosen || !dots.mode) dots.mode = dots.def;
+  if (!dots.chosen || !dots.mode) dots.mode = dots.auto && !dots.only ? zoomDotMode("") : dots.def;
   rebuildDotGroups();
   syncMapFiltersAndLayers();
+}
+
+/** 2026-12-27: the automatic view's colouring at the map's zoom. */
+function zoomDotMode(now: string): string {
+  const map = state.usingMapLibre ? state.mapInstance : null;
+  if (!map || !state.useSpeciesKey) return dots.def;
+  return autoDotMode(map.getZoom(), dots.def, state.speciesRows.filter((r: any) => Number(r.occurrence_count) > 0).length > 1, now);
+}
+
+/** After a zoom: families far out, then genera, then species. One group picked in the key stays as it is until it is let go. */
+function dotsFollowZoom(): void {
+  if (!dots.auto || dots.only || !dots.mode) return;
+  const mode = zoomDotMode(dots.mode);
+  if (mode === dots.mode) return;
+  dots.mode = mode;
+  dots.retries = 0;
+  dots.sorting = performance.now() + 5000;
+  setTimeout(() => { if (dots.sorting && performance.now() >= dots.sorting) { dots.sorting = 0; renderDotKey(); } }, 5050);
+  rebuildDotGroups();
+  if (!state.selection || !rebuildKey()) syncMapFiltersAndLayers();
+}
+
+/** An embed made from the automatic view says so: embeds without dc= keep one grouping at every zoom. */
+function withAutoDots(link: string): string {
+  if (!link || !dots.auto || dots.only || /[?&]dc=/.test(link)) return link;
+  const [address, hash] = link.split("#");
+  return `${address}${address.includes("?") ? "&" : "?"}dc=auto${hash ? `#${hash}` : ""}`;
+}
+
+/** What the reader has chosen: "auto" or one colouring. */
+function dotChoice(): string {
+  return dots.auto ? "auto" : dots.mode || "one";
+}
+
+function setDotMode(choice: string): void {
+  dots.sorting = 0;
+  dots.auto = choice === "auto";
+  dots.chosen = !dots.auto;
+  dots.only = "";
+  dots.retries = 0;
+  dots.mode = dots.auto ? zoomDotMode("") : choice || "one";
+  rebuildDotGroups();
+  if (!state.selection || !rebuildKey()) syncMapFiltersAndLayers();
+}
+
+/** The switch in the key on the map (full site): the automatic view, or one grouping for every zoom. */
+function dotSwitchHtml(): string {
+  if (embedMode || !state.useSpeciesKey || !state.showOccurrences || storyDotsAway || storyOwnDots) return "";
+  const rows = state.selection ? selectedRows() : null;
+  const by = rows ? (rows.length < 2 ? [] : severalGenera(rows) ? ["genus", "species"] : [])
+    : dots.def === "family" ? ["family", "genus", "species"] : dots.def === "genus" ? ["genus", "species"] : state.speciesRows.length > 1 ? ["species"] : [];
+  if (!by.length) return "";
+  const on = dots.auto ? "auto" : rows ? (state.keyEntries.some((k) => k.genus) ? "genus" : "species") : dots.mode;
+  const name: Record<string, string> = { auto: "Auto", family: "Family", genus: "Genus", species: "Species" };
+  return `<div class="mk-by" role="group" aria-label="Colour dots by">${["auto", ...by].map((m) =>
+    `<button type="button" data-mk="by:${m}" aria-pressed="${m === on}"${m === "auto" ? ` title="Follows the zoom: broad groups far out, species close up"` : ""}>${name[m]}</button>`).join("")}</div>`;
 }
 
 /** Count records per group in view; for genera, re-colour the 10 most recorded here. */
@@ -11976,6 +12065,7 @@ function recountDots(): void {
     return;
   }
   dots.retries = 0;
+  dots.sorting = 0;
   dots.counts = countFeatures(feats, keyIndex(dots.groups), dots.mode);
   if (dots.mode !== "family" && !dots.only) {
     const view = colourGroups(dots.groups, dots.mode, dots.counts);
@@ -12050,7 +12140,7 @@ function renderDotKey(): void {
     ? ` This map was built before colours were added for zoomed-out views: dots take their colours from zoom ${fromZoom}.` : "";
   const where = counted ? "in view" : "in this map";
   const caption = dots.mode !== "family"
-    ? `The 10 most recorded ${dotNoun(dots.mode, true)} ${where} have colours; numbers are records ${where}.`
+    ? `The 10 most recorded ${dotNoun(dots.mode, true)} ${where} have colours; numbers are records ${where}.${dots.auto ? " They follow the zoom." : ""}`
     : `Numbers are records ${where}.`;
   box.innerHTML = `<p class="muted-note dot-key-caption">${caption} Click one to show only it.${zoomNote}</p>
     <ul class="dot-key-list">${onlyRow}${top.map(item).join("")}${restLine}</ul>
@@ -12074,11 +12164,7 @@ function bindControls(): void {
   bindSpeciesPageLinks();
   bindReportLinksToHost(); // 2026-12-18
   getEl("dot-mode")?.addEventListener("change", (e: any) => {
-    dots.mode = String(e.target.value || "one");
-    dots.chosen = true;
-    dots.only = "";
-    rebuildDotGroups();
-    if (!state.selection || !rebuildKey()) syncMapFiltersAndLayers();
+    setDotMode(String(e.target.value || "one"));
   });
   getEl("dot-key")?.addEventListener("click", (e: any) => {
     const btn = e.target && e.target.closest ? e.target.closest("[data-dot-group]") : null;
@@ -12086,6 +12172,7 @@ function bindControls(): void {
     const label = btn.getAttribute("data-dot-group") || "";
     dots.only = label === "*" || label === dots.only ? "" : label;
     syncMapFiltersAndLayers();
+    dotsFollowZoom();
   });
   const toggleBasins = getEl("toggle-basins");
   const toggleOcc = getEl("toggle-occurrences");
@@ -12247,8 +12334,56 @@ function clearOfKeys(map: any, el: HTMLElement): void {
   if (up > 0) map.panBy([0, up], { duration: 250 });
 }
 
-/** The pinned list for summary dots: species (or family/genus) at that spot, with links and "Zoom to records". */
-function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoom: number, basin: { props: any; level: string } | null): void {
+let recordTile: ((z: number, x: number, y: number) => Promise<Uint8Array | null>) | null = null; // set with the map
+
+/** 2026-12-27 (owner): a clicked dot names its species whatever the dots are coloured by. Embeds that were there before keep
+ *  their clicks; one whose address asks for the automatic view (dc=auto) has these. */
+function dotsNameSpecies(): boolean {
+  return state.useSpeciesKey && state.mapLayerIds.speciesBins.length > 0 && (!embedMode || dots.auto);
+}
+
+/** Records per species of overview dots that carry only a genus or a count (dotspecies.ts); null when they cannot be read. */
+async function speciesOfDots(map: any, feats: any[], kind: "count" | "group"): Promise<Map<string, number> | null> {
+  if (!recordTile) return null;
+  const last = recordsFromZoom() - 1;
+  const tileZoom = Math.min(Math.floor(map.getZoom()), last);
+  const layers: any = state.manifest?.layers;
+  const gone = livebearersHidden() ? new Set(livebearerSet().keys) : null;
+  const out = new Map<string, number>();
+  const tiles = new Map<string, Promise<Uint8Array | null>>();
+  const read = new Set<string>();
+  try {
+    for (const f of feats) {
+      const p = f.properties || {};
+      const cell = cellOfDot(f.geometry.coordinates[0], f.geometry.coordinates[1], tileZoom, kind, last);
+      const id = `${cell.z}/${cell.x}/${cell.y}`;
+      if (!tiles.has(id)) tiles.set(id, recordTile(cell.z, cell.x, cell.y));
+      const same = (q: any) => {
+        if (["cc", "adm1"].some((k) => p[k] && q[k] && p[k] !== q[k])) return false;
+        const row = q.speciesKey ? state.rowByKey.get(String(q.speciesKey)) : null;
+        if (gone && gone.has(String(q.speciesKey))) return false;
+        if (kind === "count") return true;
+        return Boolean(row) && (!p.family || row.family === p.family) && (!p.genus || (row.genus || String(row.name).split(" ")[0]) === p.genus);
+      };
+      const found = speciesInCell((await tiles.get(id)) || null, cell, layers.species_bins?.source_layer || "species_bins", same);
+      const where = `${id}/${cell.x0}/${cell.y0}`; // two dots inside one wider cell: its species count once
+      for (const [k, n] of found) {
+        if (!k || read.has(`${where}/${k}`)) continue;
+        read.add(`${where}/${k}`);
+        out.set(k, (out.get(k) || 0) + n);
+      }
+    }
+  } catch (_err) {
+    return null;
+  }
+  return out.size ? out : null;
+}
+
+const DOT_LIST_MAX = 40; // the list scrolls
+
+/** The pinned list for summary dots: species (or family/genus) at that spot, with links and "Zoom to records".
+ *  `species`: for dots that carry no species, the lookup that replaces their genera by species. */
+function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoom: number, basin: { props: any; level: string } | null, species: Promise<Map<string, number> | null> | null = null): void {
   const groups = new Map<string, any>();
   for (const f of feats) {
     const p = f.properties || {};
@@ -12261,41 +12396,84 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
     g.count += Number(p.count || 1);
     groups.set(id, g);
   }
-  const list = [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-  const total = list.reduce((t, g) => t + g.count, 0);
-  const shown = list.slice(0, 6); // 2026-12-22: was 10: a tall box hung down behind the key
-  const ds = state.dataset ? state.dataset.id : "default";
+  const most = (list: any[]) => list.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const first = most([...groups.values()]);
+  const total = first.reduce((t, g) => t + g.count, 0);
+  const num = (n: number) => n.toLocaleString("en-US");
   const nameHtml = (g: any) => {
     const name = `<em>${escapeHtml(g.label)}</em>${g.sub ? ` <span class="muted">(${escapeHtml(g.sub)})</span>` : ""}${!embedMode && everydayName(g.row) ? ` <span class="muted">${escapeHtml(everydayName(g.row))}</span>` : ""}`;
     if (!g.key) return name;
     return g.row ? `<a href="#" data-dot-species="${escapeHtml(g.key)}" title="Species page">${name}</a>` : name;
   };
-  const html = `<div class="tip-head">${total} record${total === 1 ? "" : "s"} here</div>
-    <div class="dot-pick-actions"><button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>
-    ${basin ? `<button type="button" class="btn btn-small" data-dot-basin>Open this river basin</button>` : ""}</div>
-    <ul class="tip-list">${shown.map((g) => `<li><span class="key-dot" style="background:${escapeHtml(g.colour)}"></span>${nameHtml(g)} <span class="muted">×${g.count}</span></li>`).join("")}</ul>
-    ${list.length > shown.length ? `<div class="muted">and ${list.length - shown.length} more</div>` : ""}`; // 2026-12-22: the basin under a crowd of dots
   if (dotPopup) dotPopup.remove();
-  dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick", maxWidth: "280px" })
-    .setLngLat(at).setHTML(html).addTo(map);
-  const el = dotPopup.getElement();
-  clearOfKeys(map, el);
-  el.querySelector("[data-dot-zoom]")?.addEventListener("click", () => {
-    dotPopup.remove();
-    map.easeTo({ center: at, zoom: Math.max(map.getZoom() + 2, recordsZoom) });
+  dotHoverTip?.remove();
+  const popup = dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick", maxWidth: "280px" })
+    .setLngLat(at);
+  const draw = (list: any[], waiting: boolean) => {
+    const one = dotsNameSpecies() && !waiting && list.length === 1 && list[0].row ? list[0] : null;
+    const rich = dotsNameSpecies() && !waiting && list.length > 1 && list.every((g) => g.key);
+    const shown = list.slice(0, rich ? DOT_LIST_MAX : 6); // 2026-12-22: was 10: a tall box hung down behind the key
+    const head = one ? `<div class="tip-head"><em>${escapeHtml(one.label)}</em></div>${!embedMode && everydayName(one.row) ? `<div>${escapeHtml(everydayName(one.row))}</div>` : ""}<div class="muted">${num(total)} record${total === 1 ? "" : "s"} here</div>`
+      : `<div class="tip-head">${num(total)} record${total === 1 ? "" : "s"} here${rich ? `, ${num(list.length)} species` : ""}</div>`;
+    const rows = shown.filter((g) => g.label !== "Unidentified" || !waiting);
+    const acts = `<div class="dot-pick-actions">${one ? `<button type="button" class="btn btn-small btn-primary" data-dot-species="${escapeHtml(one.key)}">Species page</button>` : ""}<button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>
+    ${basin ? `<button type="button" class="btn btn-small" data-dot-basin>Open this river basin</button>` : ""}</div>`; // under a list of species, which scrolls; above the genera of an embed
+    popup.setHTML(`${head}
+    ${rich ? "" : acts}
+    ${one ? "" : `<ul class="tip-list${rich ? " tip-scroll" : ""}">${rows.map((g) => `<li><span class="key-dot" style="background:${escapeHtml(g.colour)}"></span>${nameHtml(g)} <span class="muted">×${num(g.count)}</span></li>`).join("")}</ul>
+    ${list.length > shown.length ? `<div class="muted">and ${list.length - shown.length} more</div>` : ""}`}
+    ${waiting ? `<div class="muted" role="status">Looking up the species…</div>`
+      : rich && list.reduce((t, g) => t + g.count, 0) > total ? `<div class="muted">Counted with the dots right beside it.</div>` : ""}
+    ${rich ? acts : ""}`); // 2026-12-22: the basin under a crowd of dots
+    if (!popup.isOpen()) popup.addTo(map);
+    const el = popup.getElement();
+    clearOfKeys(map, el);
+    el.querySelector("[data-dot-zoom]")?.addEventListener("click", () => {
+      popup.remove();
+      map.easeTo({ center: at, zoom: Math.max(map.getZoom() + 2, recordsZoom) });
+    });
+    el.querySelector("[data-dot-basin]")?.addEventListener("click", () => {
+      popup.remove();
+      if (basin) void loadAndRenderBasinShard(basin.props as BasinScalarProperties, basin.level);
+    });
+    el.querySelectorAll("[data-dot-species]").forEach((a: any) => a.addEventListener("click", (ev: any) => {
+      ev.preventDefault();
+      const row = state.rowByKey.get(String(a.getAttribute("data-dot-species")));
+      if (row) { popup.remove(); openSpeciesReport(row, true); }
+    }));
+  };
+  draw(first, Boolean(species));
+  void species?.then((found) => {
+    if (dotPopup !== popup || !popup.isOpen()) return;
+    if (!found) { draw(first, false); return; }
+    const colourOf = (row: any) => first.find((g) => g.sub === row?.family && g.label === (row?.genus || String(row?.name || "").split(" ")[0]))?.colour || first[0].colour;
+    draw(most([...found].map(([key, count]) => {
+      const row: any = state.rowByKey.get(key);
+      return { key, row, label: row ? row.name : key, sub: "", count, colour: colourOf(row) };
+    })), false);
   });
-  el.querySelector("[data-dot-basin]")?.addEventListener("click", () => {
-    dotPopup.remove();
-    if (basin) void loadAndRenderBasinShard(basin.props as BasinScalarProperties, basin.level);
-  });
-  el.querySelectorAll("[data-dot-species]").forEach((a: any) => a.addEventListener("click", (ev: any) => {
-    ev.preventDefault();
-    const row = state.rowByKey.get(String(a.getAttribute("data-dot-species")));
-    if (row) { dotPopup.remove(); openSpeciesReport(row, true); }
-  }));
 }
 
 let dotHoverTip: any = null; // the label under the mouse, which a clicked record's box replaces
+
+/** 2026-12-27: records at one spot are drawn as one dot, which carries only the first one's name. GBIF says which species are
+ *  there today: records per species key of this map, or null (no answer, or filters are on that GBIF is not asked about). */
+async function speciesAtSpot(map: any, feats: any[]): Promise<Map<string, number> | null> {
+  if (recordsFiltered()) return null;
+  const pts = feats.map((f) => f.geometry?.coordinates).filter((c) => Array.isArray(c) && c.length === 2);
+  if (!pts.length) return null;
+  const zoom = Math.min(Math.floor(map.getZoom()), Number((state.manifest?.layers.occurrences as any)?.max_zoom ?? 14));
+  const ranges = pts.map(([lon, lat]) => spotRange(lon, lat, zoom));
+  const span = (k: "lat" | "lon") => { const v = ranges.flatMap((r) => r[k].split(",").map(Number)); return `${Math.min(...v)},${Math.max(...v)}`; };
+  const q: [string, string][] = [...taxonParams(indexTaxo.root?.key, state.keyType), ["hasCoordinate", "true"], ["hasGeospatialIssue", "false"], ["occurrenceStatus", "PRESENT"],
+    ["decimalLatitude", span("lat")], ["decimalLongitude", span("lon")]];
+  if (state.keyType === "col" && !q.some(([k]) => k === "checklistKey")) q.unshift(["checklistKey", COL_XR_CHECKLIST]);
+  const json: any = await gbifJson(searchUrl(facetParams(q, "speciesKey", 300))).catch(() => null);
+  const chosen = state.keyEntries.length ? new Set(state.keyEntries.filter((k) => !state.hiddenSpecies.has(k.key)).map((k) => String(k.key))) : null;
+  const gone = livebearersHidden() ? new Set(livebearerSet().keys) : null;
+  const found = facetCounts(json, "speciesKey").filter((c) => state.rowByKey.has(c.name) && (!chosen || chosen.has(c.name)) && !(gone && gone.has(c.name)));
+  return found.length ? new Map(found.map((c) => [c.name, c.count])) : null;
+}
 
 /** 2026-12-22: at a clicked record: its species with a button to the species page, or each species when several share the spot. */
 function showRecordPopup(map: any, maplibre: any, feats: any[], at: any): void {
@@ -12310,26 +12488,45 @@ function showRecordPopup(map: any, maplibre: any, feats: any[], at: any): void {
     g.count += Number(p.count || 1);
     seen.set(id, g);
   }
-  const list = [...seen.values()];
+  const drawn = [...seen.values()];
+  const total = drawn.reduce((t, g) => t + g.count, 0);
+  const num = (n: any) => escapeHtml(Number(n).toLocaleString("en-US"));
   const link = (g: any, inner: string, cls: string) => (g.row ? `<a href="#" class="${cls}" data-rec-species="${escapeHtml(String(g.row.key))}">${inner}</a>` : "");
-  const one = list.length === 1 ? list[0] : null;
-  const total = list.reduce((t, g) => t + g.count, 0);
-  const html = one
-    ? `<div class="tip-head"><em>${escapeHtml(one.name)}</em></div>${!embedMode && everydayName(one.row) ? `<div>${escapeHtml(everydayName(one.row))}</div>` : ""}
-      <div class="muted">${total > 1 ? `${escapeHtml(total.toLocaleString("en-US"))} records here` : one.date ? `Recorded ${escapeHtml(one.date)}` : "1 record, no date"}</div>
-      ${one.row ? `<div class="dot-pick-actions">${link(one, "Species page", "btn btn-small btn-primary")}</div>` : ""}`
-    : `<div class="tip-head">${escapeHtml(total.toLocaleString("en-US"))} records here. Species pages:</div>
-      <ul class="tip-list">${list.slice(0, 6).map((g) => `<li>${link(g, `<em>${escapeHtml(g.name)}</em>`, "") || `<em>${escapeHtml(g.name)}</em>`} <span class="muted">×${escapeHtml(g.count)}</span></li>`).join("")}</ul>
-      ${list.length > 6 ? `<div class="muted">and ${list.length - 6} more</div>` : ""}`;
-  dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick rec-pick", maxWidth: "280px", focusAfterOpen: false })
-    .setLngLat(at).setHTML(html).addTo(map);
-  const el = dotPopup.getElement();
-  clearOfKeys(map, el);
-  el.querySelectorAll("[data-rec-species]").forEach((a: any) => a.addEventListener("click", (ev: any) => {
-    ev.preventDefault();
-    const row = state.rowByKey.get(String(a.getAttribute("data-rec-species")));
-    if (row) { dotPopup.remove(); openSpeciesReport(row, true); }
-  }));
+  const popup = dotPopup = new maplibre.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "species-tip dot-pick rec-pick", maxWidth: "280px", focusAfterOpen: false })
+    .setLngLat(at);
+  // stacked: some of the dots stand for more records than the ones named. today: the list is GBIF's.
+  const draw = (list: any[], note: string, today: boolean) => {
+    const one = list.length === 1 ? list[0] : null;
+    const genus = one && !one.row ? String(one.name).split(" ")[0] : "";
+    const known = genus && state.speciesRows.some((r: any) => String(r.name || "").startsWith(`${genus} `));
+    popup.setHTML(one
+      ? `<div class="tip-head"><em>${escapeHtml(one.name)}</em></div>${!embedMode && everydayName(one.row) ? `<div>${escapeHtml(everydayName(one.row))}</div>` : ""}
+      <div class="muted">${total > 1 ? `${num(total)} records here` : one.date ? `Recorded ${escapeHtml(one.date)}` : "1 record, no date"}${one.row ? "" : ". No species of this map is given."}</div>
+      ${one.row ? `<div class="dot-pick-actions">${link(one, "Species page", "btn btn-small btn-primary")}</div>`
+        : known ? `<div class="dot-pick-actions"><a class="btn btn-small btn-primary" href="${escapeHtml(genusUrl(genus))}">Species of <em>${escapeHtml(genus)}</em></a></div>` : ""}${note}`
+      : `<div class="tip-head">${today ? `${num(list.length)} species at this spot` : `${num(total)} records here. Species pages:`}</div>
+      <ul class="tip-list tip-scroll">${list.slice(0, DOT_LIST_MAX).map((g) => `<li>${link(g, `<em>${escapeHtml(g.name)}</em>`, "") || `<em>${escapeHtml(g.name)}</em>`} <span class="muted">×${num(g.count)}</span></li>`).join("")}</ul>
+      ${list.length > DOT_LIST_MAX ? `<div class="muted">and ${num(list.length - DOT_LIST_MAX)} more</div>` : ""}${note}`);
+    if (!popup.isOpen()) popup.addTo(map);
+    const el = popup.getElement();
+    clearOfKeys(map, el);
+    el.querySelectorAll("[data-rec-species]").forEach((a: any) => a.addEventListener("click", (ev: any) => {
+      ev.preventDefault();
+      const row = state.rowByKey.get(String(a.getAttribute("data-rec-species")));
+      if (row) { popup.remove(); openSpeciesReport(row, true); }
+    }));
+  };
+  const muted = (text: string) => `<div class="muted" role="status">${text}</div>`;
+  const stacked = state.useSpeciesKey && feats.some((f) => Number(f.properties?.count || 1) > 1);
+  draw(drawn, stacked ? muted("Looking for other species at this spot…") : "", false);
+  if (!stacked) return;
+  void speciesAtSpot(map, feats).then((found) => {
+    if (dotPopup !== popup || !popup.isOpen()) return;
+    if (!found) { draw(drawn, muted("The map names one record of each dot: other species may be among the rest."), false); return; }
+    for (const g of drawn) if (g.row && !found.has(String(g.row.key))) found.set(String(g.row.key), g.count);
+    const list = [...found].map(([key, count]) => { const row = state.rowByKey.get(key); return { row, name: row.name, count, date: "" }; }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    draw(list.length > 1 ? list : drawn, list.length > 1 ? muted("Records on GBIF today") : "", list.length > 1);
+  });
 }
 
 function attachSpeciesTooltip(map: any, maplibre: any, layerIds: string[]): void {
@@ -12478,6 +12675,7 @@ function buildKeyEntries(): void {
 
 /** 2026-12-26: genus or species when the reader (or the link) chose it in "Colour dots by", else "". */
 function askedColouring(): string {
+  if (dots.auto) return dots.mode === "species" ? "species" : ""; // 2026-12-27: close up, a large family too is told apart
   return dots.chosen && (dots.mode === "genus" || dots.mode === "species") ? dots.mode : "";
 }
 
@@ -13089,6 +13287,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
     empty = keyEmptyReason(pc, state.keyEntries.map((k) => k.key));
   } else if (state.showOccurrences && dotsGrouping() && !state.keyEntries.length) {
     title = `Dots: by ${dotNoun(dots.mode, false)}${dots.counts && dots.counts.size ? " (records in view)" : ""}`;
+    if (dots.sorting && !dots.counts) return { title, items, note: "Sorting the records in view…", empty };
     const colouring = dots.mode === "family" ? colourGroups(dots.groups, "family", null) : dots.view;
     const colourOf = new Map<string, string>();
     for (const g of colouring) colourOf.set(g.label, g.colour);
@@ -13098,7 +13297,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
     const top = rows.filter((g: any) => g.colour !== OTHER_GROUP_COLOUR && (counted ? g.inView > 0 : true));
     const rest = rows.filter((g: any) => g.colour === OTHER_GROUP_COLOUR && (counted ? g.inView > 0 : g.total > 0));
     const kept = (g: any) => (dots.mode === "family" && livebearersHidden() ? keptRelatives(g.label) : undefined);
-    for (const g of top) items.push({ colour: g.colour, label: g.label, common: kept(g), italic: dots.mode !== "family", count: counted ? n(g.inView) : n(g.total), action: `grp:${g.label}`, active: dots.only === g.label, off: Boolean(dots.only) && dots.only !== g.label });
+    for (const g of top) items.push({ colour: g.colour, label: g.label, common: kept(g), italic: dots.mode !== "family", count: counted ? n(g.inView) : n(g.total), action: `grp:${g.label}`, page: dots.mode === "species" && g.keys.length && !embedMode ? String(g.keys[0]) : undefined, active: dots.only === g.label, off: Boolean(dots.only) && dots.only !== g.label });
     if (rest.length) items.push({ colour: OTHER_GROUP_COLOUR, label: `${rest.length} other ${dotNoun(dots.mode, rest.length !== 1)}`,
       count: rest.reduce((t: number, g: any) => t + (counted ? n(g.inView) : n(g.total)), 0) });
     note = (dots.only ? "Showing one group: click it again for all." : "Click one to show only it.") + (livebearersHidden() ? " Livebearers are hidden." : "");
@@ -13157,13 +13356,14 @@ function renderMapKey(): void {
   if (!state.viewReady && opensSomewhere(state.initialView || ({} as any)) && !state.selection && !state.placeFilter) { box.classList.add("hidden"); return; }
   const m = mapKeyModel();
   const pts = pointsKeyHtml() + springsKeyHtml(); // 2026-12-19
-  if (!m.items.length && !pts) { box.classList.add("hidden"); return; }
+  const sorting = Boolean(dots.sorting) && m.title !== "Dots";
+  if (!m.items.length && !pts && !sorting) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
-  if (!m.items.length) { box.innerHTML = pts; return; }
+  if (!m.items.length && !sorting) { box.innerHTML = pts; return; }
   const multi = m.items.length > 1 || m.title !== "Dots";
   if (!multi) {
     const it = m.items[0];
-    box.innerHTML = `<span class="legend-swatch" style="background:${escapeHtml(it.colour)};border-radius:50%"></span>${escapeHtml(it.label)}${pts}`;
+    box.innerHTML = `<span class="legend-swatch" style="background:${escapeHtml(it.colour)};border-radius:50%"></span>${escapeHtml(it.label)}${dotSwitchHtml()}${pts}`;
     return;
   }
   const item = (it: MapKeyItem) => {
@@ -13180,7 +13380,7 @@ function renderMapKey(): void {
   const folded = mapKeyFolded || mapKeyAutoFolded;
   box.innerHTML = `<div class="mk-head"><span>${escapeHtml(m.title)}</span>
       <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!folded}" title="${folded ? "Show the key" : "Fold the key away"}">${folded ? "+" : "–"}</button></div>
-    ${folded ? "" : `${keyEmptyHtml(m.empty)}<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}${pts}`}`;
+    ${folded ? "" : `${dotSwitchHtml()}${keyEmptyHtml(m.empty)}<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}${pts}`}`;
 }
 
 function bindFadeSwitch(): void {
@@ -13242,10 +13442,16 @@ function bindMapKey(): void {
       syncMapFiltersAndLayers();
       return;
     }
+    if (act.startsWith("by:")) {
+      setDotMode(act.slice(3));
+      (getEl("hud-dotkey")?.querySelector(`[data-mk="${act}"]`) as HTMLElement | null)?.focus(); // the key was drawn again
+      return;
+    }
     if (act.startsWith("grp:")) {
       const label = act.slice(4);
       dots.only = dots.only === label ? "" : label;
       syncMapFiltersAndLayers();
+      dotsFollowZoom();
     }
   });
 }

@@ -2536,3 +2536,10 @@ body.embed .site-nav { display: none; }
 .ill-small img { display: block; width: 100%; height: 6rem; object-fit: contain; background: #f4efe4; border-radius: 6px; margin-bottom: 0.25rem; }
 .ill-small span { display: block; }
 .ill-small:hover span:first-of-type, .ill-small:focus-visible span:first-of-type { text-decoration: underline; }
+
+/* 2026-12-27: the switch in the dot key, and the species of a clicked dot */
+.hud-dotkey .mk-by { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0.3rem 0 0.1rem; }
+.hud-dotkey .mk-by button { flex: 1 1 auto; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: inherit; font: inherit; font-size: 0.72rem; line-height: 1.2; padding: 0.2rem 0.4rem; cursor: pointer; }
+.hud-dotkey .mk-by button[aria-pressed="true"] { background: var(--accent, #0f766e); border-color: var(--accent, #0f766e); color: #fff; font-weight: 600; }
+@media (pointer: coarse) { .hud-dotkey .mk-by button { min-height: 2.2rem; } }
+.dot-pick .tip-scroll { max-height: 11rem; overflow-y: auto; margin-top: 0.35rem; }

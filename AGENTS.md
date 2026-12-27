@@ -910,3 +910,14 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   (1889 to 1894, one page for all), G. H. Ford, Jobin and Oudart. Artist, specimen and place are read off the printed captions (`words`, the fifth field of a row). `grey` on a person: drawn from specimens in jars. The names under
   Ford's Zanzibar pictures and Jobin's are the wiki's, unchecked, and the page says so. R. Mintern is a lithographer; his plates are Day's. Todd's "The Mummichog (Female)" is *Fundulus majalis*. Not used: Innes's aquarium books
   (photographs, or drawings without an artist). On Commons for later: some 50 colour plates of Castelnau's Amazon fishes.
+
+## 2026-12-27: dots follow the zoom, and a clicked dot names its species (owner; staging)
+
+- **Automatic view.** "Colour dots by" opens on `auto` on the full site: the map's own colouring far out (`defaultDotMode`), genera from zoom 5, species from 7 (`autoDotMode` in dotcolor.ts, with a quarter zoom of
+  slack). `dots.auto` says so; `dots.mode` is always the colouring in use, so code that draws keeps reading `mode`. A family or genus that was searched for also goes to species close up (`askedColouring`).
+  Chosen by hand (the panel, or the switch in the dot key, `dotSwitchHtml`) a colouring holds at every zoom and is in the address (`dc=`); "Auto" or "Reset map" goes back. One group picked in the key holds the grouping until it is let go.
+- **Embeds do not change**: without `dc=` they keep one grouping and their old clicks. `dc=auto` turns the automatic view on there; embeds made from Share view in the automatic view carry it. A step of a visitor's story names the colouring it was made with.
+- **Clicks** (`dotsNameSpecies`, `showDotPopup`): dots by family, by genus or in one colour carry no species, so one tile of `species_bins` a zoom or two further in is read, whose cells are the dot's own (`dotspecies.ts`; it depends on the
+  `*_bin_shift` defaults of release_tiling.py). At zoom 8 the wider cell around the dot is taken, and the box says "Counted with the dots right beside it". A plain dot used to zoom in; it now opens the box, with "Zoom to records" in it.
+- A record dot that stands for several carries only the first one's species: the others are asked of GBIF for that spot (`speciesAtSpot`), not while years or record filters are set. A record without a species leads to its genus page.
+- After an automatic change the key says "Sorting the records in view…" until the dots are drawn; it used to list the whole world's most recorded species for a moment.
