@@ -112,30 +112,33 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
 }
 
 /** Species, genera and families: one row per name, the maps that have it in the detail. On this map it selects
- * the taxon; otherwise it opens the first other map with it selected (`linkOf` builds that address). */
+ * the taxon; otherwise it opens the first other map with it selected (`linkOf` builds that address). `every`: all fishes
+ * are shown together, so no map is "this map" and each is named. */
 export function speciesItems(rows: { label: string; kind: string; detail?: string; hint?: string; maps: { id: string; title: string }[] }[], currentId: string,
-  linkOf: (mapId: string, kind: string, label: string) => string, limit: number): GsItem[] {
+  linkOf: (mapId: string, kind: string, label: string) => string, limit: number, every = false): GsItem[] {
   const out: GsItem[] = [];
   for (const r of rows || []) {
     if (out.length >= limit) break;
     const here = r.maps.some((m) => m.id === currentId);
     const others = r.maps.filter((m) => m.id !== currentId);
-    const names = others.slice(0, 3).map((m) => m.title).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "");
+    const named = every ? r.maps : others;
+    const names = named.slice(0, 3).map((m) => m.title).join(", ") + (named.length > 3 ? ` and ${named.length - 3} more` : "");
     // 2026-12-24: a common name or a synonym says whose it is
     const kind = /^((common name|synonym) of|trade\/common name) /.test(r.detail || "") ? r.detail : r.kind;
     const why = r.hint ? `${r.hint} · ` : ""; // 2026-12-26: a name that is not the one typed says why it is here
-    const detail = why + (here ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`);
+    const detail = why + (here && !every ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`);
     const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
     out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act, ...(r.hint?.startsWith("a guess") ? { guess: true } : {}) });
   }
   return out;
 }
 
-/** Countries and states with records on this map (rows from countrymulti.browsePlaces). */
-export function placeItems(rows: any[], limit: number): GsItem[] {
+/** Countries and states with records on this map (rows from countrymulti.browsePlaces). `pageOf`: over all fishes, each leads
+ *  to the page of all its fishes. */
+export function placeItems(rows: any[], limit: number, pageOf?: (code: string) => string): GsItem[] {
   return (rows || []).slice(0, limit).map((c: any) => ({ group: "places", label: String(c.name),
-    detail: `${c.kind === "state" ? `${c.type || "State"} · ${c.countryName || ""} · ` : ""}${Number(c.species_count || 0).toLocaleString("en-US")} species on this map`,
-    act: { type: "country", code: String(c.code) } }));
+    detail: `${c.kind === "state" ? `${c.type || "State"} · ${c.countryName || ""} · ` : ""}${Number(c.species_count || 0).toLocaleString("en-US")} species ${pageOf ? "of fish" : "on this map"}`,
+    act: pageOf ? { type: "url", url: pageOf(String(c.code)) } : { type: "country", code: String(c.code) } }));
 }
 
 /** Results in display order, each group under its title (a collector or page asked for by name goes first); the flat list is what the arrow keys walk. */

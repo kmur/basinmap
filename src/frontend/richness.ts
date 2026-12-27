@@ -11,6 +11,9 @@ export const FISH_URGENT = "fish_urgent";
 export const FISH_PRIORITY = "fish_priority";
 export const overEveryMap = (metric: string): boolean => [ALL_FISHES, FISH_STUDIED, FISH_NARROW, FISH_URGENT, FISH_PRIORITY].includes(metric);
 
+/** 2026-12-27: colourings that count the open map's own records. The rest (climate, land, outlines) speak of no group of fishes. */
+export const countsOneMap = (metric: string): boolean => ["occurrence_count", "species_count", "threatened_count", "sparse_records", "introduced_species", "introduced_count"].includes(metric);
+
 export interface Richness { fine: Record<string, number>; wide: Record<string, number> }
 
 export function parseRichness(doc: any): Richness | null {

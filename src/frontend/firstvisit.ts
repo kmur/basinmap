@@ -69,7 +69,7 @@ export function dotMargin(zoom: number, touch: boolean): number {
   return touch ? 14 : zoom < 7 ? 3 : 8;
 }
 
-/** The second line of the label under the mouse. */
+/** The second line of the label under the mouse. `records`: of the open map, or the number of species over every map. */
 export function hoverHint(records: unknown): string {
   const n = Number(records) || 0;
   return n > 0 ? "Click for species and habitat" : "No records yet · click for habitat";

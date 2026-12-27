@@ -2600,3 +2600,8 @@ p.tx-family { padding: 0.15rem 0.3rem 0.3rem; }
 .tree-embed #tr-title { font-size: 1.25rem; margin: 0; }
 .tree-embed .rv-lead { font-size: 0.9rem; margin: 0.2rem 0 0.6rem; }
 #tr-credit { font-size: 0.78rem; margin: 0.6rem 0 0; }
+
+/* 2026-12-27: all fishes together or one map: what speaks of the open map alone steps aside in the first (app.ts syncWhichFishes) */
+body.all-fishes .one-map, body:not(.all-fishes) .every-map { display: none !important; }
+a.country-row { text-decoration: none; }
+.lp-note { margin: 0.5rem 0.6rem; }
