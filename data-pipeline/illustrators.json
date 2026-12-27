@@ -385,7 +385,9 @@
      [],
      1
     ]
-   }
+   },
+   "face": "arc-209-332",
+   "where": "Brazil"
   },
   {
    "id": "keiga",
@@ -461,7 +463,9 @@
      [],
      0
     ]
-   }
+   },
+   "face": "rmnh-art-31",
+   "where": "Japan"
   },
   {
    "id": "green",
@@ -501,7 +505,9 @@
    "labels": "plates",
    "now": {
     "Gnathonemus macrolepidotus": "Marcusenius macrolepidotus"
-   }
+   },
+   "face": "plate-017",
+   "where": "The Nile"
   },
   {
    "id": "smit",
@@ -548,7 +554,9 @@
    "labels": "plates",
    "now": {
     "Barbus intermedius": "Labeobarbus intermedius"
-   }
+   },
+   "face": "plate-074",
+   "where": "The Nile"
   },
   {
    "id": "day",
@@ -598,7 +606,9 @@
     "Barilius canarensis": "Opsarius canarensis",
     "Erethistes conta": "Conta conta",
     "Clupea fimbriata": "Sardinella fimbriata"
-   }
+   },
+   "face": "plate-154",
+   "where": "India"
   },
   {
    "id": "denton",
@@ -643,7 +653,9 @@
     "Perca americana": "Perca flavescens",
     "Lepomis pallidus": "Lepomis macrochirus",
     "Gadus tomcod": "Microgadus tomcod"
-   }
+   },
+   "face": "42995",
+   "where": "North America"
   },
   {
    "id": "lesueur",
@@ -681,7 +693,9 @@
    "rest": "",
    "holder": "National Gallery of Art, Washington",
    "rights": "CC0, no rights reserved",
-   "rightsUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+   "rightsUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "face": "1953-6-276",
+   "where": "North America"
   }
  ]
 }

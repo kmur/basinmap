@@ -171,6 +171,10 @@
       .film-source { margin: 0.8rem 0 0; }
       @media (max-width: 860px) { .film { grid-template-columns: minmax(0, 1fr); } }
       @media (prefers-reduced-motion: reduce) { .film-pic { transition: none; } }
+      .drawn { margin: 2.6rem 0 1.6rem; } .drawn h2 { margin: 0 0 0.3rem; } .drawn > p { margin: 0.3rem 0; }
+      .drawn ul { list-style: none; margin: 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.2rem; }
+      .drawn li p { margin: 0.5rem 0 0; line-height: 1.45; }
+      .drawn img { display: block; width: 100%; height: 13rem; object-fit: cover; background: #f4efe4; border-radius: 6px; }
       .story-links { font-size: 0.92rem; margin: 0.5rem 0 0; }
     </style>
   </head>
@@ -181,6 +185,16 @@
       <p class="lead">One-minute stories about freshwater fishes, told with GBIF records, river basins and pictures from space. Pick your corner, then a question to see its answer on the map.</p>
       <p class="lead make-own"><a href="/story-maker">Make your own map story</a> with a few map views and your own words, and share it as a link.</p>
       <div id="stories" data-page="stories"></div>
+      <section class="drawn" aria-labelledby="drawn-h">
+        <h2 id="drawn-h">The people who drew the fishes</h2>
+        <p>Three of the illustrators whose sheets you can look through here, and zoom into.</p>
+        <ul>
+          <li><a href="/illustrators?who=keiga"><img src="/drawings/keiga/rmnh-art-31.jpg" width="500" height="343" loading="lazy" alt="Common carp, painted by Kawahara Keiga" /></a><p><strong>Kawahara Keiga</strong> painted Japan’s river fishes at Nagasaki in the 1820s, for the physician Philipp Franz von Siebold.</p></li>
+          <li><a href="/illustrators?who=burkhardt"><img src="/drawings/burkhardt/arc-209-332.jpg" width="500" height="377" loading="lazy" alt="Redtail catfish, drawn by Jacques Burkhardt" /></a><p><strong>Jacques Burkhardt</strong> drew the fishes of the Amazon on the <a href="/collector?who=thayer">Thayer Expedition</a> of 1865 and 1866, with their local names.</p></li>
+          <li><a href="/illustrators?who=denton"><img src="/drawings/denton/42995.jpg" width="500" height="275" loading="lazy" alt="Brook trout, by Sherman F. Denton" /></a><p><strong>Sherman Foote Denton</strong> painted North American fishes for the reports of New York’s fisheries commission in the 1890s.</p></li>
+        </ul>
+        <p><a href="/collector?role=illustrators">All illustrators and their drawings</a></p>
+      </section>
       <p class="lead more">Want to use the map yourself? <a href="/how-to.html">Eight short guides</a> show each tool at work. Or <a href="/embed.html">put a map on your own site</a>.</p>
     </main>
     <script type="module" src="/assets/stories.js"></script>
