@@ -6,82 +6,682 @@
    "name": "Jacques Burkhardt",
    "short": "Burkhardt",
    "years": "1808–1867",
-   "nation": ["CH"],
-   "first": 1865, "rest": "mostly sea fishes, and fishes without a name or place",
+   "nation": [
+    "CH"
+   ],
+   "first": 1865,
+   "rest": "mostly sea fishes, and fishes without a name or place",
    "did": "Drew fishes on the Thayer Expedition to Brazil, 1865 to 1866.",
    "bio": "Swiss painter, trained in Munich and Rome, who worked for Louis Agassiz in Neuchâtel in the 1840s and followed him to the United States in 1847. On the Thayer Expedition to Brazil he drew fishes in pencil and watercolour, on some days as many as 20, most of them from life and before their colours faded. He died less than a year after coming home. Agassiz did not publish the fish drawings. Many carry pencilled notes, some by Agassiz and some by João Martins da Silva Coutinho.",
    "sources": [
-    ["Harvard Library", "https://library.harvard.edu/collections/jacques-burkhardt-scientific-drawings"],
-    ["Ernst Mayr Library", "https://library.mcz.harvard.edu/burkhardt"],
-    ["Pesquisa FAPESP", "https://revistapesquisa.fapesp.br/en/rescuing-the-watercolors/"],
-    ["Wikipedia", "https://en.wikipedia.org/wiki/Jacques_Burkhardt"]
+    [
+     "Harvard Library",
+     "https://library.harvard.edu/collections/jacques-burkhardt-scientific-drawings"
+    ],
+    [
+     "Ernst Mayr Library",
+     "https://library.mcz.harvard.edu/burkhardt"
+    ],
+    [
+     "Pesquisa FAPESP",
+     "https://revistapesquisa.fapesp.br/en/rescuing-the-watercolors/"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Jacques_Burkhardt"
+    ]
    ],
    "with": [
-    ["Thayer Expedition", "/collector?who=thayer", "drew on the journey"],
-    ["Louis Agassiz", "/ichthyologists?who=agassiz", "worked for him from the 1840s"]
+    [
+     "Thayer Expedition",
+     "/collector?who=thayer",
+     "drew on the journey"
+    ],
+    [
+     "Louis Agassiz",
+     "/ichthyologists?who=agassiz",
+     "worked for him from the 1840s"
+    ]
    ],
    "holdings": "The Ernst Mayr Library at Harvard has 976 of his scientific drawings, 458 of them fishes from this expedition.",
    "note": "Agassiz spoke of 1,100 fish drawings from the expedition; where about half of them are is not known.",
    "category": "Jacques Burkhardt Scientific Drawings",
    "numbers": "ARC_209",
-   "active": [1865, 1866],
+   "active": [
+    1865,
+    1866
+   ],
    "skip": "Jacksonville|cropped",
    "holder": "Ernst Mayr Library, Harvard University",
    "rights": "No copyright in the United States",
    "rightsUrl": "https://rightsstatements.org/page/NoC-US/1.0/",
    "places": {
-    "Teffe": ["Tefé", ["137", "138"], 1],
-    "Teffe and Lago Maximo": ["Tefé and Lago Máximo", [], 1],
-    "Teffe and Manaos": ["Tefé and Manaus", [], 1],
-    "Rio Solimoes, Teffe": ["Tefé", ["137", "138"], 1],
-    "Belem, Teffe": ["Belém and Tefé", [], 1],
-    "Monte Alegre, Teffe": ["Monte Alegre and Tefé", [], 1],
-    "Monte Alegre, Manaos": ["Monte Alegre and Manaus", [], 1],
-    "Rio de Janeiro": ["Rio de Janeiro", ["105"], 0],
-    "Santa Cruz": ["Santa Cruz", [], 1],
-    "Santa Cruz, Rio de Janeiro": ["Santa Cruz, Rio de Janeiro", ["114"], 1],
-    "Lake January": ["Lago do Janauari, near Manaus", ["38", "39", "40"], 1],
-    "Manaos": ["Manaus", ["61"], 1],
-    "Rio Negro, Manaos": ["Rio Negro at Manaus", ["61"], 1],
-    "Manaos and Teffe": ["Manaus and Tefé", [], 1],
-    "Lago Jose Assu": ["Lago José-Assú, near Parintins", ["49"], 1],
-    "Lago Jose": ["Lago José-Assú, near Parintins", ["49"], 1],
-    "Lago de Jose": ["Lago José-Assú, near Parintins", ["49"], 1],
-    "Jose Assu": ["Lago José-Assú, near Parintins", ["49"], 1],
-    "Maues": ["Maués", ["63"], 1],
-    "Lago Maximo": ["Lago Máximo, near Parintins", ["64"], 1],
-    "Lago Manacapuru": ["Lago Grande de Manacapuru", ["60"], 1],
-    "Manacapuru": ["Manacapuru", ["60"], 1],
-    "Tajapuru": ["Furo Tajapuru, Marajó", ["134"], 1],
-    "Tajapuru, Tonantins": ["Tajapuru, Tonantins and São Paulo de Olivença", [], 1],
-    "Monte Alegre": ["Monte Alegre", ["67"], 1],
-    "Porto de Mos": ["Porto de Moz, Xingu", ["99", "100"], 1],
-    "Para": ["Belém", ["79", "80"], 1],
-    "Belem": ["Belém", ["79", "80"], 1],
-    "Gurupa": ["Gurupá", ["37"], 1],
-    "Santarem": ["Santarém", ["117", "119"], 1],
-    "Parahiba": ["Rio Paraíba do Sul", ["84"], 1],
-    "Rio Parahiba": ["Rio Paraíba do Sul", ["84"], 1],
-    "Tonantins": ["Tonantins", ["139"], 1],
-    "Tonantins and Sao Paulo": ["Tonantins and São Paulo de Olivença", [], 1],
-    "Sao Paulo": ["São Paulo de Olivença", ["128"], 1],
-    "Tabatinga": ["Tabatinga", ["132", "133"], 1],
-    "Tabatinga and Tonantins": ["Tabatinga and Tonantins", [], 1],
-    "Solimoes": ["Rio Solimões", [], 1],
-    "Rio Solimoes": ["Rio Solimões", [], 1],
-    "Pirahy": ["Barra do Piraí, Rio Paraíba do Sul", ["10"], 1],
-    "Barra do Pirahy": ["Barra do Piraí, Rio Paraíba do Sul", ["10"], 1],
-    "Rio Novo": ["Rio Novo", ["158"], 1],
-    "Lake Coary": ["Lago de Coari", ["23"], 1],
-    "Coary": ["Lago de Coari", ["23"], 1],
-    "Mendes": ["Mendes", ["65"], 1],
-    "Tocantins": ["Rio Tocantins", ["17"], 1],
-    "Pernambuco": ["Recife", ["96"], 0],
-    "Macacos": ["Macacos", [], 1],
-    "Fazenda Sant'Anna": ["Fazenda Santa Anna", [], 1],
-    "Mercajetumba": ["Mercajetumba", [], 1]
+    "Teffe": [
+     "Tefé",
+     [
+      "137",
+      "138"
+     ],
+     1
+    ],
+    "Teffe and Lago Maximo": [
+     "Tefé and Lago Máximo",
+     [],
+     1
+    ],
+    "Teffe and Manaos": [
+     "Tefé and Manaus",
+     [],
+     1
+    ],
+    "Rio Solimoes, Teffe": [
+     "Tefé",
+     [
+      "137",
+      "138"
+     ],
+     1
+    ],
+    "Belem, Teffe": [
+     "Belém and Tefé",
+     [],
+     1
+    ],
+    "Monte Alegre, Teffe": [
+     "Monte Alegre and Tefé",
+     [],
+     1
+    ],
+    "Monte Alegre, Manaos": [
+     "Monte Alegre and Manaus",
+     [],
+     1
+    ],
+    "Rio de Janeiro": [
+     "Rio de Janeiro",
+     [
+      "105"
+     ],
+     0
+    ],
+    "Santa Cruz": [
+     "Santa Cruz",
+     [],
+     1
+    ],
+    "Santa Cruz, Rio de Janeiro": [
+     "Santa Cruz, Rio de Janeiro",
+     [
+      "114"
+     ],
+     1
+    ],
+    "Lake January": [
+     "Lago do Janauari, near Manaus",
+     [
+      "38",
+      "39",
+      "40"
+     ],
+     1
+    ],
+    "Manaos": [
+     "Manaus",
+     [
+      "61"
+     ],
+     1
+    ],
+    "Rio Negro, Manaos": [
+     "Rio Negro at Manaus",
+     [
+      "61"
+     ],
+     1
+    ],
+    "Manaos and Teffe": [
+     "Manaus and Tefé",
+     [],
+     1
+    ],
+    "Lago Jose Assu": [
+     "Lago José-Assú, near Parintins",
+     [
+      "49"
+     ],
+     1
+    ],
+    "Lago Jose": [
+     "Lago José-Assú, near Parintins",
+     [
+      "49"
+     ],
+     1
+    ],
+    "Lago de Jose": [
+     "Lago José-Assú, near Parintins",
+     [
+      "49"
+     ],
+     1
+    ],
+    "Jose Assu": [
+     "Lago José-Assú, near Parintins",
+     [
+      "49"
+     ],
+     1
+    ],
+    "Maues": [
+     "Maués",
+     [
+      "63"
+     ],
+     1
+    ],
+    "Lago Maximo": [
+     "Lago Máximo, near Parintins",
+     [
+      "64"
+     ],
+     1
+    ],
+    "Lago Manacapuru": [
+     "Lago Grande de Manacapuru",
+     [
+      "60"
+     ],
+     1
+    ],
+    "Manacapuru": [
+     "Manacapuru",
+     [
+      "60"
+     ],
+     1
+    ],
+    "Tajapuru": [
+     "Furo Tajapuru, Marajó",
+     [
+      "134"
+     ],
+     1
+    ],
+    "Tajapuru, Tonantins": [
+     "Tajapuru, Tonantins and São Paulo de Olivença",
+     [],
+     1
+    ],
+    "Monte Alegre": [
+     "Monte Alegre",
+     [
+      "67"
+     ],
+     1
+    ],
+    "Porto de Mos": [
+     "Porto de Moz, Xingu",
+     [
+      "99",
+      "100"
+     ],
+     1
+    ],
+    "Para": [
+     "Belém",
+     [
+      "79",
+      "80"
+     ],
+     1
+    ],
+    "Belem": [
+     "Belém",
+     [
+      "79",
+      "80"
+     ],
+     1
+    ],
+    "Gurupa": [
+     "Gurupá",
+     [
+      "37"
+     ],
+     1
+    ],
+    "Santarem": [
+     "Santarém",
+     [
+      "117",
+      "119"
+     ],
+     1
+    ],
+    "Parahiba": [
+     "Rio Paraíba do Sul",
+     [
+      "84"
+     ],
+     1
+    ],
+    "Rio Parahiba": [
+     "Rio Paraíba do Sul",
+     [
+      "84"
+     ],
+     1
+    ],
+    "Tonantins": [
+     "Tonantins",
+     [
+      "139"
+     ],
+     1
+    ],
+    "Tonantins and Sao Paulo": [
+     "Tonantins and São Paulo de Olivença",
+     [],
+     1
+    ],
+    "Sao Paulo": [
+     "São Paulo de Olivença",
+     [
+      "128"
+     ],
+     1
+    ],
+    "Tabatinga": [
+     "Tabatinga",
+     [
+      "132",
+      "133"
+     ],
+     1
+    ],
+    "Tabatinga and Tonantins": [
+     "Tabatinga and Tonantins",
+     [],
+     1
+    ],
+    "Solimoes": [
+     "Rio Solimões",
+     [],
+     1
+    ],
+    "Rio Solimoes": [
+     "Rio Solimões",
+     [],
+     1
+    ],
+    "Pirahy": [
+     "Barra do Piraí, Rio Paraíba do Sul",
+     [
+      "10"
+     ],
+     1
+    ],
+    "Barra do Pirahy": [
+     "Barra do Piraí, Rio Paraíba do Sul",
+     [
+      "10"
+     ],
+     1
+    ],
+    "Rio Novo": [
+     "Rio Novo",
+     [
+      "158"
+     ],
+     1
+    ],
+    "Lake Coary": [
+     "Lago de Coari",
+     [
+      "23"
+     ],
+     1
+    ],
+    "Coary": [
+     "Lago de Coari",
+     [
+      "23"
+     ],
+     1
+    ],
+    "Mendes": [
+     "Mendes",
+     [
+      "65"
+     ],
+     1
+    ],
+    "Tocantins": [
+     "Rio Tocantins",
+     [
+      "17"
+     ],
+     1
+    ],
+    "Pernambuco": [
+     "Recife",
+     [
+      "96"
+     ],
+     0
+    ],
+    "Macacos": [
+     "Macacos",
+     [],
+     1
+    ],
+    "Fazenda Sant'Anna": [
+     "Fazenda Santa Anna",
+     [],
+     1
+    ],
+    "Mercajetumba": [
+     "Mercajetumba",
+     [],
+     1
+    ]
    }
   },
-  {"id": "keiga", "name": "Kawahara Keiga", "short": "Kawahara Keiga", "years": "born 1786, died about 1860", "nation": ["JP"], "first": 1823, "keeper": "museum", "rest": "sea fishes, crabs, reptiles and plants", "did": "Drew the fishes of Japan for Siebold and Bürger in Nagasaki, 1823 to 1829.", "bio": "Painter from Nagasaki, who worked from 1811 to 1842 for the Dutch trading post on the island of Dejima, then the only place in Japan where Europeans were allowed. For the physician Philipp Franz von Siebold he drew plants and animals from 1823 to 1829, and in 1826 he travelled with Siebold to the court at Edo. When Siebold was accused of spying and expelled, Keiga was imprisoned; he was punished again in 1842 and had to leave Nagasaki. The drawings went to Leiden with the collections of Siebold and Heinrich Bürger, from which Temminck and Schlegel wrote the fishes of the Fauna Japonica (1842 to 1850).", "sources": [["Wikipedia", "https://en.wikipedia.org/wiki/Kawahara_Keiga"], ["Biodiversity Heritage Library", "https://blog.biodiversitylibrary.org/2017/06/the-first-european-language-monographic-series-on-the-zoology-of-japan"], ["Boeseman 1947", "https://repository.naturalis.nl/pub/317996"]], "with": [["Philipp Franz von Siebold", "", "physician at Dejima, 1823 to 1829"], ["Heinrich Bürger", "", "Siebold’s assistant and successor, who collected most of the fishes"]], "holdings": "Naturalis in Leiden has the drawings, with those of crabs, reptiles and plants. The fishes themselves are there too.", "note": "The museum’s catalogue gives all of these sheets to him.", "category": "Kawahara Collection at Naturalis Biodiversity Center", "labels": "naturalis", "numbers": "^RMNH\\.ART\\.", "active": [1823, 1829], "skip": "\\.pdf$|List of catalogue", "holder": "Naturalis Biodiversity Center, Leiden", "rights": "Public domain", "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/", "names": {"RMNH.ART.201": ["Glossogobius olivaceus", "Pterogobius virgo"], "RMNH.ART.204": ["Tridentiger obscurus", "Periophthalmus modestus"], "RMNH.ART.211": ["Rhynchopelates oxyrhynchus"], "RMNH.ART.32": ["Hemibarbus barbus"]}, "places": {"Nagasaki": ["Nagasaki", [], 0]}}
+  {
+   "id": "keiga",
+   "name": "Kawahara Keiga",
+   "short": "Kawahara Keiga",
+   "years": "born 1786, died about 1860",
+   "nation": [
+    "JP"
+   ],
+   "first": 1823,
+   "keeper": "museum",
+   "rest": "sea fishes, crabs, reptiles and plants",
+   "did": "Drew the fishes of Japan for Siebold and Bürger in Nagasaki, 1823 to 1829.",
+   "bio": "Painter from Nagasaki, who worked from 1811 to 1842 for the Dutch trading post on the island of Dejima, then the only place in Japan where Europeans were allowed. For the physician Philipp Franz von Siebold he drew plants and animals from 1823 to 1829, and in 1826 he travelled with Siebold to the court at Edo. When Siebold was accused of spying and expelled, Keiga was imprisoned; he was punished again in 1842 and had to leave Nagasaki. The drawings went to Leiden with the collections of Siebold and Heinrich Bürger, from which Temminck and Schlegel wrote the fishes of the Fauna Japonica (1842 to 1850).",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Kawahara_Keiga"
+    ],
+    [
+     "Biodiversity Heritage Library",
+     "https://blog.biodiversitylibrary.org/2017/06/the-first-european-language-monographic-series-on-the-zoology-of-japan"
+    ],
+    [
+     "Boeseman 1947",
+     "https://repository.naturalis.nl/pub/317996"
+    ]
+   ],
+   "with": [
+    [
+     "Philipp Franz von Siebold",
+     "",
+     "physician at Dejima, 1823 to 1829"
+    ],
+    [
+     "Heinrich Bürger",
+     "",
+     "Siebold’s assistant and successor, who collected most of the fishes"
+    ]
+   ],
+   "holdings": "Naturalis in Leiden has the drawings, with those of crabs, reptiles and plants. The fishes themselves are there too.",
+   "note": "The museum’s catalogue gives all of these sheets to him.",
+   "category": "Kawahara Collection at Naturalis Biodiversity Center",
+   "labels": "naturalis",
+   "numbers": "^RMNH\\.ART\\.",
+   "active": [
+    1823,
+    1829
+   ],
+   "skip": "\\.pdf$|List of catalogue",
+   "holder": "Naturalis Biodiversity Center, Leiden",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "names": {
+    "RMNH.ART.201": [
+     "Glossogobius olivaceus",
+     "Pterogobius virgo"
+    ],
+    "RMNH.ART.204": [
+     "Tridentiger obscurus",
+     "Periophthalmus modestus"
+    ],
+    "RMNH.ART.211": [
+     "Rhynchopelates oxyrhynchus"
+    ],
+    "RMNH.ART.32": [
+     "Hemibarbus barbus"
+    ]
+   },
+   "places": {
+    "Nagasaki": [
+     "Nagasaki",
+     [],
+     0
+    ]
+   }
+  },
+  {
+   "id": "green",
+   "name": "J. Green",
+   "short": "J. Green",
+   "years": "about 1907",
+   "nation": [],
+   "first": 1907,
+   "did": "Drew most of the plates of Boulenger’s The Fishes of the Nile, 1907.",
+   "bio": "An artist, lithographer and printer in London, of whom we know only the work: “J. Green del. et lith.” and “J. Green imp.” stand under the plates of The Fishes of the Nile by George Albert Boulenger. Sixty-eight of its 97 plates are signed so. Many of the fishes came from Leonard Loat, who went to Egypt in 1899 to survey the river’s fishes for Boulenger.",
+   "sources": [
+    [
+     "The plates",
+     "https://commons.wikimedia.org/wiki/Category:The_fishes_of_the_Nile"
+    ]
+   ],
+   "with": [
+    [
+     "George Albert Boulenger",
+     "/ichthyologists?who=boulenger",
+     "wrote the book"
+    ],
+    [
+     "P. J. Smit",
+     "/illustrators?who=smit",
+     "drew 28 of the other plates"
+    ]
+   ],
+   "holdings": "The pictures are scans of the printed book from Smithsonian Libraries. Where the original drawings are is not known to us.",
+   "note": "J. Green is sometimes called James Green; we found no source for the first name, and the painter James Green died in 1834.",
+   "rest": "",
+   "holder": "The Fishes of the Nile, 1907",
+   "dated": "1907",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "keeper": "book",
+   "labels": "plates",
+   "now": {
+    "Gnathonemus macrolepidotus": "Marcusenius macrolepidotus"
+   }
+  },
+  {
+   "id": "smit",
+   "name": "Pierre Jacques Smit",
+   "short": "Smit",
+   "years": "1863–1960",
+   "nation": [
+    "NL",
+    "GB"
+   ],
+   "first": 1890,
+   "did": "Drew 28 plates of Boulenger’s The Fishes of the Nile, 1907.",
+   "bio": "Born in Leiderdorp in the Netherlands, the son of the animal painter Joseph Smit, and grew up in London, where both worked for the natural history museum. He signed as P. Smit, P. J. Smit and Peter Smit. In 1903 he moved to South Africa and became a minister of the Methodist church; the plates he had drawn for The Fishes of the Nile came out in 1907.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Pierre_Jacques_Smit"
+    ],
+    [
+     "The plates",
+     "https://commons.wikimedia.org/wiki/Category:The_fishes_of_the_Nile"
+    ]
+   ],
+   "with": [
+    [
+     "George Albert Boulenger",
+     "/ichthyologists?who=boulenger",
+     "wrote the book"
+    ],
+    [
+     "J. Green",
+     "/illustrators?who=green",
+     "drew most of the other plates"
+    ]
+   ],
+   "holdings": "The pictures are scans of the printed book from Smithsonian Libraries. Where the original drawings are is not known to us.",
+   "note": "That P. Smit of these plates is Pierre Jacques Smit follows from the signature and the museum; the book does not give his full name.",
+   "rest": "",
+   "holder": "The Fishes of the Nile, 1907",
+   "dated": "1907",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "keeper": "book",
+   "labels": "plates",
+   "now": {
+    "Barbus intermedius": "Labeobarbus intermedius"
+   }
+  },
+  {
+   "id": "day",
+   "name": "Francis Day and his artists",
+   "short": "Day",
+   "years": "1875–1878",
+   "nation": [
+    "GB"
+   ],
+   "first": 1875,
+   "did": "The plates of Francis Day’s The Fishes of India, 1875 to 1878.",
+   "from": "Francis Day’s Fishes of India",
+   "bio": "Francis Day (1829–1889), a surgeon in Madras and later Inspector-General of Fisheries in India, published The Fishes of India with 198 plates between 1875 and 1878. Many plates of river fishes he drew himself. George Henry Ford (1808–1876), who had drawn for the British Museum since 1837, R. Mintern, C. Achilles, C. L. Griesbach and Suzini drew others; each picture here says what stands on its plate. Day also had fishes drawn by Indian artists. No plate names one of them, and we know no names.",
+   "sources": [
+    [
+     "Zoological Society of London",
+     "https://www.zsl.org/news-and-events/feature/discovering-fishes-india-francis-day-collection-drawings"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Francis_Day"
+    ],
+    [
+     "Wikipedia on Ford",
+     "https://en.wikipedia.org/wiki/George_Henry_Ford"
+    ]
+   ],
+   "with": [
+    [
+     "Francis Day",
+     "/ichthyologists?who=day",
+     "wrote the book and named many of the fishes"
+    ]
+   ],
+   "holdings": "The Zoological Society of London has 692 original drawings, given by Day in 1889. The pictures here are scans of the printed book from the Biodiversity Heritage Library.",
+   "note": "The names are those printed in 1878. Many of them have since been given to other fishes or split, so a name of today beside a picture is less certain here than elsewhere.",
+   "rest": "",
+   "holder": "The Fishes of India, 1875 to 1878",
+   "dated": "1875/1878",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "keeper": "book",
+   "labels": "plates",
+   "now": {
+    "Labeo diplostomus": "Bangana diplostoma",
+    "Barbus hexagonolepis": "Neolissochilus hexagonolepis",
+    "Barilius canarensis": "Opsarius canarensis",
+    "Erethistes conta": "Conta conta",
+    "Clupea fimbriata": "Sardinella fimbriata"
+   }
+  },
+  {
+   "id": "denton",
+   "name": "Sherman Foote Denton",
+   "short": "Denton",
+   "years": "1856–1937",
+   "nation": [
+    "US"
+   ],
+   "first": 1896,
+   "did": "Painted the fishes of New York for the state’s yearly fisheries reports, 1896 to 1903.",
+   "bio": "American naturalist and artist, born in Dayton, Ohio. He travelled to Australia and New Guinea with his father, the lecturer William Denton, and later worked for the United States Fish Commission. His colour plates of fishes came out in the yearly reports of New York’s commissioners of fisheries, game and forests. He also wrote about butterflies (As Nature Shows Them, 1900) and held a patent for a way to mount them. He died in Wellesley, Massachusetts.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Sherman_Foote_Denton"
+    ],
+    [
+     "The plates",
+     "https://commons.wikimedia.org/wiki/Category:Sherman_Foote_Denton"
+    ]
+   ],
+   "with": [
+    [
+     "New York’s commissioners of fisheries, game and forests",
+     "",
+     "published the plates"
+    ]
+   ],
+   "holdings": "The pictures are scans of the printed reports, most of them from the Freshwater and Marine Image Bank of the University of Washington. Where the paintings are is not known to us.",
+   "note": "The year is that of the report.",
+   "rest": "mostly sea fishes",
+   "holder": "New York’s fisheries reports",
+   "dated": "1896",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "keeper": "report",
+   "labels": "reports",
+   "now": {
+    "Lucius masquinongy": "Esox masquinongy",
+    "Lucius reticulatus": "Esox niger",
+    "Perca americana": "Perca flavescens",
+    "Lepomis pallidus": "Lepomis macrochirus",
+    "Gadus tomcod": "Microgadus tomcod"
+   }
+  },
+  {
+   "id": "lesueur",
+   "name": "Charles Alexandre Lesueur",
+   "short": "Lesueur",
+   "years": "1778–1846",
+   "nation": [
+    "FR"
+   ],
+   "first": 1817,
+   "keeper": "museum",
+   "labels": "prints",
+   "dated": "1817",
+   "did": "Drew, etched and named fishes of North America, 1816 to 1837.",
+   "bio": "French artist and naturalist, born in Le Havre, who drew the animals of Baudin’s expedition to Australia (1800 to 1804). From 1816 to 1837 he lived in the United States, from 1826 in New Harmony, Indiana. He named many North American fishes himself, among them the suckers (Catostomus, 1817), and made the plates for his papers with his own hand. In 1846 he became the first curator of the natural history museum in Le Havre, and died the same year.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Charles_Alexandre_Lesueur"
+    ],
+    [
+     "University of Evansville",
+     "https://faculty.evansville.edu/ck6/bstud/lesueurfish.html"
+    ]
+   ],
+   "with": [
+    [
+     "William Maclure",
+     "",
+     "took him to America and to New Harmony"
+    ]
+   ],
+   "holdings": "These prints are in the National Gallery of Art in Washington. Most of his drawings are in the natural history museum in Le Havre, whose pictures are not free to use.",
+   "note": "The museum gives only the words on the print; “C.” stands for Catostomus, his own genus of suckers. That the fish called Cichla aenea is the rock bass follows from the name, which he gave it in 1822.",
+   "rest": "",
+   "holder": "National Gallery of Art, Washington",
+   "rights": "CC0, no rights reserved",
+   "rightsUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
  ]
 }

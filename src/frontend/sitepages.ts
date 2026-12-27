@@ -127,6 +127,11 @@ export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
 export const ILLUSTRATORS: [string, string, string?][] = [
   ["burkhardt", "Jacques Burkhardt", "Jacob Burkhardt"],
   ["keiga", "Kawahara Keiga", "Siebold Japan"],
+  ["green", "J. Green", "James Green Boulenger Nile"],
+  ["smit", "Pierre Jacques Smit", "Peter Smit Boulenger Nile"],
+  ["day", "Francis Day and his artists", "George Henry Ford Mintern Achilles Griesbach India"],
+  ["denton", "Sherman Foote Denton", "New York trout"],
+  ["lesueur", "Charles Alexandre Lesueur", "Le Sueur New Harmony suckers"],
 ];
 const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 

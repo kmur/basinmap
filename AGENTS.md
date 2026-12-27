@@ -892,3 +892,12 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - **The links make themselves** (`genuslinks.ts`): a page without a map loads it as a script of its own and writes `<em>Metynnis</em>` as before; the app calls `watchGenera()` on the species report. In italics every genus is
   linked, also before a species name without a link; in a `<p>` of running text only genera in use, once a paragraph, and not `ALSO_WORDS` (Argentina, Peter). Nothing inside links, buttons, summaries, headings or `.card`;
   `data-no-genus` keeps it off anything else. A new page needs only the script line. Not in embeds.
+- 2026-12-27, Ken ("filter drawings by family or genus"): two lists on the pictures of /collector?role=illustrators and on each illustrator's page (`kinds()`, `fillKinds()` in drawings.ts), `family=` and `genus=` in the address. Both are of today's name; the
+  family (`f` on a fish) is the Catalogue of Life's (`with_families()`). A chosen genus links to /genus.
+- Books (`illustrator-plates.json`, read by hand off the plates, not from the wiki's descriptions, which are often machine-read): The Fishes of the Nile, 1907, was drawn by two people, and each plate says by whom: J. Green 68, P. Smit 28 (the
+  scan of plate 57 has no lettering: left out). Don't write "James Green": no source, and the painter of that name died in 1834. Day's Fishes of India, freshwater plates: drawn by Day himself, Ford, Mintern, Achilles, Griesbach or Suzini (`by` on a drawing); plates that
+  name only the lithographer say so. Day had Indian artists too (Zoological Society), but no plate names one. The person's `now` maps an old name the Catalogue does not have to the same species in today's words; use it only where nothing is doubtful.
+- Denton's plates: only those with a scientific name on them and a species on our maps. The "Canadian Red Trout" has none.
+- Looked at and left out: Sarah Bowdich Lee (no free digital copy of her Fresh-Water Fishes found), Toshio Asaeda (rights reserved).
+- Lesueur: three prints of river fishes in the National Gallery of Art (CC0). The wiki files them under Cichla and Chalceus (a characin); they are his own suckers and the rock bass. The Le Havre drawings are not free. Mōri Baien: only the
+  whole album as one file (National Diet Library), labels in old Japanese; not done. Kako Morita: mostly sea fishes; not done.

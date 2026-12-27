@@ -6,7 +6,7 @@
 
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
-import { fishThumb, fishesDrawn, type Card as Drawer } from "./drawings.ts";
+import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
 import { drawTrip, type Trip } from "./expedition.ts";
 import { BASEMAPS } from "./explore.ts";
 import { elsewhere, nationalities, nationality, neighbours, bySurname } from "./neighbours.ts";
@@ -228,21 +228,24 @@ function drawAll(caught: Front[], drawers: Drawer[], authors: NamedFront[], pick
     const what = group ? esc(group[1].toLowerCase()) : "";
     const trips = sorted(shown.filter((p) => p.trip), "dates"), people = shown.filter((p) => !p.trip), kind = ROLES.find((r) => r[0] === pick.role)?.[1] || "Collectors, authors and illustrators", title = what ? `${kind} of ${what}` : kind;
     $("col-sort").querySelectorAll("button").forEach((b: any) => b.setAttribute("aria-pressed", String(b.dataset.sort === order)));
-    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(people.length, "person", "people")}${trips.length ? ` and ${many(trips.length, "expedition")}` : ""}. ${ORDERS.find(([id]) => id === order)![2]}${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part("Expeditions", trips)}${order === "dates" ? periods(people).map(([when, rows]) => part(when, rows)).join("") : part(title, people)}${pick.role === "illustrators" ? `<section class="rv-sec" id="drawn"><h2>Fishes with drawings</h2><div class="col-find"><input id="col-fish" type="search" autocomplete="off" spellcheck="false" placeholder="A fish or an illustrator" aria-label="Find a fish with drawings" /></div><p class="rv-care" id="col-fish-n" aria-live="polite"></p><div class="ills-small" id="col-fishes"></div><button type="button" class="btn" id="col-fish-all" hidden></button></section>` : ""}`;
+    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(people.length, "person", "people")}${trips.length ? ` and ${many(trips.length, "expedition")}` : ""}. ${ORDERS.find(([id]) => id === order)![2]}${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part("Expeditions", trips)}${order === "dates" ? periods(people).map(([when, rows]) => part(when, rows)).join("") : part(title, people)}${pick.role === "illustrators" ? `<section class="rv-sec" id="drawn"><h2>Fishes with drawings</h2>${kindLists}<div class="col-find"><input id="col-fish" type="search" autocomplete="off" spellcheck="false" placeholder="A fish or an illustrator" aria-label="Find a fish with drawings" /></div><p class="rv-care" id="col-fish-n" aria-live="polite"></p><div class="ills-small" id="col-fishes"></div><button type="button" class="btn" id="col-fish-all" hidden></button></section>` : ""}`;
     if (pick.role === "illustrators") fishes(drawers.filter((p) => shown.some((o) => o.drew && o.id === p.id)), group?.[2] || null);
   };
+  const kin = askedKind(), kinOf = (f: Drawer["fishes"][number]): Drawn => ({ s: f[0], f: f[7] });
   const fishes = (people: Drawer[], kinds: string[] | null) => { // a picture of every fish drawn, by its name
     const q = $("col-fish"), all = $("col-fish-all");
-    const list = (whole = false) => {
-      const rows = fishesDrawn(people, kinds, q.value), cut = !whole && rows.length > 24;
-      $("col-fish-n").textContent = rows.length ? `${many(new Set(rows.map((r) => r.f[0])).size, "species", "species")}, by today’s name${cut ? ", the first 24 pictures shown" : ""}. A drawing is not counted as a record.` : "No drawing has all of these words.";
+    const show = (whole = false) => {
+      fillKinds($, fishesDrawn(people, kinds).map((r) => [kinOf(r.f)]), kin);
+      const rows = fishesDrawn(people, kinds, q.value).filter((r) => isKind(kinOf(r.f), kin)), cut = !whole && rows.length > 24;
+      $("col-fish-n").textContent = rows.length ? `${many(new Set(rows.map((r) => r.f[0])).size, "species", "species")}, by today’s name${cut ? ", the first 24 pictures shown" : ""}. A drawing is not counted as a record.` : "No drawing fits all of this.";
       $("col-fishes").innerHTML = (cut ? rows.slice(0, 24) : rows).map(fishThumb).join("");
       all.hidden = !cut;
       all.textContent = `Show all ${rows.length}`;
     };
-    q.addEventListener("input", () => list());
-    all.addEventListener("click", () => list(true));
-    list();
+    q.addEventListener("input", () => show());
+    for (const list of ["family", "genus"] as const) $(`kin-${list}`).addEventListener("change", (e: any) => { kin[list] = e.target.value; show(); });
+    all.addEventListener("click", () => show(true));
+    show();
   };
   const go = () => {
     const url = new URL(window.location.href);
