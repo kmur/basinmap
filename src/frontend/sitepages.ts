@@ -131,6 +131,7 @@ export const ILLUSTRATORS: [string, string, string?][] = [
   ["smit", "Pierre Jacques Smit", "Peter Smit Boulenger Nile"],
   ["day", "Francis Day and his artists", "George Henry Ford Mintern Achilles Griesbach India"],
   ["denton", "Sherman Foote Denton", "New York trout"],
+  ["lesueur", "Charles Alexandre Lesueur", "Le Sueur New Harmony suckers"],
 ];
 const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 

@@ -898,3 +898,5 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   name only the lithographer say so. Day had Indian artists too (Zoological Society), but no plate names one. The person's `now` maps an old name the Catalogue does not have to the same species in today's words; use it only where nothing is doubtful.
 - Denton's plates: only those with a scientific name on them and a species on our maps. The "Canadian Red Trout" has none.
 - Looked at and left out: Sarah Bowdich Lee (no free digital copy of her Fresh-Water Fishes found), Toshio Asaeda (rights reserved).
+- Lesueur: three prints of river fishes in the National Gallery of Art (CC0). The wiki files them under Cichla and Chalceus (a characin); they are his own suckers and the rock bass. The Le Havre drawings are not free. Mōri Baien: only the
+  whole album as one file (National Diet Library), labels in old Japanese; not done. Kako Morita: mostly sea fishes; not done.

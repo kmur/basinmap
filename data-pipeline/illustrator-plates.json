@@ -220,5 +220,10 @@
   "43252": ["File:FMIB 43252 Sheepshead (Archosarcus probatocephalus), white-balanced.jpg", ["Archosarcus probatocephalus"], "Sheepshead", "2021"],
   "43253": ["File:FMIB 43253 Tautog (Tautoga onitis).jpeg", ["Tautoga onitis"], "Tautog", "1901"],
   "43254": ["File:FMIB 43254 Bergall; Cunner (Tautogolabrus adspersus).jpeg", ["Tautogolabrus adspersus"], "Bergall, Cunner", "1901"]
+ },
+ "lesueur": {
+  "1964.8.1837": ["File:Charles Alexandre Lesueur, C. Aureolus, 1817, NGA 49107.jpg", ["Catostomus aureolus"], "", "1817"],
+  "1964.8.1840": ["File:Charles Alexandre Lesueur, C. Macrolepidotus, 1817-1821, NGA 49110.jpg", ["Catostomus macrolepidotus"], "", "1817/1821"],
+  "1953.6.276": ["File:Charles Alexandre Lesueur, Cichla, Aenea, 1822, NGA 42832.jpg", ["Cichla aenea"], "", "1822"]
  }
 }

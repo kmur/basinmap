@@ -223,7 +223,7 @@ def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str,
     rows, left = [], 0
     for number, (title, printed, said, year) in ((n, [*r, "", ""][:4]) for n, r in table.items()):
         x = page[title]
-        assert re.search(r"\{\{(PD-|Biodiversity Heritage Library)", x["text"]), title
+        assert re.search(r"\{\{(PD-|CC0|Biodiversity Heritage Library)", x["text"]), title
         fishes: List[Dict[str, str]] = []
         for n in printed:
             sp = now[n]
@@ -234,7 +234,7 @@ def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str,
             continue
         book = p["labels"] == "plates"
         name = f"plate-{int(number):03d}" if book else re.sub(r"[\W_]+", "-", number.lower())
-        no = f"Plate {roman(int(number))}" if book else f"FMIB {number}" if number.isdigit() else f"{said}, plate in the report for 1896"
+        no = f"Plate {roman(int(number))}" if book else f"FMIB {number}" if number.isdigit() else number if p["labels"] == "prints" else f"{said}, plate in the report for 1896"
         row = {"id": name, "by": said if book else "", "as": "" if book else said, "fish": fishes, "date": year or p["dated"], "no": no, "url": x["page"],
                "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "file": x["thumb"].split("?")[0]}
         rows.append({k: v for k, v in row.items() if v})

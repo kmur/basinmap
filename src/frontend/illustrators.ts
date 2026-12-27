@@ -46,7 +46,7 @@ async function start(): Promise<void> {
     const p: Illustrator = await read(`illustrator-${here.id}`);
     document.title = `${p.name}, illustrator · basinmap.org`;
     $("col-title").textContent = p.name;
-    $("col-lead").textContent = [nationalities(p.nation), p.from ? "illustrators" : "illustrator", p.years].filter(Boolean).join(", ");
+    $("col-lead").textContent = [nationalities(p.nation), p.from ? "illustrators" : "illustrator", p.years].filter(Boolean).join(", ").replace(/^i/, "I");
     $("col-people").innerHTML = `<a class="life-chip" href="/collector?role=illustrators">All illustrators and fishes</a>${bySurname(people).map((o) => `<a class="life-chip${o === here ? " on" : ""}" href="/illustrators?who=${esc(o.id)}"${o === here ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
     $("col-data").textContent = `Drawings and their labels: ${p.holder}, through Wikimedia Commons. Read on ${new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`;
     draw(p, $);
