@@ -7,18 +7,20 @@
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
+import { dotsOf, isOf, placesOf, treeOfRecords, viewOf, type Kin } from "./collectortree.ts";
 import { drawTrip, type Trip } from "./expedition.ts";
 import { BASEMAPS } from "./explore.ts";
 import { elsewhere, nationalities, nationality, neighbours, bySurname } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
 import { repairsCsv, repairsOf, type Gap, type Repairs } from "./repairs.ts";
 import { MUSEUMS } from "./museums.ts";
+import { mountTree } from "./treemap.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[];
   o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
 export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1;
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
-  all?: 1; trip?: 1; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
+  all?: 1; trip?: 1; kin?: Kin; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
 
 const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -96,27 +98,7 @@ export function whoFound(people: Person[], text: string, country: (code: string)
   return rows.sort((a, b) => b.n - a.n || a.p.short.localeCompare(b.p.short));
 }
 
-/** The dots: one for each place with coordinates, with its records. */
-export function placesOf(p: Person): { lon: number; lat: number; records: Rec[] }[] {
-  const at = new Map<string, { lon: number; lat: number; records: Rec[] }>();
-  for (const r of p.records) {
-    if (!r.xy || r.a) continue;
-    const e = at.get(r.xy.join()) || { lon: r.xy[0], lat: r.xy[1], records: [] };
-    e.records.push(r);
-    at.set(r.xy.join(), e);
-  }
-  return [...at.values()];
-}
-
-/** Where a map of the dots opens: their middle, and a zoom that holds nearly all (single far ones may lie outside). */
-export function viewOf(rows: Rec[], width: number, height: number): { lon: number; lat: number; zoom: number } | null {
-  const xy = rows.filter((r) => r.xy && !r.a).map((r) => r.xy!);
-  if (xy.length < 5) return null;
-  const range = (i: 0 | 1) => { const v = xy.map((p) => p[i]).sort((a, b) => a - b), cut = Math.floor(v.length * 0.05); return [v[cut], v[v.length - 1 - cut]]; };
-  const [w, e] = range(0), [s, n] = range(1);
-  const zoom = Math.min(Math.log2((width * 360) / (512 * Math.max(e - w, 0.8))), Math.log2((height * 360) / (512 * Math.max(n - s, 0.8)))) - 0.5;
-  return { lon: (w + e) / 2, lat: (s + n) / 2, zoom: Math.max(1.5, Math.min(7, Math.round(zoom * 10) / 10)) };
-}
+export { placesOf, viewOf };
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const $ = (id: string): any => document.getElementById(id);
@@ -331,20 +313,6 @@ function tripMap(el: any, spots: [number, number][], dots: any): any {
   } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The stops are in the list.</p>`; return null; }
 }
 
-function drawMap(p: Person, v: { lon: number; lat: number; zoom: number }): void {
-  const lib = (window as any).maplibregl, el = $("col-map");
-  if (!lib) { el.innerHTML = `<p class="rv-loading">The map could not be loaded.</p>`; return; }
-  const places = placesOf(p);
-  try {
-    const map = pageMap(el, v, { type: "FeatureCollection", features: places.map((d, i) => ({ type: "Feature", properties: { i, n: d.records.length }, geometry: { type: "Point", coordinates: [d.lon, d.lat] } })) },
-      [{ id: "dots", type: "circle", source: "dots", paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 5, 40, 13], "circle-color": "#c2410c", "circle-opacity": 0.85, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }]);
-    map.on("click", "dots", (e: any) => {
-      const d = places[e.features[0].properties.i], names = tally(d.records.map((r) => r.s || "Not identified")), years = [...new Set(d.records.map((r) => r.y).filter(Boolean))].sort();
-      new lib.Popup({ maxWidth: "260px" }).setLngLat([d.lon, d.lat]).setHTML(`<strong>${esc(d.records.find((r) => r.p)?.p || "No place name")}</strong><br />${names.slice(0, 6).map(([n, c]) => `<em>${esc(n)}</em> (${c})`).join("<br />")}${names.length > 6 ? `<br />and ${names.length - 6} more` : ""}${years.length ? `<br />${years.join(", ")}` : ""}`).addTo(map);
-    });
-  } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The places are in the list below.</p>`; }
-}
-
 const GAPS: Record<Gap, [string, string]> = { point: ["Without coordinates", "without coordinates"], year: ["Without a year", "without a year of collecting"], place: ["Without a place name", "without a place name"],
   round: ["Rounded coordinates", "with coordinates in whole degrees only, which can lie 50 km off or be a stand-in"], twice: ["Perhaps twice", "that may be on GBIF twice: same species and number, written in two ways"] };
 
@@ -390,19 +358,17 @@ const aboutAll = (p: Person) => `These are the fish records on GBIF that name ${
 function drawPerson(people: Front[], p: Person): (title: string, keys: number[]) => void {
   if (p.all) map = "";
   const repairs = repairsOf(p), giver = p.given ? p.records.length : p.records.filter((r) => r.d).length;
-  const placed = p.records.filter((r) => r.v).length, entered = yearsOf(p, "e");
+  const entered = yearsOf(p, "e");
   const s = sumOf(p), list = speciesOf(p), types = p.records.filter((r) => r.t);
   const out = $("col-out");
-  const v = viewOf(p.records, Math.min(560, window.innerWidth - 32), 384);
+  const tree = p.kin && p.records.some((r) => r.s);
   const others = people.filter((o) => o.id !== p.id);
   const known = (name: string) => others.find((o) => o.short === name);
   out.innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
       <dl class="col-facts"><div><dt>Records</dt><dd>${s.records.toLocaleString("en-US")}</dd></div>${s.species ? `<div><dt>Species</dt><dd>${s.species.toLocaleString("en-US")}</dd></div>` : ""}<div><dt>Type specimens</dt><dd>${s.types}</dd></div>${p.all && entered.length ? `<div><dt>Reached London</dt><dd>${entered[0].y} to ${entered[entered.length - 1].y}</dd></div>` : s.from ? `<div><dt>Dated</dt><dd>${span(s)}</dd></div>` : ""}</dl>${giver || s.aquarium ? `<p class="rv-care">${[s.records > giver ? `${many(s.records - giver, "record")} ${s.records - giver === 1 ? "names" : "name"} ${esc(p.short)} as collector` : "", giver ? `${giver.toLocaleString("en-US")} only as the giver` : "", s.aquarium ? `${s.aquarium} of all ${s.aquarium === 1 ? "is" : "are"} of aquarium fish` : ""].filter(Boolean).join(", ")}.</p>` : ""}</section>
+    ${tree ? `<section class="rv-sec" id="col-tree"><h2>Family tree and map</h2><p class="rv-sub">Only the fishes in these records. Choose up to four species, genera or whole families to see where they were collected, or a dot to see its fish.</p><div id="col-tree-box"></div></section>` : ""}
     <div class="bag-two">
-      ${v ? `<div><div class="bag-map" id="col-map" role="region" aria-label="Map of the places with coordinates"></div>
-        <p class="rv-care">The dots are the places with coordinates: ${s.dots.toLocaleString("en-US")} of the ${s.records.toLocaleString("en-US")} records. ${placed ? `The museums give ${s.dots - placed} of them; we put the other ${placed} at the village their label names, so they are near, not exact. ` : ""}Choose a dot to see its fish. The other places are in the list below.</p></div>` : ""}
       <div class="rv-panel"><h3>Where</h3><ul class="bag-places">${s.countries.slice(0, 10).map(([c, n]) => `<li>${esc(countryName(c))} <span class="rv-care">${many(n, "record")}</span></li>`).join("")}</ul>
-        ${v ? "" : `<p class="rv-care">${s.dots === s.records ? "These are too few places for a map." : `${s.dots ? `Only ${s.dots} of these records ${s.dots === 1 ? "has" : "have"}` : "None of these records has"} coordinates, so there is no map. The places are in the list below.`}</p>`}
         ${s.aquarium ? `<p class="rv-care">${many(s.aquarium, "more record")} ${s.aquarium === 1 ? "is of" : "are of"} aquarium fish.</p>` : ""}
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
       <div class="rv-panel" id="col-shares" hidden></div>
@@ -422,10 +388,9 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       <button type="button" class="btn" id="col-all" hidden>Show all</button></section>
     ${repairPanel(p, repairs)}
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${p.all ? aboutAll(p) : `These are the records of killifishes and livebearers that carry the name on GBIF: what museums have put online, not everything ${esc(p.name)} ${p.given ? "passed on" : "collected"}. A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once, and DNA sequences are not counted. Some fish were bred in an aquarium first, and a few places or countries are wrong on the record itself.`}</p></section>`;
-  if (v) drawMap(p, v);
-  let stop: Set<number> | null = null, shown = FIRST, only = false, gap: Gap | "" = "", pick: ["o" | "b", string] | null = null; // pick: one group of fishes or one river
+  let stop: ((r: Rec) => boolean) | null = null, shown = FIRST, only = false, gap: Gap | "" = "", pick: ["o" | "b", string] | null = null; // pick: one group of fishes or one river
   const fill = () => {
-    const q = $("col-q").value, rows = matching((gap ? repairs.gaps[gap] : p.records).filter((r) => (!only || r.t) && (!stop || stop.has(r.g || 0))).filter((r) => !pick || r[pick[0]] === pick[1]), q, countryName);
+    const q = $("col-q").value, rows = matching((gap ? repairs.gaps[gap] : p.records).filter((r) => (!only || r.t) && (!stop || stop(r))).filter((r) => !pick || r[pick[0]] === pick[1]), q, countryName);
     const cut = rows.length > shown + 5;
     $("col-rows").innerHTML = (cut ? rows.slice(0, shown) : rows).map((r) => row(r, p.given, gap ? repairNote(r, repairs, gap) : "")).join("");
     $("col-count").textContent = rows.length ? `${many(rows.length, "record")}${cut ? `, the first ${shown} shown` : ""}` : "No record has all of these words.";
@@ -467,8 +432,8 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
   fill();
   if ($("col-q").value) $("col-list").scrollIntoView();
   $("col-stop").addEventListener("click", () => { stop = null; $("col-stop").hidden = true; fill(); });
-  return (title, keys) => { // the records of one stop of an expedition
-    stop = new Set(keys);
+  const showOnly = (title: string, which: (r: Rec) => boolean) => {
+    stop = which;
     shown = FIRST;
     $("col-q").value = "";
     $("col-stop").hidden = false;
@@ -477,6 +442,8 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
     fill();
     $("col-list").scrollIntoView({ behavior: "smooth" });
   };
+  if (tree) mountTree($("col-tree-box"), { families: treeOfRecords(p.records, p.kin!), dots: dotsOf(p, (keys, title) => showOnly(title, isOf(keys))) });
+  return (title, keys) => { const mine = new Set(keys); showOnly(title, (r) => mine.has(r.g || 0)); }; // the records of one stop of an expedition
 }
 
 async function drawExpedition(p: Person, show: (title: string, keys: number[]) => void): Promise<void> {

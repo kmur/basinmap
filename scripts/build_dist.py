@@ -188,14 +188,29 @@ def split_by_region(dist: Path) -> None:
         (dist / "basin-maps" / f"{part}.json").write_text(json.dumps(mine, separators=(",", ":")), encoding="utf-8")
 
 
-def split_collectors(dist: Path) -> None:
+def kin_of(records: list, genera: dict, families: dict) -> dict:
+    """2026-12-27: for the family tree of one collector's fishes (collectortree.ts): the family of each genus, the orders of those
+    families, and the everyday name and the map of each species by its key."""
+    keys = {r["k"] for r in records if r.get("k")}
+    names = {r["s"].split(" ")[0] for r in records if r["s"]}
+    of = {n: f for n in sorted(names) if (f := (genera.get(n, {}).get("f") or [families.get("genera", {}).get(n, "")])[0])}
+    return {"genera": of, "orders": {f: families["families"][f] for f in sorted(set(of.values())) if f in families["families"]},
+            "species": {s[0]: [s[2], s[5]] for n in sorted(names) for s in genera.get(n, {}).get("s", []) if s[0] in keys}}
+
+
+def split_collectors(dist: Path, data: Path = FRONTEND_DIR / "data") -> None:
     """2026-12-26: collector-<id>.json for one collector's page and collectors-front.json for the cards of /collector. The whole
     file, with everybody's records, is read only when a visitor searches in it."""
     if not (dist / "collectors.json").exists():
         return
     doc = json.loads((dist / "collectors.json").read_text(encoding="utf-8"))
     front = []
+    tree = (data / "genera.json").exists() and (data / "family-orders.json").exists()
+    genera = json.loads((data / "genera.json").read_text(encoding="utf-8"))["genera"] if tree else {}
+    families = json.loads((data / "family-orders.json").read_text(encoding="utf-8")) if tree else {}
     for p in doc["people"]:
+        if tree:
+            p["kin"] = kin_of(p["records"], genera, families)
         by: dict = {}
         for r in p["records"]:
             n, kinds = by.setdefault(r.get("o", "Killifishes"), [0, set()])
@@ -327,14 +342,19 @@ def split_families(data: Path, dist: Path) -> None:
     if (data / "genera.json").exists() and (data / "family-orders.json").exists():
         orders = json.loads((data / "family-orders.json").read_text(encoding="utf-8"))["families"]
         parts: dict = {}
+        species: dict = {}
         for name, g in json.loads((data / "genera.json").read_text(encoding="utf-8"))["genera"].items():
             on, off = sum(not s[6] for s in g.get("s", [])), len(g.get("x", []))
             if g.get("f") and on + off:
                 family = g["f"][0]
                 parts.setdefault(family[:2].lower(), {}).setdefault(family, {"order": orders.get(family, ""), "genera": []})["genera"].append([name, on, off])
+                species.setdefault(family, {})[name] = {k: g[k] for k in ("s", "x") if g.get(k)}
         (dist / "families").mkdir(exist_ok=True)
         for start, part in parts.items():
             (dist / "families" / f"{start}.json").write_text(json.dumps(part, separators=(",", ":")), encoding="utf-8")
+        (dist / "family-species").mkdir(exist_ok=True)  # read when a whole family is put on the map
+        for family, rows in species.items():
+            (dist / "family-species" / f"{family}.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         (dist / "family-orders.json").write_text(json.dumps(orders, separators=(",", ":")), encoding="utf-8")
     if (data / "basin-shapes.txt").exists():
         where: dict = {}
