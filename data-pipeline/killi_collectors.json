@@ -2170,6 +2170,543 @@
    ]
   },
   {
+   "id": "haseman",
+   "name": "Haseman’s Carnegie Museum Expedition",
+   "surname": "Haseman",
+   "short": "the Haseman Expedition",
+   "years": "1907–1910",
+   "nation": [
+    "US"
+   ],
+   "match": "haseman(?!.*(lucena|vanzolini))",
+   "bio": "John Diederich Haseman, a student of Carl Eigenmann from Linton, Indiana, was 25 when he landed in Bahia on 19 October 1907. The geologist John Branner had invited the Carnegie Museum in Pittsburgh to send a fish collector to Brazil. Eigenmann could not go himself, so his student went. Haseman travelled for more than two years, alone but for local guides, and made ten journeys inland: up the São Francisco, down the coast to the Rio Grande do Sul, through Uruguay, Argentina and Paraguay, over the divide to the Guaporé, and down the Madeira and the Amazon to Belém. He sailed home on 25 January 1910. Eigenmann, Marion Durbin Ellis and others described new species from his jars, and the tetras of the genus Hasemania have his name. Most of the fishes are now in Chicago.",
+   "sources": [
+    [
+     "A brief report upon the expedition of the Carnegie Museum to central South America (1911)",
+     "https://biodiversitylibrary.org/part/29704"
+    ],
+    [
+     "Wikipedia, John Diederich Haseman",
+     "https://en.wikipedia.org/wiki/John_Diederich_Haseman"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [
+     [
+      "propri[aá]|propira",
+      [
+       -36.84,
+       -10.211
+      ],
+      "GeoNames; the museum's point is that of Pirapora"
+     ]
+    ],
+    "also": [],
+    "countries": [
+     "BR",
+     "BO",
+     "PY",
+     "AR",
+     "UY"
+    ],
+    "written": "haseman",
+    "years": [
+     1907,
+     1910
+    ],
+    "strict": true,
+    "elsewhere": "santa isabel|rio branco",
+    "country_of_place": [
+     [
+      "villa hay?e?s",
+      "PY"
+     ],
+     [
+      "urugua[yi]+ana",
+      "BR"
+     ]
+    ],
+    "wrong_points": [
+     [
+      "coite",
+      -46.612,
+      -0.944,
+      "the Caeté near Belém; the Coité is in Bahia"
+     ],
+     [
+      "barreiras",
+      -52.127,
+      -32.077,
+      "far south; Barreiras is on the Rio Grande of Bahia"
+     ],
+     [
+      "parnag|paranag",
+      -48.501,
+      -25.474,
+      "Paranaguá on the coast; the lake is in Piauí"
+     ],
+     [
+      "avanhandav",
+      -49.0,
+      -18.0,
+      "the middle of a degree square"
+     ],
+     [
+      "avanhandav",
+      -49.95,
+      -12.233,
+      "nine degrees too far north"
+     ],
+     [
+      "mog[yi]",
+      -49.0,
+      -18.0,
+      "the middle of a degree square"
+     ],
+     [
+      "pr[o]pi?ri?a",
+      -44.955,
+      -17.336,
+      "the point of Pirapora"
+     ],
+     [
+      "calmon",
+      -40.593,
+      -11.425,
+      "a town in Bahia; this lake is near Avanhandava"
+     ],
+     [
+      "boa ventura",
+      -47.941,
+      -12.932,
+      "a Boa Ventura in Tocantins; this stream runs to the Guaporé"
+     ],
+     [
+      "ribeirao",
+      -50.646,
+      -21.132,
+      "in São Paulo; the falls are on the Madeira"
+     ],
+     [
+      "salto das cruc?z?es",
+      -46.202,
+      -23.515,
+      "the point of Mogi das Cruzes"
+     ],
+     [
+      "jacobina",
+      -41.209,
+      -7.932,
+      "a Jacobina in Piauí"
+     ],
+     [
+      "santa rita.*preto",
+      -58.918,
+      -16.487,
+      "another Santa Rita"
+     ],
+     [
+      "cacho?ei?r?ia, rio grande do sul|jacuhy",
+      -51.244,
+      -30.026,
+      "the point of Porto Alegre"
+     ]
+    ],
+    "not_beside": [
+     "Cachoeira",
+     "Da Vitoria",
+     "John",
+     "Ribeiro",
+     "Sep",
+     "Steinbach"
+    ],
+    "note": "Records from Haseman’s other journeys, to Cuba in 1904 and to the Rio Branco in 1912 and 1913, are not counted here."
+   },
+   "see": [
+    [
+     "Carl H. Eigenmann, his teacher, who went through the fishes",
+     "/ichthyologists?who=eigenmann"
+    ]
+   ]
+  },
+  {
+   "id": "congo",
+   "name": "American Museum Congo Expedition",
+   "surname": "Chapin",
+   "short": "the Congo Expedition",
+   "years": "1909–1915",
+   "nation": [
+    "US"
+   ],
+   "match": "lang\\b.*chapin|chapin.*\\blang\\b",
+   "bio": "Herbert Lang, who photographed and collected mammals, and James P. Chapin, a student of birds, went up the Congo for the American Museum of Natural History, with the support of the Belgian government. They landed at Boma on 22 June 1909 and reached Avakubi on the Ituri at the end of September. The journey had been planned for two years and lasted six. Most of the collecting was done in the north-east, around Avakubi, Medje, Niangara and Faradje, with about eighteen Congolese assistants, whose names are not on the fish records, and many porters. Chapin came home in March 1915 and Lang in November. Among all the mammals and birds were about 5,400 fishes, which John Nichols and Ludlow Griscom described in 1917.",
+   "sources": [
+    [
+     "American Museum of Natural History, archives: Congo Expedition 1909–1915",
+     "https://data.library.amnh.org/archives/agents/amnhc_2000086"
+    ],
+    [
+     "Nichols and Griscom 1917, Fresh-water fishes of the Congo basin",
+     "https://biodiversitylibrary.org/bibliography/89201"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 0,
+    "country": {
+     "": [
+      "CD",
+      "most of the museum's list has no country; the places are in the Congo"
+     ]
+    },
+    "rivers": [],
+    "villages": [
+     [
+      "kisangani|stanleyville|stanley falls",
+      [
+       25.2,
+       0.5
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "avakubi",
+      [
+       27.567,
+       1.333
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "faradje",
+      [
+       29.7,
+       3.75
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "^rungu",
+      [
+       27.883,
+       3.183
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "^poko",
+      [
+       26.883,
+       3.15
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "^niapu",
+      [
+       26.442,
+       2.424
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "medje",
+      [
+       27.3,
+       2.417
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "niangara",
+      [
+       27.883,
+       3.7
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "malela",
+      [
+       12.633,
+       -5.983
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "zambi",
+      [
+       12.833,
+       -5.85
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "boma,|^boma$",
+      [
+       13.054,
+       -5.851
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "banana",
+      [
+       12.399,
+       -6.004
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "coquilhatville",
+      [
+       18.267,
+       0.067
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "bafwabaka",
+      [
+       27.679,
+       2.121
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "basoko",
+      [
+       23.616,
+       1.239
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "bolobo",
+      [
+       16.232,
+       -2.158
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "kwamouth",
+      [
+       16.2,
+       -3.183
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "irebu",
+      [
+       17.756,
+       -0.61
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "nouvelle anvers",
+      [
+       19.102,
+       1.607
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "yakuluku",
+      [
+       28.801,
+       4.34
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "vankerckhovenville",
+      [
+       29.433,
+       3.294
+      ],
+      "GeoNames, or the museums' own point"
+     ],
+     [
+      "panga",
+      [
+       26.391,
+       1.848
+      ],
+      "GeoNames, or the museums' own point"
+     ]
+    ],
+    "also": [],
+    "anywhere": true,
+    "countries": [
+     "CD"
+    ],
+    "written": "lang.*chapin",
+    "years": [
+     1909,
+     1915
+    ],
+    "number_date": "^LANG CHAPIN-(\\d\\d)-([IVX]+)(?:-(\\d\\d))?(?= |$)",
+    "country_of_place": [
+     [
+      "loanda|bengo",
+      "AO"
+     ]
+    ],
+    "wrong_points": [
+     [
+      "niapu",
+      26.4,
+      -5.4,
+      "south of the equator; Niapu is in the north-east"
+     ]
+    ],
+    "elsewhere": "tientsin",
+    "not_beside": [
+     "Lang",
+     "Chapin",
+     "H. Lang",
+     "J. P. Chapin",
+     "J.P. Chapin",
+     "Herbert Lang",
+     "James P. Chapin"
+    ],
+    "note": "Most of these records are a copy of the American Museum’s list in FishBase. It gives a place, but seldom a country, point or date. The points of the towns are ours. The month is often part of the museum’s number."
+   },
+   "see": [
+    [
+     "John Treadwell Nichols, who described the fishes",
+     "/ichthyologists?who=nichols"
+    ]
+   ]
+  },
+  {
+   "id": "calhamazon",
+   "name": "Calhamazon Project",
+   "surname": "Lundberg",
+   "short": "the Calhamazon Project",
+   "years": "1992–1996",
+   "nation": [
+    "US",
+    "BR"
+   ],
+   "match": "lundberg",
+   "bio": "Calhamazon looked at the bottom of the great rivers of the Amazon, where hardly anybody had fished before. John G. Lundberg led it with colleagues from museums and universities in São Paulo and Manaus, paid for by the National Science Foundation of the United States and Brazil’s research council CNPq. The boats pulled trawl nets along the deep channels over some 3,500 kilometres of river. Roberval Pinto Ribeiro, a fisherman, built nets for it. The catch was about 20,000 fishes of some 510 species, with many electric fishes and catfishes that live only in the deep channels, and dozens of them were new to science. The records on GBIF are from 1992 to 1996.",
+   "sources": [
+    [
+     "Agência FAPESP, on the expeditions of the 1990s",
+     "https://agencia.fapesp.br/chapter-6-trip-to-the-negro-river-marked-a-reunion-after-pioneering-expeditions-in-the-1990s/51887"
+    ],
+    [
+     "Cristina Cox Fernandes, University of Massachusetts",
+     "https://www.bio.umass.edu/biology/cox-fernandes/CCF.htm"
+    ],
+    [
+     "Discover 1997, on the deep channels",
+     "https://discovermagazine.com/environment/the-year-in-science-animals-1997-04"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "countries": [
+     "BR"
+    ],
+    "written": "lundberg",
+    "years": [
+     1992,
+     1996
+    ],
+    "strict": true,
+    "wrong_points": [
+     [
+      "negro",
+      -31.626,
+      -1.978,
+      "in the Atlantic"
+     ],
+     [
+      "purus",
+      -61.118,
+      3.595,
+      "north instead of south"
+     ],
+     [
+      "",
+      -60.197,
+      -3.07,
+      "one point near Manaus for hauls in several rivers",
+      0.0015
+     ],
+     [
+      "branco",
+      -61.84,
+      -10.28,
+      "the town in Rondônia"
+     ],
+     [
+      "i[cç][aá]",
+      -75.72,
+      -14.07,
+      "Ica in Peru"
+     ]
+    ],
+    "elsewhere": "trememb",
+    "called": {
+     "Cox Fernandes": "Cristina Cox Fernandes",
+     "Cox-Fernandes": "Cristina Cox Fernandes",
+     "Cox- Fernandes": "Cristina Cox Fernandes",
+     "Fernandes": "Cristina Cox Fernandes",
+     "Rapp Py-Daniel": "Lúcia Rapp Py-Daniel",
+     "Zanata": "Angela M. Zanata",
+     "Zanat": "Angela M. Zanata",
+     "Friel": "John P. Friel",
+     "John Friel": "John P. Friel",
+     "Oyakawa": "Osvaldo T. Oyakawa",
+     "Oswaldo": "Osvaldo T. Oyakawa",
+     "Langeani": "Francisco Langeani",
+     "Westneat": "Mark W. Westneat",
+     "Wesneat": "Mark W. Westneat",
+     "Sullivan": "John P. Sullivan",
+     "Toledo-Piza": "Mônica Toledo-Piza",
+     "Toldeo-Piza": "Mônica Toledo-Piza",
+     "Jewett": "Susan L. Jewett",
+     "Garcia": "M. Garcia",
+     "Lima": "C. Lima",
+     "Baskin": "Jonathan N. Baskin",
+     "Reis": "Roberto E. Reis",
+     "Akama": "Alberto Akama",
+     "Roberval": "Roberval Pinto Ribeiro"
+    },
+    "not_beside": [
+     "ANSP",
+     "Lucia",
+     "Party",
+     "Novo Caioe",
+     "Francisco de Assis",
+     "John",
+     "Cox"
+    ],
+    "note": "These are the fishes of the whole team. Most of the catch went to the zoology museum in São Paulo. The records counted here are from Philadelphia, Manaus and other museums."
+   },
+   "see": [
+    [
+     "the Thayer Expedition, on the same rivers in 1865 and 1866",
+     "/collector?who=thayer"
+    ]
+   ]
+  },
+  {
    "id": "axelrod",
    "name": "Herbert R. Axelrod",
    "surname": "Axelrod",

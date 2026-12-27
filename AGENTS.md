@@ -837,7 +837,13 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Since 2026-12-26 GBIF shows only the family for all 160,100 fishes of Philadelphia (dataset de22e531-395a-468b-8830-bd1a8ad04673): the museum now writes the family in scientificName. `given_back()` in killi_collectors.py reads
   genus and species from the verbatim record. The map builds have no such help: look at that dataset before the next rebuild.
 - Not yet built, counted on GBIF (fish records, with coordinates, dated): Third Asiatic in China 1921 to 1926 (1,319, 1,093, 162), Oklahoma museum 1927 (1,322, 1,275, 1,322),
-  Hassler 1871 to 1872 (1,439, 1,413, 1,393; mostly sea), lakes Kivu, Edward and Albert (2,758, 146, 2,758), Lang and Chapin in the Congo (1,406, 277, 174).
+  Hassler 1871 to 1872 (1,439, 1,413, 1,393; mostly sea), lakes Kivu, Edward and Albert (2,758, 146, 2,758).
+- 2026-12-27, asked for by Ken: Haseman 1907 to 1910, the American Museum's Congo Expedition 1909 to 1915 (`congo`) and Calhamazon 1992 to 1996. Their museums number no stops, so `places` in expeditions.json makes them from words of the label
+  (the longest match wins; a date of the expedition's own list holds for the whole place, otherwise one stop a month) and `day` makes one of a day in a river. `number_date` reads a date inside the museum's number (LANG CHAPIN-13-VIII).
+  In killi_collectors.json `every_fish` got `strict` (drop other years), `elsewhere` (other journeys), `country_of_place`, `wrong_points` (the museum's point lies at a namesake, with the reason) and `number_date`.
+  A new one: print the stops in order and look for long jumps; that is how Haseman's wrong points were found. For Philadelphia's names given_back asks GBIF once a record, about ten minutes for Calhamazon.
+- Looked at and left out: Natterer (27 fish records; already has a page), the Expedição Permanente da Amazônia (87), Poll's Lake Tanganyika 1946 to 1947 (3,023, but two copies of one Brussels list, 212 with a point; the printed list of stations
+  is at biblio.naturalsciences.be), the Albatross in the Philippines (sea).
 
 ## 2026-12-26: native labels for the twelve maps of river mouths and coasts
 
