@@ -769,7 +769,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       ] },
       script: [
         { at: [4.9, 52.37, 6.5], metric: "none", bare: true, stops: [1], say: "Amsterdam, March 1974. In an aquarium shop Frank Spoorenberg finds a killifish that nobody can name. And nobody can say where it was caught." },
-        { at: [8, 35, 2.2], metric: "none", bare: true, stops: [1, 2], say: "Its one clue is a tankmate, Fundulopanchax ndianus, from West Africa. In 1976 Heinz Otto Berkenkamp names the new fish after Spoorenberg. Now it has a name, but still no river." },
+        { at: [8, 40, 2.1], metric: "none", bare: true, stops: [1, 2], say: "Its one clue is a tankmate, Fundulopanchax ndianus, from West Africa. In 1976 Heinz Otto Berkenkamp names the new fish after Spoorenberg. Now it has a name, but still no river." },
         { at: [8.7, 5.6, 7.2], metric: "none", only: ["Fundulopanchax ndianus"], say: "These dots are the tankmate. It lives here, in the southeast of Nigeria near the border with Cameroon. So perhaps the new fish came from here too." },
         { at: [8.8, 5.6, 7.4], metric: "none", bare: true, stops: [2, 3], say: "The label in the museum guesses: “presumably from the area between Calabar and Mamfe”. On the map: from 2 to 3, some 140 km, with many streams in between." },
         { at: [8.8, 5.6, 7.4], metric: "none", bare: true, stops: [2, 3], say: "That is why it has no dot here. GBIF lists 13 records of it, and not one has a position. The trade never brings it in again. For fifty years it is seen only in aquariums." },
