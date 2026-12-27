@@ -139,6 +139,9 @@ function upstreamOf(net: any[], id: string): string[] {
 const pageOf = (id: string, parent = "", whole = false) => `/river?basin=${id}${parent ? `&in=${parent}` : ""}${whole ? "&whole=1" : ""}`;
 const mapOf = (s: LifeSpecies) => `/?dataset=${encodeURIComponent(s.map)}&species=${encodeURIComponent(s.key)}`;
 
+/** The species page: the full report, where a species' name leads everywhere on the site. */
+const pageOfSpecies = (s: LifeSpecies) => mapOf(s).replace("&species=", "&report=species&species=");
+
 // --- this river through time ---------------------------------------------------------------------------------
 
 /** The axis starts where the records begin in earnest: one lone early record does not squeeze two centuries into it. */
@@ -184,7 +187,7 @@ function aboutSpecies(s: LifeSpecies, life: RiverLife): string {
     <p>${s.first ? `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, ${s.first === s.last ? `in ${s.first}` : `from ${s.first} to ${s.last}`}.` : `Recorded ${num(s.count)} time${s.count === 1 ? "" : "s"}, without a date.`}
       ${EXTINCT.has(s.iucn) ? "Extinct, by the IUCN Red List." : silent >= QUIET ? `No record for ${silent} years. That may mean it is gone, or that nobody looked.` : ""}</p>
     <p>${esc(groupName(s.group))}${s.family ? `, family ${esc(s.family)}` : ""}. IUCN Red List, worldwide: ${iucnHtml(s.iucn, esc, true)} ${esc(IUCN_NAMES[s.iucn] || "")}</p>
-    <p><a href="${esc(mapOf(s))}">Where it lives: its map</a>${river && !river.whole && levelOfBasin(river.id) === "06" ? ` · <a href="/habitat?dataset=${esc(encodeURIComponent(s.map))}&amp;species=${esc(s.key)}&amp;basin=${esc(river.id)}">Its home in this river: seasons, land, collecting places</a>` : ""}</p></div>`;
+    <p class="tm-links"><a class="btn btn-small" href="${esc(pageOfSpecies(s))}">Species page</a> <a href="${esc(mapOf(s))}">Where it lives: its map</a>${river && !river.whole && levelOfBasin(river.id) === "06" ? ` · <a href="/habitat?dataset=${esc(encodeURIComponent(s.map))}&amp;species=${esc(s.key)}&amp;basin=${esc(river.id)}">Its home in this river: seasons, land, collecting places</a>` : ""}</p></div>`;
 }
 
 /** The river's own story, for fishes on its list. */
@@ -302,7 +305,7 @@ function drawTime(): void {
 function timeHtml(life: RiverLife): string {
   return `<section class="rv-sec" id="time" aria-labelledby="time-h">
     <h2 id="time-h">This river through time</h2>
-    <p class="rv-sub">Each bar runs from a species' first record here to its latest. Move the year to go back. Click a species for its story.</p>
+    <p class="rv-sub">Each bar runs from a species' first record here to its latest. Move the year to go back. Click a species for its story here and a link to its species page.</p>
     <div class="rv-panel">
       <div class="life-chips" id="tm-standings" role="group" aria-label="Native, introduced or uncertain"></div>
       <details class="rv-native" id="native"><summary>${esc(NATIVE_SHORT)} <span class="rv-native-more">Read more</span></summary>${NATIVE_LONG.map(([h, t]) => `<p><strong>${esc(h)}</strong> ${esc(t)}</p>`).join("")}</details>
@@ -339,7 +342,7 @@ async function drawSampling(r: River): Promise<void> {
 
 // --- the stories in it ---------------------------------------------------------------------------------------------
 
-const nameHtml = (s: LifeSpecies) => `<a href="${esc(mapOf(s))}">${s.common ? `${esc(s.common)} <em>${esc(s.name)}</em>` : `<em>${esc(s.name)}</em>`}</a>`;
+const nameHtml = (s: LifeSpecies) => `<a href="${esc(pageOfSpecies(s))}">${s.common ? `${esc(s.common)} <em>${esc(s.name)}</em>` : `<em>${esc(s.name)}</em>`}</a>`;
 const listHtml = (rows: LifeSpecies[], what: (s: LifeSpecies) => string, max = 8) => `<ul>${rows.slice(0, max).map((s) => `<li><span>${nameHtml(s)}</span><span>${what(s)}</span></li>`).join("")}</ul>${rows.length > max ? `<p class="rv-care">and ${rows.length - max} more, in the list above.</p>` : ""}`;
 
 function storiesHtml(life: RiverLife): string {

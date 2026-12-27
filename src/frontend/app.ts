@@ -3223,7 +3223,7 @@ function renderViewSpecies(body: any, title: any, r: any): void {
   }
   const rowOf = (k: string) => r.rows?.get(String(k)) || state.rowByKey.get(String(k)) || null;
   const nameOf = (k: string, row: any) => (r.rows && !state.rowByKey.has(String(k))
-    ? `<a href="${escapeHtml(speciesListLink(window.location.pathname, row.map, [String(k)]))}" title="Its map: where it is recorded"><em>${escapeHtml(row.name)}</em></a>` : speciesNameLink(k, row.name || k));
+    ? `<a href="${escapeHtml(speciesReportUrl(k, row.map))}" title="Species page"><em>${escapeHtml(row.name)}</em></a>` : speciesNameLink(k, row.name || k));
   const commonOf = everydayName;
   const lvlText = levelLabel(Number(r.level)).toLowerCase();
   const q = String(r.query || "").trim().toLowerCase();
@@ -3600,7 +3600,7 @@ function renderLife(): void {
   const left = filterLife(life.species, f);
   const shown = lifeView.all ? left : left.slice(0, LIFE_FEW);
   const link = (s: any) => (state.rowByKey.has(s.key) ? speciesNameLink(s.key, s.name)
-    : `<a href="${escapeHtml(speciesListLink(window.location.pathname, s.map, [s.key]))}" title="Its map: where it is recorded"><em>${escapeHtml(s.name)}</em></a>`);
+    : `<a href="${escapeHtml(speciesReportUrl(s.key, s.map))}" title="Species page"><em>${escapeHtml(s.name)}</em></a>`);
   box.innerHTML = `<h3>What lives here</h3>
     <p class="life-summary">${escapeHtml(lifeSummary(life))}</p>
     ${life.species.length ? studiedHtml(completenessOf(life)) : emptyNoteHtml()}

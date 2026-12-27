@@ -960,3 +960,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - With `lvl=06` in the address the whole Congo (level 3) was not drawn, so `basinPropsById` found nothing: area 0 and a 404 in `basins/`. A basin asked for by name now sets "Basin detail" back to automatic (`drawBasinLevel`), for
   this visit only; a link that says where the map stands keeps its level. A level that is not drawn is read from its tiles (`basinPropsFromTile`), and `basinShardPath` knows a level 3 number.
 - White land on first load is basin tiles still on their way, not a cut-off: every level reaches from 85° N to 85° S. "Drawing the river basins…" now stays until all in view are in.
+
+## 2026-12-27: a species' name leads to its species page (owner; staging)
+
+- On the river page a click on a name still opens the short section, so a reader can skim (Ken asked; decided so). The section starts its links with "Species page"
+  (`pageOfSpecies`, `report=species`); "Where it lives: its map" is the map with this species alone. Names elsewhere on the page go to the species page.
+- On the basin card and in "Species in view", names of species from other maps went to their map, those of the open map to the species page. All go to the species page now.
