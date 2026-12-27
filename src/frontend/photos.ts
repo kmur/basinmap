@@ -31,7 +31,7 @@ export interface Photo {
   document: boolean; // a page of a register, a label or an X-ray rather than the animal as it looks
   show: boolean; // thumbnail allowed in this context
   reason: string; // why not, when not shown
-  sheet?: { large: string; again: string; alt: string; caption: string; w: number; h: number }; // a historical drawing (drawings.ts), not a photo: its full-size picture and ready caption
+  sheet?: { large: string; alt: string; caption: string; w: number; h: number }; // a historical drawing (drawings.ts), not a photo: its full-size picture and ready caption
 }
 
 const CC_NAMES: Record<string, string> = {
