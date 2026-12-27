@@ -498,7 +498,10 @@
    "rights": "Public domain",
    "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
    "keeper": "book",
-   "labels": "plates"
+   "labels": "plates",
+   "now": {
+    "Gnathonemus macrolepidotus": "Marcusenius macrolepidotus"
+   }
   },
   {
    "id": "smit",
@@ -542,7 +545,10 @@
    "rights": "Public domain",
    "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
    "keeper": "book",
-   "labels": "plates"
+   "labels": "plates",
+   "now": {
+    "Barbus intermedius": "Labeobarbus intermedius"
+   }
   },
   {
    "id": "day",
@@ -585,7 +591,14 @@
    "rights": "Public domain",
    "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
    "keeper": "book",
-   "labels": "plates"
+   "labels": "plates",
+   "now": {
+    "Labeo diplostomus": "Bangana diplostoma",
+    "Barbus hexagonolepis": "Neolissochilus hexagonolepis",
+    "Barilius canarensis": "Opsarius canarensis",
+    "Erethistes conta": "Conta conta",
+    "Clupea fimbriata": "Sardinella fimbriata"
+   }
   },
   {
    "id": "denton",
@@ -623,7 +636,14 @@
    "rights": "Public domain",
    "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
    "keeper": "report",
-   "labels": "reports"
+   "labels": "reports",
+   "now": {
+    "Lucius masquinongy": "Esox masquinongy",
+    "Lucius reticulatus": "Esox niger",
+    "Perca americana": "Perca flavescens",
+    "Lepomis pallidus": "Lepomis macrochirus",
+    "Gadus tomcod": "Microgadus tomcod"
+   }
   }
  ]
 }

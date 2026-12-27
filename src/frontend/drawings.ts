@@ -1,16 +1,16 @@
 // 2026-12-27: the drawings of the fishes: on the illustrators' pages (illustrators.ts), on an expedition's page (expedition.ts) and on
 // the species report. A drawing is never counted as a record. Unit-tested in tests/illustrators.test.mts.
 
-/** One fish on a sheet: today's name and its key on our maps, and `lib`, the library's name where it is another or only a genus or family. */
-export interface Drawn { s?: string; k?: string; lib?: string }
+/** One fish on a sheet: today's name and its key on our maps, and `lib`, the library's name where it is another or only a genus or family; f: the family. */
+export interface Drawn { s?: string; k?: string; lib?: string; f?: string }
 /** Whose word the names are; a library's if not given. `from`: the book, where more than one artist drew for it. */
 export type Keeper = "museum" | "book" | "report";
 export const printed = (k?: Keeper) => k === "book" || k === "report";
 /** as: the name written with the drawing; by: what a plate of a book says of its artist, where the page is not of one artist; stops: the museum's numbers of the journey's stops at that place. */
 export interface Drawing { id: string; as?: string; by?: string; fish: Drawn[]; date?: string; place?: string; stops?: string[]; words?: string; no: string; url: string; img: string; w: number; h: number }
 export interface Card { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first: number; did: string; from?: string; drawings: number; species: number; groups: string[];
-  /** today's name, key on our maps, group, sheets, and the sheet to show with its width and height */
-  fishes: [string, string, string, number, string, number, number][] }
+  /** today's name, key on our maps, group, sheets, and the sheet to show with its width and height, family */
+  fishes: [string, string, string, number, string, number, number, string][] }
 export interface Illustrator extends Omit<Card, "drawings" | "species" | "groups" | "fishes"> { bio: string; sources: [string, string][]; with: [string, string, string][]; holdings: string; keeper?: Keeper; holder: string; rights: string; rightsUrl: string; note: string; rest: string; read: string; left: number; drawings: Drawing[] }
 
 export const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -28,14 +28,47 @@ export function drawnOn(date = ""): string {
 /** The drawings with every word typed, in either name, the place, the date or the number. */
 export function finding(rows: Drawing[], text: string): Drawing[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
-  return words.length ? rows.filter((d) => { const t = plain([d.as, d.words, ...d.fish.flatMap((x) => [x.s, x.lib]), d.place, drawnOn(d.date), d.no].join(" ")); return words.every((w) => t.includes(w)); }) : rows;
+  return words.length ? rows.filter((d) => { const t = plain([d.as, d.words, ...d.fish.flatMap((x) => [x.s, x.lib, x.f]), d.place, drawnOn(d.date), d.no].join(" ")); return words.every((w) => t.includes(w)); }) : rows;
 }
+
+/** Family and genus to look through the drawings by (Ken, 2026-12-27), in today's names; in the address family=Cichlidae&genus=Cichla. */
+export interface Kind { family?: string; genus?: string }
+export function kindOf(x: Drawn): Required<Kind> {
+  const name = x.s || x.lib || "";
+  return { family: x.f || "", genus: /idae$/.test(name) ? "" : name.split(" ")[0] };
+}
+export const isKind = (x: Drawn, pick: Kind) => { const k = kindOf(x); return (!pick.family || k.family === pick.family) && (!pick.genus || k.genus === pick.genus); };
+/** What the two lists offer, with how many sheets or pictures each has: every family, and the genera of the one chosen. */
+export function kinds(items: Drawn[][], pick: Kind): Record<keyof Kind, [string, number][]> {
+  const count = (of: keyof Kind, within: Kind) => {
+    const n = new Map<string, number>();
+    for (const fishes of items) for (const name of new Set(fishes.filter((x) => isKind(x, within)).map((x) => kindOf(x)[of]))) if (name) n.set(name, (n.get(name) || 0) + 1);
+    return [...n].sort((a, b) => a[0].localeCompare(b[0]));
+  };
+  return { family: count("family", {}), genus: count("genus", { family: pick.family }) };
+}
+export const kindLists = `<div class="col-lists"><label>Family<select id="kin-family"></select></label><label>Genus<select id="kin-genus"></select></label><p class="rv-care" id="kin-more"></p></div>`;
+/** Fills the two lists, drops a genus that is not of the family, and keeps the choice in the address. */
+export function fillKinds($: (id: string) => any, items: Drawn[][], pick: Kind): void {
+  const offer = kinds(items, pick);
+  for (const list of ["family", "genus"] as const) {
+    if (pick[list] && !offer[list].some(([name]) => name === pick[list])) { delete pick[list]; if (list === "family") offer.genus = kinds(items, pick).genus; }
+    $(`kin-${list}`).innerHTML = `<option value="">${list === "family" ? "All families" : "All genera"}</option>${offer[list].map(([name, n]) => `<option value="${esc(name)}">${esc(name)} (${n})</option>`).join("")}`;
+    $(`kin-${list}`).value = pick[list] || "";
+  }
+  $("kin-more").innerHTML = pick.genus ? `<a href="/genus?name=${encodeURIComponent(pick.genus)}">All species of <em>${esc(pick.genus)}</em></a>` : "";
+  const url = new URL(window.location.href);
+  for (const list of ["family", "genus"] as const) if (pick[list]) url.searchParams.set(list, pick[list]!); else url.searchParams.delete(list);
+  window.history.replaceState(null, "", url);
+}
+/** The choice in the address when the page opens. */
+export function askedKind(): Kind { const q = new URLSearchParams(window.location.search); return { family: q.get("family") || "", genus: q.get("genus") || "" }; }
 
 /** Every fish drawn, by name and then by who drew it: those of one group of animals (`kinds`), and with every word typed. */
 export function fishesDrawn(people: Card[], kinds: string[] | null, text = ""): { who: Card; f: Card["fishes"][number] }[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
   return people.flatMap((who) => who.fishes.map((f) => ({ who, f })))
-    .filter(({ who, f }) => (!kinds || kinds.includes(f[2])) && words.every((w) => plain(`${f[0]} ${who.name}`).includes(w)))
+    .filter(({ who, f }) => (!kinds || kinds.includes(f[2])) && words.every((w) => plain(`${f[0]} ${f[7]} ${who.name}`).includes(w)))
     .sort((a, b) => a.f[0].localeCompare(b.f[0]) || a.who.name.localeCompare(b.who.name));
 }
 /** One of them as a small picture that leads to the drawings of that fish. */

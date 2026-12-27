@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { drawnOn, drewHtml, fishThumb, fishesDrawn, figure, finding, speciesDrawn, whatIs } from "../src/frontend/drawings.ts";
+import { drawnOn, drewHtml, fishThumb, fishesDrawn, isKind, kinds, figure, finding, speciesDrawn, whatIs } from "../src/frontend/drawings.ts";
 import type { Card, Drawing, Illustrator } from "../src/frontend/drawings.ts";
 
 const one = (x: Partial<Drawing>): Drawing => ({ id: "a", fish: [{ lib: "Loricaria" }], no: "ARC_1", url: "https://example.org/1", img: "/a.jpg", w: 4, h: 3, ...x });
@@ -35,11 +35,22 @@ test("the species report shows a few sheets and says how many there are", () => 
 });
 test("every fish with a drawing is found by its name, its artist and its group, once for each artist", () => {
   const card = (id: string, fishes: Card["fishes"]): Card => ({ id, name: `Name ${id}`, short: id, years: "", nation: [], decades: [], first: 1, did: "", drawings: 1, species: 1, groups: [], fishes });
-  const people = [card("b", [["Cichla temensis", "X1", "Cichlids", 2, "s1", 4, 3], ["Arapaima gigas", "X2", "Bonytongues", 1, "s2", 4, 3]]), card("a", [["Cichla temensis", "X1", "Cichlids", 1, "s9", 4, 3]])];
+  const people = [card("b", [["Cichla temensis", "X1", "Cichlids", 2, "s1", 4, 3, "Cichlidae"], ["Arapaima gigas", "X2", "Bonytongues", 1, "s2", 4, 3, "Cichlidae"]]), card("a", [["Cichla temensis", "X1", "Cichlids", 1, "s9", 4, 3, "Cichlidae"]])];
   const names = (kinds: string[] | null, text = "") => fishesDrawn(people, kinds, text).map((r) => `${r.who.id} ${r.f[0]}`);
   assert.deepEqual(names(null), ["b Arapaima gigas", "a Cichla temensis", "b Cichla temensis"]);
   assert.deepEqual([names(["Cichlids"], "name b"), names(null, "gigas"), names(["Catfishes"])], [["b Cichla temensis"], ["b Arapaima gigas"], []]);
   assert.match(fishThumb(fishesDrawn(people, null, "gigas")[0]), /who=b&amp;q=Arapaima%20gigas.*src="\/drawings\/b\/s2\.jpg".*1 drawing by b/);
+});
+test("drawings by family and genus: of today's names, a sheet once for each, genera of the family chosen", () => {
+  const items = [[{ s: "Cichla temensis", f: "Cichlidae" }, { s: "Cichla monoculus", f: "Cichlidae" }], [{ lib: "Loricariidae", f: "Loricariidae" }], [{ s: "Heros efasciatus", lib: "Acara", f: "Cichlidae" }], [{ lib: "Loricaria", f: "Loricariidae" }]];
+  assert.deepEqual(kinds(items, {}).family, [["Cichlidae", 2], ["Loricariidae", 2]]);
+  assert.deepEqual(kinds(items, { family: "Cichlidae" }).genus, [["Cichla", 1], ["Heros", 1]]);
+  assert.deepEqual(kinds(items, { family: "Loricariidae" }).genus, [["Loricaria", 1]]);
+  assert.deepEqual([isKind(items[2][0], { genus: "Heros" }), isKind(items[2][0], { family: "Loricariidae" }), isKind(items[1][0], {})], [true, false, true]);
+});
+test("the plates of books: what stands on them, and no name of today that is only a guess", () => {
+  const html = figure(one({ by: "Drawn by F. Day", no: "Plate CXXI", fish: [{ s: "Aplocheilus panchax", lib: "Haplochilus panchax" }, { lib: "Haplochilus rubrostigma" }] }), { ...holder, keeper: "book", from: "a book" });
+  for (const s of ["Drawn by F. Day", "In the book as <em>Haplochilus panchax", "Haplochilus rubrostigma</em>, a name we cannot put into today’s", "Plate from a book:"]) assert.ok(html.includes(s), s);
 });
 test("the published drawings: each sheet once, with a picture, a source and the journey's own stops", () => {
   const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}.json`, import.meta.url), "utf8"));
@@ -47,7 +58,7 @@ test("the published drawings: each sheet once, with a picture, a source and the 
   for (const p of all) assert.equal(new Set(p.drawings.map((d) => d.id)).size, p.drawings.length);
   for (const c of read("illustrators").people as Card[]) for (const f of c.fishes) assert.ok(all.find((p) => p.id === c.id)!.drawings.some((d) => d.id === f[4]), f[0]);
   for (const p of all) for (const d of p.drawings) {
-    assert.ok(d.fish.length && d.fish.every((f) => f.s || f.lib), d.no);
+    assert.ok(d.fish.length && d.fish.every((f) => (f.s || f.lib) && (f.f || f.lib === "Pleurops")), d.no);
     assert.match(d.url, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
     assert.ok(p.id !== "burkhardt" || !d.date || /^186[56]/.test(d.date), d.no);
     assert.ok((d.stops || []).every((n) => stops.has(n)), d.no);

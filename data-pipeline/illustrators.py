@@ -129,6 +129,27 @@ def place_of(title: str, places: Dict[str, List[Any]]) -> Optional[List[Any]]:
     return None
 
 
+def family(name: str) -> str:
+    """The family of a species or genus, by the Catalogue of Life; "" when it does not have the very name."""
+    r = patient(f"https://api.gbif.org/v2/species/match?{urlencode({'scientificName': name, 'phylum': 'Chordata', 'checklistKey': COL})}")
+    if r.get("diagnostics", {}).get("matchType") not in ("EXACT", "VARIANT"):
+        return ""
+    return next((x["name"] for x in r.get("classification") or [] if x["rank"] == "FAMILY"), "")
+
+
+def with_families(rows: List[Dict[str, Any]], ex: ThreadPoolExecutor) -> None:
+    """Puts `f`, the family, on every fish that has none yet: of the species, or of the genus where only that is known."""
+    fishes = [o for d in rows for o in d["fish"] if not o.get("f")]
+    ask = sorted({o.get("s") or o["lib"] for o in fishes if not (o.get("s") or o["lib"]).endswith("idae")})
+    known = dict(zip(ask, ex.map(family, ask)))
+    genera = sorted({n.split()[0] for n in ask if not known[n]})
+    known.update({n: f for g, f in zip(genera, ex.map(family, genera)) for n in ask if not known[n] and n.split()[0] == g})
+    for o in fishes:
+        name = o.get("s") or o["lib"]
+        if known.get(name, name if name.endswith("idae") else ""):
+            o["f"] = known.get(name) or name
+
+
 def today(name: str) -> Dict[str, str]:
     """The Catalogue of Life's accepted name and key, or nothing when it doesn't have the very name."""
     r = patient(f"https://api.gbif.org/v2/species/match?{urlencode({'scientificName': name, 'phylum': 'Chordata', 'checklistKey': COL})}")
@@ -179,17 +200,17 @@ def drawings(p: Dict[str, Any], files: List[Dict[str, Any]], maps: Dict[str, Any
 
 
 def fishes_of(rows: List[Dict[str, Any]], maps: Dict[str, Any]) -> List[List[Any]]:
-    """For the directory: each species drawn with its key, group, number of sheets and the sheet to show, one of this fish alone if there is one."""
+    """For the directory: each species drawn with its key, group, number of sheets, the sheet to show and the family; the sheet is one of this fish alone if there is one."""
     by: Dict[str, List[Any]] = {}
     for d in rows:
         for o in d["fish"]:
             if o.get("s"):
-                by.setdefault(o["s"], [o.get("k", ""), {}])[1][d["id"]] = d
+                by.setdefault(o["s"], [o.get("k", ""), {}, o.get("f", "")])[1][d["id"]] = d
     out = []
-    for name, (key, ds) in sorted(by.items()):
+    for name, (key, ds, fam) in sorted(by.items()):
         best = min(ds.values(), key=lambda d: (len(d["fish"]), not d.get("date"), d["id"]))
         groups = [GROUPS.get(maps["maps"][m[0]]["id"], "") for m in maps["species"][key][1]] if key else []
-        out.append([name, key, next((g for g in groups if g), ""), len(ds), best["id"], best["w"], best["h"]])
+        out.append([name, key, next((g for g in groups if g), ""), len(ds), best["id"], best["w"], best["h"], fam])
     return out
 
 
@@ -198,7 +219,7 @@ def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str,
     the artist or what it calls the fish, year]. Kept are the plates with a species on our maps."""
     page = {x["title"]: x for x in files}
     names = sorted({n for r in table.values() for n in r[1]})
-    now = dict(zip(names, ex.map(today, names)))
+    now = dict(zip(names, ex.map(today, [p.get("now", {}).get(n, n) for n in names])))  # `now`: the same species in today's words, where the Catalogue doesn't have the old ones
     rows, left = [], 0
     for number, (title, printed, said, year) in ((n, [*r, "", ""][:4]) for n, r in table.items()):
         x = page[title]
@@ -248,10 +269,13 @@ def main() -> None:
                 if not a.no_pictures and not to.exists():
                     to.write_bytes(fetch(file))
                     time.sleep(0.3)
-            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active", "labels", "names", "dated")}
+            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active", "labels", "names", "dated", "now")}
             target.write_text(json.dumps({"schema": "basinmap-illustrator/1", **keep, "read": date.today().isoformat(), "left": got["left"], "drawings": got["rows"]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             print(p["id"], got["all"], "sheets,", len(got["rows"]), "kept;", Counter(any(o.get("k") for o in d["fish"]) for d in got["rows"]))
         doc = json.loads(target.read_text(encoding="utf-8"))
+        with ThreadPoolExecutor(6) as ex:
+            with_families(doc["drawings"], ex)
+        target.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did", "from") if k in doc}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),
                       "species": len({o["s"] for d in doc["drawings"] for o in d["fish"] if o.get("s")}), "groups": sorted({GROUPS.get(maps["maps"][m[0]]["id"], "") for d in doc["drawings"] for o in d["fish"] if o.get("k") for m in maps["species"][o["k"]][1]} - {""}),
                       "fishes": fishes_of(doc["drawings"], maps)})
