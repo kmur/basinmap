@@ -963,6 +963,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 ## 2026-12-27: a species' name leads to its species page (owner; staging)
 
-- On the river page a click on a name still opens the short section, so a reader can skim (Ken asked; decided so). The section starts its links with "Species page"
-  (`pageOfSpecies`, `report=species`); "Where it lives: its map" is the map with this species alone. Names elsewhere on the page go to the species page.
+- On the river page a click on a name still opens the short section, so a reader can skim (Ken asked; decided so). The section starts its links with "Species page, with its map"
+  (`pageOfSpecies`). An address with one species opens its species page with or without `report=species`, so the old second link "Where it lives:
+  its map" led to the same view and is gone here. /habitat ("See it on the map") and /compare ("Map") still have such a pair. Names elsewhere on the page go to the species page.
 - On the basin card and in "Species in view", names of species from other maps went to their map, those of the open map to the species page. All go to the species page now.
