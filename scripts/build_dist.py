@@ -274,7 +274,7 @@ def split_beginnings(data: Path, dist: Path) -> None:
         for k, (name, ds) in sheets.items():
             ds = list({d["id"]: d for d in ds}.values())
             best = sorted(ds, key=lambda d: (len(d["fish"]), not d.get("date")))[:3]  # sheets of this fish alone first
-            rows.setdefault(k, {}).setdefault("drew", []).append({**{x: p[x] for x in ("id", "name", "holder", "rights", "rightsUrl")}, "n": len(ds), "name_of": name,
+            rows.setdefault(k, {}).setdefault("drew", []).append({**{x: p[x] for x in ("id", "name", "holder", "keeper", "rights", "rightsUrl") if x in p}, "n": len(ds), "name_of": name,
                                                                   "sheets": [{x: d[x] for x in ("id", "fish", "date", "place", "no", "url", "img", "w", "h") if x in d} for d in best]})
     parts: dict = {}
     for k, v in rows.items():

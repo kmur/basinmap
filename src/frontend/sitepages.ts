@@ -126,6 +126,7 @@ export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
 /** The same for /illustrators (data/illustrators.json). */
 export const ILLUSTRATORS: [string, string, string?][] = [
   ["burkhardt", "Jacques Burkhardt", "Jacob Burkhardt"],
+  ["keiga", "Kawahara Keiga", "Siebold Japan"],
 ];
 const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are online
 
@@ -133,6 +134,7 @@ const ONLY_KILLIFISH = new Set(["eberl"]); // no other fishes of theirs are onli
 const PAGES: [string, string, string, string][] = [
   ["/collector", "Historical collectors and collections", "Who caught the fishes, mussels, crayfishes and poison frogs, who named them and who drew them", "illustrator illustrators artist artists drawing drawings illustration mussel mussels crayfish frog killifish fish collector collectors people killi cichlid history"],
   ["/ichthyologists", "Ichthyologists", "Who named the fishes: from Linnaeus and Bloch to Trewavas and Kottelat, and who sent them the specimens", "ichthyologist author authors described named fishes museum curator type specimens"],
+  ["/collector?role=illustrators", "Historical drawings of fishes", "The illustrators, and a picture of every fish that has a drawing", "illustration illustrations illustrated picture pictures art painting paintings watercolour watercolor illustrator illustrators drawing drawings"],
   ["/collector#before", "Before collections", "The fish books before Linnaeus: Belon, Rondelet, Salviani, Gessner, Willughby and Ray, Artedi", "guillaume rondelet pierre belon ippolito salviani conrad gessner gesner francis willughby john ray peter artedi 1554 1686"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
   ["/genus", "Find a genus", "All species of a genus, and those that once carried its name", "genera genus species list"],

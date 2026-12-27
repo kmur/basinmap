@@ -12,7 +12,7 @@ export function neighbours(people: { id: string; short: string }[], here: { id: 
   return `<a class="life-chip" href="/collector">All people</a>${people.slice(from, from + 5).map((o) => `<a class="life-chip${o === here ? " on" : ""}" href="${page}?who=${esc(o.id)}"${o === here ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
 }
 
-const ADJECTIVES: Record<string, string> = { AR: "Argentine", AT: "Austrian", AU: "Australian", BE: "Belgian", BR: "Brazilian", CA: "Canadian", CH: "Swiss", CN: "Chinese", DE: "German", DK: "Danish", FR: "French", GB: "British", HU: "Hungarian", IN: "Indian", IT: "Italian", NL: "Dutch", RU: "Russian", SE: "Swedish", US: "American", ZA: "South African" };
+const ADJECTIVES: Record<string, string> = { AR: "Argentine", AT: "Austrian", AU: "Australian", BE: "Belgian", BR: "Brazilian", CA: "Canadian", CH: "Swiss", CN: "Chinese", DE: "German", DK: "Danish", FR: "French", GB: "British", HU: "Hungarian", IN: "Indian", IT: "Italian", JP: "Japanese", NL: "Dutch", RU: "Russian", SE: "Swedish", US: "American", ZA: "South African" };
 export const nationality = (code: string) => ADJECTIVES[code] || code;
 export const nationalities = (codes: string[] = []) => codes.map(nationality).join(" and ");
 

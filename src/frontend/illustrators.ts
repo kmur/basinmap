@@ -17,7 +17,7 @@ function draw(p: Illustrator, $: (id: string) => any): void {
       ${drawn.length ? `<div class="rv-panel"><h3>Species drawn</h3><details class="col-more"><summary>All ${drawn.length} species</summary><ul class="bag-places">${drawn.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "drawing")}</span></li>`).join("")}</ul></details></div>` : ""}</div>
     <section class="rv-sec" id="drawings"><h2>The drawings</h2><div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Fish, place or year" aria-label="Find in these drawings" /></div>
       <p class="rv-care" id="col-count" aria-live="polite"></p><div class="ills" id="col-rows"></div><button type="button" class="btn" id="col-all" hidden></button></section>
-    <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">A drawing shows what an artist saw, often the colours of a living fish that a jar in a museum has lost. It is not a record of where a species lives, and none of our maps or numbers counts it. Which fish it is, is the library’s word, put into today’s names with the Catalogue of Life; we have not identified any fish anew. The place is the one the library gives, and the date that of the sheet or of the fish.${p.left ? ` ${p.left} more sheets of this set, mostly sea fishes and fishes without a name or place, are only at the library.` : ""} ${esc(p.note)}</p></section>`;
+    <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">A drawing shows what an artist saw, often the colours of a living fish that a jar in a museum has lost. It is not a record of where a species lives, and none of our maps or numbers counts it. Which fish it is, is the ${p.keeper || "library"}’s word, put into today’s names with the Catalogue of Life; we have not identified any fish anew. The place is the one the ${p.keeper || "library"} gives, and the date that of the sheet or of the fish.${p.left ? ` ${p.left} more sheets of this set, ${esc(p.rest)}, are only at the ${p.keeper || "library"}.` : ""} ${esc(p.note)}</p></section>`;
   let whole = false;
   const q = $("col-q"), fill = () => {
     const rows = finding(p.drawings, q.value), cut = !whole && rows.length > FIRST;
@@ -39,12 +39,12 @@ async function start(): Promise<void> {
   try {
     const { people }: { people: Card[] } = await read("illustrators");
     const who = plain(new URLSearchParams(window.location.search).get("who")), here = people.find((p) => p.id === who);
-    if (!here) { window.location.replace("/collector"); return; }
+    if (!here) { window.location.replace("/collector?role=illustrators"); return; }
     const p: Illustrator = await read(`illustrator-${here.id}`);
     document.title = `${p.name}, illustrator · basinmap.org`;
     $("col-title").textContent = p.name;
     $("col-lead").textContent = [nationalities(p.nation), "illustrator", p.years].filter(Boolean).join(", ");
-    $("col-people").innerHTML = `<a class="life-chip" href="/collector">All people</a>${bySurname(people).map((o) => `<a class="life-chip${o === here ? " on" : ""}" href="/illustrators?who=${esc(o.id)}"${o === here ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
+    $("col-people").innerHTML = `<a class="life-chip" href="/collector?role=illustrators">All illustrators and fishes</a>${bySurname(people).map((o) => `<a class="life-chip${o === here ? " on" : ""}" href="/illustrators?who=${esc(o.id)}"${o === here ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
     $("col-data").textContent = `Drawings and their labels: ${p.holder}, through Wikimedia Commons. Read on ${new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`;
     draw(p, $);
   } catch (_err) {
