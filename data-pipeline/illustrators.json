@@ -7,7 +7,7 @@
    "short": "Burkhardt",
    "years": "1808–1867",
    "nation": ["CH"],
-   "first": 1865,
+   "first": 1865, "rest": "mostly sea fishes, and fishes without a name or place",
    "did": "Drew fishes on the Thayer Expedition to Brazil, 1865 to 1866.",
    "bio": "Swiss painter, trained in Munich and Rome, who worked for Louis Agassiz in Neuchâtel in the 1840s and followed him to the United States in 1847. On the Thayer Expedition to Brazil he drew fishes in pencil and watercolour, on some days as many as 20, most of them from life and before their colours faded. He died less than a year after coming home. Agassiz did not publish the fish drawings. Many carry pencilled notes, some by Agassiz and some by João Martins da Silva Coutinho.",
    "sources": [
@@ -81,6 +81,7 @@
     "Fazenda Sant'Anna": ["Fazenda Santa Anna", [], 1],
     "Mercajetumba": ["Mercajetumba", [], 1]
    }
-  }
+  },
+  {"id": "keiga", "name": "Kawahara Keiga", "short": "Kawahara Keiga", "years": "born 1786, died about 1860", "nation": ["JP"], "first": 1823, "keeper": "museum", "rest": "sea fishes, crabs, reptiles and plants", "did": "Drew the fishes of Japan for Siebold and Bürger in Nagasaki, 1823 to 1829.", "bio": "Painter from Nagasaki, who worked from 1811 to 1842 for the Dutch trading post on the island of Dejima, then the only place in Japan where Europeans were allowed. For the physician Philipp Franz von Siebold he drew plants and animals from 1823 to 1829, and in 1826 he travelled with Siebold to the court at Edo. When Siebold was accused of spying and expelled, Keiga was imprisoned; he was punished again in 1842 and had to leave Nagasaki. The drawings went to Leiden with the collections of Siebold and Heinrich Bürger, from which Temminck and Schlegel wrote the fishes of the Fauna Japonica (1842 to 1850).", "sources": [["Wikipedia", "https://en.wikipedia.org/wiki/Kawahara_Keiga"], ["Biodiversity Heritage Library", "https://blog.biodiversitylibrary.org/2017/06/the-first-european-language-monographic-series-on-the-zoology-of-japan"], ["Boeseman 1947", "https://repository.naturalis.nl/pub/317996"]], "with": [["Philipp Franz von Siebold", "", "physician at Dejima, 1823 to 1829"], ["Heinrich Bürger", "", "Siebold’s assistant and successor, who collected most of the fishes"]], "holdings": "Naturalis in Leiden has the drawings, with those of crabs, reptiles and plants. The fishes themselves are there too.", "note": "The museum’s catalogue gives all of these sheets to him.", "category": "Kawahara Collection at Naturalis Biodiversity Center", "labels": "naturalis", "numbers": "^RMNH\\.ART\\.", "active": [1823, 1829], "skip": "\\.pdf$|List of catalogue", "holder": "Naturalis Biodiversity Center, Leiden", "rights": "Public domain", "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/", "names": {"RMNH.ART.201": ["Glossogobius olivaceus", "Pterogobius virgo"], "RMNH.ART.204": ["Tridentiger obscurus", "Periophthalmus modestus"], "RMNH.ART.211": ["Rhynchopelates oxyrhynchus"], "RMNH.ART.32": ["Hemibarbus barbus"]}, "places": {"Nagasaki": ["Nagasaki", [], 0]}}
  ]
 }

@@ -35,6 +35,8 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
   native by default are told apart. A species' temperature, rainfall and habitat ranges now stand on its native basins; a
   choice above them takes in every record that passes the checks, or all published records, and the basins left out are
   listed with the reason. The climate match says first that it is exploratory screening, not a prediction.
+- **Genus pages** (`/genus?name=Metynnis`): every species of a genus, on our maps and off them, and those that once carried its
+  name. Genus names on the species reports, stories, collector, author and illustrator pages lead there.
 - **Compare species side by side** (`/compare`): two or three species with their shared basins and overlap scores, climate and
   land on one scale, checks of their GBIF records, and one download of all tables with settings, versions, methods and sources.
 - **Every basin has a name.** All 16,397 river basins and the 292 larger ones are named after their river, or described by
@@ -298,7 +300,7 @@ Albert Günther, Ethelwynn Trewavas, Wilhelm Peters and others. A page has the f
 the countries the type specimens came from and who sent them (from the Natural History Museum in London, or from every museum, on GBIF), the names given up since, and the fishes named after them.
 Where little is documented the page is short and says so. `data-pipeline/ichthyologists.py` renews it; a new person is an entry in `data-pipeline/ichthyologists.json`.
 
-**Illustrators** (`/illustrators?who=<id>`, also under **Collectors**) shows the people who drew the fishes, with each sheet's date, place, words, holder and rights; the first is Jacques Burkhardt of the Thayer Expedition.
+**Illustrators** (`/illustrators?who=<id>`, also under **Collectors**) shows the people who drew the fishes, with each sheet's date, place, words, holder and rights; Jacques Burkhardt of the Thayer Expedition and Kawahara Keiga of Nagasaki. **Collectors > Illustrators** (`/collector?role=illustrators`) has them together with a picture of every fish drawn.
 Drawings also stand on that expedition's page and on species reports. They are never counted as records. `data-pipeline/illustrators.py` renews them; people are in `data-pipeline/illustrators.json`.
 
 **Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus, Aphyosemion, Roloffia, Cynolebias,
