@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Family tree with a map · basinmap.org</title>
+    <meta name="description" content="Choose species or genera in a family tree and see on a map in which river basins each is recorded." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Family tree with a map" />
+    <meta property="og:description" content="Choose species or genera in a family tree and see on a map in which river basins each is recorded." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.className = "tree-embed";</script>
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/vendor/maplibre-gl-4.7.1.css" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="rv-top">
+      <a class="rv-home" href="/?map=1">basinmap.org</a>
+      <nav aria-label="Site"><a href="/?map=1">World map</a><a href="/river">Rivers</a><a href="/?map=1&amp;tool=menu">Research tools</a><a href="/papers">Papers and data</a><a href="/stories.html">Stories</a><a href="/collector">Collectors</a><a href="/bag">Killifish</a></nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <h1 id="tr-title">Family tree with a map</h1>
+      <p class="rv-lead" id="tr-lead">Choose species or genera in the tree, and see where each is recorded.</p>
+      <div id="tr-out"><p class="rv-loading" role="status">Reading the species…</p></div>
+      <p id="tr-credit"></p>
+    </main>
+    <footer class="rv-foot">
+      <p>Species names, today’s and old ones: <a href="https://www.catalogueoflife.org">Catalogue of Life</a> (CC BY 4.0); for killifishes also the GBIF Backbone Taxonomy. Records: <a href="https://www.gbif.org">GBIF</a>; the download behind each map is cited on that map. Threatened: IUCN Red List.</p>
+      <p>Reading about fishes in Chrome? We recommend the free <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> extension: it marks the fish names on web pages and in PDFs, with the name used today beside an old one.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to show the species.</p></noscript>
+    <script defer src="/vendor/maplibre-gl-4.7.1.js"></script>
+    <script type="module" src="/assets/tree.js"></script>
+  </body>
+</html>

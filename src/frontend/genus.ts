@@ -4,6 +4,7 @@
 import { fold } from "./globalsearch.ts";
 import { genusUrl, parseNames, type GenusNames } from "./genuslinks.ts";
 import { iucnHtml } from "./lifeview.ts";
+import { familyOf, mountTree } from "./treemap.ts";
 
 /** key, name, everyday name, records, Red List, map, 1 = the Catalogue has not settled the name */
 export type GenusSpecies = [string, string, string, number, string, string, number];
@@ -43,14 +44,21 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>): 
   const reached = (g.m || []).filter(([id], _i, a) => id !== "invasive-watch" || a.length === 1);
   const more = [...(g.d || []).map(([id, who, n]) => `<a href="/illustrators?who=${esc(id)}&amp;q=${encodeURIComponent(name)}">${many(n, "drawing")} by ${esc(who)}</a>`),
     g.k ? `<a href="/killi-names?q=${encodeURIComponent(name)}">Its story among the old killifish names</a>` : ""].filter(Boolean);
-  return `${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>` : ""}
+  return `${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own colour. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
+    ${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>` : ""}
     ${more.length ? `<p>${more.join(" · ")}</p>` : ""}
-    ${settled.length ? `<section class="rv-sec" id="species"><h2>Species</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(settled)}</section>` : ""}
+    ${settled.length ? `<section class="rv-sec" id="species"><h2>All species</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(settled)}</section>` : ""}
     ${open.length ? `<section class="rv-sec"><h2>Names not settled</h2><p class="rv-sub">The Catalogue of Life keeps these names as provisional: they may belong to a species with another name.</p>${onMaps(open)}</section>` : ""}
     ${g.x?.length ? `<section class="rv-sec"><h2>Species on none of our maps</h2><p class="rv-sub">Mostly fishes of the sea, or without a record that can be put on a map. The names lead to the Catalogue of Life.</p>
       <ul class="bag-places gn-cols">${g.x.map(([key, n, gone]) => `<li><a href="https://www.catalogueoflife.org/data/taxon/${esc(key)}" target="_blank" rel="noopener noreferrer"><em>${esc(n)}</em></a>${gone ? ` <span class="rv-care">extinct</span>` : ""}</li>`).join("")}</ul></section>` : ""}
     ${g.o?.length ? `<section class="rv-sec" id="once"><h2>Once called <em>${esc(name)}</em></h2><p class="rv-sub">Species that some book or label has under this genus, with the name they have today.</p>
       <ul class="bag-places gn-cols">${g.o.map(([key, now, was]) => { const [genus, ...rest] = now.split(" "); return `<li>${key ? `<a href="${report(key)}"><em>${esc(now)}</em></a>` : `<em><a href="${genusUrl(genus)}">${esc(genus)}</a> ${esc(rest.join(" "))}</em>`} <span class="rv-care">as ${was.map((w) => `<em>${esc(w)}</em>`).join(", ")}</span></li>`; }).join("")}</ul></section>` : ""}`;
+}
+
+/** 2026-12-27: the family tree with its map, open at this genus, is how the page's species are chosen (Ken). */
+async function drawTree(name: string): Promise<void> {
+  const box = document.getElementById("gn-tree"), family = await familyOf(name).catch(() => null);
+  if (box && family) mountTree(box, { families: [family], open: [name] }); else document.getElementById("tree")?.remove();
 }
 
 async function start(): Promise<void> {
@@ -84,6 +92,7 @@ async function start(): Promise<void> {
     const doc = await read(`/genera/${partOf(name)}.json`), g: Genus = doc.genera[name];
     $("gn-lead").textContent = leadOf(name, g);
     out.innerHTML = pageHtml(name, g, doc.maps);
+    void drawTree(name);
   } catch (_err) {
     names = null;
     out.innerHTML = `<p class="banner">The species could not be read just now. Please try again in a moment.</p>`;

@@ -321,6 +321,30 @@ def split_genera(data: Path, dist: Path) -> None:
     (dist / "genus-names.json").write_text(json.dumps(names, separators=(",", ":")), encoding="utf-8")
 
 
+def split_families(data: Path, dist: Path) -> None:
+    """2026-12-27: for the family tree (taxotree.ts): families/<first two letters>.json, each family's order and its genera with the
+    number of species on our maps and on none; and basin-shapes/where.json, which file has the outline of a level 6 basin."""
+    if (data / "genera.json").exists() and (data / "family-orders.json").exists():
+        orders = json.loads((data / "family-orders.json").read_text(encoding="utf-8"))["families"]
+        parts: dict = {}
+        for name, g in json.loads((data / "genera.json").read_text(encoding="utf-8"))["genera"].items():
+            on, off = sum(not s[6] for s in g.get("s", [])), len(g.get("x", []))
+            if g.get("f") and on + off:
+                family = g["f"][0]
+                parts.setdefault(family[:2].lower(), {}).setdefault(family, {"order": orders.get(family, ""), "genera": []})["genera"].append([name, on, off])
+        (dist / "families").mkdir(exist_ok=True)
+        for start, part in parts.items():
+            (dist / "families" / f"{start}.json").write_text(json.dumps(part, separators=(",", ":")), encoding="utf-8")
+        (dist / "family-orders.json").write_text(json.dumps(orders, separators=(",", ":")), encoding="utf-8")
+    if (data / "basin-shapes.txt").exists():
+        where: dict = {}
+        for line in (data / "basin-shapes.txt").read_text(encoding="utf-8").splitlines():
+            pfaf, key = line.split("\t")[0].split(" ")
+            if len(pfaf) == 6:
+                where.setdefault(pfaf[:3], []).append(int(key))
+        (dist / "basin-shapes" / "where.json").write_text(json.dumps(where, separators=(",", ":")), encoding="utf-8")
+
+
 def split_villages(source: Path, out: Path) -> None:
     """2026-12-25: villages/<two letters>.txt for /bag, each line of killi-villages.txt under the first two letters of each word of its names."""
     if not source.exists():
@@ -424,7 +448,7 @@ def build_dist() -> Dict[str, Path]:
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("tree.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
@@ -446,8 +470,9 @@ def build_dist() -> Dict[str, Path]:
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
+    split_families(FRONTEND_DIR / "data", DIST_DIR)
     split_genera(FRONTEND_DIR / "data", DIST_DIR)
-    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html"):
+    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html", "tree.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
     media_dir = FRONTEND_DIR / "stories-media"

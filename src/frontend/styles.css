@@ -2543,3 +2543,59 @@ body.embed .site-nav { display: none; }
 .hud-dotkey .mk-by button[aria-pressed="true"] { background: var(--accent, #0f766e); border-color: var(--accent, #0f766e); color: #fff; font-weight: 600; }
 @media (pointer: coarse) { .hud-dotkey .mk-by button { min-height: 2.2rem; } }
 .dot-pick .tip-scroll { max-height: 11rem; overflow-y: auto; margin-top: 0.35rem; }
+
+/* 2026-12-27: the family tree with its map (taxotree.ts, treemap.ts): species reports, /genus, /place, /tree */
+.tx-box { container-type: inline-size; }
+.tx a { color: var(--accent-strong, #0f766e); }
+.tx { font-size: 0.86rem; }
+.tx-tree { position: relative; overflow: auto; max-height: 21rem; border: 1px solid #d5e3e1; border-radius: 8px; background: #fff; padding: 0.6rem 0.5rem; }
+.tx ul { list-style: none; margin: 0; padding: 0; }
+.tx-order, .tx-family { margin: 0; font-weight: 700; }
+.tx-order { padding: 0.3rem 0.3rem 0; }
+.tx-families { padding-left: 0.6rem !important; }
+.tx-genera { padding-left: 0.6rem !important; }
+.tx-genus > ul { padding: 0.1rem 0 0.4rem 1.1rem; }
+p.tx-family { padding: 0.15rem 0.3rem 0.3rem; }
+.tx-row, .tx-sp { display: flex; align-items: center; gap: 0.4rem; border-radius: 6px; }
+.tx-genus.is-open > .tx-row, .tx-sp.is-here { background: #e6f4f1; }
+.tx button.tx-open, .tx button.tx-name, .tx button.tx-all { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; border-radius: 6px; }
+.tx-open, .tx-name { flex: 1 1 auto; min-width: 0; min-height: 2rem; padding: 0.25rem 0.3rem; }
+.tx button.tx-family { font-weight: 700; width: 100%; }
+.tx-name { display: flex; align-items: center; gap: 0.45rem; }
+.tx-open:hover, button.tx-name:hover, .tx-all:hover { background: #eef5f4; }
+.tx button:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: -2px; }
+.tx-tip::before { content: "›"; display: inline-block; width: 0.9rem; font-weight: 700; transition: transform 0.12s; }
+[aria-expanded="true"] > .tx-tip::before { transform: rotate(90deg); }
+.tx-n, .tx-common, .tx-note { color: var(--text-muted, #4b6173); font-size: 0.78rem; font-weight: 400; }
+.tx-sp > .tx-n, .tx-all { flex: none; font-variant-numeric: tabular-nums; }
+.tx button.tx-all { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.4rem; font-size: 0.76rem; min-height: 2rem; }
+.tx-go { flex: none; padding: 0.3rem 0.4rem; font-size: 0.76rem; }
+.tx-sp.is-off { color: var(--text-muted, #4b6173); }
+.tx-wait { margin: 0.3rem 1.4rem; }
+.tx-rest { margin: 0.4rem 0.9rem; }
+.tx-dot { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; border: 1.5px solid #94a3b8; font: 700 0.68rem/1 system-ui, sans-serif; color: #fff; }
+.tx-dot.is-on { background: var(--c); border-color: var(--c); }
+.is-off .tx-dot { border-style: dashed; opacity: 0.6; }
+.tx-dot.is-base { background: #0f766e55; border-color: #0f766e88; }
+.tx-mark { border-color: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); pointer-events: none; }
+.tx-map { height: 19rem; margin-top: 0.7rem; border-radius: 8px; overflow: hidden; background: #dfe9f0; }
+.tx-said { margin: 0.4rem 0 0; font-size: 0.8rem; min-height: 1.2em; }
+.tx .tx-key li { display: flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0; }
+.tx .btn-row:empty { display: none; }
+.tx-note { margin: 0.5rem 0 0; }
+.tx-pop { margin: 0.3rem 0; padding-left: 1rem; }
+@container (min-width: 480px) {
+  .tx-tree { max-height: 25rem; }
+}
+@container (min-width: 700px) {
+  .tx { display: grid; grid-template-columns: minmax(18.5rem, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+  .tx-tree { max-height: 36rem; }
+  .tx-map { margin-top: 0; height: 27rem; }
+}
+/* /tree?embed=1, in a frame on another site */
+.tree-embed .rv-top, .tree-embed .rv-foot, .tree-embed .skip { display: none; }
+.tree-embed .river-page { background: #fff; }
+.tree-embed .river-page main { padding: 0.7rem 0.8rem; }
+.tree-embed #tr-title { font-size: 1.25rem; margin: 0; }
+.tree-embed .rv-lead { font-size: 0.9rem; margin: 0.2rem 0 0.6rem; }
+#tr-credit { font-size: 0.78rem; margin: 0.6rem 0 0; }
