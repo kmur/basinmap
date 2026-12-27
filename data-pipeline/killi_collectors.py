@@ -133,6 +133,9 @@ def join(rs: List[Dict[str, Any]], match: str) -> Dict[str, Any]:
             "aquarium": bool(re.search(r"\baquarium\b|\bcaptivité\b", text, re.I)) and "In aquarium until" not in text, "fishbase": lone}
 
 
+MATCHED: Dict[str, Dict[str, Any]] = {}  # GBIF's answers, a name comes many times
+
+
 def given_back(records: List[Dict[str, Any]], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
     """The names of the fishes in Philadelphia. Since 2026-12-26 the museum writes the family where the species belongs, and GBIF
     knows no more than that; genus and species still stand in the record as the museum sent it. GBIF finds today's name for them."""
@@ -141,10 +144,11 @@ def given_back(records: List[Dict[str, Any]], ex: ThreadPoolExecutor) -> List[Di
             return r
         sent = {k.rsplit("/", 1)[-1]: v for k, v in patient(f"{GBIF}/occurrence/{r['key']}/verbatim").items() if isinstance(v, str)}
         genus, word = sent.get("genus", ""), re.fullmatch(r"([a-z-]{3,})( [a-z-]{3,})?", sent.get("specificEpithet", ""))
-        if not genus:
+        if not genus or genus.startswith("("):  # "(Bathypotamichthys MS)" was never published
             return r
         name = f"{genus} {word[1]}" if word else genus  # "cf. wolfei", "n. sp. 2": the genus only
-        found = patient(f"https://api.gbif.org/v2/species/match?{urlencode({'scientificName': name, 'family': r.get('family', ''), 'checklistKey': COL})}")
+        url = f"https://api.gbif.org/v2/species/match?{urlencode({'scientificName': name, 'family': r.get('family', ''), 'checklistKey': COL})}"
+        found = MATCHED[url] = MATCHED.get(url) or patient(url)
         if found.get("diagnostics", {}).get("matchType") not in ("EXACT", "VARIANT"):
             print("not matched for sure:", name, found.get("diagnostics", {}).get("matchType"), found.get("usage", {}).get("name"))
             return {**r, "genus": genus, "species": name if word else None}
@@ -215,6 +219,17 @@ def entered(number: str) -> Optional[int]:
     return int(m[1]) if m else None
 
 
+ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
+
+
+def number_date(find: str, r: Dict[str, Any]) -> str:
+    """The date inside a museum's number of the catch: "LANG CHAPIN-13-VIII" is August 1913, "LANG CHAPIN-14-II-14" 14 February 1914."""
+    m = re.match(find, str(r.get("fieldNumber") or "")) if find else None
+    if not m or m[2] not in ROMAN:
+        return ""
+    return f"19{m[1]}-{ROMAN.index(m[2]) + 1:02d}" + (f"-{m[3]}" if m[3] else "")
+
+
 def ranks(r: Dict[str, Any]) -> Dict[str, Dict[str, str]]:
     """Order, family and species in the Catalogue of Life, whose keys the maps use."""
     found = ((r.get("classifications") or {}).get(COL) or {}).get("classification") or []
@@ -243,6 +258,12 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
                "o": GROUPS.get(cls.get("FAMILY", {}).get("name", "")) or GROUPS.get(cls.get("ORDER", {}).get("name", ""), "Other fishes")}
         if known:
             row["k"] = k
+        if rule.get("strict") and j["year"] and not rule["years"][0] <= j["year"] <= rule["years"][1] or re.search(rule.get("elsewhere") or "(?!)", j["place"], re.I):
+            continue  # the same person on another journey
+        j["cc"] = next((cc for find, cc in rule.get("country_of_place", ()) if re.search(find, j["place"], re.I)), j["cc"])
+        if j["xy"] and any(re.search(find, j["place"], re.I) and max(abs(j["xy"][0] - x), abs(j["xy"][1] - y)) < (near or [0.6])[0] for find, x, y, _why, *near in rule.get("wrong_points", ())):
+            j["xy"] = None  # the museum's point lies at another place of the same name
+        j["year"] = j["year"] or next((int(d[:4]) for d in (number_date(rule.get("number_date", ""), r) for r in rs) if d), None)
         first, last = rule.get("years", (0, 9999))
         if j["year"] and first <= j["year"] <= last:
             row["y"] = j["year"]  # other years are those of the museum's book
@@ -271,7 +292,7 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
                 row["v"] = 1  # placed at the village it names, not by the museum
         if j["fishbase"]:
             row["f"] = 1
-        others = [rule.get("called", {}).get(n, n) for n in beside(j["by"], p["match"]) if not n.startswith(p.get("short", "?")) and n not in rule.get("not_beside", ())]  # "van den Audenaerde, D Thys" is one person
+        others = list(dict.fromkeys(rule.get("called", {}).get(n, n) for n in beside(j["by"], p["match"]) if not n.startswith(p.get("short", "?")) and n not in rule.get("not_beside", ())))  # "van den Audenaerde, D Thys" is one person
         if others:
             row["w"] = others
         rows.append(row)

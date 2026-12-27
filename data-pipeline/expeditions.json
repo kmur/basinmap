@@ -1,5 +1,5 @@
 {
- "about": "Expeditions with a page of their own stops: /collector?who=<id>. Edited by hand; expeditions.py adds the stops with their dates from GBIF. station: how the museum numbers a stop (first group: the number). skip: numbers without a place, or after the expedition. people and works: only what the sources of the page say.",
+ "about": "Expeditions with a page of their own stops: /collector?who=<id>. Edited by hand; expeditions.py adds the stops with their dates from GBIF. station: how the museum numbers a stop (first group: the number). skip: numbers without a place, or after the expedition. people and works: only what the sources of the page say. places: [words of the label, name, date, point (null: the museums' own, 0: none)], for museums without numbers. day: [words of the label, river], one stop a day and river. number_date: a date inside the museum's number.",
  "expeditions": [
   {
    "id": "thayer",
@@ -186,6 +186,1131 @@
      "Kullander 1986, Cichlid fishes of the Amazon River drainage of Peru",
      "https://www.svenkullander.se/publications/Kullander_Peru_1986.pdf",
      "describes Bujurquina huallagae and Crenicichla sedentaria"
+    ]
+   ]
+  },
+  {
+   "id": "haseman",
+   "search": "Haseman",
+   "match": "haseman(?!.*(lucena|vanzolini))",
+   "years": [
+    1907,
+    1908,
+    1909,
+    1910
+   ],
+   "note": "The places and dates follow the list of stops in the expedition’s report of 1911. Many labels have no date of their own, so a place has the date or dates of that list. Labels that name a place the report does not date, or one that could be two places, are in no stop. We left out museum points that lie at another town of the same name. The points were worked out later from the labels.",
+   "people": [
+    [
+     "John D. Haseman",
+     "collector, alone with local guides"
+    ],
+    [
+     "Carl H. Eigenmann",
+     "his teacher, for whom he went, and who put the list of places in order",
+     "/ichthyologists?who=eigenmann"
+    ],
+    [
+     "John C. Branner",
+     "geologist, who had invited the museum to Brazil"
+    ],
+    [
+     "William J. Holland",
+     "director of the Carnegie Museum, who sent him"
+    ]
+   ],
+   "works": [
+    [
+     "A brief report upon the expedition of the Carnegie Museum to central South America, 1911",
+     "https://biodiversitylibrary.org/part/29704",
+     "the journey, with the list of places and dates"
+    ],
+    [
+     "Ellis 1911, on the characins of the expedition",
+     "https://biodiversitylibrary.org/part/14706",
+     "new tetras from these jars"
+    ],
+    [
+     "Ortmann 1921, South American naiades",
+     "",
+     "the freshwater mussels of the same journey, thirteen of them new"
+    ]
+   ],
+   "places": [
+    [
+     "^(rio )?coite|salitre basin, rio coite",
+     "Rio Coite",
+     "1907-11-06",
+     null
+    ],
+    [
+     "agua branca",
+     "Rio Agua Branca",
+     "1907-11-06",
+     null
+    ],
+    [
+     "rio zinga",
+     "Rio Zinga",
+     "1907-11-07",
+     null
+    ],
+    [
+     "paiaia",
+     "Rio Paiaia",
+     "1907-11-08",
+     null
+    ],
+    [
+     "jacobina",
+     "Jacobina, Rio Itapicuru",
+     "1907-11-08",
+     null
+    ],
+    [
+     "lagoa salgad[oa]",
+     "Lagoa Salgado, Rio Salitre",
+     "1907-11-10",
+     null
+    ],
+    [
+     "bom ?fim",
+     "Bom Fim",
+     "1907-11-11",
+     null
+    ],
+    [
+     "rio salitre",
+     "Rio Salitre",
+     "1907-11-14",
+     null
+    ],
+    [
+     "baixa grande|baxia grande|rio paqui",
+     "Baixa Grande, Rio Paqui",
+     "1907-11-14",
+     null
+    ],
+    [
+     "amaratu",
+     "Fazenda de Amaratu, Rio Itapicuru",
+     "1907-11-21",
+     null
+    ],
+    [
+     "joa[zs]i?e[iy]?ro|juazeiro",
+     "Joazeiro, Rio São Francisco",
+     "1907-11-27/1907-11-28",
+     null
+    ],
+    [
+     "cidade d[aeo] barra|barra \\(cidade|barra, fork of rio sa[on] francisco",
+     "Barra, Rio São Francisco",
+     "1907-12-06",
+     null
+    ],
+    [
+     "januaria",
+     "Januaria, Rio São Francisco",
+     "1907-12-12/1907-12-18",
+     null
+    ],
+    [
+     "pirapora",
+     "Pirapora, Rio São Francisco",
+     "1907-12-15",
+     null
+    ],
+    [
+     "joao pereira|lagoa pereira",
+     "Lagoa de João Pereira, near Barra",
+     "1907-12-23",
+     null
+    ],
+    [
+     "laga?oa? d[eo] porto",
+     "Lagoa do Porto, near Barra",
+     "1907-12-24",
+     null
+    ],
+    [
+     "barreiras?",
+     "Barreiras, Rio Grande of Bahia",
+     "1908-01-03/1908-01-04",
+     null
+    ],
+    [
+     "boque?i[er]+[a-z]*",
+     "Boqueirão, near the mouth of the Rio Preto",
+     "1908-01-06/1908-01-09",
+     null
+    ],
+    [
+     "lago[a]? d?e? ?parnagua|lagoa (de )?paranagua|parnaqua",
+     "Lagoa de Parnaguá, Piauí",
+     "1908-01-16/1908-01-17",
+     null
+    ],
+    [
+     "santa rita de rio preto|santa rita, rio (preto|sao francisco)|santa rita, sao francisco basin",
+     "Santa Rita do Rio Preto",
+     "1908-01-24",
+     null
+    ],
+    [
+     "cachoer?i?ra d[ea] velha",
+     "Cachoeira da Velha, Rio Novo",
+     "1908-02-04",
+     null
+    ],
+    [
+     "sap[ao]o?n",
+     "Rio Sapão",
+     "1908-02-11",
+     null
+    ],
+    [
+     "queimadas",
+     "Queimadas, Rio Itapicuru",
+     "1908-03-02",
+     null
+    ],
+    [
+     "catu|alagoinhas",
+     "Alagoinhas, Rio Catu",
+     "1908-03-04",
+     null
+    ],
+    [
+     "timbo",
+     "Rio Itapicuru near Timbó",
+     "1908-03-05",
+     null
+    ],
+    [
+     "bay of (bahia|san salvador)|^bahia$|rio vermell?[ih]+o, bahia",
+     "Bay of Bahia",
+     "1908-03-11/1908-04-13",
+     null
+    ],
+    [
+     "penedo",
+     "Penedo, mouth of the Rio São Francisco",
+     "1908-03-22/1908-04-02",
+     null
+    ],
+    [
+     "propria|propira",
+     "Propriá, Rio São Francisco",
+     "1908-03-30",
+     [
+      -36.84,
+      -10.211
+     ]
+    ],
+    [
+     "maceio",
+     "Maceió",
+     "1908-04-06",
+     null
+    ],
+    [
+     "aracaju",
+     "Aracaju",
+     "1908-04-10",
+     null
+    ],
+    [
+     "paraguassu",
+     "Cachoeira, Rio Paraguaçu",
+     "1908-04-14",
+     null
+    ],
+    [
+     "sete lagoas",
+     "Sete Lagoas",
+     "1908-05-04",
+     null
+    ],
+    [
+     "rio das velhas",
+     "Rio das Velhas",
+     "1908-05-10/1908-05-13",
+     null
+    ],
+    [
+     "burnier",
+     "Miguel Burnier",
+     "1908-05-14",
+     null
+    ],
+    [
+     "joao del re[iy]",
+     "São João del Rei, Rio das Mortes",
+     "1908-05-19",
+     null
+    ],
+    [
+     "sitio",
+     "Sítio, Rio das Mortes",
+     "1908-05-21",
+     null
+    ],
+    [
+     "serraria",
+     "Serraria, Rio Paraibuna",
+     "1908-05-22",
+     null
+    ],
+    [
+     "rio doce|r. doce",
+     "Rio Doce",
+     "1908-05-24/1908-05-28",
+     null
+    ],
+    [
+     "entre rios",
+     "Entre Rios, Rio Paraíba",
+     "1908-06-01/1908-06-03",
+     null
+    ],
+    [
+     "campos(?! alegre)",
+     "Campos, Rio Paraíba",
+     "1908-06-13/1908-06-15",
+     null
+    ],
+    [
+     "lagoa feia",
+     "Lagoa Feia, south of the Paraíba",
+     "1908-06-16/1908-06-27",
+     null
+    ],
+    [
+     "mun[ie]z freire",
+     "Muniz Freire, Rio Itapemirim",
+     "1908-06-18/1908-06-19",
+     null
+    ],
+    [
+     "joaoa? d[aeo] barr?a|mouth of rio parahyba",
+     "São João da Barra, mouth of the Paraíba",
+     "1908-06-23/1908-06-24",
+     null
+    ],
+    [
+     "bom jardi[nm]",
+     "Bom Jardim, Rio Grande",
+     "1908-07-07/1908-07-08",
+     null
+    ],
+    [
+     "jacutinga",
+     "Santa Rita de Jacutinga",
+     "1908-07-09/1908-07-10",
+     null
+    ],
+    [
+     "barra d[ea] pirahy",
+     "Barra do Piraí, Rio Paraíba",
+     "1908-07-12/1908-07-13",
+     null
+    ],
+    [
+     "jacare(i|hy)",
+     "Jacareí, Rio Paraíba",
+     "1908-07-14/1908-07-15",
+     null
+    ],
+    [
+     "mogy das cruzes",
+     "Mogi das Cruzes, Rio Tietê",
+     "1908-07-17/1908-07-20",
+     null
+    ],
+    [
+     "alt[ao] d[ae] serra",
+     "Alto da Serra",
+     "1908-07-25",
+     null
+    ],
+    [
+     "raiz d[aeo] serra",
+     "Raiz da Serra",
+     "1908-07-26/1908-07-27",
+     null
+    ],
+    [
+     "piassaguera",
+     "Piassaguera, near Santos",
+     "1908-07-29",
+     null
+    ],
+    [
+     "santos$|santos(?=[,;: ])",
+     "Santos",
+     "1908-07-29",
+     null
+    ],
+    [
+     "cubatao",
+     "Cubatão",
+     "1908-07-31",
+     null
+    ],
+    [
+     "mog[yi] mirim",
+     "Mogi Mirim",
+     "1908-08-07",
+     null
+    ],
+    [
+     "paranahyba bridge|rio paranahyba$",
+     "Bridge over the Paranaíba",
+     "1908-08-14",
+     null
+    ],
+    [
+     "jaguara",
+     "Jaguara, Rio Grande",
+     "1908-08-18/1908-08-19",
+     null
+    ],
+    [
+     "mog[iy] ?guas?c?s?u",
+     "Mogi Guaçu",
+     "1908-08-25/1908-08-26",
+     null
+    ],
+    [
+     "bebedouro",
+     "Bebedouro",
+     "1908-09-01",
+     null
+    ],
+    [
+     "piracicaba",
+     "Piracicaba",
+     "1908-09-05/1908-09-09",
+     null
+    ],
+    [
+     "avanhand",
+     "Salto de Avanhandava, Rio Tietê",
+     "1908-09-14/1908-09-17",
+     null
+    ],
+    [
+     "^salto das cru[cz]es",
+     "Salto das Cruzes, Rio Tietê",
+     "1908-09-22",
+     null
+    ],
+    [
+     "itapura",
+     "Itapura, Rio Tietê",
+     "1908-09-27",
+     null
+    ],
+    [
+     "miguel calmon",
+     "Miguel Calmon, a lake near the Tietê",
+     "1908-10-11",
+     null
+    ],
+    [
+     "bau(h)?ru",
+     "Baurú",
+     "",
+     null
+    ],
+    [
+     "paranapanema",
+     "Salto Grande de Paranapanema",
+     "",
+     null
+    ],
+    [
+     "agua quente",
+     "Água Quente, Rio Ribeira",
+     "1908-11-27",
+     null
+    ],
+    [
+     "cavernas? das area?s",
+     "Caverna das Areias",
+     "1908-11-28",
+     null
+    ],
+    [
+     "iporanga",
+     "Iporanga, Rio Ribeira",
+     "1908-12-01",
+     null
+    ],
+    [
+     "xiririca",
+     "Xiririca, Rio Ribeira",
+     "1908-12-05/1908-12-08",
+     null
+    ],
+    [
+     "^(at )?iguape",
+     "Iguape",
+     "1908-12-13/1908-12-16",
+     null
+    ],
+    [
+     "serr?inha",
+     "Serrinha, Rio Iguaçu",
+     "1908-12-22",
+     null
+    ],
+    [
+     "uniao",
+     "Porto União da Vitória, Rio Iguaçu",
+     "1908-12-27/1908-12-29",
+     null
+    ],
+    [
+     "morretes",
+     "Morretes",
+     "1909-01-02/1909-01-04",
+     null
+    ],
+    [
+     "porto alegre|guahyba",
+     "Porto Alegre, Rio Guaíba",
+     "1909-01-17/1909-01-24",
+     null
+    ],
+    [
+     "jacuhy|cachoeira, rio grande do sul",
+     "Cachoeira, Rio Jacuí",
+     "1909-01-26/1909-01-27",
+     null
+    ],
+    [
+     "^(rio grande: +)?santa maria|vaccacahy|rio grande, santa maria",
+     "Santa Maria, Rio Vacacaí-Mirim",
+     "1909-01-29",
+     null
+    ],
+    [
+     "cacequ[iy]",
+     "Cacequi, Rio Ibicuí",
+     "1909-01-31/1909-02-01",
+     null
+    ],
+    [
+     "urugua[yi]+ana",
+     "Uruguaiana, Rio Uruguay",
+     "1909-02-05",
+     null
+    ],
+    [
+     "miguelete|montevideo",
+     "Montevideo",
+     "1909-02-17",
+     null
+    ],
+    [
+     "san juan",
+     "San Juan, Argentina",
+     "1909-02-25/1909-02-27",
+     null
+    ],
+    [
+     "colorado",
+     "Rio Colorado, Argentina",
+     "1909-03-04/1909-03-06",
+     null
+    ],
+    [
+     "buenos a[iy]res",
+     "Buenos Aires",
+     "1909-03-11",
+     null
+    ],
+    [
+     "asc?uncion",
+     "Asunción, Rio Paraguay",
+     "1909-03-23/1909-03-31",
+     null
+    ],
+    [
+     "sapucay",
+     "Sapucay, Paraguay",
+     "1909-04-02/1909-04-05",
+     null
+    ],
+    [
+     "arequa|ipacara[yi]",
+     "Areguá, Laguna Ypacaraí",
+     "1909-04-07/1909-04-08",
+     null
+    ],
+    [
+     "villa hay?e?s",
+     "Villa Hayes, Rio Paraguay",
+     "1909-04-11/1909-04-14",
+     null
+    ],
+    [
+     "corumba|urucum",
+     "Corumbá, Rio Paraguay",
+     "1909-04-27/1909-05-09",
+     null
+    ],
+    [
+     "suarez",
+     "Puerto Suárez, Bolivia",
+     "1909-05-06/1909-05-07",
+     null
+    ],
+    [
+     "c[a]c[ae]re?a?s",
+     "São Luiz de Cáceres, Rio Paraguay",
+     "1909-05-20/1909-05-27",
+     null
+    ],
+    [
+     "campos? alegre|jauru",
+     "Rio Jauru at Campos Alegre",
+     "1909-06-02/1909-06-03",
+     null
+    ],
+    [
+     "san matias",
+     "San Matías, Bolivia",
+     "1909-06",
+     null
+    ],
+    [
+     "rio santa rita",
+     "Rio Santa Rita, Mato Grosso",
+     "1909-06-13",
+     null
+    ],
+    [
+     "petas",
+     "Petas",
+     "1909-06-13",
+     null
+    ],
+    [
+     "boa ventura",
+     "Rio Boa Ventura",
+     "1909-06-16",
+     null
+    ],
+    [
+     "posada",
+     "Posada",
+     "1909-06-21/1909-06-27",
+     null
+    ],
+    [
+     "bastos",
+     "Bastos, Rio Alegre",
+     "1909-06-26/1909-06-28",
+     null
+    ],
+    [
+     "maciel",
+     "Maciel, Rio Guaporé",
+     "1909-07",
+     null
+    ],
+    [
+     "s[ae][no]t?o? antonio,? (d[eo] )?(rio )?guapore|60 miles above san antonio de guapore",
+     "Santo Antônio do Guaporé",
+     "1909-07-23/1909-08-11",
+     null
+    ],
+    [
+     "^rio machupo",
+     "Rio Machupo",
+     "1909-08-28",
+     null
+    ],
+    [
+     "san jo[aqu]+in",
+     "San Joaquín, Rio Machupo",
+     "1909-09-04/1909-09-07",
+     null
+    ],
+    [
+     "berlin",
+     "Berlin, Rio Mamoré",
+     "1909-09-14/1909-09-15",
+     null
+    ],
+    [
+     "below mouth of (r\\. |rio )?guapore",
+     "Rio Mamoré below the Guaporé",
+     "1909-09-19",
+     null
+    ],
+    [
+     "villa bella",
+     "Villa Bella, mouth of the Beni",
+     "1909-10-05",
+     null
+    ],
+    [
+     "theo?thoni?[oe]?|theotoni?[oe]",
+     "Cachoeira de Teotônio, Rio Madeira",
+     "1909-10-30",
+     null
+    ],
+    [
+     "ribe?irao(?! azul)(?=,|$| de rio)",
+     "Cachoeira do Ribeirão, Rio Madeira",
+     "1909-10-17",
+     0
+    ],
+    [
+     "gira[ol]",
+     "Cachoeira do Girão, Rio Madeira",
+     "1909-10-26",
+     null
+    ],
+    [
+     "s[ae][no]t?o? antonio,? (d[eo] )?(r\\. |rio )?madeira",
+     "Santo Antônio do Rio Madeira",
+     "1909-11-02/1909-11-03",
+     null
+    ],
+    [
+     "mana[ou]s",
+     "Manaus",
+     "1909-11-15/1909-12-04",
+     null
+    ],
+    [
+     "sant[ae]re[mn]",
+     "Santarém, mouth of the Tapajós",
+     "1909-12-05/1909-12-20",
+     null
+    ],
+    [
+     "bra?a?ganca|baraganca|caete",
+     "Bragança, Rio Caeté",
+     "1909-12-29/1910-01-01",
+     null
+    ],
+    [
+     "alcobaca",
+     "Alcobaça, Rio Tocantins",
+     "1910-01-10",
+     null
+    ],
+    [
+     "belem|^para$|para market|market at para|mouth of rio amazonas|rio amazonas, para",
+     "Belém, with its market",
+     "1909-12-21/1910-01-22",
+     null
+    ],
+    [
+     "formosa, rio preto",
+     "Formosa, Rio Preto",
+     "1908-02-15",
+     null
+    ],
+    [
+     "palo grande",
+     "Palo Grande, falls of the Rio Mamoré",
+     "1909-09-30",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "congo",
+   "search": "Chapin",
+   "match": "lang\\b.*chapin|chapin.*\\blang\\b",
+   "years": [
+    1909,
+    1910,
+    1911,
+    1912,
+    1913,
+    1914,
+    1915
+   ],
+   "note": "A stop here is one place in one month. The month and day come from the record or from the museum’s number: LANG CHAPIN-13-VIII is August 1913. Where neither has a date, the place is listed without one. The points are those of the towns, so a fish may have been caught some way off. A single record far from the others of its time, such as Banana in July 1912, may be a slip in the list.",
+   "people": [
+    [
+     "Herbert Lang",
+     "leader, mammals and photographs"
+    ],
+    [
+     "James P. Chapin",
+     "birds, later author of The Birds of the Belgian Congo"
+    ],
+    [
+     "Congolese assistants",
+     "about eighteen, and many porters"
+    ]
+   ],
+   "works": [
+    [
+     "Nichols and Griscom 1917, Fresh-water fishes of the Congo basin",
+     "https://biodiversitylibrary.org/bibliography/89201",
+     "the fishes of the expedition"
+    ],
+    [
+     "American Museum Novitates 103",
+     "https://digitallibrary.amnh.org/items/8744cb19-0380-4046-a3a7-6ac5656b3f02/full",
+     "more on its fishes"
+    ],
+    [
+     "The American Museum’s guide to its Congo collections",
+     "https://www.amnh.org/research/research-library/search/research-guides/congo",
+     "photographs, letters and notes"
+    ]
+   ],
+   "number_date": "^LANG CHAPIN-(\\d\\d)-([IVX]+)(?:-(\\d\\d))?(?= |$)",
+   "places": [
+    [
+     "kisangani|stanleyville|stanley falls",
+     "Stanleyville (Kisangani)",
+     "",
+     [
+      25.2,
+      0.5
+     ]
+    ],
+    [
+     "avakubi",
+     "Avakubi, Ituri River",
+     "",
+     [
+      27.567,
+      1.333
+     ]
+    ],
+    [
+     "faradje",
+     "Faradje, Dungu River",
+     "",
+     [
+      29.7,
+      3.75
+     ]
+    ],
+    [
+     "^rungu(?!.*(poko|niapu))",
+     "Rungu, Bomokandi River",
+     "",
+     [
+      27.883,
+      3.183
+     ]
+    ],
+    [
+     "^poko",
+     "Poko, Bomokandi River",
+     "",
+     [
+      26.883,
+      3.15
+     ]
+    ],
+    [
+     "^niapu",
+     "Niapu",
+     "",
+     [
+      26.442,
+      2.424
+     ]
+    ],
+    [
+     "medje",
+     "Medje",
+     "",
+     [
+      27.3,
+      2.417
+     ]
+    ],
+    [
+     "niangara",
+     "Niangara, Uele River",
+     "",
+     [
+      27.883,
+      3.7
+     ]
+    ],
+    [
+     "malela",
+     "Malela, mouth of the Congo",
+     "",
+     [
+      12.633,
+      -5.983
+     ]
+    ],
+    [
+     "zambi",
+     "Zambi, mouth of the Congo",
+     "",
+     [
+      12.833,
+      -5.85
+     ]
+    ],
+    [
+     "boma,|^boma$",
+     "Boma",
+     "",
+     [
+      13.054,
+      -5.851
+     ]
+    ],
+    [
+     "banana",
+     "Banana, mouth of the Congo",
+     "",
+     [
+      12.399,
+      -6.004
+     ]
+    ],
+    [
+     "coquilhatville",
+     "Coquilhatville (Mbandaka)",
+     "",
+     [
+      18.267,
+      0.067
+     ]
+    ],
+    [
+     "bafwabaka",
+     "Bafwabaka",
+     "",
+     [
+      27.679,
+      2.121
+     ]
+    ],
+    [
+     "basoko",
+     "Basoko",
+     "",
+     [
+      23.616,
+      1.239
+     ]
+    ],
+    [
+     "bolobo",
+     "Bolobo",
+     "",
+     [
+      16.232,
+      -2.158
+     ]
+    ],
+    [
+     "kwamouth",
+     "Kwamouth",
+     "",
+     [
+      16.2,
+      -3.183
+     ]
+    ],
+    [
+     "irebu",
+     "Irebu",
+     "",
+     [
+      17.756,
+      -0.61
+     ]
+    ],
+    [
+     "nouvelle anvers",
+     "Nouvelle Anvers (Makanza)",
+     "",
+     [
+      19.102,
+      1.607
+     ]
+    ],
+    [
+     "yakuluku",
+     "Yakuluku",
+     "",
+     [
+      28.801,
+      4.34
+     ]
+    ],
+    [
+     "vankerckhovenville",
+     "Vankerckhovenville",
+     "",
+     [
+      29.433,
+      3.294
+     ]
+    ],
+    [
+     "panga",
+     "Panga, Ituri River",
+     "",
+     [
+      26.391,
+      1.848
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "calhamazon",
+   "search": "Lundberg",
+   "match": "lundberg",
+   "years": [
+    1992,
+    1993,
+    1994,
+    1995,
+    1996
+   ],
+   "note": "A stop here is one day in one river. The net was often pulled many times a day, so a stop can hold many hauls; the point is that of the haul with most records. Some records with only a year have the day of other fishes from the same haul. A single stop far from the others of its days, such as the Pará in October 1993, is probably a slip of the year in the museum’s list.",
+   "people": [
+    [
+     "John G. Lundberg",
+     "leader"
+    ],
+    [
+     "Naércio Menezes",
+     "University of São Paulo’s zoology museum"
+    ],
+    [
+     "Ning Labbish Chao",
+     "University of Amazonas, Manaus"
+    ],
+    [
+     "Cristina Cox Fernandes",
+     "studied the electric fishes of the channels"
+    ],
+    [
+     "Lúcia Rapp Py-Daniel",
+     "INPA, the Amazon research institute in Manaus"
+    ],
+    [
+     "Osvaldo Oyakawa",
+     "University of São Paulo’s zoology museum"
+    ],
+    [
+     "Angela Zanata, John Friel, Francisco Langeani, Mark Westneat, John Sullivan, Mônica Toledo-Piza and others",
+     "named on the labels"
+    ],
+    [
+     "Alberto Akama",
+     "took part"
+    ],
+    [
+     "Roberval Pinto Ribeiro",
+     "fisherman, who built nets"
+    ]
+   ],
+   "works": [
+    [
+     "Agência FAPESP, on the expeditions of the 1990s",
+     "https://agencia.fapesp.br/chapter-6-trip-to-the-negro-river-marked-a-reunion-after-pioneering-expeditions-in-the-1990s/51887",
+     "those who took part remember it"
+    ],
+    [
+     "Discover 1997, on the deep channels",
+     "https://discovermagazine.com/environment/the-year-in-science-animals-1997-04",
+     "the project as it was reported then"
+    ]
+   ],
+   "day": [
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:(?<=rio )ama[sz]onn?as|amazon river|^amazonas (?=below|above))",
+     "Rio Amazonas"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio negro)",
+     "Rio Negro"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio sol[io]mo?o?es|manacapuru|marchantaria)",
+     "Rio Solimões"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio mad[ei]+ra)",
+     "Rio Madeira"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio purus|purus river)",
+     "Rio Purus"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio trombetas)",
+     "Rio Trombetas"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio japura)",
+     "Rio Japurá"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio jurua)",
+     "Rio Juruá"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio jutai)",
+     "Rio Jutaí"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio ica\\b)",
+     "Rio Içá"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio branco)",
+     "Rio Branco"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio acarai)",
+     "Rio Acaraí"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:lago tefe)",
+     "Lago Tefé"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio tocantins)",
+     "Rio Tocantins"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio tapajos)",
+     "Rio Tapajós"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:(?:lago|rio) coari)",
+     "Lago de Coari"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio jari)",
+     "Rio Jari"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio xingu)",
+     "Rio Xingu"
+    ],
+    [
+     "^(?:brazil[:,] [^,]*, |amazonas, )?.{0,14}?(?:rio para\\b)",
+     "Rio Pará"
     ]
    ]
   }
