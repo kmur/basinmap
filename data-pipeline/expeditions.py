@@ -7,6 +7,9 @@ the full date, and writes src/frontend/data/expedition-<id>.json:
   stops      [{n: number, p: place as the museum writes it, xy, d: date as on GBIF, how: "day", "month", "year" or "",
                w: who collected there, g: GBIF keys of the records}], dated ones first, by date
   described  [{s: today's name, by: author and year, n: records that are types}]
+Where the museum has no numbers for the stops, `places` of expeditions.json makes them: [words of the label, name, dates, point]. With dates
+(from the expedition's own list) a place is one stop; without, it is one for every month in which something was caught there. `day` makes
+one stop of a day's catches in one river.
 A date is the one most records of the stop have. Records whose place is withheld have no key in collectors.json, so they are in
 no stop.
 
@@ -15,14 +18,15 @@ import argparse
 import json
 import re
 import time
+import unicodedata
 from calendar import monthrange
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List
 
 from ichthyologists import ORDER, ask, fish_orders, written_names
-from killi_collectors import given_back
+from killi_collectors import given_back, number_date
 
 HERE = Path(__file__).resolve().parent
 PEOPLE = HERE.parent / "src/frontend/data/collectors.json"
@@ -61,9 +65,93 @@ def stops_of(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], rul
         if date and int(date[:4]) not in rule["years"]:
             date = ""
         out.append({"n": n, "p": most([r["locality"] for r in some if r.get("locality")]) or "", **({"xy": list(spot)} if spot else {}), "d": date, "how": precision(date),
-                    "w": [w for w, c in Counter(w for r in mine for w in r.get("w", [])).most_common(4) if c * 4 > len(mine)], "g": sorted(r["key"] for r in some)})
+                    "w": who(mine), "g": sorted(r["key"] for r in some)})
+    return in_order(out)
+
+
+def fold(s: str) -> str:
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+
+
+def longest(places: List[List[Any]], label: str) -> Any:
+    """The place whose words cover most of the label: "Santa Rita de Rio Preto" is not the Rio Preto."""
+    found = [(len(m[0]), -i) for i, p in enumerate(places) if (m := re.search(p[0], fold(label)))]
+    return places[-max(found)[1]] if found else None
+
+
+def first(rivers: List[List[str]], label: str) -> Any:
+    """The river that stands first: "Rio Purus (Amazonas Dr.), 9 km downriver of São Tomé" is the Purus."""
+    found = [(m.end(), i) for i, r in enumerate(rivers) if (m := re.search(r[0], fold(label)))]
+    return rivers[min(found)[1]] if found else None
+
+
+def spot(mine: List[Dict[str, Any]]) -> Dict[str, Any]:
+    xy = most([tuple(r["xy"]) for r in mine if r.get("xy") and not r.get("v") and not all(float(v).is_integer() for v in r["xy"])])
+    return {"xy": list(xy)} if xy else {}
+
+
+def grouped(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], key: Callable[[Dict[str, Any]], Any]) -> Dict[Any, List[Dict[str, Any]]]:
+    by: Dict[Any, List[Dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        k = key(r) if r["key"] in records else None
+        if k:
+            by[k].append(r)
+    return by
+
+
+def dated(r: Dict[str, Any], rule: Dict[str, Any]) -> str:
+    """The date of one record as far as it is known, from the museum's number where it has none."""
+    d = r.get("eventDate") or ""
+    d = d if precision(d) in ("day", "month") else number_date(rule.get("number_date", ""), r) or d
+    return d if d and int(d[:4]) in rule["years"] else ""
+
+
+def stops_by_place(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], rule: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def key(r: Dict[str, Any]) -> Any:
+        p = longest(rule["places"], r.get("locality") or "")
+        d = dated(r, rule)
+        return p and (rule["places"].index(p), "" if p[2] else d[:7] if precision(d) in ("day", "month") else "")
+    out = []
+    for (at, month), some in grouped(rows, records, key).items():
+        _find, name, date, xy = rule["places"][at]
+        days = sorted(d for d in (dated(r, rule) for r in some) if precision(d) == "day")
+        if month and len(days) == len(some):
+            date = days[0] if days[0] == days[-1] else f"{days[0][:10]}/{days[-1][-10:]}"
+        date = date or month
+        mine = [records[r["key"]] for r in some]
+        out.append({"n": str(at + 1), "p": name, **({"xy": xy} if xy else {} if xy == 0 else spot(mine)), "d": date, "how": precision(date) or ("day" if date else ""), "w": who(mine), "g": sorted(r["key"] for r in some)})
+    return in_order(out)
+
+
+def stops_by_day(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], rule: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """A day's catches in one river. A record with the year alone has the day of the others with the same number."""
+    number = lambda r: re.sub(r"\W", "", r.get("fieldNumber") or "")
+    days: Dict[str, set] = defaultdict(set)
+    for r in rows:
+        if number(r) and precision(r.get("eventDate") or "") == "day":
+            days[number(r)].add(r["eventDate"][:10])
+
+    def key(r: Dict[str, Any]) -> Any:
+        d = r.get("eventDate") or ""
+        d = d[:10] if precision(d) == "day" else next(iter(days[number(r)])) if len(days.get(number(r), ())) == 1 else ""
+        river = first(rule["day"], r.get("locality") or "")
+        return (d, river[1]) if d and river and int(d[:4]) in rule["years"] else None
+    out = []
+    for (d, river), some in grouped(rows, records, key).items():
+        mine = [records[r["key"]] for r in some]
+        at = spot(mine)
+        near = [r["locality"] for r, m in zip(some, mine) if at and m.get("xy") == at["xy"]] or [r["locality"] for r in some]
+        out.append({"n": "0", "p": f"{river} [exact label: {most(near)}]", **at, "d": d, "how": "day", "w": who(mine), "g": sorted(r["key"] for r in some)})
+    return in_order(out)
+
+
+def who(mine: List[Dict[str, Any]]) -> List[str]:
+    return [w for w, c in Counter(w for r in mine for w in r.get("w", [])).most_common(4) if c * 4 > len(mine)]
+
+
+def in_order(stops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     known = lambda s: s["how"] in ("day", "month")
-    return sorted(out, key=lambda s: (not known(s), s["d"] if known(s) else "", int(re.match(r"\d+", s["n"])[0]), s["n"]))
+    return sorted(stops, key=lambda s: (not known(s), s["d"] if known(s) else "", int(re.match(r"\d+", s["n"])[0]), s["n"]))
 
 
 def described(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -80,7 +168,7 @@ def described(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]]) ->
     return sorted(names.values(), key=lambda s: s["s"])
 
 
-def read(rule: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
+def read(rule: Dict[str, Any], records: Dict[int, Dict[str, Any]], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
     orders = [*fish_orders(), ORDER]
     names = [n for n in written_names(5000, q=rule["search"], taxonKey=orders) if re.search(rule["match"], n, re.I)]
 
@@ -96,7 +184,9 @@ def read(rule: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
     chunks = [names[i:i + 8] for i in range(0, len(names), 8)]
     first = list(ex.map(page, [(c, 0) for c in chunks]))
     more = [(c, at) for c, r in zip(chunks, first) for at in range(300, r["count"], 300)]
-    return given_back(list({x["key"]: x for r in [*first, *ex.map(page, more)] for x in r["results"]}.values()), ex)
+    found = {x["key"]: x for r in [*first, *ex.map(page, more)] for x in r["results"]}
+    types = {x["key"]: x for x in given_back([x for k, x in found.items() if records.get(k, {}).get("t")], ex)}  # only their names are used
+    return list({**found, **types}.values())
 
 
 def main() -> None:
@@ -111,8 +201,8 @@ def main() -> None:
             if a.only and rule["id"] != a.only:
                 continue
             records = {r["g"]: r for r in people[rule["id"]]["records"] if "g" in r and not r.get("x")}
-            rows = read(rule, ex)
-            doc = {"schema": "basinmap-expedition/1", "id": rule["id"], "note": rule["note"], "people": rule["people"], "works": rule["works"], "stops": stops_of(rows, records, rule), "described": described(rows, records)}
+            rows = read(rule, records, ex)
+            doc = {"schema": "basinmap-expedition/1", "id": rule["id"], "note": rule["note"], "people": rule["people"], "works": rule["works"], "stops": (stops_by_place if "places" in rule else stops_by_day if "day" in rule else stops_of)(rows, records, rule), "described": described(rows, records)}
             (out / f"expedition-{rule['id']}.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
             print(rule["id"], len(rows), "records", len(doc["stops"]), "stops", Counter(s["how"] for s in doc["stops"]), len(doc["described"]), "described")
 

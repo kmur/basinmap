@@ -28,6 +28,22 @@ class Stops(unittest.TestCase):
         rows = [row(1, "P55-17B", "1955-10-17"), row(2, "P55-17A", "1955-10-17"), row(3, "P55-9", "1955-10-09"), row(4, "P55-15", "1955-09-15"), row(5, "Z138944", "1955-09-24"), row(6, "P55-Q", "1955")]
         self.assertEqual([s["n"] for s in ex.stops_of(rows, {k: {"s": "A b"} for k in range(1, 7)}, rule)], ["9", "17A", "17B"])
 
+    def test_stops_from_places(self):
+        """Without numbers: the longest words win, a listed date holds for the whole place, others are a stop a month."""
+        rule = {"years": [1908, 1913], "number_date": r"^LC-(\d\d)-([IVX]+)(?:-(\d\d))?(?= |$)",
+                "places": [["rio preto", "Rio Preto", "1908-02-15", None], ["santa rita de rio preto", "Santa Rita", "1908-01-24", None], ["poko", "Poko", "", [26.88, 3.15]]]}
+        row = lambda key, place, number="", date="": {"key": key, "locality": place, "fieldNumber": number, "eventDate": date}
+        rows = [row(1, "Rio Preto"), row(2, "Santa Rita de Rio Prêto"), row(3, "POKO", "LC-13-VIII"), row(4, "POKO", "LC-13-VIII-02"), row(5, "POKO", "LC-09=15"), row(6, "Elsewhere"), row(7, "Poko", "", "1716-01-01")]
+        got = ex.stops_by_place(rows, {k: {"s": "A b", "xy": [-44.5, -11.1]} for k in range(1, 8)}, rule)
+        self.assertEqual([(s["p"], s["d"], s["how"], s["g"]) for s in got], [("Santa Rita", "1908-01-24", "day", [2]), ("Rio Preto", "1908-02-15", "day", [1]), ("Poko", "1913-08", "month", [3, 4]), ("Poko", "", "", [5, 7])])
+        self.assertEqual((got[0]["xy"], got[2]["xy"]), ([-44.5, -11.1], [26.88, 3.15]))
+
+    def test_stops_from_days(self):
+        rule = {"years": [1993], "day": [["^.{0,9}rio negro", "Rio Negro"], ["^.{0,30}rio branco", "Rio Branco"]]}
+        row = lambda key, place, number, date: {"key": key, "locality": place, "fieldNumber": number, "eventDate": date}
+        rows = [row(1, "Rio Negro above the Rio Branco", "JGL-93-1", "1993-11-02"), row(2, "Rio Negro", "JGL 93 1", "1993"), row(3, "Rio Branco", "JGL-93-9", "1993-11-02"), row(4, "Rio Negro", "JGL-93-7", "1993")]
+        self.assertEqual([(s["p"].split(" [")[0], s["d"], s["g"]) for s in ex.stops_by_day(rows, {k: {"s": "A b"} for k in range(1, 5)}, rule)], [("Rio Negro", "1993-11-02", [1, 2]), ("Rio Branco", "1993-11-02", [3])])
+
 
 class Philadelphia(unittest.TestCase):
     def test_names_given_back(self):

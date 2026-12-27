@@ -472,6 +472,7 @@
 .river-page .btn[hidden] { display: none; }
 .bag-places .link-btn { text-align: left; }
 .col-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.6rem 1rem; align-items: end; max-width: 52rem; margin-top: 1.2rem; }
+.col-lists[hidden] { display: none; }
 .col-lists .link-btn { justify-self: start; min-height: 2.6rem; }
 .col-lists label { display: grid; gap: 0.25rem; font-size: 0.9rem; color: var(--text-muted); }
 .col-lists select { width: 100%; min-height: 2.6rem; padding: 0.4rem 0.6rem; font: inherit; font-size: 1rem; color: var(--text-main); background: #fff; border: 1px solid var(--border-color); border-radius: 10px; }
