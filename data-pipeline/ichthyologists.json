@@ -855,9 +855,29 @@
     [
      "Royal Belgian Institute of Natural Sciences, the Lake Tanganyika expedition",
      "https://biblio.naturalsciences.be/rbins-publications/scientific-results-from-the-exploration-hydrobiological-lake-tanganyika-1946-1947/vol-3-5a-1953-poissons-non-cichlidae/irscnb_d1528_0089a5b_3-5a-part-1-red.pdf"
+    ],
+    [
+     "ETYFish Project, on the killifishes named after Poll",
+     "https://etyfish.org/wp-content/uploads/2026/07/ETYFish_Cyprinodontiformes1.pdf"
+    ],
+    [
+     "Catalog of Fishes, the paper of Wildekamp 1978",
+     "https://researcharchive.calacademy.org/research/ichthyology/catalog/getref.asp?id=8768"
+    ],
+    [
+     "IUCN Red List, earlier names used for Nothobranchius polli",
+     "https://www.gbif.org/species/176692803"
     ]
    ],
    "after": [
+    [
+     "Nothobranchius polli",
+     "a killifish of seasonal pools by the upper Lufira. Rudolf Wildekamp described it in 1978, in the paper that also redescribed Poll’s own Nothobranchius brieni of 1938. Until then it had been taken for N. brieni, and also for N. taeniopygus. Poll had given Wildekamp his notes and study material"
+    ],
+    [
+     "Aphyosemion polli",
+     "a killifish of the Congo that Poll had reported in 1952 as Aphyosemion schoutedeni"
+    ],
     [
      "Synodontis polli",
      "an upside-down catfish of Lake Tanganyika"
