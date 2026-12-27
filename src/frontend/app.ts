@@ -3066,15 +3066,37 @@ async function basinPropsById(hid: string, level: string): Promise<any> {
   const z = Array.isArray(range) && range[1] > range[0] ? Math.min(Math.max(map.getZoom(), range[0] + 0.2), range[1] - 0.2) : map.getZoom();
   map.jumpTo({ center: [Number(b.lon), Number(b.lat)], zoom: z });
   await new Promise<void>((done) => { map.once("idle", () => done()); setTimeout(done, 4000); });
-  return find(map.project([Number(b.lon), Number(b.lat)])) || find();
+  return find(map.project([Number(b.lon), Number(b.lat)])) || find() || basinPropsFromTile(hid, level, Number(b.lon), Number(b.lat));
+}
+
+/** 2026-12-27: the same, read from the level's tiles, for a level the map is not drawing (another basin size is chosen, the
+ *  colouring has none for it, or the basins are switched off). */
+async function basinPropsFromTile(hid: string, level: string, lon: number, lat: number): Promise<any> {
+  const lvl: any = state.levels.find((l) => l.key === level);
+  if (!lvl || !basinTile) return null;
+  const [hit] = await assignLevel([[lon, lat]], lvl.pmtiles || [], (part: any) => Math.min(Number(part.max_zoom ?? lvl.maxZoom ?? 10), 12),
+    lvl.sourceLayer || "basins", (pi: number, z: number, x: number, y: number) => basinTile(lvl.key, pi, z, x, y), 0, undefined);
+  return hit && String(hit.hybas_id) === String(hid) ? hit : null;
+}
+
+/** 2026-12-27: a basin asked for by name must be on the map. With one basin size chosen (lvl=06) a basin of another size, the
+ *  whole Congo, was not drawn: the choice goes back to automatic, for this visit only. */
+function drawBasinLevel(level: string): void {
+  if (state.levelMode === "auto" || state.levelMode === level || !state.levels.some((l) => l.key === level)) return;
+  state.levelMode = "auto";
+  const sel = getEl("select-basin-level");
+  if (sel) sel.value = "auto";
+  syncMapFiltersAndLayers();
+  updateChoropleth();
 }
 
 /** Open a basin named only by its ID (lists in reports and panels), with its full card when it can be found. */
 let raiseSheet = false; // once for each basin asked for by name: the phone sheet comes up half way, so the species show
 let basinAsked = false; // 2026-12-24: a basin was chosen by name: phones show its details too, though no one touched the map
 
-async function openBasinById(hid: string, level: string, name?: string): Promise<void> {
+async function openBasinById(hid: string, level: string, name?: string, keepLevel = false): Promise<void> {
   basinAsked = raiseSheet = true;
+  if (!keepLevel) drawBasinLevel(level);
   const props = await basinPropsById(hid, level).catch(() => null);
   await loadAndRenderBasinShard((props || { hybas_id: hid, ...(name ? { basin_name: name } : {}) }) as any, level);
 }
@@ -3084,6 +3106,7 @@ async function openRiverFromLink(hid: string, name?: string, stay = false): Prom
   const map = state.mapInstance;
   const level = levelOfBasin(hid);
   if (!map || !state.levelLayers[level]) return;
+  if (!stay) drawBasinLevel(level); // before its zooms are read below
   const entry = networkEntry(level);
   const net = entry && entry.path ? await loadNetwork(level, "").catch(() => null) : null;
   const b = net && net.byId ? net.byId.get(String(hid)) : null;
@@ -3098,7 +3121,7 @@ async function openRiverFromLink(hid: string, name?: string, stay = false): Prom
   }
   // a small catchment has no list of its own by number: it opens where the map draws it, as on the screen it was linked from
   if (level === "08" && !(await basinPropsById(hid, level).catch(() => null))) return;
-  await openBasinById(hid, level, name);
+  await openBasinById(hid, level, name, stay);
 }
 
 async function openHucBasin(hid: string): Promise<void> {
@@ -12899,7 +12922,8 @@ function recordLayersShown(map: any): string[] {
     .filter((id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
 }
 
-/** 2026-12-26: "Drawing the river basins…" from the first moment until some are drawn: before, an empty blue map. */
+/** 2026-12-26: "Drawing the river basins…" from the first moment until they are drawn: before, an empty blue map.
+ *  2026-12-27: until all in view are, not some: they come tile by tile, and southern Africa and Australia, still white, looked cut off. */
 function watchBasinsLoading(map: any): void {
   const el = getEl("basins-loading");
   if (!el || embedMode) return;
@@ -12908,7 +12932,7 @@ function watchBasinsLoading(map: any): void {
     if (el.classList.contains("hidden")) return;
     const ids = (state.mapLayerIds.basinsFill || []).filter((id: string) => map.getLayer(id));
     let drawn = !state.showBasins; // switched off by the address: nothing to wait for
-    if (ids.length && !drawn) try { drawn = map.queryRenderedFeatures({ layers: ids }).length > 0 || (map.loaded() && map.areTilesLoaded()); } catch (_err) { /* the style is being changed */ }
+    if (ids.length && !drawn) try { drawn = (map.queryRenderedFeatures({ layers: ids }).length > 0 && ids.every((id: string) => map.isSourceLoaded(map.getLayer(id).source))) || (map.loaded() && map.areTilesLoaded()); } catch (_err) { /* the style is being changed */ }
     const waited = performance.now() - began;
     if (drawn || waited > 60000) { el.classList.add("hidden"); return; }
     if (waited > 10000) el.textContent = "Still drawing the river basins. A slow connection takes longer.";

@@ -227,6 +227,9 @@ export function basinShardPath(manifest: ReleaseManifest, hybasId: string, shard
   if (shardPath && !shardPath.startsWith("/")) {
     return `/releases/${manifest.current_version}/${shardPath}`;
   }
+  // 2026-12-27: the template is the primary level's (6). A basin known only by its number says its own level: a level 3 basin's
+  // list is in basins_l03/, and asking for it in basins/ gave a 404 (the whole Congo, found by search)
+  if (/^[1-9]03\d{7}$/.test(hybasId) && (manifest.layers as any).basin_levels?.["03"]) return `/releases/${manifest.current_version}/basins_l03/${hybasId}.json`;
   return manifest.layers.basin_shards_template.replace("{hybas_id}", hybasId);
 }
 

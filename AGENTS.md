@@ -954,3 +954,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - **One verdict on a river**: "Well studied" is about all groups. The note on few records and years (`effortNote`) stands only on a map of one group and says that it is about that group, not the river.
 - The basin card and report over all fishes give records, years, datasets and DOIs of every map; the killifish map is one row among the groups. Citations and exports name all maps (`citationOfAll`).
 - All-fishes embeds have the life card too, without FishBase (its licence), so a few species can be "possibly introduced" there and "introduced" on the site.
+
+## 2026-12-27: a great river found by search while one basin size is chosen (owner; staging)
+
+- With `lvl=06` in the address the whole Congo (level 3) was not drawn, so `basinPropsById` found nothing: area 0 and a 404 in `basins/`. A basin asked for by name now sets "Basin detail" back to automatic (`drawBasinLevel`), for
+  this visit only; a link that says where the map stands keeps its level. A level that is not drawn is read from its tiles (`basinPropsFromTile`), and `basinShardPath` knows a level 3 number.
+- White land on first load is basin tiles still on their way, not a cut-off: every level reaches from 85° N to 85° S. "Drawing the river basins…" now stays until all in view are in.

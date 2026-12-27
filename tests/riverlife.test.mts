@@ -138,6 +138,7 @@ test("every map has a group, and so has every group id used", () => {
 
 import { filterLife, groupChipsHtml, speciesRowHtml, standingChipsHtml } from "../src/frontend/lifeview.ts";
 import { basinFile, levelOfBasin, mapsWith } from "../src/frontend/riverdata.ts";
+import { basinShardPath } from "../src/frontend/types.ts";
 import { newsFor, newsText, parseFollowed, snapshot } from "../src/frontend/follow.ts";
 import { saidOf } from "../src/frontend/nativity.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
@@ -161,6 +162,15 @@ test("doubtful species are left out until asked for; search also finds an earlie
 
 test("every group has a line for people who do not know it", () => {
   for (const g of LIFE_GROUPS) assert.ok(GROUP_ABOUT[g.id], g.id);
+});
+
+test("a basin known only by its number: a great river's list is not among the level 6 ones", () => {
+  const m = (levels: any) => ({ current_version: "v1", layers: { basin_shards_template: "/releases/v1/basins/{hybas_id}.json", basin_levels: levels } }) as any;
+  const all = m({ "03": { level: 3 }, "06": { level: 6, primary: true } });
+  assert.equal(basinShardPath(all, "1030020040"), "/releases/v1/basins_l03/1030020040.json", "the Congo, found by search with lvl=06");
+  assert.equal(basinShardPath(all, POTOMAC), `/releases/v1/basins/${POTOMAC}.json`);
+  assert.equal(basinShardPath(all, "1080020040", "basins_l08/1060020040.json"), "/releases/v1/basins_l08/1060020040.json", "the tile's own path wins");
+  assert.equal(basinShardPath(m(undefined), "1030020040"), "/releases/v1/basins/1030020040.json", "a release of one level");
 });
 
 test("where a basin's list is kept", () => {
