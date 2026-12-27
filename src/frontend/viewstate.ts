@@ -16,6 +16,7 @@ export interface ViewState {
   hide?: string[]; // basins, records, approved
   level?: string; // auto, 03, 06, 08
   metric?: string;
+  together?: boolean; // 2026-12-27: all=1: rainfall and the like over all fishes, not over the open map with its dots hidden
   month?: number; // 0-11
   lockScale?: boolean;
   monthScale?: string; // 2026-12-13: "month": colours stretched over the chosen month only (ms=month)
@@ -93,6 +94,7 @@ export function encodeView(v: ViewState): string {
   add("points", v.pointsUrl);
   if (v.pointsUrl) add("pointsLabel", v.pointsLabel);
   if (v.hide && v.hide.length) add("hide", v.hide.join(","));
+  if (v.together) add("all", "1");
   if (v.level && v.level !== "auto") add("lvl", v.level);
   add("m", v.metric);
   if (v.month !== undefined) add("mo", v.month + 1);
@@ -212,6 +214,7 @@ export function parseView(search: string, today: string): ViewState {
     const h = hide.split(",").filter((x) => LAYERS.includes(x));
     if (h.length) v.hide = h;
   }
+  if (p.get("all") === "1") v.together = true;
   const lvl = p.get("lvl");
   if (lvl && /^(auto|\d{2})$/.test(lvl)) v.level = lvl;
   const m = p.get("m");

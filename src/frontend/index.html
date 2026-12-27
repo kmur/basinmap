@@ -156,10 +156,13 @@
             </div>
             <div class="form-row loc-search hidden" id="loc-search-row">
               <label for="loc-search">Find a locality</label>
+              <p class="muted-note every-map">The place names on the records are searched one group of fishes at a time. <button type="button" class="link-btn" data-choose-map>Choose its map</button> first, or find a river at the top of the page.</p>
+              <div class="one-map">
               <input id="loc-search" type="search" autocomplete="off" spellcheck="false"
                      placeholder="e.g. Cap Esterias, GHP 98/5" aria-describedby="loc-search-note" />
               <small id="loc-search-note" class="muted-note">Searches the locality text that publishers wrote on this map's GBIF records.</small>
               <div id="loc-search-results" class="loc-search-results" aria-live="polite"></div>
+              </div>
             </div>
             </details>
           </section>
@@ -326,10 +329,11 @@
               <input id="toggle-occurrences" type="checkbox" checked />
               <span>
                 GBIF records
-                <small>Published sightings and museum specimens, as dots</small>
+                <small class="one-map">Published sightings and museum specimens, as dots</small>
+                <small class="every-map">Dots are shown for one group of fishes at a time: tick to choose its map</small>
               </span>
             </label>
-            <div class="dot-colour">
+            <div class="dot-colour one-map">
               <label for="dot-mode">Colour dots by</label>
               <select id="dot-mode">
                 <option value="auto">Automatic: follows the zoom</option>
@@ -362,6 +366,7 @@
 
           <section class="panel-card" id="filters-card">
             <h2>Filters</h2>
+            <p class="muted-note every-map">These filter records shown as dots. <button type="button" class="link-btn" data-choose-map>Choose a map</button> to see the records of its group.</p>
             <div class="form-row" id="filter-species-row">
               <label for="filter-species">Filter Species</label>
               <select id="filter-species">
@@ -394,7 +399,7 @@
             </div>
             <label class="layer-toggle country-multi-toggle">
               <input id="country-multi" type="checkbox" />
-              <span>Select several countries <small>Combine or compare them in one report</small></span>
+              <span>Select several countries <small class="one-map">Combine or compare them in one report</small><small class="every-map">See the fishes of all of them on one page</small></span>
             </label>
             <div id="country-multi-bar" class="country-multi-bar hidden">
               <span id="country-multi-count" role="status"></span>
@@ -412,8 +417,9 @@
           <section class="panel-card hidden" id="alerts-card">
             <details class="card-fold" id="fold-alerts">
             <summary><h2>New records</h2></summary>
-            <p class="muted-note" id="alerts-summary"></p>
-            <div id="alerts-body"></div>
+            <p class="muted-note every-map">New records are listed for one group of fishes at a time. <button type="button" class="link-btn" data-choose-map>Choose its map</button> to see them.</p>
+            <p class="muted-note one-map" id="alerts-summary"></p>
+            <div id="alerts-body" class="one-map"></div>
             </details>
           </section>
 

@@ -88,7 +88,7 @@ export function describeExport(i: ExportInfo): string {
     else parts.push(`The view spans about ${lon(w)} to ${lon(e)} and ${lat(s)} to ${lat(n)}.`);
   }
   if (i.background) parts.push(`Background: ${i.background}.`);
-  parts.push(`${[i.everyMap ? EVERY_MAP_CREDIT : "", i.doi ? `${i.everyMap ? "dots" : "Data"}: GBIF.org occurrence download doi:${i.doi}` : ""].filter(Boolean).join("; ")}; HydroBASINS; ${i.credits.join("; ")}.`);
+  parts.push(`${[i.everyMap ? EVERY_MAP_CREDIT : "", i.doi ? `${i.everyMap ? "dots" : "Data"}: GBIF.org occurrence download doi:${i.doi}` : "", "HydroBASINS", i.credits.join("; ")].filter(Boolean).join("; ")}.`);
   if (i.link) parts.push(`Interactive map: ${i.link}`);
   let text = parts.join(" ");
   if (text.length > 1000) text = `${text.slice(0, 997)}…`;

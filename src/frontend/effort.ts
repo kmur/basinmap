@@ -112,9 +112,12 @@ export function fewRecordsNote(records: number): string {
     : "No records on this map here. That often means nobody has surveyed or published here, not that these species are absent.";
 }
 
-/** A short reading of the figures, only when they point to thin sampling. */
-export function effortNote(e: Effort, thisYear: number = new Date().getUTCFullYear()): string {
+/** A short reading of the figures, only when they point to thin sampling. `oneGroup`: the figures are those of one of the
+ *  site's maps, beside a line on how well the basin is studied over all of them (2026-12-27: "Well studied" and "Sampled
+ *  in very few years" stood on one card, and read as a contradiction). */
+export function effortNote(e: Effort, thisYear: number = new Date().getUTCFullYear(), oneGroup = false): string {
   if (!e.records) return "";
+  if (oneGroup && e.years <= 2 && e.records < 50) return "This group has few records here, from very few years, so its own list may be incomplete. That says nothing about the river's other fishes, which may be well studied.";
   if (e.years <= 2 && e.records < 50) return "Sampled in very few years: a short species list here may mean little sampling, not few species.";
   if (e.species >= 5 && e.singletons / e.species >= 0.5) return "Half or more of the species have a single record here: more sampling would likely add species.";
   if (e.lastYear && thisYear - e.lastYear >= 25) return `No records since ${e.lastYear}: the list may be out of date.`;

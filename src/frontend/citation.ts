@@ -50,6 +50,13 @@ export function citationText(manifest: any, mapTitle: string, link: string, toda
   return lines.join("\n");
 }
 
+/** 2026-12-27: the citation of all fishes together, which stands on every map's download and not on the open map's alone. */
+export function citationOfAll(manifest: any, maps: number, link: string, today: string): string {
+  return [`basinmap.org (${today.slice(0, 4)}). Freshwater fishes by river basin, all ${maps} maps together.${link ? ` ${link}` : ""} Accessed ${today}.`,
+    "Occurrence data: GBIF.org occurrence downloads, one for each map. Their DOIs: https://basinmap.org/?report=maps",
+    `River basins: ${HYDROBASINS}`, ...(manifest?.environment ? [`Basin environment: ${BASINATLAS}`] : []), "Names: Catalogue of Life"].join("\n");
+}
+
 // 2026-12-14: the same citation as BibTeX and RIS, for Zotero, Mendeley, EndNote and LaTeX. One entry per source:
 // the basinmap.org release (dataset), the GBIF download (dataset with DOI), HydroBASINS and BasinATLAS (articles),
 // and the Catalogue of Life version. Built from the same manifest fields as citationText.

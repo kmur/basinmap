@@ -942,3 +942,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   page's first map. What is not on the map is counted by reason: no coordinates, a place we withhold, aquarium fish. `kin_of` in build_dist.py puts families, everyday names and maps into `collector-<id>.json`; families of genera on
   none of our maps are `genera` in family-orders.json, so run `family_orders.py` after new collectors too.
 - Provisional: a genus of two families stands under the first one of genera.json.
+
+## 2026-12-27: over all fishes, nothing speaks of the killifish map (owner; staging)
+
+- The opening view "All fishes together" has the killifish map (`default`) underneath, which the visitor did not choose. Its families, places, counts, download and wording used to show there. `onOpeningView()` says whether all
+  fishes are shown; `syncWhichFishes` sets `body.all-fishes`. In markup, `.one-map` speaks of the open map and is hidden then; `.every-map` takes its place. **Anything new that says "this map" or counts one map needs the pair.**
+- Rainfall, elevation, outlines and other colourings that count no map keep all fishes (`countsOneMap` in richness.ts, `stillTogether`, `all=1` in the address). A colouring, record dots or a species of one map leaves it. "GBIF
+  records" and the tools for new records and gaps ask for a group first (`openMapPicker`, `[data-choose-map]`). A map that was chosen, killifishes too, keeps its own wording.
+- **Countries over all fishes**: `place-counts.json`, from `data-pipeline/place_counts.mts` with the counting of /place, so both agree. Run it after `species_lite.py` whenever a map is new or rebuilt
+  (`node --experimental-strip-types data-pipeline/place_counts.mts --data <address or copy> --out src/frontend/data`); tests/allplaces.test.mts fails while its versions are behind. Places open `/place` (allplaces.ts).
+- **One verdict on a river**: "Well studied" is about all groups. The note on few records and years (`effortNote`) stands only on a map of one group and says that it is about that group, not the river.
+- The basin card and report over all fishes give records, years, datasets and DOIs of every map; the killifish map is one row among the groups. Citations and exports name all maps (`citationOfAll`).
+- All-fishes embeds have the life card too, without FishBase (its licence), so a few species can be "possibly introduced" there and "introduced" on the site.
