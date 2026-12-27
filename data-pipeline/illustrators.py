@@ -10,7 +10,7 @@ the date, the number and the statement of rights. A file is taken only if its nu
 public domain. Kept are fishes with a page on one of our maps, and others drawn at a river place (`places`, third value 1);
 the rest, mostly sea fishes, are counted in `left`. Today's name is the Catalogue of Life's for the library's name; nobody
 here has identified a fish anew. Wikimedia turns away many quick questions and whole files in bulk: small pictures are fetched one by one, the wait it asks for is kept, and --labels keeps
-what was read for the next run.
+what was read for the next run. The plates of books are in illustrator-plates.json, read by hand off the plates (see plates()).
 """
 from __future__ import annotations
 
@@ -48,12 +48,12 @@ def fetch(url: str) -> bytes:
     raise SystemExit(f"still turned away: {url}")
 
 
-def labels(category: str) -> List[Dict[str, Any]]:
-    """Every file of the category with the text of its page."""
+def labels(which: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The files asked for with the text of their pages."""
     rows: List[Dict[str, Any]] = []
     more: Dict[str, Any] = {}
     while True:
-        q = {"action": "query", "format": "json", "formatversion": 2, "generator": "categorymembers", "gcmtitle": f"Category:{category}", "gcmlimit": 50, "gcmtype": "file",
+        q = {"action": "query", "format": "json", "formatversion": 2, **which,
              "prop": "imageinfo|revisions", "iiprop": "url|size", "iiurlwidth": WIDTH, "rvprop": "content", "rvslots": "main", **more}
         doc = json.loads(fetch(f"{COMMONS}?{urlencode(q)}"))
         for p in doc["query"]["pages"]:
@@ -62,6 +62,21 @@ def labels(category: str) -> List[Dict[str, Any]]:
         if "continue" not in doc:
             return rows
         more = doc["continue"]
+
+
+def in_category(category: str) -> List[Dict[str, Any]]:
+    return labels({"generator": "categorymembers", "gcmtitle": f"Category:{category}", "gcmlimit": 50, "gcmtype": "file"})
+
+
+def by_title(titles: List[str]) -> List[Dict[str, Any]]:
+    return [x for i in range(0, len(titles), 40) for x in labels({"titles": "|".join(titles[i:i + 40])})]
+
+
+def roman(n: int) -> str:
+    out = ""
+    for value, sign in ((100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        out, n = out + sign * (n // value), n % value
+    return out
 
 
 def fields(text: str) -> Dict[str, str]:
@@ -178,6 +193,34 @@ def fishes_of(rows: List[Dict[str, Any]], maps: Dict[str, Any]) -> List[List[Any
     return out
 
 
+def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str, Any]], maps: Dict[str, Any], ex: ThreadPoolExecutor) -> Dict[str, Any]:
+    """The plates of a book, read by hand off the plates (illustrator-plates.json): number -> [file, names printed on it, what it says of
+    the artist or what it calls the fish, year]. Kept are the plates with a species on our maps."""
+    page = {x["title"]: x for x in files}
+    names = sorted({n for r in table.values() for n in r[1]})
+    now = dict(zip(names, ex.map(today, names)))
+    rows, left = [], 0
+    for number, (title, printed, said, year) in ((n, [*r, "", ""][:4]) for n, r in table.items()):
+        x = page[title]
+        assert re.search(r"\{\{(PD-|Biodiversity Heritage Library)", x["text"]), title
+        fishes: List[Dict[str, str]] = []
+        for n in printed:
+            sp = now[n]
+            one = {"s": sp.get("s", ""), "k": sp.get("k", "") if sp.get("k") in maps["species"] else "", "lib": "" if sp.get("s") == n else n}
+            fishes.append({k: v for k, v in one.items() if v})
+        if not any(o.get("k") for o in fishes):
+            left += 1
+            continue
+        book = p["labels"] == "plates"
+        name = f"plate-{int(number):03d}" if book else re.sub(r"[\W_]+", "-", number.lower())
+        no = f"Plate {roman(int(number))}" if book else f"FMIB {number}" if number.isdigit() else f"{said}, plate in the report for 1896"
+        row = {"id": name, "by": said if book else "", "as": "" if book else said, "fish": fishes, "date": year or p["dated"], "no": no, "url": x["page"],
+               "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "file": x["thumb"].split("?")[0]}
+        rows.append({k: v for k, v in row.items() if v})
+    rows.sort(key=lambda d: (d["date"], d["id"]))
+    return {"rows": rows, "left": left, "all": len(table)}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True)
@@ -187,16 +230,17 @@ def main() -> None:
     ap.add_argument("--no-pictures", action="store_true")
     a = ap.parse_args()
     people = json.loads(PEOPLE.read_text(encoding="utf-8"))["people"]
+    read = json.loads(PEOPLE.with_name("illustrator-plates.json").read_text(encoding="utf-8"))
     maps = get(f"{a.data.rstrip('/')}/releases/species-maps.json")
     front = []
     for p in people:
         target = a.out / f"illustrator-{p['id']}.json"
         if not a.only or p["id"] in a.only:
-            files = json.loads(a.labels.read_text(encoding="utf-8")) if a.labels and a.labels.exists() else labels(p["category"])
+            files = json.loads(a.labels.read_text(encoding="utf-8")) if a.labels and a.labels.exists() else by_title([r[0] for r in read[p["id"]].values()]) if p["id"] in read else in_category(p["category"])
             if a.labels:
                 a.labels.write_text(json.dumps(files, ensure_ascii=False), encoding="utf-8")
             with ThreadPoolExecutor(4) as ex:
-                got = drawings(p, files, maps, ex)
+                got = plates(p, read[p["id"]], files, maps, ex) if p["id"] in read else drawings(p, files, maps, ex)
             pictures = a.out.parent / "drawings" / p["id"]
             pictures.mkdir(parents=True, exist_ok=True)
             for d in got["rows"]:
@@ -204,11 +248,11 @@ def main() -> None:
                 if not a.no_pictures and not to.exists():
                     to.write_bytes(fetch(file))
                     time.sleep(0.3)
-            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active", "labels", "names")}
+            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active", "labels", "names", "dated")}
             target.write_text(json.dumps({"schema": "basinmap-illustrator/1", **keep, "read": date.today().isoformat(), "left": got["left"], "drawings": got["rows"]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             print(p["id"], got["all"], "sheets,", len(got["rows"]), "kept;", Counter(any(o.get("k") for o in d["fish"]) for d in got["rows"]))
         doc = json.loads(target.read_text(encoding="utf-8"))
-        front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did")}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),
+        front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did", "from") if k in doc}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),
                       "species": len({o["s"] for d in doc["drawings"] for o in d["fish"] if o.get("s")}), "groups": sorted({GROUPS.get(maps["maps"][m[0]]["id"], "") for d in doc["drawings"] for o in d["fish"] if o.get("k") for m in maps["species"][o["k"]][1]} - {""}),
                       "fishes": fishes_of(doc["drawings"], maps)})
     (a.out / "illustrators.json").write_text(json.dumps({"schema": "basinmap-illustrators/1", "people": front}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
