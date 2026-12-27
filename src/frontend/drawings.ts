@@ -5,8 +5,10 @@
 export interface Drawn { s?: string; k?: string; lib?: string }
 /** as: the name written with the drawing; stops: the museum's numbers of the journey's stops at that place. */
 export interface Drawing { id: string; as?: string; fish: Drawn[]; date?: string; place?: string; stops?: string[]; words?: string; no: string; url: string; img: string; w: number; h: number }
-export interface Card { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first: number; did: string; drawings: number; species: number; groups: string[] }
-export interface Illustrator extends Omit<Card, "drawings" | "species" | "groups"> { bio: string; sources: [string, string][]; with: [string, string, string][]; holdings: string; holder: string; rights: string; rightsUrl: string; note: string; read: string; left: number; drawings: Drawing[] }
+export interface Card { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first: number; did: string; drawings: number; species: number; groups: string[];
+  /** today's name, key on our maps, group, sheets, and the sheet to show with its width and height */
+  fishes: [string, string, string, number, string, number, number][] }
+export interface Illustrator extends Omit<Card, "drawings" | "species" | "groups" | "fishes"> { bio: string; sources: [string, string][]; with: [string, string, string][]; holdings: string; keeper?: "museum"; holder: string; rights: string; rightsUrl: string; note: string; rest: string; read: string; left: number; drawings: Drawing[] }
 
 export const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -15,6 +17,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 /** "23 August 1865", "August 1865" or "1865": never more than the holder's catalogue says. */
 export function drawnOn(date = ""): string {
+  if (date.includes("/")) return date.replace("/", " to ");
   const [y, m, d] = date.split("-").map(Number);
   return !y ? "" : !m ? String(y) : `${d ? `${d} ` : ""}${MONTHS[m - 1]} ${y}`;
 }
@@ -23,6 +26,18 @@ export function drawnOn(date = ""): string {
 export function finding(rows: Drawing[], text: string): Drawing[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
   return words.length ? rows.filter((d) => { const t = plain([d.as, d.words, ...d.fish.flatMap((x) => [x.s, x.lib]), d.place, drawnOn(d.date), d.no].join(" ")); return words.every((w) => t.includes(w)); }) : rows;
+}
+
+/** Every fish drawn, by name and then by who drew it: those of one group of animals (`kinds`), and with every word typed. */
+export function fishesDrawn(people: Card[], kinds: string[] | null, text = ""): { who: Card; f: Card["fishes"][number] }[] {
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  return people.flatMap((who) => who.fishes.map((f) => ({ who, f })))
+    .filter(({ who, f }) => (!kinds || kinds.includes(f[2])) && words.every((w) => plain(`${f[0]} ${who.name}`).includes(w)))
+    .sort((a, b) => a.f[0].localeCompare(b.f[0]) || a.who.name.localeCompare(b.who.name));
+}
+/** One of them as a small picture that leads to the drawings of that fish. */
+export function fishThumb({ who, f: [s, , , n, id, w, h] }: { who: Card; f: Card["fishes"][number] }): string {
+  return `<a class="ill-small" href="/illustrators?who=${esc(who.id)}&amp;q=${encodeURIComponent(s)}"><img src="/drawings/${esc(who.id)}/${esc(id)}.jpg" width="${w}" height="${h}" loading="lazy" alt="Drawing by ${esc(who.name)} of ${esc(s)}" /><span><em>${esc(s)}</em></span><span class="rv-care">${many(n, "drawing")} by ${esc(who.short)}</span></a>`;
 }
 
 /** The species drawn, by name, each with how many sheets show it; a fish known only to its genus or family is in none. */
@@ -42,11 +57,11 @@ export function whatIs(d: Drawing): string {
 const capital = (html: string) => html.replace(/^a /, "A ");
 
 /** One sheet. The picture leads to the file with the library's whole description. */
-export function figure(d: Drawing, p: Pick<Illustrator, "name" | "holder" | "rights" | "rightsUrl">): string {
+export function figure(d: Drawing, p: Pick<Illustrator, "name" | "holder" | "rights" | "rightsUrl" | "keeper">): string {
   const when = [d.place, drawnOn(d.date)].filter(Boolean).join(", "), older = d.fish.filter((f) => f.s && f.lib).map((f) => `<em>${esc(f.lib)}</em>`);
   const alt = `Drawing by ${p.name} of ${d.fish.map((f) => f.s || f.lib).join(", ")}${when ? `, ${when}` : ""}`;
   return `<figure class="ill" id="${esc(d.id)}"><a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(d.img)}" width="${d.w}" height="${d.h}" loading="lazy" alt="${esc(alt)}" /></a>
-    <figcaption><strong>${capital(whatIs(d))}</strong>${when ? `<span>${esc(when)}</span>` : ""}${d.as ? `<span>Called “${esc(d.as)}” on the sheet</span>` : ""}${older.length ? `<span class="rv-care">In the library’s catalogue as ${listed(older)}</span>` : ""}
+    <figcaption><strong>${capital(whatIs(d))}</strong>${when ? `<span>${esc(when)}</span>` : ""}${d.as ? `<span>Called “${esc(d.as)}” on the sheet</span>` : ""}${older.length ? `<span class="rv-care">In the ${p.keeper || "library"}’s catalogue as ${listed(older)}</span>` : ""}
     ${d.words ? `<details class="col-more"><summary>Written on the sheet</summary><p>${esc(d.words)}</p></details>` : ""}<span class="rv-care">${esc(p.holder)}, ${esc(d.no)}. <a href="${esc(p.rightsUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.rights)}</a></span></figcaption></figure>`;
 }
 
@@ -57,10 +72,10 @@ export function thumb(d: Drawing, who: string, name: string, home = ""): string 
 }
 
 /** What the species report shows: up to three sheets of each person who drew the fish (`drew` in beginnings/<x>.json). */
-export interface Drew { id: string; name: string; holder: string; rights: string; rightsUrl: string; n: number; name_of: string; sheets: Drawing[] }
+export interface Drew { id: string; name: string; holder: string; keeper?: "museum"; rights: string; rightsUrl: string; n: number; name_of: string; sheets: Drawing[] }
 export function drewHtml(rows: Drew[] | undefined, noun = "fish", home = ""): string {
   if (!rows?.length) return "";
   return `<h3>Historical drawings</h3>${rows.map((p) => `<p>${p.n === 1 ? "A drawing" : `${p.n > p.sheets.length ? `${p.sheets.length} of ${p.n}` : p.n} drawings`} by <a href="${esc(home)}/illustrators?who=${esc(p.id)}&amp;q=${encodeURIComponent(p.name_of)}">${esc(p.name)}</a>.</p>
-    <div class="ills-small">${p.sheets.map((d) => thumb(d, p.id, p.name, home)).join("")}</div><p class="muted-note">${esc(p.holder)}. <a href="${esc(p.rightsUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.rights)}</a>. The library says which ${esc(noun)} it is. A drawing is not counted as a record.</p>`).join("")}`;
+    <div class="ills-small">${p.sheets.map((d) => thumb(d, p.id, p.name, home)).join("")}</div><p class="muted-note">${esc(p.holder)}. <a href="${esc(p.rightsUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.rights)}</a>. The ${p.keeper || "library"} says which ${esc(noun)} it is. A drawing is not counted as a record.</p>`).join("")}`;
 }
 

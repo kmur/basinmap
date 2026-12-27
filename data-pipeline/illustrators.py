@@ -65,7 +65,7 @@ def labels(category: str) -> List[Dict[str, Any]]:
 
 
 def fields(text: str) -> Dict[str, str]:
-    return {k.strip(): v.strip() for k, v in re.findall(r"^ ?\|([a-z_ ]+?)=(.*?)(?=^ ?\||^\}\})", text, re.M | re.S)}
+    return {k.strip(): v.strip() for k, v in re.findall(r"^ ?\|([A-Za-z_ ]+?)=(.*?)(?=^ ?\||^\}\})", text, re.M | re.S)}
 
 
 def classified(description: str) -> List[Dict[str, str]]:
@@ -90,8 +90,17 @@ def classified(description: str) -> List[Dict[str, str]]:
     return out
 
 
+def museum_names(p: Dict[str, Any], number: str, f: Dict[str, str]) -> List[Dict[str, str]]:
+    """Naturalis gives one name a sheet, which visitors of Commons have edited here and there: the first full name, or those in `names`, read by hand."""
+    m = re.search(r"\b([A-Z][a-z]+ [a-z]{3,})", f.get("Scientific name", ""))
+    return [{"species": n} for n in p.get("names", {}).get(number, [m[1]] if m else [])]
+
+
 def drawn(text: str) -> str:
-    """"1865-08-23", "1865-08" or "1865"; "??" is what the library doesn't know."""
+    """"1865-08-23", "1865-08" or "1865", or "1823/1829" for a time between two years; "??" is what the library doesn't know."""
+    between = re.search(r"between\|(\d{4})\|(\d{4})", text)
+    if between:
+        return "/".join(between.groups())
     m = re.match(r"(1[78]\d\d)(?:-(\d\d))?(?:-(\d\d))?", text)
     return "-".join(x for x in m.groups() if x) if m else ""
 
@@ -121,6 +130,9 @@ def drawings(p: Dict[str, Any], files: List[Dict[str, Any]], maps: Dict[str, Any
         f = fields(x["text"])
         number = f.get("accession number", "").replace("MH:MCZArtwork", "").strip()
         c = classified(f.get("description", ""))
+        if p.get("labels") == "naturalis":
+            number, f["date"] = f.get("Catalog number", ""), f.get("Date artwork", "")
+            c = museum_names(p, number, f)
         if not re.search(p["numbers"], number) or not re.search(r"\{\{PD-", x["text"]) or re.search(p.get("skip", "$^"), x["title"]):
             continue
         if number not in seen:  # a second file of one sheet is a detail of it
@@ -130,7 +142,7 @@ def drawings(p: Dict[str, Any], files: List[Dict[str, Any]], maps: Dict[str, Any
     rows = []
     for number, r in sorted(seen.items()):
         x, f = r["x"], r["f"]
-        where = place_of(x["title"], p["places"])
+        where = place_of(x["title"], p["places"]) or p["places"].get(f.get("Locality", ""))
         fishes: List[Dict[str, str]] = []
         for c in r["c"]:
             sp = now.get(c.get("species", ""), {})
@@ -139,16 +151,31 @@ def drawings(p: Dict[str, Any], files: List[Dict[str, Any]], maps: Dict[str, Any
             if one not in fishes:
                 fishes.append(one)
         when = drawn(f.get("date", "")) or next((drawn(c["caught"]) for c in r["c"] if c.get("caught")), "")
-        if (when and not p["active"][0] <= int(when[:4]) <= p["active"][1]) or not fishes or not (any(o.get("k") for o in fishes) or (where and where[2])):
+        if (when and not p["active"][0] <= int(when[:4]) <= p["active"][1]) or not fishes or not (any(o.get("k") for o in fishes) or (where and where[2]) or number in p.get("names", {})):
             left += 1
             continue
-        name = re.sub(r"\W+", "-", number.lower().replace("_", "-")).strip("-")
+        name = re.sub(r"[\W_]+", "-", number.lower()).strip("-")
         row = {"id": name, "as": ", ".join(dict.fromkeys(c["old"] for c in r["c"] if c.get("old"))), "fish": fishes, "date": when, "place": where[0] if where else "", "stops": where[1] if where else [],
                "words": re.sub(r"--Burkhardt, Jacques\??", "", re.sub(r"\s+", " ", f.get("inscriptions", ""))).strip(), "no": number, "url": x["page"],
                "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "file": x["thumb"].split("?")[0]}
         rows.append({k: v for k, v in row.items() if v not in ("", [])})
     rows.sort(key=lambda d: (d.get("date") or "9", d["id"]))  # in the order of their dates, undated last
     return {"rows": rows, "left": left, "all": len(seen)}
+
+
+def fishes_of(rows: List[Dict[str, Any]], maps: Dict[str, Any]) -> List[List[Any]]:
+    """For the directory: each species drawn with its key, group, number of sheets and the sheet to show, one of this fish alone if there is one."""
+    by: Dict[str, List[Any]] = {}
+    for d in rows:
+        for o in d["fish"]:
+            if o.get("s"):
+                by.setdefault(o["s"], [o.get("k", ""), {}])[1][d["id"]] = d
+    out = []
+    for name, (key, ds) in sorted(by.items()):
+        best = min(ds.values(), key=lambda d: (len(d["fish"]), not d.get("date"), d["id"]))
+        groups = [GROUPS.get(maps["maps"][m[0]]["id"], "") for m in maps["species"][key][1]] if key else []
+        out.append([name, key, next((g for g in groups if g), ""), len(ds), best["id"], best["w"], best["h"]])
+    return out
 
 
 def main() -> None:
@@ -177,12 +204,13 @@ def main() -> None:
                 if not a.no_pictures and not to.exists():
                     to.write_bytes(fetch(file))
                     time.sleep(0.3)
-            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active")}
+            keep = {k: v for k, v in p.items() if k not in ("category", "numbers", "skip", "places", "active", "labels", "names")}
             target.write_text(json.dumps({"schema": "basinmap-illustrator/1", **keep, "read": date.today().isoformat(), "left": got["left"], "drawings": got["rows"]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             print(p["id"], got["all"], "sheets,", len(got["rows"]), "kept;", Counter(any(o.get("k") for o in d["fish"]) for d in got["rows"]))
         doc = json.loads(target.read_text(encoding="utf-8"))
-        front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did")}, "decades": sorted({int(d["date"][:3]) * 10 for d in doc["drawings"] if d.get("date")}), "drawings": len(doc["drawings"]),
-                      "species": len({o["s"] for d in doc["drawings"] for o in d["fish"] if o.get("s")}), "groups": sorted({GROUPS.get(maps["maps"][m[0]]["id"], "") for d in doc["drawings"] for o in d["fish"] if o.get("k") for m in maps["species"][o["k"]][1]} - {""})})
+        front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did")}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),
+                      "species": len({o["s"] for d in doc["drawings"] for o in d["fish"] if o.get("s")}), "groups": sorted({GROUPS.get(maps["maps"][m[0]]["id"], "") for d in doc["drawings"] for o in d["fish"] if o.get("k") for m in maps["species"][o["k"]][1]} - {""}),
+                      "fishes": fishes_of(doc["drawings"], maps)})
     (a.out / "illustrators.json").write_text(json.dumps({"schema": "basinmap-illustrators/1", "people": front}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 

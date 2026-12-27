@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { drawnOn, drewHtml, figure, finding, speciesDrawn, whatIs } from "../src/frontend/drawings.ts";
-import type { Drawing, Illustrator } from "../src/frontend/drawings.ts";
+import { drawnOn, drewHtml, fishThumb, fishesDrawn, figure, finding, speciesDrawn, whatIs } from "../src/frontend/drawings.ts";
+import type { Card, Drawing, Illustrator } from "../src/frontend/drawings.ts";
 
 const one = (x: Partial<Drawing>): Drawing => ({ id: "a", fish: [{ lib: "Loricaria" }], no: "ARC_1", url: "https://example.org/1", img: "/a.jpg", w: 4, h: 3, ...x });
 const cichla = { s: "Cichla temensis", k: "X1" };
@@ -10,7 +10,7 @@ const rows = [one({ fish: [cichla], as: "Sarabiana", date: "1865-08-23", place: 
 const holder = { name: "Someone", holder: "Library", rights: "Public domain", rightsUrl: "https://example.org/r" };
 
 test("a date says no more than the catalogue", () => {
-  assert.deepEqual(["1865-08-23", "1865-08", "1865", ""].map(drawnOn), ["23 August 1865", "August 1865", "1865", ""]);
+  assert.deepEqual(["1865-08-23", "1865-08", "1865", "", "1823/1829"].map(drawnOn), ["23 August 1865", "August 1865", "1865", "", "1823 to 1829"]);
 });
 test("drawings are found by old name, today's name, place and date", () => {
   assert.deepEqual(finding(rows, "temensis").map((d) => d.id), ["a", "b"]);
@@ -33,14 +33,23 @@ test("the species report shows a few sheets and says how many there are", () => 
   assert.match(html, /2 of 5 drawings by <a href="\/illustrators\?who=x&amp;q=Cichla%20temensis">Someone/);
   assert.equal(drewHtml(undefined), "");
 });
+test("every fish with a drawing is found by its name, its artist and its group, once for each artist", () => {
+  const card = (id: string, fishes: Card["fishes"]): Card => ({ id, name: `Name ${id}`, short: id, years: "", nation: [], decades: [], first: 1, did: "", drawings: 1, species: 1, groups: [], fishes });
+  const people = [card("b", [["Cichla temensis", "X1", "Cichlids", 2, "s1", 4, 3], ["Arapaima gigas", "X2", "Bonytongues", 1, "s2", 4, 3]]), card("a", [["Cichla temensis", "X1", "Cichlids", 1, "s9", 4, 3]])];
+  const names = (kinds: string[] | null, text = "") => fishesDrawn(people, kinds, text).map((r) => `${r.who.id} ${r.f[0]}`);
+  assert.deepEqual(names(null), ["b Arapaima gigas", "a Cichla temensis", "b Cichla temensis"]);
+  assert.deepEqual([names(["Cichlids"], "name b"), names(null, "gigas"), names(["Catfishes"])], [["b Cichla temensis"], ["b Arapaima gigas"], []]);
+  assert.match(fishThumb(fishesDrawn(people, null, "gigas")[0]), /who=b&amp;q=Arapaima%20gigas.*src="\/drawings\/b\/s2\.jpg".*1 drawing by b/);
+});
 test("the published drawings: each sheet once, with a picture, a source and the journey's own stops", () => {
   const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}.json`, import.meta.url), "utf8"));
-  const p: Illustrator = read("illustrator-burkhardt"), stops = new Set(read("expedition-thayer").stops.map((s: any) => s.n));
-  assert.equal(new Set(p.drawings.map((d) => d.id)).size, p.drawings.length);
-  for (const d of p.drawings) {
+  const all: Illustrator[] = read("illustrators").people.map((p: any) => read(`illustrator-${p.id}`)), stops = new Set(read("expedition-thayer").stops.map((s: any) => s.n));
+  for (const p of all) assert.equal(new Set(p.drawings.map((d) => d.id)).size, p.drawings.length);
+  for (const c of read("illustrators").people as Card[]) for (const f of c.fishes) assert.ok(all.find((p) => p.id === c.id)!.drawings.some((d) => d.id === f[4]), f[0]);
+  for (const p of all) for (const d of p.drawings) {
     assert.ok(d.fish.length && d.fish.every((f) => f.s || f.lib), d.no);
     assert.match(d.url, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
-    assert.ok(!d.date || /^186[56]/.test(d.date), d.no);
+    assert.ok(p.id !== "burkhardt" || !d.date || /^186[56]/.test(d.date), d.no);
     assert.ok((d.stops || []).every((n) => stops.has(n)), d.no);
     assert.ok(readFileSync(new URL(`../src/frontend${d.img}`, import.meta.url)).length > 1000, d.img);
   }

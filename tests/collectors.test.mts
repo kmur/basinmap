@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { choices, decadesText, groupsOf, matching, peopleOf, periods, placesOf, riversOf, shareText, sorted, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
+import { asIllustrator, choices, decadesText, groupsOf, matching, peopleOf, periods, placesOf, riversOf, shareText, sorted, speciesOf, sumOf, viewOf, whoFound, yearsOf, type Doc, type Person, type Rec } from "../src/frontend/collectors.ts";
 
 const rec = (s: string, more: Partial<Rec> = {}): Rec => ({ s, c: "CM", m: "RMCA", ...more });
 const person = (records: Rec[]): Person => ({ id: "x", name: "X", short: "X", years: "", bio: "", sources: [], after: [], named: [], records });
@@ -77,6 +77,9 @@ test("people by group of fishes, decade and nationality: under each that fits, a
   assert.deepEqual(list("nation"), [["American", 1], ["British", 1]], "only what still finds somebody");
   assert.deepEqual(list("decade"), [["1890s", 1], ["1900s", 1], ["1930s", 1], ["1960s", 1]]);
   assert.deepEqual(list("group"), [["Barbs, danios, carps and loaches", 1], ["Cichlids", 2], ["Killifishes and livebearers", 2]], "its own list stays whole");
+  const drew = [P("artist", ["CH"], [1860], { drawings: 7, did: "Drew.", groups: ["Cichlids"] })].map((p: any) => asIllustrator(p)), all = [...named, ...drew];
+  assert.deepEqual(["illustrators", "collectors", "authors", "expeditions"].map((role) => peopleOf(caught, all, { role }).map((p) => p.id)), [["artist"], ["bates", "scheel"], ["trewavas"], []], "one button for each role");
+  assert.deepEqual(choices(caught, all, { group: "cichlids" }).role.map((o) => [o.id, o.n]), [["illustrators", 1], ["collectors", 1], ["authors", 1]]);
 });
 
 test("decades in a row are drawn together", () => {
