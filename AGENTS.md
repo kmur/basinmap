@@ -935,4 +935,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Records come from each map's `species_basins.json`, read only when something of that map is shown; outlines from `/basin-shapes`, with `where.json` saying which file. Nothing goes through GBIF. In the report it loads when scrolled to.
 - **Strays are left off this map** (`isStray`, by species-lite.json), and the note counts them: one jar placed in Berlin put *Epiplatys* on a map of the world.
 - `family-orders.json` comes from `data-pipeline/family_orders.py`, after `genera.py`. `split_families` in build_dist.py cuts `/families/`.
+- **Whole families and orders** (owner, same day): a box beside each puts all of it on the map as one choice; a family that is opened is drawn pale, like a genus. An order has a box only where the tree holds all its families
+  (`orders`: a country, a collector), not beside the one family of a genus page. `/family-species/<Family>.json` has the species of a family, read when it is wanted. A narrower choice is drawn over a wider one that contains it
+  (`top` in `drawnBasins`); only choices that lie apart make a basin dark.
+- **On collectors' pages** (`collectortree.ts`, tests/collectortree.test.mts) and `/tree?collector=<id>`: only the fishes that the person's records name, and dots at the places of those records, never everybody's. It took the place of the
+  page's first map. What is not on the map is counted by reason: no coordinates, a place we withhold, aquarium fish. `kin_of` in build_dist.py puts families, everyday names and maps into `collector-<id>.json`; families of genera on
+  none of our maps are `genera` in family-orders.json, so run `family_orders.py` after new collectors too.
 - Provisional: a genus of two families stands under the first one of genera.json.

@@ -58,8 +58,8 @@ test("links: one map for the big map, two or three species for the comparison", 
 });
 
 test("the address of /tree takes names, countries and maps, nothing else", () => {
-  assert.deepEqual(askedOf("?species=fundulopanchax%20walkeri&embed=1"), { genus: "", species: "Fundulopanchax walkeri", country: "", map: "default", embed: true });
-  assert.deepEqual(askedOf("?genus=<b>&country=Ghana&map=../x"), { genus: "", species: "", country: "", map: "default", embed: false });
+  assert.deepEqual(askedOf("?species=fundulopanchax%20walkeri&embed=1"), { genus: "", species: "Fundulopanchax walkeri", country: "", collector: "", map: "default", embed: true });
+  assert.deepEqual(askedOf("?genus=<b>&country=Ghana&map=../x"), { genus: "", species: "", country: "", collector: "", map: "default", embed: false });
   assert.equal(askedOf("?country=gh").country, "GH");
   assert.equal(shortName("Epiplatys sexfasciatus"), "E. sexfasciatus");
 });
