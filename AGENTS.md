@@ -913,3 +913,14 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - 2026-12-27, Ken ("worth adding illustrations of dart frogs?", "yes on Castelnau plates"): five plates with poison frogs (Daudin 1802, Spix 1824, the naval expedition 1855, Fitzinger 1864, Boulenger's catalogue 1882) and Castelnau's fishes, 40 of the 46 plates
   by Oudart (the rest sea fishes; 47 and 48 are not on Commons; 25 and 35 are skulls by Delahaye). Only frogs of the poison frog map, no other amphibians. "Book.pdf#47" in illustrator-plates.json is a page of a book scanned whole. `also`: plates of river
   fishes without a map. "Cycla multifasciata" and "Leporinus maculatus" of Castelnau are not the species that carry those names today: `now` gives only the genus, so no name of today stands there. Not found free: a frog by Prêtre.
+
+## 2026-12-27: dots follow the zoom, and a clicked dot names its species (owner; staging)
+
+- **Automatic view.** "Colour dots by" opens on `auto` on the full site: the map's own colouring far out (`defaultDotMode`), genera from zoom 5, species from 7 (`autoDotMode` in dotcolor.ts, with a quarter zoom of
+  slack). `dots.auto` says so; `dots.mode` is always the colouring in use, so code that draws keeps reading `mode`. A family or genus that was searched for also goes to species close up (`askedColouring`).
+  Chosen by hand (the panel, or the switch in the dot key, `dotSwitchHtml`) a colouring holds at every zoom and is in the address (`dc=`); "Auto" or "Reset map" goes back. One group picked in the key holds the grouping until it is let go.
+- **Embeds do not change**: without `dc=` they keep one grouping and their old clicks. `dc=auto` turns the automatic view on there; embeds made from Share view in the automatic view carry it. A step of a visitor's story names the colouring it was made with.
+- **Clicks** (`dotsNameSpecies`, `showDotPopup`): dots by family, by genus or in one colour carry no species, so one tile of `species_bins` a zoom or two further in is read, whose cells are the dot's own (`dotspecies.ts`; it depends on the
+  `*_bin_shift` defaults of release_tiling.py). At zoom 8 the wider cell around the dot is taken, and the box says "Counted with the dots right beside it". A plain dot used to zoom in; it now opens the box, with "Zoom to records" in it.
+- A record dot that stands for several carries only the first one's species: the others are asked of GBIF for that spot (`speciesAtSpot`), not while years or record filters are set. A record without a species leads to its genus page.
+- After an automatic change the key says "Sorting the records in view…" until the dots are drawn; it used to list the whole world's most recorded species for a moment.

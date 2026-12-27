@@ -59,6 +59,24 @@ export function defaultDotMode(rows: any[]): string {
   return "one";
 }
 
+// 2026-12-27 (owner): the automatic view: families far out, then genera, then species, as the map is zoomed in.
+/** From this zoom the dots are by genus, and from this one by species. */
+export const AUTO_GENUS_ZOOM = 5;
+export const AUTO_SPECIES_ZOOM = 7;
+const AUTO_SLACK = 0.25; // a zoom resting on the border does not flip the colours back and forth
+
+/** What the automatic view colours by at a zoom. `def` is the map's own colouring for the whole world (defaultDotMode): a map
+ * of one family starts with genera, a map of one genus with one colour. `now` is the mode in use, or "". */
+export function autoDotMode(zoom: number, def: string, severalSpecies: boolean, now = ""): string {
+  const order = ["one", "family", "genus", "species"];
+  const at = (z: number) => {
+    const m = z >= AUTO_SPECIES_ZOOM && severalSpecies ? "species" : z >= AUTO_GENUS_ZOOM && def === "family" ? "genus" : def;
+    return order.indexOf(m) < 0 ? "one" : m;
+  };
+  if (now && now !== at(zoom) && (now === at(zoom - AUTO_SLACK) || now === at(zoom + AUTO_SLACK))) return now;
+  return at(zoom);
+}
+
 /** Species key -> group label. */
 export function keyIndex(groups: DotGroup[]): Map<string, string> {
   const out = new Map<string, string>();
