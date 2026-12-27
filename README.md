@@ -298,7 +298,7 @@ Albert Günther, Ethelwynn Trewavas, Wilhelm Peters and others. A page has the f
 the countries the type specimens came from and who sent them (from the Natural History Museum in London, or from every museum, on GBIF), the names given up since, and the fishes named after them.
 Where little is documented the page is short and says so. `data-pipeline/ichthyologists.py` renews it; a new person is an entry in `data-pipeline/ichthyologists.json`.
 
-**Illustrators** (`/illustrators?who=<id>`, also under **Collectors**) shows the people who drew the fishes, with each sheet's date, place, words, holder and rights; the first is Jacques Burkhardt of the Thayer Expedition.
+**Illustrators** (`/illustrators?who=<id>`, also under **Collectors**) shows the people who drew the fishes, with each sheet's date, place, words, holder and rights; Jacques Burkhardt of the Thayer Expedition and Kawahara Keiga of Nagasaki. **Collectors > Illustrators** (`/collector?role=illustrators`) has them together with a picture of every fish drawn.
 Drawings also stand on that expedition's page and on species reports. They are never counted as records. `data-pipeline/illustrators.py` renews them; people are in `data-pipeline/illustrators.json`.
 
 **Old killifish names** (`/killi-names`, also under **Killifish**) tells how Haplochilus, Fundulus, Aphyosemion, Roloffia, Cynolebias,
