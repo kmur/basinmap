@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { arrange } from "../src/frontend/globalsearch.ts";
-import { COLLECTORS, ICHTHYOLOGISTS, pageHits } from "../src/frontend/sitepages.ts";
+import { COLLECTORS, ICHTHYOLOGISTS, ILLUSTRATORS, pageHits } from "../src/frontend/sitepages.ts";
 
 const urls = (q: string) => pageHits(q, 4).map((h) => h.act.url);
 
@@ -20,6 +20,12 @@ test("the ichthyologists are found by name, and the list is that of their page",
     assert.deepEqual(urls(q), [`/ichthyologists?who=${id}`], q);
   assert.equal(urls("ichthyologists")[0], "/ichthyologists");
   assert.deepEqual([urls("rondelet"), urls("latendresse"), urls("axelrod")], [["/collector#before"], ["/ichthyologists?who=latendresse"], ["/collector?who=axelrod"]]);
+});
+
+test("the illustrators are found by name, and the list is that of their page", () => {
+  const people = JSON.parse(readFileSync(new URL("../src/frontend/data/illustrators.json", import.meta.url), "utf-8")).people;
+  assert.deepEqual(ILLUSTRATORS.map((c) => c.slice(0, 2)), people.map((p: any) => [p.id, p.name]));
+  assert.deepEqual(urls("burkhardt"), ["/illustrators?who=burkhardt"]);
 });
 
 test("the pages by what they are about", () => {

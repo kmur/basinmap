@@ -866,3 +866,14 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Merged and split follow the Catalogue of Life. A split is found only where somebody once wrote the form as a subspecies ("Epiplatys sexfasciatus togolensis"), and only if that species name has belonged to one fish.
   The years are of the names, not of the change; never show them as dates of a merger or split. The genera (`was`) are in the order of the genera's age: never draw them as a sequence.
 - `museums.ts` has the museums' names for this and for /collector.
+
+## 2026-12-27: illustrators and their drawings (owner; staging)
+
+- `/illustrators?who=burkhardt` (`illustrators.html`, `illustrators.ts`); the people stand in the one directory on /collector (`asIllustrator`), never in a gallery of their own. `drawings.ts` draws the sheets, there, on an
+  expedition's page (`drawn` in expeditions.json, `stops` on a drawing) and on the species report ("Historical drawings", `drew` in `beginnings/<x>.json`, put there by build_dist.py).
+- `data-pipeline/illustrators.json` (people, places by hand) and `illustrators.py` -> `illustrators.json`, `illustrator-<id>.json`, `src/frontend/drawings/<id>/`. Not part of any map build. Another person needs `category` on Wikimedia Commons,
+  `numbers`, `active` and `places`; another library writes its labels in its own way, so `fields()` and `classified()` must be looked at again.
+- A drawing is never a record: it is in no count, map or basin. Which fish it is, is the library's word, put into today's names with the Catalogue of Life; we identify nothing. Only a species of our maps gets a link.
+- Rights are shown as the holder states them, under each drawing. Harvard says "No Copyright, United States" and nothing about other countries: don't shorten that to "public domain" or "free".
+- Harvard counts 458 fish sheets of the Thayer Expedition; Commons has 457 with these numbers. Shown are 323: with a species on our maps, or from a river place. The rest is mostly sea fishes.
+- Wikimedia turns away programs that fetch whole files in bulk (it says so in the error): fetch `thumb.wikimedia.org` at a listed size (500), one at a time, and keep to `retry-after`.
