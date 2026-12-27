@@ -475,3 +475,10 @@
 .col-lists .link-btn { justify-self: start; min-height: 2.6rem; }
 .col-lists label { display: grid; gap: 0.25rem; font-size: 0.9rem; color: var(--text-muted); }
 .col-lists select { width: 100%; min-height: 2.6rem; padding: 0.4rem 0.6rem; font: inherit; font-size: 1rem; color: var(--text-main); background: #fff; border: 1px solid var(--border-color); border-radius: 10px; }
+
+/* 2026-12-27: the drawings on /illustrators */
+.ills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.4rem 1.2rem; margin: 0.8rem 0 1.2rem; }
+.ill { margin: 0; min-width: 0; }
+.ill img { display: block; width: 100%; height: 13rem; object-fit: contain; background: #f4efe4; border: 1px solid var(--border, #d7dee6); border-radius: 8px; }
+.ill figcaption { margin-top: 0.5rem; overflow-wrap: anywhere; }
+.ill figcaption > span { display: block; margin-top: 0.15rem; }

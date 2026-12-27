@@ -1,0 +1,12 @@
+{
+ "schema": "basinmap-illustrators-in/1",
+ "people": [
+  {"id": "burkhardt", "name": "Jacques Burkhardt", "short": "Burkhardt", "years": "1808–1867", "nation": ["CH"], "first": 1865,
+   "did": "Drew fishes on the Thayer Expedition to Brazil, 1865 to 1866.",
+   "bio": "Swiss painter, trained in Munich and Rome, who worked for Louis Agassiz in Neuchâtel in the 1840s and followed him to the United States in 1847. On the Thayer Expedition to Brazil he drew fishes in pencil and watercolour, on some days as many as 20, most of them from life and before their colours faded. He died less than a year after coming home. Agassiz did not publish the fish drawings. Many carry pencilled notes, some by Agassiz and some by João Martins da Silva Coutinho.",
+   "sources": [["Harvard Library", "https://library.harvard.edu/collections/jacques-burkhardt-scientific-drawings"], ["Ernst Mayr Library", "https://library.mcz.harvard.edu/burkhardt"], ["Pesquisa FAPESP", "https://revistapesquisa.fapesp.br/en/rescuing-the-watercolors/"], ["Wikipedia", "https://en.wikipedia.org/wiki/Jacques_Burkhardt"]],
+   "with": [["Thayer Expedition", "/collector?who=thayer", "drew on the journey"], ["Louis Agassiz", "/ichthyologists?who=agassiz", "worked for him from the 1840s"]],
+   "holdings": "The Ernst Mayr Library at Harvard has 976 of his scientific drawings, 458 of them fishes from this expedition.",
+   "note": "Agassiz spoke of 1,100 fish drawings from the expedition; where about half of them are is not known."}
+ ]
+}
