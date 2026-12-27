@@ -696,6 +696,312 @@
    "rightsUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
    "face": "1953-6-276",
    "where": "North America"
+  },
+  {
+   "id": "todd",
+   "name": "H. L. Todd",
+   "short": "Todd",
+   "years": "in print 1884–1894",
+   "nation": [],
+   "first": 1884,
+   "did": "Drew the fishes of the United States National Museum for the great fisheries report of 1884.",
+   "bio": "Artist who drew fishes from the jars of the United States National Museum in Washington. George Brown Goode’s report on the fisheries of the United States, printed in 1884, has a long set of these drawings, and more came out in the study of the fishes of Texas by Barton Warren Evermann and William Converse Kendall in 1894. We found the drawings signed or credited “H. L. Todd” and nothing about the artist’s life, not even the first name.",
+   "sources": [
+    [
+     "The report of 1884",
+     "https://archive.org/stream/fisheriesfisheryx01good/fisheriesfisheryx01good_djvu.txt"
+    ]
+   ],
+   "with": [
+    [
+     "George Brown Goode",
+     "",
+     "wrote the report of 1884"
+    ],
+    [
+     "Barton Warren Evermann",
+     "",
+     "wrote the study of the fishes of Texas, 1894, with William Converse Kendall"
+    ]
+   ],
+   "holdings": "The pictures are scans of the printed plates from the Freshwater and Marine Image Bank of the University of Washington. Where the drawings themselves are is not known to us.",
+   "holder": "United States fisheries reports, 1884 and 1894",
+   "dated": "1884",
+   "keeper": "report",
+   "labels": "reports",
+   "grey": 1,
+   "note": "The year is that of the report. Specimen numbers and places are those printed under the drawing; market fishes come from the market, not from a river.",
+   "face": "51028",
+   "where": "North America",
+   "rest": "whose old names we could not match to a species of today",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {
+    "Salmo purpuratus": "Oncorhynchus clarkii",
+    "Esox umbrosus": "Esox americanus",
+    "Ictalurus albidus": "Ameiurus catus",
+    "Etheostoma shumardi": "Percina shumardi",
+    "Etheostoma caprodes": "Percina caprodes",
+    "Zygonectes notatus": "Fundulus notatus",
+    "Ameiurus lupus": "Ictalurus lupus",
+    "Haploidonotus grunniens": "Aplodinotus grunniens",
+    "Chaenobryttus gulosus": "Lepomis gulosus",
+    "Lepomis pallidus": "Lepomis macrochirus",
+    "Perca americana": "Perca flavescens",
+    "Roccus lineatus": "Morone saxatilis",
+    "Roccus interruptus": "Morone mississippiensis",
+    "Esox reticulatus": "Esox niger",
+    "Esox nobilior": "Esox masquinongy",
+    "Oncorhynchus chouicha": "Oncorhynchus tshawytscha",
+    "Anguilla vulgaris": "Anguilla rostrata",
+    "Acipenser sturio": "Acipenser oxyrinchus",
+    "Semotilus corporalis": "Semotilus atromaculatus",
+    "Clupea chrysochloris": "Alosa chrysochloris",
+    "Semotilus bullaris": "Semotilus corporalis"
+   }
+  },
+  {
+   "id": "baldwin",
+   "name": "Albertus Hutchinson Baldwin",
+   "short": "Baldwin",
+   "years": "1865–1944",
+   "nation": [
+    "US"
+   ],
+   "first": 1894,
+   "did": "Drew new fishes of Texas for the United States Fish Commission.",
+   "bio": "American artist, employed by the United States Fish Commission from 1884 until at least 1887, at Woods Hole and in Washington. He drew fishes for the study of Texas printed in 1894, several of them from the very specimens the species were named from. Later he went with the Commission’s expedition to Puerto Rico and, in 1901, with Charles Bradford Hudson to Hawaii, where he painted fishes in watercolour. He hoped for a life in the fine arts, found it hard to live by, and became a government official, a commercial attaché in London from 1914 to 1916, and a banker in New York.",
+   "sources": [
+    [
+     "Drawn to the Sea, a life of the artist Charles Bradford Hudson",
+     "https://spo.nmfs.noaa.gov/sites/default/files/pdf-content/mfr714pages01-20.pdf"
+    ]
+   ],
+   "with": [
+    [
+     "Barton Warren Evermann",
+     "",
+     "wrote the study of the fishes of Texas, 1894, with William Converse Kendall"
+    ],
+    [
+     "Charles Bradford Hudson",
+     "",
+     "painted the fishes of Hawaii beside him"
+    ]
+   ],
+   "holdings": "The pictures are scans of the printed plates from the Freshwater and Marine Image Bank of the University of Washington. His sea fishes of Puerto Rico and Hawaii are not here.",
+   "holder": "Fishes of Texas and the Rio Grande Basin, 1894",
+   "dated": "1894",
+   "keeper": "report",
+   "labels": "reports",
+   "grey": 1,
+   "note": "The year is that of the report.",
+   "face": "40133",
+   "where": "North America",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {
+    "Notropis cayuga": "Notropis atrocaudalis"
+   }
+  },
+  {
+   "id": "fishcommission",
+   "name": "Artists of the United States Fish Commission",
+   "short": "Fish Commission",
+   "years": "1889–1894",
+   "nation": [
+    "US"
+   ],
+   "first": 1889,
+   "did": "River fishes of the United States and Mexico from the Commission’s bulletins of 1889 to 1894.",
+   "from": "the United States Fish Commission’s bulletins",
+   "bio": "From the 1880s the United States Fish Commission sent naturalists to one river after another to find out what lived there. Their reports named many species for the first time and showed them in line drawings. The plates here do not say who drew them, so they stand together under the Commission’s name. The Commission’s artists of those years included Albertus Hutchinson Baldwin and Charles Bradford Hudson.",
+   "sources": [
+    [
+     "Drawn to the Sea, a life of the artist Charles Bradford Hudson",
+     "https://spo.nmfs.noaa.gov/sites/default/files/pdf-content/mfr714pages01-20.pdf"
+    ],
+    [
+     "One of the plates",
+     "https://commons.wikimedia.org/wiki/File:FMIB_37953_Jordanella_floridae_Goode_and_Bean.jpeg"
+    ]
+   ],
+   "with": [
+    [
+     "Seth Eugene Meek",
+     "",
+     "Missouri and Arkansas"
+    ],
+    [
+     "Albert Jefferson Woolman",
+     "",
+     "central Florida, and Mexico"
+    ],
+    [
+     "Barton Warren Evermann",
+     "",
+     "Texas"
+    ],
+    [
+     "Hugh M. Smith",
+     "",
+     "the lower Potomac"
+    ],
+    [
+     "Carl H. Eigenmann",
+     "",
+     "western Canada and the northwestern United States"
+    ]
+   ],
+   "holdings": "The pictures are scans of the printed plates from the Freshwater and Marine Image Bank of the University of Washington. Where the drawings themselves are is not known to us.",
+   "holder": "Bulletin of the United States Fish Commission",
+   "dated": "1894",
+   "keeper": "report",
+   "labels": "reports",
+   "grey": 1,
+   "note": "The year is that of the bulletin’s volume.",
+   "face": "34185",
+   "where": "North America",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {
+    "Hybopsis aestivalis": "Macrhybopsis marconis",
+    "Gambusia patruelis": "Gambusia holbrooki",
+    "Leuciscus hydrophlox": "Richardsonius balteatus",
+    "Zygonectes luciae": "Fundulus luciae",
+    "Etheostoma quiescens": "Etheostoma fusiforme"
+   }
+  },
+  {
+   "id": "ford",
+   "name": "George Henry Ford",
+   "short": "Ford",
+   "years": "1808–1876",
+   "nation": [
+    "GB"
+   ],
+   "first": 1862,
+   "did": "The British Museum’s artist drew new fishes from Africa, South America, Asia and Australia.",
+   "bio": "Born in London and raised in the Cape Colony, he drew for the museum in Cape Town from 1825 and went with Andrew Smith’s expedition into the interior of southern Africa from 1834 to 1836. In 1837 he moved to England and drew for the British Museum until about 1875. Albert Günther, who looked after the museum’s fishes, was a friend, and many of the fishes he named were drawn by Ford. Ford also drew plates for Francis Day’s Fishes of India.",
+   "sources": [
+    [
+     "Epsilon",
+     "https://epsilon.ac.uk/view/dcp-data/nameregs/nameregs_5670"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/George_Henry_Ford"
+    ]
+   ],
+   "with": [
+    [
+     "Albert Günther",
+     "",
+     "named many of the fishes"
+    ],
+    [
+     "Robert Lambert Playfair",
+     "",
+     "wrote The Fishes of Zanzibar with Günther, 1866"
+    ],
+    [
+     "Francis Day and his artists",
+     "/illustrators?who=day",
+     "has more plates by Ford"
+    ]
+   ],
+   "holdings": "The pictures are scans of the printed plates. We do not know where the original drawings are.",
+   "holder": "Books and journals of 1862 to 1871",
+   "dated": "1866",
+   "keeper": "book",
+   "labels": "prints",
+   "grey": 1,
+   "note": "The names beside the pictures of The Fishes of Zanzibar are those of the scans’ pages on Wikimedia Commons, not checked against the book. The book covers the coast and islands of East Africa. The fish called Nothobranchius orthonotus may be Nothobranchius guentheri, which lives on Zanzibar itself and was told apart only in 1893.",
+   "face": "proceedings-of-the-zoological-society-of-london-1871-plate-xxxiii",
+   "where": "Several continents",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {}
+  },
+  {
+   "id": "jobin",
+   "name": "Jobin",
+   "short": "Jobin",
+   "years": "in print 1885",
+   "nation": [],
+   "first": 1885,
+   "did": "Drew a killifish for Alfred Grandidier’s great work on Madagascar.",
+   "bio": "Artist or engraver of plates for Alfred Grandidier’s Histoire physique, naturelle et politique de Madagascar. We found the surname and nothing else, neither first name nor dates.",
+   "sources": [
+    [
+     "The plate",
+     "https://commons.wikimedia.org/wiki/File:Pachypanchax_omalonotus.jpg"
+    ]
+   ],
+   "with": [
+    [
+     "Alfred Grandidier",
+     "",
+     "published the work on Madagascar"
+    ]
+   ],
+   "holdings": "The picture is a scan from the printed book.",
+   "holder": "Histoire physique, naturelle et politique de Madagascar, 1885",
+   "dated": "1885",
+   "keeper": "book",
+   "labels": "prints",
+   "grey": 1,
+   "note": "Artist, year and name are those of the scan’s page on Wikimedia Commons; we have not seen the page of the book. It is the only plate by this artist we have found so far.",
+   "face": "histoire-de-madagascar",
+   "where": "Madagascar",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {}
+  },
+  {
+   "id": "oudart",
+   "name": "Paul-Louis Oudart",
+   "short": "Oudart",
+   "years": "1796–1860",
+   "nation": [
+    "FR"
+   ],
+   "first": 1856,
+   "did": "Put fishes of Lake Titicaca on stone for the Count of Castelnau’s journey through South America.",
+   "bio": "Painter, draughtsman and lithographer, born and died in Paris. The plate here is from the fishes of Francis de Castelnau’s expedition through the middle of South America, from Rio de Janeiro to Lima and back down to Pará. It is marked “Oudart lith.”, so he made the print; whose drawing he had before him it does not say.",
+   "sources": [
+    [
+     "National Library of France",
+     "https://catalogue.bnf.fr/ark:/12148/cb178764057"
+    ],
+    [
+     "The plate",
+     "https://commons.wikimedia.org/wiki/File:F_de_Castelnau-poissonsPl27.jpg"
+    ]
+   ],
+   "with": [
+    [
+     "Francis de Castelnau",
+     "",
+     "led the expedition and wrote the book on its fishes"
+    ]
+   ],
+   "holdings": "The picture is a photograph of the printed plate in the library of Gray, France.",
+   "holder": "Castelnau’s expedition to South America, 1856",
+   "dated": "1856",
+   "keeper": "book",
+   "labels": "prints",
+   "note": "That Oudart of the plate is Paul-Louis Oudart follows from the surname, the trade and the years. The book has many more plates of fishes, most of them of the Amazon, which are not here yet.",
+   "face": "fishes-plate-27",
+   "where": "Lake Titicaca",
+   "rest": "",
+   "rights": "Public domain",
+   "rightsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "now": {}
   }
  ]
 }

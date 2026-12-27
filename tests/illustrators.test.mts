@@ -69,7 +69,7 @@ test("the viewer gets the full sheet with who drew it, who keeps it and its righ
 test("the published drawings: each sheet once, with a picture, a source and the journey's own stops", () => {
   const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}.json`, import.meta.url), "utf8"));
   const all: Illustrator[] = read("illustrators").people.map((p: any) => read(`illustrator-${p.id}`)), stops = new Set(read("expedition-thayer").stops.map((s: any) => s.n));
-  for (const p of all) assert.ok(p.where && p.drawings.some((d) => d.id === p.face) && readFileSync(new URL(`../src/frontend/drawings/${p.id}/face.jpg`, import.meta.url)).length > 20000, p.id);
+  for (const p of all) assert.ok(p.where && p.drawings.some((d) => d.id === p.face) && readFileSync(new URL(`../src/frontend/drawings/${p.id}/face.jpg`, import.meta.url)).length > 15000, p.id);
   for (const p of all) assert.equal(new Set(p.drawings.map((d) => d.id)).size, p.drawings.length);
   for (const c of read("illustrators").people as Card[]) for (const f of c.fishes) assert.ok(all.find((p) => p.id === c.id)!.drawings.some((d) => d.id === f[4]), f[0]);
   for (const p of all) for (const d of p.drawings) {

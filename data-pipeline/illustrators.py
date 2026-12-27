@@ -137,16 +137,21 @@ def family(name: str) -> str:
     return next((x["name"] for x in r.get("classification") or [] if x["rank"] == "FAMILY"), "")
 
 
+def is_family(name: str) -> bool:
+    """A family's name, not a species like Jordanella floridae."""
+    return name.endswith("idae") and " " not in name
+
+
 def with_families(rows: List[Dict[str, Any]], ex: ThreadPoolExecutor) -> None:
     """Puts `f`, the family, on every fish that has none yet: of the species, or of the genus where only that is known."""
-    fishes = [o for d in rows for o in d["fish"] if not o.get("f")]
-    ask = sorted({o.get("s") or o["lib"] for o in fishes if not (o.get("s") or o["lib"]).endswith("idae")})
+    fishes = [o for d in rows for o in d["fish"] if not is_family(o.get("f", ""))]
+    ask = sorted({o.get("s") or o["lib"] for o in fishes if not is_family(o.get("s") or o["lib"])})
     known = dict(zip(ask, ex.map(family, ask)))
     genera = sorted({n.split()[0] for n in ask if not known[n]})
     known.update({n: f for g, f in zip(genera, ex.map(family, genera)) for n in ask if not known[n] and n.split()[0] == g})
     for o in fishes:
         name = o.get("s") or o["lib"]
-        if known.get(name, name if name.endswith("idae") else ""):
+        if known.get(name, name if is_family(name) else ""):
             o["f"] = known.get(name) or name
 
 
@@ -246,14 +251,14 @@ def fishes_of(rows: List[Dict[str, Any]], maps: Dict[str, Any]) -> List[List[Any
 
 def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str, Any]], maps: Dict[str, Any], ex: ThreadPoolExecutor) -> Dict[str, Any]:
     """The plates of a book, read by hand off the plates (illustrator-plates.json): number -> [file, names printed on it, what it says of
-    the artist or what it calls the fish, year]. Kept are the plates with a species on our maps."""
+    the artist or what it calls the fish, year, what else is printed with it]. " #2" after a number only tells two plates apart. Kept are the plates with a species on our maps."""
     page = {x["title"]: x for x in files}
     names = sorted({n for r in table.values() for n in r[1]})
     now = dict(zip(names, ex.map(today, [p.get("now", {}).get(n, n) for n in names])))  # `now`: the same species in today's words, where the Catalogue doesn't have the old ones
     rows, left = [], 0
-    for number, (title, printed, said, year) in ((n, [*r, "", ""][:4]) for n, r in table.items()):
+    for number, (title, printed, said, year, words) in ((n, [*r, "", "", ""][:5]) for n, r in table.items()):
         x = page[title]
-        assert re.search(r"\{\{(PD-|CC0|Biodiversity Heritage Library)", x["text"]), title
+        assert re.search(r"\{\{(PD-|CC0|Biodiversity Heritage Library)", x["text"], re.I), title
         fishes: List[Dict[str, str]] = []
         for n in printed:
             sp = now[n]
@@ -264,8 +269,8 @@ def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str,
             continue
         book = p["labels"] == "plates"
         name = f"plate-{int(number):03d}" if book else re.sub(r"[\W_]+", "-", number.lower())
-        no = f"Plate {roman(int(number))}" if book else f"FMIB {number}" if number.isdigit() else number if p["labels"] == "prints" else f"{said}, plate in the report for 1896"
-        row = {"id": name, "by": said if book else "", "as": "" if book else said, "fish": fishes, "date": year or p["dated"], "no": no, "url": x["page"],
+        no = f"Plate {roman(int(number))}" if book else f"FMIB {number}" if number.isdigit() else number.split(" #")[0] if p["labels"] == "prints" else f"{said}, plate in the report for 1896"
+        row = {"id": name, "by": said if book else "", "as": "" if book else said, "fish": fishes, "date": year or p["dated"], "words": words, "no": no, "url": x["page"],
                "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "full": full(x), "cat": source(x["text"]), "file": x["thumb"].split("?")[0]}
         rows.append({k: v for k, v in row.items() if v})
     rows.sort(key=lambda d: (d["date"], d["id"]))
@@ -309,7 +314,7 @@ def main() -> None:
         face = next(d for d in doc["drawings"] if d["id"] == p["face"])
         large = a.out.parent / "drawings" / p["id"] / "face.jpg"  # the picture at the top of the page
         if not a.no_pictures and not large.exists():
-            large.write_bytes(fetch(re.sub(r"/\d+px-(?=[^/]*$)", "/960px-", face["full"])))
+            large.write_bytes(fetch(re.sub(r"/\d+px-(?=[^/]*$)", "/960px-" if "/500px-" not in face["full"] else "/500px-", face["full"])))
         doc.update({"face": p["face"], "where": p["where"]})
         target.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did", "from", "where") if k in doc}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),
