@@ -21,7 +21,22 @@ export function todayOf(species: Name[], genus: string): { genus: string; specie
 /** gularis, gulare: the ending follows the genus, so it does not count. */
 const stem = (w: string) => (w.length > 5 ? w.replace(/(?:orum|arum|us|um|is|er|ra|rum|ii|a|e|i)$/, "") : w);
 
-/** The species that carry or carried the name typed: whole names first, then a genus or a last word alone, then parts. */
+/** Every name of a species: today's, the first, the same name under other genera, then names once given to it. */
+const namesOf = (row: Name): string[] => {
+  const own = (n: string) => stem(plain(n).split(" ").pop() || "") === stem(plain(row.s).split(" ").pop() || "");
+  return [row.s, ...(row.f ? [row.f] : []), ...row.n.filter(own), ...row.o.map((o) => o[0]), ...row.n.filter((n) => !own(n))];
+};
+
+/** A genus typed alone, and the genera its species are in today, most first; undefined if it is no genus name of a killifish. */
+export function genusLook(doc: Pick<Doc, "genera" | "species">, typed: string): { genus: string; year: number; today: [string, number][] } | undefined {
+  const genus = Object.keys(doc.genera).find((g) => plain(g) === plain(typed));
+  if (!genus) return undefined;
+  const n = new Map<string, number>();
+  for (const r of doc.species) if (namesOf(r).some((x) => genusOf(x) === genus)) n.set(genusOf(r.s), (n.get(genusOf(r.s)) || 0) + 1);
+  return { genus, year: doc.genera[genus], today: [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
+}
+
+/** The species that carry or carried the name typed: whole names first, then a genus, then a last word alone (Panchax is both), then parts. */
 export function lookUp(species: Name[], typed: string): { row: Name; as: string }[] {
   // "Aph. gardneri", "Fp gardneri Makurdi": an abbreviated genus is any genus that has the species
   const words = plain(typed).split(" ").filter(Boolean);
@@ -29,7 +44,7 @@ export function lookUp(species: Name[], typed: string): { row: Name; as: string 
   const [g, e] = words;
   const out: { row: Name; as: string; rank: number }[] = [];
   for (const row of species) {
-    const names = [row.s, ...(row.f ? [row.f] : []), ...row.o.map((o) => o[0]), ...row.n];
+    const names = namesOf(row);
     let best = { as: "", rank: 9 };
     for (const n of names) {
       const p = plain(n).split(" "), last = p[p.length - 1];
@@ -37,13 +52,13 @@ export function lookUp(species: Name[], typed: string): { row: Name; as: string 
       if (e) {
         const same = stem(last) === stem(e);
         rank = p[0] === g && same ? 0 : same && g.length <= 4 && p[0].startsWith(g === "fp" ? "fundulopanchax" : g) ? 1 : p[0] === g && last.startsWith(e) ? 2 : same ? 3 : 9;
-      } else rank = stem(last) === stem(g) ? 1 : p[0] === g ? 2 : g.length > 3 && last.startsWith(g) ? 3 : g.length > 3 && p[0].startsWith(g) ? 4 : 9;
+      } else rank = p[0] === g ? 1 : stem(last) === stem(g) ? 1.5 : g.length > 3 && (last.startsWith(g) || p[0].startsWith(g)) ? 3 : 9;
       if (rank < best.rank) best = { as: n, rank };
     }
     if (best.rank < 9) out.push({ row, ...best });
   }
   const top = Math.min(...out.map((x) => x.rank));
-  return out.filter((x) => (top <= 1 ? x.rank <= 1 : x.rank === top)).filter((x) => top > 0 || x.rank === 0).sort((a, b) => a.rank - b.rank || a.row.s.localeCompare(b.row.s)).map(({ row, as }) => ({ row, as }));
+  return out.filter((x) => (top <= 1 ? x.rank < 2 : x.rank === top)).filter((x) => top > 0 || x.rank === 0).sort((a, b) => a.rank - b.rank || a.row.s.localeCompare(b.row.s)).map(({ row, as }) => ({ row, as }));
 }
 
 /** How many of the species known before a year were first described in each genus, most first. */
@@ -94,11 +109,25 @@ function chapter(doc: Doc, c: Chapter): string {
     <p class="rv-care">Sources: ${c.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</p></section>`;
 }
 
+/** Genera that once held one of these killifishes and are used today for fishes the page does not cover. */
+const OTHER_FISHES = new Set(["Cobitis", "Crenichthys", "Esox", "Gambusia", "Heterandria", "Limia", "Oryzias", "Poecilia", "Semotilus", "Zoogoneticus"]);
+
+/** What became of a genus that was typed alone. */
+function genusCard(doc: Doc, typed: string): string {
+  const g = genusLook(doc, typed);
+  if (!g) return "";
+  const kept = g.today.find(([n]) => n === g.genus)?.[1] || 0, rest = g.today.filter(([n]) => n !== g.genus), SHOWN = 6;
+  const list = rest.slice(0, SHOWN).map(([n, c]) => `<a href="${genusUrl(n)}"><em>${esc(n)}</em></a> (${c})`).join(", ") + (rest.length > SHOWN ? ` and ${rest.length - SHOWN} more` : "");
+  return `<div class="rv-panel kn-hit"><p style="margin:0"><strong><em>${esc(g.genus)}</em></strong> ${kept ? `is a genus name of ${g.year} and still in use, for ${many(kept, "species", "species")} here.` : OTHER_FISHES.has(g.genus) ? `is a genus name of ${g.year} and still in use, but for other fishes. No species here is called that today.` : `is a genus name of ${g.year}. No species here is called that today.`}</p>
+    ${list ? `<p class="rv-care">${kept ? "Others that have carried it are now in" : "The species that have carried it are now in"} ${list}. Names since joined with another species are counted too.</p>` : ""}
+    ${doc.notes[g.genus] ? `<p class="rv-care">${prose(doc, doc.notes[g.genus])}</p>` : ""}</div>`;
+}
+
 function found(doc: Doc, typed: string): string {
   if (plain(typed).replace(/ /g, "").length < 3) return "";
-  const hits = lookUp(doc.species, typed), SHOWN = 12;
+  const hits = lookUp(doc.species, typed), SHOWN = 20;
   if (!hits.length) return `<p class="rv-panel">No killifish here carries or carried that name. Check the spelling, or type only the last word. Goodeids and livebearers, such as guppies and platies, are not covered.</p>`;
-  return `<p class="rv-care">${many(hits.length, "species", "species")}${hits.length > SHOWN ? `, the first ${SHOWN} shown` : ""}</p>${hits.slice(0, SHOWN).map(({ row, as }) => {
+  return `${genusCard(doc, typed)}<p class="rv-care">${many(hits.length, "species", "species")}${hits.length > SHOWN ? `, the first ${SHOWN} shown` : ""}</p>${hits.slice(0, SHOWN).map(({ row, as }) => {
     const chain = row.g.map((g) => `<li><em>${esc(g)}</em></li>`).join("");
     const last = (n: string) => stem(plain(n).split(" ").pop() || "");
     const given = row.o.find((o) => o[0] === as) || (last(as) === last(row.s) ? undefined : row.o.find((o) => last(o[0]) === last(as)));

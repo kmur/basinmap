@@ -960,3 +960,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - With `lvl=06` in the address the whole Congo (level 3) was not drawn, so `basinPropsById` found nothing: area 0 and a 404 in `basins/`. A basin asked for by name now sets "Basin detail" back to automatic (`drawBasinLevel`), for
   this visit only; a link that says where the map stands keeps its level. A level that is not drawn is read from its tiles (`basinPropsFromTile`), and `basinShardPath` knows a level 3 number.
 - White land on first load is basin tiles still on their way, not a cut-off: every level reaches from 85° N to 85° S. "Drawing the river basins…" now stays until all in view are in.
+
+## 2026-12-27: old genera typed alone on /killi-names (owner: Zygonectes "appears to be an old name for fundulus"; staging)
+
+- The search put a last word before a genus, so "Zygonectes" gave only *Melanorivulus zygonectes*, and "Panchax" only *Aplocheilus panchax*. A genus now comes first (`lookUp`), with a card saying where its species are today (`genusLook`, `genusCard`); a species whose last word is the same comes after them. A test runs every genus of the file.
+- `notes` in `killi_names.json` may now also be keyed by a genus; the card shows it. `also`: a genus a species was printed under that both sources miss (Zygonectes notatus and luciae, from the plates in `illustrator-plates.json`).
+- `OTHER_FISHES` (killinames.ts): genera that once held a killifish and are used today for fishes the page leaves out (Gambusia, Poecilia, Esox ...). The card must not call those out of use.
