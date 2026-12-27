@@ -123,6 +123,7 @@ export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [
   ["hagen", "Hermann August Hagen", "Hermann Hagen", "crayfishes"],
   ["riek", "Edgar F. Riek", "Edgar Riek", "crayfishes"],
   ["myers-daly", "Charles W. Myers and John W. Daly", "Charles Myers John Daly", "poison frogs"],
+  ["poliak", "Daniel Poliak", "Chromaphyosemion Cameroon Killi Club de France CCMPT 84"],
 ];
 /** The same for /illustrators (data/illustrators.json). */
 export const ILLUSTRATORS: [string, string, string?][] = [
