@@ -137,6 +137,7 @@ const PAGES: [string, string, string, string][] = [
   ["/collector?role=illustrators", "Historical drawings of fishes", "The illustrators, and a picture of every fish that has a drawing", "illustration illustrations illustrated picture pictures art painting paintings watercolour watercolor illustrator illustrators drawing drawings"],
   ["/collector#before", "Before collections", "The fish books before Linnaeus: Belon, Rondelet, Salviani, Gessner, Willughby and Ray, Artedi", "guillaume rondelet pierre belon ippolito salviani conrad gessner gesner francis willughby john ray peter artedi 1554 1686"],
   ["/killi-names", "Old killifish names", "What Haplochilus, Roloffia or Rivulus is called today", "history genus genera split synonym killi"],
+  ["/genus", "Find a genus", "All species of a genus, and those that once carried its name", "genera genus species list"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
   ["/river", "Find a river", "What lives in a river", "rivers"],
   ["/habitat", "Habitat and Biotope Explorer", "A species' home: seasons, land, satellite pictures, its neighbours and collecting places", "habitat biotope aquarium climate dry season rain satellite locality microhabitat"],

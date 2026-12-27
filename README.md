@@ -35,6 +35,8 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
   native by default are told apart. A species' temperature, rainfall and habitat ranges now stand on its native basins; a
   choice above them takes in every record that passes the checks, or all published records, and the basins left out are
   listed with the reason. The climate match says first that it is exploratory screening, not a prediction.
+- **Genus pages** (`/genus?name=Metynnis`): every species of a genus, on our maps and off them, and those that once carried its
+  name. Genus names on the species reports, stories, collector, author and illustrator pages lead there.
 - **Compare species side by side** (`/compare`): two or three species with their shared basins and overlap scores, climate and
   land on one scale, checks of their GBIF records, and one download of all tables with settings, versions, methods and sources.
 - **Every basin has a name.** All 16,397 river basins and the 292 larger ones are named after their river, or described by

@@ -211,6 +211,7 @@ import { publishedLists } from "./nativity.js";
 import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
 import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
+import { genusUrl, watchGenera } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
@@ -5790,6 +5791,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   getEl("sr-far")?.addEventListener("click", (e: any) => { setShowFar(true); e.target.replaceWith("They are on the map now."); });
   body.querySelectorAll("[data-sr-country]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-country"))));
   body.querySelectorAll("[data-sr-state]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-state"))));
+  if (!embedMode) watchGenera(body); // 2026-12-27: genus names in the report lead to /genus
   void loadSpeciesPhotos(row, "sr-photos", "sr-hero");
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
@@ -12859,7 +12861,8 @@ function taxonomyBlockHtml(row: any): string {
   const genus = rows.find((r) => r.rank === "Genus");
   const gN = genus ? Number(genus.note.split(" ")[0]) || 0 : 0;
   return `<dl class="taxo-block" aria-label="Taxonomy (Catalogue of Life)">${rows.map((r) => `<dt>${escapeHtml(r.rank)}</dt><dd>${name(r)}${r.note ? ` <span class="muted">${escapeHtml(r.note)}</span>` : ""}</dd>`).join("")}</dl>
-    ${genus && gN > 1 && has("genus", genus.name) ? `<div class="muted-note"><button type="button" class="link-btn" data-taxo="genus|${escapeHtml(genus.name)}">All <em>${escapeHtml(genus.name)}</em> species (${gN})</button></div>` : ""}`;
+    ${genus && gN > 1 && has("genus", genus.name) ? `<div class="muted-note"><button type="button" class="link-btn" data-taxo="genus|${escapeHtml(genus.name)}">All <em>${escapeHtml(genus.name)}</em> species on the map (${gN})</button></div>` : ""}
+    ${genus && !embedMode ? `<div class="muted-note"><a href="${escapeHtml(genusUrl(genus.name))}">The genus <em>${escapeHtml(genus.name)}</em>: every species, and old names</a></div>` : ""}`;
 }
 
 /** 2026-12-13: "Whole map › Fundulidae › Fundulus" above the taxon card; each step widens the selection. Only for

@@ -1,0 +1,93 @@
+// 2026-12-27: /genus?name=Rivulus, one genus and its species: those on our maps, those on none, and those that were once placed
+// in it and have another name today. Names of genera all over the site lead here (genuslinks.ts). Data: genera.json, made by
+// data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
+import { fold } from "./globalsearch.ts";
+import { genusUrl, parseNames, type GenusNames } from "./genuslinks.ts";
+import { iucnHtml } from "./lifeview.ts";
+
+/** key, name, everyday name, records, Red List, map, 1 = the Catalogue has not settled the name */
+export type GenusSpecies = [string, string, string, number, string, string, number];
+/** f families; s species on our maps; m maps and species recorded there; x species on none (key, name, 1 = extinct); o once here (key, today's name, names here); d drawings (illustrator, name, how many) */
+export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number }
+
+const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
+const report = (key: string, map = "") => `/?${map ? `dataset=${encodeURIComponent(map)}&amp;` : ""}report=species&amp;species=${encodeURIComponent(key)}`;
+
+/** The file a genus is in. */
+export const partOf = (name: string) => name.slice(0, 2).toLowerCase();
+
+/** Genera for what was typed: the name itself, then those that begin so. */
+export function findGenera(names: GenusNames, typed: string, limit = 12): string[] {
+  const q = fold(typed).split(" ")[0] || "";
+  if (q.length < 2) return [];
+  const hits = (set: Set<string>) => [...set].filter((n) => fold(n).startsWith(q)).sort((a, b) => a.length - b.length || a.localeCompare(b));
+  return [...hits(names.now), ...hits(names.old)].slice(0, limit);
+}
+
+/** One sentence on what the page has; settled names only are counted. */
+export function leadOf(name: string, g: Genus): string {
+  const on = (g.s || []).filter((s) => !s[6]).length, off = (g.x || []).length, once = (g.o || []).length;
+  const family = g.f?.length ? `, family ${g.f.join(" or ")}` : "";
+  if (on + off) return `A genus${family}. ${on ? `${many(on, "species", "species")} on our maps` : "None of its species is on our maps"}${off ? `${on ? ", " : "; "}${off.toLocaleString("en-US")} ${on ? "more " : ""}${off === 1 ? "is" : "are"} not` : ""}.${once ? ` ${many(once, "other species was", "other species were")} once placed here.` : ""}`;
+  return `No species is called ${name} today${g.s?.length ? ", apart from names that are not settled" : ""}.${once ? ` ${many(once, "species that once carried", "species that once carried")} this name, or a spelling of it, ${once === 1 ? "has" : "have"} another one now.` : ""}`;
+}
+
+function onMaps(rows: GenusSpecies[]): string {
+  return `<ul class="tm-list">${rows.map(([key, name, common, n, iucn, map, open]) => `<li class="life-row"><div class="life-names">${common ? `<strong>${esc(common)}</strong> ` : ""}<a href="${report(key, map)}"><em>${esc(name)}</em></a> ${iucnHtml(iucn, esc)}${open ? ` <span class="rv-care">name not settled</span>` : ""}</div><span class="rv-care">${n ? many(n, "record") : "no records"}</span></li>`).join("")}</ul>`;
+}
+
+export function pageHtml(name: string, g: Genus, maps: Record<string, string>): string {
+  const all = g.s || [], settled = all.filter((s) => !s[6]), open = all.filter((s) => s[6]);
+  const short = (id: string) => (maps[id] || id).replace(/ \([^)]*\)|:.*$/g, "");
+  const reached = (g.m || []).filter(([id], _i, a) => id !== "invasive-watch" || a.length === 1);
+  const more = [...(g.d || []).map(([id, who, n]) => `<a href="/illustrators?who=${esc(id)}&amp;q=${encodeURIComponent(name)}">${many(n, "drawing")} by ${esc(who)}</a>`),
+    g.k ? `<a href="/killi-names?q=${encodeURIComponent(name)}">Its story among the old killifish names</a>` : ""].filter(Boolean);
+  return `${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>` : ""}
+    ${more.length ? `<p>${more.join(" · ")}</p>` : ""}
+    ${settled.length ? `<section class="rv-sec" id="species"><h2>Species</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(settled)}</section>` : ""}
+    ${open.length ? `<section class="rv-sec"><h2>Names not settled</h2><p class="rv-sub">The Catalogue of Life keeps these names as provisional: they may belong to a species with another name.</p>${onMaps(open)}</section>` : ""}
+    ${g.x?.length ? `<section class="rv-sec"><h2>Species on none of our maps</h2><p class="rv-sub">Mostly fishes of the sea, or without a record that can be put on a map. The names lead to the Catalogue of Life.</p>
+      <ul class="bag-places gn-cols">${g.x.map(([key, n, gone]) => `<li><a href="https://www.catalogueoflife.org/data/taxon/${esc(key)}" target="_blank" rel="noopener noreferrer"><em>${esc(n)}</em></a>${gone ? ` <span class="rv-care">extinct</span>` : ""}</li>`).join("")}</ul></section>` : ""}
+    ${g.o?.length ? `<section class="rv-sec" id="once"><h2>Once called <em>${esc(name)}</em></h2><p class="rv-sub">Species that some book or label has under this genus, with the name they have today.</p>
+      <ul class="bag-places gn-cols">${g.o.map(([key, now, was]) => { const [genus, ...rest] = now.split(" "); return `<li>${key ? `<a href="${report(key)}"><em>${esc(now)}</em></a>` : `<em><a href="${genusUrl(genus)}">${esc(genus)}</a> ${esc(rest.join(" "))}</em>`} <span class="rv-care">as ${was.map((w) => `<em>${esc(w)}</em>`).join(", ")}</span></li>`; }).join("")}</ul></section>` : ""}`;
+}
+
+async function start(): Promise<void> {
+  const $ = (id: string): any => document.getElementById(id);
+  const read = async (path: string) => { const r = await fetch(path); if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as any; };
+  const asked = (new URLSearchParams(window.location.search).get("name") || "").trim().split(/\s+/)[0];
+  const out = $("gn-out"), q = $("gn-q"), list = $("gn-found");
+  let names: Promise<GenusNames> | null = null;
+  const look = async () => {
+    try {
+      const hits = findGenera(await (names ??= read("/genus-names.json").then(parseNames)), q.value);
+      list.innerHTML = hits.length ? hits.map((n) => `<a class="life-chip" href="${genusUrl(n)}"><em>${esc(n)}</em></a>`).join("") : fold(q.value).length > 1 ? `<span class="rv-care">No genus here begins like that.</span>` : "";
+      return hits;
+    } catch (_err) { names = null; list.innerHTML = `<span class="rv-care">The names could not be read just now.</span>`; return []; }
+  };
+  q.addEventListener("input", () => void look());
+  $("gn-form").addEventListener("submit", async (e: any) => { e.preventDefault(); const [first] = await look(); if (first) window.location.href = genusUrl(first); });
+  if (!asked) { out.innerHTML = ""; return; }
+  const name = asked[0].toUpperCase() + asked.slice(1).toLowerCase();
+  $("gn-title").innerHTML = `<em>${esc(name)}</em>`;
+  document.title = `${name}, its species · basinmap.org`;
+  try {
+    const known = await (names ??= read("/genus-names.json").then(parseNames));
+    if (!known.now.has(name) && !known.old.has(name)) {
+      $("gn-lead").textContent = "We know no genus by that name. Look for it below.";
+      out.innerHTML = "";
+      q.value = name.slice(0, 4);
+      void look();
+      return;
+    }
+    const doc = await read(`/genera/${partOf(name)}.json`), g: Genus = doc.genera[name];
+    $("gn-lead").textContent = leadOf(name, g);
+    out.innerHTML = pageHtml(name, g, doc.maps);
+  } catch (_err) {
+    names = null;
+    out.innerHTML = `<p class="banner">The species could not be read just now. Please try again in a moment.</p>`;
+  }
+}
+
+if (typeof document !== "undefined" && document.getElementById("gn-out")) void start();
