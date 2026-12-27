@@ -145,9 +145,9 @@ const GROUPS: [string, string, string[]][] = [ // address, title, and what the t
   ["mussels", "Freshwater mussels", ["Freshwater mussels"]], ["crayfishes", "Crayfishes", ["Crayfishes"]], ["frogs", "Poison frogs", ["Poison frogs"]]];
 
 export interface Front { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first?: number | null; records: number; species: number; types: number; countries: string[]; by: [string, number, number][]; gave?: number; trip?: 1 }
-export interface NamedFront { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first?: number | null; own?: number; species: number; did?: string; by: [string, number][]; drew?: number }
+export interface NamedFront { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first?: number | null; own?: number; species: number; did?: string; by: [string, number][]; drew?: number; face?: Drawer["face"]; where?: string; span?: [string, string] }
 export interface Choice { group?: string; decade?: string; nation?: string; role?: string } // as in the address: group=cichlids&decade=1900&nation=DE&role=illustrators
-interface Someone { trip?: 1; id: string; name: string; short: string; gave?: number; years: string; url: string; nation: string[]; decades: number[]; first?: number | null; own?: number; caught: number; caughtSpecies: number; named: number; what: string; where: string; did?: string; drew?: number }
+interface Someone { trip?: 1; id: string; name: string; short: string; gave?: number; years: string; url: string; nation: string[]; decades: number[]; first?: number | null; own?: number; caught: number; caughtSpecies: number; named: number; what: string; where: string; did?: string; drew?: number; face?: Drawer["face"]; span?: [string, string] }
 
 /** A card of illustrators.json among those of the authors: no species named, but the groups of fishes drawn. */
 export const asIllustrator = (p: Drawer): NamedFront => ({ ...p, species: 0, drew: p.drawings, by: p.groups.map((g) => [g, 0]) });
@@ -161,7 +161,7 @@ export function peopleOf(caught: Front[], named: NamedFront[], pick: Choice = {}
   const kinds = GROUPS.find((g) => g[0] === pick.group)?.[2], sum = (rows: any[], i: number) => rows.filter((r) => !kinds || kinds.includes(r[0])).reduce((a, r) => a + r[i], 0);
   const fits = (p: { nation: string[]; decades: number[] }) => (!pick.decade || p.decades.includes(Number(pick.decade))) && (!pick.nation || p.nation.includes(pick.nation));
   const a = caught.filter(fits).map((p) => ({ ...p, url: `/collector?who=${p.id}`, caught: sum(p.by, 1), caughtSpecies: kinds ? sum(p.by, 2) : p.species, gave: kinds ? 0 : p.gave, named: 0, what: p.types && !kinds ? ` ${many(p.types, "record")} ${p.types === 1 ? "is" : "are"} of type specimens.` : "", where: p.countries.map(countryName).join(", ") }));
-  const b = named.filter(fits).map((p) => ({ ...p, url: `/${p.drew ? "illustrators" : "ichthyologists"}?who=${p.id}`, caught: 0, caughtSpecies: 0, named: sum(p.by, 1), what: "", where: "" }));
+  const b = named.filter(fits).map((p) => ({ ...p, url: `/${p.drew ? "illustrators" : "ichthyologists"}?who=${p.id}`, caught: 0, caughtSpecies: 0, named: sum(p.by, 1), what: "", where: p.where || "" }));
   const all: Someone[] = [...a.filter((p) => p.caught), ...b.filter((p) => p.named || !kinds || p.by.some(([name, n]) => !n && kinds.includes(name))).map((p) => (kinds ? { ...p, own: 0 } : p))]; // `own` is not counted by group
   const is = ROLES.find((r) => r[0] === pick.role)?.[2];
   return is ? all.filter((p) => role(p) === is) : all;
@@ -201,8 +201,8 @@ export function decadesText(decades: number[]): string {
 }
 
 function cards(people: Someone[], dated = false): string {
-  return `<div class="col-cards">${people.map((p) => `<a class="rv-panel col-card" href="${esc(p.url)}"><p class="col-role">${dated && p.first ? `<b>${p.first}</b> ` : ""}${role(p)}</p><h3>${esc(p.name)}</h3><p class="rv-care">${esc([nationalities(p.nation), p.years].filter(Boolean).join(", ") || "Nationality and years not known to us")}</p><p>${p.caught ? `${many(p.caught, "record")}, ${many(p.caughtSpecies, "species", "species")}.${p.what}${p.gave ? ` ${p.gave === p.caught ? "All" : p.gave.toLocaleString("en-US")} name ${esc(p.short)} only as giver.` : ""}`
-    : p.drew ? `${esc(p.did)} ${many(p.drew, "sheet")} here.` : p.named ? `Named: ${many(p.named, "species", "species")} still in use.` : esc(p.did || "Looked after a museum’s fishes.")}${p.own ? ` ${many(p.own, "record")} ${p.own === 1 ? "names" : "name"} ${esc(p.short)} as collector.` : ""}</p>${p.where || p.decades.length ? `<p class="rv-care">${esc([p.where, decadesText(p.decades)].filter(Boolean).join(" · "))}</p>` : ""}</a>`).join("")}</div>`;
+  return `<div class="col-cards">${people.map((p) => `<a class="rv-panel col-card" href="${esc(p.url)}">${p.face ? `<img src="${esc(p.face[0])}" width="${p.face[1]}" height="${p.face[2]}" loading="lazy" alt="" />` : ""}<p class="col-role">${dated && p.first ? `<b>${p.first}</b> ` : ""}${role(p)}</p><h3>${esc(p.name)}</h3><p class="rv-care">${esc([nationalities(p.nation), p.years].filter(Boolean).join(", ") || "Nationality and years not known to us")}</p><p>${p.caught ? `${many(p.caught, "record")}, ${many(p.caughtSpecies, "species", "species")}.${p.what}${p.gave ? ` ${p.gave === p.caught ? "All" : p.gave.toLocaleString("en-US")} name ${esc(p.short)} only as giver.` : ""}`
+    : p.drew ? esc(p.did) : p.named ? `Named: ${many(p.named, "species", "species")} still in use.` : esc(p.did || "Looked after a museum’s fishes.")}${p.own ? ` ${many(p.own, "record")} ${p.own === 1 ? "names" : "name"} ${esc(p.short)} as collector.` : ""}</p>${p.where || p.decades.length ? `<p class="rv-care">${esc([p.where, p.span ? [...new Set(p.span)].join(" to ") : decadesText(p.decades), p.drew ? many(p.drew, "drawing") : ""].filter(Boolean).join(" · "))}</p>` : ""}</a>`).join("")}</div>`;
 }
 
 /** The front page: a search over every record, three lists to choose from, and a card for each person who fits. */
@@ -216,6 +216,7 @@ function drawAll(caught: Front[], drawers: Drawer[], authors: NamedFront[], pick
   const wanted = new URLSearchParams(window.location.search).get("sort") || "";
   let order = ORDERS.some(([id]) => id === wanted) ? wanted : "";
   const part = (title: string, rows: Someone[]) => (rows.length ? `<section class="rv-sec"><h2>${title}</h2>${cards(rows, order === "dates")}</section>` : "");
+  const heading = [$("col-title").textContent, $("col-lead").textContent];
   const fill = () => {
     const offer = choices(caught, named, pick), shown = sorted(peopleOf(caught, named, pick), order), group = GROUPS.find((g) => g[0] === pick.group), any = KEYS.some((id) => pick[id]);
     $("col-roles").innerHTML = [{ id: "", title: "Everybody", n: 0 }, ...offer.role].map((o) => `<button type="button" data-role="${o.id}" aria-pressed="${(pick.role || "") === o.id}">${o.title}${o.n ? ` (${o.n})` : ""}</button>`).join("");
@@ -224,25 +225,32 @@ function drawAll(caught: Front[], drawers: Drawer[], authors: NamedFront[], pick
       $(`col-by-${id}`).value = pick[id] || "";
     }
     $("col-none").hidden = !any;
+    $("col-title").textContent = pick.role === "illustrators" ? "Illustrators of fishes" : heading[0];
+    $("col-lead").textContent = pick.role === "illustrators" ? "They drew the fishes of rivers and lakes on expeditions and for the first books. Choose a person, or look through the drawings by fish." : heading[1];
     $("before").hidden = $("col-sort").hidden = pick.role === "illustrators"; // the pictures sooner
     const what = group ? esc(group[1].toLowerCase()) : "";
     const trips = sorted(shown.filter((p) => p.trip), "dates"), people = shown.filter((p) => !p.trip), kind = ROLES.find((r) => r[0] === pick.role)?.[1] || "Collectors, authors and illustrators", title = what ? `${kind} of ${what}` : kind;
     $("col-sort").querySelectorAll("button").forEach((b: any) => b.setAttribute("aria-pressed", String(b.dataset.sort === order)));
-    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(people.length, "person", "people")}${trips.length ? ` and ${many(trips.length, "expedition")}` : ""}. ${ORDERS.find(([id]) => id === order)![2]}${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part("Expeditions", trips)}${order === "dates" ? periods(people).map(([when, rows]) => part(when, rows)).join("") : part(title, people)}${pick.role === "illustrators" ? `<section class="rv-sec" id="drawn"><h2>Fishes with drawings</h2>${kindLists}<div class="col-find"><input id="col-fish" type="search" autocomplete="off" spellcheck="false" placeholder="A fish or an illustrator" aria-label="Find a fish with drawings" /></div><p class="rv-care" id="col-fish-n" aria-live="polite"></p><div class="ills-small" id="col-fishes"></div><button type="button" class="btn" id="col-fish-all" hidden></button></section>` : ""}`;
+    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(people.length, "person", "people")}${trips.length ? ` and ${many(trips.length, "expedition")}` : ""}. ${ORDERS.find(([id]) => id === order)![2]}${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part("Expeditions", trips)}${order === "dates" ? periods(people).map(([when, rows]) => part(when, rows)).join("") : part(title, people)}${pick.role === "illustrators" ? `<section class="rv-sec" id="drawn"><h2>Fishes with drawings</h2><div class="col-order" id="col-where" role="group" aria-label="Where they were drawn"></div>${kindLists}<div class="col-find"><input id="col-fish" type="search" autocomplete="off" spellcheck="false" placeholder="A fish or an illustrator" aria-label="Find a fish with drawings" /></div><p class="rv-care" id="col-fish-n" aria-live="polite"></p><div class="ills-small" id="col-fishes"></div><button type="button" class="btn" id="col-fish-all" hidden></button></section>` : ""}`;
     if (pick.role === "illustrators") fishes(drawers.filter((p) => shown.some((o) => o.drew && o.id === p.id)), group?.[2] || null);
   };
   const kin = askedKind(), kinOf = (f: Drawer["fishes"][number]): Drawn => ({ s: f[0], f: f[7] });
-  const fishes = (people: Drawer[], kinds: string[] | null) => { // a picture of every fish drawn, by its name
-    const q = $("col-fish"), all = $("col-fish-all");
+  let region = "";
+  const fishes = (everyone: Drawer[], kinds: string[] | null) => { // a picture of every fish drawn, by its name
+    const q = $("col-fish"), all = $("col-fish-all"), places = [...new Set(everyone.map((p) => p.where))].sort();
+    if (!places.includes(region)) region = "";
     const show = (whole = false) => {
+      const people = everyone.filter((p) => !region || p.where === region);
+      $("col-where").innerHTML = ["", ...places].map((w) => `<button type="button" data-where="${esc(w)}" aria-pressed="${w === region}">${esc(w || "Everywhere")}</button>`).join("");
       fillKinds($, fishesDrawn(people, kinds).map((r) => [kinOf(r.f)]), kin);
       const rows = fishesDrawn(people, kinds, q.value).filter((r) => isKind(kinOf(r.f), kin)), cut = !whole && rows.length > 24;
-      $("col-fish-n").textContent = rows.length ? `${many(new Set(rows.map((r) => r.f[0])).size, "species", "species")}, by today’s name${cut ? ", the first 24 pictures shown" : ""}. A drawing is not counted as a record.` : "No drawing fits all of this.";
+      $("col-fish-n").textContent = rows.length ? `${many(new Set(rows.map((r) => r.f[0])).size, "species", "species")}, by today’s name${cut ? ", the first 24 pictures shown" : ""}.${rows.length > new Set(rows.map((r) => r.f[0])).size ? " A species drawn by two illustrators has a picture from each." : ""} A drawing is not counted as a record.` : "No drawing fits all of this.";
       $("col-fishes").innerHTML = (cut ? rows.slice(0, 24) : rows).map(fishThumb).join("");
       all.hidden = !cut;
-      all.textContent = `Show all ${rows.length}`;
+      all.textContent = `Show all ${rows.length} pictures`;
     };
     q.addEventListener("input", () => show());
+    $("col-where").addEventListener("click", (e: any) => { const b = e.target.closest("button"); if (b) { region = b.dataset.where; show(); $("col-where").querySelector('[aria-pressed="true"]')?.focus(); } });
     for (const list of ["family", "genus"] as const) $(`kin-${list}`).addEventListener("change", (e: any) => { kin[list] = e.target.value; show(); });
     all.addEventListener("click", () => show(true));
     show();

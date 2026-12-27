@@ -882,6 +882,11 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - 2026-12-27, Ken ("i would like them to have a separate filter so they are easier to find"): `/collector?role=illustrators` (also authors, collectors, expeditions; `ROLES` in collectors.ts), buttons above the lists; /illustrators without a person
   leads there. With the illustrators chosen the page also shows a picture of every fish drawn (`fishes` in illustrators.json, `fishesDrawn()`), which follows the lists of group, decade and nationality.
 - Kawahara Keiga (`labels: "naturalis"`): the museum gives one name a sheet and visitors of Commons have edited some; sheets with two fishes are read by hand (`names`). Only river fishes with a page are shown. Dates are "1823 to 1829" as the museum has them.
+- 2026-12-27, Ken ("need to be better surfaced and visually integrated through the site"): `face` and `where` in illustrators.json choose the drawing on a person's card and, larger (`face.jpg`, 960 px), at the top of their page. Pressing a
+  sheet opens it in photoviewer.ts (`sheets()`), at full size straight from Wikimedia (`full`); `cat` is the sheet in its keeper's catalogue or the page on the Biodiversity Heritage Library. `c` and `w` on a fish (everyday name; sea, river
+  and sea, river mouths) come from species-lite.json and fish-traits.json: run `illustrators.py --only NONE --no-pictures` after those change.
+- "By synonymy only" (`joined()`) stands where the old name's species word is another than today's: the old name was joined with it, nobody here looked at the fish. Not for another genus, ending or spelling.
+- Six drawings stand below everything else on the opening page (`DRAWN` in frontcards.ts, loaded only when seen) and three on /stories. Every set has its row in THIRD_PARTY_NOTICES; a new one needs a licence for commercial use.
 
 ## 2026-12-27: genus names lead to /genus, a genus and its species (owner; staging)
 

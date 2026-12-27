@@ -39,6 +39,22 @@ export function cardsHtml(cards: FrontCard[]): string {
       ${c.credit ? `<small class="fc-credit">Picture: ${c.credit.href ? `<a href="${esc(c.credit.href)}" target="_blank" rel="noopener noreferrer">${esc(c.credit.text)}</a>` : esc(c.credit.text)}</small>` : ""}</li>`).join("")}</ul>`;
 }
 
+/** 2026-12-27 (Ken: the drawings are to be seen all over the site): one drawing of each kind of source, below everything else on the opening page. */
+export const DRAWN: { who: string; id: string; w: number; h: number; fish: string; by: string }[] = [
+  { who: "burkhardt", id: "arc-209-332", w: 500, h: 377, fish: "redtail catfish", by: "Jacques Burkhardt, Brazil, 1865" },
+  { who: "keiga", id: "rmnh-art-31", w: 500, h: 343, fish: "common carp", by: "Kawahara Keiga, Japan, 1820s" },
+  { who: "denton", id: "42995", w: 500, h: 275, fish: "brook trout", by: "Sherman F. Denton, North America, 1890s" },
+  { who: "day", id: "plate-154", w: 500, h: 666, fish: "loaches", by: "Francis Day’s Fishes of India, 1870s" },
+  { who: "smit", id: "plate-074", w: 500, h: 403, fish: "upside-down catfish", by: "P. J. Smit, the Nile, 1907" },
+  { who: "lesueur", id: "1953-6-276", w: 500, h: 284, fish: "rock bass", by: "Charles Alexandre Lesueur, North America, 1820s" },
+];
+export function drawnHtml(rows = DRAWN): string {
+  return `<section class="front-drawn" aria-labelledby="front-drawn-h"><h3 id="front-drawn-h">River fishes, drawn by hand</h3>
+    <p>River fishes from Brazil, Japan, India, North America and the Nile, on sheets and plates of the 1800s and early 1900s.</p>
+    <ul>${rows.map((d) => `<li><a href="/illustrators?who=${esc(d.who)}"><img src="/drawings/${esc(d.who)}/${esc(d.id)}.jpg" width="${d.w}" height="${d.h}" alt="Drawing: ${esc(d.fish)}" loading="lazy" decoding="async" /><span>${esc(d.fish[0].toUpperCase() + d.fish.slice(1))}</span><small>${esc(d.by)}</small></a></li>`).join("")}</ul>
+    <a class="btn btn-ghost" href="/collector?role=illustrators">All illustrators and their drawings</a></section>`;
+}
+
 const num = (n: number) => n.toLocaleString("en-US");
 
 /** 29,232,012 as "29.2 million": the last figures would claim more than a count over many downloads can. */

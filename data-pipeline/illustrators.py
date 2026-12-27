@@ -159,6 +159,37 @@ def today(name: str) -> Dict[str, str]:
     return {"s": u["canonicalName"], "k": u["key"]}
 
 
+def full(x: Dict[str, Any]) -> str:
+    """The sheet as large as the viewer shows it: 1920 px wide, or the file itself where that is smaller."""
+    thumb = x["thumb"].split("?")[0]
+    if x["w"] > 1920:
+        return re.sub(r"/500px-(?=[^/]*$)", "/1920px-", thumb)
+    return thumb.replace("//thumb.wikimedia.org/", "//upload.wikimedia.org/").replace("/thumb/", "/", 1).rsplit("/", 1)[0]
+
+
+SOURCES = [(r"https?://id\.lib\.harvard\.edu/curiosity/[^\s|]+", "{}"), (r"https?://www\.biodiversitylibrary\.org/page/\d+", "{}"), (r"https?://purl\.org/nga/[^\s|{]+", "{}"),
+           (r"Naturalis-link\|([^|}]+)", "https://data.biodiversitydata.nl/naturalis/specimen/{}"), (r"FMIB-accession\|(\d+)", "https://digitalcollections.lib.washington.edu/cdm/singleitem/collection/fishimages/id/{}")]
+
+
+def source(text: str) -> str:
+    """The sheet in its keeper's own catalogue, or the page of the book, as the file's page gives it."""
+    for pattern, url in SOURCES:
+        m = re.search(pattern, text)
+        if m:
+            return url.format(m[1] if m.groups() else m[0]).replace("http://", "https://")
+    return ""
+
+
+def plain_words(rows: List[Dict[str, Any]], data: Path) -> None:
+    """Puts `c`, the everyday name, and `w` on the fishes of our maps: s lives in the sea, d travels between river and sea, e of a family of
+    the sea and of river mouths; nothing for a fish of fresh water (species-lite.json, fish-traits.json)."""
+    lite, traits = (json.loads((data / f"{n}.json").read_text(encoding="utf-8"))["species"] for n in ("species-lite", "fish-traits"))
+    for o in (o for d in rows for o in d["fish"] if o.get("k")):
+        a, b = [*lite.get(o["k"], []), "", "", "", ""][:4], [*traits.get(o["k"], []), "", "", "", "", ""][:5]
+        water = "s" if a[3] == 1 else b[4] if b[4] in ("d", "e") else ""
+        o.update({k: v for k, v in (("c", a[0]), ("w", water)) if v})
+
+
 def drawings(p: Dict[str, Any], files: List[Dict[str, Any]], maps: Dict[str, Any], ex: ThreadPoolExecutor) -> Dict[str, Any]:
     seen: Dict[str, Dict[str, Any]] = {}
     left = 0
@@ -193,24 +224,24 @@ def drawings(p: Dict[str, Any], files: List[Dict[str, Any]], maps: Dict[str, Any
         name = re.sub(r"[\W_]+", "-", number.lower()).strip("-")
         row = {"id": name, "as": ", ".join(dict.fromkeys(c["old"] for c in r["c"] if c.get("old"))), "fish": fishes, "date": when, "place": where[0] if where else "", "stops": where[1] if where else [],
                "words": re.sub(r"--Burkhardt, Jacques\??", "", re.sub(r"\s+", " ", f.get("inscriptions", ""))).strip(), "no": number, "url": x["page"],
-               "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "file": x["thumb"].split("?")[0]}
+               "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "full": full(x), "cat": source(x["text"]), "file": x["thumb"].split("?")[0]}
         rows.append({k: v for k, v in row.items() if v not in ("", [])})
     rows.sort(key=lambda d: (d.get("date") or "9", d["id"]))  # in the order of their dates, undated last
     return {"rows": rows, "left": left, "all": len(seen)}
 
 
 def fishes_of(rows: List[Dict[str, Any]], maps: Dict[str, Any]) -> List[List[Any]]:
-    """For the directory: each species drawn with its key, group, number of sheets, the sheet to show and the family; the sheet is one of this fish alone if there is one."""
+    """For the directory: each species drawn with its key, group, number of sheets, the sheet to show, the family and the everyday name; the sheet is one of this fish alone if there is one."""
     by: Dict[str, List[Any]] = {}
     for d in rows:
         for o in d["fish"]:
             if o.get("s"):
-                by.setdefault(o["s"], [o.get("k", ""), {}, o.get("f", "")])[1][d["id"]] = d
+                by.setdefault(o["s"], [o.get("k", ""), {}, o.get("f", ""), o.get("c", "")])[1][d["id"]] = d
     out = []
-    for name, (key, ds, fam) in sorted(by.items()):
+    for name, (key, ds, fam, common) in sorted(by.items()):
         best = min(ds.values(), key=lambda d: (len(d["fish"]), not d.get("date"), d["id"]))
         groups = [GROUPS.get(maps["maps"][m[0]]["id"], "") for m in maps["species"][key][1]] if key else []
-        out.append([name, key, next((g for g in groups if g), ""), len(ds), best["id"], best["w"], best["h"], fam])
+        out.append([name, key, next((g for g in groups if g), ""), len(ds), best["id"], best["w"], best["h"], fam, common])
     return out
 
 
@@ -236,7 +267,7 @@ def plates(p: Dict[str, Any], table: Dict[str, List[Any]], files: List[Dict[str,
         name = f"plate-{int(number):03d}" if book else re.sub(r"[\W_]+", "-", number.lower())
         no = f"Plate {roman(int(number))}" if book else f"FMIB {number}" if number.isdigit() else number if p["labels"] == "prints" else f"{said}, plate in the report for 1896"
         row = {"id": name, "by": said if book else "", "as": "" if book else said, "fish": fishes, "date": year or p["dated"], "no": no, "url": x["page"],
-               "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "file": x["thumb"].split("?")[0]}
+               "img": f"/drawings/{p['id']}/{name}.jpg", "w": WIDTH, "h": round(WIDTH * x["h"] / x["w"]), "full": full(x), "cat": source(x["text"]), "file": x["thumb"].split("?")[0]}
         rows.append({k: v for k, v in row.items() if v})
     rows.sort(key=lambda d: (d["date"], d["id"]))
     return {"rows": rows, "left": left, "all": len(table)}
@@ -275,9 +306,16 @@ def main() -> None:
         doc = json.loads(target.read_text(encoding="utf-8"))
         with ThreadPoolExecutor(6) as ex:
             with_families(doc["drawings"], ex)
+        plain_words(doc["drawings"], a.out)
+        face = next(d for d in doc["drawings"] if d["id"] == p["face"])
+        large = a.out.parent / "drawings" / p["id"] / "face.jpg"  # the picture at the top of the page
+        if not a.no_pictures and not large.exists():
+            large.write_bytes(fetch(re.sub(r"/1920px-(?=[^/]*$)", "/960px-", re.sub(r"//upload(\S+/commons)/(\S+/)([^/]+)$", r"//thumb\1/thumb/\2\3/960px-\3", face["full"]))))
+        doc.update({"face": p["face"], "where": p["where"]})
         target.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did", "from") if k in doc}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),
+        front.append({**{k: doc[k] for k in ("id", "name", "short", "years", "nation", "first", "did", "from", "where") if k in doc}, "decades": sorted({int(y[:3]) * 10 for d in doc["drawings"] for y in d.get("date", "").split("/") if y}), "drawings": len(doc["drawings"]),
                       "species": len({o["s"] for d in doc["drawings"] for o in d["fish"] if o.get("s")}), "groups": sorted({GROUPS.get(maps["maps"][m[0]]["id"], "") for d in doc["drawings"] for o in d["fish"] if o.get("k") for m in maps["species"][o["k"]][1]} - {""}),
+                      "face": [face["img"], face["w"], face["h"]], "span": [f(y for d in doc["drawings"] for y in d.get("date", "").split("/") if y)[:4] for f in (min, max)],
                       "fishes": fishes_of(doc["drawings"], maps)})
     (a.out / "illustrators.json").write_text(json.dumps({"schema": "basinmap-illustrators/1", "people": front}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

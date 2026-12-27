@@ -2,27 +2,30 @@
 // collectors and authors; this is only the page of one person. A drawing is a historical document: it is never counted as a
 // record, and today's name beside it says where that name comes from. Data: data-pipeline/illustrators.py.
 // The drawings themselves are drawn by drawings.ts.
-import { askedKind, esc, figure, fillKinds, finding, fish, isKind, kindLists, many, plain, printed, speciesDrawn } from "./drawings.ts";
-import type { Card, Illustrator } from "./drawings.ts";
+import { askedKind, esc, figure, fillKinds, finding, fish, isKind, kindLists, many, plain, printed, sheets, speciesDrawn } from "./drawings.ts";
+import type { Card, Drawing, Illustrator } from "./drawings.ts";
 import { bySurname, nationalities } from "./neighbours.ts";
+import { openPhotoViewer } from "./photoviewer.ts";
 
 const FIRST = 24;
 
 function draw(p: Illustrator, $: (id: string) => any): void {
   const drawn = speciesDrawn(p.drawings);
-  $("col-out").innerHTML = `<section class="rv-sec"><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
-      <dl class="col-facts"><div><dt>Drawings here</dt><dd>${p.drawings.length}</dd></div><div><dt>Species on them</dt><dd>${drawn.length}</dd></div></dl></section>
+  const face = p.drawings.find((d) => d.id === p.face)!; // a large one at the top (Ken, 2026-12-27)
+  $("col-out").innerHTML = `<section class="rv-sec ill-top">${figure(face, p, `/drawings/${p.id}/face.jpg`)}<div><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
+      <dl class="col-facts"><div><dt>Drawings here</dt><dd>${p.drawings.length}</dd></div><div><dt>Species on them</dt><dd>${drawn.length}</dd></div></dl><p><a class="btn btn-ghost" href="#drawings">See the drawings</a></p></div></section>
     <div class="bag-two"><div class="rv-panel"><h3>Worked with</h3><ul class="bag-places">${p.with.map(([t, u, what]) => `<li>${u ? `<a href="${esc(u)}">${esc(t)}</a>` : esc(t)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>
       <div class="rv-panel"><h3>Where the drawings are</h3><p>${esc(p.holdings)}</p></div>
       ${drawn.length ? `<div class="rv-panel"><h3>Species drawn</h3><details class="col-more"><summary>All ${drawn.length} species</summary><ul class="bag-places">${drawn.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "drawing")}</span></li>`).join("")}</ul></details></div>` : ""}</div>
     <section class="rv-sec" id="drawings"><h2>The drawings</h2>${kindLists}<div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Fish, place or year" aria-label="Find in these drawings" /></div>
       <p class="rv-care" id="col-count" aria-live="polite"></p><div class="ills" id="col-rows"></div><button type="button" class="btn" id="col-all" hidden></button></section>
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">A drawing shows what an artist saw${p.keeper === "book" ? "" : ", often the colours of a living fish that a jar in a museum has lost"}. It is not a record of where a species lives, and none of our maps or numbers counts it. Which fish it is, is the ${p.keeper || "library"}’s word, put into today’s names with the Catalogue of Life; we have not identified any fish anew. ${p.drawings.some((d) => d.place) ? `The place is the one the ${p.keeper || "library"} gives, and the date that of the sheet or of the fish.` : `The ${p.keeper || "library"} gives no place with the picture.`}${p.left && p.rest ? ` ${p.left} more sheets of this set, ${esc(p.rest)}, are ${printed(p.keeper) ? "left out here" : `only at the ${p.keeper || "library"}`}.` : ""} ${esc(p.note)}</p></section>`;
-  let whole = false;
+  let whole = false, found: Drawing[] = [];
   const pick = askedKind();
   const q = $("col-q"), fill = () => {
     fillKinds($, p.drawings.map((d) => d.fish), pick);
     const rows = finding(p.drawings, q.value).filter((d) => d.fish.some((x) => isKind(x, pick))), cut = !whole && rows.length > FIRST;
+    found = rows;
     $("col-rows").innerHTML = (cut ? rows.slice(0, FIRST) : rows).map((d) => figure(d, p)).join("");
     $("col-count").textContent = rows.length ? `${many(rows.length, "drawing")}${cut ? `, the first ${FIRST} shown` : ""}, in the order of their dates; undated ones last` : "No drawing fits all of this.";
     $("col-all").hidden = !cut;
@@ -32,6 +35,13 @@ function draw(p: Illustrator, $: (id: string) => any): void {
   q.addEventListener("input", () => { whole = false; fill(); });
   for (const list of ["family", "genus"] as const) $(`kin-${list}`).addEventListener("change", (e: any) => { pick[list] = e.target.value; whole = false; fill(); });
   $("col-all").addEventListener("click", () => { whole = true; fill(); });
+  $("col-out").addEventListener("click", (e: any) => {
+    const a = e.target.closest("[data-sheet]");
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    const rows = a.closest(".ill-face") ? p.drawings : found;
+    openPhotoViewer(sheets(rows, p), rows.findIndex((d) => d.id === a.dataset.sheet), [], a);
+  });
   fill();
   if (q.value) $("drawings").scrollIntoView();
 }

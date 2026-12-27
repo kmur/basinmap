@@ -39,7 +39,7 @@ export function swipeDirection(dx: number, dy: number): number {
 
 /** GBIF's cached copy at full size (the image cache without a size), for the enlarged view. */
 export function largeUrl(p: Photo): string {
-  return String(p.thumb || "").replace("/image/cache/200x/", "/image/cache/");
+  return p.sheet?.large || String(p.thumb || "").replace("/image/cache/200x/", "/image/cache/");
 }
 
 function esc(s: any): string {
@@ -48,6 +48,7 @@ function esc(s: any): string {
 
 /** Caption: what the photo shows (when known), the full credit line, and its GBIF record. */
 export function viewerCaptionHtml(p: Photo, title: string): string {
+  if (p.sheet) return p.sheet.caption;
   const what = title ? `<strong><em>${esc(title)}</em></strong>` : "";
   const ds = p.dataset ? ` · ${esc(p.dataset)}` : "";
   const rec = /^\d{1,12}$/.test(p.occurrenceKey)
@@ -102,7 +103,7 @@ function build(): HTMLElement {
       </div>
       <div class="pv-caption"></div>
       <div class="pv-thumbs" role="group" aria-label="All photos"></div>
-      <p class="pv-hint">Esc or ✕ to close · ← → next photo · scroll, pinch or double-click to zoom, drag to look around</p>
+      <p class="pv-hint">Esc or ✕ to close · ← → next picture · scroll, pinch or double-click to zoom, drag to look around</p>
     </div>`;
   document.body.appendChild(el);
   wire(el);
@@ -136,8 +137,19 @@ function show(i: number): void {
   const p = st.photos[st.i];
   const img = q(".pv-img");
   img.onerror = () => { img.onerror = null; img.src = p.thumb; }; // the cache may lack a large copy
-  img.src = largeUrl(p);
-  img.alt = `Photo${st.titles[st.i] ? ` of ${st.titles[st.i]}` : ""}${p.creator ? ` by ${p.creator}` : ""}`;
+  img.removeAttribute("width");
+  img.removeAttribute("height");
+  if (p.sheet) { // a scan of several megabytes: the small picture at the same size until it is here
+    const scan = new Image();
+    scan.referrerPolicy = "no-referrer";
+    scan.onload = () => { if (st?.photos[st.i] === p) { img.src = scan.src; img.removeAttribute("width"); img.removeAttribute("height"); } };
+    scan.onerror = () => { scan.onerror = null; setTimeout(() => { if (st?.photos[st.i] === p) scan.src = p.sheet!.again; }, 2000); }; // Wikimedia asks for patience while it makes a size nobody has asked for yet
+    img.width = 1920;
+    img.height = Math.round((1920 * p.sheet.h) / p.sheet.w);
+    img.src = p.thumb;
+    scan.src = largeUrl(p);
+  } else img.src = largeUrl(p);
+  img.alt = p.sheet ? p.sheet.alt : `Photo${st.titles[st.i] ? ` of ${st.titles[st.i]}` : ""}${p.creator ? ` by ${p.creator}` : ""}`;
   img.style.transform = "";
   q(".pv-count").textContent = countText(st.i, st.photos.length);
   q(".pv-caption").innerHTML = viewerCaptionHtml(p, st.titles[st.i]);
@@ -145,6 +157,8 @@ function show(i: number): void {
   q(".pv-prev").hidden = !many;
   q(".pv-next").hidden = !many;
   root.querySelectorAll(".pv-thumb").forEach((b: any, k: number) => b.setAttribute("aria-current", k === st!.i ? "true" : "false"));
+  const strip = q(".pv-thumbs"), on = strip.children[st.i] as any;
+  if (many && on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.clientWidth) / 2;
   const reset = q(".pv-zoom-reset");
   if (reset) reset.textContent = "100%";
   if (many) { const next = new Image(); next.referrerPolicy = "no-referrer"; next.src = largeUrl(st.photos[wrapIndex(st.i + 1, st.photos.length)]); }

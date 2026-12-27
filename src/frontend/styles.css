@@ -2397,6 +2397,14 @@ body.embed.sheet.demo-dock .inspector[data-sheet="half"] { height: calc((100vh -
 .atlas-numbers dd { margin: 0; font-size: 1.55rem; font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .atlas-note { max-width: 46rem; margin: 0.3rem auto 0; font-size: 0.84rem; line-height: 1.45; color: var(--text-muted); }
 .river-ask .ask-other { margin-top: 1.4rem; }
+.front-drawn { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 1px solid var(--border-color); text-align: center; }
+.front-drawn h3 { margin: 0; font-size: 1.25rem; } .front-drawn p { margin: 0.3rem auto 0; max-width: 40rem; color: var(--text-muted); }
+.front-drawn ul { list-style: none; margin: 1.1rem 0 1.3rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.9rem; }
+.front-drawn li a { display: block; color: inherit; text-decoration: none; }
+.front-drawn img { display: block; width: 100%; height: 10.5rem; object-fit: cover; background: #f4efe4; border-radius: 10px; margin-bottom: 0.4rem; }
+.front-drawn span, .front-drawn small { display: block; } .front-drawn small { color: var(--text-muted); }
+.front-drawn li a:hover span, .front-drawn li a:focus-visible span { text-decoration: underline; }
+@media (max-width: 700px) { .front-drawn ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .front-drawn img { height: 7rem; } }
 @media (max-width: 1000px) { .front-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
   .front-cards { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }

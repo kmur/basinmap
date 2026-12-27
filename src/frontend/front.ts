@@ -1,7 +1,7 @@
 // 2026-12-24: the opening question, drawn as soon as the page is read: the map's own code is some 200 kB and arrives
 // seconds later on a phone. Loaded on its own by index.html. app.ts (askRiver) takes the box over: until then the example
 // rivers and the way to the map work, and a press on anything else is kept in data-want and done by app.ts.
-import { atlasHtml, cardsHtml, frontCards, SCOPE, TAGLINE } from "./frontcards.ts";
+import { atlasHtml, cardsHtml, drawnHtml, frontCards, SCOPE, TAGLINE } from "./frontcards.ts";
 import { askHtml, pageOfHit } from "./riverask.ts";
 
 export const ASKED_KEY = "bm.asked";
@@ -17,7 +17,8 @@ export function questionBox(mine = ""): HTMLElement {
     <p class="ask-scope">${SCOPE}</p>
     ${cardsHtml(frontCards(Date.now() / 86400000))}
     ${atlasHtml()}
-    <div class="ask-other"><button type="button" class="btn btn-ghost" id="ask-map">Explore the world map</button><a class="btn btn-ghost" href="/stories.html">Map stories</a><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div></div>`;
+    <div class="ask-other"><button type="button" class="btn btn-ghost" id="ask-map">Explore the world map</button><a class="btn btn-ghost" href="/stories.html">Map stories</a><button type="button" class="btn btn-ghost" id="ask-tour">Take the tour</button></div>
+    ${drawnHtml()}</div>`;
   const header = document.querySelector(".top-bar");
   const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };
   below();
