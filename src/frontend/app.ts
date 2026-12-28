@@ -214,7 +214,8 @@ import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
 import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
 import { speciesId } from "./taxotree.ts";
-import { familyOf, mountTree } from "./treemap.ts";
+import { fillAbout } from "./descriptions.ts";
+import { familyOf, mountTree, readGenus } from "./treemap.ts";
 import { genusUrl, watchGenera } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
@@ -5875,6 +5876,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     <div id="sr-hero" aria-live="polite"></div>
     <p class="sr-lead">${commonNames(row, namesRanked).main ? `<strong>${escapeHtml(commonNames(row, namesRanked).main)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
       ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}${row.authorship ? ` <span class="muted">${escapeHtml(row.authorship)}</span>` : ""} ${namedSlot(row)}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
+    <div id="sr-about"></div>
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
@@ -5921,6 +5923,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   body.querySelectorAll("[data-sr-state]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-state"))));
   if (!embedMode) watchGenera(body); // 2026-12-27: genus names in the report lead to /genus
   void loadSpeciesPhotos(row, "sr-photos", "sr-hero");
+  void fillWords(row, "sr-about");
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
     const part = getEl("sr-profile-section");
@@ -6072,6 +6075,12 @@ function whenSeen(id: string, run: () => void): void {
   eye.observe(part);
 }
 
+/** 2026-12-27: what is worth knowing of the species, or else of its genus or family, with sources (descriptions.ts). */
+async function fillWords(row: any, id: string): Promise<void> {
+  const name = String(row.name), key = String(row.key), family = (await readGenus(name.split(" ")[0]).catch(() => null))?.f?.[0], box = getEl(id);
+  if (box) void fillAbout(box, "species", name, { family, key, embed: embedMode });
+}
+
 /** 2026-12-27: the family tree open at this species, with the rest of its genus and a map for comparing them (treemap.ts). */
 async function fillTree(row: any, r: any): Promise<void> {
   const name = String(row.name), genus = name.split(" ")[0], key = String(row.key), family = await familyOf(genus).catch(() => null);
@@ -6079,7 +6088,7 @@ async function fillTree(row: any, r: any): Promise<void> {
   if (!box || state.report !== r || box.classList.contains("tx-box")) return; // the report can be drawn twice while the names are read
   if (!family || !here) { getEl("sr-tree")?.remove(); return; }
   box.innerHTML = "";
-  mountTree(box, { families: [family], open: [genus], current: key, picks: here.n ? [{ id: speciesId(key), kind: "species", name, refs: [here] }] : [], home: embedMode ? siteHome().replace(/\/$/, "") : "", newTab: embedMode });
+  mountTree(box, { families: [family], open: [genus], current: key, picks: here.n ? [{ id: speciesId(key), kind: "species", name, refs: [here] }] : [], home: embedMode ? siteHome().replace(/\/$/, "") : "", newTab: embedMode, told: true });
 }
 
 /** 2026-12-26: "How this fish reached science", with the species merged into it and split from it (reached.ts); nothing when we know nothing. */
@@ -13698,7 +13707,7 @@ function renderSpeciesKey(): void {
   body.innerHTML = `
     ${linkElsewhereHtml()}
     ${taxonLineageHtml(rows)}
-    ${single ? `<div id="species-hero" aria-live="polite"></div>${speciesInfoHtml(single)}<div id="species-water" data-key="${escapeHtml(String(single.key))}"></div>` : ""}
+    ${single ? `<div id="species-hero" aria-live="polite"></div><div id="species-about"></div>${speciesInfoHtml(single)}<div id="species-water" data-key="${escapeHtml(String(single.key))}"></div>` : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
       ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? keyFollowsView(rows) ? ` (letters for up to ${MAX_KEY_SPECIES} species on screen; the rest in grey)` : ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
@@ -13767,6 +13776,7 @@ function renderSpeciesKey(): void {
     void renderProfileBox(single);
     void fillWater(single, "species-water");
     void loadSpeciesPhotos(single, "species-photos", "species-hero");
+    void fillWords(single, "species-about");
   });
 }
 

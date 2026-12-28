@@ -365,6 +365,25 @@ def split_families(data: Path, dist: Path) -> None:
         (dist / "basin-shapes" / "where.json").write_text(json.dumps(where, separators=(",", ":")), encoding="utf-8")
 
 
+def split_descriptions(data: Path, dist: Path) -> None:
+    """2026-12-27: descriptions/<first two letters>.json (descriptions.ts), the texts of all taxa whose name begins so, each with its
+    sources in full; an empty file where there is no text yet, so that nobody asks for a missing one. /descriptions.json has all."""
+    if not (data / "descriptions.json").exists():
+        return
+    doc = json.loads((data / "descriptions.json").read_text(encoding="utf-8"))
+    names = json.loads((data / "genera.json").read_text(encoding="utf-8"))["genera"] if (data / "genera.json").exists() else {}
+    orders = json.loads((data / "family-orders.json").read_text(encoding="utf-8"))["families"] if (data / "family-orders.json").exists() else {}
+    parts: dict = {n[:2].lower(): {} for n in [*names, *orders, *orders.values(), *(f for g in names.values() for f in g.get("f", []))]}
+    for e in doc["entries"]:
+        row = {k: e[k] for k in ("rank", "name", "common", "text", "photo", "status", "reviewer", "reviewed", "written") if k in e}
+        row["sources"] = [doc["sources"][s] for s in e["sources"]]
+        parts.setdefault(e["name"][:2].lower(), {})[f"{e['rank']}:{e['name']}"] = row
+    (dist / "descriptions").mkdir(exist_ok=True)
+    for start, part in parts.items():
+        (dist / "descriptions" / f"{start}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (dist / "descriptions.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def split_villages(source: Path, out: Path) -> None:
     """2026-12-25: villages/<two letters>.txt for /bag, each line of killi-villages.txt under the first two letters of each word of its names."""
     if not source.exists():
@@ -492,6 +511,7 @@ def build_dist() -> Dict[str, Path]:
     split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
     split_families(FRONTEND_DIR / "data", DIST_DIR)
     split_genera(FRONTEND_DIR / "data", DIST_DIR)
+    split_descriptions(FRONTEND_DIR / "data", DIST_DIR)
     for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html", "tree.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)

@@ -1,6 +1,7 @@
 // 2026-12-27: /genus?name=Rivulus, one genus and its species: those on our maps, those on none, and those that were once placed
 // in it and have another name today. Names of genera all over the site lead here (genuslinks.ts). Data: genera.json, made by
 // data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
+import { aboutHtml, plain, readAbout } from "./descriptions.ts";
 import { fold } from "./globalsearch.ts";
 import { genusUrl, parseNames, type GenusNames } from "./genuslinks.ts";
 import { iucnHtml } from "./lifeview.ts";
@@ -58,7 +59,7 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>): 
 /** 2026-12-27: the family tree with its map, open at this genus, is how the page's species are chosen (Ken). */
 async function drawTree(name: string): Promise<void> {
   const box = document.getElementById("gn-tree"), family = await familyOf(name).catch(() => null);
-  if (box && family) mountTree(box, { families: [family], open: [name] }); else document.getElementById("tree")?.remove();
+  if (box && family) mountTree(box, { families: [family], open: [name], told: true }); else document.getElementById("tree")?.remove();
 }
 
 async function start(): Promise<void> {
@@ -91,7 +92,14 @@ async function start(): Promise<void> {
     }
     const doc = await read(`/genera/${partOf(name)}.json`), g: Genus = doc.genera[name];
     $("gn-lead").textContent = leadOf(name, g);
-    out.innerHTML = pageHtml(name, g, doc.maps);
+    out.innerHTML = `<div id="gn-about"></div>${pageHtml(name, g, doc.maps)}`;
+    void readAbout("genus", name, g.f?.[0]).then((a) => { // 2026-12-27: what the genus is, or its family (descriptions.ts)
+      const box = $("gn-about");
+      if (!a || !box) return;
+      box.innerHTML = aboutHtml(a, { asked: name });
+      const tag = document.querySelector('meta[name="description"]');
+      if (tag && a.of === "genus") tag.setAttribute("content", `${name}: ${plain(a.entry.text)}`);
+    });
     void drawTree(name);
   } catch (_err) {
     names = null;
