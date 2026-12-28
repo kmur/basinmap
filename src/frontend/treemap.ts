@@ -5,6 +5,7 @@
 import { nameOfBasin } from "./basinnames.ts";
 import { BASEMAPS } from "./explore.ts";
 import type { Dots } from "./collectortree.ts";
+import { fillAbout, type Rank } from "./descriptions.ts";
 import { basinShapes, placeShapes, viewOf, type Ring } from "./minimap.ts";
 import { dataAt, lite, names } from "./pagedata.ts";
 import { readJson } from "./riverdata.ts";
@@ -56,25 +57,36 @@ export interface TreeOptions {
   families: TreeFamily[]; open?: string[]; current?: string; picks?: Pick[]; home?: string; newTab?: boolean;
   country?: string[]; where?: string; // the place whose outline is drawn and stays in view
   dots?: Dots;
+  told?: boolean; // the page already says what the taxon it opens at is: nothing in the tree until another one is chosen
   changed?: (picks: Pick[]) => void;
 }
 
 /** Puts tree and map in the box. */
 export function mountTree(outer: HTMLElement, o: TreeOptions): void {
   const st: TreeState = { families: new Set(o.families.filter((f) => f.genera.some((g) => o.open?.includes(g.name))).map((f) => f.name)), genera: new Set(o.open || []), every: new Set(), picks: [], current: o.current || "", home: o.home || "", where: o.where, orders: Boolean(o.country || o.dots) };
-  let picks: (Pick | null)[] = [...(o.picks || [])].slice(0, PICK_COLORS.length), base = o.open?.[0] || "" /* the genus or family opened last */, drawn: Drawn = new Map(), map: any = null, ready = false, seq = 0, features: any[] = [], marks: any[] = [], view = "", popup: any = null, spotted: any[] = [];
+  let picks: (Pick | null)[] = [...(o.picks || [])].slice(0, PICK_COLORS.length), base = o.open?.[0] || "" /* the genus, family or order opened last */, drawn: Drawn = new Map(), map: any = null, ready = false, seq = 0, features: any[] = [], marks: any[] = [], view = "", popup: any = null, spotted: any[] = [];
   const inPlace = o.country?.length ? placeShapes(o.country) : Promise.resolve([] as Ring[][]);
   outer.classList.add("tx-box");
   outer.dataset.noGenus = "1"; // the genera here are buttons and names of what is drawn, not links to /genus
   outer.innerHTML = `<div class="tx"></div>`;
   const box = outer.firstElementChild as HTMLElement;
-  box.innerHTML = `<div class="tx-tree"></div><div class="tx-side"><div class="tx-map" role="region" aria-label="${o.dots ? "Map of the places where the fishes were collected" : "Map of the river basins with records of what is chosen in the tree"}"></div><p class="tx-said" role="status"></p><div class="tx-below"></div></div>`;
+  box.innerHTML = `<div class="tx-tree"></div><div class="tx-side"><div class="tx-about" aria-live="polite"></div><div class="tx-map" role="region" aria-label="${o.dots ? "Map of the places where the fishes were collected" : "Map of the river basins with records of what is chosen in the tree"}"></div><p class="tx-said" role="status"></p><div class="tx-below"></div></div>`;
   const $ = (c: string) => box.querySelector(c) as HTMLElement;
   const genus = (name: string) => { for (const f of o.families) { const g = f.genera.find((x) => x.name === name); if (g) return g; } return null; };
   const family = (name: string) => o.families.find((f) => f.name === name);
-  const baseRows = (): TreeSpecies[] => (genus(base)?.rows || family(base)?.genera.flatMap((g) => g.rows || []) || []).filter((s) => s.n);
+  const inOrder = (name: string) => (name ? o.families.filter((f) => f.order === name) : []);
+  const baseRows = (): TreeSpecies[] => (genus(base)?.rows || [...(family(base) ? [family(base)!] : inOrder(base))].flatMap((f) => f.genera).flatMap((g) => g.rows || [])).filter((s) => s.n);
   const say = (text: string) => { $(".tx-said").textContent = text; };
   const newTabs = () => { if (o.newTab) box.querySelectorAll("a").forEach((a: any) => { a.target = "_blank"; a.rel = "noopener"; }); };
+
+  /** 2026-12-27: what the branch is that was opened or chosen last: description, photograph and, below, the map (descriptions.ts). */
+  let about = "";
+  const tellOf = (rank: Rank, name: string, key = "") => {
+    if (about === `${rank}:${name}`) return;
+    about = `${rank}:${name}`;
+    const f = rank === "family" ? family(name) : rank === "order" ? null : o.families.find((x) => x.genera.some((g) => g.name === name.split(" ")[0]));
+    void fillAbout($(".tx-about"), rank, name, { family: f?.name, key, photo: true, embed: o.newTab });
+  };
 
   const drawTree = () => {
     const at = document.activeElement && box.contains(document.activeElement) ? [...(document.activeElement as HTMLElement).attributes].find((a) => a.name.startsWith("data-")) : null;
@@ -227,13 +239,23 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
     if (!b || !box.contains(b)) return;
     const d = b.dataset;
     try {
-      if (d.family) { 
+      if (d.family) tellOf("family", d.family);
+      else if (d.genus) tellOf("genus", d.genus);
+      else if (d.orderAbout) tellOf("order", d.orderAbout);
+      else if (d.familyAbout) tellOf("family", d.familyAbout);
+      else if (d.orderPick) tellOf("order", d.orderPick);
+      else if (d.familyPick) tellOf("family", d.familyPick);
+      else if (d.genusPick) tellOf("genus", d.genusPick);
+      else if (d.sp) { const s = o.families.flatMap((f) => f.genera).flatMap((g) => g.rows || []).find((x) => x.key === d.sp); if (s) tellOf(s.name.includes(" ") ? "species" : "genus", s.name, s.key); }
+      if (d.orderAbout && st.orders) { base = d.orderAbout; await Promise.all(inOrder(base).map((f) => loadFamily(f.name))); void paint(); }
+      else if (d.familyAbout) { base = d.familyAbout; await loadFamily(base); void paint(); }
+      else if (d.family) {
         if (!st.families.delete(d.family)) { st.families.add(d.family); base = d.family; } else if (base === d.family || family(d.family)?.genera.some((g) => g.name === base)) base = "";
         drawTree();
         if (base === d.family) { await loadFamily(d.family); drawTree(); }
         void paint();
       } else if (d.familyPick) { const refs = await loadFamily(d.familyPick); choose({ id: familyId(d.familyPick), kind: "family", name: d.familyPick, refs }); }
-      else if (d.orderPick) { const refs = (await Promise.all(o.families.filter((f) => f.order === d.orderPick).map((f) => loadFamily(f.name)))).flat(); choose({ id: orderId(d.orderPick), kind: "order", name: d.orderPick, refs }); }
+      else if (d.orderPick) { const refs = (await Promise.all(inOrder(d.orderPick).map((f) => loadFamily(f.name)))).flat(); choose({ id: orderId(d.orderPick), kind: "order", name: d.orderPick, refs }); }
       else if (d.every) { st.every.add(d.every); drawTree(); }
       else if (d.genus) {
         const opened = !st.genera.delete(d.genus);
@@ -247,6 +269,9 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
     } catch (_err) { say("The species could not be read just now. Try again in a moment."); }
   });
   drawTree();
+  const first = o.families.flatMap((f) => f.genera).flatMap((g) => g.rows || []).find((s) => s.key === o.current);
+  if (first && o.current) { if (o.told) about = `species:${first.name}`; else tellOf("species", first.name, first.key); }
+  else if (o.open?.length) { if (o.told) about = `genus:${o.open[0]}`; else tellOf("genus", o.open[0]); }
   if (o.open?.length) { const here = box.querySelector(o.current ? ".is-here" : ".tx-genus.is-open") as HTMLElement | null, tree = $(".tx-tree"); if (here) tree.scrollTop = here.offsetTop - (o.current ? tree.clientHeight / 2 : 60); } // the species in the middle of the tree, a genus near its top
   void paint();
 }

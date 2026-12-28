@@ -87,10 +87,10 @@ export function treeHtml(families: TreeFamily[], st: TreeState, picks: (Pick | n
   const alone = families.length === 1;
   let order = "", html = "";
   for (const f of families) {
-    if (f.order !== order || !html) html += `${html ? "</ul>" : ""}${f.order ? `<div class="tx-row"><p class="tx-order">${esc(f.order)}</p>${st.orders ? allBox("data-order-pick", orderId(f.order), "order", f.order, picks, esc) : ""}</div>` : html ? `<p class="tx-order">Order not known</p>` : ""}<ul class="tx-families">`;
+    if (f.order !== order || !html) html += `${html ? "</ul>" : ""}${f.order ? `<div class="tx-row"><p class="tx-order"><button type="button" class="tx-open" data-order-about="${esc(f.order)}" title="What these are">${esc(f.order)}</button></p>${st.orders ? allBox("data-order-pick", orderId(f.order), "order", f.order, picks, esc) : ""}</div>` : html ? `<p class="tx-order">Order not known</p>` : ""}<ul class="tx-families">`;
     order = f.order;
     const open = alone || st.families.has(f.name), species = f.genera.reduce((n, g) => n + g.on, 0);
-    const head = alone ? `<p class="tx-family">${esc(f.name)}</p>` : `<button type="button" class="tx-open tx-family" data-family="${esc(f.name)}" aria-expanded="${open}"><span class="tx-tip" aria-hidden="true"></span>${esc(f.name)} <span class="tx-n">${species ? `${num(species)} species` : "species not known"}</span></button>`;
+    const head = alone ? `<p class="tx-family"><button type="button" class="tx-open tx-family" data-family-about="${esc(f.name)}" title="What these are">${esc(f.name)}</button></p>` : `<button type="button" class="tx-open tx-family" data-family="${esc(f.name)}" aria-expanded="${open}"><span class="tx-tip" aria-hidden="true"></span>${esc(f.name)} <span class="tx-n">${species ? `${num(species)} species` : "species not known"}</span></button>`;
     // in a big family the genera that are open or chosen, and a way to the rest
     const kept = f.genera.filter((g) => st.genera.has(g.name) || picks.some((p) => p?.name.split(" ")[0] === g.name));
     const all = !alone || f.genera.length <= FEW || st.every.has(f.name) || !kept.length, shown = all ? f.genera : kept, rest = f.genera.length - shown.length;
@@ -128,7 +128,7 @@ export function keyHtml(picks: (Pick | null)[], drawn: Drawn, base: string, reco
   const several = cells.filter((c) => c.top.length > 1).length, nested = cells.some((c) => c.top.length < c.at.length), pale = cells.filter((c) => c.base && !c.at.length).length;
   const rows = shown.map(({ p, i }) => `<li>${chip(i)}<span>${nameHtml(p, esc)} <span class="tx-n">${count(i) ? `${plural(records(p), "record")} in ${plural(count(i), unit[0])}` : `no ${unit[0]} to show`}</span></span> <button type="button" class="link-btn" data-drop="${esc(p.id)}" aria-label="Take ${esc(p.name)} off the map">Remove</button></li>`);
   if (shown.length > 1) rows.push(`<li><span class="tx-dot is-on" style="--c:${BOTH_COLOR}" aria-hidden="true"></span><span>${several ? `More than one of them <span class="tx-n">${plural(several, unit[1])}</span>` : nested ? "One choice is part of another and is drawn over it" : `No ${unit[1]} has records of more than one of them`}</span></li>`);
-  if (base && pale) rows.push(`<li><span class="tx-dot is-base" aria-hidden="true"></span><span>${shown.length ? "Only others of " : ""}${/idae$|_/.test(base) ? esc(base) : `<em>${esc(base)}</em>`} <span class="tx-n">${plural(pale, unit[1])}</span></span></li>`);
+  if (base && pale) rows.push(`<li><span class="tx-dot is-base" aria-hidden="true"></span><span>${shown.length ? "Only others of " : ""}${/idae$|_|iformes$|^(Anura|Decapoda|Unionida)$/.test(base) ? esc(base) : `<em>${esc(base)}</em>`} <span class="tx-n">${plural(pale, unit[1])}</span></span></li>`);
   return rows.length ? `<ul class="tx-key">${rows.join("")}</ul>` : "";
 }
 

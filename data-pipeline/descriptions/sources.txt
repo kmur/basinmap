@@ -1,0 +1,17 @@
+# key | title | link
+melo2024 | Melo and others (2024), Phylogenomics of Characidae, Zoological Journal of the Linnean Society 202 | https://academic.oup.com/zoolinnean/article/202/1/zlae101/7748269
+wang2022 | Wang and others (2022), Molecular phylogeny of Clupeiformes, Molecular Phylogenetics and Evolution 175 | https://epub.ub.uni-muenchen.de/112481/
+bogan2008 | Bogan (2008), Global diversity of freshwater mussels, Hydrobiologia 595 | https://doi.org/10.1007/s10750-007-9011-7
+graf2006 | Graf and Cummings (2006), Palaeoheterodont diversity, Zoological Journal of the Linnean Society | https://experts.illinois.edu/en/publications/palaeoheterodont-diversity-mollusca-trigonioida-unionoida-what-we/
+crandall2016 | Crandall (2016), on the number of freshwater crayfishes, Journal of Crustacean Biology 36 | https://doi.org/10.1163/1937240X-00002466
+paedo2006 | Kottelat and others (2006), Paedocypris, Proceedings of the Royal Society B | https://pmc.ncbi.nlm.nih.gov/articles/PMC1560243
+cavefish2012 | Chakrabarty and others (2012), blind cavefishes of Madagascar and Australia, PLoS ONE | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3429432/
+lacantunia2005 | Rodiles-Hernández and others (2005), Lacantunia enigmatica, Zootaxa 1000 | https://doi.org/10.11646/zootaxa.1000.1.1
+lundberg2007 | Lundberg and others (2007), African roots of Lacantunia, Proceedings of the Academy of Natural Sciences of Philadelphia 156 | https://en.wikipedia.org/wiki/Lacantunia
+danionella2024 | Cook and others (2024), Sound production in Danionella cerebrum, PNAS 121 | https://pmc.ncbi.nlm.nih.gov/articles/PMC10927587
+tropheus2010 | Herler and others (2010), Population divergence in Tropheus, Frontiers in Zoology 7 | https://pmc.ncbi.nlm.nih.gov/articles/PMC2822758
+helpers2005 | Stiver and others (2005), Relatedness and helping in fish, Proceedings of the Royal Society B 272 | https://pmc.ncbi.nlm.nih.gov/articles/PMC1559835
+sicyopterus2013 | Cullen and others (2013), Feeding and climbing in Sicyopterus stimpsoni, PLoS ONE 8 | https://pmc.ncbi.nlm.nih.gov/articles/PMC3537660
+amphibiaweb | AmphibiaWeb, family Dendrobatidae | https://amphibiaweb.org/lists/Dendrobatidae.shtml
+electriceel | Wikipedia: Electric eel | https://en.wikipedia.org/wiki/Electric_eel
+col | Catalogue of Life | https://www.catalogueoflife.org

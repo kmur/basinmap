@@ -973,3 +973,16 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   (`pageOfSpecies`). An address with one species opens its species page with or without `report=species`, so the old second link "Where it lives:
   its map" led to the same view and is gone here. /habitat ("See it on the map") and /compare ("Map") still have such a pair. Names elsewhere on the page go to the species page.
 - On the basin card and in "Species in view", names of species from other maps went to their map, those of the open map to the species page. All go to the species page now.
+
+## 2026-12-27: what an order, a family, a genus or a species is (owner; staging)
+
+- Each level answers its own question, at the owner's lengths: order, what major group is this (60 to 100 words); family, what distinguishes these fishes (40 to 80); subfamily, how it differs from its relatives (25 to 50);
+  genus, where it lives and what makes it distinctive (25 to 50); species, what is interesting about this fish (15 to 40). `data-pipeline/descriptions.py` refuses other lengths, unknown taxa and a text without a source.
+- The texts live apart from the taxonomy, in `data-pipeline/descriptions/*.txt` (its README has the format). A renamed species keeps its text through `renamed.txt`. The script writes `src/frontend/data/descriptions.json`;
+  `split_descriptions` in build_dist.py cuts it into `/descriptions/<first two letters>.json`.
+- **Every text is a draft until a specialist is named in `reviews.txt`.** The page says that Claude, an AI, drafted it. A review counts for the text that was read: change the text and it is a draft again. Never mark one reviewed without a person who did it.
+- **Own words only.** Facts from FishBase (CC BY-NC) are cited, its sentences never copied, so that embeds may show the texts. What no source supports is left out.
+- `descriptions.ts` shows them: beside the family tree, above its map, for the branch that was opened last; on /genus; on the species report and card. A species without a text gets the one of its genus, then of its family, under a
+  heading that says so. `told` keeps a text that the page already shows from appearing twice.
+- Photographs are GBIF's, one per group, chosen by eye in `photos.txt`, read again at each visit so that a withdrawn one is not shown. An embed shows only those free for commercial use.
+- Not there: the 14 fossil families; subfamilies (the store takes them, but neither the tree nor our Catalogue of Life data has the level).
