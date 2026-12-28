@@ -8,7 +8,6 @@ import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, stor
   storyShareUrl } from "./storydata.ts";
 import type { OwnPhoto } from "./storydata.ts";
 import { embedCode, wordpressShortcode } from "./embed.ts";
-import { initPageSearch } from "./pagesearch.ts";
 import { FILMS, filmHtml, initFilm } from "./storyfilm.ts";
 import { damsHtml, initDams } from "./storydams.ts";
 import { gbifImageCacheUrl, photoCreditHtml, photosFromOccurrence } from "./photos.ts";
@@ -418,7 +417,6 @@ function openStory(root: HTMLElement, id: string): boolean {
 if (typeof document !== "undefined") {
   const root = document.getElementById("stories");
   if (root) {
-    initPageSearch({ storiesPage: true }); // 2026-12-15: the header search
     const how = root.getAttribute("data-page") === "how";
     // a tour's old address on the Stories page (a shared link, a bookmark): its own page now
     const wanted = storyIdFromPath(location.pathname) || decodeURIComponent(location.hash.slice(1));

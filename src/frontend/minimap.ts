@@ -118,32 +118,90 @@ export function miniHtml(m: Mini): string {
   const pts = main.flatMap((x) => inPicture(x, f));
   const wide = Math.max(...[0, 1].map((k) => pts.reduce((a, p) => Math.max(a, p[k]), -1e9) - pts.reduce((a, p) => Math.min(a, p[k]), 1e9)));
   const spot = m.spot && m.spot.every(Number.isFinite) ? inPicture([m.spot], f)[0] : null;
-  const tiles = tilesOf(f);
-  // a little wider than a tile: no hairlines between them when the picture is scaled
-  const layer = (url: string) => tiles.map((t) => `<image href="${esc(url.replace("{z}", String(f.z)).replace("{y}", String(t.y)).replace("{x}", String(t.x)))}" x="${t.left}" y="${t.top}" width="${TILE + 0.6}" height="${TILE + 0.6}" />`).join("");
-  const land = BASEMAPS[0].tiles[0];
+  const [terrain, names] = tileLayers(f);
   const d = paths.map((p) => `<path d="${p}" />`).join("");
   const drawn = m.colors ? `<g class="mini-own" fill-rule="evenodd">${m.shapes.map((s, i) => { const p = pathOf(s, f); return p ? `<path d="${p}" fill="${esc(m.colors![i])}" stroke="${esc(m.colors![i])}" />` : ""; }).join("")}</g>`
     : `<g class="mini-fill" fill-rule="evenodd">${d}</g><g class="mini-line" mask="url(#mini-out)">${d}</g>`;
   const tag = m.href ? "a" : "div"; // without an address it is only a picture
   // the line goes round all shapes together: drawn broad, and masked out inside them
   return `<${tag} class="mini"${m.href ? ` href="${esc(m.href)}"` : ` role="img"`} aria-label="${esc(m.label)}">
-      <svg viewBox="0 0 ${f.w} ${f.h}" aria-hidden="true" focusable="false"><defs><mask id="mini-out" maskUnits="userSpaceOnUse" x="0" y="0" width="${f.w}" height="${f.h}"><rect width="${f.w}" height="${f.h}" fill="#fff" /><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="0.8">${d}</g></mask></defs>
-        ${layer(land)}
+      <svg viewBox="0 0 ${f.w} ${f.h}" data-frame="${[f.z, f.x, f.y, f.w, f.h].join(" ")}" aria-hidden="true" focusable="false"><defs><mask id="mini-out" maskUnits="userSpaceOnUse" x="0" y="0" width="${f.w}" height="${f.h}"><rect width="${f.w}" height="${f.h}" fill="#fff" /><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="0.8">${d}</g></mask></defs>
+        <g class="mini-land"></g>
+        ${terrain}
         ${drawn}
-        ${layer(land.replace("terrain-light_3857", "overlay_base_bright_3857").replace(".jpg", ".png"))}
+        ${names}
+        <g class="mini-names"></g>
         ${spot ? `<circle class="mini-spot" cx="${spot[0].toFixed(1)}" cy="${spot[1].toFixed(1)}" r="6" />` : wide < SMALL ? `<circle class="mini-ring" cx="${f.w / 2}" cy="${f.h / 2}" r="${SMALL}" />` : ""}</svg>
       ${m.href ? `<span class="mini-go" aria-hidden="true">Open the map</span>` : ""}</${tag}>
     <p class="mini-by">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and others, <a href="https://maps.eox.at">EOX</a></p>`;
 }
 
-/** Put the picture in its box; the box goes when there is none. Tiles that do not come are left out. */
+/** The background map's tiles under the frame: the terrain, and its borders and names, which go over the shapes. */
+export function tileLayers(f: Frame): [string, string] {
+  const tiles = tilesOf(f), land = BASEMAPS[0].tiles[0];
+  // a little wider than a tile: no hairlines between them when the picture is scaled
+  const layer = (url: string) => tiles.map((t) => `<image href="${esc(url.replace("{z}", String(f.z)).replace("{y}", String(t.y)).replace("{x}", String(t.x)))}" x="${t.left}" y="${t.top}" width="${TILE + 0.6}" height="${TILE + 0.6}" />`).join("");
+  return [layer(land), layer(land.replace("terrain-light_3857", "overlay_base_bright_3857").replace(".jpg", ".png"))];
+}
+
+/** Countries under the frame, drawn from our own outlines, and the names of those with room for one. */
+export function landSvg(world: Record<string, string>, f: Frame, nameOf: (code: string) => string): { land: string; names: string } {
+  let land = "", names = "";
+  for (const [code, text] of Object.entries(world)) {
+    const rings = decodeShape(text), d = pathOf(rings, f);
+    if (!d) continue;
+    land += `<path d="${d}" />`;
+    // the name in the middle of what is seen of the largest part
+    const pts = inPicture(rings[0], f).map(([x, y]) => [Math.max(0, Math.min(f.w, x)), Math.max(0, Math.min(f.h, y))]);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], name = nameOf(code);
+    if (x1 - x0 > name.length * 6.5 && y1 - y0 > 16) names += `<text x="${((x0 + x1) / 2).toFixed(0)}" y="${((y0 + y1) / 2).toFixed(0)}">${esc(name)}</text>`;
+  }
+  return { land, names };
+}
+
+const TILE_WAIT = 6000; // milliseconds: after this our own outlines are drawn under the tiles that are still missing
+
+/** 2026-12-28: tiles come from another site and may be refused or late: each is asked for twice, and where some still lack,
+ *  land and borders are drawn from our own outlines, under the tiles that did come. The picture was blank before. */
+export function landWhenBare(box: HTMLElement, f: Frame): void {
+  const svg = box.querySelector("svg"), ground = box.querySelector(".mini-land"), over = box.querySelector(".mini-names");
+  if (!svg || !ground || !over) return;
+  let drawn = false;
+  const waiting = new Set(box.querySelectorAll("image"));
+  const bare = () => {
+    if (drawn) return;
+    drawn = true;
+    void file("/country-shapes/all.json").then((world) => {
+      if (!world || !svg.isConnected) return;
+      const inWords = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+      const { land, names } = landSvg(world, f, (c) => { try { return inWords?.of(c) || ""; } catch (_err) { return ""; } });
+      ground.innerHTML = land;
+      const named = [...svg.querySelectorAll("image")].some((i) => /overlay/.test(i.getAttribute("href") || "") && !waiting.has(i));
+      if (!named) over.innerHTML = names; // the tiles that came bring their own
+      svg.classList.add("mini-bare");
+    });
+  };
+  waiting.forEach((i) => {
+    i.addEventListener("load", () => waiting.delete(i));
+    i.addEventListener("error", () => {
+      const at = i.getAttribute("href") || "";
+      if (!i.dataset.again) { i.dataset.again = "1"; setTimeout(() => i.setAttribute("href", `${at}?again=1`), 1200); return; }
+      i.remove(); // no broken picture
+      bare();
+    });
+  });
+  setTimeout(() => { if (waiting.size) bare(); }, TILE_WAIT);
+}
+
+/** Put the picture in its box; the box goes when there is none. */
 export function drawMini(box: HTMLElement | null, m: Mini | null): void {
   if (!box) return;
   const html = m ? miniHtml(m) : "";
   if (!html) { box.remove(); return; }
   box.innerHTML = html;
-  box.querySelectorAll("image").forEach((i) => i.addEventListener("error", () => i.remove()));
+  const [z, x, y, w, h] = String(box.querySelector("svg")?.dataset.frame || "").split(" ").map(Number);
+  landWhenBare(box, { z, x, y, w, h });
 }
 
 const files = new Map<string, Promise<any>>();
@@ -153,6 +211,15 @@ const file = (path: string) => { if (!files.has(path)) files.set(path, readJson(
 export async function basinShapes(basins: [string, string][]): Promise<Ring[][]> {
   const found = await Promise.all(basins.filter(([pfaf]) => /^\d{3,}$/.test(pfaf)).map(async ([pfaf, id]) => decodeShape((await file(`/basin-shapes/${pfaf.slice(0, 3)}.json`))?.[id] || "")));
   return found.filter((r) => r.length);
+}
+
+/** Outlines of level 6 or level 3 basins by HYBAS_ID alone; those without one are missing. */
+export async function shapesById(ids: string[]): Promise<Map<string, Ring[]>> {
+  const where = await file("/basin-shapes/where.json"), part = new Map<string, string>(), out = new Map<string, Ring[]>();
+  const want = new Set(ids);
+  for (const [name, list] of Object.entries(where || {}) as [string, number[]][]) for (const id of list) if (want.has(String(id))) part.set(String(id), name);
+  await Promise.all([...part].map(async ([id, name]) => { const [r] = await basinShapes([[name, id]]); if (r) out.set(id, r); }));
+  return out;
 }
 
 /** Outlines of countries ("MX") and states ("US-CA"). */

@@ -111,6 +111,9 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
   return scored.slice(0, limit).map(([, it]) => it);
 }
 
+/** "panama tetra" as a list shows it: "Panama tetra". */
+export const capital = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
+
 /** Species, genera and families: one row per name, the maps that have it in the detail. On this map it selects
  * the taxon; otherwise it opens the first other map with it selected (`linkOf` builds that address). `every`: all fishes
  * are shown together, so no map is "this map" and each is named. */
@@ -128,7 +131,7 @@ export function speciesItems(rows: { label: string; kind: string; detail?: strin
     const why = r.hint ? `${r.hint} · ` : ""; // 2026-12-26: a name that is not the one typed says why it is here
     const detail = why + (here && !every ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`);
     const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
-    out.push({ group: "species", label: r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act, ...(r.hint?.startsWith("a guess") ? { guess: true } : {}) });
+    out.push({ group: "species", label: r.kind === "common" ? capital(r.label) : r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act, ...(r.hint?.startsWith("a guess") ? { guess: true } : {}) });
   }
   return out;
 }

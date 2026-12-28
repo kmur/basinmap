@@ -3,6 +3,8 @@
 // rivers and the way to the map work, and a press on anything else is kept in data-want and done by app.ts.
 import { atlasHtml, cardsHtml, drawnHtml, frontCards, SCOPE, TAGLINE } from "./frontcards.ts";
 import { askHtml, pageOfHit } from "./riverask.ts";
+import { TOOL_KEY, asksForMenu, waitingText, type ToolId } from "./tools.ts";
+import { showTools } from "./toolsmenu.ts";
 
 export const ASKED_KEY = "bm.asked";
 
@@ -45,11 +47,31 @@ function early(): void {
       box.remove();
       return;
     }
+    if (b.id === "ask-tools") return; // earlyTools opens the menu
     box.dataset.want = b.id;
     const note = document.getElementById("ask-note");
     if (note) note.textContent = "One moment…";
   });
 }
+
+/** 2026-12-28: the Tools menu before app.ts is here (toolsmenu.ts). app.ts marks the menu as its own (data-ready). */
+function earlyTools(): void {
+  const dialog: any = document.getElementById("tools-dialog");
+  if (!dialog || document.body.classList.contains("embed")) return;
+  const mine = () => !dialog.dataset.ready;
+  document.addEventListener("click", (e: any) => { if (mine() && e.target.closest?.("#btn-tools, #btn-tools-phone, #ask-tools")) showTools(); });
+  dialog.addEventListener("click", (e: any) => {
+    if (!mine()) return;
+    const card = e.target.closest("[data-tool]");
+    if (card) {
+      try { window.sessionStorage.setItem(TOOL_KEY, waitingText(card.dataset.tool as ToolId, Date.now())); } catch (_err) { return; }
+      dialog.close();
+      document.getElementById("river-ask")?.querySelector<HTMLElement>("#ask-close")?.click();
+    } else if (e.target === dialog || e.target.closest("#tools-close")) dialog.close();
+  });
+  if (asksForMenu(window.location.search)) { dialog.dataset.shown = "1"; showTools(); }
+}
+if (typeof document !== "undefined") earlyTools();
 
 // Enter pressed in the search at the top before app.ts is here: kept, and done by it
 if (typeof document !== "undefined") {

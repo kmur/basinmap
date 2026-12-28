@@ -986,3 +986,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   heading that says so. `told` keeps a text that the page already shows from appearing twice.
 - Photographs are GBIF's, one per group, chosen by eye in `photos.txt`, read again at each visit so that a withdrawn one is not shown. An embed shows only those free for commercial use.
 - Not there: the 14 fossil families; subfamilies (the store takes them, but neither the tree nor our Catalogue of Life data has the level).
+
+## 2026-12-28: after Gemini's test of the Panama pages (owner; staging)
+
+- Gemini's browser had no WebGL. **Check changes to the map page without it too** (Chromium with `--disable-gpu --disable-3d-apis`): a link's species and place are applied there as well (`applyViewLate`), and the address keeps them.
+- `simplemap.ts` draws that simplified map: the terrain tiles, the basins with records of what is chosen (outlines up to 80, else dots) and each basin a link to its river page. It draws only once the full map is known not to start (`simpleMode`).
+  The old SVG map stays for the small demo release, which has GeoJSON.
+- Background tiles come from tiles.maps.eox.at. In the small maps and the simplified one each is asked for twice, and where some lack after 6 seconds our own land and borders are drawn under them (`landWhenBare`, `/country-shapes/all.json`).
+- The Tools menu opens before app.ts is here (`toolsmenu.ts`, called by `front.ts`); a tool chosen that early waits in sessionStorage as before.
+- **One header for every page without a map**: the same `<header class="site-top">` in each .html file, `siteheader.css` and `siteheader.ts` (search, ☰ on phones, who is signed in). `tests/sitenav.test.mts` fails when one differs or when the map's
+  header has other ways or words. Change all of them together. "About the data" is on the map only: it is about the open map. Visitor stories (`/story`, `/story-maker`) keep their own bar. `?submit=1` opens the submission drawer on the map.
+- The pages ask `/api/auth/me` only when the map page noted a sign-in (`signedkey.ts`), and the search reads the maps only when it is used, so the header costs no Worker requests.
+- Search: the row chosen with the arrow keys stays chosen while more answers come, an Enter pressed early is kept, and everyday names begin with a capital in lists (`capital`); their links keep the name as it is stored.

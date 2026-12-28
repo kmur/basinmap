@@ -136,6 +136,8 @@ export function bindAsk(root: any, o: AskOptions): void {
   let hits: AskHit[] = [];
   let at = 0;
   let seq = 0;
+  let picked = ""; // the row chosen with the arrow keys stays chosen when more answers come
+  const first = () => Math.max(0, picked ? hits.findIndex((h) => h.label === picked) : 0);
   let hitsFor = ""; // the line that the list answers
   const draw = () => {
     list.hidden = !hits.length;
@@ -154,6 +156,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     if (mine !== seq) return;
     hitsFor = q;
     hits = askHits(names, q, o.country, towns, rivers, lakes);
+    let asMaps: AskHit[] = []; // "panama tetra": a fish first, then the tetras of Panama
     const line = o.filtered && o.line ? o.line(q) : null;
     if (line) { // counted map by map: a second or two the first time
       if (line.said) { hits = []; draw(); }
@@ -161,25 +164,26 @@ export function bindAsk(root: any, o: AskOptions): void {
       const found = await o.filtered!(q).catch(() => null);
       if (mine !== seq) return;
       const maps: AskHit[] = (found?.items || []).map((i) => ({ id: "", label: i.label, detail: i.detail, act: i.act }));
-      hits = line.said ? maps : [...hits.slice(0, 5), ...maps];
-      if (hits.length || found?.note) { at = 0; note.textContent = hits.length ? "" : found!.note; draw(); if (waiting === q && hits.length) go(hits[0]); waiting = ""; return; }
+      if (line.said || !o.taxa) hits = line.said ? maps : [...hits.slice(0, 5), ...maps];
+      else asMaps = maps;
+      if ((line.said || !o.taxa) && (hits.length || found?.note)) { at = first(); note.textContent = hits.length ? "" : found!.note; draw(); if (waiting === q && hits.length) go(hits[0]); waiting = ""; return; }
     }
     let looked = false;
     if (o.taxa && !line?.said) { // 2026-12-26: a fish typed here was "no river"; the rivers show while the maps are read
       const rivers_ = hits;
-      if (hits.length) { at = 0; draw(); }
+      if (hits.length) { at = first(); draw(); }
       note.textContent = "Looking for species of that name…";
       const taxa = await o.taxa(q).catch(() => null);
       if (mine !== seq) return;
       looked = Boolean(taxa);
       const exact = (h: AskHit) => fold(h.label.replace(/: the whole river$/, "")) === fold(q);
       const sure = (taxa || []).filter((h) => h.sure), rest = (taxa || []).filter((h) => !h.sure);
-      hits = [...rivers_.filter(exact), ...sure, ...rivers_.filter((h) => !exact(h)), ...(rivers_.length ? [] : rest)].slice(0, 12);
+      hits = [...rivers_.filter(exact), ...sure, ...asMaps, ...rivers_.filter((h) => !exact(h)), ...(rivers_.length || asMaps.length ? [] : rest)].slice(0, 12);
     }
     const about = hits.length ? "" : o.about?.(q) || "";
     const near = hits.length || line?.said || about ? "" : nearNames(names, q, 1)[0] || ""; // "colombia river"
     if (near) hits = askHits(names, near, o.country, towns, rivers, lakes);
-    at = 0;
+    at = first();
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
       : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : about ? about : looked ? `No river, lake, town, country or species called “${q}” found. For a river, try the larger one it flows into, or the nearest larger town.` : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
     draw();
@@ -189,13 +193,13 @@ export function bindAsk(root: any, o: AskOptions): void {
   const go = (h: AskHit) => { if (h.act) o.openMap?.(h.act); else o.open(h); };
   let waiting = ""; // Enter pressed while the records were being counted
   const typed = afterDrawing();
-  input.addEventListener("input", () => { waiting = ""; seq++; typed.ask(() => { void search(); }); });
+  input.addEventListener("input", () => { waiting = picked = ""; seq++; typed.ask(() => { void search(); }); });
   input.addEventListener("keydown", (e: any) => {
     if (e.key === "Enter") { // pressed before the last letter was looked up: the answer opens when it is there
       typed.now();
       if (hitsFor !== String(input.value || "").trim()) { e.preventDefault(); waiting = String(input.value || "").trim(); return; }
     }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!hits.length) return; e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; draw(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!hits.length) return; e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; picked = hits[at].label; draw(); }
     else if (e.key === "Enter" && hits[at]) { e.preventDefault(); go(hits[at]); }
     else if (e.key === "Enter") waiting = String(input.value || "").trim();
     else if (e.key === "Escape" && hits.length) { e.stopPropagation(); hits = []; draw(); }

@@ -126,7 +126,8 @@ import { ATLAS } from "./atlasnumbers.js";
 import { dayInWords, roughly } from "./frontcards.js";
 import { HABITAT_NOTE, basinTiles, compositionHtml, habitatSentence, habitatTiles, speciesSentence, tilesHtml, togetherHtml } from "./glance.js"; // 2026-12-26
 import { askTaxa } from "./asktaxa.js"; // 2026-12-26
-import { EXTENSION_URL, SCREEN_EXAMPLE, SPECIES_EXAMPLE, asksForMenu, toolOfAddress, toolStep, toolsHtml, waitingText, waitingTool, type ToolId } from "./tools.js";
+import { EXTENSION_URL, SCREEN_EXAMPLE, SPECIES_EXAMPLE, TOOL_KEY, asksForMenu, toolOfAddress, toolStep, waitingText, waitingTool, type ToolId } from "./tools.js";
+import { drawTools, showTools } from "./toolsmenu.js"; // 2026-12-28
 import { sparkbarHtml, sparkSeriesFor } from "./sparkbar.js";
 import { jumpLinks, reportIdentity } from "./jumplinks.js";
 import { isLivebearer, keepGroupBins, keptRelatives, withoutLivebearersText, keepNames, keepRecords, livebearersOf, type Livebearers } from "./livebearers.js";
@@ -157,7 +158,7 @@ import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin,
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
-import { afterDrawing, arrange, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
+import { afterDrawing, arrange, capital, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
 import { RIVERS_ATTRIBUTION, RIVER_TEMP_CREDIT, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
@@ -1554,6 +1555,7 @@ function initGlobalSearch(): void {
   let timer: any = null;
   let filtered: { q: string; found: Found | null } = { q: "", found: null }; // 2026-12-25: maps of a group in a place, for the line typed
   let looking = ""; // the line whose maps are being counted
+  let picked = ""; // the row chosen with the arrow keys
   const currentId = () => (state.dataset ? state.dataset.id : "default");
   let hucUnits: any = null; // 2026-12-21: the HUC-8 list, loaded the first time a query may name a watershed
   const reachesUS = () => Boolean(hucShared && Array.isArray(hucShared.levels) && hucShared.levels.length
@@ -1624,7 +1626,9 @@ function initGlobalSearch(): void {
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
     items = arrange(all).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
-    if (active >= items.length || active < 0) active = items.length && looking !== q && (groups || q.trim().length < 3 || state.datasets.length < 2) ? 0 : -1;
+    const kept = picked ? items.findIndex((i) => `${i.group} ${i.label}` === picked) : -1; // 2026-12-28: the row the arrow keys chose stays chosen
+    if (kept >= 0) active = kept;
+    else if (active >= items.length || active < 0) active = items.length && looking !== q && (groups || q.trim().length < 3 || state.datasets.length < 2) ? 0 : -1;
   };
   const choose = (n: number) => {
     const it = items[n];
@@ -1680,6 +1684,7 @@ function initGlobalSearch(): void {
     }
   };
   let enterFor = ""; // Enter pressed before every map had answered
+  let typedLine = "";
   /** Looks the line up as a group in a place, then draws the list again with what was found. */
   const lookUp = (q: string, mine: number): void => {
     if (filtered.q === q && looking !== q) return;
@@ -1743,15 +1748,21 @@ function initGlobalSearch(): void {
   };
   input.addEventListener("input", () => {
     seq++; // answers to the line before this one come too late
+    if (String(input.value) !== typedLine) { typedLine = String(input.value); picked = ""; }
     typed.ask(onType);
   });
   input.addEventListener("keydown", (ev: any) => {
     if (/^(Enter|Arrow(Up|Down))$/.test(String(ev.key))) typed.now(); // pressed before the last letter was looked up
     const n = items.length;
-    if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(String(input.value), false); ev.preventDefault(); }
-    else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(String(input.value), false); ev.preventDefault(); }
+    if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; picked = `${items[active].group} ${items[active].label}`; render(String(input.value), false); ev.preventDefault(); }
+    else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; picked = `${items[active].group} ${items[active].label}`; render(String(input.value), false); ev.preventDefault(); }
     else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
-    else if (ev.key === "Enter" && (!otherIndexes || looking === String(input.value || ""))) { enterFor = String(input.value || ""); ev.preventDefault(); }
+    else if (ev.key === "Enter" && (!otherIndexes || looking === String(input.value || ""))) {
+      enterFor = String(input.value || "");
+      const wait = box.querySelector(".gs-note"); // 2026-12-28: Enter seemed to do nothing
+      if (wait) wait.textContent = "Opening the best match as soon as every map has answered…";
+      ev.preventDefault();
+    }
     else if (ev.key === "Escape") { close(); setPhone(false); input.blur(); }
   });
   input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
@@ -8212,7 +8223,7 @@ function collectView(withReport: boolean): ViewState {
   if (state.usingMapLibre && map) {
     const c = map.getCenter();
     v.camera = { lng: c.lng, lat: c.lat, zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
-  }
+  } else if (state.initialView.camera && (state.selection?.label || "") === (state.initialView.taxon?.label || "")) v.camera = state.initialView.camera; // a link opened without WebGL keeps its place
   return v;
 }
 
@@ -9778,7 +9789,15 @@ function selectionOfView(v: ViewState): TaxonEntry | null {
 }
 
 async function applyViewLate(v: ViewState): Promise<void> {
-  if (!state.usingMapLibre || !state.mapInstance) return;
+  if (!state.usingMapLibre || !state.mapInstance) { // 2026-12-28: the simplified map: the species and the place of a link were dropped
+    const asked = selectionOfView(v);
+    if (asked) applySelection(asked);
+    if (v.place && v.place.length) {
+      await state.countriesReady;
+      setPlaceFilter(v.place, v.placeMode === "fade" ? "fade" : "only", false);
+    }
+    return;
+  }
   const map = state.mapInstance;
   // Wait until the style itself is parsed (layers can be added), not for every tile.
   // MapLibre reads it in an animation frame, so a map out of sight waits here until it is seen (visibletime.ts).
@@ -11010,9 +11029,42 @@ function filterOccurrenceFeatures(features: GeoJsonFeature[]): GeoJsonFeature[] 
   });
 }
 
+let simpleDrawn = ""; // what the simplified map shows
+/** 2026-12-28: the simplified map of a full release: its basins with records of what is chosen, on the light terrain (simplemap.ts). */
+async function renderSimpleMap(container: any): Promise<void> {
+  const rows = state.selection ? selectedRows().filter((r) => !state.hiddenSpecies.has(r.key)) : [];
+  const places = state.placeFilter ? state.placeFilter.codes : [];
+  const size = [Math.max(320, container.clientWidth), Math.max(240, container.clientHeight)];
+  const sig = JSON.stringify([state.dataset?.id, state.selection?.kind, state.selection?.label, rows.length, places, size]);
+  if (sig === simpleDrawn) return;
+  simpleDrawn = sig;
+  const layer: any = (state.manifest!.layers as any).species_basins;
+  const level = String(layer?.level || "").padStart(2, "0");
+  try {
+    const [simple, doc, net] = await Promise.all([import("./simplemap.js"), ensureSpeciesBasins().catch(() => null), layer ? loadNetwork(level, "").catch(() => null) : null]);
+    if (sig !== simpleDrawn) return;
+    const keys = state.selection ? rows.map((r) => String(r.key)) : Object.keys(doc?.species || {});
+    const own: any = state.selection ? (state.selection as any).bbox : null;
+    const box = places.length && state.placeFilter?.bbox ? state.placeFilter.bbox : state.selection ? speciesFitBox(rows, own) || wholeMapBox() : wholeMapBox();
+    const basins = level === "06" ? simple.basinsWith(doc, keys) : [];
+    await simple.drawSimpleMap(container, { box, places, basins, width: size[0], height: size[1],
+      centre: (id: string) => { const b = net?.byId?.get(id); return b ? [Number(b.lon), Number(b.lat)] : null; },
+      name: (id: string) => (basinNames ? nameOfBasin(basinNames, { hybas_id: id, pfaf_id: basinNames.world.get(id)?.pfaf || "" } as any)?.name || "" : "") }, () => sig === simpleDrawn);
+    if (sig !== simpleDrawn) return;
+    const what = state.selection ? state.selection.label : state.dataset?.title || "this map";
+    const hud = getEl("hud-engine");
+    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"} with records; choose one to open its river page. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
+  } catch (_err) {
+    if (sig === simpleDrawn) simpleDrawn = ""; // tried again at the next change
+  }
+}
+let simpleTimer: any = null;
+let simpleMode = false; // the full map could not start; before that is known nothing is drawn
+
 function renderSvgMapFallback(): void {
   const container = getEl("svg-map-container");
   if (!container || !state.manifest) return;
+  if (!state.basinsGeojson.length) { if (simpleMode && !embedMode) void renderSimpleMap(container); return; } // 2026-12-28: every release but the small demo
 
   const [minLon, minLat, maxLon, maxLat] = state.manifest.spatial_coverage.bbox;
   const padLon = (maxLon - minLon) * 0.08;
@@ -11706,6 +11758,7 @@ function webglAvailable(): boolean {
 
 function switchToSvgFallback(reason: string): void {
   leaveOpeningView(); // it has no colours for every map
+  mapInWords();
   showEmbedNoMap();
   state.usingMapLibre = false;
   getEl("basins-loading")?.classList.add("hidden");
@@ -11714,6 +11767,8 @@ function switchToSvgFallback(reason: string): void {
   const hud = getEl("hud-engine");
   if (ml) ml.classList.add("hidden");
   if (svg) svg.classList.remove("hidden");
+  simpleMode = true;
+  window.addEventListener("resize", () => { clearTimeout(simpleTimer); simpleTimer = setTimeout(renderSvgMapFallback, 250); });
   if (hud) {
     // 2026-12-22: shown only when the full map cannot run, in plain words
     hud.textContent = "A simplified map is shown: this browser could not start the full one.";
@@ -11891,6 +11946,7 @@ function syncMapFiltersAndLayers(): void {
     scheduleUrlSync();
   } else {
     renderSvgMapFallback();
+    scheduleUrlSync(); // 2026-12-28: the address follows here too
   }
 }
 
@@ -15056,7 +15112,7 @@ function initTaxonSearch(): void {
       .map((r, k) => ({ r, i: othersFirst ? others.length + k : k }))
       .map(({ r, i }) => `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="${i === active ? "active" : ""}">
           <span class="kind kind-${r.kind}">${escapeHtml(r.kind)}</span>
-          <span class="label">${r.kind === "family" || r.kind === "common" ? escapeHtml(r.label) : `<em>${escapeHtml(r.label)}</em>`}</span>
+          <span class="label">${r.kind === "common" ? escapeHtml(capital(r.label)) : r.kind === "family" ? escapeHtml(r.label) : `<em>${escapeHtml(r.label)}</em>`}</span>
           <span class="detail">${escapeHtml(r.detail)}${envChipsFor(r)}${r.hint ? ` <span class="match-hint">${escapeHtml(r.hint)}</span>` : ""}</span></li>`)
       .join("");
     const there = others.length ? (every ? "" : `<li class="other-maps-head" role="presentation">In other maps</li>`) + others
@@ -15064,7 +15120,7 @@ function initTaxonSearch(): void {
         const i = othersFirst ? j : results.length + j;
         return `<li role="option" id="taxon-opt-${i}" aria-selected="${i === active}" data-i="${i}" class="other-map${i === active ? " active" : ""}">
           <span class="kind kind-${escapeHtml(h.kind)}">${escapeHtml(h.kind)}</span>
-          <span class="label">${h.kind === "family" || h.kind === "common" ? escapeHtml(h.label) : `<em>${escapeHtml(h.label)}</em>`}</span>
+          <span class="label">${h.kind === "common" ? escapeHtml(capital(h.label)) : h.kind === "family" ? escapeHtml(h.label) : `<em>${escapeHtml(h.label)}</em>`}</span>
           <span class="detail">Open in <strong>${escapeHtml(h.datasetTitle)}</strong> · ${escapeHtml(h.detail)}${h.hint ? ` <span class="match-hint">${escapeHtml(h.hint)}</span>` : ""}</span></li>`;
       }).join("") : "";
     list.innerHTML = (waiting ? `<li class="other-maps-head" role="presentation">Looking in ${every ? "all" : "the other"} maps…</li>` : "") + (othersFirst ? `${there}${here ? `<li class="other-maps-head" role="presentation">On this map</li>${here}` : ""}` : here + there);
@@ -15385,7 +15441,6 @@ function askRiver(): void {
 
 // --- 2026-12-24: the Tools menu (tools.ts) ------------------------------------------------------------------------
 
-const TOOL_KEY = "bm.tool";
 let toolMemory: string | null = null; // where the browser gives no storage
 let toolGuideTimer: any = null;
 
@@ -15543,23 +15598,22 @@ async function runTool(id: ToolId): Promise<void> {
 const PAGE_SEARCH = typeof window !== "undefined" ? window.location.search : ""; // as opened: the address follows the map later
 let menuAsked = false; // ?tool=menu: opened once the map says which tools it can offer
 
-function openTools(): void {
-  const dialog: any = getEl("tools-dialog");
-  const list = getEl("tools-list");
-  if (!dialog || dialog.open) return;
-  if (list) list.innerHTML = toolsHtml(toolAvailable, escapeHtml);
-  dialog.showModal();
-}
+const openTools = (): void => showTools(toolAvailable);
 
 function bindTools(): void {
   const dialog: any = getEl("tools-dialog");
   if (!dialog || embedMode) return;
+  dialog.dataset.ready = "1"; // front.ts leaves it to this code from here on
   for (const id of ["btn-tools", "btn-tools-phone"]) getEl(id)?.addEventListener("click", openTools);
   getEl("tools-close")?.addEventListener("click", () => dialog.close());
   dialog.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape") e.stopPropagation(); }); // closes the menu alone
   dialog.addEventListener("click", (e: any) => {
     const card = e.target.closest("[data-tool]");
-    if (card) { dialog.close(); void runTool(card.dataset.tool); } else if (e.target === dialog) dialog.close(); // beside it
+    if (card) {
+      dialog.close();
+      if (state.viewReady) void runTool(card.dataset.tool);
+      else { toolStore(waitingText(card.dataset.tool as ToolId, Date.now())); if (getEl("river-ask")) closeQuestion(); mapNote("One moment: the map is loading.", 4000); } // opened when it is ready
+    } else if (e.target === dialog) dialog.close(); // beside it
   });
   const shown = overlayExampleOf(window.location.search);
   if (shown) toolGuide(`<strong>${escapeHtml(shown.name)}.</strong> ${escapeHtml(shown.why)}${shown.maps.length > 1 ? " Dots: this map. Rings: the maps laid over it." : ""}`);
@@ -16108,7 +16162,10 @@ async function bootstrap(): Promise<void> {
   const asLink = openedReport || (!state.initialView.camera && (riverFirst || (waiting === "basins" && state.initialView.taxon)));
   if (waiting && asLink) toolStore(null);
   else if (waiting && !embedMode) { askedNow = true; closeWelcome(); void runTool(waiting); } // from the address, or from the map before
-  if (menuAsked && !embedMode) { closeWelcome(); openTools(); }
+  if (menuAsked && !embedMode) closeWelcome();
+  const menu: any = getEl("tools-dialog");
+  if (menu?.open) drawTools(toolAvailable); // opened before this map was read
+  else if (menuAsked && !embedMode && !menu?.dataset.shown) openTools();
   watchFirstAction(); // 2026-12-22
   if (!embedMode && window.parent === window) {
     window.addEventListener("popstate", (e) => void onHistoryStep(e));
@@ -16128,7 +16185,7 @@ async function bootstrap(): Promise<void> {
   // Stage 19 part 4: ?tour=1 starts the tour (a link for challenge judges); a first visit is offered it.
   if (!embedMode) {
     if (new URLSearchParams(openedSearch).get("tour") === "1") setTimeout(() => startTour(), 600);
-    else setTimeout(() => offerTour(openedSearch), 1500);
+    else if (state.usingMapLibre || state.basinsGeojson.length) setTimeout(() => offerTour(openedSearch), 1500); // the simplified map has nothing to tour
   }
   if (openedReport || riverFirst || nearFirst || hasView(state.initialView)) return;
   if (state.basinsGeojson.length > 0) {

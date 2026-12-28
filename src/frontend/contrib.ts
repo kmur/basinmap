@@ -11,6 +11,7 @@
 
 import { ESTABLISHMENT_CHOICES, rangeReviewText } from "./rangecheck.ts";
 import { siteBase } from "./embed.ts";
+import { SIGNED_KEY } from "./signedkey.ts";
 
 export interface ContribHooks {
   getMap: () => any;
@@ -202,6 +203,7 @@ async function refreshUser(): Promise<void> {
   } catch (_err) {
     cs.user = null;
   }
+  try { if (cs.user) localStorage.setItem(SIGNED_KEY, "1"); else localStorage.removeItem(SIGNED_KEY); } catch (_err) { /* private mode */ }
   renderAuthArea();
   if (!el("contrib-drawer").classList.contains("hidden")) showTab(cs.activeTab);
 }
@@ -214,6 +216,7 @@ async function signOut(): Promise<void> {
     // Session cookie also expires on its own; the UI state is what matters here.
   }
   cs.user = null;
+  try { localStorage.removeItem(SIGNED_KEY); } catch (_err) { /* private mode */ }
   closeDrawer();
   renderAuthArea();
 }
@@ -1236,6 +1239,11 @@ export async function initContributions(hooks: ContribHooks, apiOnline: boolean,
   }
   if (onDemand) startContributions = loadContributor;
   else await loadContributor();
+  if (params.get("submit") === "1" && !onDemand && cs.config) { // 2026-12-28: "Submit Observation" on a page without a map
+    params.delete("submit");
+    history.replaceState(history.state, "", `${location.pathname}?${params.toString() || "map=1"}${location.hash}`);
+    openDrawer(cs.user ? "submit" : "signin");
+  }
 }
 
 async function loadContributor(): Promise<void> {

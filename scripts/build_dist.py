@@ -402,7 +402,7 @@ def split_villages(source: Path, out: Path) -> None:
 def split_shapes(data: Path, dist: Path) -> None:
     """2026-12-25: outlines for the small maps (minimap.ts). basin-shapes/<ppp>.json: the basins of one level 3 basin (the
     first three digits of the Pfafstetter code) by HYBAS_ID; country-shapes/<CC>.json: one country, and
-    country-shapes/<CC>-states.json its states."""
+    country-shapes/<CC>-states.json its states; country-shapes/all.json: all countries."""
     for name in ("basin-shapes", "country-shapes"):
         source = data / f"{name}.txt"
         if not source.exists():
@@ -419,6 +419,9 @@ def split_shapes(data: Path, dist: Path) -> None:
         (dist / name).mkdir(exist_ok=True)
         for part, shapes in parts.items():
             (dist / name / f"{part}.json").write_text(json.dumps(shapes, separators=(",", ":")), encoding="utf-8")
+        if name == "country-shapes":  # 2026-12-28: every country, for the small maps whose background tiles do not come
+            whole = {cc: shapes[cc] for cc, shapes in parts.items() if cc in shapes}
+            (dist / name / "all.json").write_text(json.dumps(whole, separators=(",", ":")), encoding="utf-8")
 
 
 def preload_modules(page: Path, assets: Path) -> None:
@@ -487,7 +490,7 @@ def build_dist() -> Dict[str, Path]:
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("tree.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir)):
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("tree.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir), ("siteheader.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():

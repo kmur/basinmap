@@ -2342,7 +2342,7 @@ label.btn[for="checklist-file"] { display: inline-flex; align-items: center; }
   .top-bar { gap: 0.6rem; }
   .auth-area .btn { font-size: 0.8rem; padding-inline: 0.6rem; }
 }
-@media (min-width: 1061px) and (max-width: 1120px) { .gsearch { min-width: 8rem; } }
+@media (min-width: 1061px) and (max-width: 1120px) { .gsearch { min-width: 5.4rem; } }
 
 /* 2026-12-25: after Gemini's staging assessment */
 .est-griis.griis-native { background: #f5f3ff; border-style: dotted; white-space: normal; }
@@ -2381,6 +2381,7 @@ body.embed.sheet.demo-dock .inspector[data-sheet="half"] { height: calc((100vh -
 .ask-scope { max-width: 44rem; margin: 1.6rem auto 1rem; font-size: 1.05rem; line-height: 1.5; color: var(--text-main); text-wrap: balance; }
 .front-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; text-align: left; }
 .front-card { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; }
+@media (min-width: 701px) { .front-card { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; } } /* 2026-12-28: the links of a row on one line, whatever the pictures' credits */
 .front-card:hover { border-color: var(--accent); }
 .front-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #e6eef2; }
 .fc-text { padding: 0.8rem 0.95rem 0.3rem; flex: 1; display: flex; flex-direction: column; }
@@ -2451,7 +2452,7 @@ body.embed .site-nav { display: none; }
   .top-bar .auth-area { order: 3; }
   .top-bar .killi-menu { margin-right: auto; }
 }
-@media (min-width: 701px) and (max-width: 1440px) { .nv-long { display: none; } .nv-short { display: inline; } .site-nav a, .site-nav button, .killi-menu > summary { padding-inline: 0.45rem; } }
+@media (min-width: 701px) and (max-width: 1560px) { .nv-long { display: none; } .nv-short { display: inline; } .site-nav a, .site-nav button, .killi-menu > summary { padding-inline: 0.45rem; } }
 @media (max-width: 700px) {
   .site-nav { flex-direction: column; align-items: stretch; }
   .site-nav a, .site-nav button { text-align: left; min-height: 44px; display: flex; align-items: center; padding-inline: 0.5rem; }
@@ -2594,7 +2595,7 @@ p.tx-family { padding: 0.15rem 0.3rem 0.3rem; }
   .tx-map { margin-top: 0; height: 27rem; }
 }
 /* /tree?embed=1, in a frame on another site */
-.tree-embed .rv-top, .tree-embed .rv-foot, .tree-embed .skip { display: none; }
+.tree-embed .site-top, .tree-embed .rv-foot, .tree-embed .skip { display: none; }
 .tree-embed .river-page { background: #fff; }
 .tree-embed .river-page main { padding: 0.7rem 0.8rem; }
 .tree-embed #tr-title { font-size: 1.25rem; margin: 0; }
@@ -2631,4 +2632,27 @@ a.country-row { text-decoration: none; }
 }
 @container (min-width: 700px) {
   .tx-about { margin: 0 0 0.8rem; }
+}
+
+/* 2026-12-28: our own land and borders where the background tiles of a small or simplified map do not come; the simplified map */
+.mini-land path { fill: #f4f1ea; stroke: #a9b7c0; stroke-width: 0.8; stroke-linejoin: round; }
+.mini-names text { font: 600 11px Inter, system-ui, sans-serif; fill: #4b6173; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+.simple-map { display: block; width: 100%; height: 100%; background: #d9e8f2; }
+.sm-place path { fill: none; stroke: #0b2538; stroke-width: 1.6; stroke-dasharray: 5 3; pointer-events: none; }
+.sm-basin { fill: #0f766e; fill-opacity: 0.45; stroke: #0b4f49; stroke-width: 1.4; stroke-linejoin: round; }
+.sm-dot { fill: #0f766e; fill-opacity: 0.7; stroke: #fff; stroke-width: 0.8; }
+.sm-basins a:hover .sm-basin, .sm-basins a:focus-visible .sm-basin, .sm-basins a:hover .sm-dot, .sm-basins a:focus-visible .sm-dot { fill: #c2410c; fill-opacity: 0.75; }
+.sm-basins a:focus-visible { outline: none; }
+#svg-map-container:not(.hidden) ~ .map-overlay-hud #hud-engine { max-width: 34rem; }
+#svg-map-container:not(.hidden):has(.simple-map) ~ .map-overlay-hud .hud-dotkey { display: none; } /* its colours are not used there */
+/* the map's header with "World map" in it, as on the other pages: on one line at every width */
+@media (min-width: 1061px) { .top-bar .killi-menu { margin-left: -0.45rem; } }
+@media (min-width: 1061px) and (max-width: 1900px) { body:not(.embed) .brand-subtitle { display: none; } }
+@media (min-width: 1061px) and (max-width: 1280px) {
+  .gs-kbd { display: none; }
+  .gsearch input { padding-right: 0.7rem !important; }
+  .top-bar { gap: 0.5rem; padding-inline: 0.75rem; }
+  .site-nav { gap: 0; }
+  .site-nav a, .site-nav button, .killi-menu > summary { padding-inline: 0.32rem; font-size: 0.9rem; }
+  .auth-area .btn { font-size: 0.78rem; padding-inline: 0.5rem; }
 }
