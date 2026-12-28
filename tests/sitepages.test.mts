@@ -41,3 +41,12 @@ test("a collector asked for by name goes above the species named after them", ()
   assert.deepEqual(["scheel", "Killifish collectors", "gery", "Fish collectors"].map(first), Array(4).fill("Collectors and pages"));
   assert.deepEqual(["wild", "killifish"].map(first), Array(2).fill("Species, genera and families"));
 });
+
+test("a word of a person's description does not put them above the fishes and rivers (2026-12-28)", () => {
+  for (const [q, id] of [["tennessee", "latendresse"], ["betta", "mulyadi"], ["amazon", "calhamazon"], ["texas", "baldwin"]]) {
+    const hit = pageHits(q, 4).find((h) => h.act.url.endsWith(`who=${id}`))!;
+    assert.ok(hit && !hit.lead, `${q} still finds ${id}, but not first`);
+  }
+  assert.ok(pageHits("latendresse", 4)[0].lead);
+  assert.deepEqual(pageHits("Eigenmann", 3).map((h) => h.label), ["Carl H. Eigenmann", "Rosa Smith Eigenmann", "Haseman’s Carnegie Museum Expedition"]);
+});

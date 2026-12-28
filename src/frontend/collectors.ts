@@ -192,7 +192,7 @@ function drawAll(caught: Front[], drawers: Drawer[], authors: NamedFront[], pick
   const named = [...authors, ...drawers.map(asIllustrator)], KEYS: (keyof Choice)[] = ["role", "group", "decade", "nation"];
   const LISTS: [keyof Choice, string, string][] = [["group", "Group of animals", "All groups"], ["decade", "Decade of work", "All decades"], ["nation", "Nationality", "All nationalities"]];
   $("col-out").innerHTML = `<div class="col-order" id="col-roles" role="group" aria-label="Who to show"></div><div class="col-lists">${LISTS.map(([id, title]) => `<label>${title}<select id="col-by-${id}"></select></label>`).join("")}<button type="button" class="link-btn" id="col-none" hidden>Show everybody</button></div>
-    <div class="col-find" role="search"><input id="col-who" type="search" autocomplete="off" spellcheck="false" placeholder="A person, a fish or a place: Eigenmann, gardneri, Peru" aria-label="Find a person, a fish or a place" /></div>
+    <div class="col-find" role="search"><input id="col-who" type="search" autocomplete="off" spellcheck="false" placeholder="Person, fish or place: gardneri, Peru" aria-label="Find a person, a fish or a place" /></div>
     <div id="col-hits" aria-live="polite"></div>${beforeCollections(window.location.hash === "#before")}<div class="col-order" id="col-sort" role="group" aria-label="Order of the directory">${ORDERS.map(([id, title]) => `<button type="button" data-sort="${id}">${title}</button>`).join("")}</div><div id="col-everyone"></div>`;
   if (window.location.hash === "#before") $("before").scrollIntoView();
   const wanted = new URLSearchParams(window.location.search).get("sort") || "";

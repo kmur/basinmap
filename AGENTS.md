@@ -998,3 +998,11 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   header has other ways or words. Change all of them together. "About the data" is on the map only: it is about the open map. Visitor stories (`/story`, `/story-maker`) keep their own bar. `?submit=1` opens the submission drawer on the map.
 - The pages ask `/api/auth/me` only when the map page noted a sign-in (`signedkey.ts`), and the search reads the maps only when it is used, so the header costs no Worker requests.
 - Search: the row chosen with the arrow keys stays chosen while more answers come, an Enter pressed early is kept, and everyday names begin with a capital in lists (`capital`); their links keep the name as it is stored.
+
+## 2026-12-28: the search puts the very name typed first (owner: "Tennessee" gave John Latendresse; staging)
+
+- `markBest` (globalsearch.ts) marks what bears the name typed; `arrange` shows it above all groups as "Best match": the fish ("betta"), then the river, then the country or state (two at most). `namedRivers` (riverask.ts) finds the river: a large
+  basin of just that name, else the river with all its basins (`whole-rivers.json`), else a basin of two rivers ("Mississippi and Missouri"). "Tennessee River" and "Donau" count as the name (`riverWords`).
+- In `sitepages.ts` the third field holds a person's other names, then "|", then words they are also looked for by. Only a name sets `lead`, which puts people above the fishes. **Put places, fishes and museums behind the bar.**
+- The search on pages without a map answers with rivers and countries too (`PageLand`), and links to `/river` and `/place`. The four files are read at the third letter typed, with the maps' lists.
+- The result list stays on the screen; in windows up to 1060 px it ends left of the zoom buttons, and up to 1320 px the buttons above the map step aside while it is open (`gs-list-open`).

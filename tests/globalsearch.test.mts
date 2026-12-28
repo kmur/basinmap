@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { afterDrawing, arrange, fold, mapHits, matchLevel, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "../src/frontend/globalsearch.ts";
+import { afterDrawing, arrange, fold, mapHits, markBest, matchLevel, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "../src/frontend/globalsearch.ts";
 
 const datasets = [
   { id: "default", title: "Killifish (Cyprinodontiformes): worldwide", theme: "Fishes", description: "Killifishes, livebearers and pupfishes worldwide." },
@@ -113,4 +113,14 @@ test("letters typed quickly are looked up once, and Enter does not wait", async 
   typed.now();
   await new Promise((done) => setTimeout(done, 200));
   assert.deepEqual(got, ["sal", "salmo"]);
+});
+
+test("what bears the very name typed comes first: a fish, then the river, then the place; never a person (2026-12-28)", () => {
+  const it = (group: any, label: string, more: any = {}) => ({ group, label, detail: "", act: {}, ...more });
+  const order = (q: string, items: any[]) => arrange(markBest(items, q)).map((g) => [g.title, ...g.items.map((i) => i.label)]);
+  assert.deepEqual(order("Mississippi", [it("species", "Mississippi paddlefish"), it("maps", "Mooneyes"), it("places", "Mississippi"), it("basins", "Mississippi and Missouri: the whole basin", { best: 1 })]), [
+    ["Best match", "Mississippi and Missouri: the whole basin", "Mississippi"], ["Species, genera and families", "Mississippi paddlefish"], ["Maps", "Mooneyes"]]);
+  assert.deepEqual(order("betta", [it("species", "Betta"), it("species", "Betta splendens"), it("pages", "Mulyadi Tjoa Hong Tjai")]).map((g) => g[1]), ["Betta", "Betta splendens", "Mulyadi Tjoa Hong Tjai"]);
+  assert.equal(order("Amazonas", Array(4).fill(it("places", "Amazonas")))[0].length, 3, "two of the four states");
+  assert.equal(order("kunzi", [it("species", "Kunzi", { guess: true }), it("maps", "M")])[0][0], "Maps", "a guess is never the best match");
 });

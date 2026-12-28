@@ -15,9 +15,12 @@ export interface GsItem {
   after?: boolean;
   /** what the line may stand for, when nothing has that name (oldpairs.ts): never opened by itself, and after what does */
   guess?: boolean;
+  /** 2026-12-28: bears the very name typed (markBest): stands above all groups, the lowest number first */
+  best?: number;
 }
 
 export const GROUP_TITLES: Record<string, string> = {
+  best: "Best match",
   filtered: "Fishes of a place", species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
   localities: "Places in this map's records",
 };
@@ -144,13 +147,34 @@ export function placeItems(rows: any[], limit: number, pageOf?: (code: string) =
     act: pageOf ? { type: "url", url: pageOf(String(c.code)) } : { type: "country", code: String(c.code) } }));
 }
 
-/** Results in display order, each group under its title (a collector or page asked for by name goes first); the flat list is what the arrow keys walk. */
-export function arrange(items: GsItem[]): { title: string; items: GsItem[] }[] {
+const BEST_PLACES = 2; // four countries have a state called Amazonas
+
+/** 2026-12-28: marks what bears the very name typed: fishes first ("betta"), then the river ("Mississippi": riverask.ts
+ *  namedRivers marks a great river itself), then countries and states. People and pages are never marked: a word of their
+ *  description put John Latendresse first for "Tennessee". */
+export function markBest(items: GsItem[], query: string): GsItem[] {
+  const q = fold(query);
+  if (!q) return items;
+  let places = 0;
+  return items.map((it) => {
+    if (it.best !== undefined || it.guess || fold(it.label) !== q) return it;
+    if (it.group === "species") return { ...it, best: 0 };
+    if (it.group === "places" && places++ < BEST_PLACES) return { ...it, best: 2 };
+    return it;
+  });
+}
+
+/** Results in display order: what bears the very name typed (markBest), then each group under its title (a collector or page asked for by name goes first); the flat list is what the arrow keys walk. */
+export function arrange(all: GsItem[]): { key: string; title: string; items: GsItem[] }[] {
+  const best = all.filter((i) => i.best !== undefined).sort((a, b) => a.best! - b.best!);
+  const items = all.filter((i) => i.best === undefined);
   // 2026-12-25: "Mexican tetra" is first of all a fish; "tetras in Mexico" is a map (groupplace.ts marks which)
   const guessed = items.some((i) => i.guess) && items.every((i) => i.group !== "species" || i.guess);
   const order = guessed ? [...ORDER.filter((x) => x !== "species" && x !== "localities"), "species", "localities"] : items.some((i) => i.group === "filtered" && i.after) ? ["species", "filtered", ...ORDER.filter((g) => g !== "species" && g !== "filtered")]
     : items.some((i) => i.lead) ? ["pages", ...ORDER.filter((g) => g !== "pages")] : ORDER;
-  return order.map((g) => ({ title: GROUP_TITLES[g], items: items.filter((i) => i.group === g) })).filter((g) => g.items.length);
+  const top = { key: "best", title: GROUP_TITLES.best, items: best };
+  const groups = order.map((g) => ({ key: g, title: GROUP_TITLES[g], items: items.filter((i) => i.group === g) }));
+  return [top, ...groups].filter((g) => g.items.length);
 }
 
 /** The address of the shared Stories page, a map or a taxon link: kept on this site, never another one. */
