@@ -49,6 +49,8 @@ export const SCREEN_EXAMPLE = { name: "northern snakehead", href: "/?dataset=gou
 /** An example for the tool that opens a species' report. */
 export const SPECIES_EXAMPLE = { name: "cardinal tetra", key: "4CPDX", dataset: "characiformes" };
 
+/** Where a tool that waits is kept (sessionStorage). */
+export const TOOL_KEY = "bm.tool";
 const WAIT_MS = 10 * 60 * 1000; // a tool that still waits for its species or basin after this is forgotten
 
 /** What is kept while a tool waits (another map means another page load). */

@@ -2,11 +2,6 @@
 .river-page { height: auto; min-height: 100%; font-size: 16px; line-height: 1.5; overflow-x: hidden; }
 .river-page .skip { position: absolute; left: -999px; }
 .river-page .skip:focus { left: 0.5rem; top: 0.5rem; background: #fff; padding: 0.5rem; z-index: 9; }
-.rv-top { background: var(--bg-header); color: #fff; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: baseline; padding: 0.75rem 1.25rem; }
-.rv-top nav { display: flex; flex-wrap: wrap; }
-.rv-top a { white-space: nowrap; color: #dbe9f3; text-decoration: none; margin-right: 1.1rem; padding: 0.25rem 0; }
-.rv-top a:hover { text-decoration: underline; }
-.rv-top .rv-home { color: #fff; font-weight: 700; margin-right: 0; }
 .rv-dot { display: inline-block; min-width: 1.2rem; padding: 0 0.35rem; margin-left: 0.35rem; border-radius: 999px; background: #f2b84b; color: #2a1c00; font-size: 0.75rem; font-weight: 700; text-align: center; }
 .river-page main { max-width: 1120px; margin: 0 auto; padding: 1.6rem 1.25rem 3rem; outline: none; }
 .rv-loading { color: var(--text-muted); padding: 2rem 0; }
@@ -276,7 +271,6 @@
 .pp-dwc dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .pp-more { margin: 0.4rem 0 0; padding-left: 1.2rem; max-width: 46rem; line-height: 1.55; }
 .pp-more li { margin-bottom: 0.4rem; }
-.rv-top a[aria-current] { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
 
 /* 2026-12-26: /habitat, the Habitat and Biotope Explorer */
 .hb-find { max-width: 42rem; margin-top: 1rem; position: relative; }

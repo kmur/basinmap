@@ -4,7 +4,7 @@
 // ranking as the map page (globalsearch.ts); the box and its styles are added to the page's own <header>.
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, withGuesses } from "./crosssearch.ts";
-import { LIFE_SKIP, afterDrawing, arrange, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
+import { LIFE_SKIP, afterDrawing, arrange, fold, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
@@ -33,7 +33,7 @@ const CSS = `
 .ps-label { font-weight: 600; }
 .ps-detail { font-size: 0.78rem; color: #64748b; }
 .ps-note { margin: 0.3rem 0.85rem; font-size: 0.8rem; color: #64748b; }
-@media (max-width: 600px) { header:has(.psearch) { flex-wrap: wrap; } .psearch { flex: 1 1 100%; order: 9; margin-left: 0; }
+@media (max-width: 700px) { .site-top .psearch { flex: 1 1 100%; order: 9; margin-left: 0; }
   .psearch input { font-size: 16px; } .psearch-results { left: 0; right: 0; width: auto; } }
 `;
 
@@ -77,23 +77,20 @@ function groupOf(items: GsItem[]): string {
 
 /** Add the search box to the page's <header> and wire it. */
 export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
-  const header = document.querySelector("header");
+  const header = document.getElementById("site-top");
   if (!header || document.getElementById("psearch")) return;
   const style = document.createElement("style");
   style.textContent = CSS;
   document.head.appendChild(style);
-  header.style.display = "flex";
-  header.style.alignItems = "center";
-  header.style.gap = header.style.gap || "1.2rem";
   const wrap = document.createElement("div");
   wrap.className = "psearch";
   wrap.id = "psearch";
   wrap.setAttribute("role", "search");
-  wrap.innerHTML = `<input id="psearch-q" type="search" role="combobox" autocomplete="off" spellcheck="false" placeholder="Search fishes, maps, stories…"
-      aria-label="Search basinmap.org: fishes, maps and stories" aria-autocomplete="list" aria-expanded="false" aria-controls="psearch-results"
+  wrap.innerHTML = `<input id="psearch-q" type="search" role="combobox" autocomplete="off" spellcheck="false" placeholder="River, fish or country…"
+      aria-label="Search basinmap.org: rivers, fishes, maps, countries and stories" aria-autocomplete="list" aria-expanded="false" aria-controls="psearch-results"
       title="Search (press / to jump here)" />
     <div id="psearch-results" class="psearch-results" role="listbox" aria-label="Search results" hidden></div>`;
-  header.appendChild(wrap);
+  header.insertBefore(wrap, document.getElementById("st-you"));
   const input = wrap.querySelector("input") as HTMLInputElement;
   const box = wrap.querySelector(".psearch-results") as HTMLElement;
   let datasets: any[] = [];
@@ -104,19 +101,28 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   let seq = 0;
   let filtered: { q: string; found: Found | null } = { q: "", found: null };
   let looking = "";
+  let picked = ""; // the row chosen with the arrow keys
+  let enterFor = ""; // Enter pressed before the maps had answered
   // The map list now (small); every map's species list once a name is typed (about 2 MB for all maps).
-  const base = getJson("/api/config").then((cfg: any) => String((cfg && cfg.public_data_url) || "/api/r2").replace(/\/+$/, ""))
-    .catch(() => "/api/r2");
+  let baseRead: Promise<string> | null = null;
+  const base = () => (baseRead ??= getJson("/api/config").then((cfg: any) => String((cfg && cfg.public_data_url) || "/api/r2").replace(/\/+$/, ""))
+    .catch(() => "/api/r2"));
   const join = (b: string, p: string) => `${b}${p.startsWith("/") ? p : `/${p}`}`;
-  void base.then((b) => getJson(join(b, "/releases/datasets.json"))).then((doc: any) => {
-    datasets = offeredMaps(doc);
-    if (input.value.trim()) update();
-  }).catch(() => undefined);
-  const places = placesReader(async (id) => { const d = datasets.find((x: any) => x.id === id); return d ? getJson(join(await base, String(d.manifest_path || "/releases/manifest.json"))) : null; },
-    async (path) => getJson(join(await base, path)));
+  // 2026-12-28: with every page's header the box came to pages where it is seldom used: nothing is read before it is
+  let asked = false;
+  const loadMaps = () => {
+    if (asked) return;
+    asked = true;
+    void base().then((b) => getJson(join(b, "/releases/datasets.json"))).then((doc: any) => {
+      datasets = offeredMaps(doc);
+      if (input.value.trim()) update();
+    }).catch(() => { asked = false; });
+  };
+  const places = placesReader(async (id) => { const d = datasets.find((x: any) => x.id === id); return d ? getJson(join(await base(), String(d.manifest_path || "/releases/manifest.json"))) : null; },
+    async (path) => getJson(join(await base(), path)));
   const loadSpecies = (): Promise<any> => {
     if (loading) return loading;
-    loading = base.then((b) => Promise.all(datasets.map(async (d: any) => {
+    loading = base().then((b) => Promise.all(datasets.map(async (d: any) => {
       try {
         const man = await getJson(join(b, String(d.manifest_path || "/releases/manifest.json")));
         const layers = (man && man.layers) || {};
@@ -135,8 +141,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     const q = input.value.trim();
     if (!q) { close(); return; }
     let i = 0;
-    const order = PAGE_ORDER;
-    const grouped = arrange(items).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items)));
+    const grouped = arrange(items).sort((a, b) => order().indexOf(groupOf(a.items)) - order().indexOf(groupOf(b.items)));
     const html = grouped.map((g) => `<div class="ps-group"><div class="ps-title">${esc(g.title)}</div>${g.items.map((it) => {
       const n = i++;
       return `<button type="button" role="option" class="ps-item${n === active ? " active" : ""}" data-pi="${n}" aria-selected="${n === active}">
@@ -148,6 +153,8 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-pi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => { ev.preventDefault(); choose(Number(el.getAttribute("data-pi"))); }));
   };
+  /** "panama tetra" is a fish of that very name before it is the tetras of Panama, as in the map's own search. */
+  const order = () => (items.some((i) => i.group === "species" && fold(i.label) === fold(input.value)) ? ["species", ...PAGE_ORDER.filter((g) => g !== "species")] : PAGE_ORDER);
   const update = () => {
     const q = input.value;
     const mine = ++seq;
@@ -155,12 +162,18 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     if (filtered.q === q && filtered.found) {
       const maps = filtered.found.items;
       items = filtered.found.said ? [...maps, ...items] : [...items.filter((i) => i.group === "stories" || i.group === "pages" || i.group === "species"), ...maps, ...items.filter((i) => i.group === "maps")];
-      items = arrange(items).sort((a, b) => PAGE_ORDER.indexOf(groupOf(a.items)) - PAGE_ORDER.indexOf(groupOf(b.items))).flatMap((g) => g.items);
+      items = arrange(items).sort((a, b) => order().indexOf(groupOf(a.items)) - order().indexOf(groupOf(b.items))).flatMap((g) => g.items);
     }
-    if (active >= items.length || active < 0) active = items.length ? 0 : -1;
+    const kept = picked ? items.findIndex((i) => `${i.group} ${i.label}` === picked) : -1; // the row the arrow keys chose stays chosen
+    if (kept >= 0) active = kept;
+    else if (active >= items.length || active < 0) active = items.length ? 0 : -1;
     const want = q.trim().length >= 3 && !groups && datasets.length > 0;
     render(want);
-    if (want) void loadSpecies().then(() => { if (mine === seq) update(); });
+    if (want) void loadSpecies().then(() => {
+      if (mine !== seq) return;
+      update();
+      if (enterFor === q && !looking) { if (items.length && !items[0].guess) choose(active); enterFor = ""; }
+    });
     else if (groups && filtered.q !== q && looking !== q && mayBeFiltered(q, inWords)) {
       looking = q;
       render(false);
@@ -173,6 +186,8 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
           filtered = { q, found };
           active = -1;
           update();
+          if (enterFor === q && items.length && !items[0].guess) choose(active);
+          enterFor = "";
         });
       }, 180);
     } else if (looking && looking !== q) looking = "";
@@ -193,16 +208,17 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     if (url) location.assign(url);
   };
   const typed = afterDrawing();
-  input.addEventListener("input", () => typed.ask(update));
+  input.addEventListener("input", () => { loadMaps(); picked = enterFor = ""; typed.ask(update); });
   input.addEventListener("keydown", (ev: any) => {
     if (ev.key === "Enter") typed.now(); // pressed before the last letter was looked up
     const n = items.length;
-    if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; render(false); ev.preventDefault(); }
-    else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; render(false); ev.preventDefault(); }
+    if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; picked = `${items[active].group} ${items[active].label}`; render(false); ev.preventDefault(); }
+    else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; picked = `${items[active].group} ${items[active].label}`; render(false); ev.preventDefault(); }
     else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
+    else if (ev.key === "Enter" && input.value.trim().length >= 3 && (!groups || looking === input.value)) { enterFor = input.value; ev.preventDefault(); }
     else if (ev.key === "Escape") { close(); input.blur(); }
   });
-  input.addEventListener("focus", () => { if (input.value.trim()) update(); });
+  input.addEventListener("focus", () => { loadMaps(); if (input.value.trim()) update(); });
   input.addEventListener("blur", () => setTimeout(close, 150));
   document.addEventListener("keydown", (ev: any) => {
     if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
