@@ -23,7 +23,7 @@ test("which tile failures make the picture incomplete", () => {
   for (const s of [0, undefined, 403, 500, 503]) assert.equal(blockingStatus(s), true);
 });
 
-test("glyph failures are recognised", () => {
+test("glyph failures are recognized", () => {
   assert.equal(isGlyphError({ error: { message: "Failed to load", url: "https://demotiles.maplibre.org/font/Open Sans Semibold/0-255.pbf" } }), true);
   assert.equal(isGlyphError({ error: { message: "Unable to load glyph range 1, 256-511" } }), true);
   assert.equal(isGlyphError({ error: { message: "AJAXError: Not Found (404)", url: "https://tiles.example/7/10/20.png" } }), false);

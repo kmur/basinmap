@@ -71,7 +71,7 @@ function speciesRow(s: TreeSpecies, st: TreeState, picks: (Pick | null)[], esc: 
 /** The box beside a genus, family or order: all of it in one colour. `data`: which, for the click. */
 const allBox = (data: string, id: string, what: string, name: string, picks: (Pick | null)[], esc: Esc): string => {
   const at = picks.findIndex((p) => p?.id === id);
-  return `<button type="button" class="tx-all" ${data}="${esc(name)}" aria-pressed="${at >= 0}" title="The whole ${what} in one colour on the map" aria-label="Whole ${what} ${esc(name)}">${chip(at)}All</button>`;
+  return `<button type="button" class="tx-all" ${data}="${esc(name)}" aria-pressed="${at >= 0}" title="The whole ${what} in one color on the map" aria-label="Whole ${what} ${esc(name)}">${chip(at)}All</button>`;
 };
 
 function genusRow(g: TreeGenus, st: TreeState, picks: (Pick | null)[], esc: Esc): string {

@@ -357,7 +357,7 @@ function storiesHtml(life: RiverLife): string {
   if (threatened.length) cards.push(`<div class="rv-panel"><h3>Threatened species</h3><p>At risk of extinction worldwide, on the IUCN Red List.</p>${listHtml(threatened, (s) => `${iucnHtml(s.iucn, esc)} ${s.last ? `last ${s.last}` : "undated"}`)}</div>`);
   const gone = life.species.filter((s) => counts(s) && !unsure(s) && EXTINCT.has(s.iucn)).sort((a, b) => a.last - b.last);
   if (gone.length) cards.push(`<div class="rv-panel"><h3>Gone for good</h3><p>Once recorded here, now extinct everywhere${gone.some((s) => s.iucn === "EW") ? " or alive only in captivity (EW)" : ""}, by the IUCN Red List.</p>${listHtml(gone, (s) => (s.last ? `last ${s.last}` : "undated"))}
-    <p class="rv-care">A later year than the known loss is usually when a shell or an old specimen was catalogued, or a fish that some still list under this name.</p></div>`);
+    <p class="rv-care">A later year than the known loss is usually when a shell or an old specimen was cataloged, or a fish that some still list under this name.</p></div>`);
   if (joined.length || pairs.length) cards.push(`<div class="rv-panel"><h3>One fish, two names</h3>
     ${joined.map((s) => `<p>${esc(s.note)}</p><p class="rv-care">Here: ${s.joined.map((j) => `<em>${esc(j.name)}</em> ${esc(yearsText(j))}, ${num(j.count)} records`).join("; ")}${(() => { const own = s.count - s.joined.reduce((a, j) => a + j.count, 0); return own > 0 ? `, joined with <em>${esc(s.name)}</em>, ${num(own)} record${own === 1 ? "" : "s"}` : `; none yet under the present name, <em>${esc(s.name)}</em>`; })()}.</p>`).join("")}
     ${pairs.length ? `<p>Perhaps also one species under two names, not joined here:</p><ul>${pairs.map(([a, b]) => `<li><span><em>${esc(a.name)}</em> then <em>${esc(b.name)}</em></span><span>${a.last} / ${b.first}</span></li>`).join("")}</ul>` : ""}
@@ -654,7 +654,7 @@ function drawRiver(r: River): void {
     ${life.species.length ? `${timeHtml(life)}${storiesHtml(life)}
     <section class="rv-sec" aria-labelledby="for-h"><h2 id="for-h">What it means for you</h2>
       <div class="rv-tabs" role="tablist" aria-label="Reader">${READERS.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" data-reader="${id}" aria-controls="rv-for">${esc(label)}</button>`).join("")}</div>
-      <div class="rv-panel rv-for" id="rv-for" role="tabpanel"></div></section>` : `<section class="rv-sec"><p class="rv-sub">Try a neighbouring basin, or <a href="/river">another river</a>. If you know this water, a photo on <a href="https://www.inaturalist.org">iNaturalist</a> with place and date would be among its first records.</p></section>`}
+      <div class="rv-panel rv-for" id="rv-for" role="tabpanel"></div></section>` : `<section class="rv-sec"><p class="rv-sub">Try a neighboring basin, or <a href="/river">another river</a>. If you know this water, a photo on <a href="https://www.inaturalist.org">iNaturalist</a> with place and date would be among its first records.</p></section>`}
     <section class="rv-sec" id="rv-near"></section>
     <p class="rv-care">A few fish groups have no map yet, so a species you know from here may be missing.</p>`;
   if (mine && news && saveFollowed(followedRivers().map((f) => (f.id === r.id ? { ...f, name: r.name, seen: snapshot(life, today()) } : f)))) { /* looked at: news starts over */ }

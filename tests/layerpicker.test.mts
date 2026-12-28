@@ -5,11 +5,11 @@ import { LAYER_HINTS, pickerHtml, swatchCss } from "../src/frontend/layerpicker.
 import { METRICS, focusExpression, focusable, metricFullName } from "../src/frontend/report.ts";
 import { MONTHLY_METRICS } from "../src/frontend/climate.ts";
 
-test("every colouring has a hint", () => {
+test("every coloring has a hint", () => {
   for (const m of [...METRICS, ...MONTHLY_METRICS]) assert.ok(LAYER_HINTS[m.id], m.id);
 });
 
-test("swatches: blends for ramps, hard stops for bands, nothing for no colours", () => {
+test("swatches: blends for ramps, hard stops for bands, nothing for no colors", () => {
   assert.equal(swatchCss(["#000000", "#ffffff"], false), "linear-gradient(90deg, #000000, #ffffff)");
   assert.equal(swatchCss(["#000000", "#ffffff"], true), "linear-gradient(90deg, #000000 0.0% 50.0%, #ffffff 50.0% 100.0%)");
   assert.equal(swatchCss([], false), "transparent");

@@ -72,7 +72,7 @@ function said(bag: BagName, f: BagFind & { used: string[] }): [string, string] {
   if (f.level === "genus") return [bag.species ? `No record of ${who} names ${place}, but its close relatives were recorded there.` : `${who} was recorded at a place of that name.`,
     `${bag.species ? `These records are of other species of <em>${esc(bag.genus)}</em>.` : "The species are named under each place. A fish without a species name cannot be told from them here."}${bag.species ? " Older records may carry an older name, and most collections by hobbyists never reach GBIF." : ""}${without}`];
   if (f.level === "place") return [`No record of ${who} names ${place}, but other killifishes were recorded at a place of that name.`, `It lies within or near the range of ${who}, so it may be the place meant.${without}`];
-  return [`No GBIF record of ${who} names ${place}.`, "That is common and says nothing against the fish: many places known in the hobby were never reported to a museum or to GBIF, or are spelt another way there. Here is what is known of the fish as a whole."];
+  return [`No GBIF record of ${who} names ${place}.`, "That is common and says nothing against the fish: many places known in the hobby were never reported to a museum or to GBIF, or are spelled another way there. Here is what is known of the fish as a whole."];
 }
 
 function mapHtml(s: BagSpecies | null, genus: string, lon: number, lat: number, zoom: number, title: string, pin = false): string {
@@ -114,7 +114,7 @@ async function look(text: string, push: boolean): Promise<void> {
       return;
     }
     if (!bag.species && bag.maybe.length) { // nearly right: asked, not taken
-      if (mine === turn) out.innerHTML = `<section class="rv-sec"><h2>Did you mean ${bag.maybe.map((m) => `<em>${esc(m.name)}</em>`).join(" or ")}?</h2><p class="rv-sub">No killifish is spelt quite like that.</p>
+      if (mine === turn) out.innerHTML = `<section class="rv-sec"><h2>Did you mean ${bag.maybe.map((m) => `<em>${esc(m.name)}</em>`).join(" or ")}?</h2><p class="rv-sub">No killifish is spelled quite like that.</p>
         <div class="rv-actions">${bag.maybe.map((m) => `<button type="button" class="btn btn-primary" data-bag="${esc([m.name, bag.place, ...bag.codes].filter(Boolean).join(" "))}">Look up ${esc(m.name)}</button>`).join("")}</div></section>`;
       return;
     }
@@ -183,7 +183,7 @@ async function drawPlace(d: Data, bag: BagName, f: BagFind, i: number, n: BasinN
         ${careful ? `<p class="rv-care">A threatened or traded fish lives here, so the map shows the area only and the single records are not linked.</p>` : ""}</div>
       ${mapHtml(onMap, bag.genus, p.lon, p.lat, careful ? 6 : 8, `Map of the records around ${r.basin ? riverName(n, r.basin) : p.text}`)}
       ${chart ? `<div class="rv-panel"><h3>Its year</h3><p>${esc(seasonsText(months))}</p>${chart}<p class="rv-care">Air temperature and rain over the whole river basin (BasinATLAS). The water of a shaded stream is cooler than the air, and a pool in the sun is warmer.</p></div>` : ""}
-      ${r.basin ? `<div class="rv-panel"><h3>Its neighbours</h3>${list.length ? `<p>Other killifishes and livebearers recorded in this river basin:</p><ul class="bag-places">${list.slice(0, 10).map((x: any) => `<li><em>${esc(x.scientificName)}</em> <span class="rv-care">${many(Number(x.count) || 0, "record")}</span></li>`).join("")}</ul>${list.length > 10 ? `<p class="rv-care">And ${list.length - 10} more.</p>` : ""}` : `<p>${doc ? "No other killifish is recorded in this river basin." : "The list of this basin could not be read just now."}</p>`}
+      ${r.basin ? `<div class="rv-panel"><h3>Its neighbors</h3>${list.length ? `<p>Other killifishes and livebearers recorded in this river basin:</p><ul class="bag-places">${list.slice(0, 10).map((x: any) => `<li><em>${esc(x.scientificName)}</em> <span class="rv-care">${many(Number(x.count) || 0, "record")}</span></li>`).join("")}</ul>${list.length > 10 ? `<p class="rv-care">And ${list.length - 10} more.</p>` : ""}` : `<p>${doc ? "No other killifish is recorded in this river basin." : "The list of this basin could not be read just now."}</p>`}
         <p><a href="/river?basin=${esc(r.basin)}">Every fish recorded in this river: tetras, cichlids, catfishes and the rest</a></p></div>` : ""}
     </div>`;
 }

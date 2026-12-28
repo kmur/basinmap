@@ -3,7 +3,7 @@
 
 export const SENSITIVE_ABOUT =
   "Sensitive: threatened (IUCN CR, EN or VU), listed by CITES or targeted by collectors. Public GBIF records stay on the map; " +
-  "basinmap.org shows only generalised positions for observations submitted here, and rounds coordinates by default when you export your own list.";
+  "basinmap.org shows only generalized positions for observations submitted here, and rounds coordinates by default when you export your own list.";
 
 /** The species' entry ({reasons, iucn, cites, trade}) or null. */
 export function sensitiveInfo(doc: any, key: any): any {

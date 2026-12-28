@@ -557,7 +557,7 @@ function loadStudy(): Promise<void> {
     study = parseStudy(doc);
     if (!study) throw new Error("no study data");
     updateChoropleth();
-  }).catch(() => { studyLoad = null; mapNote("These colours could not be loaded. Choose them again to retry.", 7000); });
+  }).catch(() => { studyLoad = null; mapNote("These colors could not be loaded. Choose them again to retry.", 7000); });
   return studyLoad;
 }
 
@@ -1179,7 +1179,7 @@ function renderGbifRecords(row: any, r: any): void {
       <tbody>${g.rows.map((x) => `<tr><td>${escapeHtml(x.date || "Undated")}${x.types.length ? `<div><span class="type-badge">${escapeHtml(x.types.join(", "))}</span></div>` : ""}</td>
         <td>${escapeHtml(x.collector || "Not reported")}</td><td>${escapeHtml(x.locality || "Not reported")}</td>
         <td>${escapeHtml(x.specimen || "–")}<div class="muted-note">${escapeHtml(x.basis)}</div></td>
-        <td class="muted-note">${gbifRecordLinks(x)}<div>${escapeHtml(x.licence || "licence not stated")}${x.issues ? ` · ${escapeHtml(x.issues)} GBIF data check${x.issues === 1 ? "" : "s"}` : ""}</div></td></tr>`).join("")}</tbody></table></div>`;
+        <td class="muted-note">${gbifRecordLinks(x)}<div>${escapeHtml(x.licence || "license not stated")}${x.issues ? ` · ${escapeHtml(x.issues)} GBIF data check${x.issues === 1 ? "" : "s"}` : ""}</div></td></tr>`).join("")}</tbody></table></div>`;
   const reload = async () => {
     const tb = box.querySelector(".gbif-table tbody");
     if (tb) tb.innerHTML = `<tr><td colspan="5" class="muted-note">Loading…</td></tr>`;
@@ -1295,7 +1295,7 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
 
 const FOLDS_KEY = "bm.folds";
 const FOLD_LAYERS: Record<string, [string, string][]> = {
-  "fold-terrain": [["toggle-hillshade", "hillshade"], ["toggle-terrain3d", "3D"], ["toggle-elevation", "elevation colours"]],
+  "fold-terrain": [["toggle-hillshade", "hillshade"], ["toggle-terrain3d", "3D"], ["toggle-elevation", "elevation colors"]],
   "fold-layers": [["toggle-huc8", "US watersheds"], ["toggle-rivers", "rivers"], ["toggle-lakes", "lakes"], ["toggle-springs", "springs"]],
 };
 
@@ -5032,7 +5032,7 @@ function renderOverlayPicker(): void {
   if (note) {
     note.textContent = state.placeFilter && notPlaced.length
       ? `${notPlaced.map((id) => state.overlays.get(id)!.title).join(", ")}: shown everywhere, not by place, until that map is rebuilt.`
-      : state.overlaySel.length ? "Basin colours, species and reports stay with the map chosen above." : "";
+      : state.overlaySel.length ? "Basin colors, species and reports stay with the map chosen above." : "";
   }
   updateOverlayCounts();
 }
@@ -5341,8 +5341,8 @@ function renderFilterChips(): void {
     ? `<button type="button" class="fc-time" data-chip-act="about">${selectedRows().length === 1 ? "About this species" : "About these species"}</button>` : "";
   const extra = about + (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>`
     : filteredTooFarOut() ? `<button type="button" class="fc-time" data-chip-act="zoomrecords" title="Filters work on single records, which are drawn from zoom ${recordsFromZoom()}">Zoom in to see these records</button>` : "")
-    + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Colour basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "")
-    + (resetWanted() ? `<button type="button" class="fc-reset" data-chip-act="reset" title="Undo the colours, layers, filters and tracing you added. The map stays at this place.">↺ Reset map</button>` : "");
+    + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Color basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "")
+    + (resetWanted() ? `<button type="button" class="fc-reset" data-chip-act="reset" title="Undo the colors, layers, filters and tracing you added. The map stays at this place.">↺ Reset map</button>` : "");
   const html = chipsHtml(chips, extra);
   bar.classList.toggle("hidden", !html);
   document.body.classList.toggle("embed-place", embedMode && Boolean(html)); // 2026-12-19: the tour caption goes below it
@@ -5565,7 +5565,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
   const row = r.row;
   const countries = speciesCountries(row.key);
   scope.push(`All GBIF records of ${row.name} (accepted name and synonyms, as matched by ${state.keyType === "col" ? "the Catalogue of Life" : "the GBIF Backbone"}) in release ${manifest.current_version}.`);
-  scope.push("Map: the species' records, fitted to where they were made; basin colours show the map's current choice.");
+  scope.push("Map: the species' records, fitted to where they were made; basin colors show the map's current choice.");
   const doc = r.basinsDoc;
   const brows: any[] = doc && doc.species ? doc.species[String(row.key)] || [] : [];
   const info: any = doc && doc.basin_info ? doc.basin_info : {};
@@ -5676,7 +5676,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
       ? { text: publishedInText(r.publishedIn), url: publishedInUrl(r.publishedIn) } : undefined,
     aka: syn.length ? `Also known as ${syn.slice(0, 8).join(", ")}${syn.length > 8 ? ` and ${syn.length - 8} more` : ""} (synonyms in this map's taxonomy; their records are counted here).` : "",
     scope, species: [], climateHtml, climateSource, climateTitle,
-    photos, photosNote: photos.length ? "From GBIF records of this species with photos today (not only those in this map's snapshot), each under its own licence; open a photo for its record. Photos belong to their creators and publishers." : "",
+    photos, photosNote: photos.length ? "From GBIF records of this species with photos today (not only those in this map's snapshot), each under its own license; open a photo for its record. Photos belong to their creators and publishers." : "",
     habitat, context: [], appendix: null, includeAppendix: false,
     tables: [
       { title: `Countries (${countries.length})`, columns: ["Country", "Records", ...(state.griis ? ["GRIIS"] : [])],
@@ -5697,7 +5697,7 @@ function buildSpeciesFullReport(r: any, manifest: any, today: string, doi: strin
     notes: [
       "Records show where people have recorded and published data to GBIF, not the species' full range; absence of records is not absence of the species.",
       "Habitat readings are BasinATLAS values of the basins with records (medians and spread across basins), not measurements at the record sites.",
-      "Basin names: HydroBASINS names few basins, so most are labelled by their Pfafstetter code, with the country holding most of their records.",
+      "Basin names: HydroBASINS names few basins, so most are labeled by their Pfafstetter code, with the country holding most of their records.",
     ],
   };
 }
@@ -5738,7 +5738,7 @@ function gbifReportTables(gr: any, row: any): any[] {
   const out: any[] = [];
   const today = isoDate(new Date());
   if (gr.types.length) {
-    out.push({ title: `Type specimens on GBIF (${gr.types.length})`, columns: ["Type status", "Institution / catalogue", "Locality", "Date"], textColumns: 4,
+    out.push({ title: `Type specimens on GBIF (${gr.types.length})`, columns: ["Type status", "Institution / catalog", "Locality", "Date"], textColumns: 4,
       rows: gr.types.map((x: GbifRecord) => [x.types.join(", ") || "Type", x.specimen || x.institution || "not reported", x.locality || "not reported", x.date || "undated"]),
       links: gr.types.map((x: GbifRecord) => `https://www.gbif.org/occurrence/${x.key}`),
       note: `${TYPES_NOTE} From GBIF.org, retrieved ${today}; each type status links to its GBIF record.` });
@@ -6796,7 +6796,7 @@ function traceKey(): { label: string; stops: { color: string; label: string }[];
   if (t.kind === "risk") return { label: "Downstream at risk", stops: [{ color: RISK_SOURCE, label: "source" }, { color: RISK_COLORS[0], label: "next" },
     { color: RISK_COLORS[4], label: "far" }, { color: RISK_RECORDED, label: "already recorded" },
     ...(t.dams && t.dams.dams.length ? [{ color: DAM_COLOR, label: "dam (dot)" }] : [])],
-    caption: `Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own colour.${t.dams && t.dams.dams.length ? ` Blue dots: dams on the way (${DAMS_CREDIT}).` : ""}` };
+    caption: `Shaded: basins downstream of those with records, darker nearer the source basins; basins already with records in their own color.${t.dams && t.dams.dams.length ? ` Blue dots: dams on the way (${DAMS_CREDIT}).` : ""}` };
   return null;
 }
 
@@ -6831,7 +6831,7 @@ function renderChoroplethLegend(): void {
     const where = !embedMode ? "Map layers" : embedLayers ? "Layers" : ""; // embeds without Layers have no panel to point to
     el.classList.remove("hidden");
     el.innerHTML = `<div class="legend-outline"><span class="legend-outline-swatch" aria-hidden="true"></span>
-      <span><strong>River basins</strong>: outlines${where ? ` · colour them under ${escapeHtml(where)}` : ""}</span></div>`;
+      <span><strong>River basins</strong>: outlines${where ? ` · color them under ${escapeHtml(where)}` : ""}</span></div>`;
     return;
   }
   const key = activeLevelKey();
@@ -6876,7 +6876,7 @@ function renderChoroplethLegend(): void {
     <div class="legend-ramp" style="background:linear-gradient(90deg, ${stops.map((st: any) => st.color).join(", ")})"></div>
     <div class="legend-labels">${stops.map((st: any) => `<span>${escapeHtml(st.label)}</span>`).join("")}</div>
     <div class="legend-sub">${(metric as any).term ? `${escapeHtml((metric as any).term.charAt(0).toUpperCase() + (metric as any).term.slice(1))}; ` : ""}${LEGEND_NOTES[metric.id] ? `${escapeHtml(LEGEND_NOTES[metric.id])}; ` : ""}${metric.kind === "count" ? `darker means more ${escapeHtml(metric.unit)} (log scale), ` : ""}basins in view</div>
-    ${metric.kind === "count" && livebearersHidden() ? `<div class="legend-sub">Basin colours still count livebearers.</div>` : ""}
+    ${metric.kind === "count" && livebearersHidden() ? `<div class="legend-sub">Basin colors still count livebearers.</div>` : ""}
     ${fadeSwitchHtml()}
     ${metric.about ? `<div class="legend-about">${escapeHtml(metric.about)}</div>` : ""}
     ${metric.source ? `<div class="legend-sub">${escapeHtml(metric.source)}</div>` : ""}`;
@@ -6943,7 +6943,7 @@ function setupLayerPicker(sel: HTMLSelectElement): void {
   pop.id = "layer-picker";
   pop.className = "layer-picker hidden";
   pop.setAttribute("role", "listbox");
-  pop.setAttribute("aria-label", "Colour basins by");
+  pop.setAttribute("aria-label", "Color basins by");
   sel.classList.add("sr-only"); // kept for the code; the button beside it does the same for keyboards and screen readers
   sel.tabIndex = -1;
   sel.setAttribute("aria-hidden", "true");
@@ -6956,9 +6956,9 @@ function setupLayerPicker(sel: HTMLSelectElement): void {
     if (focusBtn) btn.focus();
   };
   const open = () => {
-    pop.innerHTML = `<div class="lp-head"><strong>Colour basins by</strong><button type="button" class="link-btn" data-lp-close aria-label="Close">✕</button></div>`
+    pop.innerHTML = `<div class="lp-head"><strong>Color basins by</strong><button type="button" class="link-btn" data-lp-close aria-label="Close">✕</button></div>`
       + pickerHtml(layerPickerGroups(sel), sel.value)
-      + (onOpeningView() ? `<p class="muted-note lp-note">Colours that count the records of one group appear once its map is chosen.</p>` : "");
+      + (onOpeningView() ? `<p class="muted-note lp-note">Colors that count the records of one group appear once its map is chosen.</p>` : "");
     pop.classList.remove("hidden");
     btn.setAttribute("aria-expanded", "true");
     document.body.classList.add("layer-picker-open"); // folds the embed's legend card while open
@@ -7519,7 +7519,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
     ctx.fillStyle = "#13222e";
     ctx.font = font(10, "400");
     ctx.textAlign = "right";
-    ctx.fillText(`${bar.label} (at map centre)`, out.width - pad, by + Math.round(4 * r));
+    ctx.fillText(`${bar.label} (at map center)`, out.width - pad, by + Math.round(4 * r));
     ctx.textAlign = "left";
     // Species key
     let ky = y + Math.round(46 * r);
@@ -7636,7 +7636,7 @@ function exportInfo(title: string): ExportInfo | null {
   if (state.showOccurrences) layers.push("GBIF occurrence records as dots");
   if (state.showApproved) layers.push("approved local observations as orange dots");
   if (state.hillshade) layers.push("hillshade");
-  if (state.elevationColours) layers.push("elevation colours");
+  if (state.elevationColours) layers.push("elevation colors");
   if (state.terrain3d) layers.push(`3D terrain (${state.exaggeration}× height)`);
   layers.push(...referenceLayerNames(shownReferenceLayers())); // 2026-12-21
   if (state.pinned) layers.push(`a pinned reference basin, ${state.pinned.name}, outlined in purple`);
@@ -8537,7 +8537,7 @@ function withMetric(link: string): string {
 
 /** How a report describes the basin colouring (2026-12-13: or that basins are outlines only). */
 function colourNote(shown: MetricDef): string {
-  return shown.kind === "none" ? "basins drawn as outlines" : `basin colours show “${shown.label}”`;
+  return shown.kind === "none" ? "basins drawn as outlines" : `basin colors show “${shown.label}”`;
 }
 
 /** 2026-12-14: the map credits' height as --credits-h (styles.css lifts the legends above them). Several maps'
@@ -10130,7 +10130,7 @@ function otherDownloads(r: any): string[] {
 function reportSources(manifest: any): string[] {
   const out: string[] = [];
   const doi = manifest?.provenance?.gbif_doi || "";
-  out.push(`Occurrence records: GBIF.org occurrence download doi:${doi} (${manifest?.provenance?.gbif_download_created ? String(manifest.provenance.gbif_download_created).slice(0, 10) : "date in manifest"}); each record keeps its own licence (CC0, CC BY or CC BY-NC).`);
+  out.push(`Occurrence records: GBIF.org occurrence download doi:${doi} (${manifest?.provenance?.gbif_download_created ? String(manifest.provenance.gbif_download_created).slice(0, 10) : "date in manifest"}); each record keeps its own license (CC0, CC BY or CC BY-NC).`);
   out.push("Basins: HydroBASINS v1c, Lehner, B. & Grill, G. (2013). Hydrological Processes 27(15): 2171-2186. www.hydrosheds.org");
   const atlas = manifest?.environment?.source;
   if (atlas) out.push(`Climate and habitat: ${atlas.citation || atlas.name} (${atlas.license || "CC BY 4.0"}).`);
@@ -10163,7 +10163,7 @@ function buildFullReport(mapImage: string): FullReport | null {
     scope.push(isState
       ? `Records whose GBIF country code is ${c.country} and that lie in ${c.name} (Natural Earth admin-1 ${c.iso || c.code}, or within a few km of it), in release ${manifest.current_version}.`
       : `Records whose GBIF country code is ${c.code === "unknown" ? "missing" : c.code}, in release ${manifest.current_version}.`);
-    scope.push(`Map: the map at the time of the report, centred on ${name}; ${colourNote(shown)}.`);
+    scope.push(`Map: the map at the time of the report, centered on ${name}; ${colourNote(shown)}.`);
     const doubt = doubtfulAt(r, c);
     const split = setApart((c.species || []) as any[], (sp) => String(sp.key), doubt);
     const apartLine = apartText(split.apart.map((sp: any) => String(sp.name)), Boolean((r as any).apart));
@@ -10251,7 +10251,7 @@ function buildFullReport(mapImage: string): FullReport | null {
   }
   const joinsMaps = ((r as any).scope || "all") === "all" && Array.isArray((r as any).others) && (r as any).others.length > 0;
   scope.push(`GBIF records ${joinsMaps ? "of every map of basinmap.org" : `in release ${manifest.current_version}`} whose coordinates fall inside this basin polygon; the map's year and species filters do not change these numbers.`);
-  scope.push(`Map: the basin outlined in orange, with everything outside it faded in the close-up; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}. The key under each map says what the dot colours mean.`);
+  scope.push(`Map: the basin outlined in orange, with everything outside it faded in the close-up; ${colourNote(shown)}${state.selection ? `, records highlighted for ${state.selection.label}` : ""}. The key under each map says what the dot colors mean.`);
   const found = (r as any).life && (r as any).life.life.species.length ? completenessOf((r as any).life.life) : undefined;
   if (found !== undefined) scope.push(`Over every map. ${completenessText(found)} ${completenessMethod(found)}`.trim());
   // every map's species, as in the panel, unless "This map only" is chosen there
@@ -10297,7 +10297,7 @@ function buildFullReport(mapImage: string): FullReport | null {
       ? `Stand-in island basin (not in HydroBASINS) · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · ${props.hybas_id}`
       : `${lvl ? levelLabel(lvl.level) : "HydroBASINS"} · ${Number(props.sub_area_km2 || 0).toLocaleString("en-US")} km² · HYBAS_ID ${props.hybas_id}`,
     generated: today, release: manifest.current_version, doi, link: reportPageLink(), mapImage,
-    mapCaption: `${props.basin_name || props.hybas_id} (orange outline) with GBIF records; ${shown.kind === "none" ? "basins as outlines" : `basin colours: ${shown.label}`}.`,
+    mapCaption: `${props.basin_name || props.hybas_id} (orange outline) with GBIF records; ${shown.kind === "none" ? "basins as outlines" : `basin colors: ${shown.label}`}.`,
     metrics: [
       { label: everyMap && (r as any).life ? "Records, all maps" : "Records", value: Number(everyMap && (r as any).life ? (r as any).life.life.records : props.occurrence_count || 0).toLocaleString("en-US") },
       { label: everyMap ? "Species, all maps" : "Species", value: inReport.length.toLocaleString("en-US") },
@@ -10409,7 +10409,7 @@ async function openFullReport(): Promise<void> {
     report.contextImage = shots.context;
     report.contextCaption = r.kind === "species"
       ? "The same records in a wider view, about three times the width, with the same map layers."
-      : "The same basin (orange outline) among its neighbours, at about four times the width, with the same map layers.";
+      : "The same basin (orange outline) among its neighbors, at about four times the width, with the same map layers.";
   }
   if (!report) {
     closeReportProgress();
@@ -10567,12 +10567,12 @@ function renderRecordFilters(): void {
     <label for="rf-institution">Institution code</label>
     <input id="rf-institution" type="text" list="rf-institutions" maxlength="60" placeholder="e.g. AMNH, iNaturalist" value="${escapeHtml(f.institution)}" />
     <datalist id="rf-institutions"></datalist>
-    <fieldset class="rf-group"><legend>Licence</legend>
+    <fieldset class="rf-group"><legend>License</legend>
       ${LICENCE_OPTIONS.map((l) => `<label class="rf-check"><input type="checkbox" data-licence="${l.code}"${!f.licences.length || f.licences.includes(l.code) ? " checked" : ""} /> ${escapeHtml(l.label)}</label>`).join("")}
     </fieldset>
     <label class="rf-check"><input id="rf-undated" type="checkbox"${f.hideUndated ? " checked" : ""} /> Hide undated records</label>
     ${farFieldAvailable() ? `<label class="rf-check"><input id="rf-far" type="checkbox"${f.showFar ? " checked" : ""} /> <span>Show records far from their species' other records <small class="muted">(hidden by default: often aquarium specimens or coordinate errors)</small></span></label>` : ""}
-    ${photoFieldAvailable() ? `<label class="rf-check"><input id="rf-photos" type="checkbox"${f.photosOnly ? " checked" : ""} /> <span>Only records with photos <small class="muted">(photos open with each record, under their own licence)</small></span></label>` : ""}
+    ${photoFieldAvailable() ? `<label class="rf-check"><input id="rf-photos" type="checkbox"${f.photosOnly ? " checked" : ""} /> <span>Only records with photos <small class="muted">(photos open with each record, under their own license)</small></span></label>` : ""}
     ${recordFieldsAvailable() ? `
     <fieldset class="rf-group"><legend>Native or introduced (as the publisher states it)</legend>
       ${ESTABLISHMENT_OPTIONS.map((o) => `<label class="rf-check"><input type="checkbox" data-est="${o.code}"${!f.establishment.length || f.establishment.includes(o.code) ? " checked" : ""} /> ${escapeHtml(o.label)}</label>`).join("")}
@@ -10595,7 +10595,7 @@ function renderRecordFilters(): void {
       <small class="muted-note">Records without a stated uncertainty are kept.</small>
     </fieldset>` : `<p class="muted-note">Filters for native or introduced, collector, type specimens and GBIF data checks arrive with the next data release of this dataset.</p>`}
     <div class="btn-row"><button id="rf-reset" class="btn btn-small btn-ghost" type="button">Reset record filters</button></div>
-    <p class="muted-note">Filters apply to individual GBIF records, which show from zoom ${escapeHtml((state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1)}. Record counts per basin, basin colours and reports still count all records. Records at one spot are drawn as one dot and filtered by that dot's record.</p>`;
+    <p class="muted-note">Filters apply to individual GBIF records, which show from zoom ${escapeHtml((state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1)}. Record counts per basin, basin colors and reports still count all records. Records at one spot are drawn as one dot and filtered by that dot's record.</p>`;
   const summary = getEl("record-filter-summary");
   if (summary) summary.textContent = filtersActive(f) ? ` (${describeFilters(f).replace("GBIF records: ", "")})` : "";
   box.querySelectorAll("input[data-basis]").forEach((inp: any) => inp.addEventListener("change", () => readRecordFilters()));
@@ -10925,8 +10925,8 @@ async function gbifJson(url: string): Promise<any> {
   return json;
 }
 
-const PHOTO_NOTE = `Photos belong to their creators and publishers and are shown under each photo's own licence, through GBIF.
-  Photos whose licence does not allow showing them here are linked instead.`;
+const PHOTO_NOTE = `Photos belong to their creators and publishers and are shown under each photo's own license, through GBIF.
+  Photos whose license does not allow showing them here are linked instead.`;
 
 function photoListHtml(items: any[]): string {
   return `<ul class="photo-grid">${items.map((p) => photoHtml(p)).join("")}</ul>`;
@@ -10986,7 +10986,7 @@ async function loadRecordPhotos(gbifID: string, title = ""): Promise<void> {
 function fillHero(id: string, photo: any, boxId: string): void {
   const el = id ? getEl(id) : null;
   if (!el) return;
-  const none = `<p class="muted-note species-hero-none">No photo with an open licence on GBIF yet.</p>`;
+  const none = `<p class="muted-note species-hero-none">No photo with an open license on GBIF yet.</p>`;
   el.innerHTML = photo ? heroHtml(photo) : none;
   el.querySelector("img")?.addEventListener("error", () => { el.innerHTML = ""; }, { once: true });
   el.querySelector("[data-hero]")?.addEventListener("click", (e: any) => { e.preventDefault(); const more = getEl(boxId); if (more) scrollWithin(more); });
@@ -11013,7 +11013,7 @@ async function loadSpeciesPhotos(row: any, boxId = "species-photos", heroId = ""
     const total = Number(json && json.count) || 0;
     const gallery = byKey ? `https://www.gbif.org/occurrence/gallery?taxon_key=${encodeURIComponent(String(row.key))}` : "";
     if (!photos.length) {
-      box.innerHTML = total ? `<p class="muted-note">${total.toLocaleString("en-US")} records of this species on GBIF have photos, but none of the first ones is a picture of the fish that its licence allows us to show here.
+      box.innerHTML = total ? `<p class="muted-note">${total.toLocaleString("en-US")} records of this species on GBIF have photos, but none of the first ones is a picture of the fish that its license allows us to show here.
         ${gallery ? `<a href="${gallery}" target="_blank" rel="noopener noreferrer">See them on GBIF</a>` : ""}</p>` : "";
       return;
     }
@@ -12293,7 +12293,7 @@ function dotSwitchHtml(): string {
   if (!by.length) return "";
   const on = dots.auto ? "auto" : rows ? (state.keyEntries.some((k) => k.genus) ? "genus" : "species") : dots.mode;
   const name: Record<string, string> = { auto: "Auto", family: "Family", genus: "Genus", species: "Species" };
-  return `<div class="mk-by" role="group" aria-label="Colour dots by">${["auto", ...by].map((m) =>
+  return `<div class="mk-by" role="group" aria-label="Color dots by">${["auto", ...by].map((m) =>
     `<button type="button" data-mk="by:${m}" aria-pressed="${m === on}"${m === "auto" ? ` title="Follows the zoom: broad groups far out, species close up"` : ""}>${name[m]}</button>`).join("")}</div>`;
 }
 
@@ -12345,10 +12345,10 @@ function renderDotKey(): void {
   if (state.selection && state.keyEntries.length) {
     const byGenus = state.keyEntries.some((k) => k.genus);
     const grey = state.keyEntries.some((k) => !k.genus && !k.letter && !k.hybrid);
-    const text = byGenus ? "The most recorded genera have their own colours. Choose Species to tell the species apart."
+    const text = byGenus ? "The most recorded genera have their own colors. Choose Species to tell the species apart."
       : !grey ? "Each species has its own letter."
-        : keyFollowsView(selectedRows()) ? `Letters and colours go to the species on screen, up to ${MAX_KEY_SPECIES}; the rest are grey.`
-          : `The ${MAX_KEY_SPECIES} most recorded species have letters and colours; the rest are grey.`;
+        : keyFollowsView(selectedRows()) ? `Letters and colors go to the species on screen, up to ${MAX_KEY_SPECIES}; the rest are gray.`
+          : `The ${MAX_KEY_SPECIES} most recorded species have letters and colors; the rest are gray.`;
     box.innerHTML = `<p class="muted-note">${text}</p>`;
     return;
   }
@@ -12357,7 +12357,7 @@ function renderDotKey(): void {
     return;
   }
   if (!state.useSpeciesKey) {
-    box.innerHTML = `<p class="muted-note">This release's records do not carry species keys, so dots use one colour.</p>`;
+    box.innerHTML = `<p class="muted-note">This release's records do not carry species keys, so dots use one color.</p>`;
     return;
   }
   const colourOf = new Map<string, string>();
@@ -12387,10 +12387,10 @@ function renderDotKey(): void {
   const oldBuild = dots.mode === "species" ? !state.mapLayerIds.speciesBins.length : !(state.mapLayerIds.groupBins || []).length;
   const fromZoom = (state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1;
   const zoomNote = oldBuild && state.mapInstance && state.mapInstance.getZoom() < fromZoom
-    ? ` This map was built before colours were added for zoomed-out views: dots take their colours from zoom ${fromZoom}.` : "";
+    ? ` This map was built before colors were added for zoomed-out views: dots take their colors from zoom ${fromZoom}.` : "";
   const where = counted ? "in view" : "in this map";
   const caption = dots.mode !== "family"
-    ? `The 10 most recorded ${dotNoun(dots.mode, true)} ${where} have colours; numbers are records ${where}.${dots.auto ? " They follow the zoom." : ""}`
+    ? `The 10 most recorded ${dotNoun(dots.mode, true)} ${where} have colors; numbers are records ${where}.${dots.auto ? " They follow the zoom." : ""}`
     : `Numbers are records ${where}.`;
   box.innerHTML = `<p class="muted-note dot-key-caption">${caption} Click one to show only it.${zoomNote}</p>
     <ul class="dot-key-list">${onlyRow}${top.map(item).join("")}${restLine}</ul>
@@ -13602,7 +13602,7 @@ function keyEmptyHtml(reason: string): string {
 /** 2026-12-24: what the springs' colours mean, while they are on the map. */
 function springsKeyHtml(): string {
   if (!springsPath() || !(getEl("toggle-springs") as any)?.checked) return "";
-  return `<div class="mk-springs"><span><b aria-hidden="true">◆</b> Springs, by water temperature</span><i aria-hidden="true"></i><small><span>6 °C</span><span>17</span><span>21</span><span>25</span><span>40</span><span>70 °C</span></small><small>Grey: no temperature given</small></div>`;
+  return `<div class="mk-springs"><span><b aria-hidden="true">◆</b> Springs, by water temperature</span><i aria-hidden="true"></i><small><span>6 °C</span><span>17</span><span>21</span><span>25</span><span>40</span><span>70 °C</span></small><small>Gray: no temperature given</small></div>`;
 }
 
 function renderMapKey(): void {
@@ -13786,7 +13786,7 @@ function renderSpeciesKey(): void {
     ${single ? `<div id="species-hero" aria-live="polite"></div><div id="species-about"></div>${speciesInfoHtml(single)}<div id="species-water" data-key="${escapeHtml(String(single.key))}"></div>` : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
-      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots coloured by genus` : truncated ? keyFollowsView(rows) ? ` (letters for up to ${MAX_KEY_SPECIES} species on screen; the rest in grey)` : ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in grey)` : ""}</p>
+      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots colored by genus` : truncated ? keyFollowsView(rows) ? ` (letters for up to ${MAX_KEY_SPECIES} species on screen; the rest in gray)` : ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in gray)` : ""}</p>
     ${keyViewAvailable() && rows.length > 1 ? `<label class="layer-toggle key-inview"><input type="checkbox" id="key-inview"${keyView.on ? " checked" : ""} />
       <span>In view only <small>${keyView.on && !keyView.counts ? "counting…" : "species with records in the basins on screen, with their records there"}</small></span></label>` : ""}
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}
@@ -14303,7 +14303,7 @@ function renderClimateBox(single: any): void {
         </select></div>
       <p class="cm-warning">${escapeHtml(MATCH_WARNING)}</p>
       ${climateRegionsHtml(single.key)}
-      ${cm.error ? `<p class="muted-note">${escapeHtml(cm.error)}</p>` : on ? climateResultHtml() : `<p class="muted-note">Scores every river basin in the world by how close its air temperature and rainfall through the year are to the basins where it has been recorded, and colours the ones with no record yet.</p>`}
+      ${cm.error ? `<p class="muted-note">${escapeHtml(cm.error)}</p>` : on ? climateResultHtml() : `<p class="muted-note">Scores every river basin in the world by how close its air temperature and rainfall through the year are to the basins where it has been recorded, and colors the ones with no record yet.</p>`}
     </div>`;
   getEl("cm-run")?.addEventListener("click", () => {
     cm.basis = String((getEl("cm-basis") as any)?.value || "native");
@@ -14604,7 +14604,7 @@ function renderSpreadPanel(): void {
   state.spread.level = String(layer.level).padStart(2, "0");
   if (!state.spread.on) {
     box.innerHTML = `<button type="button" class="btn btn-small" id="spread-on">Spread over time</button>
-      <span class="muted-note"> colour basins by the year this was first recorded there</span>`;
+      <span class="muted-note"> color basins by the year this was first recorded there</span>`;
     getEl("spread-on")?.addEventListener("click", () => void startSpread(0));
     return;
   }
@@ -14617,7 +14617,7 @@ function renderSpreadPanel(): void {
   const until = state.spread.until || (range ? range[1] : 0);
   box.innerHTML = `<div class="spread-box">
       <div class="btn-row"><strong>Spread over time</strong>
-        <button type="button" class="btn btn-small btn-ghost" id="spread-off">Back to the basin colours</button></div>
+        <button type="button" class="btn btn-small btn-ghost" id="spread-off">Back to the basin colors</button></div>
       ${range ? `<label for="spread-year" class="muted-note">Basins reached by <strong id="spread-year-label">${escapeHtml(state.spread.until || "all years")}</strong>:
           <span id="spread-count">${escapeHtml(st.shown)} of ${escapeHtml(st.total)}</span></label>
         <div class="spread-controls">
@@ -14688,7 +14688,7 @@ function renderTimeStrip(): void {
     <strong id="ts-year" class="ts-year">${escapeHtml(y || "All years")}</strong>
     <span id="ts-count" class="ts-count">${escapeHtml(st.shown)} of ${escapeHtml(st.total)} basins</span>
     <button type="button" class="ts-btn ts-text" id="ts-all">All</button>
-    <button type="button" class="ts-btn" id="ts-close" aria-label="Back to the basin colours" title="Back to the basin colours">✕</button>`;
+    <button type="button" class="ts-btn" id="ts-close" aria-label="Back to the basin colors" title="Back to the basin colors">✕</button>`;
   strip.classList.remove("hidden");
   const slider: any = getEl("ts-slider");
   slider?.addEventListener("input", () => { stopSpreadPlay(); setSpreadYear(Number(slider.value)); });

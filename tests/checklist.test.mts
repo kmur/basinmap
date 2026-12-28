@@ -20,7 +20,7 @@ const TEXT = `Table 2. Species collected in the Ogooué basin (1978), after Test
 1. Roloffia ogoensis Radda, 1971 – Ivindo River, 3 specimens
 2. A. australe (Rachow, 1921) and Aphyosemion cf. australe from Lambaréné
 3. Fundulopanchax gardneri nigerianus (Clausen) ; F. gardneri
-4. Tilapia zillii, Haplochromis nubilus; Nothobranchius rachovi (misspelt)
+4. Tilapia zillii, Haplochromis nubilus; Nothobranchius rachovi (misspelled)
 In the Ivindo the species were rare. Aphyo-
 semion ogoense again. Genus sp. not counted, Betta sp. neither. Betta splendens was in a market.`;
 
@@ -75,7 +75,7 @@ test("without species-names.json: accepted names from species-maps.json plus the
   assert.equal(namesIndex({ schema: "other" }), null);
 });
 
-test("two genera with one initial, a name over two lines, capitals, a misspelt genus, sp.", () => {
+test("two genera with one initial, a name over two lines, capitals, a misspelled genus, sp.", () => {
   const idx = namesIndex({ schema: "basinmap-species-names/1", names: { "aphyosemion australe": ["AAU"], "ancistrus dolichopterus": ["ADO"], "pterophyllum scalare": ["PSC"], "paracheirodon innesi": ["PIN"], "betta splendens": ["BSP"] } })!;
   const text = "Aphyosemion australe, Ancistrus dolichopterus, A. australe\nParacheirodon innesi and P. scalare\nBetta\nsplendens; PARACHEIRODON INNESI\nPterophylum scalare, Betta sp., Ancistrus sp. aff. dolichopterus. In this lake";
   const m = findMentions(text, idx);

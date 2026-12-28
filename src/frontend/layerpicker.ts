@@ -33,7 +33,7 @@ export const LAYER_HINTS: Record<string, string> = {
   env_karst_pc: "Often harder water (exposed carbonate rock, karst)",
   env_inundation_pc: "The most land seen under water (floodplain inundation, long-term maximum)",
   env_wetland_pc: "Share of the basin mapped as wetland",
-  env_groundwater_cm: "How far down the water table is (modelled)",
+  env_groundwater_cm: "How far down the water table is (modeled)",
   env_lithology: "The rock covering most of the basin (dominant surface rock, GLiM)",
   env_soil_water_min_pc: "Where land dries out each year (annual killifishes)",
   env_soil_water_pc: "Year-round soil moisture",

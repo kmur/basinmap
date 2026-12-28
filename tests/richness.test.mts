@@ -23,11 +23,11 @@ test("only the bare address opens on it; every link keeps its own view", () => {
   for (const s of ["?dataset=percidae", "?v=1,2,3", "?embed=1", "?map=1&river=7060041400", "?hide=records", "?taxon=species:Salmo trutta", "?utm=x"]) assert.ok(!opensOnAllFishes(s, "", false), s);
   assert.ok(!opensOnAllFishes("", "#5/1/2", false));
   assert.ok(!opensOnAllFishes("", "", true), "a bare map in a page's frame stays as it was");
-  assert.equal(DEFAULT_METRIC, "none", "a link that names no colouring means outlines, as before");
+  assert.equal(DEFAULT_METRIC, "none", "a link that names no coloring means outlines, as before");
   assert.equal(parseView("?m=all_fishes&hide=records", "2026-12-24").metric, ALL_FISHES);
 });
 
-test("the data file matches the colouring", () => {
+test("the data file matches the coloring", () => {
   const doc = JSON.parse(fs.readFileSync(new URL("../src/frontend/data/basin-richness.json", import.meta.url), "utf8"));
   const got = parseRichness(doc)!;
   assert.ok(Object.keys(got.fine).length > 9000 && Object.keys(got.wide).length > 250);
@@ -38,7 +38,7 @@ test("the data file matches the colouring", () => {
   assert.equal(parseRichness({}), null);
 });
 
-test("the study colours: the real file, and one band per class", () => {
+test("the study colors: the real file, and one band per class", () => {
   const doc = JSON.parse(fs.readFileSync(new URL("../src/frontend/data/basin-study.json", import.meta.url), "utf8"));
   const s = parseStudy(doc)!;
   assert.ok(Object.values(s.fish_studied.fine).every((x) => x >= 1 && x <= 4));

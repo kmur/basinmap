@@ -125,7 +125,7 @@ function build(): HTMLElement {
   el.setAttribute("aria-modal", "true");
   el.setAttribute("aria-labelledby", "fig-title");
   el.innerHTML = `
-    <div class="fig-head"><h2 id="fig-title">Digitise a published map</h2>
+    <div class="fig-head"><h2 id="fig-title">Digitize a published map</h2>
       <span class="muted-note">The figure stays in this browser: it is not uploaded, saved or exported. Only the points you place are kept.</span>
       <button type="button" class="btn btn-small fig-close" id="fig-close" aria-label="Close the workspace">✕ Close</button></div>
     <div class="fig-body">
@@ -205,7 +205,7 @@ function renderSide(): void {
         ${modeBtn("align", "Alignment point")}${modeBtn("tick", "Tick mark")}${modeBtn("mark", "Mark localities")}${modeBtn("pan", "Move only")}
       </div>
       <p class="muted-note">${ws.mode === "align" ? "Click a spot you can find on a map (a river mouth, a town, a grid crossing), then give its coordinates or pick it on the map. Three or more points warp the figure to fit."
-        : ws.mode === "tick" ? "Click a labelled tick on the figure's edge and type its value: two for longitude and two for latitude."
+        : ws.mode === "tick" ? "Click a labeled tick on the figure's edge and type its value: two for longitude and two for latitude."
         : ws.mode === "mark" ? "Click each locality symbol. Drag to move, right-click or Delete to remove, keys 1–9 pick a species, Ctrl+Z undoes."
         : "Drag to move around the figure; scroll to zoom."}</p>
       ${ws.pending ? pendingForm() : ""}
@@ -219,7 +219,7 @@ function renderSide(): void {
     <section class="fig-step"${hasImg ? "" : " hidden"}><h3>3. Species and marks</h3>
       <div class="btn-row">
         <button type="button" class="btn btn-small${ws.mode === "like" ? " btn-primary" : ""}" id="fig-like" aria-pressed="${ws.mode === "like"}" title="Click one symbol on the figure: every symbol like it is marked as the chosen species">Find like this</button>
-        <button type="button" class="btn btn-small" id="fig-all" title="Mark every symbol and sort them by shape, fill, colour and size">Find all symbols</button>
+        <button type="button" class="btn btn-small" id="fig-all" title="Mark every symbol and sort them by shape, fill, color and size">Find all symbols</button>
       </div>
       ${ws.mode === "like" ? `<p class="muted-note">Click one symbol of species ${ws.sp} on the figure.</p>` : ""}
       ${ws.findNote ? `<p class="muted-note" aria-live="polite">${esc(ws.findNote)}</p>` : ""}
@@ -233,7 +233,7 @@ function renderSide(): void {
         <label class="sr-only" for="fig-ocr-lang">Language of the labels</label>
         <select id="fig-ocr-lang" title="Language of the place labels (English is always read too)">${OCR_LANGS.map(([c, n]) =>
           `<option value="${c}"${c === ws.ocrLang ? " selected" : ""}>${c ? `English and ${n}` : n}</option>`).join("")}</select>
-        <span class="muted">${ws.entries.length ? `${ws.entries.length} legend entr${ws.entries.length === 1 ? "y" : "ies"}` : ""}${ws.entries.length && labelledMarks ? ", " : ""}${labelledMarks ? `${labelledMarks} labelled mark${labelledMarks === 1 ? "" : "s"}` : ""}</span></div>` : ""}
+        <span class="muted">${ws.entries.length ? `${ws.entries.length} legend entr${ws.entries.length === 1 ? "y" : "ies"}` : ""}${ws.entries.length && labelledMarks ? ", " : ""}${labelledMarks ? `${labelledMarks} labeled mark${labelledMarks === 1 ? "" : "s"}` : ""}</span></div>` : ""}
       ${ws.ocrNote ? `<p class="muted-note" aria-live="polite">${esc(ws.ocrNote)}</p>` : ""}
       ${locRows ? `<details class="fig-locs" open><summary>Localities from labels (${locMarks.length})</summary>
         <p class="muted-note">Read by text recognition: correct any mistakes. Empty ones are left blank.</p><ol class="fig-list">${locRows}</ol></details>` : ""}
@@ -693,7 +693,7 @@ function qualityChecks(): string[] {
 
 function saveWork(): void {
   if (!ws.img) return;
-  const doc = { schema: WORK_SCHEMA, app: "basinmap.org", about: "Digitise a published map: the work on one figure. The figure itself is not in this file.",
+  const doc = { schema: WORK_SCHEMA, app: "basinmap.org", about: "Digitize a published map: the work on one figure. The figure itself is not in this file.",
     image: { name: ws.name, w: ws.w, h: ws.h }, citation: ws.citation, unknown: ws.unknown, credit: ws.credit,
     pairs: ws.pairs, ticks: ws.ticks, marks: ws.marks, names: ws.names, written: ws.written, hints: ws.hints, precision: ws.precision, saved: new Date().toISOString() };
   const blob = new Blob([JSON.stringify(doc, null, 1) + "\n"], { type: "application/json" });
@@ -734,7 +734,7 @@ export function parseWork(text: string): any | null {
 
 async function openWork(f: File): Promise<void> {
   const w = parseWork(await f.text());
-  if (!w) { ws.findNote = "That file is not a work file from Digitise a published map."; renderSide(); return; }
+  if (!w) { ws.findNote = "That file is not a work file from Digitize a published map."; renderSide(); return; }
   Object.assign(ws, { citation: w.citation, unknown: w.unknown, credit: w.credit, pairs: w.pairs, ticks: w.ticks, marks: w.marks,
     names: w.names.length ? w.names : ["Species 1"], written: w.written || [], hints: w.hints, precision: w.precision, undo: [], pending: null, placedText: "" });
   const same = ws.img && ws.w === w.image.w && ws.h === w.image.h;

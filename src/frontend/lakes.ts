@@ -46,9 +46,9 @@ export function lakePopupHtml(p: Record<string, any>, esc: (s: string) => string
   const res = num(p.Res_time);
   if (res !== null && res > 0) rows.push(`Water stays about ${residence(res)} on average (residence time)`);
   const q = num(p.Dis_avg);
-  if (q !== null && q > 0) rows.push(`Mean outflow about ${q >= 1 ? `${fmt(q)} m³/s` : `${Math.round(q * 1000)} L/s`} (modelled)`);
+  if (q !== null && q > 0) rows.push(`Mean outflow about ${q >= 1 ? `${fmt(q)} m³/s` : `${Math.round(q * 1000)} L/s`} (modeled)`);
   const el = num(p.Elevation);
   if (el !== null && el > -500) rows.push(`Surface at ${Math.round(el).toLocaleString("en-US")} m above sea level`);
   const titleHtml = name ? `<strong>${esc(name)}</strong> <span class="muted-note">(${esc(type.toLowerCase())})</span>` : `<strong>${esc(type)}</strong>`;
-  return `${titleHtml}<br><span class="muted-note">${rows.map(esc).join("<br>")}${rows.length ? "<br>" : ""}${esc("HydroLAKES (Messager et al. 2016); depth and volume modelled for most lakes")}</span>`;
+  return `${titleHtml}<br><span class="muted-note">${rows.map(esc).join("<br>")}${rows.length ? "<br>" : ""}${esc("HydroLAKES (Messager et al. 2016); depth and volume modeled for most lakes")}</span>`;
 }

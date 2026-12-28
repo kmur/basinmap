@@ -115,11 +115,11 @@ export function candidateDates(today: string, maxBack: number): string[] {
 // ---------------------------------------------------------------------------------------------
 
 export const OPACITY_LAYERS: { key: string; label: string; def: number }[] = [
-  { key: "basins", label: "Basin colouring", def: 0.65 }, // 2026-12-11: was 0.5; low values looked unshaded
+  { key: "basins", label: "Basin coloring", def: 0.65 }, // 2026-12-11: was 0.5; low values looked unshaded
   { key: "outlines", label: "Basin outlines", def: 1 },
   { key: "background", label: "Background map / imagery", def: 1 },
   { key: "hillshade", label: "Hillshade", def: 0.55 },
-  { key: "elevation", label: "Elevation colours", def: 0.6 },
+  { key: "elevation", label: "Elevation colors", def: 0.6 },
   { key: "records", label: "GBIF records", def: 1 },
   { key: "approved", label: "Approved local observations", def: 1 },
 ];

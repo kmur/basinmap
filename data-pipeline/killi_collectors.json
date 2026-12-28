@@ -183,7 +183,7 @@
     "FR"
    ],
    "match": "\\bhuber\\b",
-   "bio": "French ichthyologist, whose thesis of 1978 grew into decades of work on killifishes. Associate of the natural history museum in Paris since 1980, where most of these fish are kept, and author of Killi-Data, a catalogue of the group.",
+   "bio": "French ichthyologist, whose thesis of 1978 grew into decades of work on killifishes. Associate of the natural history museum in Paris since 1980, where most of these fish are kept, and author of Killi-Data, a catalog of the group.",
    "sources": [
     [
      "Killi-Data",
@@ -368,7 +368,7 @@
     "AT"
    ],
    "match": "\\bp[uü]rzl\\b",
-   "bio": "Austrian aquarist and fish photographer, who travelled in West and Central Africa with Alfred Radda and others and brought killifish home alive.",
+   "bio": "Austrian aquarist and fish photographer, who traveled in West and Central Africa with Alfred Radda and others and brought killifish home alive.",
    "sources": [
     [
      "ETYFish Project",
@@ -950,7 +950,7 @@
     ],
     [
      "Hypostomus taphorni",
-     "an armoured catfish"
+     "an armored catfish"
     ]
    ],
    "other_fishes": {
@@ -1229,7 +1229,7 @@
      "Chimba Rocks",
      "Kalambo"
     ],
-    "note": "The places where Reichard and Polačik’s team found Nothobranchius furzeri are also in a list on figshare. It states no licence, so it is not used here."
+    "note": "The places where Reichard and Polačik’s team found Nothobranchius furzeri are also in a list on figshare. It states no license, so it is not used here."
    },
    "wikidata": "Q92128597"
   },
@@ -1352,7 +1352,7 @@
    "short": "Eberl",
    "years": "",
    "match": "\\beberl\\b",
-   "bio": "Killifish collector from Schorndorf in Germany, who has travelled in Gabon and helped to describe Aphyosemion grelli from there.",
+   "bio": "Killifish collector from Schorndorf in Germany, who has traveled in Gabon and helped to describe Aphyosemion grelli from there.",
    "sources": [
     [
      "Vertebrate Zoology 63",
@@ -1372,7 +1372,7 @@
     "FR"
    ],
    "match": "\\bbrosset\\b",
-   "bio": "French zoologist, research director at the national research centre CNRS, best known for work on bats and on life in the rain forest. From 1972 to 1982 he directed its laboratory at Makokou in Gabon. He collected killifishes there and later in French Guiana.",
+   "bio": "French zoologist, research director at the national research center CNRS, best known for work on bats and on life in the rain forest. From 1972 to 1982 he directed its laboratory at Makokou in Gabon. He collected killifishes there and later in French Guiana.",
    "sources": [
     [
      "Open Library",
@@ -1978,7 +1978,7 @@
     "US"
    ],
    "match": "\\blange, G\\.|\\bG\\. lange\\b|\\bgary (?:W\\.? )?lange\\b",
-   "bio": "American aquarist and rainbowfish specialist, who founded the Rainbowfish Study Group of North America in 1987 and has travelled to West Papua since 2005 to find rainbowfishes. In August 2010 Lange and Johannes Graf caught a golden rainbowfish in small forest creeks near Dekai; five years later it was named after Lange.",
+   "bio": "American aquarist and rainbowfish specialist, who founded the Rainbowfish Study Group of North America in 1987 and has traveled to West Papua since 2005 to find rainbowfishes. In August 2010 Lange and Johannes Graf caught a golden rainbowfish in small forest creeks near Dekai; five years later it was named after Lange.",
    "sources": [
     [
      "Raleigh Aquarium Society",
@@ -2019,7 +2019,7 @@
     "AT"
    ],
    "match": "\\bnatterer\\b(?! *m\\. *vienne)",
-   "bio": "Zoologist and collector from Laxenburg near Vienna, who went to Brazil in 1817 with the expedition sent for the wedding of the archduchess Leopoldina. When Vienna called it off in 1821 Natterer stayed, and went on collecting until 1835, from the Paraguay to the Rio Negro. About 2,000 fishes reached Vienna, with many sketches and watercolours of them. They became the start of the scientific fish collection there. Natterer published only one paper on them, on the South American lungfish. Johann Jakob Heckel named the cichlids and Rudolf Kner many of the armoured catfishes. The diaries burned in 1848, in the Vienna revolution.",
+   "bio": "Zoologist and collector from Laxenburg near Vienna, who went to Brazil in 1817 with the expedition sent for the wedding of the archduchess Leopoldina. When Vienna called it off in 1821 Natterer stayed, and went on collecting until 1835, from the Paraguay to the Rio Negro. About 2,000 fishes reached Vienna, with many sketches and watercolors of them. They became the start of the scientific fish collection there. Natterer published only one paper on them, on the South American lungfish. Johann Jakob Heckel named the cichlids and Rudolf Kner many of the armored catfishes. The diaries burned in 1848, in the Vienna revolution.",
    "sources": [
     [
      "Natural History Museum Vienna, history of the fish collection",
@@ -2098,7 +2098,7 @@
     "US"
    ],
    "match": "\\bthayer exp|\\bstephen v\\. ?r\\. thayer",
-   "bio": "The expedition that Louis Agassiz led to Brazil from April 1865 to August 1866, paid for by the Boston businessman Nathaniel Thayer. Its first aim was the freshwater fishes. The party split up to work several rivers at once: the geologists Charles Hartt and Orestes St. John, the Brazilian major João Martins da Silva Coutinho, and young volunteers, among them William James, later famous as a philosopher, and the sponsor’s son Stephen. The artist Jacques Burkhardt made nearly 2,000 watercolours of the fresh fishes and their surroundings. Some 34,000 fishes were catalogued at Harvard. Few were named at the time: Franz Steindachner, Carl Eigenmann and others found new species among them for decades.",
+   "bio": "The expedition that Louis Agassiz led to Brazil from April 1865 to August 1866, paid for by the Boston businessman Nathaniel Thayer. Its first aim was the freshwater fishes. The party split up to work several rivers at once: the geologists Charles Hartt and Orestes St. John, the Brazilian major João Martins da Silva Coutinho, and young volunteers, among them William James, later famous as a philosopher, and the sponsor’s son Stephen. The artist Jacques Burkhardt made nearly 2,000 watercolors of the fresh fishes and their surroundings. Some 34,000 fishes were cataloged at Harvard. Few were named at the time: Franz Steindachner, Carl Eigenmann and others found new species among them for decades.",
    "sources": [
     [
      "Museum of Comparative Zoology, on its fish expeditions",
@@ -2239,7 +2239,7 @@
     "US"
    ],
    "match": "haseman(?!.*(lucena|vanzolini))",
-   "bio": "John Diederich Haseman, a student of Carl Eigenmann from Linton, Indiana, was 25 when he landed in Bahia on 19 October 1907. The geologist John Branner had invited the Carnegie Museum in Pittsburgh to send a fish collector to Brazil. Eigenmann could not go himself, so his student went. Haseman travelled for more than two years, alone but for local guides, and made ten journeys inland: up the São Francisco, down the coast to the Rio Grande do Sul, through Uruguay, Argentina and Paraguay, over the divide to the Guaporé, and down the Madeira and the Amazon to Belém. He sailed home on 25 January 1910. Eigenmann, Marion Durbin Ellis and others described new species from his jars, and the tetras of the genus Hasemania have his name. Most of the fishes are now in Chicago.",
+   "bio": "John Diederich Haseman, a student of Carl Eigenmann from Linton, Indiana, was 25 when he landed in Bahia on October 19, 1907. The geologist John Branner had invited the Carnegie Museum in Pittsburgh to send a fish collector to Brazil. Eigenmann could not go himself, so his student went. Haseman traveled for more than two years, alone but for local guides, and made ten journeys inland: up the São Francisco, down the coast to the Rio Grande do Sul, through Uruguay, Argentina and Paraguay, over the divide to the Guaporé, and down the Madeira and the Amazon to Belém. He sailed home on January 25, 1910. Eigenmann, Marion Durbin Ellis and others described new species from his jars, and the tetras of the genus Hasemania have his name. Most of the fishes are now in Chicago.",
    "sources": [
     [
      "A brief report upon the expedition of the Carnegie Museum to central South America (1911)",
@@ -2403,7 +2403,7 @@
     "US"
    ],
    "match": "lang\\b.*chapin|chapin.*\\blang\\b",
-   "bio": "Herbert Lang, who photographed and collected mammals, and James P. Chapin, a student of birds, went up the Congo for the American Museum of Natural History, with the support of the Belgian government. They landed at Boma on 22 June 1909 and reached Avakubi on the Ituri at the end of September. The journey had been planned for two years and lasted six. Most of the collecting was done in the north-east, around Avakubi, Medje, Niangara and Faradje, with about eighteen Congolese assistants, whose names are not on the fish records, and many porters. Chapin came home in March 1915 and Lang in November. Among all the mammals and birds were about 5,400 fishes, which John Nichols and Ludlow Griscom described in 1917.",
+   "bio": "Herbert Lang, who photographed and collected mammals, and James P. Chapin, a student of birds, went up the Congo for the American Museum of Natural History, with the support of the Belgian government. They landed at Boma on June 22, 1909, and reached Avakubi on the Ituri at the end of September. The journey had been planned for two years and lasted six. Most of the collecting was done in the northeast, around Avakubi, Medje, Niangara and Faradje, with about eighteen Congolese assistants, whose names are not on the fish records, and many porters. Chapin came home in March 1915 and Lang in November. Among all the mammals and birds were about 5,400 fishes, which John Nichols and Ludlow Griscom described in 1917.",
    "sources": [
     [
      "American Museum of Natural History, archives: Congo Expedition 1909–1915",
@@ -2624,7 +2624,7 @@
       "niapu",
       26.4,
       -5.4,
-      "south of the equator; Niapu is in the north-east"
+      "south of the equator; Niapu is in the northeast"
      ]
     ],
     "elsewhere": "tientsin",
@@ -2657,7 +2657,7 @@
     "BR"
    ],
    "match": "lundberg",
-   "bio": "Calhamazon looked at the bottom of the great rivers of the Amazon, where hardly anybody had fished before. John G. Lundberg led it with colleagues from museums and universities in São Paulo and Manaus, paid for by the National Science Foundation of the United States and Brazil’s research council CNPq. The boats pulled trawl nets along the deep channels over some 3,500 kilometres of river. Roberval Pinto Ribeiro, a fisherman, built nets for it. The catch was about 20,000 fishes of some 510 species, with many electric fishes and catfishes that live only in the deep channels, and dozens of them were new to science. The records on GBIF are from 1992 to 1996.",
+   "bio": "Calhamazon looked at the bottom of the great rivers of the Amazon, where hardly anybody had fished before. John G. Lundberg led it with colleagues from museums and universities in São Paulo and Manaus, paid for by the National Science Foundation of the United States and Brazil’s research council CNPq. The boats pulled trawl nets along the deep channels over some 3,500 kilometers of river. Roberval Pinto Ribeiro, a fisherman, built nets for it. The catch was about 20,000 fishes of some 510 species, with many electric fishes and catfishes that live only in the deep channels, and dozens of them were new to science. The records on GBIF are from 1992 to 1996.",
    "sources": [
     [
      "Agência FAPESP, on the expeditions of the 1990s",
@@ -2818,7 +2818,7 @@
     ],
     [
      "Sundadanio axelrodi",
-     "a tiny carp of Sumatra and its neighbours"
+     "a tiny carp of Sumatra and its neighbors"
     ],
     [
      "Chilatherina axelrodi",
@@ -2988,7 +2988,7 @@
     "DE"
    ],
    "match": "^(?!.*(?:nikolas|ronny|marco|aimee|julie|\\bm\\. linke)).*\\blinke\\b",
-   "bio": "Aquarist, photographer and author from Berlin, known above all for labyrinth fishes, the bettas and gouramis, and for dwarf cichlids. Linke has travelled more often than can be counted, to see how the fishes live and to bring them home alive, and was the first to introduce several species to the hobby. In 1990 Linke and Norbert Neugebauer found a licorice gourami in southern Borneo that Maurice Kottelat named Parosphromenus linkei the next year. With Wolfgang Staeck, Linke collected in Bolivia and Peru in the 1980s. Linke is an honorary member of the International Association for Labyrinth Fish.",
+   "bio": "Aquarist, photographer and author from Berlin, known above all for labyrinth fishes, the bettas and gouramis, and for dwarf cichlids. Linke has traveled more often than can be counted, to see how the fishes live and to bring them home alive, and was the first to introduce several species to the hobby. In 1990 Linke and Norbert Neugebauer found a licorice gourami in southern Borneo that Maurice Kottelat named Parosphromenus linkei the next year. With Wolfgang Staeck, Linke collected in Bolivia and Peru in the 1980s. Linke is an honorary member of the International Association for Labyrinth Fish.",
    "sources": [
     [
      "Internationale Gemeinschaft für Labyrinthfische, on Linke’s 85th birthday, in German",

@@ -5,7 +5,7 @@ export const LISTS = {
   world: { name: "Tedesco and others 2017", url: "https://doi.org/10.1038/sdata.2017.141", about: "native or introduced fishes of 3,119 river basins of the world" },
   usgs: { name: "U.S. Geological Survey 2022", url: "https://doi.org/10.5066/P9C4N10N", about: "native ranges of the freshwater fishes of North America, by watershed" },
   mussels: { name: "Hopper and others 2023", url: "https://doi.org/10.1038/s41597-023-02635-9", about: "the native mussels of the United States, by region and state" },
-  europe: { name: "West Palaearctic freshwater bivalves 2025", url: "https://doi.org/10.1038/s41597-025-05318-9", about: "the mussels of Europe and its neighbours, records checked by specialists" },
+  europe: { name: "West Palearctic freshwater bivalves 2025", url: "https://doi.org/10.1038/s41597-025-05318-9", about: "the mussels of Europe and its neighbors, records checked by specialists" },
   nas: { name: "USGS Nonindigenous Aquatic Species", url: "https://nas.er.usgs.gov/", about: "where crayfishes and mussels were introduced in the United States, by watershed, and where the best-known crayfishes are native" },
   santos: { name: "Santos and others 2009", url: "https://doi.org/10.1371/journal.pbio.1000056", about: "poison frogs: the countries where wild ones were collected or are known" },
   fishbase: { name: "FishBase 2025", url: "https://www.fishbase.org/", about: "native or introduced by country" },

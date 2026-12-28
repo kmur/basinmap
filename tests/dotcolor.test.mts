@@ -25,7 +25,7 @@ test("groups from the species index, most recorded first", () => {
   assert.equal(speciesGroups(ROWS, "one").length, 0);
 });
 
-test("default: family for several families, genus for one family, else one colour", () => {
+test("default: family for several families, genus for one family, else one color", () => {
   assert.equal(defaultDotMode(ROWS), "family");
   const cichlids = [
     { key: 1, name: "Oreochromis niloticus", family: "Cichlidae", occurrence_count: 9 },
@@ -38,7 +38,7 @@ test("default: family for several families, genus for one family, else one colou
   assert.equal(defaultDotMode([]), "one");
 });
 
-test("families keep their colour wherever you look; genera are coloured by the view", () => {
+test("families keep their color wherever you look; genera are colored by the view", () => {
   const fam = speciesGroups(ROWS, "family");
   const all = colourGroups(fam, "family", null);
   assert.deepEqual(all.map((g) => [g.label, g.colour]), fam.map((g, i) => [g.label, GROUP_PALETTE[i]]));
@@ -55,7 +55,7 @@ test("families keep their colour wherever you look; genera are coloured by the v
   assert.deepEqual(gview.map((g) => [g.label, g.colour]), [["Fundulopanchax", GROUP_PALETTE[0]], ["Aphyosemion", GROUP_PALETTE[1]]]);
 });
 
-test("only the 10 most recorded get colours; the rest are grey", () => {
+test("only the 10 most recorded get colors; the rest are gray", () => {
   const rows = Array.from({ length: 14 }, (_, i) => ({ key: i + 1, name: `Genus${String.fromCharCode(97 + i)} x`, family: `Fam${i}`, occurrence_count: 100 - i }));
   const g = colourGroups(speciesGroups(rows, "family"), "family", null);
   assert.equal(g.filter((x) => x.colour !== OTHER_GROUP_COLOUR).length, MAX_GROUP_COLOURS);
@@ -73,7 +73,7 @@ test("MapLibre expressions", () => {
   assert.equal(colourSignature(fam.slice(0, 2)), `Poeciliidae=${GROUP_PALETTE[0]}|Rivulidae=${GROUP_PALETTE[1]}`);
 });
 
-test("vivid colours, no earth tones (2026-12-11)", () => {
+test("vivid colors, no earth tones (2026-12-11)", () => {
   const hsl = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
@@ -91,7 +91,7 @@ test("vivid colours, no earth tones (2026-12-11)", () => {
   }
 });
 
-test("species as a dot colouring: one group per species, the 10 most recorded in view coloured (2026-12-13)", async () => {
+test("species as a dot coloring: one group per species, the 10 most recorded in view colored (2026-12-13)", async () => {
   const D = await import("../src/frontend/dotcolor.ts");
   assert.ok(D.DOT_MODES.includes("species"));
   const rows = [{ key: 1, name: "Fundulus diaphanus", genus: "Fundulus", occurrence_count: 500 }, { key: 2, name: "Fundulus notatus", genus: "Fundulus", occurrence_count: 300 },
@@ -108,7 +108,7 @@ test("species as a dot colouring: one group per species, the 10 most recorded in
   assert.equal(D.dotNoun("family", false), "family");
 });
 
-test("a map whose release gives most species no family is coloured by genus", () => {
+test("a map whose release gives most species no family is colored by genus", () => {
   const rows = [
     { key: "a", name: "Cottus gobio", genus: "Cottus", family: "", occurrence_count: 900 },
     { key: "b", name: "Comephorus baikalensis", genus: "Comephorus", family: "Comephoridae", occurrence_count: 5 },

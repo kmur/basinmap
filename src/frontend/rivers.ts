@@ -59,7 +59,7 @@ function flowText(q: number): string {
 export function riverPopupHtml(p: Record<string, any>, esc: (s: string) => string): string {
   const rows: string[] = [];
   const q = num(p.DIS_AV_CMS);
-  if (q !== null && q >= 0) rows.push(`Mean flow about ${flowText(q)} (modelled, 1971–2000)`);
+  if (q !== null && q >= 0) rows.push(`Mean flow about ${flowText(q)} (modeled, 1971–2000)`);
   const ord = num(p.ORD_STRA);
   if (ord !== null && ord > 0) rows.push(`Stream order ${ord} (Strahler; 1 = headwater stream)`);
   const up = num(p.UPLAND_SKM);
@@ -77,7 +77,7 @@ export function riverPopupHtml(p: Record<string, any>, esc: (s: string) => strin
   const wmin = num(p.wt_min), wmax = num(p.wt_max);
   let source = "RiverATLAS v1.0 (HydroSHEDS)";
   if (wmax !== null) {
-    rows.push(`Water temperature, modelled: warmest month about ${wmax.toFixed(1)} °C (mean daily maximum)${wmin !== null ? `, coldest month about ${wmin.toFixed(1)} °C (mean daily minimum)` : ""}, 1991–2021, within about 2 °C`);
+    rows.push(`Water temperature, modeled: warmest month about ${wmax.toFixed(1)} °C (mean daily maximum)${wmin !== null ? `, coldest month about ${wmin.toFixed(1)} °C (mean daily minimum)` : ""}, 1991–2021, within about 2 °C`);
     const cls = String(p.wt_cls || "");
     if (cls === "r") rows.push("Reservoir-influenced reach: the model is less reliable here");
     else if (cls === "g") rows.push("Groundwater-fed reach: the model is less reliable here");

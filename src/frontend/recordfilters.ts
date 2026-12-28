@@ -25,7 +25,7 @@ export interface RecordFilters {
 export const ESTABLISHMENT_OPTIONS: { code: string; label: string }[] = [
   { code: "native", label: "Native" },
   { code: "introduced", label: "Introduced" },
-  { code: "naturalised", label: "Naturalised" },
+  { code: "naturalised", label: "Naturalized" },
   { code: "invasive", label: "Invasive" },
   { code: "managed", label: "Managed (stocked, cultivated)" },
   { code: "uncertain", label: "Uncertain" },
@@ -147,7 +147,7 @@ export function describeFilters(f: RecordFilters): string {
   const parts: string[] = [];
   if (f.basis.length) parts.push(f.basis.map((c) => (BASIS_OPTIONS.find((b) => b.code === c) || { label: c }).label.replace(/ \(.*\)$/, "").toLowerCase()).join(" or "));
   if (f.institution.trim()) parts.push(`institution ${f.institution.trim()}`);
-  if (f.licences.length) parts.push(`licence ${f.licences.map((l) => (l === "cc0" ? "CC0" : l === "by" ? "CC BY" : "CC BY-NC")).join(" or ")}`);
+  if (f.licences.length) parts.push(`license ${f.licences.map((l) => (l === "cc0" ? "CC0" : l === "by" ? "CC BY" : "CC BY-NC")).join(" or ")}`);
   if (f.hideUndated) parts.push("dated records only");
   if (f.establishment.length) parts.push(f.establishment.map((e) => (e === "unstated" ? "establishment not stated" : e)).join(" or "));
   if (f.typesOnly) parts.push("type specimens only");

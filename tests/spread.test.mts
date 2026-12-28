@@ -14,7 +14,7 @@ test("merge the selection: earliest year and summed records per basin", () => {
   assert.deepEqual(spreadBasins(null, ["A"]), []);
 });
 
-test("colours, range, stats and decades", () => {
+test("colors, range, stats and decades", () => {
   assert.equal(spreadColor(1885), SPREAD_BANDS.colors[0]);
   assert.equal(spreadColor(1999), SPREAD_BANDS.colors[3]);
   assert.equal(spreadColor(2024), SPREAD_BANDS.colors[6]);
@@ -36,7 +36,7 @@ test("map expression: reached basins only when playing a year", () => {
   assert.equal(spreadExpression([], 0), "rgba(0,0,0,0)");
 });
 
-test("outlines: from afar only reached basins have one, in their colour", () => {
+test("outlines: from afar only reached basins have one, in their color", () => {
   const b = spreadBasins(doc, ["A", "B"]);
   const o = spreadOutline(b, 1900, "#0b2538");
   assert.deepEqual(o.color.slice(3), [3, spreadExpression(b, 1900), 4.5, "#0b2538"]);

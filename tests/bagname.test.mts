@@ -71,7 +71,7 @@ test("Cape is also Cap", async () => {
   assert.ok(asked.includes("cap esterias") && locWords("Cap Estérias").includes("esterias"));
 });
 
-test("a village no record names is found near the range, however it is spelt", () => {
+test("a village no record names is found near the range, however it is spelled", () => {
   const text = "Missaje\t6.58\t10.55\tCM\tMaisaji\nMissaje\t-20.00\t30.00\tZW\nMissaje Town Two\t6.60\t10.50\tCM\nAmbohitra\t-12.48\t49.20\tMG\tJoffreville\n";
   const box = [5, 4, 12, 10];
   assert.deepEqual(villagesOf(text, ["misaje"], box).map((v) => [v.name, v.country, v.also]), [["Missaje", "CM", []]]);

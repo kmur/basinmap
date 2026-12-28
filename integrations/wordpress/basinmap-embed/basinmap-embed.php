@@ -3,7 +3,7 @@
  * Plugin Name:       basinmap.org map embeds
  * Plugin URI:        https://basinmap.org/embed.html
  * Description:       Puts basinmap.org freshwater fish maps on your pages: a block, the [basinmap] shortcode, and maps from pasted basinmap.org links.
- * Version:           1.4.0
+ * Version:           1.4.1
  * Requires at least: 5.8
  * Requires PHP:      7.2
  * Author:            basinmap.org
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BASINMAP_EMBED_VERSION', '1.4.0' );
+define( 'BASINMAP_EMBED_VERSION', '1.4.1' );
 
 /** The only hosts a map may come from. */
 function basinmap_embed_hosts() {
@@ -103,7 +103,7 @@ function basinmap_embed_frame_url( $full ) {
 }
 
 /**
- * 1.4.0: the picture shown behind the frame while the map loads: the map's own preview picture on
+ * 1.4.1: the picture shown behind the frame while the map loads: the map's own preview picture on
  * data.basinmap.org (the whole map, chosen by the link's dataset=, else the killifish map). An embedded map stays
  * see-through until it has drawn, so the picture and a "Loading the map…" label show through, then the map covers them.
  */
@@ -121,7 +121,7 @@ function basinmap_embed_preview_url( $full ) {
 	return 'https://data.basinmap.org/releases/previews/' . $id . '.png';
 }
 
-/** The box's background and the loading label behind the frame (1.4.0). */
+/** The box's background and the loading label behind the frame (1.4.1). */
 function basinmap_embed_loading( $full ) {
 	return array(
 		'background:#e3ebf1 url(' . esc_url( basinmap_embed_preview_url( $full ) ) . ') center/cover no-repeat;',
@@ -207,7 +207,7 @@ function basinmap_embed_render( $atts ) {
 
 	$frame_attrs = 'src="' . esc_url( $src ) . '" title="' . esc_attr( $frame_title ) . '" loading="lazy"'
 		. ' referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; clipboard-write" allowfullscreen';
-	list( $bg, $label ) = basinmap_embed_loading( $full ); // 1.4.0: a picture of the map while it loads
+	list( $bg, $label ) = basinmap_embed_loading( $full ); // 1.4.1: a picture of the map while it loads
 	$over               = 'z-index:1;background:transparent;color-scheme:normal;'; // the frame sits over the picture
 
 	// resizable="1" (1.3.0): handles on the bottom, right and corner let the reader change the map's size; the

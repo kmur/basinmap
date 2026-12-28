@@ -29,7 +29,7 @@ test("network tables and traces", () => {
   assert.equal(net.byId.size, 7);
 });
 
-test("summaries, colours and bounds", () => {
+test("summaries, colors and bounds", () => {
   const net = addNetwork(null, { basins: rows });
   assert.equal(traceSummary(net, "down", traceDown(net, "1000001"), "1000001"), "2 basins downstream to the sea, about 121 km along the river network.");
   assert.equal(traceSummary(net, "down", ["1000003"], "1000003"), "This basin is the outlet: its water goes straight to the sea.");

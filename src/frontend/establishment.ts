@@ -73,4 +73,4 @@ export function introducedSpecies(species: any[]): any[] {
 
 export const ESTABLISHMENT_SOURCE = "GBIF occurrence establishmentMeans, as stated by each record's publisher";
 export const ESTABLISHMENT_ABOUT =
-  "Counts only records whose publisher says the organism is introduced, naturalised, invasive or managed here. Most records state nothing, so a low or zero value does not mean a species is native, and a stated value is the publisher's claim, not a verified range assessment.";
+  "Counts only records whose publisher says the organism is introduced, naturalized, invasive or managed here. Most records state nothing, so a low or zero value does not mean a species is native, and a stated value is the publisher's claim, not a verified range assessment.";

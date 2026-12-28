@@ -10,7 +10,7 @@ test("FEOW names by ID", () => {
   assert.equal(feowName(9999), "");
 });
 
-test("one label per ecoregion, at the area-weighted centre of its basins in view", () => {
+test("one label per ecoregion, at the area-weighted center of its basins in view", () => {
   const pts = ecoregionLabelPoints([
     { id: 147, box: [-94, 36, -92, 38] }, { id: 147, box: [-92, 36, -90, 38] }, { id: 9999, box: [0, 0, 1, 1] },
   ]);

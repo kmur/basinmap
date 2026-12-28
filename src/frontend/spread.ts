@@ -18,7 +18,7 @@ export const SPREAD_BANDS = {
 export const SPREAD_UNDATED = "#bdbdbd";
 
 export const SPREAD_ABOUT =
-  "Year of the earliest dated GBIF record of the selection in each basin. It shows when people recorded it there, not when it arrived: many basins were simply not sampled earlier. Basins with no records stay uncoloured.";
+  "Year of the earliest dated GBIF record of the selection in each basin. It shows when people recorded it there, not when it arrived: many basins were simply not sampled earlier. Basins with no records stay uncolored.";
 
 /** Merge the selected species: one row per basin with the earliest year and summed records. */
 export function spreadBasins(doc: any, keys: any[]): SpreadBasin[] {

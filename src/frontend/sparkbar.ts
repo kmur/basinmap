@@ -5,7 +5,7 @@ import { MONTH_SHORT } from "./climate.ts";
 export type SparkSeries = "soil_water_pc" | "precip_mm" | "air_temp_c";
 
 const SERIES: Record<SparkSeries, { label: string; unit: string; colour: string; mark: "min" | "max"; markWord: string; digits: number }> = {
-  soil_water_pc: { label: "Soil water by month (modelled)", unit: "%", colour: "#a8865a", mark: "min", markWord: "driest", digits: 0 },
+  soil_water_pc: { label: "Soil water by month (modeled)", unit: "%", colour: "#a8865a", mark: "min", markWord: "driest", digits: 0 },
   precip_mm: { label: "Rainfall by month", unit: " mm", colour: "#60a5fa", mark: "min", markWord: "driest", digits: 0 },
   air_temp_c: { label: "Air temperature by month", unit: " °C", colour: "#f87171", mark: "max", markWord: "warmest", digits: 1 },
 };

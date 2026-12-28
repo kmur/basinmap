@@ -11,9 +11,9 @@
 export interface Dam { id: string; name: string; before: string; after: string; mark: [number, number]; corners: [number, number][] }
 
 export const DAMS: Dam[] = [
-  { id: "santo", name: "Santo Antônio", before: "15 July 2009", after: "24 July 2018", mark: [77, 38.5],
+  { id: "santo", name: "Santo Antônio", before: "July 15, 2009", after: "July 24, 2018", mark: [77, 38.5],
     corners: [[-64.17502, -8.68488], [-63.88418, -8.68567], [-63.88487, -8.97508], [-64.17594, -8.97426]] },
-  { id: "jirau", name: "Jirau", before: "22 July 2009", after: "15 July 2018", mark: [75, 36],
+  { id: "jirau", name: "Jirau", before: "July 22, 2009", after: "July 15, 2018", mark: [75, 36],
     corners: [[-64.86486, -9.15463], [-64.57373, -9.15601], [-64.57502, -9.44534], [-64.86639, -9.44391]] },
 ];
 

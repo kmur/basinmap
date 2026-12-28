@@ -35,7 +35,7 @@ export function recordFilterChips(f: RecordFilters): { key: RecordKey; label: st
   const unc = (m: number) => (m >= 1000 ? `${m / 1000} km` : `${m} m`);
   if (f.basis.length) out.push({ key: "basis", label: f.basis.map((c) => (BASIS_OPTIONS.find((b) => b.code === c) || { label: c }).label.replace(/ \(.*\)$/, "")).join(" or ") });
   if (f.institution.trim()) out.push({ key: "institution", label: `Institution ${f.institution.trim()}` });
-  if (f.licences.length) out.push({ key: "licences", label: `Licence ${f.licences.map((l) => (l === "cc0" ? "CC0" : l === "by" ? "CC BY" : "CC BY-NC")).join(" or ")}` });
+  if (f.licences.length) out.push({ key: "licences", label: `License ${f.licences.map((l) => (l === "cc0" ? "CC0" : l === "by" ? "CC BY" : "CC BY-NC")).join(" or ")}` });
   if (f.hideUndated) out.push({ key: "hideUndated", label: "Dated records only" });
   if (f.establishment.length) out.push({ key: "establishment", label: f.establishment.map((e, i) => {
     const t = e === "unstated" ? "establishment not stated" : e;

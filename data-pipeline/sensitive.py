@@ -98,4 +98,4 @@ def build(species: Sequence[Tuple[Any, str, str]], synonyms: Optional[Dict[Any, 
     return {"schema": SCHEMA, "species": out, "counts": {"sensitive": len(out), **counts},
             "sources": {**taxa.get("sources", {}), "iucn": "IUCN Red List category of each species as reported by GBIF"},
             "about": "Sensitive: IUCN CR/EN/VU, CITES-listed or trade-targeted. Public GBIF records stay mapped; "
-                     "basinmap.org generalises its own published positions for these species."}
+                     "basinmap.org generalizes its own published positions for these species."}

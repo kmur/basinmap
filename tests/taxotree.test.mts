@@ -8,7 +8,7 @@ const sp = (key: string, name: string, n = 5, map = "default") => ({ key, name, 
 const pick = (key: string, name: string, map = "default"): Pick => ({ id: `s:${key}`, kind: "species", name, refs: [sp(key, name, 5, map)] });
 const st = (more: Partial<TreeState> = {}): TreeState => ({ families: new Set(), genera: new Set(), every: new Set(), picks: [], current: "", home: "", ...more });
 
-test("a colour stays with its species when another one is taken away, and four is the most", () => {
+test("a color stays with its species when another one is taken away, and four is the most", () => {
   let p: (Pick | null)[] = [];
   for (const k of ["A", "B", "C", "D"]) p = togglePick(p, pick(k, `Epiplatys ${k}`))!;
   assert.equal(togglePick(p, pick("E", "Epiplatys e")), null);

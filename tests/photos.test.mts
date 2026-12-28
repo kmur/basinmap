@@ -11,7 +11,7 @@ test("md5 matches Node's", () => {
   assert.equal(gbifImageCacheUrl(2005380410, "abc"), "https://api.gbif.org/v1/image/cache/200x/occurrence/2005380410/media/900150983cd24fb0d6963f7d28e17f72");
 });
 
-test("licences: what may be shown, and how it is named", () => {
+test("licenses: what may be shown, and how it is named", () => {
   const cases: [string, string, boolean, boolean][] = [
     ["http://creativecommons.org/licenses/by-nc/4.0/", "CC BY-NC 4.0", true, false],
     ["http://creativecommons.org/licenses/by/4.0/legalcode", "CC BY 4.0", true, true],
@@ -24,8 +24,8 @@ test("licences: what may be shown, and how it is named", () => {
     ["CC BY-NC 4.0", "CC BY-NC 4.0", true, false],
     ["cc-by", "CC BY 4.0", true, true],
     ["All rights reserved", "all rights reserved", false, false],
-    ["", "licence not stated", false, false],
-    ["Some museum terms", "licence not recognised", false, false],
+    ["", "license not stated", false, false],
+    ["Some museum terms", "license not recognized", false, false],
   ];
   for (const [raw, name, display, commercial] of cases) {
     const l = photoLicence(raw);
@@ -53,7 +53,7 @@ test("each photo judged on its own; embeds drop non-commercial thumbnails", () =
   const ph = photosFromOccurrence(OCC);
   assert.deepEqual(ph.map((p) => [p.identifier.split("/").pop(), p.show, p.reason]), [
     ["original.jpg", true, ""],
-    ["2.jpg", false, "no-derivatives licence"],
+    ["2.jpg", false, "no-derivatives license"],
     ["3.jpg", false, "no photographer or rights holder named"],
     ["4.jpg", true, ""],
   ]);
@@ -62,7 +62,7 @@ test("each photo judged on its own; embeds drop non-commercial thumbnails", () =
   assert.match(ph[0].thumb, /^https:\/\/api\.gbif\.org\/v1\/image\/cache\/200x\/occurrence\/6178619894\/media\/[0-9a-f]{32}$/);
   const emb = photosFromOccurrence(OCC, true);
   assert.deepEqual(emb.map((p) => p.show), [false, false, false, true]);
-  assert.equal(emb[0].reason, "non-commercial licence");
+  assert.equal(emb[0].reason, "non-commercial license");
   assert.deepEqual(photosFromOccurrence({ key: "x", media: OCC.media }), []);
 });
 
@@ -73,7 +73,7 @@ test("credit line and markup", () => {
   assert.match(photoHtml(p), /<img src="https:\/\/api\.gbif\.org\/v1\/image\/cache\/200x\//);
   assert.match(photoHtml(p), /alt="Photo by Yorick Van Hoef, iNaturalist research-grade observations"/);
   assert.doesNotMatch(photoHtml(nd), /<img/);
-  assert.match(photoHtml(nd), /Photo at its source<\/a>\s*<span class="muted">\(no-derivatives licence, © A\. Person\)/);
+  assert.match(photoHtml(nd), /Photo at its source<\/a>\s*<span class="muted">\(no-derivatives license, © A\. Person\)/);
   const evil = photosFromOccurrence({ key: 1, media: [{ type: "StillImage", identifier: "https://e.org/a.jpg", license: "CC_BY_4_0",
     creator: "<img src=x onerror=alert(1)>", references: "https://e.org/p" }] })[0];
   assert.doesNotMatch(photoHtml(evil), /<img src=x/);

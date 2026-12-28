@@ -303,7 +303,7 @@ test("2026-12-15: nested outlines: coarser borders where a finer level shows, un
   assert.deepEqual(parentOutlineRanges([lv("06", 6, 0, 10)] as any, { "06": [0, 24] }), {});
 });
 
-test("colourings follow what the basin tiles carry (2026-12-19)", async () => {
+test("colorings follow what the basin tiles carry (2026-12-19)", async () => {
   const { availableMetrics } = await import("../src/frontend/report.ts");
   const scalars = { air_temp_c: {}, wetland_pc: {}, groundwater_cm: {}, forest_pc: {} };
   const ids = (m: any) => availableMetrics(m).map((x: any) => x.id);
@@ -316,7 +316,7 @@ test("colourings follow what the basin tiles carry (2026-12-19)", async () => {
   assert.ok(now.includes("env_wetland_pc") && now.includes("env_groundwater_cm") && now.includes("env_lithology"));
 });
 
-test("water, land use and ecoregion colourings and details (2026-12-19)", async () => {
+test("water, land use and ecoregion colorings and details (2026-12-19)", async () => {
   const { availableMetrics, contextValues, habitatIndicators, choroplethExpression, METRICS } = await import("../src/frontend/report.ts");
   const env = { scalars: { soil_water_pc: { scale: 1 }, runoff_mm: { scale: 1 }, cropland_pc: { scale: 1 }, urban_pc: { scale: 1 }, pasture_pc: { scale: 1 } },
     tile_scalars: ["soil_water_pc", "soil_water_min_pc", "runoff_mm", "cropland_pc", "urban_pc", "ecoregion"] };

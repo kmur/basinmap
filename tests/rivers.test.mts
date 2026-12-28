@@ -31,7 +31,7 @@ test("river width grows with zoom", () => {
   assert.deepEqual(RIVER_WIDTH[2], ["zoom"]);
 });
 
-test("river popup: USGS modelled water temperature where the reach has one (2026-12-18)", () => {
+test("river popup: USGS modeled water temperature where the reach has one (2026-12-18)", () => {
   const html = riverPopupHtml({ DIS_AV_CMS: 30, wt_min: 3.1, wt_max: 24.6, wt_cls: "g" }, esc);
   assert.match(html, /warmest month about 24\.6 °C \(mean daily maximum\), coldest month about 3\.1 °C \(mean daily minimum\), 1991–2021, within about 2 °C/);
   assert.match(html, /Groundwater-fed reach: the model is less reliable here/);

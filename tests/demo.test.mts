@@ -26,7 +26,7 @@ test("a tour of the map as it is (2026-12-13)", () => {
     monthName: "January", taxonLabel: "Loricariidae", taxonKind: "family", taxonFromMap: true, firstGenus: "Pterygoplichthys", overlays: ["Cichlids", "Characins"] });
   assert.deepEqual(fl.map((s) => s.id), ["intro", "layer", "play", "taxon", "isolate", "overlays", "records", "basin", "back", "end"]);
   assert.match(fl[0].caption, /^Never release: every dot/);
-  assert.match(fl[1].caption, /coloured by air temperature, January/);
+  assert.match(fl[1].caption, /colored by air temperature, January/);
   assert.match(fl[3].caption, /^The dots are Loricariidae \(family\)/);
   assert.match(fl[5].caption, /Cichlids, Characins/);
   // no colouring: rainfall, then rainfall by month with Play
@@ -58,18 +58,18 @@ test("the tour setting in embed links (2026-12-13)", async () => {
   assert.equal(D.withDemo("https://basinmap.org/?d=x", "0"), "https://basinmap.org/?d=x&demo=0");
 });
 
-test("conservation and science maps: the tour says how to read the colours (2026-12-13)", async () => {
+test("conservation and science maps: the tour says how to read the colors (2026-12-13)", async () => {
   const D = await import("../src/frontend/demo.ts");
   const base = { mapTitle: "Killifish", caption: "", layerMonthly: false, monthName: "", rainfall: "monthly" as const,
     taxonLabel: "", taxonKind: "", taxonFromMap: false, firstGenus: "", overlays: [] as string[] };
   const t = D.demoSteps({ ...base, layerLabel: "Threatened-species records (CR/EN/VU)", layerId: "threatened_count" });
   assert.match(t[1].caption, /records GBIF already publishes/);
   assert.equal(t[1].ms, 8000);
-  assert.ok(!t.some((s: any) => s.id === "rain"), "the map's own colouring, not rainfall");
+  assert.ok(!t.some((s: any) => s.id === "rain"), "the map's own coloring, not rainfall");
   const g = D.demoSteps({ ...base, layerLabel: "Few GBIF records", layerId: "sparse_records" });
   assert.match(g[1].caption, /not sampled, not that the fish is absent/);
   const sp = D.demoSteps({ ...base, layerLabel: "the year it was first recorded in each basin", layerId: "spread", taxonLabel: "Channa argus", taxonKind: "species", taxonFromMap: true });
-  assert.match(sp[1].caption, /coloured by the year it was first recorded/);
+  assert.match(sp[1].caption, /colored by the year it was first recorded/);
   assert.match(sp[2].caption, /^The dots are Channa argus;/);
 });
 
@@ -122,7 +122,7 @@ test("the tour opens a basin with the map's records, not a sliver or a lake (202
   assert.equal(D.dotFitsStory("env_air_temp_c", "", false, true), false);
 });
 
-test("a season colouring: the tour shows rainfall by month with Play (2026-12-14)", () => {
+test("a season coloring: the tour shows rainfall by month with Play (2026-12-14)", () => {
   const base = { mapTitle: "M", caption: "", layerLabel: "Dry season", layerMonthly: false, layerSeason: true, monthName: "January",
     rainfall: "monthly" as const, taxonLabel: "", taxonKind: "", taxonFromMap: false, firstGenus: "", overlays: [] };
   const ids = demoSteps(base).map((s) => s.id);

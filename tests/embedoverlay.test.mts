@@ -40,7 +40,7 @@ test("host metadata preserves exact identities and tolerates older callers", () 
   }
 });
 
-test("a shared diamond uses its group colour only if all taxa have that colour", () => {
+test("a shared diamond uses its group color only if all taxa have that color", () => {
   assert.equal(hostDiamondColour([first], () => blue), blue);
   assert.equal(hostDiamondColour([first, second], () => orange), orange);
   assert.equal(hostDiamondColour([first, second], taxon => taxon.key === first.key ? blue : orange), neutral);
@@ -48,7 +48,7 @@ test("a shared diamond uses its group colour only if all taxa have that colour",
   assert.equal(hostDiamondColour([], () => orange), neutral);
 });
 
-test("changing the active dot colours updates icons without refitting or re-acknowledging", () => {
+test("changing the active dot colors updates icons without refitting or re-acknowledging", () => {
   let listen: (event: any) => void = () => {};
   let data: any;
   let fits = 0;
@@ -241,7 +241,7 @@ test("each style field is checked on its own; a bad field is dropped, the point 
   assert.deepEqual(parsed.points.features[0].properties.style, { shape: "circle" });
 });
 
-test("the host's colour wins over the taxon colour; without one the taxon colour or purple stays", () => {
+test("the host's color wins over the taxon color; without one the taxon color or purple stays", () => {
   withHost((send, map) => {
     send(styledMessage([
       pt("a", 10, 20, { taxa: [{ key: "A12" }], style: { color: "#0284c7", shape: "circle", label: "A" } }),
@@ -274,8 +274,8 @@ test("every shape draws a filled marker with a see-through corner", () => {
       const at = (x: number, y: number) => img.data.slice((y * w + x) * 4, (y * w + x) * 4 + 4);
       const c = Math.floor(w / 2);
       assert.equal(at(0, 0)[3], 0, `${shape}: corner`);
-      assert.equal(at(c, c + 1)[3], 255, `${shape}: centre`);
-      assert.deepEqual([...at(c, c + 1)].slice(0, 3), [2, 132, 199], `${shape}: fill colour`);
+      assert.equal(at(c, c + 1)[3], 255, `${shape}: center`);
+      assert.deepEqual([...at(c, c + 1)].slice(0, 3), [2, 132, 199], `${shape}: fill color`);
     }
   } finally { delete (globalThis as any).ImageData; }
 });
@@ -620,7 +620,7 @@ test("a spread ring stays inside the frame and above the credits", async () => {
   const free = hostSpreadPositions({ x: 300, y: 200 }, 6, view, { top: 0, right: 0, bottom: 30, left: 0 });
   assert.equal(Math.round(free[0].x), 300, "a ring with room is not moved");
   const tiny = hostSpreadPositions({ x: 10, y: 10 }, 6, { clientWidth: 80, clientHeight: 80 });
-  assert.ok(tiny.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), "a frame too small for the ring centres it");
+  assert.ok(tiny.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), "a frame too small for the ring centers it");
   assert.deepEqual(hostFitPadding(view, { top: 0, right: 0, bottom: 30, left: 0 }), { top: 56, bottom: 86, left: 56, right: 56 });
   assert.deepEqual(hostFitPadding({ clientWidth: 200, clientHeight: 160 }), { top: 40, bottom: 40, left: 50, right: 50 }, "never more than a quarter of a small frame");
 });

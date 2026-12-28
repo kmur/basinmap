@@ -251,7 +251,7 @@ export function buildMetaXml(): string {
 export const EML_ABSTRACT =
   "Reviewed observations of freshwater fishes, amphibians and other aquatic organisms contributed through basinmap.org, " +
   "an open map of species records by hydrological basin (HydroBASINS). Each record was made by a contributor signed in with " +
-  "ORCID and approved by a reviewer before publication. Coordinates of sensitive species are generalised.";
+  "ORCID and approved by a reviewer before publication. Coordinates of sensitive species are generalized.";
 export const EML_PURPOSE =
   "To make field observations by aquarists, anglers, naturalists and researchers available to GBIF alongside the GBIF records " +
   "the basinmap.org maps already show, with the river basin of each record, so that new and introduced occurrences can be " +
@@ -264,7 +264,7 @@ export const EML_METHOD_STEPS = [
   "A reviewer checks each record (name, place, date, photographs) and approves, corrects or rejects it; only approved records " +
     "are published. Corrections are kept as revisions.",
   "Species on the release sensitive lists (IUCN Critically Endangered, Endangered or Vulnerable, CITES-listed or targeted by " +
-    "trade) are published with coordinates generalised to a 0.1 degree grid, an uncertainty of at least 10 km, and the locality " +
+    "trade) are published with coordinates generalized to a 0.1 degree grid, an uncertainty of at least 10 km, and the locality " +
     "withheld; informationWithheld says so. Exact coordinates are kept for reviewers only.",
 ];
 export const EML_QUALITY_CONTROL =

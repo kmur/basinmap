@@ -70,7 +70,7 @@ test("search ranks exact and prefix matches, families and genera first", () => {
   assert.equal(searchTaxa(entries, "gambusia affinis", 5)[0].kind, "species");
 });
 
-test("species key: deterministic letters/colours, most-recorded first, ties by name", () => {
+test("species key: deterministic letters/colors, most-recorded first, ties by name", () => {
   const syn = synonymsByKey(aliases, index);
   assert.deepEqual(syn.get(1), ["Lebias fasciata"]); // vernacular names are not synonyms
   const key = assignSpeciesKey(index.species, syn);
@@ -142,7 +142,7 @@ test("bounds union and grouped tooltip", () => {
   assert.equal(gaff?.count, 3); // accepted name + synonym grouped together
 });
 
-test("dataset catalog: default first, unsafe paths dropped, URL choice honoured", () => {
+test("dataset catalog: default first, unsafe paths dropped, URL choice honored", () => {
   const entries = normalizeCatalog({ datasets: [
     { id: "willamette", title: "All species: Willamette", manifest_path: "/releases/datasets/willamette/manifest.json", version: "v0.2.0" },
     { id: "evil", title: "x", manifest_path: "https://evil.example/manifest.json" },
@@ -221,7 +221,7 @@ test("Stage 16: datasets grouped by theme", async () => {
   assert.equal(entries.find((e) => e.id === "dendrobatidae")!.theme, "Amphibians");
 });
 
-test("large families are coloured by genus; small ones and genera keep species letters (2026-12-13)", async () => {
+test("large families are colored by genus; small ones and genera keep species letters (2026-12-13)", async () => {
   const X = await import("../src/frontend/explore.ts");
   const rows: any[] = [];
   for (let i = 0; i < 12; i++) rows.push({ key: i, name: `${i < 8 ? "Fundulus" : i < 11 ? "Lucania" : "Adinia"} sp${i}`, family: "Fundulidae", occurrence_count: 100 - i });
@@ -233,14 +233,14 @@ test("large families are coloured by genus; small ones and genera keep species l
   assert.equal(k.length, 12);
   assert.ok(k.every((e: any) => e.letter === "" && e.genus));
   const fund = k.filter((e: any) => e.genus === "Fundulus");
-  assert.equal(new Set(fund.map((e: any) => e.color)).size, 1, "one colour per genus");
+  assert.equal(new Set(fund.map((e: any) => e.color)).size, 1, "one color per genus");
   assert.notEqual(fund[0].color, k.find((e: any) => e.genus === "Lucania")!.color);
   const g = X.keyGenera(k);
   assert.deepEqual(g.map((x: any) => x.genus), ["Fundulus", "Lucania", "Adinia"]);
   assert.equal(g[0].keys.length, 8);
   const expr = X.colorExpression(k, true, "#000");
   assert.equal(expr[0], "case");
-  assert.equal(expr.length, 1 + 2 * 12 + 1, "every species of a coloured genus is matched");
+  assert.equal(expr.length, 1 + 2 * 12 + 1, "every species of a colored genus is matched");
   assert.equal(X.letterExpression(k, true), "", "no letters on the dots");
 });
 
@@ -332,7 +332,7 @@ test("older genera come first among the other names, misspellings last", () => {
     ["Tilapia nilotica", "Chromis guentheri", "Oreochromis niloticus baringoensis", "Oreochromis nilotics"]);
 });
 
-test("the dots of a family can be coloured by genus or by species, as asked", async () => {
+test("the dots of a family can be colored by genus or by species, as asked", async () => {
   const X: any = await import("../src/frontend/explore.ts");
   const rows: any[] = Array.from({ length: 30 }, (_, i) => ({ key: i + 1, name: `${i < 28 ? "Mastacembelus" : "Macrognathus"} sp${i}`,
     genus: i < 28 ? "Mastacembelus" : "Macrognathus", occurrence_count: 100 - i }));

@@ -20,7 +20,7 @@ const doc = { rows: [
   [123, 1, 2], // malformed: left out
 ] };
 
-test("features summarise the year, so seasons swapped give the same values", () => {
+test("features summarize the year, so seasons swapped give the same values", () => {
   const a = climateFeatures(temperate.map((v) => v / 10), wet);
   const b = climateFeatures(southern.map((v) => v / 10), wet.slice(6).concat(wet.slice(0, 6)));
   a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `feature ${i}`));
@@ -74,7 +74,7 @@ test("source basins: native leaves out stated introductions and, with enough bas
   assert.equal(m.left.single, 1);
 });
 
-test("no climate for the sources, regions, layer colours", () => {
+test("no climate for the sources, regions, layer colors", () => {
   const table = parseClimate(doc);
   const res = climateMatch(table, ["555"], new Set(["555"]));
   assert.equal(res.sources.length, 0);

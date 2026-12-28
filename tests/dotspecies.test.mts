@@ -54,7 +54,7 @@ test("the automatic view goes from families to genera to species", () => {
   assert.equal(autoDotMode(9, "one", false), "one");
 });
 
-test("a zoom resting on a border keeps its colours", () => {
+test("a zoom resting on a border keeps its colors", () => {
   assert.equal(autoDotMode(6.9, "family", true, "species"), "species");
   assert.equal(autoDotMode(7.1, "family", true, "genus"), "genus");
   assert.equal(autoDotMode(7.3, "family", true, "genus"), "species");

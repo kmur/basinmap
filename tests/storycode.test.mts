@@ -59,7 +59,7 @@ test("sources: web addresses become links that show themselves; nothing else doe
   assert.equal(S.sourcesHtml(" \n"), "");
 });
 
-test("a view keeps the site's own settings only, and always names its colouring", () => {
+test("a view keeps the site's own settings only, and always names its coloring", () => {
   assert.equal(S.cleanView("v=10,5,4&embed=1&caption=Hi&report=basin&evil=1", DAY), "dataset=default&m=none&v=10,5,4");
   assert.equal(S.cleanView("dataset=cichlidae", DAY), "", "no place");
   assert.equal(S.cleanView(7, DAY), "");

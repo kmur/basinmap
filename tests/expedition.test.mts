@@ -5,7 +5,7 @@ import { isDated, parties, stopDate, stopPlace, type Trip } from "../src/fronten
 
 test("a date says no more than the record", () => {
   assert.deepEqual([["1865-09-04/1865-09-07", "day"], ["1865-07-31", "day"], ["1865-12-29/1866-01-02", "day"], ["1865-10-01/1865-10-31", "month"], ["1865", "year"], ["", ""]].map(([d, how]) => stopDate({ d, how } as any)),
-    ["4 to 7 September 1865", "31 July 1865", "29 December 1865 to 2 January 1866", "October 1865", "1865, month not known", "No date"]);
+    ["September 4 to 7, 1865", "July 31, 1865", "December 29, 1865, to January 2, 1866", "October 1865", "1865, month not known", "No date"]);
 });
 
 test("the place in today's words, unless the museum was unsure of them", () => {

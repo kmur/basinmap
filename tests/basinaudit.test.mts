@@ -47,7 +47,7 @@ test("the files: the whole comparison, and only what was ticked as Darwin Core",
   assert.match(dwc[1], /p\. 2: /);
 });
 
-test("a species that the sentence calls absent is marked, its neighbours are not", () => {
+test("a species that the sentence calls absent is marked, its neighbors are not", () => {
   const t = "Paracheirodon axelrodi was abundant. Hyphessobrycon innesi was absent. Symphysodon discus occurred with P. axelrodi.";
   assert.ok(saysNotHere(t, "Hyphessobrycon innesi"));
   assert.ok(!saysNotHere(t, "Paracheirodon axelrodi"));

@@ -68,7 +68,7 @@ test("unique IDs in the list become occurrenceIDs; corrections and rounding are 
   assert.equal(col("decimalLatitude", 2), "0.6");
 });
 
-test("eml.xml escapes text and states licence and coverage", () => {
+test("eml.xml escapes text and states license and coverage", () => {
   const eml = emlXml({ ...opts, email: "ken@example.org" }, [9.35, -0.5, 10.25, 0.62], 2);
   assert.ok(eml.includes("Killifish localities &lt;2019&gt;"));
   assert.ok(eml.includes("<givenName>Ken</givenName><surName>Murch</surName>"));

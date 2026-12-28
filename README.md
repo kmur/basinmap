@@ -11,7 +11,7 @@ Challenge**.
 - **Map stories:** https://basinmap.org/stories
 - **Staging:** https://staging.basinmap.org (new work is tried here first; [Status](#status-december-2026) says what is not
   on basinmap.org yet)
-- **Source:** https://github.com/kmur/basinmap (code under the [MIT licence](LICENSE); exceptions in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
+- **Source:** https://github.com/kmur/basinmap (code under the [MIT license](LICENSE); exceptions in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
 - **For coding agents and maintainers:** [AGENTS.md](AGENTS.md) holds every rule, decision and detail. This README is
   the overview.
 - **Deploying and running it:** [DEPLOYMENT.md](DEPLOYMENT.md)
@@ -24,7 +24,7 @@ Challenge**.
 
 ### What's new
 
-These are on staging since 24 and 25 December 2026. Only the 13 new maps are on basinmap.org already:
+These are on staging since December 24 and 25, 2026. Only the 13 new maps are on basinmap.org already:
 
 - **What lives in your river.** The site opens with that question. A river's page lists every fish, crayfish, mussel and
   frog recorded there on all maps together, tells documented and presumed native from introduced and uncertain, and plays **this river through
@@ -44,9 +44,9 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
   [Basin names](#basin-names).
 - **Native and introduced from published lists**, with the source named for each species, or a plain statement that there
   is none.
-- **13 more maps, 51 in all** (live since 25 December)**:** shads, sculpins, gobies, river stingrays, freshwater drum, lungfishes, botias and
+- **13 more maps, 51 in all** (live since December 25)**:** shads, sculpins, gobies, river stingrays, freshwater drum, lungfishes, botias and
   hillstream loaches, ricefishes, glassfishes, pufferfishes, blue-eyes, pygmy sunfishes and southern smelts.
-- **Five colourings over every map:** fish species, how well studied, fishes found almost nowhere else, the threatened
+- **Five colorings over every map:** fish species, how well studied, fishes found almost nowhere else, the threatened
   ones among those, and **where to protect, where to look first**, which joins narrow ranges, threat and sampling.
 - **How well a river has been searched**, and **how alike two rivers are**, estimated with published methods and
   explained in plain words.
@@ -74,28 +74,28 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
 
 - **December 2026: maps for partner sites.** A club or society can now put basinmap.org maps on its own pages and
   keep its visitors there: species and genus links in the map open the host's own pages (`openReport`), "Open full
-  map" can open the host's larger map, the host's own localities appear as diamonds coloured like the dots with a
+  map" can open the host's larger map, the host's own localities appear as diamonds colored like the dots with a
   switch and a count (`overlayParent` and `basinmap:setOverlay`), and a list of species can be named as the host
   groups them (`label=`, for example a genus in an older sense). Clubs without scripts can show their own points from
   a GeoJSON file (`points=`), link a species or genus by name alone (`?taxon=Lucania goodei`), match their own names
   through **`/api/resolve`**, and post maps on **phpBB** forums. The WordPress plugin (1.4) has resizable maps and a
   picture while the map loads. Embedded maps open on the records' home region (a stray record on another continent no
   longer zooms them out), the dot key sits at the bottom right and counts the records **on screen**, and a map of one
-  country colours that country's own species one by one. See [Embedding](#embedding-maps-in-other-sites).
-- **December 2026: more ways to colour basins.** From BasinATLAS: **soil water in the driest month** (where land
+  country colors that country's own species one by one. See [Embedding](#embedding-maps-in-other-sites).
+- **December 2026: more ways to color basins.** From BasinATLAS: **soil water in the driest month** (where land
   dries out each year, for annual killifishes), soil water through the year, land surface runoff, wetland extent,
-  modelled groundwater depth, the dominant surface rock (GLiM), cropland, urban area, and the **Freshwater
+  modeled groundwater depth, the dominant surface rock (GLiM), cropland, urban area, and the **Freshwater
   Ecoregions of the World**, named on the map. Basin details add pasture, irrigated area and the basin's ecoregion,
   linked to feow.org. (On every map once it is rebuilt on the new shared base, December 2026.)
 - **December 2026: rivers, lakes, springs and river temperatures.** Every river with 10 km² or more upstream
   (HydroRIVERS, with flow, gradient and dams), every lake of 10 ha or more (HydroLAKES), thermal and measured springs
-  coloured by water temperature (US agencies, state lists and OpenStreetMap), and US rivers coloured by modelled
+  colored by water temperature (US agencies, state lists and OpenStreetMap), and US rivers colored by modeled
   water temperature (USGS, 1991–2021).
 - **December 2026: 38 maps.** New maps for mooneyes, milkfish and relatives, swamp eels, trout-perches, grunters,
   Lates perches, spined and stone loaches, tench, temperate perches and basses, New World silversides, sleepers,
   smelts, gudgeons, freshwater eels, salmon and trout, carps and minnows, and burbot (see [Maps](#maps)).
 - **December 2026: map stories and how-to tours.** A [Stories page](https://basinmap.org/stories) of one-minute
-  tours told with the map: press play and the map moves, colours, filters and opens records while a caption tells the
+  tours told with the map: press play and the map moves, colors, filters and opens records while a caption tells the
   story, then hands over. Stories for seven kinds of reader (getting started, conservationist, aquarium hobbyist,
   ichthyologist, historian, data nerd, cartographer) and a fifth section, **How do I…?**, of eight tours that use the site's own tools as a
   visitor would. Every story has its own link with a preview picture, can be emailed or embedded, and plays in full
@@ -109,9 +109,9 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
   a third of the size. Suckers and sticklebacks are the first maps built this way (19 maps in all).
 - **December 2026: species pages, map keys and sampling gaps.** Species pages list their **records on GBIF** (type
   specimens, collectors, records by decade and a paged table, including records without coordinates) and a ranked
-  **taxonomy** block. A **live key on the map** says what the dot colours mean, and dots can now be coloured **by
+  **taxonomy** block. A **live key on the map** says what the dot colors mean, and dots can now be colored **by
   species**; choosing a genus or family opens its card first, with its lineage (*Whole map › Fundulidae ›
-  Fundulus*), and large families are coloured by genus. **Few GBIF records** shades basins by how thinly they are
+  Fundulus*), and large families are colored by genus. **Few GBIF records** shades basins by how thinly they are
   recorded and outlines those with records nearby on the same river. Exported maps and reports carry the dot key.
 - **December 2026: richer reports and river context.** Printable species reports now show the species panel's range
   bars, the median climate of its basins month by month, credited photos, synonyms, introduced-country listings and
@@ -125,19 +125,19 @@ These are on staging since 24 and 25 December 2026. Only the 13 new maps are on 
 - **December 2026: watch-list species upstream, "only basin" marks and a sampling line** on basin cards (see
   [Rivers, time and sampling](#rivers-time-and-sampling)).
 - **December 2026: places, several maps at once, and finding maps.** Show one country, state or province's records
-  alone (or fade the rest); add other maps' records as coloured rings; search the map menu by map, species, genus or
+  alone (or fade the rest); add other maps' records as colored rings; search the map menu by map, species, genus or
   family; see which other maps have records in a basin; and an All maps page with every map's counts, DOI and
   citation. Species pages list states and provinces. Embedded maps keep the place and the added maps, and credit
   each map's DOI.
 
 </details>
 
-![Cichlid records around Lakes Tanganyika and Malawi on basinmap.org, coloured by genus, with river basins shaded by
+![Cichlid records around Lakes Tanganyika and Malawi on basinmap.org, colored by genus, with river basins shaded by
 record counts](docs/images/cichlids-tanganyika-malawi.jpg)
 
 **See it live:**
 
-- [Cichlids around Lakes Tanganyika and Malawi](https://basinmap.org/?dataset=cichlidae&v=31.5,-6.5,5.2), coloured by
+- [Cichlids around Lakes Tanganyika and Malawi](https://basinmap.org/?dataset=cichlidae&v=31.5,-6.5,5.2), colored by
   genus.
 - [A basin report](https://basinmap.org/?dataset=cichlidae&report=basin&level=06&basin=1061265730&shard=basins%2F1061265730.json):
   a Lake Tanganyika sub-basin with 88 cichlid species, its climate and habitat.
@@ -190,67 +190,67 @@ built from one GBIF download with its own DOI.
 record or species counts, or by BasinATLAS environment values (climate, forest cover, elevation and others). Clicking a
 basin opens its species list, climate profile, nearby basins and a printable basin report.
 
-![Killifish records around the Gulf of Guinea, coloured by family, with river basins shaded by mean annual air
+![Killifish records around the Gulf of Guinea, colored by family, with river basins shaded by mean annual air
 temperature](docs/images/killifish-gulf-of-guinea.jpg)
 
-**The opening map.** Behind the opening question, the bare address colours basins by the number of **fish species over all
+**The opening map.** Behind the opening question, the bare address colors basins by the number of **fish species over all
 maps**. Choosing a species, a group or a map brings its dots. A link to one map opens with basins as outlines over the
 terrain, so the land, rivers and records show through. **Featured views** opens 17 ready-made maps.
 
-**Map layers.** **Colour basins by**, at the top of the layer panel, shades basins in one click or, from its menu, by
+**Map layers.** **Color basins by**, at the top of the layer panel, shades basins in one click or, from its menu, by
 month-by-month climate, rainy or dry seasons, threatened species and other basin data, with a **Shading** slider for how
-strongly. Hillshade, elevation colours and 3D terrain are under **Terrain and background**, each with its own strength
+strongly. Hillshade, elevation colors and 3D terrain are under **Terrain and background**, each with its own strength
 slider. If you wander off, **Fit records** (and a "No records
 in view · Back to the records" prompt that appears on its own) brings the map back to the records of the species shown.
 If the browser runs out of graphics memory (3D terrain and hillshade use the most), the map offers a reload that keeps
 the view.
 
-**Basin colourings.** The "Colour basins by" menu has five colourings over every fish map: **fish species**, **how well
+**Basin colorings.** The "Color basins by" menu has five colorings over every fish map: **fish species**, **how well
 studied**, **fishes found almost nowhere else** (with records in at most three river basins of the world) and the
 **threatened** ones among those, and **where to protect, where to look first**, five classes that join narrow ranges, threat and
 sampling (a first screening, not a formal assessment). The rest are for the open map: climate (annual,
 month by month, rainy and dry seasons), records (occurrences, species, threatened species, few GBIF records,
 introduced), BasinATLAS environment (elevation, forest, lakes, protected area, human footprint), terrain, geology and
-flooding (slope, aridity, karst, floodplain inundation, wetland extent, modelled groundwater depth, dominant surface
+flooding (slope, aridity, karst, floodplain inundation, wetland extent, modeled groundwater depth, dominant surface
 rock), **water through the year** (soil water in the driest month and over the year, land surface runoff) and **land
-use** (cropland, urban area, and the Freshwater Ecoregions of the World, each named on the map). Each colouring has a
-legend with its source and a note on what it does not tell you. A colouring appears only on maps whose data carry it.
+use** (cropland, urban area, and the Freshwater Ecoregions of the World, each named on the map). Each coloring has a
+legend with its source and a note on what it does not tell you. A coloring appears only on maps whose data carry it.
 
 **Rivers, lakes and springs.** Under Map layers: **Rivers** (HydroRIVERS: every river and stream with 10 km² or more
 upstream, wider for more flow, more appearing as you zoom; click one for its flow, gradient and dams), **Rivers by
-water temperature** (US, modelled: the warmest month's mean daily maximum, below 20 °C cold, 20–25 °C cool, above
+water temperature** (US, modeled: the warmest month's mean daily maximum, below 20 °C cold, 20–25 °C cool, above
 25 °C warm), **Lakes** (HydroLAKES: every lake and reservoir of 10 ha or more, with area, depth, volume and residence
-time) and **Springs** (thermal and measured springs coloured by water temperature, from USGS, NOAA's 1980 list,
+time) and **Springs** (thermal and measured springs colored by water temperature, from USGS, NOAA's 1980 list,
 Florida's and Texas's spring lists, the Water Quality Portal and OpenStreetMap). US basins can also show their USGS
 HUC-8 watersheds.
 
-**Records.** Record dots are coloured by family (the default when a map has several), by genus, by species (the 10 most
-recorded in view) or in one colour. A **key on the map** says what the colours mean at that moment: families, genera or
+**Records.** Record dots are colored by family (the default when a map has several), by genus, by species (the 10 most
+recorded in view) or in one color. A **key on the map** says what the colors mean at that moment: families, genera or
 species with their records in view, the species of a chosen genus with their letters, approved observations and other
 maps' records. Clicking an entry shows only that group, or hides or shows one species; the key folds away when not
-needed. Zoomed out, dots sit on a real record, not on a grid centre. Each record
+needed. Zoomed out, dots sit on a real record, not on a grid center. Each record
 shows its GBIF details, a **confidence label** (high, medium or low, with the reasons: location uncertainty, distance
-moved into a basin, GBIF quality flags, date) and, when the record has one, a **photo** with its credit and licence.
+moved into a basin, GBIF quality flags, date) and, when the record has one, a **photo** with its credit and license.
 
 **Search.** The box at the top finds rivers, lakes, species, groups, maps, countries and stories over the whole site (`/` or
 Ctrl K jumps to it). It knows everyday names and about 500 names from the aquarium trade and angling, and reads
 a group and a place in one line ("cichlids in Mexico", "Mexican cichlids"). The box in the left
 panel finds a species, genus or family. Choosing one opens its card at the top of the right panel, with
-its lineage (*Whole map › Fundulidae › Fundulus*: each step widens the map to it), its species with colours and
+its lineage (*Whole map › Fundulidae › Fundulus*: each step widens the map to it), its species with colors and
 record counts, and an **In view only** switch that keeps the species with records in the basins on screen. A family
-with more than ten species is coloured by genus, with its species folded under each genus. Species names open
+with more than ten species is colored by genus, with its species folded under each genus. Species names open
 **species pages**: a **taxonomy** block (order where the map's own group is an order, then family and genus with how
 many species the map has in each, then the species with its authority; family and genus open on the map), basins
 (with names and countries), countries, photos, a range check, **records on GBIF** (below) and a full printable report. Under **More ways to search**, another box searches the **locality text**
 publishers wrote on records (for example "Cap Esterias" or a collector's field number), including records without
 coordinates that can then be placed. Clicking a basin outlines it in orange on the map, and its report's **species
-checklist covers every map** (killifishes, cichlids, catfishes and the rest), each species labelled with its map;
+checklist covers every map** (killifishes, cichlids, catfishes and the rest), each species labeled with its map;
 "This map only" narrows it. Species on the invasive watch list carry an "Invasive (watch list)" tag in basin lists.
 The list of names behind the search is published for other tools (see [DATA_ACCESS.md](DATA_ACCESS.md)).
 
 **Tools.** The **Tools** button in the header lists what the site can do, by purpose: screen an invasive species, check a
 species list or paper, see what is new, see two groups on one map, compare two basins or several countries, find sampling
-gaps, see the land by date (NASA satellite pictures), check your own localities, digitise a published map and make a map story. It also
+gaps, see the land by date (NASA satellite pictures), check your own localities, digitize a published map and make a map story. It also
 holds the tour, the stories and the guides. `?tool=<id>` opens a tool from a link.
 
 **Check a paper or species list.** Paste a species list or a table, or open a PDF or text file. Every species name the
@@ -260,7 +260,7 @@ on a map or is compared with one river basin: older names, species with no GBIF 
 recorded for many years, and species of the same families that the text does not name. A name in a text is not a record,
 so the Darwin Core export holds only the species ticked by hand, with their source. The file is read in the browser and
 never sent, and no language model is used. A scanned PDF without a text layer cannot be read. Fishes that no map
-here covers (drums, soles, most fishes of the sea) are recognised too, from the Catalogue of Life, and marked "on no map here".
+here covers (drums, soles, most fishes of the sea) are recognized too, from the Catalogue of Life, and marked "on no map here".
 Older ways of writing are understood: lists after one genus ("Aphyosemion australe, bivittatum and cognatum"), subgenera in
 brackets, shortened genus names ("Fundulop. mamfensis") and capital species names ("Barbus Smithii"). Every pair of
 coordinates in the text is listed too, with the place beside it and its river basin: the sites go to "Your localities" and onto
@@ -268,7 +268,7 @@ the map, and their basin is one click from the comparison. Which species was cau
 of the PDF with the name or the coordinates marked.
 
 **For aquarists.** A species card opens with a photo that says whether the animal was wild or a museum specimen, and shows
-the temperature, pH and hardness FishBase reports for the whole species, where it reports them. Basin values are labelled
+the temperature, pH and hardness FishBase reports for the whole species, where it reports them. Basin values are labeled
 as those of the air and the land, not of the water. **Explore this basin's community** opens the basin with most of its
 records on the wild species it lives with.
 
@@ -276,7 +276,7 @@ records on the wild species it lives with.
 australe Cap Esterias BSWG 97/24", into a fish, a place and a collecting code. It looks the place up in the locality texts
 of the GBIF records and shows its river, its rain and temperature by month and the killifishes recorded beside it. If no
 record names the place, the page says so, shows the fish as a whole, and looks for an African village of that name in or near
-the range of the fish, shown on a map ("Misaje" is Missaje, Cameroon). A code such as LEC 93/29 is recognised but not looked
+the range of the fish, shown on a map ("Misaje" is Missaje, Cameroon). A code such as LEC 93/29 is recognized but not looked
 up, because the records seldom carry codes. A match does not prove where a fish in a bag came from. The
 village names are from GeoNames (CC BY 4.0); `data-pipeline/killi_villages.py` renews them. `/bag?name=<label>` links to one answer.
 
@@ -308,8 +308,8 @@ Rivulus, Cyprinodon and Aphanius were split, with where the species of each are 
 egg-laying killifishes of the whole world, about 1,150 species; goodeids and livebearers are left out. The names come from the GBIF Backbone Taxonomy, corrected and completed with the Catalogue of Life; `data-pipeline/killi_names.py` renews them.
 
 **Records on GBIF.** A species page's **Records on GBIF** section, read live from GBIF when opened, shows the
-**type specimens** GBIF holds (holotypes, paratypes and others, with institution, catalogue number, locality and
-licence), the **collectors** in the records (choose one to list its records), **records by decade**, and a paged
+**type specimens** GBIF holds (holotypes, paratypes and others, with institution, catalog number, locality and
+license), the **collectors** in the records (choose one to list its records), **records by decade**, and a paged
 table of every record, with or without coordinates, filtered to preserved specimens or types if wanted. Records with
 coordinates can be shown on the map. It is GBIF today, not the map's release, and says so with its retrieval date.
 
@@ -321,13 +321,13 @@ basinmap.org (also from a saved PDF).
 - **Basin reports** show the basin close up and among its surroundings with the map layers chosen, its species,
   climate, habitat readings and the species recorded up- or downstream on the same river (see below).
 - **Species reports** show the species' records and a wider view; "Also known as" (its synonyms in the map's
-  taxonomy); how many species of its genus and family the map has; up to three photos with photographer, licence and
+  taxonomy); how many species of its genus and family the map has; up to three photos with photographer, license and
   source; **where it has been recorded**: range bars across its native basins (or those that pass the checks, or all) for temperature, rainfall, elevation, forest
   cover and other BasinATLAS values (median, middle half and range), and the median climate of its basins month by
   month; its countries (with a GRIIS introduced-species column), states and basins (each opening that basin's
   report); and the species most often **recorded in the same basins**, with the rest of its genus among them; a
   **taxonomy** table under the title; and, from GBIF today, its type specimens and records by decade.
-- Every map picture (reports and **Export map**) carries a **key for the dot colours**; a basin report's key counts the
+- Every map picture (reports and **Export map**) carries a **key for the dot colors**; a basin report's key counts the
   basin's own records, and its close-up fades everything outside the basin.
 
 **Introduced species.** Publisher statements (native or introduced) and **GRIIS** country checklists of introduced
@@ -341,17 +341,17 @@ lives in a river go further and check published lists first (see [River pages](#
 **River network.** From any basin, trace the river downstream to the sea, upstream through every basin that drains
 into it, or the whole river system (HydroBASINS network topology). For a selected species, **Downstream basins at
 risk** lists the connected basins downstream with no record of it yet, with the larger **dams on the way** (Global Dam
-Watch; a dam is not a barrier to every animal), and **Spread over time** colours basins by the
+Watch; a dam is not a barrier to every animal), and **Spread over time** colors basins by the
 year it was first recorded there and plays that forward.
 
-**Few GBIF records.** "Colour basins by" → **Few GBIF records** shades basins by their records in this map: none,
+**Few GBIF records.** "Color basins by" → **Few GBIF records** shades basins by their records in this map: none,
 1–5, 6–20, more than 20, and those whose last record is 25 or more years old. Basins with few records but records
 within ten basins up- or downstream are outlined, and **List those in view** gives them as a table with a CSV, as
 places worth a look. A basin card with few records says how many basins nearby on the same river have records. All of
 it reads GBIF records as published: few records may mean little sampling or few published records, not absence.
 
 **On the same river.** Each basin card lists the species recorded upstream or downstream of it but not yet in it,
-nearest first, with the distance in basins and river kilometres; one click shows where along the river each is
+nearest first, with the distance in basins and river kilometers; one click shows where along the river each is
 recorded, and the basin report has the full list. It is a list of records, not a prediction: dams, waterfalls,
 salinity and habitat limit what moves along a river. On the invasive watch list the card lists the watch-list species
 recorded upstream.
@@ -367,7 +367,7 @@ and can be searched.
 
 ### Places and several maps at once
 
-**Countries, states and provinces.** Every map lists its countries, and builds since 12 December 2026 also list states
+**Countries, states and provinces.** Every map lists its countries, and builds since December 12, 2026, also list states
 and provinces. Each place has a species list and report. Several places can be ticked and combined into one list (for
 example Texas and Oklahoma, or Panama and Costa Rica), showing which species are in all of them or only one, with a
 CSV and a link that reopens the same selection, also in the other maps. **Map a place alone** shows only the records
@@ -393,19 +393,19 @@ to it in that map and a button to show that map's records here.
 **All maps.** The map picker's "All maps" link lists every map with its counts, release, GBIF download DOI and a
 ready-to-copy citation (also as CSV), at `?report=maps`.
 
-**Several maps at once.** Under the map menu, **Also show records from** adds other maps' records as coloured rings on
-top of the current map (for example cichlids on the killifish map), with the same year and place filters. Basin colours,
+**Several maps at once.** Under the map menu, **Also show records from** adds other maps' records as colored rings on
+top of the current map (for example cichlids on the killifish map), with the same year and place filters. Basin colors,
 species lists and reports stay with the map chosen in the menu. **See two groups on one map**, under Tools, has ready
 pairs, such as mussels over the fishes that carry their young.
 
 ### Your data and observations
 
-**Digitise a published map.** In Your localities, a distribution map from a paper (or a sketch map) can be laid over
+**Digitize a published map.** In Your localities, a distribution map from a paper (or a sketch map) can be laid over
 the live map and its locality symbols turned into points: add the figure with its citation (an image, or a page of a PDF
 cropped to the map), line it up with three or more alignment points (typed, or picked on the map) or tick marks (with
 seven or more points, a curved fit is used for maps drawn in a projection when it predicts the points clearly better),
 check it over the map, and mark the symbols: **Find all
-symbols** marks every symbol and sorts them into species by shape, fill, colour and size (letters, lines, borders and the
+symbols** marks every symbol and sorts them into species by shape, fill, color and size (letters, lines, borders and the
 legend box are left out; symbols sitting on a river, a border or against their label are found too; uncertain finds are
 dashed for checking), **Find like this** marks every symbol like one you
 click, and any can be added or moved by hand. **Read the legend and labels** uses text recognition in the browser to
@@ -414,7 +414,7 @@ English or one of nine other languages), for you to check. Each name is checked 
 name (synonym), a common name or a likely misspelling offers the accepted name, and the figure's wording is kept in
 the notes.
 Place them in a new list or add them to your list: each point carries the
-citation, how it was placed and an uncertainty in metres, and exports as a material citation. The work (alignment,
+citation, how it was placed and an uncertainty in meters, and exports as a material citation. The work (alignment,
 names and marks, never the image) can be saved to a file and opened again. The figure never leaves the browser: the PDF
 reader and text recognition are downloaded from a public code site (jsDelivr) only when used, and nothing is sent back.
 
@@ -459,7 +459,7 @@ map with most records and the accepted name, even from a synonym, an author or a
 The [Stories page](https://basinmap.org/stories) (`/stories.html`, also **▶ Map stories** in the header) holds
 one-minute stories told with the map. It opens with one told in satellite pictures: a savanna pool in Mozambique through a
 year, and the killifish that waits in its dust. The others are picture cards, each with the question it answers and a photo
-from a GBIF record. A card opens its story in place: press **▶ Play the story** and the map flies to each place, recolours
+from a GBIF record. A card opens its story in place: press **▶ Play the story** and the map flies to each place, recolors
 the basins, filters the records, opens a record or a basin, and captions each step. Under the map stand the answer in a
 sentence or two, something to try yourself, **Read the story** (the same story as text), sharing, embedding and the next
 story.
@@ -485,7 +485,7 @@ each one in amber a moment before it is pressed, and end with the tool left open
 | Check a species list | Pastes a killifish auction list with an old genus name and a common misspelling into the species list tool, and finds the names |
 | Trace a river | Opens the Potomac basin and traces downstream, upstream and the whole river system |
 | Compare two basins | Pins Gabon's coastal forest as the reference, opens the Everglades, and compares them side by side |
-| See a year of rain or temperature | Colours Africa's basins by monthly rainfall and plays the year |
+| See a year of rain or temperature | Colors Africa's basins by monthly rainfall and plays the year |
 | Show only old or recent records | Filters South Florida's records to before 1950, then to since 2010 |
 | Make a map picture for a talk or paper | Opens Export map and gives the picture a title |
 | Share this view or put it on a website | Opens Share view: the link, the embed code and its options |
@@ -499,7 +499,7 @@ the story over the page, with a ✕ to close).
 **Sharing a story.** `https://basinmap.org/stories/<id>` (for example `/stories/club-species`) opens the Stories page at
 that story and plays it; shared, the link shows the story's own title, summary and picture. **Share** under a story
 copies that link, writes an email, opens the phone's share sheet, or gives embed code that plays the story's tour on
-another site (`demo=story&story=<id>`). Each story's preview picture shows its own place and colouring, made by the
+another site (`demo=story&story=<id>`). Each story's preview picture shows its own place and coloring, made by the
 **Make link preview pictures** workflow with "Stories" ticked (`releases/previews/stories/<id>.png`).
 
 **Tours in any map.** Every embedded map has a **▶ Tour** button; `demo=1` (or `demo=genus:Apistogramma`) plays a
@@ -509,10 +509,10 @@ general tour by itself and `demo=0` turns the button off. The full site's **Tour
 it opens), the question it answers (`ask`), a headline, a one-line lede, the answer (`answer`), something to try (`turn`),
 a photo from a GBIF record (`photo`), the text for Read the story, and a script of up to eight steps. A step has a
 caption (`say`) and any of: a place to fly to (`at`: longitude, latitude, zoom), the groups to show (`only`), a basin
-colouring and month (`metric`, `month`, `play` to run through the year), something to open (`open`: a record or the
+coloring and month (`metric`, `month`, `play` to run through the year), something to open (`open`: a record or the
 basin), a place to find from the data (`find`: a sampling gap, an old record, a threatened species, a basin
 downstream), years and a collector to filter by (`years`, `collector`), the route stops to light (`stops`), the ground from
-above without basin colours (`ground`), a satellite picture of one day (`picture`), first records played year by year
+above without basin colors (`ground`), a satellite picture of one day (`picture`), first records played year by year
 (`spread`), a step length (`ms`), and, for How do I…? tours, actions on the site's own controls (`ui`: press, fill a box from text or a
 sample file, choose from a list, wait). A story with `full: true` plays on the whole site. The tests check every
 story's places, captions and step count, and that every button a tour presses exists on the site.
@@ -536,7 +536,7 @@ share a new one instead. Readers are told that the words are a visitor's, not ba
 basinmap.org uses **public scientific data only**:
 
 - **Records:** GBIF occurrence downloads, one DOI per release, with the query, the download's SHA-256 and the
-  publishers' own licences kept in the release information.
+  publishers' own licenses kept in the release information.
 - **Names:** the **Catalogue of Life (via GBIF, COL XR)**, GBIF's current taxonomy, for species lists, synonyms,
   families and genera. The older GBIF Backbone is still supported for legacy builds.
 - **Basins and environment:** HydroSHEDS **HydroBASINS v1c** (CC BY 4.0) and **BasinATLAS v1.0** (CC BY 4.0).
@@ -556,15 +556,15 @@ basinmap.org uses **public scientific data only**:
 - **US watersheds:** the **USGS Watershed Boundary Dataset** (WBD), 8-digit hydrologic units, public domain, as a
   cross-reference for US basins.
 - **Rivers and lakes:** **HydroRIVERS** via RiverATLAS v1.0 and **HydroLAKES** via LakeATLAS v1.0 (HydroSHEDS, CC BY
-  4.0); US river temperatures from the **USGS** modelled daily stream temperatures (CC0).
+  4.0); US river temperatures from the **USGS** modeled daily stream temperatures (CC0).
 - **Springs:** USGS and Water Quality Portal measurements, NOAA's 1980 thermal springs list (via PANGAEA, CC BY 4.0),
-  Florida's and Texas's spring lists, and OpenStreetMap (ODbL), each spring labelled with its source.
+  Florida's and Texas's spring lists, and OpenStreetMap (ODbL), each spring labeled with its source.
 - **Freshwater ecoregions:** the **Freshwater Ecoregions of the World** (Abell et al. 2008; TNC and WWF) as
   BasinATLAS gives them, with names from feow.org.
 - **Satellite pictures in stories:** Copernicus Sentinel-2 and USGS Landsat, stored with the site.
 - **Satellite pictures on /habitat:** Sentinel-2 cloudless 2016 (EOX) and the JRC Global Surface Water seasonality layer, read from their own servers.
-- **Photos:** images attached to GBIF records, shown through GBIF's image cache, each under its own licence.
-- **Records on GBIF** (species pages): read live from GBIF's public occurrence API when opened, labelled with the
+- **Photos:** images attached to GBIF records, shown through GBIF's image cache, each under its own license.
+- **Records on GBIF** (species pages): read live from GBIF's public occurrence API when opened, labeled with the
   retrieval date; the maps themselves always come from their own GBIF download.
 
 Each build applies the same rules, and every count they produce is in the release information and on the map's
@@ -578,13 +578,13 @@ Provenance card ("What this map leaves out"):
 | At sea | Records at sea are never moved into a basin. Those farther from shore than the map's limit are left out: 25 km for invasive fishes (carp in the IJsselmeer, which the coastline data draws as sea), ancient fishes (sturgeons feed at sea) and lampreys (adults live at sea); 10 km for every other map (brackish and coastal species, and rough coastal coordinates); 1 km for a map that sets no limit. Each map's reason is in its definition (`offshore_note`). |
 | Fossils | Records from paleontology collections are left out (`data-pipeline/exclusions.py`). |
 | Far from the rest | A record far from the rest of its species' records (more than 10 times their typical spread, at least 500 km) with no other records of the species nearby and out of its usual reach (300 to 1,500 km, from the distance between the places it is known from), or an isolated one whose locality mentions an aquarium or captivity, is kept but hidden on the map by default, marked in basin lists ("far-off records only"), and left out of the species' box, countries and states. An aquarium-bred specimen georeferenced to the aquarium is the typical case. Records stated as introduced are never hidden; the invasive watch list does not use this rule (`data-pipeline/far_records.py`). |
-| Counted once | River pages, country and state reports and the all-fishes colouring join fishes that the Catalogue of Life holds under two names, and set apart old names, strays and fishes that live only in the sea. |
-| Sensitive species | Threatened and traded species are shown at basin level only. Observations submitted for them are published with coordinates generalised to 0.1°. |
+| Counted once | River pages, country and state reports and the all-fishes coloring join fishes that the Catalogue of Life holds under two names, and set apart old names, strays and fishes that live only in the sea. |
+| Sensitive species | Threatened and traded species are shown at basin level only. Observations submitted for them are published with coordinates generalized to 0.1°. |
 | Record drops | A build warns when a species lost more than 10% (and more than 100) of its records since the live release. |
 
-**Photos and licences.** Photos licensed CC0, public domain, CC BY, CC BY-SA, CC BY-NC or CC BY-NC-SA are shown with
-their credit and licence. Clicking one opens a full-screen viewer (previous and next, thumbnails, zoom and pan, credit
-always visible; Esc, Back, ✕ or a click beside the photo closes it). No-derivatives and unknown licences are only linked. Non-commercial (NC) photos are shown
+**Photos and licenses.** Photos licensed CC0, public domain, CC BY, CC BY-SA, CC BY-NC or CC BY-NC-SA are shown with
+their credit and license. Clicking one opens a full-screen viewer (previous and next, thumbnails, zoom and pan, credit
+always visible; Esc, Back, ✕ or a click beside the photo closes it). No-derivatives and unknown licenses are only linked. Non-commercial (NC) photos are shown
 because basinmap.org is non-commercial. Embedded maps link to NC photos instead of showing them.
 
 ---
@@ -715,7 +715,7 @@ and description (the species, group or caption, with record and basin counts) fr
 
 ### After a new map
 
-River pages, the search and the colourings over every map read small files in `src/frontend/` (most of them in
+River pages, the search and the colorings over every map read small files in `src/frontend/` (most of them in
 `data/`) that are made from the live maps. After a new map or release, run these from `data-pipeline/`, in this order (each file's header has its options;
 AGENTS.md has the details), and ship the changed files:
 
@@ -734,7 +734,7 @@ AGENTS.md has the details), and ship the changed files:
 | `family_orders.py` | The order of each family, for the family tree (after `genera.py`) |
 | `first_specimens.py`, `lineage.py` | "How this fish reached science" on the species reports: type specimens, and species merged and split |
 | `basin_env.py` | BasinATLAS values of every level 6 basin, by region, for species profiles over chosen basins |
-| `basin_richness.py` | The colourings over every map. Run it last |
+| `basin_richness.py` | The colorings over every map. Run it last |
 
 They read many files, so watch the hosting plan's daily or monthly request limit, which staging and production share.
 
@@ -776,8 +776,8 @@ launch-day steps: [DEPLOYMENT.md](DEPLOYMENT.md#shipping-code-changes).
 
 The **Share view** button gives a link and ready-made code for each platform, and its **Map embed resources**
 button opens [`/embed.html`](https://basinmap.org/embed.html): the plugin download, step-by-step iframe and WordPress
-instructions, and live examples to copy (a whole map, one genus, basins coloured by species richness, one region,
-the basin at a point, a genus map visitors can re-colour, the compact version, the full site in a frame, and a map steered by buttons on your own page), a guided tour (a ▶ Tour button in every embed, or `demo=1` / `demo=genus:Apistogramma` to play it by itself,
+instructions, and live examples to copy (a whole map, one genus, basins colored by species richness, one region,
+the basin at a point, a genus map visitors can re-color, the compact version, the full site in a frame, and a map steered by buttons on your own page), a guided tour (a ▶ Tour button in every embed, or `demo=1` / `demo=genus:Apistogramma` to play it by itself,
 `demo=0` to switch it off: the map shows its layers, a group, single records and a basin's species list step by step
 until a visitor takes over; it works on the full site too), several groups in one link (`taxon=family:A,genus:B`), a Cite button in every embed, sections for conservation
 (threatened species, an invasion's spread and the rivers downstream, introduced species) and science (survey gaps,
@@ -789,7 +789,7 @@ Embeds can carry a caption (`caption=`) in their top bar.
 - **Any site** (HTML, Wix, Squarespace and others): an iframe, responsive (16:10, at least 400 px high), a fixed
   height, or **compact** (`embed=1&compact=1`, 360–400 px wide, for a side panel or a browser extension: the map, its
   dot key, a link to the full map and the data credit). In the iframe the map runs alone, with a credit bar.
-  `controls=layers` (a tick box in Share view) adds a **Layers** button so visitors can colour basins by records,
+  `controls=layers` (a tick box in Share view) adds a **Layers** button so visitors can color basins by records,
   species, rainfall, temperature, forest cover and the other basin layers, and change the background map.
 - **WordPress:** the **basinmap.org map embeds** plugin (download it from the site's `/downloads/basinmap-embed.zip`;
   source in [`integrations/wordpress/basinmap-embed/`](integrations/wordpress/basinmap-embed)). It offers a
@@ -808,7 +808,7 @@ Embeds can carry a caption (`caption=`) in their top bar.
   post `[basinmap]Lucania goodei[/basinmap]` (a species or genus by name) or a view copied from Share view as
   `[basinmapview]…[/basinmapview]`. Both keep the frame on basinmap.org whatever is typed.
 - **Your own points, no script needed:** `points=<https address of a GeoJSON file>&pointsLabel=<what they are>` draws
-  a club's points as diamonds over the records, coloured like the dots when a point names its species, with a switch,
+  a club's points as diamonds over the records, colored like the dots when a point names its species, with a switch,
   a count and "from <site>" in the key and the site in the map credits. At most 2,000 points and 5 MB; the file's site
   must allow other sites to read it (GitHub and Gist do). The map reads the file in each visitor's browser and keeps
   no copy. Example: [`/samples/points-example.json`](https://basinmap.org/samples/points-example.json).
@@ -817,20 +817,20 @@ Embeds can carry a caption (`caption=`) in their top bar.
   name (Catalogue of Life), how the name matched (exact, without author, or at species level for a subspecies), the
   maps with records and ready `map_url` and `embed_url` links.
 - **Species lists named as you group them:** `?species=<key>,<key>,…&label=<name>` shows the list under that name
-  (for example "Rivulus (club catalogue)"), each species keeping its accepted name.
+  (for example "Rivulus (club catalog)"), each species keeping its accepted name.
 - **Where an embed opens:** on the species' records together with any host or file points, leaving out a
   few-record species' stray records and, when 85% or more of the records are in one region (the Americas count as
   one), other continents; records elsewhere stay on the map. `v=<lon>,<lat>,<zoom>` in the address always wins. A map
   in a tab that is hidden at first fits once it is shown.
 - **The key:** at the bottom right of an embed, it lists the species (or genera) with records on screen and their
   records there, most first; with `pl=<country>` ("records in this place only") it counts that place, and a place
-  with 26 species or fewer gets one colour and letter per species. Escape closes the Details panel.
+  with 26 species or fewer gets one color and letter per species. Escape closes the Details panel.
 - **Talking to the map:** an embedded map posts `basinmap:ready`, `basinmap:basin` and `basinmap:view` messages to
   its host page, and accepts `basinmap:setView` (longitude, latitude, zoom) from it. For partner sites (the host
   says what it offers with `basinmap:host`): `openFull` sends "Open full map" to the host's own larger map,
   `openReport` sends species, genus and basin links to the host's pages (only on a click, never for a page named in
   the embed's own address), `inOverlay` marks a map already shown large, and `overlayParent=<host origin>` with
-  `basinmap:setOverlay` draws the host's own localities (diamonds coloured by species, a fit, and a click message
+  `basinmap:setOverlay` draws the host's own localities (diamonds colored by species, a fit, and a click message
   back). These points stay in the visitor's browser; basinmap.org never receives or stores them.
 - **WordPress plugin extras:** `resizable="1"` lets readers drag the map larger, and the box shows the map's preview
   picture while it loads.
@@ -951,7 +951,7 @@ Contributors and reviewers sign in with **ORCID**; their ORCID iD becomes Darwin
 limit and photo limits, and photos have their location data (EXIF) removed. Until the secrets are set, the API fails
 closed: sign-in and submissions are off and the map works as usual.
 
-A daily job rebuilds the basinmap.org Darwin Core Archive from approved records with an open licence (CC BY 4.0 or
+A daily job rebuilds the basinmap.org Darwin Core Archive from approved records with an open license (CC BY 4.0 or
 CC0), validates it with the GBIF Data Validator, asks GBIF to read it, and marks records GBIF has indexed. Until GBIF
 has registered the dataset, the archive is still built and served at `/exports/dwca-latest.zip`, and contributors are
 told their approved records will be published after registration. The database is backed up nightly, encrypted, with
@@ -995,9 +995,9 @@ Communications 7: 13603. https://doi.org/10.1038/ncomms13603. Read from LakeATLA
 Korver, M.C., Linke, S. (2022). Global hydro-environmental lake characteristics at high spatial resolution. Scientific
 Data 9: 351. https://doi.org/10.1038/s41597-022-01425-z (data: https://doi.org/10.6084/m9.figshare.19312001; CC BY 4.0).
 
-**Modelled water temperature** on US rivers (2026-12-18): Diaz, J.A., Oliver, S.K. (2025). Daily predictions of water
+**Modeled water temperature** on US rivers (2026-12-18): Diaz, J.A., Oliver, S.K. (2025). Daily predictions of water
 temperature for streams across the contiguous United States (1979-2021). U.S. Geological Survey data release.
-https://doi.org/10.5066/P13DG5CA (CC0); methods: Diaz, J.A., Oliver, S.K., Gorski, G. (2025), Environmental Modelling &
+https://doi.org/10.5066/P13DG5CA (CC0); methods: Diaz, J.A., Oliver, S.K., Gorski, G. (2025), Environmental Modeling &
 Software 193: 106655, https://doi.org/10.1016/j.envsoft.2025.106655. Reaches: Bock, A.R. et al. (2020) Geospatial
 Fabric for National Hydrologic Modeling, version 1.1, https://doi.org/10.5066/P971JAGF (CC0). Each HydroRIVERS reach
 takes the range of the USGS reach it runs along (coldest month's mean daily minimum, warmest month's mean daily
@@ -1007,12 +1007,12 @@ maximum, 1991-2021).
 
 ## Status (December 2026)
 
-- **On staging:** 63 maps: the twelve of 26 December 2026 (pipefishes, mullets and others, see "The maps") are there alone.
+- **On staging:** 63 maps: the twelve of December 26, 2026 (pipefishes, mullets and others, see "The maps") are there alone.
 - **Live on basinmap.org:** 51 maps, each built from its own GBIF download, with the reports, layers, embeds and tools
   listed under "Earlier in December 2026" at the top.
 - **On staging, not on basinmap.org yet:** the river pages and everything else in the first list under
   [What's new](#whats-new), except the 13 newer maps.
-- **Not on every map yet:** the BasinATLAS colourings added in December (water through the year, land use, ecoregions,
+- **Not on every map yet:** the BasinATLAS colorings added in December (water through the year, land use, ecoregions,
   wetland, groundwater, surface rock) reach each map as it is rebuilt on shared base `hb-v1c-ha-v10-2`.
 - **Next map rebuilds:** class and order for every species (the site already shows them once a build carries them).
 - **Possible later:** record markers by how certain a location is, a photo grid for a species or basin, Records on
@@ -1024,14 +1024,14 @@ maximum, 1991-2021).
 
 ---
 
-## Licences
+## Licenses
 
-| What | Licence |
+| What | License |
 |---|---|
 | basinmap.org code (this repository) | MIT ([LICENSE](LICENSE)); exceptions in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | WordPress plugin (`integrations/wordpress/basinmap-embed`) | GPL-2.0-or-later |
-| GBIF occurrence records | Each publisher's own licence (CC0, CC BY 4.0 or CC BY-NC 4.0), kept per record in the release information; cite the map's GBIF download DOI |
-| Photos on GBIF records | Each photo's own licence and credit, shown with it (see [Photos and licences](#data-sources-and-rules)) |
+| GBIF occurrence records | Each publisher's own license (CC0, CC BY 4.0 or CC BY-NC 4.0), kept per record in the release information; cite the map's GBIF download DOI |
+| Photos on GBIF records | Each photo's own license and credit, shown with it (see [Photos and licenses](#data-sources-and-rules)) |
 | HydroBASINS v1c and BasinATLAS v1.0 (HydroSHEDS) | CC BY 4.0; cite the papers in [How to cite](#how-to-cite) |
 | Natural Earth (countries, states and provinces) | Public domain |
 | USGS Watershed Boundary Dataset (HUC-8) | Public domain (U.S. Geological Survey) |
@@ -1040,13 +1040,13 @@ maximum, 1991-2021).
 | GSHHG shoreline (land check in builds) | LGPL |
 | Catalogue of Life (names) | CC BY 4.0 |
 | HydroRIVERS / RiverATLAS, HydroLAKES / LakeATLAS (HydroSHEDS) | CC BY 4.0 |
-| USGS modelled stream temperatures | CC0 |
+| USGS modeled stream temperatures | CC0 |
 | Dams (`dams.json`): Global Dam Watch v1.0 (Lehner et al. 2024) | CC BY 4.0 |
 | Water temperature, pH and hardness reported for fishes (`fish-water.json`): FishBase (Froese and Pauly, eds., version 04/2025) | CC BY-NC 4.0: non-commercial use only; not used in embeds |
 | Size, food and habits of fishes (`fish-traits.json`): FishBase (Froese and Pauly, eds., version 04/2025) | CC BY-NC 4.0: non-commercial use only, with credit |
 | River and lake names for basins: GeoNames; Wikidata; Natural Earth | CC BY 4.0; CC0; Public domain |
 | Native and introduced fishes: Tedesco and others 2017 (doi 10.1038/sdata.2017.141); USGS native ranges, Daniel and Neilson 2022 (doi 10.5066/P9C4N10N) | CC0; CC0 |
-| Native mussels and introduced crayfishes: Hopper and others 2023 (doi 10.1038/s41597-023-02635-9); West Palaearctic freshwater bivalves 2025 (doi 10.1038/s41597-025-05318-9); USGS Nonindigenous Aquatic Species | CC BY 4.0; see the notice; public domain |
+| Native mussels and introduced crayfishes: Hopper and others 2023 (doi 10.1038/s41597-023-02635-9); West Palearctic freshwater bivalves 2025 (doi 10.1038/s41597-025-05318-9); USGS Nonindigenous Aquatic Species | CC BY 4.0; see the notice; public domain |
 | Native or introduced by country: FishBase 04/2025, SeaLifeBase 07/2024 | CC BY-NC 4.0, not in embeds |
 | Aquarium numbers of catfishes (`fishcodes.ts`): Wikipedia; Wikidata; papers | CC BY-SA 4.0; CC0; facts, cited |
 | Satellite pictures in stories: Copernicus Sentinel-2; Landsat (U.S. Geological Survey) | Free to reuse with credit; Public domain |

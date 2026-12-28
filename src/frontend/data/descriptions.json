@@ -2218,7 +2218,7 @@
    "id": "order:Atheriniformes",
    "rank": "order",
    "name": "Atheriniformes",
-   "text": "Silversides, rainbowfishes and blue-eyes. Most are small, slender fishes with two separate dorsal fins, the first with thin, flexible spines, and little or no lateral line. Silversides swim in schools along coasts and in rivers and lakes, and many have a bright silver band along the side. Rainbowfishes, with males more colourful than females, belong to Australia and New Guinea. Smaller families are found only in Madagascar and Sulawesi. Several rainbowfishes and blue-eyes are well known in aquariums.",
+   "text": "Silversides, rainbowfishes and blue-eyes. Most are small, slender fishes with two separate dorsal fins, the first with thin, flexible spines, and little or no lateral line. Silversides swim in schools along coasts and in rivers and lakes, and many have a bright silver band along the side. Rainbowfishes, with males more colorful than females, belong to Australia and New Guinea. Smaller families are found only in Madagascar and Sulawesi. Several rainbowfishes and blue-eyes are well known in aquariums.",
    "sources": [
     "fishbase",
     "FAM:Melanotaeniidae",
@@ -2231,8 +2231,8 @@
     "5938278960",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "a27b1677e590",
+   "written": "2026-12-28",
+   "mark": "b3813982e985",
    "status": "draft"
   },
   {
@@ -2318,7 +2318,7 @@
    "id": "order:Characiformes",
    "rank": "order",
    "name": "Characiformes",
-   "text": "Tetras, piranhas, pencilfishes, hatchetfishes and their relatives, one of the great groups of freshwater fishes. Most live in South and Central America, others in Africa, and a single species reaches the southern United States. They usually have scales, well developed teeth and no barbels, and many have a small extra fin, the adipose fin, in front of the tail. Within that plan they do almost everything: they eat insects, fruit, seeds, mud, scales or other fishes, and range from two centimetres to over a metre.",
+   "text": "Tetras, piranhas, pencilfishes, hatchetfishes and their relatives, one of the great groups of freshwater fishes. Most live in South and Central America, others in Africa, and a single species reaches the southern United States. They usually have scales, well developed teeth and no barbels, and many have a small extra fin, the adipose fin, in front of the tail. Within that plan they do almost everything: they eat insects, fruit, seeds, mud, scales or other fishes, and range from two centimeters to over a meter.",
    "sources": [
     "fishbase",
     "FAM:Characidae",
@@ -2331,8 +2331,8 @@
     "6184924195",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "6faedec04f88",
+   "written": "2026-12-28",
+   "mark": "ba0eb9f9dbf6",
    "status": "draft"
   },
   {
@@ -2380,7 +2380,7 @@
    "id": "order:Cypriniformes",
    "rank": "order",
    "name": "Cypriniformes",
-   "text": "Carps, minnows, barbs, danios, loaches and suckers, the largest order of freshwater fishes, with more than 4,500 species. They live in North America, Europe, Asia and Africa, and are missing by nature from South America and Australia. Their jaws have no teeth. Instead they chew with teeth in the throat, which press against a pad at the base of the skull. The range of sizes is enormous: from fishes of about one centimetre in peat swamps to giant barbs and carps longer than a person.",
+   "text": "Carps, minnows, barbs, danios, loaches and suckers, the largest order of freshwater fishes, with more than 4,500 species. They live in North America, Europe, Asia and Africa, and are missing by nature from South America and Australia. Their jaws have no teeth. Instead they chew with teeth in the throat, which press against a pad at the base of the skull. The range of sizes is enormous: from fishes of about one centimeter in peat swamps to giant barbs and carps longer than a person.",
    "sources": [
     "fishbase",
     "FAM:Cyprinidae",
@@ -2393,15 +2393,15 @@
     "6171266807",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f790360eed6c",
+   "written": "2026-12-28",
+   "mark": "07a7cc72f3d4",
    "status": "draft"
   },
   {
    "id": "order:Cyprinodontiformes",
    "rank": "order",
    "name": "Cyprinodontiformes",
-   "text": "Killifishes, pupfishes, livebearers and relatives: small fishes, often with brightly coloured males, found in warm waters of the Americas, Africa, southern Europe and southern Asia. Many live where few other fishes can, such as desert springs, salt lagoons and pools that dry out every year. Some lay eggs that wait in the mud for the next rain. Others, including guppies, mollies and splitfins, give birth to live young. The upper jaw can be pushed out, which helps many of them pick food from the surface.",
+   "text": "Killifishes, pupfishes, livebearers and relatives: small fishes, often with brightly colored males, found in warm waters of the Americas, Africa, southern Europe and southern Asia. Many live where few other fishes can, such as desert springs, salt lagoons and pools that dry out every year. Some lay eggs that wait in the mud for the next rain. Others, including guppies, mollies and splitfins, give birth to live young. The upper jaw can be pushed out, which helps many of them pick food from the surface.",
    "sources": [
     "fishbase",
     "FAM:Poeciliidae",
@@ -2414,8 +2414,8 @@
     "5938321024",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "59fa4ce8a756",
+   "written": "2026-12-28",
+   "mark": "a59df5d49b9e",
    "status": "draft"
   },
   {
@@ -2442,7 +2442,7 @@
    "id": "order:Elopiformes",
    "rank": "order",
    "name": "Elopiformes",
-   "text": "Tarpons and ladyfishes, an old group of silvery sea fishes with deeply forked tails and a bony plate between the two sides of the lower jaw. Their larvae are flat and transparent, like those of eels, which hints at a distant relationship. The two tarpons on our maps, one in the Atlantic and one in the Indian and western Pacific Oceans, enter river mouths, lagoons and rivers. The Atlantic tarpon can pass two metres in length and is a famous fish among anglers.",
+   "text": "Tarpons and ladyfishes, an old group of silvery sea fishes with deeply forked tails and a bony plate between the two sides of the lower jaw. Their larvae are flat and transparent, like those of eels, which hints at a distant relationship. The two tarpons on our maps, one in the Atlantic and one in the Indian and western Pacific Oceans, enter river mouths, lagoons and rivers. The Atlantic tarpon can pass two meters in length and is a famous fish among anglers.",
    "sources": [
     "fishbase",
     "FAM:Megalopidae"
@@ -2453,8 +2453,8 @@
     "6129870871",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b1bf482444ce",
+   "written": "2026-12-28",
+   "mark": "735519152447",
    "status": "draft"
   },
   {
@@ -2542,7 +2542,7 @@
    "id": "order:Gymnotiformes",
    "rank": "order",
    "name": "Gymnotiformes",
-   "text": "The knifefishes and electric eels of Central and South America. They have a long body with no dorsal or pelvic fins, and swim forwards and backwards by rippling an anal fin that runs along almost the whole belly. All have electric organs. Most produce weak signals, with which they find their way and one another in dark or muddy water. Electric eels also give shocks of hundreds of volts to stun prey and defend themselves. Most species are active at night.",
+   "text": "The knifefishes and electric eels of Central and South America. They have a long body with no dorsal or pelvic fins, and swim forward and backward by rippling an anal fin that runs along almost the whole belly. All have electric organs. Most produce weak signals, with which they find their way and one another in dark or muddy water. Electric eels also give shocks of hundreds of volts to stun prey and defend themselves. Most species are active at night.",
    "sources": [
     "fishbase",
     "FAM:Apteronotidae",
@@ -2555,15 +2555,15 @@
     "6179008430",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "5451ebcd6cd8",
+   "written": "2026-12-28",
+   "mark": "3dd3d0885294",
    "status": "draft"
   },
   {
    "id": "order:Hiodontiformes",
    "rank": "order",
    "name": "Hiodontiformes",
-   "text": "Mooneyes, just two living species, the goldeye and the mooneye, in the lakes and large rivers of North America. They look like herrings, silvery and flat-sided with a forked tail, but are related to the bonytongues of the tropics. Large eyes help them feed in dim or cloudy water on insects at the surface, crustaceans, small fishes and even the occasional mouse. In spring they migrate upstream to spawn. They reach about 50 centimetres.",
+   "text": "Mooneyes, just two living species, the goldeye and the mooneye, in the lakes and large rivers of North America. They look like herrings, silvery and flat-sided with a forked tail, but are related to the bonytongues of the tropics. Large eyes help them feed in dim or cloudy water on insects at the surface, crustaceans, small fishes and even the occasional mouse. In spring they migrate upstream to spawn. They reach about 50 centimeters.",
    "sources": [
     "fishbase",
     "FAM:Hiodontidae",
@@ -2575,15 +2575,15 @@
     "6184946176",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "9f8eacb72776",
+   "written": "2026-12-28",
+   "mark": "b8da305e9c11",
    "status": "draft"
   },
   {
    "id": "order:Lepisosteiformes",
    "rank": "order",
    "name": "Lepisosteiformes",
-   "text": "Gars, long predators with narrow jaws full of needle-like teeth and an armour of thick, diamond-shaped scales. The seven living species are found from southern Canada to Costa Rica and in Cuba, mainly in slow, weedy rivers, lakes and swamps. The swim bladder is rich in blood vessels, so gars can gulp air and survive in water with little oxygen. The largest, the alligator gar, can reach about three metres. The tree also lists some fossil relatives.",
+   "text": "Gars, long predators with narrow jaws full of needle-like teeth and an armor of thick, diamond-shaped scales. The seven living species are found from southern Canada to Costa Rica and in Cuba, mainly in slow, weedy rivers, lakes and swamps. The swim bladder is rich in blood vessels, so gars can gulp air and survive in water with little oxygen. The largest, the alligator gar, can reach about three meters. The tree also lists some fossil relatives.",
    "sources": [
     "fishbase",
     "FAM:Lepisosteidae",
@@ -2595,8 +2595,8 @@
     "6159196524",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "399b08ed27e0",
+   "written": "2026-12-28",
+   "mark": "5848ee3bab10",
    "status": "draft"
   },
   {
@@ -2727,7 +2727,7 @@
    "id": "order:Percopsiformes",
    "rank": "order",
    "name": "Percopsiformes",
-   "text": "A small North American order with three families: trout-perches, the pirate perch and the cavefishes. All live in fresh water and stay below about 20 centimetres. Trout-perches feed at night in northern lakes and rivers. The pirate perch hides in swamps, and its vent moves forward to the throat as it grows. Most cavefishes live underground in the limestone country of the eastern and southern United States, with tiny or useless eyes and rows of sense organs on the skin.",
+   "text": "A small North American order with three families: trout-perches, the pirate perch and the cavefishes. All live in fresh water and stay below about 20 centimeters. Trout-perches feed at night in northern lakes and rivers. The pirate perch hides in swamps, and its vent moves forward to the throat as it grows. Most cavefishes live underground in the limestone country of the eastern and southern United States, with tiny or useless eyes and rows of sense organs on the skin.",
    "sources": [
     "fishbase",
     "FAM:Percopsidae",
@@ -2740,8 +2740,8 @@
     "5760700037",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f4a7a9375e32",
+   "written": "2026-12-28",
+   "mark": "b77d6c8751a2",
    "status": "draft"
   },
   {
@@ -2768,7 +2768,7 @@
    "id": "order:Pleuronectiformes",
    "rank": "order",
    "name": "Pleuronectiformes",
-   "text": "Flatfishes, such as flounders and soles. A young flatfish swims upright like any other fish. Then one eye moves over to the other side of the head, and the fish spends the rest of its life lying on its blind side. The upper side changes colour to match the bottom. Most of the nearly 800 species live in the sea. The maps show those that enter rivers or live in them, above all the small American soles, some of which are found far up the Amazon.",
+   "text": "Flatfishes, such as flounders and soles. A young flatfish swims upright like any other fish. Then one eye moves over to the other side of the head, and the fish spends the rest of its life lying on its blind side. The upper side changes color to match the bottom. Most of the nearly 800 species live in the sea. The maps show those that enter rivers or live in them, above all the small American soles, some of which are found far up the Amazon.",
    "sources": [
     "fishbase",
     "FAM:Achiridae",
@@ -2780,8 +2780,8 @@
     "6130342582",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "6f2ce994aafb",
+   "written": "2026-12-28",
+   "mark": "e08c08567aa9",
    "status": "draft"
   },
   {
@@ -2807,7 +2807,7 @@
    "id": "order:Rhinopristiformes",
    "rank": "order",
    "name": "Rhinopristiformes",
-   "text": "Sawfishes, guitarfishes and wedgefishes: rays with a long body like that of a shark. Only the sawfishes are on our maps, because some of them swim up large rivers and stay there for long periods. The saw is a flat, stretched snout with a row of teeth on each side. Sawfishes bear live young and can grow to several metres. They have disappeared from many rivers and coasts where they were once well known, so old records may show places where none are left.",
+   "text": "Sawfishes, guitarfishes and wedgefishes: rays with a long body like that of a shark. Only the sawfishes are on our maps, because some of them swim up large rivers and stay there for long periods. The saw is a flat, stretched snout with a row of teeth on each side. Sawfishes bear live young and can grow to several meters. They have disappeared from many rivers and coasts where they were once well known, so old records may show places where none are left.",
    "sources": [
     "fishbase",
     "FAM:Pristidae"
@@ -2818,8 +2818,8 @@
     "5104348220",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "3e3885bfbc88",
+   "written": "2026-12-28",
+   "mark": "9fe404e4128f",
    "status": "draft"
   },
   {
@@ -2845,7 +2845,7 @@
    "id": "order:Siluriformes",
    "rank": "order",
    "name": "Siluriformes",
-   "text": "Catfishes, one of the largest groups of freshwater fishes, with more than 3,800 species on every continent except Antarctica. They have up to four pairs of barbels, which find food in the dark, and no true scales: the skin is naked or covered with bony plates. Strong spines in the dorsal and pectoral fins can often be locked upright. Catfishes include giants of nearly three metres and dwarfs of two centimetres, algae scrapers, electric species, blind cave dwellers and bloodsuckers.",
+   "text": "Catfishes, one of the largest groups of freshwater fishes, with more than 3,800 species on every continent except Antarctica. They have up to four pairs of barbels, which find food in the dark, and no true scales: the skin is naked or covered with bony plates. Strong spines in the dorsal and pectoral fins can often be locked upright. Catfishes include giants of nearly three meters and dwarfs of two centimeters, algae scrapers, electric species, blind cave dwellers and bloodsuckers.",
    "sources": [
     "fishbase",
     "FAM:Loricariidae",
@@ -2858,8 +2858,8 @@
     "6481366666",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "964abdd1cd7c",
+   "written": "2026-12-28",
+   "mark": "1a8ef2df6d0d",
    "status": "draft"
   },
   {
@@ -2907,7 +2907,7 @@
    "id": "order:Syngnathiformes",
    "rank": "order",
    "name": "Syngnathiformes",
-   "text": "Pipefishes, seahorses and their relatives. They wear an armour of bony rings and suck in tiny animals through a snout like a tube. The male carries the eggs, in many species in a pouch, until the young are ready to swim. Nearly all live along the coasts of warm and temperate seas, among seagrass, algae and corals. Our maps show the few pipefishes that enter rivers or live in fresh water, where they hide between plants and floating leaves.",
+   "text": "Pipefishes, seahorses and their relatives. They wear an armor of bony rings and suck in tiny animals through a snout like a tube. The male carries the eggs, in many species in a pouch, until the young are ready to swim. Nearly all live along the coasts of warm and temperate seas, among seagrass, algae and corals. Our maps show the few pipefishes that enter rivers or live in fresh water, where they hide between plants and floating leaves.",
    "sources": [
     "fishbase",
     "FAM:Syngnathidae"
@@ -2918,8 +2918,8 @@
     "5938480091",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b6e7224fff99",
+   "written": "2026-12-28",
+   "mark": "37c21f257c5a",
    "status": "draft"
   },
   {
@@ -2966,7 +2966,7 @@
    "rank": "family",
    "name": "Acipenseridae",
    "common": "Sturgeons",
-   "text": "Large, heavy fishes with five rows of bony plates along the body and four barbels in front of a toothless mouth that opens downwards and can be pushed out. They live in cold and temperate waters of the Northern Hemisphere. Many grow up at sea and enter rivers to spawn, others stay in fresh water. The largest pass four metres. Caviar is their roe, and fishing for it has left nearly all species threatened.",
+   "text": "Large, heavy fishes with five rows of bony plates along the body and four barbels in front of a toothless mouth that opens downward and can be pushed out. They live in cold and temperate waters of the Northern Hemisphere. Many grow up at sea and enter rivers to spawn, others stay in fresh water. The largest pass four meters. Caviar is their roe, and fishing for it has left nearly all species threatened.",
    "sources": [
     "FAM:Acipenseridae"
    ],
@@ -2976,8 +2976,8 @@
     "6131528083",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "fa22aa4dff07",
+   "written": "2026-12-28",
+   "mark": "63aa0ddaa8f0",
    "status": "draft"
   },
   {
@@ -3005,7 +3005,7 @@
    "rank": "family",
    "name": "Amiidae",
    "common": "Bowfins",
-   "text": "Bowfins are the last of an old family that is better known from fossils. They have a long dorsal fin, a rounded tail and a large bony plate under the lower jaw, and can reach about 90 centimetres. They live in swamps and slow rivers of eastern North America, where they breathe air when the water is short of oxygen. The male guards nest and young.",
+   "text": "Bowfins are the last of an old family that is better known from fossils. They have a long dorsal fin, a rounded tail and a large bony plate under the lower jaw, and can reach about 90 centimeters. They live in swamps and slow rivers of eastern North America, where they breathe air when the water is short of oxygen. The male guards nest and young.",
    "sources": [
     "FAM:Amiidae",
     "S:Amia calva"
@@ -3016,8 +3016,8 @@
     "6499549355",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ee8fa6707425",
+   "written": "2026-12-28",
+   "mark": "b8c46c22aaae",
    "status": "draft"
   },
   {
@@ -3025,7 +3025,7 @@
    "rank": "family",
    "name": "Aenigmachannidae",
    "common": "Dragon snakeheads",
-   "text": "Long, eel-like fishes from the groundwater of Kerala in southern India, described only in 2019 and 2020. They split from the ordinary snakeheads tens of millions of years ago and lack the air-breathing organ that those have. Unlike most fishes of dark places they keep their eyes and some colour. People have met them only by chance, in wells and in a flooded rice field.",
+   "text": "Long, eel-like fishes from the groundwater of Kerala in southern India, described only in 2019 and 2020. They split from the ordinary snakeheads tens of millions of years ago and lack the air-breathing organ that those have. Unlike most fishes of dark places they keep their eyes and some color. People have met them only by chance, in wells and in a flooded rice field.",
    "sources": [
     "S:Aenigmachanna gollum",
     "wiki:Aenigmachanna_gollum"
@@ -3034,8 +3034,8 @@
     "D594K",
     "Aenigmachanna gollum"
    ],
-   "written": "2026-12-27",
-   "mark": "3c6f01526d8e",
+   "written": "2026-12-28",
+   "mark": "fc67a0e86d32",
    "status": "draft"
   },
   {
@@ -3063,7 +3063,7 @@
    "rank": "family",
    "name": "Badidae",
    "common": "Chameleonfishes",
-   "text": "Small fishes of streams, ditches and pools from Nepal and India to Myanmar and southern China. The name chameleonfishes refers to their quick changes of colour. *Badis* and the tiny *Dario*, often called scarlet badis, are the only genera. Most species were described in the last few decades, many of them from a single river. They live quietly near the bottom and pick up worms, insects and small crustaceans.",
+   "text": "Small fishes of streams, ditches and pools from Nepal and India to Myanmar and southern China. The name chameleonfishes refers to their quick changes of color. *Badis* and the tiny *Dario*, often called scarlet badis, are the only genera. Most species were described in the last few decades, many of them from a single river. They live quietly near the bottom and pick up worms, insects and small crustaceans.",
    "sources": [
     "FAM:Badidae",
     "S:Badis badis"
@@ -3074,8 +3074,8 @@
     "3039132810",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "84462245b5c5",
+   "written": "2026-12-28",
+   "mark": "6afc7ba6278b",
    "status": "draft"
   },
   {
@@ -3083,7 +3083,7 @@
    "rank": "family",
    "name": "Channidae",
    "common": "Snakeheads",
-   "text": "Long predators with large scales on the head, a jutting lower jaw, and dorsal and anal fins that run along most of the body. They live in Africa and southern and eastern Asia. An organ above the gills lets them breathe air, so they survive in poor water and even out of it for a while. The parents guard their young. Some grow to over a metre, are farmed for food and have become invaders elsewhere.",
+   "text": "Long predators with large scales on the head, a jutting lower jaw, and dorsal and anal fins that run along most of the body. They live in Africa and southern and eastern Asia. An organ above the gills lets them breathe air, so they survive in poor water and even out of it for a while. The parents guard their young. Some grow to over a meter, are farmed for food and have become invaders elsewhere.",
    "sources": [
     "FAM:Channidae"
    ],
@@ -3093,8 +3093,8 @@
     "6178632901",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "95174f713d81",
+   "written": "2026-12-28",
+   "mark": "b4b84c7d083b",
    "status": "draft"
   },
   {
@@ -3102,7 +3102,7 @@
    "rank": "family",
    "name": "Helostomatidae",
    "common": "Kissing gourami",
-   "text": "A family of one species, the kissing gourami of Southeast Asia. Its thick lips carry rows of small horny teeth, while the jaws themselves have none. With them it rasps algae from surfaces, and it also filters fine food from the water with its many gill rakers. The famous kiss is a contest: two fishes push against each other with their open mouths. It grows to about 30 centimetres.",
+   "text": "A family of one species, the kissing gourami of Southeast Asia. Its thick lips carry rows of small horny teeth, while the jaws themselves have none. With them it rasps algae from surfaces, and it also filters fine food from the water with its many gill rakers. The famous kiss is a contest: two fishes push against each other with their open mouths. It grows to about 30 centimeters.",
    "sources": [
     "FAM:Helostomatidae"
    ],
@@ -3112,8 +3112,8 @@
     "6273729903",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "915bc2319437",
+   "written": "2026-12-28",
+   "mark": "8bf50543e903",
    "status": "draft"
   },
   {
@@ -3121,7 +3121,7 @@
    "rank": "family",
    "name": "Nandidae",
    "common": "Asian leaffishes",
-   "text": "Leaffishes are ambush hunters from the fresh waters of southern Asia. They have a large head and a very large mouth that shoots forward to suck in prey. Mottled brown colours and slow movements make them look like drifting leaves or bits of wood among plants. The family is now limited to the genus *Nandus*, after similar fishes of Africa and South America proved to be only distant relatives.",
+   "text": "Leaffishes are ambush hunters from the fresh waters of southern Asia. They have a large head and a very large mouth that shoots forward to suck in prey. Mottled brown colors and slow movements make them look like drifting leaves or bits of wood among plants. The family is now limited to the genus *Nandus*, after similar fishes of Africa and South America proved to be only distant relatives.",
    "sources": [
     "FAM:Nandidae"
    ],
@@ -3131,8 +3131,8 @@
     "5840175354",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "597929c01a56",
+   "written": "2026-12-28",
+   "mark": "f5c2a008b217",
    "status": "draft"
   },
   {
@@ -3140,7 +3140,7 @@
    "rank": "family",
    "name": "Osphronemidae",
    "common": "Gouramies and fighting fishes",
-   "text": "The largest family of air-breathing labyrinth fishes, from Pakistan and India to Indonesia and Korea. In many species one ray of the pelvic fins is drawn out into a long feeler. Some build a nest of bubbles at the surface, others keep the eggs in the mouth until they hatch. The family runs from tiny peat swamp species to the giant gourami of 80 centimetres, a food fish.",
+   "text": "The largest family of air-breathing labyrinth fishes, from Pakistan and India to Indonesia and Korea. In many species one ray of the pelvic fins is drawn out into a long feeler. Some build a nest of bubbles at the surface, others keep the eggs in the mouth until they hatch. The family runs from tiny peat swamp species to the giant gourami of 80 centimeters, a food fish.",
    "sources": [
     "FAM:Osphronemidae"
    ],
@@ -3150,8 +3150,8 @@
     "5238143320",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "412eee1c4e1b",
+   "written": "2026-12-28",
+   "mark": "2ccee80e6bfc",
    "status": "draft"
   },
   {
@@ -3198,7 +3198,7 @@
    "rank": "family",
    "name": "Dendrobatidae",
    "common": "Poison frogs",
-   "text": "Small frogs of the rain forests of Central and South America, active by day. The brightly coloured species carry strong poisons in the skin, which they take from the insects and other small animals they eat. Eggs are laid on land, and a parent carries the tadpoles on its back to water. In some species each tadpole gets a pool of its own in a plant, and the mother feeds it with eggs.",
+   "text": "Small frogs of the rain forests of Central and South America, active by day. The brightly colored species carry strong poisons in the skin, which they take from the insects and other small animals they eat. Eggs are laid on land, and a parent carries the tadpoles on its back to water. In some species each tadpole gets a pool of its own in a plant, and the mother feeds it with eggs.",
    "sources": [
     "amphibiaweb"
    ],
@@ -3208,8 +3208,8 @@
     "6130045392",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "56759b00eb3b",
+   "written": "2026-12-28",
+   "mark": "d382fc27536c",
    "status": "draft"
   },
   {
@@ -3236,7 +3236,7 @@
    "rank": "family",
    "name": "Atherinopsidae",
    "common": "New World silversides",
-   "text": "The silversides of the Americas, slim fishes with a silver stripe, two dorsal fins and a small mouth. They live in the sea on both coasts and in fresh water from North America to Patagonia. The lakes of central Mexico have a group of their own, prized as food since before the Spanish came. In the south, the pejerrey is a favourite of anglers and is raised in ponds.",
+   "text": "The silversides of the Americas, slim fishes with a silver stripe, two dorsal fins and a small mouth. They live in the sea on both coasts and in fresh water from North America to Patagonia. The lakes of central Mexico have a group of their own, prized as food since before the Spanish came. In the south, the pejerrey is a favorite of anglers and is raised in ponds.",
    "sources": [
     "FAM:Atherinopsidae"
    ],
@@ -3246,8 +3246,8 @@
     "5938278960",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "33b7f742e90e",
+   "written": "2026-12-28",
+   "mark": "e15d5d3c2d74",
    "status": "draft"
   },
   {
@@ -3255,7 +3255,7 @@
    "rank": "family",
    "name": "Bedotiidae",
    "common": "Madagascar rainbowfishes",
-   "text": "Slim, colourful fishes with two dorsal fins, found only in the fresh waters of Madagascar. They resemble the rainbowfishes of Australia, and some authors have placed them in one family with those. There are only two genera, *Bedotia* and *Rheocles*, and most species live in a few clear forest streams each. Where the forest is cut and foreign fishes are released, they are among the first to disappear.",
+   "text": "Slim, colorful fishes with two dorsal fins, found only in the fresh waters of Madagascar. They resemble the rainbowfishes of Australia, and some authors have placed them in one family with those. There are only two genera, *Bedotia* and *Rheocles*, and most species live in a few clear forest streams each. Where the forest is cut and foreign fishes are released, they are among the first to disappear.",
    "sources": [
     "FAM:Bedotiidae"
    ],
@@ -3263,8 +3263,8 @@
     "5WG22",
     "Bedotia madagascariensis"
    ],
-   "written": "2026-12-27",
-   "mark": "87806170b849",
+   "written": "2026-12-28",
+   "mark": "f9ab15ffcc68",
    "status": "draft"
   },
   {
@@ -3292,7 +3292,7 @@
    "rank": "family",
    "name": "Melanotaeniidae",
    "common": "Rainbowfishes",
-   "text": "Flat-sided, often brilliantly coloured fishes of rivers, streams and lakes in Australia, New Guinea and nearby islands. They have two dorsal fins set close together, large scales and hardly any lateral line. Males are deeper in the body and brighter than females. Most stay below 12 centimetres. In New Guinea many lakes and rivers have a rainbowfish of their own, found nowhere else.",
+   "text": "Flat-sided, often brilliantly colored fishes of rivers, streams and lakes in Australia, New Guinea and nearby islands. They have two dorsal fins set close together, large scales and hardly any lateral line. Males are deeper in the body and brighter than females. Most stay below 12 centimeters. In New Guinea many lakes and rivers have a rainbowfish of their own, found nowhere else.",
    "sources": [
     "FAM:Melanotaeniidae"
    ],
@@ -3302,8 +3302,8 @@
     "6253144103",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "dfb30bce5820",
+   "written": "2026-12-28",
+   "mark": "e2f78342395f",
    "status": "draft"
   },
   {
@@ -3311,7 +3311,7 @@
    "rank": "family",
    "name": "Pseudomugilidae",
    "common": "Blue-eyes",
-   "text": "Tiny relatives of the rainbowfishes, usually three to five centimetres long, with striking blue eyes and long, colourful fins in the males. They live in fresh and brackish waters of northern and eastern Australia, New Guinea and parts of eastern Indonesia; a few enter the sea. One, the red-finned blue-eye, survives only in some shallow springs in the dry interior of Queensland.",
+   "text": "Tiny relatives of the rainbowfishes, usually three to five centimeters long, with striking blue eyes and long, colorful fins in the males. They live in fresh and brackish waters of northern and eastern Australia, New Guinea and parts of eastern Indonesia; a few enter the sea. One, the red-finned blue-eye, survives only in some shallow springs in the dry interior of Queensland.",
    "sources": [
     "FAM:Pseudomugilidae"
    ],
@@ -3321,8 +3321,8 @@
     "6579467407",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "39480e84eeef",
+   "written": "2026-12-28",
+   "mark": "575cd5dc33bd",
    "status": "draft"
   },
   {
@@ -3388,7 +3388,7 @@
    "rank": "family",
    "name": "Toxotidae",
    "common": "Archerfishes",
-   "text": "Deep-bodied fishes with big eyes and a jutting lower jaw, known for shooting down insects with drops of water from the mouth. They hit targets as far as 150 centimetres away and allow for the way light bends at the surface. Archerfishes live in mangroves, river mouths and rivers from India to Australia and the western Pacific, usually where branches hang over the water.",
+   "text": "Deep-bodied fishes with big eyes and a jutting lower jaw, known for shooting down insects with drops of water from the mouth. They hit targets as far as 150 centimeters away and allow for the way light bends at the surface. Archerfishes live in mangroves, river mouths and rivers from India to Australia and the western Pacific, usually where branches hang over the water.",
    "sources": [
     "FAM:Toxotidae",
     "S:Toxotes jaculatrix"
@@ -3399,8 +3399,8 @@
     "6130028001",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "0da944e2f34e",
+   "written": "2026-12-28",
+   "mark": "2611d4b9759d",
    "status": "draft"
   },
   {
@@ -3562,7 +3562,7 @@
    "rank": "family",
    "name": "Alestidae",
    "common": "African tetras",
-   "text": "The tetras of Africa, once placed in one family with those of South America. Most are small to medium-sized, silvery fishes that swim in schools in open water and eat insects, plankton and plants. The tigerfishes are the exception: large, fast predators with fangs that show even when the mouth is closed. The goliath tigerfish of the Congo grows to about 1.4 metres.",
+   "text": "The tetras of Africa, once placed in one family with those of South America. Most are small to medium-sized, silvery fishes that swim in schools in open water and eat insects, plankton and plants. The tigerfishes are the exception: large, fast predators with fangs that show even when the mouth is closed. The goliath tigerfish of the Congo grows to about 1.4 meters.",
    "sources": [
     "FAM:Alestidae",
     "S:Hydrocynus vittatus"
@@ -3573,8 +3573,8 @@
     "3465966142",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "626d8b168beb",
+   "written": "2026-12-28",
+   "mark": "74ef1c45dec1",
    "status": "draft"
   },
   {
@@ -3601,7 +3601,7 @@
    "rank": "family",
    "name": "Bryconidae",
    "common": "Dorados and bryconins",
-   "text": "Large, strong characins of Central and South American rivers. The family joins two kinds of fishes. Species of *Brycon* are silvery and eat much fruit and seed that falls into the water. The dorados, genus *Salminus*, are golden predators that chase other fishes in fast water and reach a metre in length. Many species migrate to spawn, so dams and the loss of riverside forest hit them hard.",
+   "text": "Large, strong characins of Central and South American rivers. The family joins two kinds of fishes. Species of *Brycon* are silvery and eat much fruit and seed that falls into the water. The dorados, genus *Salminus*, are golden predators that chase other fishes in fast water and reach a meter in length. Many species migrate to spawn, so dams and the loss of riverside forest hit them hard.",
    "sources": [
     "S:Brycon amazonicus",
     "S:Salminus brasiliensis",
@@ -3613,8 +3613,8 @@
     "6952996113",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "c5ed3bd90e3a",
+   "written": "2026-12-28",
+   "mark": "4b99bbdef30c",
    "status": "draft"
   },
   {
@@ -3700,7 +3700,7 @@
    "rank": "family",
    "name": "Crenuchidae",
    "common": "South American darters",
-   "text": "Small fishes, usually under ten centimetres, from eastern Panama and South America. Most species rest on the bottom of streams, propped on their paired fins, much like the darters of North America, to which they are not related. They hold their place among stones and sand and snap at insect larvae. A few others, such as the sailfin tetra, swim in quiet forest waters.",
+   "text": "Small fishes, usually under ten centimeters, from eastern Panama and South America. Most species rest on the bottom of streams, propped on their paired fins, much like the darters of North America, to which they are not related. They hold their place among stones and sand and snap at insect larvae. A few others, such as the sailfin tetra, swim in quiet forest waters.",
    "sources": [
     "FAM:Crenuchidae"
    ],
@@ -3710,8 +3710,8 @@
     "5063640785",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "e8bccbbaf6eb",
+   "written": "2026-12-28",
+   "mark": "a3b4dcfb71df",
    "status": "draft"
   },
   {
@@ -3719,7 +3719,7 @@
    "rank": "family",
    "name": "Ctenoluciidae",
    "common": "Pike characins",
-   "text": "Long, slim hunters with narrow jaws full of small, backward-pointing teeth, and dorsal and anal fins set far back like those of a pike. They hover near the surface of rivers and lakes and dart at small fishes. The two genera, *Ctenolucius* and *Boulengerella*, live from Panama to the Amazon and the Tocantins. The largest reach nearly 70 centimetres.",
+   "text": "Long, slim hunters with narrow jaws full of small, backward-pointing teeth, and dorsal and anal fins set far back like those of a pike. They hover near the surface of rivers and lakes and dart at small fishes. The two genera, *Ctenolucius* and *Boulengerella*, live from Panama to the Amazon and the Tocantins. The largest reach nearly 70 centimeters.",
    "sources": [
     "FAM:Ctenoluciidae"
    ],
@@ -3729,8 +3729,8 @@
     "4506276514",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "5f65825d03ed",
+   "written": "2026-12-28",
+   "mark": "3f350fe68f2b",
    "status": "draft"
   },
   {
@@ -3757,7 +3757,7 @@
    "rank": "family",
    "name": "Cynodontidae",
    "common": "Dogtooth characins",
-   "text": "Flat-sided South American predators with an upturned mouth and two enormous fangs in the lower jaw. When the mouth closes, the fangs fit into sockets in the head. Large pectoral fins help them strike upwards. The payara, *Hydrolycus*, hunts other fishes in the rapids of the Amazon and Orinoco. The larger species reach about 65 centimetres.",
+   "text": "Flat-sided South American predators with an upturned mouth and two enormous fangs in the lower jaw. When the mouth closes, the fangs fit into sockets in the head. Large pectoral fins help them strike upward. The payara, *Hydrolycus*, hunts other fishes in the rapids of the Amazon and Orinoco. The larger species reach about 65 centimeters.",
    "sources": [
     "FAM:Cynodontidae"
    ],
@@ -3767,8 +3767,8 @@
     "5837764593",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "d334611bf247",
+   "written": "2026-12-28",
+   "mark": "a951ba426907",
    "status": "draft"
   },
   {
@@ -3795,7 +3795,7 @@
    "rank": "family",
    "name": "Erythrinidae",
    "common": "Trahiras",
-   "text": "Strong, round-bodied predators of South American fresh waters, without the small fatty fin that most characins have. The trahira, *Hoplias*, lies in wait among plants and lives in almost any water, from streams to ditches. Some species can breathe air and move over land to another pool. They build nests, and the largest grow to about a metre.",
+   "text": "Strong, round-bodied predators of South American fresh waters, without the small fatty fin that most characins have. The trahira, *Hoplias*, lies in wait among plants and lives in almost any water, from streams to ditches. Some species can breathe air and move over land to another pool. They build nests, and the largest grow to about a meter.",
    "sources": [
     "FAM:Erythrinidae"
    ],
@@ -3805,8 +3805,8 @@
     "5935434497",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "dd723c8beaf0",
+   "written": "2026-12-28",
+   "mark": "1424799a8362",
    "status": "draft"
   },
   {
@@ -3814,7 +3814,7 @@
    "rank": "family",
    "name": "Gasteropelecidae",
    "common": "Freshwater hatchetfishes",
-   "text": "Small surface fishes, two to seven centimetres long, with a belly as thin and deep as the blade of a hatchet. The blade holds the large muscles of long pectoral fins, with which they leap high or far out of the water to escape. The nine species live in Panama and all countries of South America except Chile, and feed on insects.",
+   "text": "Small surface fishes, two to seven centimeters long, with a belly as thin and deep as the blade of a hatchet. The blade holds the large muscles of long pectoral fins, with which they leap high or far out of the water to escape. The nine species live in Panama and all countries of South America except Chile, and feed on insects.",
    "sources": [
     "FAM:Gasteropelecidae"
    ],
@@ -3824,8 +3824,8 @@
     "5076901356",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ba5ed8820ab6",
+   "written": "2026-12-28",
+   "mark": "603916b5c137",
    "status": "draft"
   },
   {
@@ -3913,7 +3913,7 @@
    "rank": "family",
    "name": "Lepidarchidae",
    "common": "Lepidarchid tetras",
-   "text": "Two small African tetras, each the only member of its genus. The jellybean tetra of coastal West Africa is a glassy fish of two centimetres. The Niger tetra of southern Nigeria reaches nearly ten and has large, shining scales and a red eye. Both were long counted among the ordinary African tetras. The Catalogue of Life now lists them as a separate family.",
+   "text": "Two small African tetras, each the only member of its genus. The jellybean tetra of coastal West Africa is a glassy fish of two centimeters. The Niger tetra of southern Nigeria reaches nearly ten and has large, shining scales and a red eye. Both were long counted among the ordinary African tetras. The Catalogue of Life now lists them as a separate family.",
    "sources": [
     "S:Lepidarchus adonis",
     "S:Arnoldichthys spilopterus",
@@ -3925,8 +3925,8 @@
     "3426477483",
     1
    ],
-   "written": "2026-12-27",
-   "mark": "9e33b95cfead",
+   "written": "2026-12-28",
+   "mark": "ab66fe134190",
    "status": "draft"
   },
   {
@@ -3934,7 +3934,7 @@
    "rank": "family",
    "name": "Parodontidae",
    "common": "Scrapetooths",
-   "text": "Small, spindle-shaped fishes of South American streams and rivers that scrape algae from stones. The mouth lies on the underside, the upper lip is weak or missing, and the upper jaw usually carries four broad, spade-like teeth. Most stay below 15 centimetres. They live in fast, stony water in much of South America and part of Panama, but not in the main channel of the Amazon.",
+   "text": "Small, spindle-shaped fishes of South American streams and rivers that scrape algae from stones. The mouth lies on the underside, the upper lip is weak or missing, and the upper jaw usually carries four broad, spade-like teeth. Most stay below 15 centimeters. They live in fast, stony water in much of South America and part of Panama, but not in the main channel of the Amazon.",
    "sources": [
     "FAM:Parodontidae"
    ],
@@ -3944,8 +3944,8 @@
     "6179539540",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "8f074809862d",
+   "written": "2026-12-28",
+   "mark": "8b6124a2b115",
    "status": "draft"
   },
   {
@@ -3972,7 +3972,7 @@
    "rank": "family",
    "name": "Serrasalmidae",
    "common": "Piranhas and pacus",
-   "text": "Deep, flat-sided fishes of South America, most with a saw-like keel along the belly. Piranhas have sharp teeth that meet like blades, and eat other fishes, their fins and scales, but also seeds. Pacus and silver dollars have broad, strong teeth and live mainly on fruit, seeds and water plants. The tambaqui cracks seeds in the flooded forest and grows to a metre; many forest trees depend on such fishes to spread their seeds.",
+   "text": "Deep, flat-sided fishes of South America, most with a saw-like keel along the belly. Piranhas have sharp teeth that meet like blades, and eat other fishes, their fins and scales, but also seeds. Pacus and silver dollars have broad, strong teeth and live mainly on fruit, seeds and water plants. The tambaqui cracks seeds in the flooded forest and grows to a meter; many forest trees depend on such fishes to spread their seeds.",
    "sources": [
     "wiki:Serrasalmidae",
     "FAM:Serrasalmidae",
@@ -3984,8 +3984,8 @@
     "4034690485",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "54dcf9861d76",
+   "written": "2026-12-28",
+   "mark": "0d1d557ea176",
    "status": "draft"
   },
   {
@@ -4032,7 +4032,7 @@
    "rank": "family",
    "name": "Tarumaniidae",
    "common": "Muckfish",
-   "text": "A family of one species, *Tarumania walkerae*, described in 2017 from the Rio Negro near Manaus. It is a long, eel-like characin, up to 15 centimetres, that lives deep in piles of dead leaves in forest pools which can seem dry at the surface. It can bend its head sideways at a right angle, and its swim bladder is divided into eleven chambers. It hunts small shrimps and other animals.",
+   "text": "A family of one species, *Tarumania walkerae*, described in 2017 from the Rio Negro near Manaus. It is a long, eel-like characin, up to 15 centimeters, that lives deep in piles of dead leaves in forest pools which can seem dry at the surface. It can bend its head sideways at a right angle, and its swim bladder is divided into eleven chambers. It hunts small shrimps and other animals.",
    "sources": [
     "S:Tarumania walkerae",
     "wiki:Tarumania"
@@ -4041,8 +4041,8 @@
     "D5CR2",
     "Tarumania walkerae"
    ],
-   "written": "2026-12-27",
-   "mark": "6436014226b6",
+   "written": "2026-12-28",
+   "mark": "40af70557882",
    "status": "draft"
   },
   {
@@ -4089,7 +4089,7 @@
    "rank": "family",
    "name": "Polycentridae",
    "common": "Leaffishes",
-   "text": "Small ambush hunters that look like dead leaves, six to eight centimetres long. They drift head down and creep up to their prey with transparent fins that hardly seem to move, then shoot out a huge mouth. The male guards the eggs, which are laid under a leaf or in a crevice. South America has two genera, and the Catalogue of Life also places two from West Africa here.",
+   "text": "Small ambush hunters that look like dead leaves, six to eight centimeters long. They drift head down and creep up to their prey with transparent fins that hardly seem to move, then shoot out a huge mouth. The male guards the eggs, which are laid under a leaf or in a crevice. South America has two genera, and the Catalogue of Life also places two from West Africa here.",
    "sources": [
     "FAM:Polycentridae",
     "S:Monocirrhus polyacanthus"
@@ -4100,8 +4100,8 @@
     "6499175169",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b793fd00259d",
+   "written": "2026-12-28",
+   "mark": "d565052ce764",
    "status": "draft"
   },
   {
@@ -4130,7 +4130,7 @@
    "rank": "family",
    "name": "Denticipitidae",
    "common": "Denticle herring",
-   "text": "A single small species from streams near the coast of West Africa, in Nigeria and its neighbours. Tiny tooth-like points cover the bones of its head, so that the lower half looks furry. It swims in schools in the middle of the current. Relatives of all other herrings, sardines and anchovies, these fishes stand on the oldest branch of the order that still lives.",
+   "text": "A single small species from streams near the coast of West Africa, in Nigeria and its neighbors. Tiny tooth-like points cover the bones of its head, so that the lower half looks furry. It swims in schools in the middle of the current. Relatives of all other herrings, sardines and anchovies, these fishes stand on the oldest branch of the order that still lives.",
    "sources": [
     "FAM:Denticipitidae",
     "S:Denticeps clupeoides"
@@ -4141,8 +4141,8 @@
     "1230404049",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ee564b968be8",
+   "written": "2026-12-28",
+   "mark": "1ffe057ad855",
    "status": "draft"
   },
   {
@@ -4191,7 +4191,7 @@
    "rank": "family",
    "name": "Engraulidae",
    "common": "Anchovies",
-   "text": "Small, silvery, partly see-through fishes with a snout that juts out over a very wide mouth. They swim in large schools along warm and temperate coasts and mostly strain plankton from the water. Many enter river mouths, and some live only in fresh water. South America has the most of these, including tiny species in the Amazon. Most stay below 15 centimetres.",
+   "text": "Small, silvery, partly see-through fishes with a snout that juts out over a very wide mouth. They swim in large schools along warm and temperate coasts and mostly strain plankton from the water. Many enter river mouths, and some live only in fresh water. South America has the most of these, including tiny species in the Amazon. Most stay below 15 centimeters.",
    "sources": [
     "FAM:Engraulidae"
    ],
@@ -4201,8 +4201,8 @@
     "863134951",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "fbb36bdc594e",
+   "written": "2026-12-28",
+   "mark": "3bb87924e35b",
    "status": "draft"
   },
   {
@@ -4249,7 +4249,7 @@
    "rank": "family",
    "name": "Barbuccidae",
    "common": "Fire-eyed loaches",
-   "text": "Tiny loaches of streams in Southeast Asia, all in the one genus *Barbucca*. Only a few species have a name so far. They differ from other loaches mainly in the mouth, whose fleshy lower lip has a thick, barbel-like lobe on each side, and in the bony capsule around the swim bladder. Those that have a name grow only a few centimetres long and live over the bottom of running water.",
+   "text": "Tiny loaches of streams in Southeast Asia, all in the one genus *Barbucca*. Only a few species have a name so far. They differ from other loaches mainly in the mouth, whose fleshy lower lip has a thick, barbel-like lobe on each side, and in the bony capsule around the swim bladder. Those that have a name grow only a few centimeters long and live over the bottom of running water.",
    "sources": [
     "FAM:Barbuccidae"
    ],
@@ -4259,8 +4259,8 @@
     "4028777250",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "61b67ee7cd80",
+   "written": "2026-12-28",
+   "mark": "9b30b6235041",
    "status": "draft"
   },
   {
@@ -4268,7 +4268,7 @@
    "rank": "family",
    "name": "Botiidae",
    "common": "Pointface loaches",
-   "text": "Loaches with a pointed snout, a rather high back and flat sides, less worm-like than their relatives. They live in rivers of South, Southeast and East Asia, usually in groups. Most measure 6 to 30 centimetres. The orange and black clown loach of Sumatra and Borneo is one of the most popular aquarium fishes. Young ones grow up on floodplains, adults in the channels of large rivers.",
+   "text": "Loaches with a pointed snout, a rather high back and flat sides, less worm-like than their relatives. They live in rivers of South, Southeast and East Asia, usually in groups. Most measure 6 to 30 centimeters. The orange and black clown loach of Sumatra and Borneo is one of the most popular aquarium fishes. Young ones grow up on floodplains, adults in the channels of large rivers.",
    "sources": [
     "wiki:Botiidae",
     "S:Chromobotia macracanthus"
@@ -4279,8 +4279,8 @@
     "4607564935",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "8167a935c53f",
+   "written": "2026-12-28",
+   "mark": "84d978b6776a",
    "status": "draft"
   },
   {
@@ -4307,7 +4307,7 @@
    "rank": "family",
    "name": "Cobitidae",
    "common": "Spined loaches",
-   "text": "Slim to worm-like fishes of the bottom, with three to six pairs of barbels around a small mouth and a spine below each eye that can be raised for defence. They live in Europe, Asia and Morocco, in sand, mud and leaf litter, where many bury themselves by day. The weatherfishes and the kuhli loaches belong here. Few grow longer than 20 centimetres.",
+   "text": "Slim to worm-like fishes of the bottom, with three to six pairs of barbels around a small mouth and a spine below each eye that can be raised for defense. They live in Europe, Asia and Morocco, in sand, mud and leaf litter, where many bury themselves by day. The weatherfishes and the kuhli loaches belong here. Few grow longer than 20 centimeters.",
    "sources": [
     "FAM:Cobitidae"
    ],
@@ -4317,8 +4317,8 @@
     "6186757271",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "681318bb8b02",
+   "written": "2026-12-28",
+   "mark": "16593b2136be",
    "status": "draft"
   },
   {
@@ -4424,7 +4424,7 @@
    "rank": "family",
    "name": "Nemacheilidae",
    "common": "Brook loaches",
-   "text": "A very large family of small, slender loaches with barbels but without the spine under the eye that spined loaches have. More than 900 species live in streams of Europe and Asia, with a single genus in Ethiopia. The stone loach is common in Europe. Many species of the mountains of Asia are known from one river only, and dozens live in caves and have lost eyes and colour.",
+   "text": "A very large family of small, slender loaches with barbels but without the spine under the eye that spined loaches have. More than 900 species live in streams of Europe and Asia, with a single genus in Ethiopia. The stone loach is common in Europe. Many species of the mountains of Asia are known from one river only, and dozens live in caves and have lost eyes and color.",
    "sources": [
     "wiki:Nemacheilidae",
     "S:Barbatula barbatula"
@@ -4435,8 +4435,8 @@
     "5938537307",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "c557d9ef33f7",
+   "written": "2026-12-28",
+   "mark": "cf182878a131",
    "status": "draft"
   },
   {
@@ -4444,7 +4444,7 @@
    "rank": "family",
    "name": "Paedocyprididae",
    "common": "Tiny carps",
-   "text": "Three species of *Paedocypris*, among the smallest animals with a backbone. Females can be mature at less than eight millimetres. They live in the shaded, dark brown, acid water of peat swamp forests in Sumatra, Bintan and Borneo. Even as adults they look like larvae, transparent and with an unfinished skull that leaves the brain uncovered. When the swamps are drained, they vanish.",
+   "text": "Three species of *Paedocypris*, among the smallest animals with a backbone. Females can be mature at less than eight millimeters. They live in the shaded, dark brown, acid water of peat swamp forests in Sumatra, Bintan and Borneo. Even as adults they look like larvae, transparent and with an unfinished skull that leaves the brain uncovered. When the swamps are drained, they vanish.",
    "sources": [
     "paedo2006"
    ],
@@ -4454,8 +4454,8 @@
     "4908260925",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "bd2e67e9c0b1",
+   "written": "2026-12-28",
+   "mark": "23f2a72ff17e",
    "status": "draft"
   },
   {
@@ -4463,7 +4463,7 @@
    "rank": "family",
    "name": "Psilorhynchidae",
    "common": "Torrent minnows",
-   "text": "Small fishes, up to about eight centimetres, that rest on the stony bottom of mountain streams from Nepal and India to Myanmar. The belly is flat and the pectoral fins are spread out like wings, with several stiff rays to brace against the current. The small mouth on the underside has sharp, horny edges and no barbels. All species belong to the genus *Psilorhynchus*.",
+   "text": "Small fishes, up to about eight centimeters, that rest on the stony bottom of mountain streams from Nepal and India to Myanmar. The belly is flat and the pectoral fins are spread out like wings, with several stiff rays to brace against the current. The small mouth on the underside has sharp, horny edges and no barbels. All species belong to the genus *Psilorhynchus*.",
    "sources": [
     "FAM:Psilorhynchidae"
    ],
@@ -4473,8 +4473,8 @@
     "5839839639",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "72f622b7cb61",
+   "written": "2026-12-28",
+   "mark": "7bcabcc65862",
    "status": "draft"
   },
   {
@@ -4520,7 +4520,7 @@
    "rank": "family",
    "name": "Vaillantellidae",
    "common": "Longfin loaches",
-   "text": "Three species of long, thin loaches from streams of the Malay Peninsula, Sumatra and Borneo. They are easy to know by the dorsal fin, which runs along almost the whole back, while other loaches have a short one. They hide between stones, roots and leaves on the bottom of forest streams. All belong to the genus *Vaillantella*, and the largest reach about 12 centimetres.",
+   "text": "Three species of long, thin loaches from streams of the Malay Peninsula, Sumatra and Borneo. They are easy to know by the dorsal fin, which runs along almost the whole back, while other loaches have a short one. They hide between stones, roots and leaves on the bottom of forest streams. All belong to the genus *Vaillantella*, and the largest reach about 12 centimeters.",
    "sources": [
     "FAM:Vaillantellidae",
     "S:Vaillantella maassi"
@@ -4531,8 +4531,8 @@
     "6178610237",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "a32650875e0d",
+   "written": "2026-12-28",
+   "mark": "c3fdb6ba8c95",
    "status": "draft"
   },
   {
@@ -4619,7 +4619,7 @@
    "rank": "family",
    "name": "Fundulidae",
    "common": "Topminnows and killifishes",
-   "text": "Slim fishes with a flat head and an upturned mouth, from southeastern Canada to Yucatán, Bermuda and Cuba. Many swim just below the surface of quiet water and pick up insects. Others live in salt marshes, and the mummichog can cope with fresh water and with water saltier than the sea. They lay eggs, and males are usually more strongly barred or coloured than females.",
+   "text": "Slim fishes with a flat head and an upturned mouth, from southeastern Canada to Yucatán, Bermuda and Cuba. Many swim just below the surface of quiet water and pick up insects. Others live in salt marshes, and the mummichog can cope with fresh water and with water saltier than the sea. They lay eggs, and males are usually more strongly barred or colored than females.",
    "sources": [
     "FAM:Fundulidae",
     "S:Fundulus olivaceus"
@@ -4630,8 +4630,8 @@
     "5938076015",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "0987c92ae175",
+   "written": "2026-12-28",
+   "mark": "cb81700a7918",
    "status": "draft"
   },
   {
@@ -4658,7 +4658,7 @@
    "rank": "family",
    "name": "Nothobranchiidae",
    "common": "African rivulines",
-   "text": "The killifishes of Africa south of the Sahara, about 300 species, with males that are among the most colourful of all freshwater fishes. Many live in shallow forest streams and swamps. Others, such as *Nothobranchius*, live in savanna pools that dry up each year: the adults die, and the eggs wait in the mud for the next rain. Most species lay their eggs and leave them.",
+   "text": "The killifishes of Africa south of the Sahara, about 300 species, with males that are among the most colorful of all freshwater fishes. Many live in shallow forest streams and swamps. Others, such as *Nothobranchius*, live in savanna pools that dry up each year: the adults die, and the eggs wait in the mud for the next rain. Most species lay their eggs and leave them.",
    "sources": [
     "FAM:Nothobranchiidae",
     "S:Nothobranchius furzeri"
@@ -4669,8 +4669,8 @@
     "1230406249",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b8572aaf3188",
+   "written": "2026-12-28",
+   "mark": "73567c2f2c6c",
    "status": "draft"
   },
   {
@@ -4789,7 +4789,7 @@
    "rank": "family",
    "name": "Cambaridae",
    "common": "American crayfishes",
-   "text": "The richest family of crayfishes, with hundreds of species, nearly all in eastern North America, above all in the southeastern United States. They live in streams, swamps, burrows and caves; cave species have lost their colour and the use of their eyes. Many are found in one small river only. The red swamp crayfish is farmed for food and has become a serious pest on several continents.",
+   "text": "The richest family of crayfishes, with hundreds of species, nearly all in eastern North America, above all in the southeastern United States. They live in streams, swamps, burrows and caves; cave species have lost their color and the use of their eyes. Many are found in one small river only. The red swamp crayfish is farmed for food and has become a serious pest on several continents.",
    "sources": [
     "wiki:Astacoidea",
     "crandall2016",
@@ -4802,8 +4802,8 @@
     "6163317296",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "e18c8c922b3a",
+   "written": "2026-12-28",
+   "mark": "43547aad1386",
    "status": "draft"
   },
   {
@@ -4832,7 +4832,7 @@
    "rank": "family",
    "name": "Megalopidae",
    "common": "Tarpons",
-   "text": "Big, silvery fishes with huge scales, a jutting lower jaw and a last dorsal ray drawn out into a thread. The two living species belong to warm coasts, one in the Atlantic, one in the Indian and western Pacific Oceans. The young grow up in mangroves, lagoons and rivers, where they can gulp air at the surface. The Atlantic tarpon grows to more than two metres.",
+   "text": "Big, silvery fishes with huge scales, a jutting lower jaw and a last dorsal ray drawn out into a thread. The two living species belong to warm coasts, one in the Atlantic, one in the Indian and western Pacific Oceans. The young grow up in mangroves, lagoons and rivers, where they can gulp air at the surface. The Atlantic tarpon grows to more than two meters.",
    "sources": [
     "FAM:Megalopidae"
    ],
@@ -4842,8 +4842,8 @@
     "6253286095",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "cb44789431a0",
+   "written": "2026-12-28",
+   "mark": "2d79ef43a9c0",
    "status": "draft"
   },
   {
@@ -4851,7 +4851,7 @@
    "rank": "family",
    "name": "Esocidae",
    "common": "Pikes",
-   "text": "Pikes are long hunters with a flat snout like a duck's bill, large teeth and the dorsal fin set close to the tail. They stand still among plants and strike at passing fishes. They live in cooler parts of North America, Europe and Asia and can reach well over a metre. The Catalogue of Life also puts the small Alaska blackfish and Olympic mudminnow here.",
+   "text": "Pikes are long hunters with a flat snout like a duck's bill, large teeth and the dorsal fin set close to the tail. They stand still among plants and strike at passing fishes. They live in cooler parts of North America, Europe and Asia and can reach well over a meter. The Catalogue of Life also puts the small Alaska blackfish and Olympic mudminnow here.",
    "sources": [
     "FAM:Esocidae",
     "S:Esox lucius"
@@ -4862,8 +4862,8 @@
     "5938084271",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "027cd9c1ddd2",
+   "written": "2026-12-28",
+   "mark": "139df2ebd352",
    "status": "draft"
   },
   {
@@ -4912,7 +4912,7 @@
    "rank": "family",
    "name": "Butidae",
    "common": "Gudgeon gobies",
-   "text": "Goby-like fishes with separate pelvic fins, in fresh and brackish waters of Africa, Asia, Australia and the Pacific islands. They used to be counted among the sleepers, family Eleotridae. Most are small and lie still on the bottom, waiting for prey. The marbled goby of Southeast Asia is a giant among them: it grows to 65 centimetres and is a costly food fish.",
+   "text": "Goby-like fishes with separate pelvic fins, in fresh and brackish waters of Africa, Asia, Australia and the Pacific islands. They used to be counted among the sleepers, family Eleotridae. Most are small and lie still on the bottom, waiting for prey. The marbled goby of Southeast Asia is a giant among them: it grows to 65 centimeters and is a costly food fish.",
    "sources": [
     "wiki:Butidae",
     "S:Oxyeleotris marmorata"
@@ -4923,8 +4923,8 @@
     "3892392366",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "6e289bc04df3",
+   "written": "2026-12-28",
+   "mark": "c82432cf84d6",
    "status": "draft"
   },
   {
@@ -4932,7 +4932,7 @@
    "rank": "family",
    "name": "Eleotridae",
    "common": "Sleepers",
-   "text": "Stout, goby-like fishes that spend much of the day motionless on the bottom. The pelvic fins are usually separate, while in true gobies they form a sucker. Sleepers live in warm rivers, swamps and river mouths around the world, and in New Zealand, where they are called bullies. On islands many species send their larvae to sea. The largest reach about 60 centimetres.",
+   "text": "Stout, goby-like fishes that spend much of the day motionless on the bottom. The pelvic fins are usually separate, while in true gobies they form a sucker. Sleepers live in warm rivers, swamps and river mouths around the world, and in New Zealand, where they are called bullies. On islands many species send their larvae to sea. The largest reach about 60 centimeters.",
    "sources": [
     "FAM:Eleotridae"
    ],
@@ -4942,8 +4942,8 @@
     "6131190892",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "8da19c22bb3f",
+   "written": "2026-12-28",
+   "mark": "468fa3f710e1",
    "status": "draft"
   },
   {
@@ -4951,7 +4951,7 @@
    "rank": "family",
    "name": "Gobiidae",
    "common": "Gobies",
-   "text": "One of the largest families of fishes, with around 2,000 species, most of them shorter than ten centimetres. In many the pelvic fins form a sucking disc, with which some climb waterfalls. Most live on shallow sea bottoms, but gobies are also the most common fishes in the streams of many tropical islands. The male usually guards the eggs. Several species have spread along rivers and canals of Europe and North America.",
+   "text": "One of the largest families of fishes, with around 2,000 species, most of them shorter than ten centimeters. In many the pelvic fins form a sucking disc, with which some climb waterfalls. Most live on shallow sea bottoms, but gobies are also the most common fishes in the streams of many tropical islands. The male usually guards the eggs. Several species have spread along rivers and canals of Europe and North America.",
    "sources": [
     "FAM:Gobiidae"
    ],
@@ -4961,8 +4961,8 @@
     "6235694386",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "114d7eca3ccf",
+   "written": "2026-12-28",
+   "mark": "dadbe2f6ac5e",
    "status": "draft"
   },
   {
@@ -5066,7 +5066,7 @@
    "rank": "family",
    "name": "Kneriidae",
    "common": "Shellears",
-   "text": "Small, slender fishes of African streams and rivers, mostly below 15 centimetres. In *Kneria* the males have a rough, shell-shaped plate on each gill cover, which gives the family its name. They feed on algae and tiny animals on stones. Some can climb wet rocks and live for a while out of the water. Two genera of the Congo and West Africa are tiny and transparent.",
+   "text": "Small, slender fishes of African streams and rivers, mostly below 15 centimeters. In *Kneria* the males have a rough, shell-shaped plate on each gill cover, which gives the family its name. They feed on algae and tiny animals on stones. Some can climb wet rocks and live for a while out of the water. Two genera of the Congo and West Africa are tiny and transparent.",
    "sources": [
     "FAM:Kneriidae",
     "S:Kneria wittei"
@@ -5075,8 +5075,8 @@
     "6NLP7",
     "Kneria wittei"
    ],
-   "written": "2026-12-27",
-   "mark": "242635e9a541",
+   "written": "2026-12-28",
+   "mark": "cbca21a16ebd",
    "status": "draft"
   },
   {
@@ -5084,7 +5084,7 @@
    "rank": "family",
    "name": "Phractolaemidae",
    "common": "Hingemouth",
-   "text": "A family of one species from forest pools and swamps of the Niger and Congo basins. The small mouth folds out like a little trunk, with which the hingemouth sucks up algae and fine organic matter. Its swim bladder is made of many small chambers and works like a lung, so that it can live in water that has almost no oxygen. It grows to about 25 centimetres.",
+   "text": "A family of one species from forest pools and swamps of the Niger and Congo basins. The small mouth folds out like a little trunk, with which the hingemouth sucks up algae and fine organic matter. Its swim bladder is made of many small chambers and works like a lung, so that it can live in water that has almost no oxygen. It grows to about 25 centimeters.",
    "sources": [
     "S:Phractolaemus ansorgii",
     "FAM:Phractolaemidae"
@@ -5095,8 +5095,8 @@
     "5231931459",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "73da944e76a5",
+   "written": "2026-12-28",
+   "mark": "1a65b68cbf0d",
    "status": "draft"
   },
   {
@@ -5123,7 +5123,7 @@
    "rank": "family",
    "name": "Electrophoridae",
    "common": "Electric eels",
-   "text": "Not true eels but giant knifefishes, up to about two and a half metres long. Most of the body is electric organ, which gives weak pulses for finding the way and strong ones that stun prey; one species reaches 860 volts. They must come up to breathe air every couple of minutes. The male builds a nest and guards the young. Three species live in northern South America; until 2019 they were thought to be one.",
+   "text": "Not true eels but giant knifefishes, up to about two and a half meters long. Most of the body is electric organ, which gives weak pulses for finding the way and strong ones that stun prey; one species reaches 860 volts. They must come up to breathe air every couple of minutes. The male builds a nest and guards the young. Three species live in northern South America; until 2019 they were thought to be one.",
    "sources": [
     "electriceel",
     "S:Electrophorus electricus"
@@ -5134,8 +5134,8 @@
     "6869357177",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "2362d2dc4364",
+   "written": "2026-12-28",
+   "mark": "4e4b76f4ea7b",
    "status": "draft"
   },
   {
@@ -5198,7 +5198,7 @@
    "rank": "family",
    "name": "Sternopygidae",
    "common": "Glass knifefishes",
-   "text": "Knifefishes with rather large eyes and bands of tiny, brush-like teeth in both jaws. Many are so transparent that the backbone can be seen. They live from Panama to Argentina, in rivers, lakes and floating meadows, often in groups. Their electric signal is a steady tone, and each fish shifts its tone when a neighbour comes too close to it. Some species live deep in river channels.",
+   "text": "Knifefishes with rather large eyes and bands of tiny, brush-like teeth in both jaws. Many are so transparent that the backbone can be seen. They live from Panama to Argentina, in rivers, lakes and floating meadows, often in groups. Their electric signal is a steady tone, and each fish shifts its tone when a neighbor comes too close to it. Some species live deep in river channels.",
    "sources": [
     "FAM:Sternopygidae",
     "S:Eigenmannia virescens"
@@ -5209,8 +5209,8 @@
     "6179008430",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "185bdc840e4d",
+   "written": "2026-12-28",
+   "mark": "dd2f0f3479be",
    "status": "draft"
   },
   {
@@ -5218,7 +5218,7 @@
    "rank": "family",
    "name": "Hiodontidae",
    "common": "Mooneyes",
-   "text": "The goldeye and the mooneye, silvery, flat-sided fishes with a forked tail and large, shining eyes. They live in rivers and lakes of central North America, from Canada to the Gulf of Mexico. They feed at dusk and in cloudy water on insects, small fishes and other animals. Smoked goldeye is a speciality of Winnipeg. They grow to about 50 centimetres.",
+   "text": "The goldeye and the mooneye, silvery, flat-sided fishes with a forked tail and large, shining eyes. They live in rivers and lakes of central North America, from Canada to the Gulf of Mexico. They feed at dusk and in cloudy water on insects, small fishes and other animals. Smoked goldeye is a specialty of Winnipeg. They grow to about 50 centimeters.",
    "sources": [
     "FAM:Hiodontidae",
     "S:Hiodon alosoides",
@@ -5230,8 +5230,8 @@
     "6413059915",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "53cab3142a05",
+   "written": "2026-12-28",
+   "mark": "eff23a2fc505",
    "status": "draft"
   },
   {
@@ -5239,7 +5239,7 @@
    "rank": "family",
    "name": "Lepisosteidae",
    "common": "Gars",
-   "text": "Long, armoured fishes with thick, shiny, diamond-shaped scales, narrow jaws with needle-like teeth and a dorsal fin close to the tail. They hang motionless near the surface and snap sideways at fishes. Gars gulp air into a swim bladder that works like a lung. The seven living species are found in eastern North America, Central America and Cuba. The alligator gar can reach about three metres.",
+   "text": "Long, armored fishes with thick, shiny, diamond-shaped scales, narrow jaws with needle-like teeth and a dorsal fin close to the tail. They hang motionless near the surface and snap sideways at fishes. Gars gulp air into a swim bladder that works like a lung. The seven living species are found in eastern North America, Central America and Cuba. The alligator gar can reach about three meters.",
    "sources": [
     "FAM:Lepisosteidae"
    ],
@@ -5249,8 +5249,8 @@
     "6159196524",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "4d8f76efa50e",
+   "written": "2026-12-28",
+   "mark": "fa9be6668f8f",
    "status": "draft"
   },
   {
@@ -5278,7 +5278,7 @@
    "rank": "family",
    "name": "Ambassidae",
    "common": "Asiatic glassfishes",
-   "text": "Small, deep-bodied fishes from the coasts, river mouths and rivers of Asia, Australia and the western Pacific. Many are so transparent that the bones and the silvery sac around the organs can be seen. The dorsal fin has a high spiny front part and a soft rear part. Most stay below ten centimetres and swim in schools. Aquarium traders have sold some with injected dyes, a harmful practice.",
+   "text": "Small, deep-bodied fishes from the coasts, river mouths and rivers of Asia, Australia and the western Pacific. Many are so transparent that the bones and the silvery sac around the organs can be seen. The dorsal fin has a high spiny front part and a soft rear part. Most stay below ten centimeters and swim in schools. Aquarium traders have sold some with injected dyes, a harmful practice.",
    "sources": [
     "FAM:Ambassidae"
    ],
@@ -5288,8 +5288,8 @@
     "5230507222",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "6cfe750a7c58",
+   "written": "2026-12-28",
+   "mark": "706139f47a57",
    "status": "draft"
   },
   {
@@ -5354,7 +5354,7 @@
    "rank": "family",
    "name": "Comephoridae",
    "common": "Baikal oilfishes",
-   "text": "Two pinkish, half-transparent fishes found only in Lake Baikal. They have no scales and no pelvic fins, but very long pectoral fins, light bones and a body rich in fat, which helps them float. They live mostly below a hundred metres and down to the greatest depths of the lake. Unlike other sculpins they bear live young. They are a main food of the Baikal seal.",
+   "text": "Two pinkish, half-transparent fishes found only in Lake Baikal. They have no scales and no pelvic fins, but very long pectoral fins, light bones and a body rich in fat, which helps them float. They live mostly below a hundred meters and down to the greatest depths of the lake. Unlike other sculpins they bear live young. They are a main food of the Baikal seal.",
    "sources": [
     "FAM:Comephoridae",
     "S:Comephorus dybowskii",
@@ -5366,8 +5366,8 @@
     "6320738469",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ede6eeb73476",
+   "written": "2026-12-28",
+   "mark": "72bb59ac488c",
    "status": "draft"
   },
   {
@@ -5375,7 +5375,7 @@
    "rank": "family",
    "name": "Cottocomephoridae",
    "common": "Bighead sculpins",
-   "text": "Sculpins that live mainly in Lake Baikal in Siberia, up to about 18 centimetres long. Some stay on the bottom near the shore, as most sculpins do. Others have left it and swim in the open water, with longer pectoral fins, and return to stones at the shore to spawn. They show how one kind of bottom fish gave rise to many ways of life in a single old lake.",
+   "text": "Sculpins that live mainly in Lake Baikal in Siberia, up to about 18 centimeters long. Some stay on the bottom near the shore, as most sculpins do. Others have left it and swim in the open water, with longer pectoral fins, and return to stones at the shore to spawn. They show how one kind of bottom fish gave rise to many ways of life in a single old lake.",
    "sources": [
     "FAM:Cottocomephoridae"
    ],
@@ -5385,8 +5385,8 @@
     "6131147738",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b8fc17d1c264",
+   "written": "2026-12-28",
+   "mark": "cc610acde279",
    "status": "draft"
   },
   {
@@ -5414,7 +5414,7 @@
    "rank": "family",
    "name": "Erethistidae",
    "common": "South Asian river catfishes",
-   "text": "Small, rough-skinned catfishes, most below ten centimetres, from streams of the Himalayan foothills, India, Bangladesh and Southeast Asia. They have four pairs of barbels and saw-edged spines in the pectoral fins, and look like pebbles or bits of bark on the bottom. The moth catfishes of the aquarium trade belong here. Many authors count them among the sisorid catfishes.",
+   "text": "Small, rough-skinned catfishes, most below ten centimeters, from streams of the Himalayan foothills, India, Bangladesh and Southeast Asia. They have four pairs of barbels and saw-edged spines in the pectoral fins, and look like pebbles or bits of bark on the bottom. The moth catfishes of the aquarium trade belong here. Many authors count them among the sisorid catfishes.",
    "sources": [
     "FAM:Erethistidae"
    ],
@@ -5424,8 +5424,8 @@
     "1274993191",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "3a76cf75bc7a",
+   "written": "2026-12-28",
+   "mark": "5792f90e107d",
    "status": "draft"
   },
   {
@@ -5470,7 +5470,7 @@
    "rank": "family",
    "name": "Siluriformes_incertae_sedis",
    "common": "Catfishes of uncertain family",
-   "text": "Not a real family but a place for catfishes whose relations are unsettled. On our maps it holds one species, *Conorhynchos conirostris*, called pirá, a silvery catfish with a long, cone-shaped snout that is found only in the São Francisco River in Brazil. It grows to more than 70 centimetres. It was once counted among the long-whiskered catfishes, but later studies took it out again.",
+   "text": "Not a real family but a place for catfishes whose relations are unsettled. On our maps it holds one species, *Conorhynchos conirostris*, called pirá, a silvery catfish with a long, cone-shaped snout that is found only in the São Francisco River in Brazil. It grows to more than 70 centimeters. It was once counted among the long-whiskered catfishes, but later studies took it out again.",
    "sources": [
     "S:Conorhynchos conirostris",
     "FAM:Pimelodidae"
@@ -5481,8 +5481,8 @@
     "666650219",
     5
    ],
-   "written": "2026-12-27",
-   "mark": "6ad6bd713c04",
+   "written": "2026-12-28",
+   "mark": "841c82e2b9ae",
    "status": "draft"
   },
   {
@@ -5552,7 +5552,7 @@
    "rank": "family",
    "name": "Salangidae",
    "common": "Noodlefishes",
-   "text": "Thin, transparent fishes of the coasts, rivers and lakes of East Asia, up to about 15 centimetres long. The head is very flat, the skeleton hardly turns to bone, and only grown males have a few scales, in a row above the anal fin. They keep some features of larvae all their lives, and most live for only one year. They support important fisheries and are eaten dried or cooked.",
+   "text": "Thin, transparent fishes of the coasts, rivers and lakes of East Asia, up to about 15 centimeters long. The head is very flat, the skeleton hardly turns to bone, and only grown males have a few scales, in a row above the anal fin. They keep some features of larvae all their lives, and most live for only one year. They support important fisheries and are eaten dried or cooked.",
    "sources": [
     "FAM:Salangidae",
     "wiki:Salangidae"
@@ -5563,8 +5563,8 @@
     "5889550770",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "d4336d2c83f6",
+   "written": "2026-12-28",
+   "mark": "1f90ccbc912a",
    "status": "draft"
   },
   {
@@ -5572,7 +5572,7 @@
    "rank": "family",
    "name": "Arapaimidae",
    "common": "Arapaimas and African bonytongue",
-   "text": "Large tropical fishes with heavy scales that must rise to the surface to breathe air. The arapaima, or pirarucu, of the Amazon reaches about three metres and perhaps more, which makes it the largest scaled fish of South American rivers. It builds a nest in sand and guards its young. Its smaller relative *Heterotis* lives in Africa, filters fine food and is raised in ponds.",
+   "text": "Large tropical fishes with heavy scales that must rise to the surface to breathe air. The arapaima, or pirarucu, of the Amazon reaches about three meters and perhaps more, which makes it the largest scaled fish of South American rivers. It builds a nest in sand and guards its young. Its smaller relative *Heterotis* lives in Africa, filters fine food and is raised in ponds.",
    "sources": [
     "FAM:Arapaimidae",
     "S:Arapaima gigas",
@@ -5584,8 +5584,8 @@
     "6131322835",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "52b93b335b30",
+   "written": "2026-12-28",
+   "mark": "0f7c34d662ea",
    "status": "draft"
   },
   {
@@ -5593,7 +5593,7 @@
    "rank": "family",
    "name": "Gymnarchidae",
    "common": "Aba",
-   "text": "One species, the aba, from the Nile and the rivers of West Africa. It has no anal, pelvic or tail fin and moves by rippling a fin that runs along the whole back, forwards or backwards alike. Weak electric signals tell it what lies around it. It breathes air, builds a large floating nest in flooded swamps and defends it fiercely. It can grow longer than one and a half metres.",
+   "text": "One species, the aba, from the Nile and the rivers of West Africa. It has no anal, pelvic or tail fin and moves by rippling a fin that runs along the whole back, forward or backward alike. Weak electric signals tell it what lies around it. It breathes air, builds a large floating nest in flooded swamps and defends it fiercely. It can grow longer than one and a half meters.",
    "sources": [
     "FAM:Gymnarchidae",
     "S:Gymnarchus niloticus"
@@ -5604,8 +5604,8 @@
     "4400187481",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f063f5711acb",
+   "written": "2026-12-28",
+   "mark": "8a45ffe20c7e",
    "status": "draft"
   },
   {
@@ -5633,7 +5633,7 @@
    "rank": "family",
    "name": "Notopteridae",
    "common": "Featherbacks",
-   "text": "Flat, knife-shaped fishes of Africa and southern Asia. The anal fin runs along the belly and joins a small tail, and carries the fish forwards or backwards with gentle waves. The dorsal fin is a small tuft like a feather, or is missing. They are active at night, breathe air when they need to, and guard their eggs. The larger Asian species are common food fishes.",
+   "text": "Flat, knife-shaped fishes of Africa and southern Asia. The anal fin runs along the belly and joins a small tail, and carries the fish forward or backward with gentle waves. The dorsal fin is a small tuft like a feather, or is missing. They are active at night, breathe air when they need to, and guard their eggs. The larger Asian species are common food fishes.",
    "sources": [
     "FAM:Notopteridae"
    ],
@@ -5643,8 +5643,8 @@
     "2445095532",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "d3e0b5a1b892",
+   "written": "2026-12-28",
+   "mark": "1c83c59e9933",
    "status": "draft"
   },
   {
@@ -5652,7 +5652,7 @@
    "rank": "family",
    "name": "Osteoglossidae",
    "common": "Arowanas",
-   "text": "Long, flat-sided hunters of the surface with very large scales, a wide mouth that slants steeply upwards and two barbels on the chin. They leap out of the water for insects and even larger prey. Arowanas live in South America, Southeast Asia, New Guinea and Australia. A parent, usually the male, carries the big eggs in its mouth. The Asian arowana is a costly aquarium fish and protected.",
+   "text": "Long, flat-sided hunters of the surface with very large scales, a wide mouth that slants steeply upward and two barbels on the chin. They leap out of the water for insects and even larger prey. Arowanas live in South America, Southeast Asia, New Guinea and Australia. A parent, usually the male, carries the big eggs in its mouth. The Asian arowana is a costly aquarium fish and protected.",
    "sources": [
     "FAM:Osteoglossidae",
     "S:Osteoglossum bicirrhosum"
@@ -5663,8 +5663,8 @@
     "1632975514",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "3e1e346e61a0",
+   "written": "2026-12-28",
+   "mark": "385cb60218af",
    "status": "draft"
   },
   {
@@ -5672,7 +5672,7 @@
    "rank": "family",
    "name": "Pantodontidae",
    "common": "Freshwater butterflyfish",
-   "text": "One small species from still waters of West and Central Africa. It floats just under the surface with its large pectoral fins spread like wings, while the long rays of the pelvic fins hang down. It waits for insects and can leap out of the water to catch them or to flee. It does not glide. It breathes air with its swim bladder and reaches about 12 centimetres.",
+   "text": "One small species from still waters of West and Central Africa. It floats just under the surface with its large pectoral fins spread like wings, while the long rays of the pelvic fins hang down. It waits for insects and can leap out of the water to catch them or to flee. It does not glide. It breathes air with its swim bladder and reaches about 12 centimeters.",
    "sources": [
     "S:Pantodon buchholzi",
     "FAM:Pantodontidae"
@@ -5683,8 +5683,8 @@
     "2444966527",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ca48cbaf2dd8",
+   "written": "2026-12-28",
+   "mark": "52a2ddf0a873",
    "status": "draft"
   },
   {
@@ -5692,7 +5692,7 @@
    "rank": "family",
    "name": "Abyssocottidae",
    "common": "Deepwater Baikal sculpins",
-   "text": "Sculpins of the deep bottom of Lake Baikal, the oldest and deepest lake on earth. Most live below 170 metres, some at more than a thousand, where no other lake has any fishes. They are pale and soft-bodied, with a large head, and feed mainly on the lake's many small crustaceans. About two dozen species are known, almost all found only there.",
+   "text": "Sculpins of the deep bottom of Lake Baikal, the oldest and deepest lake on earth. Most live below 170 meters, some at more than a thousand, where no other lake has any fishes. They are pale and soft-bodied, with a large head, and feed mainly on the lake's many small crustaceans. About two dozen species are known, almost all found only there.",
    "sources": [
     "FAM:Abyssocottidae"
    ],
@@ -5700,8 +5700,8 @@
     "HM97",
     "Asprocottus herzensteini"
    ],
-   "written": "2026-12-27",
-   "mark": "9a0e4fc1de93",
+   "written": "2026-12-28",
+   "mark": "7016ca119a22",
    "status": "draft"
   },
   {
@@ -5728,7 +5728,7 @@
    "rank": "family",
    "name": "Gasterosteidae",
    "common": "Sticklebacks",
-   "text": "Small fishes with a row of 3 to 16 separate spines on the back and, in many, bony plates along the sides instead of scales. They live in the sea, in river mouths and in fresh water all around the Northern Hemisphere. The male builds a nest of plant bits and guards the eggs. Sticklebacks trapped in lakes have changed quickly, which makes them favourites for the study of evolution.",
+   "text": "Small fishes with a row of 3 to 16 separate spines on the back and, in many, bony plates along the sides instead of scales. They live in the sea, in river mouths and in fresh water all around the Northern Hemisphere. The male builds a nest of plant bits and guards the eggs. Sticklebacks trapped in lakes have changed quickly, which makes them favorites for the study of evolution.",
    "sources": [
     "FAM:Gasterosteidae",
     "S:Gasterosteus aculeatus"
@@ -5739,8 +5739,8 @@
     "5938375720",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "800e6a8160ea",
+   "written": "2026-12-28",
+   "mark": "1fc31c4ad755",
    "status": "draft"
   },
   {
@@ -5748,7 +5748,7 @@
    "rank": "family",
    "name": "Percidae",
    "common": "Perches, darters and walleyes",
-   "text": "Fishes with two dorsal fins, the first one spiny, from fresh waters of the Northern Hemisphere. Europe and Asia have the perch, the ruffe and the zander, a predator of up to a metre. North America has the walleye and more than 200 darters, small fishes of the stream bed, many as colourful as coral fishes. Quite a few darters live in one or two small rivers and are threatened.",
+   "text": "Fishes with two dorsal fins, the first one spiny, from fresh waters of the Northern Hemisphere. Europe and Asia have the perch, the ruffe and the zander, a predator of up to a meter. North America has the walleye and more than 200 darters, small fishes of the stream bed, many as colorful as coral fishes. Quite a few darters live in one or two small rivers and are threatened.",
    "sources": [
     "FAM:Percidae",
     "S:Etheostoma nigrum"
@@ -5759,8 +5759,8 @@
     "6185362786",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "1716e866f30b",
+   "written": "2026-12-28",
+   "mark": "de593ed826fb",
    "status": "draft"
   },
   {
@@ -5788,7 +5788,7 @@
    "rank": "family",
    "name": "Aphredoderidae",
    "common": "Pirate perch",
-   "text": "One living species, a dark, stocky fish of swamps, ditches and slow streams in the eastern United States, up to about 13 centimetres long. In young fish the vent lies in front of the anal fin as usual; as they grow it moves forward to the throat. The pirate perch hides by day among roots and plants and hunts insects, crustaceans and small fishes at night.",
+   "text": "One living species, a dark, stocky fish of swamps, ditches and slow streams in the eastern United States, up to about 13 centimeters long. In young fish the vent lies in front of the anal fin as usual; as they grow it moves forward to the throat. The pirate perch hides by day among roots and plants and hunts insects, crustaceans and small fishes at night.",
    "sources": [
     "FAM:Aphredoderidae",
     "S:Aphredoderus sayanus"
@@ -5799,8 +5799,8 @@
     "6441240708",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "6eca7e2533ae",
+   "written": "2026-12-28",
+   "mark": "f49a78e0abbc",
    "status": "draft"
   },
   {
@@ -5848,7 +5848,7 @@
    "rank": "family",
    "name": "Mordaciidae",
    "common": "Southern topeyed lampreys",
-   "text": "Three species of lampreys, two in southeastern Australia and one in Chile. Their small eyes sit on top of the head, not at the sides as in other lampreys. One species pair is typical of the group: a form that goes to sea and feeds on other fishes, and a small one that stays in its stream and never feeds as an adult. They reach about 50 centimetres.",
+   "text": "Three species of lampreys, two in southeastern Australia and one in Chile. Their small eyes sit on top of the head, not at the sides as in other lampreys. One species pair is typical of the group: a form that goes to sea and feeds on other fishes, and a small one that stays in its stream and never feeds as an adult. They reach about 50 centimeters.",
    "sources": [
     "FAM:Mordaciidae"
    ],
@@ -5858,8 +5858,8 @@
     "2420007123",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f622b378fc63",
+   "written": "2026-12-28",
+   "mark": "749e3bf45e46",
    "status": "draft"
   },
   {
@@ -5886,7 +5886,7 @@
    "rank": "family",
    "name": "Achiridae",
    "common": "American soles",
-   "text": "Small, almost round flatfishes with both eyes on the right side, from coasts and rivers of the Americas. The pectoral fins are tiny or missing. Most stay well under 30 centimetres. The hogchoker lives along the eastern coast of the United States and swims hundreds of miles up rivers. In South America several species live only in fresh water, far from the sea.",
+   "text": "Small, almost round flatfishes with both eyes on the right side, from coasts and rivers of the Americas. The pectoral fins are tiny or missing. Most stay well under 30 centimeters. The hogchoker lives along the eastern coast of the United States and swims hundreds of miles up rivers. In South America several species live only in fresh water, far from the sea.",
    "sources": [
     "wiki:Achiridae",
     "S:Trinectes maculatus"
@@ -5897,8 +5897,8 @@
     "6130342582",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "39f7812d2501",
+   "written": "2026-12-28",
+   "mark": "b7d430feb627",
    "status": "draft"
   },
   {
@@ -5925,7 +5925,7 @@
    "rank": "family",
    "name": "Pleuronectidae",
    "common": "Righteye flounders",
-   "text": "Flatfishes with both eyes normally on the right side, such as plaice and halibut. Almost all live in the sea, from the shallows to great depths, and many are important food fishes. Our maps show only one, the black flounder of New Zealand, which lives in rivers and lakes and returns to the sea to spawn. Like its relatives, it can match the colour of the bottom.",
+   "text": "Flatfishes with both eyes normally on the right side, such as plaice and halibut. Almost all live in the sea, from the shallows to great depths, and many are important food fishes. Our maps show only one, the black flounder of New Zealand, which lives in rivers and lakes and returns to the sea to spawn. Like its relatives, it can match the color of the bottom.",
    "sources": [
     "FAM:Pleuronectidae"
    ],
@@ -5935,8 +5935,8 @@
     "2626513703",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "758cb72e6ac1",
+   "written": "2026-12-28",
+   "mark": "86fa4a79e8b3",
    "status": "draft"
   },
   {
@@ -5963,7 +5963,7 @@
    "rank": "family",
    "name": "Polypteridae",
    "common": "Bichirs and reedfish",
-   "text": "Long, armoured fishes of tropical Africa with thick, glossy, diamond-shaped scales. On the back stand 5 to 18 small separate fins like flags. The pectoral fins have a fleshy base, and the swim bladder forms a pair of lungs. Young ones have feathery outer gills. The reedfish has lost its pelvic fins and moves like a snake. Most species live in the Congo basin and hunt at night.",
+   "text": "Long, armored fishes of tropical Africa with thick, glossy, diamond-shaped scales. On the back stand 5 to 18 small separate fins like flags. The pectoral fins have a fleshy base, and the swim bladder forms a pair of lungs. Young ones have feathery outer gills. The reedfish has lost its pelvic fins and moves like a snake. Most species live in the Congo basin and hunt at night.",
    "sources": [
     "FAM:Polypteridae",
     "S:Polypterus senegalus"
@@ -5974,8 +5974,8 @@
     "4015188688",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "06062fe28d4c",
+   "written": "2026-12-28",
+   "mark": "936781e05733",
    "status": "draft"
   },
   {
@@ -6079,7 +6079,7 @@
    "rank": "family",
    "name": "Amphiliidae",
    "common": "Loach catfishes",
-   "text": "Small African catfishes of clear, fast streams, many at high altitude. They have three pairs of barbels, short fins and usually no spine in the dorsal fin. Some have a flat belly and broad fins, with which they cling to stones like a loach. Others are long and thin and covered with bony plates, like the whiptail catfishes of South America. Most stay below 12 centimetres.",
+   "text": "Small African catfishes of clear, fast streams, many at high altitude. They have three pairs of barbels, short fins and usually no spine in the dorsal fin. Some have a flat belly and broad fins, with which they cling to stones like a loach. Others are long and thin and covered with bony plates, like the whiptail catfishes of South America. Most stay below 12 centimeters.",
    "sources": [
     "FAM:Amphiliidae"
    ],
@@ -6089,8 +6089,8 @@
     "2813861501",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b0caea19e7eb",
+   "written": "2026-12-28",
+   "mark": "df4e6c8aee97",
    "status": "draft"
   },
   {
@@ -6134,7 +6134,7 @@
    "rank": "family",
    "name": "Aspredinidae",
    "common": "Banjo catfishes",
-   "text": "Odd South American catfishes with a broad, flat front part and a thin tail, like a banjo. The skin is naked but covered with rough bumps, and there is no fatty fin. Most are smaller than 15 centimetres and lie like a dead leaf on the bottom. In some species of brackish river mouths the female carries the eggs attached to her belly.",
+   "text": "Odd South American catfishes with a broad, flat front part and a thin tail, like a banjo. The skin is naked but covered with rough bumps, and there is no fatty fin. Most are smaller than 15 centimeters and lie like a dead leaf on the bottom. In some species of brackish river mouths the female carries the eggs attached to her belly.",
    "sources": [
     "FAM:Aspredinidae",
     "S:Aspredo aspredo"
@@ -6145,8 +6145,8 @@
     "5087635054",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "d41f1e754fdb",
+   "written": "2026-12-28",
+   "mark": "45b7668185ac",
    "status": "draft"
   },
   {
@@ -6228,7 +6228,7 @@
    "rank": "family",
    "name": "Callichthyidae",
    "common": "Armored catfishes",
-   "text": "Small South American catfishes with two rows of overlapping bony plates on each side. They can swallow air and take up oxygen in the gut, which helps them in warm, stagnant water, and some even cross short stretches of land. The larger kinds build a floating nest of foam. The many species of *Corydoras* stick their eggs to leaves and stones and are favourite aquarium fishes.",
+   "text": "Small South American catfishes with two rows of overlapping bony plates on each side. They can swallow air and take up oxygen in the gut, which helps them in warm, stagnant water, and some even cross short stretches of land. The larger kinds build a floating nest of foam. The many species of *Corydoras* stick their eggs to leaves and stones and are favorite aquarium fishes.",
    "sources": [
     "FAM:Callichthyidae",
     "S:Corydoras aeneus"
@@ -6239,8 +6239,8 @@
     "4516867021",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "047b659963b9",
+   "written": "2026-12-28",
+   "mark": "c07a015e716d",
    "status": "draft"
   },
   {
@@ -6364,7 +6364,7 @@
    "rank": "family",
    "name": "Doradidae",
    "common": "Thorny catfishes",
-   "text": "Stout South American catfishes with a row of bony plates along each side, each with a hooked thorn. They have three pairs of barbels and strong spines. By moving the pectoral spine or making the swim bladder tremble they produce sounds, and so they are also called talking catfishes. Most live in the Amazon, the Orinoco and the Guianas. The largest eat fruit and snails and reach about 80 centimetres.",
+   "text": "Stout South American catfishes with a row of bony plates along each side, each with a hooked thorn. They have three pairs of barbels and strong spines. By moving the pectoral spine or making the swim bladder tremble they produce sounds, and so they are also called talking catfishes. Most live in the Amazon, the Orinoco and the Guianas. The largest eat fruit and snails and reach about 80 centimeters.",
    "sources": [
     "FAM:Doradidae"
    ],
@@ -6374,8 +6374,8 @@
     "3112459953",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "c00b5fe3a7d2",
+   "written": "2026-12-28",
+   "mark": "2eca483dab84",
    "status": "draft"
   },
   {
@@ -6442,7 +6442,7 @@
    "rank": "family",
    "name": "Ictaluridae",
    "common": "North American catfishes",
-   "text": "The catfishes of North America, from southern Canada to Guatemala, with four pairs of barbels and naked skin. They include large, important food fishes, the channel, blue and flathead catfishes, the last two up to about 1.6 metres long, the smaller bullheads, and the finger-sized madtoms, whose spines sting. Parents guard the eggs. Four blind species live in groundwater of Texas and Mexico and in caves.",
+   "text": "The catfishes of North America, from southern Canada to Guatemala, with four pairs of barbels and naked skin. They include large, important food fishes, the channel, blue and flathead catfishes, the last two up to about 1.6 meters long, the smaller bullheads, and the finger-sized madtoms, whose spines sting. Parents guard the eggs. Four blind species live in groundwater of Texas and Mexico and in caves.",
    "sources": [
     "FAM:Ictaluridae"
    ],
@@ -6452,8 +6452,8 @@
     "6159294131",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "7760ca3ec575",
+   "written": "2026-12-28",
+   "mark": "4692d2b85d97",
    "status": "draft"
   },
   {
@@ -6482,7 +6482,7 @@
    "rank": "family",
    "name": "Loricariidae",
    "common": "Suckermouth armored catfishes",
-   "text": "The largest family of catfishes, with around a thousand species in Costa Rica, Panama and South America. Bony plates cover most of the body, and a round sucking mouth on the underside holds the fish on stones and wood, from which it scrapes algae. They live from lowland rivers to mountain streams at 3,000 metres. Many are kept in aquariums as plecos. Some have become pests in warm countries.",
+   "text": "The largest family of catfishes, with around a thousand species in Costa Rica, Panama and South America. Bony plates cover most of the body, and a round sucking mouth on the underside holds the fish on stones and wood, from which it scrapes algae. They live from lowland rivers to mountain streams at 3,000 meters. Many are kept in aquariums as plecos. Some have become pests in warm countries.",
    "sources": [
     "FAM:Loricariidae"
    ],
@@ -6492,8 +6492,8 @@
     "6431571459",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "19571a9c7ee6",
+   "written": "2026-12-28",
+   "mark": "e9b41bb301ec",
    "status": "draft"
   },
   {
@@ -6541,7 +6541,7 @@
    "rank": "family",
    "name": "Nematogenyidae",
    "common": "Mountain catfish",
-   "text": "A family with a single living species, *Nematogenys inermis*, found only in fresh waters of central Chile. It is a long, naked catfish with three pairs of barbels and no fatty fin, and grows to about 40 centimetres. It is the closest living relative of the pencil catfishes. The region where it lives is one of the most densely settled of Chile, and the species is Critically Endangered.",
+   "text": "A family with a single living species, *Nematogenys inermis*, found only in fresh waters of central Chile. It is a long, naked catfish with three pairs of barbels and no fatty fin, and grows to about 40 centimeters. It is the closest living relative of the pencil catfishes. The region where it lives is one of the most densely settled of Chile, and the species is Critically Endangered.",
    "sources": [
     "wiki:Nematogenys_inermis",
     "S:Nematogenys inermis"
@@ -6552,8 +6552,8 @@
     "3743193084",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "99467236ebd1",
+   "written": "2026-12-28",
+   "mark": "9c3c29280476",
    "status": "draft"
   },
   {
@@ -6561,7 +6561,7 @@
    "rank": "family",
    "name": "Pangasiidae",
    "common": "Shark catfishes",
-   "text": "Fast, silvery catfishes of large Asian rivers, with flat sides, a high dorsal fin near the head, small barbels and a forked tail. The Mekong giant catfish reaches about 3 metres and 300 kilograms, which puts it among the largest freshwater fishes. Several species migrate a long way to spawn. The striped catfish is raised in huge numbers in Vietnam and sold around the world as pangasius.",
+   "text": "Fast, silvery catfishes of large Asian rivers, with flat sides, a high dorsal fin near the head, small barbels and a forked tail. The Mekong giant catfish reaches about 3 meters and 300 kilograms, which puts it among the largest freshwater fishes. Several species migrate a long way to spawn. The striped catfish is raised in huge numbers in Vietnam and sold around the world as pangasius.",
    "sources": [
     "FAM:Pangasiidae"
    ],
@@ -6571,8 +6571,8 @@
     "5087146455",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "485c079ac934",
+   "written": "2026-12-28",
+   "mark": "6901df5a2cdb",
    "status": "draft"
   },
   {
@@ -6580,7 +6580,7 @@
    "rank": "family",
    "name": "Phreatobiidae",
    "common": "Cistern catfishes",
-   "text": "Tiny, blood-red catfishes that live in groundwater in the Amazon region. The first species was found in hand-dug wells near the mouth of the Amazon, where people bring the fishes up with the bucket. They are up to about five centimetres long and hide in narrow gaps. The red colour is blood that shows through the skin. Only three species are known, all in the genus *Phreatobius*.",
+   "text": "Tiny, blood-red catfishes that live in groundwater in the Amazon region. The first species was found in hand-dug wells near the mouth of the Amazon, where people bring the fishes up with the bucket. They are up to about five centimeters long and hide in narrow gaps. The red color is blood that shows through the skin. Only three species are known, all in the genus *Phreatobius*.",
    "sources": [
     "wiki:Phreatobius_cisternarum",
     "S:Phreatobius cisternarum"
@@ -6589,8 +6589,8 @@
     "77CG5",
     "Phreatobius cisternarum"
    ],
-   "written": "2026-12-27",
-   "mark": "e54b3aac52ee",
+   "written": "2026-12-28",
+   "mark": "24e694d49e2d",
    "status": "draft"
   },
   {
@@ -6598,7 +6598,7 @@
    "rank": "family",
    "name": "Pimelodidae",
    "common": "Long-whiskered catfishes",
-   "text": "Catfishes with naked skin, three pairs of barbels, often very long, and a fatty fin. They live from southernmost Mexico to Argentina. The family includes the giants among South American catfishes: the piraíba reaches about three metres, and the dourada swims from the mouth of the Amazon to the foot of the Andes to spawn. Many are important food fishes. A few filter plankton.",
+   "text": "Catfishes with naked skin, three pairs of barbels, often very long, and a fatty fin. They live from southernmost Mexico to Argentina. The family includes the giants among South American catfishes: the piraíba reaches about three meters, and the dourada swims from the mouth of the Amazon to the foot of the Andes to spawn. Many are important food fishes. A few filter plankton.",
    "sources": [
     "FAM:Pimelodidae",
     "wiki:Brachyplatystoma"
@@ -6609,8 +6609,8 @@
     "3466253221",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ec81e5b83a3b",
+   "written": "2026-12-28",
+   "mark": "05ce27860f28",
    "status": "draft"
   },
   {
@@ -6657,7 +6657,7 @@
    "rank": "family",
    "name": "Ritidae",
    "common": "Ritas",
-   "text": "Heavy catfishes of rivers in South Asia and Myanmar, all in the genus *Rita*, with a broad, bony head, short barbels and very strong spines. The best known species lives in quiet parts of the Indus, Ganges and Brahmaputra and in their river mouths. It eats insects, snails, shrimps and fishes, grows to well over a metre and is a good food fish. Until recently it was counted among the bagrids.",
+   "text": "Heavy catfishes of rivers in South Asia and Myanmar, all in the genus *Rita*, with a broad, bony head, short barbels and very strong spines. The best known species lives in quiet parts of the Indus, Ganges and Brahmaputra and in their river mouths. It eats insects, snails, shrimps and fishes, grows to well over a meter and is a good food fish. Until recently it was counted among the bagrids.",
    "sources": [
     "S:Rita rita",
     "FAM:Ritidae"
@@ -6668,8 +6668,8 @@
     "3097339706",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ba09428bc7c7",
+   "written": "2026-12-28",
+   "mark": "2b21ca29df69",
    "status": "draft"
   },
   {
@@ -6696,7 +6696,7 @@
    "rank": "family",
    "name": "Scoloplacidae",
    "common": "Spiny dwarf catfishes",
-   "text": "Some of the smallest catfishes, about two centimetres long, from Peru, Bolivia and Brazil. Small hooked teeth cover the head, a plate on the snout and rows of plates along the body. They live in leaf litter at the edge of still waters. The six species all belong to the genus *Scoloplax*. They were once taken for relatives within the family of the suckermouth catfishes.",
+   "text": "Some of the smallest catfishes, about two centimeters long, from Peru, Bolivia and Brazil. Small hooked teeth cover the head, a plate on the snout and rows of plates along the body. They live in leaf litter at the edge of still waters. The six species all belong to the genus *Scoloplax*. They were once taken for relatives within the family of the suckermouth catfishes.",
    "sources": [
     "FAM:Scoloplacidae"
    ],
@@ -6704,8 +6704,8 @@
     "4VSJK",
     "Scoloplax empousa"
    ],
-   "written": "2026-12-27",
-   "mark": "86d1c0a0545d",
+   "written": "2026-12-28",
+   "mark": "e805ef4c9f72",
    "status": "draft"
   },
   {
@@ -6713,7 +6713,7 @@
    "rank": "family",
    "name": "Siluridae",
    "common": "Sheatfishes",
-   "text": "Catfishes of Europe and Asia with a very long anal fin, a tiny dorsal fin or none, and no fatty fin. The wels catfish of central and eastern Europe is one of the largest freshwater fishes; old reports of five metres are now doubted. In Southeast Asia live the glass catfishes, so transparent that one can read through them. Most are predators, and many are valued as food.",
+   "text": "Catfishes of Europe and Asia with a very long anal fin, a tiny dorsal fin or none, and no fatty fin. The wels catfish of central and eastern Europe is one of the largest freshwater fishes; old reports of five meters are now doubted. In Southeast Asia live the glass catfishes, so transparent that one can read through them. Most are predators, and many are valued as food.",
    "sources": [
     "FAM:Siluridae",
     "S:Silurus glanis"
@@ -6724,8 +6724,8 @@
     "6179325312",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "fe62d19564cd",
+   "written": "2026-12-28",
+   "mark": "3be208c35667",
    "status": "draft"
   },
   {
@@ -6733,7 +6733,7 @@
    "rank": "family",
    "name": "Sisoridae",
    "common": "Sisorid catfishes",
-   "text": "Catfishes of fast streams and rivers in southern Asia, from Turkey to southern China and Borneo. Many small species have folds of skin on the chest that work like a suction pad and hold them on stones in the rapids. The family also has a giant, the goonch, *Bagarius*, a heavy predator of deep river pools that can reach two metres. Himalayan torrents hold many species.",
+   "text": "Catfishes of fast streams and rivers in southern Asia, from Turkey to southern China and Borneo. Many small species have folds of skin on the chest that work like a suction pad and hold them on stones in the rapids. The family also has a giant, the goonch, *Bagarius*, a heavy predator of deep river pools that can reach two meters. Himalayan torrents hold many species.",
    "sources": [
     "FAM:Sisoridae"
    ],
@@ -6743,8 +6743,8 @@
     "6470351723",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "6250777474e0",
+   "written": "2026-12-28",
+   "mark": "fbf8a0909343",
    "status": "draft"
   },
   {
@@ -6752,7 +6752,7 @@
    "rank": "family",
    "name": "Trichomycteridae",
    "common": "Pencil catfishes",
-   "text": "Slender, naked catfishes without a fatty fin, found from Costa Rica to Patagonia and from lowlands to lakes of the Andes at 4,500 metres. Most live quietly under stones and in sand and eat insect larvae. A few are parasites: the candirus enter the gills of larger fishes and drink their blood, and others eat scales or mucus. Many species have spines on the gill cover.",
+   "text": "Slender, naked catfishes without a fatty fin, found from Costa Rica to Patagonia and from lowlands to lakes of the Andes at 4,500 meters. Most live quietly under stones and in sand and eat insect larvae. A few are parasites: the candirus enter the gills of larger fishes and drink their blood, and others eat scales or mucus. Many species have spines on the gill cover.",
    "sources": [
     "FAM:Trichomycteridae",
     "S:Vandellia cirrhosa"
@@ -6763,8 +6763,8 @@
     "2826422739",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "7c774f3d948a",
+   "written": "2026-12-28",
+   "mark": "f1bac37e2e66",
    "status": "draft"
   },
   {
@@ -6772,7 +6772,7 @@
    "rank": "family",
    "name": "Centropomidae",
    "common": "Snooks",
-   "text": "Long, silvery predators with a hollow forehead, a jutting lower jaw and a dark lateral line that runs onto the tail. The family has one genus, *Centropomus*, with a dozen or so species on the warm coasts of the Americas. They live in mangroves, lagoons and river mouths and swim up rivers. The common snook can reach 1.4 metres and is a favourite of anglers and cooks.",
+   "text": "Long, silvery predators with a hollow forehead, a jutting lower jaw and a dark lateral line that runs onto the tail. The family has one genus, *Centropomus*, with a dozen or so species on the warm coasts of the Americas. They live in mangroves, lagoons and river mouths and swim up rivers. The common snook can reach 1.4 meters and is a favorite of anglers and cooks.",
    "sources": [
     "FAM:Centropomidae"
    ],
@@ -6782,8 +6782,8 @@
     "5932312466",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f1de22e3eb52",
+   "written": "2026-12-28",
+   "mark": "3acc09be0cde",
    "status": "draft"
   },
   {
@@ -6791,7 +6791,7 @@
    "rank": "family",
    "name": "Latidae",
    "common": "Lates perches",
-   "text": "Large, perch-like predators with a hollow forehead and a rounded tail, from Africa, Asia and Australia. The Nile perch, up to two metres long, was released in Lake Victoria in the 1950s, and it is blamed for the loss, or near loss, of several hundred native species. Lake Tanganyika has four species of its own. The barramundi moves between rivers and the sea, starts life as a male and later becomes female.",
+   "text": "Large, perch-like predators with a hollow forehead and a rounded tail, from Africa, Asia and Australia. The Nile perch, up to two meters long, was released in Lake Victoria in the 1950s, and it is blamed for the loss, or near loss, of several hundred native species. Lake Tanganyika has four species of its own. The barramundi moves between rivers and the sea, starts life as a male and later becomes female.",
    "sources": [
     "FAM:Latidae",
     "S:Lates calcarifer",
@@ -6803,8 +6803,8 @@
     "6185371109",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "7f14d200b0d8",
+   "written": "2026-12-28",
+   "mark": "d1cbc41a5439",
    "status": "draft"
   },
   {
@@ -6812,7 +6812,7 @@
    "rank": "family",
    "name": "Chaudhuriidae",
    "common": "Earthworm eels",
-   "text": "Tiny, thin, naked fishes, up to about eight centimetres long, that look like worms. They live among plant roots, mud and leaf litter in still and slow waters from northeastern India to Korea and Borneo. They are related to the spiny eels but have neither spines in the fins nor the movable snout tip. Few people see them, and most of the ten or so species were found recently.",
+   "text": "Tiny, thin, naked fishes, up to about eight centimeters long, that look like worms. They live among plant roots, mud and leaf litter in still and slow waters from northeastern India to Korea and Borneo. They are related to the spiny eels but have neither spines in the fins nor the movable snout tip. Few people see them, and most of the ten or so species were found recently.",
    "sources": [
     "FAM:Chaudhuriidae"
    ],
@@ -6822,8 +6822,8 @@
     "6179285950",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "80d4b7791118",
+   "written": "2026-12-28",
+   "mark": "c12f2b913e99",
    "status": "draft"
   },
   {
@@ -6831,7 +6831,7 @@
    "rank": "family",
    "name": "Indostomidae",
    "common": "Armoured sticklebacks",
-   "text": "Three species of tiny, stick-like fishes, less than four centimetres long, covered with bony rings and with a few separate spines on the back. They creep over the bottom of weedy pools and swamps in Myanmar, Thailand and Cambodia. For a long time they were thought to be relatives of sticklebacks and seahorses. Newer studies place them near the swamp eels.",
+   "text": "Three species of tiny, stick-like fishes, less than four centimeters long, covered with bony rings and with a few separate spines on the back. They creep over the bottom of weedy pools and swamps in Myanmar, Thailand and Cambodia. For a long time they were thought to be relatives of sticklebacks and seahorses. Newer studies place them near the swamp eels.",
    "sources": [
     "FAM:Indostomidae"
    ],
@@ -6841,8 +6841,8 @@
     "3426419995",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "732db4ddc6d2",
+   "written": "2026-12-28",
+   "mark": "7ad6889d5e45",
    "status": "draft"
   },
   {
@@ -6850,7 +6850,7 @@
    "rank": "family",
    "name": "Mastacembelidae",
    "common": "Spiny eels",
-   "text": "Long fishes with a row of 9 to 42 short, separate spines along the back and a fleshy, movable tip on the snout, with which they smell and feel for worms and insects. They live in Africa, the Middle East and southern and eastern Asia. Many bury themselves in sand with only the snout showing. Lake Tanganyika has a group of its own. The largest reach 90 centimetres.",
+   "text": "Long fishes with a row of 9 to 42 short, separate spines along the back and a fleshy, movable tip on the snout, with which they smell and feel for worms and insects. They live in Africa, the Middle East and southern and eastern Asia. Many bury themselves in sand with only the snout showing. Lake Tanganyika has a group of its own. The largest reach 90 centimeters.",
    "sources": [
     "FAM:Mastacembelidae"
    ],
@@ -6860,8 +6860,8 @@
     "6498450330",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "539963aaad4a",
+   "written": "2026-12-28",
+   "mark": "3fd74837a3ad",
    "status": "draft"
   },
   {
@@ -6889,7 +6889,7 @@
    "rank": "family",
    "name": "Syngnathidae",
    "common": "Pipefishes and seahorses",
-   "text": "Fishes in an armour of bony rings, with a tube-shaped snout that sucks in tiny animals and a small mouth without teeth. The male carries the eggs, often in a pouch, and gives birth to the young. Most live in shallow seas. The maps show pipefishes that enter rivers or live in fresh water, thin as a twig and well hidden among plants.",
+   "text": "Fishes in an armor of bony rings, with a tube-shaped snout that sucks in tiny animals and a small mouth without teeth. The male carries the eggs, often in a pouch, and gives birth to the young. Most live in shallow seas. The maps show pipefishes that enter rivers or live in fresh water, thin as a twig and well hidden among plants.",
    "sources": [
     "FAM:Syngnathidae"
    ],
@@ -6899,8 +6899,8 @@
     "5938480091",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "31a8ab842ad8",
+   "written": "2026-12-28",
+   "mark": "2ebfbf23d70b",
    "status": "draft"
   },
   {
@@ -7144,7 +7144,7 @@
    "id": "genus:Hucho",
    "rank": "genus",
    "name": "Hucho",
-   "text": "The largest members of the salmon family that spend their lives in rivers. The huchen belongs to the Danube, the taimen to Siberia, Mongolia and the Amur, where it can reach two metres. The adults hold their own stretch of deep, swift water and hunt other fishes.",
+   "text": "The largest members of the salmon family that spend their lives in rivers. The huchen belongs to the Danube, the taimen to Siberia, Mongolia and the Amur, where it can reach two meters. The adults hold their own stretch of deep, swift water and hunt other fishes.",
    "sources": [
     "S:Hucho hucho",
     "S:Hucho taimen"
@@ -7155,8 +7155,8 @@
     "4902079516",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "9ef8a3cbd07d",
+   "written": "2026-12-28",
+   "mark": "4dd20bd9f9fd",
    "status": "draft"
   },
   {
@@ -7199,7 +7199,7 @@
    "id": "genus:Anguilla",
    "rank": "genus",
    "name": "Anguilla",
-   "text": "The freshwater eels, about twenty species in rivers, lakes and lagoons that are open to the sea. They grow up in fresh water, then swim far out into the ocean to spawn once and die. The larvae drift back towards the coasts on the currents.",
+   "text": "The freshwater eels, about twenty species in rivers, lakes and lagoons that are open to the sea. They grow up in fresh water, then swim far out into the ocean to spawn once and die. The larvae drift back toward the coasts on the currents.",
    "sources": [
     "FAM:Anguillidae",
     "S:Anguilla anguilla"
@@ -7210,8 +7210,8 @@
     "5938247112",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "16147d067162",
+   "written": "2026-12-28",
+   "mark": "11be10949892",
    "status": "draft"
   },
   {
@@ -7255,7 +7255,7 @@
    "id": "genus:Polyodon",
    "rank": "genus",
    "name": "Polyodon",
-   "text": "The American paddlefish lives in the Mississippi and other large rivers of the United States. It eats plankton, although it can grow longer than two metres, and its long paddle may help to guide the food into the mouth. Fishing, loss of habitat and pollution threaten it.",
+   "text": "The American paddlefish lives in the Mississippi and other large rivers of the United States. It eats plankton, although it can grow longer than two meters, and its long paddle may help to guide the food into the mouth. Fishing, loss of habitat and pollution threaten it.",
    "sources": [
     "S:Polyodon spathula"
    ],
@@ -7265,8 +7265,8 @@
     "6184843231",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "d7a3ec6633da",
+   "written": "2026-12-28",
+   "mark": "741aa79d8dbd",
    "status": "draft"
   },
   {
@@ -7435,7 +7435,7 @@
    "id": "genus:Hypophthalmichthys",
    "rank": "genus",
    "name": "Hypophthalmichthys",
-   "text": "Silver and bighead carps, large fishes from rivers of China and eastern Russia that strain plankton from the water. They are farmed for food in huge numbers and have become invaders, above all in the Mississippi, where startled silver carp leap up to three metres into the air.",
+   "text": "Silver and bighead carps, large fishes from rivers of China and eastern Russia that strain plankton from the water. They are farmed for food in huge numbers and have become invaders, above all in the Mississippi, where startled silver carp leap up to three meters into the air.",
    "sources": [
     "S:Hypophthalmichthys molitrix",
     "wiki:Silver_carp"
@@ -7446,8 +7446,8 @@
     "5938536005",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b07b778daded",
+   "written": "2026-12-28",
+   "mark": "14c7bf0ac609",
    "status": "draft"
   },
   {
@@ -7510,7 +7510,7 @@
    "id": "genus:Tor",
    "rank": "genus",
    "name": "Tor",
-   "text": "Mahseers, big-scaled giants among the barbs, from clear, swift rivers of southern and Southeast Asia. Some species reach well over a metre. They swim upstream to spawn. Near some temples they are protected and almost tame, but dams, pollution and fishing have made many populations small.",
+   "text": "Mahseers, big-scaled giants among the barbs, from clear, swift rivers of southern and Southeast Asia. Some species reach well over a meter. They swim upstream to spawn. Near some temples they are protected and almost tame, but dams, pollution and fishing have made many populations small.",
    "sources": [
     "S:Tor tambroides",
     "wiki:Mahseer"
@@ -7521,8 +7521,8 @@
     "5231815927",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "2c409b9008d5",
+   "written": "2026-12-28",
+   "mark": "380dddf8c031",
    "status": "draft"
   },
   {
@@ -7567,7 +7567,7 @@
    "id": "genus:Catlocarpio",
    "rank": "genus",
    "name": "Catlocarpio",
-   "text": "One species, the giant barb of the Mekong and other rivers of Cambodia, Thailand, Laos and Vietnam. It can grow to about three metres, the largest member of the carp family. Adults keep to deep river pools, the young to swamps and flooded forest. It has become very rare.",
+   "text": "One species, the giant barb of the Mekong and other rivers of Cambodia, Thailand, Laos and Vietnam. It can grow to about three meters, the largest member of the carp family. Adults keep to deep river pools, the young to swamps and flooded forest. It has become very rare.",
    "sources": [
     "S:Catlocarpio siamensis"
    ],
@@ -7577,15 +7577,15 @@
     "6162971247",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "3fc8b075078f",
+   "written": "2026-12-28",
+   "mark": "dcfba176fd5a",
    "status": "draft"
   },
   {
    "id": "genus:Danio",
    "rank": "genus",
    "name": "Danio",
-   "text": "Small, quick, often striped fishes of streams, ditches and rice fields from India and Nepal to Southeast Asia. Most are only a few centimetres long. The zebrafish is one of the most used animals in genetics and medicine, and like several of its relatives a hardy aquarium fish.",
+   "text": "Small, quick, often striped fishes of streams, ditches and rice fields from India and Nepal to Southeast Asia. Most are only a few centimeters long. The zebrafish is one of the most used animals in genetics and medicine, and like several of its relatives a hardy aquarium fish.",
    "sources": [
     "S:Danio rerio"
    ],
@@ -7595,15 +7595,15 @@
     "6334622439",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f69dc1c3c060",
+   "written": "2026-12-28",
+   "mark": "fc7e8f96cacf",
    "status": "draft"
   },
   {
    "id": "genus:Danionella",
    "rank": "genus",
    "name": "Danionella",
-   "text": "Tiny fishes from streams in Myanmar and India, full grown at 10 to 17 millimetres and transparent all their lives. That lets scientists watch the brain of a living fish at work. One species, *Danionella cerebrum*, makes surprisingly loud clicking sounds for so small an animal.",
+   "text": "Tiny fishes from streams in Myanmar and India, full grown at 10 to 17 millimeters and transparent all their lives. That lets scientists watch the brain of a living fish at work. One species, *Danionella cerebrum*, makes surprisingly loud clicking sounds for so small an animal.",
    "sources": [
     "S:Danionella cerebrum",
     "wiki:Danionella",
@@ -7615,15 +7615,15 @@
     "4901854073",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "15782a5776d0",
+   "written": "2026-12-28",
+   "mark": "58b71b04a761",
    "status": "draft"
   },
   {
    "id": "genus:Trigonostigma",
    "rank": "genus",
    "name": "Trigonostigma",
-   "text": "Small, copper-coloured fishes with a dark wedge on the side, from shaded forest streams and peat swamps of Southeast Asia. Unlike most of their relatives they stick their eggs to the underside of broad leaves. The harlequin rasbora is one of the classic aquarium fishes.",
+   "text": "Small, copper-colored fishes with a dark wedge on the side, from shaded forest streams and peat swamps of Southeast Asia. Unlike most of their relatives they stick their eggs to the underside of broad leaves. The harlequin rasbora is one of the classic aquarium fishes.",
    "sources": [
     "S:Trigonostigma heteromorpha"
    ],
@@ -7633,15 +7633,15 @@
     "6171031955",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "214e1975136a",
+   "written": "2026-12-28",
+   "mark": "18c3a6503572",
    "status": "draft"
   },
   {
    "id": "genus:Boraras",
    "rank": "genus",
    "name": "Boraras",
-   "text": "Dwarf rasboras, two centimetres or less, from quiet, acid forest streams and swamps of Southeast Asia. They are among the smallest members of the carp family. Most are reddish with one or more black spots. They live on tiny worms and crustaceans between leaves and plants.",
+   "text": "Dwarf rasboras, two centimeters or less, from quiet, acid forest streams and swamps of Southeast Asia. They are among the smallest members of the carp family. Most are reddish with one or more black spots. They live on tiny worms and crustaceans between leaves and plants.",
    "sources": [
     "S:Boraras maculatus"
    ],
@@ -7651,15 +7651,15 @@
     "4014871791",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ee084beebeed",
+   "written": "2026-12-28",
+   "mark": "0880d56b2f65",
    "status": "draft"
   },
   {
    "id": "genus:Sinocyclocheilus",
    "rank": "genus",
    "name": "Sinocyclocheilus",
-   "text": "Fishes of the limestone country of southwestern China. Some live near springs and have normal eyes. Others live deep in caves with small eyes or none and without colour, and a few carry a horn above the forehead whose use nobody knows. Many are known from a single cave.",
+   "text": "Fishes of the limestone country of southwestern China. Some live near springs and have normal eyes. Others live deep in caves with small eyes or none and without color, and a few carry a horn above the forehead whose use nobody knows. Many are known from a single cave.",
    "sources": [
     "S:Sinocyclocheilus grahami",
     "wiki:Sinocyclocheilus"
@@ -7670,15 +7670,15 @@
     "6451630386",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "734b3dc10d08",
+   "written": "2026-12-28",
+   "mark": "7d39deccf4fd",
    "status": "draft"
   },
   {
    "id": "genus:Misgurnus",
    "rank": "genus",
    "name": "Misgurnus",
-   "text": "Weatherfishes, long loaches of muddy ponds, ditches and slow rivers in Europe and Asia. They can breathe air. By day they stay buried in sand or mud, and in dry spells and hard frost they dig in deeper, down to 70 centimetres.",
+   "text": "Weatherfishes, long loaches of muddy ponds, ditches and slow rivers in Europe and Asia. They can breathe air. By day they stay buried in sand or mud, and in dry spells and hard frost they dig in deeper, down to 70 centimeters.",
    "sources": [
     "S:Misgurnus fossilis",
     "S:Misgurnus anguillicaudatus"
@@ -7689,8 +7689,8 @@
     "6151944028",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "87bae1375047",
+   "written": "2026-12-28",
+   "mark": "55f445068466",
    "status": "draft"
   },
   {
@@ -7733,7 +7733,7 @@
    "id": "genus:Chromobotia",
    "rank": "genus",
    "name": "Chromobotia",
-   "text": "One species, the clown loach of Sumatra and Borneo, orange with three black bands. The adults, up to about 30 centimetres, live on the bottom of large rivers and hide in holes and under wood. The young grow up on flooded land, where great numbers are caught for aquariums.",
+   "text": "One species, the clown loach of Sumatra and Borneo, orange with three black bands. The adults, up to about 30 centimeters, live on the bottom of large rivers and hide in holes and under wood. The young grow up on flooded land, where great numbers are caught for aquariums.",
    "sources": [
     "S:Chromobotia macracanthus"
    ],
@@ -7743,15 +7743,15 @@
     "4607564935",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "fd642dd297ee",
+   "written": "2026-12-28",
+   "mark": "ed68702d3602",
    "status": "draft"
   },
   {
    "id": "genus:Gastromyzon",
    "rank": "genus",
    "name": "Gastromyzon",
-   "text": "Hillstream loaches found only on Borneo. The whole fish is a sucker: paired fins with many rays spread into a round disc that holds it on bare rock in torrents. There it grazes the thin film of algae. Many species live in a few neighbouring streams only.",
+   "text": "Hillstream loaches found only on Borneo. The whole fish is a sucker: paired fins with many rays spread into a round disc that holds it on bare rock in torrents. There it grazes the thin film of algae. Many species live in a few neighboring streams only.",
    "sources": [
     "FAM:Balitoridae",
     "S:Gastromyzon lepidogaster"
@@ -7762,8 +7762,8 @@
     "5759767988",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "debe446290f6",
+   "written": "2026-12-28",
+   "mark": "f32785cb9e6e",
    "status": "draft"
   },
   {
@@ -7843,7 +7843,7 @@
    "id": "genus:Lepomis",
    "rank": "genus",
    "name": "Lepomis",
-   "text": "The common sunfishes of North America, such as bluegill and pumpkinseed: round, flat-sided and often brightly coloured. The males fan out nests in shallow water, often side by side in colonies, and guard the eggs. Several species were brought to Europe and other continents, where some have become pests.",
+   "text": "The common sunfishes of North America, such as bluegill and pumpkinseed: round, flat-sided and often brightly colored. The males fan out nests in shallow water, often side by side in colonies, and guard the eggs. Several species were brought to Europe and other continents, where some have become pests.",
    "sources": [
     "S:Lepomis gibbosus"
    ],
@@ -7853,15 +7853,15 @@
     "6179235349",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "15d7ee833598",
+   "written": "2026-12-28",
+   "mark": "aa8b15d9379a",
    "status": "draft"
   },
   {
    "id": "genus:Micropterus",
    "rank": "genus",
    "name": "Micropterus",
-   "text": "The black basses of North America, large sunfishes with a big mouth that hunt fishes, crayfish and frogs. Males guard the nest and the young. The largemouth bass is a favourite sport fish and has been released in many countries, often to the harm of local fishes.",
+   "text": "The black basses of North America, large sunfishes with a big mouth that hunt fishes, crayfish and frogs. Males guard the nest and the young. The largemouth bass is a favorite sport fish and has been released in many countries, often to the harm of local fishes.",
    "sources": [
     "S:Micropterus salmoides"
    ],
@@ -7871,8 +7871,8 @@
     "5938363162",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "0eeeabc4a209",
+   "written": "2026-12-28",
+   "mark": "df0b49186b83",
    "status": "draft"
   },
   {
@@ -7971,7 +7971,7 @@
    "id": "genus:Ictalurus",
    "rank": "genus",
    "name": "Ictalurus",
-   "text": "Channel and blue catfishes and their relatives, from large rivers and lakes of North America south to Guatemala. They have a forked tail and stay near the bottom by day. The channel catfish is farmed in the United States, and the blue catfish can grow to more than 1.5 metres.",
+   "text": "Channel and blue catfishes and their relatives, from large rivers and lakes of North America south to Guatemala. They have a forked tail and stay near the bottom by day. The channel catfish is farmed in the United States, and the blue catfish can grow to more than 1.5 meters.",
    "sources": [
     "S:Ictalurus furcatus"
    ],
@@ -7981,8 +7981,8 @@
     "6159294131",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "c2f03270172b",
+   "written": "2026-12-28",
+   "mark": "2e7d485511fd",
    "status": "draft"
   },
   {
@@ -8008,7 +8008,7 @@
    "id": "genus:Pylodictis",
    "rank": "genus",
    "name": "Pylodictis",
-   "text": "One species, the flathead catfish of the Mississippi, the rivers of the Gulf of Mexico and northern Mexico. The broad, flat head makes it easy to recognize. Large ones reach about 1.5 metres, hide between sunken logs in deep pools and eat live fishes, crayfish and clams.",
+   "text": "One species, the flathead catfish of the Mississippi, the rivers of the Gulf of Mexico and northern Mexico. The broad, flat head makes it easy to recognize. Large ones reach about 1.5 meters, hide between sunken logs in deep pools and eat live fishes, crayfish and clams.",
    "sources": [
     "S:Pylodictis olivaris"
    ],
@@ -8018,8 +8018,8 @@
     "6131005459",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "8c0f4e4bbb6b",
+   "written": "2026-12-28",
+   "mark": "10f60588cd02",
    "status": "draft"
   },
   {
@@ -8081,7 +8081,7 @@
    "id": "genus:Xiphophorus",
    "rank": "genus",
    "name": "Xiphophorus",
-   "text": "Swordtails and platies, livebearers of streams, springs and ponds in Mexico and northern Central America. In many species the lower rays of the male's tail are drawn out like a sword. They have long served research on heredity and cancer, and are kept in aquariums in many colours.",
+   "text": "Swordtails and platies, livebearers of streams, springs and ponds in Mexico and northern Central America. In many species the lower rays of the male's tail are drawn out like a sword. They have long served research on heredity and cancer, and are kept in aquariums in many colors.",
    "sources": [
     "S:Xiphophorus hellerii"
    ],
@@ -8091,8 +8091,8 @@
     "6129820685",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "333febe8947d",
+   "written": "2026-12-28",
+   "mark": "0141d5b42b95",
    "status": "draft"
   },
   {
@@ -8212,7 +8212,7 @@
    "id": "genus:Haplochromis",
    "rank": "genus",
    "name": "Haplochromis",
-   "text": "Cichlids of East African lakes and rivers, chiefly Lake Victoria and its neighbours. Hundreds of species arose there, with different food, colours and depths. Many are gone or nearly gone since the Nile perch was released. The females carry the eggs in the mouth. Many still have no scientific name.",
+   "text": "Cichlids of East African lakes and rivers, chiefly Lake Victoria and its neighbors. Hundreds of species arose there, with different food, colors and depths. Many are gone or nearly gone since the Nile perch was released. The females carry the eggs in the mouth. Many still have no scientific name.",
    "sources": [
     "FAM:Cichlidae",
     "wiki:Nile_perch"
@@ -8223,8 +8223,8 @@
     "583607641",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "a56d2ff2309f",
+   "written": "2026-12-28",
+   "mark": "044afd10595a",
    "status": "draft"
   },
   {
@@ -8250,7 +8250,7 @@
    "id": "genus:Tropheus",
    "rank": "genus",
    "name": "Tropheus",
-   "text": "Cichlids of the rocky shores of Lake Tanganyika that rasp algae and tiny animals from stones. The six named species have about 120 colour forms, most of them on a stretch of coast of their own. The female carries eggs and young in her mouth.",
+   "text": "Cichlids of the rocky shores of Lake Tanganyika that rasp algae and tiny animals from stones. The six named species have about 120 color forms, most of them on a stretch of coast of their own. The female carries eggs and young in her mouth.",
    "sources": [
     "S:Tropheus moorii",
     "wiki:Tropheus",
@@ -8262,8 +8262,8 @@
     "1052600693",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f469a6ad5ba7",
+   "written": "2026-12-28",
+   "mark": "383863d33b9d",
    "status": "draft"
   },
   {
@@ -8288,7 +8288,7 @@
    "id": "genus:Pelvicachromis",
    "rank": "genus",
    "name": "Pelvicachromis",
-   "text": "Small cichlids of forest streams in the coastal lands of West and Central Africa. They pair up and spawn in caves, and both parents lead the young. Females are often more colourful than males, with a purple belly. The kribensis is among the most widely kept dwarf cichlids.",
+   "text": "Small cichlids of forest streams in the coastal lands of West and Central Africa. They pair up and spawn in caves, and both parents lead the young. Females are often more colorful than males, with a purple belly. The kribensis is among the most widely kept dwarf cichlids.",
    "sources": [
     "S:Pelvicachromis taeniatus"
    ],
@@ -8298,8 +8298,8 @@
     "4597102885",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "2b9d33b3aea1",
+   "written": "2026-12-28",
+   "mark": "07dac5c410d5",
    "status": "draft"
   },
   {
@@ -8361,7 +8361,7 @@
    "id": "genus:Apistogramma",
    "rank": "genus",
    "name": "Apistogramma",
-   "text": "Dwarf cichlids, mostly under eight centimetres, among leaf litter in shallow streams of tropical South America. There are close to a hundred species. Males are larger, with long fins; the female, often bright yellow when breeding, tends the eggs in a small cave. Many are kept by aquarists.",
+   "text": "Dwarf cichlids, mostly under eight centimeters, among leaf litter in shallow streams of tropical South America. There are close to a hundred species. Males are larger, with long fins; the female, often bright yellow when breeding, tends the eggs in a small cave. Many are kept by aquarists.",
    "sources": [
     "S:Apistogramma agassizii",
     "S:Apistogramma cacatuoides"
@@ -8372,8 +8372,8 @@
     "5063632835",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "4fc5df6dc533",
+   "written": "2026-12-28",
+   "mark": "143307b7adf2",
    "status": "draft"
   },
   {
@@ -8455,7 +8455,7 @@
    "id": "genus:Neogobius",
    "rank": "genus",
    "name": "Neogobius",
-   "text": "Gobies from the region of the Black and Caspian Seas. The round goby has travelled in the ballast water of ships to the Baltic Sea and the Great Lakes of North America, and spreads up rivers. It lives between stones, stands low oxygen and competes with local bottom fishes.",
+   "text": "Gobies from the region of the Black and Caspian Seas. The round goby has traveled in the ballast water of ships to the Baltic Sea and the Great Lakes of North America, and spreads up rivers. It lives between stones, stands low oxygen and competes with local bottom fishes.",
    "sources": [
     "S:Neogobius melanostomus"
    ],
@@ -8465,8 +8465,8 @@
     "6235694386",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "4bb925ec23a2",
+   "written": "2026-12-28",
+   "mark": "f5f9b42260ae",
    "status": "draft"
   },
   {
@@ -8491,7 +8491,7 @@
    "id": "genus:Atractosteus",
    "rank": "genus",
    "name": "Atractosteus",
-   "text": "Three heavy, broad-snouted gars: one in the southern United States and Mexico, one in Central America and one in western Cuba. They live in slow rivers, swamps and lakes. The alligator gar, up to three metres long, is one of the largest freshwater fishes of North America.",
+   "text": "Three heavy, broad-snouted gars: one in the southern United States and Mexico, one in Central America and one in western Cuba. They live in slow rivers, swamps and lakes. The alligator gar, up to three meters long, is one of the largest freshwater fishes of North America.",
    "sources": [
     "S:Atractosteus spatula"
    ],
@@ -8501,8 +8501,8 @@
     "6129976263",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "60d6974e08f9",
+   "written": "2026-12-28",
+   "mark": "6b040c60d289",
    "status": "draft"
   },
   {
@@ -8527,7 +8527,7 @@
    "id": "genus:Astyanax",
    "rank": "genus",
    "name": "Astyanax",
-   "text": "Small, silvery tetras found from the southern United States to Argentina, among the most common fishes in many streams. They eat almost anything. The Mexican tetra has eyes in rivers, but in many caves of northeastern Mexico it is pink and blind, which makes it a favourite of science.",
+   "text": "Small, silvery tetras found from the southern United States to Argentina, among the most common fishes in many streams. They eat almost anything. The Mexican tetra has eyes in rivers, but in many caves of northeastern Mexico it is pink and blind, which makes it a favorite of science.",
    "sources": [
     "S:Astyanax mexicanus",
     "melo2024"
@@ -8538,15 +8538,15 @@
     "6320285413",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "0b9a0c421412",
+   "written": "2026-12-28",
+   "mark": "ac8a5e9e6a5b",
    "status": "draft"
   },
   {
    "id": "genus:Paracheirodon",
    "rank": "genus",
    "name": "Paracheirodon",
-   "text": "The neon tetra, the cardinal tetra and a third, smaller species, from shaded streams of the Amazon and Orinoco basins, often with tea-coloured water. All have a shining blue stripe. They are among the most popular aquarium fishes. Most cardinals are still caught in the wild.",
+   "text": "The neon tetra, the cardinal tetra and a third, smaller species, from shaded streams of the Amazon and Orinoco basins, often with tea-colored water. All have a shining blue stripe. They are among the most popular aquarium fishes. Most cardinals are still caught in the wild.",
    "sources": [
     "S:Paracheirodon innesi",
     "S:Paracheirodon axelrodi"
@@ -8555,8 +8555,8 @@
     "4CPDY",
     "Paracheirodon innesi"
    ],
-   "written": "2026-12-27",
-   "mark": "8fb1787b780c",
+   "written": "2026-12-28",
+   "mark": "c927b8269c61",
    "status": "draft"
   },
   {
@@ -8581,7 +8581,7 @@
    "id": "genus:Colossoma",
    "rank": "genus",
    "name": "Colossoma",
-   "text": "One species, the tambaqui, or black pacu, of the Amazon and the Orinoco. It grows to about a metre. When the rivers rise it swims into the flooded forest and lives on fruits and seeds, which its strong teeth can crack. It is also farmed for food.",
+   "text": "One species, the tambaqui, or black pacu, of the Amazon and the Orinoco. It grows to about a meter. When the rivers rise it swims into the flooded forest and lives on fruits and seeds, which its strong teeth can crack. It is also farmed for food.",
    "sources": [
     "S:Colossoma macropomum"
    ],
@@ -8591,15 +8591,15 @@
     "6871533298",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "3a165d67946f",
+   "written": "2026-12-28",
+   "mark": "88263b7f73c9",
    "status": "draft"
   },
   {
    "id": "genus:Metynnis",
    "rank": "genus",
    "name": "Metynnis",
-   "text": "Silver dollars, thin, disc-shaped relatives of the piranhas, from slow rivers and weedy side arms in South America. A long fatty fin on the back sets them apart from similar fishes. They swim in groups and eat mostly plants, and most stay below 18 centimetres.",
+   "text": "Silver dollars, thin, disc-shaped relatives of the piranhas, from slow rivers and weedy side arms in South America. A long fatty fin on the back sets them apart from similar fishes. They swim in groups and eat mostly plants, and most stay below 18 centimeters.",
    "sources": [
     "S:Metynnis hypsauchen"
    ],
@@ -8609,15 +8609,15 @@
     "6400875349",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "d088cb32c53d",
+   "written": "2026-12-28",
+   "mark": "c5497150a130",
    "status": "draft"
   },
   {
    "id": "genus:Salminus",
    "rank": "genus",
    "name": "Salminus",
-   "text": "Dorados, powerful golden predators of South American rivers, from the Magdalena to the Paraná. They hunt fishes and crustaceans in open, moving water and can reach a metre. Anglers prize them. They swim upstream to spawn, so dams that block the rivers have made them rare in places.",
+   "text": "Dorados, powerful golden predators of South American rivers, from the Magdalena to the Paraná. They hunt fishes and crustaceans in open, moving water and can reach a meter. Anglers prize them. They swim upstream to spawn, so dams that block the rivers have made them rare in places.",
    "sources": [
     "S:Salminus brasiliensis"
    ],
@@ -8627,8 +8627,8 @@
     "6130581062",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "8735c4df075c",
+   "written": "2026-12-28",
+   "mark": "a0537c932c04",
    "status": "draft"
   },
   {
@@ -8653,7 +8653,7 @@
    "id": "genus:Carnegiella",
    "rank": "genus",
    "name": "Carnegiella",
-   "text": "The smallest freshwater hatchetfishes, only three to four centimetres, from quiet forest streams of the Amazon, the Orinoco and the Guianas. They hang just below the surface, wait for insects, and leap out of the water with their wing-like fins when they are frightened.",
+   "text": "The smallest freshwater hatchetfishes, only three to four centimeters, from quiet forest streams of the Amazon, the Orinoco and the Guianas. They hang just below the surface, wait for insects, and leap out of the water with their wing-like fins when they are frightened.",
    "sources": [
     "S:Carnegiella strigata",
     "FAM:Gasteropelecidae"
@@ -8664,8 +8664,8 @@
     "5062924103",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b818f99d1464",
+   "written": "2026-12-28",
+   "mark": "84eeaa22d83b",
    "status": "draft"
   },
   {
@@ -8709,7 +8709,7 @@
    "id": "genus:Hydrocynus",
    "rank": "genus",
    "name": "Hydrocynus",
-   "text": "African tigerfishes, five species of silvery hunters with long, interlocking teeth, in large rivers and lakes of tropical Africa. Most hunt in schools of the same size. The goliath tigerfish of the Congo grows to more than 1.3 metres. One species has even been seen to catch birds in flight.",
+   "text": "African tigerfishes, five species of silvery hunters with long, interlocking teeth, in large rivers and lakes of tropical Africa. Most hunt in schools of the same size. The goliath tigerfish of the Congo grows to more than 1.3 meters. One species has even been seen to catch birds in flight.",
    "sources": [
     "S:Hydrocynus vittatus",
     "S:Hydrocynus goliath",
@@ -8721,15 +8721,15 @@
     "3465966142",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "11e392babcec",
+   "written": "2026-12-28",
+   "mark": "ed26dfafd40e",
    "status": "draft"
   },
   {
    "id": "genus:Distichodus",
    "rank": "genus",
    "name": "Distichodus",
-   "text": "Deep-bodied plant eaters of rivers and lakes in tropical Africa, richest in the Congo. They nip at water plants with fine, two-pointed teeth and also take algae and small animals. The young of many species are boldly striped. Large ones reach over half a metre and are eaten.",
+   "text": "Deep-bodied plant eaters of rivers and lakes in tropical Africa, richest in the Congo. They nip at water plants with fine, two-pointed teeth and also take algae and small animals. The young of many species are boldly striped. Large ones reach over half a meter and are eaten.",
    "sources": [
     "S:Distichodus antonii",
     "FAM:Distichodontidae"
@@ -8738,8 +8738,8 @@
     "36XL3",
     "Distichodus antonii"
    ],
-   "written": "2026-12-27",
-   "mark": "30564a89f2c5",
+   "written": "2026-12-28",
+   "mark": "21421d5ab136",
    "status": "draft"
   },
   {
@@ -8765,7 +8765,7 @@
    "id": "genus:Silurus",
    "rank": "genus",
    "name": "Silurus",
-   "text": "The wels and its relatives, large catfishes of rivers and lakes in Europe and Asia with a wide mouth and a very long anal fin. They hunt at night. The wels reaches at least 2.7 metres. Lake Biwa in Japan has a giant species of its own.",
+   "text": "The wels and its relatives, large catfishes of rivers and lakes in Europe and Asia with a wide mouth and a very long anal fin. They hunt at night. The wels reaches at least 2.7 meters. Lake Biwa in Japan has a giant species of its own.",
    "sources": [
     "S:Silurus glanis"
    ],
@@ -8775,8 +8775,8 @@
     "6170932441",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "602fa5afe3db",
+   "written": "2026-12-28",
+   "mark": "6d5ed8c04900",
    "status": "draft"
   },
   {
@@ -8820,7 +8820,7 @@
    "id": "genus:Corydoras",
    "rank": "genus",
    "name": "Corydoras",
-   "text": "Small armoured catfishes that search the bottom in schools, in streams and rivers of South America. They swallow air at the surface and take up oxygen through the gut. The genus has well over a hundred species, though some authors have now split it into several.",
+   "text": "Small armored catfishes that search the bottom in schools, in streams and rivers of South America. They swallow air at the surface and take up oxygen through the gut. The genus has well over a hundred species, though some authors have now split it into several.",
    "sources": [
     "S:Corydoras aeneus"
    ],
@@ -8830,15 +8830,15 @@
     "4516867021",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "91d0e4147955",
+   "written": "2026-12-28",
+   "mark": "63ebba704807",
    "status": "draft"
   },
   {
    "id": "genus:Hypostomus",
    "rank": "genus",
    "name": "Hypostomus",
-   "text": "Plecos, armoured catfishes of rivers all over tropical and temperate South America. They hold on to stones and wood with a round sucking mouth and scrape off algae and organic matter. There are about 150 species, many alike and hard to name. Released pets now breed in several warm countries.",
+   "text": "Plecos, armored catfishes of rivers all over tropical and temperate South America. They hold on to stones and wood with a round sucking mouth and scrape off algae and organic matter. There are about 150 species, many alike and hard to name. Released pets now breed in several warm countries.",
    "sources": [
     "S:Hypostomus ancistroides",
     "FAM:Loricariidae"
@@ -8849,15 +8849,15 @@
     "6431571459",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "bbf93eeb12b6",
+   "written": "2026-12-28",
+   "mark": "3b5f2dd71c32",
    "status": "draft"
   },
   {
    "id": "genus:Ancistrus",
    "rank": "genus",
    "name": "Ancistrus",
-   "text": "Bristlenose catfishes of streams in South America and Panama. Grown males have a crown of branching, fleshy bristles on the snout; females have few or none. The male guards the eggs in a hollow. They scrape algae and wood and are among the easiest armoured catfishes to keep.",
+   "text": "Bristlenose catfishes of streams in South America and Panama. Grown males have a crown of branching, fleshy bristles on the snout; females have few or none. The male guards the eggs in a hollow. They scrape algae and wood and are among the easiest armored catfishes to keep.",
    "sources": [
     "S:Ancistrus dolichopterus"
    ],
@@ -8867,15 +8867,15 @@
     "5062480517",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "64d1be3196b0",
+   "written": "2026-12-28",
+   "mark": "0b9af48ca100",
    "status": "draft"
   },
   {
    "id": "genus:Pterygoplichthys",
    "rank": "genus",
    "name": "Pterygoplichthys",
-   "text": "Sailfin catfishes, big armoured algae eaters with a tall dorsal fin, from the large river basins of South America. They can breathe air. They now also live wild in the southern United States, Mexico and Southeast Asia, where the males dig nest tunnels into the river banks.",
+   "text": "Sailfin catfishes, big armored algae eaters with a tall dorsal fin, from the large river basins of South America. They can breathe air. They now also live wild in the southern United States, Mexico and Southeast Asia, where the males dig nest tunnels into the river banks.",
    "sources": [
     "S:Pterygoplichthys pardalis",
     "wiki:Pterygoplichthys"
@@ -8886,15 +8886,15 @@
     "6935099634",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "428e63380ae8",
+   "written": "2026-12-28",
+   "mark": "557bd5bf97a9",
    "status": "draft"
   },
   {
    "id": "genus:Hypancistrus",
    "rank": "genus",
    "name": "Hypancistrus",
-   "text": "Small armoured catfishes of rocky rapids in the Orinoco, the Rio Negro and the Xingu, often boldly striped or spotted. Unlike most of their family some also eat meaty food. The best known, the zebra pleco, is white with black stripes and lives only in the Xingu.",
+   "text": "Small armored catfishes of rocky rapids in the Orinoco, the Rio Negro and the Xingu, often boldly striped or spotted. Unlike most of their family some also eat meaty food. The best known, the zebra pleco, is white with black stripes and lives only in the Xingu.",
    "sources": [
     "S:Hypancistrus seideli",
     "wiki:Hypancistrus"
@@ -8903,8 +8903,8 @@
     "V54RN",
     "Hypancistrus seideli"
    ],
-   "written": "2026-12-27",
-   "mark": "6bc89abc3341",
+   "written": "2026-12-28",
+   "mark": "20b0c9befca4",
    "status": "draft"
   },
   {
@@ -8984,7 +8984,7 @@
    "id": "genus:Chiloglanis",
    "rank": "genus",
    "name": "Chiloglanis",
-   "text": "Suckermouth catfishes, only a few centimetres long, of fast, stony rivers in Africa. The lips form a round disc, which holds them on rocks in the rapids while they pick up insect larvae. They need clean, flowing water, and so tell people whether a river is healthy.",
+   "text": "Suckermouth catfishes, only a few centimeters long, of fast, stony rivers in Africa. The lips form a round disc, which holds them on rocks in the rapids while they pick up insect larvae. They need clean, flowing water, and so tell people whether a river is healthy.",
    "sources": [
     "S:Chiloglanis pretoriae"
    ],
@@ -8994,8 +8994,8 @@
     "1265259210",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "1ea1d93ce14e",
+   "written": "2026-12-28",
+   "mark": "5b86dbd8751d",
    "status": "draft"
   },
   {
@@ -9021,7 +9021,7 @@
    "id": "genus:Pangasianodon",
    "rank": "genus",
    "name": "Pangasianodon",
-   "text": "Two large catfishes of the Mekong and Chao Phraya. The Mekong giant catfish, up to three metres long, is one of the largest freshwater fishes and Critically Endangered. The striped catfish is endangered in the wild but farmed in huge numbers. Both travel far to spawn.",
+   "text": "Two large catfishes of the Mekong and Chao Phraya. The Mekong giant catfish, up to three meters long, is one of the largest freshwater fishes and Critically Endangered. The striped catfish is endangered in the wild but farmed in huge numbers. Both travel far to spawn.",
    "sources": [
     "S:Pangasianodon gigas",
     "S:Pangasianodon hypophthalmus",
@@ -9033,15 +9033,15 @@
     "6163269733",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "93836caafcdf",
+   "written": "2026-12-28",
+   "mark": "d8ab3f5060bb",
    "status": "draft"
   },
   {
    "id": "genus:Brachyplatystoma",
    "rank": "genus",
    "name": "Brachyplatystoma",
-   "text": "Goliath catfishes of the great rivers of northern South America. The largest, the piraíba, can pass three metres. The dourada makes the longest journey of any freshwater fish: it spawns near the foot of the Andes, and its young drift thousands of kilometres down to the mouth of the Amazon.",
+   "text": "Goliath catfishes of the great rivers of northern South America. The largest, the piraíba, can pass three meters. The dourada makes the longest journey of any freshwater fish: it spawns near the foot of the Andes, and its young drift thousands of kilometers down to the mouth of the Amazon.",
    "sources": [
     "S:Brachyplatystoma rousseauxii",
     "wiki:Brachyplatystoma"
@@ -9052,8 +9052,8 @@
     "4522626438",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "d844749da46b",
+   "written": "2026-12-28",
+   "mark": "0f00d0e36d2f",
    "status": "draft"
   },
   {
@@ -9079,7 +9079,7 @@
    "id": "genus:Bagarius",
    "rank": "genus",
    "name": "Bagarius",
-   "text": "Goonches, heavy catfishes with a broad, flat head from large, fast rivers between Pakistan and Borneo. The biggest grow to about two metres. They lie between rocks in strong current and take fishes and shrimps. Large ones have become rare in many rivers because of fishing.",
+   "text": "Goonches, heavy catfishes with a broad, flat head from large, fast rivers between Pakistan and Borneo. The biggest grow to about two meters. They lie between rocks in strong current and take fishes and shrimps. Large ones have become rare in many rivers because of fishing.",
    "sources": [
     "S:Bagarius bagarius",
     "FAM:Sisoridae"
@@ -9090,8 +9090,8 @@
     "4901678678",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "8dcef1e5822a",
+   "written": "2026-12-28",
+   "mark": "94b4130c7790",
    "status": "draft"
   },
   {
@@ -9173,7 +9173,7 @@
    "id": "genus:Channa",
    "rank": "genus",
    "name": "Channa",
-   "text": "Snakeheads of southern and eastern Asia, long predators that breathe air and can survive for days out of the water if they stay moist. The smallest stay below 20 centimetres, the largest pass a metre. Parents guard their young. Some have become feared invaders in the United States.",
+   "text": "Snakeheads of southern and eastern Asia, long predators that breathe air and can survive for days out of the water if they stay moist. The smallest stay below 20 centimeters, the largest pass a meter. Parents guard their young. Some have become feared invaders in the United States.",
    "sources": [
     "S:Channa striata",
     "S:Channa argus"
@@ -9184,15 +9184,15 @@
     "6178632901",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "fc9c4409d752",
+   "written": "2026-12-28",
+   "mark": "6c7718cab7dc",
    "status": "draft"
   },
   {
    "id": "genus:Osphronemus",
    "rank": "genus",
    "name": "Osphronemus",
-   "text": "Giant gouramies, four species of large, deep-bodied fishes from rivers and swamps of Southeast Asia. They can grow to 70 centimetres and eat water plants, fruit, fishes, frogs and worms. They breathe air, so they can be brought to market alive. The common one is farmed in many countries.",
+   "text": "Giant gouramies, four species of large, deep-bodied fishes from rivers and swamps of Southeast Asia. They can grow to 70 centimeters and eat water plants, fruit, fishes, frogs and worms. They breathe air, so they can be brought to market alive. The common one is farmed in many countries.",
    "sources": [
     "S:Osphronemus goramy"
    ],
@@ -9202,15 +9202,15 @@
     "6162771880",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "a2f602da9f9a",
+   "written": "2026-12-28",
+   "mark": "31de868d3f14",
    "status": "draft"
   },
   {
    "id": "genus:Melanotaenia",
    "rank": "genus",
    "name": "Melanotaenia",
-   "text": "The main genus of rainbowfishes, with more than 80 species in Australia and New Guinea. They swim in schools in streams, lakes and swamps and eat insects, small crustaceans and algae. Males flash their colours at each other, brightest in the morning. Several live in a single lake.",
+   "text": "The main genus of rainbowfishes, with more than 80 species in Australia and New Guinea. They swim in schools in streams, lakes and swamps and eat insects, small crustaceans and algae. Males flash their colors at each other, brightest in the morning. Several live in a single lake.",
    "sources": [
     "S:Melanotaenia fluviatilis",
     "FAM:Melanotaeniidae"
@@ -9221,15 +9221,15 @@
     "6253144103",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f0c0ab477422",
+   "written": "2026-12-28",
+   "mark": "96862bc17b17",
    "status": "draft"
   },
   {
    "id": "genus:Pseudomugil",
    "rank": "genus",
    "name": "Pseudomugil",
-   "text": "Blue-eyes, fishes of three to five centimetres from streams, swamps and mangroves of Australia, New Guinea and eastern Indonesia. The males spread bright, long fins to impress each other and the females. Some species move between fresh water and the edge of the sea without harm.",
+   "text": "Blue-eyes, fishes of three to five centimeters from streams, swamps and mangroves of Australia, New Guinea and eastern Indonesia. The males spread bright, long fins to impress each other and the females. Some species move between fresh water and the edge of the sea without harm.",
    "sources": [
     "S:Pseudomugil signifer",
     "FAM:Pseudomugilidae"
@@ -9240,8 +9240,8 @@
     "6579467407",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "11c09e66ff72",
+   "written": "2026-12-28",
+   "mark": "44014701d7fd",
    "status": "draft"
   },
   {
@@ -9268,7 +9268,7 @@
    "id": "genus:Toxotes",
    "rank": "genus",
    "name": "Toxotes",
-   "text": "Archerfishes of mangroves, river mouths and rivers from India to Australia. They spit a jet of water through a groove in the roof of the mouth and knock insects from leaves up to about 1.5 metres away. While they aim they allow for the way that water bends light.",
+   "text": "Archerfishes of mangroves, river mouths and rivers from India to Australia. They spit a jet of water through a groove in the roof of the mouth and knock insects from leaves up to about 1.5 meters away. While they aim they allow for the way that water bends light.",
    "sources": [
     "S:Toxotes jaculatrix",
     "FAM:Toxotidae"
@@ -9279,8 +9279,8 @@
     "6130028001",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "1dea756a552a",
+   "written": "2026-12-28",
+   "mark": "d57b8b4f7337",
    "status": "draft"
   },
   {
@@ -9327,7 +9327,7 @@
    "id": "genus:Osteoglossum",
    "rank": "genus",
    "name": "Osteoglossum",
-   "text": "The silver and the black arowana, long, thin surface hunters of the Amazon and neighbouring rivers. The mouth points up, so they can take prey from below, and they jump out of the water for beetles and other large insects. The male carries eggs and young in his mouth.",
+   "text": "The silver and the black arowana, long, thin surface hunters of the Amazon and neighboring rivers. The mouth points up, so they can take prey from below, and they jump out of the water for beetles and other large insects. The male carries eggs and young in his mouth.",
    "sources": [
     "S:Osteoglossum bicirrhosum"
    ],
@@ -9337,8 +9337,8 @@
     "6934477820",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "b23463f923d3",
+   "written": "2026-12-28",
+   "mark": "d9dbe71a35df",
    "status": "draft"
   },
   {
@@ -9382,7 +9382,7 @@
    "id": "genus:Polypterus",
    "rank": "genus",
    "name": "Polypterus",
-   "text": "Bichirs, armoured, long-bodied fishes of swamps, lakes and slow rivers in tropical Africa. They breathe with lungs as well as gills and have a row of small flag-like fins on the back. Young ones carry feathery outer gills. They hunt by smell for worms, frogs and fishes, mostly at night.",
+   "text": "Bichirs, armored, long-bodied fishes of swamps, lakes and slow rivers in tropical Africa. They breathe with lungs as well as gills and have a row of small flag-like fins on the back. Young ones carry feathery outer gills. They hunt by smell for worms, frogs and fishes, mostly at night.",
    "sources": [
     "S:Polypterus senegalus"
    ],
@@ -9392,15 +9392,15 @@
     "4015188688",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "0a795718fa72",
+   "written": "2026-12-28",
+   "mark": "fc835fe17b12",
    "status": "draft"
   },
   {
    "id": "genus:Erpetoichthys",
    "rank": "genus",
    "name": "Erpetoichthys",
-   "text": "One species, the reedfish, or ropefish, from slow, reedy rivers near the coast of West and Central Africa. It has the armour and lungs of the bichirs, but the body of a snake and no pelvic fins. At night it winds over the bottom for worms, insects and crustaceans.",
+   "text": "One species, the reedfish, or ropefish, from slow, reedy rivers near the coast of West and Central Africa. It has the armor and lungs of the bichirs, but the body of a snake and no pelvic fins. At night it winds over the bottom for worms, insects and crustaceans.",
    "sources": [
     "S:Erpetoichthys calabaricus"
    ],
@@ -9410,8 +9410,8 @@
     "5154470989",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "c94042cb4cd3",
+   "written": "2026-12-28",
+   "mark": "99e00c418b18",
    "status": "draft"
   },
   {
@@ -9492,7 +9492,7 @@
    "id": "genus:Protopterus",
    "rank": "genus",
    "name": "Protopterus",
-   "text": "African lungfishes of swamps, floodplains and lakes. They have two lungs and thread-like fins. When the water dries up they dig into the mud, wrap themselves in slime that hardens to a cocoon, and can wait for more than a year for rain. The marbled lungfish grows to two metres.",
+   "text": "African lungfishes of swamps, floodplains and lakes. They have two lungs and thread-like fins. When the water dries up they dig into the mud, wrap themselves in slime that hardens to a cocoon, and can wait for more than a year for rain. The marbled lungfish grows to two meters.",
    "sources": [
     "S:Protopterus annectens",
     "S:Protopterus aethiopicus"
@@ -9503,8 +9503,8 @@
     "1230327668",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "3d272af6c02b",
+   "written": "2026-12-28",
+   "mark": "2e2c0683117b",
    "status": "draft"
   },
   {
@@ -9547,7 +9547,7 @@
    "id": "genus:Aphyosemion",
    "rank": "genus",
    "name": "Aphyosemion",
-   "text": "Killifishes of small, shaded rain forest streams from Cameroon to the Congo. Males are painted in red, blue and yellow; females are plain. They do not depend on pools that dry up. Hills and rivers keep them apart, so nearly every group of streams has its own species or colour.",
+   "text": "Killifishes of small, shaded rain forest streams from Cameroon to the Congo. Males are painted in red, blue and yellow; females are plain. They do not depend on pools that dry up. Hills and rivers keep them apart, so nearly every group of streams has its own species or color.",
    "sources": [
     "S:Aphyosemion australe",
     "FAM:Nothobranchiidae"
@@ -9558,8 +9558,8 @@
     "6469796133",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ce5098175dd4",
+   "written": "2026-12-28",
+   "mark": "854de99944d9",
    "status": "draft"
   },
   {
@@ -9695,7 +9695,7 @@
    "id": "genus:Maccullochella",
    "rank": "genus",
    "name": "Maccullochella",
-   "text": "Australian freshwater cods, large, mottled predators of rivers in eastern Australia. The Murray cod can grow to 1.8 metres. Each keeps to its own hole or sunken log and eats fishes, crayfish, frogs and sometimes birds. Fishing and changes to the rivers have made them rarer.",
+   "text": "Australian freshwater cods, large, mottled predators of rivers in eastern Australia. The Murray cod can grow to 1.8 meters. Each keeps to its own hole or sunken log and eats fishes, crayfish, frogs and sometimes birds. Fishing and changes to the rivers have made them rarer.",
    "sources": [
     "S:Maccullochella peelii"
    ],
@@ -9705,15 +9705,15 @@
     "6422948538",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "54cce1b4008e",
+   "written": "2026-12-28",
+   "mark": "836904d4507d",
    "status": "draft"
   },
   {
    "id": "genus:Badis",
    "rank": "genus",
    "name": "Badis",
-   "text": "Small fishes of streams, ponds and ditches in India, Nepal, Bangladesh and Myanmar, called chameleonfishes because they change colour quickly. They live singly near the bottom and eat worms, insects and small crustaceans. Until 1968 they were taken for leaffishes; they now have a family of their own.",
+   "text": "Small fishes of streams, ponds and ditches in India, Nepal, Bangladesh and Myanmar, called chameleonfishes because they change color quickly. They live singly near the bottom and eat worms, insects and small crustaceans. Until 1968 they were taken for leaffishes; they now have a family of their own.",
    "sources": [
     "S:Badis badis",
     "FAM:Badidae"
@@ -9724,15 +9724,15 @@
     "3039132810",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "8d33a7718e16",
+   "written": "2026-12-28",
+   "mark": "3b9028259ba6",
    "status": "draft"
   },
   {
    "id": "genus:Monocirrhus",
    "rank": "genus",
    "name": "Monocirrhus",
-   "text": "One species, the Amazon leaffish, eight centimetres long. It looks like a dead leaf, with a barbel like a stalk on the chin. It drifts head down towards small fishes and sucks them in with a mouth that shoots far forward. It lives in quiet forest waters.",
+   "text": "One species, the Amazon leaffish, eight centimeters long. It looks like a dead leaf, with a barbel like a stalk on the chin. It drifts head down toward small fishes and sucks them in with a mouth that shoots far forward. It lives in quiet forest waters.",
    "sources": [
     "S:Monocirrhus polyacanthus",
     "FAM:Polycentridae"
@@ -9743,8 +9743,8 @@
     "6499175169",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "e31a50e3dfc5",
+   "written": "2026-12-28",
+   "mark": "438eb3035d68",
    "status": "draft"
   },
   {
@@ -9847,7 +9847,7 @@
    "id": "genus:Dendrobates",
    "rank": "genus",
    "name": "Dendrobates",
-   "text": "Poison frogs of the rain forests of Central and northern South America, with skins in blue, yellow, green or black. The bright colours go with poison in the skin, which comes from the small animals they eat. A parent carries the tadpoles on its back to small pools of water.",
+   "text": "Poison frogs of the rain forests of Central and northern South America, with skins in blue, yellow, green or black. The bright colors go with poison in the skin, which comes from the small animals they eat. A parent carries the tadpoles on its back to small pools of water.",
    "sources": [
     "amphibiaweb"
    ],
@@ -9857,8 +9857,8 @@
     "5063640618",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "ad06dd2b6c03",
+   "written": "2026-12-28",
+   "mark": "611f8cd1a407",
    "status": "draft"
   },
   {
@@ -9911,67 +9911,67 @@
    "id": "species:Neolamprologus multifasciatus",
    "rank": "species",
    "name": "Neolamprologus multifasciatus",
-   "text": "One of the smallest cichlids, about four centimetres long. Each fish has an empty snail shell of its own as a home. They live in large colonies on the floor of Lake Tanganyika and pick plankton from the passing water.",
+   "text": "One of the smallest cichlids, about four centimeters long. Each fish has an empty snail shell of its own as a home. They live in large colonies on the floor of Lake Tanganyika and pick plankton from the passing water.",
    "sources": [
     "S:Neolamprologus multifasciatus"
    ],
    "key": "46K3G",
-   "written": "2026-12-27",
-   "mark": "c79d2632687c",
+   "written": "2026-12-28",
+   "mark": "c88be5ed125c",
    "status": "draft"
   },
   {
    "id": "species:Danionella cerebrum",
    "rank": "species",
    "name": "Danionella cerebrum",
-   "text": "Full grown at about 13 millimetres, this transparent fish from streams in Myanmar is one of the smallest animals with a backbone. It lives a little below the surface in cloudy water, side by side with a close relative.",
+   "text": "Full grown at about 13 millimeters, this transparent fish from streams in Myanmar is one of the smallest animals with a backbone. It lives a little below the surface in cloudy water, side by side with a close relative.",
    "sources": [
     "S:Danionella cerebrum"
    ],
    "key": "D5DHN",
-   "written": "2026-12-27",
-   "mark": "1de0f1d16b82",
+   "written": "2026-12-28",
+   "mark": "d4212eb157bb",
    "status": "draft"
   },
   {
    "id": "species:Paravandellia oxyptera",
    "rank": "species",
    "name": "Paravandellia oxyptera",
-   "text": "A thread-like catfish of about three centimetres that lives on blood. At night it slips into the gill chambers of larger fishes, above all other catfishes, feeds there and leaves again. By day it stays over sand and mud.",
+   "text": "A thread-like catfish of about three centimeters that lives on blood. At night it slips into the gill chambers of larger fishes, above all other catfishes, feeds there and leaves again. By day it stays over sand and mud.",
    "sources": [
     "S:Paravandellia oxyptera"
    ],
    "key": "4DHLK",
-   "written": "2026-12-27",
-   "mark": "d2ec45432650",
+   "written": "2026-12-28",
+   "mark": "709df73ff2e0",
    "status": "draft"
   },
   {
    "id": "species:Coptodon snyderae",
    "rank": "species",
    "name": "Coptodon snyderae",
-   "text": "A dwarf among the tilapias, about five centimetres long, found only in Lake Bermin, a small crater lake in Cameroon. Females lay just ten to twenty eggs. It is the smallest tilapia known.",
+   "text": "A dwarf among the tilapias, about five centimeters long, found only in Lake Bermin, a small crater lake in Cameroon. Females lay just ten to twenty eggs. It is the smallest tilapia known.",
    "sources": [
     "S:Coptodon snyderae",
     "wiki:Lake_Bermin"
    ],
    "key": "Y7M4",
-   "written": "2026-12-27",
-   "mark": "9c541ffd29bc",
+   "written": "2026-12-28",
+   "mark": "7fbd89d0a9aa",
    "status": "draft"
   },
   {
    "id": "species:Coptodon flavus",
    "rank": "species",
    "name": "Coptodon flavus",
-   "text": "Found only in Lake Bermin, a crater lake in Cameroon about 700 metres across that has nine tilapias of its own. Pairs spawn on sunken wood one or two metres down, and both parents guard the young.",
+   "text": "Found only in Lake Bermin, a crater lake in Cameroon about 700 meters across that has nine tilapias of its own. Pairs spawn on sunken wood one or two meters down, and both parents guard the young.",
    "sources": [
     "S:Coptodon flavus",
     "wiki:Lake_Bermin"
    ],
    "key": "Y7LM",
-   "written": "2026-12-27",
-   "mark": "1c4697bb9dea",
+   "written": "2026-12-28",
+   "mark": "1d368c9cfaa3",
    "status": "draft"
   },
   {
@@ -9991,26 +9991,26 @@
    "id": "species:Farlowella reticulata",
    "rank": "species",
    "name": "Farlowella reticulata",
-   "text": "A catfish so thin that it passes for a twig. It lies still among branches and sunken wood by day, in shallow, shaded streams of French Guiana and its neighbours, and scrapes the growth from wood and stones.",
+   "text": "A catfish so thin that it passes for a twig. It lies still among branches and sunken wood by day, in shallow, shaded streams of French Guiana and its neighbors, and scrapes the growth from wood and stones.",
    "sources": [
     "S:Farlowella reticulata"
    ],
    "key": "3DV9Y",
-   "written": "2026-12-27",
-   "mark": "c1ba54903a23",
+   "written": "2026-12-28",
+   "mark": "c5dc197bb282",
    "status": "draft"
   },
   {
    "id": "species:Distichodus antonii",
    "rank": "species",
    "name": "Distichodus antonii",
-   "text": "A plant eater of the Congo that grows to more than half a metre. The young live in underwater meadows; adults feed in stands of floating grass and at the edges of the islands in the river.",
+   "text": "A plant eater of the Congo that grows to more than half a meter. The young live in underwater meadows; adults feed in stands of floating grass and at the edges of the islands in the river.",
    "sources": [
     "S:Distichodus antonii"
    ],
    "key": "36XL3",
-   "written": "2026-12-27",
-   "mark": "2a1e85153cce",
+   "written": "2026-12-28",
+   "mark": "25407bda9e95",
    "status": "draft"
   },
   {
@@ -10095,13 +10095,13 @@
    "id": "species:Hypostomus kuarup",
    "rank": "species",
    "name": "Hypostomus kuarup",
-   "text": "An armoured catfish from rapids of the Culuene River in the upper Xingu, Brazil. The place where it was first found went dry when a dam was built. The species was later still living in the dam's fish ladder.",
+   "text": "An armored catfish from rapids of the Culuene River in the upper Xingu, Brazil. The place where it was first found went dry when a dam was built. The species was later still living in the dam's fish ladder.",
    "sources": [
     "S:Hypostomus kuarup"
    ],
    "key": "3NZ8K",
-   "written": "2026-12-27",
-   "mark": "5b6dd2af97e7",
+   "written": "2026-12-28",
+   "mark": "ed258807c593",
    "status": "draft"
   },
   {
@@ -10121,13 +10121,13 @@
    "id": "species:Schizodon fasciatus",
    "rank": "species",
    "name": "Schizodon fasciatus",
-   "text": "A strict or nearly strict plant eater of floodplain lakes and rivers in the Amazon and its neighbours. Pairs spawn in dense beds of weed. It is a well liked food fish.",
+   "text": "A strict or nearly strict plant eater of floodplain lakes and rivers in the Amazon and its neighbors. Pairs spawn in dense beds of weed. It is a well liked food fish.",
    "sources": [
     "S:Schizodon fasciatus"
    ],
    "key": "6XX7V",
-   "written": "2026-12-27",
-   "mark": "055a01374739",
+   "written": "2026-12-28",
+   "mark": "773ec2e10fa4",
    "status": "draft"
   },
   {
@@ -10173,13 +10173,13 @@
    "id": "species:Alestes liebrechtsii",
    "rank": "species",
    "name": "Alestes liebrechtsii",
-   "text": "A silvery African tetra of the Congo that travels in schools and often jumps clear of the water. It eats insects from water and land, fruits, plants and small fishes, and grows to about 40 centimetres.",
+   "text": "A silvery African tetra of the Congo that travels in schools and often jumps clear of the water. It eats insects from water and land, fruits, plants and small fishes, and grows to about 40 centimeters.",
    "sources": [
     "S:Alestes liebrechtsii"
    ],
    "key": "BP8G",
-   "written": "2026-12-27",
-   "mark": "9472069684b8",
+   "written": "2026-12-28",
+   "mark": "56945da25a7b",
    "status": "draft"
   },
   {
@@ -10225,13 +10225,13 @@
    "id": "species:Schilbe mandibularis",
    "rank": "species",
    "name": "Schilbe mandibularis",
-   "text": "A greedy catfish of West African rivers and lagoons. Insects and fishes are its main food, but fruits, frogs, spiders and even small rodents have been found in stomachs. It grows to about 50 centimetres.",
+   "text": "A greedy catfish of West African rivers and lagoons. Insects and fishes are its main food, but fruits, frogs, spiders and even small rodents have been found in stomachs. It grows to about 50 centimeters.",
    "sources": [
     "S:Schilbe mandibularis"
    ],
    "key": "79VP6",
-   "written": "2026-12-27",
-   "mark": "3c81be6385c4",
+   "written": "2026-12-28",
+   "mark": "ea137c54e9eb",
    "status": "draft"
   },
   {
@@ -10264,26 +10264,26 @@
    "id": "species:Anablepsoides igneus",
    "rank": "species",
    "name": "Anablepsoides igneus",
-   "text": "One of the largest killifishes of the American tropics, up to 15 centimetres, from slow forest streams of the Guianas with a thick floor of leaves. Adults defend a territory; the young mostly live in scattered pools nearby.",
+   "text": "One of the largest killifishes of the American tropics, up to 15 centimeters, from slow forest streams of the Guianas with a thick floor of leaves. Adults defend a territory; the young mostly live in scattered pools nearby.",
    "sources": [
     "S:Anablepsoides igneus"
    ],
    "key": "66GGJ",
-   "written": "2026-12-27",
-   "mark": "be34c71f1c13",
+   "written": "2026-12-28",
+   "mark": "a5422e85f011",
    "status": "draft"
   },
   {
    "id": "species:Tor tambroides",
    "rank": "species",
    "name": "Tor tambroides",
-   "text": "A big mahseer of clear, swift rivers under untouched forest in Southeast Asia, up to a metre long. It moves down with the first rains, avoids muddy water, and swims up again to spawn near the mouths of small streams.",
+   "text": "A big mahseer of clear, swift rivers under untouched forest in Southeast Asia, up to a meter long. It moves down with the first rains, avoids muddy water, and swims up again to spawn near the mouths of small streams.",
    "sources": [
     "S:Tor tambroides"
    ],
    "key": "57FBV",
-   "written": "2026-12-27",
-   "mark": "367c4c4d88ff",
+   "written": "2026-12-28",
+   "mark": "a310273be68d",
    "status": "draft"
   },
   {
@@ -10329,13 +10329,13 @@
    "id": "species:Bryconamericus scleroparius",
    "rank": "species",
    "name": "Bryconamericus scleroparius",
-   "text": "A quick, aggressive tetra of creeks in southern Central America, from near sea level to about 600 metres. It swims in schools and eats seeds and leaves as well as insects.",
+   "text": "A quick, aggressive tetra of creeks in southern Central America, from near sea level to about 600 meters. It swims in schools and eats seeds and leaves as well as insects.",
    "sources": [
     "S:Bryconamericus scleroparius"
    ],
    "key": "NHC4",
-   "written": "2026-12-27",
-   "mark": "f8ab22f61d3d",
+   "written": "2026-12-28",
+   "mark": "e3dba3c3f1f8",
    "status": "draft"
   },
   {
@@ -10355,39 +10355,39 @@
    "id": "species:Henicorhynchus entmema",
    "rank": "species",
    "name": "Henicorhynchus entmema",
-   "text": "Perhaps the most numerous fish of the Mekong basin and food for countless others, from river fishes to people. It lives in rapids as well as slow water, and even in streams only two or three metres wide.",
+   "text": "Perhaps the most numerous fish of the Mekong basin and food for countless others, from river fishes to people. It lives in rapids as well as slow water, and even in streams only two or three meters wide.",
    "sources": [
     "S:Henicorhynchus entmema"
    ],
    "key": "D5DMK",
-   "written": "2026-12-27",
-   "mark": "9ea95cb90934",
+   "written": "2026-12-28",
+   "mark": "017a5cbf20b5",
    "status": "draft"
   },
   {
    "id": "species:Cephalosilurus nigricaudus",
    "rank": "species",
    "name": "Cephalosilurus nigricaudus",
-   "text": "A wide-mouthed catfish from Suriname, up to 35 centimetres long. It lies among rocks and rotting wood in pools and behind rapids, in the company of many kinds of tetras.",
+   "text": "A wide-mouthed catfish from Suriname, up to 35 centimeters long. It lies among rocks and rotting wood in pools and behind rapids, in the company of many kinds of tetras.",
    "sources": [
     "S:Cephalosilurus nigricaudus"
    ],
    "key": "69JX2",
-   "written": "2026-12-27",
-   "mark": "6db2b020745c",
+   "written": "2026-12-28",
+   "mark": "e6c79b2f0822",
    "status": "draft"
   },
   {
    "id": "species:Ancistomus feldbergae",
    "rank": "species",
    "name": "Ancistomus feldbergae",
-   "text": "An armoured catfish of shallow rapids in the Xingu region of Brazil. By day it hides under flat stones, and at night it grazes on top of them, mainly on diatoms, tiny algae with glassy shells.",
+   "text": "An armored catfish of shallow rapids in the Xingu region of Brazil. By day it hides under flat stones, and at night it grazes on top of them, mainly on diatoms, tiny algae with glassy shells.",
    "sources": [
     "S:Ancistomus feldbergae"
    ],
    "key": "D5G6Q",
-   "written": "2026-12-27",
-   "mark": "bb3e4483916a",
+   "written": "2026-12-28",
+   "mark": "9a13490f49c3",
    "status": "draft"
   },
   {
@@ -10420,26 +10420,26 @@
    "id": "species:Enneacampus kaupi",
    "rank": "species",
    "name": "Enneacampus kaupi",
-   "text": "A thin pipefish of river mouths and coastal rivers in western Africa. It lives among algae and takes on their colour. Like all its family it sucks tiny animals through its tube-like snout, and the male carries the eggs.",
+   "text": "A thin pipefish of river mouths and coastal rivers in western Africa. It lives among algae and takes on their color. Like all its family it sucks tiny animals through its tube-like snout, and the male carries the eggs.",
    "sources": [
     "S:Enneacampus kaupi"
    ],
    "key": "39VVD",
-   "written": "2026-12-27",
-   "mark": "4d5990b4a43e",
+   "written": "2026-12-28",
+   "mark": "c64bf6c155c1",
    "status": "draft"
   },
   {
    "id": "species:Synodontis irsacae",
    "rank": "species",
    "name": "Synodontis irsacae",
-   "text": "A catfish found only in Lake Tanganyika, over shells, sand and mud down to 40 metres. It eats a bit of everything, including algae, sponges, small crabs, insect larvae and the eggs of other fishes.",
+   "text": "A catfish found only in Lake Tanganyika, over shells, sand and mud down to 40 meters. It eats a bit of everything, including algae, sponges, small crabs, insect larvae and the eggs of other fishes.",
    "sources": [
     "S:Synodontis irsacae"
    ],
    "key": "53XN7",
-   "written": "2026-12-27",
-   "mark": "9868aa56d691",
+   "written": "2026-12-28",
+   "mark": "353b3d6f9554",
    "status": "draft"
   },
   {
@@ -10459,26 +10459,26 @@
    "id": "species:Trimma hollemani",
    "rank": "species",
    "name": "Trimma hollemani",
-   "text": "A goby of coral reefs, not of rivers. It lives in caves and under overhangs of the reef slope, among sponges and soft corals, and grows to only about three centimetres. Records near rivers come from the coast.",
+   "text": "A goby of coral reefs, not of rivers. It lives in caves and under overhangs of the reef slope, among sponges and soft corals, and grows to only about three centimeters. Records near rivers come from the coast.",
    "sources": [
     "S:Trimma hollemani"
    ],
    "key": "58V67",
-   "written": "2026-12-27",
-   "mark": "2dbb4d2036e1",
+   "written": "2026-12-28",
+   "mark": "9d7256b1d2be",
    "status": "draft"
   },
   {
    "id": "species:Eugnathogobius siamensis",
    "rank": "species",
    "name": "Eugnathogobius siamensis",
-   "text": "A goby of about four centimetres that is known only from fresh water, in slow lowland canals and brown forest streams of Southeast Asia. It eats insects and other small animals.",
+   "text": "A goby of about four centimeters that is known only from fresh water, in slow lowland canals and brown forest streams of Southeast Asia. It eats insects and other small animals.",
    "sources": [
     "S:Eugnathogobius siamensis"
    ],
    "key": "3C84N",
-   "written": "2026-12-27",
-   "mark": "8e37c987baa7",
+   "written": "2026-12-28",
+   "mark": "f03f8d17e681",
    "status": "draft"
   },
   {
@@ -10498,13 +10498,13 @@
    "id": "species:Astyanax courensis",
    "rank": "species",
    "name": "Astyanax courensis",
-   "text": "A tetra known from the Rio dos Couros in the highlands of Goiás, Brazil, more than 1,100 metres above the sea, in clear water that runs over stones and rapids.",
+   "text": "A tetra known from the Rio dos Couros in the highlands of Goiás, Brazil, more than 1,100 meters above the sea, in clear water that runs over stones and rapids.",
    "sources": [
     "S:Astyanax courensis"
    ],
    "key": "J5QZ",
-   "written": "2026-12-27",
-   "mark": "ddbe938bc48e",
+   "written": "2026-12-28",
+   "mark": "01a3a6871344",
    "status": "draft"
   },
   {
@@ -10551,13 +10551,13 @@
    "id": "species:Lepidosiren paradoxa",
    "rank": "species",
    "name": "Lepidosiren paradoxa",
-   "text": "This lungfish drowns if it is kept from the surface. When its swamp dries up it digs 30 to 50 centimetres into the mud, closes the entrance with clay, leaves a few air holes and waits for rain.",
+   "text": "This lungfish drowns if it is kept from the surface. When its swamp dries up it digs 30 to 50 centimeters into the mud, closes the entrance with clay, leaves a few air holes and waits for rain.",
    "sources": [
     "S:Lepidosiren paradoxa"
    ],
    "key": "6PBWM",
-   "written": "2026-12-27",
-   "mark": "4f0d2de07f6a",
+   "written": "2026-12-28",
+   "mark": "562d0e5ec784",
    "status": "draft"
   },
   {
@@ -10655,13 +10655,13 @@
    "id": "species:Toxotes jaculatrix",
    "rank": "species",
    "name": "Toxotes jaculatrix",
-   "text": "The banded archerfish shoots insects from leaves with drops of water from its mouth, up to about 1.5 metres away. It corrects its aim for the way light bends at the surface.",
+   "text": "The banded archerfish shoots insects from leaves with drops of water from its mouth, up to about 1.5 meters away. It corrects its aim for the way light bends at the surface.",
    "sources": [
     "S:Toxotes jaculatrix"
    ],
    "key": "57MPD",
-   "written": "2026-12-27",
-   "mark": "a5839698ae58",
+   "written": "2026-12-28",
+   "mark": "4d075fb39074",
    "status": "draft"
   },
   {
@@ -10708,13 +10708,13 @@
    "id": "species:Acipenser fulvescens",
    "rank": "species",
    "name": "Acipenser fulvescens",
-   "text": "The largest fish of the Great Lakes, up to 2.7 metres. One caught in 1952 was said to be 152 years old. In the nineteenth century people burned its oil in steamboats; later it was valued for caviar.",
+   "text": "The largest fish of the Great Lakes, up to 2.7 meters. One caught in 1952 was said to be 152 years old. In the nineteenth century people burned its oil in steamboats; later it was valued for caviar.",
    "sources": [
     "S:Acipenser fulvescens"
    ],
    "key": "9C5B",
-   "written": "2026-12-27",
-   "mark": "ad350df62bd8",
+   "written": "2026-12-28",
+   "mark": "af17d8a12fa6",
    "status": "draft"
   },
   {
@@ -10854,40 +10854,40 @@
    "id": "species:Tropheus moorii",
    "rank": "species",
    "name": "Tropheus moorii",
-   "text": "This cichlid of Lake Tanganyika rasps algae from rocks near the shore. It has many colour forms, each on its own stretch of coast. The female carries the young in her mouth.",
+   "text": "This cichlid of Lake Tanganyika rasps algae from rocks near the shore. It has many color forms, each on its own stretch of coast. The female carries the young in her mouth.",
    "sources": [
     "S:Tropheus moorii",
     "tropheus2010"
    ],
    "key": "7CVBK",
-   "written": "2026-12-27",
-   "mark": "2a07d5c1dd28",
+   "written": "2026-12-28",
+   "mark": "921b1cf27206",
    "status": "draft"
   },
   {
    "id": "species:Carcharhinus leucas",
    "rank": "species",
    "name": "Carcharhinus leucas",
-   "text": "The bull shark moves freely between sea and river and has been found far up large rivers. It can cover as much as 180 kilometres in a day. The young use rivers as a nursery.",
+   "text": "The bull shark moves freely between sea and river and has been found far up large rivers. It can cover as much as 180 kilometers in a day. The young use rivers as a nursery.",
    "sources": [
     "S:Carcharhinus leucas"
    ],
    "key": "KV3M5",
-   "written": "2026-12-27",
-   "mark": "93bb6077f79e",
+   "written": "2026-12-28",
+   "mark": "8ddcc05da83e",
    "status": "draft"
   },
   {
    "id": "species:Polypterus senegalus",
    "rank": "species",
    "name": "Polypterus senegalus",
-   "text": "An armoured fish with lungs that rises to breathe at the edge of the plants. Young ones carry feathery outer gills. In captivity it has lived for more than 34 years.",
+   "text": "An armored fish with lungs that rises to breathe at the edge of the plants. Young ones carry feathery outer gills. In captivity it has lived for more than 34 years.",
    "sources": [
     "S:Polypterus senegalus"
    ],
    "key": "77V2Q",
-   "written": "2026-12-27",
-   "mark": "6ec523090b86",
+   "written": "2026-12-28",
+   "mark": "907a1ec77ddb",
    "status": "draft"
   },
   {
@@ -10933,13 +10933,13 @@
    "id": "species:Pristis pristis",
    "rank": "species",
    "name": "Pristis pristis",
-   "text": "A sawfish that can grow to more than six metres. It lives along coasts but swims far up rivers; in the Amazon it was found 750 kilometres from the sea, and it can bear its young in fresh water.",
+   "text": "A sawfish that can grow to more than six meters. It lives along coasts but swims far up rivers; in the Amazon it was found 750 kilometers from the sea, and it can bear its young in fresh water.",
    "sources": [
     "S:Pristis pristis"
    ],
    "key": "4MK2X",
-   "written": "2026-12-27",
-   "mark": "68734e0bddc0",
+   "written": "2026-12-28",
+   "mark": "e7769120dabf",
    "status": "draft"
   }
  ]

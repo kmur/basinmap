@@ -9,7 +9,7 @@ const monthly = {
   soil_water_pc: [60, 58, 55, 40, 30, 20, 12, 9, 15, 35, 50, 59],
 };
 
-test("the series follows the colouring", () => {
+test("the series follows the coloring", () => {
   assert.equal(sparkSeriesFor("env_soil_water_min_pc"), "soil_water_pc");
   assert.equal(sparkSeriesFor("env_soil_water_pc"), "soil_water_pc");
   assert.equal(sparkSeriesFor("month_air_temp"), "air_temp_c");

@@ -28,7 +28,7 @@ export const FILMS: Record<string, Film> = {
     question: "Killifish live here. Where are they on this September day?",
     guesses: [["In a deeper pool", `Not quite. ${LAGOON_ANSWER}`], ["In the clay", `Yes. ${LAGOON_ANSWER}`], ["In a river nearby", `Not quite. ${LAGOON_ANSWER}`]],
     play: "Play the year", extra: { src: "/stories-media/lagoon/here.png", frame: LAGOON_FRAMES.findIndex((f) => f.day === "20230403"), label: "Show me the lagoon" },
-    chart: lagoonChart, chartLabel: "Greenness of the land and open water, September 2022 to December 2023. The bed is dry until early February; then clouds hide it. Open water shows on 19 March 2023, 72 hectares, and is gone by late April.",
+    chart: lagoonChart, chartLabel: "Greenness of the land and open water, September 2022 to December 2023. The bed is dry until early February; then clouds hide it. Open water shows on March 19, 2023, 72 hectares, and is gone by late April.",
     sources: `The life of the fish: <a href="https://elifesciences.org/articles/41548">Reichard and Polačik 2019</a>. Where it was caught: <a href="${LAGOON_RECORD}">South African Institute for Aquatic Biodiversity, fish voucher 75976, via GBIF</a> (CC BY 4.0). Pictures: <a href="https://dataspace.copernicus.eu">Copernicus Sentinel-2</a>.`,
   },
   "cons-aral": {
@@ -38,7 +38,7 @@ export const FILMS: Record<string, Film> = {
     question: "This sea is drying out. How much of it will be left in 2021?",
     guesses: [["All of it", `Not quite. ${SEA_ANSWER}`], ["Only the north", `Yes. ${SEA_ANSWER}`], ["Nothing", `Not quite. ${SEA_ANSWER}`]],
     play: "Play the years", extra: { src: "/stories-media/aral/dam.png", frame: SEA_FRAMES.findIndex((f) => f.title === "The dam"), label: "Show me the dam" },
-    chart: seaChart, chartLabel: "Water in the picture, 1973 to 2021. In the south it falls from 5,250 to 250 square kilometres. In the north it holds at about 2,300 from 1987.",
+    chart: seaChart, chartLabel: "Water in the picture, 1973 to 2021. In the south it falls from 5,250 to 250 square kilometers. In the north it holds at about 2,300 from 1987.",
     sources: `Dam, salt and fishes: <a href="https://www.nationalgeographic.com/science/article/north-aral-sea-restoration-fish-kazakhstan">National Geographic 2018</a>. Water: measured in these pictures. Pictures: <a href="https://www.usgs.gov/landsat-missions">Landsat</a>.`,
   },
 };
@@ -109,7 +109,7 @@ export function seaChart(width: number, at: number): string {
   const h = (v: number) => Math.round((150 - (v / 5400) * 110) * 10) / 10;
   const line = (side: "north" | "south", colour: string) =>
     `<polyline fill="none" stroke="${colour}" stroke-width="3" points="${SEA_FRAMES.map((f) => `${x(year(f.day))},${h(f[side])}`).join(" ")}"/>`;
-  const out = [`<text x="0" y="14">${width < 420 ? "Water in the picture, km²" : "Water in the picture, square kilometres"}</text>`,
+  const out = [`<text x="0" y="14">${width < 420 ? "Water in the picture, km²" : "Water in the picture, square kilometers"}</text>`,
     `<line x1="0" x2="${width}" y1="150" y2="150" stroke="#ffffff55"/>`, line("south", "#e0a26d"), line("north", "#4cc9f5"),
     `<text x="${x(1976)}" y="${h(5300)}">south</text>`, `<text x="${x(2012)}" y="${h(2900)}">north</text>`];
   for (const y of [1973, 1987, 2005, 2021]) out.push(`<text x="${Math.min(x(y), width - 32)}" y="168">${y}</text>`);

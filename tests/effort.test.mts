@@ -68,7 +68,7 @@ test("records nearby on the same river, for basins with few records (2026-12-13)
   assert.match(E.riverRecordsText(1, { basins: 1, records: 4, up: 1, down: 0 }, 10), /1 basin within 10 upstream has records/);
 });
 
-test("river gaps: few-record basins with recorded neighbours up- or downstream (2026-12-13)", async () => {
+test("river gaps: few-record basins with recorded neighbors up- or downstream (2026-12-13)", async () => {
   const E = await import("../src/frontend/effort.ts");
   // A -> B -> C (outlet); D -> B; E -> D
   const net = { byId: new Map([["A", { down: "B" }], ["B", { down: "C" }], ["C", { down: "0" }], ["D", { down: "B" }], ["E", { down: "D" }]]),

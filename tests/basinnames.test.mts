@@ -141,7 +141,7 @@ test("no reach flows into its own river, and rivers end where they do", () => {
   for (const r of world.basins) assert.ok(!/ {2}/.test(r[2]), r[2]);
 });
 
-test("a misspelt river finds the nearest name; nonsense finds none", () => {
+test("a misspelled river finds the nearest name; nonsense finds none", () => {
   const all = parseBasinNames(raw);
   addWorldNames(all, JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names-world.json", import.meta.url), "utf-8")));
   assert.equal(nearNames(all, "colombia river")[0], "Columbia");

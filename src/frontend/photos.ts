@@ -42,7 +42,7 @@ const CC_NAMES: Record<string, string> = {
 export function photoLicence(raw: any): PhotoLicence {
   const s = String(raw || "").trim().toLowerCase();
   const none = (code: string, name: string): PhotoLicence => ({ code, name, url: "", display: false, commercial: false });
-  if (!s) return none("unknown", "licence not stated");
+  if (!s) return none("unknown", "license not stated");
   if (/all rights reserved|©|\(c\)|copyright/.test(s) && !/creativecommons|cc[ _-]?by|cc0/.test(s)) return none("reserved", "all rights reserved");
   if (/publicdomain\/zero|cc0|cc[ _-]?zero/.test(s)) {
     return { code: "cc0", name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/", display: true, commercial: true };
@@ -52,10 +52,10 @@ export function photoLicence(raw: any): PhotoLicence {
   }
   const norm = s.replace(/_/g, "-").replace(/\s+/g, "-");
   const m = /licenses\/(by(?:-nc)?(?:-sa|-nd)?)\/(\d\.\d)/.exec(norm) || /(?:^|[^a-z])cc-(by(?:-nc)?(?:-sa|-nd)?)(?:-(\d)-?(\d))?(?:[^a-z]|$)/.exec(norm);
-  if (!m) return none("unknown", "licence not recognised");
+  if (!m) return none("unknown", "license not recognized");
   const code = m[1];
   const version = m[3] !== undefined ? `${m[2]}.${m[3]}` : m[2] && m[2].includes(".") ? m[2] : "4.0";
-  if (!CC_NAMES[code]) return none("unknown", "licence not recognised");
+  if (!CC_NAMES[code]) return none("unknown", "license not recognized");
   return {
     code,
     name: `${CC_NAMES[code]} ${version}`,
@@ -169,9 +169,9 @@ export function photosFromOccurrence(occ: any, embed = false): Photo[] {
     const rightsHolder = clean(m.rightsHolder);
     const credited = Boolean(creator || rightsHolder) || licence.code === "cc0" || licence.code === "pdm";
     let reason = "";
-    if (!licence.display) reason = licence.code === "by-nd" || licence.code === "by-nc-nd" ? "no-derivatives licence" : licence.name;
+    if (!licence.display) reason = licence.code === "by-nd" || licence.code === "by-nc-nd" ? "no-derivatives license" : licence.name;
     else if (!credited) reason = "no photographer or rights holder named";
-    else if (embed && !licence.commercial) reason = "non-commercial licence";
+    else if (embed && !licence.commercial) reason = "non-commercial license";
     out.push({
       occurrenceKey: key,
       identifier,
