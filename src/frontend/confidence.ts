@@ -14,7 +14,7 @@ export const CONFIDENCE_ABOUT = "Confidence rates how far a dot can be trusted a
   + "(1800 or earlier); Medium when the location is uncertain by 1 to 10 km, moved 0.5 to 5 km, the name match was fuzzy, the "
   + "uncertainty or precision is invalid, the date is invalid, unlikely or inconsistent, the record is undated, or it is from "
   + "before 1950 with no stated uncertainty (old records were often placed from a written description); otherwise High. "
-  + "It is a guide based on the record's own fields, not a judgement of the record or its publisher.";
+  + "It is a guide based on the record's own fields, not a judgment of the record or its publisher.";
 
 // Thresholds (metres)
 const LOW_UNCERTAINTY = 10000;

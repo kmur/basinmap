@@ -395,7 +395,7 @@ test("mussels, crayfishes and countries: more published lists", () => {
   assert.equal(mussel.standing, "wild");
   assert.match(mussel.checked, /^Hopper/);
   assert.equal(at(us, "Elliptio hopetonensis", "Unionidae", "742871", ["US"], 1).standing, "doubtful"); // a mussel of Georgia
-  assert.match(at(eu, "Unio pictorum", "Unionidae", rhine, ["DE"]).checked, /West Palaearctic/);
+  assert.match(at(eu, "Unio pictorum", "Unionidae", rhine, ["DE"]).checked, /West Palearctic/);
   // by country only: weaker, and only where all countries here agree
   const carp = saidOf(eu, "Cyprinus carpio", ["233999"], ["GB"]);
   assert.equal(carp!.lands, "introduced");

@@ -10,7 +10,7 @@ export type ProfileSet = "native" | "checked" | "all";
 export const PROFILE_SETS: { id: ProfileSet; name: string; about: string }[] = [
   { id: "native", name: "Native basins", about: "Basins where it is documented or presumed native. Introduced and possibly introduced populations and uncertain records are left out." },
   { id: "checked", name: "Records passing checks", about: "Native and introduced basins alike. Left out: uncertain records (strays, fossils, old names) and basins outside the area of its other records." },
-  { id: "all", name: "All published records", about: "Every basin with a record, strays and mistakes included. One mislabelled jar can set the lowest or the highest value." },
+  { id: "all", name: "All published records", about: "Every basin with a record, strays and mistakes included. One mislabeled jar can set the lowest or the highest value." },
 ];
 
 export interface BasinUse {

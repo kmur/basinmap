@@ -11,7 +11,7 @@ test("map ids from a link", () => {
   assert.deepEqual(parseOverlayIds("", "default"), []);
 });
 
-test("colours, counts and credits", () => {
+test("colors, counts and credits", () => {
   assert.equal(overlayColour(0), OVERLAY_COLOURS[0]);
   assert.equal(overlayColour(OVERLAY_COLOURS.length), OVERLAY_COLOURS[0]);
   assert.ok(!OVERLAY_COLOURS.includes("#f97316"), "orange marks approved observations");

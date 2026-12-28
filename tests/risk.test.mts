@@ -25,7 +25,7 @@ test("a source further down stops the walk; unknown sources ignored", () => {
   assert.deepEqual(res.sources, ["1000001", "1000003"]);
 });
 
-test("layer colours, summary and CSV", () => {
+test("layer colors, summary and CSV", () => {
   const res = downstreamAtRisk(net, new Set(["1000001", "1000003"]), ["1000001"]);
   const layer = riskLayer(res);
   assert.deepEqual(layer.ids, ["1000001", "1000003", "1000002", "1000004"]);

@@ -49,7 +49,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   perch: "Perches and pikeperches are hunters of open water. Darters are their finger-long North American cousins that live on the bottom of clean, stony streams. Australia's cods and river perches are listed here too.",
   salmon: "Cold-water fishes that need cool, well-oxygenated water. Many hatch in rivers, grow up at sea and return to spawn.",
   pike: "Ambush hunters that wait in weeds, and the small mudminnows, which can breathe air in swamps.",
-  catfish: "Whiskered, scaleless or armoured fishes, most of them active at night and living near the bottom.",
+  catfish: "Whiskered, scaleless or armored fishes, most of them active at night and living near the bottom.",
   carp: "The largest family group of freshwater fishes: minnows, barbs, danios, carps. No teeth in the jaws; they grind food in the throat.",
   sucker: "Bottom feeders with a downward, sucking mouth, nearly all of them North American. Many run upstream to spawn in spring.",
   loach: "Slender, whiskered bottom fishes of Europe and Asia, many in fast streams.",
@@ -69,7 +69,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   lamprey: "Jawless fishes with a round, toothed mouth. Young ones live for years buried in river mud, filtering food.",
   ray: "Stingrays of South American rivers, whose line left the sea millions of years ago, and of the great rivers of Asia and West Africa; sawfishes; and sharks that swim far inland, above all the bull shark. They bear live young.",
   otherfish: "Fishes of small families that fit no other group here.",
-  crayfish: "Freshwater relatives of the lobster. The south-eastern United States has more kinds than anywhere else.",
+  crayfish: "Freshwater relatives of the lobster. The southeastern United States has more kinds than anywhere else.",
   mussel: "Animals that filter the water for decades. Their young must ride on a fish's gills, so a lost fish can mean a lost mussel.",
   frog: "Poison frogs of Central and South America, which breed in small waters.",
 };
@@ -119,7 +119,7 @@ export const STANDINGS: { id: Standing; name: string; about: string }[] = [
   { id: "introduced", name: "Introduced", about: "People brought it. Documented: a published list, or most publishers who say anything about it here, say so. Presumed: sources have it as native only elsewhere, and none names this river." },
   { id: "maybe", name: "Possibly introduced", about: "The sources disagree, or it is on the national list of introduced species (GRIIS) and nothing says whether it was brought to this river. It can be native in one river and introduced in the next." },
   { id: "sea", name: "Sea fish", about: "Lives in the sea and comes at most into the tidal part of a river: the Catalogue of Life gives it no fresh water. Not counted among the river's species." },
-  { id: "doubtful", name: "Uncertain record", about: "Not counted. Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabelled jar or a mistyped coordinate; or with a few records in a river whose published list does not name it; or a fossil or a hybrid." },
+  { id: "doubtful", name: "Uncertain record", about: "Not counted. Known here only from records far from the rest of the species' range, such as an aquarium animal, a mislabeled jar or a mistyped coordinate; or with a few records in a river whose published list does not name it; or a fossil or a hybrid." },
 ];
 
 /** 2026-12-26: what a reader sees. "Wild" stood both for species a list calls native and for species nobody has labelled; the
@@ -151,7 +151,7 @@ export const NATIVE_LONG: [string, string][] = [
   ["How we decide.", "For fishes we look first in two published lists: the native ranges of North American fishes by watershed (U.S. Geological Survey, 2022) and the native and introduced fishes of 3,119 river basins of the world (Tedesco and others, 2017). Mussels of the United States and Europe, and the best-known crayfishes of the United States, have lists of their own. Some rivers also have an entry of our own, written from a published work. Where none of these covers a species, a list by country (FishBase) helps where every country here agrees, and then simple rules decide: what the publishers of the records say, the national lists of introduced species (GRIIS), where else the species is recorded, and our own list."],
   ["What has been checked.", "Click a species: its story names the published source, or says that there is none. The downloaded table has the same in the column “checked against”. A source that ends in “by country” is weaker: a fish native to Brazil need not be native to this river. Most native crayfishes, the frogs, and the mussels of the southern continents have no source yet. No ichthyologist has reviewed our own list yet."],
   ["The lists have limits too.", "A mussel counts as native where it has been recorded in its region of the country, and nobody has checked every one of those records. The world list takes each river as one, so “native to the Mississippi” does not say where in it. All lists contain mistakes, and experts disagree about some species. Where our own list and the world list contradict each other, we say “possibly introduced”."],
-  ["“Presumed native” is no proof.", "It covers species that nobody has labelled, and those that only a list by country calls native. Native fish are stocked too, so even a documented native can be there because people put it there."],
+  ["“Presumed native” is no proof.", "It covers species that nobody has labeled, and those that only a list by country calls native. Native fish are stocked too, so even a documented native can be there because people put it there."],
   ["The totals depend on it.", "The numbers of native, introduced and threatened species on this page change when a label is corrected."],
   ["Please do not rely on it alone", "to stock, move or remove fish, to follow fishing rules, or for a permit, legal or conservation decision. Ask the fisheries or wildlife agency for the river, or use a published regional work."],
 ];
@@ -245,9 +245,9 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   ...["562", "5632", "5634"].map((at) => ({ at, standing: "wild" as Standing, names: ["Lates calcarifer", "Amniataba percoides"], why: "Native to the rivers of northern Australia, and also stocked or moved to others.", checked: "Fishes of Australia, Museums Victoria" })),
   { at: "562", standing: "wild", names: ["Cherax quadricarinatus"], why: "Native to the rivers from the Daly east to Cape York, and brought to others.", checked: "Australian Faunal Directory" },
   { at: "562", standing: "maybe", names: ["Percalates novemaculeatus"], why: "Native to the east coast, from the Mary River in Queensland to Victoria. We do not know why so many records stand here: stocked fish, or wrong places." },
-  { at: "562", standing: "doubtful", names: ["Cherax tenuimanus"], why: "Lives only in the Margaret River, in the south-west of Western Australia." },
+  { at: "562", standing: "doubtful", names: ["Cherax tenuimanus"], why: "Lives only in the Margaret River, in the southwest of Western Australia." },
   ...["561", "562"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oxyeleotris lineolata"], why: "Native to the rivers of northern Australia, and moved to others." })),
-  { at: "2", standing: "doubtful", names: ["Awaous commersoni"], why: "A goby of Madagascar and its neighbouring islands. The records here carry wrong coordinates, most likely." },
+  { at: "2", standing: "doubtful", names: ["Awaous commersoni"], why: "A goby of Madagascar and its neighboring islands. The records here carry wrong coordinates, most likely." },
   { at: "731", standing: "doubtful", names: ["Cottus immaculatus"], why: "Known otherwise only from the Ozarks. Here it is most likely another sculpin under the wrong name." },
   // Nolte and others 2005, Frontiers in Zoology, doi 10.1186/1742-9994-2-11
   ...["=232", "2326"].map((at) => ({ at, standing: "maybe" as Standing, names: ["Cottus perifretum"], why: "Native to some streams that join the lower Rhine; since the 1990s a form that spread through canals has filled the main river.", checked: "Nolte and others 2005, doi 10.1186/1742-9994-2-11" })),
@@ -286,7 +286,7 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   { at: "=725", standing: "introduced", names: ["Faxonius rusticus"], why: "Native at most to western Lake Erie; carried to the other lakes, often as fishing bait." },
   ...["17297", "17298", "17299"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Lates niloticus", "Oreochromis niloticus", "Coptodon zillii"], why: "Native farther down the Nile; brought to Lake Victoria in the 1950s." })),
   // to be checked against Witte and others 2009, The Nile. Above the Murchison Falls (1729) these were introduced to some lakes
-  ...["=172", "1729"].map((at) => ({ at, standing: "wild" as Standing, names: ["Astatoreochromis alluaudi", "Oreochromis esculentus", "Rastrineobola argentea"], why: "Native to Lake Victoria and its neighbours." })),
+  ...["=172", "1729"].map((at) => ({ at, standing: "wild" as Standing, names: ["Astatoreochromis alluaudi", "Oreochromis esculentus", "Rastrineobola argentea"], why: "Native to Lake Victoria and its neighbors." })),
   ...["=172", "1721", "1723", "1724", "1725", "1727"].map((at) => ({ at, standing: "wild" as Standing, names: ["Oreochromis niloticus", "Lates niloticus", "Coptodon zillii"], why: at === "=172" ? "Native to the Nile; brought to Lake Victoria in the 1950s." : "Native to the Nile, and brought to other waters." })),
   ...["71", "72", "73", "74", "75", "772"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Oncorhynchus mykiss"], why: "Native to rivers of the Pacific slope; stocked here for angling (USGS)." })),
   // the Pacific slope: Moyle, Inland Fishes of California (2002); USGS profiles
@@ -300,7 +300,7 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   { at: "774", standing: "introduced", names: ["Pacifastacus leniusculus"], why: "Native farther north; brought to central California." },
   { at: "7744", standing: "doubtful", names: ["Hypomesus olidus"], why: "The delta smelt was recorded under this name until 1963." },
   { at: "7", standing: "introduced", names: ["Salmo trutta × Salvelinus fontinalis"], why: "Tiger trout: a cross of brown and brook trout, raised in hatcheries." },
-  { at: "78", standing: "wild", names: ["Pacifastacus leniusculus"], why: "Native to the north-west, and brought to other rivers." },
+  { at: "78", standing: "wild", names: ["Pacifastacus leniusculus"], why: "Native to the northwest, and brought to other rivers." },
   { at: "2", standing: "wild", names: ["Salmo trutta"], why: "Native to Europe's rivers, and also stocked." },
   { at: "624", standing: "wild", names: ["Cichla kelberi", "Cichla piquiti"], why: "Native to the Tocantins and Araguaia, and brought to other rivers of Brazil (Kullander and Ferreira 2006).", checked: "Kullander and Ferreira 2006" },
   { at: "564", standing: "wild", names: ["Hypseleotris klunzingeri"], why: "Native to the Murray–Darling." },
@@ -370,9 +370,9 @@ const BEYOND: Beyond[] = [
   { at: ["772"], from: ELSEWHERE_WEST, names: ["Richardsonius balteatus", "Gila atraria", "Catostomus ardens"] },
   { at: ["772"], from: "rivers east and north of the Colorado", names: ["Lota lota", "Catostomus catostomus", "Couesius plumbeus"] },
   { at: ["7732"], from: "the coastal rivers of southern California", names: ["Gila orcuttii"] },
-  { at: ["773"], from: "the Pacific north-west", names: ["Pacifastacus leniusculus"] },
+  { at: ["773"], from: "the Pacific northwest", names: ["Pacifastacus leniusculus"] },
   { at: ["782"], from: ELSEWHERE_WEST, names: ["Iotichthys phlegethontis", "Deltistes luxatus", "Chasmistes brevirostris", "Relictus solitarius", "Oncorhynchus henshawi"] },
-  { at: ["71", "72", "73", "74", "75", "76"], from: "the rivers of the Pacific north-west", names: ["Pacifastacus leniusculus"] },
+  { at: ["71", "72", "73", "74", "75", "76"], from: "the rivers of the Pacific northwest", names: ["Pacifastacus leniusculus"] },
   { at: ["71", "72", "73", "74", "75"], from: "the Pacific and its rivers", names: ["Oncorhynchus tshawytscha", "Oncorhynchus kisutch", "Oncorhynchus nerka", "Oncorhynchus gorbuscha", "Oncorhynchus keta", "Oncorhynchus aguabonita"] },
   { at: ["71", "72", "73", "74", "75"], from: ELSEWHERE, names: ["Archoplites interruptus", "Nematolebias whitei"] },
   { at: ["725"], from: "Florida", names: ["Lepisosteus platyrhincus"] },
@@ -465,7 +465,7 @@ function settleOther(st: Stand, said: Said): Stand {
   const native = said.other === "mussels" || said.other === "europe";
   if (native) return st.standing === "introduced" ? st : { ...st, standing: "wild", why: said.other === "mussels" ? "On the list of native mussels for this part of the United States." : "Among the native mussels of this river in a dataset checked by specialists.", checked: LISTS[said.other as "mussels" | "europe"].name + as };
   if (said.other === "nas-native") return st.standing === "introduced" ? st : { ...st, standing: "wild", why: st.why || (said.also ? "Partly within the native range that the U.S. Geological Survey describes for it, which also records it as introduced to some of the watersheds here." : "Within the native range that the U.S. Geological Survey describes for it."), checked: LISTS.nas.name + as };
-  if (said.other === "stray") return st.standing === "wild" && !st.by ? { ...st, standing: "doubtful", why: "A mussel of other rivers. The published list does not have it in this part of North America, and nearly all its records are from elsewhere: probably mislabelled or mistaken.", checked: LISTS.mussels.name + as } : st;
+  if (said.other === "stray") return st.standing === "wild" && !st.by ? { ...st, standing: "doubtful", why: "A mussel of other rivers. The published list does not have it in this part of North America, and nearly all its records are from elsewhere: probably mislabeled or mistaken.", checked: LISTS.mussels.name + as } : st;
   if (st.by === "local" && st.standing === "wild") return st;
   // a whole river, a few of its watersheds: the crayfish is often native to the others
   if (said.other === "nas-part") return st.standing === "wild" && !st.why ? { ...st, why: "The U.S. Geological Survey records it as introduced to parts of this river. It may be native to the rest.", checked: LISTS.nas.name + as } : st;
@@ -476,7 +476,7 @@ function settleOther(st: Stand, said: Said): Stand {
 function settleLand(st: Stand, said: Said, list: "fishbase" | "sealife" | "santos", count: number): Stand {
   if (st.checked || !said.lands || st.standing === "doubtful" || st.standing === "sea") return st;
   const from = LISTS[list].name + BY_COUNTRY, where = (said.landNames || []).map(landName).join(", ").replace(/, ([^,]*)$/, " and $1");
-  if (said.lands === "elsewhere") return st.standing === "wild" && !st.by && count <= 4 ? { ...st, standing: "doubtful", why: "A published list has it in no country of this part of the world, and there are only a few records here: probably a mislabelled jar, a mistake or a released animal.", checked: from } : st.standing === "wild" && !st.by ? { ...st, standing: "introduced", why: "Native only to other parts of the world, says a published list by country.", checked: from } : st;
+  if (said.lands === "elsewhere") return st.standing === "wild" && !st.by && count <= 4 ? { ...st, standing: "doubtful", why: "A published list has it in no country of this part of the world, and there are only a few records here: probably a mislabeled jar, a mistake or a released animal.", checked: from } : st.standing === "wild" && !st.by ? { ...st, standing: "introduced", why: "Native only to other parts of the world, says a published list by country.", checked: from } : st;
   if (said.lands === "native") return st.standing === "wild" ? { ...st, why: st.why || `${list === "santos" ? "Known in the wild from" : "Native to"} ${where}. That ${list === "santos" ? "study" : "list"} is by country, so it does not say in which rivers.`, checked: from } : st;
   if (st.by === "local" && st.standing === "wild") return st;
   return { ...st, standing: "introduced", why: st.standing === "introduced" && st.why ? st.why : `Introduced to ${where}, says a published list by country.`, checked: from };

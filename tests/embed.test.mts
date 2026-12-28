@@ -130,7 +130,7 @@ test("captions for embeds (2026-12-13)", async () => {
   assert.equal(parseView("?caption=x", "2026-12-13").caption, undefined, "only in an embed");
 });
 
-test("the month-only colour scale survives in links (2026-12-13)", () => {
+test("the month-only color scale survives in links (2026-12-13)", () => {
   const v = parseView("?m=month_air_temp&mo=1&ms=month", "2026-12-13");
   assert.equal(v.monthScale, "month");
   assert.equal(v.lockScale, undefined);
@@ -144,7 +144,7 @@ test("several groups in one link (2026-12-13)", () => {
   assert.deepEqual(v.moreTaxa, [{ kind: "genus", label: "Pachypanchax" }]);
   assert.match(encodeView(v), /taxon=family%3ANothobranchiidae%2Cgenus%3APachypanchax|taxon=family:Nothobranchiidae,genus:Pachypanchax/);
   assert.deepEqual(parseView("?taxon=genus:Apistogramma", "2026-12-13").moreTaxa, undefined);
-  assert.deepEqual(parseView("?taxon=common:catfish, armoured", "2026-12-13").taxon, { kind: "common", label: "catfish, armoured" }, "a comma inside one name stays one group");
+  assert.deepEqual(parseView("?taxon=common:catfish, armored", "2026-12-13").taxon, { kind: "common", label: "catfish, armored" }, "a comma inside one name stays one group");
 });
 
 import { SITE_ORIGIN, hostOffersFullMap, hostOffersReports, hostSaysInOverlay, isInOverlay, isSiteOrigin, onSite, openFullLabels, openReportMessage, reportOfLink, siteBase } from "../src/frontend/embed.ts";

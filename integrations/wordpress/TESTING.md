@@ -16,7 +16,7 @@ plus a screenshot if it helps.
 2. Open `https://playground.wordpress.net/` and wait for the dashboard (top-left "My WordPress Website").
 3. In the left menu (sign in with **admin / password** if asked): **Plugins → Add New Plugin → Upload Plugin**, choose
    the zip, **Install Now**, then **Activate Plugin**.
-   - Expect: "basinmap.org map embeds" listed as active, version 1.4.0, with no warning banner.
+   - Expect: "basinmap.org map embeds" listed as active, version 1.4.1, with no warning banner.
 
 ## 3. The shortcode
 
@@ -34,11 +34,11 @@ plus a screenshot if it helps.
 
    ```
    [basinmap view="https://staging.basinmap.org/" species="Aphyosemion australe" height="450"]
-   [basinmap view="https://staging.basinmap.org/?dataset=cichlidae" family="Cichlidae" colour="genus"]
+   [basinmap view="https://staging.basinmap.org/?dataset=cichlidae" family="Cichlidae" color="genus"]
    [basinmap view="https://example.com/"]
    ```
 
-   - Expect: the first is exactly 450 px tall and shows one species. The second shows cichlids with dots coloured by
+   - Expect: the first is exactly 450 px tall and shows one species. The second shows cichlids with dots colored by
      genus and a genus key. The third shows a small red note "the link must start with https://basinmap.org/"
      (visible to you as an editor; visitors see nothing).
 
@@ -46,7 +46,7 @@ plus a screenshot if it helps.
 
 6. New post "Block test". Add the block **basinmap.org map** (type `/basinmap`).
    - Expect: a placeholder asking for a **Map link**, and a **Map** panel in the right-hand sidebar (Title, Size,
-     Show only, Name, Colour dots by).
+     Show only, Name, Color dots by).
 7. Paste `https://staging.basinmap.org/?dataset=cichlidae` into **Map link**. In the sidebar set **Show only** to
    **Genus**, **Name** to `Tropheus`, **Size** to **Fixed height** and **Height (pixels)** to **600**.
    - Expect: the placeholder becomes a live preview: a 600 px map of *Tropheus* around Lake Tanganyika.

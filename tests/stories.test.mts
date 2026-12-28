@@ -55,7 +55,7 @@ test("a story picture fills the frame; a map's wider link picture is shown whole
   const { previewFits } = await import("../src/frontend/stories.ts");
   assert.equal(previewFits("https://d/releases/previews/stories/cons-risk.png?v=1"), "cover");
   assert.equal(previewFits("https://d/releases/previews/cichlidae.png?v=1"), "contain");
-  assert.equal(previewFits("https://d/releases/previews/cichlidae.png?v=1", true), "cover", "phones: no grey bands");
+  assert.equal(previewFits("https://d/releases/previews/cichlidae.png?v=1", true), "cover", "phones: no gray bands");
 });
 
 test("the downstream snakehead story keeps the basins its trace is drawn on (2026-12-14)", () => {
@@ -156,7 +156,7 @@ test("How do I…? tours: they play on the whole site and press only buttons tha
   assert.match(storyPlayUrl(storyById("club-species")!.view, "club-species"), /embed=1/);
 });
 
-test("a story's photo: credit and licence from its GBIF record; a link when the licence does not allow showing it", async () => {
+test("a story's photo: credit and license from its GBIF record; a link when the license does not allow showing it", async () => {
   const { storyPhotoHtml } = await import("../src/frontend/stories.ts");
   const occ = { key: 6469796133, media: [{ type: "StillImage", identifier: "https://inaturalist-open-data.s3.amazonaws.com/photos/704028136/original.jpg",
     license: "http://creativecommons.org/licenses/by-nc/4.0/", creator: "H.Grenier", rightsHolder: "H.Grenier", references: "https://www.inaturalist.org/photos/704028136" }] };
@@ -225,7 +225,7 @@ test("every picture strip is whole, and names only a story there is (2026-12-25)
   }
 });
 
-test("years play forwards, and only on a map coloured by first records (2026-12-24)", () => {
+test("years play forward, and only on a map colored by first records (2026-12-24)", () => {
   for (const g of STORY_GROUPS) for (const st of g.stories) for (const sc of storyScript(st.id)) if (sc.spread) {
     assert.ok(sc.spread[0] < sc.spread[1], st.id);
     assert.match(storyById(st.id)!.view, /[?&]sp=/, st.id);

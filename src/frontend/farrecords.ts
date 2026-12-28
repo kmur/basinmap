@@ -7,7 +7,7 @@ export const FAR = 1;
 export const CAPTIVE = 2;
 
 export const FAR_ABOUT = "Hidden by default: records far from the rest of their species' records with no other records nearby, "
-  + "such as an aquarium-bred specimen georeferenced to the aquarium, a mislabelled jar or swapped coordinates. They are "
+  + "such as an aquarium-bred specimen georeferenced to the aquarium, a mislabeled jar or swapped coordinates. They are "
   + "kept, counted and listed, and can be shown. Records stated as introduced are never hidden this way.";
 
 /** Map filter clause that hides flagged records, or null when they are shown. */
@@ -25,7 +25,7 @@ export function farReason(kind: any): string {
 /** A note for a record's details. */
 export function farNoteHtml(kind: any, esc: (s: any) => string): string {
   const r = farReason(kind);
-  return r ? `<p class="far-note"><strong>Hidden by default:</strong> ${esc(r)}. It may be a captive animal, a mislabelled specimen or a coordinate error; check the record on GBIF.</p>` : "";
+  return r ? `<p class="far-note"><strong>Hidden by default:</strong> ${esc(r)}. It may be a captive animal, a mislabeled specimen or a coordinate error; check the record on GBIF.</p>` : "";
 }
 
 /** Badge for a species row of a basin list: some or all of its records there are flagged. */

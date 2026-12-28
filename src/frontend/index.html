@@ -95,7 +95,7 @@
               <span id="badge-version" class="data-line">Release: loading…</span>
               <span id="badge-range" class="data-line">Map files: checking…</span>
               <span id="badge-api" class="data-line">Submissions service: checking…</span>
-              <a id="data-sources" class="data-line" href="#provenance-card">Sources, licences and what is left out ↓</a>
+              <a id="data-sources" class="data-line" href="#provenance-card">Sources, licenses and what is left out ↓</a>
               <div id="data-empty" class="data-line"></div>
             </div>
           </details>
@@ -187,8 +187,8 @@
               <small class="muted-note" id="livebearers-note">Guppies, mollies, mosquitofishes, goodeids and four-eyed fishes. Egg-laying relatives such as lampeyes and springfishes stay.</small>
             </div>
             <div class="form-row layer-colour">
-              <label for="select-metric">Colour basins by</label>
-              <div class="colour-quick" id="colour-quick" role="group" aria-label="Quick colourings"></div>
+              <label for="select-metric">Color basins by</label>
+              <div class="colour-quick" id="colour-quick" role="group" aria-label="Quick colorings"></div>
               <select id="select-metric">
                 <option value="occurrence_count">Number of records</option>
                 <option value="species_count">Number of species</option>
@@ -205,7 +205,7 @@
                   <button id="month-next" class="btn btn-small" type="button" aria-label="Next month">&#9654;</button>
                   <button id="month-play" class="btn btn-small" type="button" aria-pressed="false">Play</button>
                 </div>
-                <label for="month-scale">Colour scale</label>
+                <label for="month-scale">Color scale</label>
                 <select id="month-scale">
                   <option value="auto">Auto to view (all 12 months)</option>
                   <option value="lock">Lock scale</option>
@@ -229,7 +229,7 @@
             <div class="relief-row">
             <label class="layer-toggle">
               <input id="toggle-hillshade" type="checkbox" />
-              <span title="Shaded relief, light from the north-west">Hillshade</span>
+              <span title="Shaded relief, light from the northwest">Hillshade</span>
             </label>
             <label class="layer-toggle">
               <input id="toggle-terrain3d" type="checkbox" />
@@ -237,9 +237,9 @@
             </label>
             <label class="layer-toggle">
               <input id="toggle-elevation" type="checkbox" />
-              <span title="Terrain model, approximate; below sea level left clear">Elevation colours</span>
+              <span title="Terrain model, approximate; below sea level left clear">Elevation colors</span>
             </label>
-            <div class="elevation-legend hidden" id="elevation-legend" aria-label="Elevation colours from 0 to 5000 metres">
+            <div class="elevation-legend hidden" id="elevation-legend" aria-label="Elevation colors from 0 to 5000 meters">
               <div class="elevation-bar"></div>
               <div class="elevation-ticks"><span>0</span><span>500</span><span>1000</span><span>2000</span><span>3000</span><span>5000 m</span></div>
             </div>
@@ -267,7 +267,7 @@
                 <label for="gibs-compare-date">Second date (right of the line)</label>
                 <input type="date" id="gibs-compare-date" min="2000-02-24" />
               </div>
-              <small class="muted-note">NASA Terra MODIS true colour, about 250 m pixels, one day's pass: regional flooding, burn scars and dry-season browning, not individual pools. Clouds and gaps are part of the picture. Published a few days after capture.</small>
+              <small class="muted-note">NASA Terra MODIS true color, about 250 m pixels, one day's pass: regional flooding, burn scars and dry-season browning, not individual pools. Clouds and gaps are part of the picture. Published a few days after capture.</small>
             </div>
             </details>
             <details class="layer-fold" id="fold-layers">
@@ -276,7 +276,7 @@
               <input id="toggle-basins" type="checkbox" checked />
               <span>
                 River basins
-                <small>Outlines, coloured as chosen under “Colour basins by”. From HydroBASINS</small>
+                <small>Outlines, colored as chosen under “Color basins by”. From HydroBASINS</small>
               </span>
             </label>
             <label class="layer-toggle hidden" id="huc8-toggle-row">
@@ -296,22 +296,22 @@
             <label class="layer-toggle hidden" id="river-temp-toggle-row">
               <input id="toggle-river-temp" type="checkbox" />
               <span>
-                Rivers by water temperature (US, modelled)
-                <small>Rivers coloured by the warmest month's mean daily maximum: <span style="color:#2563eb">■</span> below 20 °C cold water (trout, salmon), <span style="color:#84cc16">■</span> 20–25 °C cool, <span style="color:#ea580c">■</span> above 25 °C warm; grey where the USGS model has no value. USGS model, 1991–2021, within about 2 °C; less reliable below reservoirs and in spring-fed rivers</small>
+                Rivers by water temperature (US, modeled)
+                <small>Rivers colored by the warmest month's mean daily maximum: <span style="color:#2563eb">■</span> below 20 °C cold water (trout, salmon), <span style="color:#84cc16">■</span> 20–25 °C cool, <span style="color:#ea580c">■</span> above 25 °C warm; gray where the USGS model has no value. USGS model, 1991–2021, within about 2 °C; less reliable below reservoirs and in spring-fed rivers</small>
               </span>
             </label>
             <label class="layer-toggle hidden" id="lakes-toggle-row">
               <input id="toggle-lakes" type="checkbox" />
               <span>
                 Lakes (HydroLAKES)
-                <small>Every lake and reservoir of 10 ha or more (reservoirs greyer); more appear as you zoom in. Click one for its area, depth, volume and how long water stays. HydroLAKES via LakeATLAS v1.0 (CC BY 4.0)</small>
+                <small>Every lake and reservoir of 10 ha or more (reservoirs grayer); more appear as you zoom in. Click one for its area, depth, volume and how long water stays. HydroLAKES via LakeATLAS v1.0 (CC BY 4.0)</small>
               </span>
             </label>
             <label class="layer-toggle hidden" id="springs-toggle-row">
               <input id="toggle-springs" type="checkbox" />
               <span>
                 Springs, by water temperature
-                <small>Blue cool, orange warm, grey not given. springs measured by USGS and other agencies (teal ring), NOAA's 1980 US list of springs of 20 °C or more (thick dark ring), Florida's and Texas's spring lists (grey ring; coloured where an agency measured the spring), OpenStreetMap hot springs</small>
+                <small>Blue cool, orange warm, gray not given. springs measured by USGS and other agencies (teal ring), NOAA's 1980 US list of springs of 20 °C or more (thick dark ring), Florida's and Texas's spring lists (gray ring; colored where an agency measured the spring), OpenStreetMap hot springs</small>
               </span>
             </label>
             <div class="form-row hidden" id="basin-level-row">
@@ -335,10 +335,10 @@
               </span>
             </label>
             <div class="dot-colour one-map">
-              <label for="dot-mode">Colour dots by</label>
+              <label for="dot-mode">Color dots by</label>
               <select id="dot-mode">
                 <option value="auto">Automatic: follows the zoom</option>
-                <option value="one">One colour</option>
+                <option value="one">One color</option>
                 <option value="family">Family</option>
                 <option value="genus">Genus (top 10 in view)</option>
                 <option value="species">Species (top 10 in view)</option>
@@ -519,7 +519,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <button id="loc-read" class="btn btn-small btn-primary" type="button">Read list</button>
             <label class="btn btn-small btn-ghost loc-file-label">Open file<input id="loc-file" type="file" accept=".csv,.tsv,.txt,.tab,.json,.geojson,.xlsx,text/csv,text/plain,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" /></label>
             <button id="loc-clear" class="btn btn-small btn-ghost" type="button">Clear</button>
-            <button id="loc-figure" class="btn btn-small btn-ghost" type="button" title="Turn the locality symbols on a map from a paper into cited points">Digitise a published map</button>
+            <button id="loc-figure" class="btn btn-small btn-ghost" type="button" title="Turn the locality symbols on a map from a paper into cited points">Digitize a published map</button>
           </div>
           <p id="loc-status" class="muted-note" aria-live="polite"></p>
           <div id="loc-mapping" class="hidden">
@@ -543,9 +543,9 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
               <p class="muted-note">Makes a <a href="https://www.gbif.org/darwin-core" target="_blank" rel="noopener">Darwin Core Archive</a> (occurrence.txt, meta.xml, eml.xml) of the ready rows that have a species name, for publishing through an IPT or a GBIF-registered publisher. It is made in this browser and downloaded to your computer; basinmap.org does not publish or upload it. Species names are kept as you wrote them; name checks go in identificationRemarks and basin IDs in dynamicProperties.</p>
               <div class="loc-dwca-grid">
                 <label>Dataset title<input id="dwc-title" type="text" maxlength="200" value="Occurrences checked with basinmap.org" /></label>
-                <label>Your name or organisation (recordedBy and creator)<input id="dwc-creator" type="text" maxlength="120" /></label>
+                <label>Your name or organization (recordedBy and creator)<input id="dwc-creator" type="text" maxlength="120" /></label>
                 <label>Email for the metadata (optional)<input id="dwc-email" type="email" maxlength="120" /></label>
-                <label>Licence<select id="dwc-license"><option value="cc0">CC0 1.0 (no rights reserved)</option><option value="cc-by" selected>CC BY 4.0 (credit)</option><option value="cc-by-nc">CC BY-NC 4.0 (credit, non-commercial)</option></select></label>
+                <label>License<select id="dwc-license"><option value="cc0">CC0 1.0 (no rights reserved)</option><option value="cc-by" selected>CC BY 4.0 (credit)</option><option value="cc-by-nc">CC BY-NC 4.0 (credit, non-commercial)</option></select></label>
                 <label>Kind of record<select id="dwc-basis"><option value="HumanObservation" selected>Human observation</option><option value="PreservedSpecimen">Preserved specimen</option><option value="MaterialSample">Material sample (tissue, eDNA)</option><option value="MachineObservation">Machine observation</option><option value="MaterialCitation">Material citation (from a publication)</option><option value="Occurrence">Occurrence (unspecified)</option></select></label>
                 <label>Record ID prefix (when your list has no unique codes)<input id="dwc-prefix" type="text" maxlength="60" value="basinmap-local" /></label>
                 <label>Coordinates<select id="dwc-generalise"><option value="0" selected>As checked</option><option value="0.01">Rounded to 0.01° (about 1 km)</option><option value="0.1">Rounded to 0.1° (about 10 km)</option></select></label>
@@ -566,7 +566,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
               <label>Point size <select id="loc-size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
               <button id="loc-zoom" class="btn btn-small" type="button">Zoom to my points</button>
             </div>
-            <p class="muted-note">Numbered dots with a dark ring are yours; GBIF records keep their own colours and letters. Click a dot for its basins.</p>
+            <p class="muted-note">Numbered dots with a dark ring are yours; GBIF records keep their own colors and letters. Click a dot for its basins.</p>
             <ol id="loc-key" class="loc-key"></ol>
             <p class="muted-note">Basins are found from this map's own basin outlines (HydroBASINS), in this browser. Names are matched against this map's species list, including synonyms, common names and spelling suggestions; a suggestion is not a correction.</p>
           </div>
@@ -671,7 +671,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <h3 class="share-sub">Embed on a website</h3>
             <a id="share-embed-resources" class="btn btn-small btn-ghost" href="/embed.html" target="_blank" rel="noopener">Map embed resources ↗</a>
           </div>
-          <p class="muted-note">The map alone, at this view, for a society, club or programme page. The dataset, the GBIF download DOI and a link to the full map stay visible in the frame.</p>
+          <p class="muted-note">The map alone, at this view, for a society, club or program page. The dataset, the GBIF download DOI and a link to the full map stay visible in the frame.</p>
           <div class="share-platforms" role="group" aria-label="Where the map goes">
             <button type="button" class="btn btn-small btn-ghost" data-platform="html" aria-pressed="true">Any website (HTML)</button>
             <button type="button" class="btn btn-small btn-ghost" data-platform="wordpress" aria-pressed="false">WordPress</button>
@@ -684,7 +684,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <label class="radio"><input type="radio" name="share-layout" value="fixed" /> Fixed height</label>
             <label class="radio"><input type="radio" name="share-layout" value="compact" /> Compact, for a side panel (360–400 px wide: map, dot key and a link to the full map)</label>
           </fieldset>
-          <label class="checkbox share-controls"><input type="checkbox" id="share-embed-controls" checked /> Let visitors change the basin colouring (records, species, rainfall, temperature, forest cover…) and the background map: a <strong>Layers</strong> button in the map</label>
+          <label class="checkbox share-controls"><input type="checkbox" id="share-embed-controls" checked /> Let visitors change the basin coloring (records, species, rainfall, temperature, forest cover…) and the background map: a <strong>Layers</strong> button in the map</label>
           <label class="share-caption" for="share-embed-tour">Guided tour (shows visitors what the map can do, step by step)</label>
           <select id="share-embed-tour">
             <option value="button" selected>▶ Tour button: visitors start it</option>

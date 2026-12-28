@@ -4,8 +4,8 @@ Contributions are welcome. The most useful one needs no code at all: **a new map
 well (turtles, dragonflies, salamanders, snails...). A map is one short JSON file. The maintainers run the GBIF
 download and the build, so you don't need any accounts or keys.
 
-By contributing you agree that your contribution is released under the project's MIT licence (code and map
-definitions). Data stay under their own licences (see [Licences](README.md#licences)).
+By contributing you agree that your contribution is released under the project's MIT license (code and map
+definitions). Data stay under their own licenses (see [Licenses](README.md#licenses)).
 
 ## Propose a new map
 

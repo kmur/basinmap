@@ -12,12 +12,12 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   { id: "map", target: ".map-viewport", title: "Species by river basin",
-    text: "The outlines are river basins from HydroBASINS; the dots are GBIF records. Colour basins by (Map layers) shades them by records, species or climate. Click a basin to see its species." },
+    text: "The outlines are river basins from HydroBASINS; the dots are GBIF records. Color basins by (Map layers) shades them by records, species or climate. Click a basin to see its species." },
   { id: "search", target: "#taxon-search-row", title: "Find a species, genus or family",
     text: "Type a scientific or common name, or an old synonym: the map shows only that group. Any species name you see opens its own species page, with photos and the basins it lives in." },
   { id: "dataset", target: "#dataset-row", title: "Several maps",
     text: "Killifishes, cichlids, rainbowfishes, poison dart frogs and an invasive-species watch list. Each is built from its own GBIF download, cited by DOI." },
-  { id: "metric", target: "#select-metric", title: "Colour the basins",
+  { id: "metric", target: "#select-metric", title: "Color the basins",
     text: "By records, species or threatened species, records stated as introduced, or the basin's climate, forest, lakes and human footprint." },
   { id: "details", target: ".inspector", title: "Basin and record details",
     text: "A clicked basin shows its species, climate and a printable report. A clicked record shows its photos and a confidence label with the reasons." },
@@ -28,7 +28,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: "export", target: "#btn-export", title: "Export a map",
     text: "A PNG or PDF with legend, scale, the GBIF download DOI and data credits, ready for a talk or a paper." },
   { id: "contribute", target: "#auth-area", title: "Contribute records",
-    text: "Sign in with ORCID to submit an observation. A reviewer checks it before it is published, with your ORCID iD as the recorder; places of sensitive species are generalised." },
+    text: "Sign in with ORCID to submit an observation. A reviewer checks it before it is published, with your ORCID iD as the recorder; places of sensitive species are generalized." },
   { id: "doi", target: "#data-status", title: "Citable data",
     text: "Every map is a versioned release of a GBIF download with its own DOI. Cite it, and the records' publishers get the credit." },
 ];

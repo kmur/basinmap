@@ -73,13 +73,13 @@
 						onChange: function ( v ) { set( { taxonName: v } ); }
 					} ),
 					el( c.SelectControl, {
-						label: __( 'Colour dots by', 'basinmap-embed' ),
+						label: __( 'Color dots by', 'basinmap-embed' ),
 						value: a.colour,
 						options: [
 							{ label: __( 'As in the link (the map\'s default)', 'basinmap-embed' ), value: '' },
 							{ label: __( 'Family', 'basinmap-embed' ), value: 'family' },
 							{ label: __( 'Genus', 'basinmap-embed' ), value: 'genus' },
-							{ label: __( 'One colour', 'basinmap-embed' ), value: 'one' }
+							{ label: __( 'One color', 'basinmap-embed' ), value: 'one' }
 						],
 						onChange: function ( v ) { set( { colour: v } ); }
 					} ),

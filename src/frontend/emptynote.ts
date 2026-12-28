@@ -2,7 +2,7 @@
 // or no records are on screen (river page, basin card and report, the list of few records, "About the data"). Counted at
 // GBIF on the day named; how to count again: AGENTS.md. Figures are rounded, since GBIF grows every day.
 export const EMPTY_TITLE = "Why a basin can look empty";
-export const EMPTY_COUNTED = "26 December 2026";
+export const EMPTY_COUNTED = "December 26, 2026";
 /** heading, text */
 export const EMPTY_REASONS: [string, string][] = [
   ["Where people collected.", "In DR Congo nearly three in four fish records are published from Belgium, and more than half of those with a date are from before 1961. Other countries differ: in Gabon hardly any dated record is that old, and more than half are from 2000 or later."],

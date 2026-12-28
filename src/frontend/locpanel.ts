@@ -295,10 +295,10 @@ function load(text: string): void {
   columnHow = found.how;
   const m = st.mapping;
   status.textContent = (m.lat < 0 || m.lon < 0) && m.coords < 0
-    ? "No coordinate columns were recognised: choose them below."
+    ? "No coordinate columns were recognized: choose them below."
     : Object.values(columnHow).includes("remembered")
       ? "Columns as you chose them before for a list with these headings."
-      : Object.values(columnHow).includes("content") ? "Some columns were recognised from their values: check the ones marked below." : "";
+      : Object.values(columnHow).includes("content") ? "Some columns were recognized from their values: check the ones marked below." : "";
   review();
 }
 
@@ -505,7 +505,7 @@ async function openPrintable(): Promise<void> {
 function downloadDwca(): void {
   const status = el("dwc-status");
   const creator = String(el("dwc-creator").value || "").trim();
-  if (!creator) { status.textContent = "Add your name or organisation: GBIF needs a creator for the dataset."; el("dwc-creator").focus(); return; }
+  if (!creator) { status.textContent = "Add your name or organization: GBIF needs a creator for the dataset."; el("dwc-creator").focus(); return; }
   const rows = acceptedRows(st.rows);
   if (!rows.length) { status.textContent = "There are no ready rows to publish."; return; }
   if (st.assigning) { status.textContent = "Still finding basins; try again in a moment."; return; }

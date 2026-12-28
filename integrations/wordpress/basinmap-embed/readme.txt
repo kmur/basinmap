@@ -4,7 +4,7 @@ Tags: map, biodiversity, fish, gbif, embed
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.2
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,7 +13,7 @@ Put basinmap.org freshwater fish maps on your pages: a block, a shortcode, or ju
 == Description ==
 
 basinmap.org maps where freshwater fish have been recorded, river basin by river basin, from GBIF occurrence data.
-This plugin puts those maps on a WordPress site for a society, club, museum or research programme.
+This plugin puts those maps on a WordPress site for a society, club, museum or research program.
 
 Three ways to add a map:
 
@@ -32,7 +32,7 @@ Shortcode options:
 * `title` – a title for the credit line and for screen readers.
 * `species`, `genus` or `family` – show only that group, as the map's own search does, for example `genus="Fundulopanchax"` or `species="Aphyosemion australe"`. The map zooms to where it was recorded unless the `view` link sets a position.
 * `dataset` – which map, by its id: `default` (killifishes), `cichlidae`, `invasive-watch`, `dendrobatidae`, `melanotaeniidae`.
-* `colour` – how record dots are coloured: `family`, `genus` (the 10 most recorded genera in view) or `one`. Left out, the map's own default is used.
+* `color` (or `colour`) – how record dots are colored: `family`, `genus` (the 10 most recorded genera in view) or `one`. Left out, the map's own default is used.
 * `resizable` – `1` lets readers resize the map by dragging its bottom edge, right edge or corner (or with the arrow keys on a focused handle; double-click a handle to reset). The size is remembered in that reader's browser for that page. The map is never narrower than 280 px or shorter than 300 px, and never wider than the column it sits in.
 
 While a map loads, a picture of it (the map's own preview picture from basinmap.org) shows with "Loading the map…", instead of an empty box; the map covers it once it has drawn.
@@ -63,6 +63,9 @@ Yes. Unlike a Custom HTML block, the block and the shortcode need no permission 
 
 == Changelog ==
 
+= 1.4.1 =
+* American spelling in the block's labels; `color` and `colour` both work in the shortcode, as before.
+
 = 1.4.0 =
 * A picture of the map, with "Loading the map…", shows while the map loads instead of an empty box.
 
@@ -73,7 +76,7 @@ Yes. Unlike a Custom HTML block, the block and the shortcode need no permission 
 * `species`, `genus`, `family` and `dataset` options (shortcode and block): put a map of one group on its own page without building a link.
 
 = 1.1.0 =
-* `colour` option (shortcode and block): colour record dots by family or genus.
+* `colour` option (shortcode and block): color record dots by family or genus.
 
 = 1.0.0 =
 * First release: block, shortcode and pasted links; responsive or fixed size; credit line.

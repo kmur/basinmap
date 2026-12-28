@@ -233,7 +233,7 @@ export function marksToTable(marks: Mark[], names: string[], fit: Fit, precision
     const unc = uncertaintyM(precisionKm, fit.rmsKm, pixelKm(fit, m.x, m.y));
     const w = (written[m.sp - 1] || "").trim();
     const asWritten = w && w !== (names[m.sp - 1] || "").trim() ? `; species written as ${w} on the figure` : ""; // 2026-12-13
-    const note = `figure mark ${i + 1} at pixel ${Math.round(m.x)}, ${Math.round(m.y)}${m.loc && m.loc.trim() ? "; locality as labelled on the figure" : ""}${asWritten}`;
+    const note = `figure mark ${i + 1} at pixel ${Math.round(m.x)}, ${Math.round(m.y)}${m.loc && m.loc.trim() ? "; locality as labeled on the figure" : ""}${asWritten}`;
     lines.push([clean(names[m.sp - 1] || `Species ${m.sp}`), lat.toFixed(5), lon.toFixed(5), ...(withLoc ? [clean(m.loc || "")] : []), String(unc), clean(citation),
       clean(how), note].join("\t"));
   });

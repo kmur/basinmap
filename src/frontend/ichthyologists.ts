@@ -128,7 +128,7 @@ function drawPerson(p: Author): void {
     ${p.invented?.length ? `<section class="rv-sec" id="invented"><h2>Fishes that never existed</h2><p class="rv-sub">${esc(p.invented_story)}</p>
       <ul class="bag-places">${p.invented.map(([s, what]) => `<li><em>${esc(s)}</em> <span class="rv-care">${esc(what)}</span> <span class="col-type">invented</span></li>`).join("")}</ul></section>` : ""}
     ${p.gone.length ? `<section class="rv-sec"><h2>Names no longer accepted</h2><p class="rv-sub">${fishes ? "Fishes" : "Animals"} that ${esc(p.short)} took for new and that go by another name today, mostly because somebody had named them before.</p>
-      ${folded(p.gone.map((g) => `<li><em>${esc(g.s)}</em>${g.also ? ` <span class="rv-care">(also spelt ${g.also.map((x) => `<em>${esc(x)}</em>`).join(", ")})</span>` : ""} <span class="rv-care">${g.y}, today</span> ${fish(g.now, g.k)}</li>`), 10, "names")}</section>` : ""}
+      ${folded(p.gone.map((g) => `<li><em>${esc(g.s)}</em>${g.also ? ` <span class="rv-care">(also spelled ${g.also.map((x) => `<em>${esc(x)}</em>`).join(", ")})</span>` : ""} <span class="rv-care">${g.y}, today</span> ${fish(g.now, g.k)}</li>`), 10, "names")}</section>` : ""}
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${about(p, typed)}</p></section>`;
   if (!p.species.length) return;
   let whole = false;
@@ -165,7 +165,7 @@ async function start(): Promise<void> {
     $("col-lead").textContent = [nationalities(p.nation), p.years].filter(Boolean).join(", ");
     $("col-lead").hidden = !$("col-lead").textContent;
     $("col-people").innerHTML = neighbours(people, card, "/ichthyologists");
-    $("col-data").innerHTML = `Names: <a href="https://www.catalogueoflife.org">Catalogue of Life</a>. Type specimens: ${p.everywhere ? "the museums named in the list" : `<a href="https://www.gbif.org/dataset/7e380070-f762-11e1-a439-00145eb45e9a">Natural History Museum, London</a>`}, through <a href="https://www.gbif.org">GBIF</a>. Read on ${esc(new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}.`;
+    $("col-data").innerHTML = `Names: <a href="https://www.catalogueoflife.org">Catalogue of Life</a>. Type specimens: ${p.everywhere ? "the museums named in the list" : `<a href="https://www.gbif.org/dataset/7e380070-f762-11e1-a439-00145eb45e9a">Natural History Museum, London</a>`}, through <a href="https://www.gbif.org">GBIF</a>. Read on ${esc(new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" }))}.`;
     drawPerson(p);
   } catch (_err) {
     $("col-out").innerHTML = `<p class="banner">The names could not be read just now. Please try again in a moment.</p>`;

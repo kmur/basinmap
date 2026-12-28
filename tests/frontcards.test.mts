@@ -28,7 +28,7 @@ test("the species changes with the day and is always credited", () => {
 test("figures in words", () => {
   assert.equal(roughly(29_232_012), "29.2 million");
   assert.equal(roughly(18_103), "18,103");
-  assert.equal(dayInWords("2026-12-24"), "24 December 2026");
+  assert.equal(dayInWords("2026-12-24"), "December 24, 2026");
   assert.match(atlasHtml({ species: 10, fishes: 7, records: 5, maps: 2, basins: 3, oldest: "2026-12-11", newest: "2026-12-24" }), /7 fishes; 3 crayfishes/);
 });
 

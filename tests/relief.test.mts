@@ -17,7 +17,7 @@ import {
   validImageryDate,
 } from "../src/frontend/relief.ts";
 
-test("Terrarium decoding and elevation colours", () => {
+test("Terrarium decoding and elevation colors", () => {
   assert.equal(decodeTerrarium(128, 0, 0), 0);
   assert.equal(decodeTerrarium(129, 144, 0), 400); // 256 + 144
   assert.equal(decodeTerrarium(127, 0, 128), -255.5);

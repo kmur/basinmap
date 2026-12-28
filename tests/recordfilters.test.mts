@@ -6,7 +6,7 @@ import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const rec = (o: any) => ({ basisOfRecord: "HUMAN_OBSERVATION", institutionCode: "iNaturalist", license: "http://creativecommons.org/licenses/by/4.0/legalcode", year: 2019, ...o });
 
-test("licence classes from GBIF licence URLs", () => {
+test("license classes from GBIF license URLs", () => {
   assert.equal(licenceClass("http://creativecommons.org/publicdomain/zero/1.0/legalcode"), "cc0");
   assert.equal(licenceClass("http://creativecommons.org/licenses/by/4.0/legalcode"), "by");
   assert.equal(licenceClass("http://creativecommons.org/licenses/by-nc/4.0/legalcode"), "bync");
@@ -37,7 +37,7 @@ test("filters: no filter passes everything; each filter narrows", () => {
   assert.equal(recordPasses(dated, rec({ year: 0 })), false);
   assert.deepEqual(recordFilterClauses(dated), [[">", ["to-number", ["get", "year"], 0], 0]]);
   assert.equal(describeFilters({ ...emptyFilters(), basis: ["PRESERVED_SPECIMEN", "HUMAN_OBSERVATION"], institution: "OS", licences: ["cc0"], hideUndated: true }),
-    "GBIF records: preserved specimen or human observation; institution OS; licence CC0; dated records only");
+    "GBIF records: preserved specimen or human observation; institution OS; license CC0; dated records only");
 });
 
 test("filters in the page address round-trip and reject junk", () => {

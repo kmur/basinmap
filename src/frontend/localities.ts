@@ -66,7 +66,7 @@ export const FIELDS = ["lat", "lon", "coords", "species", "locality", "date", "i
 export const FIELD_LABELS: any = {
   lat: "Latitude", lon: "Longitude", coords: "Coordinates (both in one column)", species: "Species",
   locality: "Locality", date: "Date", id: "Code or ID", notes: "Notes",
-  uncertainty: "Uncertainty (metres)", reference: "Source (paper, map)", georef: "How the place was found",
+  uncertainty: "Uncertainty (meters)", reference: "Source (paper, map)", georef: "How the place was found",
 };
 
 /** Coordinate uncertainty in metres from "2500", "2.5 km", "±25 km" or "500 m"; null when unreadable. */

@@ -79,7 +79,7 @@ export function exportTitle(i: { map: string; taxon: string; everyMap: string })
 export function describeExport(i: ExportInfo): string {
   const parts: string[] = [];
   parts.push(`Map titled “${i.title}” from basinmap.org${i.dataset ? `, dataset ${i.dataset}` : ""}, release ${i.release}.`);
-  if (i.metric) parts.push(`River basins are coloured by ${i.metric}.`);
+  if (i.metric) parts.push(`River basins are colored by ${i.metric}.`);
   if (i.layers.length) parts.push(`Shown: ${i.layers.join("; ")}.`);
   if (i.selection) parts.push(`Records are highlighted for ${i.selection}.`);
   if (i.bounds && i.bounds.length === 4) {

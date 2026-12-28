@@ -106,7 +106,7 @@ export function basinTiles(scalars: any, monthly: any, value: (key: string, raw:
   const f = at("forest_pc");
   if (f !== null) out.push({ label: "Forest", value: `${fmt(f)}%` });
   const q = at("discharge_m3s");
-  if (q !== null && q > 0) out.push({ label: "Water leaving it", value: `${fmt(q)} m³/s`, note: "long-term average, modelled" });
+  if (q !== null && q > 0) out.push({ label: "Water leaving it", value: `${fmt(q)} m³/s`, note: "long-term average, modeled" });
   const g = at("protected_pc");
   if (g !== null) out.push({ label: "Protected land", value: `${fmt(g)}%` });
   return out;

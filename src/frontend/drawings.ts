@@ -23,11 +23,11 @@ export const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c
 export const many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** "23 August 1865", "August 1865" or "1865": never more than the holder's catalogue says. */
+/** "August 23, 1865", "August 1865" or "1865": never more than the holder's catalogue says. */
 export function drawnOn(date = ""): string {
   if (date.includes("/")) return date.replace("/", " to ");
   const [y, m, d] = date.split("-").map(Number);
-  return !y ? "" : !m ? String(y) : `${d ? `${d} ` : ""}${MONTHS[m - 1]} ${y}`;
+  return !y ? "" : !m ? String(y) : `${MONTHS[m - 1]} ${d ? `${d}, ` : ""}${y}`;
 }
 
 /** The drawings with every word typed, in either name, the place, the date or the number. */
@@ -110,7 +110,7 @@ export function joined({ s, lib }: Drawn): boolean {
 }
 /** Where the original's own page is, in words. */
 function originals(d: Drawing, keeper?: Keeper): string {
-  const at = !d.cat ? "" : /biodiversitylibrary/.test(d.cat) ? `The page in the ${printed(keeper) ? keeper : "book"}` : `In the ${keeper === "museum" ? "museum" : "library"}’s catalogue`;
+  const at = !d.cat ? "" : /biodiversitylibrary/.test(d.cat) ? `The page in the ${printed(keeper) ? keeper : "book"}` : `In the ${keeper === "museum" ? "museum" : "library"}’s catalog`;
   return [at && `<a href="${esc(d.cat)}" target="_blank" rel="noopener noreferrer">${at}</a>`, `<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">On Wikimedia Commons</a>`].filter(Boolean).join(" · ");
 }
 type Source = Pick<Illustrator, "name" | "holder" | "rights" | "rightsUrl" | "keeper" | "from">;
@@ -128,7 +128,7 @@ export function sheets(rows: Drawing[], p: Source): Photo[] {
 export function figure(d: Drawing, p: Source, large = ""): string {
   const when = seen(d), older = d.fish.filter((f) => f.s && f.lib).map((f) => `<em>${esc(f.lib)}</em>`), doubt = d.fish.filter(joined), water = waters(d);
   return `<figure class="ill${large ? " ill-face" : ""}"${large ? "" : ` id="${esc(d.id)}"`}><a href="${esc(d.url)}" data-sheet="${esc(d.id)}" title="Open the full sheet and zoom in"><img src="${esc(large || d.img)}" width="${d.w}" height="${d.h}"${large ? "" : ' loading="lazy"'} alt="${esc(altOf(d, p))}" /></a>
-    <figcaption><strong>${capital(whatIs(d))}</strong>${when ? `<span>${esc(when)}</span>` : ""}${d.as ? `<span>Called “${esc(d.as)}” on the ${printed(p.keeper) ? "plate" : "sheet"}</span>` : ""}${d.by ? `<span>${esc(d.by)}</span>` : ""}${older.length ? `<span class="rv-care">In the ${printed(p.keeper) ? p.keeper : `${p.keeper || "library"}’s catalogue`} as ${listed(older)}</span>` : ""}
+    <figcaption><strong>${capital(whatIs(d))}</strong>${when ? `<span>${esc(when)}</span>` : ""}${d.as ? `<span>Called “${esc(d.as)}” on the ${printed(p.keeper) ? "plate" : "sheet"}</span>` : ""}${d.by ? `<span>${esc(d.by)}</span>` : ""}${older.length ? `<span class="rv-care">In the ${printed(p.keeper) ? p.keeper : `${p.keeper || "library"}’s catalog`} as ${listed(older)}</span>` : ""}
     ${doubt.length ? `<span class="ill-doubt">${d.fish.length > 1 ? `${listed([...new Set(doubt.map((f) => `<em>${esc(f.s)}</em>`))])}: today’s name` : "Today’s name"} by synonymy only. The old name was joined with this species later; we have not looked at the specimen again.</span>` : ""}${water ? `<span class="ill-water">${water}</span>` : ""}
     ${d.words ? `<details class="col-more"><summary>${printed(p.keeper) ? "More about the plate" : "Written on the sheet"}</summary><p>${esc(d.words)}</p></details>` : ""}<span class="rv-care">${esc(p.holder)}, ${esc(d.no)}. <a href="${esc(p.rightsUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.rights)}</a></span><span>${originals(d, p.keeper)}</span></figcaption></figure>`;
 }

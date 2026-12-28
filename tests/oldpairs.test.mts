@@ -16,7 +16,7 @@ test("a pair no list has: the fish that carried both words", () => {
   assert.equal(guessSpecies(entries, "radella kunzi")[0].why, "a guess: Aphyosemion kunzi is an old name of this fish, which has also been called Raddaella");
 });
 
-test("the second word alone, only in a genus of the same map; a genus spelt nearly right", () => {
+test("the second word alone, only in a genus of the same map; a genus spelled nearly right", () => {
   assert.deepEqual(got("Nothobranchius gardneri"), [["Fundulopanchax gardneri", false]]);
   assert.deepEqual(got("radaella"), [["Aphyosemion batesii", false]]);
   for (const q of ["Salmo gardneri", "aphyosemion", "santa ana", "brown trout", "raddaella xyz", "radaella ku", ""]) assert.deepEqual(got(q), [], q);

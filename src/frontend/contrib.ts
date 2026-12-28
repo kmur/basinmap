@@ -329,9 +329,9 @@ function renderSubmitPanel(): void {
           <button id="btn-pick" class="btn btn-ghost" type="button">Pick on map</button>
           <button id="btn-geolocate" class="btn btn-ghost" type="button">Use my location</button>
         </div>
-        <label for="obs-unc">Coordinate uncertainty (metres)</label>
+        <label for="obs-unc">Coordinate uncertainty (meters)</label>
         <input id="obs-unc" type="number" min="1" max="100000" value="30" />
-        <label class="check"><input id="obs-sensitive" type="checkbox" /> Sensitive species location: publish only a generalised (0.1°) position</label>
+        <label class="check"><input id="obs-sensitive" type="checkbox" /> Sensitive species location: publish only a generalized (0.1°) position</label>
         <p id="obs-sensitive-note" class="muted-note" aria-live="polite"></p>
       </fieldset>
       <fieldset id="obs-range" class="form-row range-box hidden" aria-live="polite">
@@ -354,13 +354,13 @@ function renderSubmitPanel(): void {
         <ul id="obs-file-list" class="file-list"></ul>
       </div>
       <fieldset class="form-row license-box">
-        <legend>Dataset licence *</legend>
+        <legend>Dataset license *</legend>
         <div class="radio-row">${licenses}</div>
         <label for="obs-rights">Rights holder</label>
         <input id="obs-rights" maxlength="200" value="${esc(cs.user.display_name)}" />
         <label class="check"><input id="obs-accept" type="checkbox" required />
-          I agree that this record and every photo I attach are published under the selected licence as part of the
-          basinmap.org dataset (one licence applies to the whole dataset on GBIF).</label>
+          I agree that this record and every photo I attach are published under the selected license as part of the
+          basinmap.org dataset (one license applies to the whole dataset on GBIF).</label>
       </fieldset>
       <div class="form-row">
         <div id="turnstile-box"></div>
@@ -414,7 +414,7 @@ function updateSensitiveFromName(): void {
   if (info) {
     box.checked = true;
     box.disabled = true;
-    note.textContent = `${info.name} is sensitive (${(info.reasons || []).join(", ")}): its public position will be generalised to about 11 km (0.1°). Reviewers see the exact place.`;
+    note.textContent = `${info.name} is sensitive (${(info.reasons || []).join(", ")}): its public position will be generalized to about 11 km (0.1°). Reviewers see the exact place.`;
   } else {
     if (box.disabled) box.checked = false;
     box.disabled = false;
@@ -666,7 +666,7 @@ async function submitObservation(): Promise<void> {
   const estBox: any = document.querySelector('input[name="obs-establishment"]:checked');
   const range = cs.range;
   if (range && range.question && !estBox) return formError("Answer whether it was introduced here (or choose Not sure).");
-  if (!el("obs-accept").checked) return formError("Accept the dataset licence to submit.");
+  if (!el("obs-accept").checked) return formError("Accept the dataset license to submit.");
   if (!cs.turnstileToken && !cs.savedOccurrenceId) return formError("Please complete the spam check.");
 
   const license = (document.querySelector('input[name="obs-license"]:checked') as any).value;
@@ -750,7 +750,7 @@ function renderResult(obs: any): void {
     <div class="notice ok">
       <strong>Saved: awaiting review.</strong> Your record is stored with identifier <code>${esc(obs.occurrence_id)}</code>.
       It is <em>not yet published to GBIF</em>: a reviewer checks it first. ${gbifPublishingNote(cs.config)}
-      ${obs.is_sensitive_species ? "<br/>Public coordinates will be generalised to 0.1°." : ""}
+      ${obs.is_sensitive_species ? "<br/>Public coordinates will be generalized to 0.1°." : ""}
     </div>
     <div>${statusBadges(obs)}</div>
     ${cs.uploads.length ? `<h3>Photos</h3><ul class="upload-list">${rows}</ul>` : ""}
@@ -886,7 +886,7 @@ function renderEditForm(slot: any, obs: any, asReviewer: boolean, onSaved: any):
       </div>
       <label>Uncertainty (m)<input name="coordinateUncertaintyInMeters" type="number" min="1" max="100000" value="${esc(v.coordinate_uncertainty_m || 30)}" /></label>
       <label>Locality<input name="locality" maxlength="1000" value="${esc(obs.locality || "")}" /></label>
-      <label class="check"><input name="isSensitiveSpecies" type="checkbox" ${obs.is_sensitive_species ? "checked" : ""}/> Sensitive location (generalise public coordinates)</label>
+      <label class="check"><input name="isSensitiveSpecies" type="checkbox" ${obs.is_sensitive_species ? "checked" : ""}/> Sensitive location (generalize public coordinates)</label>
       <label>Introduced?<select name="establishmentMeans"><option value="">not stated</option>${ESTABLISHMENT_CHOICES.map((c) => `<option value="${esc(c[0])}" ${obs.establishment_means === c[0] ? "selected" : ""}>${esc(c[1])}</option>`).join("")}</select></label>
       <label>Reason for change<input name="notes" maxlength="4000" placeholder="${asReviewer ? "e.g. Re-identified from photo 2" : "e.g. Corrected location"}" /></label>
       <div class="error edit-error" role="alert"></div>
@@ -1048,12 +1048,12 @@ function renderReviewDetail(o: any): void {
         ${submitterOrcid ? `<a href="${esc(submitterOrcid)}" target="_blank" rel="noopener noreferrer">${esc(submitterOrcid)}</a>` : ""}</div>
       <div><span class="k">Verbatim name</span><em>${esc(v.scientific_name)}</em></div>
       <div><span class="k">Verbatim position</span>${fmtCoord(v.latitude)}, ${fmtCoord(v.longitude)} ± ${esc(v.coordinate_uncertainty_m)} m</div>
-      <div><span class="k">Public position</span>${fmtCoord(o.public_latitude)}, ${fmtCoord(o.public_longitude)}${o.is_sensitive_species ? " (generalised)" : ""}</div>
+      <div><span class="k">Public position</span>${fmtCoord(o.public_latitude)}, ${fmtCoord(o.public_longitude)}${o.is_sensitive_species ? " (generalized)" : ""}</div>
       <div><span class="k">Date</span>${esc(o.event_date)}</div>
       ${o.range_check || o.establishment_means ? `<div><span class="k">Introduced?</span>${esc(rangeReviewText(o.range_check, o.establishment_means) || "—")}${o.hybas_id ? ` · basin ${esc(o.hybas_id)}` : ""}</div>` : ""}
       <div><span class="k">Locality</span>${esc(v.locality || "—")}</div>
       <div><span class="k">Notes</span>${esc(v.notes || "—")}</div>
-      <div><span class="k">Licence</span>${esc(o.license)} · ${esc(o.rights_holder)}</div>
+      <div><span class="k">License</span>${esc(o.license)} · ${esc(o.rights_holder)}</div>
       <div><span class="k">Revision</span>${esc(o.revision_number)} · ${statusBadges(o)}</div>
     </div>
     <h3>Evidence</h3>

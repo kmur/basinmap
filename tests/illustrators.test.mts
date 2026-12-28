@@ -10,8 +10,8 @@ const cichla = { s: "Cichla temensis", k: "X1" };
 const rows = [one({ fish: [cichla], as: "Sarabiana", date: "1865-08-23", place: "Porto de Moz" }), one({ id: "b", fish: [cichla, { s: "Heros efasciatus", lib: "Heros" }] }), one({ id: "c", date: "1865-09" })];
 const holder = { name: "Someone", holder: "Library", rights: "Public domain", rightsUrl: "https://example.org/r" };
 
-test("a date says no more than the catalogue", () => {
-  assert.deepEqual(["1865-08-23", "1865-08", "1865", "", "1823/1829"].map(drawnOn), ["23 August 1865", "August 1865", "1865", "", "1823 to 1829"]);
+test("a date says no more than the catalog", () => {
+  assert.deepEqual(["1865-08-23", "1865-08", "1865", "", "1823/1829"].map(drawnOn), ["August 23, 1865", "August 1865", "1865", "", "1823 to 1829"]);
 });
 test("drawings are found by old name, today's name, place and date", () => {
   assert.deepEqual(finding(rows, "temensis").map((d) => d.id), ["a", "b"]);

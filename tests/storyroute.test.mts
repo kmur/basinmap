@@ -5,11 +5,11 @@ import { activeStopsExpr, roundStop, routeGeoJSON } from "../src/frontend/storyr
 import { storyRoute, storyScript } from "../src/frontend/storydata.ts";
 
 test("the route: a line through the stops in order and a numbered point for each", () => {
-  const fc = routeGeoJSON({ stops: [{ at: [9.853, -1.897], label: "A" }, { at: [9.988, -1.941], label: "B", date: "12 July 2002" }] });
+  const fc = routeGeoJSON({ stops: [{ at: [9.853, -1.897], label: "A" }, { at: [9.988, -1.941], label: "B", date: "July 12, 2002" }] });
   assert.equal(fc.features[0].geometry.type, "LineString");
   assert.deepEqual(fc.features[0].geometry.coordinates, [[9.853, -1.897], [9.988, -1.941]]);
   assert.deepEqual(fc.features.slice(1).map((f: any) => f.properties.n), [1, 2]);
-  assert.equal(fc.features[2].properties.date, "12 July 2002");
+  assert.equal(fc.features[2].properties.date, "July 12, 2002");
   assert.equal(routeGeoJSON({ stops: [{ at: [1, 2], label: "only" }] }).features.length, 1, "one stop: no line");
 });
 

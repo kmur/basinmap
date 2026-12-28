@@ -59,7 +59,7 @@ def basin_totals(species: Iterable[Dict[str, Any]]) -> Tuple[int, int]:
 
 
 FIELD_DEFINITIONS = {
-    "introduced_count": "Records whose publisher states the organism is introduced, naturalised, invasive or managed "
+    "introduced_count": "Records whose publisher states the organism is introduced, naturalized, invasive or managed "
                         "here (GBIF establishmentMeans); most records state nothing",
-    "introduced_species": "Species with at least one record stated as introduced, naturalised, invasive or managed here",
+    "introduced_species": "Species with at least one record stated as introduced, naturalized, invasive or managed here",
 }

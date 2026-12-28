@@ -46,7 +46,7 @@ export function filmDate(day: string): Date {
 }
 
 export function filmDateText(day: string): string {
-  return filmDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return filmDate(day).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
 }
 
 /** What the picture's label says about water: measured open water, or none seen (water under plants does not count). */

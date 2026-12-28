@@ -5,7 +5,7 @@ import { basinsInBounds, gridOver, joinBasins, speciesInBasins, viewSpeciesCsv }
 
 const pts: [string, number, number][] = [["1", 10, 0], ["2", 12, 1], ["3", 40, 0], ["4", 179, 5], ["5", -179, 5], ["6", 10, 60]];
 
-test("basins whose centre is in view, including across the antimeridian and wider than the world", () => {
+test("basins whose center is in view, including across the antimeridian and wider than the world", () => {
   assert.deepEqual([...basinsInBounds(pts, { west: 5, south: -5, east: 15, north: 5 })].sort(), ["1", "2"]);
   assert.deepEqual([...basinsInBounds(pts, { west: 170, south: 0, east: 190, north: 10 })].sort(), ["4", "5"]);
   assert.equal(basinsInBounds(pts, { west: -300, south: -90, east: 300, north: 90 }).size, 6);

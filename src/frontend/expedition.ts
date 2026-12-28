@@ -10,14 +10,15 @@ export interface Trip { drawn?: string; note: string; people: [string, string, s
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** "4 to 7 September 1865", "28 February 1866", "October 1865", "1865, month not known": never more than the record says. */
+/** "September 4 to 7, 1865", "February 28, 1866", "October 1865", "1865, month not known": never more than the record says. */
 export function stopDate(s: Pick<Stop, "d" | "how">): string {
   const [a, b = a] = s.d.split("/").map((x) => x.split("-").map(Number)), month = (x: number[]) => MONTHS[x[1] - 1];
   if (s.how === "year") return `${a[0]}, month not known`;
   if (s.how === "month") return `${month(a)} ${a[0]}`;
   if (s.how !== "day") return "No date";
-  if (a.join() === b.join()) return `${a[2]} ${month(a)} ${a[0]}`;
-  return `${a[2]}${a[1] === b[1] ? "" : ` ${month(a)}`}${a[0] === b[0] ? "" : ` ${a[0]}`} to ${b[2]} ${month(b)} ${b[0]}`;
+  if (a.join() === b.join()) return `${month(a)} ${a[2]}, ${a[0]}`;
+  const year = a[0] !== b[0];
+  return `${month(a)} ${a[2]}${year ? `, ${a[0]},` : ""} to ${year || a[1] !== b[1] ? `${month(b)} ` : ""}${b[2]}, ${b[0]}`;
 }
 
 export const isDated = (s: Stop) => s.how === "day" || s.how === "month";

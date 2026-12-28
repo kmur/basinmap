@@ -118,7 +118,7 @@ test("two touching circles become two doubtful circle marks", () => {
   assert.equal(found.filter((x) => x.doubt && x.why === "two touching symbols?").length, 2);
 });
 
-test("a full-size scan is analysed in reasonable time", () => {
+test("a full-size scan is analyzed in reasonable time", () => {
   const f = canvas(4000, 3000);
   for (let i = 0; i < 400; i++) f.square(50 + (i % 40) * 95, 50 + Math.floor(i / 40) * 290, 6);
   for (let y = 200; y < 3000; y += 250) f.line(0, y, 3999, y, [150, 150, 150]); // off the symbols: a symbol on a line merges with it

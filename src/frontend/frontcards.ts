@@ -25,7 +25,7 @@ export function frontCards(day: number): FrontCard[] {
     { id: "species", title: "Explore a species", text: "Its home on one page: seasons, land, satellite pictures, and the species found with it.", go: `Open the ${s.name}`, href: `/habitat?dataset=${s.map}&species=${s.key}`,
       img: `${IMG}${s.file}`, alt: `A ${s.name} under water`, credit: { text: `${s.by}, CC BY 4.0`, href: s.source } },
     { id: "tools", title: "Research tools", text: "Compare basins, screen an invasive species, find rivers nobody has sampled.", go: "See all tools",
-      img: `${IMG}studied.jpg`, alt: "Map of Europe and North Africa, river basins coloured by how well their fishes are studied", credit: { text: "OpenStreetMap contributors, EOX" } },
+      img: `${IMG}studied.jpg`, alt: "Map of Europe and North Africa, river basins colored by how well their fishes are studied", credit: { text: "OpenStreetMap contributors, EOX" } },
     { id: "papers", title: "Recover data from papers", text: "Find what a paper reports and GBIF lacks, and save it as Darwin Core.", go: "See how it works", href: "/papers",
       img: `${IMG}paper.svg`, alt: "Fish names marked in a paper, and beside it a table with the names used today" },
   ];
@@ -65,7 +65,7 @@ export function roughly(n: number): string {
 /** "2026-12-24" as "24 December 2026". */
 export function dayInWords(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 export function atlasHtml(a: typeof ATLAS = ATLAS): string {

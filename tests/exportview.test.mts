@@ -27,7 +27,7 @@ test("image description reads as plain alt text and stays short", () => {
   };
   const d = describeExport(info);
   assert.match(d, /^Map titled “Killifish of Panama” from basinmap.org, dataset Killifish/);
-  assert.match(d, /River basins are coloured by Rainfall, March/);
+  assert.match(d, /River basins are colored by Rainfall, March/);
   assert.match(d, /Records are highlighted for Rivulidae\./);
   assert.match(d, /spans about 83.1°W to 77.2°W and 7.1°N to 9.7°N/);
   assert.match(d, /doi:10.15468\/dl.zrbh9v/);
@@ -36,7 +36,7 @@ test("image description reads as plain alt text and stays short", () => {
   assert.ok(describeExport({ ...info, layers: new Array(80).fill("a very long layer description") }).length <= 1000);
   const every = describeExport({ ...info, everyMap: true, doi: "", dataset: "" });
   assert.match(every, /Data: GBIF\.org occurrence downloads of every map on basinmap\.org; DOIs: basinmap\.org\/\?report=maps; HydroBASINS/);
-  assert.ok(!every.includes("doi:"), "colours over every map are not credited to one map's download");
+  assert.ok(!every.includes("doi:"), "colors over every map are not credited to one map's download");
   assert.match(describeExport({ ...info, everyMap: true }), /report=maps; dots: GBIF\.org occurrence download doi:10/);
   assert.equal(exportTitle({ map: "Killifish: worldwide", taxon: "", everyMap: "Fish species, all maps" }), "Fish species recorded in each river basin");
   assert.equal(exportTitle({ map: "Killifish: worldwide", taxon: "Rivulus", everyMap: "" }), "Rivulus: Killifish: worldwide");
