@@ -735,10 +735,44 @@
     [
      "German herpetological society for the history of terrarium keeping",
      "https://lght.de/artikel/ernst-ahl-1898-1945-sein-leben-und-seine-bedeutung-fuer-die-herpetologie-und-terrarienkunde/"
+    ],
+    [
+     "ETYFish Project, on Aphyosemion ahli",
+     "https://etyfish.org/cyprinodontiformes1/"
+    ],
+    [
+     "on Parauchenoglanis ahli",
+     "https://etyfish.org/auchenoglanididae/"
+    ],
+    [
+     "on Sciaenochromis ahli",
+     "https://etyfish.org/cichlidae5/"
+    ],
+    [
+     "Catalog of Fishes, Aphyosemion ahli",
+     "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=33808"
+    ],
+    [
+     "Wikipedia, on the electric blue hap",
+     "https://en.wikipedia.org/wiki/Electric_blue_hap"
     ]
    ],
    "wikidata": "Q62777",
-   "bionomia": 1
+   "bionomia": 1,
+   "after": [
+    [
+     "Aphyosemion ahli",
+     "a killifish of the coast of Cameroon, still a valid species. George S. Myers named it in 1933, because its first name, caeruleus, was already taken"
+    ],
+    [
+     "Parauchenoglanis ahli",
+     "a catfish of Cameroon, still a valid species. M. Holly named it in 1930, for Ahl’s help with the killifishes of Cameroon"
+    ],
+    [
+     "Sciaenochromis ahli",
+     "a cichlid of Lake Malawi, still a valid species. Ahl had described it in 1926 as Haplochromis serranoides, a name already taken, so Ethelwynn Trewavas named it ahli in 1935. The electric blue fish that aquarium shops sell as “ahli” is mostly another species, Sciaenochromis fryeri"
+    ]
+   ]
   },
   {
    "id": "regan",
