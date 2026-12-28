@@ -1,7 +1,7 @@
 // 2026-12-24: "What lives in your river?": one search box, the visitor's own place, and a few rivers to start with. On
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
-import { basinItems, nameOfBasin, namesRiver, nearNames, stemOf, type BasinNames } from "./basinnames.ts";
-import { afterDrawing, fold } from "./globalsearch.ts";
+import { basinItems, nameOfBasin, namesRiver, nearNames, riverWords, stemOf, type BasinNames } from "./basinnames.ts";
+import { afterDrawing, fold, type GsItem } from "./globalsearch.ts";
 import type { Found } from "./groupplace.ts"; // the type alone: this file is in the page's first few
 
 export interface AskOptions {
@@ -102,6 +102,27 @@ export function riverHits(q: string, rivers: any): AskHit[] {
     .map(([name, id, n, , context]) => ({ id: String(id), whole: true, label: `${name}: the whole river`, detail: [context, `${n} basins together`].filter(Boolean).join(" · ") }));
 }
 
+const WHOLE = /: (the whole (basin|river)|all together)$/;
+
+/** Does a river or great basin bear the name typed? "Mississippi and Missouri: the whole basin" bears both. */
+export function bearsName(label: string, q: string): boolean {
+  const want = riverWords(q);
+  const name = String(label).replace(WHOLE, "");
+  return want.includes(fold(name)) || (WHOLE.test(label) && !/[:,]/.test(name) && name.split(" and ").some((part) => want.includes(fold(part))));
+}
+
+/** 2026-12-28: the great river of the very name typed, for the site's search boxes: its large basin, or else the river with all
+ *  its basins together. `onMap`: a large basin opens on the map; without it, on its river page. Marked to stand first. */
+export function namedRivers(names: BasinNames | null, q: string, country: (cc: string) => string, all: any, onMap: boolean): GsItem[] {
+  const whole = wholeBasins(names, q, country).filter((h) => bearsName(h.label, q));
+  const exact = whole.filter((h) => riverWords(q).includes(fold(String(h.label).replace(WHOLE, ""))));
+  const river = exact.length ? [] : riverWords(q).map((w) => riverHits(w, all)).find((h) => h.length) || [];
+  const page = (h: AskHit): GsItem => ({ group: "basins", label: h.label, detail: h.detail, act: { type: "url", url: pageOfHit(h) } });
+  const found: GsItem[] = river.length ? river.map(page)
+    : (exact.length ? exact : whole).slice(0, 1).map((h) => (onMap ? h : page({ id: String(h.act.id), label: h.label, detail: h.detail })));
+  return found.map((h) => ({ ...h, best: 1 }));
+}
+
 /** Rivers for what was typed: a great river as a whole first, then its parts. */
 export function askHits(names: BasinNames | null, q: string, country: (cc: string) => string, towns: any = null, all: any = null, lakes: any = null): AskHit[] {
   const whole: AskHit[] = wholeBasins(names, q, country).map((h) => ({ id: String(h.act.id), label: h.label, detail: h.detail }));
@@ -176,7 +197,7 @@ export function bindAsk(root: any, o: AskOptions): void {
       const taxa = await o.taxa(q).catch(() => null);
       if (mine !== seq) return;
       looked = Boolean(taxa);
-      const exact = (h: AskHit) => fold(h.label.replace(/: the whole river$/, "")) === fold(q);
+      const exact = (h: AskHit) => bearsName(h.label, q);
       const sure = (taxa || []).filter((h) => h.sure), rest = (taxa || []).filter((h) => !h.sure);
       hits = [...rivers_.filter(exact), ...sure, ...asMaps, ...rivers_.filter((h) => !exact(h)), ...(rivers_.length || asMaps.length ? [] : rest)].slice(0, 12);
     }

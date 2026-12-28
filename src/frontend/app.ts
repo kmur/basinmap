@@ -158,7 +158,7 @@ import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin,
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
-import { afterDrawing, arrange, capital, mapHits, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
+import { afterDrawing, arrange, capital, mapHits, markBest, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
 import { RIVERS_ATTRIBUTION, RIVER_TEMP_CREDIT, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
@@ -223,7 +223,7 @@ import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, levelOfBasin, mapsWith } from "./riverdata.js";
 import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
-import { EXAMPLE_RIVERS, askHits, bindAsk, pageOfHit, wholeBasins } from "./riverask.js";
+import { EXAMPLE_RIVERS, askHits, bindAsk, namedRivers, pageOfHit, wholeBasins } from "./riverask.js";
 import { followedRivers } from "./follow.js";
 import { addTileSources } from "./tilesource.js";
 import { type CollectorHere, type Sampling, collectorsIn, samplingHtml, samplingOf, samplingShort } from "./sampling.js";
@@ -1500,6 +1500,14 @@ let gsReady = false;
 let otherPlaces: Sources["places"] | null = null;
 let lakesLoad: Promise<any> | null = null;
 
+let wholeRivers: any = null; // whole-rivers.json, once it is read
+let wholeRiversLoad: Promise<any> | null = null;
+/** Rivers with a page for all their basins together (data-pipeline/whole_rivers.py). */
+function loadWholeRivers(): Promise<any> {
+  wholeRiversLoad ??= fetchJsonWithTimeout("/whole-rivers.json", 15000).then((doc: any) => (wholeRivers = doc)).catch(() => { wholeRiversLoad = null; return null; });
+  return wholeRiversLoad;
+}
+
 /** What the line is looked up in: every map's names and lists of places, this map's own from memory. */
 async function filteredSources(): Promise<Sources> {
   const cur = state.dataset ? String(state.dataset.id) : "default";
@@ -1515,7 +1523,7 @@ async function filteredSources(): Promise<Sources> {
       const d = state.datasets.find((x) => x.id === dataset);
       if (!dataset) {
         lakesLoad ??= fetchJsonWithTimeout("/lakes.json", 15000).catch(() => { lakesLoad = null; return null; });
-        const [shores, whole] = await Promise.all([lakesLoad, fetchJsonWithTimeout("/whole-rivers.json", 15000).catch(() => null), loadWorldNames(), loadHucNames("06").catch(() => undefined)]);
+        const [shores, whole] = await Promise.all([lakesLoad, loadWholeRivers(), loadWorldNames(), loadHucNames("06").catch(() => undefined)]);
         return askHits(basinNames, place, inWords, null, whole, shores).map((h) => ({ ...h, url: pageOfHit(h) }));
       }
       basinMaps ??= fetchJsonWithTimeout("/basin-maps.json", 8000).catch(() => null);
@@ -1570,8 +1578,16 @@ function initGlobalSearch(): void {
   const close = () => {
     box.classList.add("hidden");
     box.innerHTML = "";
+    document.body.classList.remove("gs-list-open");
     input.setAttribute("aria-expanded", "false");
     active = -1;
+  };
+  /** 2026-12-28: the list stays on the screen, and in a narrow window left of the zoom buttons. */
+  const place = () => {
+    box.style.left = "";
+    if (window.innerWidth <= 700) return; // a row of its own under the header
+    const over = box.getBoundingClientRect().right - (window.innerWidth - (window.innerWidth <= 1060 ? 60 : 8));
+    if (over > 0) box.style.left = `${Math.max(8 - wrap.getBoundingClientRect().left, -over)}px`;
   };
   const render = (q: string, pending: boolean) => {
     if (!q.trim()) { close(); return; }
@@ -1588,6 +1604,8 @@ function initGlobalSearch(): void {
       + (said ? `<p class="gs-note" role="status">${escapeHtml(said)}</p>` : "") + html + (pending || counting ? ""
       : html || said ? "" : `<p class="gs-note">Nothing called “${escapeHtml(q.trim())}” in the maps, countries or stories.</p>`);
     box.classList.remove("hidden");
+    document.body.classList.add("gs-list-open");
+    place();
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-gi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => {
       ev.preventDefault();
@@ -1613,7 +1631,9 @@ function initGlobalSearch(): void {
     const sheds = hucUnits && wantsWatersheds(qt, reachesUS()) ? watershedItems(searchUnits(hucUnits, qt, 4), 4) : [];
     const inWords = (cc: string) => countryName(cc, navigator.language || "en");
     const whole = state.levels.some((l) => l.key === "03") ? wholeBasins(basinNames, qt, inWords, 1) : []; // a great river as a whole first
-    const rivers = [...whole, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - whole.length, inWords)];
+    const named = namedRivers(basinNames, qt, inWords, wholeRivers, state.levels.some((l) => l.key === "03")); // 2026-12-28: "Mississippi", "Tennessee" itself: first of all
+    const besides = whole.filter((h) => !named.some((n) => n.label === h.label));
+    const rivers = [...named, ...besides, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - besides.length, inWords)];
     const line = filtered.q === q ? filtered.found : null;
     const asked = Boolean(mayBeFiltered(qt, inWords)?.said); // a line, not a name: no nearest river, no search in the place names
     if (!rivers.length && !rows.length && !places.length && groups && !asked && !codeNote(qt)) { // 2026-12-25: "Danbue", "Misissippi"
@@ -1624,7 +1644,7 @@ function initGlobalSearch(): void {
     const maps = (line?.items || []).map((it) => ({ ...it, after: !line!.said && rows.some((h) => sureHit(h, qt)) }));
     const all = [...maps, ...speciesItems(rows, cur, linkOf, 6, every), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, every ? "" : cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
-    items = arrange(all).flatMap((g) => g.items);
+    items = arrange(markBest(all, qt)).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
     const kept = picked ? items.findIndex((i) => `${i.group} ${i.label}` === picked) : -1; // 2026-12-28: the row the arrow keys chose stays chosen
     if (kept >= 0) active = kept;
@@ -1723,7 +1743,7 @@ function initGlobalSearch(): void {
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
     if (q.trim().length >= 2 && onOpeningView() && !allPlaces) void loadAllPlaces().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } }, () => undefined);
-    if (q.trim().length >= 2 && !basinNames?.world.size) void loadWorldNames().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
+    if (q.trim().length >= 2 && (!basinNames?.world.size || !wholeRivers)) void Promise.all([loadWorldNames(), loadWholeRivers()]).then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
     if (!hucUnits && wantsWatersheds(q, reachesUS())) {
       void loadHucNames(state.levels.find((l) => l.primary)?.key ?? "06").then(() => hucFile("units.json")).then((u: any) => {
         if (!u) return;
@@ -1735,7 +1755,7 @@ function initGlobalSearch(): void {
     }
     if (wantOthers && !otherIndexes) {
       timer = setTimeout(() => {
-        void loadOtherIndexes().then((groups) => {
+        void Promise.all([loadOtherIndexes(), loadWorldNames(), loadWholeRivers()]).then(([groups]) => { // the rivers too: an Enter waits for the best of all
           if (mine !== seq) return;
           compute(q, groups);
           render(q, false);
@@ -15412,7 +15432,7 @@ function askRiver(): void {
     await loadHucNames("06").catch(() => undefined);
   };
   let townsLoad: Promise<any> | null = null;
-  bindAsk(box, { rivers: () => fetchJsonWithTimeout("/whole-rivers.json", 15000), towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
+  bindAsk(box, { rivers: loadWholeRivers, towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
     lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(window.name === "story-maker-map" ? `/?river=${encodeURIComponent(hit.id)}` : pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); },
     filtered: async (q) => { // 2026-12-25: "cichlids in Mexico", asked here too
       for (let i = 0; i < 80 && !mapsKnown; i++) await new Promise((done) => setTimeout(done, 100));

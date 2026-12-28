@@ -163,14 +163,25 @@ const ALSO_CALLED: Record<string, string> = {
 /** Of several rivers of one name, the one most people mean, where it is not the one with most land upstream. */
 const FIRST_MEANT = new Set(["2060049660"]); // the Severn of Wales and England, before the one in Ontario
 
+function calledRiver(typed: string): { plain: string; called: string | undefined } {
+  const plain = typed.toLowerCase().normalize("NFC").replace(/^(river|rio|río|fluss|fleuve) (?=\S)/, "").replace(/ (river|basin|watershed)$/, "");
+  return { plain, called: ALSO_CALLED[plain] || ALSO_CALLED[plain.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] || ALSO_CALLED[typed.toLowerCase()] };
+}
+
+/** The river names a line may stand for, folded: "Rio Grande" as typed, "Tennessee" for "Tennessee River", "danube" for "Donau". */
+export function riverWords(query: string): string[] {
+  const typed = String(query || "").trim();
+  const { plain, called } = calledRiver(typed);
+  return [...new Set([typed, plain, called || ""].map(fold).filter(Boolean))];
+}
+
 /** Named basins of the map's main level matching the query, by name (best), other names, then the river they drain to.
  *  Of equal matches, rivers come before coasts and places, and the basin with most land upstream first. `country` turns
  *  a code into a name. */
 export function basinItems(names: BasinNames | null, query: string, level: string, limit: number, country: (cc: string) => string = (cc) => cc): GsItem[] {
   const typed = String(query || "").trim();
   if (!names || typed.length < 2) return [];
-  const plain = typed.toLowerCase().normalize("NFC").replace(/^(river|rio|río|fluss|fleuve) (?=\S)/, "").replace(/ (river|basin|watershed)$/, "");
-  const called = ALSO_CALLED[plain] || ALSO_CALLED[plain.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] || ALSO_CALLED[typed.toLowerCase()];
+  const { plain, called } = calledRiver(typed);
   if (called && called !== plain) {
     const theirs = namedBasins(names, called, level, limit, country);
     return [...theirs, ...(typed.length < 3 ? [] : namedBasins(names, typed, level, limit, country)).filter((h) => !theirs.some((t) => t.act.id === h.act.id))].slice(0, limit);

@@ -1,14 +1,19 @@
 // 2026-12-15: the header search on pages without a map (the Stories page, the embed resources page): map stories
 // first, then species, genera and families in every map (each opens the map with it selected) and the maps
-// themselves. Countries and record localities belong to one map's data and stay in the map's own search. The same
-// ranking as the map page (globalsearch.ts); the box and its styles are added to the page's own <header>.
+// themselves; since 2026-12-28 rivers and countries too, on their own pages (over all fishes). Record localities belong to one
+// map's data and stay in the map's own search. What bears the very name typed comes first (markBest), as on the map page. The same
+// ranking as there (globalsearch.ts); the box and its styles are added to the page's own <header>.
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, withGuesses } from "./crosssearch.ts";
-import { LIFE_SKIP, afterDrawing, arrange, fold, mapHits, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
+import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
+import { parsePlaceCounts, placeUrl } from "./allplaces.ts";
+import { addWorldNames, basinItems, parseBasinNames, type BasinNames } from "./basinnames.ts";
+import { browsePlaces } from "./countrymulti.ts";
 import { countryName } from "./report.ts";
+import { namedRivers, pageOfHit } from "./riverask.ts";
 import { speciesInMaps } from "./mappicker.ts";
 import { pageHits } from "./sitepages.ts";
 import { STORY_GROUPS, storyById, storyPage } from "./storydata.ts";
@@ -38,7 +43,7 @@ const CSS = `
 `;
 
 const inWords = (cc: string) => countryName(cc, navigator.language || "en");
-const PAGE_ORDER = ["filtered", "stories", "pages", "species", "maps"]; // stories lead on these pages, after a map asked for by group and place
+const PAGE_ORDER = ["best", "filtered", "stories", "pages", "species", "places", "basins", "maps"]; // stories lead on these pages, after a map asked for by group and place
 const NO_MAP = "\u0000"; // these pages have no current map
 
 function esc(v: any): string {
@@ -56,8 +61,21 @@ export function offeredMaps(doc: any): any[] {
   return (Array.isArray(doc && doc.datasets) ? doc.datasets : []).filter((d: any) => d && !LIFE_SKIP.has(String(d.id)));
 }
 
-/** The page's results for a query: stories first, then collectors and pages, species in any map, and maps. */
-export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string): GsItem[] {
+/** The names of rivers, the rivers with a page for all their basins, and how many fishes each country has. */
+export interface PageLand { names: BasinNames | null; rivers: any; places: any }
+
+/** The groups in this page's order. "panama tetra" is a fish of that very name before it is the tetras of Panama; a person or
+ *  page found only by a word of its description comes after the fishes. */
+function inOrder(items: GsItem[]): GsItem[] {
+  const has = (test: (i: GsItem) => boolean) => items.some(test);
+  let order = PAGE_ORDER;
+  if (!has((i) => Boolean(i.lead))) order = [...order.filter((g) => g !== "pages" && g !== "maps"), "pages", "maps"];
+  if (has((i) => i.group === "species" && i.best !== undefined)) order = ["best", "species", ...order.filter((g) => g !== "best" && g !== "species")];
+  return arrange(items).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).flatMap((g) => g.items);
+}
+
+/** The page's results for a query: what bears that name, then stories, collectors, species in any map, places, rivers and maps. */
+export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string, land: PageLand | null = null): GsItem[] {
   const qt = String(q || "").trim();
   if (qt.length < 2) return [];
   const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5)
@@ -66,13 +84,10 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
   const species = speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6);
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
-  const order = PAGE_ORDER;
-  const all = [...stories, ...pageHits(qt, 4), ...species, ...maps];
-  return arrange(all).sort((a, b) => order.indexOf(groupOf(a.items)) - order.indexOf(groupOf(b.items))).flatMap((g) => g.items);
-}
-
-function groupOf(items: GsItem[]): string {
-  return items.length ? items[0].group : "";
+  const places = land?.places ? placeItems(browsePlaces(land.places, "", qt, inWords), 4, (code) => placeUrl([code])) : [];
+  const named = land ? namedRivers(land.names, qt, inWords, land.rivers, false) : [];
+  const parts = land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail }) } })) : [];
+  return inOrder(markBest([...stories, ...pageHits(qt, 4), ...species, ...places, ...named, ...parts, ...maps], qt));
 }
 
 /** Add the search box to the page's <header> and wire it. */
@@ -136,40 +151,50 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     }))).then((list) => { groups = list.filter(Boolean); });
     return loading;
   };
+  let land: PageLand | null = null;
+  let landRead: Promise<any> | null = null;
+  const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json"].map((f) => getJson(f).catch(() => null)))
+    .then(([own, world, rivers, counts]) => {
+      const names = parseBasinNames(own);
+      addWorldNames(names, world);
+      land = { names, rivers, places: parsePlaceCounts(counts) };
+    }));
   const close = () => { box.hidden = true; box.innerHTML = ""; input.setAttribute("aria-expanded", "false"); active = -1; };
   const render = (pending: boolean) => {
     const q = input.value.trim();
     if (!q) { close(); return; }
     let i = 0;
-    const grouped = arrange(items).sort((a, b) => order().indexOf(groupOf(a.items)) - order().indexOf(groupOf(b.items)));
+    // the rows are in order already (pageResults): a title stands wherever a new group begins
+    const grouped: { title: string; items: GsItem[] }[] = [];
+    for (const it of items) {
+      const title = GROUP_TITLES[it.best !== undefined ? "best" : it.group];
+      if (grouped[grouped.length - 1]?.title !== title) grouped.push({ title, items: [] });
+      grouped[grouped.length - 1].items.push(it);
+    }
     const html = grouped.map((g) => `<div class="ps-group"><div class="ps-title">${esc(g.title)}</div>${g.items.map((it) => {
       const n = i++;
       return `<button type="button" role="option" class="ps-item${n === active ? " active" : ""}" data-pi="${n}" aria-selected="${n === active}">
         <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
     const said = filtered.q === input.value ? filtered.found?.note || "" : groups && !items.some((i) => i.group === "species") ? codeNote(q) : "";
-    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note">No story, map or fish called “${esc(q)}”.</p>`);
+    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note">No fish, river, country, map or story called “${esc(q)}”.</p>`);
     box.hidden = false;
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-pi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => { ev.preventDefault(); choose(Number(el.getAttribute("data-pi"))); }));
   };
-  /** "panama tetra" is a fish of that very name before it is the tetras of Panama, as in the map's own search. */
-  const order = () => (items.some((i) => i.group === "species" && fold(i.label) === fold(input.value)) ? ["species", ...PAGE_ORDER.filter((g) => g !== "species")] : PAGE_ORDER);
   const update = () => {
     const q = input.value;
     const mine = ++seq;
-    items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin);
+    items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin, land);
     if (filtered.q === q && filtered.found) {
-      const maps = filtered.found.items;
-      items = filtered.found.said ? [...maps, ...items] : [...items.filter((i) => i.group === "stories" || i.group === "pages" || i.group === "species"), ...maps, ...items.filter((i) => i.group === "maps")];
-      items = arrange(items).sort((a, b) => order().indexOf(groupOf(a.items)) - order().indexOf(groupOf(b.items))).flatMap((g) => g.items);
+      items = inOrder([...filtered.found.items, ...items]);
     }
     const kept = picked ? items.findIndex((i) => `${i.group} ${i.label}` === picked) : -1; // the row the arrow keys chose stays chosen
     if (kept >= 0) active = kept;
     else if (active >= items.length || active < 0) active = items.length ? 0 : -1;
-    const want = q.trim().length >= 3 && !groups && datasets.length > 0;
+    const want = q.trim().length >= 3 && (!groups || !land) && datasets.length > 0;
     render(want);
-    if (want) void loadSpecies().then(() => {
+    if (want) void Promise.all([loadSpecies(), loadLand()]).then(() => {
       if (mine !== seq) return;
       update();
       if (enterFor === q && !looking) { if (items.length && !items[0].guess) choose(active); enterFor = ""; }
@@ -215,7 +240,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     if (ev.key === "ArrowDown" && n) { active = (active + 1) % n; picked = `${items[active].group} ${items[active].label}`; render(false); ev.preventDefault(); }
     else if (ev.key === "ArrowUp" && n) { active = (active - 1 + n) % n; picked = `${items[active].group} ${items[active].label}`; render(false); ev.preventDefault(); }
     else if (ev.key === "Enter" && active >= 0) { choose(active); ev.preventDefault(); }
-    else if (ev.key === "Enter" && input.value.trim().length >= 3 && (!groups || looking === input.value)) { enterFor = input.value; ev.preventDefault(); }
+    else if (ev.key === "Enter" && input.value.trim().length >= 3 && (!groups || !land || looking === input.value)) { enterFor = input.value; ev.preventDefault(); }
     else if (ev.key === "Escape") { close(); input.blur(); }
   });
   input.addEventListener("focus", () => { loadMaps(); if (input.value.trim()) update(); });
