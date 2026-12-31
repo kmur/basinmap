@@ -339,6 +339,7 @@ interface PointLayerHooks {
   labelFont?: string[]; // 2026-12-21: the style's font for letter labels
   group?: (ids: string[]) => void;
   grace?: () => number; // px around a marker that still counts as a click on it
+  nearest?: () => number; // the closest zoom of its own fit (sensitive.ts)
 }
 
 export function createPointLayer(id: string, readMap: any, readRecordBounds: () => number[] | null,
@@ -475,7 +476,7 @@ export function createPointLayer(id: string, readMap: any, readRecordBounds: () 
       }
       active.fit = false;
       const bounds = hostFitBounds(active.points.features.map((f: any) => f.geometry.coordinates), readRecordBounds());
-      if (bounds) map.fitBounds(bounds, { padding: hostFitPadding(box, mapEdgeInsets(map)), maxZoom: 9, duration: 0 }); // 2026-12-21: room to spread, clear of the credits
+      if (bounds) map.fitBounds(bounds, { padding: hostFitPadding(box, mapEdgeInsets(map)), maxZoom: hooks.nearest?.() ?? 9, duration: 0 }); // 2026-12-21: room to spread, clear of the credits
       fitted = true;
       fittedAt = typeof map.getCenter === "function" ? cameraPosition(map) : null;
     }
@@ -648,7 +649,7 @@ export type HostOverlay = (() => void) & Pick<PointLayer, "attach" | "openingFit
 
 export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBounds: () => number[] | null = () => null,
   readTaxonColour: TaxonColour = () => null,
-  options: { labelFont?: string[]; grace?: () => number; commands?: Record<string, HostCommandSpec>; capabilities?: Record<string, any>; instanceId?: string } = {}): HostOverlay {
+  options: { labelFont?: string[]; grace?: () => number; nearest?: () => number; commands?: Record<string, HostCommandSpec>; capabilities?: Record<string, any>; instanceId?: string } = {}): HostOverlay {
   const capabilities = { ...OVERLAY_CAPABILITIES, ...(options.capabilities || {}) };
   const send = (type: string, fields: any) => {
     // 2026-12-21: a command's answer may hand over binary data (an exported PNG): listed in __transfer, moved, not copied
@@ -664,6 +665,7 @@ export function bindHostOverlay(parentOrigin: string, readMap: any, readRecordBo
     group: (ids) => send("basinmap:overlayGroup", {ids}),
     labelFont: options.labelFont,
     grace: options.grace,
+    nearest: options.nearest,
   });
   let edit: { map: any; requestId: string | number; mode: "add" | "move"; id?: string; priorCursor: string } | null = null;
   const editMaps = new WeakSet<object>();

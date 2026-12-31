@@ -22,6 +22,7 @@ export interface BasinUse {
   label: string; // "Documented native", "Uncertain record", ...
   why: string;
   checked: string; // its published source
+  abroad?: boolean; // in a part of the world where it is a stray, yet recorded there again and again (recordquality.ts)
   passes: boolean; // geographic and quality checks
   native: boolean; // passes, and documented or presumed native (or a fish of the sea, which nobody brought)
 }
@@ -53,13 +54,13 @@ export function judgeBasins(sp: SpeciesFacts, rows: any[], info: Record<string, 
     const at = env.get(id), pfaf = String(at?.[0] || "");
     const country = String(info?.[id]?.[1] || ""), here = /^[A-Z]{2}$/.test(country) ? [country] : [];
     const records = Number(r[2]) || 0, introduced = Number(r[3]) || 0;
-    const st = standingOf({ scientificName: sp.name, taxonKey: sp.key, family: sp.family, map: sp.map, count: records, est: introduced ? { introduced } : undefined }, id, here, extra.griis, extra.away, pfaf, extra.sea,
+    const st = standingOf({ scientificName: sp.name, taxonKey: sp.key, family: sp.family, map: sp.map, count: records, firstYear: Number(r[1]) || 0, est: introduced ? { introduced } : undefined }, id, here, extra.griis, extra.away, pfaf, extra.sea,
       pfaf ? saidOf(lists[id[0]], sp.name, [pfaf], here) : null);
     // a list or a publisher that knows the species there outweighs the distance
-    const far = outside(sp.bbox, at?.[1], at?.[2]) && !introduced && !(st.standing === "introduced" && st.checked) && labelId(st) !== "native";
+    const far = outside(sp.bbox, at?.[1], at?.[2]) && !introduced && !(st.standing === "introduced" && st.checked) && !(st.standing === "maybe" && st.by === "stray") && labelId(st) !== "native";
     const standing: Standing = far ? "doubtful" : st.standing;
     out.push({ id, records, first: Number(r[1]) || 0, country, standing, label: far ? "Uncertain record" : labelName(st), why: far && st.standing !== "doubtful" ? FAR_WHY : st.why, checked: far && st.standing !== "doubtful" ? "" : st.checked,
-      passes: standing !== "doubtful", native: standing === "wild" || (standing === "sea" && !introduced) });
+      ...(st.by === "stray" && standing === "maybe" ? { abroad: true } : {}), passes: standing !== "doubtful", native: standing === "wild" || (standing === "sea" && !introduced) });
   }
   return out;
 }

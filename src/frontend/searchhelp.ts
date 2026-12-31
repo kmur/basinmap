@@ -2,6 +2,7 @@
 // of the very name typed, orders and families that authors split, and fishes that have no map. Pure; tested in tests/searchhelp.test.mts.
 import { basinItems, type BasinNames } from "./basinnames.ts";
 import { fold, type GsItem } from "./globalsearch.ts";
+import { outside } from "./outside.ts";
 import { SCOPE_TEXT } from "./specieslink.ts";
 
 // --- rivers -------------------------------------------------------------------------------------------------------
@@ -79,6 +80,7 @@ export function offMap(q: string, doc: any): string | null {
 
 /** What a box says when it has found nothing. `known`: offMap's answer. */
 export function nothingFound(q: string, known: string | null = null): string {
-  const typed = String(q || "").trim();
+  const typed = String(q || "").trim(), other = outside(typed);
+  if (other && !known) return `“${typed}” is an everyday name for ${other[0]} (${other[1]}). None of our maps covers it. ${SCOPE_TEXT}`;
   return `${known ? `${known} is known to science, but none of our maps has records of it.` : `Nothing here is called “${typed}”.`} ${SCOPE_TEXT}`;
 }

@@ -3,6 +3,7 @@
 // has also been called Raddaella batesii, so "Raddaella kunzi" (or "Radella kunzi") means Aphyosemion batesii. The answer
 // is a guess, shown as one, under today's name, and only when no map has the name as typed (crosssearch.ts withGuesses).
 // Pure helpers, unit-tested in tests/oldpairs.test.mts.
+import { outside } from "./outside.ts";
 import { fuzzyLimit, latinEndingForms, normalizeAlias, spellingDistance, type TaxonEntry } from "./explore.ts";
 
 export interface Guess { entry: TaxonEntry; why: string; sure: boolean } // sure: the fish has carried both words, only not together
@@ -43,7 +44,7 @@ const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** The species that "Genus epithet" may stand for, the likeliest first; for a genus alone, those once placed in one spelt nearly so. */
 export function guessSpecies(entries: TaxonEntry[], query: string, limit = 3): Guess[] {
   const words = normalizeAlias(query).replace(/[^a-z -]/g, "").split(" ").filter(Boolean);
-  if (!words.length || words.length > 2 || words[0].length < 5) return [];
+  if (!words.length || words.length > 2 || words[0].length < 5 || outside(query)) return [];
   const [typedGenus, typed] = words;
   const ix = indexOf(entries);
   const near = (most: number) => [...ix.genera.keys()].map((g) => ({ g, d: g === typedGenus ? 0 : spellingDistance(typedGenus, g, most) })).filter((x) => x.d <= most).sort((a, b) => a.d - b.d);

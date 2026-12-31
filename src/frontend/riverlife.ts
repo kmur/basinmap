@@ -8,6 +8,7 @@ import { introducedRecords } from "./establishment.ts";
 import { OLD_NAMES } from "./oldnames.ts";
 import { SAME_FISH } from "./samefish.ts";
 import { BY_COUNTRY, LISTS, saidOf, type Said } from "./nativity.ts";
+import { recordedAgain } from "./recordquality.ts";
 
 import type { FishTraits } from "./traits.ts";
 
@@ -561,6 +562,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   const listed = countries.some((c) => griis.includes(c) || griis.includes(`${c}!`));
   if (stray && intro <= native && listed && stray.endsWith("!")) return { standing: "introduced", why: "Nearly all its records are from another part of the world, and this country lists it as introduced (GRIIS).", by: "stray", checked: "" };
   if (stray && intro <= native && !native && count >= 100) return { standing: "introduced", why: "Nearly all its other records are from another part of the world, and it is recorded here too often to be a mistake.", by: "stray", checked: "" };
+  if (stray && intro <= native && !native && recordedAgain(count, sp.firstYear, sp.lastYear)) return { standing: "maybe", why: `Nearly all its other records are from another part of the world, but it was recorded here ${count.toLocaleString("en-US")} times since ${sp.firstYear}. Released and established populations look like that; no list or publisher settles it.`, by: "stray", checked: "" };
   if (stray && intro <= native && native < count * 0.5) return { standing: "doubtful", why: "Nearly all its records are from another part of the world. Here it may be an aquarium or museum specimen, a released pet or a mistake.", by: "stray", checked: "" };
   if (sea) return { standing: "sea", why: "Lives in the sea, or in the salt and brackish water of river mouths. Records here come from the coast or the tidal part of the river.", by: "sea", checked: "" };
   // far from its other records, yet in the same part of the world: a little surveyed river is as likely as a mistake

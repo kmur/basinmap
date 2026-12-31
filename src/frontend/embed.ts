@@ -285,8 +285,11 @@ export function openReportMessage(url: string, kind: "species" | "basin" | "genu
 }
 
 /** The embed bar's link text: [long, short]. */
-export function openFullLabels(hostOffers: boolean): [string, string] {
-  return hostOffers ? ["Open full map", "Full map"] : ["Open map on basinmap.org ↗", "basinmap.org ↗"];
+/** `host`: where the link goes. 2026-12-31: a trial copy (staging.basinmap.org) says so, and does not claim to be basinmap.org. */
+export function openFullLabels(hostOffers: boolean, host = "basinmap.org"): [string, string] {
+  if (hostOffers) return ["Open full map", "Full map"];
+  const trial = /^([a-z0-9-]+)\.basinmap\.org$/.exec(host)?.[1];
+  return [`Open map on ${host} ↗`, `${trial || host} ↗`];
 }
 
 // --- 2026-12-19: phpBB forums -------------------------------------------------------------------------------------

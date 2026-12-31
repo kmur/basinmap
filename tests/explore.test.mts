@@ -189,7 +189,7 @@ test("Stage 11 name matching ported from Fish Taxonomy Highlighter", () => {
 
 test("Stage 11 reference links, environment labels and dataset group", () => {
   const fish = speciesLinks({ key: "D559C", name: "Apricaphanius iberus", iucn: "NT" }, "col", "Actinopterygii");
-  assert.deepEqual(fish.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "FishBase", "IUCN Red List", "BHL"]); // BHL 2026-12-14
+  assert.deepEqual(fish.map((l: any) => l.label), ["Catalogue of Life", "GBIF", "FishBase", "IUCN Red List", "Catalog of Fishes: Apricaphanius", "BHL"]); // BHL 2026-12-14
   assert.equal(fish[1].url, "https://www.gbif.org/taxon/D559C");
   assert.equal(fish[2].url, "https://www.fishbase.se/summary/Apricaphanius-iberus.html");
   const frog = speciesLinks({ key: "49SSQ", name: "Oophaga pumilio", iucn: "LC", inat_taxon_id: 22191 }, "col", "Amphibia");

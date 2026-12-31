@@ -66,7 +66,7 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
     const one = b.w && b.who && !/[,&;]| and /.test(b.w);
     const who = !b.w ? "" : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(b.w);
     const place = [b.x ? "" : b.p || "", b.land && x.country ? x.country(b.land) : ""].filter(Boolean).join(", ");
-    out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [esc(place), b.x ? "We withhold the place to protect the fish." : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
+    out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [esc(place), b.x ? `We withhold the place to protect the ${esc(x.noun || "fish")}.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
     if (b.d) gaps.push("The museum’s record names who gave these specimens, not who collected them.");
     else if (!b.w) gaps.push("The museum’s record on GBIF does not say who collected it.");
     const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";

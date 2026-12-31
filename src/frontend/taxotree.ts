@@ -3,6 +3,9 @@
 // colour and a letter, so that nobody has to tell them apart by colour alone. Pure; unit-tested in tests/taxotree.test.mts.
 
 /** `n` records on `map`; `off`: on none of our maps; `open`: the Catalogue of Life has not settled the name */
+/** As many species as /compare takes (sidebyside.ts MOST; tests/taxotree.test.mts holds the two together). */
+export const COMPARE_MOST = 3;
+
 export interface TreeSpecies { key: string; name: string; common?: string; n: number; map: string; off?: boolean; open?: boolean }
 /** `rows` once the species are known; until then only how many there are, on our maps and on none */
 export interface TreeGenus { name: string; on: number; off: number; rows?: TreeSpecies[] }
@@ -136,6 +139,9 @@ export function keyHtml(picks: (Pick | null)[], drawn: Drawn, base: string, reco
 export function linksHtml(picks: (Pick | null)[], home: string, esc: Esc, big = "Open on the big map"): string {
   const on = picks.filter(Boolean) as Pick[], maps = new Set(on.flatMap((p) => { const m = p.refs.map((s) => s.map).filter(Boolean); return m.length ? m : [""]; })), out: string[] = [];
   if (on.length && on.every((p) => p.kind !== "order") && maps.size === 1 && !maps.has("")) out.push(`<a class="btn btn-small btn-ghost" href="${esc(`${home}/?dataset=${encodeURIComponent([...maps][0])}&taxon=${on.map((p) => encodeURIComponent(`${p.kind}:${p.name}`)).join(",")}`)}">${big}</a>`);
-  if (on.length > 1 && on.length < 4 && on.every((p) => p.kind === "species" && p.refs[0].map)) out.push(`<a class="btn btn-small btn-ghost" href="${esc(`${home}/compare?species=${on.map((p) => (p.refs[0].map === "default" ? p.refs[0].key : `${p.refs[0].map}:${p.refs[0].key}`)).join(",")}`)}">Compare rivers, climate and records</a>`);
+  // 2026-12-31: always there once something is chosen; a button that cannot work yet says why (/compare takes MOST species)
+  const species = on.filter((p) => p.kind === "species" && p.refs[0]?.map), why = species.length < on.length ? "Comparing works with species, not with whole genera or families." : on.length === 1 ? "Choose one or two more species to compare." : on.length > COMPARE_MOST ? `The comparison takes ${COMPARE_MOST} species. Remove one to compare the rest.` : "";
+  if (on.length && !why) out.push(`<a class="btn btn-small btn-primary" href="${esc(`${home}/compare?species=${on.map((p) => (p.refs[0].map === "default" ? p.refs[0].key : `${p.refs[0].map}:${p.refs[0].key}`)).join(",")}`)}">Compare selected (${on.length})</a>`);
+  else if (on.length) out.push(`<button type="button" class="btn btn-small btn-ghost" disabled aria-describedby="tx-why">Compare selected</button> <span class="tx-note" id="tx-why">${why}</span>`);
   return out.join(" ");
 }

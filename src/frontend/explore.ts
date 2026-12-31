@@ -1,6 +1,7 @@
 // Stage 9: basemaps, dataset selector, family/genus/species/synonym search and the lettered species key.
 // Pure helpers only (no DOM, no window access at import) so they can be unit-tested; app.ts does the DOM wiring.
 
+import { outside } from "./outside.ts";
 import { fillFamilies } from "./genusfamilies.ts";
 import { codeHits, readCode } from "./fishcodes.ts";
 import { TRADE_NAMES } from "./tradenames.ts";
@@ -417,6 +418,7 @@ export function searchTaxa(entries: TaxonEntry[], query: string, limit: number):
     }
     if (pairs.length) return finish(pairs, "Latin ending variant");
 
+    if (outside(query)) return []; // 2026-12-31: a name of its own, not a misspelling ("Redfish" is no Reedfish)
     // Spelling suggestions: one mistyped word at a time, the other word must match.
     const fuzzy: any[] = [];
     for (let target = 0; target < words.length; target++) {
@@ -471,12 +473,17 @@ export function speciesLinks(row: any, keyType: string, group: string): any[] {
   if (row.iucn && row.iucn !== "NE" && row.name) {
     links.push({ label: "IUCN Red List", url: `https://www.iucnredlist.org/search?query=${enc(row.name)}&searchType=species` });
   }
+  if (binomial && FISH_ROOTS.includes(group)) links.push({ label: `Catalog of Fishes: ${binomial[1]}`, url: catalogOfFishesUrl(binomial[1]) });
   // 2026-12-14: the Biodiversity Heritage Library's page for the name: books and articles that mention it (last, so
   // the short link lists in tables keep their order)
   const bhl = bhlNameUrl(String(row.name || ""));
   if (bhl) links.push({ label: "BHL", url: bhl });
   return links;
 }
+
+/** 2026-12-31: Eschmeyer's Catalog of Fishes: its list of the names described in a genus. By genus, never by species: the Catalog can
+ *  hold a species under another genus than the Catalogue of Life, and its own number of a name is not in our data. */
+export const catalogOfFishesUrl = (genus: string): string => `https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?tbl=species&genus=${encodeURIComponent(genus)}`;
 
 /**
  * 2026-12-14: BHL's bibliography page for a scientific name (https://www.biodiversitylibrary.org/name/Genus_species):
@@ -707,17 +714,17 @@ export function mainRecordsBounds(rows: SpeciesRow[], share = 0.05): number[] | 
  * region (Rivulus and its relatives span Central and South America). No clip without the file, or when records are
  * spread over regions.
  */
-export function regionFitBounds(keys: Iterable<string>, countriesDoc: any, box: number[] | null, share = 0.85): number[] | null {
+export function regionFitBounds(keys: Iterable<string>, countriesDoc: any, box: number[] | null, share = 0.85, stray: (key: string, country: string) => boolean = () => false): number[] | null {
   const want = new Set([...keys].map(String));
   const list = countriesDoc && Array.isArray(countriesDoc.countries) ? countriesDoc.countries : null;
   if (!list || !want.size) return box;
   const region = (c: string) => (c === "NA" || c === "SA" ? "AM" : c || "");
   const byRegion = new Map<string, { n: number; boxes: number[][] }>();
-  let total = 0;
+  let total = 0, apart = 0; // apart: records where the species is a stray (recordquality.ts)
   for (const c of list) {
     if (!c || !Array.isArray(c.species)) continue;
     let n = 0;
-    for (const sp of c.species) if (sp && want.has(String(sp.key))) n += Number(sp.count) || 0;
+    for (const sp of c.species) if (sp && want.has(String(sp.key))) { if (stray(String(sp.key), String(c.code))) apart += Number(sp.count) || 0; else n += Number(sp.count) || 0; }
     if (!n) continue;
     total += n;
     const r = region(String(c.continent || ""));
@@ -726,7 +733,7 @@ export function regionFitBounds(keys: Iterable<string>, countriesDoc: any, box: 
     if (Array.isArray(c.bbox) && c.bbox.length === 4 && c.bbox.every(Number.isFinite)) cur.boxes.push(c.bbox);
     byRegion.set(r, cur);
   }
-  if (!total || byRegion.size < 2) return box;
+  if (!total || (byRegion.size < 2 && !apart)) return box;
   const [name, main] = [...byRegion.entries()].sort((a, b) => b[1].n - a[1].n)[0];
   if (!name || main.n < share * total || !main.boxes.length) return box;
   const ext = [Math.min(...main.boxes.map((b) => b[0])), Math.min(...main.boxes.map((b) => b[1])),

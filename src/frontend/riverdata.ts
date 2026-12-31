@@ -1,6 +1,7 @@
 // 2026-12-24: one basin's files from every map, for the river page and the basin card. Every map keeps a basin's species
 // list at the same address inside its release, so no map's manifest is needed to find it.
 import { shardEntry } from "./report.ts";
+import { withFar } from "./recordquality.ts";
 import { type MapList } from "./riverlife.ts";
 
 export interface MapRef { id: string; title: string; version: string }
@@ -50,18 +51,23 @@ export async function readJson(url: string, ms = 12000): Promise<any> {
   }
 }
 
+/** far-basins.json, once: which species of a great river basin are there only by flagged records (recordquality.ts). */
+let farLoad: Promise<any> | null = null;
+export const farBasins = (): Promise<any> => (farLoad ??= readJson("/far-basins.json").catch(() => { farLoad = null; return null; }));
+
 export interface BasinLists { lists: MapList[]; failed: string[] } // failed: titles of maps that could not be read
 
 /** Every map's own list for one basin. A file that fails is asked for once more. `at` turns a path into an address. */
 export async function loadBasinLists(maps: MapRef[], id: string, at: (path: string) => string, parent = ""): Promise<BasinLists> {
   const failed: string[] = [];
+  const far = levelOfBasin(id) === "03" ? farBasins() : null;
   const lists = await Promise.all(maps.map(async (m): Promise<MapList | null> => {
     const path = basinFile(m.version, id, parent);
     if (!path) return null;
     try {
       const doc = await readJson(at(path)).catch(() => readJson(at(path)));
       const entry = doc ? shardEntry(doc, id) : null;
-      return entry ? { id: m.id, title: m.title, entry } : null;
+      return entry ? { id: m.id, title: m.title, entry: far ? withFar(entry, m.id, m.version, id, await far) : entry } : null;
     } catch (_err) {
       failed.push(m.title);
       return null;

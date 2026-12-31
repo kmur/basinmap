@@ -6,6 +6,7 @@ import { BUILD_ID } from "./buildid.ts";
 import { citationBibtex, citationRis, citationText } from "./citation.ts";
 import { MONTH_NAMES } from "./climate.ts";
 import { zipStore } from "./dwca.ts";
+import { citesOf, citesText } from "./cites.ts";
 import { facetCounts, gbifSearchPage, searchUrl, taxonParams } from "./gbifrecords.ts";
 import { basinShapes, drawMini, type Ring } from "./minimap.ts";
 import { maps } from "./pagedata.ts";
@@ -89,7 +90,7 @@ function drawCards(): void {
     const facts: [string, string][] = [["Family", h.row.family], ["Records", `${num(h.used.reduce((a, b) => a + b.records, 0))} in ${many(h.used.length, "river basin")}`],
       ["Left out", leftText(h.uses, set) || "nothing"], ["Countries", top.length ? `${top.slice(0, 3).join(", ")}${top.length > 3 ? ` and ${top.length - 3} more` : ""}` : ""],
       ["Latitudes", lat.length ? `${ns(Math.min(...lat))} to ${ns(Math.max(...lat))}` : ""], ["First record", first.length ? String(Math.min(...first)) : ""],
-      ["Size and food", traitsText(t, h.row.family)], ["IUCN Red List", IUCN[h.row.iucn] || h.row.iucn || "not assessed, or not given"]];
+      ["Size and food", traitsText(t, h.row.family)], ["IUCN Red List", IUCN[h.row.iucn] || h.row.iucn || "not assessed, or not given"], ["CITES (trade)", ((c) => (c ? citesText(c) : "not on the lists we read"))(citesOf(String(h.row.name), String(h.row.family || "")))]];
     return `<article class="cp-card" style="--c:${SIDE_COLORS[i]}"><div class="cp-photo" data-photo="${i}">${photos.get(h.key) || (photos.size && looked.has(h.key) ? `<p class="cp-nophoto">No picture found</p>` : "")}</div>
       <h2>${h.common ? `${esc(h.common)} <small><em>${esc(h.row.name)}</em></small>` : `<em>${esc(h.row.name)}</em>`}</h2>
       <dl class="hb-facts">${facts.filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
