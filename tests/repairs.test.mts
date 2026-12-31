@@ -20,7 +20,7 @@ test("a point is suggested only from the same words in the same country, and nev
 
 test("withheld places are left out altogether, aquarium fish of all but the doubles", () => {
   const r = repairsOf(person([rec({ x: 1, p: "Secret" }), rec({ a: 1 })]));
-  assert.deepEqual([r.withheld, r.aquarium, ...Object.values(r.gaps).map((g) => g.length)], [1, 1, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([r.withheld, r.aquarium, ...Object.values(r.gaps).map((g) => g.length)], [1, 1, 0, 0, 0, 0, 0, 0, 0]);
   assert.doesNotMatch(repairsCsv(person([rec({ x: 1, p: "Secret" })]), r), /Secret/);
 });
 
@@ -58,6 +58,9 @@ test("what the museum has, what we think and what the reader finds stand apart, 
   assert.deepEqual(["your_correction", "your_evidence", "your_source", "verified_by", "verified_on", "notes"].map((c) => one[c]), Array(6).fill(""));
   assert.deepEqual([two.original_decimalLatitude, two.suggested_decimalLatitude], ["", "2.5"], "a point of ours is no original");
   assert.doesNotMatch(csv, /occurrence\/6/);
+  const astray = person([rec({ g: 9, p: "Kumba", y: 1970, q: [0, 0] })]), off = repairsOf(astray);
+  assert.deepEqual([off.gaps.point.length, off.gaps.away.length], [0, 1]);
+  assert.deepEqual([cells(repairsCsv(astray, off), 1).original_decimalLatitude, cells(repairsCsv(astray, off), 1).to_check], ["0", "coordinates lie in another country, or at 0, 0"]);
   const types = typesToCheck({ species: [{ s: "A b", a: "", y: 1900, o: "", t: [{ t: "Syntype", c: "TZ", p: "Kinyamkolo", g: 8, h: "NHMUK" }, { t: "Syntype", c: "TZ", x: 1 }] }] });
   assert.equal(types.n, 1);
   assert.match(types.csv(), /"Syntype","Kinyamkolo","TZ"/);

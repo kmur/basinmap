@@ -25,6 +25,13 @@ class Places(unittest.TestCase):
         self.assertEqual(asks(self.row(c="GY", xy=[-73.25, -3.75])), ["point"])
         self.assertEqual(asks(self.row(c="GH", xy=[0, 0])), ["point"])
 
+    def test_a_point_that_fits_our_reading_of_the_label_stays_on_the_map(self):
+        shapes = A.countries()
+        self.assertEqual(A.astray([12.13, -4.17], "GA", ["CG"], shapes), "")
+        self.assertIn("GN", A.astray([-13.333, 10.0], "SL", [], shapes))
+        self.assertEqual(A.astray([-58.117, -51.517], "AR", [], shapes), "", "the Falklands are disputed")
+        self.assertEqual(A.astray([12, 5], "", [], shapes), "", "no country, no contradiction")
+
     def test_same_words_under_two_countries(self):
         rows = [self.row(p="Maciel, Rio Guapore", c=c, g=i) for i, c in enumerate(("BR", "BR", "PY"))]
         self.assertEqual([(f["question"], f["g"]) for f in A.audit(rows, {}, [])], [("words", 2)])

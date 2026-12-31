@@ -125,19 +125,28 @@ def on_label(places: List[Dict[str, Any]], text: str, country: str, g: Any = Non
     return next((q for q in places if g in q.get("g", ()) or q.get("find") and country in q["in"] and re.search(q["find"], t)), None)
 
 
+DISPUTED = {("AR", "FK")}  # the Falklands: museums give either
+
+
+def astray(xy: Any, given: str, ours: List[str], shapes: Dict[str, List[Ring]]) -> str:
+    """Why a point cannot be the place of its record, or "": 0, 0, or clearly outside the country the museum gives and the one we read on the label."""
+    if not xy or not xy[0] and not xy[1]:
+        return "0, 0 stands for no point" if xy else ""
+    lands = [c for c in {given, *ours} if c in shapes]
+    if not lands or given and given not in shapes and given != "ZZ" or any(away(xy[0], xy[1], shapes[c]) <= NEAR for c in lands):
+        return ""
+    there = country_at(xy[0], xy[1], shapes)
+    return f"the point lies in {there}" if there and (given, there) not in DISPUTED else ""
+
+
 def audit(found: List[Dict[str, Any]], shapes: Dict[str, List[Ring]], places: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     add = lambda kind, r, why: out.append({"question": kind, "why": why, **r})
     for r in found:
-        if r["xy"] and (r["c"] in shapes or r["xy"] == [0, 0]):
-            lon, lat = r["xy"]
-            if lon == lat == 0:
-                add("point", r, "0, 0 stands for no point")
-            elif away(lon, lat, shapes[r["c"]]) > NEAR:
-                there = country_at(lon, lat, shapes)
-                if there:
-                    add("point", r, f"the point lies in {there}")
         q = on_label(places, r["p"], r["c"], r["g"])
+        why = astray(r["xy"], r["c"], q["c"] if q else [], shapes)
+        if why:
+            add("point", r, why)
         if q and r["c"] not in q["c"]:
             add("label", r, f"{q['now']}: {' or '.join(q['c'])}")
     by: Dict[str, List[Dict[str, Any]]] = defaultdict(list)

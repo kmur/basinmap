@@ -6,7 +6,7 @@ import type { Person, Rec } from "./collectors.ts";
 import type { Author } from "./ichthyologists.ts";
 import { placeOn } from "./labelplaces.ts";
 
-export type Gap = "point" | "year" | "place" | "country" | "round" | "twice";
+export type Gap = "point" | "year" | "place" | "country" | "away" | "round" | "twice";
 export interface Hint { xy?: [number, number]; y?: number; from?: Rec; twin?: Rec }
 export interface Repairs { gaps: Record<Gap, Rec[]>; hints: Map<Rec, Hint>; withheld: number; aquarium: number }
 
@@ -26,7 +26,7 @@ const samePlace = (r: Rec) => (words(r.p).length > 5 ? `${r.c}|${words(r.p)}` : 
 export function repairsOf(p: Person): Repairs {
   const open = p.records.filter((r) => !r.x), rows = open.filter((r) => !r.a), hints = new Map<Rec, Hint>();
   const hint = (r: Rec, h: Hint) => hints.set(r, { ...hints.get(r), ...h });
-  const pointless = rows.filter((r) => !r.xy || r.v), undated = rows.filter((r) => !r.y);
+  const pointless = rows.filter((r) => !r.q && (!r.xy || r.v)), undated = rows.filter((r) => !r.y);
   const placed = together(rows.filter((r) => r.xy && !r.v && !whole(r)), samePlace), dated = together(rows.filter((r) => r.y), samePlace);
   for (const r of pointless) {
     const same = placed.get(samePlace(r)) || [], apart = (i: 0 | 1) => Math.max(...same.map((x) => x.xy![i])) - Math.min(...same.map((x) => x.xy![i]));
@@ -42,11 +42,11 @@ export function repairsOf(p: Person): Repairs {
     same.forEach((r, i) => hint(r, { twin: same[i ? 0 : 1] }));
     twice.push(...same);
   }
-  return { gaps: { point: pointless, year: undated, place: rows.filter((r) => !r.p), country: rows.filter((r) => { const q = placeOn(r); return Boolean(q && !q.c.includes(r.c)); }), round: rows.filter(whole), twice }, hints,
+  return { gaps: { point: pointless, year: undated, place: rows.filter((r) => !r.p), country: rows.filter((r) => { const q = placeOn(r); return Boolean(q && !q.c.includes(r.c)); }), away: rows.filter((r) => r.q), round: rows.filter(whole), twice }, hints,
     withheld: p.records.length - open.length, aquarium: open.length - rows.length };
 }
 
-const WHAT: Record<Gap, string> = { point: "no coordinates", year: "no year of collecting", place: "no place name", country: "country does not fit the place, or is missing", round: "coordinates rounded to whole degrees", twice: "may be on GBIF twice" };
+const WHAT: Record<Gap, string> = { point: "no coordinates", year: "no year of collecting", place: "no place name", country: "country does not fit the place, or is missing", away: "coordinates lie in another country, or at 0, 0", round: "coordinates rounded to whole degrees", twice: "may be on GBIF twice" };
 const cell = (v: any) => { const s = String(v ?? "").replace(/\s+/g, " "); return `"${(/^[=+@\t]|^-(?!\d)/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
 const link = (r?: Rec) => (r?.g ? `https://www.gbif.org/occurrence/${r.g}` : r?.n || "");
 
@@ -60,7 +60,7 @@ const STATUS = "suggestion by basinmap.org, not checked against the specimen, no
 export function repairsCsv(p: Pick<Person, "records">, r: Repairs): string {
   const gaps = Object.keys(r.gaps) as Gap[], of = new Map(gaps.map((g) => [g, new Set(r.gaps[g])]));
   const rows = p.records.filter((x) => !x.x && gaps.some((g) => of.get(g)!.has(x))).map((x) => {
-    const h = r.hints.get(x) || {}, q = placeOn(x), own = !x.v && x.xy, ours = !own && x.v ? x.xy : h.xy;
+    const h = r.hints.get(x) || {}, q = placeOn(x), own = x.q || !x.v && x.xy, ours = !own && x.v ? x.xy : h.xy;
     const why = [q?.why, x.v ? "placed by us at the village that the label names" : "", h.xy ? `same words for the place as ${link(h.from)}` : "", h.y ? `every dated record with these words for the place is of ${h.y}` : "", h.twin ? `same species and number as ${link(h.twin)}` : ""].filter(Boolean);
     const proof = [q ? (q.source[1].startsWith("/") ? `https://basinmap.org${q.source[1]}` : q.source[1]) : "", h.xy ? link(h.from) : "", h.twin ? link(h.twin) : ""].filter(Boolean);
     const sure = [q ? `place: ${q.sure}` : "", h.xy || h.y || h.twin || x.v ? "the rest: a clue, not proof" : ""].filter(Boolean);
@@ -74,7 +74,7 @@ export function repairsCsv(p: Pick<Person, "records">, r: Repairs): string {
 export function typesToCheck(p: Pick<Author, "species">): { n: number; csv: () => string } {
   const records: Rec[] = p.species.flatMap((s) => (s.t || []).map((t) => ({ s: s.s, c: t.c, m: t.h || "", t: t.t, p: t.p, g: t.g, n: t.n, ...(t.x ? { x: 1 as const } : {}) })));
   const country = records.filter((r) => !r.x && placeOn(r) && !placeOn(r)!.c.includes(r.c));
-  return { n: country.length, csv: () => repairsCsv({ records }, { gaps: { point: [], year: [], place: [], country, round: [], twice: [] }, hints: new Map(), withheld: 0, aquarium: 0 }) };
+  return { n: country.length, csv: () => repairsCsv({ records }, { gaps: { point: [], year: [], place: [], country, away: [], round: [], twice: [] }, hints: new Map(), withheld: 0, aquarium: 0 }) };
 }
 
 /** Saves a table on the visitor's own computer. */
