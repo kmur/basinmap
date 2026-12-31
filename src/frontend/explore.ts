@@ -1,6 +1,7 @@
 // Stage 9: basemaps, dataset selector, family/genus/species/synonym search and the lettered species key.
 // Pure helpers only (no DOM, no window access at import) so they can be unit-tested; app.ts does the DOM wiring.
 
+import { fillFamilies } from "./genusfamilies.ts";
 import { codeHits, readCode } from "./fishcodes.ts";
 import { TRADE_NAMES } from "./tradenames.ts";
 import { USUAL_NAMES } from "./usualnames.ts";
@@ -197,6 +198,7 @@ const USUAL_OWNER = new Map(Object.entries(USUAL_NAMES).map(([species, name]) =>
 
 export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   const ranked = Boolean(index && index.vernacular_order === "ranked");
+  fillFamilies(index);
   const rows: SpeciesRow[] = (index && Array.isArray(index.species) ? index.species : []).filter(
     // Backbone releases use integer keys, Catalogue of Life XR releases (Stage 11) alphanumeric IDs.
     (r: any) => r && (typeof r.key === "number" || (typeof r.key === "string" && r.key !== "")) && typeof r.name === "string"

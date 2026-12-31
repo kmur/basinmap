@@ -151,7 +151,7 @@ family | Petromyzontidae | Lampetra planeri | 6334433576 0
 family | Phractolaemidae | Phractolaemus ansorgii | 5231931459 0
 family | Pimelodidae | Pimelodus blochii | 3466253221 0
 family | Plecoglossidae | Plecoglossus altivelis | 6320949080 0
-family | Pleuronectidae | Rhombosolea retiaria | 2626513703 0
+family | Rhombosoleidae | Rhombosolea retiaria | 2626513703 0
 family | Plotosidae | Tandanus tandanus | 6159594443 0
 family | Poeciliidae | Gambusia affinis | 5938321024 0
 family | Polycentridae | Monocirrhus polyacanthus | 6499175169 0

@@ -24,7 +24,7 @@ Per map: records, and level-6 basins with records (1 = only recorded in one basi
 level 6; with GBIF data often a sign of little sampling, not a narrow range). The third element is present
 only when there is something to say: IUCN category when threatened (CR, EN, VU, as reported by GBIF) and
 ``sensitive`` when the map's sensitive.json lists it (threatened, CITES-listed or trade-targeted; basinmap.org
-shows such species at basin level only, and readers should do the same).
+keeps their public GBIF records on the map, and generalizes only the places submitted to it).
 
 Only species with records are listed (a checklist species without records would be a dead link). Keys
 are the map's own species keys (Catalogue of Life IDs for every current map); "taxonomy" says which
@@ -50,7 +50,7 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 ABOUT = ("Which basinmap.org maps have GBIF records of each species (Catalogue of Life keys). Per map: "
          "records and level-6 river basins with records. Flags: IUCN category when threatened (as reported by GBIF) "
-         "and sensitive (shown at basin level only); family. Habitat, extent and top countries: species-details.json. "
+         "and sensitive (threatened, CITES-listed or trade-targeted; please round their coordinates); family. Habitat, extent and top countries: species-details.json. "
          "Link: https://basinmap.org/?species=<key>.")
 HABITATS = ("freshwater", "brackish", "marine", "terrestrial")  # Catalogue of Life environment classes, in this order
 TOP_COUNTRIES = 3

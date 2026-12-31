@@ -14,7 +14,8 @@ import { fmt } from "./profile.ts";
 import { basinsOfSet, leftText, PROFILE_SETS, type ProfileSet } from "./profilesets.ts";
 import { readJson } from "./riverdata.ts";
 import { checkShare, climateOutliers, commonSet, differText, FIRST_ROWS, METHODS, monthsSvg, MOST, otherNames, overlapOf, overlapText, packFiles, pageOf, parseRefs, qualityChecks, qualityText, SHARED_COLOR, SIDE_COLORS, stripHtml, type Check, type GbifFacts, type Pack, type Ref, type Side } from "./sidebyside.ts";
-import { basinName, bindSpeciesSearch, countryName, gbif, readHome, withSet, type Home } from "./speciesdata.ts";
+import { basinName, bindSpeciesSearch, countryName, gbif, mapOfKey, nameOfKey, readHome, withSet, type Home } from "./speciesdata.ts";
+import { badSpeciesKeys } from "./specieslink.ts";
 import { traitsOf, traitsText } from "./traits.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -34,6 +35,7 @@ const EXAMPLES: [string, string, string][] = [
 interface Quality { facts: GbifFacts; checks: Check[]; asked: string; biggest: string }
 let refs: Ref[] = [];
 let homes: Home[] = [];
+let leftOut = ""; // what of the link is not on the page, and why
 let set: ProfileSet = "native";
 let studied: (id: string) => number = () => 0;
 let titles = new Map<string, string>();
@@ -53,7 +55,7 @@ function drawPage(): void {
   document.title = `${names.join(", ")} compared · basinmap.org`;
   $("cp-find-label").textContent = homes.length === 1 ? "Compare it with" : "Add a third species";
   document.querySelector<HTMLElement>(".hb-find")!.hidden = homes.length >= MOST;
-  $("cp-out").innerHTML = `<div class="cp-top"><p class="hb-kicker">Compare species</p><h1>${homes.map((h, i) => `<span class="cp-name">${dot(i)}${esc(short(h))}</span>`).join(`<span class="cp-and"> and </span>`)}</h1></div>
+  $("cp-out").innerHTML = `${leftOut ? `<p class="banner">${esc(leftOut)}</p>` : ""}<div class="cp-top"><p class="hb-kicker">Compare species</p><h1>${homes.map((h, i) => `<span class="cp-name">${dot(i)}${esc(short(h))}</span>`).join(`<span class="cp-and"> and </span>`)}</h1></div>
     ${homes.length === 1 ? `<p class="rv-sub">One species is chosen. Add another in the box above to see what they share.</p>` : ""}
     <div class="cp-cards" id="cp-cards"></div>
     <section class="rv-sec" aria-labelledby="cp-h-set"><h2 id="cp-h-set">Which records count?</h2>
@@ -223,17 +225,25 @@ function drawStart(note = ""): void {
 
 async function start(): Promise<void> {
   const q = new URLSearchParams(window.location.search);
-  refs = parseRefs(String(q.get("species") || ""));
+  const text = String(q.get("species") || ""), asked = parseRefs(text, 40);
+  refs = asked.slice(0, MOST);
   bindSpeciesSearch("cp", (dataset, key) => {
     if (refs.some((r) => r.key === key)) { $("cp-note").textContent = "That species is here already."; return; }
     window.location.assign(pageOf([...refs, { dataset, key }].slice(0, MOST)));
   });
   if (!refs.length) { drawStart(q.get("species") ? "That link does not name species we know. Search for them here." : ""); $("cp-q").focus({ preventScroll: true }); return; }
   $("cp-out").innerHTML = `<p class="rv-loading">Reading their rivers…</p>`;
-  const [read, list, study] = await Promise.all([Promise.all(refs.map((r) => readHome(r.dataset, r.key))), maps().catch(() => []), readJson("/basin-study.json").catch(() => null)]);
+  refs = await Promise.all(refs.map(async (r) => ({ ...r, dataset: r.dataset || (await mapOfKey(r.key)) }))); // 2026-12-31: a key alone
+  const [read, list, study] = await Promise.all([Promise.all(refs.map((r) => (r.dataset ? readHome(r.dataset, r.key) : null))), maps().catch(() => []), readJson("/basin-study.json").catch(() => null)]);
   homes = read.filter(Boolean) as Home[];
+  const gone = refs.filter((_, i) => !read[i]), bad = badSpeciesKeys(text), more = asked.length - refs.length;
   refs = refs.filter((_, i) => read[i]);
-  if (!homes.length) { drawStart("That link does not name species we know. Search for them here."); return; }
+  if (gone.length || bad.length || more > 0) { // 2026-12-31: they were left out without a word
+    const called = await Promise.all(gone.map((r) => nameOfKey(r.key)));
+    leftOut = [called.length ? `${called.join(" and ")} ${called.length === 1 ? "is" : "are"} on none of our maps, so ${called.length === 1 ? "it is" : "they are"} left out here.` : "", bad.length ? `${bad.map((b) => `“${b}”`).join(", ")} ${bad.length === 1 ? "is no species ID" : "are no species IDs"} of the Catalogue of Life.` : "",
+      more > 0 ? `This page compares at most ${MOST} species: ${more} more of the link ${more === 1 ? "is" : "are"} left out.` : ""].filter(Boolean).join(" ");
+  }
+  if (!homes.length) { drawStart(`${leftOut || "That link does not name species we know."} Search for them here.`); return; }
   titles = new Map(list.map((m) => [m.id, m.title]));
   const fine = study?.studied?.fine || {};
   studied = (id) => { for (const h of homes) { const e = h.env.get(id); if (e) return Number(fine[String(e[0])]) || 0; } return 0; };

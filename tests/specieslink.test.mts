@@ -133,3 +133,25 @@ test("a genus by name alone", () => {
   assert.equal(genusOnlyLink("?taxon=aphyosemion"), "");
   assert.equal(genusOnlyLink("?taxon=Lucania%20goodei"), "");
 });
+
+test("species keys and genera of any link (audit of 2026-12-31)", async () => {
+  const S = await import("../src/frontend/specieslink.ts");
+  assert.deepEqual(S.badSpeciesKeys("FL4M,UNKNOWN_TEST,percidae:3BL2Q,,<b>"), ["UNKNOWN_TEST", "<b>"]);
+  assert.deepEqual(S.badSpeciesKeys(null), []);
+  const idx = { maps: [{ id: "default", title: "Killifish" }, { id: "percidae", title: "Perches" }, { id: "sculpins", title: "Sculpins" }, { id: "invasive-watch", title: "Watch" }],
+    species: { FL4M: ["Aphyosemion australe", [[0, 38, 3]]], "3BL2Q": ["Etheostoma x", [[1, 10, 1]]], BOTH: ["Fundulus y", [[1, 90, 1], [0, 2, 1]]], W: ["Carp z", [[3, 9, 1]]],
+      C1: ["Cottus gobio", [[2, 900, 9]]], C2: ["Cottus cognatus", [[2, 90, 9]]] } };
+  const live = ["default", "percidae", "sculpins", "invasive-watch"];
+  // a map's list without the family still answers for it
+  assert.equal(S.planTaxonLink("?taxon=family:Cottidae", idx, live).datasetId, "sculpins");
+  assert.equal(S.homeMapOf(idx, "3BL2Q"), "percidae");
+  assert.equal(S.homeMapOf(idx, "BOTH"), "default", "a key alone meant the killifish map, and still does where that has it");
+  assert.equal(S.homeMapOf(idx, "W"), "invasive-watch", "where no other map has it");
+  assert.equal(S.homeMapOf(null, "W"), "");
+  assert.deepEqual(S.linkedOn(idx, ["FL4M", "3BL2Q", "C1"], "percidae"), ["3BL2Q"]);
+  // in an embed the map with the species, not its report
+  assert.equal(S.embedSpeciesSearch("?species=FL4M&embed=1", idx, live), "?embed=1&dataset=default&taxon=species:Aphyosemion+australe");
+  assert.equal(S.embedSpeciesSearch("?species=FL4M&embed=1&report=species", idx, live), "");
+  assert.equal(S.embedSpeciesSearch("?species=FL4M", idx, live), "");
+  assert.equal(S.embedSpeciesSearch("?species=NOPE&embed=1", idx, live), "");
+});

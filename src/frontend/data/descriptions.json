@@ -138,6 +138,10 @@
    "t": "FishBase: Bedotiidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=563"
   },
+  "FAM:Belonidae": {
+   "t": "FishBase: Belonidae",
+   "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=207"
+  },
   "FAM:Callichthyidae": {
    "t": "FishBase: Callichthyidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=156"
@@ -418,6 +422,10 @@
    "t": "FishBase: Lebiasinidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=107"
   },
+  "FAM:Lepidosirenidae": {
+   "t": "FishBase: Lepidosirenidae",
+   "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=28"
+  },
   "FAM:Lepisosteidae": {
    "t": "FishBase: Lepisosteidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=34"
@@ -425,6 +433,10 @@
   "FAM:Loricariidae": {
    "t": "FishBase: Loricariidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=157"
+  },
+  "FAM:Lotidae": {
+   "t": "FishBase: Lotidae",
+   "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=505"
   },
   "FAM:Malapteruridae": {
    "t": "FishBase: Malapteruridae",
@@ -469,6 +481,10 @@
   "FAM:Nandidae": {
    "t": "FishBase: Nandidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=346"
+  },
+  "FAM:Neoceratodontidae": {
+   "t": "FishBase: Neoceratodontidae",
+   "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=27"
   },
   "FAM:Nothobranchiidae": {
    "t": "FishBase: Nothobranchiidae",
@@ -590,6 +606,10 @@
    "t": "FishBase: Profundulidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=569"
   },
+  "FAM:Protopteridae": {
+   "t": "FishBase: Protopteridae",
+   "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=552"
+  },
   "FAM:Pseudomugilidae": {
    "t": "FishBase: Pseudomugilidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=565"
@@ -609,6 +629,10 @@
   "FAM:Rhamphichthyidae": {
    "t": "FishBase: Rhamphichthyidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=547"
+  },
+  "FAM:Rhombosoleidae": {
+   "t": "FishBase: Rhombosoleidae",
+   "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=704"
   },
   "FAM:Rhyacichthyidae": {
    "t": "FishBase: Rhyacichthyidae",
@@ -633,6 +657,10 @@
   "FAM:Schilbeidae": {
    "t": "FishBase: Schilbeidae",
    "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=133"
+  },
+  "FAM:Sciaenidae": {
+   "t": "FishBase: Sciaenidae",
+   "u": "https://www.fishbase.org/summary/FamilySummary.php?ID=331"
   },
   "FAM:Scoloplacidae": {
    "t": "FishBase: Scoloplacidae",
@@ -718,6 +746,10 @@
    "t": "FishBase: Ailia coila",
    "u": "https://www.fishbase.org/summary/13334"
   },
+  "S:Alepidomus evermanni": {
+   "t": "FishBase: Alepidomus evermanni",
+   "u": "https://www.fishbase.org/summary/49458"
+  },
   "S:Alestes liebrechtsii": {
    "t": "FishBase: Alestes liebrechtsii",
    "u": "https://www.fishbase.org/summary/11092"
@@ -782,6 +814,10 @@
    "t": "FishBase: Aplocheilus panchax",
    "u": "https://www.fishbase.org/summary/4756"
   },
+  "S:Aplodinotus grunniens": {
+   "t": "FishBase: Aplodinotus grunniens",
+   "u": "https://www.fishbase.org/summary/3577"
+  },
   "S:Arapaima gigas": {
    "t": "FishBase: Arapaima gigas",
    "u": "https://www.fishbase.org/summary/2076"
@@ -834,6 +870,10 @@
    "t": "FishBase: Barbus barbus",
    "u": "https://www.fishbase.org/summary/4472"
   },
+  "S:Belonion apodion": {
+   "t": "FishBase: Belonion apodion",
+   "u": "https://www.fishbase.org/summary/53799"
+  },
   "S:Betta macrostoma": {
    "t": "FishBase: Betta macrostoma",
    "u": "https://www.fishbase.org/summary/12039"
@@ -841,6 +881,10 @@
   "S:Betta splendens": {
    "t": "FishBase: Betta splendens",
    "u": "https://www.fishbase.org/summary/4768"
+  },
+  "S:Boesemania microlepis": {
+   "t": "FishBase: Boesemania microlepis",
+   "u": "https://www.fishbase.org/summary/15224"
   },
   "S:Boraras maculatus": {
    "t": "FishBase: Boraras maculatus",
@@ -1666,6 +1710,14 @@
    "t": "FishBase: Tarumania walkerae",
    "u": "https://www.fishbase.org/summary/68775"
   },
+  "S:Teramulus kieneri": {
+   "t": "FishBase: Teramulus kieneri",
+   "u": "https://www.fishbase.org/summary/1308"
+  },
+  "S:Teramulus waterloti": {
+   "t": "FishBase: Teramulus waterloti",
+   "u": "https://www.fishbase.org/summary/9887"
+  },
   "S:Thymallus thymallus": {
    "t": "FishBase: Thymallus thymallus",
    "u": "https://www.fishbase.org/summary/4605"
@@ -1849,6 +1901,10 @@
   "wiki:Ayu_sweetfish": {
    "t": "Wikipedia: Ayu sweetfish",
    "u": "https://en.wikipedia.org/wiki/Ayu_sweetfish"
+  },
+  "wiki:Black_flounder": {
+   "t": "Wikipedia: Black flounder",
+   "u": "https://en.wikipedia.org/wiki/Black_flounder"
   },
   "wiki:Botiidae": {
    "t": "Wikipedia: Botiidae",
@@ -2959,6 +3015,42 @@
    ],
    "written": "2026-12-27",
    "mark": "b2a2b76178b0",
+   "status": "draft"
+  },
+  {
+   "id": "order:Ceratodontiformes",
+   "rank": "order",
+   "name": "Ceratodontiformes",
+   "text": "The lungfishes, among the closest living relatives of the animals with four legs. Only six species are left of a group that goes back some 400 million years: four in Africa, one in South America and one in Australia. All live in fresh water and can breathe air with lungs. The African and South American species have fins like threads and two lungs, and several of them sleep through the dry season in the mud. The Australian species has broad, paddle-shaped fins, one lung and large scales, and needs water all year.",
+   "sources": [
+    "FAM:Neoceratodontidae",
+    "FAM:Protopteridae",
+    "FAM:Lepidosirenidae"
+   ],
+   "photo": [
+    "6S8FM",
+    "Neoceratodus forsteri"
+   ],
+   "written": "2026-12-31",
+   "mark": "02c7506524d7",
+   "status": "draft"
+  },
+  {
+   "id": "order:Gadiformes",
+   "rank": "order",
+   "name": "Gadiformes",
+   "text": "Cods, hakes, grenadiers and their relatives, more than 600 species. None has true spines in its fins, the pelvic fins sit far forward, below or in front of the pectoral fins, and the dorsal and anal fins are usually long. Nearly all live in the sea, many in cold or deep water, and some are among the most heavily fished of all fishes. The order has one species that spends its whole life in fresh water, the burbot, and it is the one shown on our maps.",
+   "sources": [
+    "fishbase",
+    "FAM:Lotidae",
+    "S:Lota lota"
+   ],
+   "photo": [
+    "3W7KT",
+    "Lota lota"
+   ],
+   "written": "2026-12-31",
+   "mark": "3bffcd8fd44f",
    "status": "draft"
   },
   {
@@ -5925,18 +6017,16 @@
    "rank": "family",
    "name": "Pleuronectidae",
    "common": "Righteye flounders",
-   "text": "Flatfishes with both eyes normally on the right side, such as plaice and halibut. Almost all live in the sea, from the shallows to great depths, and many are important food fishes. Our maps show only one, the black flounder of New Zealand, which lives in rivers and lakes and returns to the sea to spawn. Like its relatives, it can match the color of the bottom.",
+   "text": "Flatfishes with both eyes normally on the right side, such as plaice and halibut. Almost all live in the sea, from the shallows to great depths, and many are important food fishes. Our maps show those of the genus *Platichthys* that enter rivers, such as the European flounder and the starry flounder of the North Pacific. Like their relatives, they can match the color of the bottom.",
    "sources": [
     "FAM:Pleuronectidae"
    ],
    "photo": [
-    "4SK9D",
-    "Rhombosolea retiaria",
-    "2626513703",
-    0
+    "4JNBQ",
+    "Platichthys flesus"
    ],
-   "written": "2026-12-28",
-   "mark": "86fa4a79e8b3",
+   "written": "2026-12-31",
+   "mark": "3defcb6b23b3",
    "status": "draft"
   },
   {
@@ -7046,6 +7136,156 @@
    ],
    "written": "2026-12-27",
    "mark": "4bcbdb7e484e",
+   "status": "draft"
+  },
+  {
+   "id": "family:Atherinomoridae",
+   "rank": "family",
+   "name": "Atherinomoridae",
+   "common": "Hardyhead silversides",
+   "text": "A family that the Catalogue of Life keeps apart from the Old World silversides, while FishBase counts its fishes among them. Most live in schools along warm coasts. Our maps show two small groups from the fresh waters of large islands: *Alepidomus* of Cuba, which grows to little more than three centimeters, and *Teramulus* of Madagascar, with two species of up to about five centimeters.",
+   "sources": [
+    "S:Alepidomus evermanni",
+    "S:Teramulus kieneri",
+    "S:Teramulus waterloti",
+    "col"
+   ],
+   "photo": [
+    "BP3W",
+    "Alepidomus evermanni"
+   ],
+   "written": "2026-12-31",
+   "mark": "d2042bbcd6de",
+   "status": "draft"
+  },
+  {
+   "id": "family:Belonidae",
+   "rank": "family",
+   "name": "Belonidae",
+   "common": "Needlefishes",
+   "text": "Long, thin hunters of the surface with both jaws drawn out into a beak full of sharp teeth. The dorsal and anal fins sit far back, near the tail, and no fin has spines. Most species belong to warm and temperate seas. The maps show those of rivers in South America and southern Asia. The smallest, *Belonion* of South America, stay near five centimeters and never grow the full beak.",
+   "sources": [
+    "FAM:Belonidae",
+    "S:Belonion apodion"
+   ],
+   "photo": [
+    "LBQP",
+    "Belonion apodion"
+   ],
+   "written": "2026-12-31",
+   "mark": "aad935726b50",
+   "status": "draft"
+  },
+  {
+   "id": "family:Lepidosirenidae",
+   "rank": "family",
+   "name": "Lepidosirenidae",
+   "common": "South American lungfish",
+   "text": "A family of one species, a long, eel-like fish with thin, thread-like paired fins and very small gills. It breathes air with two lungs and lives in swamps and slow waters of South America. When its home dries up it waits in a burrow in the mud until the rain returns. It can pass 1.2 meters and eats snails, clams, shrimps, other animals and algae.",
+   "sources": [
+    "FAM:Lepidosirenidae",
+    "S:Lepidosiren paradoxa"
+   ],
+   "photo": [
+    "6PBWM",
+    "Lepidosiren paradoxa"
+   ],
+   "written": "2026-12-31",
+   "mark": "555a8c0fc188",
+   "status": "draft"
+  },
+  {
+   "id": "family:Lotidae",
+   "rank": "family",
+   "name": "Lotidae",
+   "common": "Burbots and relatives",
+   "text": "Relatives of the cods with a single barbel on the chin, a rounded tail and one anal fin. All of them live in cold northern seas except one, the burbot. It is found across northern Europe, Asia and North America, in deep lakes and in rivers from mountain streams down to the estuaries. It moves about at dusk and at night, and hides under stones by day.",
+   "sources": [
+    "FAM:Lotidae",
+    "S:Lota lota"
+   ],
+   "photo": [
+    "3W7KT",
+    "Lota lota"
+   ],
+   "written": "2026-12-31",
+   "mark": "991589cf4f8b",
+   "status": "draft"
+  },
+  {
+   "id": "family:Neoceratodontidae",
+   "rank": "family",
+   "name": "Neoceratodontidae",
+   "common": "Australian lungfish",
+   "text": "One living species, in a few rivers of southern Queensland, and several more known from fossils. It has large scales and strong fins shaped like paddles, and a single lung where the lungfishes of Africa and South America have two. It breathes mostly with its gills, rises for air when the water is poor, and cannot survive out of water in dry mud. It can reach about 1.7 meters.",
+   "sources": [
+    "FAM:Neoceratodontidae",
+    "S:Neoceratodus forsteri"
+   ],
+   "photo": [
+    "6S8FM",
+    "Neoceratodus forsteri"
+   ],
+   "written": "2026-12-31",
+   "mark": "f1b6bac2675b",
+   "status": "draft"
+  },
+  {
+   "id": "family:Protopteridae",
+   "rank": "family",
+   "name": "Protopteridae",
+   "common": "African lungfishes",
+   "text": "Four species of long, heavy fishes with thread-like paired fins, from swamps, floodplains, rivers and lakes of Africa. They breathe air with two lungs. When a floodplain dries, some of them dig into the mud, wrap themselves in a cocoon of slime and wait for months with their bodies slowed down. The largest, the marbled lungfish of eastern and central Africa, can grow to about two meters.",
+   "sources": [
+    "FAM:Protopteridae",
+    "S:Protopterus aethiopicus",
+    "S:Protopterus annectens"
+   ],
+   "photo": [
+    "4N6QX",
+    "Protopterus aethiopicus"
+   ],
+   "written": "2026-12-31",
+   "mark": "594dce1430eb",
+   "status": "draft"
+  },
+  {
+   "id": "family:Rhombosoleidae",
+   "rank": "family",
+   "name": "Rhombosoleidae",
+   "common": "South Pacific flounders",
+   "text": "Flatfishes of the southern oceans, with both eyes on the right side in most species. Nearly all live on the sandy and muddy bottom of shallow coasts, and their young grow up in estuaries and on mudflats. The one that our maps show is of the genus *Rhombosolea*: the black flounder of New Zealand, which lives in rivers and lakes as well as in estuaries.",
+   "sources": [
+    "FAM:Rhombosoleidae",
+    "wiki:Black_flounder"
+   ],
+   "photo": [
+    "4SK9D",
+    "Rhombosolea retiaria",
+    "2626513703",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "5a4c7491f526",
+   "status": "draft"
+  },
+  {
+   "id": "family:Sciaenidae",
+   "rank": "family",
+   "name": "Sciaenidae",
+   "common": "Drums and croakers",
+   "text": "Many of these fishes drum or croak with muscles on their swim bladder, and are named for it. The dorsal fin is long and deeply notched, and the lateral line runs on to the end of the tail. Most live along warm coasts. Our maps show those of rivers: the freshwater drum of North America, several groups in South America, and a croaker of the Mekong heard in its deep pools in the dry season.",
+   "sources": [
+    "FAM:Sciaenidae",
+    "S:Aplodinotus grunniens",
+    "S:Boesemania microlepis"
+   ],
+   "photo": [
+    "FPF5",
+    "Aplodinotus grunniens"
+   ],
+   "written": "2026-12-31",
+   "mark": "a16a48dcc4bf",
    "status": "draft"
   },
   {

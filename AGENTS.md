@@ -1023,3 +1023,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   form "GBIF.org (11 December 2026)". Both spellings can still be searched ("armoured catfish").
 - Code keeps its names where links, saved work or pages rely on them: `tool=digitise`, `colour=` in the shortcode (`color=` works too and is the one shown), `basinmap:pointEditCancelled`, GBIF's value `naturalised`. Older comments and entries here are in British spelling; no need to change them.
 - Texts in the data already published (`FIELD_DEFINITIONS`, the note in sensitive.json) change with each map's next build.
+
+## 2026-12-31: after the staging audit of December 29 and 30 (Gemini's findings, sorted by ChatGPT; staging)
+
+- **One reading of species in links.** `badSpeciesKeys`, `homeMapOf` and `embedSpeciesSearch` (specieslink.ts), `parseRefs` (sidebyside.ts: a key without a map has dataset `""`) and `mapOfKey` (speciesdata.ts). A key alone means the killifish map where that
+  has the species, as before, else the map with most records. `/habitat`, `/compare` and the map all go this way. What a link asks for and we lack is said in the yellow note above the map (`linkNote` in app.ts); nothing is dropped in silence.
+- A link with species of several maps lays the other maps over the open one with **only the linked species** (`overlayLinkedSpecies`). `?species=…&embed=1` opens the map with the species chosen, not its report; add `report=species` for that.
+- **Families that a map's list leaves blank** (sculpins, puffers and others) are filled from `genusfamilies.ts`, which `data-pipeline/genera.py` reads too. A new map built from one family or genus needs a line there. `genus_of` drops a subgenus:
+  "Cambarellus (Pandicambarus) puer" is a *Cambarellus*. A family with fishes on our maps needs a text in `data-pipeline/descriptions/` (a test says so).
+- **Search**: `searchhelp.ts` puts reaches of the very river typed above fishes named after it, reads "Mekong at Pakse", answers for orders and for families our names do not keep apart (Danionidae), and says what the site covers when nothing is found.
+- **Sensitive species**: texts that said "basin level only" were wrong and are gone. Public GBIF records stay mapped (owner, 2026-12-10).
+- `/api/auth/me` answers `{"user": null}` with 200 to a visitor without a session; a forged or ended one still gets 401.
+- Not a bug of ours: four frogs of the Museu Nacional labeled *Oophaga histrionica* in the São Francisco basin (GBIF 6594639661 and three more) stand so in the source.

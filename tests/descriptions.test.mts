@@ -54,3 +54,7 @@ test("every order and family with fishes on our maps has a text, apart from foss
   }
   assert.deepEqual([...missing], []);
 });
+test("everyday names inside a sentence", async () => {
+  const { lowerCommon } = await import("../src/frontend/descriptions.ts");
+  assert.deepEqual(["South Pacific flounders", "Bowfins", "Gouramies and fighting fishes"].map(lowerCommon), ["South Pacific flounders", "bowfins", "gouramies and fighting fishes"]);
+});

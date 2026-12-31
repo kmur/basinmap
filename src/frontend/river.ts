@@ -1,6 +1,7 @@
 // 2026-12-24: the river page (/river?basin=<HYBAS_ID>): everything recorded in one river, and "this river through time".
 // It reads the maps' own files for the basin (riverdata.ts), sorts and counts them (riverlife.ts) and draws no map, so
 // it opens quickly on a phone. Without a river in the address it asks which one (riverask.ts).
+import { pointFromLink } from "./specieslink.ts";
 import { basinPlaces, nameOfBasin, namesRiver, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
@@ -314,6 +315,7 @@ function timeHtml(life: RiverLife): string {
       <div class="tm-tools">
         <input id="tm-q" type="search" placeholder="Find a species here" aria-label="Find a species in this river" value="${esc(filter.query)}" />
         <label>Order <select id="tm-sort"><option value="time">first recorded</option><option value="count">most records</option><option value="last">longest without a record</option><option value="name">name</option></select></label>
+        <button type="button" class="btn btn-small btn-ghost" data-csv>Download all species here (CSV)</button>
       </div>
       <div class="tm-grid" id="tm-grid" style="${trackStyle()}">
         <div class="tm-now" aria-live="off"><span class="tm-year" id="tm-year"></span><span class="tm-said" id="tm-said"></span></div>
@@ -451,7 +453,7 @@ function forReader(life: RiverLife): string {
       ${has(e.protected_pc) ? `<dt>Protected land</dt><dd>${esc(e.protected_pc)}% of the basin</dd>` : ""}
       ${has(e.urban_pc) ? `<dt>Land use</dt><dd>${esc(e.urban_pc)}% built up, ${esc(e.cropland_pc ?? 0)}% cropland, ${esc(e.forest_pc ?? 0)}% forest. These are separate measures that overlap, so they can add up to more than 100%.</dd>` : ""}
       ${has(e.regulation_pc) ? `<dt>Dams</dt><dd>${Number(e.regulation_pc) >= 1 ? `Reservoirs upstream can hold back ${Number(e.regulation_pc) >= 150 ? `about ${Math.round(Number(e.regulation_pc) / 10) / 10} years of flow` : `about ${Math.round(Number(e.regulation_pc))}% of a year's flow`}` : "Hardly any of the yearly flow is held back by reservoirs"}</dd>` : ""}</dl>
-      <p>The absence of records is where a survey would tell most. Use the order “longest without a record” above, and download the table for your own work. Land figures: BasinATLAS (HydroSHEDS); Red List status is worldwide and can differ from your country's own list.</p>`;
+      <p>The absence of records is where a survey would tell most. Use the order “longest without a record” above, and <button type="button" class="link-btn" data-csv>download the table (CSV)</button> for your own work. Land figures: BasinATLAS (HydroSHEDS); Red List status is worldwide and can differ from your country's own list.</p>`;
   }
   if (reader === "expert") {
     const kinds: Record<string, number> = {};
@@ -471,7 +473,7 @@ function forReader(life: RiverLife): string {
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the largemouth and Florida bass, and the tubenose gobies). Pairs that look like one species are pointed out, not joined.</p>
       <p><strong>Standing.</strong> ${(([n, of, land]) => `${num(n)} of the ${num(of)} species counted here have a published source for this river, or for the larger river or region it belongs to${land ? ` and ${num(land)} more only for the country` : ""}: `)(checkedOf(life.species))}in North America ${sourceHtml(LISTS.usgs.name)} (native ranges by watershed) comes first, then everywhere ${sourceHtml(LISTS.world.name)} (each river as one), or a work named in the species' story. For mussels: ${sourceHtml(LISTS.mussels.name)} in the United States and ${sourceHtml(LISTS.europe.name)} in Europe; for crayfishes of the United States: ${sourceHtml(LISTS.nas.name)}, which maps introductions and describes the native range of the best-known ones; for poison frogs: ${sourceHtml(LISTS.santos.name)}, by country. Where none speaks, rules decide, and ${sourceHtml(LISTS.fishbase.name)} (by country, CC BY-NC) confirms or corrects them where all countries here agree. Sea fish: the Catalogue of Life gives it sea or brackish water but no fresh water; listed, not counted. Uncertain record, not counted: the species is known from this part of the world only by a few strays; or the world list knows it from other rivers, does not name it in this one, and the whole river has only a few records of it; or it is a fossil or a hybrid. A species with only far-off records here is an uncertain record too, unless a published source has it in this river or its country. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (not yet reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Possibly introduced: the sources disagree, or GRIIS lists it for the country and nothing is said about this river. The rest are shown as presumed native, which is an assumption where publishers are silent.</p>
       <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. A few fish groups have no map yet, so their species are missing here.</p>
-      <p><button type="button" class="btn btn-small" id="rv-csv">Download this table (CSV)</button> <button type="button" class="btn btn-small btn-ghost" id="rv-cite">Copy a citation</button> <span id="rv-cited" role="status" class="muted-note"></span></p>`;
+      <p><button type="button" class="btn btn-small" data-csv>Download this table (CSV)</button> <button type="button" class="btn btn-small btn-ghost" id="rv-cite">Copy a citation</button> <span id="rv-cited" role="status" class="muted-note"></span></p>`;
   }
   const labels = countLabels(life.species);
   return `<dl><dt>River basin</dt><dd>All the land whose rain ends up in one stretch of river. This page covers ${river!.basins.length > 1 ? `${river!.basins.length} such basins, from this one up to the springs` : "one such basin"}.</dd>
@@ -490,7 +492,6 @@ function drawReader(): void {
   const el = $("rv-for");
   el.setAttribute("aria-labelledby", `tab-${reader}`);
   el.innerHTML = forReader(river.life);
-  $("rv-csv")?.addEventListener("click", downloadCsv);
   $("rv-cite")?.addEventListener("click", copyCitation);
 }
 
@@ -498,6 +499,8 @@ function doisOf(): string[] {
   return [...new Set((river?.lists || []).filter((l) => l.id !== "invasive-watch").map((l) => String(l.entry.provenance?.gbif_doi || river?.doi.get(l.id) || "")).filter(Boolean))];
 }
 
+// the button beside the species, the one under Science and the words under Conservation
+if (typeof document !== "undefined") document.addEventListener("click", (e: any) => { if (e.target?.closest?.("[data-csv]")) downloadCsv(); });
 function downloadCsv(): void {
   if (!river) return;
   const cell = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -753,14 +756,16 @@ function drawAsk(note = ""): void {
   bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName,
     filtered, line: (q) => mayBeFiltered(q, countryName), taxa: async (q) => askTaxa(q, await sources()), about: codeNote, openMap: (act) => window.location.assign(act.url) });
   $("ask-input").focus({ preventScroll: true });
-  const find = new URLSearchParams(window.location.search).get("find"); // from the search of a page without rivers (pagesearch.ts)
+  const find = new URLSearchParams(window.location.search).get("find") || new URLSearchParams(window.location.search).get("q"); // from the search of a page without rivers (pagesearch.ts); 2026-12-31: ?q= from other sites
   if (find) { $("ask-input").value = find.slice(0, 80); $("ask-input").dispatchEvent(new Event("input")); }
   void drawMine($("rv-mine"));
 }
 
 async function start(): Promise<void> {
   const q = new URLSearchParams(window.location.search);
-  const id = String(q.get("basin") || "");
+  const id = String(q.get("basin") || q.get("hybas") || ""); // 2026-12-31: hybas=, as the basin's own number is called
+  const spot = id ? null : pointFromLink(window.location.search);
+  if (spot) { window.location.replace(`/?map=1&lat=${spot.lat}&lon=${spot.lon}`); return; } // the map finds the basin of a place
   const parent = /^\d{10}$/.test(String(q.get("in"))) ? String(q.get("in")) : "";
   try { reader = READERS.some(([r]) => r === localStorage.getItem("bm.reader")) ? String(localStorage.getItem("bm.reader")) : "new"; } catch (_err) { /* default */ }
   if (!id) { drawAsk(); return; }

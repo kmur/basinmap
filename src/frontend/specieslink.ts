@@ -3,6 +3,9 @@
 // (data-pipeline/species_maps.py) says which live maps have records of each species, most records first.
 // Pure helpers, unit-tested in tests/specieslink.test.mts.
 
+import { familyOfGenus } from "./genusfamilies.ts";
+import { LIFE_SKIP } from "./globalsearch.ts";
+
 export interface SpeciesMapHit { id: string; title: string; records: number }
 
 export interface SpeciesLinkPlan {
@@ -37,6 +40,12 @@ export function parseSpeciesKeys(raw: string | null | undefined): string[] {
     if (out.length >= MAX_LINK_SPECIES) break;
   }
   return out;
+}
+
+/** 2026-12-31: the parts of a species list that are no species key ("UNKNOWN_TEST"), at most 60 characters each: a page says
+ *  so instead of dropping them. A map before the key ("percidae:3BL2Q") is fine. */
+export function badSpeciesKeys(raw: string | null | undefined): string[] {
+  return [...new Set(String(raw || "").split(",").map((x) => x.trim()).filter((x) => x && !KEY.test(x.replace(/^[a-z0-9-]{1,60}:/, ""))))].map((x) => x.slice(0, 60)).slice(0, 20);
 }
 
 /** Choose the best live dataset for a multi-species link (?species=K1,K2,...) when no dataset is named. */
@@ -98,6 +107,31 @@ export function speciesLinkKey(search: string): { key: string; search: string } 
   return { key: "", search: "" };
 }
 
+/** 2026-12-31: a species link inside an embed: the map with the species chosen, not its report, which filled a narrow frame and
+ *  was cut off at its edge. A link that itself says report=species keeps the report. "" when there is nothing to change. */
+export function embedSpeciesSearch(search: string, index: any, liveIds: string[]): string {
+  const p = new URLSearchParams(search || "");
+  const key = p.get("species") || "";
+  if (p.get("embed") !== "1" && p.get("embed") !== "true") return "";
+  if (p.get("report") || !KEY.test(key)) return "";
+  const entry = index && index.species ? index.species[key] : null;
+  const name = Array.isArray(entry) ? String(entry[0] || "") : "";
+  const maps = mapsForSpecies(index, key, liveIds);
+  if (!name || !maps.length) return "";
+  if (!p.get("dataset")) p.set("dataset", maps[0].id);
+  p.delete("species");
+  p.set("taxon", `species:${name}`);
+  return `?${p.toString().replace(/%3A/g, ":").replace(/%2C/g, ",")}`;
+}
+
+/** 2026-12-31: the map a species' own pages (/habitat, /compare) read when a link gives its key alone: the killifish map where
+ *  it has the species, as such links always did, else the map with most records of it. "" when no map has it. */
+export function homeMapOf(index: any, key: string): string {
+  const ids = (index && Array.isArray(index.maps) ? index.maps : []).map((m: any) => String(m.id)).filter((id: string) => !LIFE_SKIP.has(id));
+  const maps = mapsForSpecies(index, key, ids);
+  return maps.some((m) => m.id === "default") ? "default" : (maps.find((m) => m.id !== "invasive-watch") || maps[0])?.id || "";
+}
+
 /** Every live map (in the catalog) with records of a key, most records first. */
 export function mapsForSpecies(index: any, key: string, liveIds: string[]): SpeciesMapHit[] {
   if (!index || !Array.isArray(index.maps) || !index.species || typeof index.species !== "object") return [];
@@ -134,13 +168,16 @@ export function alsoInHtml(maps: SpeciesMapHit[], currentId: string, linkFor: (i
     `<a href="${esc(linkFor(m.id))}">${esc(m.title)}</a> <span class="muted">(${esc(m.records.toLocaleString("en-US"))} records)</span>`).join(", ")}</p>`;
 }
 
+/** 2026-12-31: what the site covers, for whoever looks for something it does not have. */
+export const SCOPE_TEXT = "basinmap.org maps fishes of fresh water, and crayfish, freshwater mussels and poison frogs, one map per group. "
+  + "Fishes of the sea, shrimps, crabs, snails, salamanders and mammals have no map here, nor do some freshwater fishes without records on GBIF.";
+
 /** The page shown when no live map has the species. */
 export function notCoveredHtml(key: string, name: string, esc: (s: any) => string): string {
-  const label = name ? `<em>${esc(name)}</em>` : `Species <code>${esc(key)}</code>`;
+  const label = name ? `<em>${esc(name)}</em>` : key ? `Species <code>${esc(key)}</code>` : "This species";
   const q = encodeURIComponent(name || key);
   return `<p>${label} is not in any basinmap.org map yet.</p>
-    <p class="muted-note">basinmap.org maps freshwater groups river basin by river basin, one map per group; marine species and
-    groups without a map are not covered. The map below is the main map.</p>
+    <p class="muted-note">${esc(SCOPE_TEXT)} The map behind this note is the killifish map, where the site starts; it is not about this species.</p>
     <ul class="link-list">
       <li><a href="https://www.catalogueoflife.org/data/taxon/${esc(encodeURIComponent(key))}" target="_blank" rel="noopener noreferrer">Catalogue of Life</a></li>
       <li><a href="https://www.gbif.org/species/search?q=${esc(q)}" target="_blank" rel="noopener noreferrer">GBIF</a></li>
@@ -173,7 +210,7 @@ export function planTaxonLink(search: string, index: any, liveIds: string[]): { 
     if (!Array.isArray(e) || !Array.isArray(e[1])) continue;
     const name = String(e[0] || "");
     const match = kind === "genus" ? name.split(" ")[0].toLowerCase() === label
-      : String((e[2] && e[2].family) || "").toLowerCase() === label;
+      : String((e[2] && e[2].family) || familyOfGenus(name.split(" ")[0])).toLowerCase() === label;
     if (!match) continue;
     const seen = new Set<string>();
     for (const pair of e[1]) {
@@ -222,6 +259,11 @@ export function hashSpeciesSearch(search: string, hash: string): { search: strin
   hp.delete("species");
   const rest = hp.toString();
   return { search: `?${q.toString().replace(/%2C/g, ",")}`, hash: rest ? `#${rest}` : "" };
+}
+
+/** 2026-12-31: which of the linked species each map has: for maps laid over the open one by the same link (?ov=). */
+export function linkedOn(index: any, keys: string[], mapId: string): string[] {
+  return keys.filter((k) => mapsForSpecies(index, k, [mapId]).length > 0);
 }
 
 export interface ElsewhereMap { id: string; title: string; keys: string[] }

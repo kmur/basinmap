@@ -27,8 +27,14 @@ GENUS = re.compile(r"^[A-Z][a-z]{2,}(?:-[a-z]+)?$")
 
 def genus_of(name: str) -> str:
     """"" for a hybrid or anything else that does not begin with a genus and a species."""
-    words = name.split()
+    words = re.sub(r"^([A-Z][a-z-]+) \([A-Z][a-z]+\) ", r"\1 ", name).split()  # Cambarellus (Pandicambarus) puer: the subgenus is no part of the pair
     return words[0] if len(words) > 1 and GENUS.match(words[0]) and re.match(r"^[a-z-]{2,}$", words[1]) and words[1] not in ("x", "sp", "cf", "aff") else ""
+
+
+def missing_families() -> dict:
+    """genus -> family, for the maps whose species list leaves the family blank (genusfamilies.ts, which the site reads too)."""
+    text = (DATA.parent / "genusfamilies.ts").read_text(encoding="utf-8")
+    return {g: f for f, names in re.findall(r'^  (\w+): "([A-Za-z ]+)",$', text, re.M) for g in names.split()}
 
 
 def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
@@ -36,6 +42,7 @@ def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
     map, 1 = name not settled]; m its maps with the number of species recorded there, most first; x species on no map [key, name, 1 = extinct];
     o species once placed in it and elsewhere now [key or "", today's name, [names it had here]]."""
     out: dict = {}
+    missing = missing_families()
     row = lambda g: out.setdefault(g, {"f": [], "s": {}, "m": {}, "x": [], "o": {}})
     now: dict = {}
     for mid, species, _ in sorted(maps, key=lambda m: m[0] == WATCH):
@@ -45,8 +52,9 @@ def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
                 continue
             now[key] = s["name"]
             r = row(g)
-            if s.get("family") and s["family"] not in r["f"]:
-                r["f"].append(s["family"])
+            family = s.get("family") or missing.get(g)
+            if family and family not in r["f"]:
+                r["f"].append(family)
             had = r["s"].get(key)
             if had and mid == WATCH:
                 continue

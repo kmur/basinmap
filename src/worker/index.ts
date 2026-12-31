@@ -23,6 +23,8 @@ import {
   isDevelopment,
   orcidBaseUrl,
   orcidConfigured,
+  parseCookies,
+  SESSION_COOKIE,
 } from "./auth.ts";
 import { detectMagicMime, extractExif, haversineMeters, stripJpegExifSegments } from "./media.ts";
 import { rebuildApprovedOverlay } from "./overlay.ts";
@@ -1055,6 +1057,9 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
 
     if (pathname === "/api/auth/me" && request.method === "GET") {
       const ctx = await authenticate(request, env);
+      // 2026-12-31: a visitor who never signed in is no error (it stood in every visitor's console); a session that is
+      // forged or has ended still is
+      if (!ctx && !request.headers.get("authorization") && !parseCookies(request)[SESSION_COOKIE]) return jsonResponse({ user: null }, 200);
       if (!ctx) return errorResponse(401, "Unauthorized", "unauthorized");
       const u = ctx.user;
       return jsonResponse(

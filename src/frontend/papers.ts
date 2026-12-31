@@ -11,6 +11,13 @@ if (typeof document !== "undefined") { // the build opens every module once outs
     $("pp-said").textContent = "Our example is filled in. Press “Find its species”, then choose the Rio Negro at Manaus.";
     $("pp-text").focus();
   });
+  // 2026-12-31: /papers?text=…, or #text=… which never leaves the browser, fills the box in; the reader presses the button
+  const given = new URLSearchParams(window.location.search).get("text") || new URLSearchParams(window.location.hash.slice(1)).get("text") || "";
+  if (given.trim()) {
+    $("pp-text").value = given.slice(0, 200_000);
+    $("pp-said").textContent = "The text of the link is filled in. Press “Find its species”.";
+    $("pp-text").focus();
+  }
   $("pp-form").addEventListener("submit", (e: any) => {
     e.preventDefault();
     const text = String($("pp-text").value || "").trim();

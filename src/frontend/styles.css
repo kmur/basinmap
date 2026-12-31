@@ -885,6 +885,8 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
 .profile-compare h3 { font-size: 0.82rem; margin: 0 0 0.2rem; }
 .prof-notes { margin: 0.3rem 0 0.2rem 1rem; padding: 0; font-size: 0.78rem; }
 /* Stage 16 part 2: search across maps */
+.taxon-none { padding: 0.45rem 0.6rem; font-size: 0.82rem; line-height: 1.4; color: #475569; cursor: default; }
+.maplibregl-ctrl-attrib.maplibregl-compact { min-height: 24px; } .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button { margin: 0; } /* 2026-12-31: the (i) hung below its circle */
 .other-maps-head { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; padding: 0.35rem 0.5rem 0.1rem; border-top: 1px solid #e2e8f0; cursor: default; }
 .other-map .detail strong { color: #0f766e; }
 
@@ -1434,6 +1436,10 @@ body:not(.embed) .map-overlay-hud { flex-wrap: wrap; right: 0.75rem; }
 /* 2026-12-13: linked species that are on other maps */
 .link-elsewhere { border: 1px solid #fde68a; background: #fffbeb; border-radius: 6px; padding: 0.45rem 0.6rem; margin: 0 0 0.6rem; font-size: 0.82rem; }
 .link-elsewhere p { margin: 0 0 0.2rem; }
+.link-note { position: absolute; top: max(3.3rem, var(--chips-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 13; display: flex; gap: 0.6rem; align-items: flex-start;
+  width: max-content; max-width: min(34rem, calc(100% - 7rem)); padding: 0.55rem 0.7rem; border: 1px solid #fcd34d; border-radius: 8px; background: #fffbeb; color: #1f2937; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2); font-size: 0.85rem; line-height: 1.4; }
+.link-note p { margin: 0; } .link-note p + p { margin-top: 0.3rem; }
+@media (max-width: 700px) { .link-note { top: max(6.2rem, var(--chips-bottom, 0px)); max-width: calc(100% - 1.5rem); max-height: 45%; overflow-y: auto; } }
 .link-elsewhere ul { margin: 0; padding-left: 1.1rem; }
 /* 2026-12-13: compact embed (embed=1&compact=1) for a narrow side panel: map, dot key, full-map link and data credit */
 body.embed-compact #hud-legend, body.embed-compact .inspector, body.embed-compact .place-bar,
@@ -2658,3 +2664,6 @@ a.country-row { text-decoration: none; }
   .site-nav a, .site-nav button, .killi-menu > summary { padding-inline: 0.32rem; font-size: 0.9rem; }
   .auth-area .btn { font-size: 0.78rem; padding-inline: 0.5rem; }
 }
+
+/* 2026-12-31: a report on a phone: its buttons under the title, which was squeezed to a few letters a line */
+@media (max-width: 480px) { .report-drawer .drawer-head { flex-wrap: wrap; } .report-drawer .report-title { flex: 1 1 100%; } .report-drawer .report-head-actions { flex: 1 1 100%; } .report-head-actions #report-close { margin-left: auto; } }

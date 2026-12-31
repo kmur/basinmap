@@ -11,8 +11,9 @@ const facts = (more: Partial<GbifFacts> = {}): GbifFacts => ({ total: 100, locat
   names: [{ name: "Paracheirodon axelrodi (Schultz, 1956)", count: 80 }, { name: "Cheirodon axelrodi Schultz, 1956", count: 17 }, { name: "BOLD:AAX2701", count: 3 }], ...more });
 
 test("the address names two or three species with their maps, and nothing else gets through", () => {
-  assert.deepEqual(parseRefs("characiformes:4CPDX,47SLW"), [{ dataset: "characiformes", key: "4CPDX" }, { dataset: "default", key: "47SLW" }]);
+  assert.deepEqual(parseRefs("characiformes:4CPDX,47SLW"), [{ dataset: "characiformes", key: "4CPDX" }, { dataset: "", key: "47SLW" }]); // the page finds its map
   assert.equal(parseRefs("a:1,b:2,c:3,d:4").length, 3);
+  assert.equal(parseRefs("a:1,b:2,c:3,d:4", 9).length, 4, "the page names those it leaves out");
   assert.deepEqual(parseRefs("x:<b>,../y:1,,cichlidae:FN9R,cichlidae:FN9R"), [{ dataset: "cichlidae", key: "FN9R" }]);
   assert.equal(pageOf(parseRefs("characiformes:4CPDX,47SLW"), "all"), "/compare?species=characiformes:4CPDX,47SLW&basins=all");
   assert.equal(pageOf([]), "/compare");

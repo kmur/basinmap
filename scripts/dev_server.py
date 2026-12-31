@@ -180,6 +180,9 @@ class LocalBasinmapHandler(http.server.BaseHTTPRequestHandler):
                 return
 
             if path == "/api/auth/me" and self.command == "GET":
+                if not headers.get("Authorization"):  # never signed in: no error, as in the Worker
+                    self._send_json(200, {"user": None}, "private, no-store")
+                    return
                 user = self.backend.require_auth(headers.get("Authorization"))
                 self._send_json(
                     200,

@@ -204,7 +204,7 @@ async function drawFish(d: Data, s: BagSpecies, f: BagFind, mine: number): Promi
     ${waterHtml(waterOf(water, s.key), esc)}</div>`;
 }
 
-const asked = () => new URLSearchParams(window.location.search).get("name") || "";
+const asked = () => { const q = new URLSearchParams(window.location.search); return (q.get("name") || q.get("q") || "").slice(0, 200); }; // 2026-12-31: q= too
 
 function start(): void {
   const form = $("bag-form"), q = $("bag-q");

@@ -35,6 +35,9 @@ function indexOf(entries: TaxonEntry[]): Index {
   return ix;
 }
 
+/** Genera that authors have split off and the Catalogue of Life mostly keeps in the old one (Corydoras: Dias and others, 2024). */
+const SPLIT_GENERA: Record<string, string> = { hoplisoma: "Corydoras", osteogaster: "Corydoras", gastrodermus: "Corydoras", brochis: "Corydoras" };
+
 const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** The species that "Genus epithet" may stand for, the likeliest first; for a genus alone, those once placed in one spelt nearly so. */
@@ -58,6 +61,11 @@ export function guessSpecies(entries: TaxonEntry[], query: string, limit = 3): G
     return out.slice(0, limit);
   }
   if (typed.length < 4) return [];
+  const from = SPLIT_GENERA[typedGenus]; // 2026-12-31: "Hoplisoma panda" brought a Glyptothorax too
+  if (from) for (const w of [typed, ...latinEndingForms(typed)]) ix.epithets.get(w)?.forEach((name, key) => {
+    if (ix.species.get(key)?.label.startsWith(`${from} `)) add(key, `a guess: ${capital(typedGenus)} is a genus that some authors split from ${from}; our names keep this fish in ${from}`, true);
+  });
+  if (out.length) return out.slice(0, limit);
   const keys = new Map<string, string>(); // species that carry the second word, or one that differs by its ending or a letter
   const take = (w: string) => ix.epithets.get(w)?.forEach((name, key) => { if (!keys.has(key)) keys.set(key, name); });
   for (const w of [typed, ...latinEndingForms(typed)]) take(w);

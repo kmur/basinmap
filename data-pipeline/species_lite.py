@@ -182,6 +182,7 @@ USUAL = {
     "Procambarus clarkii": "Red swamp crayfish",
     "Procambarus acutus": "White River crayfish",
     "Lota lota": "Burbot",
+    "Lucania goodei": "Bluefin killifish",
     "Gambusia affinis": "Western mosquitofish",
     "Osmerus eperlanus": "European smelt",
     "Carassius auratus": "Goldfish",
