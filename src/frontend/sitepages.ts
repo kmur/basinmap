@@ -54,6 +54,14 @@ export const COLLECTORS: [string, string, string?][] = [
   ["mulyadi", "Mulyadi Tjoa Hong Tjai", "| Betta mulyadii"],
   ["gardner", "R. D. Gardner", "Captain Gardner | gardneri"],
   ["bruce", "Major G. E. Bruce", "George Evans Bruce"],
+  ["darwin", "Charles Darwin", "| HMS Beagle"],
+  ["anisits", "Juan Daniel Anisits", "Dániel Anisits | bloodfin tetra Paraguay"],
+  ["hartt", "Charles Frederick Hartt", "Charles Hartt | Thayer Expedition"],
+  ["james", "William James", "| Thayer Expedition Amazon"],
+  ["bartlett", "Edward Bartlett", "| Huallaga Peru Sarawak"],
+  ["baudon", "Alfred Baudon", "| Bangui"],
+  ["christy", "Cuthbert Christy", "Cuthbert Christy | Lake Malawi Nyasa Tanganyika Congo"],
+  ["ternetz", "Carl Ternetz", "| black tetra Orinoco Rio Negro"],
 ];
 /** The same for /ichthyologists (data/ichthyologists.json). */
 export const ICHTHYOLOGISTS: [string, string, string?, string?][] = [

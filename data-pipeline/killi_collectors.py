@@ -14,7 +14,8 @@ is matched as a whole word, and single records that cannot be theirs are listed 
 names Bates only as the giver of a fish, in a field that GBIF does not search by: those records count too and are marked. Their
 species are linked by the site's own list of every map (releases/species-maps.json). `--only bates` renews one person and
 leaves the others as they are. Without `countries` in `every_fish` (Dirk Thys van den Audenaerde) the records are found by the
-collector's name alone, wherever they are from; `named_all` adds every freshwater fish the person named (ichthyologists.py).
+collector's name alone, wherever they are from; `names` asks GBIF for exactly these spellings, for a name that stands in too
+many other records (Darwin, William James); `named_all` adds every freshwater fish the person named (ichthyologists.py).
 
 `other_fishes` widens a killifish collector to the other fishes: the killifishes stay as they are read here, with their corrections, and the
 rest is added. Among all fishes many more people share a surname, so `names` says exactly how this person is written, `only_in` where
@@ -46,6 +47,7 @@ PEOPLE = Path(__file__).with_name("killi_collectors.json")
 FISHBASE = "FishBase"
 PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"  # its fishes on GBIF, see given_back()
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"  # Catalogue of Life in GBIF, whose keys the maps use
+INATURALIST = "50c9509d-22c7-4a22-a47d-8c48425ef4a7"
 CHORDATES = 44
 GROUPS = {"Siluriformes": "Catfishes", "Cypriniformes": "Barbs and other carps", "Characiformes": "Characins", "Cichliformes": "Cichlids", "Osteoglossiformes": "Elephantfishes",
           **dict.fromkeys(("Osteoglossidae", "Arapaimidae", "Notopteridae", "Pantodontidae"), "Elephantfishes and other old lineages"),
@@ -241,6 +243,8 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
     rule = p["every_fish"]
     jars: Dict[tuple, List[Dict[str, Any]]] = {}
     for r in records:
+        if r.get("datasetKey") == INATURALIST or r.get("basisOfRecord") == "MACHINE_OBSERVATION":
+            continue  # a namesake with a phone, whose name is private; an X-ray of a jar that is in the list already
         if str(r["key"]) not in leave_out and (re.search(p["match"], str(r.get("recordedBy") or ""), re.I) or re.search(p["match"], giver(r), re.I)):
             jars.setdefault(jar(r), []).append(r)
     rows = []
@@ -425,7 +429,9 @@ def fishes_near(p: Dict[str, Any], ex: ThreadPoolExecutor) -> List[Dict[str, Any
         ways = [fishes_near({**p, "surname": way, "every_fish": {**rule, "spelled": []}}, ex) for way in (p["surname"], *rule["spelled"])]
         return list({r["key"]: r for found in ways for r in found}.values())
     where = {"q": p["surname"], "phylumKey": CHORDATES}
-    if rule.get("anywhere"):
+    if rule.get("names"):
+        where = {"recordedBy": rule["names"], "phylumKey": CHORDATES, **({"country": rule["countries"]} if rule.get("countries") else {})}  # "Darwin" is also a city: exactly these ways of writing the name
+    elif rule.get("anywhere"):
         pass  # also records without a country
     elif rule.get("countries"):
         where["country"] = rule["countries"]
