@@ -38,7 +38,7 @@ export function eponymsHtml(after: Eponym[], name: string, short: string, esc: E
   const care = (parts: (string | undefined)[]) => { const t = parts.filter(Boolean).join("; "); return t ? ` <span class="rv-care">${t}</span>` : ""; };
   const also = (x: Eponym) => [x.for ? `honors ${esc(x.for)}` : "", x.moved ? `today <em>${esc(x.moved)}</em>` : "", x.sure ? "probably: the author did not say whom" : ""];
   const kinds: [string, Eponym[], (x: Eponym) => string][] = [
-    ["Species", after.filter((x) => x.rank !== "genus" && !x.now), (x) => `${fish(x.s, x.k)}${care([esc(x.note), ...also(x)])}`],
+    ["Species", after.filter((x) => x.rank !== "genus" && !x.now), (x) => `${fish(x.s, x.k)}${care([x.by ? authorHtml(x.by, esc, { key: x.k, name: x.s }) : "", esc(x.note), ...also(x)])}`],
     ["Genera", after.filter((x) => x.rank === "genus"), (x) => `<em>${esc(x.n || x.s)}</em>${care([x.by ? `named by ${authorHtml(x.by, esc, { name: x.rank === "genus" ? x.n || x.s : x.s })}` : "", x.n ? `with ${fish(x.s, x.k)}${x.note ? `, ${esc(x.note)}` : ""}` : esc(x.note), ...also(x)])}`],
     ["Names no longer in use", after.filter((x) => x.now), (x) => `<em>${esc(x.s)}</em>${care([x.by ? `named by ${authorHtml(x.by, esc, { name: x.rank === "genus" ? x.n || x.s : x.s })}` : "", `counted today as ${fish(x.now!, x.k)}, a name that does not honor ${esc(short)}`, esc(x.note), ...also(x)])}`]];
   const shown = kinds.filter(([, rows]) => rows.length);

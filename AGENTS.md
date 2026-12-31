@@ -833,7 +833,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 - `repairs.ts`: "What could be improved" on /collector?who=: records without a point, year or place name, points in whole degrees, and the same species and number written in two ways. Suggestions come only from
   the person's own records with the same words for the place. The table is downloaded; nothing is ever sent to a museum. Withheld places (`x`) are in none of it.
-- `named-by.json` (build_dist.py) and `namedby.ts`: the link from a species' author to the person, by the species' key in each person's checked list, never by surname.
+- The link from a species' author to the person: see "names of people are links", 2026-12-31.
 - Words: a record "names" somebody as collector or as giver. Don't write that a person caught every fish. ?sort=dates|records|species orders the cards.
 - The directory (Ken, 2026-12-26): by surname unless asked otherwise, one list for collectors and authors, no group of animals put first; expeditions always by date; `dates` uses `first`, the year of the earliest catch or name on
   the person's page (build_dist.py), and who has none comes last. Never show the order of the JSON files, which is that in which pages were made.
@@ -1211,3 +1211,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   sources: `y`, `by`, `place`, `note` for the find, `sent` for how the type reached the museum (then "Collected by" is left out). `split_beginnings` adds it as `found`; a new run of first_specimens.py does not touch it.
 - The find and the type are two different fishes: never put the year of the one on the other. A species whose place is withheld (`x`) gets no entry.
 - `MISSPELLED` in reached.ts corrects a museum's slip ("Axlerod") on the strip and tells the museum's spelling under it; first-specimens.json keeps the record as it is. It joins no people: links still come from the record or names.json.
+
+## 2026-12-31: names of people are links, one resolver for the whole site (owner; staging)
+
+- `people.ts` is the only place that decides whose name a text is. A component never links a person by itself: it writes `authorHtml` (author of a name; give `key` and `name`), `nameHtml` (name and author in one piece), `labelHtml` (collector
+  or identifier; give museum, country, year), `citedHtml` (a reference) or `asideHtml` (beside a label that is a button). That is plain text with a note; `watchPeople()` makes the links. A page needs `<script type="module" src="/assets/people.js"></script>`.
+- `people-index.json` (about 50 KB zipped) is made by `data-pipeline/people_index.py` at every build from the registry, names.json and the checked lists; nothing is kept in it by hand, and it lies beside the code, not in R2, so both change together.
+  A clash (two people for one label of one museum, one address or Wikidata number twice) stops the build. The browser asks for it once, only on a page with a name to look up; without it every text stays as it was.
+- An author is sure by the species' key or by the name itself with its year on the person's own list. Otherwise surname and a year in which the person named something, and only for surnames without known namesakes and never for the people of
+  killi_collectors.json (a Costa of 2021 is not Wilson Costa). Two candidates, or one surname twice in a citation: no link. "In", "non" and "nec" end the authors.
+- A label counts only in a spelling confirmed in names.json, within its museum, countries and years. "Dr", "Mr" and "Prof" before it, and a small first letter, change nothing; "Mrs" and "Miss" are somebody else.
+- A link says who it is, never what they did. No relation is made from it. Long prose (stories, biographies) is not searched for names.
+- Whom to add next: `data-pipeline/unlinked_people.mts` lists the frequent names without a page, into a folder outside the repository.

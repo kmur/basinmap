@@ -61,7 +61,7 @@ export interface Label { museum?: string; country?: string; year?: number }
 export function onLabel(text: string, x: PeopleIndex, where: Label = {}): Found[] {
   const out: Found[] = [];
   const look = (word: string, at: number): boolean => {
-    const rows = Object.hasOwn(x.labels, word) ? x.labels[word] : [];
+    const known = [word, word[0]?.toUpperCase() + word.slice(1)].find((w) => Object.hasOwn(x.labels, w)), rows = known ? x.labels[known] : []; // Paris writes "baudon"
     const fit = new Set(rows.filter(([p, museums, countries, from, to]) => {
       const lived = /(\d{4})\D+(\d{4})/.exec(x.people[p][1]);
       if (where.year && lived && (where.year < Number(lived[1]) + 10 || where.year > Number(lived[2]) + 1)) return false;
@@ -107,6 +107,11 @@ type Esc = (s: any) => string;
 /** The author of a name, as it stands in the source. `key`: the species of our maps; `name`: the scientific name itself, for an old one. */
 export const authorHtml = (text: string, esc: Esc, of: { key?: string; name?: string } = {}): string =>
   text ? `<span data-by="author"${of.key ? ` data-key="${esc(of.key)}"` : ""}${of.name ? ` data-name="${esc(of.name)}"` : ""}>${esc(text)}</span>` : "";
+/** A scientific name with its author, as GBIF gives it in one piece: "Phractolaemus spinosus Pellegrin, 1925". */
+export function nameHtml(text: string, esc: Esc): string {
+  const m = /^(\p{Lu}\p{Ll}+(?: \(\p{Lu}\p{Ll}+\))?(?: \p{Ll}[\p{Ll}-]{2,}){1,2}) (?=[(\p{Lu}])/u.exec(text);
+  return m ? `${esc(m[0])}${authorHtml(text.slice(m[0].length), esc, { name: m[1] })}` : esc(text);
+}
 /** The people on a museum's label, as the museum wrote them. */
 export const labelHtml = (text: string, esc: Esc, where: Label = {}): string =>
   text ? `<span data-by="label"${where.museum ? ` data-museum="${esc(where.museum)}"` : ""}${where.country ? ` data-country="${esc(where.country)}"` : ""}${where.year ? ` data-year="${where.year}"` : ""}>${esc(text)}</span>` : "";

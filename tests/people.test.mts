@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { asideHtml, authorHtml, citedHtml, find, inAuthority, inReference, initialsFit, labelHtml, linkedHtml, onLabel, pageOf, peopleIndex, stem, type Found, type PeopleIndex } from "../src/frontend/people.ts";
+import { asideHtml, authorHtml, citedHtml, find, inAuthority, inReference, initialsFit, labelHtml, linkedHtml, nameHtml, onLabel, pageOf, peopleIndex, stem, type Found, type PeopleIndex } from "../src/frontend/people.ts";
 
 const x: PeopleIndex = {
   v: "t",
@@ -76,6 +76,7 @@ test("labels: the spellings confirmed for that museum, with their limits", () =>
   assert.deepEqual(label("Bates, Somebody Else", { museum: "NHMUK" }), []);
   assert.deepEqual(label("Mr Ansorge W J", { museum: "NHMUK" }), ["Ansorge W J>John Ansorge"]);
   assert.deepEqual(label("Mrs Ansorge W J", { museum: "NHMUK" }), []);
+  assert.deepEqual(label("ansorge W J", { museum: "NHMUK" }), ["ansorge W J>John Ansorge"]);
   assert.deepEqual(label("constructor", { museum: "NHMUK" }), []);
 });
 
@@ -103,6 +104,12 @@ test("nothing of the text is lost, whatever is linked", () => {
     const html = linkedHtml(t, find("author", t, { key: "EE" }, x), x, (s) => s);
     assert.equal(html.replace(/<\/?a[^>]*>/g, ""), t);
   }
+});
+
+test("a scientific name with its author in one piece", () => {
+  assert.equal(nameHtml("Phractolaemus spinosus Pellegrin, 1925", esc), 'Phractolaemus spinosus <span data-by="author" data-name="Phractolaemus spinosus">Pellegrin, 1925</span>');
+  assert.equal(nameHtml("Limnothrissa miodon (Boulenger, 1906)", esc).replace(/<[^>]+>/g, ""), "Limnothrissa miodon (Boulenger, 1906)");
+  for (const t of ["Phractolaemus", "Phractolaemus ansorgii", "BOLD:AAA1234", ""]) assert.equal(nameHtml(t, esc), t);
 });
 
 test("a person who named and collected: the page that fits the role", () => {

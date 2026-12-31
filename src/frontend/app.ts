@@ -217,7 +217,7 @@ import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, b
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
 import { namedAfterHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
-import { asideHtml, authorHtml, labelHtml, peopleIndex, watchPeople } from "./people.ts";
+import { asideHtml, authorHtml, labelHtml, nameHtml, peopleIndex, watchPeople } from "./people.ts";
 import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
 import { speciesId } from "./taxotree.ts";
@@ -1150,7 +1150,7 @@ function renderGbifRecords(row: any, r: any): void {
   const who = (x: GbifRecord) => labelHtml(x.collector, escapeHtml, { museum: x.institution, country: x.code, year: x.year });
   const by = (x: GbifRecord) => (x.identifier ? `<div class="muted-note">Identified by ${labelHtml(x.identifier, escapeHtml, { museum: x.institution, year: x.identified })}</div>` : "");
   const typeCard = (x: GbifRecord) => `<div class="gbif-type"><span class="type-badge">${escapeHtml(x.types.join(", ") || "Type")}</span>
-      <div class="muted-note">${escapeHtml(x.name)}</div>
+      <div class="muted-note">${nameHtml(x.name, escapeHtml)}</div>
       <div>${escapeHtml(x.specimen || x.institution || "Institution not reported")}</div>
       <div class="muted-note">${escapeHtml(x.date || "Undated")} · ${escapeHtml(x.locality || "Locality not reported")}</div>
       ${x.collector ? `<div class="muted-note">Collected by ${who(x)}</div>` : ""}${by(x)}
