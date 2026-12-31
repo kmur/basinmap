@@ -1147,7 +1147,8 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Every line was read in ETYFish, whose address stands above it. A name alone misleads: *Enteromius nigeriensis* is from the Niger delta but *Raiamas nigeriensis* from the upper Niger in Mali. Where ETYFish's country is a slip or out of date
   (Lake Debo, the Kouilou, the Loémé, the Cross River), the table has today's.
 - A link never guesses. A small river leads to the basin that holds it (`=basin`, found from GeoNames' coordinates), or else to its country. The Paraná is not the Paranã.
-- Some 490 fishes are in; about 3,000 more species on our maps end in -ensis or -ense and are not read yet.
+- 1,890 fishes are in (second round the same evening: 1,398 more, 58 pages of ETYFish). About 570 fishes ending in -ensis or -ense are left, because ETYFish's page is cut off for a reader like ours (loaches after *Schistura nilgiriensis*, so all of *Triplophysa*; gobies of *Rhinogobius* after "longyanensis" and later), does not open (rainbowfishes, soles, glassfishes, lampreys, sculpins and other small families), or lacks the species. An earlier note said 3,000: it counted mussels, crayfishes and frogs, whose names nobody has read.
+- A town, county or small river outside our own names was looked up in GeoNames within the state that the source names, and written as `=basin`; where several places share the name, the row leads to the state (`@State`) and not to a guess. A name that honors a person or a people (*Amphilius mamonekenensis*, *Diplomystes camposensis*, *Pimelodella yuncensis*) is left out though it ends in -ensis.
 
 ## 2026-12-31: Bionomia in plain sight (owner: "I do not see any links or references to bionomia"; staging)
 

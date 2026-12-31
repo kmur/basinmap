@@ -44,5 +44,8 @@ test("on a country's and a state's page", () => {
   assert.match(cm, /<p>After Cameroon: .*Aphyosemion cameronense/);
   assert.match(cm, /Pelvicachromis kribensis/);
   assert.match(namedInHtml(doc, ["US-TX"], "Texas", esc), /<p>After Texas: .*Dionda texensis/);
+  const yn = namedInHtml(doc, ["CN-YN"], "Yunnan, China", esc); // the province by its own name, its counties and hills in the list
+  assert.match(yn, /<p>After Yunnan: .*Xenocypris yunnanensis/);
+  assert.match(yn, /<li>after <a [^>]*>the Wumeng Mountains<\/a>/);
   assert.equal(namedInHtml(doc, ["AQ"], "Antarctica", esc), "");
 });
