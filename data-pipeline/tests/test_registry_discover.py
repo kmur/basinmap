@@ -96,6 +96,17 @@ class Rules(unittest.TestCase):
         self.assertEqual(g.problems({**reg, "relations": new}), [])
         self.assertEqual(d.accept(rows, found, {**reg, "relations": new}, "A. Curator"), [])  # once is enough
 
+    def test_doubts_are_for_the_reviewer_and_records_for_the_visitor(self):
+        import registry_site
+        found, _, reg, site = self.run_it([caught(y=None)])
+        row = next(d.as_row(r, 1, site) for r in found if r["rule"] == "types-from")
+        self.assertIn("no specimen has a date", row["note"])
+        new = d.accept([{**row, "answer": "yes"}], found, reg, "A. Curator")
+        self.assertEqual(new[0]["note"], "1 species, named in 1890: Aa bella")
+        self.assertEqual(registry_site.records(new[0]["evidence"]), [["specimen of Aa bella", "https://www.gbif.org/occurrence/7"]])
+        hidden = self.run_it([caught(x=1)])[0]
+        self.assertEqual(registry_site.records(g.shown(next(r["path"] for r in hidden if r["rule"] == "types-from"))), [])
+
     def test_every_rule_is_listed_and_none_is_open(self):
         found = self.run_it([caught()])[0]
         rules = {r["id"]: r for r in REAL["rules"]}

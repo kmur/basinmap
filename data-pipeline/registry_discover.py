@@ -40,6 +40,9 @@ TYPE = re.compile(r"\b(?:Holotype|Lectotype|Syntype|Paratype|Paralectotype|Cotyp
 KM, FEW, EARLY, GROWN = 25, 3, 5, 18  # years a drawing must be older than the name; how near two people must have collected in one year; how many such places and years make a pattern
 
 
+DOUBT = " // "  # what follows it in a note is for the reviewer only
+
+
 def year_of(authorship: str) -> int:
     return int((re.findall(r"\b(1[789]\d\d|20\d\d)\b", authorship or "") or [0])[-1])
 
@@ -179,12 +182,12 @@ def types_from(site: Site, wrong: Optional[list] = None) -> Iterable[tuple]:
             continue
         path = [site.step(k, f"type specimen {'given by' if all(x.get('d') for x in ss) else 'collected by'} {site.ents[b]['name']}", min(ss, key=lambda x: (bool(x.get("open")), not x.get("g"), str(x["t"])))) for k, ss in ks.items()]
         given = sum(all(x.get("d") for x in ss) for ss in ks.values())
-        note = f"{len(ks)} species, named {years_in(year_of(site.species[k][1]) for k in ks)}: {listed(site.species[k][0] for k in ks)}" + (f"; {'all' if given == len(ks) else given} known only as given" if given else "")
+        note = f"{len(ks)} species, named {years_in(year_of(site.species[k][1]) for k in ks)}: {listed(site.species[k][0] for k in ks)}" + (f"; for {'these' if given == len(ks) > 1 else 'it' if given == len(ks) else given} the museum names only a giver" if given else "")
         sure = sum(any(not x.get("open") for x in ss) for ss in ks.values())
         if sure < len(ks):
-            note += f"; {len(ks) - sure} not checked, no record to check it on"
+            note += f"{DOUBT}{len(ks) - sure} not checked, no record to check it on"
         dated = any(x.get("y") for ss in ks.values() for x in ss)
-        note += "" if dated else "; no specimen has a date"
+        note += "" if dated else DOUBT + "no specimen has a date"
         yield "named-from", a, b, path, note, sure if dated or sure >= 5 else min(sure, 1)
 
 
@@ -382,9 +385,10 @@ def accept(rows: Iterable[Dict[str, str]], found: List[Dict[str, Any]], reg: Dic
             continue
         have.add(link_key(r, reg["links"]))
         path = shown(r["path"][:5])
-        out.append({"id": f"r-{top + len(out) + 1:04d}", "type": r["type"], "from": r["from"], "to": r["to"], "note": row.get("remark") or r["note"], "origin": r["origin"], "rule": r["rule"], "review": "confirmed", "by": by,
+        # A biography's sentence reads well on its own page only
+        out.append({"id": f"r-{top + len(out) + 1:04d}", "type": r["type"], "from": r["from"], "to": r["to"], "note": row.get("remark") or ("" if r["rule"] == "told-in-text" else r["note"].split(DOUBT)[0]), "origin": r["origin"], "rule": r["rule"], "review": "confirmed", "by": by,
                     "on": on or date.today().isoformat(), "evidence": path, "path": path})
-    return out
+    return [{k: v for k, v in r.items() if v} for r in out]
 
 
 def main() -> int:

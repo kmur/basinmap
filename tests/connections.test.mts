@@ -19,6 +19,15 @@ test("links of one kind stand together, each with its source; nobody without a p
   assert.equal(connectionsHtml(undefined, esc), "");
 });
 
+test("links found by a rule say what they rest on", () => {
+  assert.match(connectionsHtml({ links: [{ k: "named species collected by", n: "A", w: "3 species", d: 1 }] }, esc), /did not check every specimen/);
+  assert.doesNotMatch(connectionsHtml({ links: [{ k: "led by", n: "A" }] }, esc), /did not check/);
+  const many = (n: number) => connectionsHtml({ links: Array.from({ length: n }, (_, i) => ({ k: "taught", n: `P${i}` })) }, esc);
+  assert.match(many(7), /2 more<\/summary>/);
+  assert.doesNotMatch(many(6), /<details/);
+  assert.equal(many(7).match(/<li>/g)!.length, 7);
+});
+
 test("a giver is not called a collector", () => {
   assert.match(firstHtml({ first: [["Aa bb", "X", 1]] }, "Quill", esc, fish), /gave it, not as the collector/);
   assert.match(firstHtml({ first: [["Aa bb", "X", 1], ["Aa cc", "Y"]] }, "Quill", esc, fish), /or as giver where marked/);

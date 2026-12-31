@@ -40,6 +40,15 @@ def on_label(specimen: Dict[str, Any], names: Dict[str, List[Dict[str, Any]]]) -
     return out
 
 
+def records(evidence: List[Dict[str, Any]], most: int = 2) -> List[List[str]]:
+    """One or two of the specimens behind a link that a rule found; none of a sensitive species, whose record is hidden."""
+    of: Dict[str, List[str]] = {}
+    for e in evidence:
+        if e.get("species") and str(e.get("record", "")).startswith("gbif:"):
+            of.setdefault(e["species"], [f"specimen of {e['species']}", f"https://www.gbif.org/occurrence/{e['record'][5:]}"])
+    return list(of.values())[:most]
+
+
 def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], species: Dict[str, str], listed: Dict[str, set]) -> Dict[str, Any]:
     ents = {e["id"]: e for e in reg["entities"]}
     address = lambda p: LISTS[p[0]][1] + p[1]  # noqa: E731
@@ -62,7 +71,7 @@ def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], speci
                 if not own[i] and page in there:  # the same is said there from the other side
                     continue
                 row = {"p": "" if own[i] else ents[i]["name"], "k": r["label"], "n": ents[r["other"]]["name"], "u": there[0] if there and there[0] != page else "", "w": r.get("note", ""),
-                       "s": [[e["title"], e["url"]] for e in r["evidence"] if e.get("title") and e.get("url")]}
+                       "s": [[e["title"], e["url"]] for e in r["evidence"] if e.get("title") and e.get("url")] or records(r["evidence"]), "d": int(r.get("origin") == "derived")}
                 pages[page]["links"].append({k: v for k, v in row.items() if v})
     names: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for n in reg["names"]:
