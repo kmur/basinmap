@@ -8,7 +8,7 @@ import { bionomiaLink, elsewhere, nationalities, neighbours } from "./neighbours
 export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?: number; n?: string; h?: string } // status, country, sender; x: place and record left out
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[] }
-export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; species: Named[]; gone: Gone[];
+export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; bionomia_of?: [string, string]; species: Named[]; gone: Gone[];
   ties?: Ties; fam?: Record<string, string>; everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; ways?: number; records: number; countries: [string, number][] };
   genera?: { s: string; a: string; y: number; n: number }[]; invented?: [string, string][]; invented_story?: string; read: string } // genera: n species today; invented: fishes that never were
 export interface Card { id: string; name: string; short: string; years: string; kinds?: string[]; did?: string; species: number; genera?: number; gone: number; types: number; groups: string[] }
