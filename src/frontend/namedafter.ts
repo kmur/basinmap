@@ -54,7 +54,9 @@ export function namedHereHtml(doc: NamedAfter | null, id: string, pfaf: string, 
 /** On a country's or a state's page: the fishes named after it, then those named after a place in it. */
 export function namedInHtml(doc: NamedAfter | null, codes: string[], where: string, esc: Esc): string {
   if (!doc) return "";
-  const itself = (p: NamedPlace) => p[1] === "country" || (p[1] === "region" && p[4].some((c) => c.includes("-") && codes.includes(c)));
+  // a county or a hill range that leads to its state's page is a place in the state, not the state: its words must name it
+  const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), name = fold(where.split(",")[0]).replace(/^the (state|province|department) of |^the /, "").replace(/ (state|province|department|departament|islands)$/, "");
+  const itself = (p: NamedPlace) => p[1] === "country" || (p[1] === "region" && fold(p[0]).includes(name) && p[4].some((c) => c.includes("-") && codes.includes(c)));
   const own = byPlace(doc, (p) => p[4].some((c) => codes.includes(c)) && itself(p)), other = byPlace(doc, (p) => p[4].some((c) => codes.includes(c)) && !itself(p));
   if (!own.length && !other.length) return "";
   const list = `<ul class="bag-places gn-cols">${other.map(([place, fish, p]) => `<li>after <a href="${esc(p[3])}">${esc(place)}</a>: ${fishes(fish, esc)}</li>`).join("")}</ul>`;
