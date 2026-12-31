@@ -2688,3 +2688,4 @@ a.country-row { text-decoration: none; }
 
 /* 2026-12-31: the kind of fish after a Latin name (fishkinds.ts) */
 .fish-kind { font-size: 0.88em; font-weight: 400; color: var(--text-muted); }
+.tx-kind:not(:last-child)::after { content: " ·"; }

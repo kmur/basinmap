@@ -36,6 +36,9 @@ test("a country's fishes by order, family and genus, closed at first", () => {
   assert.deepEqual(tree.map((f) => [f.order, f.name, f.genera.length]), [["Cichliformes", "Cichlidae", 1], ["Cyprinodontiformes", "Nothobranchiidae", 1], ["", "Family not known", 1]]);
   const html = treeHtml(tree, st({ where: "in Ghana" }), [], esc);
   assert.doesNotMatch(html, /Epiplatys/);
+  assert.match(html, /Cichliformes <span class="tx-n tx-kind">cichlids and leaffishes</);
+  assert.match(html, /Cichlidae <span class="tx-n tx-kind">cichlid</);
+  assert.match(treeHtml(tree, st({ families: new Set(["Cichlidae"]) }), [], esc), /<em>Tilapia<\/em> <span class="tx-n tx-kind">[^<]*cichlid</);
   assert.match(html, /Order not known/);
   assert.match(treeHtml(tree, st({ families: new Set(["Nothobranchiidae"]) }), [], esc), /data-genus="Epiplatys" aria-expanded="false"/);
 });

@@ -66,9 +66,25 @@ betta: Betta | paradisefish: Macropodus Malpulutta | bass: Micropterus | crappie
 sharpbelly: Hemiculter Toxabramis | shoveljaw carp: Onychostoma Scaphesthes | carplet: Amblypharyngodon | algae eater: Crossocheilus Mekongina | glass tetra: Phenacogaster Xenagoniates Phenagoniates | glass characin: Roeboides | taimen: Hucho Parahucho | glass catfish: Parailia Pareutropius
 bagrid catfish: Mystus Bagrus | pufferfish: Pao Tetrodon | sculpin: Uranidea Centridermichthys Potamocottus | : Argyrosomus Macrodon`; // the last two are fishes of two families, so nothing is said
 
+// An order in the family tree, by the best known of its families in the Catalogue of Life.
+const ORDER_WORDS = `
+surgeonfishes: Acanthuriformes | sturgeons and paddlefishes: Acipenseriformes | bonefishes: Albuliformes | bowfins: Amiiformes | gouramis, snakeheads and leaffishes: Anabantiformes | eels: Anguilliformes | frogs and toads: Anura
+cardinalfishes and nurseryfishes: Apogoniformes | argentines: Argentiniformes | rainbowfishes and silversides: Atheriniformes | lizardfishes: Aulopiformes | toadfishes: Batrachoidiformes | ricefishes, halfbeaks and needlefishes: Beloniformes
+blennies: Blenniiformes | dragonets: Callionymiformes | jacks, remoras and archerfishes: Carangiformes | requiem sharks and relatives: Carcharhiniformes | salamanders: Caudata | sunfishes and temperate perches: Centrarchiformes
+lungfishes: Ceratodontiformes | butterflyfishes and angelfishes: Chaetodontiformes | tetras, piranhas and relatives: Characiformes | cichlids and leaffishes: Cichliformes | herrings, shads and anchovies: Clupeiformes
+carps, loaches and suckers: Cypriniformes | killifishes and livebearers: Cyprinodontiformes | flying gurnards: Dactylopteriformes | crayfishes: Decapoda | tarpons and ladyfishes: Elopiformes | spadefishes: Ephippiformes
+pikes and mudminnows: Esociformes | cods and burbots: Gadiformes | galaxiids: Galaxiiformes | mojarras and ponyfishes: Gerriformes | clingfishes: Gobiesociformes | gobies and sleepers: Gobiiformes | milkfish and shellears: Gonorynchiformes
+knifefishes: Gymnotiformes | mooneyes: Hiodontiformes | squirrelfishes: Holocentriformes | wrasses: Labriformes | gars: Lepisosteiformes | tripletails: Lobotiformes | anglerfishes and frogfishes: Lophiiformes | temperate basses: Moroniformes
+mullets and glassfishes: Mugiliformes | goatfishes: Mulliformes | stingrays: Myliobatiformes | cusk-eels and brotulas: Ophidiiformes | smelts and noodlefishes: Osmeriformes | bonytongues and elephantfishes: Osteoglossiformes
+sweepers and relatives: Pempheriformes | perches, sculpins and sea basses: Perciformes | cavefishes and trout-perches: Percopsiformes | lampreys: Petromyzontiformes | flatfishes: Pleuronectiformes | threadfins: Polynemiformes | bichirs: Polypteriformes
+bigeyes, bandfishes and scats: Priacanthiformes | skates: Rajiformes | sawfishes and guitarfishes: Rhinopristiformes | trouts, salmons and whitefishes: Salmoniformes | mackerels and relatives: Scombriformes | catfishes: Siluriformes | sea breams: Spariformes
+snooks, lates perches and barracudas: Sphyraeniformes | dragonfishes: Stomiiformes | swamp eels and spiny eels: Synbranchiformes | pipefishes and seahorses: Syngnathiformes | pufferfishes and triggerfishes: Tetraodontiformes | freshwater mussels: Unionida | stargazers and sandperches: Uranoscopiformes`;
+
 const table = (text: string) => new Map(text.split(/[|\n]/).filter((x) => x.includes(":")).flatMap((x) => { const [kind, names] = x.split(":"); return names.trim().split(/\s+/).map((n) => [n, kind.trim()] as [string, string]); }));
 export const FAMILY_KIND = table(FAMILY_WORDS);
 export const GENUS_KIND = table(GENUS_WORDS);
+
+export const ORDER_KIND = table(ORDER_WORDS);
 
 /** "cichlid" for a species (or genus) name and its family; "" when we have no word for it. */
 export const kindOf = (name: string, family = ""): string => GENUS_KIND.get(name.split(" ")[0]) ?? FAMILY_KIND.get(family) ?? "";
