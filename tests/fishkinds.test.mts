@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { FAMILY_KIND, GENUS_KIND, genusKinds, kindAndFamily, kindHtml, kindOf, kindsOn } from "../src/frontend/fishkinds.ts";
+import { FAMILY_KIND, GENUS_KIND, ORDER_KIND, genusKinds, kindAndFamily, kindHtml, kindOf, kindsOn } from "../src/frontend/fishkinds.ts";
 
 const DATA = new URL("../src/frontend/data/", import.meta.url);
 const read = (name: string) => JSON.parse(readFileSync(new URL(name, DATA), "utf8"));
@@ -55,6 +55,12 @@ test("every family with an everyday name of ours, and every genus listed, is kno
   assert.deepEqual([...GENUS_KIND.keys()].filter((g) => !genera[g]), []);
   const families = new Set(Object.values<any>(genera).flatMap((g) => g.f || []));
   assert.deepEqual([...FAMILY_KIND.keys()].filter((f) => !families.has(f) && !ours.includes(f)), []);
+});
+
+test("the family tree: every order that holds a family with a word has one", () => {
+  const orders: Record<string, string> = read("family-orders.json").families;
+  assert.deepEqual([...FAMILY_KIND.keys()].filter((f) => orders[f] && !ORDER_KIND.has(orders[f])), []);
+  assert.deepEqual([...ORDER_KIND.keys()].filter((o) => !Object.values(orders).includes(o)), []);
 });
 
 // Fossils, and families too odd for a word that says anything.

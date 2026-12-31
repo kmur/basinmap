@@ -2,6 +2,8 @@
 // /tree (treemap.ts draws the map beside it and answers the clicks). Up to four species or genera are chosen at once; each has a
 // colour and a letter, so that nobody has to tell them apart by colour alone. Pure; unit-tested in tests/taxotree.test.mts.
 
+import { FAMILY_KIND, ORDER_KIND, kindOf } from "./fishkinds.ts";
+
 /** `n` records on `map`; `off`: on none of our maps; `open`: the Catalogue of Life has not settled the name */
 /** As many species as /compare takes (sidebyside.ts MOST; tests/taxotree.test.mts holds the two together). */
 export const COMPARE_MOST = 3;
@@ -17,6 +19,7 @@ export interface TreeState { families: Set<string>; genera: Set<string>; every: 
 export const PICK_COLORS = ["#2a78d6", "#eb6834", "#4a3aa7", "#b8336a"];
 export const BOTH_COLOR = "#1f2937";
 export const LETTERS = "ABCD";
+const kindSpan = (kind: string | undefined, esc: Esc) => (kind ? `<span class="tx-n tx-kind">${esc(kind)}</span> ` : ""); // "cichlid", 2026-12-31
 const FEW = 12; // a family with more genera shows the open one first, the others on request
 
 type Esc = (s: any) => string;
@@ -77,11 +80,11 @@ const allBox = (data: string, id: string, what: string, name: string, picks: (Pi
   return `<button type="button" class="tx-all" ${data}="${esc(name)}" aria-pressed="${at >= 0}" title="The whole ${what} in one color on the map" aria-label="Whole ${what} ${esc(name)}">${chip(at)}All</button>`;
 };
 
-function genusRow(g: TreeGenus, st: TreeState, picks: (Pick | null)[], esc: Esc): string {
+function genusRow(g: TreeGenus, family: string, st: TreeState, picks: (Pick | null)[], esc: Esc): string {
   const open = st.genera.has(g.name);
   const some = g.on || g.rows?.some((s) => s.n); // a collector's genus can have only records without a species
   const count = g.on ? `${num(g.on)} species` : some ? "species not known" : "not on our maps";
-  return `<li class="tx-genus${open ? " is-open" : ""}"><div class="tx-row"><button type="button" class="tx-open" data-genus="${esc(g.name)}" aria-expanded="${open}"><span class="tx-tip" aria-hidden="true"></span><em>${esc(g.name)}</em> <span class="tx-n">${count}</span></button>
+  return `<li class="tx-genus${open ? " is-open" : ""}"><div class="tx-row"><button type="button" class="tx-open" data-genus="${esc(g.name)}" aria-expanded="${open}"><span class="tx-tip" aria-hidden="true"></span><em>${esc(g.name)}</em> ${kindSpan(kindOf(g.name, family), esc)}<span class="tx-n">${count}</span></button>
       ${some ? allBox("data-genus-pick", genusId(g.name), "genus", g.name, picks, esc) : ""}</div>
     ${open ? (g.rows ? `<ul>${g.rows.map((s) => speciesRow(s, st, picks, esc)).join("")}</ul>` : `<p class="tx-n tx-wait">Reading the species…</p>`) : ""}</li>`;
 }
@@ -90,15 +93,15 @@ export function treeHtml(families: TreeFamily[], st: TreeState, picks: (Pick | n
   const alone = families.length === 1;
   let order = "", html = "";
   for (const f of families) {
-    if (f.order !== order || !html) html += `${html ? "</ul>" : ""}${f.order ? `<div class="tx-row"><p class="tx-order"><button type="button" class="tx-open" data-order-about="${esc(f.order)}" title="What these are">${esc(f.order)}</button></p>${st.orders ? allBox("data-order-pick", orderId(f.order), "order", f.order, picks, esc) : ""}</div>` : html ? `<p class="tx-order">Order not known</p>` : ""}<ul class="tx-families">`;
+    if (f.order !== order || !html) html += `${html ? "</ul>" : ""}${f.order ? `<div class="tx-row"><p class="tx-order"><button type="button" class="tx-open" data-order-about="${esc(f.order)}" title="What these are">${esc(f.order)} ${kindSpan(ORDER_KIND.get(f.order), esc)}</button></p>${st.orders ? allBox("data-order-pick", orderId(f.order), "order", f.order, picks, esc) : ""}</div>` : html ? `<p class="tx-order">Order not known</p>` : ""}<ul class="tx-families">`;
     order = f.order;
     const open = alone || st.families.has(f.name), species = f.genera.reduce((n, g) => n + g.on, 0);
-    const head = alone ? `<p class="tx-family"><button type="button" class="tx-open tx-family" data-family-about="${esc(f.name)}" title="What these are">${esc(f.name)}</button></p>` : `<button type="button" class="tx-open tx-family" data-family="${esc(f.name)}" aria-expanded="${open}"><span class="tx-tip" aria-hidden="true"></span>${esc(f.name)} <span class="tx-n">${species ? `${num(species)} species` : "species not known"}</span></button>`;
+    const head = alone ? `<p class="tx-family"><button type="button" class="tx-open tx-family" data-family-about="${esc(f.name)}" title="What these are">${esc(f.name)} ${kindSpan(FAMILY_KIND.get(f.name), esc)}</button></p>` : `<button type="button" class="tx-open tx-family" data-family="${esc(f.name)}" aria-expanded="${open}"><span class="tx-tip" aria-hidden="true"></span>${esc(f.name)} ${kindSpan(FAMILY_KIND.get(f.name), esc)}<span class="tx-n">${species ? `${num(species)} species` : "species not known"}</span></button>`;
     // in a big family the genera that are open or chosen, and a way to the rest
     const kept = f.genera.filter((g) => st.genera.has(g.name) || picks.some((p) => p?.name.split(" ")[0] === g.name));
     const all = !alone || f.genera.length <= FEW || st.every.has(f.name) || !kept.length, shown = all ? f.genera : kept, rest = f.genera.length - shown.length;
     const box = species || f.genera.some((g) => g.rows?.some((s) => s.n)) ? allBox("data-family-pick", familyId(f.name), "family", f.name, picks, esc) : "";
-    html += `<li><div class="tx-row">${head}${box}</div>${open ? `<ul class="tx-genera">${shown.map((g) => genusRow(g, st, picks, esc)).join("")}</ul>${rest ? `<button type="button" class="link-btn tx-rest" data-every="${esc(f.name)}">Show the other ${num(rest)} ${rest === 1 ? "genus" : "genera"} of ${esc(f.name)}</button>` : ""}` : ""}</li>`;
+    html += `<li><div class="tx-row">${head}${box}</div>${open ? `<ul class="tx-genera">${shown.map((g) => genusRow(g, f.name, st, picks, esc)).join("")}</ul>${rest ? `<button type="button" class="link-btn tx-rest" data-every="${esc(f.name)}">Show the other ${num(rest)} ${rest === 1 ? "genus" : "genera"} of ${esc(f.name)}</button>` : ""}` : ""}</li>`;
   }
   return html ? `${html}</ul>` : "";
 }
