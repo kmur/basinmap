@@ -4,6 +4,7 @@
 // 2026-12-26: a person with `all` (George Latimer Bates, Dirk Thys van den Audenaerde, William John Ansorge) has every fish they collected, not only killifishes: their page adds
 // the groups of fishes, the rivers with their names today, the years in which the museum entered the fish, and their other animals and plants.
 
+import { authorHtml } from "./people.ts";
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
@@ -15,6 +16,8 @@ import { BASEMAPS } from "./explore.ts";
 import { countryCell, countryOf, placeNote, placeOn, recounted, usePlaces } from "./labelplaces.ts";
 import { origins } from "./origins.ts";
 import { bionomiaLink, elsewhere, nationalities, nationality, neighbours, bySurname } from "./neighbours.ts";
+import { NAME_TERMS, glossHtml } from "./glossary.ts";
+import { coverageHtml, coverageOf, eponymsLine } from "./peoplefacts.ts";
 import { lookUp, type Name } from "./killinames.ts";
 import { repairsCsv, repairsOf, saveCsv, type Gap, type Repairs } from "./repairs.ts";
 import { kindsOn } from "./fishkinds.ts";
@@ -164,7 +167,7 @@ export function sorted<T extends Pick<Someone, "short" | "caught" | "caughtSpeci
   return Object.hasOwn(how, by) ? bySurname(people).sort(how[by]) : bySurname(people);
 }
 const ORDERS = [["", "By surname", ""], ["dates", "Through time", "The year is that of the earliest dated catch or name on the person’s page, or of their first work where there is neither. They can have begun earlier."],
-  ["records", "Most records", "Records on GBIF that name the person as collector or giver. Who has none is listed last, by surname."], ["species", "Most species", "Species caught for field collectors, species named and still in use for authors."]];
+  ["records", "Most records", "Records on GBIF that name the person as collector or giver. Who has none is listed last, by surname."], ["species", "Most species", "Species caught for field collectors, species named and still in use for authors. Only animals that basinmap covers are counted: fishes of fresh water, freshwater mussels, crayfishes and poison frogs."]];
 
 const PERIODS: [number, string][] = [[1800, "Before 1800"], [1850, "1800 to 1849"], [1900, "1850 to 1899"], [1950, "1900 to 1949"], [2000, "1950 to 1999"], [9999, "2000 and later"]];
 /** The cards through time, in parts of a century. */
@@ -336,12 +339,13 @@ function repairNote(r: Rec, all: Repairs, gap: Gap): string {
 function repairPanel(p: Person, r: Repairs): string {
   const gaps = (Object.keys(GAPS) as Gap[]).filter((g) => r.gaps[g].length), hints = [...r.hints.values()], xy = hints.filter((h) => h.xy).length, y = hints.filter((h) => h.y).length;
   if (!gaps.length) return "";
-  const left = [r.withheld ? `${many(r.withheld, "record")} whose place we leave out here` : "", r.aquarium ? `${many(r.aquarium, "record")} of aquarium fish` : ""].filter(Boolean).join(" and ");
+  const left = [r.withheld ? `${many(r.withheld, "record")} whose place we keep back` : "", r.aquarium ? `${many(r.aquarium, "record")} of aquarium fish` : ""].filter(Boolean).join(" and ");
+  const checked = p.records.length - r.withheld - r.aquarium, placed = r.gaps.point.filter((x) => x.v).length, overlap = r.gaps.point.filter((x) => !x.y).length;
   return `<section class="rv-sec" id="repair"><h2>What could be improved</h2>
-      <p class="rv-sub">Gaps that a label, field notes or an old paper could fill. Choose one to see its records, each with a link to GBIF.</p>
-      <ul class="bag-places">${gaps.map((g) => `<li><button type="button" class="link-btn" data-gap="${g}">${many(r.gaps[g].length, "record")}</button> ${GAPS[g][1]}${g === "point" && xy ? `. For ${xy}, another record with the same words for the place has a point` : g === "year" && y ? `. For ${y}, every dated record of the same place is of one year` : ""}.</li>`).join("")}</ul>
+      <p class="rv-sub">Gaps that a label, field notes or an old paper could fill. Choose one to see its records, each with a link to GBIF.${left ? ` We looked at ${checked.toLocaleString("en-US")} of the ${many(p.records.length, "record")}, without ${left}.` : ` All ${many(p.records.length, "record")} were looked at.`}${overlap > 0 ? ` One record can have more than one gap: ${overlap.toLocaleString("en-US")} ${overlap === 1 ? "lacks" : "lack"} both coordinates and a year.` : ""}</p>
+      <ul class="bag-places">${gaps.map((g) => `<li><button type="button" class="link-btn" data-gap="${g}">${many(r.gaps[g].length, "record")}</button> ${GAPS[g][1]}${g === "point" && placed ? `, ${placed} of them on our map only because the label names a village we could find` : ""}${g === "point" && xy ? `. For ${xy}, another record with the same words for the place has a point` : g === "year" && y ? `. For ${y}, every dated record of the same place is of one year` : ""}.</li>`).join("")}</ul>
       <div class="rv-actions"><button type="button" class="btn" id="col-repair">Download the list (CSV)</button></div>
-      <p class="rv-care">The table keeps what the museum has apart from our reading of the place, with its reason, source and how sure it is, and has empty columns for your correction, your evidence and notes. Ours are suggestions that nobody has checked against the specimen. basinmap sends nothing: check a suggestion against the label or the paper, then write to the museum, which alone can change its record.${left ? ` Not counted: ${left}.` : ""}</p>
+      <p class="rv-care">The table keeps what the museum has apart from our reading of the place, with its reason, source and how sure it is, and has empty columns for your correction, your evidence and notes. Ours are suggestions that nobody has checked against the specimen. basinmap sends nothing: check a suggestion against the label or the paper, then write to the museum, which alone can change its record.</p>
       <p class="rv-care">Tools that help: <a href="/papers">check a paper’s species list</a>, <a href="/?tool=digitise">take points from a printed map</a>, <a href="/?tool=points">see your own places on the map</a>.</p></section>`;
 }
 
@@ -367,6 +371,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
   kind = kindsOn(p.records.map((r) => r.s).filter(Boolean), { ...p.kin?.genera, ...p.fam });
   const repairs = repairsOf(p), giver = p.given ? p.records.length : p.records.filter((r) => r.d).length;
   const entered = yearsOf(p, "e");
+  const coverage = coverageOf(p.records);
   const moved = recounted(p.records);
   const s = sumOf(p), list = speciesOf(p), types = p.records.filter((r) => r.t);
   const out = $("col-out");
@@ -374,21 +379,22 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
   const others = people.filter((o) => o.id !== p.id);
   const known = (name: string) => others.find((o) => o.short === name);
   out.innerHTML = `<section class="rv-sec person-top">${portraitHtml(p, esc)}${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
-      <dl class="col-facts"><div><dt>Records</dt><dd>${s.records.toLocaleString("en-US")}</dd></div>${s.species ? `<div><dt>Species</dt><dd>${s.species.toLocaleString("en-US")}</dd></div>` : ""}<div><dt>Type specimens</dt><dd>${s.types}</dd></div>${p.all && entered.length ? `<div><dt>Reached London</dt><dd>${entered[0].y} to ${entered[entered.length - 1].y}</dd></div>` : s.from ? `<div><dt>Dated</dt><dd>${span(s)}</dd></div>` : ""}</dl>${giver || s.aquarium ? `<p class="rv-care">${[s.records > giver ? `${many(s.records - giver, "record")} ${s.records - giver === 1 ? "names" : "name"} ${esc(p.short)} as collector` : "", giver ? `${giver.toLocaleString("en-US")} only as the giver` : "", s.aquarium ? `${s.aquarium} of all ${s.aquarium === 1 ? "is" : "are"} of aquarium fish` : ""].filter(Boolean).join(", ")}.</p>` : ""}</section>
+      <dl class="col-facts"><div><dt>Records</dt><dd>${s.records.toLocaleString("en-US")}</dd></div>${s.species ? `<div><dt>Species</dt><dd>${s.species.toLocaleString("en-US")}</dd></div>` : ""}<div><dt>Type specimens</dt><dd>${s.types}</dd></div>${p.all && entered.length ? `<div><dt>Reached London</dt><dd>${entered[0].y} to ${entered[entered.length - 1].y}</dd></div>` : s.from ? `<div><dt>Dated</dt><dd>${span(s)}</dd></div>` : ""}</dl>${giver || s.aquarium ? `<p class="rv-care">${[s.records > giver ? `${many(s.records - giver, "record")} ${s.records - giver === 1 ? "names" : "name"} ${esc(p.short)} as collector` : "", giver ? `${giver.toLocaleString("en-US")} only as the giver` : "", s.aquarium ? `${s.aquarium} of all ${s.aquarium === 1 ? "is" : "are"} of aquarium fish` : ""].filter(Boolean).join(", ")}.</p>` : ""}${eponymsLine(p.after, p.trip ? p.name : p.short, kind, fish, esc)}</section>
     ${tree ? `<section class="rv-sec" id="col-tree"><h2>Family tree and map</h2><p class="rv-sub">Only the fishes in these records. Choose up to four species, genera or whole families to see where they were collected, or a dot to see its fish.</p><div id="col-tree-box"></div></section>` : ""}
     <div class="bag-two">
       <div class="rv-panel"><h3>Where</h3><ul class="bag-places">${s.countries.slice(0, 10).map(([c, n]) => `<li>${esc(countryName(c))} <span class="rv-care">${many(n, "record")}</span></li>`).join("")}</ul>
         ${moved ? `<p class="rv-care">For ${many(moved, "record")} we count another country than the museum gives, or one where it gives none, with the reason in <a href="#col-list">the list</a>.</p>` : ""}
         ${s.aquarium ? `<p class="rv-care">${many(s.aquarium, "more record")} ${s.aquarium === 1 ? "is of" : "are of"} aquarium fish.</p>` : ""}
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
+      ${coverageHtml(coverage, p.short, esc)}
       ${connectionsHtml(p.ties, esc)}
       ${worksHtml(p, esc)}
       <div class="rv-panel" id="col-shares" hidden></div>
       ${p.all ? morePanels(p) : ""}
-      ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered each fish in its books. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
-      ${!(p.all && entered.length) && s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
+      ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered the fish in its books, known for ${p.records.filter((r) => r.e).length} of ${many(s.records, "record")}. They can have been caught years earlier. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
+      ${!(p.all && entered.length) && s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `From the ${(s.records - s.undated).toLocaleString("en-US")} of ${many(s.records, "record")} that have a year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
       ${list.length ? `<div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>` : ""}
-      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
+      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${authorHtml(x.by, esc, { key: x.k, name: x.s })}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
       ${eponymsHtml(p.after, p.name, p.short, esc, fish)}
       ${firstHtml(p.ties, p.short, esc, fish, kind)}
     </div>
@@ -399,9 +405,11 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       <div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Fish, place, year or museum" aria-label="Find in these records" />${types.length ? `<button type="button" class="life-chip" id="col-types" aria-pressed="false">Type specimens <span>${types.length}</span></button>` : ""}<button type="button" class="life-chip on" id="col-pick" hidden></button><button type="button" class="life-chip on" id="col-gap" hidden></button><button type="button" class="life-chip on" id="col-stop" hidden></button></div>
       <p class="rv-care" id="col-count" aria-live="polite"></p>
       <div class="col-scroll"><table class="col-table"><thead><tr><th>Fish</th><th>Place, as written</th><th>Country</th><th>Year</th><th>Museum and number</th></tr></thead><tbody id="col-rows"></tbody></table></div>
+      ${types.length || entered.length ? glossHtml(NAME_TERMS) : ""}
       <button type="button" class="btn" id="col-all" hidden>Show all</button></section>
     ${repairPanel(p, repairs)}
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${p.all ? aboutAll(p) : `These are the records of killifishes and livebearers that carry the name on GBIF: what museums have put online, not everything ${esc(p.name)} ${p.given ? "passed on" : "collected"}. A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once, and DNA sequences are not counted. Some fish were bred in an aquarium first, and a few places or countries are wrong on the record itself. Where we know a place by its name of today, or in another country, we say so below the label and give the source; the label and the museum’s country stay as they are.`}</p></section>`;
+  out.querySelectorAll("[data-go]").forEach((b: any) => b.addEventListener("click", () => $(b.dataset.go)?.scrollIntoView({ behavior: "smooth" })));
   let stop: ((r: Rec) => boolean) | null = null, shown = FIRST, only = false, gap: Gap | "" = "", pick: ["o" | "b", string] | null = null; // pick: one group of fishes or one river
   const fill = () => {
     const q = $("col-q").value, rows = matching((gap ? repairs.gaps[gap] : p.records).filter((r) => (!only || r.t) && (!stop || stop(r))).filter((r) => !pick || r[pick[0]] === pick[1]), q, countryName, kind);

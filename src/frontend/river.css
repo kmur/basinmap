@@ -205,6 +205,12 @@
 .col-before li { margin-bottom: 0.6rem; }
 .col-facts { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; margin: 1rem 0 0; }
 .col-facts dt { color: var(--text-muted); font-size: 0.86rem; }
+.col-scope { margin-top: 0.7rem; max-width: 46rem; }
+.col-eponyms { margin: 1rem 0 0; } .col-eponyms > span { display: inline-block; margin-right: 0.9rem; }
+.cov { display: flex; gap: 2px; height: 0.8rem; margin: 0.2rem 0 0.45rem; } .cov span { min-width: 3px; border-radius: 2px; }
+.cov-key { list-style: none; margin: 0 0 0.6rem; padding: 0; } .cov-key li { padding: 0.08rem 0; } .cov-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.35rem; }
+#coverage h4 { margin: 0.7rem 0 0; font-size: 0.95rem; }
+.cov-good { background: #0f766e; } .cov-fair { background: #5eb5ac; } .cov-poor { background: #d9a441; } .cov-none { background: #cbd5e1; } .cov-kept { background: #7c5a9b; } .cov-tank { background: #7da7d0; }
 .col-facts dd { margin: 0; font-size: 1.35rem; font-weight: 650; }
 .col-more summary { cursor: pointer; color: var(--accent); }
 .col-more ul { margin: 0.4rem 0 0; padding-left: 1.1rem; max-width: 75ch; }
@@ -514,3 +520,19 @@
 .gn-maps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .gn-cols { columns: 20rem; column-gap: 2rem; }
 .gn-cols li { break-inside: avoid; margin-top: 0; }
+/* 2026-12-31: circles by year on Boulenger's page (namingflow.ts) */
+.flow { list-style: none; margin: 1rem 0 0; padding: 0; }
+.flow li, .flow-axis { display: grid; grid-template-columns: 17rem 1fr 2.6rem; gap: 0 1.4rem; align-items: center; }
+.flow li { min-height: 2.7rem; border-top: 1px solid var(--border-color); }
+.flow .link-btn { text-align: left; }
+.flow small { display: block; font-size: 0.8rem; }
+.flow b { text-align: right; font-variant-numeric: tabular-nums; }
+.flow-strip { position: relative; height: 2.6rem; cursor: pointer; }
+.flow-strip::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--border-color); }
+.flow-strip i { position: absolute; top: 50%; aspect-ratio: 1; box-sizing: content-box; border: 1px solid #fff; border-radius: 50%; background: #0f766e; transform: translate(-50%, -50%); }
+.flow-strip i:hover { background: #134e4a; }
+.flow-axis { margin: 0 0 0.6rem; }
+.flow-axis span { grid-column: 2; position: relative; height: 1.4rem; }
+.flow-axis i { position: absolute; transform: translateX(-50%); font-size: 0.8rem; font-style: normal; color: var(--text-muted); }
+#flow-proof:not(:empty) { margin: 1rem 0; padding: 0.2rem 1rem 0.9rem; border-left: 3px solid var(--accent); }
+@media (max-width: 640px) { .flow li, .flow-axis { grid-template-columns: 1fr 2.2rem; gap: 0 1rem; } .flow li { padding-top: 0.5rem; } .flow-name { grid-column: 1 / -1; } .flow-axis span { grid-column: 1; } }

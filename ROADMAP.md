@@ -31,7 +31,7 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
 
 ## Policy for sensitive species (owner's decision, December 31, 2026)
 
-1. **Views.** The map never opens closer than zoom 7 for them by itself: links, embeds, reports and buttons alike. A reader may zoom in, and a shared link that carries its own view keeps it.
+1. **Views.** The map never opens closer than zoom 7 for them by itself: links, embeds, reports and buttons alike. A reader may zoom in, and a shared link that carries its own view keeps it. Map stories and the site's own tour keep to it too, except for a few famous or guarded places, each with its reason in `CLOSE_STORIES` (storydata.ts; owner's choice, December 31, 2026).
 2. **Public GBIF points stay**, as exact or as rounded as their publishers made them, and every page says so. No page claims that a place is hidden when the map shows it.
 3. **Predictions stay back.** Unrecorded basins with a fitting climate are not listed, except to signed-in reviewers. The habitat page stops at the river basin.
 4. **What people send us is rounded** to 0.1° (about 11 km), or 1° where a species' authors keep the site back. Exact places are for reviewers only, and place names and photo positions are removed.
@@ -52,6 +52,7 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
   3. First rules that find links, on data the site already has. Findings stay private until reviewed. Eight rules built December 31, 2026 (`registry_discover.py`, `rules.json`); of 299 findings the owner accepted 271 the same day, which are on staging; the patterns stay private.
   4. Outside sources, in parts, each approved by the owner. (a) First what our own data and GBIF still hold: spellings of people we have, who determined a specimen later, Wikidata numbers for artists. Tools built December 31, 2026 (`--check-identifiers`); the owner accepted 73 spellings, 76 links and 17 numbers the same day, on staging. (b) A private Bionomia pilot with twenty people and one fixed version of the bulk files, joined by GBIF number inside the pipeline, with thresholds for going on or stopping (done December 31, 2026). (c) Accepted attributions, credited to Bionomia (673 for first specimens and 33 connections, on staging since December 31, 2026). (d) Museums as entries, then the Biodiversity Heritage Library's bulk files.
   5. New profiles in small batches, chosen by specimens and publications together with historical, geographical, scientific and editorial weight. Begun 2026-12-31 with eight collectors, on staging for the owner’s review: Darwin, Anisits, Hartt, William James, Edward Bartlett, Baudon, Christy and Ternetz.
+  - Names of people with a page become links all over the site (`people.ts`, `people-index.json`): built December 31, 2026, on staging for the owner's review.
 - A choice for scientists of how strict the record checks are.
 
 ## Bionomia (pilot done; the first accepted attributions are on staging)

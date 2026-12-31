@@ -3,6 +3,7 @@
 // drawn between them: the parties travelled apart, and the records know places and dates, not ways.
 // Unit-tested in tests/expedition.test.mts.
 
+import { authorHtml } from "./people.ts";
 import { thumb, type Drawing } from "./drawings.ts";
 
 export interface Stop { n: string; p: string; xy?: [number, number]; d: string; how: "day" | "month" | "year" | ""; w: string[]; g: number[] }
@@ -58,7 +59,7 @@ export function drawTrip(el: any, t: Trip, name: string, { esc, fish, kindDot, f
     <p class="rv-care">${esc(t.note)}</p>
     ${drawn ? `<div class="rv-panel" id="trip-drawn"></div>` : ""}<div class="bag-two">
       <div class="rv-panel"><h3>Who took part</h3>${folded(t.people.map(([w, what, url]) => `<li>${url ? `<a href="${esc(url)}">${esc(w)}</a>` : esc(w)} <span class="rv-care">${esc(what)}</span></li>`), 8, "people")}</div>
-      <div class="rv-panel"><h3>Species with type specimens from ${esc(name)}</h3>${folded(t.described.map((s) => `<li>${fish(s.s, s.k)} <span class="rv-care">${kindDot(s.s)}${esc(s.by)}${s.by ? ", " : ""}${many(s.n, "record")}</span></li>`), 8, "species")}<p class="rv-care">Fishes on which somebody founded a name, under the name used today. An older name for the same species can go before it, so not all of them were new.</p></div>
+      <div class="rv-panel"><h3>Species with type specimens from ${esc(name)}</h3>${folded(t.described.map((s) => `<li>${fish(s.s, s.k)} <span class="rv-care">${kindDot(s.s)}${authorHtml(s.by, esc, { key: s.k, name: s.s })}${s.by ? ", " : ""}${many(s.n, "record")}</span></li>`), 8, "species")}<p class="rv-care">Fishes on which somebody founded a name, under the name used today. An older name for the same species can go before it, so not all of them were new.</p></div>
       <div class="rv-panel"><h3>Written about it</h3><ul class="bag-places">${t.works.map(([w, url, what]) => `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(w)}</a>` : esc(w)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>
       <div class="rv-panel"><h3>Where the fishes are now</h3>${folded(museums.map(([m, n]) => `<li>${esc(m)} <span class="rv-care">${many(n, "record")}</span></li>`), 8, "museums")}</div></div>`;
   const all = [...dated, ...rest], $ = (id: string) => el.querySelector(`#${id}`);

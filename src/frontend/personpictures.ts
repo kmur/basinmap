@@ -3,11 +3,12 @@
 // (data-pipeline/people-pictures.json); the drawings are those of /illustrators, put together by build_dist.py: there is no second
 // collection of pictures. Unit-tested in tests/personpictures.test.mts.
 import { fishThumb, type Card } from "./drawings.ts";
+import type { Journey, Plates } from "./namingflow.ts";
 
 export interface Portrait { img: string; w: number; h: number; what: string; from?: string; rights: string; rightsUrl: string; url: string }
 /** One species in the drawings: who drew it, the row of that illustrator's card, and 1 if the species has the person's name. */
 export interface DrawnFish { who: Pick<Card, "id" | "name" | "short" | "from">; f: Card["fishes"][number]; a?: 1 }
-export interface Pictures { portrait?: Portrait; works?: [string, string][]; drawn?: DrawnFish[] }
+export interface Pictures { portrait?: Portrait; works?: [string, string][]; drawn?: DrawnFish[]; journeys?: Journey[]; plates?: Plates }
 type Esc = (s: any) => string;
 const FEW = 6;
 

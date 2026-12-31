@@ -833,7 +833,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 - `repairs.ts`: "What could be improved" on /collector?who=: records without a point, year or place name, points in whole degrees, and the same species and number written in two ways. Suggestions come only from
   the person's own records with the same words for the place. The table is downloaded; nothing is ever sent to a museum. Withheld places (`x`) are in none of it.
-- `named-by.json` (build_dist.py) and `namedby.ts`: the link from a species' author to the person, by the species' key in each person's checked list, never by surname.
+- The link from a species' author to the person: see "names of people are links", 2026-12-31.
 - Words: a record "names" somebody as collector or as giver. Don't write that a person caught every fish. ?sort=dates|records|species orders the cards.
 - The directory (Ken, 2026-12-26): by surname unless asked otherwise, one list for collectors and authors, no group of animals put first; expeditions always by date; `dates` uses `first`, the year of the earliest catch or name on
   the person's page (build_dist.py), and who has none comes last. Never show the order of the JSON files, which is that in which pages were made.
@@ -1160,6 +1160,25 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Traps: an "N. J. Lang" who studies darters is not Norma Jean Lang, an algae specialist; "Lesson" on the Coquille is René Primevère, not Adolphe. Bionomia repeats parts of names ("van van Hasselt"), so names come from Wikidata.
 - Zenodo refuses quick requests (429): one every 7 seconds. The bulk file has neither maker nor day; the file of a person (Zenodo community "bionomia") has both, but not every person has one.
 
+## 2026-12-31: what the numbers on people's pages count (owner: "Clarify the scope of headline statistics"; staging)
+
+- **Two counts for one sender.** "Connections" and "Who sent them" on Boulenger's page differed (Ansorge 61 and 66, Bates 48 and 49). Three causes, all in our code: `types_from` skipped species that are on no map (no key); `stem()` took "batesi" and
+  "batesii" for two names, so types under the museum's older spelling were lost; and a sender known only as giver was not marked in the authors' files, so nearly all counted as collected. Now `key_of()` counts a species without a map, `stem()` joins
+  -i, -ii and -ei (and "afer" and "afrum"), and a type has `d: 1` if its sender is only the giver. The totals are 68 and 50 in both places, and a test holds them together. The split into collected and
+  given is not the same: London alone has Ansorge as giver only for 64 of the 68, the connection for 51, because Tervuren names him as collector of 13 of the same series.
+- `named-given` ("named species from specimens given by") stands beside `named-from`: a giver is no collector. `python3 data-pipeline/registry_discover.py --renew --out <private folder>` counts the accepted links again after new files of people; it adds no pair.
+  It needs `type-names.json` in that folder (`--check-names` makes it).
+- Where the two numbers still differ it is right that they do: a panel of senders keeps each spelling of the museum, London only for authors who worked there; a connection joins the spellings, takes all museums, and leaves out what was caught after the naming.
+- `peoplefacts.ts` has the words for all of it. `why` in `gone` (`why_gone()` in ichthyologists.py) is the reason a name is no longer used, from the Catalogue's own marks (`nomStatus`, "misspelling", "ambiguous synonym") and the years. It never says "misapplied" or "divided"
+  where the Catalogue does not. Another spelling is no species, and does not count in the figure at the top.
+- The titles don't say "every species": the figures cover the animals we have maps for, as the Catalogue of Life lists them. Beside them stand the person's other animals.
+- `coverageOf()` puts each record of a collector once under "Where" and once under "When". A point that we set at a village (`v`) is not the museum's. Withheld places and aquarium fish are parts of their own, so the bars add up to all records; "What could be improved" leaves them out and says so.
+- `eponymsLine()`: up to twelve fishes named after the person, each kind first, below the figures; genera and names no longer used stay in the panel "Named after" (`id="named-after"`).
+- `NAME_TERMS` in glossary.ts: holotype, syntype, author, determiner and so on, folded under the tables of people's pages. They are not in the general list.
+- `names_by()` reads a person's list with several page sizes until nothing is missing: ChecklistBank sorts by name, and names that tie can fall between two pages (Lev Berg lost six species that way).
+- Philadelphia's types come back through `given_back()`; `philadelphia_kept()` is only a safety net for those it cannot name. Read again on December 31, 2026: Cope has 108 species with a type specimen (40 before), Fowler 191 (64 before).
+- `first_specimens.py` uses `stem()` too and has not been run again: when it is, more species reports get their first specimen.
+
 ## 2026-12-31: who can have a Bionomia button (owner: "more complete than the 61 people listed"; staging)
 
 - `bionomia_links.py` asks Bionomia's own search about each of the 142 cards, by Wikidata number or ORCID, never by name alone. Run it by hand now and then. That day: 61 public pages, 37 hidden (28 of people who
@@ -1179,6 +1198,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - **Drawings**: "In historical drawings" are the illustrators' own sheets, found by species key. There is no second picture collection; a new plate goes to /illustrators and then shows by itself on the pages of whoever named that species.
 - Wikimedia refuses programs the whole file even when it is small (the wait it asks for grows to a minute): ask thumb.wikimedia.org for a size below the original (`small()`). The Biodiversity Heritage Library does not let programs read most of its author
   pages, so link a book or paper that was found by its title, not an author number from Wikidata.
+- **How the fishes reached Boulenger** (item 22, a prototype on one page): `namingflow.ts` draws rows of senders, countries or outcomes through the years. No network of lines, one color, area for number of species. It counts with the same fields as the
+  panels ("Who sent them", "Where they came from"), and a test holds the two together; pressing a name or circle lists the species with museum numbers. Only pages with `journeys` in `people-pictures.json` have it: each is a report by the author on one
+  sender's fishes, opened first, and `from` must be the museum's own words. `plates` says who signed the plates of one book. For the next person add both fields and look at the page; below about 100 species with type specimens online the rows say little.
 ## 2026-12-31: places on labels, places kept back, correction tables (owner's brief, items 14, 15, 17, 24)
 
 - **One table for old and misplaced places**, `src/frontend/data/label-places.json`, edited by hand: `find` is a pattern on the label in lower case without accents, `in` the countries a museum gives with it ("" for none), or `g` the GBIF numbers of single records. `now`, `c` (today's country; two for a border), `what` (precision), `basin`, `sure` (documented, likely, open), `or` (other readings), `why`, `source`. The first entry that fits counts, so names of countries stand last. A source must have been read; most are GeoNames, whose list of other names has the word on the label.
@@ -1188,6 +1210,8 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - **Sensitive species**: collectors.json and ichthyologist-*.json hold what was sensitive on the day a person was read, so maps made later left 27 collector records and 34 type specimens open. `protect` in build_dist.py now goes over everything at every build with `careful-species.json`. **After every new map or release run `careful_species.py`** with the species-maps.json of both sites. Test: `test_place_audit.py`, KeptBack.
 - **Points in the wrong country** (`points_astray` in build_dist.py, `astray` in place_audit.py): 0, 0 or more than 0.35° outside both the museum's country and ours. The point moves from `xy` to `q`: off the map, in the list and the correction table. "Sierra Leone" with a point in Guinea is a stand-in for the whole country.
 - /bag: a village found for a threatened killifish is named by its country only.
+- **Map stories** (owner's choice): no closer than zoom 7 on a threatened or traded fish, and no `open: "record"` there, because that zooms in to the record. Exceptions stand with their reason in `CLOSE_STORIES`; a close step without the fish's dots (`bare`) is free, as for
+  the dams on the Madeira. A test holds every story against `careful-species.json`, so a new map can make it fail: pull the story back or give a reason. `find: "threatened"` names a fish and opens nothing; the general tour prefers a dot of another species and else stops at zoom 7.
 - **Correction table** (`repairs.ts`): columns original_*, suggested_*, reason, evidence, confidence, status, and empty ones for the reader (`COLUMNS`). A point placed by us is never under original_*. /ichthyologists offers it for type specimens whose country does not fit.
 
 ## 2026-12-31: links between people that were not true (owner's brief on people pages, items 1 to 5, 9, 19; staging)
@@ -1217,3 +1241,22 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - A genus opens on all its basins (`speciesFitBox`) unless that is wider than 120 degrees.
 - Traps: GBIF facets stop at 1,000 values, page with facetOffset; downloads leave out records without coordinates, so ask the API for those; genera.json holds extinct names, whose flag is in species_index.json.
 - Not covered: overview dots colored by family or genus, below zoom 9, still count these records until the maps are built again.
+
+## 2026-12-31: finds.json, "How this fish reached science" where the label is not the story (owner; staging)
+
+- The strip took the name on the label of the cardinal tetra's holotype for its collector and had no year. Axelrod had the fish from a dealer; Sioli wrote of it on February 16, 1953. `src/frontend/data/finds.json` holds such cases by hand, each with
+  sources: `y`, `by`, `place`, `note` for the find, `sent` for how the type reached the museum (then "Collected by" is left out). `split_beginnings` adds it as `found`; a new run of first_specimens.py does not touch it.
+- The find and the type are two different fishes: never put the year of the one on the other. A species whose place is withheld (`x`) gets no entry.
+- `MISSPELLED` in reached.ts corrects a museum's slip ("Axlerod") on the strip and tells the museum's spelling under it; first-specimens.json keeps the record as it is. It joins no people: links still come from the record or names.json.
+
+## 2026-12-31: names of people are links, one resolver for the whole site (owner; staging)
+
+- `people.ts` is the only place that decides whose name a text is. A component never links a person by itself: it writes `authorHtml` (author of a name; give `key` and `name`), `nameHtml` (name and author in one piece), `labelHtml` (collector
+  or identifier; give museum, country, year), `citedHtml` (a reference) or `asideHtml` (beside a label that is a button). That is plain text with a note; `watchPeople()` makes the links. A page needs `<script type="module" src="/assets/people.js"></script>`.
+- `people-index.json` (about 50 KB zipped) is made by `data-pipeline/people_index.py` at every build from the registry, names.json and the checked lists; nothing is kept in it by hand, and it lies beside the code, not in R2, so both change together.
+  A clash (two people for one label of one museum, one address or Wikidata number twice) stops the build. The browser asks for it once, only on a page with a name to look up; without it every text stays as it was.
+- An author is sure by the species' key or by the name itself with its year on the person's own list. Otherwise surname and a year in which the person named something, and only for surnames without known namesakes and never for the people of
+  killi_collectors.json (a Costa of 2021 is not Wilson Costa). Two candidates, or one surname twice in a citation: no link. "In", "non" and "nec" end the authors.
+- A label counts only in a spelling confirmed in names.json, within its museum, countries and years. "Dr", "Mr" and "Prof" before it, and a small first letter, change nothing; "Mrs" and "Miss" are somebody else.
+- A link says who it is, never what they did. No relation is made from it. Long prose (stories, biographies) is not searched for names.
+- Whom to add next: `data-pipeline/unlinked_people.mts` lists the frequent names without a page, into a folder outside the repository.

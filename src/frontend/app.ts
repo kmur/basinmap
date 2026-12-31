@@ -113,7 +113,7 @@ import { apartHtml, doubtfulInBasin, doubtfulInPlace, againIn, introducedShare, 
 import { PER_MAP, otherHits, otherLink, rankHits, shouldSearchOthers, sureHit, withGuesses } from "./crosssearch.js";
 import { guessSpecies } from "./oldpairs.js"; // 2026-12-26
 import { codeNote, codesOf } from "./fishcodes.js"; // 2026-12-26: "L46"
-import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST_ABOUT } from "./sensitive.js";
+import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST, NEAREST_ABOUT } from "./sensitive.js";
 import { animalOf } from "./terms.js";
 import { citesBadgeHtml, citesLineHtml, citesOf } from "./cites.js";
 import { companions, gbifAround, strayInCountry, toCheckHtml, withFar } from "./recordquality.js";
@@ -219,7 +219,7 @@ import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, b
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
 import { namedAfterHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
-import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
+import { asideHtml, authorHtml, labelHtml, nameHtml, peopleIndex, watchPeople } from "./people.ts";
 import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
 import { speciesId } from "./taxotree.ts";
@@ -1151,10 +1151,14 @@ function renderGbifRecords(row: any, r: any): void {
   if (!box || !g) return;
   if (g.error) { box.innerHTML = `<p class="muted-note">GBIF could not be reached (${escapeHtml(g.error)}). <a href="${escapeHtml(gbifSearchPage(row.key, state.keyType))}" target="_blank" rel="noopener noreferrer">Open the records on GBIF ↗</a></p>`; return; }
   const num = (n: number) => n.toLocaleString("en-US");
+  // 2026-12-31: collector and identifier apart, each with a way to the person's page if the museum's spelling is known (people.ts)
+  const who = (x: GbifRecord) => labelHtml(x.collector, escapeHtml, { museum: x.institution, country: x.code, year: x.year });
+  const by = (x: GbifRecord) => (x.identifier ? `<div class="muted-note">Identified by ${labelHtml(x.identifier, escapeHtml, { museum: x.institution, year: x.identified })}</div>` : "");
   const typeCard = (x: GbifRecord) => `<div class="gbif-type"><span class="type-badge">${escapeHtml(x.types.join(", ") || "Type")}</span>
-      <div class="muted-note">${escapeHtml(x.name)}</div>
+      <div class="muted-note">${nameHtml(x.name, escapeHtml)}</div>
       <div>${escapeHtml(x.specimen || x.institution || "Institution not reported")}</div>
       <div class="muted-note">${escapeHtml(x.date || "Undated")} · ${escapeHtml(x.locality || "Locality not reported")}</div>
+      ${x.collector ? `<div class="muted-note">Collected by ${who(x)}</div>` : ""}${by(x)}
       <div class="muted-note">${gbifRecordLinks(x)}${x.licence ? ` · ${escapeHtml(x.licence)}` : ""}</div></div>`;
   const maxDec = Math.max(1, ...g.decades.map((d) => d.count));
   const f = g.filter;
@@ -1169,7 +1173,7 @@ function renderGbifRecords(row: any, r: any): void {
       <p class="muted-note">${escapeHtml(TYPES_NOTE)}</p>`
       : `<p class="muted-note">No records on GBIF report a type status for this species.</p>`}
     <h4>Collectors</h4>
-    ${g.collectors.length ? `<ul class="gbif-collectors">${g.collectors.map((c) => `<li><button type="button" class="link-btn" data-gbif-coll="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button> <span class="muted">${escapeHtml(num(c.count))}</span></li>`).join("")}</ul>
+    ${g.collectors.length ? `<ul class="gbif-collectors">${g.collectors.map((c) => `<li><button type="button" class="link-btn" data-gbif-coll="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button> <span class="muted">${escapeHtml(num(c.count))}</span>${asideHtml(c.name, escapeHtml)}</li>`).join("")}</ul>
       <p class="muted-note">As each publisher wrote the name, so one person or team can appear in several spellings. Choose one to list its records below.</p>`
       : `<p class="muted-note">No collector names on these records.</p>`}
     <h4>Records by decade</h4>
@@ -1190,7 +1194,7 @@ function renderGbifRecords(row: any, r: any): void {
     </div>
     <div class="table-scroll"><table class="species-table gbif-table"><thead><tr><th>Date</th><th>Collector</th><th>Locality</th><th>Specimen</th><th>Record</th></tr></thead>
       <tbody>${g.rows.map((x) => `<tr><td>${escapeHtml(x.date || "Undated")}${x.types.length ? `<div><span class="type-badge">${escapeHtml(x.types.join(", "))}</span></div>` : ""}</td>
-        <td>${escapeHtml(x.collector || "Not reported")}</td><td>${escapeHtml(x.locality || "Not reported")}</td>
+        <td>${who(x) || "Not reported"}${by(x)}</td><td>${escapeHtml(x.locality || "Not reported")}</td>
         <td>${escapeHtml(x.specimen || "–")}<div class="muted-note">${escapeHtml(x.basis)}</div></td>
         <td class="muted-note">${gbifRecordLinks(x)}<div>${escapeHtml(x.licence || "license not stated")}${x.issues ? ` · ${escapeHtml(x.issues)} GBIF data check${x.issues === 1 ? "" : "s"}` : ""}</div></td></tr>`).join("")}</tbody></table></div>`;
   const reload = async () => {
@@ -2101,9 +2105,10 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       pts.sort((a: any, b: any) => Number(b.properties.count || 1) - Number(a.properties.count || 1));
       if (!pts[0]) return null;
       const xy = pts[0].geometry.coordinates;
-      await flyAndWait([xy[0], xy[1]], recordsZoom + 0.6);
-      const row = await openRecordNear((r) => Boolean(r && IUCN[String(r.iucn || "")]));
-      return row ? { name: row.name, iucn: IUCN[String(row.iucn)] } : null;
+      // 2026-12-31: named, not opened: a threatened fish is shown no closer than a river basin (sensitive.ts)
+      const row = rowOf(pts[0]);
+      await flyAndWait([xy[0], xy[1]], Math.min(Math.max(map.getZoom(), 5), NEAREST.sensitive));
+      return { name: row.name, iucn: IUCN[String(row.iucn)] };
     }
     if (kind === "gap") {
       let g: any = null;
@@ -2427,11 +2432,19 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
           const away = !taxonFitsPlace(row, Number(xy[0]), Number(xy[1])); // 2026-12-14: a carp in North America, a guppy in Asia
           return { count: Number(p.count || 1), basinValue, fits: dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p) || away, threatenedInMap) };
         });
-        const best = pts[pickTourDot(dots)];
+        // 2026-12-31: a dot of a threatened or traded species is left out while there are others, and never flown to closely
+        await sensitiveReady;
+        const keyOf = (f: any) => String((f.properties || {}).speciesKey || (f.properties || {}).taxonKey || "");
+        const guarded = (f: any) => nearestZoom(state.sensitive, [keyOf(f)]) < NEAREST.any;
+        const order: number[] = pts.map((_f: any, i: number) => i);
+        const open = order.filter((i) => layerId === "threatened_count" || !guarded(pts[i]));
+        const from = open.length ? open : order;
+        const best = pts[from[pickTourDot(from.map((i) => dots[i]))]];
         const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
         // 2026-12-14: a place named in the link (tb=) wins over the tour's own pick
         const target = embedTourAt ? embedTourAt : best ? best.geometry.coordinates : null;
-        if (target) map.flyTo({ center: target, zoom: Math.max(map.getZoom(), recordsZoom + 0.6), duration: 3000 });
+        const near7 = embedTourAt ? nearestFor(state.selection) < NEAREST.any : Boolean(best && guarded(best));
+        if (target) map.flyTo({ center: target, zoom: Math.max(map.getZoom(), near7 ? NEAREST.sensitive : recordsZoom + 0.6), duration: 3000 });
         await demoSleep(3200);
         await demoIdle(map, 5000);
         if (!alive()) return;
@@ -6023,7 +6036,7 @@ function renderBareSpecies(body: any, row: any, r: any): void {
   const key = String(row.key), names = commonNames(row, namesRanked).main;
   body.innerHTML = `
     <p class="sr-lead">${names ? `<strong>${escapeHtml(names)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
-      <span id="sr-iucn">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}</span> ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${escapeHtml(row.authorship)}</span>` : ""} ${namedSlot(row)}</p>
+      <span id="sr-iucn">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}</span> ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}</p>
     <div id="sr-none" class="cov-note" aria-live="polite"><p class="muted-note">Asking why it has no mapped records…</p></div>
     <div id="sr-about"></div>
     <p id="sr-after"></p>
@@ -6069,7 +6082,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   body.innerHTML = `
     <div id="sr-hero" aria-live="polite"></div>
     <p class="sr-lead">${commonNames(row, namesRanked).main ? `<strong>${escapeHtml(commonNames(row, namesRanked).main)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
-      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${escapeHtml(row.authorship)}</span>` : ""} ${namedSlot(row)}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
+      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
     <div id="sr-about"></div>
     <p id="sr-after"></p>
     <div class="metric-grid">
@@ -6117,6 +6130,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   getEl("sr-far")?.addEventListener("click", (e: any) => { setShowFar(true); e.target.replaceWith("They are on the map now."); });
   body.querySelectorAll("[data-sr-country]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-country"))));
   body.querySelectorAll("[data-sr-state]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-state"))));
+  watchPeople(document.body); // 2026-12-31: authors, collectors and identifiers with a page here (people.ts)
   if (!embedMode) watchGenera(body); // 2026-12-27: genus names in the report lead to /genus
   void loadSpeciesPhotos(row, "sr-photos", "sr-hero");
   void fillWords(row, "sr-about");
@@ -6295,11 +6309,11 @@ async function fillTree(row: any, r: any): Promise<void> {
 /** 2026-12-26: "How this fish reached science", with the species merged into it and split from it (reached.ts); nothing when we know nothing. */
 async function fillReached(row: any, r: any): Promise<void> {
   const key = String(row.key), theme = state.dataset ? String(state.dataset.theme || "") : "Fishes";
-  const [file, named, refs] = await Promise.all([fetchJsonWithTimeout(beginningsFile(key), 10000).catch(() => null), loadNamedBy().catch(() => null), ensureSpeciesRefs().catch(() => null)]);
+  const [file, people, refs] = await Promise.all([fetchJsonWithTimeout(beginningsFile(key), 10000).catch(() => null), peopleIndex(), ensureSpeciesRefs().catch(() => null)]);
   const box = getEl("sr-reached");
   if (!file || !box || state.report !== r) return;
   box.innerHTML = reachedHtml(file.species[key], { key, name: String(row.name), authorship: String(row.authorship || ""), records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0) },
-    { museums: file.museums, named, paper: publishedInUrl(publishedInFor(refs, key)), noun: animalOf(state.dataset?.id, row.family).one, country: (code) => countryName(code, navigator.language || "en"), home: embedMode ? siteHome().replace(/\/$/, "") : "" }, escapeHtml);
+    { museums: file.museums, people, paper: publishedInUrl(publishedInFor(refs, key)), noun: animalOf(state.dataset?.id, row.family).one, country: (code) => countryName(code, navigator.language || "en"), home: embedMode ? siteHome().replace(/\/$/, "") : "" }, escapeHtml);
   box.classList.toggle("sr-empty", !box.innerHTML);
   const drew = getEl("sr-drew");
   if (drew) {
@@ -13416,18 +13430,6 @@ function authorityOfKey(key: any): string {
   return row ? String(row.authorship || "") : "";
 }
 
-/** 2026-12-26: where a species' author has a page here (namedby.ts), the link comes in after one small file is read. */
-let namedBy: Promise<NamedBy> | null = null;
-const loadNamedBy = (): Promise<NamedBy> => (namedBy ??= fetchJsonWithTimeout("/named-by.json", 8000));
-function namedSlot(row: any): string {
-  if (!row.authorship) return "";
-  setTimeout(() => {
-    loadNamedBy().then((doc) => document.querySelectorAll<HTMLElement>(".named-slot:empty").forEach((el) => { el.innerHTML = namedByHtml(whoNamed(doc, el.dataset.key || "", el.dataset.by), escapeHtml); }))
-      .catch(() => { namedBy = null; });
-  }, 0);
-  return `<span class="named-slot muted" data-key="${escapeHtml(String(row.key))}" data-by="${escapeHtml(String(row.authorship))}"></span>`;
-}
-
 /** 2026-12-14: a synonym, linked to its BHL page: historical literature often uses the old name. */
 function synonymHtml(name: string): string {
   const url = bhlNameUrl(name);
@@ -13485,9 +13487,10 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
   const inatSlot = /^[A-Z][a-z-]+ [a-z-]+/.test(String(row.name || ""))
     ? `<span class="inat-slot" data-inat-name="${escapeHtml(String(row.name))}" data-inat-id="${escapeHtml(String(row.inat_taxon_id || ""))}"></span>` : "";
   if (inatSlot) setTimeout(fillInatSlots, 0);
+  setTimeout(() => watchPeople(document.body), 0);
   const flags = [row.provisional ? "provisionally accepted" : "", row.extinct ? "extinct" : ""].filter(Boolean);
   return `<div class="species-info">
-      <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${escapeHtml(row.authorship || "")}</span> ${namedSlot(row)}</div>
+      <div><em class="species-info-name">${escapeHtml(row.name)}</em> <span class="muted">${authorHtml(String(row.authorship || ""), escapeHtml, { key: String(row.key), name: String(row.name) })}</span></div>
       <div class="muted-note">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${envChips(row.environment)}${flags.length ? ` · ${escapeHtml(flags.join(", "))}` : ""}</div>
       ${taxonomyBlockHtml(row)}
       ${originalDescriptionHtml(row.key)}
@@ -14711,13 +14714,13 @@ function ensureSpeciesRefs(): Promise<any> {
 /** The "Original description" line of a species panel: filled now if the file is loaded, else once it is. */
 function originalDescriptionHtml(key: any): string {
   if (speciesRefsDoc !== undefined) {
-    const html = publishedInHtml(publishedInFor(speciesRefsDoc, key), escapeHtml);
+    const html = publishedInHtml(publishedInFor(speciesRefsDoc, key), escapeHtml, String(key));
     return html ? `<div class="muted-note orig-desc">${html}</div>` : "";
   }
   if (!(state.manifest && (state.manifest.layers as any).species_refs)) return "";
   void ensureSpeciesRefs().then(() => {
     document.querySelectorAll<HTMLElement>(".orig-desc[data-orig-key]").forEach((el) => {
-      const html = publishedInHtml(publishedInFor(speciesRefsDoc, el.dataset.origKey), escapeHtml);
+      const html = publishedInHtml(publishedInFor(speciesRefsDoc, el.dataset.origKey), escapeHtml, el.dataset.origKey);
       if (html) { el.innerHTML = html; el.removeAttribute("data-orig-key"); } else el.remove();
     });
   });
