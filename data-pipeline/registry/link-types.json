@@ -276,6 +276,8 @@
    "to": [
     "person",
     "group",
+    "expedition",
+    "program",
     "institution",
     "organization",
     "collection"

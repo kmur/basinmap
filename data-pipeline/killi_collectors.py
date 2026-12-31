@@ -24,6 +24,7 @@ they were and `years` when; a year outside those is a slip of the pen and is lef
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import time
@@ -58,8 +59,14 @@ GROUPS = {"Siluriformes": "Catfishes", "Cypriniformes": "Barbs and other carps",
 
 
 def get(url: str) -> Any:
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
-        return json.load(r)
+    for wait in (2, 6, 15, 0):  # a long answer is sometimes cut off on the way
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
+                return json.load(r)
+        except (http.client.IncompleteRead, json.JSONDecodeError, ConnectionError, TimeoutError):
+            if not wait:
+                raise
+            time.sleep(wait)
 
 
 def jar(r: Dict[str, Any]) -> tuple:

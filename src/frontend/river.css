@@ -205,6 +205,12 @@
 .col-before li { margin-bottom: 0.6rem; }
 .col-facts { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; margin: 1rem 0 0; }
 .col-facts dt { color: var(--text-muted); font-size: 0.86rem; }
+.col-scope { margin-top: 0.7rem; max-width: 46rem; }
+.col-eponyms { margin: 1rem 0 0; } .col-eponyms > span { display: inline-block; margin-right: 0.9rem; }
+.cov { display: flex; gap: 2px; height: 0.8rem; margin: 0.2rem 0 0.45rem; } .cov span { min-width: 3px; border-radius: 2px; }
+.cov-key { list-style: none; margin: 0 0 0.6rem; padding: 0; } .cov-key li { padding: 0.08rem 0; } .cov-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.35rem; }
+#coverage h4 { margin: 0.7rem 0 0; font-size: 0.95rem; }
+.cov-good { background: #0f766e; } .cov-fair { background: #5eb5ac; } .cov-poor { background: #d9a441; } .cov-none { background: #cbd5e1; } .cov-kept { background: #7c5a9b; } .cov-tank { background: #7da7d0; }
 .col-facts dd { margin: 0; font-size: 1.35rem; font-weight: 650; }
 .col-more summary { cursor: pointer; color: var(--accent); }
 .col-more ul { margin: 0.4rem 0 0; padding-left: 1.1rem; max-width: 75ch; }
