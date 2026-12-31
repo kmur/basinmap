@@ -113,7 +113,7 @@ import { apartHtml, doubtfulInBasin, doubtfulInPlace, againIn, introducedShare, 
 import { PER_MAP, otherHits, otherLink, rankHits, shouldSearchOthers, sureHit, withGuesses } from "./crosssearch.js";
 import { guessSpecies } from "./oldpairs.js"; // 2026-12-26
 import { codeNote, codesOf } from "./fishcodes.js"; // 2026-12-26: "L46"
-import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST_ABOUT } from "./sensitive.js";
+import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST, NEAREST_ABOUT } from "./sensitive.js";
 import { animalOf } from "./terms.js";
 import { citesBadgeHtml, citesLineHtml, citesOf } from "./cites.js";
 import { companions, gbifAround, strayInCountry, toCheckHtml, withFar } from "./recordquality.js";
@@ -2096,9 +2096,10 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
       pts.sort((a: any, b: any) => Number(b.properties.count || 1) - Number(a.properties.count || 1));
       if (!pts[0]) return null;
       const xy = pts[0].geometry.coordinates;
-      await flyAndWait([xy[0], xy[1]], recordsZoom + 0.6);
-      const row = await openRecordNear((r) => Boolean(r && IUCN[String(r.iucn || "")]));
-      return row ? { name: row.name, iucn: IUCN[String(row.iucn)] } : null;
+      // 2026-12-31: named, not opened: a threatened fish is shown no closer than a river basin (sensitive.ts)
+      const row = rowOf(pts[0]);
+      await flyAndWait([xy[0], xy[1]], Math.min(Math.max(map.getZoom(), 5), NEAREST.sensitive));
+      return { name: row.name, iucn: IUCN[String(row.iucn)] };
     }
     if (kind === "gap") {
       let g: any = null;
@@ -2422,11 +2423,19 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
           const away = !taxonFitsPlace(row, Number(xy[0]), Number(xy[1])); // 2026-12-14: a carp in North America, a guppy in Asia
           return { count: Number(p.count || 1), basinValue, fits: dotFitsStory(layerId, row ? row.iucn : "", isIntroducedRecord(p) || away, threatenedInMap) };
         });
-        const best = pts[pickTourDot(dots)];
+        // 2026-12-31: a dot of a threatened or traded species is left out while there are others, and never flown to closely
+        await sensitiveReady;
+        const keyOf = (f: any) => String((f.properties || {}).speciesKey || (f.properties || {}).taxonKey || "");
+        const guarded = (f: any) => nearestZoom(state.sensitive, [keyOf(f)]) < NEAREST.any;
+        const order: number[] = pts.map((_f: any, i: number) => i);
+        const open = order.filter((i) => layerId === "threatened_count" || !guarded(pts[i]));
+        const from = open.length ? open : order;
+        const best = pts[from[pickTourDot(from.map((i) => dots[i]))]];
         const recordsZoom = Number((state.manifest?.layers as any)?.occurrence_bins_max_zoom ?? 8) + 1;
         // 2026-12-14: a place named in the link (tb=) wins over the tour's own pick
         const target = embedTourAt ? embedTourAt : best ? best.geometry.coordinates : null;
-        if (target) map.flyTo({ center: target, zoom: Math.max(map.getZoom(), recordsZoom + 0.6), duration: 3000 });
+        const near7 = embedTourAt ? nearestFor(state.selection) < NEAREST.any : Boolean(best && guarded(best));
+        if (target) map.flyTo({ center: target, zoom: Math.max(map.getZoom(), near7 ? NEAREST.sensitive : recordsZoom + 0.6), duration: 3000 });
         await demoSleep(3200);
         await demoIdle(map, 5000);
         if (!alive()) return;
