@@ -115,3 +115,12 @@ test("the order of the cards", () => {
   assert.deepEqual(by("species"), ["Günther", "Bates", "Rham", "Expedition", "Hubbs", "Scheel", "Nobody"]);
   assert.deepEqual(periods(sorted(people, "dates")).map(([when, rows]) => [when, rows.length]), [["1850 to 1899", 2], ["1900 to 1949", 2], ["1950 to 1999", 2], ["Dates not known", 1]]);
 });
+
+test("a clear way to a person's specimens on Bionomia, only where there is a page", async () => {
+  const { bionomiaLink, elsewhere } = await import("../src/frontend/neighbours.ts");
+  const esc = (text: string) => text.replace(/&/g, "&amp;");
+  assert.match(bionomiaLink({ wikidata: "Q1035", bionomia: 1, short: "Darwin" }, esc), /class="btn" href="https:\/\/bionomia\.net\/Q1035"[^>]*>Specimens on Bionomia</);
+  assert.equal(bionomiaLink({ wikidata: "Q1035", short: "Darwin" }, esc), "");
+  assert.equal(bionomiaLink({ bionomia: 1, short: "Darwin" }, esc), "");
+  assert.doesNotMatch(elsewhere({ wikidata: "Q1035" }), /Bionomia/);
+});
