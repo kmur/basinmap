@@ -1159,3 +1159,13 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - 157 of them have a number in entities.json and no page here; their links go to bionomia.net. bm-0148 on are not pages waiting to be written.
 - Traps: an "N. J. Lang" who studies darters is not Norma Jean Lang, an algae specialist; "Lesson" on the Coquille is René Primevère, not Adolphe. Bionomia repeats parts of names ("van van Hasselt"), so names come from Wikidata.
 - Zenodo refuses quick requests (429): one every 7 seconds. The bulk file has neither maker nor day; the file of a person (Zenodo community "bionomia") has both, but not every person has one.
+
+## 2026-12-31: links between people that were not true (owner's brief on people pages, items 1 to 5, 9, 19; staging)
+
+- Boulenger had "named a species after" Berkenkamp. The page of a person lists *Epiplatys berkenkampi* with the key of today's species, *E. ansorgii*, and the rule `honored` took that species' author for the one who honored. Regan and Cope were joined the
+  same way through the genus *Copella*. **Never join people through a species key**: `registry/eponyms.json` says for each name its rank, its author and who gave it. All 274 names were gone through, 241 against ETYFish; the 33 others have no `source`.
+- A genus honors for itself: "Genera" stands apart on people's pages, species reports write "The genus X (author) honors ...", and /genus says whom it is named after. Names that are no longer in use are listed as such and pass nothing on.
+- Kinds of link have `roles`, `rests_on` and `together`, links may have `certainty`, and `registry.py check` holds links against the years people lived. Rules and exceptions: `data-pipeline/registry/README.md`, 10 to 13.
+- Artists: "drew plates for a work by" and "lithographed drawings for a work by" are about a book. Neither says that artist and author met or that one commissioned the other. Mintern put Ford's drawings on stone.
+- After a change to eponyms.json or to `after`: `eponyms.py`, then `registry_site.py`. `ichthyologists.py` and `killi_collectors.py` read eponyms.json by themselves.
+- "Who sent them" groups labels by what they look like (senderkind.ts) and joins none of them.

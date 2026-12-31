@@ -36,6 +36,10 @@ ID = re.compile(r"^bm-\d{4,}$")
 IDENTITY = ("confirmed", "probable", "ambiguous", "unresolved", "rejected")  # is this name this person? Says nothing about a link
 REVIEW = ("unreviewed", "confirmed", "disputed", "rejected")  # is this link true? Says nothing about who the two are
 ORIGIN = ("source", "derived", "inferred", "curated")  # a record says so; a rule joins records; a pattern suggests it; a person entered it
+CERTAINTY = ("probable", "possible")  # left out when nothing is in doubt; `possible` is a hypothesis, and the site calls it one
+TOGETHER = ("yes", "no", "not said")  # does this kind of link say that the two ever met or worked together?
+RANKS = ("genus", "species", "subspecies")
+GROWN, LATE = 15, 3  # years: nobody works, collects or is honored for it as a child; a paper may come out a little after its author's death
 HIDDEN = ("place", "locality", "point", "number", "record", "url", "says")  # what a sensitive specimen may not show; the rest of the evidence stays
 
 
@@ -45,7 +49,7 @@ def load(home: Path = HOME) -> Dict[str, Any]:
     read = lambda name: json.loads((home / name).read_text(encoding="utf-8"))  # noqa: E731
     return {"entities": read("entities.json")["entities"], "names": read("names.json")["names"], "types": read("entity-types.json")["types"],
             "links": read("link-types.json")["types"], "relations": read("relations.json")["relations"], "rules": read("rules.json")["rules"],
-            "facets": read("facets.json")["facets"], "sources": read("sources.json")["sources"], "attributions": read("attributions.json")["attributions"]}
+            "eponyms": read("eponyms.json")["eponyms"], "facets": read("facets.json")["facets"], "sources": read("sources.json")["sources"], "attributions": read("attributions.json")["attributions"]}
 
 
 def cards(root: Path = ROOT) -> Dict[Tuple[str, str], Dict[str, Any]]:
@@ -262,6 +266,8 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
     for t, d in links.items():
         out += [f"link {t}: no {k}" for k in ("label", "inverse", "from", "to") if not d.get(k)]
         out += [f"link {t}: {x} is no type" for x in [*d.get("from", []), *d.get("to", [])] if x not in types]
+        if len(d.get("roles", [])) != 2 or not d.get("rests_on") or d.get("together") not in TOGETHER:
+            out.append(f"link {t}: say the role of each end (`roles`), what it must rest on (`rests_on`) and whether the two were `together` ({', '.join(TOGETHER)})")
         if d.get("symmetric") and (d.get("label") != d.get("inverse") or d.get("from") != d.get("to")):
             out.append(f"link {t}: one that reads alike both ways has one label and the same ends")
     rel_ids = Counter(r.get("id") for r in reg["relations"])
@@ -291,6 +297,10 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
             out.append(f"{w}: found by a rule, so it names a rule of rules.json and the path it found")
         if r.get("review") == "confirmed" and not (r.get("evidence") and r.get("by") and r.get("on")):
             out.append(f"{w}: a confirmed link has evidence, and who confirmed it and when")
+        if r.get("certainty") and r["certainty"] not in CERTAINTY:
+            out.append(f"{w}: certainty is one of {', '.join(CERTAINTY)}, or left out")
+        if r.get("rule") == "told-in-text" and not r.get("certainty") and not any(e.get("url") for e in r.get("evidence", [])):
+            out.append(f"{w}: rests on our own text only: add the source, or say `certainty`")
         out += [f"{w}: evidence {n} {bad}" for n, e in enumerate([*r.get("evidence", []), *r.get("path", [])], 1) for bad in [unguarded(e)] if bad]
         if public and r.get("review") != "confirmed":
             out.append(f"{w}: only confirmed links may stand in the public repository")
@@ -298,7 +308,118 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
         if k in keys:
             out.append(f"{w}: the same link as {keys[k]}")
         keys[k] = r.get("id", "")
-    return out + attribution_problems(reg, public)
+    return out + attribution_problems(reg, public) + eponym_problems(reg, site) + time_problems(reg, lives(reg, site or {}))
+
+
+# ---------------------------------------------------------------- names that honor people
+
+def year_in(text: str) -> int:
+    return int((re.findall(r"\b(1[789]\d\d|20\d\d)\b", text or "") or [0])[-1])
+
+
+def eponym_problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = None) -> List[str]:
+    """eponyms.json: which name honors whom, the genus or the species part, who made that very name, and what became of it. Nothing may be
+    read from today's name instead: Epiplatys berkenkampi Neumann, 1978 is counted as Epiplatys ansorgii (Boulenger, 1911) today, and
+    Boulenger honored nobody called Berkenkamp. With `site`, every entry of the lists "named after" must have its row."""
+    out: List[str] = []
+    ents = {e["id"]: e for e in reg["entities"]}
+    seen: Dict[tuple, int] = Counter((r.get("entity"), r.get("name")) for r in reg.get("eponyms", []))
+    out += [f"the eponym {n}: stands twice for {i}" for (i, n), c in seen.items() if c > 1]
+    for r in reg.get("eponyms", []):
+        w, words = f"the eponym {r.get('name')}", str(r.get("name", "")).split()
+        if r.get("entity") not in ents:
+            out.append(f"{w}: no {r.get('entity')}")
+        if r.get("rank") not in RANKS or len(words) != RANKS.index(r["rank"]) + 1:
+            out.append(f"{w}: rank is genus for one word, species for two, subspecies for three")
+        if not year_in(r.get("by", "")):
+            out.append(f"{w}: the author and year of this very name are missing")
+        if r.get("certainty") and r["certainty"] not in CERTAINTY:
+            out.append(f"{w}: certainty is one of {', '.join(CERTAINTY)}, or left out")
+        if r.get("now") and r.get("moved"):
+            out.append(f"{w}: either merged into another species (`now`) or moved to another genus (`moved`)")
+        if r.get("moved") and plain(r["moved"].split()[-1])[:5] != plain(words[-1])[:5]:
+            out.append(f"{w}: {r['moved']} does not carry the person's name: that is `now`, not `moved`")
+        for a in r.get("named_by", []):
+            if a not in ents:
+                out.append(f"{w}: no {a}")
+            elif a == r.get("entity"):
+                out.append(f"{w}: nobody names a species after themselves")
+            elif parts(ents[a]["name"])[1].split()[-1] not in re.sub(r"[^a-z ]", " ", plain(r["by"])).split():
+                out.append(f"{w}: {ents[a]['name']} is not among its authors, {r['by']}")
+    if site is not None:
+        of = {tuple(p): e["id"] for e in reg["entities"] for p in e.get("pages", [])}
+        for page, card in site.items():
+            for name, *_ in card.get("after", []) if page in of else []:
+                if not eponym_of(reg, of[page], name):
+                    out.append(f"{card.get('name', page)}: {name} has no row in eponyms.json")
+    return out
+
+
+def eponym_of(reg: Dict[str, Any], entity: str, name: str) -> Optional[Dict[str, Any]]:
+    """The row behind one entry of a list "named after", whose name may be a species of the genus that honors the person."""
+    return next((r for r in reg.get("eponyms", []) if r["entity"] == entity and name in (r["name"], r.get("seen_in"))), None)
+
+
+# ---------------------------------------------------------------- what time forbids
+
+def lives(reg: Dict[str, Any], site: Dict[Tuple[str, str], Any]) -> Dict[str, Dict[str, Any]]:
+    """The years of each entity: those of its card, else its own."""
+    out = {}
+    for e in reg["entities"]:
+        found = [s for p in e.get("pages", []) for s in [span(site.get(tuple(p), {}).get("years", ""))] if s.get("from")]
+        out[e["id"]] = found[0] if found else e.get("years") or {}
+    return out
+
+
+def alive(life: Dict[str, Any], year: int, late: int = 0) -> str:
+    """"" if the year fits a life, or what is wrong with it. Only years of a life can say so, not those of known work."""
+    if not year or life.get("of") != "life":
+        return ""
+    about = 10 if life.get("about") else 0
+    if life.get("from") and year < life["from"] + GROWN - about:
+        return f"{year} is before the age of {GROWN}, born {life['from']}"
+    if life.get("to") and year > life["to"] + late + about:
+        return f"{year} is after the death in {life['to']}"
+    return ""
+
+
+def time_problems(reg: Dict[str, Any], life: Dict[str, Dict[str, Any]]) -> List[str]:
+    """Links that the years forbid. A documented exception (a posthumous paper) is let through with `exception`: {"why", "url"}.
+    A link that says two people were together needs lives that overlap as adults; the others need only that each did their part alive."""
+    out: List[str] = []
+    ents = {e["id"]: e for e in reg["entities"]}
+    person = lambda i: ents.get(i, {}).get("type") == "person"  # noqa: E731
+    for r in reg["relations"]:
+        d, a, b = reg["links"].get(r.get("type"), {}), r.get("from"), r.get("to")
+        w = f"link {r.get('id')}"
+        if r.get("exception"):
+            if not r["exception"].get("why") or not r["exception"].get("url"):
+                out.append(f"{w}: an exception says why, and has a source")
+            continue
+        la, lb = life.get(a, {}) if person(a) else {}, life.get(b, {}) if person(b) else {}
+        if d.get("together") == "yes" and la.get("of") == lb.get("of") == "life":
+            if la["from"] + GROWN > lb.get("to", 9999) or lb["from"] + GROWN > la.get("to", 9999):
+                out.append(f"{w}: {ents[a]['name']} and {ents[b]['name']} were not adults at the same time")
+        roles = d.get("roles", ["", ""])
+        for e in r.get("evidence", []):
+            named, year = year_in(e.get("author", "")), e.get("year") if isinstance(e.get("year"), int) else 0
+            checks = [(a, named, LATE, "as author")] if roles[0] in ("author", "coauthor") else []
+            checks += [(i, year, 0, "collecting") for i, role in ((a, roles[0]), (b, roles[1])) if role == "collector" and e.get("kind") != "given"]
+            for i, y, late, what in checks:
+                bad = alive(life.get(i, {}) if person(i) else {}, y, late)
+                if bad:
+                    out.append(f"{w}: {ents[i]['name']} {what}: {bad}")
+    for r in reg.get("eponyms", []):
+        year = year_in(r.get("by", ""))
+        if not r.get("exception"):
+            out += [f"the eponym {r['name']}: {ents[r['entity']]['name']}: {bad}" for bad in [alive({k: v for k, v in life.get(r.get("entity"), {}).items() if k != "to"}, year)] if bad]
+            out += [f"the eponym {r['name']}: {ents[i]['name']} as author: {bad}" for i in r.get("named_by", []) if i in ents for bad in [alive(life.get(i, {}), year, LATE)] if bad]
+    return out
+
+
+def basis(r: Dict[str, Any]) -> str:
+    """What a link rests on, in the words of the site: documented by a source, computed from records, or only possible."""
+    return "possible" if r.get("certainty") == "possible" else "computed" if r.get("origin") == "derived" else "documented"
 
 
 # ---------------------------------------------------------------- links
@@ -331,7 +452,8 @@ def both_ways(reg: Dict[str, Any], public: bool = True) -> Dict[str, List[Dict[s
         if public and not may_show(r, reg):
             continue
         d, a, b = reg["links"][r["type"]], whole(r["from"], ents), whole(r["to"], ents)
-        more = {k: r[k] for k in ("context", "dates", "note", "origin", "rule") if r.get(k)}
+        more = {k: r[k] for k in ("context", "dates", "note", "origin", "rule", "certainty") if r.get(k)}
+        more["basis"] = basis(r)
         if r.get("path"):  # its steps may lead through a specimen of a sensitive species
             more["path"] = shown(r["path"]) if public else r["path"]
         proof = shown(r.get("evidence", [])) if public else r.get("evidence", [])

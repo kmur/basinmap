@@ -308,9 +308,13 @@ def split_beginnings(data: Path, dist: Path) -> None:
     pages = [*((read(f.name), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))), *((p, "collector") for p in read("collectors.json").get("people", []))]
     for p, page in pages:
         for s in p.get("after", []):
-            had = rows.setdefault(s["k"], {}).setdefault("after", []) if s.get("k") else None
-            if had is not None and p["name"] not in [h[0] for h in had]:
-                had.append([p["name"], f"/{page}?who={p['id']}"])
+            # `k` is today's species. It honors the person only if this very name is still its own (`now`: another one's), and a genus
+            # that honors somebody says nothing of whom the species is named after
+            if not s.get("k") or s.get("now") or s.get("for", "").endswith("not " + p.get("short", "-")):
+                continue
+            had = rows.setdefault(s["k"], {}).setdefault("genus" if s.get("rank") == "genus" else "after", [])
+            if p["name"] not in [h[0] for h in had]:
+                had.append([p["name"], f"/{page}?who={p['id']}", *([s["n"], s["by"]] if s.get("rank") == "genus" else [])])
     for s in read("killi-names.json").get("species", []):
         if s.get("k"):
             row = rows.setdefault(s["k"], {})
@@ -359,6 +363,14 @@ def split_genera(data: Path, dist: Path) -> None:
             for name in c["genera"]:
                 if name in genera:
                     genera[name]["k"] = 1
+    pages = [*((json.loads(f.read_text(encoding="utf-8")), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))),
+             *((c, "collector") for f in data.glob("collectors.json") for c in json.loads(f.read_text(encoding="utf-8"))["people"])]
+    for person, page in pages:
+        for a in person.get("after", []):
+            row = [person["name"], f"/{page}?who={person['id']}", a.get("by", ""), a.get("for", "")]
+            genus = a.get("n") or a["s"]
+            if a.get("rank") == "genus" and genus in genera and row not in genera[genus].get("e", []):  # 2026-12-31: whom the genus itself honors
+                genera[genus].setdefault("e", []).append(row)
     parts: dict = {}
     for name, g in genera.items():
         part = parts.setdefault(name[:2].lower(), {"maps": {}, "genera": {}})

@@ -86,7 +86,7 @@ def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], speci
                 if not own[i] and page in there:  # the same is said there from the other side
                     continue
                 row = {"p": "" if own[i] else ents[i]["name"], "k": r["label"], "n": ents[r["other"]]["name"], "u": (there[0] if there[0] != page else "") if there else outside.get(r["other"], ""), "w": r.get("note", ""),
-                       "s": [[e["title"], e["url"]] for e in r["evidence"] if e.get("title") and e.get("url")] or records(r["evidence"]), "d": int(r.get("origin") == "derived")}
+                       "s": [[e["title"], e["url"]] for e in r["evidence"] if e.get("title") and e.get("url")] or records(r["evidence"]), "d": int(r.get("origin") == "derived"), "c": {"probable": 1, "possible": 2}.get(r.get("certainty"), 0)}
                 pages[page]["links"].append({k: v for k, v in row.items() if v})
     names: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for n in reg["names"]:
