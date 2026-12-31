@@ -1139,6 +1139,16 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - GBIF has few good photographs of African and annual killifishes. `pictures.txt` names free ones from Wikimedia Commons, kept in `src/frontend/taxon-pictures/` and shown before GBIF's, in embeds too. A new one needs a row in THIRD_PARTY_NOTICES.md.
 - Wikimedia refuses quick requests (429): one at a time, with pauses.
 
+## 2026-12-31: what fishes are named after, both ways (owner: "link fish to rivers and places they are named from (countries, cities, etc)"; staging)
+
+- `data-pipeline/named_after.tsv`, by hand: a fish, the kind of place, the place, its countries today and how to find its page. `python3 data-pipeline/named_after.py` (offline, a second) makes `named-after.json` and lists the places that got
+  only a country; `-v` prints every link. The fishes under "former" in basin-names.json are added by themselves.
+- Shown on the genus page and the species report ("Named after the Louessé River in ..."), on the river page under its title, and on `/place` below the list of fishes (namedafter.ts). Not in embeds.
+- Every line was read in ETYFish, whose address stands above it. A name alone misleads: *Enteromius nigeriensis* is from the Niger delta but *Raiamas nigeriensis* from the upper Niger in Mali. Where ETYFish's country is a slip or out of date
+  (Lake Debo, the Kouilou, the Loémé, the Cross River), the table has today's.
+- A link never guesses. A small river leads to the basin that holds it (`=basin`, found from GeoNames' coordinates), or else to its country. The Paraná is not the Paranã.
+- Some 490 fishes are in; about 3,000 more species on our maps end in -ensis or -ense and are not read yet.
+
 ## 2026-12-31: Bionomia in plain sight (owner: "I do not see any links or references to bionomia"; staging)
 
 - `bionomiaLink()` (neighbours.ts) puts a button "Specimens on Bionomia" above the biography of the 61 people whose Wikidata item has a Bionomia ID (P6944, compared again that day: none missing, none too many); the three pages credit

@@ -1,0 +1,469 @@
+# What fishes on our maps are named after: rivers, lakes, towns, regions and countries. Read by named_after.py.
+# fish (our name) | kind: C country, R river, L lake, T town, A region | the place, as in "named after ..." | countries, today | the word to look for among our names, if it is not the place itself; @state for a region that has its own page; =basin[:Word] for a basin found by hand, with the name of the river there where our names spell it so
+# Every line was read in the source named above it. Where a source gives a wrong or an old country, today's one stands here.
+> https://etyfish.org/wp-content/uploads/2026/07/ETYFish_Cyprinodontiformes1.pdf
+Aphyosemion cameronense|C|Cameroon|CM
+Epiplatys sangmelinensis|T|Sangmélima|CM|=1061062840
+Epiplatys barmoiensis|A|the Barmoi District|SL|=1060025450
+Nothobranchius ugandensis|C|Uganda|UG
+Archiaphyosemion guineense|C|Guinea|GN
+Aphyosemion koungueense|R|the Koungué, a small river|CM|Koungué
+Scriptaphyosemion liberiense|C|Liberia|LR
+Epiplatys njalaensis|T|Njala|SL
+Aphyosemion etsamense|T|the village of Etsam|GA|Etsam
+Epiplatys guineensis|C|Guinea|GN
+Aphyosemion louessense|R|the Louessé River|CG
+Nothobranchius nubaensis|A|the Nuba Mountains|SD
+Aphyosemion lefiniense|R|the Léfini River|CG
+Nothobranchius kafuensis|R|the Kafue River|ZM
+Nothobranchius bojiensis|A|the Boji Plain|KE|=1061126130
+Pronothobranchius kiyawensis|R|the Kiyawa River|NG
+Aphyosemion barakoniense|R|the Barakonié River|GA
+Nothobranchius usanguensis|A|the Usangu Flats|TZ|=1061289610
+Nothobranchius serengetiensis|A|Serengeti National Park|TZ|=1061196940
+Aphyosemion gabunense|C|Gabon|GA
+Fundulopanchax deltaensis|R|the Niger River delta|NG|Niger
+Epiplatys togolensis|C|Togo|TG
+Aphyosemion pamaense|R|the Pama River|CM
+Nothobranchius kilomberoensis|R|the Kilombero River|TZ
+Nothobranchius balamaensis|A|the Balama region|MZ|=1060010400
+Fundulopanchax mamfensis|T|Mamfe|CM|=1060984430
+Aphyosemion rectogoense|R|the Ogooué River|GA
+Aphyosemion ogoense|R|the Ogooué River|GA
+Aphyosemion campomaanense|A|Campo-Ma'an National Park|CM
+Aphyosemion ecucuense|R|the Ecucu River|GQ|=1060021230
+Aphyosemion kouamense|R|the Kouama River|GA
+Aphyosemion mandoroense|R|the Mandoro River|CG|=1061218420
+Nothobranchius rungwaensis|R|the Rungwa River|TZ
+Nothobranchius kwalensis|A|Kwale County|KE
+Nothobranchius capriviensis|A|the Caprivi Strip|NA|=1061473950
+Scriptaphyosemion banforense|T|Banfora|BF
+Pronothobranchius gambiensis|R|the Gambia River|GM
+Fundulopanchax moensis|R|the Mo River|CM|=1060994700
+Nimbapanchax|A|the Mount Nimba region of West Africa*|GN,LR,CI
+> https://etyfish.org/cyprinodontiformes2/
+Anablepsoides beniensis|R|the Beni River|BO
+Anablepsoides cajariensis|R|the Cajari River|BR
+Anablepsoides cearensis|A|the state of Ceará|BR|@Ceará
+Anablepsoides xinguensis|R|the Xingu River|BR
+Atlantirivulus guanabarensis|A|Guanabara, in the state of Rio de Janeiro|BR|@Rio de Janeiro
+Atlantirivulus janeiroensis|A|the state of Rio de Janeiro|BR|@Rio de Janeiro
+Atlantirivulus paranaguensis|A|Paranaguá Bay|BR
+Atlantirivulus peruibensis|T|Peruíbe|BR|=6060014330
+Atlantirivulus ribeirensis|R|the Ribeira de Iguape River|BR|=6060014460:Ribeira
+Atlantirivulus riograndensis|A|the state of Rio Grande do Sul|BR|@Rio Grande do Sul
+Atlantirivulus santensis|T|Santos|BR
+Atlantirivulus unaensis|T|Una, in the state of Bahia|BR|=6060012690
+Austrolebias paranaensis|R|the Paraná River|PY
+Cynolebias itapicuruensis|R|the Itapicuru River|BR
+Cynolebias parnaibensis|R|the Parnaíba River|BR
+Cynolebias paraguassuensis|R|the Paraguaçu River|BR
+Cynolebias vazabarrisensis|R|the Vaza-Barris River|BR
+Hypsolebias janaubensis|T|Janaúba|BR|=6060603120
+Hypsolebias macaubensis|T|Macaúbas|BR|=6060523160
+Kryptolebias brasiliensis|C|Brazil|BR
+Laimosemion mahdiaensis|T|the village of Mahdia|GY|=6060113570
+Melanorivulus amambaiensis|R|the Amambaí River|BR|=6060774150
+Melanorivulus imperatrizensis|T|Imperatriz|BR
+Melanorivulus ivinhemensis|R|the Ivinhema River|BR|=6060762760
+Melanorivulus paracatuensis|R|the Paracatu River|BR
+Melanorivulus parnaibensis|R|the Parnaíba River|BR
+Rivulus formosensis|R|the Formoso River|BR
+Aphyolebias manuensis|A|Manu National Park|PE|=6060507240
+Aphyolebias peruensis|C|Peru|PE
+Neofundulus guaporensis|R|the Guaporé River|BR
+Neofundulus paraguayensis|C|Paraguay|PY
+Pituna xinguensis|R|the Xingu River|BR
+Plesiolebias canabravensis|R|the Canabrava River|BR
+Leptolebias itanhaensis|R|the Itanhaém River|BR|=6060014330
+Austrolebias camaquensis|R|the Camaquã River|BR
+Austrolebias duraznensis|T|Durazno|UY|=6060886020
+Austrolebias ibicuiensis|R|the Ibicuí-Mirim River|BR|Ibicuí
+Ophthalmolebias ilheusensis|T|Ilhéus|BR
+Spectrolebias chacoensis|A|the Chaco region|PY
+Llanolebias|A|the Llanos, the savannas of the Orinoco*|VE,CO
+> https://etyfish.org/cyprinodontiformes4/
+Poeciliopsis turrubarensis|T|Turrubares|CR
+Pamphorichthys araguaiensis|R|the Araguaia River|BR
+Gambusia nicaraguensis|L|Lake Nicaragua|NI
+Poeciliopsis sonoriensis|A|the state of Sonora|MX|@Sonora
+Poecilia petenensis|L|Lake Petén|GT|=7060855510
+Lacustricola vitschumbaensis|T|Vitshumbi|CD|=1061156190
+Limia dominicensis|A|Santo Domingo, an old name of the island of Hispaniola*|DO,HT
+Priapichthys darienensis|A|Darién|PA|@Darién
+Lacustricola chobensis|R|the Chobe River|BW|=1061478700
+Brachyrhaphis terrabensis|R|the Río Grande de Térraba|CR|Térraba
+Anatolichthys marassantensis|R|the Marassanta, the Hittite name of the Kızılırmak River|TR|Kızılırmak
+Priapichthys panamensis|C|Panama|PA
+Poecilia hondurensis|C|Honduras|HN
+Micropanchax camerunensis|C|Cameroon|CM
+Priapichthys caliensis|T|Cali|CO
+Gambusia amistadensis|L|Amistad Reservoir, on the Rio Grande in Texas*|US,US-TX|Amistad
+Esmaeilius isfahanensis|A|Isfahan Province|IR|@Isfahan
+Limia caymanensis|C|the Cayman Islands|KY
+Apricaphanius saourensis|A|the Saoura Valley|DZ
+Pseudoxiphophorus tuxtlaensis|A|the Tuxtla Mountains of Veracruz|MX|@Veracruz
+Plataplochilus ngaensis|R|the Nga, now spelled Noya, a river|GA|=1060021110
+Priapichthys chocoensis|A|Chocó|CO|@Chocó
+Lacustricola kongoranensis|T|Kongoran Botto, today Ikongoro,|TZ|Ikongoro
+Esmaeilius darabensis|T|Darab|IR|=2060871860
+Plataplochilus loemensis|R|the Loémé River|CG
+Limia miragoanensis|L|Lake Miragoâne|HT
+Gambusia panuco|R|the Pánuco River|MX
+Valencia|T|Valencia|ES
+Anatolichthys|A|Anatolia, the Asian part of Turkey*|TR
+Congopanchax|R|the Congo River*|CD,CG
+Laciris|L|Lake Edward*|CD,UG|=1061156230
+Tellia|A|the springs of Tell, south of Constantine,|DZ
+> https://etyfish.org/cichlidae2
+Coptodon cameronensis|C|Cameroon|CM
+Coptodon camerunensis|C|Cameroon|CM
+Chromidotilapia cavalliensis|R|the Cavally River|CI|=1060024310:Cavalla
+Benitochromis riomuniensis|A|Río Muni, the mainland part of Equatorial Guinea*|GQ
+Coptodon ismailiaensis|T|Ismailia|EG
+Coptodon konkourensis|R|the Konkouré River|GN
+Congochromis|R|the Congo River*|CD,CG
+Congolapia|R|the Congo River*|CD,CG
+Danakilia|A|the Danakil Depression|ET
+> https://etyfish.org/?p=9629
+Iranocichla|C|Iran|IR
+Iranocichla hormuzensis|A|Hormuz, the old port at the mouth of the Persian Gulf,|IR|@Hormozgan
+> https://etyfish.org/?p=9702
+Oreochromis rukwaensis|L|Lake Rukwa|TZ|=1030040370
+Lamprologus congoensis|R|the Congo River*|CD,CG
+Orthochromis malagaraziensis|R|the Malagarasi River|TZ
+Orthochromis mosoensis|A|the Moso region|BI
+Oreochromis mweruensis|L|Lake Mweru*|CD,ZM
+Orthochromis kalungwishiensis|R|the Kalungwishi River|ZM
+Oreochromis angolensis|C|Angola|AO
+Neolamprologus marunguensis|A|the Marungu highlands on Lake Tanganyika|CD|=1061279920
+Orthochromis mazimeroensis|R|the Mazimero River|BI|=1061248240
+Orthochromis luichensis|R|the Luiche River|TZ|=1061253370
+Orthochromis kasuluensis|T|Kasulu|TZ
+Orthochromis luongoensis|R|the Luongo River|ZM|=1061315930
+Melanochromis mossambiquensis|C|Mozambique|MZ
+Oreochromis mossambicus|C|Mozambique|MZ
+Oreochromis niloticus|R|the Nile River*|EG,SD,SS,UG
+Lufubuchromis|R|the Lufubu River|ZM|=1061306990
+> https://etyfish.org/?p=9725
+Tylochromis leonensis|C|Sierra Leone|SL
+Petrotilapia mumboensis|A|Mumbo Island in Lake Malawi*|MW
+Steatocranus ubanguiensis|R|the Ubangi River|CF
+Sarotherodon galilaeus|L|the Sea of Galilee|IL|Galilee
+Tilapia guinasana|L|Lake Guinas|NA
+Tangachromis|L|Lake Tanganyika*|TZ,CD,BI,ZM
+Tanganicodus|L|Lake Tanganyika*|TZ,CD,BI,ZM
+> https://etyfish.org/wp-content/uploads/2025/02/ETYFish_Cichlidae6.pdf
+Cichlasoma paranaense|R|the Paraná River|BR
+Cichla temensis|R|the Temi River|VE|=6060134790
+Cichlasoma sanctifranciscense|R|the São Francisco River|BR
+Cichla orinocensis|R|the Orinoco River*|VE,CO
+Cichlasoma orinocense|R|the Orinoco River*|VE,CO
+Cichlasoma portalegrense|T|Porto Alegre|BR
+Aequidens potaroensis|R|the Potaro River|GY
+Crenicichla jaguarensis|T|Jaguara, in the state of Minas Gerais|BR|@Minas Gerais
+Cichlasoma araguaiense|R|the Araguaia River|BR
+Cichlasoma boliviense|C|Bolivia|BO
+Australoheros ipatinguensis|T|Ipatinga|BR
+Apistogrammoides pucallpaensis|T|Pucallpa|PE
+Cryptoheros chetumalensis|T|Chetumal|MX
+Bujurquina zamorensis|R|the Zamora River|EC|=6060316360
+Apistogramma acrensis|R|the Acre River*|BR,BO
+Crenicichla jupiaensis|T|Jupiá, a fishing village on the Paraná River|BR|@Mato Grosso do Sul
+Apistogramma juruensis|R|the Juruá River|BR
+Amphilophus xiloaensis|L|Lake Xiloá|NI|=7060882120
+Apistogramma piauiensis|A|the state of Piauí|BR|@Piauí
+Aequidens paloemeuensis|R|the Paloemeu River|SR
+Andinoacara sapayensis|R|the Sapayo River|EC
+> https://etyfish.org/wp-content/uploads/2026/01/ETYFish_Cichlidae7.pdf
+Parachromis managuensis|L|Lake Managua|NI
+Geophagus surinamensis|C|Suriname|SR
+Krobia guianensis|C|Guyana|GY
+Geophagus camopiensis|R|the Camopi River|GF|=6060005980
+Satanoperca mapiritensis|R|the Mapirito River|VE|=6060004030
+Parachromis motaguensis|R|the Motagua River|GT
+Hypsophrys nicaraguensis|L|Lake Nicaragua|NI
+Nandopsis haitiensis|C|Haiti|HT
+Retroculus xinguensis|R|the Xingu River|BR
+Isthmoheros tuyrensis|R|the Tuira River|PA
+Panamius|C|Panama|PA
+Panamius panamensis|C|Panama|PA
+Herichthys tamasopoensis|T|Tamasopo|MX|=7060823030
+Gymnogeophagus caaguazuensis|A|Caaguazú|PY|@Caaguazú
+Krobia xinguensis|R|the Xingu River|BR
+Darienheros|A|the Darién region*|PA,CO|@Darién
+Guianacara|A|the Guianas*|GY,SR,GF,VE
+Isthmoheros|A|the Isthmus of Panama|PA
+Mazarunia|R|the Mazaruni River|GY
+Petenia|L|Lake Petén|GT|=7060855510
+Talamancaheros|A|the Talamanca mountains*|CR,PA
+> https://etyfish.org/smiliogastrinae/
+Enteromius thamalakanensis|R|the Thamalakane River|BW|=1061518990
+Enteromius motebensis|R|the Motebe River|ZA
+Enteromius macinensis|A|Macina, the inner delta of the Niger,|ML|=1060603890
+Enteromius leonensis|C|Sierra Leone|SL
+Enteromius lukusiensis|R|the Lukusi River|CD|=1061251910
+Enteromius barotseensis|A|Barotseland, on the upper Zambezi|ZM
+Enteromius eburneensis|C|Ivory Coast|CI
+Enteromius nigeriensis|R|the Niger River delta|NG|Niger
+Enteromius chiumbeensis|R|the Chiumbe River|AO|=1061276800
+Desmopuntius johorensis|A|Johor|MY|@Johor
+Enteromius manicensis|A|Manica|MZ|@Manica
+Enteromius aboinensis|R|the Aboina River|NG
+Enteromius treurensis|R|the Treur River|ZA|=1061574470
+Enteromius bawkuensis|T|Bawku|GH|=1060792840
+Enteromius subinensis|R|the Subin River|GH|=1060023660
+Barbodes kuchingensis|T|Kuching|MY
+Enteromius serengetiensis|A|Serengeti National Park|TZ|=1061196940
+Enteromius guineensis|C|Guinea|GN
+Enteromius liberiensis|C|Liberia|LR
+Enteromius foutensis|A|the Fouta Djallon highlands|GN
+Pethia manipurensis|A|Manipur|IN|@Manipur
+Pethia nankyweensis|R|the Nan Kywe, a stream near Myitkyina|MM|Nan Kywe
+Hampala salweenensis|R|the Salween River*|TH,MM
+Dawkinsia srilankensis|C|Sri Lanka|LK
+Pethia pookodensis|L|Pookode Lake|IN
+Enteromius kuiluensis|R|the Kouilou River|CG
+Barbodes palavanensis|A|Palawan Island|PH
+Barbodes lanaoensis|L|Lake Lanao|PH|=5060024070
+> https://etyfish.org/danionidae/
+Opsaridium ubangiense|R|the Ubangi River|CF
+Rasbora borapetensis|L|Bung Boraphet, a lake at Nakhon Sawan|TH|=4061120970
+Raiamas senegalensis|C|Senegal|SN
+Opsaridium zambezense|R|the Zambezi River|MZ
+Opsarius koratensis|A|the Korat District|TH|=4061112220
+Rasbora bankanensis|A|Bangka Island|ID
+Raiamas nigeriensis|R|the upper Niger River|ML|Niger
+Laubuka lankensis|C|Sri Lanka|LK
+Rasbora baliensis|A|Bali|ID|@Bali
+Rasbora sarawakensis|A|Sarawak|MY|@Sarawak
+Devario shanensis|A|Shan State|MM|@Shan
+Rasbora tawarensis|L|Lake Tawar|ID
+Leptocypris crossensis|R|the Cross River*|NG,CM
+Rasbora borneensis|A|Borneo*|ID,MY,BN
+Devario laoensis|C|Laos|LA
+Rasbora kalbarensis|A|Kalimantan Barat, or West Kalimantan,|ID|@Kalimantan Barat
+Devario neilgherriensis|A|the Nilgiri Hills|IN|=4061145720
+Rasbora kluetensis|R|the Kluet River|ID
+Laubuka siamensis|C|Siam, the old name of Thailand|TH
+Devario yuensis|R|the Yu River*|MM,IN|=4060976980
+Devario assamensis|A|Assam|IN|@Assam
+Salmostoma punjabense|A|Punjab|PK|@Punjab
+Danio meghalayensis|A|Meghalaya|IN|@Meghalaya
+Laubuka myitthaensis|R|the Myittha River|MM
+Devario naganensis|A|the Naga Hills|IN
+Devario malabaricus|A|the Malabar Coast|IN
+> https://etyfish.org/mochokidae/
+Synodontis zambezensis|R|the Zambezi River|MZ
+Synodontis thamalakanensis|R|the Thamalakane River|BW|=1061518990
+Chiloglanis sanagaensis|R|the Sanaga River|CM
+Chiloglanis cameronensis|C|Cameroon|CM
+Synodontis rukwaensis|L|Lake Rukwa|TZ|=1030040370
+Synodontis ngouniensis|R|the Ngounié River|GA
+Synodontis koensis|R|the Ko River|CI|=1060970290
+Synodontis ouemeensis|R|the Ouémé River|BJ
+Synodontis comoensis|R|the Comoé River|CI|=1060023890:Komoé
+Chiloglanis ruziziensis|R|the Ruzizi River*|CD,RW,BI
+Chiloglanis rukwaensis|L|Lake Rukwa|TZ|=1030040370
+Chiloglanis benuensis|R|the Bénoué, or Benue River,|CM|Bénoué
+Synodontis woleuensis|R|the Woleu River|GA
+Synodontis rufigiensis|R|the Rufiji River|TZ
+Synodontis kogonensis|R|the Kogon River|GN|=1060025940:Cogon
+Synodontis khartoumensis|T|Khartoum|SD
+Synodontis geledensis|T|Geledi|SO
+Chiloglanis angolensis|C|Angola|AO
+Synodontis voltae|R|the Volta River*|BF,GH
+Chiloglanis voltae|R|the Volta River*|BF,GH
+Chiloglanis niloticus|R|the Nile River|SD
+> https://etyfish.org/perciformes6/
+Sander canadensis|C|Canada|CA
+Sander volgensis|R|the Volga River|RU
+Etheostoma obeyense|R|the Obey River in Tennessee*|US,US-TN|=7060631120
+Etheostoma barrenense|R|the Barren River in Kentucky and Tennessee*|US,US-KY,US-TN|=7060591570
+Etheostoma birminghamense|T|Birmingham, Alabama*|US,US-AL|Birmingham
+Etheostoma chienense|R|Bayou de Chien in Kentucky*|US,US-KY|=7060639300
+Etheostoma gurleyense|R|Gurley Creek in Alabama*|US,US-AL|=7060690760
+Etheostoma sequatchiense|R|the Sequatchie River in Tennessee*|US,US-TN|=7060638810
+Etheostoma sitikuense|R|Citico Creek in Tennessee*|US,US-TN|=7060640560
+Percina roanoka|R|the Roanoke River in Virginia*|US,US-VA|Roanoke
+Etheostoma okaloosae|A|Okaloosa County in Florida*|US,US-FL|@Florida
+Etheostoma swannanoa|R|the Swannanoa River in North Carolina*|US,US-NC|=7060638230
+Percina nevisense|R|the Neuse River in North Carolina*|US,US-NC|Neuse
+> https://etyfish.org/anabantiformes/
+Ctenopoma gabonense|C|Gabon|GA
+Microctenopoma uelense|R|the Uele River|CD
+Sandelia capensis|A|the Cape of Good Hope|ZA
+Betta akarensis|R|the Akar River|MY|=5060017830
+Betta mahachaiensis|T|Maha Chai, in Samut Sakhon Province|TH|@Samut Sakhon
+Macropodus hongkongensis|C|Hong Kong|HK
+Channa baramensis|R|the Baram River|MY
+Channa bankanensis|A|Bangka Island|ID
+Channa hoaluensis|A|the Hoa Lu district|VN|=4060015010
+Channa pomanensis|R|the Poma River|IN
+Sphaerichthys selatanensis|A|Kalimantan Selatan, or South Kalimantan,|ID|@Kalimantan Selatan
+Parosphromenus anjunganensis|T|the village of Anjungan on Borneo|ID|=5060017070
+Parosphromenus pahuensis|T|Muara Pahu on Borneo|ID|Muara Pahu
+Badis assamensis|A|Assam|IN|@Assam
+Badis dibruensis|R|the Dibru River|IN|=4060865930
+Badis kaladanensis|R|the Kaladan River*|IN,MM|=4060024890:Kaladan
+Badis singenensis|R|the Singen River|IN
+Badis siamensis|C|Siam, the old name of Thailand|TH
+Dario dayingensis|R|the Daying River|CN|=4060947780
+> https://etyfish.org/callichthyidae/
+Corydoras amapaensis|A|the state of Amapá|BR|@Amapá
+Corydoras pastazensis|A|Pastaza Province|EC|@Pastaza
+Corydoras saramaccensis|R|the Saramacca River|SR
+Corydoras sarareensis|R|the Sararé River|BR|=6060545290
+Corydoras approuaguensis|R|the Approuague River|GF|=6060005870:Approuague
+Corydoras pantanalensis|A|the Pantanal wetland*|BR,BO
+Corydoras napoensis|A|Napo|EC|@Napo
+Corydoras acrensis|A|the state of Acre|BR|@Acre
+Corydoras araguaiaensis|R|the Araguaia River|BR
+Corydoras coppenamensis|R|the Coppename River|SR
+Corydoras cruziensis|A|the Santa Cruz Department|BO|@Santa Cruz
+Corydoras guianensis|A|the Guianas*|SR,GF,GY
+Corydoras loretoensis|A|Loreto|PE|@Loreto
+Corydoras oiapoquensis|R|the Oyapock River*|BR,GF|=6060005980:Oyapock
+Corydoras potaroensis|R|the Potaro River|GY
+Corydoras surinamensis|C|Suriname|SR
+Corydoras xinguensis|R|the Xingu River|BR
+> https://etyfish.org/wp-content/uploads/2025/09/ETYFish_Atheriniformes2.pdf
+Bedotia madagascariensis|C|Madagascar|MG
+Rheocles alaotrensis|L|Lake Alaotra|MG
+Chilatherina pagwiensis|T|the village of Pagwi|PG|=5060189920
+Chilatherina sentaniensis|L|Lake Sentani|ID|=5060047370
+Glossolepis ramuensis|R|the Ramu River|PG
+Glossolepis wanamensis|L|Lake Wanam|PG
+Telmatherina celebensis|A|Celebes, now Sulawesi,|ID
+Melanotaenia ajamaruensis|L|the Ajamaru Lakes|ID|Ajamaru
+Melanotaenia arfakensis|A|the Arfak Mountains of New Guinea|ID
+Melanotaenia eachamensis|L|Lake Eacham|AU|=5060067860
+Melanotaenia fasinensis|R|Fasin Creek|ID
+Melanotaenia japenensis|A|Japen Island|ID
+Melanotaenia kokasensis|T|the village of Kokas in West Papua|ID|=5060043480
+Melanotaenia kolaensis|A|Kola Island, one of the Aru Islands|ID
+Melanotaenia misoolensis|A|Misool Island|ID
+Melanotaenia oktediensis|R|the Ok Tedi River|PG|=5060213070
+Melanotaenia pimaensis|R|the Pima River|PG|=5060204420
+Melanotaenia sahulensis|A|Sahul, the ice-age continent of Australia and New Guinea*|AU,PG,ID
+Melanotaenia utcheensis|R|Utchee Creek|AU|=5060067860
+Pelangia mbutaensis|L|Lake Mbuta|ID
+> https://etyfish.org/wp-content/uploads/2026/09/ETYFish_Cyprinodontiformes3.pdf
+Cubanichthys cubensis|C|Cuba|CU
+Cyprinodon pecosensis|R|the Pecos River in Texas and New Mexico*|US,US-TX,US-NM|Pecos
+Fundulus waccamensis|L|Lake Waccamaw in North Carolina*|US,US-NC|=7060689970:Waccamaw
+Orestias ascotanensis|A|the Salar de Ascotán, a salt basin|CL|=6060041390
+Orestias chungarensis|L|Lake Chungará|CL|=6060691250
+Orestias laucaensis|R|the Lauca River|CL|=6060691250
+Orestias parinacotensis|T|Parinacota|CL|=6060691250
+Orestias piacotensis|L|Lake Piacota|CL
+Pseudorestias lirimensis|T|the village of Lirima|CL|Lirima
+Profundulus guatemalensis|C|Guatemala|GT
+Allotoca zacapuensis|L|the Laguna de Zacapu|MX|=7060829830
+Zoogoneticus quitzeoensis|L|Lake Cuitzeo, once spelled Quitzeo,|MX|=7060831510
+> https://etyfish.org/nemacheilidae/
+Oxynoemacheilus eregliensis|T|Ereğli|TR
+Oxynoemacheilus seyhanensis|R|the Seyhan River|TR
+Paraschistura bampurensis|R|the Bampur River|IR
+Oxynoemacheilus fatsaensis|T|Fatsa|TR|=2060004290
+Oxynoemacheilus ceyhanensis|R|the Ceyhan River|TR
+Barbatula zetensis|R|the Zeta River|ME|=2060011990
+Oxynoemacheilus kentritensis|R|the Kentrites, the historic name of the Botan River|TR|Botan
+Oxynoemacheilus karunensis|R|the Karun River|IR
+Oxynoemacheilus araxensis|R|the Aras River, or Araxes,|TR|Aras
+Oxynoemacheilus hazarensis|L|Lake Hazar|TR|=2060690740
+Hedinichthys yarkandensis|A|the Yarkand region|CN|=4060492110
+Paracanthocobitis phuketensis|A|Phuket Island|TH|@Phuket
+Paraschistura punjabensis|A|Punjab|PK|@Punjab
+Paracanthocobitis mandalayensis|T|Mandalay|MM
+Nemacheilus kapuasensis|R|the Kapuas River|ID
+Paraschistura ilamensis|A|Ilam Province|IR|@Ilam
+Paraschistura kermanensis|A|Kerman Province|IR|@Kerman
+> https://etyfish.org/cobitidae/
+Cobitis arachthosensis|R|the Arachthos River|GR
+Cobitis beijingensis|T|Beijing|CN
+Cobitis elazigensis|A|Elazığ Province|TR|@Elazığ
+Cobitis hankugensis|C|Hankug, the Korean name of Korea|KR
+Cobitis herzegoviniensis|C|Bosnia and Herzegovina|BA
+Cobitis jadovaensis|R|the Jadova River|HR|=2060012310
+Iksookimia koreensis|C|Korea|KR
+Cobitis laoensis|C|Laos|LA
+Cobitis shikokuensis|A|Shikoku Island|JP
+Cobitis sinensis|C|China|CN
+Cobitis takatsuensis|R|the Takatsu River|JP|=4060041320
+Cobitis tosaensis|A|Tosa, the old name of Kochi Prefecture|JP|@Kochi
+Cobitis zhejiangensis|A|Zhejiang Province|CN|@Zhejiang
+Koreocobitis naktongensis|R|the Nakdong River|KR
+Lepidocephalichthys arunachalensis|A|Arunachal Pradesh|IN|@Arunachal Pradesh
+Lepidocephalichthys goalparensis|A|the Goalpara District of Assam|IN|@Assam
+Lepidocephalus nanensis|R|the Nan River|TH|=4061120970
+Misgurnus chipisaniensis|A|Sakhalin Island|RU|@Sakhalin
+Misgurnus tonkinensis|A|Tonkin, the north of Vietnam*|VN
+Theriodes sandakanensis|T|Sandakan on Borneo|MY|Sandakan
+> https://etyfish.org/pogonichthyinae/
+Notropis texanus|A|Texas|US,US-TX|@Texas
+Algansea amecae|R|the Ameca River|MX
+Algansea lacustris|L|Lake Pátzcuaro|MX|=7060831510
+Dionda diaboli|R|the Devils River in Texas*|US,US-TX|Devils
+Dionda texensis|A|Texas|US,US-TX|@Texas
+Notropis hudsonius|R|the Hudson River in New York*|US,US-NY|Hudson
+Macrhybopsis marconis|R|the San Marcos River in Texas*|US,US-TX|San Marcos
+Notropis chihuahua|A|Chihuahua|MX|@Chihuahua
+Notropis sabinae|R|the Sabine River in Texas*|US,US-TX|Sabine
+Notropis jemezanus|A|the Jemez Mountains in New Mexico*|US,US-NM|@New Mexico
+Notropis saladonis|R|the Salado River|MX|=7060790680:Río Salado
+Notropis cahabae|R|the Cahaba River in Alabama*|US,US-AL|Cahaba
+Notropis ozarcanus|A|the Ozarks in Missouri and Arkansas*|US,US-MO,US-AR
+Pteronotropis welaka|R|the St. Johns River in Florida*|US,US-FL|=7060043860:Saint Johns
+Rhinichthys cataractae|A|Niagara Falls*|US,CA|=7060453430
+Rhinichthys umatilla|R|the Umatilla River in Oregon*|US,US-OR|Umatilla
+Yuriria amatlana|T|Amatlán de Cañas|MX|=7060006250
+Yuriria chapalae|L|Lake Chapala|MX
+> https://etyfish.org/mormyridae/
+Campylomormyrus cassaicus|R|the Kasai River*|CD,AO
+Campylomormyrus luapulaensis|R|the Luapula River*|CD,ZM
+Cryptomyrus ogoouensis|R|the Ogooué River|GA
+Cyphomyrus lufirae|R|the Lufira River|CD
+Marcusenius altisambesi|R|the upper Zambezi River|NA,ZM|Zambezi
+Marcusenius angolensis|C|Angola|AO
+Marcusenius cuangoanus|R|the Cuango River|AO|=1061264080:Kwango
+Marcusenius deboensis|L|Lake Debo|ML|=1060603890
+Marcusenius dundoensis|T|Dundo|AO
+Marcusenius kainjii|L|Kainji Lake|NG
+Marcusenius lucombesi|R|the Lucombe River|MZ
+Marcusenius ntemensis|R|the Ntem River|CM|=1060021340:Campo
+Marcusenius pongolensis|R|the Pongola River|ZA
+Marcusenius sanagaensis|R|the Sanaga River|CM
+Marcusenius senegalensis|C|Senegal|SN
+Marcusenius victoriae|L|Lake Victoria*|TZ,UG,KE
+Mormyrus niloticus|R|the Nile River*|EG,SD
+Petrocephalus congicus|R|the Congo River*|CD,CG
+Petrocephalus cunganus|T|Cunga, on the Cuanza River|AO|Cunga
+Petrocephalus odzalaensis|A|Odzala National Park|CG
+Petrocephalus okavangensis|R|the Okavango River*|BW,NA
+Petrocephalus tanensis|R|the Tana River|KE
+Paramormyrops gabonensis|C|Gabon|GA
+Stomatorhinus ivindoensis|R|the Ivindo River|GA
+Stomatorhinus kununguensis|T|Kunungu|CD
+> https://etyfish.org/acestrorhamphidae/
+Deuterodon potaroensis|R|the Potaro River|GY
+Moenkhausia surinamensis|C|Suriname|SR
+Moenkhausia xinguensis|R|the Xingu River|BR
+Hemigrammus pretoensis|R|the Igarapé Preto, or Black Creek,|BR|Igarapé Preto
+Jupiaba essequibensis|R|the Essequibo River|GY
+Jupiaba maroniensis|R|the Maroni River|GF|=6060005490:Maroni
+Jupiaba potaroensis|R|the Potaro River|GY
+Orthospinus franciscensis|R|the São Francisco River|BR
+Ectrepopterus uruguayensis|C|Uruguay|UY
+Poptella paraguayensis|C|Paraguay|PY
+Hyphessobrycon amapaensis|A|the state of Amapá|BR|@Amapá
+Hyphessobrycon amaronensis|R|the Caño Amaron|CO|Caño Amaron
+Hyphessobrycon ecuadorensis|C|Ecuador|EC
+Hyphessobrycon ecuadoriensis|C|Ecuador|EC
+Hyphessobrycon itaparicensis|A|the island of Itaparica|BR|@Bahia
+Hyphessobrycon condotensis|R|the Condoto River|CO|=6060034060
+Hyphessobrycon ocasoensis|A|the Montaña del Ocaso at Quimbaya|CO|@Quindío
+Hyphessobrycon oritoensis|R|the Orito River|CO|=6060279120
+Hyphessobrycon panamensis|C|Panama|PA
+Hyphessobrycon loretoensis|A|Loreto|PE|@Loreto
+Hyphessobrycon cachimbensis|R|the Cachimbo River|BR
