@@ -225,7 +225,7 @@ import { familyOf, mountTree, readGenus } from "./treemap.ts";
 import { genusUrl, watchGenera } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
-import { kindAndFamily } from "./fishkinds.js";
+import { genusKinds, kindAndFamily } from "./fishkinds.js";
 import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, farBasins, levelOfBasin, mapsWith } from "./riverdata.js";
 import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
@@ -12535,9 +12535,10 @@ function renderDotKey(): void {
   const rest = rows.filter((g: any) => g.colour === OTHER_GROUP_COLOUR);
   const noun = dotNoun(dots.mode, true);
   const num = (n: number) => n.toLocaleString("en-US");
+  const kinds = genusKinds(dots.mode === "genus" ? top.map((g: any) => g.label) : [], state.speciesRows);
   const item = (g: any) => {
     const n = counted ? g.inView : g.total;
-    const name = dots.mode !== "family" ? `<em>${escapeHtml(g.label)}</em>` : escapeHtml(g.label);
+    const name = dots.mode !== "family" ? `<em>${escapeHtml(g.label)}</em>${kinds.get(g.label) ? ` <span class="fish-kind">${escapeHtml(kinds.get(g.label)!)}</span>` : ""}` : escapeHtml(g.label);
     const on = dots.only === g.label;
     return `<li><button type="button" class="dot-key-item${on ? " active" : ""}" data-dot-group="${escapeHtml(g.label)}" aria-pressed="${on}"
       title="${on ? "Show all again" : `Show only ${escapeHtml(g.label)}`}"><span class="dot-swatch" style="background:${g.colour}"></span>${name}<span class="dot-count">${num(n)}</span></button></li>`;
@@ -13794,9 +13795,10 @@ function renderMapKey(): void {
     box.innerHTML = `<span class="legend-swatch" style="background:${escapeHtml(it.colour)};border-radius:50%"></span>${escapeHtml(it.label)}${dotSwitchHtml()}${pts}`;
     return;
   }
+  const kinds = embedMode ? new Map<string, string>() : genusKinds(m.items.filter((it) => it.italic).map((it) => it.label), state.speciesRows);
   const item = (it: MapKeyItem) => {
     const dot = `<span class="mk-dot${it.ring ? " ring" : ""}" style="${it.ring ? `border-color:${escapeHtml(it.colour)}` : `background:${escapeHtml(it.colour)}`}">${it.letter ? escapeHtml(it.letter) : ""}</span>`;
-    const common = it.common || (it.italic ? genusCommonName(it.label) : ""); // 2026-12-14: Oreochromis (tilapias)
+    const common = it.common || (it.italic ? genusCommonName(it.label) || kinds.get(it.label) || "" : ""); // 2026-12-14: Oreochromis (tilapias)
     const name = `<span class="mk-name">${it.italic ? `<em>${escapeHtml(it.label)}</em>` : escapeHtml(it.label)}${common ? ` <span class="mk-common">(${escapeHtml(common)})</span>` : ""}</span>`;
     const count = it.count !== undefined ? `<span class="mk-n">${escapeHtml(it.count.toLocaleString("en-US"))}</span>` : "";
     const page = it.page ? speciesPageLinkHtml(it.page, it.action ? "↗" : "Species page ↗", "mk-page")

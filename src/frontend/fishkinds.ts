@@ -80,6 +80,13 @@ export function kindsOn(names: string[], families: Record<string, string>, other
   return new Set(names.map(of).filter(Boolean)).size > 1 ? of : () => "";
 }
 
+/** The kinds of the genera in a map's key, from the map's species rows; none where all are of one kind. Species names are left out. */
+export function genusKinds(labels: string[], rows: { name?: string; family?: string }[]): Map<string, string> {
+  const want = new Set(labels.filter((l) => l && !l.includes(" "))), out = new Map<string, string>();
+  if (want.size > 1) for (const r of rows) { const g = String(r.name || "").split(" ")[0]; if (want.has(g) && !out.get(g)) out.set(g, kindOf(g, r.family || "")); }
+  return new Set([...out.values()].filter(Boolean)).size > 1 ? out : new Map();
+}
+
 /** After a Latin name in a list of a river or country, when there is no everyday name to say it. */
 export const kindHtml = (s: { name: string; common: string; family: string; group?: string }, esc: (s: any) => string): string => { const kind = s.common ? "" : kindOf(s.name, s.family) || (s.group === "mussel" ? "freshwater mussel" : ""); return kind ? ` <span class="fish-kind">${esc(kind)}</span>` : ""; };
 
