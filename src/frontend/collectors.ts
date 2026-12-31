@@ -11,6 +11,7 @@ import { connectionsHtml, eponymsHtml, firstHtml, type Eponym, type Ties } from 
 import { dotsOf, isOf, placesOf, treeOfRecords, viewOf, type Kin } from "./collectortree.ts";
 import { drawTrip, type Trip } from "./expedition.ts";
 import { BASEMAPS } from "./explore.ts";
+import { origins } from "./origins.ts";
 import { bionomiaLink, elsewhere, nationalities, nationality, neighbours, bySurname } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
 import { repairsCsv, repairsOf, type Gap, type Repairs } from "./repairs.ts";
@@ -492,6 +493,7 @@ async function start(): Promise<void> {
     const ask = new URLSearchParams(window.location.search), who = plain(ask.get("who")), card = front.people.find((x) => x.id === who);
     const p: Person | undefined = card && (await read(`collector-${card.id}`)).people[0];
     $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${p?.read || front.read}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" }))}. <details class="col-more"><summary>The ${front.datasets.length} collections and lists they come from</summary>${front.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.</details>`;
+    if (p) $("col-data").insertAdjacentHTML("beforeend", origins("collector"));
     if (!p) {
       const [named, drew] = await Promise.all([read("ichthyologists"), read("illustrators").catch(() => ({ people: [] }))]);
       drawAll(front.people, drew.people, named.people, { role: ask.get("role") || "", group: ask.get("group") || "", decade: ask.get("decade") || "", nation: ask.get("nation") || "" }); return; }

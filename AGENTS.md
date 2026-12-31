@@ -1166,6 +1166,9 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   have died, 9 of living ones), 44 none. All public ones are linked. Suttkus was new; Sven Kullander's page is hidden, so the button went, although Wikidata has a Bionomia ID (P6944) for that person: P6944 does not say that a page is public.
 - A page here for two people uses `bionomia_of: [name, number]` for the one who has a page there (Myers and Daly).
 - No public page, no button and no remark: the Wikidata link stays. A living person decides on ORCID and Bionomia whether the page is public.
+- `origins.ts` says at the foot of every person's page which kind of fact comes from whom, and that a Bionomia button is only a link. New kinds of source go there too.
+- Comparison with Bionomia's own list for four people (read-only, December 31, 2026). Traps: FishBase's copies (dataset `197908d0-5565-11d8-b290-b8a03c50a862`) repeat Tervuren's specimens, so an attribution can count twice;
+  `year` of London records is often the year of registration; "G. Latimer" in Puerto Rico is not George Latimer Bates; "Thayer Expedition, Louis Agassiz, and party" names the leader, not the hand that caught the fish.
 
 ## 2026-12-31: links between people that were not true (owner's brief on people pages, items 1 to 5, 9, 19; staging)
 
