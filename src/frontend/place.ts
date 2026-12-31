@@ -8,6 +8,7 @@ import { REGIONS, filteredUrl, regionCodes, regionInSentence } from "./groupplac
 import { fold } from "./globalsearch.ts";
 import { iucnHtml } from "./lifeview.ts";
 import { drawMini, placeShapes, viewOf } from "./minimap.ts";
+import { namedInHtml, readNamedAfter } from "./namedafter.ts";
 import { doubtfulInPlace } from "./placedoubt.ts";
 import { readJson } from "./riverdata.ts";
 import { GROUP_ABOUT, LIFE_SKIP, THREATENED, groupName, groupOf, liteOf } from "./riverlife.ts";
@@ -197,10 +198,12 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
       <div class="col-find"><input id="pl-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a fish in this list" aria-label="Find a fish in this list" />
         <button type="button" class="btn btn-small" id="pl-csv">Download the list (CSV)</button></div>
       <p class="rv-said" id="pl-said" role="status"></p><ul class="tm-list" id="pl-list"></ul></section>
+    <div id="pl-named"></div>
     ${apart(life.sea, "sea fish", "sea fishes", "They live in the sea and come at most into the mouths of rivers, so they are not counted here.")}
     ${life.doubtful.length ? `<details class="col-more pl-apart"><summary>${many(life.doubtful.length, "uncertain record", "uncertain records")}, not counted</summary><ul class="bag-places">${life.doubtful.map((s) => `<li><em>${esc(s.name)}</em> (${many(s.count, "record")}): ${esc(s.why)}</li>`).join("")}</ul></details>` : ""}
     <p class="rv-care">These are the species of basinmap.org’s maps with GBIF records here: not every fish that lives here has a record, and fishes of a few small families have no map. Native and introduced fishes are counted together. A record counts if it names a species.</p>
     <p class="rv-care">Looking for a smaller area? <a href="/river">Choose a river</a> to see everything recorded in it.</p>`;
+  void readNamedAfter().then((doc) => { $("pl-named").innerHTML = namedInHtml(doc, codes, where, esc); }); // 2026-12-31
   const tree = $("pl-tree");
   if (tree) void readJson("/family-orders.json").catch(() => ({})).then((orders) => mountTree(tree, { families: treeOf(fish, orders), country: codes, where: `in ${where}` }));
   let chosen = "", all = false;

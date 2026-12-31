@@ -6,6 +6,8 @@ import { catalogOfFishesUrl } from "./explore.ts";
 import { fold } from "./globalsearch.ts";
 import { genusUrl, parseNames, type GenusNames } from "./genuslinks.ts";
 import { iucnHtml } from "./lifeview.ts";
+import { namedAfterHtml, readNamedAfter } from "./namedafter.ts";
+import { placeInSentence } from "./countrymulti.ts";
 import { animalOf } from "./terms.ts";
 import { familyOf, mountTree } from "./treemap.ts";
 
@@ -17,6 +19,10 @@ export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
 const report = (key: string, map = "") => `/?${map ? `dataset=${encodeURIComponent(map)}&amp;` : ""}report=species&amp;species=${encodeURIComponent(key)}`;
+
+export function countryName(code: string): string {
+  try { return placeInSentence(new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code); } catch (_err) { return code; }
+}
 
 /** The file a genus is in. */
 export const partOf = (name: string) => name.slice(0, 2).toLowerCase();
@@ -95,9 +101,10 @@ async function start(): Promise<void> {
     }
     const doc = await read(`/genera/${partOf(name)}.json`), g: Genus = doc.genera[name];
     $("gn-lead").textContent = leadOf(name, g);
-    out.innerHTML = `<div id="gn-about"></div>${pageHtml(name, g, doc.maps)}`;
+    out.innerHTML = `<p id="gn-after" class="gn-after"></p><div id="gn-about"></div>${pageHtml(name, g, doc.maps)}`;
     void fillAbout($("gn-about"), "genus", name, { family: g.f?.[0], photo: true, headed: true }); // 2026-12-27: what the genus is, or its family; 2026-12-31: with its picture
     void readAbout("genus", name).then((a) => a && document.querySelector('meta[name="description"]')?.setAttribute("content", `${name}: ${plain(a.entry.text)}`));
+    void readNamedAfter().then((after) => { const said = namedAfterHtml(after, name, countryName, esc), el = $("gn-after"); if (said) el.innerHTML = said; else el.remove(); }); // 2026-12-31
     void drawTree(name);
   } catch (_err) {
     names = null;

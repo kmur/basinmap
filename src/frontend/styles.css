@@ -2649,6 +2649,8 @@ a.country-row { text-decoration: none; }
   #gn-about:has(.ab-photo) { display: grid; grid-template-columns: 16rem minmax(0, 1fr); column-gap: 1.1rem; align-items: start; }
   #gn-about > :not(.ab-photo) { grid-column: 2; }
 }
+.gn-after, #sr-after { margin: 0.4rem 0 0.9rem; }
+#sr-after:empty, .gn-after:empty { display: none; }
 #sr-about .ab, #species-about .ab { margin: 0.5rem 0 0.8rem; }
 .tx-about:empty { display: none; }
 .tx-about { margin-top: 0.7rem; }

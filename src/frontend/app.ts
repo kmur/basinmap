@@ -216,6 +216,7 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
+import { namedAfterHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
 import { namedByHtml, whoNamed, type NamedBy } from "./namedby.ts";
 import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
@@ -6022,6 +6023,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     <p class="sr-lead">${commonNames(row, namesRanked).main ? `<strong>${escapeHtml(commonNames(row, namesRanked).main)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
       ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${escapeHtml(row.authorship)}</span>` : ""} ${namedSlot(row)}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
     <div id="sr-about"></div>
+    <p id="sr-after"></p>
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
@@ -6070,6 +6072,10 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   if (!embedMode) watchGenera(body); // 2026-12-27: genus names in the report lead to /genus
   void loadSpeciesPhotos(row, "sr-photos", "sr-hero");
   void fillWords(row, "sr-about");
+  void readNamedAfter().then((doc) => { // 2026-12-31: the place it is named after
+    const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, String(row.key), (code) => placeInSentence(countryName(code, "en")), escapeHtml);
+    if (el && said) el.innerHTML = said; else el?.remove();
+  });
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
     const part = getEl("sr-profile-section");

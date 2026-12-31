@@ -755,6 +755,10 @@ python3 data-pipeline/basin_names_check.py --hydrobasins /path/to/folder   # han
 Former and other names of a river ("Benito" for the Mbini), with the fishes named after them, are the rows under `former` in
 `basin-names.json`; each needs a source for the name and for every fish.
 
+What each fish is named after (a river, a lake, a town, a region or a country) is in `data-pipeline/named_after.tsv`, one line
+a fish with the source above it. After a change run `python3 data-pipeline/named_after.py`; it writes
+`src/frontend/data/named-after.json` and lists the places that have no page of their own.
+
 `basin_names_check.py` puts in the hand-named large basins (`basin_names_large.tsv`, level 3) and the rivers of level 6
 that the sources miss or have wrong (`basin_names_rivers.tsv`: a stretch of a river and its name, one a line), and
 carries a river's name down to its mouth. To correct a whole river rather than one basin, add a line to the second table
