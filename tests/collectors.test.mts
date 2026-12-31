@@ -126,3 +126,12 @@ test("a clear way to a person's specimens on Bionomia, only where there is a pag
   const two = bionomiaLink({ bionomia_of: ["Charles W. Myers", "Q2960449"], short: "Myers and Daly" }, esc);
   assert.match(two, /bionomia\.net\/Q2960449"/); assert.match(two, /its page for Charles W\. Myers\./);
 });
+
+test("the foot of a person's page keeps the sources apart, and does not credit Bionomia with ours", async () => {
+  const { origins } = await import("../src/frontend/origins.ts");
+  for (const kind of ["collector", "ichthyologist", "illustrator"] as const) {
+    const html = origins(kind);
+    for (const name of ["Catalogue of Life", "Wikidata", "only a link", "according to Bionomia", "CC0", "zenodo.24706004"]) assert.ok(html.includes(name), `${kind}: ${name}`);
+    assert.equal(html.includes("GBIF</a>. Who collected"), kind !== "illustrator");
+  }
+});

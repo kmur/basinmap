@@ -203,6 +203,8 @@
 .col-facts dt { color: var(--text-muted); font-size: 0.86rem; }
 .col-facts dd { margin: 0; font-size: 1.35rem; font-weight: 650; }
 .col-more summary { cursor: pointer; color: var(--accent); }
+.col-more ul { margin: 0.4rem 0 0; padding-left: 1.1rem; max-width: 75ch; }
+.col-more li { margin: 0.25rem 0; }
 .col-find { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.8rem 0 0.4rem; }
 .col-find input { flex: 1 1 16rem; max-width: 26rem; font: inherit; min-height: 2.6rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border-color); border-radius: 10px; }
 .col-scroll { overflow-x: auto; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 0.8rem; }
