@@ -43,11 +43,36 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
 - A language switcher: French, German, Spanish, Portuguese, Russian, Japanese and Chinese.
 - Relationships between people, expeditions, specimens and books, in five steps, each approved by the owner before the next:
   1. Registry and identity (`data-pipeline/registry/`): built December 31, 2026, not visible on the site. The owner accepted the first names on labels for existing people the same day; the rest of the surnames alone stay open.
-  2. Typed links that read both ways, first the ones already on the pages. Not started.
+  2. Typed links that read both ways, first the ones already on the pages: built December 31, 2026, on staging. Species reports lead to the people on the label of the first specimen by the confirmed names.
   3. First rules that find links, on data the site already has. Findings stay private until reviewed. Not started.
-  4. Outside sources: Bionomia, then the Biodiversity Heritage Library's bulk files. Not started.
+  4. Outside sources: Bionomia (its own section below), then the Biodiversity Heritage Library's bulk files. Not started.
   5. New profiles in small batches, chosen by specimens and publications together with historical, geographical, scientific and editorial weight. Not started.
 - A choice for scientists of how strict the record checks are.
+
+## Bionomia (planned; nothing is read from it yet)
+
+[Bionomia](https://bionomia.net) links people to the specimens they collected and identified, by their Wikidata or ORCID numbers, on top of GBIF. Its
+"Frictionless Data for Bionomia" by David Shorthouse took second prize in GBIF's [2023 Ebbe Nielsen Challenge](https://www.gbif.org/article/1G82GL7jw08kS0g6k6MuSa).
+For basinmap it is an upstream source for who is who and for finding relationships. We use what it has and do not build it again: where a name should be attributed,
+the place to do so is Bionomia.
+
+**Starts when** the owner has reviewed the identity registry and says so. Until then `data-pipeline/registry/sources.json` has Bionomia as `deferred`, and
+`registry.py check` refuses its data.
+
+To evaluate, in this order:
+
+1. **Bulk files.** All public profiles and attributions stand on Zenodo as two CSV files, CC0, renewed every few months ([v22, November 1, 2026](https://zenodo.org/records/23851923), about
+   263 MB). For single datasets there are Frictionless Data packages with people, records, attributions and their makers. Which one serves our people with the least load?
+2. **Identity crosswalk.** Bionomia, Wikidata and ORCID numbers against the registry's own. Wikidata numbers are in our people files already; ORCID numbers are not.
+3. **Interfaces.** The [reconciliation service](https://api.bionomia.net/reconcile) for OpenRefine (version 0.2 of the standard, 25 names at a time) and the API, for single questions only. A match is a proposal, never a confirmation.
+4. **Attributions of collectors and identifiers.** Compared with our confirmed names: where they agree, where only one side has the specimen, where they contradict each other.
+5. **Dates.** The packages already list records dated outside a collector's or identifier's life. We read those lists and add only what they lack: documented years of activity, and journeys.
+6. **Conflicts.** Ambiguous and unresolved names, and Bionomia's own "not this person" statements, which count as evidence against.
+7. **People we do not have.** Historically significant collectors and identifiers who appear through the specimens. Candidates stay private, living private people are never listed, and a new profile is step 5 above.
+8. **Giving back.** Reviewed improvements in a form others can use: a Frictionless Data package, or Darwin Core `recordedByID` and `identifiedByID`. Nothing is sent without the owner.
+
+**Kept with every attribution** (`attributions.json`, checked by `registry.py`): the GBIF record it began with; who made it on Bionomia and when; the version of the source and
+the day we read it; and our own review, apart from Bionomia's. Places of sensitive species follow the policy above, since the packages hold coordinates.
 
 ## Release checklist
 

@@ -9,7 +9,7 @@ import type { NamedBy } from "./namedby.ts";
 import { whoNamed } from "./namedby.ts";
 
 export interface Beginning {
-  t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string;
+  t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; by?: [string, string, string][]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string;
   o?: string; was?: string[]; after?: [string, string][];
   in?: [string, string][]; out?: [string, string, string, string][];
 }
@@ -54,6 +54,20 @@ function authors(s: Today, x: Extras, esc: Esc): [string, string] {
 
 const step = (when: string, what: string, more: string[]) => `<li><span class="rs-when">${when}</span><div class="rs-what">${what}</div>${more.filter(Boolean).map((m) => `<div class="rs-more">${m}</div>`).join("")}</li>`;
 
+/** The words of a label with a link on each person who has a page. Somebody alone on it stands there by the full name. */
+export function labeled(words: string, by: [string, string, string][], home: string, esc: Esc): string {
+  const a = (text: string, url: string) => `<a href="${esc(home + url)}">${esc(text)}</a>`;
+  if (by.length === 1 && by[0][0] === words) return a(by[0][1], by[0][2]);
+  let out = "", at = 0;
+  for (const [piece, , url] of by) {
+    const i = words.indexOf(piece, at);
+    if (i < 0) continue;
+    out += esc(words.slice(at, i)) + a(piece, url);
+    at = i + piece.length;
+  }
+  return out + esc(words.slice(at));
+}
+
 /** The steps, from the specimen to today's name; "" when there is nothing to tell beyond the name itself. */
 export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   const named = yearOf(s.authorship), home = x.home || "", out: string[] = [];
@@ -63,8 +77,9 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   if (b.t) {
     const year = b.y ? String(b.y) : b.e ? `By ${b.e}` : named ? `By ${named}` : "";
     const page = b.who ? `${home}/collector?who=${encodeURIComponent(b.who[0])}` : "";
-    const one = b.w && b.who && !/[,&;]| and /.test(b.w);
-    const who = !b.w ? "" : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(b.w);
+    const alone = b.w && !/[,&;]| and /.test(b.w), told = Boolean(page && b.by?.some(([, , url]) => home + url === page));
+    const one = b.by?.length ? told : b.who && alone;
+    const who = !b.w ? "" : b.by?.length ? labeled(b.w, b.by, home, esc) : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(b.w);
     const place = [b.x ? "" : b.p || "", b.land && x.country ? x.country(b.land) : ""].filter(Boolean).join(", ");
     out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [esc(place), b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
     if (b.d) gaps.push("The museum’s record names who gave these specimens, not who collected them.");

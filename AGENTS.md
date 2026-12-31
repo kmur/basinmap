@@ -1058,7 +1058,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 ## 2026-12-31: the registry of people, groups and expeditions, step 1 of the relationships (owner; staging)
 
 - `data-pipeline/registry/` (README.md there has the rules) and `registry.py`: one number (`bm-0001`) for each of the 134 cards of /collector, and for the four people of the two joint cards. Not on the site: no page,
-  address, feed or `dist` file changes. Approved is step 1 only; links between people that visitors see are step 2, rules that find links step 3.
+  address, feed or `dist` file changes. Links between people that visitors see are step 2 (last section), rules that find links step 3.
 - An id of the people files is no identity: `day` is Francis Day in ichthyologists.json and "Francis Day and his artists" in illustrators.json. A card is (list, id).
 - After adding a person to one of the three people files run `python3 data-pipeline/registry.py sync` (a test fails otherwise) and look at the type it guessed.
 - `registry_match.py` lists which names on specimen labels may be people we have. It reads the site's own files, writes outside the repository only, and never confirms. **Never commit its list**: this repository is public.
@@ -1067,3 +1067,13 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - GBIF gives no `recordedByID` for any of 490 records tried of these names, so nothing outside confirms them yet; Bionomia's file would (its hosts are not open to this environment).
 - The owner accepted the first names the same day (`names.json`). A name holds only for its museums, years and `countries`: "H. Smith" is Hugh McCormick Smith in Thailand, but not on a specimen of 1878 from the United States.
   John D. Haseman has a number (bm-0139) but no page to that name; `see` leads to the expedition. The Calhamazon Project stays a program.
+
+## 2026-12-31: connections visitors can see, step 2 of the relationships (owner; staging)
+
+- `data-pipeline/registry_site.py` makes `src/frontend/data/connections.json` from the registry and first-specimens.json; build_dist.py puts each part into the file of its page (`ties`) and into `beginnings/` (`by`). **Run it after any change to
+  the registry, first-specimens.json or collectors.json**; a test fails otherwise. `connections.ts` draws both panels, "Connections" and "On the label of first specimens"; `labeled` in reached.ts links the names on the species reports.
+- The links that stood in `see` and `with` of the people files are typed links in `relations.json` now and were taken out there. `see` keeps what is no relationship, such as a shared river or fish; `with` keeps people without a page.
+  Do not turn those into links: for Steindachner and Natterer, for instance, we found no source that names a specimen.
+- Five kinds of link were added to the twelve: named species collected by, named a species after, made pictures for the work of, drew plates for the same book as, married to.
+- John D. Haseman has no page, so the links stand on the expedition's page with the name in front (`p`).
+- Bionomia is planned only (ROADMAP.md, "Bionomia"). `sources.json` has it as `deferred`; the owner opens it. Its Frictionless Data entry took second prize in 2023; first was GBIF Alert.

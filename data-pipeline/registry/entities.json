@@ -121,7 +121,7 @@
   {"id": "bm-0118", "type": "person", "name": "Kawahara Keiga", "pages": [["illustrators", "keiga"]]},
   {"id": "bm-0119", "type": "person", "name": "J. Green", "pages": [["illustrators", "green"]]},
   {"id": "bm-0120", "type": "person", "name": "Pierre Jacques Smit", "pages": [["illustrators", "smit"]]},
-  {"id": "bm-0121", "type": "group", "name": "Francis Day and his artists", "pages": [["illustrators", "day"]]},
+  {"id": "bm-0121", "type": "group", "name": "Francis Day and his artists", "pages": [["illustrators", "day"]], "members": ["bm-0127", "bm-0134"]},
   {"id": "bm-0122", "type": "person", "name": "Sherman Foote Denton", "pages": [["illustrators", "denton"]]},
   {"id": "bm-0123", "type": "person", "name": "Charles Alexandre Lesueur", "pages": [["illustrators", "lesueur"]]},
   {"id": "bm-0124", "type": "person", "name": "H. L. Todd", "pages": [["illustrators", "todd"]]},

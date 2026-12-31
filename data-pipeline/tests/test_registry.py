@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import registry as g  # noqa: E402
+import registry as g
+import registry_site as site  # noqa: E402
 import registry_match as m  # noqa: E402
 
 REAL = g.load()
@@ -46,8 +47,8 @@ class TheSitesOwn(unittest.TestCase):
                 self.assertEqual(built[one]["pages"], [g.LISTS[page[0]][1] + page[1]])
                 self.assertEqual(built[one]["type"], "person")
 
-    def test_nothing_of_it_is_on_the_site(self):
-        self.assertNotIn("registry", (g.ROOT / "scripts/build_dist.py").read_text(encoding="utf-8"))
+    def test_the_files_themselves_are_not_on_the_site(self):
+        self.assertNotIn("pipeline/registry/", (g.ROOT / "scripts/build_dist.py").read_text(encoding="utf-8"))  # only connections.json, made from it
         for f in g.HOME.glob("*"):
             self.assertNotRegex(f.read_text(encoding="utf-8"), r'"(?:identity|review)": "(?:probable|ambiguous|unreviewed|unresolved)"')
 
@@ -111,6 +112,28 @@ class Names(unittest.TestCase):
         reg = fictional()
         reg["entities"][0]["see"] = [["collector", "nobody"]]
         self.assertIn("no card", " ".join(g.problems(reg, site)))
+
+    def test_nothing_comes_from_a_source_that_is_not_open(self):
+        self.assertEqual((REAL["attributions"], [s["state"] for s in REAL["sources"]]), ([], ["deferred"]))
+        reg = fictional()
+        row = {"source": "bionomia", "entity": "bm-9001", "record": "gbif:1", "role": "collected", "says": "them", "agent": "wikidata:Q1", "made_by": "https://orcid.org/0", "made_on": "2025-01-01",
+               "version": "10.5281/zenodo.1", "read": "2026-12-31", "review": "confirmed", **YES}
+        reg["attributions"] = [row]
+        self.assertIn("nothing is taken from it yet", " ".join(g.problems(reg)))
+        reg["sources"][0]["state"] = "open"
+        self.assertEqual(g.problems(reg), [])
+        for bad, why in (({"record": ""}, "GBIF record"), ({"made_by": ""}, "no made_by"), ({"version": ""}, "no version"), ({"agent": "A. Quill"}, "not by a name"), ({"review": "unreviewed"}, "only reviewed")):
+            reg["attributions"] = [{**row, **bad}]
+            self.assertIn(why, " ".join(g.problems(reg)), bad)
+
+    def test_the_site_shows_what_the_registry_says(self):
+        self.assertEqual(site.OUT.read_text(encoding="utf-8"), site.made(), "run python3 data-pipeline/registry_site.py")
+
+    def test_a_label_leads_only_where_the_name_holds(self):
+        n = {"name": "H. Quill", "entity": "bm-9001", "museums": ["XM"], "years": [1923, 1934], "countries": ["TH"]}
+        names = {"h. quill": [n]}
+        for more, found in (({"y": 1925}, 1), ({}, 1), ({"y": 1878}, 0), ({"land": "US"}, 0), ({"m": "YM"}, 0)):
+            self.assertEqual(len(site.on_label({"w": "H. Quill, B. Other", "m": "XM", "land": "TH", **more}, names)), found, more)
 
     def test_an_unreviewed_name_is_refused(self):
         reg = fictional(names=[{"entity": "bm-9001", "name": "A. Quillfeather", "identity": "probable"}])

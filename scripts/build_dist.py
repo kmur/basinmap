@@ -258,6 +258,20 @@ def named_by(dist: Path) -> None:
     (dist / "named-by.json").write_text(json.dumps({"people": list(people.values())}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def tie_pages(data: Path, dist: Path) -> None:
+    """2026-12-31: into the file of each person, group and expedition its connections and first specimens (connections.json, made by
+    data-pipeline/registry_site.py from the names and links a person confirmed)."""
+    if not (data / "connections.json").exists():
+        return
+    names = {"collector": "collector", "ichthyologists": "ichthyologist", "illustrators": "illustrator"}
+    for page, ties in json.loads((data / "connections.json").read_text(encoding="utf-8"))["pages"].items():
+        kind, who = page[1:].split("?who=")
+        f = dist / f"{names[kind]}-{who}.json"
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        (doc["people"][0] if kind == "collector" else doc)["ties"] = ties
+        f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def split_beginnings(data: Path, dist: Path) -> None:
     """2026-12-26: beginnings/<last character of the species key>.json for "How this fish reached science" (reached.ts): the type
     specimen of first-specimens.json, the mergers and splits of lineage.json, the people it is named after (from the
@@ -269,6 +283,8 @@ def split_beginnings(data: Path, dist: Path) -> None:
     rows: dict = {k: dict(v) for k, v in first["species"].items()}
     for k, v in lines.get("species", {}).items():
         rows.setdefault(k, {}).update(v)
+    for k, people in read("connections.json").get("specimens", {}).items():
+        rows[k]["by"] = people
     pages = [*((read(f.name), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))), *((p, "collector") for p in read("collectors.json").get("people", []))]
     for p, page in pages:
         for s in p.get("after", []):
@@ -508,6 +524,7 @@ def build_dist() -> Dict[str, Path]:
     split_by_region(DIST_DIR)
     split_collectors(DIST_DIR)
     first_years(DIST_DIR)
+    tie_pages(FRONTEND_DIR / "data", DIST_DIR)
     named_by(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)

@@ -2,6 +2,7 @@
 // collectors and authors; this is only the page of one person. A drawing is a historical document: it is never counted as a
 // record, and today's name beside it says where that name comes from. Data: data-pipeline/illustrators.py.
 // The drawings themselves are drawn by drawings.ts.
+import { connectionsHtml } from "./connections.ts";
 import { askedKind, esc, figure, fillKinds, finding, fish, isKind, kindLists, many, plain, printed, sheets, speciesDrawn } from "./drawings.ts";
 import type { Card, Drawing, Illustrator } from "./drawings.ts";
 import { bySurname, nationalities } from "./neighbours.ts";
@@ -14,7 +15,7 @@ function draw(p: Illustrator, $: (id: string) => any): void {
   const face = p.drawings.find((d) => d.id === p.face)!; // a large one at the top (Ken, 2026-12-27)
   $("col-out").innerHTML = `<section class="rv-sec ill-top">${figure(face, p, `/drawings/${p.id}/face.jpg`)}<div><p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span></p>
       <dl class="col-facts"><div><dt>Drawings here</dt><dd>${p.drawings.length}</dd></div><div><dt>Species on them</dt><dd>${drawn.length}</dd></div></dl><p><a class="btn btn-ghost" href="#drawings">See the drawings</a></p></div></section>
-    <div class="bag-two"><div class="rv-panel"><h3>Worked with</h3><ul class="bag-places">${p.with.map(([t, u, what]) => `<li>${u ? `<a href="${esc(u)}">${esc(t)}</a>` : esc(t)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>
+    <div class="bag-two">${connectionsHtml(p.ties, esc)}${p.with.length ? `<div class="rv-panel"><h3>${p.ties?.links ? "Also worked with" : "Worked with"}</h3><ul class="bag-places">${p.with.map(([t, u, what]) => `<li>${u ? `<a href="${esc(u)}">${esc(t)}</a>` : esc(t)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>` : ""}
       <div class="rv-panel"><h3>Where the drawings are</h3><p>${esc(p.holdings)}</p></div>
       ${drawn.length ? `<div class="rv-panel"><h3>Species drawn</h3><details class="col-more"><summary>All ${drawn.length} species</summary><ul class="bag-places">${drawn.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "drawing")}</span></li>`).join("")}</ul></details></div>` : ""}</div>
     <section class="rv-sec" id="drawings"><h2>The drawings</h2>${kindLists}<div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="Species, place or year" aria-label="Find in these drawings" /></div>

@@ -31,18 +31,7 @@
      "https://en.wikipedia.org/wiki/Jacques_Burkhardt"
     ]
    ],
-   "with": [
-    [
-     "Thayer Expedition",
-     "/collector?who=thayer",
-     "drew on the journey"
-    ],
-    [
-     "Louis Agassiz",
-     "/ichthyologists?who=agassiz",
-     "worked for him from the 1840s"
-    ]
-   ],
+   "with": [],
    "holdings": "The Ernst Mayr Library at Harvard has 976 of his scientific drawings, 458 of them fishes from this expedition.",
    "note": "Agassiz spoke of 1,100 fish drawings from the expedition; where about half of them are is not known.",
    "category": "Jacques Burkhardt Scientific Drawings",
@@ -482,18 +471,7 @@
      "https://commons.wikimedia.org/wiki/Category:The_fishes_of_the_Nile"
     ]
    ],
-   "with": [
-    [
-     "George Albert Boulenger",
-     "/ichthyologists?who=boulenger",
-     "wrote the book"
-    ],
-    [
-     "P. J. Smit",
-     "/illustrators?who=smit",
-     "drew 28 of the other plates"
-    ]
-   ],
+   "with": [],
    "holdings": "The pictures are scans of the printed book from Smithsonian Libraries. Where the original drawings are is not known to us.",
    "note": "J. Green is sometimes called James Green; we found no source for the first name, and the painter James Green died in 1834.",
    "rest": "",
@@ -531,18 +509,7 @@
      "https://commons.wikimedia.org/wiki/Category:The_fishes_of_the_Nile"
     ]
    ],
-   "with": [
-    [
-     "George Albert Boulenger",
-     "/ichthyologists?who=boulenger",
-     "wrote the book"
-    ],
-    [
-     "J. Green",
-     "/illustrators?who=green",
-     "drew most of the other plates"
-    ]
-   ],
+   "with": [],
    "holdings": "The pictures are scans of the printed book from Smithsonian Libraries. Where the original drawings are is not known to us.",
    "note": "That P. Smit of these plates is Pierre Jacques Smit follows from the signature and the museum; the book does not give his full name.",
    "rest": "",
@@ -584,13 +551,7 @@
      "https://en.wikipedia.org/wiki/George_Henry_Ford"
     ]
    ],
-   "with": [
-    [
-     "Francis Day",
-     "/ichthyologists?who=day",
-     "wrote the book and named many of the fishes"
-    ]
-   ],
+   "with": [],
    "holdings": "The Zoological Society of London has 692 original drawings, given by Day in 1889. The pictures here are scans of the printed book from the Biodiversity Heritage Library.",
    "note": "The names are those printed in 1878. Many of them have since been given to other fishes or split, so a name of today beside a picture is less certain here than elsewhere.",
    "rest": "",
@@ -712,18 +673,7 @@
      "https://archive.org/stream/fisheriesfisheryx01good/fisheriesfisheryx01good_djvu.txt"
     ]
    ],
-   "with": [
-    [
-     "George Brown Goode",
-     "",
-     "wrote the report of 1884"
-    ],
-    [
-     "Barton Warren Evermann",
-     "",
-     "wrote the study of the fishes of Texas, 1894, with William Converse Kendall"
-    ]
-   ],
+   "with": [],
    "holdings": "The pictures are scans of the printed plates from the Freshwater and Marine Image Bank of the University of Washington. Where the drawings themselves are is not known to us.",
    "holder": "United States fisheries reports, 1884 and 1894",
    "dated": "1884",
@@ -779,11 +729,6 @@
    ],
    "with": [
     [
-     "Barton Warren Evermann",
-     "",
-     "wrote the study of the fishes of Texas, 1894, with William Converse Kendall"
-    ],
-    [
      "Charles Bradford Hudson",
      "",
      "painted the fishes of Hawaii beside him"
@@ -829,29 +774,9 @@
    ],
    "with": [
     [
-     "Seth Eugene Meek",
-     "",
-     "Missouri and Arkansas"
-    ],
-    [
      "Albert Jefferson Woolman",
      "",
      "central Florida, and Mexico"
-    ],
-    [
-     "Barton Warren Evermann",
-     "",
-     "Texas"
-    ],
-    [
-     "Hugh M. Smith",
-     "",
-     "the lower Potomac"
-    ],
-    [
-     "Carl H. Eigenmann",
-     "",
-     "western Canada and the northwestern United States"
     ]
    ],
    "holdings": "The pictures are scans of the printed plates from the Freshwater and Marine Image Bank of the University of Washington. Where the drawings themselves are is not known to us.",
@@ -897,19 +822,9 @@
    ],
    "with": [
     [
-     "Albert Günther",
-     "",
-     "named many of the fishes"
-    ],
-    [
      "Robert Lambert Playfair",
      "",
      "wrote The Fishes of Zanzibar with Günther, 1866"
-    ],
-    [
-     "Francis Day and his artists",
-     "/illustrators?who=day",
-     "has more plates by Ford"
     ]
    ],
    "holdings": "The pictures are scans of the printed plates. We do not know where the original drawings are.",
@@ -1162,11 +1077,6 @@
    ],
    "with": [
     [
-     "Charles Girard",
-     "",
-     "described the fishes and frogs"
-    ],
-    [
      "William H. Dougal",
      "",
      "engraved the plates"
@@ -1207,18 +1117,7 @@
      "https://commons.wikimedia.org/wiki/File:Ameerega_parvula.jpg"
     ]
    ],
-   "with": [
-    [
-     "George Albert Boulenger",
-     "/ichthyologists?who=boulenger",
-     "wrote the catalog"
-    ],
-    [
-     "Francis Day and his artists",
-     "/illustrators?who=day",
-     "has the plates of fishes he put on stone"
-    ]
-   ],
+   "with": [],
    "holdings": "The picture is a scan from the printed catalog.",
    "holder": "Catalogue of the Batrachia Salientia, British Museum, 1882",
    "dated": "1882",

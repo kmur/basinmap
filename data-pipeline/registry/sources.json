@@ -1,0 +1,18 @@
+{
+ "about": "Outside sources of statements about who collected or identified a specimen. While `state` is deferred, `registry.py check` refuses any row of attributions.json from it.",
+ "sources": [
+  {
+   "id": "bionomia",
+   "name": "Bionomia",
+   "url": "https://bionomia.net",
+   "licence": "CC0 1.0",
+   "version": "the DOI of the bulk file on Zenodo, or the dataset key and day of a Frictionless Data package",
+   "agents": [
+    "wikidata",
+    "orcid"
+   ],
+   "state": "deferred",
+   "waits_for": "the owner's word, after the review of the identity registry"
+  }
+ ]
+}
