@@ -2643,7 +2643,12 @@ a.country-row { text-decoration: none; }
 .ab-photo { margin: 0; }
 .ab-photo img { display: block; width: 100%; max-height: 11rem; object-fit: contain; border-radius: 8px; background: var(--bg-muted, #eef2f5); }
 .ab-photo figcaption { margin-top: 0.2rem; font-size: 0.72rem; line-height: 1.35; color: var(--text-muted, #4b6173); overflow-wrap: anywhere; }
-#gn-about .ab { margin: 0.9rem 0 1.2rem; }
+#gn-about { margin: 0.9rem 0 1.2rem; }
+#gn-about .ab-photo { max-width: 16rem; margin-bottom: 0.7rem; }
+@media (min-width: 640px) {
+  #gn-about:has(.ab-photo) { display: grid; grid-template-columns: 16rem minmax(0, 1fr); column-gap: 1.1rem; align-items: start; }
+  #gn-about > :not(.ab-photo) { grid-column: 2; }
+}
 #sr-about .ab, #species-about .ab { margin: 0.5rem 0 0.8rem; }
 .tx-about:empty { display: none; }
 .tx-about { margin-top: 0.7rem; }

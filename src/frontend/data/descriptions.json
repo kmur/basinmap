@@ -774,9 +774,25 @@
    "t": "FishBase: Anableps anableps",
    "u": "https://www.fishbase.org/summary/7379"
   },
+  "S:Anablepsoides hartii": {
+   "t": "FishBase: Anablepsoides hartii",
+   "u": "https://www.fishbase.org/summary/4769"
+  },
   "S:Anablepsoides igneus": {
    "t": "FishBase: Anablepsoides igneus",
    "u": "https://www.fishbase.org/summary/49760"
+  },
+  "S:Anatolichthys anatoliae": {
+   "t": "FishBase: Anatolichthys anatoliae",
+   "u": "https://www.fishbase.org/summary/10452"
+  },
+  "S:Anatolichthys marassantensis": {
+   "t": "FishBase: Anatolichthys marassantensis",
+   "u": "https://www.fishbase.org/summary/67777"
+  },
+  "S:Anatolichthys transgrediens": {
+   "t": "FishBase: Anatolichthys transgrediens",
+   "u": "https://www.fishbase.org/summary/49825"
   },
   "S:Ancistomus feldbergae": {
    "t": "FishBase: Ancistomus feldbergae",
@@ -790,6 +806,18 @@
    "t": "FishBase: Anguilla anguilla",
    "u": "https://www.fishbase.org/summary/35"
   },
+  "S:Aphaniops dispar": {
+   "t": "FishBase: Aphaniops dispar",
+   "u": "https://www.fishbase.org/summary/4813"
+  },
+  "S:Aphaniops ginaonis": {
+   "t": "FishBase: Aphaniops ginaonis",
+   "u": "https://www.fishbase.org/summary/49466"
+  },
+  "S:Aphanius almiriensis": {
+   "t": "FishBase: Aphanius almiriensis",
+   "u": "https://www.fishbase.org/summary/63453"
+  },
   "S:Aphanius fasciatus": {
    "t": "FishBase: Aphanius fasciatus",
    "u": "https://www.fishbase.org/summary/4834"
@@ -797,6 +825,14 @@
   "S:Aphredoderus sayanus": {
    "t": "FishBase: Aphredoderus sayanus",
    "u": "https://www.fishbase.org/summary/3064"
+  },
+  "S:Aphyolebias obliquus": {
+   "t": "FishBase: Aphyolebias obliquus",
+   "u": "https://www.fishbase.org/summary/51570"
+  },
+  "S:Aphyolebias peruensis": {
+   "t": "FishBase: Aphyolebias peruensis",
+   "u": "https://www.fishbase.org/summary/11884"
   },
   "S:Aphyosemion australe": {
    "t": "FishBase: Aphyosemion australe",
@@ -810,6 +846,14 @@
    "t": "FishBase: Apistogramma cacatuoides",
    "u": "https://www.fishbase.org/summary/12282"
   },
+  "S:Aplocheilichthys spilauchen": {
+   "t": "FishBase: Aplocheilichthys spilauchen",
+   "u": "https://www.fishbase.org/summary/2465"
+  },
+  "S:Aplocheilus lineatus": {
+   "t": "FishBase: Aplocheilus lineatus",
+   "u": "https://www.fishbase.org/summary/4690"
+  },
   "S:Aplocheilus panchax": {
    "t": "FishBase: Aplocheilus panchax",
    "u": "https://www.fishbase.org/summary/4756"
@@ -818,9 +862,25 @@
    "t": "FishBase: Aplodinotus grunniens",
    "u": "https://www.fishbase.org/summary/3577"
   },
+  "S:Apricaphanius baeticus": {
+   "t": "FishBase: Apricaphanius baeticus",
+   "u": "https://www.fishbase.org/summary/61504"
+  },
+  "S:Apricaphanius iberus": {
+   "t": "FishBase: Apricaphanius iberus",
+   "u": "https://www.fishbase.org/summary/4876"
+  },
+  "S:Apricaphanius saourensis": {
+   "t": "FishBase: Apricaphanius saourensis",
+   "u": "https://www.fishbase.org/summary/62763"
+  },
   "S:Arapaima gigas": {
    "t": "FishBase: Arapaima gigas",
    "u": "https://www.fishbase.org/summary/2076"
+  },
+  "S:Archiaphyosemion guineense": {
+   "t": "FishBase: Archiaphyosemion guineense",
+   "u": "https://www.fishbase.org/summary/9742"
   },
   "S:Arnoldichthys spilopterus": {
    "t": "FishBase: Arnoldichthys spilopterus",
@@ -842,9 +902,25 @@
    "t": "FishBase: Astyanax utiariti",
    "u": "https://www.fishbase.org/summary/63790"
   },
+  "S:Atlantirivulus riograndensis": {
+   "t": "FishBase: Atlantirivulus riograndensis",
+   "u": "https://www.fishbase.org/summary/64987"
+  },
+  "S:Atlantirivulus santensis": {
+   "t": "FishBase: Atlantirivulus santensis",
+   "u": "https://www.fishbase.org/summary/49792"
+  },
   "S:Atractosteus spatula": {
    "t": "FishBase: Atractosteus spatula",
    "u": "https://www.fishbase.org/summary/1073"
+  },
+  "S:Austrofundulus limnaeus": {
+   "t": "FishBase: Austrofundulus limnaeus",
+   "u": "https://www.fishbase.org/summary/49484"
+  },
+  "S:Austrofundulus transilis": {
+   "t": "FishBase: Austrofundulus transilis",
+   "u": "https://www.fishbase.org/summary/49485"
   },
   "S:Austrolebias bellottii": {
    "t": "FishBase: Austrolebias bellottii",
@@ -905,6 +981,18 @@
   "S:Bryconamericus scleroparius": {
    "t": "FishBase: Bryconamericus scleroparius",
    "u": "https://www.fishbase.org/summary/51348"
+  },
+  "S:Callopanchax occidentalis": {
+   "t": "FishBase: Callopanchax occidentalis",
+   "u": "https://www.fishbase.org/summary/9772"
+  },
+  "S:Callopanchax toddi": {
+   "t": "FishBase: Callopanchax toddi",
+   "u": "https://www.fishbase.org/summary/9797"
+  },
+  "S:Campellolebias brucei": {
+   "t": "FishBase: Campellolebias brucei",
+   "u": "https://www.fishbase.org/summary/6244"
   },
   "S:Campostoma anomalum": {
    "t": "FishBase: Campostoma anomalum",
@@ -994,6 +1082,14 @@
    "t": "FishBase: Comephorus dybowskii",
    "u": "https://www.fishbase.org/summary/26384"
   },
+  "S:Congopanchax brichardi": {
+   "t": "FishBase: Congopanchax brichardi",
+   "u": "https://www.fishbase.org/summary/9685"
+  },
+  "S:Congopanchax myersi": {
+   "t": "FishBase: Congopanchax myersi",
+   "u": "https://www.fishbase.org/summary/9686"
+  },
   "S:Conorhynchos conirostris": {
    "t": "FishBase: Conorhynchos conirostris",
    "u": "https://www.fishbase.org/summary/52761"
@@ -1026,6 +1122,14 @@
    "t": "FishBase: Craterocephalus stercusmuscarum",
    "u": "https://www.fishbase.org/summary/22666"
   },
+  "S:Crenichthys baileyi": {
+   "t": "FishBase: Crenichthys baileyi",
+   "u": "https://www.fishbase.org/summary/3167"
+  },
+  "S:Crenichthys nevadae": {
+   "t": "FishBase: Crenichthys nevadae",
+   "u": "https://www.fishbase.org/summary/3168"
+  },
   "S:Crenicichla saxatilis": {
    "t": "FishBase: Crenicichla saxatilis",
    "u": "https://www.fishbase.org/summary/12312"
@@ -1033,6 +1137,38 @@
   "S:Crenuchus spilurus": {
    "t": "FishBase: Crenuchus spilurus",
    "u": "https://www.fishbase.org/summary/12352"
+  },
+  "S:Cualac tessellatus": {
+   "t": "FishBase: Cualac tessellatus",
+   "u": "https://www.fishbase.org/summary/6245"
+  },
+  "S:Cubanichthys cubensis": {
+   "t": "FishBase: Cubanichthys cubensis",
+   "u": "https://www.fishbase.org/summary/11889"
+  },
+  "S:Cubanichthys pengelleyi": {
+   "t": "FishBase: Cubanichthys pengelleyi",
+   "u": "https://www.fishbase.org/summary/27735"
+  },
+  "S:Cynodonichthys isthmensis": {
+   "t": "FishBase: Cynodonichthys isthmensis",
+   "u": "https://www.fishbase.org/summary/49764"
+  },
+  "S:Cynodonichthys magdalenae": {
+   "t": "FishBase: Cynodonichthys magdalenae",
+   "u": "https://www.fishbase.org/summary/11887"
+  },
+  "S:Cynolebias gilbertoi": {
+   "t": "FishBase: Cynolebias gilbertoi",
+   "u": "https://www.fishbase.org/summary/49698"
+  },
+  "S:Cynolebias porosus": {
+   "t": "FishBase: Cynolebias porosus",
+   "u": "https://www.fishbase.org/summary/49530"
+  },
+  "S:Cynopoecilus melanotaenia": {
+   "t": "FishBase: Cynopoecilus melanotaenia",
+   "u": "https://www.fishbase.org/summary/49707"
   },
   "S:Cyprinodon variegatus": {
    "t": "FishBase: Cyprinodon variegatus",
@@ -1078,13 +1214,57 @@
    "t": "FishBase: Ellopostoma megalomycter",
    "u": "https://www.fishbase.org/summary/22699"
   },
+  "S:Empetrichthys latos": {
+   "t": "FishBase: Empetrichthys latos",
+   "u": "https://www.fishbase.org/summary/3182"
+  },
+  "S:Empetrichthys merriami": {
+   "t": "FishBase: Empetrichthys merriami",
+   "u": "https://www.fishbase.org/summary/3183"
+  },
   "S:Enneacampus kaupi": {
    "t": "FishBase: Enneacampus kaupi",
    "u": "https://www.fishbase.org/summary/2480"
   },
+  "S:Epiplatys annulatus": {
+   "t": "FishBase: Epiplatys annulatus",
+   "u": "https://www.fishbase.org/summary/9821"
+  },
+  "S:Epiplatys multifasciatus": {
+   "t": "FishBase: Epiplatys multifasciatus",
+   "u": "https://www.fishbase.org/summary/9837"
+  },
+  "S:Epiplatys sexfasciatus": {
+   "t": "FishBase: Epiplatys sexfasciatus",
+   "u": "https://www.fishbase.org/summary/9843"
+  },
+  "S:Episemion krystallinoron": {
+   "t": "FishBase: Episemion krystallinoron",
+   "u": "https://www.fishbase.org/summary/63005"
+  },
+  "S:Eremodon cochleari": {
+   "t": "FishBase: Eremodon cochleari",
+   "u": "https://www.fishbase.org/summary/70886"
+  },
+  "S:Eremodon jeanneli": {
+   "t": "FishBase: Eremodon jeanneli",
+   "u": "https://www.fishbase.org/summary/9657"
+  },
   "S:Erpetoichthys calabaricus": {
    "t": "FishBase: Erpetoichthys calabaricus",
    "u": "https://www.fishbase.org/summary/4830"
+  },
+  "S:Esmaeilius isfahanensis": {
+   "t": "FishBase: Esmaeilius isfahanensis",
+   "u": "https://www.fishbase.org/summary/63021"
+  },
+  "S:Esmaeilius sophiae": {
+   "t": "FishBase: Esmaeilius sophiae",
+   "u": "https://www.fishbase.org/summary/49469"
+  },
+  "S:Esmaeilius vladykovi": {
+   "t": "FishBase: Esmaeilius vladykovi",
+   "u": "https://www.fishbase.org/summary/49470"
   },
   "S:Esox lucius": {
    "t": "FishBase: Esox lucius",
@@ -1106,6 +1286,38 @@
    "t": "FishBase: Farlowella reticulata",
    "u": "https://www.fishbase.org/summary/48332"
   },
+  "S:Fenerbahce formosus": {
+   "t": "FishBase: Fenerbahce formosus",
+   "u": "https://www.fishbase.org/summary/9705"
+  },
+  "S:Floridichthys carpio": {
+   "t": "FishBase: Floridichthys carpio",
+   "u": "https://www.fishbase.org/summary/3184"
+  },
+  "S:Floridichthys polyommus": {
+   "t": "FishBase: Floridichthys polyommus",
+   "u": "https://www.fishbase.org/summary/49556"
+  },
+  "S:Fluviphylax obscurus": {
+   "t": "FishBase: Fluviphylax obscurus",
+   "u": "https://www.fishbase.org/summary/50763"
+  },
+  "S:Fluviphylax palikur": {
+   "t": "FishBase: Fluviphylax palikur",
+   "u": "https://www.fishbase.org/summary/54944"
+  },
+  "S:Fluviphylax pygmaeus": {
+   "t": "FishBase: Fluviphylax pygmaeus",
+   "u": "https://www.fishbase.org/summary/49557"
+  },
+  "S:Fundulopanchax gardneri": {
+   "t": "FishBase: Fundulopanchax gardneri",
+   "u": "https://www.fishbase.org/summary/9739"
+  },
+  "S:Fundulopanchax sjostedti": {
+   "t": "FishBase: Fundulopanchax sjostedti",
+   "u": "https://www.fishbase.org/summary/9792"
+  },
   "S:Fundulus olivaceus": {
    "t": "FishBase: Fundulus olivaceus",
    "u": "https://www.fishbase.org/summary/3199"
@@ -1117,6 +1329,10 @@
   "S:Gambusia affinis": {
    "t": "FishBase: Gambusia affinis",
    "u": "https://www.fishbase.org/summary/3215"
+  },
+  "S:Garmanella pulchra": {
+   "t": "FishBase: Garmanella pulchra",
+   "u": "https://www.fishbase.org/summary/11896"
   },
   "S:Garra rufa": {
    "t": "FishBase: Garra rufa",
@@ -1194,6 +1410,14 @@
    "t": "FishBase: Hydrocynus vittatus",
    "u": "https://www.fishbase.org/summary/4479"
   },
+  "S:Hylopanchax multisquamatus": {
+   "t": "FishBase: Hylopanchax multisquamatus",
+   "u": "https://www.fishbase.org/summary/69590"
+  },
+  "S:Hylopanchax stictopleuron": {
+   "t": "FishBase: Hylopanchax stictopleuron",
+   "u": "https://www.fishbase.org/summary/9688"
+  },
   "S:Hypancistrus seideli": {
    "t": "FishBase: Hypancistrus seideli",
    "u": "https://www.fishbase.org/summary/70981"
@@ -1210,9 +1434,33 @@
    "t": "FishBase: Hypostomus kuarup",
    "u": "https://www.fishbase.org/summary/67389"
   },
+  "S:Hypsolebias antenori": {
+   "t": "FishBase: Hypsolebias antenori",
+   "u": "https://www.fishbase.org/summary/49516"
+  },
+  "S:Hypsolebias flagellatus": {
+   "t": "FishBase: Hypsolebias flagellatus",
+   "u": "https://www.fishbase.org/summary/61410"
+  },
+  "S:Hypsopanchax jobaerti": {
+   "t": "FishBase: Hypsopanchax jobaerti",
+   "u": "https://www.fishbase.org/summary/9690"
+  },
+  "S:Hypsopanchax jubbi": {
+   "t": "FishBase: Hypsopanchax jubbi",
+   "u": "https://www.fishbase.org/summary/9691"
+  },
+  "S:Hypsopanchax platysternus": {
+   "t": "FishBase: Hypsopanchax platysternus",
+   "u": "https://www.fishbase.org/summary/9693"
+  },
   "S:Ictalurus furcatus": {
    "t": "FishBase: Ictalurus furcatus",
    "u": "https://www.fishbase.org/summary/3019"
+  },
+  "S:Jordanella floridae": {
+   "t": "FishBase: Jordanella floridae",
+   "u": "https://www.fishbase.org/summary/3209"
   },
   "S:Jupiaba poekotero": {
    "t": "FishBase: Jupiaba poekotero",
@@ -1221,6 +1469,10 @@
   "S:Kneria wittei": {
    "t": "FishBase: Kneria wittei",
    "u": "https://www.fishbase.org/summary/11062"
+  },
+  "S:Kosswigichthys asquamatus": {
+   "t": "FishBase: Kosswigichthys asquamatus",
+   "u": "https://www.fishbase.org/summary/10455"
   },
   "S:Kryptolebias marmoratus": {
    "t": "FishBase: Kryptolebias marmoratus",
@@ -1238,13 +1490,41 @@
    "t": "FishBase: Labeo rohita",
    "u": "https://www.fishbase.org/summary/82"
   },
+  "S:Laciris pelagica": {
+   "t": "FishBase: Laciris pelagica",
+   "u": "https://www.fishbase.org/summary/9695"
+  },
+  "S:Lacustricola hutereaui": {
+   "t": "FishBase: Lacustricola hutereaui",
+   "u": "https://www.fishbase.org/summary/8383"
+  },
+  "S:Lacustricola katangae": {
+   "t": "FishBase: Lacustricola katangae",
+   "u": "https://www.fishbase.org/summary/8384"
+  },
+  "S:Lacustricola myaposae": {
+   "t": "FishBase: Lacustricola myaposae",
+   "u": "https://www.fishbase.org/summary/9672"
+  },
   "S:Laimosemion agilae": {
    "t": "FishBase: Laimosemion agilae",
    "u": "https://www.fishbase.org/summary/49723"
   },
+  "S:Laimosemion geayi": {
+   "t": "FishBase: Laimosemion geayi",
+   "u": "https://www.fishbase.org/summary/49755"
+  },
+  "S:Laimosemion xiphidius": {
+   "t": "FishBase: Laimosemion xiphidius",
+   "u": "https://www.fishbase.org/summary/49805"
+  },
   "S:Lampetra planeri": {
    "t": "FishBase: Lampetra planeri",
    "u": "https://www.fishbase.org/summary/4481"
+  },
+  "S:Lamprichthys tanganicanus": {
+   "t": "FishBase: Lamprichthys tanganicanus",
+   "u": "https://www.fishbase.org/summary/9697"
   },
   "S:Lates calcarifer": {
    "t": "FishBase: Lates calcarifer",
@@ -1266,9 +1546,25 @@
    "t": "FishBase: Lepomis gibbosus",
    "u": "https://www.fishbase.org/summary/3372"
   },
+  "S:Leptolebias itanhaensis": {
+   "t": "FishBase: Leptolebias itanhaensis",
+   "u": "https://www.fishbase.org/summary/63955"
+  },
+  "S:Leptolebias opalescens": {
+   "t": "FishBase: Leptolebias opalescens",
+   "u": "https://www.fishbase.org/summary/6278"
+  },
+  "S:Leptolucania ommata": {
+   "t": "FishBase: Leptolucania ommata",
+   "u": "https://www.fishbase.org/summary/3210"
+  },
   "S:Limnothrissa miodon": {
    "t": "FishBase: Limnothrissa miodon",
    "u": "https://www.fishbase.org/summary/1550"
+  },
+  "S:Llanolebias stellifer": {
+   "t": "FishBase: Llanolebias stellifer",
+   "u": "https://www.fishbase.org/summary/49795"
   },
   "S:Lophiosilurus alexandri": {
    "t": "FishBase: Lophiosilurus alexandri",
@@ -1277,6 +1573,18 @@
   "S:Lota lota": {
    "t": "FishBase: Lota lota",
    "u": "https://www.fishbase.org/summary/310"
+  },
+  "S:Lucania goodei": {
+   "t": "FishBase: Lucania goodei",
+   "u": "https://www.fishbase.org/summary/3211"
+  },
+  "S:Lucania interioris": {
+   "t": "FishBase: Lucania interioris",
+   "u": "https://www.fishbase.org/summary/6283"
+  },
+  "S:Lucania parva": {
+   "t": "FishBase: Lucania parva",
+   "u": "https://www.fishbase.org/summary/3212"
   },
   "S:Luciocephalus pulcher": {
    "t": "FishBase: Luciocephalus pulcher",
@@ -1294,6 +1602,14 @@
    "t": "FishBase: Malapterurus electricus",
    "u": "https://www.fishbase.org/summary/2087"
   },
+  "S:Maratecoara formosa": {
+   "t": "FishBase: Maratecoara formosa",
+   "u": "https://www.fishbase.org/summary/49653"
+  },
+  "S:Maratecoara lacortei": {
+   "t": "FishBase: Maratecoara lacortei",
+   "u": "https://www.fishbase.org/summary/49654"
+  },
   "S:Maylandia zebra": {
    "t": "FishBase: Maylandia zebra",
    "u": "https://www.fishbase.org/summary/8345"
@@ -1301,6 +1617,14 @@
   "S:Megalodoras uranoscopus": {
    "t": "FishBase: Megalodoras uranoscopus",
    "u": "https://www.fishbase.org/summary/25732"
+  },
+  "S:Melanorivulus punctatus": {
+   "t": "FishBase: Melanorivulus punctatus",
+   "u": "https://www.fishbase.org/summary/49788"
+  },
+  "S:Melanorivulus zygonectes": {
+   "t": "FishBase: Melanorivulus zygonectes",
+   "u": "https://www.fishbase.org/summary/49806"
   },
   "S:Melanotaenia fluviatilis": {
    "t": "FishBase: Melanotaenia fluviatilis",
@@ -1310,9 +1634,25 @@
    "t": "FishBase: Metynnis hypsauchen",
    "u": "https://www.fishbase.org/summary/11937"
   },
+  "S:Micromoema xiphophora": {
+   "t": "FishBase: Micromoema xiphophora",
+   "u": "https://www.fishbase.org/summary/48725"
+  },
+  "S:Micropanchax johnstoni": {
+   "t": "FishBase: Micropanchax johnstoni",
+   "u": "https://www.fishbase.org/summary/8362"
+  },
+  "S:Micropanchax pfaffi": {
+   "t": "FishBase: Micropanchax pfaffi",
+   "u": "https://www.fishbase.org/summary/2463"
+  },
   "S:Micropterus salmoides": {
    "t": "FishBase: Micropterus salmoides",
    "u": "https://www.fishbase.org/summary/3385"
+  },
+  "S:Millerichthys robustus": {
+   "t": "FishBase: Millerichthys robustus",
+   "u": "https://www.fishbase.org/summary/6280"
   },
   "S:Misgurnus anguillicaudatus": {
    "t": "FishBase: Misgurnus anguillicaudatus",
@@ -1321,6 +1661,14 @@
   "S:Misgurnus fossilis": {
    "t": "FishBase: Misgurnus fossilis",
    "u": "https://www.fishbase.org/summary/4790"
+  },
+  "S:Moema hellneri": {
+   "t": "FishBase: Moema hellneri",
+   "u": "https://www.fishbase.org/summary/62024"
+  },
+  "S:Moema portugali": {
+   "t": "FishBase: Moema portugali",
+   "u": "https://www.fishbase.org/summary/49676"
   },
   "S:Monocirrhus polyacanthus": {
    "t": "FishBase: Monocirrhus polyacanthus",
@@ -1358,6 +1706,14 @@
    "t": "FishBase: Nematogenys inermis",
    "u": "https://www.fishbase.org/summary/10410"
   },
+  "S:Nematolebias papilliferus": {
+   "t": "FishBase: Nematolebias papilliferus",
+   "u": "https://www.fishbase.org/summary/59733"
+  },
+  "S:Nematolebias whitei": {
+   "t": "FishBase: Nematolebias whitei",
+   "u": "https://www.fishbase.org/summary/11882"
+  },
   "S:Neoceratodus forsteri": {
    "t": "FishBase: Neoceratodus forsteri",
    "u": "https://www.fishbase.org/summary/4512"
@@ -1365,6 +1721,14 @@
   "S:Neochanna burrowsius": {
    "t": "FishBase: Neochanna burrowsius",
    "u": "https://www.fishbase.org/summary/5378"
+  },
+  "S:Neofundulus ornatipinnis": {
+   "t": "FishBase: Neofundulus ornatipinnis",
+   "u": "https://www.fishbase.org/summary/49657"
+  },
+  "S:Neofundulus paraguayensis": {
+   "t": "FishBase: Neofundulus paraguayensis",
+   "u": "https://www.fishbase.org/summary/49658"
   },
   "S:Neogobius melanostomus": {
    "t": "FishBase: Neogobius melanostomus",
@@ -1374,6 +1738,14 @@
    "t": "FishBase: Neolamprologus multifasciatus",
    "u": "https://www.fishbase.org/summary/8744"
   },
+  "S:Nimbapanchax melanopterygius": {
+   "t": "FishBase: Nimbapanchax melanopterygius",
+   "u": "https://www.fishbase.org/summary/65176"
+  },
+  "S:Nimbapanchax petersi": {
+   "t": "FishBase: Nimbapanchax petersi",
+   "u": "https://www.fishbase.org/summary/2471"
+  },
   "S:Nocomis leptocephalus": {
    "t": "FishBase: Nocomis leptocephalus",
    "u": "https://www.fishbase.org/summary/2809"
@@ -1381,6 +1753,14 @@
   "S:Nothobranchius furzeri": {
    "t": "FishBase: Nothobranchius furzeri",
    "u": "https://www.fishbase.org/summary/9855"
+  },
+  "S:Notholebias cruzi": {
+   "t": "FishBase: Notholebias cruzi",
+   "u": "https://www.fishbase.org/summary/49705"
+  },
+  "S:Notholebias minimus": {
+   "t": "FishBase: Notholebias minimus",
+   "u": "https://www.fishbase.org/summary/6277"
   },
   "S:Notropis atherinoides": {
    "t": "FishBase: Notropis atherinoides",
@@ -1402,6 +1782,10 @@
    "t": "FishBase: Oreochromis niloticus",
    "u": "https://www.fishbase.org/summary/2"
   },
+  "S:Orestias agassizii": {
+   "t": "FishBase: Orestias agassizii",
+   "u": "https://www.fishbase.org/summary/49596"
+  },
   "S:Oryzias latipes": {
    "t": "FishBase: Oryzias latipes",
    "u": "https://www.fishbase.org/summary/4669"
@@ -1422,9 +1806,17 @@
    "t": "FishBase: Oxyeleotris marmorata",
    "u": "https://www.fishbase.org/summary/5376"
   },
+  "S:Oxyzygonectes dovii": {
+   "t": "FishBase: Oxyzygonectes dovii",
+   "u": "https://www.fishbase.org/summary/6361"
+  },
   "S:Pachypanchax playfairii": {
    "t": "FishBase: Pachypanchax playfairii",
    "u": "https://www.fishbase.org/summary/9878"
+  },
+  "S:Pachypanchax sparksorum": {
+   "t": "FishBase: Pachypanchax sparksorum",
+   "u": "https://www.fishbase.org/summary/63022"
   },
   "S:Pangasianodon gigas": {
    "t": "FishBase: Pangasianodon gigas",
@@ -1438,9 +1830,21 @@
    "t": "FishBase: Pangio anguillaris",
    "u": "https://www.fishbase.org/summary/16223"
   },
+  "S:Pantanodon stuhlmanni": {
+   "t": "FishBase: Pantanodon stuhlmanni",
+   "u": "https://www.fishbase.org/summary/9680"
+  },
   "S:Pantodon buchholzi": {
    "t": "FishBase: Pantodon buchholzi",
    "u": "https://www.fishbase.org/summary/2075"
+  },
+  "S:Papiliolebias ashleyae": {
+   "t": "FishBase: Papiliolebias ashleyae",
+   "u": "https://www.fishbase.org/summary/68022"
+  },
+  "S:Papiliolebias bitteri": {
+   "t": "FishBase: Papiliolebias bitteri",
+   "u": "https://www.fishbase.org/summary/49621"
   },
   "S:Paracheirodon axelrodi": {
    "t": "FishBase: Paracheirodon axelrodi",
@@ -1449,6 +1853,10 @@
   "S:Paracheirodon innesi": {
    "t": "FishBase: Paracheirodon innesi",
    "u": "https://www.fishbase.org/summary/10691"
+  },
+  "S:Paraphanius mento": {
+   "t": "FishBase: Paraphanius mento",
+   "u": "https://www.fishbase.org/summary/26500"
   },
   "S:Paravandellia oxyptera": {
    "t": "FishBase: Paravandellia oxyptera",
@@ -1498,9 +1906,37 @@
    "t": "FishBase: Phreatobius cisternarum",
    "u": "https://www.fishbase.org/summary/61464"
   },
+  "S:Pituna compacta": {
+   "t": "FishBase: Pituna compacta",
+   "u": "https://www.fishbase.org/summary/49742"
+  },
+  "S:Pituna poranga": {
+   "t": "FishBase: Pituna poranga",
+   "u": "https://www.fishbase.org/summary/63254"
+  },
+  "S:Plataplochilus cabindae": {
+   "t": "FishBase: Plataplochilus cabindae",
+   "u": "https://www.fishbase.org/summary/9698"
+  },
+  "S:Plataplochilus terveri": {
+   "t": "FishBase: Plataplochilus terveri",
+   "u": "https://www.fishbase.org/summary/9701"
+  },
+  "S:Platypanchax modestus": {
+   "t": "FishBase: Platypanchax modestus",
+   "u": "https://www.fishbase.org/summary/9692"
+  },
   "S:Plecoglossus altivelis": {
    "t": "FishBase: Plecoglossus altivelis",
    "u": "https://www.fishbase.org/summary/251"
+  },
+  "S:Plesiolebias altamira": {
+   "t": "FishBase: Plesiolebias altamira",
+   "u": "https://www.fishbase.org/summary/63260"
+  },
+  "S:Plesiolebias glaucopterus": {
+   "t": "FishBase: Plesiolebias glaucopterus",
+   "u": "https://www.fishbase.org/summary/49622"
   },
   "S:Poecilia formosa": {
    "t": "FishBase: Poecilia formosa",
@@ -1518,6 +1954,18 @@
    "t": "FishBase: Polypterus senegalus",
    "u": "https://www.fishbase.org/summary/5024"
   },
+  "S:Poropanchax luxophthalmus": {
+   "t": "FishBase: Poropanchax luxophthalmus",
+   "u": "https://www.fishbase.org/summary/65890"
+  },
+  "S:Poropanchax normani": {
+   "t": "FishBase: Poropanchax normani",
+   "u": "https://www.fishbase.org/summary/2462"
+  },
+  "S:Poropanchax rancureli": {
+   "t": "FishBase: Poropanchax rancureli",
+   "u": "https://www.fishbase.org/summary/2464"
+  },
   "S:Potamotrygon motoro": {
    "t": "FishBase: Potamotrygon motoro",
    "u": "https://www.fishbase.org/summary/6382"
@@ -1529,6 +1977,34 @@
   "S:Pristolepis fasciata": {
    "t": "FishBase: Pristolepis fasciata",
    "u": "https://www.fishbase.org/summary/10318"
+  },
+  "S:Procatopus aberrans": {
+   "t": "FishBase: Procatopus aberrans",
+   "u": "https://www.fishbase.org/summary/9702"
+  },
+  "S:Procatopus nototaenia": {
+   "t": "FishBase: Procatopus nototaenia",
+   "u": "https://www.fishbase.org/summary/9703"
+  },
+  "S:Procatopus similis": {
+   "t": "FishBase: Procatopus similis",
+   "u": "https://www.fishbase.org/summary/9704"
+  },
+  "S:Profundulus guatemalensis": {
+   "t": "FishBase: Profundulus guatemalensis",
+   "u": "https://www.fishbase.org/summary/49584"
+  },
+  "S:Profundulus kreiseri": {
+   "t": "FishBase: Profundulus kreiseri",
+   "u": "https://www.fishbase.org/summary/66629"
+  },
+  "S:Profundulus punctatus": {
+   "t": "FishBase: Profundulus punctatus",
+   "u": "https://www.fishbase.org/summary/49586"
+  },
+  "S:Pronothobranchius kiyawensis": {
+   "t": "FishBase: Pronothobranchius kiyawensis",
+   "u": "https://www.fishbase.org/summary/9881"
   },
   "S:Prosomyleus rhomboidalis": {
    "t": "FishBase: Prosomyleus rhomboidalis",
@@ -1558,6 +2034,14 @@
    "t": "FishBase: Pseudorasbora parva",
    "u": "https://www.fishbase.org/summary/4691"
   },
+  "S:Pterolebias longipinnis": {
+   "t": "FishBase: Pterolebias longipinnis",
+   "u": "https://www.fishbase.org/summary/10972"
+  },
+  "S:Pterolebias zonatus": {
+   "t": "FishBase: Pterolebias zonatus",
+   "u": "https://www.fishbase.org/summary/27345"
+  },
   "S:Pterophyllum scalare": {
    "t": "FishBase: Pterophyllum scalare",
    "u": "https://www.fishbase.org/summary/4717"
@@ -1582,6 +2066,18 @@
    "t": "FishBase: Pyrrhulina filamentosa",
    "u": "https://www.fishbase.org/summary/26525"
   },
+  "S:Rachovia brevis": {
+   "t": "FishBase: Rachovia brevis",
+   "u": "https://www.fishbase.org/summary/49660"
+  },
+  "S:Rachovia maculipinnis": {
+   "t": "FishBase: Rachovia maculipinnis",
+   "u": "https://www.fishbase.org/summary/49662"
+  },
+  "S:Renova oscari": {
+   "t": "FishBase: Renova oscari",
+   "u": "https://www.fishbase.org/summary/49664"
+  },
   "S:Retropinna semoni": {
    "t": "FishBase: Retropinna semoni",
    "u": "https://www.fishbase.org/summary/6511"
@@ -1589,6 +2085,18 @@
   "S:Rhamdia quelen": {
    "t": "FishBase: Rhamdia quelen",
    "u": "https://www.fishbase.org/summary/23351"
+  },
+  "S:Rhexipanchax lamberti": {
+   "t": "FishBase: Rhexipanchax lamberti",
+   "u": "https://www.fishbase.org/summary/9662"
+  },
+  "S:Rhexipanchax nimbaensis": {
+   "t": "FishBase: Rhexipanchax nimbaensis",
+   "u": "https://www.fishbase.org/summary/2460"
+  },
+  "S:Rhexipanchax schiotzi": {
+   "t": "FishBase: Rhexipanchax schiotzi",
+   "u": "https://www.fishbase.org/summary/2466"
   },
   "S:Rhinogobius similis": {
    "t": "FishBase: Rhinogobius similis",
@@ -1601,6 +2109,14 @@
   "S:Rita rita": {
    "t": "FishBase: Rita rita",
    "u": "https://www.fishbase.org/summary/4884"
+  },
+  "S:Rivulus cylindraceus": {
+   "t": "FishBase: Rivulus cylindraceus",
+   "u": "https://www.fishbase.org/summary/11885"
+  },
+  "S:Rivulus roloffi": {
+   "t": "FishBase: Rivulus roloffi",
+   "u": "https://www.fishbase.org/summary/27739"
   },
   "S:Rutilus rutilus": {
    "t": "FishBase: Rutilus rutilus",
@@ -1654,6 +2170,14 @@
    "t": "FishBase: Scleropages leichardti",
    "u": "https://www.fishbase.org/summary/7537"
   },
+  "S:Scriptaphyosemion geryi": {
+   "t": "FishBase: Scriptaphyosemion geryi",
+   "u": "https://www.fishbase.org/summary/9740"
+  },
+  "S:Scriptaphyosemion liberiense": {
+   "t": "FishBase: Scriptaphyosemion liberiense",
+   "u": "https://www.fishbase.org/summary/9752"
+  },
   "S:Sewellia lineolata": {
    "t": "FishBase: Sewellia lineolata",
    "u": "https://www.fishbase.org/summary/26831"
@@ -1666,9 +2190,25 @@
    "t": "FishBase: Silurus glanis",
    "u": "https://www.fishbase.org/summary/289"
   },
+  "S:Simpsonichthys bokermanni": {
+   "t": "FishBase: Simpsonichthys bokermanni",
+   "u": "https://www.fishbase.org/summary/49494"
+  },
+  "S:Simpsonichthys constanciae": {
+   "t": "FishBase: Simpsonichthys constanciae",
+   "u": "https://www.fishbase.org/summary/6275"
+  },
   "S:Sinocyclocheilus grahami": {
    "t": "FishBase: Sinocyclocheilus grahami",
    "u": "https://www.fishbase.org/summary/56266"
+  },
+  "S:Spectrolebias brousseaui": {
+   "t": "FishBase: Spectrolebias brousseaui",
+   "u": "https://www.fishbase.org/summary/67074"
+  },
+  "S:Spectrolebias costai": {
+   "t": "FishBase: Spectrolebias costai",
+   "u": "https://www.fishbase.org/summary/49500"
   },
   "S:Spintherobolus papilliferus": {
    "t": "FishBase: Spintherobolus papilliferus",
@@ -1681,6 +2221,14 @@
   "S:Squalomugil nasutus": {
    "t": "FishBase: Squalomugil nasutus",
    "u": "https://www.fishbase.org/summary/15762"
+  },
+  "S:Stenolebias bellus": {
+   "t": "FishBase: Stenolebias bellus",
+   "u": "https://www.fishbase.org/summary/49665"
+  },
+  "S:Stenolebias damascenoi": {
+   "t": "FishBase: Stenolebias damascenoi",
+   "u": "https://www.fishbase.org/summary/49666"
   },
   "S:Sturisoma nigrirostrum": {
    "t": "FishBase: Sturisoma nigrirostrum",
@@ -1710,6 +2258,10 @@
    "t": "FishBase: Tarumania walkerae",
    "u": "https://www.fishbase.org/summary/68775"
   },
+  "S:Tellia apoda": {
+   "t": "FishBase: Tellia apoda",
+   "u": "https://www.fishbase.org/summary/9649"
+  },
   "S:Teramulus kieneri": {
    "t": "FishBase: Teramulus kieneri",
    "u": "https://www.fishbase.org/summary/1308"
@@ -1718,6 +2270,10 @@
    "t": "FishBase: Teramulus waterloti",
    "u": "https://www.fishbase.org/summary/9887"
   },
+  "S:Terranatos dolichopterus": {
+   "t": "FishBase: Terranatos dolichopterus",
+   "u": "https://www.fishbase.org/summary/11881"
+  },
   "S:Thymallus thymallus": {
    "t": "FishBase: Thymallus thymallus",
    "u": "https://www.fishbase.org/summary/4605"
@@ -1725,6 +2281,14 @@
   "S:Tinca tinca": {
    "t": "FishBase: Tinca tinca",
    "u": "https://www.fishbase.org/summary/269"
+  },
+  "S:Tlaloc hildebrandi": {
+   "t": "FishBase: Tlaloc hildebrandi",
+   "u": "https://www.fishbase.org/summary/11904"
+  },
+  "S:Tlaloc labialis": {
+   "t": "FishBase: Tlaloc labialis",
+   "u": "https://www.fishbase.org/summary/49585"
   },
   "S:Tometes trilobatus": {
    "t": "FishBase: Tometes trilobatus",
@@ -1749,6 +2313,14 @@
   "S:Trichopodus trichopterus": {
    "t": "FishBase: Trichopodus trichopterus",
    "u": "https://www.fishbase.org/summary/4675"
+  },
+  "S:Trigonectes balzanii": {
+   "t": "FishBase: Trigonectes balzanii",
+   "u": "https://www.fishbase.org/summary/49669"
+  },
+  "S:Trigonectes rubromarginatus": {
+   "t": "FishBase: Trigonectes rubromarginatus",
+   "u": "https://www.fishbase.org/summary/49678"
   },
   "S:Trigonostigma heteromorpha": {
    "t": "FishBase: Trigonostigma heteromorpha",
@@ -1790,9 +2362,25 @@
    "t": "FishBase: Vaillantella maassi",
    "u": "https://www.fishbase.org/summary/23000"
   },
+  "S:Valencia hispanica": {
+   "t": "FishBase: Valencia hispanica",
+   "u": "https://www.fishbase.org/summary/6284"
+  },
+  "S:Valencia letourneuxi": {
+   "t": "FishBase: Valencia letourneuxi",
+   "u": "https://www.fishbase.org/summary/10462"
+  },
   "S:Vandellia cirrhosa": {
    "t": "FishBase: Vandellia cirrhosa",
    "u": "https://www.fishbase.org/summary/8811"
+  },
+  "S:Xenurolebias cricarensis": {
+   "t": "FishBase: Xenurolebias cricarensis",
+   "u": "https://www.fishbase.org/summary/68024"
+  },
+  "S:Xenurolebias myersi": {
+   "t": "FishBase: Xenurolebias myersi",
+   "u": "https://www.fishbase.org/summary/49526"
   },
   "S:Xiphophorus hellerii": {
    "t": "FishBase: Xiphophorus hellerii",
@@ -1882,6 +2470,10 @@
    "t": "Wikipedia: Aphaniidae",
    "u": "https://en.wikipedia.org/wiki/Aphaniidae"
   },
+  "wiki:Aplocheilus": {
+   "t": "Wikipedia: Aplocheilus",
+   "u": "https://en.wikipedia.org/wiki/Aplocheilus"
+  },
   "wiki:Arapaima": {
    "t": "Wikipedia: Arapaima",
    "u": "https://en.wikipedia.org/wiki/Arapaima"
@@ -1922,6 +2514,10 @@
    "t": "Wikipedia: Butidae",
    "u": "https://en.wikipedia.org/wiki/Butidae"
   },
+  "wiki:Campellolebias": {
+   "t": "Wikipedia: Campellolebias",
+   "u": "https://en.wikipedia.org/wiki/Campellolebias"
+  },
   "wiki:Candiru_(fish)": {
    "t": "Wikipedia: Candiru (fish)",
    "u": "https://en.wikipedia.org/wiki/Candiru_(fish)"
@@ -1953,6 +2549,14 @@
   "wiki:Crayfish": {
    "t": "Wikipedia: Crayfish",
    "u": "https://en.wikipedia.org/wiki/Crayfish"
+  },
+  "wiki:Crenichthys_baileyi": {
+   "t": "Wikipedia: Crenichthys baileyi",
+   "u": "https://en.wikipedia.org/wiki/Crenichthys_baileyi"
+  },
+  "wiki:Cualac_tessellatus": {
+   "t": "Wikipedia: Cualac tessellatus",
+   "u": "https://en.wikipedia.org/wiki/Cualac_tessellatus"
   },
   "wiki:Danionella": {
    "t": "Wikipedia: Danionella",
@@ -1986,9 +2590,17 @@
    "t": "Wikipedia: Eulachon",
    "u": "https://en.wikipedia.org/wiki/Eulachon"
   },
+  "wiki:Fluviphylax": {
+   "t": "Wikipedia: Fluviphylax",
+   "u": "https://en.wikipedia.org/wiki/Fluviphylax"
+  },
   "wiki:Freshwater_pearl_mussel": {
    "t": "Wikipedia: Freshwater pearl mussel",
    "u": "https://en.wikipedia.org/wiki/Freshwater_pearl_mussel"
+  },
+  "wiki:Fundulopanchax_gardneri": {
+   "t": "Wikipedia: Fundulopanchax gardneri",
+   "u": "https://en.wikipedia.org/wiki/Fundulopanchax_gardneri"
   },
   "wiki:Galaxiidae": {
    "t": "Wikipedia: Galaxiidae",
@@ -2038,9 +2650,17 @@
    "t": "Wikipedia: Kryptoglanis",
    "u": "https://en.wikipedia.org/wiki/Kryptoglanis"
   },
+  "wiki:Laciris": {
+   "t": "Wikipedia: Laciris",
+   "u": "https://en.wikipedia.org/wiki/Laciris"
+  },
   "wiki:Lake_Bermin": {
    "t": "Wikipedia: Lake Bermin",
    "u": "https://en.wikipedia.org/wiki/Lake_Bermin"
+  },
+  "wiki:Leptopanchax": {
+   "t": "Wikipedia: Leptopanchax",
+   "u": "https://en.wikipedia.org/wiki/Leptopanchax"
   },
   "wiki:Limnothrissa": {
    "t": "Wikipedia: Limnothrissa",
@@ -2053,6 +2673,14 @@
   "wiki:Margaritiferidae": {
    "t": "Wikipedia: Margaritiferidae",
    "u": "https://en.wikipedia.org/wiki/Margaritiferidae"
+  },
+  "wiki:Megupsilon": {
+   "t": "Wikipedia: Megupsilon",
+   "u": "https://en.wikipedia.org/wiki/Megupsilon"
+  },
+  "wiki:Millerichthys": {
+   "t": "Wikipedia: Millerichthys",
+   "u": "https://en.wikipedia.org/wiki/Millerichthys"
   },
   "wiki:Mummichog": {
    "t": "Wikipedia: Mummichog",
@@ -2078,9 +2706,21 @@
    "t": "Wikipedia: Nile perch",
    "u": "https://en.wikipedia.org/wiki/Nile_perch"
   },
+  "wiki:Orestias_(fish)": {
+   "t": "Wikipedia: Orestias (fish)",
+   "u": "https://en.wikipedia.org/wiki/Orestias_(fish)"
+  },
   "wiki:Ossubtus": {
    "t": "Wikipedia: Ossubtus",
    "u": "https://en.wikipedia.org/wiki/Ossubtus"
+  },
+  "wiki:Pachypanchax": {
+   "t": "Wikipedia: Pachypanchax",
+   "u": "https://en.wikipedia.org/wiki/Pachypanchax"
+  },
+  "wiki:Pahrump_poolfish": {
+   "t": "Wikipedia: Pahrump poolfish",
+   "u": "https://en.wikipedia.org/wiki/Pahrump_poolfish"
   },
   "wiki:Painter's_mussel": {
    "t": "Wikipedia: Painter's mussel",
@@ -2165,6 +2805,10 @@
   "wiki:Unionid": {
    "t": "Wikipedia: Unionid",
    "u": "https://en.wikipedia.org/wiki/Unionid"
+  },
+  "wiki:Valencia_hispanica": {
+   "t": "Wikipedia: Valencia hispanica",
+   "u": "https://en.wikipedia.org/wiki/Valencia_hispanica"
   },
   "wiki:Zenarchopteridae": {
    "t": "Wikipedia: Zenarchopteridae",
@@ -4761,6 +5405,15 @@
     "1230406249",
     0
    ],
+   "picture": {
+    "species": "Nothobranchius guentheri",
+    "src": "nothobranchius-guentheri.jpg",
+    "note": "male in an aquarium",
+    "by": "Jokuyken15",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nothobranchius_guentheri.jpg"
+   },
    "written": "2026-12-28",
    "mark": "73567c2f2c6c",
    "status": "draft"
@@ -9816,6 +10469,15 @@
     "1230406249",
     0
    ],
+   "picture": {
+    "species": "Nothobranchius rachovii",
+    "src": "nothobranchius-rachovii.jpg",
+    "note": "male in an aquarium",
+    "by": "Andreas Wretström",
+    "licence": "CC BY-SA 2.5",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "page": "https://commons.wikimedia.org/wiki/File:Nothobranchius_rachovii_male.jpg"
+   },
    "written": "2026-12-27",
    "mark": "58ed66436da7",
    "status": "draft"
@@ -10118,6 +10780,1618 @@
    ],
    "written": "2026-12-27",
    "mark": "733d006a8fdb",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Epiplatys",
+   "rank": "genus",
+   "name": "Epiplatys",
+   "text": "Slender, pike-shaped killifishes of slow brooks, swamps and river edges in West and Central Africa, from Guinea to the Congo. They wait just under the surface, with flat heads and upturned mouths, for insects that fall in. Many wear dark bars. They are not annual.",
+   "sources": [
+    "S:Epiplatys sexfasciatus",
+    "S:Epiplatys multifasciatus",
+    "S:Epiplatys annulatus"
+   ],
+   "photo": [
+    "6G6RC",
+    "Epiplatys sexfasciatus",
+    "5187905357",
+    0
+   ],
+   "picture": {
+    "species": "Epiplatys ansorgii",
+    "src": "epiplatys-ansorgii.jpg",
+    "by": "Gina Walsh",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Epiplatys_ansorgii.jpg"
+   },
+   "written": "2026-12-31",
+   "mark": "d0604a64ac71",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Fundulopanchax",
+   "rank": "genus",
+   "name": "Fundulopanchax",
+   "text": "Colorful killifishes of swamps, pools and small streams near the coast from Ivory Coast to Equatorial Guinea, most of them in Nigeria and Cameroon. They lay their eggs on the bottom. Those of several species also survive a dry spell. The blue gularis grows to about 13 centimeters.",
+   "sources": [
+    "S:Fundulopanchax sjostedti",
+    "S:Fundulopanchax gardneri",
+    "wiki:Fundulopanchax_gardneri"
+   ],
+   "photo": [
+    "6JS56",
+    "Fundulopanchax sjostedti"
+   ],
+   "picture": {
+    "species": "Fundulopanchax gardneri",
+    "src": "fundulopanchax-gardneri.jpg",
+    "note": "male in an aquarium",
+    "by": "Tommy Kronkvist",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Fundulopanchax_gardneri_nigerianus_Makurdi_(cropped).jpg"
+   },
+   "written": "2026-12-31",
+   "mark": "57e401bfea9b",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Scriptaphyosemion",
+   "rank": "genus",
+   "name": "Scriptaphyosemion",
+   "text": "Small killifishes of brooks, swamps and pools in the forests and wet savannas of far western Africa, with most species in Sierra Leone, Liberia and Guinea. None grows much beyond 6 centimeters. They do not depend on pools that dry up.",
+   "sources": [
+    "S:Scriptaphyosemion geryi",
+    "S:Scriptaphyosemion liberiense"
+   ],
+   "photo": [
+    "4VYN4",
+    "Scriptaphyosemion geryi",
+    "4606731049",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "ec1cb980eec5",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Callopanchax",
+   "rank": "genus",
+   "name": "Callopanchax",
+   "text": "Annual killifishes of swamps and pools in the wet coastal lands of Sierra Leone, Liberia and Guinea. The adults die in the dry season, and their eggs lie in the mud for about three months until the rains return. Few other rainforest fishes live like this.",
+   "sources": [
+    "S:Callopanchax occidentalis",
+    "S:Callopanchax toddi"
+   ],
+   "photo": [
+    "PVKV",
+    "Callopanchax occidentalis",
+    "4535933771",
+    0
+   ],
+   "picture": {
+    "species": "Callopanchax occidentalis",
+    "src": "callopanchax-occidentalis.jpg",
+    "note": "male in an aquarium",
+    "by": "Andrew Bogott",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Callopanchax_occidentalis_Teme_Yella_SL89_DRCH,_Male.png"
+   },
+   "written": "2026-12-31",
+   "mark": "6b3fb493e72a",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Nimbapanchax",
+   "rank": "genus",
+   "name": "Nimbapanchax",
+   "text": "Small killifishes of shallow forest brooks and swamps in Guinea, Liberia, Ivory Coast and Ghana. The genus is named after the Nimba Mountains, where several of its few species live. They are not annual: they need water all year round.",
+   "sources": [
+    "S:Nimbapanchax petersi",
+    "S:Nimbapanchax melanopterygius"
+   ],
+   "photo": [
+    "47FB3",
+    "Nimbapanchax petersi",
+    "6499540829",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "03ffb0850884",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Archiaphyosemion",
+   "rank": "genus",
+   "name": "Archiaphyosemion",
+   "text": "One species of killifish, about 7 centimeters long, from pools and small streams in the savannas of Guinea, Sierra Leone and Liberia. It is not annual. Related species once placed beside it now form the genus *Nimbapanchax*.",
+   "sources": [
+    "S:Archiaphyosemion guineense"
+   ],
+   "photo": [
+    "6825Z",
+    "Archiaphyosemion guineense",
+    "6579637558",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "3439409b4af9",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Fenerbahce",
+   "rank": "genus",
+   "name": "Fenerbahce",
+   "text": "Two tiny killifishes, at most 4 centimeters long, from shallow, weedy brooks and swamps in the rainforest of the Congo basin. The name is Turkish and can mean garden lantern. It is also the name of a district and a football club in Istanbul.",
+   "sources": [
+    "S:Fenerbahce formosus"
+   ],
+   "photo": [
+    "3DY6G",
+    "Fenerbahce formosus"
+   ],
+   "written": "2026-12-31",
+   "mark": "bc97ae2386c1",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Pronothobranchius",
+   "rank": "genus",
+   "name": "Pronothobranchius",
+   "text": "Small annual killifishes of temporary pools and swamps in the dry savannas south of the Sahara, from Senegal and Gambia to Chad. They are the western relatives of *Nothobranchius*. Their eggs wait in the ground for about six weeks or longer.",
+   "sources": [
+    "S:Pronothobranchius kiyawensis"
+   ],
+   "photo": [
+    "6W9P7",
+    "Pronothobranchius kiyawensis",
+    "1055346050",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "0e5f7b28d47e",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Episemion",
+   "rank": "genus",
+   "name": "Episemion",
+   "text": "One species of killifish from Gabon and Equatorial Guinea. It lives in clear, flowing rivers four to five meters wide, over sand, and shelters among land plants that hang into the water. Most of its relatives keep to much smaller and slower brooks.",
+   "sources": [
+    "S:Episemion krystallinoron"
+   ],
+   "photo": [
+    "6G8B4",
+    "Episemion krystallinoron",
+    "1990642646",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "65776e11792e",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Aplocheilus",
+   "rank": "genus",
+   "name": "Aplocheilus",
+   "text": "The killifishes of southern Asia, from Pakistan and Sri Lanka to Vietnam and Indonesia. They hunt insects at the surface of ponds, rice fields, streams and mangrove creeks, and help to control mosquitoes. A pale spot on the head is easy to see from above.",
+   "sources": [
+    "S:Aplocheilus lineatus",
+    "S:Aplocheilus panchax",
+    "wiki:Aplocheilus"
+   ],
+   "photo": [
+    "FPC9",
+    "Aplocheilus panchax",
+    "6130472859",
+    0
+   ],
+   "picture": {
+    "species": "Aplocheilus lineatus",
+    "src": "aplocheilus-lineatus.jpg",
+    "note": "golden form bred in aquariums",
+    "by": "Marrabbio2",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Aplo_male.jpg"
+   },
+   "written": "2026-12-31",
+   "mark": "4d80a87485be",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Pachypanchax",
+   "rank": "genus",
+   "name": "Pachypanchax",
+   "text": "Stout killifishes of streams and rivers in Madagascar, with one species in the Seychelles. Their nearest relatives live in southern Asia, not in Africa close by. Most species of Madagascar live in a small area.",
+   "sources": [
+    "S:Pachypanchax playfairii",
+    "S:Pachypanchax sparksorum",
+    "wiki:Pachypanchax"
+   ],
+   "photo": [
+    "4BTH8",
+    "Pachypanchax playfairii",
+    "4936540247",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "5d4d232db10a",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Anablepsoides",
+   "rank": "genus",
+   "name": "Anablepsoides",
+   "text": "Killifishes of the shallowest edges of forest streams and swamps, from the southern Caribbean islands and the Guianas through the Amazon basin. They can jump: Hart's rivulus catches insects from plants above the water and has been seen to travel over land.",
+   "sources": [
+    "S:Anablepsoides hartii",
+    "S:Anablepsoides igneus"
+   ],
+   "photo": [
+    "66GHR",
+    "Anablepsoides lungi",
+    "6870310327",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "18e0e60955c8",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Laimosemion",
+   "rank": "genus",
+   "name": "Laimosemion",
+   "text": "Small, slender killifishes of shaded forest brooks in the Guianas, the Orinoco basin and the Amazon basin. Many live in brown water a few centimeters deep, over a bed of dead leaves. Some species stay below 3 centimeters.",
+   "sources": [
+    "S:Laimosemion agilae",
+    "S:Laimosemion xiphidius",
+    "S:Laimosemion geayi"
+   ],
+   "photo": [
+    "3RY7H",
+    "Laimosemion agilae",
+    "6551313018",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "c0e69f815498",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Cynodonichthys",
+   "rank": "genus",
+   "name": "Cynodonichthys",
+   "text": "The rivulus killifishes of Central America, from southern Mexico to Colombia, with most species in Panama and Costa Rica. They live in swamps, ditches and slow brooks from sea level into the mountains, eat insects, and are not annual.",
+   "sources": [
+    "S:Cynodonichthys isthmensis",
+    "S:Cynodonichthys magdalenae"
+   ],
+   "photo": [
+    "339Q4",
+    "Cynodonichthys hildebrandi",
+    "5292482295",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "d5c2e4c20659",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Cynopoecilus",
+   "rank": "genus",
+   "name": "Cynopoecilus",
+   "text": "Small annual killifishes of temporary pools in southern Brazil and Uruguay. Together with *Campellolebias* they do something unusual among egg-laying killifishes: the male fertilizes the eggs inside the female, with a part of his anal fin. The eggs then wait in the ground.",
+   "sources": [
+    "S:Cynopoecilus melanotaenia",
+    "wiki:Campellolebias"
+   ],
+   "photo": [
+    "6BVX9",
+    "Cynopoecilus melanotaenia",
+    "5828491406",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "8dd0bf021eba",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Melanorivulus",
+   "rank": "genus",
+   "name": "Melanorivulus",
+   "text": "Small killifishes, most under 5 centimeters, from very shallow, swampy stream edges in the savannas of Brazil, Paraguay, Bolivia and Argentina. More than 60 species are known, many of them from a single stretch of river. They are not annual.",
+   "sources": [
+    "S:Melanorivulus punctatus",
+    "S:Melanorivulus zygonectes"
+   ],
+   "photo": [
+    "3ZB5T",
+    "Melanorivulus punctatus",
+    "6519880722",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "e2ead202c5c1",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Atlantirivulus",
+   "rank": "genus",
+   "name": "Atlantirivulus",
+   "text": "Small killifishes of the coastal lowlands of eastern Brazil, in what is left of the Atlantic forest. They keep to the shallowest parts of forest swamps, in water about ten centimeters deep. They are not annual.",
+   "sources": [
+    "S:Atlantirivulus santensis",
+    "S:Atlantirivulus riograndensis"
+   ],
+   "photo": [
+    "JH23",
+    "Atlantirivulus santensis",
+    "4500596327",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "bd2bfc7497d2",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Rachovia",
+   "rank": "genus",
+   "name": "Rachovia",
+   "text": "Annual killifishes of seasonal pools in the lowlands of Venezuela and northern Colombia. The adults die when the pools dry out, and the eggs wait in the ground for four to six months. The genus is named after the German aquarist Arthur Rachow.",
+   "sources": [
+    "S:Rachovia maculipinnis",
+    "S:Rachovia brevis"
+   ],
+   "photo": [
+    "4R8G3",
+    "Rachovia maculipinnis",
+    "5153250524",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "f5f04bae1697",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Rivulus",
+   "rank": "genus",
+   "name": "Rivulus",
+   "text": "Killifishes of clear streams in Cuba and Hispaniola. The name once covered far more fishes: most rivulus species of the American mainland have been moved to other genera, and those still listed here from South America may follow.",
+   "sources": [
+    "S:Rivulus cylindraceus",
+    "S:Rivulus roloffi"
+   ],
+   "photo": [
+    "4T7LD",
+    "Rivulus xi",
+    "5154110651",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "f65288057202",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Pterolebias",
+   "rank": "genus",
+   "name": "Pterolebias",
+   "text": "Annual killifishes of seasonal pools in South America, from Venezuela to Argentina. Males have long, flowing fins and reach up to 12 centimeters. The eggs lie in the ground for three to four months until the pools fill again.",
+   "sources": [
+    "S:Pterolebias longipinnis",
+    "S:Pterolebias zonatus"
+   ],
+   "photo": [
+    "4PWVY",
+    "Pterolebias longipinnis",
+    "4458320201",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "675ecb8469df",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Hypsolebias",
+   "rank": "genus",
+   "name": "Hypsolebias",
+   "text": "More than 40 annual killifishes of seasonal pools in the dry lands of Brazil, many of them in the São Francisco basin. Males are small and brightly colored. Many species are known from only a few pools, which fields, roads and dams can destroy.",
+   "sources": [
+    "S:Hypsolebias flagellatus",
+    "S:Hypsolebias antenori"
+   ],
+   "photo": [
+    "3P4CT",
+    "Hypsolebias flagellatus"
+   ],
+   "picture": {
+    "species": "Hypsolebias magnificus",
+    "src": "hypsolebias-magnificus.jpg",
+    "note": "male in an aquarium",
+    "by": "Andrew Bogott",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hypsolebias_magnificus_male.png"
+   },
+   "written": "2026-12-31",
+   "mark": "b104c8f9137d",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Trigonectes",
+   "rank": "genus",
+   "name": "Trigonectes",
+   "text": "Annual killifishes of seasonal swamps and pools in Brazil, Paraguay, Bolivia and Argentina. They are slender and large for annual fishes, up to 16 centimeters. Their eggs can wait in the ground for five to eight months.",
+   "sources": [
+    "S:Trigonectes balzanii",
+    "S:Trigonectes rubromarginatus"
+   ],
+   "photo": [
+    "58R3Y",
+    "Trigonectes balzanii",
+    "3902114819",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "ddb89f1945a4",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Simpsonichthys",
+   "rank": "genus",
+   "name": "Simpsonichthys",
+   "text": "Small annual killifishes of seasonal pools in central and eastern Brazil, at most about 6 centimeters long. The eggs lie in the ground for months while the pool is dry. Many species live in one small area, and drained pools put them at risk.",
+   "sources": [
+    "S:Simpsonichthys constanciae",
+    "S:Simpsonichthys bokermanni"
+   ],
+   "photo": [
+    "4XG4P",
+    "Simpsonichthys constanciae",
+    "863226633",
+    0
+   ],
+   "picture": {
+    "species": "Simpsonichthys santanae",
+    "src": "simpsonichthys-santanae.jpg",
+    "note": "male in an aquarium",
+    "by": "Andrew Bogott",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Simpsonichthys_santanae_male.png"
+   },
+   "written": "2026-12-31",
+   "mark": "d0a983d840cc",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Austrofundulus",
+   "rank": "genus",
+   "name": "Austrofundulus",
+   "text": "Stout annual killifishes of seasonal pools in the plains and dry lands of Venezuela, Colombia and Guyana. They reach 8 to 10 centimeters. The eggs of *Austrofundulus limnaeus* wait in the ground for four to six months, until the pools fill with rain.",
+   "sources": [
+    "S:Austrofundulus limnaeus",
+    "S:Austrofundulus transilis"
+   ],
+   "photo": [
+    "JWJL",
+    "Austrofundulus limnaeus",
+    "6551620701",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "6bce59803ab1",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Cynolebias",
+   "rank": "genus",
+   "name": "Cynolebias",
+   "text": "Large annual killifishes of temporary pools in the dry northeast of Brazil. Some reach 15 centimeters, and the bigger ones hunt smaller annual fishes that share their pool. The eggs wait in the ground for months.",
+   "sources": [
+    "S:Cynolebias porosus",
+    "S:Cynolebias gilbertoi"
+   ],
+   "photo": [
+    "6C7VF",
+    "Cynolebias porosus"
+   ],
+   "written": "2026-12-31",
+   "mark": "e31411ab1f87",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Plesiolebias",
+   "rank": "genus",
+   "name": "Plesiolebias",
+   "text": "Very small annual killifishes, some barely 2 centimeters long, from seasonal pools in central Brazil and the Paraguay basin. All eight species live in Brazil. Their eggs wait in the ground for about four months.",
+   "sources": [
+    "S:Plesiolebias glaucopterus",
+    "S:Plesiolebias altamira"
+   ],
+   "photo": [
+    "4K9L7",
+    "Plesiolebias glaucopterus"
+   ],
+   "written": "2026-12-31",
+   "mark": "632d3d85d920",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Moema",
+   "rank": "genus",
+   "name": "Moema",
+   "text": "Annual killifishes of temporary pools inside the rainforest of the Amazon basin in Brazil, Peru and Bolivia. Most annual fishes live in open country instead. Males have long fins and can reach 12 centimeters or more. The eggs wait up to eight months.",
+   "sources": [
+    "S:Moema portugali",
+    "S:Moema hellneri"
+   ],
+   "photo": [
+    "6RMXZ",
+    "Moema nudifrontata",
+    "5231133353",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "d291dbaf74e4",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Neofundulus",
+   "rank": "genus",
+   "name": "Neofundulus",
+   "text": "Annual killifishes of seasonal swamps and pools in the Paraguay basin and nearby, in Brazil, Bolivia, Paraguay and Argentina. They grow to about 7 centimeters. Their eggs survive two to six months in the ground.",
+   "sources": [
+    "S:Neofundulus paraguayensis",
+    "S:Neofundulus ornatipinnis"
+   ],
+   "photo": [
+    "73VWL",
+    "Neofundulus paraguayensis",
+    "4923694802",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "cb02ffa62cb9",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Leptolebias",
+   "rank": "genus",
+   "name": "Leptolebias",
+   "text": "Tiny annual killifishes of southeastern Brazil, under 5 centimeters long. They live in shallow, temporary waters, some of them in the tea-colored, acid pools of the coastal rainforest. Much of that forest is gone, so several species are very rare.",
+   "sources": [
+    "S:Leptolebias opalescens",
+    "S:Leptolebias itanhaensis"
+   ],
+   "photo": [
+    "3TQSR",
+    "Leptolebias opalescens",
+    "3426459119",
+    1
+   ],
+   "picture": {
+    "species": "Leptolebias aureoguttatus",
+    "src": "leptolebias-aureoguttatus.jpg",
+    "note": "in an aquarium",
+    "by": "Gustavo Grandjean",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Leptolebias_aureoguttatus.jpg"
+   },
+   "written": "2026-12-31",
+   "mark": "ecf175b9f462",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Nematolebias",
+   "rank": "genus",
+   "name": "Nematolebias",
+   "text": "Three annual killifishes from coastal plains near Rio de Janeiro in Brazil. Their shallow pools dry out twice a year, in winter and in summer. Each time all the fish die, and the eggs survive in the mud.",
+   "sources": [
+    "S:Nematolebias whitei",
+    "S:Nematolebias papilliferus"
+   ],
+   "photo": [
+    "466VN",
+    "Nematolebias whitei",
+    "6579453480",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "8fb3e8127271",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Notholebias",
+   "rank": "genus",
+   "name": "Notholebias",
+   "text": "Small annual killifishes, about 4 centimeters long, from temporary swamps on the coastal plain of Rio de Janeiro state in Brazil. All four species live around a crowded and growing city region, where few of their swamps are left.",
+   "sources": [
+    "S:Notholebias minimus",
+    "S:Notholebias cruzi"
+   ],
+   "photo": [
+    "6SCC9",
+    "Notholebias minimus",
+    "6566866917",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "d4ab59881c09",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Spectrolebias",
+   "rank": "genus",
+   "name": "Spectrolebias",
+   "text": "Small annual killifishes of seasonal pools in Brazil, Bolivia and Paraguay, at most 6 centimeters long. In one of their pools in Bolivia the water at the edge was measured at 35 degrees Celsius. The eggs wait in the ground for about six months.",
+   "sources": [
+    "S:Spectrolebias costai",
+    "S:Spectrolebias brousseaui"
+   ],
+   "photo": [
+    "4YH2Y",
+    "Spectrolebias costai"
+   ],
+   "written": "2026-12-31",
+   "mark": "6feb8d8039d7",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Campellolebias",
+   "rank": "genus",
+   "name": "Campellolebias",
+   "text": "Small annual killifishes of dark, seasonal pools in the coastal forests of southeastern Brazil. The male has a part of the anal fin shaped to fertilize the eggs inside the female, which is rare among killifishes. She lays them in the ground afterwards.",
+   "sources": [
+    "wiki:Campellolebias",
+    "S:Campellolebias brucei"
+   ],
+   "photo": [
+    "QCG3",
+    "Campellolebias chrysolineatus",
+    "5153516415",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "b6fb82163eb2",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Millerichthys",
+   "rank": "genus",
+   "name": "Millerichthys",
+   "text": "One species, about 4 centimeters long, from the Papaloapan and Coatzacoalcos basins in southern Mexico. It is the only annual killifish of North America: it lives in seasonal waters, and its eggs outlast the dry months. The nearest other annual killifishes are in South America.",
+   "sources": [
+    "wiki:Millerichthys",
+    "S:Millerichthys robustus"
+   ],
+   "photo": [
+    "43D34",
+    "Millerichthys robustus",
+    "1978436494",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "42058663fbdc",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Xenurolebias",
+   "rank": "genus",
+   "name": "Xenurolebias",
+   "text": "Four small annual killifishes of seasonal swamps and flood plains near the coast of eastern Brazil. Their eggs wait in the ground for about four months. Coastal towns and tourism have taken much of their habitat since the 1980s.",
+   "sources": [
+    "S:Xenurolebias myersi",
+    "S:Xenurolebias cricarensis"
+   ],
+   "photo": [
+    "5CBXT",
+    "Xenurolebias myersi",
+    "5216043998",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "4b01cb4f1982",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Stenolebias",
+   "rank": "genus",
+   "name": "Stenolebias",
+   "text": "Two slender annual killifishes, only 3 to 4 centimeters long, from seasonal pools in western Brazil. They are seldom collected. The eggs of *Stenolebias damascenoi* survive in the ground for about four months.",
+   "sources": [
+    "S:Stenolebias damascenoi",
+    "S:Stenolebias bellus"
+   ],
+   "photo": [
+    "4ZZ7B",
+    "Stenolebias damascenoi"
+   ],
+   "written": "2026-12-31",
+   "mark": "44e279f47a6d",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Terranatos",
+   "rank": "genus",
+   "name": "Terranatos",
+   "text": "One species, the sabrefin killifish of the plains of Venezuela. The male, only 4 centimeters long, has very long, sickle-shaped fins on back and belly. It is annual: the eggs wait in the dry ground for four to five months. The name means born of the earth.",
+   "sources": [
+    "S:Terranatos dolichopterus"
+   ],
+   "photo": [
+    "55HW6",
+    "Terranatos dolichopterus"
+   ],
+   "written": "2026-12-31",
+   "mark": "c6282c289817",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Llanolebias",
+   "rank": "genus",
+   "name": "Llanolebias",
+   "text": "One species of annual killifish from the plains of Venezuela, the llanos, which gave the genus its name. It grows to about 7 centimeters. The fish die when their pools dry out, and the eggs wait in the ground for about four months.",
+   "sources": [
+    "S:Llanolebias stellifer"
+   ],
+   "photo": [
+    "3VQMF",
+    "Llanolebias stellifer",
+    "6552565492",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "0609d17cd895",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Aphyolebias",
+   "rank": "genus",
+   "name": "Aphyolebias",
+   "text": "Annual killifishes of temporary swamps in the rainforest of the upper Amazon, in Peru, Bolivia and Brazil. Males are long-finned and can reach 13 centimeters. The eggs of the Peruvian longfin wait in the ground for as long as nine months.",
+   "sources": [
+    "S:Aphyolebias peruensis",
+    "S:Aphyolebias obliquus"
+   ],
+   "photo": [
+    "FL3L",
+    "Aphyolebias rubrocaudatus",
+    "891039342",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "7924921a5318",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Pituna",
+   "rank": "genus",
+   "name": "Pituna",
+   "text": "Six small annual killifishes, up to 4 centimeters long, from temporary swamps in the open savannas of Brazil. Their name is a word for black in Tupí, a language of Brazil. The eggs wait in the ground for the next rains.",
+   "sources": [
+    "S:Pituna poranga",
+    "S:Pituna compacta"
+   ],
+   "photo": [
+    "77M35",
+    "Pituna poranga"
+   ],
+   "written": "2026-12-31",
+   "mark": "d130cdc196f4",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Micromoema",
+   "rank": "genus",
+   "name": "Micromoema",
+   "text": "One species of annual killifish from small forest pools in the south of Venezuela. It grows to about 6 centimeters, and the male's tail fin ends in sword-like points. Its eggs wait in the ground for about four months.",
+   "sources": [
+    "S:Micromoema xiphophora"
+   ],
+   "photo": [
+    "73H6H",
+    "Micromoema xiphophora",
+    "5153386472",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "5ffe96e2d694",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Maratecoara",
+   "rank": "genus",
+   "name": "Maratecoara",
+   "text": "Four small annual killifishes, 2 to 5 centimeters long, from seasonal lagoons and swamps in the savannas of central Brazil. When the lagoons dry out only the eggs are left, and they can wait in the ground for half a year.",
+   "sources": [
+    "S:Maratecoara lacortei",
+    "S:Maratecoara formosa"
+   ],
+   "photo": [
+    "3Y29M",
+    "Maratecoara lacortei"
+   ],
+   "written": "2026-12-31",
+   "mark": "e2962ee68ca4",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Renova",
+   "rank": "genus",
+   "name": "Renova",
+   "text": "One species of annual killifish, under 5 centimeters long, from Venezuela. Its name comes from the Latin for making new, which suits a fish that starts again from eggs each year. They wait in the ground for about four months.",
+   "sources": [
+    "S:Renova oscari"
+   ],
+   "photo": [
+    "794LK",
+    "Renova oscari",
+    "666644526",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "9a8c8c4ecb71",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Papiliolebias",
+   "rank": "genus",
+   "name": "Papiliolebias",
+   "text": "Tiny annual killifishes of temporary pools in the dry Chaco and nearby lands of Bolivia, Paraguay and Argentina. The name means butterfly killifish. One of their pools was found at more than 34 degrees Celsius, and other annual killifishes shared it.",
+   "sources": [
+    "S:Papiliolebias bitteri",
+    "S:Papiliolebias ashleyae"
+   ],
+   "photo": [
+    "4CKSP",
+    "Papiliolebias bitteri"
+   ],
+   "written": "2026-12-31",
+   "mark": "f32f7533cc44",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Leptopanchax",
+   "rank": "genus",
+   "name": "Leptopanchax",
+   "text": "Small annual killifishes, up to 5 centimeters long, from southeastern Brazil between Paraná and Rio de Janeiro. They live in seasonal channels in the Atlantic forest or in temporary pools in open country. Several are very rare, and one species may already be extinct.",
+   "sources": [
+    "wiki:Leptopanchax"
+   ],
+   "written": "2026-12-31",
+   "mark": "d422bffde13a",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Apricaphanius",
+   "rank": "genus",
+   "name": "Apricaphanius",
+   "text": "Toothcarps of coastal lagoons, salt marshes and streams in Spain, with one species in the Algerian desert. The Spanish toothcarp lives in fresh water as well as in water saltier than the sea. Lost wetlands and introduced mosquitofish threaten all three species.",
+   "sources": [
+    "S:Apricaphanius iberus",
+    "S:Apricaphanius baeticus",
+    "S:Apricaphanius saourensis"
+   ],
+   "photo": [
+    "D559C",
+    "Apricaphanius iberus",
+    "6273162612",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "f47320f09e9c",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Paraphanius",
+   "rank": "genus",
+   "name": "Paraphanius",
+   "text": "Toothcarps of springs, lakes and streams from southern Turkey to the Dead Sea and the Tigris and Euphrates. Breeding males turn dark blue to nearly black, often with bright pale spots. No other genus of the family has this color.",
+   "sources": [
+    "S:Paraphanius mento"
+   ],
+   "photo": [
+    "D559Q",
+    "Paraphanius mento"
+   ],
+   "picture": {
+    "species": "Paraphanius mento",
+    "src": "paraphanius-mento.jpg",
+    "note": "cropped from a figure",
+    "by": "JF, in Bayçelebi (2020)",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Aphaniidae_(10.3897-zse.96.55837)_Figure_8.jpg"
+   },
+   "written": "2026-12-31",
+   "mark": "2347d8c25578",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Anatolichthys",
+   "rank": "genus",
+   "name": "Anatolichthys",
+   "text": "Toothcarps found only in Turkey, in the lakes, springs and streams of inland Anatolia. Thirteen species are known, some from a single lake or spring. Pollution and falling water levels threaten them.",
+   "sources": [
+    "S:Anatolichthys anatoliae",
+    "S:Anatolichthys marassantensis",
+    "S:Anatolichthys transgrediens"
+   ],
+   "photo": [
+    "D558W",
+    "Anatolichthys anatoliae"
+   ],
+   "written": "2026-12-31",
+   "mark": "42169f51de8a",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Esmaeilius",
+   "rank": "genus",
+   "name": "Esmaeilius",
+   "text": "Toothcarps of the inland waters of Iran, one of them also in Iraq. They live in springs, streams and pools, fresh or salty. One species was found about 2,400 meters above the sea in the Zagros Mountains.",
+   "sources": [
+    "S:Esmaeilius sophiae",
+    "S:Esmaeilius vladykovi",
+    "S:Esmaeilius isfahanensis"
+   ],
+   "photo": [
+    "D559J",
+    "Esmaeilius sophiae",
+    "1804035623",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "9288d6618447",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Kosswigichthys",
+   "rank": "genus",
+   "name": "Kosswigichthys",
+   "text": "One small species from Turkey, about 4 centimeters long. Its scientific name, *asquamatus*, means without scales. The genus is named after Curt Kosswig, a German zoologist who worked in Turkey in exile.",
+   "sources": [
+    "S:Kosswigichthys asquamatus"
+   ],
+   "photo": [
+    "3RDKT",
+    "Kosswigichthys asquamatus"
+   ],
+   "written": "2026-12-31",
+   "mark": "5657764f9d08",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Floridichthys",
+   "rank": "genus",
+   "name": "Floridichthys",
+   "text": "Two deep-bodied pupfishes of shallow, salty coasts around the Gulf of Mexico and the western Caribbean, from Florida to Honduras. They live on tidal flats and in creeks and lagoons, mostly in the sea, but also enter brackish water.",
+   "sources": [
+    "S:Floridichthys carpio",
+    "S:Floridichthys polyommus"
+   ],
+   "photo": [
+    "6J9L8",
+    "Floridichthys carpio",
+    "5938457511",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "03e2b261b3e4",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Jordanella",
+   "rank": "genus",
+   "name": "Jordanella",
+   "text": "One species, the American flagfish of Florida. It lives in ponds, ditches and slow streams full of plants, and eats algae as well as small animals. The male has red stripes and a dark spot on the side, a little like a flag, and guards the eggs.",
+   "sources": [
+    "S:Jordanella floridae"
+   ],
+   "photo": [
+    "3QQRV",
+    "Jordanella floridae",
+    "6234296059",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "cce986a67890",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Aphaniops",
+   "rank": "genus",
+   "name": "Aphaniops",
+   "text": "Toothcarps of coasts, streams and oases from Egypt and Israel around Arabia to western India. The Arabian toothcarp lives in fresh pools and in water much saltier than the sea, and forms schools. Some relatives live in hot springs.",
+   "sources": [
+    "S:Aphaniops dispar",
+    "S:Aphaniops ginaonis"
+   ],
+   "photo": [
+    "5VLYN",
+    "Aphaniops dispar",
+    "6235165504",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "d9862ff1ef91",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Aphanius",
+   "rank": "genus",
+   "name": "Aphanius",
+   "text": "Toothcarps of lagoons, salt marshes and river mouths around the Mediterranean, from France and Algeria to Turkey and Egypt. The Mediterranean toothcarp lives in fresh water and in very salty lagoons. Many former members now have genera of their own.",
+   "sources": [
+    "S:Aphanius fasciatus",
+    "S:Aphanius almiriensis"
+   ],
+   "photo": [
+    "FB5F",
+    "Aphanius fasciatus",
+    "6273340808",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "6984b48f48e1",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Orestias",
+   "rank": "genus",
+   "name": "Orestias",
+   "text": "Pupfishes of high Andean lakes and streams in Peru, Bolivia and Chile, at 2,800 to 4,600 meters. About half of the 45 species live only in and around Lake Titicaca. They have no pelvic fins. The largest species, 27 centimeters long, died out after trout were released.",
+   "sources": [
+    "wiki:Orestias_(fish)",
+    "S:Orestias agassizii"
+   ],
+   "photo": [
+    "755NY",
+    "Orestias agassizii",
+    "5889488286",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "aec738d60cc1",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Garmanella",
+   "rank": "genus",
+   "name": "Garmanella",
+   "text": "One species, the Yucatan flagfish of Mexico and Belize, a small and deep-bodied relative of the American flagfish. It lives in salty and brackish coastal waters and grows to about 6 centimeters.",
+   "sources": [
+    "S:Garmanella pulchra"
+   ],
+   "photo": [
+    "6JYDK",
+    "Garmanella pulchra",
+    "6130440801",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "f9257db1d24a",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Cualac",
+   "rank": "genus",
+   "name": "Cualac",
+   "text": "One species, the checkered pupfish, found only in warm springs and channels around the Media Luna lake and the Río Verde in San Luis Potosí, Mexico. It grows to about 8 centimeters. It is the only species known in its genus.",
+   "sources": [
+    "wiki:Cualac_tessellatus",
+    "S:Cualac tessellatus"
+   ],
+   "photo": [
+    "3284Q",
+    "Cualac tessellatus",
+    "6918617918",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "b7858b6b4518",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Megupsilon",
+   "rank": "genus",
+   "name": "Megupsilon",
+   "text": "One species, the Catarina pupfish, which is extinct. It lived in a single spring in Nuevo León, Mexico, and was gone from the wild by 1994. The last one died in captivity in 2014. Males had a very large Y chromosome, and the genus is named after it.",
+   "sources": [
+    "wiki:Megupsilon"
+   ],
+   "photo": [
+    "3Z2M6",
+    "Megupsilon aporus"
+   ],
+   "written": "2026-12-31",
+   "mark": "841cfcaca085",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Tellia",
+   "rank": "genus",
+   "name": "Tellia",
+   "text": "One species of toothcarp without pelvic fins, from wells and brooks in northern Algeria. It has not been found in the wild again despite searches, and may survive only in tanks, in fish descended from a single collection.",
+   "sources": [
+    "S:Tellia apoda"
+   ],
+   "photo": [
+    "556ZN",
+    "Tellia apoda"
+   ],
+   "written": "2026-12-31",
+   "mark": "7df4b695752a",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Cubanichthys",
+   "rank": "genus",
+   "name": "Cubanichthys",
+   "text": "Two small pupfishes of the Caribbean, one in Cuba and one in Jamaica. The Jamaican species lives in clear, shallow water, hides among water plants and hunts the young of dragonflies. Its eggs hatch after about nine days.",
+   "sources": [
+    "S:Cubanichthys cubensis",
+    "S:Cubanichthys pengelleyi"
+   ],
+   "photo": [
+    "32879",
+    "Cubanichthys cubensis",
+    "5168047492",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "e962a76c2321",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Valencia",
+   "rank": "genus",
+   "name": "Valencia",
+   "text": "Three small killifishes of springs, marshes and lagoons: one on the Mediterranean coast of Spain, the others in western Greece and Albania. Drained wetlands, water use and introduced mosquitofish have left them very rare, and the Spanish species is bred for release.",
+   "sources": [
+    "S:Valencia hispanica",
+    "S:Valencia letourneuxi",
+    "wiki:Valencia_hispanica"
+   ],
+   "photo": [
+    "7F9RF",
+    "Valencia hispanica",
+    "858401692",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "dbc4d6306a3b",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Lucania",
+   "rank": "genus",
+   "name": "Lucania",
+   "text": "Three small killifishes of the United States and Mexico. The rainwater killifish lives along the coast in salty and fresh waters. The bluefin killifish prefers springs with many plants, above all in Florida. The third is found only in the Mexican desert valley of Cuatro Ciénegas.",
+   "sources": [
+    "S:Lucania parva",
+    "S:Lucania goodei",
+    "S:Lucania interioris"
+   ],
+   "photo": [
+    "72PBS",
+    "Lucania goodei",
+    "5938375343",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "1a7798311581",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Leptolucania",
+   "rank": "genus",
+   "name": "Leptolucania",
+   "text": "One species, the pygmy killifish of the southeastern United States, only about 3 centimeters long. It lives among plants at the surface of swamps and slow, dark creeks in Georgia, Florida and nearby states.",
+   "sources": [
+    "S:Leptolucania ommata"
+   ],
+   "photo": [
+    "3TQXS",
+    "Leptolucania ommata",
+    "6163064029",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "60191c10fa8a",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Profundulus",
+   "rank": "genus",
+   "name": "Profundulus",
+   "text": "Killifishes of hill and mountain streams in southern Mexico, Guatemala, El Salvador and Honduras. They live among stones in clear, running water, with pools, riffles and small waterfalls, which is unusual for killifishes. They grow up to 10 centimeters.",
+   "sources": [
+    "S:Profundulus punctatus",
+    "S:Profundulus kreiseri",
+    "S:Profundulus guatemalensis"
+   ],
+   "photo": [
+    "D55GR",
+    "Profundulus mixtlanensis",
+    "5215892312",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "6329e7c70391",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Tlaloc",
+   "rank": "genus",
+   "name": "Tlaloc",
+   "text": "Four killifishes of highland streams and springs in southern Mexico, Guatemala and Honduras, up to 11 centimeters long. The genus bears the name of the Aztec god of rain. Until recently its species were counted in *Profundulus*.",
+   "sources": [
+    "S:Tlaloc labialis",
+    "S:Tlaloc hildebrandi"
+   ],
+   "photo": [
+    "D55GM",
+    "Tlaloc labialis",
+    "1503737520",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "0a9909e26619",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Crenichthys",
+   "rank": "genus",
+   "name": "Crenichthys",
+   "text": "Two springfishes from the desert of Nevada, each kept to a few warm springs, up to about 35 degrees Celsius. They have no pelvic fins. Their closest relatives, the splitfins of Mexico, bear live young, but springfishes lay eggs.",
+   "sources": [
+    "S:Crenichthys baileyi",
+    "S:Crenichthys nevadae",
+    "wiki:Crenichthys_baileyi"
+   ],
+   "photo": [
+    "ZCDM",
+    "Crenichthys baileyi",
+    "6551237074",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "e02369a9f037",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Empetrichthys",
+   "rank": "genus",
+   "name": "Empetrichthys",
+   "text": "Poolfishes of desert springs in Nevada. The Ash Meadows species died out in the 1940s. The Pahrump poolfish lost its last natural spring in 1975, when pumping dried it up, and survives only where people moved it.",
+   "sources": [
+    "wiki:Pahrump_poolfish",
+    "S:Empetrichthys latos",
+    "S:Empetrichthys merriami"
+   ],
+   "photo": [
+    "39HKK",
+    "Empetrichthys latos",
+    "6133466146",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "826c0ba28edb",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Lacustricola",
+   "rank": "genus",
+   "name": "Lacustricola",
+   "text": "Tiny lampeyes of lake shores, swamps and slow rivers in eastern, central and southern Africa. They swim in schools among water plants and eat small animals such as mosquito larvae. Most stay below 5 centimeters. They are egg layers, unlike the livebearers they resemble.",
+   "sources": [
+    "S:Lacustricola katangae",
+    "S:Lacustricola hutereaui",
+    "S:Lacustricola myaposae"
+   ],
+   "photo": [
+    "3RTNH",
+    "Lacustricola katangae",
+    "2447852077",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "ebb5dfbc0898",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Micropanchax",
+   "rank": "genus",
+   "name": "Micropanchax",
+   "text": "Small African lampeyes of swamps, river backwaters and lake edges, from Mali to Ethiopia and south to South Africa. They stay in little schools near the surface among plants, eat mosquito larvae and other small animals, and are often abundant.",
+   "sources": [
+    "S:Micropanchax johnstoni",
+    "S:Micropanchax pfaffi"
+   ],
+   "photo": [
+    "4329K",
+    "Micropanchax johnstoni",
+    "2873944887",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "61ce3d209f5f",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Aplocheilichthys",
+   "rank": "genus",
+   "name": "Aplocheilichthys",
+   "text": "One species, the banded lampeye of the West African coast from Senegal to Angola. Unlike its relatives it lives mainly in brackish water, in mangroves, lagoons and river mouths. It is also large for a lampeye, up to about 8 centimeters.",
+   "sources": [
+    "S:Aplocheilichthys spilauchen"
+   ],
+   "photo": [
+    "FP9N",
+    "Aplocheilichthys spilauchen",
+    "6431244400",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "10b474fd5c0b",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Fluviphylax",
+   "rank": "genus",
+   "name": "Fluviphylax",
+   "text": "The American lampeyes, about 2 centimeters long and with very large eyes. They live near the surface of quiet waters in the Amazon and Orinoco basins and in French Guiana, and are among the smallest fishes of South America.",
+   "sources": [
+    "S:Fluviphylax pygmaeus",
+    "S:Fluviphylax obscurus",
+    "S:Fluviphylax palikur",
+    "wiki:Fluviphylax"
+   ],
+   "photo": [
+    "6JC8X",
+    "Fluviphylax pygmaeus"
+   ],
+   "written": "2026-12-31",
+   "mark": "b45cc4c3575c",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Lamprichthys",
+   "rank": "genus",
+   "name": "Lamprichthys",
+   "text": "One species, the Tanganyika lampeye, found only in Lake Tanganyika. It is the largest of the African lampeyes, about 15 centimeters long. Schools swim along the rocky shores and out in open water. Males shine with rows of blue dots.",
+   "sources": [
+    "S:Lamprichthys tanganicanus"
+   ],
+   "photo": [
+    "3S3XJ",
+    "Lamprichthys tanganicanus",
+    "4500880283",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "a80728bac581",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Poropanchax",
+   "rank": "genus",
+   "name": "Poropanchax",
+   "text": "Tiny African lampeyes, under 5 centimeters, with an eye that gleams blue or green in the light. Some live in rainforest brooks along the Gulf of Guinea. Norman's lampeye lives in savanna streams and swamps from Senegal to Sudan.",
+   "sources": [
+    "S:Poropanchax normani",
+    "S:Poropanchax luxophthalmus",
+    "S:Poropanchax rancureli"
+   ],
+   "photo": [
+    "4LYCP",
+    "Poropanchax normani",
+    "6579397781",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "3e066e76170c",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Hypsopanchax",
+   "rank": "genus",
+   "name": "Hypsopanchax",
+   "text": "Deep-bodied lampeyes of clear rivers and brooks under forest cover in the Congo basin, Gabon and Zambia. They reach about 6 centimeters. The name means high panchax and refers to their tall body.",
+   "sources": [
+    "S:Hypsopanchax platysternus",
+    "S:Hypsopanchax jubbi",
+    "S:Hypsopanchax jobaerti"
+   ],
+   "photo": [
+    "3P4K6",
+    "Hypsopanchax platysternus",
+    "2576355795",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "85babe6cfe05",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Plataplochilus",
+   "rank": "genus",
+   "name": "Plataplochilus",
+   "text": "Lampeyes of small rivers, brooks and swamps in the rainforest of Gabon and its neighbors, from Equatorial Guinea to Angola. All eight species live in Gabon. They are at most 6 centimeters long.",
+   "sources": [
+    "S:Plataplochilus cabindae",
+    "S:Plataplochilus terveri"
+   ],
+   "photo": [
+    "4JN4R",
+    "Plataplochilus cabindae",
+    "2576350723",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "94dda618eacd",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Procatopus",
+   "rank": "genus",
+   "name": "Procatopus",
+   "text": "Three lampeyes of rainforest streams in Nigeria and Cameroon, up to 6 centimeters long. They swim in schools in the current, which most killifishes avoid. In this genus the pelvic fins sit far forward, below the pectoral fins, and the name refers to that.",
+   "sources": [
+    "S:Procatopus similis",
+    "S:Procatopus aberrans",
+    "S:Procatopus nototaenia"
+   ],
+   "photo": [
+    "4MMMD",
+    "Procatopus similis"
+   ],
+   "written": "2026-12-31",
+   "mark": "4f3d1baa91e5",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Hylopanchax",
+   "rank": "genus",
+   "name": "Hylopanchax",
+   "text": "Tiny lampeyes, 2 to 4 centimeters long, from shallow creeks with dark water inside the rainforests of the Congo basin and Gabon. Females have a large rounded swelling in front of the anal fin, which sets the genus apart.",
+   "sources": [
+    "S:Hylopanchax stictopleuron",
+    "S:Hylopanchax multisquamatus"
+   ],
+   "photo": [
+    "3NGGJ",
+    "Hylopanchax stictopleuron"
+   ],
+   "written": "2026-12-31",
+   "mark": "66d2c23d6162",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Rhexipanchax",
+   "rank": "genus",
+   "name": "Rhexipanchax",
+   "text": "Lampeyes of far western Africa, from Guinea to Ghana. They live in brooks and small rivers of the wooded savanna and the mountains, including the Nimba range and the Fouta Djallon. All are under 5 centimeters.",
+   "sources": [
+    "S:Rhexipanchax schiotzi",
+    "S:Rhexipanchax nimbaensis",
+    "S:Rhexipanchax lamberti"
+   ],
+   "photo": [
+    "D55DX",
+    "Rhexipanchax schiotzi",
+    "5087252166",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "0d7eba93da8c",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Platypanchax",
+   "rank": "genus",
+   "name": "Platypanchax",
+   "text": "One species of lampeye from the lakes on the border between Uganda and the Democratic Republic of the Congo and the rivers that feed them. It lives along the shores and grows to about 6 centimeters.",
+   "sources": [
+    "S:Platypanchax modestus"
+   ],
+   "photo": [
+    "782RV",
+    "Platypanchax modestus"
+   ],
+   "written": "2026-12-31",
+   "mark": "f924f23ebb04",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Congopanchax",
+   "rank": "genus",
+   "name": "Congopanchax",
+   "text": "Two very small lampeyes, 2 to 3 centimeters long, found only in the Congo basin. They live among plants in shallow water near the banks of creeks, small rivers and swamps.",
+   "sources": [
+    "S:Congopanchax myersi",
+    "S:Congopanchax brichardi"
+   ],
+   "photo": [
+    "XLML",
+    "Congopanchax myersi"
+   ],
+   "written": "2026-12-31",
+   "mark": "dc534f5b10e8",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Pantanodon",
+   "rank": "genus",
+   "name": "Pantanodon",
+   "text": "Small killifishes of brackish swamps, pools and lagoons along the coast of Kenya and Tanzania. Their jaws and teeth are unlike those of other killifishes, and they have few close relatives alive today. Two more species, from Madagascar, are now often given a genus of their own.",
+   "sources": [
+    "S:Pantanodon stuhlmanni"
+   ],
+   "photo": [
+    "75M5J",
+    "Pantanodon stuhlmanni",
+    "1020587769",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "76871ba2b152",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Laciris",
+   "rank": "genus",
+   "name": "Laciris",
+   "text": "One species of lampeye, found only in Lake Edward, on the border between Uganda and the Democratic Republic of the Congo. It lives at the surface of the open, deep lake, which is unusual for a killifish, and grows to 8 centimeters.",
+   "sources": [
+    "S:Laciris pelagica",
+    "wiki:Laciris"
+   ],
+   "photo": [
+    "3RR7N",
+    "Laciris pelagica",
+    "1057181625",
+    1
+   ],
+   "written": "2026-12-31",
+   "mark": "d6d672f3b14c",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Oxyzygonectes",
+   "rank": "genus",
+   "name": "Oxyzygonectes",
+   "text": "One species, the white-eye of the Pacific coast of Nicaragua, Costa Rica and Panama. It is a relative of the four-eyed fishes, but lays eggs. It lives in mangroves and lowland rivers and is one of the largest killifishes.",
+   "sources": [
+    "S:Oxyzygonectes dovii"
+   ],
+   "photo": [
+    "4BMSF",
+    "Oxyzygonectes dovii",
+    "6131549319",
+    0
+   ],
+   "written": "2026-12-31",
+   "mark": "de8020492fb8",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Eremodon",
+   "rank": "genus",
+   "name": "Eremodon",
+   "text": "Tiny killifishes, 2 to 4 centimeters long, known only from Lake Turkana, a salty lake in the desert of Kenya and Ethiopia. The name comes from the Greek word for desert.",
+   "sources": [
+    "S:Eremodon jeanneli",
+    "S:Eremodon cochleari"
+   ],
+   "written": "2026-12-31",
+   "mark": "8b6d6d9fdd01",
    "status": "draft"
   },
   {
