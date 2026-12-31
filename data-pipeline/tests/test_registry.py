@@ -1,0 +1,241 @@
+"""The registry of people and links. Everybody here except the site's own cards is invented."""
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import registry as g  # noqa: E402
+import registry_match as m  # noqa: E402
+
+REAL = g.load()
+YES = {"by": "A. Curator", "on": "2026-12-31"}
+
+
+def fictional(**more):
+    """An invented registry: a collector, an author, an artist, a group and a survey."""
+    who = [("bm-9001", "person", "Ada Quillfeather"), ("bm-9002", "person", "Bruno Tarnwater"), ("bm-9003", "person", "Cleo Inkwell"),
+           ("bm-9004", "group", "Quillfeather and Tarnwater"), ("bm-9005", "expedition", "Lake Nowhere Expedition"), ("bm-9006", "program", "Nowhere Survey")]
+    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": []}
+    reg["entities"][3]["members"] = ["bm-9001", "bm-9002"]
+    reg.update(more)
+    return reg
+
+
+def link(i, kind, a, b, **more):
+    return {"id": i, "type": kind, "from": a, "to": b, "origin": "curated", "review": "confirmed", "evidence": [{"url": "https://example.org/1", "species": "Aa bb", "sensitive": False}], **YES, **more}
+
+
+class TheSitesOwn(unittest.TestCase):
+    def test_every_card_stands_in_it_once(self):
+        site = g.cards()
+        self.assertEqual(g.problems(REAL, site), [])
+        self.assertEqual(sorted(tuple(p) for e in REAL["entities"] for p in e.get("pages", [])), sorted(site))
+        self.assertEqual({(e["name"], site[tuple(p)]["name"]) for e in REAL["entities"] for p in e.get("pages", []) if e["name"] != site[tuple(p)]["name"]}, set())
+
+    def test_people_groups_and_journeys_are_kept_apart(self):
+        by = {tuple(p): e for e in REAL["entities"] for p in e.get("pages", [])}
+        self.assertEqual((by["ichthyologists", "day"]["type"], by["illustrators", "day"]["type"]), ("person", "group"))
+        self.assertNotEqual(by["ichthyologists", "day"]["id"], by["illustrators", "day"]["id"])
+        self.assertEqual({by["collector", i]["type"] for i in ("thayer", "catherwood", "haseman", "congo")}, {"expedition"})
+        built = {e["id"]: e for e in g.build(REAL, g.cards(), {})["entities"]}
+        for page in (("collector", "buytaert"), ("ichthyologists", "myers-daly")):
+            for one in by[page]["members"]:  # two people, one page, and its address stays
+                self.assertEqual(built[one]["pages"], [g.LISTS[page[0]][1] + page[1]])
+                self.assertEqual(built[one]["type"], "person")
+
+    def test_nothing_of_it_is_on_the_site(self):
+        self.assertNotIn("registry", (g.ROOT / "scripts/build_dist.py").read_text(encoding="utf-8"))
+        for f in g.HOME.glob("*"):
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r'"(?:identity|review)": "(?:probable|ambiguous|unreviewed|unresolved)"')
+
+
+class Names(unittest.TestCase):
+    def test_how_well_a_name_fits(self):
+        full = "Carl H. Eigenmann"
+        for written, fit in {"Carl H. Eigenmann": "same", "C. H. Eigenmann": "initials", "C.H. Eigenmann": "initials", "Carl Eigenmann": "forename", "C. Eigenmann": "initial",
+                             "Eigenmann": "surname", "Professor Carl H. Eigenmann": "same", "R. S. Eigenmann": "", "Clara H. Eigenmann": "", "C. J. Eigenmann": "", "Carl H. Eigen": ""}.items():
+            self.assertEqual(g.agree(written, full), fit, written)
+        self.assertEqual(g.agree("P. de Rham", "Patrick de Rham"), "initial")
+        self.assertEqual(g.agree("Jorgen Scheel", "Jørgen J. Scheel"), "forename")
+        self.assertEqual(g.agree("H. H. Hobbs Jr", "Horton H. Hobbs Jr."), "initials")
+        self.assertEqual(g.agree(g.turned("Poll Max (Dr.)"), "Max Poll"), "same")
+
+    def test_a_rank_and_an_m_stay(self):
+        self.assertEqual([g.untitled(n) for n in ("Dr Max Poll", "Colonel Bates", "M. Kottelat")], ["Max Poll", "Colonel Bates", "M. Kottelat"])
+
+    def test_two_people_on_one_label(self):
+        self.assertEqual(m.people_in("S. E. Meek, S. F. Hildebrand"), ["S. E. Meek", "S. F. Hildebrand"])
+        self.assertEqual(m.people_in("C. & R. Eigenmann"), [])
+
+    def judged(self, name, rows, rivals=(), named=(), years=None):
+        return m.judge(name, {"name": "Ada B. Quillfeather", "years": years or {"of": "life", "from": 1850, "to": 1910}}, rows, rivals, named)
+
+    def test_a_program_never_confirms(self):
+        rows = [{"year": 1890, "species": "X", "first": 1}] * 5
+        self.assertEqual(self.judged("Ada Quillfeather", rows)["state"], "probable")
+        self.assertEqual(self.judged("A. Quillfeather", rows)["state"], "ambiguous")
+        self.assertEqual(self.judged("A. Quillfeather", rows, named=["X"])["state"], "probable")
+        self.assertEqual(self.judged("A. Quillfeather", rows, rivals=["Amos Quillfeather"], named=["X"])["state"], "ambiguous")
+        self.assertEqual(self.judged("Quillfeather", rows, named=["X"])["state"], "ambiguous")
+        self.assertEqual(self.judged("Ada Quillfeather", [{"year": 1985}] * 3)["state"], "rejected")
+
+    def test_the_list_of_types_of_an_author_does_not_count_for_the_author(self):
+        self.assertEqual(self.judged("A. Quillfeather", [{"species": "X"}] * 9, named=["X"])["state"], "ambiguous")
+
+    def test_only_a_yes_is_taken_over(self):
+        reg = fictional()
+        rows = [{"batch": b, "entity": "bm-9001", "name": n, "museums": "XM", "years": "1890–1901", "basis": "all the initials", "answer": a} for b, n, a in
+                (("A", "A. B. Quillfeather", ""), ("A", "A. Quill", "no"), ("C", "Quillfeather", ""), ("C", "Miss Quillfeather", "Yes"))]
+        self.assertEqual([n["name"] for n in g.accept(rows, "A. Curator", reg)], ["Miss Quillfeather"])
+        new = g.accept(rows, "A. Curator", reg, batches=["A"])
+        self.assertEqual([n["name"] for n in new], ["A. B. Quillfeather", "Miss Quillfeather"])
+        reg["names"] = new
+        self.assertEqual(g.problems(reg), [])
+        self.assertEqual(g.accept(rows, "A. Curator", reg, batches=["A"]), [])  # a second time adds nothing
+
+    def test_a_name_may_hold_for_some_countries_only(self):
+        row = {"entity": "bm-9001", "name": "A. Quillfeather", "museums": "XM", "years": "", "basis": "one initial", "answer": "yes", "only_countries": "TH"}
+        reg = fictional()
+        reg["names"] = g.accept([row], "A. Curator", reg)
+        self.assertEqual((reg["names"][0]["countries"], g.problems(reg)), (["TH"], []))
+        reg["names"][0]["countries"] = ["Siam"]
+        self.assertIn("two capital letters", " ".join(g.problems(reg)))
+
+    def test_a_person_without_a_card_leads_to_the_one_that_tells_of_them(self):
+        site = g.cards()
+        built = {e["name"]: e for e in g.build(REAL, site, {})["entities"]}
+        self.assertEqual((built["John D. Haseman"]["type"], built["John D. Haseman"]["pages"]), ("person", ["/collector?who=haseman"]))
+        reg = fictional()
+        reg["entities"][0]["see"] = [["collector", "nobody"]]
+        self.assertIn("no card", " ".join(g.problems(reg, site)))
+
+    def test_an_unreviewed_name_is_refused(self):
+        reg = fictional(names=[{"entity": "bm-9001", "name": "A. Quillfeather", "identity": "probable"}])
+        self.assertIn("only confirmed names", " ".join(g.problems(reg)))
+        self.assertEqual(g.problems(reg, public=False), [])
+
+    def test_one_name_two_people(self):
+        n = {"name": "Quillfeather", "identity": "confirmed", "museums": ["XM"], "basis": "label", **YES}
+        two = [{**n, "entity": "bm-9001"}, {**n, "entity": "bm-9002"}]
+        self.assertIn("already bm-9001", " ".join(g.problems(fictional(names=two))))
+
+    def test_private_work_stays_out_of_the_repository(self):
+        for inside in (g.ROOT / "private", g.ROOT / "dist/x", g.ROOT):
+            with self.assertRaises(SystemExit):
+                g.private_place(inside)
+        self.assertTrue(g.private_place(Path(tempfile.gettempdir()) / "x"))
+
+
+class Dates(unittest.TestCase):
+    def test_years_as_bounds(self):
+        self.assertEqual(g.span("1903–1980"), {"text": "1903–1980", "of": "life", "from": 1903, "to": 1980})
+        self.assertEqual(g.span("born 1952"), {"text": "born 1952", "of": "life", "from": 1952})
+        self.assertEqual(g.span("born 1786, died about 1860"), {"text": "born 1786, died about 1860", "about": True, "of": "life", "from": 1786, "to": 1860})
+        self.assertEqual(g.span("in print 1885")["of"], "work")
+        self.assertEqual(g.span(""), {})
+        self.assertNotIn("from", g.span("1936–2018 and 1933–2008"))
+
+    def test_eras_overlap_and_follow_the_work(self):
+        self.assertEqual(g.eras([1890, 1900], REAL["facets"]), ["nineteenth-century", "museum-surveys"])
+        self.assertEqual(g.eras([], REAL["facets"]), [])
+
+
+class Links(unittest.TestCase):
+    def test_one_row_reads_both_ways(self):
+        reg = fictional(relations=[link("r1", "taught", "bm-9001", "bm-9002"), link("r2", "wrote-with", "bm-9002", "bm-9003"), link("r3", "worked-for", "bm-9002", "bm-9001", context="bm-9005")])
+        self.assertEqual(g.problems(reg), [])
+        see = g.both_ways(reg)
+        self.assertEqual([(x["label"], x["other"]) for x in see["bm-9002"]], [("was taught by", "bm-9001"), ("wrote with", "bm-9003"), ("worked for", "bm-9001")])
+        self.assertEqual(see["bm-9003"][0]["label"], "wrote with")
+
+    def test_the_same_link_twice(self):
+        reg = fictional(relations=[link("r1", "wrote-with", "bm-9001", "bm-9002"), link("r2", "wrote-with", "bm-9002", "bm-9001")])
+        self.assertIn("the same link as r1", " ".join(g.problems(reg)))
+        reg["relations"][1]["context"] = "doi:10.1234/other"  # another book is another link
+        self.assertEqual(g.problems(reg), [])
+
+    def test_wrong_ends(self):
+        for bad, say in ((link("r", "collected", "bm-9001", "taxon:ABC"), "does not go to a taxon"), (link("r", "led", "bm-9001", "bm-9999"), "unknown"), (link("r", "taught", "bm-9004", "bm-9001"), "from a group"),
+                         (link("r", "befriended", "bm-9001", "bm-9002"), "no link type"), ({**link("r", "led", "bm-9001", "bm-9005"), "evidence": []}, "has evidence")):
+            self.assertIn(say, " ".join(g.problems(fictional(relations=[bad]))))
+
+    def test_a_new_kind_of_link_is_data(self):
+        reg = fictional(relations=[link("r1", "wrote-to", "bm-9001", "bm-9002")])
+        self.assertTrue(g.problems(reg))
+        reg["links"]["wrote-to"] = {"label": "wrote letters to", "inverse": "had letters from", "from": ["person"], "to": ["person"]}
+        self.assertEqual(g.problems(reg), [])
+        self.assertEqual(g.both_ways(reg)["bm-9002"][0]["label"], "had letters from")
+
+    def test_a_link_and_a_name_are_checked_apart(self):
+        sure_link = link("r1", "led", "bm-9001", "bm-9005", identity={"from": "probable"})
+        sure_name = link("r2", "led", "bm-9002", "bm-9005", review="unreviewed", identity={"from": "confirmed"})
+        reg = fictional(relations=[sure_link, sure_name])
+        self.assertEqual(g.both_ways(reg), {})
+        self.assertEqual(len(g.both_ways(reg, public=False)["bm-9005"]), 2)
+
+    def test_what_a_rule_finds(self):
+        """An unexpected connection: collector, voucher, book and artist. The path is kept, and nothing says the two people met."""
+        path = [{"record": "gbif:77", "sensitive": False, "says": "collected by bm-9001"}, {"record": "doi:10.1234/plates", "says": "cites gbif:77"}, {"record": "drawing:inkwell/3", "says": "drawn by bm-9003"}]
+        reg = fictional()
+        reg["links"]["shares-specimen"] = {"label": "is joined by a specimen to", "inverse": "is joined by a specimen to", "symmetric": True, "from": ["person"], "to": ["person"]}
+        found = link("r1", "shares-specimen", "bm-9001", "bm-9003", origin="derived", review="unreviewed", rule="voucher-in-book", path=path)
+        reg["relations"] = [found]
+        self.assertIn("names a rule", " ".join(g.problems(reg, public=False)))
+        reg["rules"] = [{"id": "voucher-in-book", "version": 1, "approved": False}]
+        self.assertEqual(g.problems(reg, public=False), [])
+        self.assertIn("only confirmed links", " ".join(g.problems(reg)))
+        self.assertEqual(g.both_ways(reg), {})
+        reg["rules"][0]["approved"] = True
+        self.assertEqual(len(g.both_ways(reg)["bm-9003"][0]["path"]), 3)
+        reg["relations"][0]["origin"] = "inferred"  # a guess needs a person, whatever the rule
+        self.assertEqual(g.both_ways(reg), {})
+
+    def test_a_sensitive_specimen_hides_only_its_place(self):
+        proof = [{"record": "gbif:1", "number": "XM 5", "place": "a pool", "species": "Aa bb", "museum": "XM", "year": 1901, "sensitive": True}, {"url": "https://example.org/book"}]
+        reg = fictional(relations=[link("r1", "led", "bm-9001", "bm-9005", evidence=proof, path=proof[:1])])
+        see = g.both_ways(reg)["bm-9001"][0]
+        self.assertEqual(see["evidence"], [{"species": "Aa bb", "museum": "XM", "year": 1901, "sensitive": True, "withheld": True}, {"url": "https://example.org/book"}])
+        self.assertNotIn("a pool", json.dumps(see))
+        self.assertIn("a pool", json.dumps(g.both_ways(reg, public=False)))
+
+    def test_a_species_whose_site_is_withheld_cannot_slip_through(self):
+        for e, say in (({"species": "Betta mulyadii", "sensitive": False}, "is of a sensitive species"), ({"record": "gbif:5"}, "does not say"), ({"species": "Betta mulyadii", "sensitive": True}, ""), ({"url": "https://example.org"}, "")):
+            wrong = " ".join(g.problems(fictional(relations=[link("r1", "led", "bm-9001", "bm-9005", evidence=[e])])))
+            self.assertIn(say, wrong)
+            self.assertEqual(bool(say), bool(wrong))
+
+    def test_a_merged_number_goes_on_working(self):
+        reg = fictional(relations=[link("r1", "led", "bm-9003", "bm-9005")])
+        reg["entities"][2]["merged_into"] = "bm-9001"
+        self.assertEqual(g.problems(reg), [])
+        self.assertIn("bm-9001", g.both_ways(reg))
+        self.assertNotIn("bm-9003", g.both_ways(reg))
+
+
+class Classes(unittest.TestCase):
+    def test_they_overlap_grow_and_say_why(self):
+        reg = fictional()
+        reg["entities"][0]["facets"] = {"geography": [{"term": "congo", "basis": "her diaries"}, {"term": "amazon", "basis": "her diaries"}], "role": [{"term": "sponsor", "basis": "a letter"}, {"term": "leader", "basis": "a letter"}]}
+        self.assertEqual(g.problems(reg), [])
+        self.assertEqual(g.build(reg, {}, {})["entities"][0]["facets"]["geography"], ["congo", "amazon"])
+        reg["entities"][0]["facets"]["mood"] = [{"term": "cheerful", "basis": "x"}]
+        self.assertIn("no classification mood", " ".join(g.problems(reg)))
+        reg["facets"]["mood"] = {"terms": [{"id": "cheerful", "label": "Cheerful"}]}
+        self.assertEqual(g.problems(reg), [])
+        self.assertEqual(g.both_ways(reg), {})  # sharing a class is no link
+
+    def test_sync_adds_and_never_renumbers(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            (home / "entities.json").write_text(json.dumps({"about": "x", "entities": [{"id": "bm-0007", "type": "person", "name": "Roloff", "pages": [["collector", "roloff"]]}]}))
+            self.assertEqual(g.sync(home), len(g.cards()) - 1)
+            es = json.loads((home / "entities.json").read_text())["entities"]
+            self.assertEqual((es[0]["id"], es[1]["id"]), ("bm-0007", "bm-0008"))
+            self.assertEqual(g.sync(home), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

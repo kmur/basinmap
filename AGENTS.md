@@ -1054,3 +1054,16 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - An introduction with a published source goes into `LOCAL` (riverlife.ts), as *Cichla* in Singapore's basin. A species report lists such places under "Introduced far from home", and what nobody documents stays under "Records to check".
 - Reasons shown for all maps say "a released animal", not "fish".
 - `scripts/check_species_feed.py` checks the public species list against the live maps; run it after every release.
+
+## 2026-12-31: the registry of people, groups and expeditions, step 1 of the relationships (owner; staging)
+
+- `data-pipeline/registry/` (README.md there has the rules) and `registry.py`: one number (`bm-0001`) for each of the 134 cards of /collector, and for the four people of the two joint cards. Not on the site: no page,
+  address, feed or `dist` file changes. Approved is step 1 only; links between people that visitors see are step 2, rules that find links step 3.
+- An id of the people files is no identity: `day` is Francis Day in ichthyologists.json and "Francis Day and his artists" in illustrators.json. A card is (list, id).
+- After adding a person to one of the three people files run `python3 data-pipeline/registry.py sync` (a test fails otherwise) and look at the type it guessed.
+- `registry_match.py` lists which names on specimen labels may be people we have. It reads the site's own files, writes outside the repository only, and never confirms. **Never commit its list**: this repository is public.
+- What misled it at first: "M." is a forename more often than "Monsieur"; "Colonel Bates" in Brazil is not George Latimer Bates, so ranks are kept; the types in ichthyologist-<id>.json were chosen by who named the species, so
+  they cannot show that the author also caught them (only first-specimens.json can); records away from the countries of a collector's page may have been left out there on purpose.
+- GBIF gives no `recordedByID` for any of 490 records tried of these names, so nothing outside confirms them yet; Bionomia's file would (its hosts are not open to this environment).
+- The owner accepted the first names the same day (`names.json`). A name holds only for its museums, years and `countries`: "H. Smith" is Hugh McCormick Smith in Thailand, but not on a specimen of 1878 from the United States.
+  John D. Haseman has a number (bm-0139) but no page to that name; `see` leads to the expedition. The Calhamazon Project stays a program.

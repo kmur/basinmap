@@ -1,0 +1,4 @@
+{
+ "about": "Rules that may find links by themselves. What a rule finds stays private until it is reviewed, or until the owner sets `approved`. Empty until step 3.",
+ "rules": []
+}

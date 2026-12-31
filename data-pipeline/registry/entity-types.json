@@ -1,0 +1,67 @@
+{
+ "about": "What can stand at the end of a link. `own` types have a number in entities.json; the others are pointed to by the ids the site already uses.",
+ "types": {
+  "person": {
+   "label": "Person",
+   "own": true
+  },
+  "group": {
+   "label": "Group of people",
+   "own": true
+  },
+  "expedition": {
+   "label": "Expedition or journey",
+   "own": true
+  },
+  "program": {
+   "label": "Survey or research program",
+   "own": true
+  },
+  "institution": {
+   "label": "Institution",
+   "own": true
+  },
+  "collection": {
+   "label": "Collection",
+   "own": true
+  },
+  "place": {
+   "label": "River basin or place",
+   "refs": [
+    "basin:\\d{10}",
+    "country:[A-Z]{2}"
+   ]
+  },
+  "taxon": {
+   "label": "Species or group",
+   "refs": [
+    "taxon:[A-Z0-9]{1,10}"
+   ]
+  },
+  "specimen": {
+   "label": "Specimen record",
+   "refs": [
+    "gbif:\\d+"
+   ]
+  },
+  "publication": {
+   "label": "Publication",
+   "refs": [
+    "doi:10\\.\\S+",
+    "bhl:(?:page|part|item|title)/\\d+"
+   ]
+  },
+  "artwork": {
+   "label": "Drawing",
+   "refs": [
+    "drawing:[\\w-]+/[\\w.-]+"
+   ]
+  },
+  "story": {
+   "label": "Story",
+   "refs": [
+    "story:[\\w-]+"
+   ]
+  }
+ }
+}

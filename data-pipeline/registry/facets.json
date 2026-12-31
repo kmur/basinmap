@@ -1,0 +1,185 @@
+{
+ "about": "Classifications. All may overlap, a new one is a new entry, and a term may have a parent. `open`: any value the data holds.",
+ "facets": {
+  "era": {
+   "about": "Editorial periods; they may overlap. Worked out from documented decades of work, never from the year of birth.",
+   "terms": [
+    {
+     "id": "before-linnaeus",
+     "label": "Before Linnaeus",
+     "to": 1757
+    },
+    {
+     "id": "exploration",
+     "label": "Exploration and first names",
+     "from": 1758,
+     "to": 1829
+    },
+    {
+     "id": "nineteenth-century",
+     "label": "Nineteenth-century expeditions",
+     "from": 1830,
+     "to": 1899
+    },
+    {
+     "id": "museum-surveys",
+     "label": "Museum surveys",
+     "from": 1900,
+     "to": 1945
+    },
+    {
+     "id": "postwar",
+     "label": "Postwar ecology and fisheries",
+     "from": 1946,
+     "to": 1989
+    },
+    {
+     "id": "molecular",
+     "label": "Molecular taxonomy and conservation",
+     "from": 1990
+    }
+   ]
+  },
+  "role": {
+   "about": "What somebody is known for in general. A role in one journey or book is a link.",
+   "terms": [
+    {
+     "id": "author",
+     "label": "Author of names"
+    },
+    {
+     "id": "collector",
+     "label": "Field collector"
+    },
+    {
+     "id": "illustrator",
+     "label": "Illustrator"
+    },
+    {
+     "id": "leader",
+     "label": "Expedition leader"
+    },
+    {
+     "id": "curator",
+     "label": "Curator"
+    },
+    {
+     "id": "ecologist",
+     "label": "Ecologist or biogeographer"
+    },
+    {
+     "id": "aquarist",
+     "label": "Aquarist or breeder"
+    },
+    {
+     "id": "dealer",
+     "label": "Dealer or importer"
+    },
+    {
+     "id": "donor",
+     "label": "Donor"
+    },
+    {
+     "id": "sponsor",
+     "label": "Sponsor"
+    },
+    {
+     "id": "writer",
+     "label": "Writer, editor or publisher"
+    },
+    {
+     "id": "educator",
+     "label": "Educator"
+    }
+   ]
+  },
+  "nationality": {
+   "about": "Country codes, only from a source. Not where somebody worked.",
+   "open": true
+  },
+  "fieldwork": {
+   "about": "Country codes of the records. Not nationality.",
+   "open": true
+  },
+  "geography": {
+   "about": "Regions chosen by an editor. River basins are links to places, with evidence.",
+   "terms": [
+    {
+     "id": "africa",
+     "label": "Africa"
+    },
+    {
+     "id": "south-america",
+     "label": "South America"
+    },
+    {
+     "id": "middle-america",
+     "label": "Mexico and Central America"
+    },
+    {
+     "id": "north-america",
+     "label": "North America"
+    },
+    {
+     "id": "europe",
+     "label": "Europe"
+    },
+    {
+     "id": "asia",
+     "label": "Asia"
+    },
+    {
+     "id": "oceania",
+     "label": "Australia and Oceania"
+    },
+    {
+     "id": "congo",
+     "label": "Congo",
+     "parent": "africa"
+    },
+    {
+     "id": "amazon",
+     "label": "Amazon",
+     "parent": "south-america"
+    }
+   ]
+  },
+  "institution": {
+   "about": "Museum codes of the records. Employment is a link.",
+   "open": true
+  },
+  "taxonomy": {
+   "about": "Groups of animals, as on /collector.",
+   "open": true
+  },
+  "decade": {
+   "about": "Decades with documented work.",
+   "open": true
+  },
+  "theme": {
+   "about": "Subjects chosen by an editor. Sharing one is no link between two people.",
+   "terms": [
+    {
+     "id": "killifishes",
+     "label": "Killifishes"
+    },
+    {
+     "id": "cichlids",
+     "label": "Cichlid evolution"
+    },
+    {
+     "id": "aquarium",
+     "label": "Aquarium hobby and publishing"
+    },
+    {
+     "id": "illustration",
+     "label": "Scientific illustration"
+    },
+    {
+     "id": "conservation",
+     "label": "Conservation"
+    }
+   ]
+  }
+ }
+}
