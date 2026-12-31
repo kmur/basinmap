@@ -100,7 +100,7 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
     const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";
     const number = b.n ? (code && !b.n.toUpperCase().includes(code.toUpperCase()) && code !== "PUC-RS" ? `${code} ${b.n}` : b.n) : "";
     out.push(step(sent ? esc(sent.when) : "", museum ? `Kept in <strong>${esc(museum)}</strong>` : "Kept in a museum", [`${esc(typeWords(b.t, b.l))}.${b.c && b.c > 1 ? ` ${many(b.c, "specimen")} under this number.` : ""}`,
-      sent ? `Sent by <a href="${esc(home + sent.by[1])}">${esc(sent.by[0])}</a>. ${esc(sent.note)} ${sourced(sent.sources, esc)}` : "", sent && place ? `Place on the label: ${esc(place)}` : "",
+      sent ? `Sent by <a href="${esc(home + sent.by[1])}">${esc(sent.by[0])}</a>. ${esc(sent.note)} ${sourced(sent.sources, esc)}` : "", sent && place ? `Place on the label: ${esc(b.p && x.country && b.p.includes(x.country(b.land || "")) ? b.p : place)}` : "",
       b.g && !b.x ? `<a href="https://www.gbif.org/occurrence/${Number(b.g)}" target="_blank" rel="noopener noreferrer">${esc(number || "The record on GBIF")} ↗</a>` : ""]));
   } else gaps.push("We found no type specimen of it on GBIF, so the story starts with the name.");
   const [by, about] = authors(s, x, esc);
