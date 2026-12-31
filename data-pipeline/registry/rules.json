@@ -1,4 +1,69 @@
 {
- "about": "Rules that may find links by themselves. What a rule finds stays private until it is reviewed, or until the owner sets `approved`. Empty until step 3.",
- "rules": []
+ "about": "Rules that may find links by themselves (registry_discover.py). What a rule finds stays private until it is reviewed, or until the owner sets `approved`; an inferred link always needs a person.",
+ "rules": [
+  {
+   "id": "named-together",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "wrote-with",
+   "says": "Both are authors of the name of a species that is still in use, by the checked lists of their own pages."
+  },
+  {
+   "id": "types-from",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "named-from",
+   "says": "A type specimen has the one on its label, and the other named the species, in the same year or later."
+  },
+  {
+   "id": "honored",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "named-after",
+   "says": "The species is on the checked list \"named after\" of the one, and the other is an author of its name."
+  },
+  {
+   "id": "one-label",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "collected-with",
+   "says": "Both names stand on the label of one specimen."
+  },
+  {
+   "id": "drawn-before-named",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "pictured-first",
+   "says": "A dated drawing shows the species alone, and the name is younger than the drawing."
+  },
+  {
+   "id": "one-place-one-year",
+   "version": 1,
+   "approved": false,
+   "origin": "inferred",
+   "type": "same-waters",
+   "says": "Specimens of both, on separate labels, within 25 km of each other in one year."
+  },
+  {
+   "id": "one-collection",
+   "version": 1,
+   "approved": false,
+   "origin": "inferred",
+   "type": "same-material",
+   "says": "Each named three species or more from one collector or journey, and none with the other."
+  },
+  {
+   "id": "told-in-text",
+   "version": 1,
+   "approved": false,
+   "origin": "inferred",
+   "type": "",
+   "says": "A sentence of the one’s biography names the other. A person says which kind of link it is."
+  }
+ ]
 }

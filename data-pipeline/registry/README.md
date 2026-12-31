@@ -13,7 +13,7 @@ connections come to light that nobody entered by hand, and to show for each what
 | `relations.json` | Confirmed links between people, groups and expeditions. |
 | `sources.json` | Outside sources of attributions, and whether anything may be taken from them yet. |
 | `attributions.json` | What such a source says of one person and one GBIF record. Empty. |
-| `rules.json` | Rules that may find links by themselves. Empty until step 3. |
+| `rules.json` | Rules that find links by themselves (`../registry_discover.py`). None is approved to publish without a review. |
 | `facets.json` | Classifications: era, role, nationality, fieldwork, geography, institution, taxonomy, decade, theme. |
 
 Dates, biographies, sources, Wikidata and Bionomia stay in the three people files. The registry reads them and copies nothing.
@@ -38,6 +38,13 @@ Dates, biographies, sources, Wikidata and Bionomia stay in the three people file
    from it. "See also" stays for what is no relationship, such as two people on one river, or a famous name for the same fish.
 9. **An outside attribution** (Bionomia) keeps the GBIF record it began with, who made it there and when, the version we read, and our own `review`, which starts
    anew. A person is matched by a Wikidata or ORCID number, never by a name. "Not them" is kept as well. New people it suggests go to the private folder.
+
+## Finding links
+
+`python3 data-pipeline/registry_discover.py --out <a private folder> --check-names` runs the rules of `rules.json` over the site's own files and writes there
+`suggested-connections.csv` (with an `answer` column), `trails.json` (every step), `contradictions.csv` (type specimens caught after the species was named)
+and `long-waits.csv` (fishes that waited 50 years or more for a name). **Never commit any of them.** A `comments.json` in that folder adds remarks, and says which kind of link a sentence stands for.
+`--accept <answered.csv> --by "<name>" [--batch A]` finds the links again and adds the ones answered `yes` to `relations.json`; then run `registry_site.py`.
 
 ## To add
 

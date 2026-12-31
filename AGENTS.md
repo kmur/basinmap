@@ -1077,3 +1077,13 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Five kinds of link were added to the twelve: named species collected by, named a species after, made pictures for the work of, drew plates for the same book as, married to.
 - John D. Haseman has no page, so the links stand on the expedition's page with the name in front (`p`).
 - Bionomia is planned only (ROADMAP.md, "Bionomia"). `sources.json` has it as `deferred`; the owner opens it. Its Frictionless Data entry took second prize in 2023; first was GBIF Alert.
+
+## 2026-12-31: rules that find connections, step 3 of the relationships (owner; staging, nothing visible)
+
+- `data-pipeline/registry_discover.py` and eight rules in `registry/rules.json`, all `approved: false`. Findings go to a private folder, never into the repository; the owner answers, `--accept` adds. How to run it: `registry/README.md`.
+- **The trap:** "Holotype" on a record does not mean the type of the name we show. Museums keep it when that name is merged into an older one, so a specimen Bates sent (Boulenger's *Mastacembelus longicauda*, 1907) looks like a type of
+  Günther's *M. cryptacanthus* of 1867. `--check-names` asks GBIF for the name the museum keeps each type specimen of collectors.json under; 326 fell away. Without a record to ask, the note says "not checked".
+- The other guards: a specimen caught after the naming, or a collector under 18 at that time, goes to the contradictions; a link on specimens without any date is not in batch A unless five species carry it; co-authors are no collector and namer of the same fish;
+  "Klaus Günther" in a sentence is not Albert Günther.
+- Two people at one place in one year, or two authors with one collector, is a pattern and no meeting. Such links are `inferred` and always need a person.
+- A drawing older than the name rests on what the holder says the drawing shows today.
