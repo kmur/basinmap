@@ -238,6 +238,55 @@
    ],
    "symmetric": true,
    "note": "Only where it is part of their published work or an obituary by the other."
+  },
+  "collected-with": {
+   "label": "collected with",
+   "inverse": "collected with",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "person"
+   ],
+   "symmetric": true,
+   "note": "Both names are on the label of one specimen, or a biography says they collected together."
+  },
+  "same-waters": {
+   "label": "collected in the same waters as",
+   "inverse": "collected in the same waters as",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "person"
+   ],
+   "symmetric": true,
+   "note": "At nearly the same place in the same year, on separate labels. Whether they met is not said."
+  },
+  "same-material": {
+   "label": "named species from the same collection as",
+   "inverse": "named species from the same collection as",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "person"
+   ],
+   "symmetric": true,
+   "note": "Each named species that rest on specimens of one collector or journey, never one together."
+  },
+  "pictured-first": {
+   "label": "pictured species later named by",
+   "inverse": "named species pictured earlier by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group"
+   ],
+   "note": "The drawing is dated before the name. Which species it shows is the holder’s word."
   }
  }
 }

@@ -44,7 +44,7 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
 - Relationships between people, expeditions, specimens and books, in five steps, each approved by the owner before the next:
   1. Registry and identity (`data-pipeline/registry/`): built December 31, 2026, not visible on the site. The owner accepted the first names on labels for existing people the same day; the rest of the surnames alone stay open.
   2. Typed links that read both ways, first the ones already on the pages: built December 31, 2026, on staging. Species reports lead to the people on the label of the first specimen by the confirmed names.
-  3. First rules that find links, on data the site already has. Findings stay private until reviewed. Not started.
+  3. First rules that find links, on data the site already has. Findings stay private until reviewed. Eight rules built December 31, 2026 (`registry_discover.py`, `rules.json`); the first findings are with the owner for review, and none is on the site.
   4. Outside sources: Bionomia (its own section below), then the Biodiversity Heritage Library's bulk files. Not started.
   5. New profiles in small batches, chosen by specimens and publications together with historical, geographical, scientific and editorial weight. Not started.
 - A choice for scientists of how strict the record checks are.
