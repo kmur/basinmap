@@ -187,7 +187,7 @@ def keep_back(data: Path) -> "Callable[[str, str, dict], dict]":
         place = hidden.get(two(name))
         if place is None and key not in doc["species"] and two(name) not in names:
             return row
-        return {**{k: v for k, v in row.items() if k not in ("p", "g", "n", "xy", "v", "b", "now")}, "x": 1, **({"p": place} if place else {})}
+        return {**{k: v for k, v in row.items() if k not in ("p", "g", "n", "xy", "q", "v", "b", "now")}, "x": 1, **({"p": place} if place else {})}
     return careful
 
 
@@ -215,6 +215,26 @@ def protect(data: Path, dist: Path) -> None:
         doc = json.loads(f.read_text(encoding="utf-8"))
         left = [{**s, "g": [g for g in s["g"] if g not in gone]} for s in doc["stops"]]
         write(f, {**doc, "stops": [new for new, old in zip(left, doc["stops"]) if new["g"] or not old["g"]]})
+
+
+def points_astray(data: Path, dist: Path) -> None:
+    """2026-12-31: a point that cannot be the place of its record (0, 0, or clearly in another country) goes from `xy` to `q`: off the
+    person's map, but in the list and the correction table as the museum has it."""
+    if not (dist / "collectors.json").exists() or not (data / "country-shapes.txt").exists():
+        return
+    audit = place_audit()
+    places, shapes, known = audit.table(data), audit.countries(data / "country-shapes.txt"), {}
+    doc = json.loads((dist / "collectors.json").read_text(encoding="utf-8"))
+    for p in doc["people"]:
+        for r in p["records"]:
+            if r.get("xy") and not r.get("v") and not r.get("a"):
+                q = audit.on_label(places, r.get("p", ""), r["c"], r.get("g"))
+                key = (*r["xy"], r["c"], *(q["c"] if q else ()))
+                if key not in known:
+                    known[key] = audit.astray(r["xy"], r["c"], q["c"] if q else [], shapes)
+                if known[key]:
+                    r["q"] = r.pop("xy")
+    (dist / "collectors.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def split_by_region(dist: Path) -> None:
@@ -333,12 +353,12 @@ def page_families(data: Path, dist: Path) -> None:
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def label_places(data: Path) -> tuple:
-    """label-places.json and the way to look in it, as data-pipeline/place_audit.py has it."""
+def place_audit():
+    """data-pipeline/place_audit.py, which reads labels and points the way the site does."""
     spec = importlib.util.spec_from_file_location("place_audit", ROOT_DIR / "data-pipeline" / "place_audit.py")
     audit = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(audit)
-    return audit.table(data), audit.on_label
+    return audit
 
 
 def split_beginnings(data: Path, dist: Path) -> None:
@@ -351,7 +371,8 @@ def split_beginnings(data: Path, dist: Path) -> None:
     first, lines = read("first-specimens.json"), read("lineage.json")
     careful = keep_back(data)
     rows: dict = {k: careful(k, "", v) for k, v in first["species"].items()}
-    places, on_label = label_places(data)
+    audit = place_audit()
+    places, on_label = audit.table(data), audit.on_label
     for v in rows.values():
         q = on_label(places, v["p"], v.get("land", ""), v.get("g")) if v.get("p") and not v.get("x") else None
         if q:  # 2026-12-31: an old or misplaced name on the label, as we read it today (labelplaces.ts)
@@ -605,6 +626,7 @@ def build_dist() -> Dict[str, Path]:
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     protect(FRONTEND_DIR / "data", DIST_DIR)  # before the files are split
+    points_astray(FRONTEND_DIR / "data", DIST_DIR)
     split_by_region(DIST_DIR)
     split_collectors(DIST_DIR)
     first_years(DIST_DIR)
