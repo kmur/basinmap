@@ -96,6 +96,22 @@ class Names(unittest.TestCase):
         self.assertEqual(g.problems(reg), [])
         self.assertEqual(g.accept(rows, "A. Curator", reg, batches=["A"]), [])  # a second time adds nothing
 
+    def test_a_name_may_hold_for_some_countries_only(self):
+        row = {"entity": "bm-9001", "name": "A. Quillfeather", "museums": "XM", "years": "", "basis": "one initial", "answer": "yes", "only_countries": "TH"}
+        reg = fictional()
+        reg["names"] = g.accept([row], "A. Curator", reg)
+        self.assertEqual((reg["names"][0]["countries"], g.problems(reg)), (["TH"], []))
+        reg["names"][0]["countries"] = ["Siam"]
+        self.assertIn("two capital letters", " ".join(g.problems(reg)))
+
+    def test_a_person_without_a_card_leads_to_the_one_that_tells_of_them(self):
+        site = g.cards()
+        built = {e["name"]: e for e in g.build(REAL, site, {})["entities"]}
+        self.assertEqual((built["John D. Haseman"]["type"], built["John D. Haseman"]["pages"]), ("person", ["/collector?who=haseman"]))
+        reg = fictional()
+        reg["entities"][0]["see"] = [["collector", "nobody"]]
+        self.assertIn("no card", " ".join(g.problems(reg, site)))
+
     def test_an_unreviewed_name_is_refused(self):
         reg = fictional(names=[{"entity": "bm-9001", "name": "A. Quillfeather", "identity": "probable"}])
         self.assertIn("only confirmed names", " ".join(g.problems(reg)))

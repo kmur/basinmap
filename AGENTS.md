@@ -1065,3 +1065,5 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - What misled it at first: "M." is a forename more often than "Monsieur"; "Colonel Bates" in Brazil is not George Latimer Bates, so ranks are kept; the types in ichthyologist-<id>.json were chosen by who named the species, so
   they cannot show that the author also caught them (only first-specimens.json can); records away from the countries of a collector's page may have been left out there on purpose.
 - GBIF gives no `recordedByID` for any of 490 records tried of these names, so nothing outside confirms them yet; Bionomia's file would (its hosts are not open to this environment).
+- The owner accepted the first names the same day (`names.json`). A name holds only for its museums, years and `countries`: "H. Smith" is Hugh McCormick Smith in Thailand, but not on a specimen of 1878 from the United States.
+  John D. Haseman has a number (bm-0139) but no page to that name; `see` leads to the expedition. The Calhamazon Project stays a program.

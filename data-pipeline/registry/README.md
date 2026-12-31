@@ -7,7 +7,7 @@ connections come to light that nobody entered by hand, and to show for each what
 | File | Holds |
 | --- | --- |
 | `entities.json` | The number (`bm-0001`), type, name and cards of each. A number is never changed or used again. |
-| `names.json` | Other ways a museum or book writes a name, each confirmed by a person, with the museums and years it holds for. |
+| `names.json` | Other ways a museum or book writes a name, each confirmed by a person, with the museums, years and `countries` it holds for. A specimen from elsewhere stays open; one without a year still fits. |
 | `entity-types.json` | What can stand at the end of a link. `own` types have a number here; the others use the ids the site already has (`taxon:3BL2Q`, `gbif:123`, `basin:6030011780`). |
 | `link-types.json` | The kinds of link, with the words for both directions. |
 | `relations.json` | Confirmed links. Empty until step 2. |
@@ -37,6 +37,8 @@ Dates, biographies, sources, Wikidata and Bionomia stay in the three people file
 - **A kind of link, a classification or a term:** a new entry in the JSON file. No program changes.
 - **A card of the site:** `registry.py sync`. A joint card is made a group by hand, with its people as `members`; the page and its address stay.
 - **Names:** `registry_match.py --out <private folder>`, have a person fill in `answer`, then `registry.py accept <file> --by <name>`.
+- **A name that holds for some countries only:** list them in a column `only_countries` (`TH`). "H. Smith" is Hugh McCormick Smith in Thailand, not everywhere.
+- **A person without a card,** such as the leader of an expedition: an entity by hand, with the card that tells of them in `see`.
 - **Two numbers for one person:** give the one to be dropped `merged_into` and move its cards. The old number goes on working.
 
 A relation:

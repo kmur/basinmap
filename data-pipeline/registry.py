@@ -187,6 +187,11 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
             pages[p] = i
             if site is not None and p not in site:
                 out.append(f"{i}: the site has no card {p}")
+        for p in e.get("see", []):
+            if e.get("pages"):
+                out.append(f"{i}: `see` is for one without a card")
+            if site is not None and tuple(p) not in site:
+                out.append(f"{i}: the site has no card {tuple(p)}")
         for dim, rows in e.get("facets", {}).items():
             if dim not in reg["facets"]:
                 out.append(f"{i}: no classification {dim}")
@@ -211,6 +216,8 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
             out.append(f"{w}: only confirmed names may stand in the public repository")
         if n.get("identity") == "confirmed" and not (n.get("by") and n.get("on") and n.get("basis")):
             out.append(f"{w}: a confirmed name says who confirmed it, when and on what basis")
+        if any(not re.fullmatch(r"[A-Z]{2}", c) for c in n.get("countries", [])):
+            out.append(f"{w}: countries are two capital letters each")
         for place in n.get("museums") or ["*"]:
             k = (plain(n.get("name", "")), place)
             if seen.get(k, n.get("entity")) != n.get("entity") and not n.get("years"):
@@ -352,7 +359,7 @@ def build(reg: Dict[str, Any], site: Dict[Tuple[str, str], Any], found: Dict[Tup
         out.append({k: v for k, v in {
             "id": e["id"], "type": e["type"], "name": e["name"], "members": e.get("members"), "merged_into": e.get("merged_into"),
             "groups": [g["id"] for g in reg["entities"] if e["id"] in g.get("members", [])],
-            "pages": [LISTS[k][1] + i for k, i in mine] or sorted({LISTS[k][1] + i for g in reg["entities"] if e["id"] in g.get("members", []) for k, i in g.get("pages", [])}),
+            "pages": [LISTS[k][1] + i for k, i in mine or e.get("see", [])] or sorted({LISTS[k][1] + i for g in reg["entities"] if e["id"] in g.get("members", []) for k, i in g.get("pages", [])}),
             "years": years,
             "same": {k: v for k, v in same.items() if v} or None, "names": names.get(e["id"]), "facets": {k: v for k, v in facets.items() if v}, "links": links.get(e["id"]),
         }.items() if v})
@@ -391,7 +398,8 @@ def sync(home: Path = HOME, root: Path = ROOT) -> int:
 
 
 def accept(rows: Iterable[Dict[str, str]], by: str, reg: Dict[str, Any], on: str = "", batches: Iterable[str] = ()) -> List[Dict[str, Any]]:
-    """The spellings a person answered "yes" to, or whose batch they accepted without another answer, as rows of names.json."""
+    """The spellings a person answered "yes" to, or whose batch they accepted without another answer, as rows of names.json.
+    A column `only_countries` narrows a name to specimens from there; without it the name holds for every country."""
     have = {(n["entity"], n["name"], tuple(n.get("museums", []))) for n in reg["names"]}
     out = []
     for r in rows:
@@ -401,7 +409,7 @@ def accept(rows: Iterable[Dict[str, str]], by: str, reg: Dict[str, Any], on: str
             continue
         years = [int(y) for y in re.findall(r"\d{4}", r.get("years", ""))]
         out.append({k: v for k, v in {"entity": r["entity"], "name": r["name"], "identity": "confirmed", "museums": museums, "years": [min(years), max(years)] if years else None,
-                                      "basis": r["basis"], "by": by, "on": on or date.today().isoformat()}.items() if v})
+                                      "countries": r.get("only_countries", "").split(), "basis": r["basis"], "by": by, "on": on or date.today().isoformat()}.items() if v})
     return out
 
 

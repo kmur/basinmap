@@ -42,7 +42,7 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
 
 - A language switcher: French, German, Spanish, Portuguese, Russian, Japanese and Chinese.
 - Relationships between people, expeditions, specimens and books, in five steps, each approved by the owner before the next:
-  1. Registry and identity (`data-pipeline/registry/`): built December 31, 2026, not visible on the site. The names proposed for existing people wait for the owner's review.
+  1. Registry and identity (`data-pipeline/registry/`): built December 31, 2026, not visible on the site. The owner accepted the first names on labels for existing people the same day; the rest of the surnames alone stay open.
   2. Typed links that read both ways, first the ones already on the pages. Not started.
   3. First rules that find links, on data the site already has. Findings stay private until reviewed. Not started.
   4. Outside sources: Bionomia, then the Biodiversity Heritage Library's bulk files. Not started.
