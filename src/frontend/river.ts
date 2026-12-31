@@ -3,11 +3,12 @@
 // it opens quickly on a phone. Without a river in the address it asks which one (riverask.ts).
 import { kindHtml } from "./fishkinds.ts";
 import { pointFromLink } from "./specieslink.ts";
-import { basinPlaces, nameOfBasin, namesRiver, parseBasinNames, type BasinNames } from "./basinnames.ts";
+import { basinPlaces, formerNames, nameOfBasin, namesRiver, parseBasinNames, type BasinNames, type FormerName } from "./basinnames.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
 import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./traits.ts";
 import { riverNote, storiesHere } from "./rivernotes.ts";
+import { formerHtml } from "./formernames.ts"; // 2026-12-31
 import { emptyNoteHtml } from "./emptynote.ts"; // 2026-12-26
 import { completeness, completenessHtml, FAIRLY } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists } from "./riverdata.ts";
@@ -74,7 +75,7 @@ function network(): Promise<any[]> {
 
 // --- one river ---------------------------------------------------------------------------------------------
 
-interface River { id: string; parent: string; whole: boolean; own: string; name: string; context: string; life: RiverLife; lists: MapList[]; failed: string[]; basins: string[]; doi: Map<string, string> }
+interface River { id: string; parent: string; whole: boolean; own: string; name: string; context: string; life: RiverLife; lists: MapList[]; failed: string[]; basins: string[]; doi: Map<string, string>; former: FormerName[] }
 
 let river: River | null = null;
 const filter: LifeFilter = { group: "", standing: "", query: "" };
@@ -119,13 +120,14 @@ async function readRiver(id: string, parent: string, whole: boolean): Promise<Ri
   const [lon, lat] = middle(lists, id);
   const life = mergeLife(lists, l, id, lon, lat, native, ids.length > 1 ? ids.map((x) => String(n.world.get(x)?.pfaf || "")).filter(Boolean) : []);
   const shown = nameOfBasin(n, { hybas_id: id, pfaf_id: pfafOf(n, id, lists) });
-  if (own) return { id, parent, whole, own, name: `${own}: the whole river`, context: [flows, `from ${shown?.name || "its lowest basin"} up to the springs`].filter(Boolean).join(", "), life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
+  const former = formerNames(n, pfafOf(n, id, lists), own || shown?.name || ""); // 2026-12-31
+  if (own) return { id, parent, whole, own, name: `${own}: the whole river`, context: [flows, `from ${shown?.name || "its lowest basin"} up to the springs`].filter(Boolean).join(", "), life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_), former };
   // a lake's shore: headed by the lake where it was looked for, named beside the river elsewhere
   const shores = levelOfBasin(id) === "06" ? lakesAt(await lakes(), id) : [];
   const asked = shores.find((x) => x.name === new URLSearchParams(window.location.search).get("lake"));
-  if (asked) return { id, parent, whole, own, name: `${asked.name}${asked.town ? ` at ${asked.town}` : ""}`, context: `This page covers the whole basin that holds this shore, ${shown?.name || id}, so some species here live in its streams and not in the lake`, life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
+  if (asked) return { id, parent, whole, own, name: `${asked.name}${asked.town ? ` at ${asked.town}` : ""}`, context: `This page covers the whole basin that holds this shore, ${shown?.name || id}, so some species here live in its streams and not in the lake`, life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_), former };
   if (shown && shores.length && !shores.some((x) => shown.name.includes(x.name))) shown.context = [shown.context, `on ${shores.map((x) => x.name).slice(0, 2).join(" and ")}`].filter(Boolean).join(" · ");
-  return { id, parent, whole, own, name: shown?.name || `River basin ${id}`, context: shown?.context || "", life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_) };
+  return { id, parent, whole, own, name: shown?.name || `River basin ${id}`, context: shown?.context || "", life, lists, failed: [...new Set(got.flatMap((g) => g.failed))], basins: ids, doi: downloadsOf(w, all_), former };
 }
 
 /** The basin and all that drain to it, the largest first. */
@@ -649,6 +651,7 @@ function drawRiver(r: River): void {
   const known = completeness(life.species.filter(counts).map((s) => s.count));
   $("river-body").innerHTML = `<div class="rv-head"><div><h1>${esc(title)}</h1>
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
+    ${formerHtml(r.former, life.species.map((s) => ({ name: s.name, url: pageOfSpecies(s) })), !r.failed.length, esc)}
     <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
     <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>

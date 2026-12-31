@@ -19,7 +19,17 @@ export interface BasinName {
 /** A US basin's name from the USGS HUC-8 watersheds it lies in. */
 export interface HucBasinName { name: string; states: string; level: string; }
 
-export interface BasinNames { byId: Map<string, BasinName>; byPfaf: Map<string, BasinName>; huc: Map<string, HucBasinName>; world: Map<string, BasinName>; worldByPfaf: Map<string, BasinName>; }
+/** 2026-12-31: a place whose other or former name lives on in the name of a fish ("former" in basin-names.json). */
+export interface FormerName {
+  at: string[]; // starts of Pfafstetter codes
+  word?: string; // only where the basin's own name has this river (names divided by "|"), so not on its side rivers
+  said: string; // the names, in a sentence
+  names: string[]; // for the search
+  source: [string, string]; // its name and address
+  fish: [string, string, string, string, [string, string]][]; // name, key and map ("" for a genus), text after the name, source
+}
+
+export interface BasinNames { former?: FormerName[]; byId: Map<string, BasinName>; byPfaf: Map<string, BasinName>; huc: Map<string, HucBasinName>; world: Map<string, BasinName>; worldByPfaf: Map<string, BasinName>; }
 
 /** source: "river" checked by hand; "huc" USGS; "matched" a river name matched by the script; "place" described by place. */
 export interface ShownName { name: string; context: string; source: "river" | "huc" | "matched" | "place"; }
@@ -40,7 +50,21 @@ export function parseBasinNames(doc: any): BasinNames {
     out.byId.set(id, row);
     out.byPfaf.set(pfaf, row);
   }
+  out.former = (Array.isArray(doc.former) ? doc.former : []).filter((f: any) => f && Array.isArray(f.at) && f.said && Array.isArray(f.names) && Array.isArray(f.source) && Array.isArray(f.fish));
+  addFormer(out, out.byId);
   return out;
+}
+
+/** What is said of other names at a basin with this code and this name. */
+export function formerNames(names: BasinNames | null, pfaf: string, name: string): FormerName[] {
+  if (!pfaf || /^Tributary /.test(name)) return [];
+  return (names?.former || []).filter((f) => f.at.some((a) => pfaf.startsWith(a)) && (!f.word || new RegExp(`(^|[^\\p{L}])(${f.word})(?!\\p{L})`, "u").test(name)));
+}
+
+/** The search finds a basin by those names too. */
+function addFormer(names: BasinNames, rows: Map<string, BasinName>): void {
+  if (!names.former?.length) return;
+  for (const b of rows.values()) for (const f of formerNames(names, b.pfaf, b.name)) b.aliases = [...new Set([...b.aliases, ...f.names])];
 }
 
 /** 2026-12-24: adds the names made for every basin in the world (basin-names-world.json). A hand-checked name wins. */
@@ -54,6 +78,7 @@ export function addWorldNames(names: BasinNames, doc: any): void {
     names.world.set(row.id, row);
     names.worldByPfaf.set(pfaf, row);
   });
+  addFormer(names, names.world);
 }
 
 /** Does a made name name a river (or a lake), rather than a coast or a place? */
@@ -133,7 +158,7 @@ export function withBasinName<T>(names: BasinNames | null, props: T): T {
   const p: any = props;
   if (!p || !isCodeName(p.basin_name)) return props;
   const n = nameOfBasin(names, p);
-  return n ? { ...p, basin_name: n.name, basin_context: n.context, basin_name_source: n.source } : props;
+  return n ? { ...p, basin_name: n.name, basin_context: n.context, basin_name_source: n.source, basin_former: formerNames(names, String(p.pfaf_id ?? ""), n.name).map((f) => f.said).join(" ") } : props;
 }
 
 /** Fills names into a species-basin list ({HYBAS_ID: [name, country]}), in place. */
