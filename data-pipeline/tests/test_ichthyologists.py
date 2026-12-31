@@ -48,7 +48,7 @@ class Ichthyologists(unittest.TestCase):
         self.assertEqual([of("ANSP"), of("MCP"), of("ROM", "Type")], [True, False, False])
 
     def test_one_name_in_two_spellings_keeps_its_type_specimens(self):
-        for old, now in (("batesi", "batesii"), ("ansorgei", "ansorgii"), ("affine", "affinis"), ("afer", "afrum")):
+        for old, now in (("batesi", "batesii"), ("ansorgei", "ansorgii"), ("affine", "affinis"), ("afer", "afrum"), ("satur", "satura")):
             self.assertEqual(ich.stem(old), ich.stem(now))
         self.assertNotEqual(ich.stem("ituriensis"), ich.stem("iturii"))
         self.assertTrue(ich.own_type({"scientificName": "Barbus batesi Boulenger, 1903", "typeStatus": "Holotype", "datasetKey": ich.LONDON}, "batesii", "Boulenger", 1903))

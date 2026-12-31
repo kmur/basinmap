@@ -81,13 +81,20 @@ function mapHtml(s: BagSpecies | null, genus: string, lon: number, lat: number, 
 }
 
 /** Where no record of the fish names the place: a village of that name on the map, which GeoNames knows. */
-async function drawVillage(bag: BagName, f: BagFind, mine: number): Promise<void> {
+async function drawVillage(bag: BagName, f: BagFind, mine: number, threatened: Promise<boolean>): Promise<void> {
   const el = $("bag-village"), s = bag.species, file = villageFile(bag.words);
   if (!el || !s || !file || f.level === "fish") return;
   const text = await fetch(`/villages/${file}.txt`).then((r) => (r.ok && !/html/.test(r.headers.get("content-type") || "") ? r.text() : "")).catch(() => "");
   const all = villagesOf(text, bag.words, s.bbox);
   if (mine !== turn || !all.length) return;
   const v = all[0], called = (x: typeof v) => `${esc(x.name)}${x.also.length ? ` (also ${esc(x.also.join(", "))})` : ""}, ${esc(countryName(x.country))}`;
+  if (await threatened) { // 2026-12-31: a place worked out by us is no public record, so for these it stops at the country
+    if (mine !== turn) return;
+    const lands = [...new Set(all.map((x) => countryName(x.country)))];
+    el.innerHTML = `<h2>But the name exists</h2><p class="rv-sub">${all.length === 1 ? "A village" : `${all.length} villages`} of that name in ${esc(lands.join(", "))} would fit the label. ${fishName(s)} is threatened or traded, so we do not say where. <a href="/?dataset=default&amp;report=species&amp;species=${encodeURIComponent(s.key)}">See its public records</a>.</p>`;
+    el.hidden = false;
+    return;
+  }
   el.innerHTML = `<h2>${all.length === 1 ? "But there is a village of that name" : `But there are ${all.length} villages of that name`}</h2>
     <p class="rv-sub">${all.length === 1 ? `${called(v)}, lies` : `The nearest to the middle of its range is ${called(v)}. ${all.length === 2 ? "Both lie" : "All lie"}`} within or near the range of ${fishName(s)}. That fits the label, but it does not prove that this is the place meant.</p>
     <div class="bag-two">${mapHtml(s, "", v.lon, v.lat, 9, `Map around ${v.name}`, true)}
@@ -145,7 +152,7 @@ async function draw(d: Data, bag: BagName, f: BagFind & { used: string[] }, mine
     <section class="rv-sec" id="bag-fish"></section>
     <section class="rv-sec"><h2>What this can and cannot tell you</h2>
       <p class="rv-sub">It finds records with the same name and place. It cannot show that the fish in your bag come from there: only their history from keeper to keeper can. Keep the whole label, code included, and do not cross fish from different places, even of one species.</p></section>`;
-  void drawVillage(bag, f, mine);
+  void drawVillage(bag, f, mine, data().then((d) => Boolean(d.sensitive?.species?.[bag.species?.key || ""])));
   if (f.rivers.length) {
     const n = await namesFor(f.rivers.map((r) => r.basin));
     if (mine !== turn) return;

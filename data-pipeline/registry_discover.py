@@ -118,7 +118,6 @@ class Site:
             self.names[plain(n["name"])].append(n)
         self.species: Dict[str, Tuple[str, str]] = {}  # key -> name, author and year
         self.authors: Dict[str, set] = defaultdict(set)
-        self.after: Dict[str, set] = defaultdict(set)  # species -> those it is named after
         self.records: Dict[str, List[Dict[str, Any]]] = defaultdict(list)  # of collectors, by person
         self.specimens: List[Dict[str, Any]] = []  # type specimens with the people on their labels
         people = read("collectors")["people"]
@@ -127,9 +126,6 @@ class Site:
             for s in named if named is not None else p.get("species", []):
                 self.authors[key_of(s)].add(e)
                 self.species.setdefault(key_of(s), (s["s"], s[by]))
-            for s in p.get("after", []):
-                if s.get("k"):
-                    self.after[s["k"]].add(e)
             for s in p.get("species", []):
                 for t in s.get("t", []):
                     self.specimen(key_of(s), t.get("w", ""), {"m": t.get("h"), "land": t.get("c"), "g": t.get("g"), "x": t.get("x"), "d": t.get("d"), "t": t["t"]})
@@ -246,14 +242,21 @@ def long_waits(site: Site, least: int = 50) -> List[Dict[str, Any]]:
     return sorted(({**r, "label": ", ".join(sorted(r["label"]))} for r in out.values()), key=lambda r: -r["years"])
 
 
-def honored(site: Site) -> Iterable[tuple]:
+def honored(site: Site, rank: str = "species") -> Iterable[tuple]:
+    """Who honored whom, from eponyms.json: the authors of that very name. Never the authors of the species a merged name is counted as
+    today, and for a genus never the authors of the species in it."""
     found: Dict[tuple, list] = defaultdict(list)
-    for k, whom in site.after.items():
-        for a in site.authors.get(k, ()):
-            for b in whom - site.authors[k]:
-                found[a, b].append(k)
-    for (a, b), ks in found.items():
-        yield "named-after", a, b, [site.step(k, f"named after {site.ents[b]['name']}") for k in ks], listed((site.species[k][0] for k in ks), 4), len(ks)
+    for r in site.reg.get("eponyms", []):
+        for a in r.get("named_by", []) if r["rank"] == rank else []:
+            found[a, r["entity"]].append(r)
+    for (a, b), rows in found.items():
+        path = [{k: v for k, v in {("species" if rank == "species" else "name"): r["name"], "author": r["by"], "says": f"the {rank} honors {site.ents[b]['name']}", "title": "ETYFish Project" if "etyfish" in r.get("source", "") else "", "url": r.get("source", ""),
+                                   **({"sensitive": protected(r["name"])} if rank == "species" else {})}.items() if v != ""} for r in rows if b in site.ents]
+        if all(r.get("certainty") for r in rows):
+            note = DOUBT + "the source says probably"
+        else:
+            note = "" if all(r.get("source") for r in rows) else DOUBT + "etymology not read for " + listed(r["name"] for r in rows if not r.get("source"))
+        yield {"species": "named-after", "genus": "genus-after", "subspecies": "subspecies-after"}[rank], a, b, path, listed((r["name"] + (f", {year_of(r['by'])}" if rank == "genus" else "") for r in rows), 4) + note, len(rows)
 
 
 def on_one_label(site: Site) -> Iterable[tuple]:
@@ -403,7 +406,7 @@ def discover(reg: Dict[str, Any], site: Site) -> Tuple[List[Dict[str, Any]], Lis
     joined = {frozenset((r["from"], r["to"])) for r in reg["relations"]}
     wrong: List[Dict[str, Any]] = []
     out, found = [], {}
-    rules = [("named-together", named_together(site)), ("types-from", types_from(site, wrong)), ("honored", honored(site)), ("one-label", on_one_label(site)), ("drawn-before-named", drawn_before_named(site)), ("identified-later", identified_later(site))]
+    rules = [("named-together", named_together(site)), ("types-from", types_from(site, wrong)), ("honored", honored(site)), ("honored-genus", honored(site, "genus")), ("honored", honored(site, "subspecies")), ("one-label", on_one_label(site)), ("drawn-before-named", drawn_before_named(site)), ("identified-later", identified_later(site))]
     for rule, rows in rules:
         for kind, a, b, path, note, weight in rows:
             found[kind, a, b] = path
@@ -420,7 +423,7 @@ def discover(reg: Dict[str, Any], site: Site) -> Tuple[List[Dict[str, Any]], Lis
         r["new_pair"] = frozenset((r["from"], r["to"])) not in joined
         r["already"] = bool(r["type"]) and link_key(r, reg["links"]) in have
         r["alone"] = r["origin"] == "inferred" and frozenset((r["from"], r["to"])) not in sure
-        r["batch"] = "A" if r["origin"] == "derived" and (r["weight"] >= 2 or r["type"] == "named-after") else "B" if r["origin"] == "derived" else "C"
+        r["batch"] = "A" if r["origin"] == "derived" and (r["weight"] >= 2 or r["type"] in ("named-after", "genus-after")) else "B" if r["origin"] == "derived" else "C"
     wrong = list({(w["species"], w["label"], w["record"]): w for w in wrong}.values())
     return out, wrong
 
@@ -464,7 +467,9 @@ def accept(rows: Iterable[Dict[str, str]], found: List[Dict[str, Any]], reg: Dic
         path = shown(r["path"][:5])
         # A biography's sentence reads well on its own page only
         out.append({"id": f"r-{top + len(out) + 1:04d}", "type": r["type"], "from": r["from"], "to": r["to"], "note": row.get("remark") or ("" if r["rule"] == "told-in-text" else r["note"].split(DOUBT)[0]), "origin": r["origin"], "rule": r["rule"], "review": "confirmed", "by": by,
-                    "on": on or date.today().isoformat(), "evidence": path, "path": path})
+                    "on": on or date.today().isoformat(), "evidence": path, "path": path,
+                    # A sentence of ours is no source: likely, until somebody adds one
+                    "certainty": "probable" if r["rule"] == "told-in-text" and not any(e.get("url") for e in path) else ""})
     return [{k: v for k, v in r.items() if v} for r in out]
 
 

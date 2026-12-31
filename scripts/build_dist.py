@@ -10,6 +10,7 @@ copies static HTML/CSS, and stages public-r2/releases and public-r2/overlays int
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
 import shutil
@@ -18,7 +19,7 @@ import subprocess
 import tempfile
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List
+from typing import Callable, Dict, List
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = ROOT_DIR / "src" / "frontend"
@@ -174,6 +175,68 @@ def copy_letters(out_dir: Path) -> None:
         (out_dir / name).write_bytes(source.read_bytes() if source.exists() else b"")
 
 
+def keep_back(data: Path) -> "Callable[[str, str, dict], dict]":
+    """2026-12-31: every record on a person's page once more against careful-species.json (careful_species.py). The records were read when
+    the person was added; a map made since can have the fish as threatened or traded. (key, name, record) -> the record to publish."""
+    path = data / "careful-species.json"
+    doc = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"species": {}, "withheld": {}}
+    two = lambda name: " ".join(str(name or "").lower().split()[:2])
+    names, hidden = {two(n) for n in doc["species"].values()}, {two(n): place for n, place in doc["withheld"].items()}
+
+    def careful(key: str, name: str, row: dict) -> dict:
+        place = hidden.get(two(name))
+        if place is None and key not in doc["species"] and two(name) not in names:
+            return row
+        return {**{k: v for k, v in row.items() if k not in ("p", "g", "n", "xy", "q", "v", "b", "now")}, "x": 1, **({"p": place} if place else {})}
+    return careful
+
+
+def protect(data: Path, dist: Path) -> None:
+    """The records of collectors.json, the type specimens of ichthyologist-*.json and the stops of the expeditions, all kept back alike."""
+    careful, gone = keep_back(data), set()
+    write = lambda f, doc: f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    def over(rows: list, key: str, name: str) -> list:
+        out = [careful(r.get("k", key), r.get("s", name), r) for r in rows]
+        gone.update(r["g"] for r, o in zip(rows, out) if r.get("g") and not o.get("g"))
+        return out
+    if (dist / "collectors.json").exists():
+        doc = json.loads((dist / "collectors.json").read_text(encoding="utf-8"))
+        for p in doc["people"]:
+            p["records"] = over(p["records"], "", "")
+        write(dist / "collectors.json", doc)
+    for f in sorted(dist.glob("ichthyologist-*.json")):
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        for s in doc["species"]:
+            if s.get("t"):
+                s["t"] = over(s["t"], s.get("k", ""), s["s"])
+        write(f, doc)
+    for f in sorted(dist.glob("expedition-*.json")):
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        left = [{**s, "g": [g for g in s["g"] if g not in gone]} for s in doc["stops"]]
+        write(f, {**doc, "stops": [new for new, old in zip(left, doc["stops"]) if new["g"] or not old["g"]]})
+
+
+def points_astray(data: Path, dist: Path) -> None:
+    """2026-12-31: a point that cannot be the place of its record (0, 0, or clearly in another country) goes from `xy` to `q`: off the
+    person's map, but in the list and the correction table as the museum has it."""
+    if not (dist / "collectors.json").exists() or not (data / "country-shapes.txt").exists():
+        return
+    audit = place_audit()
+    places, shapes, known = audit.table(data), audit.countries(data / "country-shapes.txt"), {}
+    doc = json.loads((dist / "collectors.json").read_text(encoding="utf-8"))
+    for p in doc["people"]:
+        for r in p["records"]:
+            if r.get("xy") and not r.get("v") and not r.get("a"):
+                q = audit.on_label(places, r.get("p", ""), r["c"], r.get("g"))
+                key = (*r["xy"], r["c"], *(q["c"] if q else ()))
+                if key not in known:
+                    known[key] = audit.astray(r["xy"], r["c"], q["c"] if q else [], shapes)
+                if known[key]:
+                    r["q"] = r.pop("xy")
+    (dist / "collectors.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def split_by_region(dist: Path) -> None:
     """2026-12-24: basin-names/<n>.json and basin-maps/<n>.json, the same files for one part of the world (the first digit
     of a HydroBASINS ID): a river's page needs one part, about a ninth of the whole."""
@@ -290,6 +353,14 @@ def page_families(data: Path, dist: Path) -> None:
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def place_audit():
+    """data-pipeline/place_audit.py, which reads labels and points the way the site does."""
+    spec = importlib.util.spec_from_file_location("place_audit", ROOT_DIR / "data-pipeline" / "place_audit.py")
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    return audit
+
+
 def split_beginnings(data: Path, dist: Path) -> None:
     """2026-12-26: beginnings/<last character of the species key>.json for "How this fish reached science" (reached.ts): the type
     specimen of first-specimens.json, the mergers and splits of lineage.json, the people it is named after (from the
@@ -298,7 +369,14 @@ def split_beginnings(data: Path, dist: Path) -> None:
         return
     read = lambda name: json.loads((data / name).read_text(encoding="utf-8")) if (data / name).exists() else {}
     first, lines = read("first-specimens.json"), read("lineage.json")
-    rows: dict = {k: dict(v) for k, v in first["species"].items()}
+    careful = keep_back(data)
+    rows: dict = {k: careful(k, "", v) for k, v in first["species"].items()}
+    audit = place_audit()
+    places, on_label = audit.table(data), audit.on_label
+    for v in rows.values():
+        q = on_label(places, v["p"], v.get("land", ""), v.get("g")) if v.get("p") and not v.get("x") else None
+        if q:  # 2026-12-31: an old or misplaced name on the label, as we read it today (labelplaces.ts)
+            v["now"] = [q["now"], q["c"], q["sure"], q["why"], *q["source"]]
     for k, v in lines.get("species", {}).items():
         rows.setdefault(k, {}).update(v)
     for k, people in read("connections.json").get("specimens", {}).items():
@@ -308,9 +386,13 @@ def split_beginnings(data: Path, dist: Path) -> None:
     pages = [*((read(f.name), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))), *((p, "collector") for p in read("collectors.json").get("people", []))]
     for p, page in pages:
         for s in p.get("after", []):
-            had = rows.setdefault(s["k"], {}).setdefault("after", []) if s.get("k") else None
-            if had is not None and p["name"] not in [h[0] for h in had]:
-                had.append([p["name"], f"/{page}?who={p['id']}"])
+            # `k` is today's species. It honors the person only if this very name is still its own (`now`: another one's), and a genus
+            # that honors somebody says nothing of whom the species is named after
+            if not s.get("k") or s.get("now") or s.get("for", "").endswith("not " + p.get("short", "-")):
+                continue
+            had = rows.setdefault(s["k"], {}).setdefault("genus" if s.get("rank") == "genus" else "after", [])
+            if p["name"] not in [h[0] for h in had]:
+                had.append([p["name"], f"/{page}?who={p['id']}", *([s["n"], s["by"]] if s.get("rank") == "genus" else [])])
     for s in read("killi-names.json").get("species", []):
         if s.get("k"):
             row = rows.setdefault(s["k"], {})
@@ -359,6 +441,14 @@ def split_genera(data: Path, dist: Path) -> None:
             for name in c["genera"]:
                 if name in genera:
                     genera[name]["k"] = 1
+    pages = [*((json.loads(f.read_text(encoding="utf-8")), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))),
+             *((c, "collector") for f in data.glob("collectors.json") for c in json.loads(f.read_text(encoding="utf-8"))["people"])]
+    for person, page in pages:
+        for a in person.get("after", []):
+            row = [person["name"], f"/{page}?who={person['id']}", a.get("by", ""), a.get("for", "")]
+            genus = a.get("n") or a["s"]
+            if a.get("rank") == "genus" and genus in genera and row not in genera[genus].get("e", []):  # 2026-12-31: whom the genus itself honors
+                genera[genus].setdefault("e", []).append(row)
     parts: dict = {}
     for name, g in genera.items():
         part = parts.setdefault(name[:2].lower(), {"maps": {}, "genera": {}})
@@ -544,9 +634,11 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "named-after.json", "far-basins.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "named-after.json", "label-places.json", "far-basins.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
+    protect(FRONTEND_DIR / "data", DIST_DIR)  # before the files are split
+    points_astray(FRONTEND_DIR / "data", DIST_DIR)
     split_by_region(DIST_DIR)
     split_collectors(DIST_DIR)
     first_years(DIST_DIR)

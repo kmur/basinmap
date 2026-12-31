@@ -2,6 +2,7 @@
 // that are no longer used told apart by reason, and records without a place or year shown as such). Pages: ichthyologists.ts and
 // collectors.ts. Unit-tested in tests/peoplefacts.test.mts.
 import type { Rec } from "./collectors.ts";
+import type { Eponym } from "./connections.ts";
 
 type Esc = (s: any) => string;
 const count = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
@@ -58,11 +59,9 @@ export function coverageHtml(c: Coverage, short: string, esc: Esc): string {
 
 // ---------------------------------------------------------------- fishes named after somebody, near the top
 
-export interface Eponym { s: string; note: string; k?: string; rank?: "genus" | "species" | "subspecies"; n?: string; by?: string; now?: string }
-
 /** Fishes whose species name honors the person and is in use: one of each kind, six at most, and more of a kind only up to four. */
 export function pickEponyms(after: Eponym[], kind: (name: string) => string): Eponym[] {
-  const open = after.filter((x) => (x.rank ? x.rank === "species" : !/for the genus name/.test(x.note)) && !x.now), seen = new Set<string>(), first: Eponym[] = [], more: Eponym[] = [];
+  const open = after.filter((x) => x.rank === "species" && !x.now && !x.for), seen = new Set<string>(), first: Eponym[] = [], more: Eponym[] = [];
   for (const x of open) { const k = kind(x.s) || x.note; (seen.has(k) ? more : first).push(x); seen.add(k); }
   const chosen = new Set(first.length >= 4 ? first.slice(0, 6) : [...first, ...more].slice(0, 4));
   return open.filter((x) => chosen.has(x));

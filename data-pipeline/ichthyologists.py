@@ -24,7 +24,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
+from eponyms import entries
 from killi_collectors import COL, ORDER, ask, every, fish_orders, get, giver, in_chunks, museum, place, written_names
+from sensitive import withheld
 
 CHECKLISTBANK = "https://api.checklistbank.org"
 CATALOGUE = "3LXR"  # the newest extended release of the Catalogue of Life
@@ -64,7 +66,8 @@ def own_year(authorship: str, p: Dict[str, Any]) -> Optional[int]:
 def stem(epithet: str) -> str:
     """The same for "affine" and "affinis", whose ending follows the genus, and for "batesi" and "batesii" or "ansorgei" and "ansorgii",
     which are one name: museums keep the first spelling, the Catalogue has today's."""
-    return re.sub(r"(?:ensis|ense|us|um|is|er|on|os|ii|ei|rum|rus|ra|a|e|i)$", "", epithet.lower())
+    short = re.sub(r"(?:ensis|ense|us|um|is|on|os|ii|ei|a|e|i)$", "", epithet.lower())
+    return re.sub(r"er$", "r", short)  # niger and nigrum, but satur and satura too
 
 
 WHY = ("spelling", "used", "older", "own", "younger", "unsure")  # the reasons in `gone`; the page has the words for them
@@ -266,7 +269,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         if key not in accepted or p.get("types_in") is not None and r.get("institutionCode") not in p["types_in"] or not own_type(r, accepted[key]["s"].split()[1], p["surname"], accepted[key]["y"]):
             continue
         known = maps["species"].get(key)
-        careful = bool(known and len(known) > 2 and known[2].get("sensitive"))
+        careful = bool(known and len(known) > 2 and known[2].get("sensitive") or withheld((accepted[key]["s"], r.get("scientificName") or "")))
         t = {"t": r["typeStatus"], "c": r.get("countryCode") or ""}
         who = sender(r, p.get("spelling", {}))
         if who:
@@ -293,10 +296,10 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and own_year(u["usage"]["name"].get("authorship") or "", p):
             other[kind] += 1
     key_of = {v[0]: k for k, v in maps["species"].items()}
-    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see", "kinds", "did", "wikidata", "bionomia") if k in p}, **who_when(p),
+    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see", "kinds", "did", "wikidata", "bionomia", "bionomia_of") if k in p}, **who_when(p),
             "species": sorted(accepted.values(), key=lambda r: r["s"]), "gone": one_spelling(sorted(gone.values(), key=lambda r: r["s"])),
             "also": [] if p.get("namesakes") else [*([["Fishes of the sea", sea]] if "fishes" in kinds else []), *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
-            "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p.get("after", [])], **({"everywhere": 1} if p.get("every_museum") else {}), **({"invented": [row[:2] for row in p["invented"]], "invented_story": p["invented_story"]} if p.get("invented") else {})}
+            "after": entries("ichthyologists", p["id"], [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p.get("after", [])]), **({"everywhere": 1} if p.get("every_museum") else {}), **({"invented": [row[:2] for row in p["invented"]], "invented_story": p["invented_story"]} if p.get("invented") else {})}
 
 
 def names_by(surname: str, rank: str = "species") -> List[Dict[str, Any]]:

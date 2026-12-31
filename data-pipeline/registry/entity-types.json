@@ -19,7 +19,13 @@
   },
   "institution": {
    "label": "Institution",
-   "own": true
+   "own": true,
+   "note": "A museum, university or research institute."
+  },
+  "organization": {
+   "label": "Government, society or firm",
+   "own": true,
+   "note": "A government or office of one, a learned society, a company or a dealer’s firm. “Secretary of State, Congo Free State” is an office, not a person."
   },
   "collection": {
    "label": "Collection",

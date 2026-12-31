@@ -17,9 +17,9 @@ def world(records=(), kept=None, relations=(), bio="", identified=None):
     who = [(ADA, "person", "Ada Quillfeather", "collector", "ada"), (BRUNO, "person", "Bruno Tarnwater", "ichthyologists", "bruno"), (CLEO, "person", "Cleo Inkwell", "illustrators", "cleo"),
            (DORA, "person", "Dora Fennimore", "ichthyologists", "dora"), (TRIP, "expedition", "Lake Nowhere Expedition", "collector", "trip")]
     ents = [{"id": i, "type": t, "name": n, "pages": [[k, p]]} for i, t, n, k, p in who]
-    reg = {**copy.deepcopy(REAL), "entities": ents, "names": [{"name": "A. Quillfeather", "entity": ADA, "identity": "confirmed", "by": "A. Curator", "on": "2026-12-31", "basis": "her field book"}], "relations": list(relations)}
+    reg = {**copy.deepcopy(REAL), "entities": ents, "names": [{"name": "A. Quillfeather", "entity": ADA, "identity": "confirmed", "by": "A. Curator", "on": "2026-12-31", "basis": "her field book"}], "eponyms": [{"entity": ADA, "name": "Aa quilli", "rank": "species", "by": "Fennimore, 1896", "now": "Aa cara"}, {"entity": ADA, "name": "Aa bella", "rank": "species", "by": "(Tarnwater, 1890)", "named_by": [BRUNO]}, {"entity": CLEO, "name": "Inkwellia", "rank": "genus", "by": "Fennimore, 1899", "named_by": [DORA]}], "relations": list(relations)}
     fish = [{"s": "Aa bella", "a": "(Tarnwater, 1890)", "k": "K1"}, {"s": "Aa cara", "a": "Tarnwater & Fennimore, 1895", "k": "K2"}]
-    files = {"collectors": {"people": [{"id": "ada", "named": [], "species": [], "after": [{"s": "Aa bella", "k": "K1"}], "records": list(records)}, {"id": "trip", "named": [], "species": [], "records": []}]},
+    files = {"collectors": {"people": [{"id": "ada", "named": [], "species": [], "after": [{"s": "Aa bella", "k": "K1"}, {"s": "Aa quilli", "k": "K2"}], "records": list(records)}, {"id": "trip", "named": [], "species": [], "records": []}]},
              "ichthyologist-bruno": {"species": fish}, "ichthyologist-dora": {"species": fish[1:]}, "first-specimens": {"species": {}},
              "illustrator-cleo": {"drawings": [{"id": "c1", "date": "1870/1872", "fish": [{"s": "Aa bella", "k": "K1"}]}, {"id": "c2", "date": "1889", "fish": [{"s": "Aa bella", "k": "K1"}]}]}}
     pages = {("collector", "ada"): {"years": "1850\u20131920", "bio": bio}, **{(k, p): {} for _, _, _, k, p in who[1:]}}
@@ -50,7 +50,8 @@ class Rules(unittest.TestCase):
     def test_who_named_what_whom_and_with_whom(self):
         found, wrong, _, _ = self.run_it([caught()])
         self.assertEqual(links(found, "types-from"), [("named-from", BRUNO, ADA)])
-        self.assertEqual(links(found, "honored"), [("named-after", BRUNO, ADA)])
+        self.assertEqual(links(found, "honored"), [("named-after", BRUNO, ADA)])  # Aa quilli is counted as Aa cara of Bruno and Dora today: not their honor
+        self.assertEqual(links(found, "honored-genus"), [("genus-after", DORA, CLEO)])
         self.assertEqual(links(found, "named-together"), [("wrote-with", BRUNO, DORA)])
         self.assertEqual(wrong, [])
         one = next(r for r in found if r["rule"] == "types-from")
@@ -114,8 +115,9 @@ class Rules(unittest.TestCase):
         next(r for r in rows if r["rule"] == "types-from")["answer"] = "Yes"
         next(r for r in rows if r["rule"] == "honored")["answer"] = "no"
         new = d.accept(rows, found, reg, "A. Curator", ["A"], "2026-12-31")
-        self.assertEqual({(r["type"], r["from"], r["to"]) for r in new}, {("named-from", BRUNO, ADA), ("taught", BRUNO, ADA)})  # A as a whole, but "no" stands
+        self.assertEqual({(r["type"], r["from"], r["to"]) for r in new}, {("named-from", BRUNO, ADA), ("genus-after", DORA, CLEO), ("taught", BRUNO, ADA)})  # A as a whole, but "no" stands
         self.assertEqual(g.problems({**reg, "relations": new, "attributions": []}), [])
+        self.assertEqual([r.get("certainty") for r in new if r["type"] == "taught"], ["probable"])  # our own sentence is no source
         self.assertEqual(d.accept(rows, found, {**reg, "relations": new}, "A. Curator"), [])  # once is enough
 
     def test_doubts_are_for_the_reviewer_and_records_for_the_visitor(self):

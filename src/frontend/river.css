@@ -209,6 +209,8 @@
 .cov-good { background: #0f766e; } .cov-fair { background: #5eb5ac; } .cov-poor { background: #d9a441; } .cov-none { background: #cbd5e1; } .cov-kept { background: #7c5a9b; } .cov-tank { background: #7da7d0; }
 .col-facts dd { margin: 0; font-size: 1.35rem; font-weight: 650; }
 .col-more summary { cursor: pointer; color: var(--accent); }
+.col-more ul { margin: 0.4rem 0 0; padding-left: 1.1rem; max-width: 75ch; }
+.col-more li { margin: 0.25rem 0; }
 .col-find { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.8rem 0 0.4rem; }
 .col-find input { flex: 1 1 16rem; max-width: 26rem; font: inherit; min-height: 2.6rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border-color); border-radius: 10px; }
 .col-scroll { overflow-x: auto; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 0.8rem; }
@@ -233,6 +235,10 @@
   .col-table td:nth-child(n + 4):not(:empty)::before { content: " · "; }
 }
 .col-type { display: inline-block; padding: 0 0.45rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: 0.8rem; }
+
+.col-place { font-size: 0.86rem; color: var(--text-muted); max-width: 30rem; }
+.col-place summary { cursor: pointer; color: var(--accent); }
+.col-place + br { display: none; }
 
 /* 2026-12-25: /killi-names: where the species of an old genus are today, one bar for each genus */
 .kn-chapter h2 { margin-bottom: 0; }

@@ -1152,7 +1152,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 ## 2026-12-31: Bionomia in plain sight (owner: "I do not see any links or references to bionomia"; staging)
 
-- `bionomiaLink()` (neighbours.ts) puts a button "Specimens on Bionomia" above the biography of the 61 people whose Wikidata item has a Bionomia ID (P6944, compared again that day: none missing, none too many); the three pages credit
+- `bionomiaLink()` (neighbours.ts) puts a button "Specimens on Bionomia" above the biography of the people who have a public page there (next section); the three pages credit
   Bionomia at the foot, and the README under Licenses. No page asks Bionomia anything.
 - The owner accepted 673 attributions of first specimens (167 people, all dead) and 33 connections: `registry_attribute.py` puts them into attributions.json, `registry_site.py` into connections.json (`attributed`), and the
   species report says "Hermann Schubotz, according to Bionomia" under the label's own words (`attributedTo` in reached.ts). An attribution holds for one GBIF record: if first_specimens.py picks another specimen, it is no longer shown.
@@ -1175,3 +1175,34 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `eponymsLine()`: up to six fishes named after the person, one of each kind, below the figures; genera and names no longer used stay in the panel "Named after" (`id="named-after"`).
 - `NAME_TERMS` in glossary.ts: holotype, syntype, author, determiner and so on, folded under the tables of people's pages. They are not in the general list.
 - While Philadelphia's names are missing on GBIF, `ichthyologists.py` keeps the types of ANSP it had (`philadelphia_kept`). `first_specimens.py` uses `stem()` too and has not been run again, for the same reason: when it is, more species reports get their first specimen.
+
+## 2026-12-31: who can have a Bionomia button (owner: "more complete than the 61 people listed"; staging)
+
+- `bionomia_links.py` asks Bionomia's own search about each of the 142 cards, by Wikidata number or ORCID, never by name alone. Run it by hand now and then. That day: 61 public pages, 37 hidden (28 of people who
+  have died, 9 of living ones), 44 none. All public ones are linked. Suttkus was new; Sven Kullander's page is hidden, so the button went, although Wikidata has a Bionomia ID (P6944) for that person: P6944 does not say that a page is public.
+- A page here for two people uses `bionomia_of: [name, number]` for the one who has a page there (Myers and Daly).
+- No public page, no button and no remark: the Wikidata link stays. A living person decides on ORCID and Bionomia whether the page is public.
+- `origins.ts` says at the foot of every person's page which kind of fact comes from whom, and that a Bionomia button is only a link. New kinds of source go there too.
+- Comparison with Bionomia's own list for four people (read-only, December 31, 2026). Traps: FishBase's copies (dataset `197908d0-5565-11d8-b290-b8a03c50a862`) repeat Tervuren's specimens, so an attribution can count twice;
+  `year` of London records is often the year of registration; "G. Latimer" in Puerto Rico is not George Latimer Bates; "Thayer Expedition, Louis Agassiz, and party" names the leader, not the hand that caught the fish.
+
+## 2026-12-31: places on labels, places kept back, correction tables (owner's brief, items 14, 15, 17, 24)
+
+- **One table for old and misplaced places**, `src/frontend/data/label-places.json`, edited by hand: `find` is a pattern on the label in lower case without accents, `in` the countries a museum gives with it ("" for none), or `g` the GBIF numbers of single records. `now`, `c` (today's country; two for a border), `what` (precision), `basin`, `sure` (documented, likely, open), `or` (other readings), `why`, `source`. The first entry that fits counts, so names of countries stand last. A source must have been read; most are GeoNames, whose list of other names has the word on the label.
+- `labelplaces.ts` uses it on /collector and /ichthyologists; `split_beginnings` writes `now` for the species report; `place_audit.py` reads it in Python. **The label and the museum's country are never replaced**: ours stand below, and counts by country use ours only where the museum's cannot be right or is missing and the place lies in one country (`countryOf`). A name that belongs on one person's page belongs in this table, not in that person's rule: Bates's "French Congo" was Equatorial Guinea on Bates's page and the Republic of the Congo on Boulenger's.
+- **`place_audit.py --out x.csv`** lists places that do not fit (point outside its country, same words under two countries, one fish far from all others, table against museum), with our answer or an empty one. Run it after adding people. A flag is a question: Bates did collect in Arabia.
+- Traps: "Tanganyika" on a label is the lake; Rhodesia can be Zambia; Sudan can be South Sudan since 2011; ZZ is no country; a missing minus sign puts a point in Nigeria or Sri Lanka; "Formosa" is also in Brazil and "Villa Bella" is in both Brazil and Bolivia.
+- **Sensitive species**: collectors.json and ichthyologist-*.json hold what was sensitive on the day a person was read, so maps made later left 27 collector records and 34 type specimens open. `protect` in build_dist.py now goes over everything at every build with `careful-species.json`. **After every new map or release run `careful_species.py`** with the species-maps.json of both sites. Test: `test_place_audit.py`, KeptBack.
+- **Points in the wrong country** (`points_astray` in build_dist.py, `astray` in place_audit.py): 0, 0 or more than 0.35° outside both the museum's country and ours. The point moves from `xy` to `q`: off the map, in the list and the correction table. "Sierra Leone" with a point in Guinea is a stand-in for the whole country.
+- /bag: a village found for a threatened killifish is named by its country only.
+- **Correction table** (`repairs.ts`): columns original_*, suggested_*, reason, evidence, confidence, status, and empty ones for the reader (`COLUMNS`). A point placed by us is never under original_*. /ichthyologists offers it for type specimens whose country does not fit.
+
+## 2026-12-31: links between people that were not true (owner's brief on people pages, items 1 to 5, 9, 19; staging)
+
+- Boulenger had "named a species after" Berkenkamp. The page of a person lists *Epiplatys berkenkampi* with the key of today's species, *E. ansorgii*, and the rule `honored` took that species' author for the one who honored. Regan and Cope were joined the
+  same way through the genus *Copella*. **Never join people through a species key**: `registry/eponyms.json` says for each name its rank, its author and who gave it. All 274 names were gone through, 241 against ETYFish; the 33 others have no `source`.
+- A genus honors for itself: "Genera" stands apart on people's pages, species reports write "The genus X (author) honors ...", and /genus says whom it is named after. Names that are no longer in use are listed as such and pass nothing on.
+- Kinds of link have `roles`, `rests_on` and `together`, links may have `certainty`, and `registry.py check` holds links against the years people lived. Rules and exceptions: `data-pipeline/registry/README.md`, 10 to 13.
+- Artists: "drew plates for a work by" and "lithographed drawings for a work by" are about a book. Neither says that artist and author met or that one commissioned the other. Mintern put Ford's drawings on stone.
+- After a change to eponyms.json or to `after`: `eponyms.py`, then `registry_site.py`. `ichthyologists.py` and `killi_collectors.py` read eponyms.json by themselves.
+- "Who sent them" groups labels by what they look like (senderkind.ts) and joins none of them.

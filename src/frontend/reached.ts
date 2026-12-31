@@ -9,8 +9,8 @@ import type { NamedBy } from "./namedby.ts";
 import { whoNamed } from "./namedby.ts";
 
 export interface Beginning {
-  t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; by?: [string, string, string][]; at?: [string, string, string?][]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string;
-  o?: string; was?: string[]; after?: [string, string][];
+  t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; by?: [string, string, string][]; at?: [string, string, string?][]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string; now?: [string, string[], string, string, string, string];
+  o?: string; was?: string[]; after?: [string, string][]; genus?: [string, string, string, string][];
   in?: [string, string][]; out?: [string, string, string, string][];
 }
 export interface Today { key: string; name: string; authorship: string; records: number; basins: number }
@@ -79,7 +79,7 @@ export function attributedTo(at: [string, string, string?][] | undefined, home: 
 export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   const named = yearOf(s.authorship), home = x.home || "", out: string[] = [];
   const known = x.named ? whoNamed(x.named, s.key, s.authorship).length > 0 : false;
-  if (!b.t && !known && !b.after?.length) return "";
+  if (!b.t && !known && !b.after?.length && !b.genus?.length) return "";
   const gaps: string[] = [];
   if (b.t) {
     const year = b.y ? String(b.y) : b.e ? `By ${b.e}` : named ? `By ${named}` : "";
@@ -88,7 +88,7 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
     const one = b.by?.length ? told : b.who && alone;
     const who = !b.w ? "" : b.by?.length ? labeled(b.w, b.by, home, esc) : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(b.w);
     const place = [b.x ? "" : b.p || "", b.land && x.country ? x.country(b.land) : ""].filter(Boolean).join(", ");
-    out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [attributedTo(b.at, home, esc), esc(place), b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
+    out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [attributedTo(b.at, home, esc), esc(place), b.now && !b.x ? `${b.now[2] === "documented" ? "Today" : "Probably"} ${esc(b.now[0])}${!b.now[1].includes(b.land || "") && x.country ? `, ${esc(b.now[1].map(x.country).join(" or "))}` : ""}. ${esc(b.now[3])} Source: <a href="${esc((b.now[5].startsWith("/") ? home : "") + b.now[5])}"${b.now[5].startsWith("/") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${esc(b.now[4])}</a>.` : "", b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
     if (b.d) gaps.push("The museum’s record names who gave these specimens, not who collected them.");
     else if (!b.w) gaps.push("The museum’s record on GBIF does not say who collected it.");
     const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";
@@ -100,7 +100,8 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   const moved = s.authorship.trim().startsWith("(");
   out.push(step(named ? String(named) : "", by ? `Named by <strong>${by}</strong>` : "Named", [about, b.o && b.o !== s.name ? `as <em>${esc(b.o)}</em>` : moved ? "in another genus than today’s" : "",
     b.after?.length ? `after ${listed(b.after.map(([n, url]) => `<a href="${esc(home + url)}">${esc(n)}</a>`))}` : "", x.paper ? `<a href="${esc(x.paper)}" target="_blank" rel="noopener noreferrer">First description ↗</a>` : ""]));
-  out.push(step("Today", `Known as <strong><em>${esc(s.name)}</em></strong>`, [`${many(s.records, "record")} in ${many(s.basins, "basin")} on this map`, b.was?.length ? `Also placed in ${listed(b.was.map((g) => `<em>${esc(g)}</em>`))} at one time` : ""]));
+  const honors = (b.genus || []).map(([n, url, g, who]) => `The genus <em>${esc(g)}</em> (${esc(who)}) honors <a href="${esc(home + url)}">${esc(n)}</a>.`).join(" "); // the genus, not this species
+  out.push(step("Today", `Known as <strong><em>${esc(s.name)}</em></strong>`, [honors, `${many(s.records, "record")} in ${many(s.basins, "basin")} on this map`, b.was?.length ? `Also placed in ${listed(b.was.map((g) => `<em>${esc(g)}</em>`))} at one time` : ""]));
   const lead = leadOf(b, named);
   return `${lead ? `<p class="rs-lead">${esc(lead)}</p>` : ""}<ol class="rs-steps">${out.join("")}</ol>${gaps.length ? `<p class="muted-note">${esc(gaps.join(" "))}</p>` : ""}`;
 }

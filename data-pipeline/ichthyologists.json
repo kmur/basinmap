@@ -427,11 +427,11 @@
    "after": [
     [
      "Boulengerochromis microlepis",
-     "the giant cichlid of Lake Tanganyika, for the genus name"
+     "the giant cichlid of Lake Tanganyika"
     ],
     [
      "Boulengeromyrus knoepffleri",
-     "an elephantfish of Gabon, for the genus name"
+     "an elephantfish of Gabon"
     ],
     [
      "Lepidiolamprologus boulengeri",
@@ -1075,7 +1075,7 @@
    "after": [
     [
      "Jordanella floridae",
-     "the American flagfish, for the genus name"
+     "the American flagfish"
     ],
     [
      "Etheostoma jordani",
@@ -1304,7 +1304,7 @@
     ],
     [
      "Goodea atripinnis",
-     "the blackfin goodea of Mexico, for the genus name"
+     "the blackfin goodea of Mexico"
     ]
    ],
    "wikidata": "Q1333772"
@@ -1361,7 +1361,7 @@
    "after": [
     [
      "Copella arnoldi",
-     "the splashing tetra, for the genus name, which honors Cope"
+     "the splashing tetra"
     ]
    ],
    "kinds": [
@@ -1404,11 +1404,11 @@
    "after": [
     [
      "Girardinus metallicus",
-     "the metallic livebearer of Cuba, for the genus name"
+     "the metallic livebearer of Cuba"
     ],
     [
      "Girardinichthys viviparus",
-     "a splitfin of the valley of Mexico, for the genus name"
+     "a splitfin of the valley of Mexico"
     ]
    ],
    "spelling": {
@@ -1596,7 +1596,8 @@
     "search": "Suttkus",
     "match": "\\bsuttkus, r|\\br(?:oyal|\\.)? ?(?:d\\.?)? ?suttkus|^suttkus$|,\\s+suttkus,"
    },
-   "wikidata": "Q21337640"
+   "wikidata": "Q21337640",
+   "bionomia": 1
   },
   {
    "id": "berg",
@@ -1780,7 +1781,7 @@
    "after": [
     [
      "Kottelatlimia pristes",
-     "a loach of Borneo and its neighbors, for the genus name"
+     "a loach of Borneo and its neighbors"
     ],
     [
      "Rasbora kottelati",
@@ -2227,8 +2228,7 @@
     "search": "Kullander",
     "match": "^(?!.*\\(ded\\)|kullander, sj).*\\bkullander\\b"
    },
-   "wikidata": "Q3102016",
-   "bionomia": 1
+   "wikidata": "Q3102016"
   },
   {
    "id": "fang",
@@ -2942,6 +2942,7 @@
    "id": "myers-daly",
    "name": "Charles W. Myers and John W. Daly",
    "short": "Myers and Daly",
+   "bionomia_of": ["Charles W. Myers", "Q2960449"],
    "surname": "(?:Myers|Daly)",
    "years": "1936–2018 and 1933–2008",
    "nation": [
