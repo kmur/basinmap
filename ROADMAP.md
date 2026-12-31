@@ -3,11 +3,14 @@
 The state of the site on staging, what is still open, and how to release it. Last checked December 31, 2026.
 How each part works is in `AGENTS.md`. Nothing here is on the live site until the owner approves a release.
 
-## Verified on staging after the December retests
+## Verified on staging after the last retest of December 31
 
 | Area | State | What to know |
 | --- | --- | --- |
 | Records far from a species' home rivers | Fixed | One rule for every map (`recordquality.ts`, `far_levels.py`). They stay in the data, marked and explained, and no longer set views, counts or threatened lists. |
+| Peacock bass (*Cichla piquiti*) in Asia | Intended, documented | Singapore: introduced, by a published survey (Kwik and others 2020). It counts in the river's list, not in the native habitat. The one record in Taiwan stays "to check". |
+| Words for animals that are no fish | Fixed | Reasons beside a record say "a released animal". A test covers a crayfish, a frog and a mussel. |
+| First visit | Verified | The tour and the search are in view at 1280 × 720, 1920 × 1080 and on a phone. Closing lasts for the visit; the welcome note never returns. The opening question is the front page and shows again on a new visit to the bare address, not on links. |
 | How close the map zooms to rare species | Fixed | One policy (`sensitive.ts`): no link or button opens closer than zoom 9, or 7 for species marked sensitive. |
 | CITES | Fixed for fishes and poison frogs | `cites.ts`, as in force March 5, 2026. Separate from IUCN status, national rules and sensitivity. Freshwater mussels are open. |
 | Search for animals we do not map | Fixed | `outside.ts` explains Redfish, axolotl, cherry shrimp, peixe-boi and others instead of guessing. |
@@ -24,8 +27,16 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
 2. **National rules.** Quotas, export bans and national red lists are not shown. Each needs a source that can be kept up to date.
 3. **Marks inside the published maps.** The pipeline now marks far-off records in larger basins too. Until a map is rebuilt, the site adds the marks from `far-basins.json`.
 4. **Philadelphia records.** GBIF lost the species names of dataset `de22e531-395a-468b-8830-bd1a8ad04673` on December 26, 2026. Do not rebuild a map until they are back. Mullets, river flounders, noodlefishes, hardyheads and mountain carps then need a rebuild.
-5. **Exact points of sensitive species.** Public GBIF records stay mapped (owner's decision, December 10, 2026).
-6. **Review by an ichthyologist** of unsettled native and introduced cases, once the owner asks for it.
+5. **Review by an ichthyologist** of unsettled native and introduced cases, once the owner asks for it.
+
+## Policy for sensitive species (owner's decision, December 31, 2026)
+
+1. **Views.** The map never opens closer than zoom 7 for them by itself: links, embeds, reports and buttons alike. A reader may zoom in, and a shared link that carries its own view keeps it.
+2. **Public GBIF points stay**, as exact or as rounded as their publishers made them, and every page says so. No page claims that a place is hidden when the map shows it.
+3. **Predictions stay back.** Unrecorded basins with a fitting climate are not listed, except to signed-in reviewers. The habitat page stops at the river basin.
+4. **What people send us is rounded** to 0.1° (about 11 km), or 1° where a species' authors keep the site back. Exact places are for reviewers only, and place names and photo positions are removed.
+5. **Species whose authors keep the site back** (*Betta mulyadii*, *Betta iaspis*) get no point at all.
+6. **Downloads and the public species list** hold river basins, counts and whole-degree extents. No GBIF points.
 
 ## Planned, not started
 
@@ -42,9 +53,9 @@ Each step waits for the one before it. Steps 3 to 8 need the owner.
 3. **Get the owner's approval**, in writing, for this release: the code, and which maps.
 4. **Promote.** `scripts/promote.sh` moves the code from staging to main. Then run "Build data release" for each approved map, from the same GBIF download as on staging, and "Switch live release" for maps that are new.
 5. **Publish the public species list.** The two workflows rewrite `releases/species-maps.json`, `species-names.json` and `species-details.json` after each map. If one warned, run `scripts/publish_species_maps.sh <production bucket> <live datasets.json>`. Never copy staging's list to production: it names maps the live site lacks.
-6. **Check production.** Every map in `releases/datasets.json` is in the species list, with the version of its live manifest and the same number of species. Open the addresses below on basinmap.org.
-7. **Refresh the extension's copy**, `data/basinmap-species.json` in the Fish Taxonomy Highlighter, from the production list. Check that the schema is still `basinmap-species-maps/1`, that the species count did not fall, and that ten species links from the new copy open.
-8. **Turn on BasinMap in the extension's store build**, test it with that copy, and publish it. The owner publishes to the store.
+6. **Check production.** `python3 scripts/check_species_feed.py` compares the species list with every live map and stops on a difference. Open the addresses below on basinmap.org.
+7. **Refresh the extension's copy**, `data/basinmap-species.json` in the Fish Taxonomy Highlighter, from the production list. `python3 scripts/check_species_feed.py --before <its old copy>` names every species that would be lost. Then open ten species links from the new copy, a killifish, a ricefish and a mullet among them.
+8. **Turn on BasinMap in the extension's store build**, test it with that copy, build it with the extension's `tools/build_release.py`, and publish it. The owner publishes to the store.
 
 **To go back:** switch a map to its former version with "Switch live release" (the list follows), and redeploy the former commit of main. The extension keeps its former copy until step 7 is repeated.
 
@@ -53,6 +64,14 @@ Each step waits for the one before it. Steps 3 to 8 need the owner.
 - Address: `https://data.basinmap.org/releases/species-maps.json`, schema `basinmap-species-maps/1`. Fields are only added; a changed meaning needs a new schema number.
 - It is made from the live maps' own files, so it lags staging on purpose. On December 31, 2026 production had 51 maps and 19,634 species, staging 64 maps (one a test copy) and 20,073 species. Counted again from the maps themselves, both lists matched with no species missing or extra.
 - Links other tools may keep: `/?species=KEY`, `/?species=NAME`, `/?dataset=MAP&species=KEY`, `/habitat?species=KEY`, `/compare?species=A,B`, `/genus?name=GENUS`, `/river?basin=ID`.
+
+### Why a species may be missing from the list
+
+- **Its map is not live yet.** 439 species of twelve new staging maps, such as *Mugil cephalus*. The release adds them. None is lost.
+- **Its name is a synonym.** `species-names.json` leads from the old name to the one used.
+- **GBIF has no record with a usable place**, or it lives in the sea. No release changes that.
+
+*Aphyosemion australe*, *Nothobranchius furzeri*, *Oryzias latipes*, *Oryzias woworae* and *Oryzias sarasinorum* are in the live list already. An older copy that lacks them is out of date.
 
 ### Addresses to check
 

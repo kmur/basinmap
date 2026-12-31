@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { companions, gbifAround, recordedAgain, strayInCountry, toCheckHtml, withFar } from "../src/frontend/recordquality.ts";
+import { judgeBasins } from "../src/frontend/profilesets.ts";
 import { regionFitBounds } from "../src/frontend/explore.ts";
 import { atRisk, mergeLife, standingOf } from "../src/frontend/riverlife.ts";
 import { doubtfulInPlace, againIn } from "../src/frontend/placedoubt.ts";
@@ -65,4 +66,20 @@ test("records to check: reason, count and a link to the records; nothing without
   assert.match(html, /São Francisco<\/strong>, Brazil: 4 records, the first of 2008\. Far &lt;away>\./);
   assert.match(html, /checklist_key=[^&]+&amp;taxon_key=FROG&amp;geometry=POLYGON/);
   assert.equal(toCheckHtml([u("2", true)], String, String, link, esc), "");
+});
+
+test("Singapore's peacock bass: introduced, by a published survey, and out of its native range; elsewhere in Asia still to check", () => {
+  const facts = { key: "V7QY", name: "Cichla piquiti", family: "Cichlidae", map: "cichlidae", bbox: null } as any;
+  const env = new Map<string, any[]>([["4060020220", ["444055", 103.5, 2.1]], ["4060046380", ["437001", 121, 23.6]], ["6060000010", ["624100", -48, -10]]]);
+  const uses = judgeBasins(facts, [["4060020220", 2017, 87, 0], ["4060046380", 2016, 1, 0], ["6060000010", 1950, 60, 0]], { "4060020220": ["", "SG"], "4060046380": ["", "TW"], "6060000010": ["", "BR"] }, env, { species: { V7QY: ["Azul peacock bass", "BR PY", "4"] } }, {});
+  assert.deepEqual(uses.map((x) => [x.label, x.passes, x.native, Boolean(x.abroad)]), [["Documented introduced", true, false, true], ["Uncertain record", false, false, false], ["Documented native", true, true, false]]);
+  const html = toCheckHtml(uses, String, String, () => "", esc);
+  assert.match(html, /Records to check<\/h3>[\s\S]*TW: 1 record,[\s\S]*Introduced far from home<\/h3>[\s\S]*SG: 87 records[\s\S]*survey/);
+});
+
+test("no frog, crayfish or mussel is called a fish in the reasons", () => {
+  for (const [name, family, map] of [["Procambarus clarkii", "Cambaridae", "crayfish"], ["Oophaga histrionica", "Dendrobatidae", "dendrobatidae"], ["Unio pictorum", "Unionidae", "unionida"]]) for (const count of [1, 3, 30, 200]) for (const region of "123456789") {
+    const st = standingOf({ scientificName: name, taxonKey: "x", family, map, count, firstYear: 2000 } as any, `${region}060000010`, ["XX"], [], `${region}!`);
+    assert.doesNotMatch(st.why, /\bfish/, `${name} ${region} ${count}: ${st.why}`);
+  }
 });

@@ -16,7 +16,7 @@ export function nearestZoom(doc: any, keys: Iterable<any>, usual = NEAREST.any):
   for (const k of keys || []) if (sensitiveInfo(doc, k)) return Math.min(usual, NEAREST.sensitive);
   return usual;
 }
-export const NEAREST_ABOUT = "The map opens at the scale of a river basin for this species. Its dots are public GBIF records, as exact or as rounded as their publishers made them.";
+export const NEAREST_ABOUT = "The map opens at the scale of a river basin for this species. Its dots are public GBIF records, as exact or as rounded as their publishers made them. Nothing is hidden: you can zoom in closer.";
 
 /** The species' entry ({reasons, iucn, cites, trade}) or null. */
 export function sensitiveInfo(doc: any, key: any): any {

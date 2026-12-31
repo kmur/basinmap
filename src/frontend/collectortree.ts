@@ -70,7 +70,7 @@ export function dotsOf(p: Pick<Person, "records">, list?: Dots["list"]): Dots {
     },
     note: (keys) => {
       const rows = chosen(keys), kept = rows.filter((r) => r.a), wild = rows.filter((r) => !r.a), on = wild.filter((r) => r.xy), hid = wild.filter((r) => !r.xy && r.x), none = wild.length - on.length - hid.length, near = on.filter((r) => r.v).length;
-      const off = [none ? `${num(none)} without coordinates` : "", hid.length ? `${num(hid.length)} whose place we withhold, because the fish is threatened` : "", kept.length ? `${num(kept.length)} of aquarium fish` : ""].filter(Boolean);
+      const off = [none ? `${num(none)} without coordinates` : "", hid.length ? `${num(hid.length)} whose place we leave out here, because the species is threatened or traded` : "", kept.length ? `${num(kept.length)} of aquarium fish` : ""].filter(Boolean);
       return `${on.length ? `On the map: ${num(on.length)} of the ${many(rows.length, "record")}${keys.length ? " of what is chosen" : ""}.` : `None of the ${many(rows.length, "record")}${keys.length ? " of what is chosen" : ""} can be shown on the map.`}${off.length ? ` Not on it: ${off.join(", ")}.` : ""}${near ? ` We put ${num(near)} at the village the label names, so they are near, not exact.` : ""}`;
     },
     view: (ids, width, height) => { const v = viewOf(ids.flatMap((i) => spots[i].records), width, height, 1); return v ? `${v.lon.toFixed(3)},${v.lat.toFixed(3)},${v.zoom}` : ""; },

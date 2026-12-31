@@ -329,7 +329,7 @@ function repairNote(r: Rec, all: Repairs, gap: Gap): string {
 function repairPanel(p: Person, r: Repairs): string {
   const gaps = (Object.keys(GAPS) as Gap[]).filter((g) => r.gaps[g].length), hints = [...r.hints.values()], xy = hints.filter((h) => h.xy).length, y = hints.filter((h) => h.y).length;
   if (!gaps.length) return "";
-  const left = [r.withheld ? `${many(r.withheld, "record")} whose place we withhold` : "", r.aquarium ? `${many(r.aquarium, "record")} of aquarium fish` : ""].filter(Boolean).join(" and ");
+  const left = [r.withheld ? `${many(r.withheld, "record")} whose place we leave out here` : "", r.aquarium ? `${many(r.aquarium, "record")} of aquarium fish` : ""].filter(Boolean).join(" and ");
   return `<section class="rv-sec" id="repair"><h2>What could be improved</h2>
       <p class="rv-sub">Gaps that a label, field notes or an old paper could fill. Choose one to see its records, each with a link to GBIF.</p>
       <ul class="bag-places">${gaps.map((g) => `<li><button type="button" class="link-btn" data-gap="${g}">${many(r.gaps[g].length, "record")}</button> ${GAPS[g][1]}${g === "point" && xy ? `. For ${xy}, another record with the same words for the place has a point` : g === "year" && y ? `. For ${y}, every dated record of the same place is of one year` : ""}.</li>`).join("")}</ul>
@@ -339,7 +339,7 @@ function repairPanel(p: Person, r: Repairs): string {
 }
 
 function row(r: Rec, given?: 1, note = ""): string {
-  const where = r.x && r.p ? `${esc(r.p)}; the exact site is withheld to protect the wild fish` : r.x ? "Place not shown: threatened or traded" : r.a ? `${r.p && !/^aquarium$/i.test(r.p) ? `${esc(r.p)} · ` : ""}aquarium fish` : esc(r.p || "No place given");
+  const where = r.x && r.p ? `${esc(r.p)}; the exact site is withheld to protect the wild fish` : r.x ? "Place left out here: a threatened or traded species" : r.a ? `${r.p && !/^aquarium$/i.test(r.p) ? `${esc(r.p)} · ` : ""}aquarium fish` : esc(r.p || "No place given");
   const no = r.x ? "" : r.g ? `<a href="https://www.gbif.org/occurrence/${r.g}" target="_blank" rel="noopener noreferrer">${esc(r.n || "record")}</a>` : esc(r.n);
   return `<tr><td>${fish(r.s, r.k)}${r.t ? ` <span class="col-type">${esc(r.t)}</span>` : ""}</td><td>${where}${note}${r.w ? `<br /><span class="rv-care">${given ? "collected by" : "with"} ${esc(r.w.join(", "))}</span>` : ""}${r.d ? `<br /><span class="rv-care">the museum has the name only as its giver</span>` : ""}</td><td>${esc(countryName(r.a ? "" : r.c))}</td><td class="col-year">${r.y || (r.e ? `<span class="rv-care" title="The year in which the museum entered it">entered ${r.e}</span>` : "")}</td><td><span title="${esc(MUSEUMS[r.m] || "")}">${esc(r.m)}</span> <span class="rv-care">${no}${r.f ? " (via FishBase)" : ""}</span></td></tr>`;
 }

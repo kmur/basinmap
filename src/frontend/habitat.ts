@@ -236,7 +236,7 @@ const MOST = 300; // records read at once: the most that GBIF gives in one answe
 async function drawPlaces(h: Home, mine: number, bbox: number[]): Promise<void> {
   const r = here!, box = $("hb-places"), title = `<h3>Where it was collected ${badge("place")}</h3>`;
   const all = `<a href="${esc(gbifSearchPage(h.key, h.keyType))}" target="_blank" rel="noopener noreferrer">All its records on GBIF</a>`;
-  if (h.sensitive) { box.innerHTML = `${title}<p class="rv-sub">This species is threatened, or sought after by collectors, so this page stops at the river basin: no single places, no close-up pictures.</p>`; return; }
+  if (h.sensitive) { box.innerHTML = `${title}<p class="rv-sub">This species is threatened, or sought after by collectors, so this page stops at the river basin: no single places, no close-up pictures. That does not hide them: the map shows the points that GBIF publishes.</p>`; return; }
   const pts = r.rings.flat(), slack = 0.03;
   const [w, s, e, n] = pts.length ? [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))] : bbox;
   let finds: Find[] = [], count = 0;

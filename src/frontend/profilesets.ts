@@ -39,7 +39,7 @@ const outside = (bbox: number[] | null | undefined, lon: unknown, lat: unknown):
   if (lat < s - EDGE_DEG || lat > n + EDGE_DEG) return true;
   return w <= e ? lon < w - EDGE_DEG || lon > e + EDGE_DEG : lon < w - EDGE_DEG && lon > e + EDGE_DEG;
 };
-const FAR_WHY = "Far from the area of all its other records: a museum or aquarium specimen, a released fish, a wrong name or a mistyped position are all possible.";
+const FAR_WHY = "Far from the area of all its other records: a museum or aquarium specimen, a released animal, a wrong name or a mistyped position are all possible.";
 
 /** Every basin of a species, judged. `rows`: species_basins.json, [basin, first year, records, records stated introduced];
  *  `env`: basin -> its row of basin-env (Pfafstetter code, centre); `lists`: region -> published lists (nativity.ts). */
@@ -60,7 +60,7 @@ export function judgeBasins(sp: SpeciesFacts, rows: any[], info: Record<string, 
     const far = outside(sp.bbox, at?.[1], at?.[2]) && !introduced && !(st.standing === "introduced" && st.checked) && !(st.standing === "maybe" && st.by === "stray") && labelId(st) !== "native";
     const standing: Standing = far ? "doubtful" : st.standing;
     out.push({ id, records, first: Number(r[1]) || 0, country, standing, label: far ? "Uncertain record" : labelName(st), why: far && st.standing !== "doubtful" ? FAR_WHY : st.why, checked: far && st.standing !== "doubtful" ? "" : st.checked,
-      ...(st.by === "stray" && standing === "maybe" ? { abroad: true } : {}), passes: standing !== "doubtful", native: standing === "wild" || (standing === "sea" && !introduced) });
+      ...((st.by === "stray" && standing === "maybe") || (st.by === "local" && standing === "introduced" && extra.away.split(" ").some((a: string) => a[0] === id[0])) ? { abroad: true } : {}), passes: standing !== "doubtful", native: standing === "wild" || (standing === "sea" && !introduced) });
   }
   return out;
 }
