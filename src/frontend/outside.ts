@@ -1,0 +1,22 @@
+// 2026-12-31: everyday names of animals that none of our maps covers. They are names, not misspellings: "Redfish" is no slip for
+// Reedfish. The search makes no spelling guess for them and says what they are. Kept short: names that people type into a fish
+// site. A name that one of our maps has as well is found there first (explore.ts searchTaxa); this list is asked only after.
+// Unit-tested in tests/outside.test.mts.
+
+/** name -> [species or group, what it is]. Names without accents, in lower case, as normalizeAlias leaves them. */
+export const OUTSIDE: Record<string, [string, string]> = {
+  "redfish": ["Sciaenops ocellatus", "the red drum, a fish of the sea and of river mouths; ocean perches (Sebastes) are called so too"], "red drum": ["Sciaenops ocellatus", "a fish of the sea and of river mouths"],
+  "clownfish": ["Amphiprion", "anemonefishes of coral reefs"], "clown fish": ["Amphiprion", "anemonefishes of coral reefs"], "anemonefish": ["Amphiprion", "fishes of coral reefs"], "nemo": ["Amphiprion ocellaris", "an anemonefish of coral reefs"],
+  "cod": ["Gadus morhua", "a fish of the sea"], "atlantic cod": ["Gadus morhua", "a fish of the sea"], "haddock": ["Melanogrammus aeglefinus", "a fish of the sea"], "halibut": ["Hippoglossus", "flatfishes of the sea"],
+  "tuna": ["Thunnus", "fishes of the open sea"], "bluefin tuna": ["Thunnus thynnus", "a fish of the open sea"], "mackerel": ["Scomber", "fishes of the open sea"], "swordfish": ["Xiphias gladius", "a fish of the open sea"],
+  "red snapper": ["Lutjanus campechanus", "a fish of the sea"], "grouper": ["Epinephelus", "and its relatives, fishes of the sea"], "mahi mahi": ["Coryphaena hippurus", "a fish of the open sea"], "monkfish": ["Lophius", "anglerfishes of the sea"],
+  "lionfish": ["Pterois", "fishes of coral reefs"], "blue tang": ["Paracanthurus hepatus", "a fish of coral reefs"], "mandarinfish": ["Synchiropus splendidus", "a fish of coral reefs"], "great white shark": ["Carcharodon carcharias", "a shark of the sea"], "coelacanth": ["Latimeria", "fishes of the deep sea"],
+  "axolotl": ["Ambystoma mexicanum", "a salamander"], "hellbender": ["Cryptobranchus alleganiensis", "a salamander"], "mudpuppy": ["Necturus", "salamanders"], "bullfrog": ["Lithobates catesbeianus", "a frog; our frogs are the poison frogs only"], "african clawed frog": ["Xenopus laevis", "a frog; our frogs are the poison frogs only"],
+  "cherry shrimp": ["Neocaridina davidi", "a freshwater shrimp"], "red cherry shrimp": ["Neocaridina davidi", "a freshwater shrimp"], "amano shrimp": ["Caridina multidentata", "a freshwater shrimp"],
+  "zebra mussel": ["Dreissena polymorpha", "a mussel of another family than those on our mussel map"], "quagga mussel": ["Dreissena bugensis", "a mussel of another family than those on our mussel map"], "asian clam": ["Corbicula fluminea", "a clam of another family than the mussels on our map"],
+  "golden mussel": ["Limnoperna fortunei", "a mussel of another family than those on our mussel map"], "mystery snail": ["Pomacea", "freshwater snails"], "nerite snail": ["Neritidae", "a family of snails"], "ramshorn snail": ["Planorbidae", "a family of freshwater snails"],
+  "peixe boi": ["Trichechus", "manatees, which are mammals"], "manatee": ["Trichechus", "mammals"], "river dolphin": ["Inia and Platanista", "mammals"], "boto": ["Inia geoffrensis", "a river dolphin, a mammal"],
+};
+
+const norm = (q: string) => String(q || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z]+/g, " ").trim();
+export const outside = (q: string): [string, string] | null => (Object.hasOwn(OUTSIDE, norm(q)) ? OUTSIDE[norm(q)] : null);

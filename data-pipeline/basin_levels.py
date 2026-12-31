@@ -12,7 +12,7 @@ basin can load all of its Level 8 children at once.
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -52,6 +52,20 @@ def load_level(paths: Sequence[Path], level: int, simplify_tol: Optional[float] 
         if lvl and lvl != level:
             raise ValueError(f"{f['properties']['hybas_id']} has a level-{lvl} Pfafstetter code, expected level {level}")
     return feats
+
+
+def mark_far(rows: Sequence[Any], flagged: Sequence[Any]) -> List[Any]:
+    """The rows with a last field, 1 for as many rows as there are flagged records of the species at that very point
+    (far_records.py): (lon, lat, species key)."""
+    left = Counter((lon, lat, str(sk)) for lon, lat, sk in flagged if sk)
+    out = []
+    for row in rows:
+        at = (row[0], row[1], str(row[2]))
+        hit = left.get(at, 0) > 0
+        if hit:
+            left[at] -= 1
+        out.append((*row, 1 if hit else 0))
+    return out
 
 
 def aggregate_level(
@@ -95,6 +109,8 @@ def aggregate_level(
             sp["count"] += 1
             add_year(sp, yr)
             add_statement(sp, est)
+            if len(rest) > 2 and rest[2]:  # flagged by far_records.py, counted as at level 6
+                sp["far"] = sp.get("far", 0) + 1
 
     for i, row in enumerate(rows):
         if i and i % 100_000 == 0:

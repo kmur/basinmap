@@ -1035,3 +1035,15 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - **Sensitive species**: texts that said "basin level only" were wrong and are gone. Public GBIF records stay mapped (owner, 2026-12-10).
 - `/api/auth/me` answers `{"user": null}` with 200 to a visitor without a session; a forged or ended one still gets 401.
 - Not a bug of ours: four frogs of the Museu Nacional labeled *Oophaga histrionica* in the São Francisco basin (GBIF 6594639661 and three more) stand so in the source.
+
+## 2026-12-31: after Gemini's retest (owner's follow-up brief; staging)
+
+- `ROADMAP.md` holds what is verified, open and planned, and **the release checklist with the species list and the extension**. Keep it up to date.
+- **Records far from home.** `recordquality.ts` judges every map alike: a stray record is "to check", unless it was found again and again (20 records since 1980 in 3 years or more), then "possibly introduced". Records are never deleted; views, companions,
+  counts and threatened lists leave out those to check. `mark_far` in `basin_levels.py` marks larger basins at a build. For maps built before, `data-pipeline/far_levels.py` writes `src/frontend/data/far-basins.json`: **run it after any new or rebuilt map.**
+- **One policy for close views**, `sensitive.ts` `NEAREST`: nothing opens closer than zoom 9 by itself, 7 for sensitive species. IUCN status alone does not make a species sensitive; the lists of `sensitive_taxa.json` do. Every new way to fly to records must use `nearestFor`.
+- **CITES** is in `cites.ts` by hand, with its date and sources; change it when the appendices change. Mussels are not in it: say nothing rather than guess.
+- `outside.ts`: everyday names of animals without a map, asked before any guess at a spelling. `terms.ts` `animalOf`: fish, frog, crayfish or mussel in sentences; do not write "fish" in text shared by all maps.
+- `glossary.ts`: `data-gloss="hydrobasins gbif"` in a page draws the short explanations (all of them when empty).
+- `COMPARE_MOST` (taxotree.ts) equals `MOST` (sidebyside.ts). Narrow embeds put what does not fit under "⋯" (`fitEmbedBar`).
+- Photos: when none of the first records' licenses allow showing, GBIF is asked once more for CC0 and CC BY records.

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawnBasins, isStray, keyHtml, linksHtml, shortName, speciesOf, togglePick, treeHtml, treeOf, type Pick, type TreeState } from "../src/frontend/taxotree.ts";
+import { MOST } from "../src/frontend/sidebyside.ts";
+import { COMPARE_MOST, drawnBasins, isStray, keyHtml, linksHtml, shortName, speciesOf, togglePick, treeHtml, treeOf, type Pick, type TreeState } from "../src/frontend/taxotree.ts";
 import { askedOf } from "../src/frontend/tree.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -55,6 +56,13 @@ test("links: one map for the big map, two or three species for the comparison", 
   assert.match(two, /\/compare\?species=A,B/);
   assert.doesNotMatch(linksHtml([pick("A", "A a"), pick("B", "B b", "cichlidae")], "", esc), /big map/);
   assert.equal(linksHtml([], "", esc), "");
+  // 2026-12-31: Compare selected is always there, and says why when it cannot work
+  assert.match(two, />Compare selected \(2\)</);
+  assert.match(linksHtml([pick("A", "A a")], "", esc), /<button[^>]* disabled [^>]*>Compare selected<\/button>.*Choose one or two more species/);
+  const four = linksHtml(["A", "B", "C", "D"].map((k) => pick(k, `Epiplatys ${k.toLowerCase()}`)), "", esc);
+  assert.match(four, /disabled .*takes 3 species/);
+  assert.match(four, /big map/);
+  assert.equal(COMPARE_MOST, MOST);
 });
 
 test("the address of /tree takes names, countries and maps, nothing else", () => {

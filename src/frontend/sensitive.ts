@@ -5,6 +5,19 @@ export const SENSITIVE_ABOUT =
   "Sensitive: threatened (IUCN CR, EN or VU), listed by CITES or targeted by collectors. Public GBIF records stay on the map; " +
   "basinmap.org shows only generalized positions for observations submitted here, and rounds coordinates by default when you export your own list.";
 
+/** 2026-12-31: one rule for what basinmap.org does by itself with a sensitive species. It never brings the map closer than a river
+ *  basin (some 240 km across a phone's screen): not when the species is chosen, opened from a shared address, embedded, or drawn in
+ *  a report's picture. Its own positions (submissions) are rounded by the server (src/worker/sensitive.ts), the habitat page stops
+ *  at the basin, and basins with a similar climate are not listed. A reader may still zoom in: the dots are GBIF's public records,
+ *  as their publishers give them (owner's decision, 2026-12-10). */
+export const NEAREST = { any: 9, sensitive: 7 };
+/** The closest zoom for a view that the page picks itself. `usual`: the limit for other species there. */
+export function nearestZoom(doc: any, keys: Iterable<any>, usual = NEAREST.any): number {
+  for (const k of keys || []) if (sensitiveInfo(doc, k)) return Math.min(usual, NEAREST.sensitive);
+  return usual;
+}
+export const NEAREST_ABOUT = "The map opens at the scale of a river basin for this species. Its dots are public GBIF records, as exact or as rounded as their publishers made them.";
+
 /** The species' entry ({reasons, iucn, cites, trade}) or null. */
 export function sensitiveInfo(doc: any, key: any): any {
   if (!doc || !doc.species || key === null || key === undefined) return null;

@@ -140,7 +140,7 @@ LANDMASK_CITATION = ("Wessel, P., Smith, W. H. F. (1996): A global, self-consist
                      "shoreline database. J. Geophys. Res. 101(B4): 8741-8743 (GSHHG, NOAA NCEI, LGPL); used only to "
                      "tell whether a record outside every basin polygon is on land, and how far from the shore one at sea is")
 from basin_levels import (  # noqa: E402
-    DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, write_shards as write_level_shards,
+    DEFAULT_LEVEL_ZOOMS, aggregate_level, build_level_outputs, load_level, mark_far, write_shards as write_level_shards,
 )
 from griis import SOURCE as GRIIS_SOURCE, build_griis  # noqa: E402
 from network import write_network  # noqa: E402
@@ -1112,6 +1112,8 @@ def build_release_from_download(
                     sp = agg[b]["species"].get(sk)
                     if sp is not None:
                         sp["far"] = int(sp.get("far", 0)) + 1
+            if far and level_rows:  # 2026-12-31: the other basin levels count them too (basin_levels.py)
+                level_rows = mark_far(level_rows, [(points[i][0], points[i][1], points[i][2].get("speciesKey")) for i in far])
             # species boxes (species pages, "Zoom to its records") leave flagged records out
             for sk, bb in far_records.bboxes_without(points, far).items():
                 if sk in species_totals:

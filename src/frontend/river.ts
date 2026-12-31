@@ -392,6 +392,9 @@ function environment(): any {
 }
 
 /** 2026-12-26: the land and climate of the basin, and through its species' maps the way back to where else such water is. */
+/** How much of a year's flow the reservoirs upstream hold (BasinATLAS), for Habitat and Conservation alike. */
+const damsText = (pc: unknown): string => `${Number(pc) >= 1 ? `Reservoirs upstream can hold back ${Number(pc) >= 150 ? `about ${Math.round(Number(pc) / 10) / 10} years of flow` : `about ${Math.round(Number(pc))}% of a year's flow`}` : "Hardly any of the yearly flow is held back by reservoirs"}`;
+
 function habitatHtml(r: River): string {
   const env = r.basins.length === 1 ? environment() : null; // of one basin; a whole river has no single climate
   const tiles = env ? basinTiles(env.scalars, env.monthly) : [];
@@ -401,6 +404,7 @@ function habitatHtml(r: River): string {
     <p class="rv-sub">The land and climate of this river basin as a whole, not of the stream itself.</p>
     ${tilesHtml(tiles, esc)}
     ${chart ? `<details class="rv-climate"><summary>Climate through the year</summary>${chart}<p class="rv-care"><span class="glance-key" style="background:#93c5fd"></span> Rain, mm a month <span class="glance-key" style="background:#dc2626"></span> Air temperature, °C</p></details>` : ""}
+    ${Number.isFinite(Number(env!.scalars.regulation_pc ?? NaN)) ? `<p><strong>Dams:</strong> ${esc(damsText(env!.scalars.regulation_pc))}. That is water held back. It does not say whether a fish can get past a dam. <button type="button" class="link-btn" data-go-reader="conservation">Dams, land use and threatened species</button></p>` : ""}
     <p class="rv-care">BasinATLAS v1.0 (Linke and others 2019, CC BY 4.0); climate averages of 1950 to 2000 from WorldClim.</p></section>`;
 }
 
@@ -452,7 +456,7 @@ function forReader(life: RiverLife): string {
       <dt>Looking lately</dt><dd>${num(recent)} of ${num(life.records)} records are from the last 10 years</dd>
       ${has(e.protected_pc) ? `<dt>Protected land</dt><dd>${esc(e.protected_pc)}% of the basin</dd>` : ""}
       ${has(e.urban_pc) ? `<dt>Land use</dt><dd>${esc(e.urban_pc)}% built up, ${esc(e.cropland_pc ?? 0)}% cropland, ${esc(e.forest_pc ?? 0)}% forest. These are separate measures that overlap, so they can add up to more than 100%.</dd>` : ""}
-      ${has(e.regulation_pc) ? `<dt>Dams</dt><dd>${Number(e.regulation_pc) >= 1 ? `Reservoirs upstream can hold back ${Number(e.regulation_pc) >= 150 ? `about ${Math.round(Number(e.regulation_pc) / 10) / 10} years of flow` : `about ${Math.round(Number(e.regulation_pc))}% of a year's flow`}` : "Hardly any of the yearly flow is held back by reservoirs"}</dd>` : ""}</dl>
+      ${has(e.regulation_pc) ? `<dt>Dams</dt><dd>${esc(damsText(e.regulation_pc))}</dd>` : ""}</dl>
       <p>The absence of records is where a survey would tell most. Use the order “longest without a record” above, and <button type="button" class="link-btn" data-csv>download the table (CSV)</button> for your own work. Land figures: BasinATLAS (HydroSHEDS); Red List status is worldwide and can differ from your country's own list.</p>`;
   }
   if (reader === "expert") {
@@ -500,7 +504,11 @@ function doisOf(): string[] {
 }
 
 // the button beside the species, the one under Science and the words under Conservation
-if (typeof document !== "undefined") document.addEventListener("click", (e: any) => { if (e.target?.closest?.("[data-csv]")) downloadCsv(); });
+if (typeof document !== "undefined") document.addEventListener("click", (e: any) => {
+  if (e.target?.closest?.("[data-csv]")) downloadCsv();
+  const to = e.target?.closest?.("[data-go-reader]")?.dataset.goReader; // 2026-12-31: from Habitat to the tab that has more
+  if (to) { reader = to; drawReader(); const tab = document.getElementById(`tab-${to}`); tab?.focus({ preventScroll: true }); tab?.scrollIntoView({ block: "start" }); }
+});
 function downloadCsv(): void {
   if (!river) return;
   const cell = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };

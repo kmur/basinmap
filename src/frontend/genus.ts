@@ -2,9 +2,11 @@
 // in it and have another name today. Names of genera all over the site lead here (genuslinks.ts). Data: genera.json, made by
 // data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
 import { aboutHtml, plain, readAbout } from "./descriptions.ts";
+import { catalogOfFishesUrl } from "./explore.ts";
 import { fold } from "./globalsearch.ts";
 import { genusUrl, parseNames, type GenusNames } from "./genuslinks.ts";
 import { iucnHtml } from "./lifeview.ts";
+import { animalOf } from "./terms.ts";
 import { familyOf, mountTree } from "./treemap.ts";
 
 /** key, name, everyday name, records, Red List, map, 1 = the Catalogue has not settled the name */
@@ -44,8 +46,9 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>): 
   const short = (id: string) => (maps[id] || id).replace(/ \([^)]*\)|:.*$/g, "");
   const reached = (g.m || []).filter(([id], _i, a) => id !== "invasive-watch" || a.length === 1);
   const more = [...(g.d || []).map(([id, who, n]) => `<a href="/illustrators?who=${esc(id)}&amp;q=${encodeURIComponent(name)}">${many(n, "drawing")} by ${esc(who)}</a>`),
+    animalOf(...(g.f || [])).one === "fish" ? `<a href="${esc(catalogOfFishesUrl(name))}" target="_blank" rel="noopener noreferrer">Look up ${esc(name)} in Eschmeyer’s Catalog of Fishes ↗</a> (its names can differ from ours, which follow the Catalogue of Life)` : "",
     g.k ? `<a href="/killi-names?q=${encodeURIComponent(name)}">Its story among the old killifish names</a>` : ""].filter(Boolean);
-  return `${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own color. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
+  return `${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own color. With two or three of them, “Compare selected” sets them side by side. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
     ${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>` : ""}
     ${more.length ? `<p>${more.join(" · ")}</p>` : ""}
     ${settled.length ? `<section class="rv-sec" id="species"><h2>All species</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(settled)}</section>` : ""}

@@ -186,7 +186,15 @@ export function basinItems(names: BasinNames | null, query: string, level: strin
     const theirs = namedBasins(names, called, level, limit, country);
     return [...theirs, ...(typed.length < 3 ? [] : namedBasins(names, typed, level, limit, country)).filter((h) => !theirs.some((t) => t.act.id === h.act.id))].slice(0, limit);
   }
-  return namedBasins(names, typed, level, limit, country);
+  return asSpelt(namedBasins(names, typed, level, limit, country), typed);
+}
+
+/** 2026-12-31: "Paraná" typed with its accent: the reaches of the Paraná before those of the Paranã, another river, which stay in the list. */
+export function asSpelt<T extends { label: string }>(hits: T[], typed: string): T[] {
+  const want = typed.normalize("NFC").toLowerCase();
+  if (!/[^\x00-\x7f]/.test(want)) return hits;
+  const same = (h: T) => h.label.normalize("NFC").toLowerCase().includes(want);
+  return [...hits.filter(same), ...hits.filter((h) => !same(h))];
 }
 
 function namedBasins(names: BasinNames, query: string, level: string, limit: number, country: (cc: string) => string): GsItem[] {

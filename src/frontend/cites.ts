@@ -1,0 +1,50 @@
+// 2026-12-31: which species on our maps CITES lists, for a badge of its own. Trade law only: it is no measure of how threatened a
+// species is (Red List), nor by itself a reason to hide where it lives (sensitive.ts), nor a country's own ban on catching it.
+// Copied from the list that Australian law publishes of the CITES appendices, in force February 7, 2025, and compared with the
+// U.S. Fish and Wildlife Service's bulletin of January 13, 2026 on the changes of March 5, 2026, which touch none of these.
+// Check again when CITES meets next. Not here: freshwater mussels (some are listed; we have not read that part of a current list).
+// Unit-tested in tests/cites.test.mts.
+export const CITES_AS_OF = "March 5, 2026";
+export const CITES_SOURCES = [
+  { name: "List of CITES species, Australian Government, in force February 7, 2025", url: "https://www.legislation.gov.au/F2006B11595/2025-02-07/2025-02-07/text/original/epub/OEBPS/document_1/document_1.html" },
+  { name: "Changes of March 5, 2026, U.S. Fish and Wildlife Service", url: "https://www.fws.gov/sites/default/files/documents/2026-01/ole-public-bulletin-cites-cop20-amendments-to-appendices-i-and-ii-pb-26-001-01_13_2026.pdf" },
+];
+
+export interface CitesEntry { appendix: "I" | "II" | "III"; by: string; note: string } // by: the countries that asked for a listing in Appendix III
+type Row = [string, "I" | "II" | "III", string?, string?];
+
+const SPECIES: Row[] = [
+  ["Acipenser brevirostrum", "I"], ["Acipenser sturio", "I"], ["Chasmistes cujus", "I"], ["Probarbus jullieni", "I"], ["Scleropages formosus", "I"], ["Pangasianodon gigas", "I"], ["Totoaba macdonaldi", "I"],
+  ["Anguilla anguilla", "II"], ["Caecobarbus geertsii", "II"], ["Arapaima gigas", "II"], ["Neoceratodus forsteri", "II"],
+  ["Hypancistrus zebra", "II", "", "No wild-caught fish may be exported for trade (a zero quota)."],
+  ...["albimaculata", "henlei", "jabuti", "leopoldi", "marquesi", "signata", "wallacei"].map((e): Row => [`Potamotrygon ${e}`, "II"]),
+  ...["constellata", "magdalenae", "motoro", "orbignyi", "schroederi", "scobina", "yepezi"].map((e): Row => [`Potamotrygon ${e}`, "III", "Brazil and Colombia"]),
+  ["Paratrygon aiereba", "III", "Colombia"],
+  ...["Hyloxalus azureiventris", "Allobates femoralis", "Allobates hodli", "Allobates myersi", "Allobates zaparo", "Anomaloglossus rufulus"].map((n): Row => [n, "II"]),
+];
+const GENERA: Row[] = [["Potamotrygon", "III", "Brazil"], ["Hippocampus", "II"],
+  ...["Adelphobates", "Ameerega", "Andinobates", "Dendrobates", "Epipedobates", "Excidobates", "Minyobates", "Oophaga", "Phyllobates", "Ranitomeya"].map((n): Row => [n, "II"])];
+const FAMILIES: Row[] = [["Acipenseridae", "II"], ["Polyodontidae", "II"], ["Pristidae", "I"], ["Carcharhinidae", "II"]];
+
+const entry = (r: Row | undefined): CitesEntry | null => (r ? { appendix: r[1], by: r[2] || "", note: r[3] || "" } : null);
+
+/** A species' CITES listing: its own, else its genus's, else its family's. `others`: names it had before. */
+export function citesOf(name: string, family = "", others: string[] = []): CitesEntry | null {
+  const two = (n: string) => String(n || "").trim().split(/\s+/).slice(0, 2).join(" ");
+  const names = [name, ...others].map(two);
+  return entry(SPECIES.find((r) => names.includes(r[0])) || GENERA.find((r) => r[0] === names[0].split(" ")[0]) || FAMILIES.find((r) => r[0] === family));
+}
+
+const WHAT = { I: "international trade in wild-caught ones is banned, with few exceptions", II: "international trade needs a permit", III: "" };
+export function citesText(c: CitesEntry): string {
+  return `CITES Appendix ${c.appendix}: ${c.appendix === "III" ? `listed at the request of ${c.by}; international trade needs papers` : WHAT[c.appendix]}.${c.note ? ` ${c.note}` : ""}`;
+}
+export const CITES_ABOUT = `CITES regulates trade between countries. It does not say how threatened a species is, and a country may have stricter rules of its own. Lists read as of ${CITES_AS_OF}; a species without this badge may still be protected.`;
+
+export function citesBadgeHtml(c: CitesEntry | null, esc: (s: any) => string): string {
+  return c ? `<span class="cites-badge" title="${esc(`${citesText(c)} ${CITES_ABOUT}`)}">CITES ${c.appendix}</span>` : "";
+}
+/** The line of a species report: the listing in words, with its source. */
+export function citesLineHtml(c: CitesEntry | null, esc: (s: any) => string): string {
+  return c ? `<div class="muted-note cites-line">${citesBadgeHtml(c, esc)} ${esc(citesText(c))} <a href="${esc(CITES_SOURCES[0].url)}" target="_blank" rel="noopener noreferrer">The list</a>, as of ${esc(CITES_AS_OF)}. It is about trade, not about how threatened the species is.</div>` : "";
+}
