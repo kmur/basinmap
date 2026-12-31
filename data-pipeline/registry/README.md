@@ -56,7 +56,7 @@ there for a book it looked something up in, so a name in that field is not alway
 - **A card of the site:** `registry.py sync`. A joint card is made a group by hand, with its people as `members`; the page and its address stay.
 - **Names:** `registry_match.py --out <private folder>`, have a person fill in `answer`, then `registry.py accept <file> --by <name>`.
 - **A name that holds for some countries only:** list them in a column `only_countries` (`TH`). "H. Smith" is Hugh McCormick Smith in Thailand, not everywhere.
-- **A person without a card,** such as the leader of an expedition: an entity by hand, with the card that tells of them in `see`.
+- **A person without a card,** such as the leader of an expedition: an entity by hand, with the card that tells of them in `see`, and their Wikidata number in `same`.
 - **Two numbers for one person:** give the one to be dropped `merged_into` and move its cards. The old number goes on working.
 
 A relation:

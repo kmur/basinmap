@@ -384,7 +384,7 @@ def build(reg: Dict[str, Any], site: Dict[Tuple[str, str], Any], found: Dict[Tup
         facets["era"] = eras(facets.get("decade", []), reg["facets"])
         for dim, rows in e.get("facets", {}).items():
             facets[dim] += [r["term"] for r in rows if r["term"] not in facets[dim]]
-        same = {k: next((c[k] for c in own if c.get(k)), None) for k in ("wikidata", "bionomia")}
+        same = {k: next((c[k] for c in [*own, e.get("same", {})] if c.get(k)), None) for k in ("wikidata", "bionomia")}
         years = next((s for s in (span(c.get("years", "")) for c in own) if s), None) or e.get("years")
         if years and years.get("of") and e["type"] != "person":  # a journey or a group has years of work, no life
             years = {**years, "of": "work"}
