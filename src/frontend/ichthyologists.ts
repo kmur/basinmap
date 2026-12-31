@@ -3,6 +3,7 @@
 // Read ahead of time by data-pipeline/ichthyologists.py: ichthyologists.json for the front page, ichthyologist-<id>.json for a person.
 import { connectionsHtml, firstHtml, type Ties } from "./connections.ts";
 import { kindsOn } from "./fishkinds.ts";
+import { origins } from "./origins.ts";
 import { bionomiaLink, elsewhere, nationalities, neighbours } from "./neighbours.ts";
 
 export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?: number; n?: string; h?: string } // status, country, sender; x: place and record left out
@@ -173,6 +174,7 @@ async function start(): Promise<void> {
     $("col-lead").hidden = !$("col-lead").textContent;
     $("col-people").innerHTML = neighbours(people, card, "/ichthyologists");
     $("col-data").innerHTML = `Names: <a href="https://www.catalogueoflife.org">Catalogue of Life</a>. Type specimens: ${p.everywhere ? "the museums named in the list" : `<a href="https://www.gbif.org/dataset/7e380070-f762-11e1-a439-00145eb45e9a">Natural History Museum, London</a>`}, through <a href="https://www.gbif.org">GBIF</a>. Read on ${esc(new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" }))}.`;
+    $("col-data").insertAdjacentHTML("beforeend", origins("ichthyologist"));
     drawPerson(p);
   } catch (_err) {
     $("col-out").innerHTML = `<p class="banner">The names could not be read just now. Please try again in a moment.</p>`;

@@ -5,6 +5,7 @@
 import { connectionsHtml } from "./connections.ts";
 import { askedKind, esc, figure, fillKinds, finding, fish, isKind, kindLists, many, plain, printed, sheets, speciesDrawn } from "./drawings.ts";
 import type { Card, Drawing, Illustrator } from "./drawings.ts";
+import { origins } from "./origins.ts";
 import { bionomiaLink, bySurname, elsewhere, nationalities } from "./neighbours.ts";
 import { openPhotoViewer } from "./photoviewer.ts";
 
@@ -60,6 +61,7 @@ async function start(): Promise<void> {
     $("col-lead").textContent = [nationalities(p.nation), p.from ? "illustrators" : "illustrator", p.years].filter(Boolean).join(", ").replace(/^i/, "I");
     $("col-people").innerHTML = `<a class="life-chip" href="/collector?role=illustrators">All illustrators and drawings</a>${bySurname(people).map((o) => `<a class="life-chip${o === here ? " on" : ""}" href="/illustrators?who=${esc(o.id)}"${o === here ? ' aria-current="page"' : ""}>${esc(o.short)}</a>`).join("")}`;
     $("col-data").textContent = `Drawings and their labels: ${p.holder}, through Wikimedia Commons. Read on ${new Date(`${p.read}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}.`;
+    $("col-data").insertAdjacentHTML("beforeend", origins("illustrator"));
     draw(p, $);
   } catch (_err) {
     $("col-out").innerHTML = `<p class="banner">The drawings could not be read just now. Please try again in a moment.</p>`;
