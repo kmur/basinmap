@@ -2685,3 +2685,6 @@ a.country-row { text-decoration: none; }
 @media (max-width: 480px) { .report-drawer .drawer-head { flex-wrap: wrap; } .report-drawer .report-title { flex: 1 1 100%; } .report-drawer .report-head-actions { flex: 1 1 100%; } .report-head-actions #report-close { margin-left: auto; } }
 /* 2026-12-31: the line over the question keeps clear of the round close button on phones */
 @media (max-width: 560px) { .river-ask .ask-brand { padding: 0 3rem; text-wrap: balance; } }
+
+/* 2026-12-31: the kind of fish after a Latin name (fishkinds.ts) */
+.fish-kind { font-size: 0.88em; font-weight: 400; color: var(--text-muted); }

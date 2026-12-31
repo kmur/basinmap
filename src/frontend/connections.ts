@@ -29,10 +29,10 @@ export function connectionsHtml(ties: Ties | undefined, esc: Esc): string {
 const FEW = 10;
 
 /** The species whose first specimen has the person on its label. A giver is marked: that is not a collector. */
-export function firstHtml(ties: Ties | undefined, short: string, esc: Esc, fish: Fish): string {
+export function firstHtml(ties: Ties | undefined, short: string, esc: Esc, fish: Fish, kind: (name: string) => string = () => ""): string {
   const rows = ties?.first || [];
   if (!rows.length) return "";
-  const li = rows.map(([s, k, gave]) => `<li>${fish(s, k)}${gave ? ` <span class="rv-care">given</span>` : ""}</li>`), given = rows.filter((r) => r[2]).length;
+  const li = rows.map(([s, k, gave]) => `<li>${fish(s, k)}${kind(s) || gave ? ` <span class="rv-care">${[esc(kind(s)), gave ? "given" : ""].filter(Boolean).join(" · ")}</span>` : ""}</li>`), given = rows.filter((r) => r[2]).length;
   const list = (part: string[]) => `<ul class="bag-places">${part.join("")}</ul>`;
   return `<div class="rv-panel" id="first-specimens"><h3>On the label of ${rows.length === 1 ? "a first specimen" : "first specimens"}</h3>${list(li.slice(0, FEW))}${li.length > FEW ? `<details class="col-more"><summary>All ${li.length} species</summary>${list(li.slice(FEW))}</details>` : ""}
     <p class="rv-care">For ${rows.length === 1 ? "this species" : "these species"} the type specimen we show names ${esc(short)}${given === rows.length ? " as the one who gave it, not as the collector" : given ? " as collector, or as giver where marked" : " as collector"}. We checked the way each museum writes the name, not every specimen.</p></div>`;

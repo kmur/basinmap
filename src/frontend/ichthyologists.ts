@@ -2,13 +2,14 @@
 // caught; this shows what somebody named, where the type specimens came from and who sent them. ?who=<id> opens one person.
 // Read ahead of time by data-pipeline/ichthyologists.py: ichthyologists.json for the front page, ichthyologist-<id>.json for a person.
 import { connectionsHtml, firstHtml, type Ties } from "./connections.ts";
+import { kindsOn } from "./fishkinds.ts";
 import { elsewhere, nationalities, neighbours } from "./neighbours.ts";
 
 export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?: number; n?: string; h?: string } // status, country, sender; x: place and record left out
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[] }
 export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; species: Named[]; gone: Gone[];
-  ties?: Ties; everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; ways?: number; records: number; countries: [string, number][] };
+  ties?: Ties; fam?: Record<string, string>; everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; ways?: number; records: number; countries: [string, number][] };
   genera?: { s: string; a: string; y: number; n: number }[]; invented?: [string, string][]; invented_story?: string; read: string } // genera: n species today; invented: fishes that never were
 export interface Card { id: string; name: string; short: string; years: string; kinds?: string[]; did?: string; species: number; genera?: number; gone: number; types: number; groups: string[] }
 
@@ -47,9 +48,9 @@ export function mainType(s: Named): Type | undefined {
 }
 
 /** The species with every word typed: in the fish, group, year, or the place, country or sender of a type specimen. */
-export function matching(rows: Named[], text: string, country: (code: string) => string): Named[] {
+export function matching(rows: Named[], text: string, country: (code: string) => string, kind: (name: string) => string = () => ""): Named[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
-  return words.length ? rows.filter((s) => { const t = plain([s.s, s.a, s.o, ...(s.t || []).flatMap((x) => [x.p, country(x.c), x.w, x.n, x.t])].join(" ")); return words.every((w) => t.includes(w)); }) : rows;
+  return words.length ? rows.filter((s) => { const t = plain([s.s, s.a, s.o, kind(s.s), ...(s.t || []).flatMap((x) => [x.p, country(x.c), x.w, x.n, x.t])].join(" ")); return words.every((w) => t.includes(w)); }) : rows;
 }
 
 const LIFE: Record<string, [string, string]> = { fishes: ["freshwater fish", "freshwater fishes"], mussels: ["freshwater mussel", "freshwater mussels"], crayfishes: ["crayfish", "crayfishes"], frogs: ["poison frog", "poison frogs"] };
@@ -65,6 +66,7 @@ const $ = (id: string): any => document.getElementById(id);
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
 const species = (n: number) => many(n, "species", "species");
 const FIRST = 25;
+let kind: (name: string) => string = () => ""; // "armored catfish", set for the person whose page is open
 
 function countryName(code: string): string {
   if (!code) return "";
@@ -92,7 +94,7 @@ function row(s: Named): string {
   const t = mainType(s), more = (s.t?.length || 0) - 1;
   const place = !t ? `<span class="rv-care">No type specimen found on GBIF</span>` : `${t.x ? "Place not shown: threatened or traded" : esc(t.p || "No place given")}${t.w ? `<br /><span class="rv-care">from ${esc(t.w)}</span>` : ""}`;
   const no = t?.g ? `${esc(t.h)} <a href="https://www.gbif.org/occurrence/${t.g}" target="_blank" rel="noopener noreferrer">${esc(t.n || "record")}</a>` : "";
-  return `<tr><td>${fish(s.s, s.k)} <span class="rv-care">${esc(s.a)}</span>${s.u ? ` <span class="col-type">provisional</span>` : ""}</td><td>${place}</td><td>${esc(countryName(t?.c || ""))}</td><td>${t ? esc(t.t) : ""}</td><td>${no}${more > 0 ? ` <span class="rv-care">and ${more} more</span>` : ""}</td></tr>`;
+  return `<tr><td>${fish(s.s, s.k)} <span class="rv-care">${esc(s.a)}</span>${s.u ? ` <span class="col-type">provisional</span>` : ""}${kind(s.s) ? `<br /><span class="rv-care">${esc(kind(s.s))}</span>` : ""}</td><td>${place}</td><td>${esc(countryName(t?.c || ""))}</td><td>${t ? esc(t.t) : ""}</td><td>${no}${more > 0 ? ` <span class="rv-care">and ${more} more</span>` : ""}</td></tr>`;
 }
 
 /** What it is about, and what is missing. */
@@ -104,6 +106,8 @@ function about(p: Author, typed: number): string {
 
 function drawPerson(p: Author): void {
   const { all: life, one, fishes, fresh } = animals(p.kinds);
+  const mussels = new Set(p.species.filter((s) => s.o === "Freshwater mussels").map((s) => s.s.split(" ")[0])); // the Catalogue has many without a family
+  kind = kindsOn([...p.species.map((s) => s.s), ...p.gone.map((g) => g.now)], p.fam || {}, (name) => (mussels.has(name.split(" ")[0]) ? "freshwater mussel" : ""));
   const out = $("col-out"), typed = p.species.filter((s) => s.t).length, years = yearsOf(p.species), groups = groupsOf(p);
   const lands = speciesBy(p.species, "c"), senders = speciesBy(p.species, "w"), also = p.also.filter(([, n]) => n);
   const button = (text: string, label = text) => `<button type="button" class="link-btn" data-find="${esc(text)}">${esc(label)}</button>`;
@@ -111,7 +115,7 @@ function drawPerson(p: Author): void {
   const panel = (title: string, body: string) => `<div class="rv-panel"><h3>${esc(title)}</h3>${body}</div>`;
   const panels = [
     connectionsHtml(p.ties, esc),
-    firstHtml(p.ties, p.short, esc, fish),
+    firstHtml(p.ties, p.short, esc, fish, kind),
     groups.length > 1 || groups[0]?.url ? panel(groups.length === 1 ? "On the map" : fishes ? "Kinds of fishes" : "Kinds of animals", `<ul class="bag-places">${groups.map((g) => `<li>${button(g.name)} <span class="rv-care">${species(g.n)}</span>${g.url ? ` <a href="${esc(g.url)}">${g.shown === g.n ? "On the map" : `${g.shown} on one map`}</a>` : ""}</li>`).join("")}</ul>`) : "",
     lands.length ? panel("Where they came from", `${folded(lands.map(([c, n]) => `<li>${button(countryName(c))} <span class="rv-care">${species(n)}</span></li>`), 10, "countries")}<p class="rv-care">Countries of the type specimens.</p>`) : "",
     senders.length ? panel("Who sent them", `${folded(senders.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}</span></li>`), 10, "names")}<p class="rv-care">Collectors, or givers where the museum has no collector. Names as the museum writes them.</p>`) : "",
@@ -131,13 +135,13 @@ function drawPerson(p: Author): void {
     ${p.invented?.length ? `<section class="rv-sec" id="invented"><h2>Fishes that never existed</h2><p class="rv-sub">${esc(p.invented_story)}</p>
       <ul class="bag-places">${p.invented.map(([s, what]) => `<li><em>${esc(s)}</em> <span class="rv-care">${esc(what)}</span> <span class="col-type">invented</span></li>`).join("")}</ul></section>` : ""}
     ${p.gone.length ? `<section class="rv-sec"><h2>Names no longer accepted</h2><p class="rv-sub">${fishes ? "Fishes" : "Animals"} that ${esc(p.short)} took for new and that go by another name today, mostly because somebody had named them before.</p>
-      ${folded(p.gone.map((g) => `<li><em>${esc(g.s)}</em>${g.also ? ` <span class="rv-care">(also spelled ${g.also.map((x) => `<em>${esc(x)}</em>`).join(", ")})</span>` : ""} <span class="rv-care">${g.y}, today</span> ${fish(g.now, g.k)}</li>`), 10, "names")}</section>` : ""}
+      ${folded(p.gone.map((g) => `<li><em>${esc(g.s)}</em>${g.also ? ` <span class="rv-care">(also spelled ${g.also.map((x) => `<em>${esc(x)}</em>`).join(", ")})</span>` : ""} <span class="rv-care">${g.y}, today</span> ${fish(g.now, g.k)}${kind(g.now) ? ` <span class="rv-care">${esc(kind(g.now))}</span>` : ""}</li>`), 10, "names")}</section>` : ""}
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${about(p, typed)}</p></section>`;
   if (!p.species.length) return;
   let whole = false;
   const q = $("col-q");
   const fill = () => {
-    const rows = matching(p.species, q?.value || "", countryName), cut = !whole && rows.length > FIRST + 5;
+    const rows = matching(p.species, q?.value || "", countryName, kind), cut = !whole && rows.length > FIRST + 5;
     $("col-rows").innerHTML = (cut ? rows.slice(0, FIRST) : rows).map(row).join("");
     $("col-count").textContent = rows.length ? `${species(rows.length)}${cut ? `, the first ${FIRST} shown` : ""}` : "No species has all of these words.";
     $("col-all").hidden = !cut;

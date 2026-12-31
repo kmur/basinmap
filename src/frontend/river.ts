@@ -1,6 +1,7 @@
 // 2026-12-24: the river page (/river?basin=<HYBAS_ID>): everything recorded in one river, and "this river through time".
 // It reads the maps' own files for the basin (riverdata.ts), sorts and counts them (riverlife.ts) and draws no map, so
 // it opens quickly on a phone. Without a river in the address it asks which one (riverask.ts).
+import { kindHtml } from "./fishkinds.ts";
 import { pointFromLink } from "./specieslink.ts";
 import { basinPlaces, nameOfBasin, namesRiver, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
@@ -225,7 +226,7 @@ function rowHtml(s: LifeSpecies, life: RiverLife): string {
   const change = s.joined.length ? Math.max(...s.joined.map((j) => j.last)) : 0;
   return `<li class="tm-row is-${s.standing}" data-key="${esc(s.key)}" data-first="${s.first}" data-last="${s.last}">
     <button type="button" aria-expanded="${open === s.key}" title="${esc(`${s.name}: ${num(s.count)} record${s.count === 1 ? "" : "s"}, ${yearsText(s)}`)}">
-      <span class="tm-name">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<em>${esc(s.name)}</em> ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc)}</span>
+      <span class="tm-name">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<em>${esc(s.name)}</em>${kindHtml(s, esc)} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc)}</span>
       <span class="tm-track">${s.first ? `<span class="tm-bar${s.first < axis.from ? " cut" : ""}" style="left:min(${from}%, calc(100% - 8px));width:${width}%"></span>` : ""}${change && change > axis.from ? `<span class="tm-was" style="left:${at100(change)}%" title="Its name changed: ${esc(s.joined[0].name)} until about ${change}"></span>` : ""}</span>
       <span class="tm-nums">${num(s.count)}<small>${esc(yearsText(s))}</small></span></button>
     ${open === s.key ? aboutSpecies(s, life) : ""}</li>`;
@@ -344,7 +345,7 @@ async function drawSampling(r: River): Promise<void> {
 // --- the stories in it ---------------------------------------------------------------------------------------------
 
 const nameHtml = (s: LifeSpecies) => `<a href="${esc(pageOfSpecies(s))}">${s.common ? `${esc(s.common)} <em>${esc(s.name)}</em>` : `<em>${esc(s.name)}</em>`}</a>`;
-const listHtml = (rows: LifeSpecies[], what: (s: LifeSpecies) => string, max = 8) => `<ul>${rows.slice(0, max).map((s) => `<li><span>${nameHtml(s)}</span><span>${what(s)}</span></li>`).join("")}</ul>${rows.length > max ? `<p class="rv-care">and ${rows.length - max} more, in the list above.</p>` : ""}`;
+const listHtml = (rows: LifeSpecies[], what: (s: LifeSpecies) => string, max = 8) => `<ul>${rows.slice(0, max).map((s) => `<li><span>${nameHtml(s)}${kindHtml(s, esc)}</span><span>${what(s)}</span></li>`).join("")}</ul>${rows.length > max ? `<p class="rv-care">and ${rows.length - max} more, in the list above.</p>` : ""}`;
 
 function storiesHtml(life: RiverLife): string {
   const t = timeStory(life);

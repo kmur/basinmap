@@ -1,5 +1,6 @@
 // Stage 12d: printable basin and country reports. Builds one self-contained HTML document that the app writes into a new tab.
 // Pure: no DOM or window access, so it can be unit-tested; app.ts captures the map and opens the tab.
+import { kindAndFamily } from "./fishkinds.ts";
 import { parseCountryCodes } from "./countrymulti.ts";
 import { BREAKDOWN_CSS, breakdownHtml } from "./breakdown.ts";
 
@@ -235,7 +236,7 @@ const STYLE = `
 function speciesTable(rows: ReportSpecies[], withYears: boolean, yearsLabel: string): string {
   if (!rows.length) return `<p class="muted">No species-level records.</p>`;
   return `<table><thead><tr><th>#</th><th>Species</th><th>IUCN</th><th class="num">Records</th>${withYears ? `<th class="num">${esc(yearsLabel)}</th>` : ""}<th class="links">Links</th></tr></thead><tbody>${rows
-    .map((sp, i) => `<tr><td class="num">${i + 1}</td><td>${sp.url ? `<a class="sp-link" href="${esc(sp.url)}"><em>${esc(sp.name)}</em></a>` : `<em>${esc(sp.name)}</em>`}${sp.family ? `<div class="fam">${esc(sp.family)}</div>` : ""}${sp.status ? `<div class="fam est">${esc(sp.status)}</div>` : ""}</td>
+    .map((sp, i) => `<tr><td class="num">${i + 1}</td><td>${sp.url ? `<a class="sp-link" href="${esc(sp.url)}"><em>${esc(sp.name)}</em></a>` : `<em>${esc(sp.name)}</em>`}${sp.family ? `<div class="fam">${esc(kindAndFamily(sp.name, sp.family))}</div>` : ""}${sp.status ? `<div class="fam est">${esc(sp.status)}</div>` : ""}</td>
       <td><span class="iucn iucn-${esc(sp.iucn || "NE")}">${esc(sp.iucn || "NE")}</span></td>
       <td class="num">${esc(Number(sp.count || 0).toLocaleString("en-US"))}</td>${withYears ? `<td class="num">${esc(sp.years || "–")}</td>` : ""}
       <td class="links">${sp.linksHtml || ""}</td></tr>`)

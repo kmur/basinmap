@@ -14,6 +14,7 @@ import { BASEMAPS } from "./explore.ts";
 import { elsewhere, nationalities, nationality, neighbours, bySurname } from "./neighbours.ts";
 import { lookUp, type Name } from "./killinames.ts";
 import { repairsCsv, repairsOf, type Gap, type Repairs } from "./repairs.ts";
+import { kindsOn } from "./fishkinds.ts";
 import { MUSEUMS } from "./museums.ts";
 import { mountTree } from "./treemap.ts";
 
@@ -21,7 +22,7 @@ export interface Rec { s: string; k?: string; c: string; m: string; y?: number; 
   o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
 export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1;
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
-  all?: 1; trip?: 1; ties?: Ties; kin?: Kin; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
+  all?: 1; trip?: 1; ties?: Ties; kin?: Kin; fam?: Record<string, string>; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
 
 const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -79,11 +80,11 @@ export function groupsOf(p: Person): { name: string; n: number; species: number 
     .sort((a, b) => Number(a.name === "Other fishes") - Number(b.name === "Other fishes"));
 }
 
-/** The records with every word typed, in the fish, place, year, country, museum or number. */
-export function matching(rows: Rec[], text: string, country: (code: string) => string): Rec[] {
+/** The records with every word typed, in the fish, its kind, place, year, country, museum or number. */
+export function matching(rows: Rec[], text: string, country: (code: string) => string, kind: (name: string) => string = () => ""): Rec[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
   if (!words.length) return rows;
-  return rows.filter((r) => { const t = plain([r.s, r.p, r.y, country(r.c), r.m, r.n, r.t, r.o, r.b].join(" ")); return words.every((w) => t.includes(w)); });
+  return rows.filter((r) => { const t = plain([r.s, r.p, r.y, country(r.c), r.m, r.n, r.t, r.o, r.b, kind(r.s)].join(" ")); return words.every((w) => t.includes(w)); });
 }
 
 /** Who found it: the people with records of what was typed, most first. An old fish name is looked up as today's (`names`). */
@@ -114,6 +115,8 @@ function countryName(code: string): string {
 }
 let map = "dataset=default&amp;"; // killifishes are on the killifish map; for a person with every fish the site finds each one's map
 const fish = (s: string, k?: string) => { const n = s ? `<em>${esc(s)}</em>` : "Not identified"; return k ? `<a href="/?${map}report=species&amp;species=${encodeURIComponent(k)}">${n}</a>` : n; };
+let kind: (name: string) => string = () => ""; // "armored catfish", set for the person whose page is open
+const kindDot = (name: string) => (kind(name) ? `${esc(kind(name))} · ` : "");
 const span = (s: Sum) => (s.from ? (s.from === s.to ? String(s.from) : `${s.from} to ${s.to}`) : "");
 const folded = (rows: string[], shown: number, what: string) => `<ul class="bag-places">${rows.slice(0, shown).join("")}</ul>${rows.length > shown ? `<details class="col-more"><summary>All ${rows.length} ${what}</summary><ul class="bag-places">${rows.slice(shown).join("")}</ul></details>` : ""}`;
 
@@ -342,7 +345,7 @@ function repairPanel(p: Person, r: Repairs): string {
 function row(r: Rec, given?: 1, note = ""): string {
   const where = r.x && r.p ? `${esc(r.p)}; the exact site is withheld to protect the wild fish` : r.x ? "Place left out here: a threatened or traded species" : r.a ? `${r.p && !/^aquarium$/i.test(r.p) ? `${esc(r.p)} · ` : ""}aquarium fish` : esc(r.p || "No place given");
   const no = r.x ? "" : r.g ? `<a href="https://www.gbif.org/occurrence/${r.g}" target="_blank" rel="noopener noreferrer">${esc(r.n || "record")}</a>` : esc(r.n);
-  return `<tr><td>${fish(r.s, r.k)}${r.t ? ` <span class="col-type">${esc(r.t)}</span>` : ""}</td><td>${where}${note}${r.w ? `<br /><span class="rv-care">${given ? "collected by" : "with"} ${esc(r.w.join(", "))}</span>` : ""}${r.d ? `<br /><span class="rv-care">the museum has the name only as its giver</span>` : ""}</td><td>${esc(countryName(r.a ? "" : r.c))}</td><td class="col-year">${r.y || (r.e ? `<span class="rv-care" title="The year in which the museum entered it">entered ${r.e}</span>` : "")}</td><td><span title="${esc(MUSEUMS[r.m] || "")}">${esc(r.m)}</span> <span class="rv-care">${no}${r.f ? " (via FishBase)" : ""}</span></td></tr>`;
+  return `<tr><td>${fish(r.s, r.k)}${r.t ? ` <span class="col-type">${esc(r.t)}</span>` : ""}${kind(r.s) ? `<br /><span class="rv-care">${esc(kind(r.s))}</span>` : ""}</td><td>${where}${note}${r.w ? `<br /><span class="rv-care">${given ? "collected by" : "with"} ${esc(r.w.join(", "))}</span>` : ""}${r.d ? `<br /><span class="rv-care">the museum has the name only as its giver</span>` : ""}</td><td>${esc(countryName(r.a ? "" : r.c))}</td><td class="col-year">${r.y || (r.e ? `<span class="rv-care" title="The year in which the museum entered it">entered ${r.e}</span>` : "")}</td><td><span title="${esc(MUSEUMS[r.m] || "")}">${esc(r.m)}</span> <span class="rv-care">${no}${r.f ? " (via FishBase)" : ""}</span></td></tr>`;
 }
 
 /** What a person with every fish has more: groups, rivers, and the animals and plants that are not fishes. */
@@ -358,6 +361,7 @@ const aboutAll = (p: Person) => `These are the fish records on GBIF that name ${
 
 function drawPerson(people: Front[], p: Person): (title: string, keys: number[]) => void {
   if (p.all) map = "";
+  kind = kindsOn(p.records.map((r) => r.s).filter(Boolean), { ...p.kin?.genera, ...p.fam });
   const repairs = repairsOf(p), giver = p.given ? p.records.length : p.records.filter((r) => r.d).length;
   const entered = yearsOf(p, "e");
   const s = sumOf(p), list = speciesOf(p), types = p.records.filter((r) => r.t);
@@ -377,10 +381,10 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       ${p.all ? morePanels(p) : ""}
       ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered each fish in its books. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
       ${!(p.all && entered.length) && s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
-      ${list.length ? `<div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>` : ""}
-      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
+      ${list.length ? `<div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>` : ""}
+      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
       ${p.after.length ? `<div class="rv-panel"><h3>Named after ${esc(p.name)}</h3><ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)}${x.note ? ` <span class="rv-care">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
-      ${firstHtml(p.ties, p.short, esc, fish)}
+      ${firstHtml(p.ties, p.short, esc, fish, kind)}
     </div>
     <section class="rv-sec" id="trip" hidden></section>
     <section class="rv-sec" id="col-list"><h2>Every record</h2>
@@ -393,7 +397,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${p.all ? aboutAll(p) : `These are the records of killifishes and livebearers that carry the name on GBIF: what museums have put online, not everything ${esc(p.name)} ${p.given ? "passed on" : "collected"}. A record is one fish or a jar of them. One that FishBase lists as well as its museum is counted once, and DNA sequences are not counted. Some fish were bred in an aquarium first, and a few places or countries are wrong on the record itself.`}</p></section>`;
   let stop: ((r: Rec) => boolean) | null = null, shown = FIRST, only = false, gap: Gap | "" = "", pick: ["o" | "b", string] | null = null; // pick: one group of fishes or one river
   const fill = () => {
-    const q = $("col-q").value, rows = matching((gap ? repairs.gaps[gap] : p.records).filter((r) => (!only || r.t) && (!stop || stop(r))).filter((r) => !pick || r[pick[0]] === pick[1]), q, countryName);
+    const q = $("col-q").value, rows = matching((gap ? repairs.gaps[gap] : p.records).filter((r) => (!only || r.t) && (!stop || stop(r))).filter((r) => !pick || r[pick[0]] === pick[1]), q, countryName, kind);
     const cut = rows.length > shown + 5;
     $("col-rows").innerHTML = (cut ? rows.slice(0, shown) : rows).map((r) => row(r, p.given, gap ? repairNote(r, repairs, gap) : "")).join("");
     $("col-count").textContent = rows.length ? `${many(rows.length, "record")}${cut ? `, the first ${shown} shown` : ""}` : "No record has all of these words.";
@@ -452,7 +456,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
 async function drawExpedition(p: Person, show: (title: string, keys: number[]) => void): Promise<void> {
   const t: Trip = await read(`expedition-${p.id}`), box = $("trip"), drawn = t.drawn && (await read(`illustrator-${t.drawn}`).catch(() => undefined));
   box.hidden = false; // before the map, which measures its frame
-  drawTrip(box, t, p.short, { esc, fish, folded, map: tripMap, show, museums: tally(p.records.map((r) => MUSEUMS[r.m] || r.m)), drawn });
+  drawTrip(box, t, p.short, { esc, fish, kindDot, folded, map: tripMap, show, museums: tally(p.records.map((r) => MUSEUMS[r.m] || r.m)), drawn });
 }
 
 export type Share = [string, number, number]; // level 6 basin, the person's fish records there, all of them on our maps (data-pipeline/collector_rivers.py)
