@@ -1148,3 +1148,8 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   (Lake Debo, Mahagi, the Kouilou, the Loémé, the Cross River), the table has today's.
 - A link never guesses. A small river leads to the basin that holds it (`=basin`, found from GeoNames' coordinates), or else to its country. The Paraná is not the Paranã.
 - Some 490 fishes are in; about 3,000 more species on our maps end in -ensis or -ense and are not read yet.
+
+## 2026-12-31: Bionomia in plain sight (owner: "I do not see any links or references to bionomia"; staging)
+
+- `bionomiaLink()` (neighbours.ts) puts a button "Specimens on Bionomia" above the biography of the 61 people whose Wikidata item has a Bionomia ID (P6944, compared again that day: none missing, none too many); the three pages credit
+  Bionomia at the foot, and the README under Licenses. It is a link only: no page asks Bionomia anything, and none of its data is here. `sources.json` stays `deferred` until the owner has reviewed the list of attributions.

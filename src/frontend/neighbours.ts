@@ -16,5 +16,9 @@ const ADJECTIVES: Record<string, string> = { AR: "Argentine", AT: "Austrian", AU
 export const nationality = (code: string) => ADJECTIVES[code] || code;
 export const nationalities = (codes: string[] = []) => codes.map(nationality).join(" and ");
 
-/** Wikidata, and Bionomia where Wikidata knows of a page there: only where the person is surely the same (killi_collectors.json, ichthyologists.json). */
-export const elsewhere = (p: { wikidata?: string; bionomia?: 1 }): string => (/^Q\d+$/.test(p.wikidata || "") ? ` <span class="rv-care">Also on <a href="https://www.wikidata.org/wiki/${p.wikidata}" target="_blank" rel="noopener noreferrer">Wikidata</a>${p.bionomia ? ` and <a href="https://bionomia.net/${p.wikidata}" target="_blank" rel="noopener noreferrer">Bionomia</a>, which links people to their specimens` : ""}.</span>` : "");
+/** Wikidata, only where the person is surely the same (killi_collectors.json, ichthyologists.json). */
+export const elsewhere = (p: { wikidata?: string }): string => (/^Q\d+$/.test(p.wikidata || "") ? ` <span class="rv-care">Also on <a href="https://www.wikidata.org/wiki/${p.wikidata}" target="_blank" rel="noopener noreferrer">Wikidata</a>.</span>` : "");
+
+/** The way to a person's specimens on Bionomia, at the top of the page: only where Wikidata knows of a page there. A link and no more; nothing is asked of Bionomia. */
+export const bionomiaLink = (p: { wikidata?: string; bionomia?: 1; short: string }, esc: (text: string) => string): string => (p.bionomia && /^Q\d+$/.test(p.wikidata || "")
+  ? `<p class="rv-actions col-bionomia"><a class="btn" href="https://bionomia.net/${p.wikidata}" target="_blank" rel="noopener noreferrer">Specimens on Bionomia</a> <span class="rv-care">Bionomia links people to the museum specimens they collected or identified, of all animals and plants. This is its page for ${esc(p.short)}.</span></p>` : "");

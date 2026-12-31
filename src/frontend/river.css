@@ -192,6 +192,9 @@
 .col-order button[aria-pressed="true"] { color: #fff; background: var(--bg-header); border-color: var(--bg-header); }
 #col-people a { text-decoration: none; }
 .col-bio { max-width: 46rem; }
+.col-bionomia { align-items: center; margin: 0 0 1rem; max-width: 46rem; }
+.col-bionomia .btn { flex: none; }
+.col-bionomia .rv-care { flex: 1 1 16rem; margin: 0; }
 .col-before { margin: 1rem 0; }
 .col-before summary { cursor: pointer; font-weight: 600; }
 .col-before li, .col-before p { max-width: 46rem; }
