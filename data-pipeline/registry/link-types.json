@@ -1,0 +1,177 @@
+{
+ "about": "The kinds of link. A new one is a new entry here; no program changes.",
+ "types": {
+  "collected": {
+   "label": "collected",
+   "inverse": "collected by",
+   "from": [
+    "person",
+    "group",
+    "expedition",
+    "program"
+   ],
+   "to": [
+    "specimen"
+   ],
+   "note": "The record names them as collector. A giver is not a collector: use the note."
+  },
+  "named": {
+   "label": "named",
+   "inverse": "named by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "taxon"
+   ],
+   "note": "Author of the name."
+  },
+  "illustrated": {
+   "label": "illustrated",
+   "inverse": "illustrated by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "taxon",
+    "specimen",
+    "publication",
+    "expedition",
+    "program"
+   ],
+   "note": "The work or its holder credits them."
+  },
+  "led": {
+   "label": "led",
+   "inverse": "led by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "expedition",
+    "program"
+   ],
+   "note": "Leadership in the field, not sponsorship."
+  },
+  "took-part": {
+   "label": "took part in",
+   "inverse": "had as a member",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "expedition",
+    "program"
+   ],
+   "note": "Was there. Writing up the fishes later is not taking part."
+  },
+  "sponsored": {
+   "label": "sponsored",
+   "inverse": "sponsored by",
+   "from": [
+    "person",
+    "group",
+    "institution",
+    "collection"
+   ],
+   "to": [
+    "person",
+    "group",
+    "expedition",
+    "program",
+    "publication"
+   ],
+   "note": "Paid for it or enabled it."
+  },
+  "worked-for": {
+   "label": "worked for",
+   "inverse": "employed",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "institution",
+    "collection",
+    "expedition",
+    "program"
+   ],
+   "note": "Employment or commission, with the source."
+  },
+  "taught": {
+   "label": "taught",
+   "inverse": "was taught by",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "person"
+   ],
+   "note": "Teacher, supervisor or mentor, as a source says."
+  },
+  "wrote-with": {
+   "label": "wrote with",
+   "inverse": "wrote with",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "person"
+   ],
+   "symmetric": true,
+   "note": "Both are authors of the same article or book. A shared journal volume is not enough."
+  },
+  "reported-on": {
+   "label": "reported on",
+   "inverse": "was reported on by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "expedition",
+    "program",
+    "specimen"
+   ],
+   "note": "Wrote up the results or specimens of a journey."
+  },
+  "later-studied": {
+   "label": "later studied",
+   "inverse": "was later studied by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "expedition",
+    "program",
+    "institution",
+    "collection",
+    "specimen",
+    "place"
+   ],
+   "note": "Work done afterwards on the same material or waters."
+  },
+  "part-of": {
+   "label": "is part of",
+   "inverse": "includes",
+   "from": [
+    "expedition",
+    "program",
+    "collection"
+   ],
+   "to": [
+    "program",
+    "expedition",
+    "institution"
+   ],
+   "note": "Formal parentage only; a shared theme is a classification, not this link."
+  }
+ }
+}

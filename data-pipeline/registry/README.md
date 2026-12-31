@@ -1,0 +1,47 @@
+# The registry of people, groups and expeditions
+
+One number for each person, group and expedition of the site, and the ground for relationships between them. Its purpose is to let
+connections come to light that nobody entered by hand, and to show for each what it rests on. Tool: `../registry.py`. Tests:
+`../tests/test_registry.py`. Nothing here is copied to the site.
+
+| File | Holds |
+| --- | --- |
+| `entities.json` | The number (`bm-0001`), type, name and cards of each. A number is never changed or used again. |
+| `names.json` | Other ways a museum or book writes a name, each confirmed by a person, with the museums and years it holds for. |
+| `entity-types.json` | What can stand at the end of a link. `own` types have a number here; the others use the ids the site already has (`taxon:3BL2Q`, `gbif:123`, `basin:6030011780`). |
+| `link-types.json` | The kinds of link, with the words for both directions. |
+| `relations.json` | Confirmed links. Empty until step 2. |
+| `rules.json` | Rules that may find links by themselves. Empty until step 3. |
+| `facets.json` | Classifications: era, role, nationality, fieldwork, geography, institution, taxonomy, decade, theme. |
+
+Dates, biographies, sources, Wikidata and Bionomia stay in the three people files. The registry reads them and copies nothing.
+
+## Rules
+
+1. **Only confirmed names and links may stand here**, because the repository is public. `registry.py check` refuses others, and
+   `registry_match.py` refuses to write into the repository. Unreviewed work lives in a private folder.
+2. **Who it is and whether a link is true are two questions.** `identity` belongs to a name or to one end of a link, `review` to the link.
+   A link is shown only if both are settled.
+3. **A program never confirms.** It may say `probable`, `ambiguous` or `rejected`, with its reasons.
+4. **Where a link comes from** (`origin`): `source` (a record says so), `derived` (a rule joined records), `inferred` (a pattern suggests it),
+   `curated` (a person entered it). The wording must say no more than the records do: "is joined by a specimen to", not "knew".
+5. **A link found by a rule** names the rule and keeps its whole `path`. It stays private until reviewed, or until the owner approves the rule.
+   An inferred link always needs a person.
+6. **Sensitive species.** Evidence of one is marked `sensitive`: its place, number, record and wording are hidden, and nothing else. Who, when, which
+   museum and which species stay, and so does the link. Evidence with a species or a GBIF record must say `sensitive` true or
+   false, and `check` knows our own lists. Mark every step of a path that repeats the place or number.
+7. **A shared classification is no link**, and neither is a shared river.
+
+## To add
+
+- **A kind of link, a classification or a term:** a new entry in the JSON file. No program changes.
+- **A card of the site:** `registry.py sync`. A joint card is made a group by hand, with its people as `members`; the page and its address stay.
+- **Names:** `registry_match.py --out <private folder>`, have a person fill in `answer`, then `registry.py accept <file> --by <name>`.
+- **Two numbers for one person:** give the one to be dropped `merged_into` and move its cards. The old number goes on working.
+
+A relation:
+
+```json
+{"id": "r-0001", "type": "led", "from": "bm-0001", "to": "bm-0002", "context": "", "dates": {"from": 1865, "to": 1866}, "origin": "source",
+ "review": "confirmed", "by": "…", "on": "2026-12-31", "evidence": [{"url": "…", "species": "…", "sensitive": false}]}
+```
