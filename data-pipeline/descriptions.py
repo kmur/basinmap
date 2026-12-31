@@ -20,7 +20,7 @@ ROOT = Path(__file__).parents[1]
 TEXTS = Path(__file__).parent / "descriptions"
 DATA = ROOT / "src/frontend/data"
 RANKS = {"order": ("orders", 60, 100), "family": ("families", 40, 80), "subfamily": ("subfamilies", 25, 50), "genus": ("genera", 25, 50), "species": ("species", 15, 40)}
-WRITTEN = "2026-12-27"  # the date a new or changed text gets
+WRITTEN = "2026-12-31"  # the date a new or changed text gets
 
 
 def lines(name: str, parts: int) -> list[list[str]]:
@@ -56,6 +56,7 @@ def main() -> None:
     keyed = {k: {"t": t, "u": u} for k, t, u in lines("sources", 3)}
     renamed = {(r, was): now for r, was, now in lines("renamed", 3)}
     chosen = {(r, n): (sp, shot.split()) for r, n, sp, shot in lines("photos", 4)}
+    pictures = {(r, n): {"species": sp, "src": src, "note": note, "by": by, "licence": lic, "licenceUrl": url, "page": page} for r, n, sp, src, note, by, lic, url, page in lines("pictures", 9)}
     reviews = {(r, n): (who, when) for r, n, who, when in lines("reviews", 4)}
 
     by_key: dict = {}  # species key -> name, records, map
@@ -131,6 +132,13 @@ def main() -> None:
                 best = by_name.get(pick) or next((s for s in named if s in group), None) or max((s for s in group if not s[6]), key=lambda s: s[3], default=None)
                 if best and best[3]:
                     entry["photo"] = [best[0], best[1], *([shot[0], int(shot[1])] if shot else [])]
+                if (rank, name) in pictures:
+                    pic = {k: v for k, v in pictures[rank, name].items() if v}
+                    if by_name.get(pic["species"]) not in group:
+                        trouble.append(f"{uid}: its picture is of {pic['species']}, which is not in it")
+                    if not (DATA.parent / "taxon-pictures" / pic["src"]).exists():
+                        trouble.append(f"{uid}: no file {pic['src']}")
+                    entry["picture"] = pic
             mark = hashlib.sha256(text.encode()).hexdigest()[:12]
             entry["written"] = was["written"] if was.get("mark") == mark else args.today
             entry["mark"] = mark

@@ -1,7 +1,7 @@
 // 2026-12-27: /genus?name=Rivulus, one genus and its species: those on our maps, those on none, and those that were once placed
 // in it and have another name today. Names of genera all over the site lead here (genuslinks.ts). Data: genera.json, made by
 // data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
-import { aboutHtml, plain, readAbout } from "./descriptions.ts";
+import { fillAbout, plain, readAbout } from "./descriptions.ts";
 import { catalogOfFishesUrl } from "./explore.ts";
 import { fold } from "./globalsearch.ts";
 import { genusUrl, parseNames, type GenusNames } from "./genuslinks.ts";
@@ -96,13 +96,8 @@ async function start(): Promise<void> {
     const doc = await read(`/genera/${partOf(name)}.json`), g: Genus = doc.genera[name];
     $("gn-lead").textContent = leadOf(name, g);
     out.innerHTML = `<div id="gn-about"></div>${pageHtml(name, g, doc.maps)}`;
-    void readAbout("genus", name, g.f?.[0]).then((a) => { // 2026-12-27: what the genus is, or its family (descriptions.ts)
-      const box = $("gn-about");
-      if (!a || !box) return;
-      box.innerHTML = aboutHtml(a, { asked: name });
-      const tag = document.querySelector('meta[name="description"]');
-      if (tag && a.of === "genus") tag.setAttribute("content", `${name}: ${plain(a.entry.text)}`);
-    });
+    void fillAbout($("gn-about"), "genus", name, { family: g.f?.[0], photo: true, headed: true }); // 2026-12-27: what the genus is, or its family; 2026-12-31: with its picture
+    void readAbout("genus", name).then((a) => a && document.querySelector('meta[name="description"]')?.setAttribute("content", `${name}: ${plain(a.entry.text)}`));
     void drawTree(name);
   } catch (_err) {
     names = null;

@@ -1131,3 +1131,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Add a row only with a source that was read, for the name and for each fish. The origin of a fish's name is easily guessed wrong: *Cobitis strumicae* and *Barbus strumicae* are named after the Strumica, not the Struma; *Garra orontesi* after a man
   of legend; *Enteromius stanleyi* after Stanley himself, not Stanley Falls. ETYFish settled these. tests/basinnames.test.mts checks that every fish is on our maps and every row has a basin.
 - Two basins got their right names by hand on the way: 2060009900 is the whole Vardar (it was "Treska", a side river), 1060025450 the Little Scarcies (it was "River near Makeni").
+
+## 2026-12-31: killifish genera, and no fish of another genus (owner: a Nothobranchius stood for Epiplatys; staging)
+
+- Under a genus or a species only its own fish is shown (`shownFor` in descriptions.ts), also when the words are the family's. A genus without a text takes a photograph of its species with most records (`stands:<Genus>`, written by `split_descriptions`).
+- Every living killifish genus with records has a text of its own; tests/descriptions.test.mts lists what is missing after a new map or Catalogue of Life release.
+- GBIF has few good photographs of African and annual killifishes. `pictures.txt` names free ones from Wikimedia Commons, kept in `src/frontend/taxon-pictures/` and shown before GBIF's, in embeds too. A new one needs a row in THIRD_PARTY_NOTICES.md.
+- Wikimedia refuses quick requests (429): one at a time, with pauses.

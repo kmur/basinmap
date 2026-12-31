@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { aboutHtml, chainOf, fileOf, plain, words, type Entry } from "../src/frontend/descriptions.ts";
+import { readFileSync, statSync } from "node:fs";
+import { aboutHtml, chainOf, fileOf, pictureHtml, plain, shownFor, words, type Entry } from "../src/frontend/descriptions.ts";
 import { treeHtml } from "../src/frontend/taxotree.ts";
 
 const data = (name: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${name}`, import.meta.url), "utf8"));
@@ -57,4 +57,29 @@ test("every order and family with fishes on our maps has a text, apart from foss
 test("everyday names inside a sentence", async () => {
   const { lowerCommon } = await import("../src/frontend/descriptions.ts");
   assert.deepEqual(["South Pacific flounders", "Bowfins", "Gouramies and fighting fishes"].map(lowerCommon), ["South Pacific flounders", "bowfins", "gouramies and fighting fishes"]);
+});
+test("a genus or species never shows a fish of another genus (owner: a Nothobranchius stood for Epiplatys)", () => {
+  const family = { entry: entry({ rank: "family", name: "Nothobranchiidae", photo: ["AAAA", "Nothobranchius furzeri"] }), of: "family" as const };
+  assert.deepEqual(shownFor("genus", "Epiplatys", "", family, { photo: ["BBBB", "Epiplatys sexfasciatus"] }), { photo: ["BBBB", "Epiplatys sexfasciatus"] });
+  assert.deepEqual(shownFor("genus", "Epiplatys", "", family, null), {});
+  assert.deepEqual(shownFor("species", "Epiplatys dageti", "", family, null), {});
+  assert.deepEqual(shownFor("species", "Epiplatys dageti", "CCCC", family, null), { photo: ["CCCC", "Epiplatys dageti"] });
+  assert.equal(shownFor("family", "Nothobranchiidae", "", family, null).photo![1], "Nothobranchius furzeri");
+  for (const e of doc.entries) if (e.rank === "genus") for (const n of [e.photo?.[1], e.picture?.species]) if (n) assert.equal(n.split(" ")[0], e.name, e.id);
+});
+test("a picture kept on the site has its file, its author and a free licence, and shows them", () => {
+  const kept = doc.entries.filter((e: any) => e.picture).map((e: any) => e.picture);
+  for (const p of kept) {
+    assert.ok(statSync(new URL(`../src/frontend/taxon-pictures/${p.src}`, import.meta.url)).size > 2000, p.src);
+    assert.ok(p.by && /^(CC0|CC BY|Public domain|GFDL)/.test(p.licence) && !/NC|ND/.test(p.licence) && /^https:\/\//.test(p.licenceUrl) && /^https:\/\/commons\.wikimedia\.org\//.test(p.page), p.src);
+  }
+  const html = pictureHtml({ src: "a.jpg", species: "Fundulopanchax gardneri", by: "A <b>", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/", page: "https://commons.wikimedia.org/wiki/File:A.jpg" });
+  assert.match(html, /<em>Fundulopanchax gardneri<\/em>\. Photo: A &#60;b&#62;, <a href="https:\/\/creativecommons[^>]*>CC BY-SA 4\.0<\/a>/);
+});
+test("every living killifish genus with records has a text of its own", () => {
+  const has = new Set(doc.entries.filter((e: any) => e.rank === "genus").map((e: any) => e.name));
+  const small = new Set("Foerschichthys".split(" ")); // no source at hand
+  const families = new Set("Nothobranchiidae Aplocheilidae Rivulidae Aphaniidae Cyprinodontidae Valenciidae Fundulidae Profundulidae".split(" "));
+  const missing = Object.entries(genera).filter(([n, g]: any) => families.has(g.f?.[0]) && !has.has(n) && !small.has(n) && g.s?.filter((s: any) => !s[6]).reduce((a: number, s: any) => a + (s[3] || 0), 0) > 5).map(([n]) => n);
+  assert.deepEqual(missing, []);
 });

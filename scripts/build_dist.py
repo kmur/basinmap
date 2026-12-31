@@ -409,9 +409,15 @@ def split_descriptions(data: Path, dist: Path) -> None:
     orders = json.loads((data / "family-orders.json").read_text(encoding="utf-8"))["families"] if (data / "family-orders.json").exists() else {}
     parts: dict = {n[:2].lower(): {} for n in [*names, *orders, *orders.values(), *(f for g in names.values() for f in g.get("f", []))]}
     for e in doc["entries"]:
-        row = {k: e[k] for k in ("rank", "name", "common", "text", "photo", "status", "reviewer", "reviewed", "written") if k in e}
+        row = {k: e[k] for k in ("rank", "name", "common", "text", "photo", "picture", "status", "reviewer", "reviewed", "written") if k in e}
         row["sources"] = [doc["sources"][s] for s in e["sources"]]
         parts.setdefault(e["name"][:2].lower(), {})[f"{e['rank']}:{e['name']}"] = row
+    # 2026-12-31: a genus without a text of its own still shows one of its own species, never the fish of its family's text
+    told = {e["name"] for e in doc["entries"] if e["rank"] == "genus"}
+    for name, g in names.items():
+        best = max((s for s in g.get("s", []) if s[3] and not s[6]), key=lambda s: s[3], default=None)
+        if best and name not in told:
+            parts[name[:2].lower()][f"stands:{name}"] = [best[0], best[1]]
     (dist / "descriptions").mkdir(exist_ok=True)
     for start, part in parts.items():
         (dist / "descriptions" / f"{start}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -564,6 +570,8 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-27: the drawings of /illustrators (/drawings/<person>/<number>.jpg)
     if (FRONTEND_DIR / "drawings").exists():
         shutil.copytree(FRONTEND_DIR / "drawings", DIST_DIR / "drawings", dirs_exist_ok=True)
+    if (FRONTEND_DIR / "taxon-pictures").exists():  # 2026-12-31: photographs from Wikimedia Commons beside the descriptions
+        shutil.copytree(FRONTEND_DIR / "taxon-pictures", DIST_DIR / "taxon-pictures", dirs_exist_ok=True)
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
     samples_dir = FRONTEND_DIR / "samples"
     if samples_dir.exists():

@@ -7,7 +7,9 @@ import { gbifImageCacheUrl, heroPhoto, photosFromOccurrence, photosFromSearch, t
 import { readJson } from "./riverdata.ts";
 
 export type Rank = "order" | "family" | "subfamily" | "genus" | "species";
-export interface Entry { rank: Rank; name: string; common?: string; text: string; /** species key and name, and the chosen photograph: GBIF record and which of its pictures */ photo?: [string, string, string?, number?]; status: "draft" | "reviewed"; reviewer?: string; reviewed?: string; written: string; sources: { t: string; u: string }[] }
+export interface Entry { rank: Rank; name: string; common?: string; text: string; /** species key and name, and the chosen photograph: GBIF record and which of its pictures */ photo?: [string, string, string?, number?]; /** a picture kept on the site, where GBIF has no good one */ picture?: Picture; status: "draft" | "reviewed"; reviewer?: string; reviewed?: string; written: string; sources: { t: string; u: string }[] }
+/** A picture from Wikimedia Commons in /taxon-pictures, with the credit its licence asks for. */
+export interface Picture { src: string; species: string; note?: string; by: string; licence: string; licenceUrl: string; page: string }
 /** `of`: the rank the text is about, which may be above the one asked for */
 export interface About { entry: Entry; of: Rank }
 
@@ -63,6 +65,18 @@ export function photoHtml(p: Photo, species: string): string {
     <figcaption><em>${escape(species)}</em>${p.origin === "Museum specimen" ? ", museum specimen" : ""}. ${who ? `Photo: ${escape(who)}` : "Photo"}, ${p.licence.url ? `<a href="${escape(p.licence.url)}" target="_blank" rel="noopener noreferrer license">${escape(p.licence.name)}</a>` : escape(p.licence.name)}, <a href="${escape(p.link)}" target="_blank" rel="noopener noreferrer">source</a></figcaption></figure>`;
 }
 
+/** The same for a picture kept on the site. */
+export const pictureHtml = (p: Picture): string => `<figure class="ab-photo"><img src="/taxon-pictures/${escape(p.src)}" alt="${escape(`${p.species}${p.note ? `, ${p.note}` : ""}`)}" />
+    <figcaption><em>${escape(p.species)}</em>${p.note ? `, ${escape(p.note)}` : ""}. Photo: ${escape(p.by)}, <a href="${escape(p.licenceUrl)}" target="_blank" rel="noopener noreferrer license">${escape(p.licence)}</a>, reduced in size, <a href="${escape(p.page)}" target="_blank" rel="noopener noreferrer">source</a></figcaption></figure>`;
+
+/** The fish that may be shown for a taxon. Never one of another genus (owner, 2026-12-31: a Nothobranchius stood for Epiplatys when
+ *  the text was the family's): a species has its own photograph, a genus without a text one of its own species (`stands` in its file). */
+export function shownFor(rank: Rank, name: string, key: string, a: About | null, genus: { photo?: Entry["photo"]; picture?: Picture } | null): { photo?: Entry["photo"]; picture?: Picture } {
+  if (rank === "species") return /^[A-Z0-9]{2,8}$/.test(key) ? { photo: [key, name] } : {};
+  if (rank === "genus") return a?.of === "genus" ? a.entry : genus || {};
+  return a?.entry || {};
+}
+
 const shots = new Map<string, Promise<Photo | null>>();
 /** One photograph of a species from GBIF: the chosen record's, or one seen in the wild if there is one; in an embed only what any
  *  site may show. The record is read again each time, so credit, licence and a withdrawal are today's. */
@@ -78,18 +92,19 @@ const shotOf = ([key, , record, at]: NonNullable<Entry["photo"]>, embed: boolean
 
 const turns = new WeakMap<HTMLElement, number>();
 /** Text and photograph of a taxon in the box; empty when there is neither. The last one asked for wins. */
-export async function fillAbout(box: HTMLElement, rank: Rank, name: string, o: { family?: string; key?: string; photo?: boolean; embed?: boolean } = {}): Promise<void> {
+export async function fillAbout(box: HTMLElement, rank: Rank, name: string, o: { family?: string; key?: string; photo?: boolean; embed?: boolean; /** the page is headed with the name already */ headed?: boolean } = {}): Promise<void> {
   const turn = (turns.get(box) || 0) + 1, late = () => turns.get(box) !== turn;
   turns.set(box, turn);
   const a = await readAbout(rank, name, o.family);
   if (late()) return;
-  const plainName = o.photo ? `<p class="ab-head">${latin(rank, name)}</p>` : "";
+  const plainName = o.photo && !o.headed ? `<p class="ab-head">${latin(rank, name)}</p>` : "";
   const wider = a && a.entry.name !== name;
-  box.innerHTML = a ? `${o.photo && wider ? plainName : ""}${aboutHtml(a, { asked: name, head: o.photo })}` : plainName;
+  box.innerHTML = a ? `${o.photo && wider ? plainName : ""}${aboutHtml(a, { asked: name, head: o.photo && !o.headed })}` : plainName;
   if (!o.photo) return;
-  const of: Entry["photo"] = rank === "species" && /^[A-Z0-9]{2,8}$/.test(o.key || "") ? [o.key!, name] : a?.entry.photo;
-  const shot = of && (await shotOf(of, Boolean(o.embed)));
-  if (late() || !shot || !of) return;
-  box.insertAdjacentHTML("afterbegin", photoHtml(shot, of[1]));
+  const stand = rank === "genus" && a?.of !== "genus" ? (await read(fileOf(`genus:${name}`)).catch(() => null))?.[`stands:${name}`] : null;
+  const { photo, picture } = shownFor(rank, name, o.key || "", a, stand ? { photo: stand } : null);
+  const shot = !picture && photo ? await shotOf(photo, Boolean(o.embed)) : null;
+  if (late() || !(picture || (shot && photo))) return;
+  box.insertAdjacentHTML("afterbegin", picture ? pictureHtml(picture) : photoHtml(shot!, photo![1]));
   box.querySelector("img")?.addEventListener("error", () => box.querySelector(".ab-photo")?.remove(), { once: true });
 }
