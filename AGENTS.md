@@ -1173,7 +1173,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   where the Catalogue does not. Another spelling is no species, and does not count in the figure at the top.
 - The titles don't say "every species": the figures cover the animals we have maps for, as the Catalogue of Life lists them. Beside them stand the person's other animals.
 - `coverageOf()` puts each record of a collector once under "Where" and once under "When". A point that we set at a village (`v`) is not the museum's. Withheld places and aquarium fish are parts of their own, so the bars add up to all records; "What could be improved" leaves them out and says so.
-- `eponymsLine()`: up to six fishes named after the person, one of each kind, below the figures; genera and names no longer used stay in the panel "Named after" (`id="named-after"`).
+- `eponymsLine()`: up to twelve fishes named after the person, each kind first, below the figures; genera and names no longer used stay in the panel "Named after" (`id="named-after"`).
 - `NAME_TERMS` in glossary.ts: holotype, syntype, author, determiner and so on, folded under the tables of people's pages. They are not in the general list.
 - `names_by()` reads a person's list with several page sizes until nothing is missing: ChecklistBank sorts by name, and names that tie can fall between two pages (Lev Berg lost six species that way).
 - Philadelphia's types come back through `given_back()`; `philadelphia_kept()` is only a safety net for those it cannot name. Read again on December 31, 2026: Cope has 108 species with a type specimen (40 before), Fowler 191 (64 before).

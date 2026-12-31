@@ -14,8 +14,8 @@ export type Why = "older" | "own" | "younger" | "unsure" | "used" | "spelling";
 export const WHYS: [Why, string, (short: string) => string][] = [
   ["older", "The species already had a name", () => "Somebody else had named the same species before, and the older name stands. Biologists call the later one a junior synonym."],
   ["own", "Named twice by the same author", (short) => `${short} had given the same species another name, earlier or in the same year, and that one is used today.`],
-  ["younger", "Replaced by a younger name", () => "The name used today is the later one. That happens when the first name was already taken by another animal, or was given to a different fish than people thought. The Catalogue does not say which."],
-  ["unsure", "Not settled", () => "The Catalogue marks the name as ambiguous: it has been used for more than one species, or it is not certain which one was meant."],
+  ["younger", "Replaced by a younger name", () => "The name used today is the later one. That happens when the first name was already taken by another animal, or was given to a different fish than people thought. The Catalogue of Life does not say which."],
+  ["unsure", "Not settled", () => "The Catalogue of Life marks the name as ambiguous: it has been used for more than one species, or it is not certain which one was meant."],
   ["used", "An earlier author’s name", (short) => `The same name, or nearly the same, that somebody else had given before. ${short} most likely used it and did not propose it as new.`],
   ["spelling", "Only another spelling", () => "The same name written another way: a misprint, an ending changed to fit the genus, one i for two. No separate species was described."]];
 
@@ -59,11 +59,11 @@ export function coverageHtml(c: Coverage, short: string, esc: Esc): string {
 
 // ---------------------------------------------------------------- fishes named after somebody, near the top
 
-/** Fishes whose species name honors the person and is in use: one of each kind, six at most, and more of a kind only up to four. */
+/** Fishes whose species name honors the person and is in use: all up to twelve, and of more than twelve at least one of each kind. */
 export function pickEponyms(after: Eponym[], kind: (name: string) => string): Eponym[] {
   const open = after.filter((x) => x.rank === "species" && !x.now && !x.for), seen = new Set<string>(), first: Eponym[] = [], more: Eponym[] = [];
   for (const x of open) { const k = kind(x.s) || x.note; (seen.has(k) ? more : first).push(x); seen.add(k); }
-  const chosen = new Set(first.length >= 4 ? first.slice(0, 6) : [...first, ...more].slice(0, 4));
+  const chosen = new Set([...first, ...more].slice(0, 12));
   return open.filter((x) => chosen.has(x));
 }
 

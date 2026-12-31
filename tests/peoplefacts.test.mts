@@ -38,11 +38,13 @@ test("every record is counted once under where and once under when, on every col
   assert.doesNotMatch(html, /with coordinates from the museum/);
 });
 
-test("fishes named after somebody: one of each kind, no genus and no name out of use", () => {
+test("fishes named after somebody: up to twelve, each kind first, no genus and no name out of use", () => {
   const kinds: Record<string, string> = { A: "killifish", B: "cichlid", C: "cichlid", D: "catfish", E: "carp" };
   const kind = (s: string) => kinds[s[0]] || "";
   const after = [{ s: "A x", note: "", rank: "species" as const }, { s: "B x", note: "", rank: "species" as const }, { s: "C x", note: "", rank: "species" as const }, { s: "D x", note: "", rank: "species" as const }, { s: "E x", note: "", rank: "species" as const }, { s: "Zus y", note: "", rank: "genus" as const }, { s: "Old z", note: "", rank: "species" as const, now: "A x" }, { s: "Zor y", note: "", rank: "species" as const, for: "somebody else" }];
-  assert.deepEqual(pickEponyms(after, kind).map((x) => x.s), ["A x", "B x", "D x", "E x"]);
+  assert.deepEqual(pickEponyms(after, kind).map((x) => x.s), ["A x", "B x", "C x", "D x", "E x"]);
+  const many = [...Array.from({ length: 14 }, (_, i) => ({ s: `B ${i}`, note: "", rank: "species" as const })), after[0]];
+  assert.deepEqual([pickEponyms(many, kind).length, pickEponyms(many, kind).some((x) => x.s === "A x")], [12, true]);
   assert.match(eponymsLine(after, "Bates", kind, (s) => s, esc), /Named after Bates:.*all 8/);
   assert.equal(eponymsLine([after[5]], "Bates", kind, (s) => s, esc), "");
 });
@@ -54,4 +56,9 @@ test("a sender known only as giver is told apart from a collector", () => {
 
 test("the words of museums are explained on the pages of people, not in the general list", () => {
   assert.ok(["holotype", "syntype", "lectotype", "paralectotype", "author", "determiner", "eponym", "synonym", "accession"].every((t) => NAME_TERMS.includes(t) && !ALL_TERMS.includes(t) && TERMS[t]));
+});
+
+test("the four fishes the owner named stand near the top of Bates's page", () => {
+  const bates = read("collectors").people.find((p: any) => p.id === "bates"), line = eponymsLine(bates.after, "Bates", () => "", (s) => s, esc);
+  for (const s of ["Aphyosemion batesii", "Benitochromis batesii", "Microsynodontis batesii", "Paramormyrops batesii"]) assert.ok(line.includes(s), s);
 });
