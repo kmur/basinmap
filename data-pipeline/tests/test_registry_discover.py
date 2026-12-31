@@ -93,7 +93,7 @@ class Rules(unittest.TestCase):
         next(r for r in rows if r["rule"] == "honored")["answer"] = "no"
         new = d.accept(rows, found, reg, "A. Curator", ["A"], "2026-12-31")
         self.assertEqual({(r["type"], r["from"], r["to"]) for r in new}, {("named-from", BRUNO, ADA), ("taught", BRUNO, ADA)})  # A as a whole, but "no" stands
-        self.assertEqual(g.problems({**reg, "relations": new}), [])
+        self.assertEqual(g.problems({**reg, "relations": new, "attributions": []}), [])
         self.assertEqual(d.accept(rows, found, {**reg, "relations": new}, "A. Curator"), [])  # once is enough
 
     def test_doubts_are_for_the_reviewer_and_records_for_the_visitor(self):

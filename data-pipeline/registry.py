@@ -177,7 +177,11 @@ def attribution_problems(reg: Dict[str, Any], public: bool = True) -> List[str]:
             out.append(f"{w}: role is collected or identified")
         if a.get("says") not in ("them", "not them"):
             out.append(f"{w}: the source says them, or not them")
-        out += [f"{w}: no {k}" for k in ("agent", "made_by", "made_on", "version", "read") if not a.get(k)]
+        out += [f"{w}: no {k}" for k in ("agent", "made_by", "version", "read") if not a.get(k)]
+        if not a.get("made_on") and not str(a.get("made_by", "")).startswith("not stated"):
+            out.append(f"{w}: no made_on")
+        if public and re.search(r"orcid|\d{4}-\d{4}", str(a.get("made_by", ""))):
+            out.append(f"{w}: who made it is a private person and is not named in the public repository")
         if a.get("agent") and a["agent"].split(":")[0] not in s.get("agents", []):
             out.append(f"{w}: the agent is known by {' or '.join(s.get('agents', []))}, not by a name")
         if a.get("review") not in REVIEW:

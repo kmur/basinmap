@@ -4,7 +4,8 @@
     python3 data-pipeline/registry_site.py            writes the file (a test fails while it is out of date)
 
 `pages`: for each page of a person, group or expedition its confirmed links, read from its own side, and the species whose first specimen
-(first-specimens.json) has the person's name on the label. `specimens`: for each species the people on that label who have a page.
+(first-specimens.json) has the person's name on the label. `specimens`: for each species the people on that label who have a page. `attributed`: whom Bionomia names as its collector
+(attributions.json, accepted), with their number there and the page here if there is one.
 A name leads to a person only if it is confirmed in registry/names.json, and only at the museums, years and countries given there.
 scripts/build_dist.py puts each part into the file of its page. Run it again after any change to the registry or to first-specimens.json.
 """
@@ -15,6 +16,8 @@ from collections import defaultdict
 from typing import Any, Dict, List
 
 from registry import DATA, LISTS, both_ways, load, plain
+
+BIONOMIA = "https://bionomia.net/"
 from registry_match import SPLIT, people_in, turned, untitled
 
 OUT = DATA / "connections.json"
@@ -49,6 +52,16 @@ def records(evidence: List[Dict[str, Any]], most: int = 2) -> List[List[str]]:
     return list(of.values())[:most]
 
 
+def attributed(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]]) -> Dict[str, List[tuple]]:
+    """For each species whom Bionomia names as the collector of the first specimen, as accepted, with their number there. It holds for the
+    one record only: when another specimen takes its place, nothing is said."""
+    of: Dict[str, List[tuple]] = defaultdict(list)
+    for a in reg.get("attributions", []):
+        if a["review"] == "confirmed" and a["says"] == "them" and a["role"] == "collected":
+            of[a["record"]].append((a["entity"], a["agent"].split(":")[1]))
+    return {k: of[f"gbif:{s['g']}"] for k, s in specimens.items() if s.get("g") and not s.get("x") and f"gbif:{s['g']}" in of}
+
+
 def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], species: Dict[str, str], listed: Dict[str, set]) -> Dict[str, Any]:
     ents = {e["id"]: e for e in reg["entities"]}
     address = lambda p: LISTS[p[0]][1] + p[1]  # noqa: E731
@@ -56,6 +69,8 @@ def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], speci
     # where somebody without a page is told of: the expedition they led, or the page they share
     told = {i: [address(p) for p in e.get("see", [])] + [address(p) for g in ents.values() if i in g.get("members", []) for p in g.get("pages", [])] for i, e in ents.items() if not own[i]}
     where = {i: own[i] or told.get(i, []) for i in ents}
+    # one without any page here is found at the source that names them
+    outside = {i: BIONOMIA + e["same"]["wikidata"] for i, e in ents.items() if not where[i] and e.get("same", {}).get("bionomia")}
     pages: Dict[str, Dict[str, list]] = defaultdict(lambda: {"links": [], "first": []})
     order = {t: n for n, t in enumerate(reg["links"])}
     ways = both_ways(reg)
@@ -70,7 +85,7 @@ def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], speci
                 there = where[r["other"]]
                 if not own[i] and page in there:  # the same is said there from the other side
                     continue
-                row = {"p": "" if own[i] else ents[i]["name"], "k": r["label"], "n": ents[r["other"]]["name"], "u": there[0] if there and there[0] != page else "", "w": r.get("note", ""),
+                row = {"p": "" if own[i] else ents[i]["name"], "k": r["label"], "n": ents[r["other"]]["name"], "u": (there[0] if there[0] != page else "") if there else outside.get(r["other"], ""), "w": r.get("note", ""),
                        "s": [[e["title"], e["url"]] for e in r["evidence"] if e.get("title") and e.get("url")] or records(r["evidence"]), "d": int(r.get("origin") == "derived")}
                 pages[page]["links"].append({k: v for k, v in row.items() if v})
     names: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
@@ -84,9 +99,15 @@ def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], speci
         for i in dict.fromkeys(i for _, i in people):
             if own[i] and key not in listed.get(own[i][0], ()):
                 pages[own[i][0]]["first"].append([species[key], key, *([1] if s.get("d") else [])])
+    said = attributed(reg, specimens)
+    for key, rows in said.items():
+        for i, _ in rows:
+            if own[i] and own[i][0].startswith(("/collector", "/ichth")) and key not in listed.get(own[i][0], ()) and all(f[1] != key for f in pages[own[i][0]]["first"]):
+                pages[own[i][0]]["first"].append([species[key], key, 2])
     for p in pages.values():
         p["first"].sort()
-    return {"schema": "basinmap-connections/1", "pages": {k: {x: y for x, y in v.items() if y} for k, v in sorted(pages.items())}, "specimens": seen}
+    return {"schema": "basinmap-connections/1", "pages": {k: {x: y for x, y in v.items() if y} for k, v in sorted(pages.items())}, "specimens": seen,
+            "attributed": {k: [[ents[i]["name"], q, *own[i][:1]] for i, q in rows] for k, rows in said.items()}}
 
 
 def made() -> str:
@@ -97,11 +118,11 @@ def made() -> str:
     doc = connections(load(), read("first-specimens.json")["species"], species, listed)
     row = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
     part = lambda d: ",\n".join(f"{row(k)}:{row(v)}" for k, v in d.items())  # noqa: E731
-    return f'{{"schema":"{doc["schema"]}","pages":{{\n{part(doc["pages"])}\n}},"specimens":{{\n{part(doc["specimens"])}\n}}}}\n'
+    return f'{{"schema":"{doc["schema"]}","pages":{{\n{part(doc["pages"])}\n}},"specimens":{{\n{part(doc["specimens"])}\n}},"attributed":{{\n{part(doc["attributed"])}\n}}}}\n'
 
 
 if __name__ == "__main__":
     text = made()
     OUT.write_text(text, encoding="utf-8")
     d = json.loads(text)
-    print(sum("links" in p for p in d["pages"].values()), "pages with links,", sum("first" in p for p in d["pages"].values()), "with first specimens,", len(d["specimens"]), "species whose label leads to somebody")
+    print(sum("links" in p for p in d["pages"].values()), "pages with links,", sum("first" in p for p in d["pages"].values()), "with first specimens,", len(d["specimens"]), "species whose label leads to somebody,", len(d["attributed"]), "with a collector named by Bionomia,", len({*d["specimens"], *d["attributed"]}), "in all")

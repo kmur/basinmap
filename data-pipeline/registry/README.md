@@ -36,8 +36,10 @@ Dates, biographies, sources, Wikidata and Bionomia stay in the three people file
 
 8. **What was already on a page** may be entered with `by` "the text of the pages": the page and its source said it, and only the kind of link was read
    from it. "See also" stays for what is no relationship, such as two people on one river, or a famous name for the same fish.
-9. **An outside attribution** (Bionomia) keeps the GBIF record it began with, who made it there and when, the version we read, and our own `review`, which starts
-   anew. A person is matched by a Wikidata or ORCID number, never by a name. "Not them" is kept as well. New people it suggests go to the private folder.
+9. **An outside attribution** (Bionomia) keeps the GBIF record it began with, when it was made there, the version we read, and our own `review`, which starts
+   anew. A person is matched by a Wikidata or ORCID number, never by a name. "Not them" is kept as well. New people it suggests go to the private folder. The volunteers who
+   made the attributions are private people: `made_by` says whether the version names them, and `check` refuses their numbers. An accepted person without a card gets an
+   entity with the Wikidata number and no page, and the site leads to Bionomia (`registry_attribute.py`).
 
 ## Finding links
 
