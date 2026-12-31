@@ -1107,4 +1107,6 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - A ninth rule, `identified-later`, and a kind of link, "identified specimens collected by", in `registry_discover.py`. `--check-identifiers` reads GBIF's `identifiedBy` and `dateIdentified` for the specimens we show into the private folder; about 700 requests, once.
 - **The traps:** on type specimens the identifier is mostly the author of the species, who is left out, as is anybody on the label. FishBase's copies name their source there. Harvard writes "Eschmeyer Cat. of Fishes" for a look into the book, so Eschmeyer's
   findings are not links. Tervuren writes the surname first, Paris the surname only: those are marked for the reviewer. A name two people of the registry fit is dropped.
-- The findings, the open spellings of names and the Wikidata numbers for artists wait for the owner's review in the private folder.
+- The owner accepted 73 spellings, 76 links and 17 Wikidata numbers the same day; 1,801 species reports lead from the label to a person now. Three open spellings, 43 thin findings and the leads that the new names bring stay in the private folder.
+- "C. Hubbs" of 1954 and later is Clark, the son, not Carl; "T. Lea" is not Isaac; "R. Günther" is not Albert. The names in `names.json` are limited by museum, country and year for that reason.
+- Somebody without a card has the Wikidata number in entities.json (`same`); everybody else in the people file.

@@ -137,8 +137,8 @@
   {"id": "bm-0134", "type": "person", "name": "Robert Mintern", "pages": [["illustrators", "mintern"]]},
   {"id": "bm-0135", "type": "person", "name": "John Buytaert"},
   {"id": "bm-0136", "type": "person", "name": "Walter Wachters"},
-  {"id": "bm-0137", "type": "person", "name": "Charles W. Myers", "years": {"text": "1936–2018", "of": "life", "from": 1936, "to": 2018}},
-  {"id": "bm-0138", "type": "person", "name": "John W. Daly", "years": {"text": "1933–2008", "of": "life", "from": 1933, "to": 2008}},
-  {"id": "bm-0139", "type": "person", "name": "John D. Haseman", "see": [["collector", "haseman"]], "years": {"text": "1907–1910", "of": "work", "from": 1907, "to": 1910}}
+  {"id": "bm-0137", "type": "person", "name": "Charles W. Myers", "same": {"wikidata": "Q2960449", "bionomia": 1}, "years": {"text": "1936–2018", "of": "life", "from": 1936, "to": 2018}},
+  {"id": "bm-0138", "type": "person", "name": "John W. Daly", "same": {"wikidata": "Q3182750"}, "years": {"text": "1933–2008", "of": "life", "from": 1933, "to": 2008}},
+  {"id": "bm-0139", "type": "person", "name": "John D. Haseman", "same": {"wikidata": "Q12270069"}, "see": [["collector", "haseman"]], "years": {"text": "1907–1910", "of": "work", "from": 1907, "to": 1910}}
  ]
 }
