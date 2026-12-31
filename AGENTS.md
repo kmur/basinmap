@@ -1078,7 +1078,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - John D. Haseman has no page, so the links stand on the expedition's page with the name in front (`p`).
 - Bionomia is planned only (ROADMAP.md, "Bionomia"). `sources.json` has it as `deferred`; the owner opens it. Its Frictionless Data entry took second prize in 2023; first was GBIF Alert.
 
-## 2026-12-31: rules that find connections, step 3 of the relationships (owner; staging, nothing visible)
+## 2026-12-31: rules that find connections, step 3 of the relationships (owner; staging)
 
 - `data-pipeline/registry_discover.py` and eight rules in `registry/rules.json`, all `approved: false`. Findings go to a private folder, never into the repository; the owner answers, `--accept` adds. How to run it: `registry/README.md`.
 - **The trap:** "Holotype" on a record does not mean the type of the name we show. Museums keep it when that name is merged into an older one, so a specimen Bates sent (Boulenger's *Mastacembelus longicauda*, 1907) looks like a type of
@@ -1087,3 +1087,5 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   "Klaus Günther" in a sentence is not Albert Günther.
 - Two people at one place in one year, or two authors with one collector, is a pattern and no meeting. Such links are `inferred` and always need a person.
 - A drawing older than the name rests on what the holder says the drawing shows today.
+- The owner accepted 271 of the first 299 findings the same day (`relations.json`, rows with a `rule`; 99 pages have a panel now). Not taken: the patterns (same place and year, one collection for two authors), sentences without a kind of link, and two doubtful
+  pairs, Bleeker from Day and Valenciennes from Bleeker. `connections.ts` says under the panel what counted links rest on (`d`). In a finding's note, what follows ` // ` is for the reviewer and never reaches the site.
