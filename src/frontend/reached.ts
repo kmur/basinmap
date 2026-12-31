@@ -5,8 +5,7 @@
 // Unit-tested in tests/reached.test.mts.
 
 import { MUSEUMS } from "./museums.ts";
-import type { NamedBy } from "./namedby.ts";
-import { whoNamed } from "./namedby.ts";
+import { authorHtml, inAuthority, linkedHtml, pageOf, type PeopleIndex } from "./people.ts";
 
 export interface Beginning {
   t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; by?: [string, string, string][]; at?: [string, string, string?][]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string; now?: [string, string[], string, string, string, string];
@@ -14,7 +13,7 @@ export interface Beginning {
   in?: [string, string][]; out?: [string, string, string, string][];
 }
 export interface Today { key: string; name: string; authorship: string; records: number; basins: number }
-export interface Extras { museums?: Record<string, string>; named?: NamedBy | null; paper?: string; noun?: string; country?: (code: string) => string; home?: string }
+export interface Extras { museums?: Record<string, string>; people?: PeopleIndex | null; paper?: string; noun?: string; country?: (code: string) => string; home?: string }
 
 type Esc = (s: any) => string;
 const many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
@@ -44,12 +43,13 @@ export function leadOf(b: Beginning, named: number): string {
   return b.e && b.e <= named ? `In the museum by ${b.e}${b.e === named ? " and named the same year" : `, named in ${named}`}.` : "";
 }
 
-/** The authors of a name: their pages if every one of them has one, else the text and, apart from it, the pages there are. */
-function authors(s: Today, x: Extras, esc: Esc): [string, string] {
-  const said = s.authorship.replace(/[()]/g, "").replace(/,?\s*\b(1[789]\d\d|20\d\d)\b.*$/, "").trim();
-  const who = x.named ? whoNamed(x.named, s.key, s.authorship) : [];
-  const links = who.map((p) => `<a href="${esc((x.home || "") + p.url)}">${esc(p.name)}</a>`);
-  return who.length && who.length === said.split(/\s*(?:,|&| and )\s*/).filter(Boolean).length ? [listed(links), ""] : [esc(said), who.length ? `About ${listed(links)}` : ""];
+/** The authors of a name: by their full names if every one of them has a page, else as written, with a link on those who have one. */
+function authors(s: Today, x: Extras, esc: Esc): string {
+  const all = s.authorship.replace(/[()]/g, "").trim(), said = all.replace(/,?\s*\b(1[789]\d\d|20\d\d)\b.*$/, "").trim();
+  const found = x.people ? inAuthority(all, x.people, s.key, s.name).filter(([, to]) => to <= said.length) : [];
+  const who = [...new Set(found.map(([, , p]) => p))].map((p) => x.people!.people[p]);
+  return who.length && who.length === said.split(/\s*(?:,|&| and )\s*/).filter(Boolean).length
+    ? listed(who.map((p) => `<a href="${esc((x.home || "") + pageOf(p, "author"))}">${esc(p[0])}</a>`)) : linkedHtml(said, found, x.people || null, esc, x.home);
 }
 
 const step = (when: string, what: string, more: string[]) => `<li><span class="rs-when">${when}</span><div class="rs-what">${what}</div>${more.filter(Boolean).map((m) => `<div class="rs-more">${m}</div>`).join("")}</li>`;
@@ -78,7 +78,7 @@ export function attributedTo(at: [string, string, string?][] | undefined, home: 
 /** The steps, from the specimen to today's name; "" when there is nothing to tell beyond the name itself. */
 export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   const named = yearOf(s.authorship), home = x.home || "", out: string[] = [];
-  const known = x.named ? whoNamed(x.named, s.key, s.authorship).length > 0 : false;
+  const known = x.people ? inAuthority(s.authorship, x.people, s.key, s.name).length > 0 : false;
   if (!b.t && !known && !b.after?.length && !b.genus?.length) return "";
   const gaps: string[] = [];
   if (b.t) {
@@ -96,11 +96,11 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
     out.push(step("", museum ? `Kept in <strong>${esc(museum)}</strong>` : "Kept in a museum", [`${esc(typeWords(b.t, b.l))}.${b.c && b.c > 1 ? ` ${many(b.c, "specimen")} under this number.` : ""}`,
       b.g && !b.x ? `<a href="https://www.gbif.org/occurrence/${Number(b.g)}" target="_blank" rel="noopener noreferrer">${esc(number || "The record on GBIF")} ↗</a>` : ""]));
   } else gaps.push("We found no type specimen of it on GBIF, so the story starts with the name.");
-  const [by, about] = authors(s, x, esc);
+  const by = authors(s, x, esc);
   const moved = s.authorship.trim().startsWith("(");
-  out.push(step(named ? String(named) : "", by ? `Named by <strong>${by}</strong>` : "Named", [about, b.o && b.o !== s.name ? `as <em>${esc(b.o)}</em>` : moved ? "in another genus than today’s" : "",
+  out.push(step(named ? String(named) : "", by ? `Named by <strong>${by}</strong>` : "Named", [b.o && b.o !== s.name ? `as <em>${esc(b.o)}</em>` : moved ? "in another genus than today’s" : "",
     b.after?.length ? `after ${listed(b.after.map(([n, url]) => `<a href="${esc(home + url)}">${esc(n)}</a>`))}` : "", x.paper ? `<a href="${esc(x.paper)}" target="_blank" rel="noopener noreferrer">First description ↗</a>` : ""]));
-  const honors = (b.genus || []).map(([n, url, g, who]) => `The genus <em>${esc(g)}</em> (${esc(who)}) honors <a href="${esc(home + url)}">${esc(n)}</a>.`).join(" "); // the genus, not this species
+  const honors = (b.genus || []).map(([n, url, g, who]) => `The genus <em>${esc(g)}</em> (${authorHtml(who, esc, { name: g })}) honors <a href="${esc(home + url)}">${esc(n)}</a>.`).join(" "); // the genus, not this species
   out.push(step("Today", `Known as <strong><em>${esc(s.name)}</em></strong>`, [honors, `${many(s.records, "record")} in ${many(s.basins, "basin")} on this map`, b.was?.length ? `Also placed in ${listed(b.was.map((g) => `<em>${esc(g)}</em>`))} at one time` : ""]));
   const lead = leadOf(b, named);
   return `${lead ? `<p class="rs-lead">${esc(lead)}</p>` : ""}<ol class="rs-steps">${out.join("")}</ol>${gaps.length ? `<p class="muted-note">${esc(gaps.join(" "))}</p>` : ""}`;
@@ -114,15 +114,15 @@ export function lineageHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string
   const merged = b.in || [], split = new Map<string, { key: string; forms: string[] }>();
   for (const [word, by, now, key] of b.out || []) {
     if (!split.has(now)) split.set(now, { key, forms: [] });
-    split.get(now)!.forms.push(`<em>${esc(word)}</em> ${esc(by)}`);
+    split.get(now)!.forms.push(`<em>${esc(word)}</em> ${authorHtml(by, esc, { name: word })}`);
   }
   if (!merged.length && !split.size) return "";
-  const left = merged.map(([name, by]) => `<li><em>${esc(name)}</em> <span class="rs-by">${esc(by.replace(/[()]/g, ""))}</span></li>`);
+  const left = merged.map(([name, by]) => `<li><em>${esc(name)}</em> <span class="rs-by">${authorHtml(by.replace(/[()]/g, ""), esc, { name })}</span></li>`);
   const right = [...split].map(([now, v]) => `<li>${v.key ? `<a href="${esc(`${x.home || ""}/?report=species&species=${encodeURIComponent(v.key)}`)}"><em>${esc(now)}</em></a>` : `<em>${esc(now)}</em>`} <span class="rs-by">as ${listed(v.forms)}</span></li>`);
   const title = merged.length && split.size ? "Merged into it, and split from it" : merged.length ? "Merged into it" : "Split from it";
   return `<h4>${title}</h4><div class="rs-tree${merged.length ? " has-in" : ""}${split.size ? " has-out" : ""}">
     ${merged.length ? `<div class="rs-in"><h5>Once species or forms of their own, now counted as this one</h5>${fold(left, "names")}</div>` : ""}
-    <div class="rs-self"><em>${esc(s.name)}</em><span class="rs-by">${esc(s.authorship.replace(/[()]/g, ""))}</span></div>
+    <div class="rs-self"><em>${esc(s.name)}</em><span class="rs-by">${authorHtml(s.authorship.replace(/[()]/g, ""), esc, { key: s.key, name: s.name })}</span></div>
     ${split.size ? `<div class="rs-out"><h5>Once counted as forms of this one, now under other species</h5>${fold(right, "species")}</div>` : ""}</div>
     <p class="muted-note">Each year is when a name was given, not when it was merged or split. This follows the Catalogue of Life; specialists may see it otherwise, and a split that left no old name behind is missing here.</p>`;
 }

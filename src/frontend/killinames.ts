@@ -2,6 +2,7 @@
 // Roloffia, Cynolebias, Rivulus, Cyprinodon, Aphanius), each with where its species are today, and a search over every name a killifish has carried.
 // The names are read ahead of time (data-pipeline/killi_names.py). ?q=<name> opens one. Unit-tested in tests/killinames.test.mts.
 
+import { authorHtml } from "./people.ts";
 import { genusUrl } from "./genuslinks.ts";
 
 export interface Name { s: string; a: string; y: number; f: string; g: string[]; n: string[]; o: [string, string][]; k?: string }
@@ -91,7 +92,7 @@ const called = (name: string) => `<em>${esc(name).replace(" var. ", "</em> var. 
 function bars(doc: Doc, genus: string): string {
   const rows = todayOf(doc.species, genus), all = rows.reduce((n, r) => n + r.species.length, 0), top = rows[0]?.species.length || 1;
   const few = rows.filter((r) => r.species.length === 1 && r.genus !== genus), fold = few.length > 3 ? few : [];
-  const line = (x: Name) => `<li>${link(x)} <span class="rv-care">${esc(x.a)}${x.f && x.f !== x.s ? `, described as ${called(x.f)}` : ""}</span></li>`;
+  const line = (x: Name) => `<li>${link(x)} <span class="rv-care">${authorHtml(x.a, esc, { key: x.k, name: x.s })}${x.f && x.f !== x.s ? `, described as ${called(x.f)}` : ""}</span></li>`;
   return `<div class="rv-panel kn-bars"><h3>Where the ${many(all, "species", "species")} once called <em>${esc(genus)}</em> ${all === 1 ? "is" : "are"} today</h3>
     ${rows.filter((r) => !fold.includes(r)).map((r) => `<details><summary><em>${esc(r.genus)}</em><span class="kn-bar"><i${r.genus === genus ? ' class="same"' : ""} style="width:${((r.species.length / top) * 62).toFixed(1)}%"></i><span>${r.species.length}${r.genus === genus ? ' <span class="rv-care">kept the name</span>' : ""}</span></span></summary>
       <ul class="bag-places">${r.species.map(line).join("")}</ul><p class="rv-care"><a href="${genusUrl(r.genus)}">The genus <em>${esc(r.genus)}</em> and all its species</a></p></details>`).join("")}
@@ -132,11 +133,11 @@ function found(doc: Doc, typed: string): string {
     const last = (n: string) => stem(plain(n).split(" ").pop() || "");
     const given = row.o.find((o) => o[0] === as) || (last(as) === last(row.s) ? undefined : row.o.find((o) => last(o[0]) === last(as)));
     const others = row.o.filter((o) => o !== given), older = others.filter((o) => whyNot(doc, row, o));
-    return `<div class="rv-panel kn-hit"><p style="margin:0">${as === row.s ? "" : `<em>${esc(as)}</em> is now `}<strong>${link(row)}</strong> <span class="rv-care">${esc(row.a)}</span></p>
+    return `<div class="rv-panel kn-hit"><p style="margin:0">${as === row.s ? "" : `<em>${esc(as)}</em> is now `}<strong>${link(row)}</strong> <span class="rv-care">${authorHtml(row.a, esc, { key: row.k, name: row.s })}</span></p>
       ${given ? `<p class="rv-care">${prose(doc, givenText(doc, row, given))}</p>` : ""}
       ${row.g.length > 1 ? `<ol class="kn-chain" aria-label="Genera it has been in">${chain}</ol>` : `<p class="rv-care">No other genus known here.</p>`}
       ${row.f && row.f !== row.s ? `<p class="rv-care">First described in ${row.y} as ${called(row.f)}.</p>` : ""}
-      ${others.length ? `<p class="rv-care">Also counted as this species: ${others.slice(0, 6).map((o) => `<em>${esc(o[0])}</em> ${esc(o[1])}`).join("; ")}${others.length > 6 ? ` and ${others.length - 6} more` : ""}.</p>` : ""}${older.map((o) => `<p class="rv-care"><em>${esc(o[0])}</em>: ${prose(doc, whyNot(doc, row, o))}</p>`).join("")}</div>`;
+      ${others.length ? `<p class="rv-care">Also counted as this species: ${others.slice(0, 6).map((o) => `<em>${esc(o[0])}</em> ${authorHtml(o[1], esc, { name: o[0] })}`).join("; ")}${others.length > 6 ? ` and ${others.length - 6} more` : ""}.</p>` : ""}${older.map((o) => `<p class="rv-care"><em>${esc(o[0])}</em>: ${prose(doc, whyNot(doc, row, o))}</p>`).join("")}</div>`;
   }).join("")}`;
 }
 

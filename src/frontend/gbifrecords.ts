@@ -68,6 +68,10 @@ export interface GbifRecord {
   key: string;
   date: string; // "2000-06-16", "1984" or "" (undated)
   collector: string;
+  identifier: string;
+  identified: number; // the year, 0 when not said
+  code: string; // the country as two letters
+  year: number;
   locality: string;
   country: string;
   institution: string;
@@ -91,7 +95,7 @@ export function recordRow(r: any): GbifRecord {
   const lat = Number(r.decimalLatitude), lon = Number(r.decimalLongitude);
   const lic = photoLicence(r.license);
   return {
-    key: s(r.key || r.gbifID), date, collector: s(r.recordedBy), country: s(r.country),
+    key: s(r.key || r.gbifID), date, collector: s(r.recordedBy), identifier: s(r.identifiedBy), identified: Number(s(r.dateIdentified).slice(0, 4)) || 0, code: s(r.countryCode), year: Number(r.year) || 0, country: s(r.country),
     locality: [s(r.locality), s(r.stateProvince), s(r.country)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" · "),
     institution: s(r.institutionCode), specimen, basis: BASIS[s(r.basisOfRecord)] || s(r.basisOfRecord).toLowerCase().replace(/_/g, " "),
     types, licence: lic.code === "unknown" ? "" : lic.name, name: s(r.scientificName || r.verbatimScientificName),

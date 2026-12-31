@@ -1,6 +1,7 @@
 // 2026-12-26: /ichthyologists, the people who named the freshwater fishes or looked after them. /collector shows what somebody
 // caught; this shows what somebody named, where the type specimens came from and who sent them. ?who=<id> opens one person.
 // Read ahead of time by data-pipeline/ichthyologists.py: ichthyologists.json for the front page, ichthyologist-<id>.json for a person.
+import { asideHtml, authorHtml, labelHtml } from "./people.ts";
 import { connectionsHtml, eponymsHtml, firstHtml, type Eponym, type Ties } from "./connections.ts";
 import { kindsOn } from "./fishkinds.ts";
 import { countryCell, countryOf, placeNote, placeOn, recounted, usePlaces } from "./labelplaces.ts";
@@ -98,9 +99,9 @@ function yearChart(rows: { y: number; n: number }[]): string {
 
 function row(s: Named): string {
   const t = mainType(s), more = (s.t?.length || 0) - 1;
-  const place = !t ? `<span class="rv-care">No type specimen found on GBIF</span>` : `${t.x ? "Place not shown: threatened or traded" : `${esc(t.p || "No place given")}${placeNote(t)}`}${t.w ? `<br /><span class="rv-care">from ${esc(t.w)}</span>` : ""}`;
+  const place = !t ? `<span class="rv-care">No type specimen found on GBIF</span>` : `${t.x ? "Place not shown: threatened or traded" : `${esc(t.p || "No place given")}${placeNote(t)}`}${t.w ? `<br /><span class="rv-care">from ${labelHtml(t.w, esc, { museum: t.h, country: t.c })}</span>` : ""}`;
   const no = t?.g ? `${esc(t.h)} <a href="https://www.gbif.org/occurrence/${t.g}" target="_blank" rel="noopener noreferrer">${esc(t.n || "record")}</a>` : "";
-  return `<tr><td>${fish(s.s, s.k)} <span class="rv-care">${esc(s.a)}</span>${s.u ? ` <span class="col-type">provisional</span>` : ""}${kind(s.s) ? `<br /><span class="rv-care">${esc(kind(s.s))}</span>` : ""}</td><td>${place}</td><td>${t ? countryCell(t, countryName) : ""}</td><td>${t ? esc(t.t) : ""}</td><td>${no}${more > 0 ? ` <span class="rv-care">and ${more} more</span>` : ""}</td></tr>`;
+  return `<tr><td>${fish(s.s, s.k)} <span class="rv-care">${authorHtml(s.a, esc, { key: s.k, name: s.s })}</span>${s.u ? ` <span class="col-type">provisional</span>` : ""}${kind(s.s) ? `<br /><span class="rv-care">${esc(kind(s.s))}</span>` : ""}</td><td>${place}</td><td>${t ? countryCell(t, countryName) : ""}</td><td>${t ? esc(t.t) : ""}</td><td>${no}${more > 0 ? ` <span class="rv-care">and ${more} more</span>` : ""}</td></tr>`;
 }
 
 /** What it is about, and what is missing. */
@@ -126,7 +127,7 @@ function drawPerson(p: Author): void {
     firstHtml(p.ties, p.short, esc, fish, kind),
     groups.length > 1 || groups[0]?.url ? panel(groups.length === 1 ? "On the map" : fishes ? "Kinds of fishes" : "Kinds of animals", `<ul class="bag-places">${groups.map((g) => `<li>${button(g.name)} <span class="rv-care">${species(g.n)}</span>${g.url ? ` <a href="${esc(g.url)}">${g.shown === g.n ? "On the map" : `${g.shown} on one map`}</a>` : ""}</li>`).join("")}</ul>`) : "",
     lands.length ? panel("Where they came from", `${folded(lands.map(([c, n]) => `<li>${button(countryName(c))} <span class="rv-care">${species(n)}</span></li>`), 10, "countries")}<p class="rv-care">Countries of the type specimens.${moved ? ` For ${many(moved, "specimen")} we count another country than the museum gives, or one where it gives none, with the reason in <a href="#col-list">the list</a>.` : ""}</p>`) : "",
-    senders.length ? panel("Who sent them", `${sendersByKind(senders).map((g) => `${g.head ? `<p class="rv-care">${g.head}</p>` : ""}${folded(g.rows.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}</span></li>`), g.head ? 4 : 10, g.head ? "labels" : "names")}`).join("")}<p class="rv-care">Collectors, or givers where the museum has no collector. Names as the museum writes them, so one person can stand here under two spellings; we join spellings only where we are sure.</p>`) : "",
+    senders.length ? panel("Who sent them", `${sendersByKind(senders).map((g) => `${g.head ? `<p class="rv-care">${g.head}</p>` : ""}${folded(g.rows.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}</span>${asideHtml(w, esc, p.everywhere ? {} : { museum: "NHMUK" })}</li>`), g.head ? 4 : 10, g.head ? "labels" : "names")}`).join("")}<p class="rv-care">Collectors, or givers where the museum has no collector. Names as the museum writes them, so one person can stand here under two spellings; we join spellings only where we are sure.</p>`) : "",
     years.length > 1 ? panel("When they were named", `${yearChart(years)}<p class="rv-care">Species by the year of the name, only those still in use.</p>`) : "",
     p.genera?.length ? panel("Genera named", `${folded(p.genera.map((g) => `<li><em>${esc(g.s)}</em> <span class="rv-care">${kind(g.s) ? `${esc(kind(g.s))} · ` : ""}${g.y}, ${species(g.n)} today</span></li>`), 10, "genera")}<p class="rv-care">Genera of ${life} that are still in use, with all their living species, whoever named those.</p>`) : "",
     eponymsHtml(p.after, p.name, p.short, esc, fish),

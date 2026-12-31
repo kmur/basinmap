@@ -2,6 +2,7 @@
 // No network diagram: rows of one kind, circles of one color, and every circle opens the species and museum records it counts. It counts the
 // species of ichthyologist-<id>.json in the way the panels above it do, so the numbers agree. The reports beside a sender's name are chosen by
 // hand (`journeys` in data-pipeline/people-pictures.json); a page without them has no chart. Unit-tested in tests/namingflow.test.mts.
+import { authorHtml } from "./people.ts";
 import type { Gone, Named, Type } from "./ichthyologists.ts";
 import { countryOf } from "./labelplaces.ts";
 import { senderKind } from "./senderkind.ts";
@@ -55,7 +56,7 @@ export function evidenceHtml(row: Row, year: number | undefined, title: string, 
     const t = types.find((x) => !x.x && x.g) || types[0];
     const said = !t ? "no type specimen found on GBIF" : t.x || types.some((x) => x.x) ? "place and record not shown: threatened or traded"
       : `${[t.p, country(countryOf(t))].filter(Boolean).map(esc).join(", ") || "no place given"}${t.g ? `, ${link(`https://www.gbif.org/occurrence/${t.g}`, `${t.h} ${t.n || "record"}`, esc)}` : ""}${types.length > 1 ? ` and ${types.length - 1} more` : ""}`;
-    return `<li>${fish(s.s, s.k)} <span class="rv-care">${esc(s.a)}: ${said}</span></li>`;
+    return `<li>${fish(s.s, s.k)} <span class="rv-care">${authorHtml(s.a, esc, { key: s.k, name: s.s })}: ${said}</span></li>`;
   };
   const list = (rows: Item[]) => `<ul class="bag-places">${rows.map(one).join("")}</ul>`;
   return `<h3>${title}${year === undefined ? "" : `, ${year}`}: ${many(items.length)}</h3>${list(items.slice(0, 8))}${items.length > 8 ? `<details class="col-more"><summary>${items.length - 8} more</summary>${list(items.slice(8))}</details>` : ""}`;
