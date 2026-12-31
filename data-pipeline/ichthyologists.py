@@ -62,8 +62,33 @@ def own_year(authorship: str, p: Dict[str, Any]) -> Optional[int]:
 
 
 def stem(epithet: str) -> str:
-    """The same for "affine" and "affinis": the ending follows the genus."""
-    return re.sub(r"(?:ensis|ense|us|um|is|er|on|os|a|e|i)$", "", epithet.lower())
+    """The same for "affine" and "affinis", whose ending follows the genus, and for "batesi" and "batesii" or "ansorgei" and "ansorgii",
+    which are one name: museums keep the first spelling, the Catalogue has today's."""
+    return re.sub(r"(?:ensis|ense|us|um|is|er|on|os|ii|ei|rum|rus|ra|a|e|i)$", "", epithet.lower())
+
+
+WHY = ("spelling", "used", "older", "own", "younger", "unsure")  # the reasons in `gone`; the page has the words for them
+
+
+def why_gone(usage: Dict[str, Any], y: int, p: Dict[str, Any]) -> str:
+    """Why the Catalogue no longer uses a name, as far as its own marks and the years tell. "spelling": another spelling of a name in use, so no
+    species of its own. "used": the name of an earlier author, met in this person's books. "older" and "own": the same fish had a name already,
+    from somebody else or from this person. "younger": today's name is the later one, and the Catalogue does not say why. "unsure": it says the
+    name can stand for more than one species."""
+    name, now = usage["name"], usage["accepted"]["name"]
+    says = str(name.get("remarks") or "").casefold()
+    a, b = name["scientificName"].split()[1], now["scientificName"].split()[1]
+    alike = stem(a) == stem(b) or SequenceMatcher(None, a, b).ratio() > 0.9
+    m = re.search(r"1[789]\d\d|20\d\d", now.get("authorship") or "")
+    then = int(m[0]) if m else 0
+    mine = own_year(now.get("authorship") or "", p) is not None
+    if name.get("nomStatus") == "orthographic variant" or "misspelling" in says or alike and mine and abs(then - y) < 2:
+        return "spelling"
+    if "ambiguous" in usage["status"] or "ambiguous" in says or "misapplied" in usage["status"] or not then:
+        return "unsure"
+    if then > y:
+        return "younger"
+    return "own" if mine else "used" if alike else "older"
 
 
 def is_fish(usage: Dict[str, Any]) -> bool:
@@ -156,15 +181,26 @@ def lives_in_rivers(usage: Dict[str, Any], maps: Dict[str, Any]) -> bool:
 
 
 def one_spelling(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """The Catalogue keeps misspellings as names: "Tilapia honorum" and "Tilapia hornorum" of one year are one, with both spellings."""
+    """The Catalogue keeps misspellings as names: "Tilapia honorum" and "Tilapia hornorum" of one year are one, with both spellings. The one it
+    calls a misspelling goes second."""
     out: List[Dict[str, Any]] = []
-    for r in rows:
+    for r in sorted(rows, key=lambda r: r.get("why") == "spelling"):
         same = next((o for o in out if (o["now"], o["y"]) == (r["now"], r["y"]) and SequenceMatcher(None, o["s"], r["s"]).ratio() > 0.92), None)
         if same:
             same["also"] = [*same.get("also", []), r["s"]]
         else:
             out.append(r)
-    return out
+    return sorted(out, key=lambda r: r["s"])
+
+
+def philadelphia_kept(doc: Dict[str, Any], old: Dict[str, Any]) -> None:
+    """Philadelphia's fishes lost their species names on GBIF on 2026-12-26. Until they are back, its type specimens stay as we last read them."""
+    if any(t.get("h") == "ANSP" for s in doc["species"] for t in s.get("t", [])):
+        return
+    had = {s["s"]: [t for t in s.get("t", []) if t.get("h") == "ANSP"] for s in old.get("species", [])}
+    for s in doc["species"]:
+        if had.get(s["s"]):
+            s["t"] = [*s.get("t", []), *had[s["s"]]]
 
 
 def rank_one(p: Dict[str, Any], usages: List[Dict[str, Any]], maps: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -220,9 +256,10 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         if not y or not now or "synonym" not in u["usage"]["status"] or written.startswith("("):
             continue
         key, words = now["id"], name["scientificName"].split()
-        if len(words) < 2 or own.get(key) == stem(words[1]) or key not in accepted and key not in maps["species"]:
+        respelled = name.get("nomStatus") == "orthographic variant" and words[1].lower() != now["name"]["scientificName"].split()[1]
+        if len(words) < 2 or own.get(key) == stem(words[1]) and not respelled or key not in accepted and key not in maps["species"]:
             continue
-        gone[name["scientificName"]] = {"s": name["scientificName"], "y": y, "now": now["name"]["scientificName"], **({"k": key} if key in maps["species"] else {})}
+        gone[name["scientificName"]] = {"s": name["scientificName"], "y": y, "now": now["name"]["scientificName"], "why": why_gone(u["usage"], y, p), **({"k": key} if key in maps["species"] else {})}
     for r in types:
         ranks = {c["rank"]: c for c in ((r.get("classifications") or {}).get(COL) or {}).get("classification") or []}
         key = ranks.get("SPECIES", {}).get("key")
@@ -234,6 +271,8 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         who = sender(r, p.get("spelling", {}))
         if who:
             t["w"] = who
+            if not str(r.get("recordedBy") or "").strip():
+                t["d"] = 1  # known only as the giver
         if careful:
             t["x"] = 1
         else:
@@ -261,14 +300,24 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
 
 
 def names_by(surname: str, rank: str = "species") -> List[Dict[str, Any]]:
-    """Every name of that rank with the surname in its authors. Without a fixed order the pages overlap and names are lost."""
-    out: List[Dict[str, Any]] = []
-    while True:
-        r = get(f"{CHECKLISTBANK}/dataset/{CATALOGUE}/nameusage/search?{urlencode({'q': surname, 'content': 'AUTHORSHIP', 'rank': rank, 'sortBy': 'NAME', 'limit': 500, 'offset': len(out)})}")
-        got = r.get("result") or []
-        out += got
-        if r.get("last", True) or not got:
-            return out
+    """Every name of that rank with the surname in its authors. Names that sort alike change places between two pages, so that some never
+    come (Lev Berg lost six species): other page sizes are read until none is missing."""
+    got: Dict[str, Dict[str, Any]] = {}
+    total = 0
+    for size in (200, 170, 230, 110, 190):
+        offset = 0
+        while True:
+            r = get(f"{CHECKLISTBANK}/dataset/{CATALOGUE}/nameusage/search?{urlencode({'q': surname, 'content': 'AUTHORSHIP', 'rank': rank, 'sortBy': 'NAME', 'limit': size, 'offset': offset})}")
+            page, total = r.get("result") or [], int(r.get("total") or 0)
+            got.update((str(u["usage"]["id"]), u) for u in page)
+            offset += size
+            if r.get("last", True) or not page:
+                break
+        if len(got) >= total:
+            break
+    else:
+        print("missing", total - len(got), "of", total, "names", surname, rank)
+    return list(got.values())
 
 
 def types_of(surname: str, ex: ThreadPoolExecutor, everywhere: bool = False, kinds: List[str] = ["fishes"]) -> List[Dict[str, Any]]:
@@ -332,6 +381,8 @@ def main() -> None:
             doc["genera"] = sizes(rank_one(p, names_by(p.get("search", p["surname"]), "genus"), maps), ex)
             if p.get("collected"):
                 doc["collected"] = collected_by(p["collected"], ex, p.get("kinds", ["fishes"]))
+            if path.exists():
+                philadelphia_kept(doc, json.loads(path.read_text("utf-8")))
             path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
             docs.append(doc)
             print(p["id"], "species", len(doc["species"]), "on a map", sum("k" in s for s in doc["species"]), "gone", len(doc["gone"]), "with types", sum("t" in s for s in doc["species"]), doc["also"], "after", [x["s"] for x in doc["after"] if "k" not in x])

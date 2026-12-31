@@ -91,6 +91,11 @@ def determiners(written: str) -> List[str]:
     return out
 
 
+def key_of(s: Dict[str, Any]) -> str:
+    """The species' key on our maps, or its name if it is on none: it counts all the same."""
+    return s.get("k") or "=" + s["s"]
+
+
 def protected(name: str) -> bool:
     lists = load_list()
     return any(_matches(t, [name]) for k in ("cites", "trade", "withheld") for t in lists.get(k, []))
@@ -120,16 +125,15 @@ class Site:
         pages = [(self.of["collector", p["id"]], p, p["named"], "by") for p in people] + [(e, read(f"ichthyologist-{i}"), None, "a") for (k, i), e in self.of.items() if k == "ichthyologists"]
         for e, p, named, by in pages:
             for s in named if named is not None else p.get("species", []):
-                if s.get("k"):
-                    self.authors[s["k"]].add(e)
-                    self.species.setdefault(s["k"], (s["s"], s[by]))
+                self.authors[key_of(s)].add(e)
+                self.species.setdefault(key_of(s), (s["s"], s[by]))
             for s in p.get("after", []):
                 if s.get("k"):
                     self.after[s["k"]].add(e)
             for s in p.get("species", []):
                 for t in s.get("t", []):
-                    self.specimen(s.get("k"), t.get("w", ""), {"m": t.get("h"), "land": t.get("c"), "g": t.get("g"), "x": t.get("x"), "d": t.get("d"), "t": t["t"]})
-        self.asked = sorted({r["g"] for p in people for r in p["records"] if r.get("t") and TYPE.search(r["t"]) and r.get("k") in self.authors and r.get("g")})
+                    self.specimen(key_of(s), t.get("w", ""), {"m": t.get("h"), "land": t.get("c"), "g": t.get("g"), "x": t.get("x"), "d": t.get("d"), "t": t["t"]})
+        self.asked = sorted({r["g"] for p in people for r in p["records"] if r.get("t") and TYPE.search(r["t"]) and key_of(r) in self.authors and r.get("g")})
         for p in people:
             e = self.of["collector", p["id"]]
             for r in p["records"]:
@@ -137,12 +141,12 @@ class Site:
                     continue
                 with_ = [i for w in r.get("w", []) for i in self.people(w, {"m": r.get("m"), "land": r.get("c"), "y": r.get("y")}) if i != e]
                 self.records[e].append({**r, "with": with_})
-                if r.get("t") and TYPE.search(r["t"]) and r.get("k"):
+                if r.get("t") and TYPE.search(r["t"]) and " " in r["s"]:
                     under = self.kept.get(str(r.get("g")), "")
-                    if under and not same_name(under, *self.species.get(r["k"], (r["s"], ""))):
+                    if under and not same_name(under, *self.species.get(key_of(r), (r["s"], ""))):
                         self.merged.append((e, r, under))
                         continue
-                    self.specimens.append({"open": not under, "k": r["k"], "who": {e, *with_}, "y": r.get("y"), "g": r.get("g"), "x": r.get("x"), "d": r.get("d"), "t": r["t"], "m": r.get("m")})
+                    self.specimens.append({"open": not under, "k": key_of(r), "who": {e, *with_}, "y": r.get("y"), "g": r.get("g"), "x": r.get("x"), "d": r.get("d"), "t": r["t"], "m": r.get("m")})
         for k, s in read("first-specimens")["species"].items():
             self.specimen(k, s.get("w", ""), s)
         self.drawings = [(e, d) for (kind, i), e in self.of.items() if kind == "illustrators" for d in read(f"illustrator-{i}")["drawings"]]
@@ -172,7 +176,7 @@ class Site:
 
     def step(self, key: str, says: str, s: Dict[str, Any] = {}) -> Dict[str, Any]:
         name, by = self.species.get(key, ("", ""))
-        return {k: v for k, v in {"species": name, "taxon": key, "author": by, "record": f"gbif:{s['g']}" if s.get("g") else "", "kind": s.get("t"), "museum": s.get("m"), "year": s.get("y"), "says": says,
+        return {k: v for k, v in {"species": name, "taxon": "" if (key or "").startswith("=") else key, "author": by, "record": f"gbif:{s['g']}" if s.get("g") else "", "kind": s.get("t"), "museum": s.get("m"), "year": s.get("y"), "says": says,
                                   "sensitive": bool(s.get("x")) or protected(name)}.items() if v not in ("", None)}
 
 
@@ -217,15 +221,18 @@ def types_from(site: Site, wrong: Optional[list] = None) -> Iterable[tuple]:
     for (a, b), ks in found.items():
         if any(set(ks) <= set(found.get((a, j), {})) for j in site.journeys(b)):  # the expedition's link says it all
             continue
-        path = [site.step(k, f"type specimen {'given by' if all(x.get('d') for x in ss) else 'collected by'} {site.ents[b]['name']}", min(ss, key=lambda x: (bool(x.get("open")), not x.get("g"), str(x["t"])))) for k, ss in ks.items()]
-        given = sum(all(x.get("d") for x in ss) for ss in ks.values())
-        note = f"{len(ks)} species, named {years_in(year_of(site.species[k][1]) for k in ks)}: {listed(site.species[k][0] for k in ks)}" + (f"; for {'these' if given == len(ks) > 1 else 'it' if given == len(ks) else given} the museum names only a giver" if given else "")
-        sure = sum(any(not x.get("open") for x in ss) for ss in ks.values())
-        if sure < len(ks):
-            note += f"{DOUBT}{len(ks) - sure} not checked, no record to check it on"
-        dated = any(x.get("y") for ss in ks.values() for x in ss)
-        note += "" if dated else DOUBT + "no specimen has a date"
-        yield "named-from", a, b, path, note, sure if dated or sure >= 5 else min(sure, 1)
+        given = {k for k, ss in ks.items() if all(x.get("d") for x in ss)}
+        for kind, says, part in (("named-from", "collected by", {k: ss for k, ss in ks.items() if k not in given}), ("named-given", "given by", {k: ks[k] for k in given})):
+            if not part:  # a giver is no collector, so the two never share a number
+                continue
+            path = [site.step(k, f"type specimen {says} {site.ents[b]['name']}", min(ss, key=lambda x: (says == "collected by" and bool(x.get("d")), bool(x.get("open")), not x.get("g"), str(x["t"])))) for k, ss in part.items()]
+            note = f"{len(part)} species, named {years_in(year_of(site.species[k][1]) for k in part)}: {listed(site.species[k][0] for k in part)}"
+            sure = sum(any(not x.get("open") for x in ss) for ss in part.values())
+            if sure < len(part):
+                note += f"{DOUBT}{len(part) - sure} not checked, no record to check it on"
+            dated = any(x.get("y") for ss in part.values() for x in ss)
+            note += "" if dated else DOUBT + "no specimen has a date"
+            yield kind, a, b, path, note, sure if dated or sure >= 5 else min(sure, 1)
 
 
 def long_waits(site: Site, least: int = 50) -> List[Dict[str, Any]]:
@@ -461,6 +468,41 @@ def accept(rows: Iterable[Dict[str, str]], found: List[Dict[str, Any]], reg: Dic
     return [{k: v for k, v in r.items() if v} for r in out]
 
 
+def renew(found: List[Dict[str, Any]], reg: Dict[str, Any]) -> List[str]:
+    """The accepted links between an author and whoever is on the labels of the type specimens, counted again from today's files. No pair is
+    added or judged. What the museum has only from a giver gets a link of its own (`named-given`), accepted with the first. What an outside source alone says stays
+    counted, and is told apart."""
+    now = {(r["type"], r["from"], r["to"]): r for r in found if r["rule"] == "types-from"}
+    top, out, rows = max(int(r["id"][2:]) for r in reg["relations"]), [], []
+    have_given = {(r["from"], r["to"]) for r in reg["relations"] if r["type"] == "named-given"}
+    for r in reg["relations"]:
+        rows.append(r)
+        pair = (r["from"], r["to"])
+        if r["type"] not in ("named-from", "named-given") or r.get("rule") not in ("types-from", "types-attributed"):
+            continue
+        new, given = now.get((r["type"], *pair)), now.get(("named-given", *pair)) if r["type"] == "named-from" and pair not in have_given else None
+        attributed = [e for e in r["path"] if "according to" in e.get("says", "")]
+        if not new and given and not attributed:  # every one of them was only given
+            r["type"], new, given = "named-given", given, None
+            out.append(f"{r['id']}: only given")
+        if new:
+            have = {e["species"] for e in new["path"]}
+            alone = [e for e in attributed if e.get("species") not in have]
+            note = f"{len(have) + len(alone)} species: {listed(have | {e['species'] for e in alone})}; for {len(alone)} only Bionomia names the collector" if alone else new["note"].split(DOUBT)[0]
+            if note != r["note"]:
+                out.append(f"{r['id']}: {r['note']} -> {note}")
+                few = shown(new["path"][:5])
+                r["rule"] = r["rule"] if alone else "types-from"  # the labels say it all
+                r["note"], r["path"], r["evidence"] = note, few + alone, [*(e for e in r["evidence"] if e.get("url")), *few] if alone else few
+        if given:
+            top += 1
+            few = shown(given["path"][:5])
+            rows.append({**{k: r[k] for k in ("from", "to", "origin", "review", "by", "on")}, "id": f"r-{top:04d}", "type": "named-given", "rule": "types-from", "note": given["note"].split(DOUBT)[0], "evidence": few, "path": few})
+            out.append(f"r-{top:04d}: given, {rows[-1]['note']}")
+    reg["relations"] = rows
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path)
@@ -468,6 +510,7 @@ def main() -> int:
     ap.add_argument("--check-identifiers", action="store_true", help="ask GBIF who determined the specimens; about 700 requests, once is enough")
     ap.add_argument("--accept", type=Path)
     ap.add_argument("--by")
+    ap.add_argument("--renew", action="store_true", help="count the accepted links on type specimens again, after new files of people")
     ap.add_argument("--batch", action="append", default=[])
     a = ap.parse_args()
     reg = load()
@@ -492,6 +535,13 @@ def main() -> int:
         if not bad:
             write(HOME / "relations.json", {**json.loads((HOME / "relations.json").read_text(encoding="utf-8")), "relations": reg["relations"]}, "relations")
         print("\n".join(bad) or f"{len(new)} links added; now run registry_site.py")
+        return 1 if bad else 0
+    if a.renew:
+        print("\n".join(renew(found, reg)))
+        bad = problems(reg, cards())
+        if not bad:
+            write(HOME / "relations.json", {**json.loads((HOME / "relations.json").read_text(encoding="utf-8")), "relations": reg["relations"]}, "relations")
+        print("\n".join(bad) or "now run registry_site.py")
         return 1 if bad else 0
     out = home
     out.mkdir(parents=True, exist_ok=True)

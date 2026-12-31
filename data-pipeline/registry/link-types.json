@@ -186,7 +186,22 @@
     "expedition",
     "program"
    ],
-   "note": "The type specimens carry the collector’s name, or a paper or page says so. A giver counts, and the note says that it is one."
+   "note": "The type specimens carry the collector’s name, or a paper or page says so. A giver is `named-given`."
+  },
+  "named-given": {
+   "label": "named species from specimens given by",
+   "inverse": "gave specimens of species named by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "expedition",
+    "program"
+   ],
+   "note": "Every type specimen names them only as the giver. A giver did not necessarily catch the animal."
   },
   "named-after": {
    "label": "named a species after",

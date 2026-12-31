@@ -47,6 +47,29 @@ class Ichthyologists(unittest.TestCase):
             return ich.own_type({"scientificName": "Aa bella (Cope, 1870)", "typeStatus": status, "institutionCode": museum}, "bella", "Cope", 1870)
         self.assertEqual([of("ANSP"), of("MCP"), of("ROM", "Type")], [True, False, False])
 
+    def test_one_name_in_two_spellings_keeps_its_type_specimens(self):
+        for old, now in (("batesi", "batesii"), ("ansorgei", "ansorgii"), ("affine", "affinis"), ("afer", "afrum")):
+            self.assertEqual(ich.stem(old), ich.stem(now))
+        self.assertNotEqual(ich.stem("ituriensis"), ich.stem("iturii"))
+        self.assertTrue(ich.own_type({"scientificName": "Barbus batesi Boulenger, 1903", "typeStatus": "Holotype", "datasetKey": ich.LONDON}, "batesii", "Boulenger", 1903))
+
+    def test_why_a_name_is_gone(self):
+        def why(name, y, now, by, status="synonym", **more):
+            return ich.why_gone({"status": status, "name": {"scientificName": name, **more}, "accepted": {"name": {"scientificName": now, "authorship": by}}}, y, {"surname": "Boulenger", "active": [1877, 1937]})
+        self.assertEqual(why("Alestes jacksoni", 1912, "Brycinus jacksonii", "(Boulenger, 1912)"), "spelling")
+        self.assertEqual(why("Bagrus occipitalis", 1902, "Bagrus orientalis", "Boulenger, 1902", nomStatus="orthographic variant"), "spelling")
+        self.assertEqual(why("Acestra gladius", 1898, "Farlowella oxyrryncha", "(Kner, 1853)"), "older")
+        self.assertEqual(why("Alestes natalensis", 1904, "Brycinus lateralis", "(Boulenger, 1900)"), "own")
+        self.assertEqual(why("Hydrocyon vittatus", 1898, "Hydrocynus vittatus", "Castelnau, 1861"), "used")
+        self.assertEqual(why("Synodontis ornatus", 1920, "Synodontis ornatissimus", "Gosse, 1982"), "younger")
+        self.assertEqual(why("Barbus platystomus", 1902, "Labeobarbus intermedius", "(Rüppell, 1835)", "ambiguous synonym"), "unsure")
+
+    def test_philadelphia_keeps_what_we_had(self):
+        doc = {"species": [{"s": "Aa bella", "t": [{"h": "NHMUK"}]}, {"s": "Aa cara"}]}
+        ich.philadelphia_kept(doc, {"species": [{"s": "Aa bella", "t": [{"h": "ANSP", "n": "1"}, {"h": "NHMUK"}]}]})
+        self.assertEqual([t["h"] for t in doc["species"][0]["t"]], ["NHMUK", "ANSP"])
+        self.assertNotIn("t", doc["species"][1])
+
     def test_genera_namesakes_and_inventions(self):
         maps = {"maps": [{"id": "cichlidae"}], "species": {"A": ["Aa bella", [[0, 9, 2]]]}}
         p = {"id": "r", "name": "R", "short": "R", "surname": "Raf", "years": "", "active": [1808, 1842], "bio": "", "sources": [], "leave_out": "alienus", "invented": [["Dd fictus", "diamond fish"]], "invented_story": "A joke."}
@@ -68,7 +91,7 @@ class Ichthyologists(unittest.TestCase):
         self.assertEqual([s["s"] for s in d["species"]], ["Aa bella", "Tt rarus"])
         self.assertEqual([(t["w"], t["p"]) for t in d["species"][0]["t"]], [("O. Salvin", "Lake Amatitlan")])
         self.assertEqual(d["species"][1]["t"], [{"t": "Syntype", "c": "GT", "w": "Y", "x": 1}])
-        self.assertEqual(d["gone"], [{"s": "Zz honorum", "y": 1862, "now": "Zz old", "k": "Z", "also": ["Zz hornorum"]}])
+        self.assertEqual(d["gone"], [{"s": "Zz honorum", "y": 1862, "now": "Zz old", "why": "unsure", "k": "Z", "also": ["Zz hornorum"]}])
         self.assertEqual(d["also"], [["Fishes of the sea", 1], ["Frogs and other amphibians", 1]])
 
     def test_other_animals_only_for_those_who_worked_on_them(self):

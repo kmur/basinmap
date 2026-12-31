@@ -1159,3 +1159,19 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - 157 of them have a number in entities.json and no page here; their links go to bionomia.net. bm-0148 on are not pages waiting to be written.
 - Traps: an "N. J. Lang" who studies darters is not Norma Jean Lang, an algae specialist; "Lesson" on the Coquille is René Primevère, not Adolphe. Bionomia repeats parts of names ("van van Hasselt"), so names come from Wikidata.
 - Zenodo refuses quick requests (429): one every 7 seconds. The bulk file has neither maker nor day; the file of a person (Zenodo community "bionomia") has both, but not every person has one.
+
+## 2026-12-31: what the numbers on people's pages count (owner: "Clarify the scope of headline statistics"; staging)
+
+- **Two counts for one sender.** "Connections" and "Who sent them" on Boulenger's page differed (Ansorge 61 and 66, Bates 48 and 49). Three causes, all in our code: `types_from` skipped species that are on no map (no key); `stem()` took "batesi" and
+  "batesii" for two names, so types under the museum's older spelling were lost; and a sender known only as giver was not marked in the authors' files, so nearly all counted as collected. Now `key_of()` counts a species without a map, `stem()` joins
+  -i, -ii and -ei (and "afer" and "afrum"), and a type has `d: 1` if its sender is only the giver. The totals are 68 and 50 in both places. A test holds them together.
+- `named-given` ("named species from specimens given by") stands beside `named-from`: a giver is no collector. `python3 data-pipeline/registry_discover.py --renew --out <private folder>` counts the accepted links again after new files of people; it adds no pair.
+  It needs `type-names.json` in that folder (`--check-names` makes it).
+- Where the two numbers still differ it is right that they do: a panel of senders keeps each spelling of the museum, London only for authors who worked there; a connection joins the spellings, takes all museums, and leaves out what was caught after the naming.
+- `peoplefacts.ts` has the words for all of it. `why` in `gone` (`why_gone()` in ichthyologists.py) is the reason a name is no longer used, from the Catalogue's own marks (`nomStatus`, "misspelling", "ambiguous synonym") and the years. It never says "misapplied" or "divided"
+  where the Catalogue does not. Another spelling is no species, and does not count in the figure at the top.
+- The titles don't say "every species": the figures cover the animals we have maps for, as the Catalogue of Life lists them. Beside them stand the person's other animals.
+- `coverageOf()` puts each record of a collector once under "Where" and once under "When". A point that we set at a village (`v`) is not the museum's. Withheld places and aquarium fish are parts of their own, so the bars add up to all records; "What could be improved" leaves them out and says so.
+- `eponymsLine()`: up to six fishes named after the person, one of each kind, below the figures; genera and names no longer used stay in the panel "Named after" (`id="named-after"`).
+- `NAME_TERMS` in glossary.ts: holotype, syntype, author, determiner and so on, folded under the tables of people's pages. They are not in the general list.
+- While Philadelphia's names are missing on GBIF, `ichthyologists.py` keeps the types of ANSP it had (`philadelphia_kept`). `first_specimens.py` uses `stem()` too and has not been run again, for the same reason: when it is, more species reports get their first specimen.

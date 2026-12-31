@@ -56,6 +56,28 @@ class Rules(unittest.TestCase):
         one = next(r for r in found if r["rule"] == "types-from")
         self.assertEqual((one["path"][0]["record"], one["path"][0]["sensitive"], one["origin"], one["batch"]), ("gbif:7", False, "derived", "B"))
 
+    def test_a_giver_is_counted_apart(self):
+        found, _, _, _ = self.run_it([caught(), caught("K2", s="Aa cara", d=1, g=8), caught("K2", s="Aa cara", d=1, g=9)])
+        self.assertEqual([(r["type"], r["note"].split(d.DOUBT)[0]) for r in found if r["rule"] == "types-from" and r["from"] == BRUNO],
+                         [("named-from", "1 species, named in 1890: Aa bella"), ("named-given", "1 species, named in 1895: Aa cara")])
+
+    def test_a_species_on_no_map_counts_too(self):
+        reg, site = world([caught(None, s="Aa sola")])
+        site.authors[d.key_of({"s": "Aa sola"})].add(BRUNO)
+        site.species["=Aa sola"] = ("Aa sola", "Tarnwater, 1891")
+        rows = [r for r in d.types_from(site)]
+        self.assertEqual([(r[0], r[1], r[2], r[4].split(d.DOUBT)[0]) for r in rows], [("named-from", BRUNO, ADA, "1 species, named in 1891: Aa sola")])
+        self.assertNotIn("taxon", rows[0][3][0])
+
+    def test_counting_accepted_links_again_adds_no_pair(self):
+        old = {"id": "r-0007", "type": "named-from", "from": BRUNO, "to": ADA, "note": "9 species", "origin": "derived", "rule": "types-from", "review": "confirmed", "by": "owner", "on": "2026-12-31",
+               "evidence": [{"species": "Aa bella", "says": "", "sensitive": False}], "path": [{"species": "Aa bella", "says": "", "sensitive": False}]}
+        found, _, reg, _ = self.run_it([caught(), caught("K2", s="Aa cara", d=1, g=8)], relations=[old])
+        d.renew(found, reg)
+        self.assertEqual([(r["id"], r["type"], r["to"], r["note"]) for r in reg["relations"]],
+                         [("r-0007", "named-from", ADA, "1 species, named in 1890: Aa bella"), ("r-0008", "named-given", ADA, "1 species, named in 1895: Aa cara")])
+        self.assertEqual(d.renew(found, reg), [], "a second count changes nothing")
+
     def test_a_type_of_a_name_merged_since_is_none_of_this_fish(self):
         found, wrong, _, site = self.run_it([caught()], kept={"7": "Aa longa Fennimore, 1907"})
         self.assertEqual((links(found, "types-from"), wrong, len(site.merged)), ([], [], 1))

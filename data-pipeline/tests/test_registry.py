@@ -146,6 +146,19 @@ class Names(unittest.TestCase):
     def test_the_site_shows_what_the_registry_says(self):
         self.assertEqual(site.OUT.read_text(encoding="utf-8"), site.made(), "run python3 data-pipeline/registry_site.py")
 
+    def test_the_two_counts_of_one_sender_agree(self):
+        """Boulenger's page said 61 and 66 species for Ansorge, 48 and 49 for Bates, because a species on no map and a second spelling were lost."""
+        read = lambda n: json.loads((g.DATA / n).read_text(encoding="utf-8"))  # noqa: E731
+        species = read("ichthyologist-boulenger.json")["species"]
+        namer = next(e["id"] for e in REAL["entities"] if ["ichthyologists", "boulenger"] in e.get("pages", []))
+        for who, label in (("ansorge", "William J. Ansorge"), ("bates", "George Latimer Bates")):
+            person = next(e["id"] for e in REAL["entities"] if ["collector", who] in e.get("pages", []))
+            linked = [int(r["note"].split()[0]) for r in REAL["relations"] if r["type"] in ("named-from", "named-given") and (r["from"], r["to"]) == (namer, person)]
+            sent = [s for s in species if any(t.get("w") == label for t in s.get("t", []))]
+            given = [s for s in sent if all(t.get("d") for t in s["t"] if t.get("w") == label)]
+            self.assertEqual(sum(linked), len(sent), who)
+            self.assertIn(len(given), linked, who)
+
     def test_a_label_leads_only_where_the_name_holds(self):
         n = {"name": "H. Quill", "entity": "bm-9001", "museums": ["XM"], "years": [1923, 1934], "countries": ["TH"]}
         names = {"h. quill": [n]}
