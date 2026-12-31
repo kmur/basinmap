@@ -1122,7 +1122,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   (Bauer and Das 2024; Darwin Correspondence Project).
 - ETYFish calls Christy director of the museum in Tervuren; no other source says so, and the page doesn't either.
 - `first-specimens.json` got `who` for the 250 species whose record is on one of these pages by hand, not by a new run of first_specimens.py: Philadelphia's names on GBIF are still broken. Specimens of the Thayer Expedition keep the expedition as `who`.
-- Links that the new pages' own sources state are in relations.json (r-0385 on). What the rules find beside them, and the spellings on labels (names.json), wait in the private folder for the owner.
+- Links that the new pages' own sources state are in relations.json (r-0385 on). What the rules found beside them was accepted by the owner on 2026-12-31: 21 more links (r-0403 on) and 19 spellings on labels (names.json), each held to the countries it was checked for.
 
 ## 2026-12-31: former and other names of rivers, and the fishes that carry them (owner: "place names in basins that have changed ... could have shown the connection to benitochromis"; staging)
 
