@@ -64,16 +64,19 @@ export interface Judged { id: string; records: number; first: number; country: s
 /** The block "Records to check" of a species report: every basin that the checks set apart, with the reason and the records
  *  themselves. "" when there are none. */
 export function toCheckHtml(uses: Judged[], nameOf: (id: string) => string, countryOf: (code: string) => string, link: (id: string) => string, esc: (s: any) => string): string {
+  const known = uses.filter((u) => u.abroad && u.label === "Documented introduced").sort((a, b) => b.records - a.records).slice(0, 10);
   const apart = uses.filter((u) => !u.passes).sort((a, b) => b.records - a.records);
-  const abroad = uses.filter((u) => u.passes && u.abroad).sort((a, b) => b.records - a.records);
-  if (!apart.length && !abroad.length) return "";
+  const abroad = uses.filter((u) => u.passes && u.abroad && u.label !== "Documented introduced").sort((a, b) => b.records - a.records);
+  if (!apart.length && !abroad.length && !known.length) return "";
   const n = apart.reduce((a, u) => a + u.records, 0), all = uses.reduce((a, u) => a + u.records, 0);
   const few = apart.slice(0, 40);
   const line = (u: Judged) => `<li><strong>${esc(nameOf(u.id))}</strong>${u.country ? `, ${esc(countryOf(u.country))}` : ""}: ${u.records.toLocaleString("en-US")} record${u.records === 1 ? "" : "s"}${u.first ? `, the first of ${esc(u.first)}` : ""}. ${esc(u.why)}${link(u.id) ? ` <a href="${esc(link(u.id))}" target="_blank" rel="noopener noreferrer">See them on GBIF ↗</a>` : ""}</li>`;
-  return `<h3>Records to check</h3>${!apart.length ? "" : `
+  return `${!apart.length && !abroad.length ? "" : `<h3>Records to check</h3>${!apart.length ? "" : `
     <p class="muted-note">${n.toLocaleString("en-US")} of its ${all.toLocaleString("en-US")} records in basins look${n === 1 ? "s" : ""} out of place. ${n === 1 ? "It stays on GBIF and in the tables, but does" : "They stay on GBIF and in the tables, but do"} not count toward its habitat, the species found with it, or the first view of the map.</p>
     <ul class="to-check">${few.map(line).join("")}</ul>
     ${apart.length > few.length ? `<p class="muted-note">And ${(apart.length - few.length).toLocaleString("en-US")} more basins.</p>` : ""}`}${abroad.length ? `
     <p class="muted-note">Possibly introduced, far from its home rivers. These records count in the lists of those rivers, marked so, but not toward its native habitat.</p>
-    <ul class="to-check">${abroad.map(line).join("")}</ul>` : ""}`;
+    <ul class="to-check">${abroad.map(line).join("")}</ul>` : ""}`}${!known.length ? "" : `<h3>Introduced far from home</h3>
+    <p class="muted-note">A published source names it there. These records count in the lists of those rivers, marked as introduced, but not toward its native habitat.</p>
+    <ul class="to-check">${known.map(line).join("")}</ul>`}`;
 }

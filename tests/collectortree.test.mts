@@ -24,7 +24,7 @@ test("the dots are the places of the records; what is not on the map is counted 
   const d = dotsOf({ records });
   assert.deepEqual(d.spots.map((s) => [s.lon, s.lat, s.records.length]), [[1, 2, 3], [3, 4, 1]]);
   assert.deepEqual(d.rows("K1"), [["0", 1965, 2]]);
-  assert.match(d.note(["K1"]), /On the map: 2 of the 5 records of what is chosen\. Not on it: 1 without coordinates, 1 whose place we withhold, because the fish is threatened, 1 of aquarium fish\./);
+  assert.match(d.note(["K1"]), /On the map: 2 of the 5 records of what is chosen\. Not on it: 1 without coordinates, 1 whose place we leave out here, because the species is threatened or traded, 1 of aquarium fish\./);
   assert.match(d.note(["Epiplatys"]), /village/);
   assert.match(d.note(["Epiplatys oldname"]), /None of the 1 record of/);
   assert.match(d.tell(0, ["K1"], esc), /Pool.*dageti<\/em>: 2 records.*1965, 1970/s);

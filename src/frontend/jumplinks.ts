@@ -16,6 +16,7 @@ const SHORT: [RegExp, string][] = [
   [/^countries/i, "Countries"],
   [/^states and provinces/i, "States"],
   [/^records to check/i, "To check"],
+  [/^introduced far/i, "Introduced"],
   [/^records on gbif/i, "GBIF records"],
   [/^family tree/i, "Family tree"],
   [/^(how this .* reached science|its name through time)/i, "History"],

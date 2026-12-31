@@ -1047,3 +1047,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `glossary.ts`: `data-gloss="hydrobasins gbif"` in a page draws the short explanations (all of them when empty).
 - `COMPARE_MOST` (taxotree.ts) equals `MOST` (sidebyside.ts). Narrow embeds put what does not fit under "⋯" (`fitEmbedBar`).
 - Photos: when none of the first records' licenses allow showing, GBIF is asked once more for CC0 and CC BY records.
+
+## 2026-12-31: last corrections before a release (owner; staging)
+
+- **Policy for sensitive species** is written out in `ROADMAP.md`; the owner confirmed it on December 31, 2026. Never write that a place is withheld when the map shows GBIF's points for the species. "Withheld" is only for the list of that name in `sensitive_taxa.json`.
+- An introduction with a published source goes into `LOCAL` (riverlife.ts), as *Cichla* in Singapore's basin. A species report lists such places under "Introduced far from home", and what nobody documents stays under "Records to check".
+- Reasons shown for all maps say "a released animal", not "fish".
+- `scripts/check_species_feed.py` checks the public species list against the live maps; run it after every release.
