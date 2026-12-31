@@ -5,6 +5,8 @@
 // Biodiversity Heritage Library page with the description itself. The file is loaded only when a species is
 // opened, so the species index that every map loads stays small.
 
+import { citedHtml } from "./people.ts";
+
 export interface PublishedIn {
   citation?: string;
   page?: string;
@@ -50,12 +52,12 @@ export function publishedInText(p: PublishedIn | null | undefined): string {
 }
 
 /** The "Original description" line for the species panel. */
-export function publishedInHtml(p: PublishedIn | null | undefined, esc: (s: string) => string): string {
+export function publishedInHtml(p: PublishedIn | null | undefined, esc: (s: string) => string, key = ""): string {
   const text = publishedInText(p);
   const url = publishedInUrl(p);
   if (!text && !url) return "";
   const link = url ? ` <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(publishedInLinkLabel(url))} ↗</a>` : "";
-  return `<span class="orig-desc-label">Original description:</span> ${esc(text || "see the link")}${link}`;
+  return `<span class="orig-desc-label">Original description:</span> ${text ? citedHtml(text, esc, key) : "see the link"}${link}`;
 }
 
 /** The entry for a species key in a ``species_refs.json`` document, or null. */

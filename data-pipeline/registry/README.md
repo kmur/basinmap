@@ -67,6 +67,16 @@ there for a book it looked something up in, so a name in that field is not alway
 **Never commit any of them.** A `comments.json` in that folder adds remarks, and says which kind of link a sentence stands for.
 `--accept <answered.csv> --by "<name>" [--batch A]` finds the links again and adds the ones answered `yes` to `relations.json`; then run `registry_site.py`.
 
+## A new person, from start to end
+
+1. The page: a row in `ichthyologists.json`, `killi_collectors.json` or `illustrators.json`, with `namesakes`, `leave_out` or `not_with` if others who named animals share the surname; then the program of that page (`ichthyologists.py`, `killi_collectors.py`, `illustrators.py`).
+2. `registry.py sync` gives the person a number. Their Wikidata number is in the people file.
+3. The spellings museums use: `registry_match.py`, a person answers, `registry.py accept`.
+4. Nothing more. The next build puts them into `people-index.json`, and every name of theirs on the site becomes a link. `python3 data-pipeline/people_index.py` shows clashes beforehand.
+5. Links to other people are another matter, with a source each: see "To add".
+
+Whom to add: `node --experimental-strip-types data-pipeline/unlinked_people.mts <a private folder>` counts the names that have no page. A surname in it can be several people.
+
 ## To add
 
 - **A name after somebody:** a row in `eponyms.json`, with the etymology read, and in `after` of the people file; then `python3 data-pipeline/eponyms.py` and `registry_site.py`.

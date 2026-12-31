@@ -4,6 +4,7 @@
 // 2026-12-26: a person with `all` (George Latimer Bates, Dirk Thys van den Audenaerde, William John Ansorge) has every fish they collected, not only killifishes: their page adds
 // the groups of fishes, the rivers with their names today, the years in which the museum entered the fish, and their other animals and plants.
 
+import { authorHtml } from "./people.ts";
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
@@ -393,7 +394,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered the fish in its books, known for ${p.records.filter((r) => r.e).length} of ${many(s.records, "record")}. They can have been caught years earlier. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
       ${!(p.all && entered.length) && s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `From the ${(s.records - s.undated).toLocaleString("en-US")} of ${many(s.records, "record")} that have a year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
       ${list.length ? `<div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>` : ""}
-      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
+      ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${authorHtml(x.by, esc, { key: x.k, name: x.s })}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
       ${eponymsHtml(p.after, p.name, p.short, esc, fish)}
       ${firstHtml(p.ties, p.short, esc, fish, kind)}
     </div>

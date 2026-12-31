@@ -2,6 +2,8 @@
 // and the first specimens whose label has the person's name. From data-pipeline/registry (registry_site.py), put into the file of
 // each page by build_dist.py. Unit-tested in tests/connections.test.mts.
 
+import { authorHtml } from "./people.ts";
+
 /** `d`: computed from the records by a rule, then accepted. `c`: 1 likely, as the source itself says or for want of one; 2 only a possibility. `p` is somebody told of on this page who has none of their own; without `u` the other one has no page, or it is this one. */
 export interface Tie { p?: string; k: string; n: string; u?: string; w?: string; s?: [string, string][]; d?: 1; c?: 1 | 2 }
 /** 1: given, not collected; 2: the collector according to Bionomia. */
@@ -36,9 +38,9 @@ export function eponymsHtml(after: Eponym[], name: string, short: string, esc: E
   const care = (parts: (string | undefined)[]) => { const t = parts.filter(Boolean).join("; "); return t ? ` <span class="rv-care">${t}</span>` : ""; };
   const also = (x: Eponym) => [x.for ? `honors ${esc(x.for)}` : "", x.moved ? `today <em>${esc(x.moved)}</em>` : "", x.sure ? "probably: the author did not say whom" : ""];
   const kinds: [string, Eponym[], (x: Eponym) => string][] = [
-    ["Species", after.filter((x) => x.rank !== "genus" && !x.now), (x) => `${fish(x.s, x.k)}${care([esc(x.note), ...also(x)])}`],
-    ["Genera", after.filter((x) => x.rank === "genus"), (x) => `<em>${esc(x.n || x.s)}</em>${care([x.by ? `named by ${esc(x.by)}` : "", x.n ? `with ${fish(x.s, x.k)}${x.note ? `, ${esc(x.note)}` : ""}` : esc(x.note), ...also(x)])}`],
-    ["Names no longer in use", after.filter((x) => x.now), (x) => `<em>${esc(x.s)}</em>${care([x.by ? `named by ${esc(x.by)}` : "", `counted today as ${fish(x.now!, x.k)}, a name that does not honor ${esc(short)}`, esc(x.note), ...also(x)])}`]];
+    ["Species", after.filter((x) => x.rank !== "genus" && !x.now), (x) => `${fish(x.s, x.k)}${care([x.by ? authorHtml(x.by, esc, { key: x.k, name: x.s }) : "", esc(x.note), ...also(x)])}`],
+    ["Genera", after.filter((x) => x.rank === "genus"), (x) => `<em>${esc(x.n || x.s)}</em>${care([x.by ? `named by ${authorHtml(x.by, esc, { name: x.rank === "genus" ? x.n || x.s : x.s })}` : "", x.n ? `with ${fish(x.s, x.k)}${x.note ? `, ${esc(x.note)}` : ""}` : esc(x.note), ...also(x)])}`],
+    ["Names no longer in use", after.filter((x) => x.now), (x) => `<em>${esc(x.s)}</em>${care([x.by ? `named by ${authorHtml(x.by, esc, { name: x.rank === "genus" ? x.n || x.s : x.s })}` : "", `counted today as ${fish(x.now!, x.k)}, a name that does not honor ${esc(short)}`, esc(x.note), ...also(x)])}`]];
   const shown = kinds.filter(([, rows]) => rows.length);
   return `<div class="rv-panel" id="named-after"><h3>Named after ${esc(name)}</h3>${shown.map(([title, rows, one]) => `${shown.length > 1 || title !== "Species" ? `<p class="rv-care">${title}</p>` : ""}<ul class="bag-places">${rows.map((x) => `<li>${one(x)}</li>`).join("")}</ul>`).join("")}</div>`;
 }

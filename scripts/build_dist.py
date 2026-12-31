@@ -308,17 +308,17 @@ def first_years(dist: Path) -> None:
     (dist / "ichthyologists.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def named_by(dist: Path) -> None:
-    """2026-12-26: named-by.json, who of the people on /ichthyologists and /collector named a species, by its key on our maps:
-    [name, address, "key key ..."]. From each person's own checked list, so another author of the same surname is not in it."""
-    people: dict = {}
-    for f in [*sorted(dist.glob("ichthyologist-*.json")), dist / "collectors.json"]:
-        doc = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-        for p, rows, page in [(doc, doc.get("species", []), "ichthyologists"), *((p, p["named"], "collector") for p in doc.get("people", []))]:
-            keys = [s["k"] for s in rows if s.get("k")]
-            if keys and p["name"] not in people:
-                people[p["name"]] = [p["name"], f"/{page}?who={p['id']}", " ".join(keys)]
-    (dist / "named-by.json").write_text(json.dumps({"people": list(people.values())}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+def people_index(data: Path, dist: Path) -> None:
+    """2026-12-31: people-index.json, by which every page recognizes the people who have a page here (people.ts): made at each build from
+    the registry and the lists on their pages (data-pipeline/people_index.py). A clash stops the build."""
+    folder = ROOT_DIR / "data-pipeline"
+    spec = importlib.util.spec_from_file_location("people_index", folder / "people_index.py")
+    made = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(made)
+    index = made.people_index(data)
+    if wrong := made.problems(index):
+        raise SystemExit("people-index.json: " + "; ".join(wrong))
+    (dist / "people-index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def tie_pages(data: Path, dist: Path) -> None:
@@ -483,6 +483,9 @@ def split_genera(data: Path, dist: Path) -> None:
             genus = a.get("n") or a["s"]
             if a.get("rank") == "genus" and genus in genera and row not in genera[genus].get("e", []):  # 2026-12-31: whom the genus itself honors
                 genera[genus].setdefault("e", []).append(row)
+        for a in person.get("genera", []) if page == "ichthyologists" else []:  # 2026-12-31: who named the genus, known only for people with a page
+            if a["s"] in genera:
+                genera[a["s"]]["a"] = a["a"]
     parts: dict = {}
     for name, g in genera.items():
         part = parts.setdefault(name[:2].lower(), {"maps": {}, "genera": {}})
@@ -679,7 +682,7 @@ def build_dist() -> Dict[str, Path]:
     tie_pages(FRONTEND_DIR / "data", DIST_DIR)
     page_families(FRONTEND_DIR / "data", DIST_DIR)
     person_pictures(FRONTEND_DIR / "data", DIST_DIR)
-    named_by(DIST_DIR)
+    people_index(FRONTEND_DIR / "data", DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
