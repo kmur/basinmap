@@ -123,4 +123,6 @@ test("a clear way to a person's specimens on Bionomia, only where there is a pag
   assert.equal(bionomiaLink({ wikidata: "Q1035", short: "Darwin" }, esc), "");
   assert.equal(bionomiaLink({ bionomia: 1, short: "Darwin" }, esc), "");
   assert.doesNotMatch(elsewhere({ wikidata: "Q1035" }), /Bionomia/);
+  const two = bionomiaLink({ bionomia_of: ["Charles W. Myers", "Q2960449"], short: "Myers and Daly" }, esc);
+  assert.match(two, /bionomia\.net\/Q2960449"/); assert.match(two, /its page for Charles W\. Myers\./);
 });

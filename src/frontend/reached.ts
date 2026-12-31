@@ -79,7 +79,7 @@ export function attributedTo(at: [string, string, string?][] | undefined, home: 
 export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   const named = yearOf(s.authorship), home = x.home || "", out: string[] = [];
   const known = x.named ? whoNamed(x.named, s.key, s.authorship).length > 0 : false;
-  if (!b.t && !known && !b.after?.length) return "";
+  if (!b.t && !known && !b.after?.length && !b.genus?.length) return "";
   const gaps: string[] = [];
   if (b.t) {
     const year = b.y ? String(b.y) : b.e ? `By ${b.e}` : named ? `By ${named}` : "";

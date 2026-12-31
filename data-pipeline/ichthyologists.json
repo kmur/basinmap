@@ -1596,7 +1596,8 @@
     "search": "Suttkus",
     "match": "\\bsuttkus, r|\\br(?:oyal|\\.)? ?(?:d\\.?)? ?suttkus|^suttkus$|,\\s+suttkus,"
    },
-   "wikidata": "Q21337640"
+   "wikidata": "Q21337640",
+   "bionomia": 1
   },
   {
    "id": "berg",
@@ -2227,8 +2228,7 @@
     "search": "Kullander",
     "match": "^(?!.*\\(ded\\)|kullander, sj).*\\bkullander\\b"
    },
-   "wikidata": "Q3102016",
-   "bionomia": 1
+   "wikidata": "Q3102016"
   },
   {
    "id": "fang",
@@ -2942,6 +2942,7 @@
    "id": "myers-daly",
    "name": "Charles W. Myers and John W. Daly",
    "short": "Myers and Daly",
+   "bionomia_of": ["Charles W. Myers", "Q2960449"],
    "surname": "(?:Myers|Daly)",
    "years": "1936–2018 and 1933–2008",
    "nation": [
