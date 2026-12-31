@@ -278,6 +278,7 @@ def page_families(data: Path, dist: Path) -> None:
     if not (data / "genera.json").exists():
         return
     genera = json.loads((data / "genera.json").read_text(encoding="utf-8"))["genera"]
+    more = json.loads((data / "family-orders.json").read_text(encoding="utf-8")).get("genera", {}) if (data / "family-orders.json").exists() else {}
     for f in [*sorted(dist.glob("collector-*.json")), *sorted(dist.glob("ichthyologist-*.json"))]:
         doc = json.loads(f.read_text(encoding="utf-8"))
         for p in doc.get("people", [doc]):
@@ -285,7 +286,7 @@ def page_families(data: Path, dist: Path) -> None:
                 continue
             names = {*(x["s"] for part in ("species", "named", "after") for x in p.get(part, [])), *(g["now"] for g in p.get("gone", [])), *(r[0] for r in p.get("ties", {}).get("first", []))}
             had = p.get("kin", {}).get("genera", {})
-            p["fam"] = {g: genera[g]["f"][0] for g in sorted({n.split(" ")[0] for n in names}) if g not in had and genera.get(g, {}).get("f")}
+            p["fam"] = {g: family for g in sorted({n.split(" ")[0] for n in names}) if g not in had and (family := (genera.get(g, {}).get("f") or [more.get(g, "")])[0])}
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 

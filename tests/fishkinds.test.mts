@@ -12,9 +12,10 @@ test("a kind comes from the family, or from the genus where a family is too wide
   assert.equal(kindOf("Acestridium discus", "Loricariidae"), "armored catfish");
   assert.equal(kindOf("Aequidens pallidus", "Cichlidae"), "cichlid");
   assert.equal(kindOf("Danio rerio", "Cyprinidae"), "danio");
-  assert.equal(kindOf("Gymnocypris eckloni", "Cyprinidae"), "carp relative");
+  assert.equal(kindOf("Gymnocypris eckloni", "Cyprinidae"), "snow trout");
+  assert.equal(kindOf("Labeo rohita", "Cyprinidae"), "carp relative");
   assert.equal(kindOf("Marcusenius ussheri", "Mormyridae"), "elephantfish");
-  assert.equal(kindOf("Mystus vittatus", "Cyprinidae"), "bagrid catfish"); // genera.json has two families for it
+  assert.equal(kindOf("Mystus vittatus", "Cyprinidae"), "bagrid catfish");
   assert.equal(kindOf("Nobody knows", "Nonsenseidae"), "");
   assert.equal(kindAndFamily("Marcusenius ussheri", "Mormyridae"), "elephantfish · Mormyridae");
   assert.equal(kindAndFamily("Nobody knows", ""), "");
