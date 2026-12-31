@@ -5,6 +5,7 @@
 import { authorHtml } from "./people.ts";
 import type { Gone, Named, Type } from "./ichthyologists.ts";
 import { countryOf } from "./labelplaces.ts";
+import { namesGiven } from "./peoplefacts.ts";
 import { senderKind } from "./senderkind.ts";
 
 export interface Journey { from: string; title: string; url: string; page?: string } // from: the sender as the museum writes it; page: our page of the person
@@ -13,14 +14,10 @@ export type View = "w" | "c" | "fate";
 export interface Item { s: Named | Gone; types: Type[] }
 export interface Row { key: string; years: Map<number, Item[]>; n: number }
 type Esc = (s: any) => string;
-interface Page { short: string; species: Named[]; gone: Gone[]; journeys?: Journey[]; plates?: Plates }
+interface Page { short: string; species: Named[]; gone: Gone[]; everywhere?: 1; journeys?: Journey[]; plates?: Plates }
 
 export const ROWS = 12;
 const FATES: Record<string, string> = { stayed: "Still in the genus of the first description", moved: "Moved to another genus since", another: "Counted as another species today" };
-
-/** A name that is only another spelling, or another genus, of a species in the list is not a second species; nor is a name of somebody else's
- * that stands in this person's books. `why` is the reason ichthyologists.py gives; without it the names themselves are compared. */
-const again = (g: Gone & { why?: string }, names: Map<string, number>): boolean => g.why ? g.why === "spelling" || g.why === "used" : names.get(g.now) === g.y && g.s.split(" ").pop()!.slice(0, 4) === g.now.split(" ").pop()!.slice(0, 4);
 
 /** One row for each sender, country or outcome, most species first; a species stands once in a row, in the year of its name. */
 export function flowRows(p: Page, by: View): Row[] {
@@ -33,8 +30,8 @@ export function flowRows(p: Page, by: View): Row[] {
   };
   if (by === "fate") {
     for (const s of p.species) put(s.a.startsWith("(") ? "moved" : "stayed", { s, types: s.t || [] });
-    const names = new Map(p.species.map((s) => [s.s, s.y]));
-    for (const g of p.gone) if (!again(g, names)) put("another", { s: g, types: [] });
+    // a respelled or moved name is no second species, and a name first used by somebody else is not this person's (peoplefacts.ts)
+    for (const g of p.gone) if (namesGiven([g])) put("another", { s: g, types: [] });
     return Object.keys(FATES).flatMap((k) => rows.get(k) || []);
   }
   const of = (t: Type) => (by === "c" ? countryOf(t) : t.w || "");
@@ -55,7 +52,7 @@ export function evidenceHtml(row: Row, year: number | undefined, title: string, 
     if ("now" in s) return `<li><em>${esc(s.s)}</em> <span class="rv-care">${s.y}, today</span> ${fish(s.now, s.k)}</li>`;
     const t = types.find((x) => !x.x && x.g) || types[0];
     const said = !t ? "no type specimen found on GBIF" : t.x || types.some((x) => x.x) ? "place and record not shown: threatened or traded"
-      : `${[t.p, country(countryOf(t))].filter(Boolean).map(esc).join(", ") || "no place given"}${t.g ? `, ${link(`https://www.gbif.org/occurrence/${t.g}`, `${t.h} ${t.n || "record"}`, esc)}` : ""}${types.length > 1 ? ` and ${types.length - 1} more` : ""}`;
+      : `${[t.p, country(countryOf(t))].filter(Boolean).map(esc).join(", ") || "no place given"}${t.g ? `, ${link(`https://www.gbif.org/occurrence/${t.g}`, `${t.h} ${t.n || "record"}`, esc)}` : ""}${types.length > 1 ? ` and ${types.length - 1} more` : ""}${t.d ? " (as giver)" : ""}`;
     return `<li>${fish(s.s, s.k)} <span class="rv-care">${authorHtml(s.a, esc, { key: s.k, name: s.s })}: ${said}</span></li>`;
   };
   const list = (rows: Item[]) => `<ul class="bag-places">${rows.map(one).join("")}</ul>`;
@@ -75,8 +72,8 @@ function chart(p: Page, by: View, label: (key: string) => string, esc: Esc): str
   return `<ul class="flow" data-from="${from}" data-span="${span}">${shown.map(line).join("")}</ul>
     <p class="flow-axis" aria-hidden="true"><span>${ticks.map((y) => `<i style="left:${at(y)}%">${y}</i>`).join("")}</span></p>
     <p class="rv-care">A circle is one year, its area the number of species, ${most} in the largest. The number at the end is the whole row.${rows.length > ROWS ? ` ${rows.length - ROWS} more ${by === "w" ? "senders" : "countries"}, with fewer species, are in “${by === "w" ? "Who sent them" : "Where they came from"}” above.` : ""} ${by === "fate"
-      ? "Brackets around the author in a scientific name say that the species was first placed in another genus. Names that only changed in spelling or genus are not counted a second time."
-      : `Counted from the type specimens on GBIF, so species without one there are missing. A species with specimens from two ${by === "w" ? "senders" : "countries"} counts in both rows.${by === "w" ? " A name is what the museum wrote on the label, as collector or giver. It does not prove that the two met." : ""}`}</p>`;
+      ? "Brackets around the author in a scientific name say that the species was first placed in another genus. Names that only changed in spelling or genus are not counted a second time, and names used first by somebody else are left out. A few of the last row are not settled in the Catalogue of Life."
+      : `Counted from the type specimens of ${p.everywhere ? "the museums" : "the Natural History Museum in London"} that are on GBIF, so species without one there are missing. A species with specimens from two ${by === "w" ? "senders" : "countries"} counts in both rows.${by === "w" ? " A name is what the museum wrote on the label, as collector or, where the list says so, only as giver. It does not prove that the two met." : ""}`}</p>`;
 }
 
 const VIEWS: [View, string][] = [["w", "Who sent them"], ["c", "Where they came from"], ["fate", "What became of the names"]];
