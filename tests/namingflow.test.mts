@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { speciesBy } from "../src/frontend/ichthyologists.ts";
+import { namesGiven } from "../src/frontend/peoplefacts.ts";
 import { evidenceHtml, flowHtml, flowRows, nearest } from "../src/frontend/namingflow.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -17,8 +18,8 @@ test("the rows count what the panels of the page count", () => {
 test("each species has one outcome, and a respelled or moved name is no second species", () => {
   const rows = Object.fromEntries(flowRows(p, "fate").map((r) => [r.key, r.n]));
   assert.equal(rows.stayed + rows.moved, p.species.length);
-  assert.ok(rows.another <= p.gone.length);
-  const one = { species: [{ s: "Brycinus jacksonii", a: "(B, 1912)", y: 1912, o: "" }], gone: [{ s: "Alestes jacksoni", y: 1912, now: "Brycinus jacksonii" }, { s: "Alestes curtus", y: 1920, now: "Brycinus jacksonii" }], short: "B" };
+  assert.equal(rows.another, namesGiven(p.gone));
+  const one = { species: [{ s: "Brycinus jacksonii", a: "(B, 1912)", y: 1912, o: "" }], gone: [{ s: "Alestes jacksoni", y: 1912, now: "Brycinus jacksonii", why: "spelling" as const }, { s: "Alestes curtus", y: 1920, now: "Brycinus jacksonii", why: "older" as const }], short: "B" };
   assert.deepEqual(flowRows(one, "fate").map((r) => [r.key, r.n]), [["moved", 1], ["another", 1]]);
 });
 
