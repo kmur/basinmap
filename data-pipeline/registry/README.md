@@ -43,7 +43,9 @@ Dates, biographies, sources, Wikidata and Bionomia stay in the three people file
 
 `python3 data-pipeline/registry_discover.py --out <a private folder> --check-names` runs the rules of `rules.json` over the site's own files and writes there
 `suggested-connections.csv` (with an `answer` column), `trails.json` (every step), `contradictions.csv` (type specimens caught after the species was named)
-and `long-waits.csv` (fishes that waited 50 years or more for a name). **Never commit any of them.** A `comments.json` in that folder adds remarks, and says which kind of link a sentence stands for.
+and `long-waits.csv` (fishes that waited 50 years or more for a name). `--check-identifiers` also asks GBIF who determined the specimens we show (about 700 requests, once). Harvard writes "Eschmeyer Cat. of Fishes"
+there for a book it looked something up in, so a name in that field is not always a person at the jar.
+**Never commit any of them.** A `comments.json` in that folder adds remarks, and says which kind of link a sentence stands for.
 `--accept <answered.csv> --by "<name>" [--batch A]` finds the links again and adds the ones answered `yes` to `relations.json`; then run `registry_site.py`.
 
 ## To add

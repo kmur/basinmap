@@ -287,6 +287,21 @@
     "group"
    ],
    "note": "The drawing is dated before the name. Which species it shows is the holder’s word."
+  },
+  "identified": {
+   "label": "identified specimens collected by",
+   "inverse": "collected specimens identified by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "expedition",
+    "program"
+   ],
+   "note": "The museum’s record names them as the one who determined the specimen. Whether the two ever met is not said, and a curator may have copied an older label."
   }
  }
 }

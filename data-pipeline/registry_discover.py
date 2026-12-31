@@ -15,6 +15,10 @@ species was named cannot be one of those the name rests on: it goes to contradic
 specimen whose own name has since been merged into an older one, and the site shows it under today's name. So `--check-names` asks GBIF, for
 the type specimens the site already shows, under which name the museum keeps them; the answers stay in the private folder. No place of a
 sensitive species is used.
+
+Many museums also say who determined a specimen later. `--check-identifiers` asks GBIF for that field, for the records on the collectors'
+pages and the type specimens; the answers stay in the private folder too (`identifiers.json`). A label that gives a surname only is
+marked for the reviewer.
 """
 from __future__ import annotations
 
@@ -30,7 +34,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from registry import DATA, HOME, ROOT, cards, link_key, load, plain, private_place, problems, shown, span, write
+from registry import DATA, HOME, ROOT, agree, cards, link_key, load, plain, private_place, problems, shown, span, write
 from first_specimens import stem  # noqa: I001
 from registry_match import SPLIT, turned, untitled
 from registry_site import fits
@@ -54,12 +58,36 @@ def same_name(kept: str, today: str, author: str) -> bool:
     return stem(today.split()[-1].casefold()) in words and (not first or first[0].casefold() in kept.casefold())
 
 
-def ask_names(keys: List[int]) -> Dict[str, str]:
-    out = {}
+def ask(keys: List[int]) -> Iterable[Dict[str, Any]]:
     for i in range(0, len(keys), 100):
         url = "https://api.gbif.org/v1/occurrence/search?" + urllib.parse.urlencode([("limit", 100), *(("gbifId", k) for k in keys[i:i + 100])])
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "basinmap-pipeline"}), timeout=60) as f:
-            out.update({str(r["key"]): r.get("typifiedName") or r.get("scientificName") or "" for r in json.load(f)["results"]})
+            yield from json.load(f)["results"]
+
+
+def ask_names(keys: List[int]) -> Dict[str, str]:
+    return {str(r["key"]): r.get("typifiedName") or r.get("scientificName") or "" for r in ask(keys)}
+
+
+def ask_identifiers(keys: List[int]) -> Dict[str, List[str]]:
+    """Who determined each specimen, and when. FishBase's copies name the source of the copy there, not a person at the jar."""
+    return {str(r["key"]): [r["identifiedBy"], (r.get("dateIdentified") or "")[:4]] for r in ask(keys) if r.get("identifiedBy") and r.get("institutionCode") != "FishBase"}
+
+
+INITIALS = r"(?:[A-Z]\.?[ -]?){1,4}"
+
+
+def determiners(written: str) -> List[str]:
+    """The names in GBIF's identifiedBy, forename first: "Taphorn, D. C.; Holm, E.", "Lambert J.", "Kottelat/2000", "Dr. A. B. Cee : Museum"."""
+    out = []
+    for piece in re.split(r"\s*(?:;|\||&| and | et )\s*", re.sub(r"(?: : |/ ?\d{4}| det\.).*$", "", written.strip())):
+        piece = untitled(turned(re.sub(r",? Jr\b\.?.*$", "", piece).strip(" ,;")))
+        m = re.fullmatch(rf"([^,.]{{3,}}?),? ({INITIALS})", piece) or re.fullmatch(r"([^,. ]{3,}), ([^,]+)", piece)
+        if m:
+            first = " ".join(m[2]) if re.fullmatch(r"[A-Z]{2,4}", m[2]) else m[2]
+            out.append(f"{first.strip()} {m[1]}")
+        else:
+            out += [p.strip() for p in piece.split(",") if p.strip()]
     return out
 
 
@@ -71,8 +99,9 @@ def protected(name: str) -> bool:
 class Site:
     """What the files of the site say, by the registry's numbers."""
 
-    def __init__(self, reg: Dict[str, Any], data: Path = DATA, kept: Optional[Dict[str, str]] = None) -> None:
+    def __init__(self, reg: Dict[str, Any], data: Path = DATA, kept: Optional[Dict[str, str]] = None, identified: Optional[Dict[str, List[str]]] = None) -> None:
         read = lambda n: json.loads((data / f"{n}.json").read_text(encoding="utf-8"))  # noqa: E731
+        self.identified = identified or {}  # GBIF number -> who determined it, and the year
         self.kept, self.merged = kept or {}, []  # the museums' names; specimens of names merged since
         self.reg, self.ents = reg, {e["id"]: e for e in reg["entities"]}
         self.of = {tuple(p): e["id"] for e in reg["entities"] for p in e.get("pages", [])}
@@ -118,6 +147,14 @@ class Site:
             self.specimen(k, s.get("w", ""), s)
         self.drawings = [(e, d) for (kind, i), e in self.of.items() if kind == "illustrators" for d in read(f"illustrator-{i}")["drawings"]]
         self.bios = {(p, self.of[p]): c for p, c in cards().items()}
+
+    def held(self) -> Iterable[Tuple[str, Dict[str, Any], set]]:
+        """Every specimen with a number once: whose page or label it is on, the record, and everybody on it."""
+        seen = set()
+        for e, r, who in [*((e, r, {e, *r["with"]}) for e, rs in self.records.items() for r in rs), *((e, s, s["who"]) for s in self.specimens for e in s["who"])]:
+            if r.get("g") and (e, r["g"]) not in seen:
+                seen.add((e, r["g"]))
+                yield e, r, who
 
     def journeys(self, person: str) -> List[str]:
         return [r["to"] for r in self.reg["relations"] if r["from"] == person and r["type"] in ("led", "took-part")]
@@ -319,6 +356,39 @@ def apart(p: List[float], q: List[float]) -> float:
     return 111.2 * math.hypot(dx, dy)
 
 
+def identified_later(site: Site) -> Iterable[tuple]:
+    """A put a name to specimens that B had caught. The author of the species is left out, whose name stands on its types anyway, and so is
+    anybody who was on the label or the journey. A curator may have copied an older label: the link says no more than the record."""
+    people = [e for e in site.ents.values() if e["type"] == "person"]
+    known: Dict[str, List[Tuple[str, bool]]] = {}
+
+    def whose(written: str) -> List[Tuple[str, bool]]:
+        if written not in known:
+            known[written] = []
+            for name in determiners(written):
+                fits_ = [(e["id"], agree(name, e["name"])) for e in people if agree(name, e["name"])]
+                if len(fits_) == 1:
+                    known[written].append((fits_[0][0], fits_[0][1] in ("same", "forename", "initials")))
+        return known[written]
+
+    found: Dict[tuple, list] = defaultdict(list)
+    for b, r, who in site.held():
+        written, year = site.identified.get(str(r["g"]), ("", ""))
+        for a, full in whose(written):
+            y, life = int(year) if year.isdigit() else 0, site.years[a]
+            if a in who or a in site.authors.get(r.get("k", ""), ()) or a in site.ents[b].get("members", []) or b in site.journeys(a):
+                continue
+            if y and life.get("of") == "life" and not life.get("from", 0) + GROWN <= y <= (life.get("to") or 9999):
+                continue
+            found[a, b].append((r, y, full))
+    for (a, b), rs in found.items():
+        path = [{**site.step(r.get("k", ""), f"identified by {site.ents[a]['name']}" + (f" in {y}" if y else ""), r), **({"species": r["s"], "sensitive": bool(r.get("x")) or protected(r["s"])} if r.get("s") else {})} for r, y, _ in rs[:12]]
+        full = sum(f for *_, f in rs)
+        when = years_in(y for _, y, _ in rs)
+        note = f"{len(rs)} specimen{'s' if len(rs) > 1 else ''} identified" + (f", {when}" if when else "") + (f"{DOUBT}{len(rs) - full} by the surname or one initial only" if full < len(rs) else "")
+        yield "identified", a, b, path, note, full
+
+
 # ---------------------------------------------------------------- all together
 
 def discover(reg: Dict[str, Any], site: Site) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -326,7 +396,7 @@ def discover(reg: Dict[str, Any], site: Site) -> Tuple[List[Dict[str, Any]], Lis
     joined = {frozenset((r["from"], r["to"])) for r in reg["relations"]}
     wrong: List[Dict[str, Any]] = []
     out, found = [], {}
-    rules = [("named-together", named_together(site)), ("types-from", types_from(site, wrong)), ("honored", honored(site)), ("one-label", on_one_label(site)), ("drawn-before-named", drawn_before_named(site))]
+    rules = [("named-together", named_together(site)), ("types-from", types_from(site, wrong)), ("honored", honored(site)), ("one-label", on_one_label(site)), ("drawn-before-named", drawn_before_named(site)), ("identified-later", identified_later(site))]
     for rule, rows in rules:
         for kind, a, b, path, note, weight in rows:
             found[kind, a, b] = path
@@ -395,17 +465,22 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--check-names", action="store_true", help="ask GBIF under which names the museums keep the type specimens; once is enough")
+    ap.add_argument("--check-identifiers", action="store_true", help="ask GBIF who determined the specimens; about 700 requests, once is enough")
     ap.add_argument("--accept", type=Path)
     ap.add_argument("--by")
     ap.add_argument("--batch", action="append", default=[])
     a = ap.parse_args()
     reg = load()
     home = private_place(a.out or a.accept.parent, ROOT) if a.out or a.accept else ap.error("--out or --accept")
-    names = home / "type-names.json"
+    names, determined = home / "type-names.json", home / "identifiers.json"
     if a.check_names:
         home.mkdir(parents=True, exist_ok=True)
         names.write_text(json.dumps(ask_names(Site(reg).asked), ensure_ascii=False, indent=0), encoding="utf-8")
-    site = Site(reg, kept=json.loads(names.read_text(encoding="utf-8")) if names.exists() else None)
+    if a.check_identifiers:
+        home.mkdir(parents=True, exist_ok=True)
+        determined.write_text(json.dumps(ask_identifiers(sorted({r["g"] for _, r, _ in Site(reg).held()})), ensure_ascii=False, indent=0), encoding="utf-8")
+    kept, identified = (json.loads(f.read_text(encoding="utf-8")) if f.exists() else None for f in (names, determined))
+    site = Site(reg, kept=kept, identified=identified)
     found, wrong = discover(reg, site)
     if a.accept:
         if not a.by:
