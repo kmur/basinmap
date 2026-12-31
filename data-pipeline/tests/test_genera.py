@@ -33,6 +33,10 @@ class Genera(unittest.TestCase):
         self.assertEqual(g["Gus"]["o"], [["2", "Cus dus", ["Gus dus"]]])
         self.assertNotIn("Bigs", g)  # an everyday name among the aliases
 
+    def test_the_family_of_most_species_comes_first(self):
+        maps = [("a", [{**sp("1", "Aus bus"), "family": "Wrongidae"}], {}), ("b", [sp("2", "Aus cus", 4), sp("3", "Aus dus", 2)], {})]
+        self.assertEqual(genera(maps, {}, {}, [])["Aus"]["f"], ["Aidae", "Wrongidae"])
+
 
 if __name__ == "__main__":
     unittest.main()

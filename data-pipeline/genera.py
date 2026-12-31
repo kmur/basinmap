@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -38,13 +38,14 @@ def missing_families() -> dict:
 
 
 def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
-    """maps: [(id, species rows, aliases)]. Each genus: f families; s species on our maps [key, name, everyday name, records, Red List,
+    """maps: [(id, species rows, aliases)]. Each genus: f families, that of most species first; s species on our maps [key, name, everyday name, records, Red List,
     map, 1 = name not settled]; m its maps with the number of species recorded there, most first; x species on no map [key, name, 1 = extinct];
     o species once placed in it and elsewhere now [key or "", today's name, [names it had here]]."""
     out: dict = {}
     missing = missing_families()
     row = lambda g: out.setdefault(g, {"f": [], "s": {}, "m": {}, "x": [], "o": {}})
     now: dict = {}
+    of: dict = defaultdict(Counter)  # the species of each genus by family: two animals can share a genus name, and one may be filed wrongly
     for mid, species, _ in sorted(maps, key=lambda m: m[0] == WATCH):
         for s in species:
             g, key, n = genus_of(s["name"]), str(s["key"]), s.get("occurrence_count") or 0
@@ -55,6 +56,8 @@ def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
             family = s.get("family") or missing.get(g)
             if family and family not in r["f"]:
                 r["f"].append(family)
+            if family:
+                of[g].update([family] * (2 if n else 1))  # a species with records counts double
             had = r["s"].get(key)
             if had and mid == WATCH:
                 continue
@@ -93,7 +96,7 @@ def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
     for s in killi:
         for old in [s.get("f") or "", *s["n"]]:
             once(old, s.get("k") or "", s["s"])
-    return {g: {k: v for k, v in {"f": r["f"], "s": sorted(r["s"].values(), key=lambda s: s[1]), "m": sorted(r["m"].items(), key=lambda m: (-m[1], m[0])),
+    return {g: {k: v for k, v in {"f": sorted(r["f"], key=lambda f: -of[g][f]), "s": sorted(r["s"].values(), key=lambda s: s[1]), "m": sorted(r["m"].items(), key=lambda m: (-m[1], m[0])),
                                   "x": sorted(r["x"], key=lambda s: s[1]), "o": sorted(([k, t, sorted(n)[:3]] for k, t, n in r["o"].values()), key=lambda o: o[1])}.items() if v}
             for g, r in sorted(out.items())}
 
