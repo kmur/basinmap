@@ -2,8 +2,8 @@
 // and the first specimens whose label has the person's name. From data-pipeline/registry (registry_site.py), put into the file of
 // each page by build_dist.py. Unit-tested in tests/connections.test.mts.
 
-/** `d`: found by a rule in the records, then accepted. `p` is somebody told of on this page who has none of their own; without `u` the other one has no page, or it is this one. */
-export interface Tie { p?: string; k: string; n: string; u?: string; w?: string; s?: [string, string][]; d?: 1 }
+/** `d`: computed from the records by a rule, then accepted. `c`: 1 likely, as the source itself says or for want of one; 2 only a possibility. `p` is somebody told of on this page who has none of their own; without `u` the other one has no page, or it is this one. */
+export interface Tie { p?: string; k: string; n: string; u?: string; w?: string; s?: [string, string][]; d?: 1; c?: 1 | 2 }
 /** 1: given, not collected; 2: the collector according to Bionomia. */
 export type First = [string, string, (1 | 2)?];
 export interface Ties { links?: Tie[]; first?: First[] }
@@ -21,10 +21,26 @@ export function connectionsHtml(ties: Ties | undefined, esc: Esc): string {
     kinds.set(kind, [...(kinds.get(kind) || []), t]);
   }
   if (!kinds.size) return "";
-  const one = (t: Tie) => `<li>${t.u ? `<a href="${esc(t.u)}"${/^https:/.test(t.u) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(t.n)}${/^https:/.test(t.u) ? " ↗" : ""}</a>` : esc(t.n)}${t.w || t.s?.length ? `${t.w ? ":" : ""} <span class="rv-care">${[t.w ? esc(t.w) : "", t.s?.length ? `Source: ${t.s.map(([title, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`).join(", ")}` : ""].filter(Boolean).join(". ")}</span>` : ""}</li>`;
+  const one = (t: Tie) => `<li>${t.u ? `<a href="${esc(t.u)}"${/^https:/.test(t.u) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(t.n)}${/^https:/.test(t.u) ? " ↗" : ""}</a>` : esc(t.n)}${t.c ? ` <span class="col-type">${t.c === 2 ? "only possible" : "likely"}</span>` : ""}${t.w || t.s?.length ? `${t.w ? ":" : ""} <span class="rv-care">${[t.w ? esc(t.w) : "", t.s?.length ? `Source: ${t.s.map(([title, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`).join(", ")}` : ""].filter(Boolean).join(". ")}</span>` : ""}</li>`;
   const ul = (part: string[]) => `<ul class="bag-places">${part.join("")}</ul>`;
   const listed = (li: string[]) => li.length <= MOST + 1 ? ul(li) : `${ul(li.slice(0, MOST))}<details class="col-more"><summary>${li.length - MOST} more</summary>${ul(li.slice(MOST))}</details>`;
-  return `<div class="rv-panel" id="connections"><h3>Connections</h3><dl class="ties">${[...kinds].map(([kind, rows]) => `<div><dt>${esc(kind)}</dt><dd>${listed(rows.map(one))}</dd></div>`).join("")}</dl>${ties!.links!.some((t) => t.d) ? `<p class="rv-care">Where species or specimens are counted, we compared museum records, dated drawings and the names of species. We did not check every specimen, and a shared label or name does not say how well two people knew each other.</p>` : ""}</div>`;
+  return `<div class="rv-panel" id="connections"><h3>Connections</h3><dl class="ties">${[...kinds].map(([kind, rows]) => `<div><dt>${esc(kind)}</dt><dd>${listed(rows.map(one))}</dd></div>`).join("")}</dl>${ties!.links!.some((t) => t.d) ? `<p class="rv-care">Where species or specimens are counted, we compared museum records, dated drawings and the names of species. We did not check every specimen, and a shared label, book or name does not say that two people met.</p>` : ""}</div>`;
+}
+
+/** An entry of a list "named after": fields as data-pipeline/eponyms.py writes them. */
+export interface Eponym { s: string; note: string; k?: string; rank?: "genus" | "species" | "subspecies"; n?: string; by?: string; now?: string; moved?: string; sure?: 1; for?: string; src?: string }
+
+/** "Named after ...": species, then genera (whose species may honor somebody else), then names that are counted as another species today. */
+export function eponymsHtml(after: Eponym[], name: string, short: string, esc: Esc, fish: Fish): string {
+  if (!after.length) return "";
+  const care = (parts: (string | undefined)[]) => { const t = parts.filter(Boolean).join("; "); return t ? ` <span class="rv-care">${t}</span>` : ""; };
+  const also = (x: Eponym) => [x.for ? `honors ${esc(x.for)}` : "", x.moved ? `today <em>${esc(x.moved)}</em>` : "", x.sure ? "probably: the author did not say whom" : ""];
+  const kinds: [string, Eponym[], (x: Eponym) => string][] = [
+    ["Species", after.filter((x) => x.rank !== "genus" && !x.now), (x) => `${fish(x.s, x.k)}${care([esc(x.note), ...also(x)])}`],
+    ["Genera", after.filter((x) => x.rank === "genus"), (x) => `<em>${esc(x.n || x.s)}</em>${care([x.by ? `named by ${esc(x.by)}` : "", x.n ? `with ${fish(x.s, x.k)}${x.note ? `, ${esc(x.note)}` : ""}` : esc(x.note), ...also(x)])}`],
+    ["Names no longer in use", after.filter((x) => x.now), (x) => `<em>${esc(x.s)}</em>${care([x.by ? `named by ${esc(x.by)}` : "", `counted today as ${fish(x.now!, x.k)}, a name that does not honor ${esc(short)}`, esc(x.note), ...also(x)])}`]];
+  const shown = kinds.filter(([, rows]) => rows.length);
+  return `<div class="rv-panel" id="named-after"><h3>Named after ${esc(name)}</h3>${shown.map(([title, rows, one]) => `${shown.length > 1 || title !== "Species" ? `<p class="rv-care">${title}</p>` : ""}<ul class="bag-places">${rows.map((x) => `<li>${one(x)}</li>`).join("")}</ul>`).join("")}</div>`;
 }
 
 const FEW = 10;

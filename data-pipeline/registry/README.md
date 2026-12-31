@@ -10,6 +10,7 @@ connections come to light that nobody entered by hand, and to show for each what
 | `names.json` | Other ways a museum or book writes a name, each confirmed by a person, with the museums, years and `countries` it holds for. A specimen from elsewhere stays open; one without a year still fits. |
 | `entity-types.json` | What can stand at the end of a link. `own` types have a number here; the others use the ids the site already has (`taxon:3BL2Q`, `gbif:123`, `basin:6030011780`). |
 | `link-types.json` | The kinds of link, with the words for both directions. |
+| `eponyms.json` | The names that honor somebody here: the exact name with its rank and author, who gave it (`named_by`), and the etymology that was read (`source`). `now`: the name is counted as another species today. `moved`: it stands in another genus today. `for`: it honors somebody else too, or instead. |
 | `relations.json` | Confirmed links between people, groups and expeditions. |
 | `sources.json` | Outside sources of attributions, and whether anything may be taken from them yet. |
 | `attributions.json` | What such a source says of one person and one GBIF record. Empty. |
@@ -41,6 +42,22 @@ Dates, biographies, sources, Wikidata and Bionomia stay in the three people file
    made the attributions are private people: `made_by` says whether the version names them, and `check` refuses their numbers. An accepted person without a card gets an
    entity with the Wikidata number and no page, and the site leads to Bionomia (`registry_attribute.py`).
 
+10. **Who honored whom** is read from `eponyms.json` only, never from today's name of the species. *Epiplatys berkenkampi* Neumann is *E. ansorgii* Boulenger
+   today, and joining people through the species made Boulenger honor Berkenkamp, half a century too early. A genus is an honor of its own (`genus-after`): *Boulengerochromis* is Pellegrin's,
+   *microlepis* is Boulenger's. Without a `named_by` there is no link, and no `source` means that nobody has read the etymology yet.
+11. **Each kind of link says what each side did** (`roles`), what it `rests_on`, and whether the two were `together`: `yes`, `not said` or `no`. Collector, giver (`named-given`), identifier, author, reviser,
+   artist, lithographer and engraver are not the same. Somebody who identified a fish decades later need not have known its collector, and an artist in a book need not have known its author. The site writes that under the links.
+12. **How sure.** `basis()` gives each link `documented` (a source says it, or a person read it there), `computed` (a rule joined records) or `possible`. `certainty`: `probable` or `possible`, and left out when it is sure.
+   A sentence of our own pages (`told-in-text`) is no source: it needs a URL in `evidence`, or a `certainty`. `on` is the day somebody last looked.
+13. **Years.** `check` refuses a link that lives forbid: work before the age of 15 or after death (a paper up to three years later was in the press), and people "together" who were never adults at the same time.
+   A true exception, such as a book printed long after its author's death, has `exception` with `why` and `url`. What stands on the pages themselves is listed by
+   `python3 data-pipeline/registry_times.py --out <a private folder>`: a list for a person to look at. Nothing is deleted or corrected by it.
+
+## Labels that are not people
+
+"Who sent them" keeps every label as the museum wrote it. `src/frontend/senderkind.ts` reads from the words what a label looks like (a person, several, an expedition or ship, a museum, a government, a firm, or nothing
+that names anybody) and only groups them. It joins no spellings: that takes a row in `names.json` or `spelling` in ichthyologists.json, confirmed by a person. A museum or government that needs a number is an `organization`.
+
 ## Finding links
 
 `python3 data-pipeline/registry_discover.py --out <a private folder> --check-names` runs the rules of `rules.json` over the site's own files and writes there
@@ -52,6 +69,7 @@ there for a book it looked something up in, so a name in that field is not alway
 
 ## To add
 
+- **A name after somebody:** a row in `eponyms.json`, with the etymology read, and in `after` of the people file; then `python3 data-pipeline/eponyms.py` and `registry_site.py`.
 - **A link:** a row in `relations.json`, then `registry_site.py`. Word the note so that it reads well from both sides.
 
 - **A kind of link, a classification or a term:** a new entry in the JSON file. No program changes.
