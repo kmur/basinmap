@@ -3,6 +3,9 @@ export type PageKind = "collector" | "ichthyologist" | "illustrator";
 const out = (url: string, text: string) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
 const SPECIMENS: [string, string] = ["Specimens, dates, places and labels", `the museums’ own catalogs, through ${out("https://www.gbif.org", "GBIF")}. Who collected, gave or identified a specimen is what the museum wrote; the numbers on this page are counted from these records.`];
+const PLACES: [string, string][] = [
+  ["Today’s names of places", "our own reading, each with its source, under a label whose place has another name now or lies in another country than the museum gives. The label and the museum’s country are not changed."],
+  ["Places kept back", "a choice of this site: for a threatened or traded species this page has no place, number or link. GBIF and the museums publish under rules of their own, and our maps show the points that GBIF publishes, no closer than a river basin at first."]];
 const NAMES: [string, string] = ["Species names, authors and years", `${out("https://www.catalogueoflife.org", "Catalogue of Life")} and the GBIF Backbone Taxonomy.`];
 const DRAWINGS: [string, string] = ["Drawings and their labels", "the museum or library named beside each drawing."];
 const ALL: [string, string][] = [
@@ -13,6 +16,6 @@ const ALL: [string, string][] = [
 ];
 
 export function origins(kind: PageKind): string {
-  const rows = [...(kind === "illustrator" ? [DRAWINGS] : [SPECIMENS]), NAMES, ...ALL];
+  const rows = [...(kind === "illustrator" ? [DRAWINGS] : [SPECIMENS, ...PLACES]), NAMES, ...ALL];
   return `<details class="col-more"><summary>Where each kind of fact on this page comes from</summary><ul>${rows.map(([what, from]) => `<li><strong>${what}:</strong> ${from}</li>`).join("")}</ul></details>`;
 }
