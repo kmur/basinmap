@@ -225,6 +225,7 @@ import { familyOf, mountTree, readGenus } from "./treemap.ts";
 import { genusUrl, watchGenera } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
+import { kindAndFamily } from "./fishkinds.js";
 import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, farBasins, levelOfBasin, mapsWith } from "./riverdata.js";
 import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
@@ -3352,7 +3353,7 @@ function renderViewSpecies(body: any, title: any, r: any): void {
         <option value="basins"${r.sort === "basins" ? " selected" : ""}>Most basins</option>
         <option value="name"${r.sort === "name" ? " selected" : ""}>Name</option></select></div>
     <div class="table-scroll"><table class="species-table"><thead><tr><th>Species</th><th>IUCN</th><th class="num">Basins</th><th class="num">Records</th></tr></thead>
-    <tbody>${shown.map((sp: any) => { const row = rowOf(sp.key) || {}; return `<tr><td>${nameOf(sp.key, row)}${commonOf(row) ? `<div>${escapeHtml(commonOf(row))}</div>` : ""}<div class="muted-note">${escapeHtml(row.family || "")}</div></td>
+    <tbody>${shown.map((sp: any) => { const row = rowOf(sp.key) || {}; return `<tr><td>${nameOf(sp.key, row)}${commonOf(row) ? `<div>${escapeHtml(commonOf(row))}</div>` : ""}<div class="muted-note">${escapeHtml(kindAndFamily(row.name || "", row.family || ""))}</div></td>
       <td><span class="iucn-badge iucn-${escapeHtml(row.iucn || "NE")}">${escapeHtml(row.iucn || "NE")}</span></td>
       <td class="num">${escapeHtml(sp.basins.toLocaleString("en-US"))}</td><td class="num">${escapeHtml(sp.records.toLocaleString("en-US"))}</td></tr>`; }).join("")}</tbody></table></div>
     ${!list.length ? `<p class="muted-note">No species match “${escapeHtml(r.query)}”.</p>` : ""}
@@ -4780,7 +4781,7 @@ function renderReportBody(): void {
   const standing = standingIn(r.life?.life);
   const rows = species
     .map((sp: any) => `<tr>
-        <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${doubtBadge(doubt.get(keyOf(sp)))} ${reportBadge(standing(keyOf(sp)))} ${watchBadgeHtml(sp.taxonKey, watch, escapeHtml)} ${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries, wild(sp.taxonKey))} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
+        <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(kindAndFamily(sp.scientificName || "", sp.family || ""))}</div>${doubtBadge(doubt.get(keyOf(sp)))} ${reportBadge(standing(keyOf(sp)))} ${watchBadgeHtml(sp.taxonKey, watch, escapeHtml)} ${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries, wild(sp.taxonKey))} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
         ${mapCell(sp)}
         <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
@@ -6346,7 +6347,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
   const listed: any[] = r.apart ? c.species || [] : split.kept;
   const species = sortChecklist(filterChecklist(listed, r.query, r.iucn), r.sort);
   const rows = species
-    .map((sp: any) => `<tr><td>${speciesNameLink(sp.key, sp.name)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${doubtBadge(doubt.get(String(sp.key)))} ${r.saidIntroduced?.has(String(sp.key)) ? SAID_BADGE : ""} ${griisBadgeFor(sp.key, { [griisCode]: 1 })} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
+    .map((sp: any) => `<tr><td>${speciesNameLink(sp.key, sp.name)}<div class="muted-note">${escapeHtml(kindAndFamily(sp.name || "", sp.family || ""))}</div>${doubtBadge(doubt.get(String(sp.key)))} ${r.saidIntroduced?.has(String(sp.key)) ? SAID_BADGE : ""} ${griisBadgeFor(sp.key, { [griisCode]: 1 })} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
       <td><span class="iucn-badge iucn-${escapeHtml(sp.iucn || "NE")}">${escapeHtml(sp.iucn || "NE")}</span></td>
       <td class="num">${escapeHtml(Number(sp.count).toLocaleString("en-US"))}</td>
       <td>${referenceLinksHtml(sp.key, sp.name, 2)}</td></tr>`)
@@ -6486,7 +6487,7 @@ function renderCountriesReport(body: any, title: any, r: any): void {
   const apart = cb.species.filter((sp: any) => doubt.has(String(sp.key)));
   const fmt = (n: any) => escapeHtml(Number(n || 0).toLocaleString("en-US"));
   const rows = species
-    .map((sp: any) => `<tr><td>${speciesNameLink(sp.key, sp.name)}<div class="muted-note">${escapeHtml(sp.family || "")}</div>${griisBadgeFor(sp.key, sp.by)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
+    .map((sp: any) => `<tr><td>${speciesNameLink(sp.key, sp.name)}<div class="muted-note">${escapeHtml(kindAndFamily(sp.name || "", sp.family || ""))}</div>${griisBadgeFor(sp.key, sp.by)} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.key), escapeHtml)}</td>
       <td><span class="iucn-badge iucn-${escapeHtml(sp.iucn || "NE")}">${escapeHtml(sp.iucn || "NE")}</span></td>
       ${perCountry ? codes.map((c) => `<td class="num${sp.by[c] ? "" : " muted"}">${sp.by[c] ? fmt(sp.by[c]) : "–"}</td>`).join("") : `<td class="num">${escapeHtml(sp.countries)}</td>`}
       <td class="num">${fmt(sp.count)}</td></tr>`)

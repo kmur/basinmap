@@ -43,9 +43,9 @@ export const drawnAt = (rows: Drawing[], s: Pick<Stop, "n">): Drawing[] => rows.
 export const spread = <T>(rows: T[], n: number): T[] => (rows.length <= n ? rows : Array.from({ length: n }, (_v, i) => rows[Math.floor((i * rows.length) / n)]));
 
 type Esc = (s: any) => string;
-export interface Tools { esc: Esc; fish: (s: string, k?: string) => string; folded: (rows: string[], shown: number, what: string) => string; map: (el: any, box: [number, number][], dots: any) => any; show: (title: string, keys: number[]) => void; museums: [string, number][]; drawn?: { id: string; name: string; short: string; drawings: Drawing[] } }
+export interface Tools { esc: Esc; fish: (s: string, k?: string) => string; kindDot: (name: string) => string; folded: (rows: string[], shown: number, what: string) => string; map: (el: any, box: [number, number][], dots: any) => any; show: (title: string, keys: number[]) => void; museums: [string, number][]; drawn?: { id: string; name: string; short: string; drawings: Drawing[] } }
 
-export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, map: newMap, show, museums, drawn }: Tools): void {
+export function drawTrip(el: any, t: Trip, name: string, { esc, fish, kindDot, folded, map: newMap, show, museums, drawn }: Tools): void {
   const dated = t.stops.filter(isDated), rest = t.stops.filter((s) => !isDated(s)), many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
   const item = (s: Stop, i: number, no: string) => `<li><button type="button" class="trip-stop" data-stop="${i}">${no ? `<b>${no}</b> ` : ""}<span>${esc(stopPlace(s.p))}</span><span class="rv-care">${esc(stopDate(s))}${s.w.length ? ` · ${esc(s.w.join(", "))}` : ""} · ${many(s.g.length, "record")}</span></button></li>`;
   const who = parties(t.stops).filter(([, n]) => n > 1);
@@ -58,7 +58,7 @@ export function drawTrip(el: any, t: Trip, name: string, { esc, fish, folded, ma
     <p class="rv-care">${esc(t.note)}</p>
     ${drawn ? `<div class="rv-panel" id="trip-drawn"></div>` : ""}<div class="bag-two">
       <div class="rv-panel"><h3>Who took part</h3>${folded(t.people.map(([w, what, url]) => `<li>${url ? `<a href="${esc(url)}">${esc(w)}</a>` : esc(w)} <span class="rv-care">${esc(what)}</span></li>`), 8, "people")}</div>
-      <div class="rv-panel"><h3>Species with type specimens from ${esc(name)}</h3>${folded(t.described.map((s) => `<li>${fish(s.s, s.k)} <span class="rv-care">${esc(s.by)}${s.by ? ", " : ""}${many(s.n, "record")}</span></li>`), 8, "species")}<p class="rv-care">Fishes on which somebody founded a name, under the name used today. An older name for the same species can go before it, so not all of them were new.</p></div>
+      <div class="rv-panel"><h3>Species with type specimens from ${esc(name)}</h3>${folded(t.described.map((s) => `<li>${fish(s.s, s.k)} <span class="rv-care">${kindDot(s.s)}${esc(s.by)}${s.by ? ", " : ""}${many(s.n, "record")}</span></li>`), 8, "species")}<p class="rv-care">Fishes on which somebody founded a name, under the name used today. An older name for the same species can go before it, so not all of them were new.</p></div>
       <div class="rv-panel"><h3>Written about it</h3><ul class="bag-places">${t.works.map(([w, url, what]) => `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(w)}</a>` : esc(w)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>
       <div class="rv-panel"><h3>Where the fishes are now</h3>${folded(museums.map(([m, n]) => `<li>${esc(m)} <span class="rv-care">${many(n, "record")}</span></li>`), 8, "museums")}</div></div>`;
   const all = [...dated, ...rest], $ = (id: string) => el.querySelector(`#${id}`);

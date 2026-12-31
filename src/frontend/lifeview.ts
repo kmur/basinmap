@@ -1,5 +1,6 @@
 // 2026-12-24: how a river's species are shown, on the basin card and on the river page alike. Strings in, HTML out;
 // unit-tested in tests/riverlife.test.mts.
+import { kindHtml } from "./fishkinds.ts";
 import { NATIVE_LABELS, STANDINGS, THREATENED, countLabels, counts, groupsHere, isLabel, labelAbout, labelId, labelName, yearsText, type LifeSpecies, type RiverLife, type Standing, type StandingChoice } from "./riverlife.ts";
 import { fitsTraits, traitsHtml, type TraitChoice } from "./traits.ts";
 
@@ -54,7 +55,7 @@ export function traitChoicesHtml(life: RiverLife, f: LifeFilter, open: boolean, 
 export function speciesRowHtml(s: LifeSpecies, link: (s: LifeSpecies) => string, esc: Esc, allCodes = false): string {
   const was = s.joined.length ? `<div class="life-note" title="${esc(s.note)}">Joined with ${s.joined.map((j) => `<em>${esc(j.name)}</em> (${j.count.toLocaleString("en-US")})`).join(", ")}: one fish, renamed</div>` : "";
   return `<li class="life-row is-${s.standing}">
-      <div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}${link(s)} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc, allCodes)}${was}</div>
+      <div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}${link(s)}${kindHtml(s, esc)} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc, allCodes)}${was}</div>
       <div class="life-nums">${s.count.toLocaleString("en-US")} <span class="sr-only">records, </span><small>${esc(yearsText(s))}</small></div></li>`;
 }
 

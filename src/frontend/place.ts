@@ -2,6 +2,7 @@
 // group (killifishes, cichlids, catfishes ...) and all of them in one list. It adds up the lists of places that every map
 // has (countries.json, states.json), with the rules of the country reports (placedoubt.ts) and the groups of the river
 // pages (riverlife.ts). A river's fishes are on /river. The sums are pure helpers, unit-tested in tests/place.test.mts.
+import { kindHtml } from "./fishkinds.ts";
 import { MAX_COUNTRIES, combineCountries, parseCountryCodes, isStateCode, placeInSentence } from "./countrymulti.ts";
 import { REGIONS, filteredUrl, regionCodes, regionInSentence } from "./groupplace.ts";
 import { fold } from "./globalsearch.ts";
@@ -209,7 +210,7 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
     const rows = chosenFish(life.species, chosen, q);
     $("pl-list-title").textContent = chosen ? groupName(chosen) : "All fishes";
     $("pl-said").innerHTML = `${many(rows.length, "species", "species")}, most recorded first.${chosen ? ` <button type="button" class="link-btn" id="pl-all-groups">Show all groups</button>` : ""}`;
-    $("pl-list").innerHTML = rows.slice(0, all ? rows.length : FIRST).map((s) => `<li class="life-row"><div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<a href="${esc(mapUrl(mapOf.get(s.map)!, s.name))}" title="See its records here on the map"><em>${esc(s.name)}</em></a>
+    $("pl-list").innerHTML = rows.slice(0, all ? rows.length : FIRST).map((s) => `<li class="life-row"><div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<a href="${esc(mapUrl(mapOf.get(s.map)!, s.name))}" title="See its records here on the map"><em>${esc(s.name)}</em></a>${kindHtml(s, esc)}
         ${s.listed ? `<span class="life-badge is-maybe" title="On the national list of introduced species (GRIIS). It can still be native in part of the country.">Listed as introduced</span>` : ""} ${iucnHtml(s.iucn, esc)}</div>
         <div class="life-nums">${num(s.count)} ${chosen ? "" : `<span class="sr-only">records, </span>`}<small>${chosen ? "records" : esc(groupName(s.group))}</small></div></li>`).join("")
       + (rows.length > FIRST && !all ? `<li><button type="button" class="btn btn-small tm-all" id="pl-more">Show all ${num(rows.length)}</button></li>` : "");
@@ -230,7 +231,7 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
   list();
 }
 
-const apart = (rows: PlaceFish[], one: string, more: string, why: string) => (rows.length ? `<details class="col-more pl-apart"><summary>${many(rows.length, one, more)}, not counted</summary><p class="rv-care">${esc(why)}</p><ul class="bag-places">${rows.map((s) => `<li>${s.common ? `${esc(s.common)} ` : ""}<em>${esc(s.name)}</em> (${many(s.count, "record")})</li>`).join("")}</ul></details>` : "");
+const apart = (rows: PlaceFish[], one: string, more: string, why: string) => (rows.length ? `<details class="col-more pl-apart"><summary>${many(rows.length, one, more)}, not counted</summary><p class="rv-care">${esc(why)}</p><ul class="bag-places">${rows.map((s) => `<li>${s.common ? `${esc(s.common)} ` : ""}<em>${esc(s.name)}</em>${kindHtml(s, esc)} (${many(s.count, "record")})</li>`).join("")}</ul></details>` : "");
 
 if (typeof document !== "undefined" && $("pl-out")) {
   start().catch(() => { $("pl-out").innerHTML = `<p class="banner">The maps could not be read. Check your connection and <a href="">try again</a>.</p>`; });

@@ -272,6 +272,23 @@ def tie_pages(data: Path, dist: Path) -> None:
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def page_families(data: Path, dist: Path) -> None:
+    """2026-12-31: `fam` in the file of each collector and author: the family of every genus named on the page, for the kind of
+    fish beside a name (fishkinds.ts). A collector's `kin` has the genera of the records, so only the others are added there."""
+    if not (data / "genera.json").exists():
+        return
+    genera = json.loads((data / "genera.json").read_text(encoding="utf-8"))["genera"]
+    for f in [*sorted(dist.glob("collector-*.json")), *sorted(dist.glob("ichthyologist-*.json"))]:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        for p in doc.get("people", [doc]):
+            if not isinstance(p, dict) or "id" not in p:
+                continue
+            names = {*(x["s"] for part in ("species", "named", "after") for x in p.get(part, [])), *(g["now"] for g in p.get("gone", [])), *(r[0] for r in p.get("ties", {}).get("first", []))}
+            had = p.get("kin", {}).get("genera", {})
+            p["fam"] = {g: genera[g]["f"][0] for g in sorted({n.split(" ")[0] for n in names}) if g not in had and genera.get(g, {}).get("f")}
+        f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def split_beginnings(data: Path, dist: Path) -> None:
     """2026-12-26: beginnings/<last character of the species key>.json for "How this fish reached science" (reached.ts): the type
     specimen of first-specimens.json, the mergers and splits of lineage.json, the people it is named after (from the
@@ -525,6 +542,7 @@ def build_dist() -> Dict[str, Path]:
     split_collectors(DIST_DIR)
     first_years(DIST_DIR)
     tie_pages(FRONTEND_DIR / "data", DIST_DIR)
+    page_families(FRONTEND_DIR / "data", DIST_DIR)
     named_by(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
