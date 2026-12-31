@@ -230,6 +230,10 @@
 }
 .col-type { display: inline-block; padding: 0 0.45rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: 0.8rem; }
 
+.col-place { font-size: 0.86rem; color: var(--text-muted); max-width: 30rem; }
+.col-place summary { cursor: pointer; color: var(--accent); }
+.col-place + br { display: none; }
+
 /* 2026-12-25: /killi-names: where the species of an old genus are today, one bar for each genus */
 .kn-chapter h2 { margin-bottom: 0; }
 .kn-text { max-width: 46rem; line-height: 1.55; }

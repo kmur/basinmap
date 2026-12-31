@@ -26,6 +26,7 @@ from urllib.parse import urlencode
 
 from eponyms import entries
 from killi_collectors import COL, ORDER, ask, every, fish_orders, get, giver, in_chunks, museum, place, written_names
+from sensitive import withheld
 
 CHECKLISTBANK = "https://api.checklistbank.org"
 CATALOGUE = "3LXR"  # the newest extended release of the Catalogue of Life
@@ -230,7 +231,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         if key not in accepted or p.get("types_in") is not None and r.get("institutionCode") not in p["types_in"] or not own_type(r, accepted[key]["s"].split()[1], p["surname"], accepted[key]["y"]):
             continue
         known = maps["species"].get(key)
-        careful = bool(known and len(known) > 2 and known[2].get("sensitive"))
+        careful = bool(known and len(known) > 2 and known[2].get("sensitive") or withheld((accepted[key]["s"], r.get("scientificName") or "")))
         t = {"t": r["typeStatus"], "c": r.get("countryCode") or ""}
         who = sender(r, p.get("spelling", {}))
         if who:
