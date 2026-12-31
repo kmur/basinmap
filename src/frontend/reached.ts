@@ -78,6 +78,9 @@ export function attributedTo(at: [string, string, string?][] | undefined, home: 
   return `${listed(at.map(([name, q, url]) => (url ? `<a href="${esc(home + url)}">${esc(name)}</a>` : there(q, name))))}, according to ${at.some(([, , url]) => url) ? there(at.find(([, , url]) => url)![1], "Bionomia") : "Bionomia"}`;
 }
 
+/** Slips of the pen in the museums' records: the name is shown right, and the museum's spelling is told under it. */
+const MISSPELLED: [string, string][] = [["Axlerod", "Axelrod"]];
+
 const sourced = (rows: [string, string][], esc: Esc) => `${rows.length > 1 ? "Sources" : "Source"}: ${rows.map(([name, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`).join(", ")}`;
 
 /** The steps, from the specimen to today's name; "" when there is nothing to tell beyond the name itself. */
@@ -90,11 +93,12 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   if (b.t) {
     const year = b.y ? String(b.y) : b.e ? `By ${b.e}` : named ? `By ${named}` : "";
     const page = b.who ? `${home}/collector?who=${encodeURIComponent(b.who[0])}` : "";
+    const slip = MISSPELLED.find(([wrong]) => b.w?.includes(wrong)), right = slip ? b.w!.replace(slip[0], slip[1]) : b.w || "";
     const alone = b.w && !/[,&;]| and /.test(b.w), told = Boolean(page && b.by?.some(([, , url]) => home + url === page));
     const one = b.by?.length ? told : b.who && alone;
-    const who = !b.w ? "" : b.by?.length ? labeled(b.w, b.by, home, esc) : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(b.w);
+    const who = !b.w ? "" : b.by?.length ? labeled(b.w, b.by, home, esc) : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(right);
     const place = [b.x ? "" : b.p || "", b.land && x.country ? x.country(b.land) : ""].filter(Boolean).join(", ");
-    if (!sent) out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [attributedTo(b.at, home, esc), esc(place), b.now && !b.x ? `${b.now[2] === "documented" ? "Today" : "Probably"} ${esc(b.now[0])}${!b.now[1].includes(b.land || "") && x.country ? `, ${esc(b.now[1].map(x.country).join(" or "))}` : ""}. ${esc(b.now[3])} Source: <a href="${esc((b.now[5].startsWith("/") ? home : "") + b.now[5])}"${b.now[5].startsWith("/") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${esc(b.now[4])}</a>.` : "", b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
+    if (!sent) out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [slip ? `The museum’s record spells it “${esc(b.w)}”.` : "", attributedTo(b.at, home, esc), esc(place), b.now && !b.x ? `${b.now[2] === "documented" ? "Today" : "Probably"} ${esc(b.now[0])}${!b.now[1].includes(b.land || "") && x.country ? `, ${esc(b.now[1].map(x.country).join(" or "))}` : ""}. ${esc(b.now[3])} Source: <a href="${esc((b.now[5].startsWith("/") ? home : "") + b.now[5])}"${b.now[5].startsWith("/") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${esc(b.now[4])}</a>.` : "", b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
     if (sent) { /* told with the museum */ } else if (b.d) gaps.push("The museum’s record names who gave these specimens, not who collected them.");
     else if (!b.w) gaps.push("The museum’s record on GBIF does not say who collected it.");
     const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";

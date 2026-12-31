@@ -74,3 +74,10 @@ test("found before the type specimen: a sender is not its collector", () => {
   assert.doesNotMatch(html, /Collected|Axlerod|By 1956/);
   assert.equal(html.match(/<li>/g)!.length, 4);
 });
+
+test("a misspelled collector is shown right, with the museum's spelling under it", () => {
+  const two = stripHtml({ t: "Holotype", m: "USNM", w: "H. Axlerod & Riese", y: 1964 }, fish("Axelrodia riesei", "Géry, 1966"), {}, esc);
+  assert.match(two, /Collected by <strong>H\. Axelrod &amp; Riese<\/strong>.*The museum’s record spells it “H\. Axlerod &amp; Riese”\./);
+  const page = stripHtml({ t: "Holotype", m: "USNM", w: "H. Axlerod", who: ["axelrod", "Herbert R. Axelrod"], y: 1973 }, fish("A b", "C, 1973"), {}, esc);
+  assert.match(page, />Herbert R\. Axelrod<\/a>.*spells it “H\. Axlerod”/);
+});
