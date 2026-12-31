@@ -8,13 +8,15 @@ import { eponymsLine, goneByReason, namesGiven, type Why } from "./peoplefacts.t
 import { countryCell, countryOf, placeNote, placeOn, recounted, usePlaces } from "./labelplaces.ts";
 import { saveCsv, typesToCheck } from "./repairs.ts";
 import { origins } from "./origins.ts";
+import { drawnHtml, portraitHtml, worksHtml, type Pictures } from "./personpictures.ts";
+import { flowHtml, startFlow } from "./namingflow.ts";
 import { sendersByKind } from "./senderkind.ts";
 import { bionomiaLink, elsewhere, nationalities, neighbours } from "./neighbours.ts";
 
 export interface Type { t: string; c: string; w?: string; d?: 1; x?: 1; p?: string; g?: number; n?: string; h?: string } // status, country, sender (d: known only as the giver); x: place and record left out
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[]; why?: Why }
-export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; bionomia_of?: [string, string]; species: Named[]; gone: Gone[];
+export interface Author extends Pictures { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; bionomia_of?: [string, string]; species: Named[]; gone: Gone[];
   ties?: Ties; fam?: Record<string, string>; everywhere?: 1; also: [string, number][]; note: string; after: Eponym[]; collected?: { names: string[]; ways?: number; records: number; countries: [string, number][] };
   genera?: { s: string; a: string; y: number; n: number }[]; invented?: [string, string][]; invented_story?: string; read: string } // genera: n species today; invented: fishes that never were
 export interface Card { id: string; name: string; short: string; years: string; kinds?: string[]; did?: string; species: number; genera?: number; gone: number; types: number; groups: string[] }
@@ -132,16 +134,17 @@ function drawPerson(p: Author): void {
   const panel = (title: string, body: string, id = "") => `<div class="rv-panel"${id ? ` id="${id}"` : ""}><h3>${esc(title)}</h3>${body}</div>`;
   const panels = [
     connectionsHtml(p.ties, esc),
+    worksHtml(p, esc),
     firstHtml(p.ties, p.short, esc, fish, kind),
     groups.length > 1 || groups[0]?.url ? panel(groups.length === 1 ? "On the map" : fishes ? "Kinds of fishes" : "Kinds of animals", `<ul class="bag-places">${groups.map((g) => `<li>${button(g.name)} <span class="rv-care">${species(g.n)}</span>${g.url ? ` <a href="${esc(g.url)}">${g.shown === g.n ? "On the map" : `${g.shown} on one map`}</a>` : ""}</li>`).join("")}</ul>`) : "",
     lands.length ? panel("Where they came from", `${folded(lands.map(([c, n]) => `<li>${button(countryName(c))} <span class="rv-care">${species(n)}</span></li>`), 10, "countries")}<p class="rv-care">Countries of the type specimens.${moved ? ` For ${many(moved, "specimen")} we count another country than the museum gives, or one where it gives none, with the reason in <a href="#col-list">the list</a>.` : ""}</p>`) : "",
-    senders.length ? panel("Who sent them", `${sendersByKind(senders).map((g) => `${g.head ? `<p class="rv-care">${g.head}</p>` : ""}${folded(g.rows.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}${given(w) ? `, ${given(w) === n ? "" : `${given(w)} `}only as giver` : ""}</span></li>`), g.head ? 4 : 10, g.head ? "labels" : "names")}`).join("")}<p class="rv-care">Species with a type specimen from each name, as ${p.everywhere ? "the museums write" : "the museum in London writes"} it, so one person can stand here under several spellings; we join them only where we are sure. A giver is not always the one who caught the fish.${counted ? ` Under Connections the number can differ: there a person’s spellings are joined${p.everywhere ? "" : ", other museums count too"} and specimens caught after the species was named are left out.` : ""}</p>`) : "",
+    senders.length ? panel("Who sent them", `${sendersByKind(senders).map((g) => `${g.head ? `<p class="rv-care">${g.head}</p>` : ""}${folded(g.rows.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}${given(w) ? `, ${given(w) === n ? "" : `${given(w)} `}only as giver` : ""}</span></li>`), g.head ? 4 : 10, g.head ? "labels" : "names")}`).join("")}<p class="rv-care">Species with a type specimen from each name, as ${p.everywhere ? "the museums write" : "the museum in London writes"} it, so one person can stand here under several spellings; we join them only where we are sure. A giver is not always the one who caught the fish.${counted ? ` Under Connections the numbers can differ: there a person’s spellings are joined, specimens caught after the species was named are left out${p.everywhere ? "" : ", and other museums count too, some of which name a collector where London has only a giver"}.` : ""}</p>`) : "",
     years.length > 1 ? panel("When they were named", `${yearChart(years)}<p class="rv-care">Species by the year of the name, only those still in use.</p>`) : "",
     p.genera?.length ? panel("Genera named", `${folded(p.genera.map((g) => `<li><em>${esc(g.s)}</em> <span class="rv-care">${kind(g.s) ? `${esc(kind(g.s))} · ` : ""}${g.y}, ${species(g.n)} today</span></li>`), 10, "genera")}<p class="rv-care">Genera of ${life} that are still in use, with all their living species, whoever named those.</p>`) : "",
     eponymsHtml(p.after, p.name, p.short, esc, fish),
     p.collected ? panel(p.kinds && !p.kinds.includes("fishes") ? `${capital(life)} collected` : "Fishes collected", `<p>${many(p.collected.records, p.kinds && !p.kinds.includes("fishes") ? "record" : "fish record")} on GBIF ${p.collected.records === 1 ? "names" : "name"} ${esc(p.short)} as collector, most of them from ${p.collected.countries.filter(([c]) => c && c !== "ZZ").slice(0, 4).map(([c, n]) => `${esc(countryName(c))} (${n})`).join(", ")}. <a href="${esc(gbif)}" target="_blank" rel="noopener noreferrer">See ${p.collected.ways ? "most of " : ""}them on GBIF</a></p>${p.collected.ways ? `<p class="rv-care">GBIF writes the name in ${p.collected.ways} ways; the link has the ${p.collected.names.length} most used. Records with only a surname or initial that others share are left out.</p>` : ""}`) : "",
     also.length && p.species.length ? panel(`Not only ${life}`, `<ul class="bag-places">${also.map(([name, n]) => `<li>${esc(name)} <span class="rv-care">${species(n)}</span></li>`).join("")}</ul><p class="rv-care">Also named by ${esc(p.short)} and still in use. Counted here, not listed.</p>`) : ""].join("");
-  out.innerHTML = `<section class="rv-sec">${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
+  out.innerHTML = `<section class="rv-sec person-top">${portraitHtml(p, esc)}${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
       ${p.species.length ? `<dl class="col-facts"><div><dt>${capital(life)} named, in use today</dt><dd>${p.species.length.toLocaleString("en-US")}</dd></div>${p.genera?.length ? `<div><dt>Genera named, in use today</dt><dd>${p.genera.length}</dd></div>` : ""}${typed ? `<div><dt>Of these species, with a type specimen ${p.everywhere ? "on GBIF" : "in London’s online records"}</dt><dd>${typed}</dd></div>` : ""}${merged ? `<div><dt>Names given but no longer used</dt><dd>${merged}</dd></div>` : ""}<div><dt>Named in</dt><dd>${years.length > 1 ? `${years[0].y} to ${years[years.length - 1].y}` : years[0].y}</dd></div></dl>
       <p class="rv-care col-scope">${kindsNamed.length > 1 ? `The ${p.species.length.toLocaleString("en-US")} species are ${kindsNamed.map((x) => count(x.n, x.word)).join(" and ")}. ` : ""}These figures cover only the animals basinmap has maps for, and only what its sources list. They are not ${esc(p.short)}’s whole work${elsewhereNamed.length ? `: the Catalogue of Life also credits ${esc(p.short)} with other species: ${elsewhereNamed.join(", ")}` : ""}.</p>
       <details class="col-more"><summary>What each figure counts</summary><ul class="bag-places">
@@ -151,6 +154,8 @@ function drawPerson(p: Author): void {
         ${p.gone.length ? `<li><b>Names no longer used:</b> ${merged ? `${count(merged, ["name", "names"])} given to what was taken for a new species.` : "none that was given to what was taken for a new species."}${spelled ? ` ${spelled} more on the list below ${spelled === 1 ? "is only another spelling and is" : "are only other spellings and are"} not counted.` : ""}</li>` : ""}</ul></details>` : ""}
       ${eponymsLine(p.after, p.short, kind, fish, esc)}</section>
     ${panels ? `<div class="bag-two">${panels}</div>` : ""}
+    ${flowHtml(p, esc)}
+    ${drawnHtml(p, esc)}
     ${p.species.length ? `<section class="rv-sec" id="col-list"><h2>${capital(life)} ${esc(p.short)} named</h2>
       ${p.species.length > 5 ? `<div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="${fishes ? "Fish" : "Species"}, year, place or sender" aria-label="Find in these species" /></div>` : ""}
       <p class="rv-care" id="col-count" aria-live="polite"></p>
@@ -168,6 +173,7 @@ function drawPerson(p: Author): void {
   out.querySelectorAll("[data-go]").forEach((b: any) => b.addEventListener("click", () => $(b.dataset.go)?.scrollIntoView({ behavior: "smooth" })));
   $("col-repair")?.addEventListener("click", () => saveCsv(p.id, check.csv()));
   if (!p.species.length) return;
+  if (p.journeys) startFlow(p, fish, countryName, esc);
   let whole = false;
   const q = $("col-q");
   const fill = () => {

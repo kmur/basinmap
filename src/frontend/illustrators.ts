@@ -7,6 +7,7 @@ import { askedKind, esc, figure, fillKinds, finding, fish, isKind, kindLists, ma
 import type { Card, Drawing, Illustrator } from "./drawings.ts";
 import { origins } from "./origins.ts";
 import { bionomiaLink, bySurname, elsewhere, nationalities } from "./neighbours.ts";
+import { portraitHtml } from "./personpictures.ts";
 import { openPhotoViewer } from "./photoviewer.ts";
 
 const FIRST = 24;
@@ -14,7 +15,7 @@ const FIRST = 24;
 function draw(p: Illustrator, $: (id: string) => any): void {
   const drawn = speciesDrawn(p.drawings);
   const face = p.drawings.find((d) => d.id === p.face)!; // a large one at the top (Ken, 2026-12-27)
-  $("col-out").innerHTML = `<section class="rv-sec ill-top">${figure(face, p, `/drawings/${p.id}/face.jpg`)}<div>${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}</p>
+  $("col-out").innerHTML = `<section class="rv-sec ill-top">${figure(face, p, `/drawings/${p.id}/face.jpg`)}<div class="person-top">${portraitHtml(p, esc)}${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}</p>
       <dl class="col-facts"><div><dt>Drawings here</dt><dd>${p.drawings.length}</dd></div><div><dt>Species on them</dt><dd>${drawn.length}</dd></div></dl><p><a class="btn btn-ghost" href="#drawings">See the drawings</a></p></div></section>
     <div class="bag-two">${connectionsHtml(p.ties, esc)}${p.with.length ? `<div class="rv-panel"><h3>${p.ties?.links ? "Also worked with" : "Worked with"}</h3><ul class="bag-places">${p.with.map(([t, u, what]) => `<li>${u ? `<a href="${esc(u)}">${esc(t)}</a>` : esc(t)} <span class="rv-care">${esc(what)}</span></li>`).join("")}</ul></div>` : ""}
       <div class="rv-panel"><h3>Where the drawings are</h3><p>${esc(p.holdings)}</p></div>

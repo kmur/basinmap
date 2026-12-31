@@ -1,7 +1,8 @@
 // 2026-12-14: the Stories page and the stories in Featured views.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURED_STORIES, STORY_GROUPS, fillStep, readerText, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl,
+import { readFileSync } from "node:fs";
+import { CLOSE_STORIES, FEATURED_STORIES, STORY_GROUPS, fillStep, readerText, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyMailto, storyPlayUrl,
   storyReaderText, storyScript, storyShareUrl } from "../src/frontend/storydata.ts";
 import { scrollToShow, storiesHtml } from "../src/frontend/stories.ts";
 
@@ -311,4 +312,30 @@ test("the lagoon's story rests on openly licensed sources only (2026-12-25)", as
   const { FILMS } = await import("../src/frontend/storyfilm.ts");
   assert.doesNotMatch(JSON.stringify([storyItem("club-lagoon"), storyById("club-lagoon"), storyScript("club-lagoon"), FILMS["club-lagoon"]]), /figshare|7017167/);
   assert.match(FILMS["club-lagoon"].sources, /occurrence\/1230405712.*CC BY 4\.0/);
+});
+
+// 2026-12-31, the owner's choice: only the stories named in CLOSE_STORIES show a threatened or traded fish closer than zoom 7
+test("stories on threatened fishes stay at the scale of a river basin", () => {
+  const doc = JSON.parse(readFileSync(new URL("../src/frontend/data/careful-species.json", import.meta.url), "utf-8"));
+  const careful = new Set<string>(Object.values(doc.species)), genera = new Set([...careful].map((n) => n.split(" ")[0]));
+  const isCareful = (n: string) => careful.has(n) || genera.has(n);
+  assert.ok(isCareful("Cyprinodon diabolis") && isCareful("Nothobranchius") && !isCareful("Channa argus"));
+  const tooClose = new Set<string>();
+  let looked = 0;
+  for (const { id } of STORY_GROUPS.flatMap((g) => g.stories)) {
+    const view = decodeURIComponent(storyById(id)!.view);
+    const shown = [...(/[?&]taxon=([^&]*)/.exec(view)?.[1] || "").matchAll(/(?:species|genus):([^,]+)/g)].map((m) => m[1]);
+    if (shown.some(isCareful)) {
+      looked++;
+      if (Number(/[?&]v=[^,]+,[^,]+,([\d.]+)/.exec(view)?.[1] || 0) > 7) tooClose.add(id);
+    }
+    for (const s of storyScript(id)) {
+      if (s.bare || !(s.only || shown).some(isCareful)) continue;
+      if ((s.at && s.at[2] > 7) || s.open === "record") tooClose.add(id); // opening a record zooms in to it
+    }
+  }
+  assert.ok(looked >= 10);
+  assert.deepEqual([...tooClose].sort(), Object.keys(CLOSE_STORIES).sort());
+  // the Tecopa pupfish is extinct: close up, only the years before that; its living relatives from further out
+  for (const s of storyScript("cons-tecopa")) if (s.at![2] > 7 && !s.bare && s.only!.some(isCareful)) assert.ok(s.years![1] <= 1981);
 });

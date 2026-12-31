@@ -7,6 +7,7 @@
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
+import { drawnHtml, portraitHtml, worksHtml, type Pictures } from "./personpictures.ts";
 import { connectionsHtml, eponymsHtml, firstHtml, type Eponym, type Ties } from "./connections.ts";
 import { dotsOf, isOf, placesOf, treeOfRecords, viewOf, type Kin } from "./collectortree.ts";
 import { drawTrip, type Trip } from "./expedition.ts";
@@ -376,7 +377,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
   const tree = p.kin && p.records.some((r) => r.s);
   const others = people.filter((o) => o.id !== p.id);
   const known = (name: string) => others.find((o) => o.short === name);
-  out.innerHTML = `<section class="rv-sec">${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
+  out.innerHTML = `<section class="rv-sec person-top">${portraitHtml(p, esc)}${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
       <dl class="col-facts"><div><dt>Records</dt><dd>${s.records.toLocaleString("en-US")}</dd></div>${s.species ? `<div><dt>Species</dt><dd>${s.species.toLocaleString("en-US")}</dd></div>` : ""}<div><dt>Type specimens</dt><dd>${s.types}</dd></div>${p.all && entered.length ? `<div><dt>Reached London</dt><dd>${entered[0].y} to ${entered[entered.length - 1].y}</dd></div>` : s.from ? `<div><dt>Dated</dt><dd>${span(s)}</dd></div>` : ""}</dl>${giver || s.aquarium ? `<p class="rv-care">${[s.records > giver ? `${many(s.records - giver, "record")} ${s.records - giver === 1 ? "names" : "name"} ${esc(p.short)} as collector` : "", giver ? `${giver.toLocaleString("en-US")} only as the giver` : "", s.aquarium ? `${s.aquarium} of all ${s.aquarium === 1 ? "is" : "are"} of aquarium fish` : ""].filter(Boolean).join(", ")}.</p>` : ""}${eponymsLine(p.after, p.trip ? p.name : p.short, kind, fish, esc)}</section>
     ${tree ? `<section class="rv-sec" id="col-tree"><h2>Family tree and map</h2><p class="rv-sub">Only the fishes in these records. Choose up to four species, genera or whole families to see where they were collected, or a dot to see its fish.</p><div id="col-tree-box"></div></section>` : ""}
     <div class="bag-two">
@@ -386,6 +387,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
       ${coverageHtml(coverage, p.short, esc)}
       ${connectionsHtml(p.ties, esc)}
+      ${worksHtml(p, esc)}
       <div class="rv-panel" id="col-shares" hidden></div>
       ${p.all ? morePanels(p) : ""}
       ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered the fish in its books, known for ${p.records.filter((r) => r.e).length} of ${many(s.records, "record")}. They can have been caught years earlier. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
@@ -395,6 +397,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       ${eponymsHtml(p.after, p.name, p.short, esc, fish)}
       ${firstHtml(p.ties, p.short, esc, fish, kind)}
     </div>
+    ${drawnHtml(p, esc)}
     <section class="rv-sec" id="trip" hidden></section>
     <section class="rv-sec" id="col-list"><h2>Every record</h2>
       <p class="rv-sub">Kept in ${s.museums.filter(([m]) => m).slice(0, 5).map(([m, n]) => `${esc(MUSEUMS[m] || m)} (${n})`).join("; ")}.</p>

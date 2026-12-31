@@ -2,6 +2,7 @@
 // the species report. A drawing is never counted as a record. Unit-tested in tests/illustrators.test.mts.
 import type { Ties } from "./connections.ts";
 import { photoLicence } from "./photos.ts";
+import type { Pictures } from "./personpictures.ts";
 import type { Photo } from "./photos.ts";
 
 /** One fish on a sheet: today's name and its key on our maps, and `lib`, the library's name where it is another or only a genus or family; f: the family; c: the everyday name;
@@ -17,7 +18,7 @@ export interface Drawing { id: string; as?: string; by?: string; fish: Drawn[]; 
 export interface Card { id: string; name: string; short: string; years: string; nation: string[]; decades: number[]; first: number; did: string; from?: string; where: string; span: [string, string]; face: [string, number, number]; drawings: number; species: number; groups: string[];
   /** today's name, key on our maps, group, sheets, and the sheet to show with its width and height, family, everyday name */
   fishes: [string, string, string, number, string, number, number, string, string?][] }
-export interface Illustrator extends Omit<Card, "drawings" | "species" | "groups" | "fishes" | "face" | "span"> { wikidata?: string; bionomia?: 1; ties?: Ties; face: string; bio: string; sources: [string, string][]; with: [string, string, string][]; holdings: string; keeper?: Keeper; holder: string; rights: string; rightsUrl: string; note: string; rest: string; grey?: 1; read: string; left: number; drawings: Drawing[] }
+export interface Illustrator extends Pick<Pictures, "portrait">, Omit<Card, "drawings" | "species" | "groups" | "fishes" | "face" | "span"> { wikidata?: string; bionomia?: 1; ties?: Ties; face: string; bio: string; sources: [string, string][]; with: [string, string, string][]; holdings: string; keeper?: Keeper; holder: string; rights: string; rightsUrl: string; note: string; rest: string; grey?: 1; read: string; left: number; drawings: Drawing[] }
 
 export const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

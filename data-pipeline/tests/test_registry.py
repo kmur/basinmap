@@ -245,11 +245,11 @@ class Names(unittest.TestCase):
         namer = next(e["id"] for e in REAL["entities"] if ["ichthyologists", "boulenger"] in e.get("pages", []))
         for who, label in (("ansorge", "William J. Ansorge"), ("bates", "George Latimer Bates")):
             person = next(e["id"] for e in REAL["entities"] if ["collector", who] in e.get("pages", []))
-            linked = [int(r["note"].split()[0]) for r in REAL["relations"] if r["type"] in ("named-from", "named-given") and (r["from"], r["to"]) == (namer, person)]
+            linked = {r["type"]: int(r["note"].split()[0]) for r in REAL["relations"] if r["type"] in ("named-from", "named-given") and (r["from"], r["to"]) == (namer, person)}
             sent = [s for s in species if any(t.get("w") == label for t in s.get("t", []))]
             given = [s for s in sent if all(t.get("d") for t in s["t"] if t.get("w") == label)]
-            self.assertEqual(sum(linked), len(sent), who)
-            self.assertIn(len(given), linked, who)
+            self.assertEqual(sum(linked.values()), len(sent), who)
+            self.assertLessEqual(linked["named-given"], len(given), who)  # another museum can name as collector whom London has as giver
 
     def test_a_label_leads_only_where_the_name_holds(self):
         n = {"name": "H. Quill", "entity": "bm-9001", "museums": ["XM"], "years": [1923, 1934], "countries": ["TH"]}

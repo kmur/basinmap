@@ -192,6 +192,10 @@
 .col-order button[aria-pressed="true"] { color: #fff; background: var(--bg-header); border-color: var(--bg-header); }
 #col-people a { text-decoration: none; }
 .col-bio { max-width: 46rem; }
+.person-top { display: flow-root; }
+.portrait { float: right; width: 13rem; margin: 0 0 1rem 1.6rem; font-size: 0.82rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.portrait img { display: block; width: auto; max-width: 100%; height: auto; max-height: 18rem; margin-bottom: 0.4rem; border-radius: 8px; background: #f4efe4; }
+@media (max-width: 640px) { .portrait { float: none; display: flex; gap: 0.8rem; align-items: end; width: auto; margin: 0 0 1rem; } .portrait img { max-width: 45%; max-height: 11rem; margin: 0; } }
 .col-bionomia { align-items: center; margin: 0 0 1rem; max-width: 46rem; }
 .col-bionomia .btn { flex: none; }
 .col-bionomia .rv-care { flex: 1 1 16rem; margin: 0; }
@@ -516,3 +520,19 @@
 .gn-maps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .gn-cols { columns: 20rem; column-gap: 2rem; }
 .gn-cols li { break-inside: avoid; margin-top: 0; }
+/* 2026-12-31: circles by year on Boulenger's page (namingflow.ts) */
+.flow { list-style: none; margin: 1rem 0 0; padding: 0; }
+.flow li, .flow-axis { display: grid; grid-template-columns: 17rem 1fr 2.6rem; gap: 0 1.4rem; align-items: center; }
+.flow li { min-height: 2.7rem; border-top: 1px solid var(--border-color); }
+.flow .link-btn { text-align: left; }
+.flow small { display: block; font-size: 0.8rem; }
+.flow b { text-align: right; font-variant-numeric: tabular-nums; }
+.flow-strip { position: relative; height: 2.6rem; cursor: pointer; }
+.flow-strip::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--border-color); }
+.flow-strip i { position: absolute; top: 50%; aspect-ratio: 1; box-sizing: content-box; border: 1px solid #fff; border-radius: 50%; background: #0f766e; transform: translate(-50%, -50%); }
+.flow-strip i:hover { background: #134e4a; }
+.flow-axis { margin: 0 0 0.6rem; }
+.flow-axis span { grid-column: 2; position: relative; height: 1.4rem; }
+.flow-axis i { position: absolute; transform: translateX(-50%); font-size: 0.8rem; font-style: normal; color: var(--text-muted); }
+#flow-proof:not(:empty) { margin: 1rem 0; padding: 0.2rem 1rem 0.9rem; border-left: 3px solid var(--accent); }
+@media (max-width: 640px) { .flow li, .flow-axis { grid-template-columns: 1fr 2.2rem; gap: 0 1rem; } .flow li { padding-top: 0.5rem; } .flow-name { grid-column: 1 / -1; } .flow-axis span { grid-column: 1; } }
