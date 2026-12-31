@@ -7,6 +7,7 @@ import { countryCell, countryOf, placeNote, placeOn, recounted, usePlaces } from
 import { saveCsv, typesToCheck } from "./repairs.ts";
 import { origins } from "./origins.ts";
 import { drawnHtml, portraitHtml, worksHtml, type Pictures } from "./personpictures.ts";
+import { flowHtml, startFlow } from "./namingflow.ts";
 import { sendersByKind } from "./senderkind.ts";
 import { bionomiaLink, elsewhere, nationalities, neighbours } from "./neighbours.ts";
 
@@ -134,6 +135,7 @@ function drawPerson(p: Author): void {
   out.innerHTML = `<section class="rv-sec person-top">${portraitHtml(p, esc)}${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
       ${p.species.length ? `<dl class="col-facts"><div><dt>${capital(`${fresh}species`)} named</dt><dd>${p.species.length}</dd></div>${p.genera?.length ? `<div><dt>Genera named</dt><dd>${p.genera.length}</dd></div>` : ""}${typed ? `<div><dt>With type specimens online</dt><dd>${typed}</dd></div>` : ""}<div><dt>Species names no longer accepted</dt><dd>${p.gone.length}</dd></div><div><dt>Named in</dt><dd>${years.length > 1 ? `${years[0].y} to ${years[years.length - 1].y}` : years[0].y}</dd></div></dl>` : ""}</section>
     ${panels ? `<div class="bag-two">${panels}</div>` : ""}
+    ${flowHtml(p, esc)}
     ${drawnHtml(p, esc)}
     ${p.species.length ? `<section class="rv-sec" id="col-list"><h2>Every ${one} ${esc(p.short)} named</h2>
       ${p.species.length > 5 ? `<div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="${fishes ? "Fish" : "Species"}, year, place or sender" aria-label="Find in these species" /></div>` : ""}
@@ -150,6 +152,7 @@ function drawPerson(p: Author): void {
     <section class="rv-sec"><h2>What this can and cannot tell you</h2><p class="rv-sub">${about(p, typed)}</p></section>`;
   $("col-repair")?.addEventListener("click", () => saveCsv(p.id, check.csv()));
   if (!p.species.length) return;
+  if (p.journeys) startFlow(p, fish, countryName, esc);
   let whole = false;
   const q = $("col-q");
   const fill = () => {

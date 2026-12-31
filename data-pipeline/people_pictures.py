@@ -66,7 +66,7 @@ def main() -> None:
     (FRONTEND / "portraits").mkdir(exist_ok=True)
     out: Dict[str, Any] = {k: old[k] for k in people if k in old}
     for k, p in people.items():
-        row: Dict[str, Any] = {"works": p["works"]} if p.get("works") else {}
+        row: Dict[str, Any] = {x: p[x] for x in ("works", "journeys", "plates") if p.get(x)}
         if k in wanted:
             if k in new:
                 i = pages[p["file"]]
