@@ -255,7 +255,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
         if kind and u["usage"]["status"] in ("accepted", "provisionally accepted") and own_year(u["usage"]["name"].get("authorship") or "", p):
             other[kind] += 1
     key_of = {v[0]: k for k, v in maps["species"].items()}
-    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see", "kinds", "did", "wikidata", "bionomia") if k in p}, **who_when(p),
+    return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see", "kinds", "did", "wikidata", "bionomia", "bionomia_of") if k in p}, **who_when(p),
             "species": sorted(accepted.values(), key=lambda r: r["s"]), "gone": one_spelling(sorted(gone.values(), key=lambda r: r["s"])),
             "also": [] if p.get("namesakes") else [*([["Fishes of the sea", sea]] if "fishes" in kinds else []), *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
             "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p.get("after", [])], **({"everywhere": 1} if p.get("every_museum") else {}), **({"invented": [row[:2] for row in p["invented"]], "invented_story": p["invented_story"]} if p.get("invented") else {})}

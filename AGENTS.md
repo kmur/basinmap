@@ -1152,13 +1152,20 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 
 ## 2026-12-31: Bionomia in plain sight (owner: "I do not see any links or references to bionomia"; staging)
 
-- `bionomiaLink()` (neighbours.ts) puts a button "Specimens on Bionomia" above the biography of the 61 people whose Wikidata item has a Bionomia ID (P6944, compared again that day: none missing, none too many); the three pages credit
+- `bionomiaLink()` (neighbours.ts) puts a button "Specimens on Bionomia" above the biography of the people who have a public page there (next section); the three pages credit
   Bionomia at the foot, and the README under Licenses. No page asks Bionomia anything.
 - The owner accepted 673 attributions of first specimens (167 people, all dead) and 33 connections: `registry_attribute.py` puts them into attributions.json, `registry_site.py` into connections.json (`attributed`), and the
   species report says "Hermann Schubotz, according to Bionomia" under the label's own words (`attributedTo` in reached.ts). An attribution holds for one GBIF record: if first_specimens.py picks another specimen, it is no longer shown.
 - 157 of them have a number in entities.json and no page here; their links go to bionomia.net. bm-0148 on are not pages waiting to be written.
 - Traps: an "N. J. Lang" who studies darters is not Norma Jean Lang, an algae specialist; "Lesson" on the Coquille is René Primevère, not Adolphe. Bionomia repeats parts of names ("van van Hasselt"), so names come from Wikidata.
 - Zenodo refuses quick requests (429): one every 7 seconds. The bulk file has neither maker nor day; the file of a person (Zenodo community "bionomia") has both, but not every person has one.
+
+## 2026-12-31: who can have a Bionomia button (owner: "more complete than the 61 people listed"; staging)
+
+- `bionomia_links.py` asks Bionomia's own search about each of the 142 cards, by Wikidata number or ORCID, never by name alone. Run it by hand now and then. That day: 61 public pages, 37 hidden (28 of people who
+  have died, 9 of living ones), 44 none. All public ones are linked. Suttkus was new; Sven Kullander's page is hidden, so the button went, although Wikidata has a Bionomia ID (P6944) for that person: P6944 does not say that a page is public.
+- A page here for two people uses `bionomia_of: [name, number]` for the one who has a page there (Myers and Daly).
+- No public page, no button and no remark: the Wikidata link stays. A living person decides on ORCID and Bionomia whether the page is public.
 
 ## 2026-12-31: places on labels, places kept back, correction tables (owner's brief, items 14, 15, 17, 24)
 
