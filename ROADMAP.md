@@ -45,19 +45,20 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
   1. Registry and identity (`data-pipeline/registry/`): built December 31, 2026, not visible on the site. The owner accepted the first names on labels for existing people the same day; the rest of the surnames alone stay open.
   2. Typed links that read both ways, first the ones already on the pages: built December 31, 2026, on staging. Species reports lead to the people on the label of the first specimen by the confirmed names.
   3. First rules that find links, on data the site already has. Findings stay private until reviewed. Eight rules built December 31, 2026 (`registry_discover.py`, `rules.json`); of 299 findings the owner accepted 271 the same day, which are on staging; the patterns stay private.
-  4. Outside sources, in parts, each approved by the owner. (a) First what our own data and GBIF still hold: spellings of people we have, who determined a specimen later, Wikidata numbers for artists. Tools built December 31, 2026 (`--check-identifiers`); the owner accepted 73 spellings, 76 links and 17 numbers the same day, on staging. (b) A private Bionomia pilot with twenty people and one fixed version of the bulk files, joined by GBIF number inside the pipeline, with thresholds for going on or stopping (approved December 31, 2026; not started). (c) Accepted attributions on existing pages, credited to Bionomia. (d) Museums as entries, then the Biodiversity Heritage Library's bulk files.
+  4. Outside sources, in parts, each approved by the owner. (a) First what our own data and GBIF still hold: spellings of people we have, who determined a specimen later, Wikidata numbers for artists. Tools built December 31, 2026 (`--check-identifiers`); the owner accepted 73 spellings, 76 links and 17 numbers the same day, on staging. (b) A private Bionomia pilot with twenty people and one fixed version of the bulk files, joined by GBIF number inside the pipeline, with thresholds for going on or stopping (done December 31, 2026). (c) Accepted attributions, credited to Bionomia (673 for first specimens and 33 connections, on staging since December 31, 2026). (d) Museums as entries, then the Biodiversity Heritage Library's bulk files.
   5. New profiles in small batches, chosen by specimens and publications together with historical, geographical, scientific and editorial weight. Begun 2026-12-31 with eight collectors, on staging for the owner’s review: Darwin, Anisits, Hartt, William James, Edward Bartlett, Baudon, Christy and Ternetz.
 - A choice for scientists of how strict the record checks are.
 
-## Bionomia (a private pilot is approved; nothing is read from it yet)
+## Bionomia (pilot done; the first accepted attributions are on staging)
 
 [Bionomia](https://bionomia.net) links people to the specimens they collected and identified, by their Wikidata or ORCID numbers, on top of GBIF. Its
 "Frictionless Data for Bionomia" by David Shorthouse took second prize in GBIF's [2023 Ebbe Nielsen Challenge](https://www.gbif.org/article/1G82GL7jw08kS0g6k6MuSa).
 For basinmap it is an upstream source for who is who and for finding relationships. We use what it has and do not build it again: where a name should be attributed,
 the place to do so is Bionomia.
 
-**Now:** the owner approved a private pilot on December 31, 2026. Nothing from Bionomia enters the repository or the site before its results are reviewed: `data-pipeline/registry/sources.json`
-still has it as `deferred`, and `registry.py check` refuses its data. No live calls to Bionomia from public pages.
+**Now:** the pilot is done, and the owner accepted 673 attributions of first specimens and 33 connections on December 31, 2026 (staging). 555 more species reports name who collected the first
+specimen: 2,635 in all. They come from v23 of the bulk files and, where there is one, the person's own file on Zenodo with the day of each attribution. Whatever comes next needs the owner's yes too.
+No live calls to Bionomia from public pages.
 
 **Where we stand without it** (staging, December 31, 2026): of 13,545 species with a type specimen, 10,920 have a collector or giver on the label and 1,925 lead to a page (1,801 to a person). GBIF itself has a collector's
 number (`recordedByID`) on 6 of 2,000 type specimens sampled. The join has to run in the pipeline: the site's files leave out the GBIF number of sensitive species on purpose.
@@ -74,7 +75,7 @@ To evaluate, in this order:
 7. **People we do not have.** Historically significant collectors and identifiers who appear through the specimens. Candidates stay private, living private people are never listed, and a new profile is step 5 above.
 8. **Giving back.** Reviewed improvements in a form others can use: a Frictionless Data package, or Darwin Core `recordedByID` and `identifiedByID`. Nothing is sent without the owner.
 
-**Kept with every attribution** (`attributions.json`, checked by `registry.py`): the GBIF record it began with; who made it on Bionomia and when; the version of the source and
+**Kept with every attribution** (`attributions.json`, checked by `registry.py`): the GBIF record it began with; when it was made there; the version of the source, which names who made it, and
 the day we read it; and our own review, apart from Bionomia's. Places of sensitive species follow the policy above, since the packages hold coordinates.
 
 ## Release checklist

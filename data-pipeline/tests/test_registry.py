@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import registry as g
+import registry_attribute  # noqa: E402
 import registry_site as site  # noqa: E402
 import registry_match as m  # noqa: E402
 
@@ -19,7 +20,7 @@ def fictional(**more):
     """An invented registry: a collector, an author, an artist, a group and a survey."""
     who = [("bm-9001", "person", "Ada Quillfeather"), ("bm-9002", "person", "Bruno Tarnwater"), ("bm-9003", "person", "Cleo Inkwell"),
            ("bm-9004", "group", "Quillfeather and Tarnwater"), ("bm-9005", "expedition", "Lake Nowhere Expedition"), ("bm-9006", "program", "Nowhere Survey")]
-    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": []}
+    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": [], "attributions": []}
     reg["entities"][3]["members"] = ["bm-9001", "bm-9002"]
     reg.update(more)
     return reg
@@ -114,17 +115,33 @@ class Names(unittest.TestCase):
         self.assertIn("no card", " ".join(g.problems(reg, site)))
 
     def test_nothing_comes_from_a_source_that_is_not_open(self):
-        self.assertEqual((REAL["attributions"], [s["state"] for s in REAL["sources"]]), ([], ["deferred"]))
         reg = fictional()
-        row = {"source": "bionomia", "entity": "bm-9001", "record": "gbif:1", "role": "collected", "says": "them", "agent": "wikidata:Q1", "made_by": "https://orcid.org/0", "made_on": "2025-01-01",
+        reg["sources"] = [{**REAL["sources"][0], "state": "deferred"}]
+        row = {"source": "bionomia", "entity": "bm-9001", "record": "gbif:1", "role": "collected", "says": "them", "agent": "wikidata:Q1", "made_by": "a contributor named in that version", "made_on": "2025-01-01",
                "version": "10.5281/zenodo.1", "read": "2026-12-31", "review": "confirmed", **YES}
         reg["attributions"] = [row]
         self.assertIn("nothing is taken from it yet", " ".join(g.problems(reg)))
         reg["sources"][0]["state"] = "open"
         self.assertEqual(g.problems(reg), [])
-        for bad, why in (({"record": ""}, "GBIF record"), ({"made_by": ""}, "no made_by"), ({"version": ""}, "no version"), ({"agent": "A. Quill"}, "not by a name"), ({"review": "unreviewed"}, "only reviewed")):
+        for bad, why in (({"record": ""}, "GBIF record"), ({"made_by": ""}, "no made_by"), ({"version": ""}, "no version"), ({"made_on": ""}, "no made_on"), ({"made_by": "https://orcid.org/0000-0001-0000-0000"}, "private person"), ({"agent": "A. Quill"}, "not by a name"), ({"review": "unreviewed"}, "only reviewed")):
             reg["attributions"] = [{**row, **bad}]
             self.assertIn(why, " ".join(g.problems(reg)), bad)
+
+    def test_an_accepted_attribution_gives_a_person_a_number_and_no_page(self):
+        first = {"K1": {"t": "Holotype", "m": "XM", "g": 7}, "K2": {"t": "Syntype", "m": "XM", "g": 8}, "K3": {"t": "Holotype", "m": "XM", "x": 1}}
+        species = {"K1": "Aus bus", "K2": "Aus cus", "K3": "Aus dus"}
+        row = {"person": "B. Reed", "wikidata": "Q9", "born": "1850", "died": "1900", "species key": "K1", "gbif": "7", "made_on": "", "version": "10.5281/zenodo.1", "read": "2026-12-31"}
+        reg = fictional()
+        new = registry_attribute.accept([row, {**row, "species key": "K2", "gbif": "8", "made_on": "2021-01-01"}], [], reg, "A. Curator", "2026-12-31", {}, first, species)
+        self.assertEqual([(e["name"], e.get("pages"), e["same"]["wikidata"]) for e in new["entities"]], [("B. Reed", None, "Q9")])
+        self.assertEqual([a.get("made_on") for a in new["attributions"]], [None, "2021-01-01"])
+        reg["entities"] += new["entities"]
+        reg["attributions"] = new["attributions"]
+        said = site.attributed(reg, first)
+        self.assertEqual(said, {"K1": [(new["entities"][0]["id"], "Q9")], "K2": [(new["entities"][0]["id"], "Q9")]})
+        self.assertEqual(site.attributed(reg, {"K1": {**first["K1"], "g": 9}}), {})  # another specimen, another collector
+        with self.assertRaises(SystemExit):
+            registry_attribute.accept([{**row, "species key": "K3"}], [], reg, "A. Curator", "2026-12-31", {}, first, species)
 
     def test_the_site_shows_what_the_registry_says(self):
         self.assertEqual(site.OUT.read_text(encoding="utf-8"), site.made(), "run python3 data-pipeline/registry_site.py")

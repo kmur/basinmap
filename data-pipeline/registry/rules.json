@@ -18,6 +18,14 @@
    "says": "A type specimen has the one on its label, and the other named the species, in the same year or later."
   },
   {
+   "id": "types-attributed",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "named-from",
+   "says": "An outside source names the one as the collector of the first specimen (attributions.json, reviewed), and the other named the species. Two species or more."
+  },
+  {
    "id": "honored",
    "version": 1,
    "approved": false,

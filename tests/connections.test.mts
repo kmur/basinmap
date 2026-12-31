@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { connectionsHtml, firstHtml, type Ties } from "../src/frontend/connections.ts";
-import { labeled, stripHtml } from "../src/frontend/reached.ts";
+import { attributedTo, labeled, stripHtml } from "../src/frontend/reached.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fish = (s: string) => `<em>${s}</em>`;
@@ -34,6 +34,15 @@ test("a giver is not called a collector", () => {
   assert.equal(firstHtml({ links: [] }, "Quill", esc, fish), "");
 });
 
+test("whom Bionomia names as the collector, with the source beside the name", () => {
+  assert.equal(attributedTo(undefined, "", esc), "");
+  const there = attributedTo([["Bruno Tarnwater", "Q9"]], "", esc), here = attributedTo([["Ada Quillfeather", "Q8", "/collector?who=ada"]], "https://x.org", esc);
+  assert.match(there, /^<a href="https:\/\/bionomia\.net\/Q9"[^>]*>Bruno Tarnwater ↗<\/a>, according to Bionomia$/);
+  assert.match(here, /^<a href="https:\/\/x\.org\/collector\?who=ada">Ada Quillfeather<\/a>, according to <a href="https:\/\/bionomia\.net\/Q8"/);
+  assert.match(firstHtml({ first: [["Aa bb", "X", 2]] }, "Quill", esc, fish), /according to Bionomia[^]*as collector\. /);
+  assert.match(stripHtml({ t: "Holotype", w: "B. Tarnwater", at: [["Bruno Tarnwater", "Q9"]] }, today, {}, esc), /<strong>B\. Tarnwater<\/strong><\/div><div class="rs-more"><a href="https:\/\/bionomia/);
+});
+
 test("the people on a label lead to their pages", () => {
   assert.equal(labeled("S. Meek", [["S. Meek", "Seth Eugene Meek", "/m"]], "", esc), '<a href="/m">Seth Eugene Meek</a>');
   assert.equal(labeled("S. Meek, X. Unknown & C. Gilbert", [["S. Meek", "Seth Eugene Meek", "/m"], ["C. Gilbert", "Charles Henry Gilbert", "/g"]], "", esc), '<a href="/m">S. Meek</a>, X. Unknown &#38; <a href="/g">C. Gilbert</a>');
@@ -47,7 +56,8 @@ test("what the pages show has an address on the site and no unreviewed word", ()
   const doc = JSON.parse(readFileSync(new URL("../src/frontend/data/connections.json", import.meta.url), "utf8")) as { pages: Record<string, Ties>; specimens: Record<string, [string, string, string][]> };
   for (const [page, ties] of Object.entries(doc.pages)) for (const t of ties.links || []) {
     assert.ok(t.u !== page, page);
-    if (t.u) assert.ok(doc.pages[t.u]?.links?.some((x) => x.u === page), `${t.u} does not lead back to ${page}`);
+    if (/^https:/.test(t.u || "")) assert.match(t.u!, /^https:\/\/bionomia\.net\/Q\d+$/);
+    else if (t.u) assert.ok(doc.pages[t.u]?.links?.some((x) => x.u === page), `${t.u} does not lead back to ${page}`);
   }
   assert.ok(Object.keys(doc.specimens).length > 1500);
 });

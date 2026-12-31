@@ -9,7 +9,7 @@ import type { NamedBy } from "./namedby.ts";
 import { whoNamed } from "./namedby.ts";
 
 export interface Beginning {
-  t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; by?: [string, string, string][]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string;
+  t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; by?: [string, string, string][]; at?: [string, string, string?][]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string;
   o?: string; was?: string[]; after?: [string, string][];
   in?: [string, string][]; out?: [string, string, string, string][];
 }
@@ -68,6 +68,13 @@ export function labeled(words: string, by: [string, string, string][], home: str
   return out + esc(words.slice(at));
 }
 
+/** Whom Bionomia names as the collector: to the page here if there is one, else to the page there. */
+export function attributedTo(at: [string, string, string?][] | undefined, home: string, esc: Esc): string {
+  if (!at?.length) return "";
+  const there = (q: string, text: string) => `<a href="https://bionomia.net/${encodeURIComponent(q)}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>`;
+  return `${listed(at.map(([name, q, url]) => (url ? `<a href="${esc(home + url)}">${esc(name)}</a>` : there(q, name))))}, according to ${at.some(([, , url]) => url) ? there(at.find(([, , url]) => url)![1], "Bionomia") : "Bionomia"}`;
+}
+
 /** The steps, from the specimen to today's name; "" when there is nothing to tell beyond the name itself. */
 export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   const named = yearOf(s.authorship), home = x.home || "", out: string[] = [];
@@ -81,7 +88,7 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
     const one = b.by?.length ? told : b.who && alone;
     const who = !b.w ? "" : b.by?.length ? labeled(b.w, b.by, home, esc) : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(b.w);
     const place = [b.x ? "" : b.p || "", b.land && x.country ? x.country(b.land) : ""].filter(Boolean).join(", ");
-    out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [esc(place), b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
+    out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [attributedTo(b.at, home, esc), esc(place), b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
     if (b.d) gaps.push("The museum’s record names who gave these specimens, not who collected them.");
     else if (!b.w) gaps.push("The museum’s record on GBIF does not say who collected it.");
     const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";
