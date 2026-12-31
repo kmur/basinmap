@@ -859,6 +859,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
     <div style="margin-bottom: 0.6rem;">
       <strong id="basin-heading" style="font-size: 1rem;">${escapeHtml(basinHeading(props.basin_name))}</strong>
       ${p.basin_context ? `<div id="basin-context" class="basin-context">${escapeHtml(p.basin_context)}</div>` : ""}
+      ${p.basin_former && !embedMode ? `<div class="basin-context">${escapeHtml(p.basin_former)}</div>` : ""}
       <div class="muted-note">${escapeHtml(isStandIn(props) ? "Small island" : basinSize(lvl?.level))}</div>
       ${embedMode && !onOpeningView() ? "" : `<div id="life-card" class="life-card"></div>`}
       <div class="one-map">

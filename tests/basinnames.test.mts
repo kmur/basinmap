@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { addHucNames, addWorldNames, partOf, hucBasinName, basinItems, basinPlaces, isCodeName, nameBasinInfo, nameOfBasin, nearNames, parseBasinNames, withBasinName } from "../src/frontend/basinnames.ts";
+import { formerHtml } from "../src/frontend/formernames.ts";
+import { addHucNames, addWorldNames, formerNames, partOf, hucBasinName, basinItems, basinPlaces, isCodeName, nameBasinInfo, nameOfBasin, nearNames, parseBasinNames, withBasinName } from "../src/frontend/basinnames.ts";
 
 const raw = JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names.json", import.meta.url), "utf-8"));
 const names = parseBasinNames(raw);
@@ -175,4 +176,29 @@ test("a large basin's hand name wins over the watersheds inside it", () => {
   addHucNames(some, "03", [String(row[0])], () => [{ name: "Lower Platte", pct: 90, states: "NE" }]);
   assert.equal(nameOfBasin(some, { hybas_id: row[0], pfaf_id: 742 })?.name, row[2]);
   assert.equal(nameOfBasin(some, { hybas_id: row[0], pfaf_id: 742 })?.source, "river");
+});
+
+test("2026-12-31: former names: found by search, only on their own river, and every fish is on our maps", () => {
+  const n = parseBasinNames(raw);
+  addWorldNames(n, JSON.parse(readFileSync(new URL("../src/frontend/data/basin-names-world.json", import.meta.url), "utf-8")));
+  const genera = JSON.parse(readFileSync(new URL("../src/frontend/data/genera.json", import.meta.url), "utf-8")).genera;
+  const basins = [...n.world.values()].map((b) => ({ ...b, name: n.byId.get(b.id)?.name || b.name }));
+  assert.equal(n.former!.length, raw.former.length);
+  for (const f of n.former!) {
+    assert.ok(basins.some((b) => formerNames(n, b.pfaf, b.name).includes(f)), `no basin: ${f.said}`);
+    for (const [name, key, map, text, source] of f.fish) {
+      assert.ok(text && /^https:/.test(source[1]), name);
+      const rows = genera[name.split(" ")[0]].s;
+      assert.ok(key ? rows.some((s: any) => s[0] === key && s[1] === name && s[5] === map) : rows.length, name);
+    }
+  }
+  assert.deepEqual(formerNames(n, "133540", "Mbini").flatMap((f) => f.names), ["Benito", "Uoro"]);
+  assert.equal(formerNames(n, "223502", "Tributary of the Don near Chernyshkovskiy").length, 0);
+  assert.equal(formerNames(n, "214068", "Tanaro").length, 0);
+  const first = (q: string) => basinItems(n, q, "06", 3)[0]?.label;
+  assert.deepEqual(["Benito", "Tsana", "Analostan", "Axios", "Cricaré"].map(first), ["Mbini", "Lake Tana near Bahir Dar", "Potomac at Washington", "Vardar", "São Mateus"]);
+  const html = formerHtml(formerNames(n, "133540", "Mbini"), [{ name: "Benitochromis batesii", url: "/x" }], true, (s) => String(s));
+  assert.match(formerHtml(formerNames(n, "133540", "Mbini"), [], true, (s) => String(s)), /No record here on our maps/);
+  assert.match(html, /name=Benitochromis"/);
+  assert.match(html, /Recorded here: <a href="\/x"><em>Benitochromis batesii/);
 });

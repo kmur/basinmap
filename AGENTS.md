@@ -1123,3 +1123,11 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - ETYFish calls Christy director of the museum in Tervuren; no other source says so, and the page doesn't either.
 - `first-specimens.json` got `who` for the 250 species whose record is on one of these pages by hand, not by a new run of first_specimens.py: Philadelphia's names on GBIF are still broken. Specimens of the Thayer Expedition keep the expedition as `who`.
 - Links that the new pages' own sources state are in relations.json (r-0385 on). What the rules find beside them, and the spellings on labels (names.json), wait in the private folder for the owner.
+
+## 2026-12-31: former and other names of rivers, and the fishes that carry them (owner: "place names in basins that have changed ... could have shown the connection to benitochromis"; staging)
+
+- "former" in `src/frontend/data/basin-names.json`: 32 rivers, lakes and towns, each with a sentence, a source and the fishes named after it. The river page shows them under its title (formernames.ts), the basin card on the map
+  shows the sentence, and the search finds the basin by those names (they join its aliases). `at`: starts of Pfafstetter codes; `word`: only basins whose own name has that river, so side rivers are left out.
+- Add a row only with a source that was read, for the name and for each fish. The origin of a fish's name is easily guessed wrong: *Cobitis strumicae* and *Barbus strumicae* are named after the Strumica, not the Struma; *Garra orontesi* after a man
+  of legend; *Enteromius stanleyi* after Stanley himself, not Stanley Falls. ETYFish settled these. tests/basinnames.test.mts checks that every fish is on our maps and every row has a basin.
+- Two basins got their right names by hand on the way: 2060009900 is the whole Vardar (it was "Treska", a side river), 1060025450 the Little Scarcies (it was "River near Makeni").
