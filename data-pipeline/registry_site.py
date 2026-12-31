@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""What visitors see of the registry: src/frontend/data/connections.json.
+
+    python3 data-pipeline/registry_site.py            writes the file (a test fails while it is out of date)
+
+`pages`: for each page of a person, group or expedition its confirmed links, read from its own side, and the species whose first specimen
+(first-specimens.json) has the person's name on the label. `specimens`: for each species the people on that label who have a page.
+A name leads to a person only if it is confirmed in registry/names.json, and only at the museums, years and countries given there.
+scripts/build_dist.py puts each part into the file of its page. Run it again after any change to the registry or to first-specimens.json.
+"""
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from typing import Any, Dict, List
+
+from registry import DATA, LISTS, both_ways, load, plain
+from registry_match import SPLIT, people_in, turned, untitled
+
+OUT = DATA / "connections.json"
+
+
+def fits(n: Dict[str, Any], specimen: Dict[str, Any]) -> bool:
+    """Whether a confirmed name holds for this specimen. One without a year fits; one without a museum or country fits only a name without that limit."""
+    y = specimen.get("y")
+    return (not n.get("museums") or specimen.get("m") in n["museums"]) and (not n.get("countries") or specimen.get("land") in n["countries"]) \
+        and not (y and n.get("years") and not n["years"][0] <= y <= n["years"][1])
+
+
+def on_label(specimen: Dict[str, Any], names: Dict[str, List[Dict[str, Any]]]) -> List[tuple]:
+    """The people on one label, each with the words that stand for them there."""
+    written = specimen.get("w", "")
+    if not people_in(written):  # "C. & R. Eigenmann": nobody can be told apart
+        return []
+    out = []
+    for piece in (p.strip(" ,;") for p in SPLIT.split(written.replace("and others", ""))):
+        n = next((n for n in names.get(plain(untitled(turned(piece))), []) if fits(n, specimen)), None)
+        if n:
+            out.append((piece, n["entity"]))
+    return out
+
+
+def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], species: Dict[str, str], listed: Dict[str, set]) -> Dict[str, Any]:
+    ents = {e["id"]: e for e in reg["entities"]}
+    address = lambda p: LISTS[p[0]][1] + p[1]  # noqa: E731
+    own = {i: [address(p) for p in e.get("pages", [])] for i, e in ents.items()}
+    # where somebody without a page is told of: the expedition they led, or the page they share
+    told = {i: [address(p) for p in e.get("see", [])] + [address(p) for g in ents.values() if i in g.get("members", []) for p in g.get("pages", [])] for i, e in ents.items() if not own[i]}
+    where = {i: own[i] or told.get(i, []) for i in ents}
+    pages: Dict[str, Dict[str, list]] = defaultdict(lambda: {"links": [], "first": []})
+    order = {t: n for n, t in enumerate(reg["links"])}
+    ways = both_ways(reg)
+    for g in ents.values():  # the people of a group
+        for m in g.get("members", []):
+            if own[m] and own[g["id"]]:
+                ways.setdefault(m, []).append({"type": "", "label": "is one of", "other": g["id"], "evidence": []})
+                ways.setdefault(g["id"], []).append({"type": "", "label": "includes", "other": m, "evidence": []})
+    for i, rows in ways.items():
+        for r in sorted(rows, key=lambda r: (order.get(r["type"], 99), r["label"])):
+            for page in where[i]:
+                there = where[r["other"]]
+                if not own[i] and page in there:  # the same is said there from the other side
+                    continue
+                row = {"p": "" if own[i] else ents[i]["name"], "k": r["label"], "n": ents[r["other"]]["name"], "u": there[0] if there and there[0] != page else "", "w": r.get("note", ""),
+                       "s": [[e["title"], e["url"]] for e in r["evidence"] if e.get("title") and e.get("url")]}
+                pages[page]["links"].append({k: v for k, v in row.items() if v})
+    names: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for n in reg["names"]:
+        names[plain(n["name"])].append(n)
+    seen: Dict[str, list] = {}
+    for key, s in specimens.items():
+        people = [(piece, i) for piece, i in on_label(s, names) if where[i]]
+        if people:
+            seen[key] = [[piece, ents[i]["name"], where[i][0]] for piece, i in people]
+        for i in dict.fromkeys(i for _, i in people):
+            if own[i] and key not in listed.get(own[i][0], ()):
+                pages[own[i][0]]["first"].append([species[key], key, *([1] if s.get("d") else [])])
+    for p in pages.values():
+        p["first"].sort()
+    return {"schema": "basinmap-connections/1", "pages": {k: {x: y for x, y in v.items() if y} for k, v in sorted(pages.items())}, "specimens": seen}
+
+
+def made() -> str:
+    read = lambda n: json.loads((DATA / n).read_text(encoding="utf-8"))  # noqa: E731
+    species = {s[0]: s[1] for g in read("genera.json")["genera"].values() for s in g.get("s", [])}
+    # a collector's page lists every record already
+    listed = {f"/collector?who={p['id']}": {r["k"] for r in p["records"] if r.get("k") and r.get("t")} for p in read("collectors.json")["people"]}
+    doc = connections(load(), read("first-specimens.json")["species"], species, listed)
+    row = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
+    part = lambda d: ",\n".join(f"{row(k)}:{row(v)}" for k, v in d.items())  # noqa: E731
+    return f'{{"schema":"{doc["schema"]}","pages":{{\n{part(doc["pages"])}\n}},"specimens":{{\n{part(doc["specimens"])}\n}}}}\n'
+
+
+if __name__ == "__main__":
+    text = made()
+    OUT.write_text(text, encoding="utf-8")
+    d = json.loads(text)
+    print(sum("links" in p for p in d["pages"].values()), "pages with links,", sum("first" in p for p in d["pages"].values()), "with first specimens,", len(d["specimens"]), "species whose label leads to somebody")

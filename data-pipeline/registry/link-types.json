@@ -172,6 +172,72 @@
     "institution"
    ],
    "note": "Formal parentage only; a shared theme is a classification, not this link."
+  },
+  "named-from": {
+   "label": "named species collected by",
+   "inverse": "collected species named by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "expedition",
+    "program"
+   ],
+   "note": "The type specimens carry the collector’s name, or a paper or page says so. A giver counts, and the note says that it is one."
+  },
+  "named-after": {
+   "label": "named a species after",
+   "inverse": "honored in a species name by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "expedition"
+   ],
+   "note": "The name honors them. The species is in the note."
+  },
+  "drew-for": {
+   "label": "made pictures for the work of",
+   "inverse": "had pictures made by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group"
+   ],
+   "note": "Drew, painted or put on stone the plates of the person’s book, paper or report."
+  },
+  "drew-with": {
+   "label": "drew plates for the same book as",
+   "inverse": "drew plates for the same book as",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "person"
+   ],
+   "symmetric": true,
+   "note": "Both signed plates of one book. Whether they met is not said."
+  },
+  "married": {
+   "label": "married to",
+   "inverse": "married to",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "person"
+   ],
+   "symmetric": true,
+   "note": "Only where it is part of their published work or an obituary by the other."
   }
  }
 }

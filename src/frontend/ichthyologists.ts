@@ -1,13 +1,14 @@
 // 2026-12-26: /ichthyologists, the people who named the freshwater fishes or looked after them. /collector shows what somebody
 // caught; this shows what somebody named, where the type specimens came from and who sent them. ?who=<id> opens one person.
 // Read ahead of time by data-pipeline/ichthyologists.py: ichthyologists.json for the front page, ichthyologist-<id>.json for a person.
+import { connectionsHtml, firstHtml, type Ties } from "./connections.ts";
 import { elsewhere, nationalities, neighbours } from "./neighbours.ts";
 
 export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?: number; n?: string; h?: string } // status, country, sender; x: place and record left out
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[] }
 export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; species: Named[]; gone: Gone[];
-  everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; ways?: number; records: number; countries: [string, number][] };
+  ties?: Ties; everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; ways?: number; records: number; countries: [string, number][] };
   genera?: { s: string; a: string; y: number; n: number }[]; invented?: [string, string][]; invented_story?: string; read: string } // genera: n species today; invented: fishes that never were
 export interface Card { id: string; name: string; short: string; years: string; kinds?: string[]; did?: string; species: number; genera?: number; gone: number; types: number; groups: string[] }
 
@@ -109,6 +110,8 @@ function drawPerson(p: Author): void {
   const gbif = p.collected ? `https://www.gbif.org/occurrence/search?${p.collected.names.map((n) => `recorded_by=${encodeURIComponent(n)}`).join("&")}` : "";
   const panel = (title: string, body: string) => `<div class="rv-panel"><h3>${esc(title)}</h3>${body}</div>`;
   const panels = [
+    connectionsHtml(p.ties, esc),
+    firstHtml(p.ties, p.short, esc, fish),
     groups.length > 1 || groups[0]?.url ? panel(groups.length === 1 ? "On the map" : fishes ? "Kinds of fishes" : "Kinds of animals", `<ul class="bag-places">${groups.map((g) => `<li>${button(g.name)} <span class="rv-care">${species(g.n)}</span>${g.url ? ` <a href="${esc(g.url)}">${g.shown === g.n ? "On the map" : `${g.shown} on one map`}</a>` : ""}</li>`).join("")}</ul>`) : "",
     lands.length ? panel("Where they came from", `${folded(lands.map(([c, n]) => `<li>${button(countryName(c))} <span class="rv-care">${species(n)}</span></li>`), 10, "countries")}<p class="rv-care">Countries of the type specimens.</p>`) : "",
     senders.length ? panel("Who sent them", `${folded(senders.map(([w, n]) => `<li>${button(w)} <span class="rv-care">${species(n)}</span></li>`), 10, "names")}<p class="rv-care">Collectors, or givers where the museum has no collector. Names as the museum writes them.</p>`) : "",

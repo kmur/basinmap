@@ -7,6 +7,7 @@
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
+import { connectionsHtml, firstHtml, type Ties } from "./connections.ts";
 import { dotsOf, isOf, placesOf, treeOfRecords, viewOf, type Kin } from "./collectortree.ts";
 import { drawTrip, type Trip } from "./expedition.ts";
 import { BASEMAPS } from "./explore.ts";
@@ -20,7 +21,7 @@ export interface Rec { s: string; k?: string; c: string; m: string; y?: number; 
   o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
 export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1;
   after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
-  all?: 1; trip?: 1; kin?: Kin; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
+  all?: 1; trip?: 1; ties?: Ties; kin?: Kin; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
 
 const plain = (s: any) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -371,6 +372,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       <div class="rv-panel"><h3>Where</h3><ul class="bag-places">${s.countries.slice(0, 10).map(([c, n]) => `<li>${esc(countryName(c))} <span class="rv-care">${many(n, "record")}</span></li>`).join("")}</ul>
         ${s.aquarium ? `<p class="rv-care">${many(s.aquarium, "more record")} ${s.aquarium === 1 ? "is of" : "are of"} aquarium fish.</p>` : ""}
         ${s.beside.length ? `<p>${p.given ? "Most of them collected by" : "Collected with"} ${s.beside.slice(0, 4).map(([n, c]) => { const o = known(n); return `${o ? `<a href="/collector?who=${o.id}">${esc(n)}</a>` : esc(n)} <span class="rv-care">(${c})</span>`; }).join(", ")}.</p>` : ""}</div>
+      ${connectionsHtml(p.ties, esc)}
       <div class="rv-panel" id="col-shares" hidden></div>
       ${p.all ? morePanels(p) : ""}
       ${p.all && entered.length > 1 ? `<div class="rv-panel"><h3>When they reached London</h3>${yearChart(p, "e")}<p class="rv-care">The year in which the museum entered each fish in its books. ${s.records > s.undated ? `Only ${many(s.records - s.undated, "record")} ${s.records - s.undated === 1 ? "has" : "have"} a year of collecting: ${span(s)}.` : "None of the records has a year of collecting."}</p></div>` : ""}
@@ -378,6 +380,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       ${list.length ? `<div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>` : ""}
       ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
       ${p.after.length ? `<div class="rv-panel"><h3>Named after ${esc(p.name)}</h3><ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)}${x.note ? ` <span class="rv-care">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
+      ${firstHtml(p.ties, p.short, esc, fish)}
     </div>
     <section class="rv-sec" id="trip" hidden></section>
     <section class="rv-sec" id="col-list"><h2>Every record</h2>

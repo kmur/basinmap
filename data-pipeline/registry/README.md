@@ -2,7 +2,7 @@
 
 One number for each person, group and expedition of the site, and the ground for relationships between them. Its purpose is to let
 connections come to light that nobody entered by hand, and to show for each what it rests on. Tool: `../registry.py`. Tests:
-`../tests/test_registry.py`. Nothing here is copied to the site.
+`../tests/test_registry.py`. The files are not copied to the site; `../registry_site.py` makes from them what visitors see.
 
 | File | Holds |
 | --- | --- |
@@ -10,7 +10,9 @@ connections come to light that nobody entered by hand, and to show for each what
 | `names.json` | Other ways a museum or book writes a name, each confirmed by a person, with the museums, years and `countries` it holds for. A specimen from elsewhere stays open; one without a year still fits. |
 | `entity-types.json` | What can stand at the end of a link. `own` types have a number here; the others use the ids the site already has (`taxon:3BL2Q`, `gbif:123`, `basin:6030011780`). |
 | `link-types.json` | The kinds of link, with the words for both directions. |
-| `relations.json` | Confirmed links. Empty until step 2. |
+| `relations.json` | Confirmed links between people, groups and expeditions. |
+| `sources.json` | Outside sources of attributions, and whether anything may be taken from them yet. |
+| `attributions.json` | What such a source says of one person and one GBIF record. Empty. |
 | `rules.json` | Rules that may find links by themselves. Empty until step 3. |
 | `facets.json` | Classifications: era, role, nationality, fieldwork, geography, institution, taxonomy, decade, theme. |
 
@@ -32,7 +34,14 @@ Dates, biographies, sources, Wikidata and Bionomia stay in the three people file
    false, and `check` knows our own lists. Mark every step of a path that repeats the place or number.
 7. **A shared classification is no link**, and neither is a shared river.
 
+8. **What was already on a page** may be entered with `by` "the text of the pages": the page and its source said it, and only the kind of link was read
+   from it. "See also" stays for what is no relationship, such as two people on one river, or a famous name for the same fish.
+9. **An outside attribution** (Bionomia) keeps the GBIF record it began with, who made it there and when, the version we read, and our own `review`, which starts
+   anew. A person is matched by a Wikidata or ORCID number, never by a name. "Not them" is kept as well. New people it suggests go to the private folder.
+
 ## To add
+
+- **A link:** a row in `relations.json`, then `registry_site.py`. Word the note so that it reads well from both sides.
 
 - **A kind of link, a classification or a term:** a new entry in the JSON file. No program changes.
 - **A card of the site:** `registry.py sync`. A joint card is made a group by hand, with its people as `members`; the page and its address stay.

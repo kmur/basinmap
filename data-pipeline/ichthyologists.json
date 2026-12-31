@@ -550,12 +550,6 @@
     "search": "Eigenmann",
     "match": "^(?!r\\. s\\. eigenmann$)(?!rosa).*\\beigenmann\\b"
    },
-   "see": [
-    [
-     "The Thayer Expedition",
-     "/collector?who=thayer"
-    ]
-   ],
    "wikidata": "Q66573",
    "bionomia": 1
   },
@@ -703,10 +697,6 @@
     [
      "Johann Natterer",
      "/collector?who=natterer"
-    ],
-    [
-     "The Thayer Expedition",
-     "/collector?who=thayer"
     ]
    ],
    "wikidata": "Q78583",
@@ -1149,12 +1139,6 @@
     [
      "Leporinus agassizii",
      "a headstander of the Amazon"
-    ]
-   ],
-   "see": [
-    [
-     "The Thayer Expedition to Brazil",
-     "/collector?who=thayer"
     ]
    ],
    "wikidata": "Q122972",
@@ -2244,17 +2228,7 @@
     "match": "^(?!.*\\(ded\\)|kullander, sj).*\\bkullander\\b"
    },
    "wikidata": "Q3102016",
-   "bionomia": 1,
-   "see": [
-    [
-     "Fang Fang Kullander",
-     "/ichthyologists?who=fang"
-    ],
-    [
-     "Ralf Britz",
-     "/ichthyologists?who=britz"
-    ]
-   ]
+   "bionomia": 1
   },
   {
    "id": "fang",
@@ -2307,14 +2281,6 @@
    ],
    "see": [
     [
-     "Sven O. Kullander",
-     "/ichthyologists?who=kullander"
-    ],
-    [
-     "Ralf Britz",
-     "/ichthyologists?who=britz"
-    ],
-    [
      "Francis Hamilton, who named the zebrafish",
      "/ichthyologists?who=hamilton"
     ]
@@ -2366,16 +2332,6 @@
     ]
    ],
    "note": "We found no source for the year of birth.",
-   "see": [
-    [
-     "Sven O. Kullander",
-     "/ichthyologists?who=kullander"
-    ],
-    [
-     "Fang Fang Kullander",
-     "/ichthyologists?who=fang"
-    ]
-   ],
    "collected": {
     "search": "Britz",
     "match": "^(?!.*(?:peter|\\(ded\\)|\\broe/)).*\\bbritz\\b"
@@ -3075,13 +3031,7 @@
     ]
    ],
    "did": "Studied, bred and collected the killifishes of coastal Cameroon.",
-   "note": "We found no museum record of the fishes of 1984. GBIF has two sightings of a killifish in French Guiana in 1978 by somebody named Poliak, without a first name, so they are not counted here. We found no published dates of birth or death.",
-   "see": [
-    [
-     "Jean-Louis Amiet, who described Aphyosemion poliaki",
-     "/collector?who=amiet"
-    ]
-   ]
+   "note": "We found no museum record of the fishes of 1984. GBIF has two sightings of a killifish in French Guiana in 1978 by somebody named Poliak, without a first name, so they are not counted here. We found no published dates of birth or death."
   }
  ]
 }

@@ -2137,20 +2137,6 @@
      1866
     ]
    },
-   "see": [
-    [
-     "Louis Agassiz",
-     "/ichthyologists?who=agassiz"
-    ],
-    [
-     "Franz Steindachner",
-     "/ichthyologists?who=steindachner"
-    ],
-    [
-     "Carl H. Eigenmann",
-     "/ichthyologists?who=eigenmann"
-    ]
-   ],
    "wikidata": "Q124560671"
   },
   {
@@ -2221,13 +2207,7 @@
      "Henry": "J. Henry",
      "Althaus": "G. Althaus"
     }
-   },
-   "see": [
-    [
-     "Sven O. Kullander, who described its cichlids",
-     "/ichthyologists?who=kullander"
-    ]
-   ]
+   }
   },
   {
    "id": "haseman",
@@ -2385,13 +2365,7 @@
      "Steinbach"
     ],
     "note": "Records from Haseman’s other journeys, to Cuba in 1904 and to the Rio Branco in 1912 and 1913, are not counted here."
-   },
-   "see": [
-    [
-     "Carl H. Eigenmann, his teacher, who went through the fishes",
-     "/ichthyologists?who=eigenmann"
-    ]
-   ]
+   }
   },
   {
    "id": "congo",
@@ -2638,13 +2612,7 @@
      "James P. Chapin"
     ],
     "note": "Most of these records are a copy of the American Museum’s list in FishBase. It gives a place, but seldom a country, point or date. The points of the towns are ours. The month is often part of the museum’s number."
-   },
-   "see": [
-    [
-     "John Treadwell Nichols, who described the fishes",
-     "/ichthyologists?who=nichols"
-    ]
-   ]
+   }
   },
   {
    "id": "calhamazon",
@@ -3032,10 +3000,6 @@
    },
    "see": [
     [
-     "Maurice Kottelat",
-     "/ichthyologists?who=kottelat"
-    ],
-    [
      "Mulyadi Tjoa Hong Tjai",
      "/collector?who=mulyadi"
     ]
@@ -3141,10 +3105,6 @@
     [
      "Major G. E. Bruce, at the same rivers in the same years",
      "/collector?who=bruce"
-    ],
-    [
-     "George Albert Boulenger, who named the fishes",
-     "/ichthyologists?who=boulenger"
     ]
    ]
   },
@@ -3187,10 +3147,6 @@
     [
      "R. D. Gardner, at the same rivers in the same years",
      "/collector?who=gardner"
-    ],
-    [
-     "George Albert Boulenger, who named the fishes",
-     "/ichthyologists?who=boulenger"
     ]
    ]
   }

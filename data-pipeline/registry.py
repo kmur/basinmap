@@ -45,7 +45,7 @@ def load(home: Path = HOME) -> Dict[str, Any]:
     read = lambda name: json.loads((home / name).read_text(encoding="utf-8"))  # noqa: E731
     return {"entities": read("entities.json")["entities"], "names": read("names.json")["names"], "types": read("entity-types.json")["types"],
             "links": read("link-types.json")["types"], "relations": read("relations.json")["relations"], "rules": read("rules.json")["rules"],
-            "facets": read("facets.json")["facets"]}
+            "facets": read("facets.json")["facets"], "sources": read("sources.json")["sources"], "attributions": read("attributions.json")["attributions"]}
 
 
 def cards(root: Path = ROOT) -> Dict[Tuple[str, str], Dict[str, Any]]:
@@ -157,6 +157,38 @@ def unguarded(e: Dict[str, Any]) -> str:
     return "is of a sensitive species" if any(_matches(t, [e.get("species", "")]) for k in ("cites", "trade", "withheld") for t in lists.get(k, [])) else ""
 
 
+def attribution_problems(reg: Dict[str, Any], public: bool = True) -> List[str]:
+    """What an outside source (Bionomia) says of a person and a specimen. Its word and our review are kept apart, and so are the GBIF record,
+    who made the attribution there and the version we read. Nothing may come from a source that is not open yet."""
+    out: List[str] = []
+    ents, sources = {e["id"] for e in reg["entities"]}, {s["id"]: s for s in reg.get("sources", [])}
+    for n, a in enumerate(reg.get("attributions", []), 1):
+        w, s = f"attribution {n}", sources.get(a.get("source"))
+        if not s:
+            out.append(f"{w}: no source {a.get('source')}")
+            continue
+        if s.get("state") != "open":
+            out.append(f"{w}: {s['name']} is {s.get('state')}; nothing is taken from it yet")
+        if a.get("entity") not in ents:
+            out.append(f"{w}: no {a.get('entity')}")
+        if not re.fullmatch(r"gbif:\d+", str(a.get("record", ""))):
+            out.append(f"{w}: the GBIF record it began with is missing")
+        if a.get("role") not in ("collected", "identified"):
+            out.append(f"{w}: role is collected or identified")
+        if a.get("says") not in ("them", "not them"):
+            out.append(f"{w}: the source says them, or not them")
+        out += [f"{w}: no {k}" for k in ("agent", "made_by", "made_on", "version", "read") if not a.get(k)]
+        if a.get("agent") and a["agent"].split(":")[0] not in s.get("agents", []):
+            out.append(f"{w}: the agent is known by {' or '.join(s.get('agents', []))}, not by a name")
+        if a.get("review") not in REVIEW:
+            out.append(f"{w}: review is one of {', '.join(REVIEW)}")
+        elif public and a["review"] != "confirmed":
+            out.append(f"{w}: only reviewed attributions may stand in the public repository")
+        if a.get("review") == "confirmed" and not (a.get("by") and a.get("on")):
+            out.append(f"{w}: a review says who made it and when")
+    return out
+
+
 def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = None, public: bool = True) -> List[str]:
     """Everything wrong with the registry, in words. `public`: these files stand in the public repository, so nothing unreviewed may be in them."""
     out: List[str] = []
@@ -262,7 +294,7 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
         if k in keys:
             out.append(f"{w}: the same link as {keys[k]}")
         keys[k] = r.get("id", "")
-    return out
+    return out + attribution_problems(reg, public)
 
 
 # ---------------------------------------------------------------- links

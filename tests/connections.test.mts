@@ -1,0 +1,44 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { connectionsHtml, firstHtml, type Ties } from "../src/frontend/connections.ts";
+import { labeled, stripHtml } from "../src/frontend/reached.ts";
+
+const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fish = (s: string) => `<em>${s}</em>`;
+const today = { key: "X", name: "Aa bb", authorship: "Smith, 1911", records: 1, basins: 1 };
+
+test("links of one kind stand together, each with its source; nobody without a page is linked", () => {
+  const html = connectionsHtml({ links: [{ k: "led by", n: "A. Quill", w: "alone" }, { k: "drew for", n: "B <b>", u: "/collector?who=b", s: [["A book", "https://example.org/1"]] }, { k: "drew for", n: "C", u: "/collector?who=c" },
+    { p: "D. Dee", k: "was taught by", n: "E", u: "/ichthyologists?who=e" }] }, esc);
+  assert.equal(html.match(/<dt>/g)!.length, 3);
+  assert.match(html, /<dt>Drew for<\/dt>/);
+  assert.match(html, /D\. Dee was taught by/);
+  assert.match(html, /<li>A\. Quill: <span/);
+  assert.doesNotMatch(html, /<b>/);
+  assert.equal(connectionsHtml(undefined, esc), "");
+});
+
+test("a giver is not called a collector", () => {
+  assert.match(firstHtml({ first: [["Aa bb", "X", 1]] }, "Quill", esc, fish), /gave it, not as the collector/);
+  assert.match(firstHtml({ first: [["Aa bb", "X", 1], ["Aa cc", "Y"]] }, "Quill", esc, fish), /or as giver where marked/);
+  assert.equal(firstHtml({ links: [] }, "Quill", esc, fish), "");
+});
+
+test("the people on a label lead to their pages", () => {
+  assert.equal(labeled("S. Meek", [["S. Meek", "Seth Eugene Meek", "/m"]], "", esc), '<a href="/m">Seth Eugene Meek</a>');
+  assert.equal(labeled("S. Meek, X. Unknown & C. Gilbert", [["S. Meek", "Seth Eugene Meek", "/m"], ["C. Gilbert", "Charles Henry Gilbert", "/g"]], "", esc), '<a href="/m">S. Meek</a>, X. Unknown &#38; <a href="/g">C. Gilbert</a>');
+  const b = { t: "Holotype", w: "Louis Agassiz", who: ["thayer", "Thayer Expedition"] as [string, string], by: [["Louis Agassiz", "Louis Agassiz", "/ichthyologists?who=agassiz"]] as [string, string, string][] };
+  const html = stripHtml(b, today, {}, esc);
+  assert.match(html, /who=agassiz/);
+  assert.match(html, /who=thayer">Thayer Expedition/); // the expedition is not lost
+});
+
+test("what the pages show has an address on the site and no unreviewed word", () => {
+  const doc = JSON.parse(readFileSync(new URL("../src/frontend/data/connections.json", import.meta.url), "utf8")) as { pages: Record<string, Ties>; specimens: Record<string, [string, string, string][]> };
+  for (const [page, ties] of Object.entries(doc.pages)) for (const t of ties.links || []) {
+    assert.ok(t.u !== page, page);
+    if (t.u) assert.ok(doc.pages[t.u]?.links?.some((x) => x.u === page), `${t.u} does not lead back to ${page}`);
+  }
+  assert.ok(Object.keys(doc.specimens).length > 1500);
+});
