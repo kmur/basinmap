@@ -1042,6 +1042,7 @@ maximum, 1991-2021).
 | USGS Nonindigenous Aquatic Species records (tour sample) | Public domain (U.S. Geological Survey) |
 | GSHHG shoreline (land check in builds) | LGPL |
 | Catalogue of Life (names) | CC BY 4.0 |
+| [Bionomia](https://bionomia.net) (links from people to their specimens on the pages of collectors, ichthyologists and illustrators; only links so far, none of its data) | CC0 |
 | HydroRIVERS / RiverATLAS, HydroLAKES / LakeATLAS (HydroSHEDS) | CC BY 4.0 |
 | USGS modeled stream temperatures | CC0 |
 | Dams (`dams.json`): Global Dam Watch v1.0 (Lehner et al. 2024) | CC BY 4.0 |

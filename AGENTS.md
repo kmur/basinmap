@@ -1138,3 +1138,8 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Every living killifish genus with records has a text of its own; tests/descriptions.test.mts lists what is missing after a new map or Catalogue of Life release.
 - GBIF has few good photographs of African and annual killifishes. `pictures.txt` names free ones from Wikimedia Commons, kept in `src/frontend/taxon-pictures/` and shown before GBIF's, in embeds too. A new one needs a row in THIRD_PARTY_NOTICES.md.
 - Wikimedia refuses quick requests (429): one at a time, with pauses.
+
+## 2026-12-31: Bionomia in plain sight (owner: "I do not see any links or references to bionomia"; staging)
+
+- `bionomiaLink()` (neighbours.ts) puts a button "Specimens on Bionomia" above the biography of the 61 people whose Wikidata item has a Bionomia ID (P6944, compared again that day: none missing, none too many); the three pages credit
+  Bionomia at the foot, and the README under Licenses. It is a link only: no page asks Bionomia anything, and none of its data is here. `sources.json` stays `deferred` until the owner has reviewed the list of attributions.
