@@ -10,6 +10,7 @@ import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./trait
 import { riverNote, storiesHere } from "./rivernotes.ts";
 import { formerHtml } from "./formernames.ts"; // 2026-12-31
 import { namedHereHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
+import { guessedNoteHtml } from "./guessedplaces.ts"; // 2026-12-31
 import { emptyNoteHtml } from "./emptynote.ts"; // 2026-12-26
 import { completeness, completenessHtml, FAIRLY } from "./completeness.ts"; // 2026-12-24
 import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type BasinLists } from "./riverdata.ts";
@@ -658,6 +659,7 @@ function drawRiver(r: River): void {
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
     <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
     ${life.species.length ? completenessHtml(known, esc) : ""}${known && known.coverage >= FAIRLY ? "" : emptyNoteHtml()}
+    ${guessedNoteHtml(life.guessed || [], countryName, (s) => `<a href="${esc(pageOfSpecies(s as any))}"><em>${esc(s.name)}</em></a>`, esc)}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
       <a class="btn" href="${esc(bigMapOf(r))}">See it on the map</a>
       <button type="button" class="btn btn-ghost" id="rv-share">Share</button></div>

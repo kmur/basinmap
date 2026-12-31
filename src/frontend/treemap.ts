@@ -8,7 +8,8 @@ import type { Dots } from "./collectortree.ts";
 import { fillAbout, type Rank } from "./descriptions.ts";
 import { basinShapes, placeShapes, viewOf, type Ring } from "./minimap.ts";
 import { dataAt, lite, names } from "./pagedata.ts";
-import { readJson } from "./riverdata.ts";
+import { fillCoverage } from "./coverage.ts";
+import { readJson, readSpeciesBasins } from "./riverdata.ts";
 import { liteOf } from "./riverlife.ts";
 import { BOTH_COLOR, LETTERS, familyId, orderId, PICK_COLORS, drawnBasins, isStray, genusId, keyHtml, linksHtml, speciesId, speciesOf, togglePick, treeHtml, type Drawn, type Pick, type TreeFamily, type TreeSpecies, type TreeState } from "./taxotree.ts";
 
@@ -26,7 +27,7 @@ const manifestOf = (map: string) => (map === "default" ? "/releases/manifest.jso
 interface OfMap { rows: (key: string) => any[]; strays: (key: string) => string[] }
 /** A species' basins on a map: [basin, first year, records, stated introduced]; those with strays only are given apart. */
 const basinsOfMap = (map: string): Promise<OfMap> => once(`map:${map}`, async () => {
-  const at = await dataAt(), man = await readJson(at(manifestOf(map))), [doc, small] = await Promise.all([readJson(at(String(man.layers.species_basins.path)), 30000), lite()]);
+  const at = await dataAt(), man = await readJson(at(manifestOf(map))), [doc, small] = await Promise.all([readSpeciesBasins(at(String(man.layers.species_basins.path)), map, String(man.current_version)), lite()]);
   const part = (key: string, stray: boolean) => (doc.species?.[key] || []).filter((r: any[]) => isStray(r, liteOf(small, key).away) === stray);
   return { rows: (key: string) => part(key, false), strays: (key: string) => part(key, true).map((r: any[]) => String(r[0])) };
 });
@@ -70,7 +71,7 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
   outer.dataset.noGenus = "1"; // the genera here are buttons and names of what is drawn, not links to /genus
   outer.innerHTML = `<div class="tx"></div>`;
   const box = outer.firstElementChild as HTMLElement;
-  box.innerHTML = `<div class="tx-tree"></div><div class="tx-side"><div class="tx-about" aria-live="polite"></div><div class="tx-map" role="region" aria-label="${o.dots ? "Map of the places where the fishes were collected" : "Map of the river basins with records of what is chosen in the tree"}"></div><p class="tx-said" role="status"></p><div class="tx-below"></div></div>`;
+  box.innerHTML = `<div class="tx-tree"></div><div class="tx-side"><div class="tx-about" aria-live="polite"></div><div class="tx-cover"></div><div class="tx-map" role="region" aria-label="${o.dots ? "Map of the places where the fishes were collected" : "Map of the river basins with records of what is chosen in the tree"}"></div><p class="tx-said" role="status"></p><div class="tx-below"></div></div>`;
   const $ = (c: string) => box.querySelector(c) as HTMLElement;
   const genus = (name: string) => { for (const f of o.families) { const g = f.genera.find((x) => x.name === name); if (g) return g; } return null; };
   const family = (name: string) => o.families.find((f) => f.name === name);
@@ -86,6 +87,7 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
     about = `${rank}:${name}`;
     const f = rank === "family" ? family(name) : rank === "order" ? null : o.families.find((x) => x.genera.some((g) => g.name === name.split(" ")[0]));
     void fillAbout($(".tx-about"), rank, name, { family: f?.name, key, photo: true, embed: o.newTab });
+    void fillCoverage($(".tx-cover"), rank, name); // 2026-12-31: how well its records cover it
   };
 
   const drawTree = () => {

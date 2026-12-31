@@ -42,6 +42,9 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
 
 ## Planned, not started
 
+- **Data coverage and knowledge gaps** (owner's brief, December 31, 2026). Steps 1 and 2 are on staging: records that have only a country are out of the basin counts, genus headings and reasons are right, and genus, species and family pages say where
+  coverage is uneven. Waiting for the owner's approval: step 3, map views of coverage and links to the tools; step 4, a list of knowledge gaps. Remove the correction file `guessed-places.json` once every map has been built again.
+
 - A language switcher: French, German, Spanish, Portuguese, Russian, Japanese and Chinese.
 - Relationships between people, expeditions, specimens and books, in five steps, each approved by the owner before the next:
   1. Registry and identity (`data-pipeline/registry/`): built December 31, 2026, not visible on the site. The owner accepted the first names on labels for existing people the same day; the rest of the surnames alone stay open.

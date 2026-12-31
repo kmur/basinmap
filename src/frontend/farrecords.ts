@@ -5,6 +5,7 @@
 
 export const FAR = 1;
 export const CAPTIVE = 2;
+export const COUNTRY = 3; // 2026-12-31: put in the middle of its country by its source
 
 export const FAR_ABOUT = "Hidden by default: records far from the rest of their species' records with no other records nearby, "
   + "such as an aquarium-bred specimen georeferenced to the aquarium, a mislabeled jar or swapped coordinates. They are "
@@ -19,12 +20,14 @@ export function farReason(kind: any): string {
   const k = Number(kind) || 0;
   if (k === CAPTIVE) return "isolated from this species' other records, and its locality mentions an aquarium or captivity";
   if (k === FAR) return "far from the rest of this species' records, with no other records nearby";
+  if (k === COUNTRY) return "its source knows only the country and gives the middle of it, so it is counted in no river basin";
   return "";
 }
 
 /** A note for a record's details. */
 export function farNoteHtml(kind: any, esc: (s: any) => string): string {
   const r = farReason(kind);
+  if (Number(kind) === COUNTRY) return `<p class="far-note"><strong>Hidden by default:</strong> ${esc(r)}.</p>`;
   return r ? `<p class="far-note"><strong>Hidden by default:</strong> ${esc(r)}. It may be a captive animal, a mislabeled specimen or a coordinate error; check the record on GBIF.</p>` : "";
 }
 

@@ -28,7 +28,7 @@ test("a genus is found by its beginning, those in use first", () => {
 });
 test("names that are not settled are listed apart and not counted", () => {
   const g: Genus = { f: ["Xidae"], s: [["K1", "Aus bus", "Bus", 3, "EN", "m1", 0], ["K2", "Aus cus", "", 0, "", "m1", 1]], m: [["m1", 1]], x: [["K3", "Aus dus", 1]], o: [["K4", "Eus fus", ["Aus fus"]]], d: [["burkhardt", "J. B.", 2]] };
-  assert.equal(leadOf("Aus", g), "A genus, family Xidae. 1 species on our maps, 1 more is not. 1 other species was once placed here.");
+  assert.equal(leadOf("Aus", g), "A genus, family Xidae. 1 species with records on our maps, 1 more has none. 1 other species was once placed here.");
   const html = pageHtml("Aus", g, { m1: "Carps: all of them" });
   for (const s of ["dataset=m1&amp;taxon=genus:Aus", "See the 1 with records on the map: Carps<", "Names not settled", "extinct", "who=burkhardt&amp;q=Aus", "2 drawings", "report=species&amp;species=K4"]) assert.ok(html.includes(s), s);
   assert.match(leadOf("Aus", { o: g.o }), /^No species is called Aus today\. 1 species that once carried this name, or a spelling of it, has another one now\.$/);

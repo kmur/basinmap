@@ -2696,3 +2696,13 @@ a.country-row { text-decoration: none; }
 /* 2026-12-31: the kind of fish after a Latin name (fishkinds.ts) */
 .fish-kind { font-size: 0.88em; font-weight: 400; color: var(--text-muted); }
 .tx-kind:not(:last-child)::after { content: " ·"; }
+
+/* 2026-12-31: how well records cover a genus or family, and why a species has none (coverage.ts, guessedplaces.ts) */
+.cov-note { margin: 0.7rem 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--accent); background: rgba(15, 118, 110, 0.06); line-height: 1.5; }
+.cov-note p { margin: 0 0 0.35rem; }
+.cov-note p:last-child { margin-bottom: 0; }
+.cov-note summary, .guessed-note summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.cov-note ul { list-style: disc; margin: 0.4rem 0; padding-left: 1.1rem; }
+.cov-note li { margin: 0.25rem 0; }
+.guessed-note { margin: 0.4rem 0 0.6rem; font-size: 0.88rem; line-height: 1.5; }
+.guessed-names { max-height: 14rem; overflow-y: auto; }

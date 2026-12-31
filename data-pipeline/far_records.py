@@ -25,9 +25,11 @@ there only from such records, and the build summary counts them. A map definitio
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections import defaultdict
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 MIN_RECORDS = 10
@@ -47,6 +49,17 @@ EXEMPT = {"introduced", "naturalised", "invasive", "managed"}
 
 FAR = 1      # tile value: far from the species' other records
 CAPTIVE = 2  # tile value: isolated, and the locality says aquarium / captive bred
+COUNTRY = 3  # tile value: the source knows only the country and gives its middle (guessed_places.json, 2026-12-31)
+_MIDDLES = json.loads(Path(__file__).with_name("guessed_places.json").read_text(encoding="utf-8"))
+_MIDDLE_AT = {(round(p[1], 2), round(p[2], 2)): (p[1], p[2]) for p in _MIDDLES["points"]}
+
+
+def only_country(dataset: str, lon: float, lat: float) -> bool:
+    """Is this record's place the middle of a country, for want of a better one? It then belongs to no basin."""
+    if dataset != _MIDDLES["dataset"]:
+        return False
+    return any(abs(m[0] - lat) < 0.003 and abs(m[1] - lon) < 0.003 for dy in (-0.01, 0, 0.01) for dx in (-0.01, 0, 0.01)
+               if (m := _MIDDLE_AT.get((round(lat + dy, 2), round(lon + dx, 2)))))
 
 _CAPTIVE = re.compile(r"\b(aquari(um|a|en)|aq\.|captiv(e|ity)|pet ?(shop|store)|bred (at|in)|zoo(logical garden)?\b|"
                       r"laboratory stock|lab stock)", re.I)

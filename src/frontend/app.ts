@@ -206,6 +206,8 @@ import { genusCommonName } from "./commonnames.js";
 import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotFitsStory, parseDemo, pickTourBasin, pickTourDot, pickTourGenus, taxonFitsPlace, withDemo } from "./demo.js";
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
+import { fillCoverage, reasonOf, unmapped } from "./coverage.js"; // 2026-12-31
+import { basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout } from "./guessedplaces.js"; // 2026-12-31
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
@@ -511,6 +513,9 @@ function legendTitle(metric: MetricDef): string {
 /** Choropleth for one HydroBASINS level: colours stretch to the basins in view (Stage 10). */
 let storyGround = false; // 2026-12-25: a story step on the satellite background: no colours of a spread over the picture
 
+/** The open map and its release, as guessedplaces.ts asks for them. */
+const thisRelease = (): [string, string] => [state.dataset ? String(state.dataset.id) : "default", String(state.manifest?.current_version || "")];
+
 function levelFillExpression(levelKey: string): any {
   if (state.spread.on && storyGround) return "rgba(0,0,0,0)";
   if (state.spread.on) {
@@ -534,7 +539,7 @@ function levelFillExpression(levelKey: string): any {
   if (!known && metric.kind === "value" && !metric.expression) return "rgba(0,0,0,0)";
   const domain = known || (metric.kind === "count" ? [0, 100] : [0, 1]);
   const divisor = metric.envKey ? envDivisor(state.manifest, metric.envKey) : 1;
-  const base = choroplethExpression(metric, domain, divisor);
+  const base = colorsWithout(choroplethExpression(metric, domain, divisor), metric.id, ...thisRelease(), guessedNow());
   // 2026-12-20: a legend entry in focus keeps its basins' colour and fades the rest
   return legendFocus && legendFocus.metric === metric.id ? focusExpression(metric, legendFocus.value, base, divisor) : base;
 }
@@ -3311,8 +3316,10 @@ async function openViewSpecies(oneMap = false): Promise<void> {
 /** The everyday name of a species row, where the maps have one that ranks first; "" otherwise. */
 const everydayName = (row: any): string => (row ? String(row.common || commonNames(row, namesRanked).main || "") : "");
 
-/** A great basin's list with the flags its release lost (recordquality.ts, far-basins.json); other lists as they are. */
-const farKnown = async (entry: any, map: string, version: string, id: string): Promise<any> => (entry && levelOfBasin(id) === "03" ? withFar(entry, map, version, id, await farBasins()) : entry);
+/** A basin's list without the records whose place is only a country (guessedplaces.ts), and a great basin's with the flags its
+ *  release lost (recordquality.ts, far-basins.json). */
+const farKnown = async (entry: any, map: string, version: string, id: string): Promise<any> =>
+  entryWithout(entry && levelOfBasin(id) === "03" ? withFar(entry, map, version, id, await farBasins()) : entry, map, version, id, await guessedPlaces());
 
 /** One basin's species over every map, without opening its card. */
 async function viewBasinLife(id: string, level: string, at: any): Promise<LifeRead> {
@@ -3722,6 +3729,7 @@ function renderLife(): void {
   box.innerHTML = `<h3>What lives here</h3>
     <p class="life-summary">${escapeHtml(lifeSummary(life))}</p>
     ${life.species.length ? studiedHtml(completenessOf(life)) : emptyNoteHtml()}
+    ${guessedNoteHtml(life.guessed || [], (c) => countryName(c, navigator.language || "en"), (s) => `<a href="${escapeHtml(speciesReportUrl(s.key, s.map))}"><em>${escapeHtml(s.name)}</em></a>`, escapeHtml)}
     ${life.species.length && lifeView.sampling?.records ? `<details class="sampling"${lifeSamplingOpen ? " open" : ""}><summary><strong>Sampling history:</strong> ${escapeHtml(samplingShort(lifeView.sampling))}</summary><div class="sam-body">${samplingHtml(lifeView.sampling, lifeView.collectors, new Date().getFullYear(), escapeHtml)}</div></details>` : ""}
     ${lifeView.page && life.species.length ? `<p class="btn-row"><a class="btn btn-primary btn-small" href="${escapeHtml(lifeView.page)}">This river through time</a></p>` : ""}
     ${life.species.length ? `<div class="life-chips" role="group" aria-label="Native, introduced or uncertain">${standingChipsHtml(life, f, escapeHtml)}</div>
@@ -3788,9 +3796,10 @@ let cardTicket = 0; // 2026-12-23: which basin was opened last: a slower answer 
 async function loadAndRenderBasinShard(rawProps: BasinScalarProperties, levelKey?: string): Promise<void> {
   const ticket = ++cardTicket;
   const naming = Promise.all([loadWorldNames(), northAmerican(rawProps.hybas_id) ? loadHucNames(levelKey || (state.levels.find((l) => l.primary)?.key ?? "06")) : null]);
+  const guessed = await guessedPlaces();
   await Promise.race([naming, new Promise<void>((done) => { setTimeout(done, 1500); })]);
   if (ticket !== cardTicket) return;
-  const props = withBasinName(basinNames, rawProps);
+  const props = propsWithout(withBasinName(basinNames, rawProps), ...thisRelease(), guessed);
   cardMonthly = null;
   const level = levelKey || (state.levels.find((l) => l.primary)?.key ?? "06");
   renderBasinScalars(props, level);
@@ -6022,9 +6031,48 @@ function speciesCountries(key: any): any[] {
   return out.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
+/** 2026-12-31: a species without a mapped record: why, and what is known of it all the same. None of the tools that need records. */
+function renderBareSpecies(body: any, row: any, r: any): void {
+  const key = String(row.key), names = commonNames(row, namesRanked).main;
+  body.innerHTML = `
+    <p class="sr-lead">${names ? `<strong>${escapeHtml(names)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
+      <span id="sr-iucn">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}</span> ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}</p>
+    <div id="sr-none" class="cov-note" aria-live="polite"><p class="muted-note">Asking why it has no mapped records…</p></div>
+    <div id="sr-about"></div>
+    <p id="sr-after"></p>
+    <section class="report-section"><h3>Names and classification</h3>${speciesInfoHtml(row, false)}</section>
+    <div id="sr-also"></div>
+    <section class="report-section sr-empty" id="sr-drew"></section>
+    <section class="report-section sr-empty" id="sr-reached"></section>
+    <section class="report-section" id="sr-tree"><h3>Its relatives, on a map</h3><div id="sr-tree-box"><p class="muted-note">Loading…</p></div></section>
+    <details class="report-section gbif-records" id="sr-gbif">
+      <summary><h3 style="display:inline">Records on GBIF today</h3> <span class="muted">type specimens, collectors, every record</span></summary>
+      <div id="sr-gbif-body"><p class="muted-note">Loading from GBIF…</p></div>
+    </details>`;
+  if (!embedMode) watchGenera(body);
+  void unmapped(key).then((u) => {
+    const box = getEl("sr-none");
+    if (!box || state.report !== r) return;
+    const why = reasonOf(u, { extinct: Boolean(row.extinct), withheld: Boolean(sensitiveInfo(state.sensitive, key)) });
+    box.innerHTML = `<p><strong>${escapeHtml(why.title)}.</strong> ${escapeHtml(why.text)}</p>`;
+    const at = getEl("sr-iucn");
+    if (at && !row.iucn && u && u[3] && u[3] !== "NE") at.innerHTML = `<span class="iucn-badge iucn-${escapeHtml(u[3])}" title="IUCN Red List">${escapeHtml(u[3])}</span>`;
+  });
+  void fillWords(row, "sr-about");
+  void readNamedAfter().then((doc) => {
+    const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, key, (code) => placeInSentence(countryName(code, "en")), escapeHtml);
+    if (el && said) el.innerHTML = `${said} <span class="muted">A name is not a record: this is a place it is named after, not a place where we know it was found.</span>`; else el?.remove();
+  });
+  void fillAlsoIn(row, r);
+  void fillReached(row, r);
+  whenSeen("sr-tree", () => void fillTree(row, r));
+  getEl("sr-gbif")?.addEventListener("toggle", (e: any) => { if (e.target.open && !r.gbif) void loadGbifRecords(row, r); });
+}
+
 function renderSpeciesReport(body: any, title: any, r: any): void {
   const row = r.row;
   if (title) title.textContent = speciesTitle(row);
+  if (!(Number(row.occurrence_count) > 0)) { renderBareSpecies(body, row, r); return; }
   const doi = state.manifest?.provenance?.gbif_doi || "";
   const countries = speciesCountries(row.key);
   const years = row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated";
@@ -8608,6 +8656,12 @@ const nearestFor = (entry: any): number => nearestZoom(state.sensitive, entry?.s
 function speciesFitBox(rows: SpeciesRow[], own?: any, ofKind?: string): number[] | null {
   const kind = ofKind !== undefined ? ofKind : state.selection ? String((state.selection as any).kind || "") : "";
   if (Array.isArray(own) && own.length === 4 && (kind === "country" || kind === "basin")) return own.map(Number);
+  // 2026-12-31: a genus is seen whole: by the most recorded species alone, Sinogastromyzon opened on Taiwan and left out China and
+  // Vietnam. Only when that would show half the world (strays on other continents) do the main species decide, as for a family.
+  if (kind === "genus" && rows.length > 1) {
+    const whole = regionFitBounds(rows.map((r) => String(r.key)), state.countries, selectionBounds(rows), 0.85, speciesLiteDoc ? (key, code) => strayInCountry(liteOf(speciesLiteDoc, key).away, code) : undefined);
+    if (Array.isArray(whole) && whole.length === 4 && Number(whole[2]) - Number(whole[0]) <= 120) return whole.map(Number);
+  }
   const base = rows.length > 1 ? mainRecordsBounds(rows) : Array.isArray(own) && own.length === 4 ? own.map(Number) : selectionBounds(rows);
   const bb = regionFitBounds(rows.map((r) => String(r.key)), state.countries, base, 0.85, speciesLiteDoc ? (key, code) => strayInCountry(liteOf(speciesLiteDoc, key).away, code) : undefined);
   return Array.isArray(bb) && bb.length === 4 ? bb.map(Number) : null;
@@ -11008,6 +11062,12 @@ function occSpeciesHeadingHtml(props: any): string {
     + ` <button type="button" class="btn btn-small" data-occ-species="${escapeHtml(String(row.key))}">Species page</button></p>`;
 }
 
+/** On a record that a dataset put in the middle of its country (guessedplaces.ts). */
+function guessedRecordHtml(props: any): string {
+  const at: any = state.lastPointLngLat, code = Array.isArray(at) ? isGuessedPlace(props, Number(at[0]), Number(at[1])) : "";
+  return code ? `<p class="far-note"><strong>Not found at this spot.</strong> Its source knows only the country, so the record was put in the middle of ${escapeHtml(countryName(code, navigator.language || "en"))}. It is not counted in this river basin.</p>` : "";
+}
+
 function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boolean): void {
   const el = getEl("occurrence-details");
   if (!el) return;
@@ -11036,6 +11096,7 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
       ${(props as any).snap_m ? `<div><strong>Outside basin polygons:</strong> assigned to the nearest basin, ${escapeHtml(Number((props as any).snap_m).toLocaleString("en-US"))} m away</div>` : ""}
       ${(props as any).issues ? `<div><strong>GBIF data checks:</strong> ${escapeHtml(issueText((props as any).issues))}</div>` : ""}
       ${!isProvisional && recordFieldsAvailable() ? confidenceLineHtml(props) : ""}
+      ${!isProvisional ? guessedRecordHtml(props) : ""}
       ${!isProvisional ? farNoteHtml((props as any).far, escapeHtml) : ""}
       <div id="occ-spring"></div>
       ${!isProvisional && (props as any).hybas_id && (state.manifest?.layers as any)?.species_basins ? `<div id="occ-range"><button type="button" class="link-btn" id="occ-range-check">How often is this species recorded in this basin?</button></div>` : ""}
@@ -12057,8 +12118,9 @@ function syncMapFiltersAndLayers(): void {
     const withPlace = (f: any) => (placeExpr ? (f ? ["all", f, placeExpr] : placeExpr) : f);
     // 2026-12-12: records far from their species' other records are hidden unless shown (not a "record filter":
     // the overview bins leave them out already, so this must not switch the bins off)
+    const guessHide = state.recordFilters.showFar ? null : guessedClause();
     const farHide = farFieldAvailable() ? farClause(Boolean(state.recordFilters.showFar)) : null;
-    const occBase0 = [...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : [])];
+    const occBase0 = [...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : []), ...(guessHide ? [guessHide] : [])];
     // 2026-12-22: livebearers hidden (the killifish map): records and species dots by key, overview dots by genus
     const lb = livebearersHidden() ? livebearerSet() : null;
     const lbRecords = lb ? keepRecords(lb) : null;
@@ -12119,7 +12181,8 @@ function syncMapFiltersAndLayers(): void {
         // Overview colours by family/genus come from group_bins; per-species dots are for searches.
         const speciesMode = (grouping && dots.mode === "species") || fadeNeedsSpeciesDots(); // 2026-12-13
         map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
-        map.setFilter(layerId, withPlace(keyed ? speciesBinFilter : both(onlyFilter, lbRecords)));
+        const placed = state.recordFilters.showFar ? null : guessedBinsClause(guessedNow(), ...thisRelease());
+        map.setFilter(layerId, withPlace(both(keyed ? speciesBinFilter : both(onlyFilter, lbRecords), placed)));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
         map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS : state.spread.on ? SPREAD_DOT_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);
@@ -13250,7 +13313,8 @@ function checkRecordsAway(): void {
   if (state.showOccurrences !== false && layers.length) {
     try { n = map.queryRenderedFeatures({ layers }).length; } catch (_err) { n = 1; }
   }
-  pill.classList.toggle("hidden", n > 0 || embedMode);
+  const none = Boolean(state.selection) && selectedRows().length > 0 && !selectedRows().some((r) => Number(r.occurrence_count) > 0); // nothing to go back to
+  pill.classList.toggle("hidden", n > 0 || embedMode || none);
 }
 
 /** A map button (under zoom and full screen) that runs fitRecords. */
@@ -13473,8 +13537,8 @@ function taxonomyRows(row: any): TaxoRow[] {
   if (ord) out.push({ rank: "Order", name: ord, note: "" });
   const nIn = (field: "family" | "genus", v: string) => state.speciesRows.filter((r: any) => Number(r.occurrence_count || 0) > 0
     && (field === "family" ? r.family === v : String(r.genus || String(r.name || "").split(" ")[0]) === v)).length;
-  if (family) { const n = nIn("family", family); out.push({ rank: "Family", name: family, note: `${n} species in this map`, kind: "family" }); }
-  if (genus) { const n = nIn("genus", genus); out.push({ rank: "Genus", name: genus, note: `${n} species in this map`, kind: "genus", italic: true }); }
+  if (family) { const n = nIn("family", family); out.push({ rank: "Family", name: family, note: `${n} species with records on this map`, kind: "family" }); }
+  if (genus) { const n = nIn("genus", genus); out.push({ rank: "Genus", name: genus, note: `${n} species with records on this map`, kind: "genus", italic: true }); }
   out.push({ rank: "Species", name: String(row.name || ""), note: String(row.authorship || ""), italic: true });
   return out;
 }
@@ -13770,14 +13834,17 @@ let storyPictureNote = ""; // 2026-12-24: a story shows a satellite picture of a
 function keyEmptyHtml(reason: string): string {
   // 2026-12-25: a story that shows a place from space means the place: a plain 0 is enough there
   if (!reason || (reason === "screen" && storyGround && !storyPictureNote)) return "";
-  const text = reason === "none" ? "No mapped records: coordinates withheld, or none published with coordinates."
+  const text = reason === "none" ? "No mapped records."
     : reason === "place" ? `No records of these in ${placeFilterPlaces()}.`
     : storyPictureNote ? storyPictureNote
     : "No records of these on screen.";
   const acts = reason === "none" ? "" : reason === "place"
     ? `<button type="button" class="link-btn" data-mk="clearplace">Clear the place</button>`
     : `<button type="button" class="link-btn" data-mk="fitrec">Back to the records</button>`;
-  return `<div class="mk-empty">${escapeHtml(text)} ${acts}</div>`;
+  // one species: the reason is known (coverage.ts); it comes a moment later
+  const one = reason === "none" && selectedRows().length === 1 ? String(selectedRows()[0].key) : "";
+  if (one) void unmapped(one).then((u) => { const el = document.querySelector(`.mk-empty[data-none="${CSS.escape(one)}"]`); if (el && u) el.textContent = `${reasonOf(u, { withheld: Boolean(sensitiveInfo(state.sensitive, one)) }).title}: no mapped records.`; });
+  return `<div class="mk-empty"${one ? ` data-none="${escapeHtml(one)}"` : ""}>${escapeHtml(text)} ${acts}</div>`;
 }
 
 /** 2026-12-24: what the springs' colours mean, while they are on the map. */
@@ -13968,7 +14035,8 @@ function renderSpeciesKey(): void {
     ${single ? `<div id="species-hero" aria-live="polite"></div><div id="species-about"></div>${speciesInfoHtml(single)}<div id="species-water" data-key="${escapeHtml(String(single.key))}"></div>` : ""}
     ${single ? `<div id="species-photos" class="photo-block" aria-live="polite"></div>` : ""}
     <p class="muted-note"><strong>${escapeHtml(state.selection.label)}</strong> · ${escapeHtml(state.selection.kind)} ·
-      ${speciesWithRecords(rows)} species on the map${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots colored by genus` : truncated ? keyFollowsView(rows) ? ` (letters for up to ${MAX_KEY_SPECIES} species on screen; the rest in gray)` : ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in gray)` : ""}</p>
+      ${single && !Number(single.occurrence_count) ? "no mapped records" : `${speciesWithRecords(rows)} species with records on this map`}${inView ? `, <strong>${shownSpecies}</strong> ${placeOnly ? `in ${escapeHtml(placeFilterPlaces())}` : "in view"}` : ""}${genusMode ? ` · dots colored by genus` : truncated ? keyFollowsView(rows) ? ` (letters for up to ${MAX_KEY_SPECIES} species on screen; the rest in gray)` : ` (letters for the ${state.keyEntries.filter((k) => k.letter).length} most recorded; the rest in gray)` : ""}</p>
+    <div id="key-coverage"></div>
     ${keyViewAvailable() && rows.length > 1 ? `<label class="layer-toggle key-inview"><input type="checkbox" id="key-inview"${keyView.on ? " checked" : ""} />
       <span>In view only <small>${keyView.on && !keyView.counts ? "counting…" : "species with records in the basins on screen, with their records there"}</small></span></label>` : ""}
     ${state.mapLayerIds.speciesBins.length ? "" : `<p class="muted-note">This release shows individual records from zoom ${(state.manifest?.layers.occurrence_bins_max_zoom ?? 8) + 1}; zoom in to see them.</p>`}
@@ -13982,6 +14050,7 @@ function renderSpeciesKey(): void {
     <div id="spread-box"></div>
     <div id="risk-box"></div>
     ${single ? `<div id="cm-box"></div><div id="co-box"></div><div id="profile-box"></div>` : ""}`;
+  if (["genus", "family"].includes(String(state.selection.kind))) void fillCoverage(getEl("key-coverage"), String(state.selection.kind), String(state.selection.label)); // 2026-12-31
   getEl("key-inview")?.addEventListener("change", (e: any) => {
     keyView.on = Boolean(e.target.checked);
     keyView.counts = null;
@@ -14335,7 +14404,7 @@ function renderRiskBox(): void {
   const box = getEl("risk-box");
   if (!box) return;
   const av = riskAvailable();
-  if (!av || !state.selection) { box.innerHTML = ""; return; }
+  if (!av || !state.selection || !selectedRows().some((r) => Number(r.occurrence_count) > 0)) { box.innerHTML = ""; return; } // nothing to start from
   const t = state.trace;
   const on = t.kind === "risk";
   box.innerHTML = `<div class="risk-box">
@@ -14475,7 +14544,7 @@ function renderClimateBox(single: any): void {
   const box = getEl("cm-box");
   if (state.trace.kind === "climate" && (!single || String(single.key) !== cm.key)) { cm.res = null; clearTrace(); }
   if (!box || !single) return;
-  if (!climateAvailable()) { box.innerHTML = ""; return; }
+  if (!climateAvailable() || !(Number(single.occurrence_count) > 0)) { box.innerHTML = ""; return; }
   if (climateHidden(single.key)) {
     box.innerHTML = `<div class="risk-box cm-box"><strong>${escapeHtml(climateTitle(single.key))}</strong>
       <p class="muted-note">Not shown for sensitive species: a list of places with the right climate could point collectors to new sites. Signed-in reviewers can see it.</p></div>`;
@@ -14661,7 +14730,11 @@ function originalDescriptionHtml(key: any): string {
 async function ensureSpeciesBasins(): Promise<any> {
   const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
   if (!layer) return null;
-  if (!state.spread.doc) state.spread.doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000);
+  if (!state.spread.doc) {
+    const release = thisRelease();
+    const [doc, guessed] = await Promise.all([fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layer.path), 30000), guessedPlaces()]);
+    state.spread.doc = basinsWithout(doc, ...release, guessed);
+  }
   return state.spread.doc;
 }
 
@@ -14787,7 +14860,7 @@ function renderSpreadPanel(): void {
   const box = getEl("spread-box");
   const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
   if (!box) return;
-  if (!layer || !layer.path || !state.selection) {
+  if (!layer || !layer.path || !state.selection || !selectedRows().some((r) => Number(r.occurrence_count) > 0)) {
     box.innerHTML = "";
     if (state.spread.on && !state.selection) setSpread(false);
     return;
@@ -14907,7 +14980,7 @@ function positionTimeStrip(): void {
 /** Should the chip strip offer "▶ Through time"? (a taxon is chosen, the map has first-record years, not yet on) */
 function timePillWanted(): boolean {
   const layer: any = state.manifest ? (state.manifest.layers as any).species_basins : null;
-  return !embedMode && state.usingMapLibre && Boolean(state.selection) && Boolean(layer && layer.path) && !state.spread.on;
+  return !embedMode && state.usingMapLibre && Boolean(state.selection) && Boolean(layer && layer.path) && !state.spread.on && selectedRows().some((r) => Number(r.occurrence_count) > 0);
 }
 
 // --- 2026-12-12: "All maps": counts, releases, DOIs and citations of every map ------------------------
@@ -15024,7 +15097,7 @@ function otherShardsFor(props: any, level: string): Promise<OtherShard[]> {
       if (!path.endsWith(".json")) return { d, status: "unread", entry: null }; // regional SQLite partitions
       try {
         const doc = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, path), 6000);
-        const entry = shardEntry(doc, hybas);
+        const entry = await farKnown(shardEntry(doc, hybas), String(d.id), String(m.current_version), hybas);
         return { d, status: entry ? "ok" : "none", entry };
       } catch (_err) {
         return { d, status: "none", entry: null }; // no file: no records of that map in this basin
@@ -15436,9 +15509,10 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
       ? fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.taxonomy_aliases), 15000).catch(() => null)
       : Promise.resolve(null),
   ]);
+  void guessedPlaces().then((g) => { if (g) updateChoropleth(); }); // its colors without records known only by country
   if (!index) return;
   fillFamilies(index); // 2026-12-31: "Cottidae" on the sculpin map
-  state.speciesRows = Array.isArray(index.species) ? index.species : [];
+  state.speciesRows = Array.isArray(index.species) ? rowsWithout(index.species, ...thisRelease(), await guessedPlaces()) : [];
   namesRanked = index.vernacular_order === "ranked";
   indexTaxo = { root: index.taxon && typeof index.taxon === "object" ? index.taxon : null, lineage: index.lineage && typeof index.lineage === "object" ? index.lineage : null };
   void fetchJsonWithTimeout("/family-orders.json", 15000).then((doc: any) => { familyOrders = doc || {}; if (state.selection) renderSpeciesKey(); }).catch(() => undefined);

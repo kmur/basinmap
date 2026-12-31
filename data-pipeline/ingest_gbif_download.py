@@ -881,6 +881,8 @@ def build_release_from_download(
 
     deferred: List[Dict[str, Any]] = []  # Stage 16 part 3: records outside every polygon, measured after the loop
     snapped = 0
+    only_country = 0  # 2026-12-31: placed in the middle of their country (far_records.py): in no basin
+    country_points: List[int] = []
     excluded_fossil = 0  # 2026-12-11: paleontology left out (exclusions.py)
     dropped_offshore = 0  # 2026-12-11: at sea, more than offshore_max_km from the GSHHG shoreline
     offshore_species: Dict[str, int] = defaultdict(int)  # the same, by species and by country (build summary)
@@ -899,7 +901,7 @@ def build_release_from_download(
             cc = (rec.get("countryCode") or "").strip().upper()
             state_rows.append((rec["lon"], rec["lat"], "" if cc == "ZZ" else cc, sk, rec["species"] or "",
                                rec["family"] or "", yr or 0))
-        if extra_levels:
+        if extra_levels and not (bidx is None and far_records.only_country(rec["datasetKey"], rec["lon"], rec["lat"])):
             level_rows.append((rec["lon"], rec["lat"], sk or ("" if string_keys else 0), rec["species"] or "", rec["family"] or "",
                                rec["iucnRedListCategory"] or "", yr or 0, rec.get("establishmentMeans", ""),
                                rec.get("countryCode", "")))
@@ -982,6 +984,13 @@ def build_release_from_download(
             continue
         if rec["iucnRedListCategory"]:
             has_iucn_column = True
+        if far_records.only_country(rec["datasetKey"], rec["lon"], rec["lat"]):  # 2026-12-31: "China" is no river basin
+            only_country += 1
+            unassigned += 1
+            if keep_unassigned:
+                country_points.append(len(points))
+                process(rec, None)
+            continue
         bidx = index.lookup(rec["lon"], rec["lat"])
         if bidx is None:
             deferred.append(rec)
@@ -1099,6 +1108,8 @@ def build_release_from_download(
         try:
             t0 = time.time()
             far = far_records.flag_far(points, captive_flags, guessed_flags)
+            for i in country_points:
+                far[i] = far_records.COUNTRY
             bidx_of = {b["properties"]["hybas_id"]: i for i, b in enumerate(basins)}
             for i, kind in far.items():
                 pr = points[i][2]
@@ -1119,7 +1130,7 @@ def build_release_from_download(
                 if sk in species_totals:
                     species_totals[sk]["bbox"] = bb
             far_count = len(far)
-            far_idx = far
+            far_idx = {i: k for i, k in far.items() if k != far_records.COUNTRY}  # these do count for their country
             log(f"far from their species' other records: {far_count:,} records flagged (hidden on the map by default; "
                 f"{sum(1 for k in far.values() if k == far_records.CAPTIVE):,} by aquarium/captive locality) "
                 f"({time.time() - t0:.0f} s)")
@@ -1582,6 +1593,7 @@ def build_release_from_download(
                                          if (iucn_map.get(str(k)) or v["iucn"]) in THREATENED_IUCN)}),
             "unassigned_kept": unassigned if keep_unassigned else 0,
             "excluded_fossil": excluded_fossil,
+            "only_country": only_country,
             "flag_far_records": bool(flag_far_records),
             **({"far_records": far_count, "far_records_species": top_counts(far_species, 25),
                 "far_records_countries": top_counts(far_countries, 25)} if flag_far_records else {}),

@@ -1224,6 +1224,24 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - After a change to eponyms.json or to `after`: `eponyms.py`, then `registry_site.py`. `ichthyologists.py` and `killi_collectors.py` read eponyms.json by themselves.
 - "Who sent them" groups labels by what they look like (senderkind.ts) and joins none of them.
 
+## 2026-12-31: how well records cover a genus, and records that have only a country (owner's brief on data coverage, steps 1 and 2; staging)
+
+Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **not approved**. Words for all of it: `coverage.ts` and `guessedplaces.ts`, one place each.
+
+- **Only a country**: the iBOL dataset (040c5662, "Mined from GenBank, NCBI") puts records known only as "China" at the middle of China. It says so in `georeferenceSources`, which GBIF's simple download lacks, and GBIF's own centroid check misses it. The
+  points of 196 countries stand in `data-pipeline/guessed_places.json`; `guessed_places.py` asks GBIF which species are there and writes `guessed-places.json`. The site takes them out of basins, lists, colors and the map for the releases that file names;
+  **a new build leaves them out itself** (`far_records.only_country`, tile value `far` = 3), so run `guessed_places.py` again after any release or its numbers stay with the old one. The dataset has 134,000 good records too: never drop all of it.
+- In the pipeline `species_lite.get` returns species_basins.json and species_index.json **without** those records and `species_lite.read` as published. `species_lite.py` itself uses `read`, on purpose: a pupfish sequenced in Germany must stay a stray on Germany's own list.
+- **coverage.json** (`coverage.py`, after `genera.py`): per genus and family the living recognized species, those with a mapped record, why the others have none, the two most recorded, the fullest basin, and for the few uneven ones the sources. Per species
+  without a mapped record: what GBIF has, the reason and its Red List status (asked once and kept). Half a minute; about eight more when the Red List is asked anew (`--again`). Cut by `split_coverage`.
+- **When a page speaks of it** (`uneven` in coverage.py, `fewMapped` and `crowded` in coverage.ts, the same rule twice; a test holds them together): five or more species, and half of them without a mapped record; or two species with 90% of at least 50 records
+  while one basin has 80% of them and there are five basins or more. About 80 of 3,000 genera. Groups that are mostly fossils say nothing.
+- **What no text may say from counts alone**: absent, abundant, rare, extinct, biased, center of diversity (a test reads every sentence). Concentration is a count, not a proof. A name, a type locality and a record are three things.
+- A species without mapped records has a report of its own (`renderBareSpecies`): the reason first, then names, description, namesake, relatives and GBIF live, and none of the tools that need records.
+- A genus opens on all its basins (`speciesFitBox`) unless that is wider than 120 degrees.
+- Traps: GBIF facets stop at 1,000 values, page with facetOffset; downloads leave out records without coordinates, so ask the API for those; genera.json holds extinct names, whose flag is in species_index.json.
+- Not covered: overview dots colored by family or genus, below zoom 9, still count these records until the maps are built again.
+
 ## 2026-12-31: finds.json, "How this fish reached science" where the label is not the story (owner; staging)
 
 - The strip took the name on the label of the cardinal tetra's holotype for its collector and had no year. Axelrod had the fish from a dealer; Sioli wrote of it on February 16, 1953. `src/frontend/data/finds.json` holds such cases by hand, each with
