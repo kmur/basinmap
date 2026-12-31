@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { FAMILY_KIND, GENUS_KIND, kindAndFamily, kindHtml, kindOf, kindsOn } from "../src/frontend/fishkinds.ts";
+import { FAMILY_KIND, GENUS_KIND, genusKinds, kindAndFamily, kindHtml, kindOf, kindsOn } from "../src/frontend/fishkinds.ts";
 
 const DATA = new URL("../src/frontend/data/", import.meta.url);
 const read = (name: string) => JSON.parse(readFileSync(new URL(name, DATA), "utf8"));
@@ -29,6 +29,12 @@ test("beside an everyday name, and on a page of one kind, nothing is added", () 
   const families = { Rivulus: "Rivulidae", Fundulus: "Fundulidae", Cichla: "Cichlidae" };
   assert.equal(kindsOn(["Rivulus hartii", "Fundulus chrysotus"], families)("Rivulus hartii"), "");
   assert.equal(kindsOn(["Rivulus hartii", "Cichla ocellaris"], families)("Rivulus hartii"), "killifish");
+});
+
+test("a map's key says the kinds of its genera only where they differ", () => {
+  const rows = [{ name: "Brycon falcatus", family: "Bryconidae" }, { name: "Cichla ocellaris", family: "Cichlidae" }, { name: "Crenicichla lepidota", family: "Cichlidae" }];
+  assert.deepEqual([...genusKinds(["Brycon", "Cichla", "Cichla ocellaris"], rows)], [["Brycon", "characin"], ["Cichla", "cichlid"]]);
+  assert.equal(genusKinds(["Cichla", "Crenicichla"], rows).size, 0);
 });
 
 test("the words are short, singular and given once for a name", () => {

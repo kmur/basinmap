@@ -284,7 +284,7 @@ def page_families(data: Path, dist: Path) -> None:
         for p in doc.get("people", [doc]):
             if not isinstance(p, dict) or "id" not in p:
                 continue
-            names = {*(x["s"] for part in ("species", "named", "after") for x in p.get(part, [])), *(g["now"] for g in p.get("gone", [])), *(r[0] for r in p.get("ties", {}).get("first", []))}
+            names = {*(x["s"] for part in ("species", "named", "after", "genera") for x in p.get(part, [])), *(g["now"] for g in p.get("gone", [])), *(r[0] for r in p.get("ties", {}).get("first", []))}
             had = p.get("kin", {}).get("genera", {})
             p["fam"] = {g: family for g in sorted({n.split(" ")[0] for n in names}) if g not in had and (family := (genera.get(g, {}).get("f") or [more.get(g, "")])[0])}
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

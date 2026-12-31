@@ -1095,6 +1095,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `src/frontend/fishkinds.ts` has the words ("cichlid", "armored catfish", "danio"): one for each family, and for a genus where one word does not fit a whole family (Cyprinidae, Poeciliidae, Salmonidae). A genus wins over its family.
 - **Where:** lists and tables in which a Latin name would stand alone: records, species and type specimens on /collector, species on /ichthyologists, the lists of /river and /place when there is no everyday name (`kindHtml`), and before the family in the
   tables of the map ("elephantfish · Mormyridae", `kindAndFamily`). **Not** in running text, stories, handwritten notes ("Named after ..."), on /genus or on pages where all is of one kind (`kindsOn` says nothing there).
+- Bare genus names too: "Genera named" on /ichthyologists and the map's key of dots by genus (`genusKinds`; not in embeds, and an everyday name in `GENUS_COMMON` goes first).
 - The families of a page's genera come with its file: `kin.genera` for a collector's records, `fam` for all other names (`page_families` in build_dist.py). Many mussels have no family in the Catalogue of Life; they are told by their group.
 - genera.py now puts the family of most species first; *Mystus* and *Bagrus* stood under a wrong one and were turned round by hand in genera.json. *Pao* is still Cyprinidae there and is settled in `GENUS_WORDS`. A new family on a map or page needs a word, or a line in `SILENT`: a test fails otherwise.
 - The search on a person's page finds these words too.
