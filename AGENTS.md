@@ -1145,7 +1145,7 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
   only a country; `-v` prints every link. The fishes under "former" in basin-names.json are added by themselves.
 - Shown on the genus page and the species report ("Named after the Louessé River in ..."), on the river page under its title, and on `/place` below the list of fishes (namedafter.ts). Not in embeds.
 - Every line was read in ETYFish, whose address stands above it. A name alone misleads: *Enteromius nigeriensis* is from the Niger delta but *Raiamas nigeriensis* from the upper Niger in Mali. Where ETYFish's country is a slip or out of date
-  (Lake Debo, Mahagi, the Kouilou, the Loémé, the Cross River), the table has today's.
+  (Lake Debo, the Kouilou, the Loémé, the Cross River), the table has today's.
 - A link never guesses. A small river leads to the basin that holds it (`=basin`, found from GeoNames' coordinates), or else to its country. The Paraná is not the Paranã.
 - Some 490 fishes are in; about 3,000 more species on our maps end in -ensis or -ense and are not read yet.
 
