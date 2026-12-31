@@ -70,7 +70,8 @@ export function onLabel(text: string, x: PeopleIndex, where: Label = {}): Found[
       return has(museums, where.museum || "") && (!from || !where.year || (where.year >= from - 10 && where.year <= to + 10));
     }).map(([p]) => p));
     if (fit.size === 1) out.push([at, at + word.length, [...fit][0]]);
-    return rows.length > 0;
+    const title = rows.length ? null : /^(?:Dr|Mr|Prof|Professor)\.?\s+/.exec(word); // "Dr Pieter Bleeker", where "Pieter Bleeker" is confirmed; not Mrs or Miss
+    return title ? look(word.slice(title[0].length), at + title[0].length) : rows.length > 0;
   };
   for (const m of text.matchAll(/[^|;&]+/g)) {
     const word = m[0].trim(), at = m.index! + m[0].indexOf(word);

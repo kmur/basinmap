@@ -1918,11 +1918,15 @@
    "every_museum": true,
    "leave_out": "senticeps|callidus|jacksoni|Oligolepis stomias|Coryogalops|limosus|keiensis|vonbondei",
    "namesakes": true,
-   "bio": "Physician from Washington, who joined the United States Fish Commission in 1886 and led the Bureau of Fisheries from 1913 to 1922. In the Philippines he found Mistichthys luzonensis, a tiny goby that long counted as the smallest fish of all. Then he went to Siam, now Thailand, as advisor on fisheries, and became the first head of its fisheries department in 1926. He collected there until 1933. The Fresh-Water Fishes of Siam, or Thailand came out in 1945, after he had died, and has been the starting point for work on the country’s fishes ever since.",
+   "bio": "Physician from Washington, who joined the United States Fish Commission in 1886 and led the Bureau of Fisheries from 1913 to 1922. In 1902 Smith named Mistichthys luzonensis, a tiny goby from Lake Buhi in the Philippines that long counted as the smallest fish of all; the museum’s record names F. Richardson, in 1901, as its collector. From 1907 to 1910 Smith led the scientists of the research ship Albatross in the Philippines. Then he went to Siam, now Thailand, as advisor on fisheries, and became the first head of its fisheries department in 1926. He collected there until 1933. The Fresh-Water Fishes of Siam, or Thailand came out in 1945, after he had died, and has been the starting point for work on the country’s fishes ever since.",
    "sources": [
     [
      "Wikipedia",
      "https://en.wikipedia.org/wiki/Hugh_McCormick_Smith"
+    ],
+    [
+     "GBIF, a first specimen of Mistichthys luzonensis",
+     "https://www.gbif.org/occurrence/1317470950"
     ],
     [
      "Smithsonian Institution Archives",

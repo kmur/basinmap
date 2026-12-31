@@ -74,6 +74,8 @@ test("labels: the spellings confirmed for that museum, with their limits", () =>
   assert.deepEqual(label("William John Ansorge", { museum: "MNHN" }), ["William John Ansorge>John Ansorge"], "the full name fits any museum");
   assert.deepEqual(label("A. Nobody, Dr. W. J. Ansorge", { museum: "NHMUK" }), ["Dr. W. J. Ansorge>John Ansorge"]);
   assert.deepEqual(label("Bates, Somebody Else", { museum: "NHMUK" }), []);
+  assert.deepEqual(label("Mr Ansorge W J", { museum: "NHMUK" }), ["Ansorge W J>John Ansorge"]);
+  assert.deepEqual(label("Mrs Ansorge W J", { museum: "NHMUK" }), []);
   assert.deepEqual(label("constructor", { museum: "NHMUK" }), []);
 });
 

@@ -31,6 +31,13 @@ class WhomANameHonors(unittest.TestCase):
     def test_a_name_no_longer_in_use_honors_nobody_in_todays_report(self):
         self.assertEqual([p for p, _ in self.species["6FV2D"]["after"]], ["William John Ansorge"])
 
+    def test_finds_by_hand_reach_the_report_and_no_withheld_species(self):
+        finds = json.loads((DATA / "finds.json").read_text(encoding="utf-8"))["species"]
+        for k, v in finds.items():
+            self.assertNotIn("x", self.species[k], v["s"])
+            self.assertEqual(self.species[k]["found"]["y"], v["y"])
+            self.assertTrue(v["sources"])
+
     def test_a_genus_is_not_the_species(self):
         row = self.species[self.key["Boulengerochromis microlepis"]]
         self.assertNotIn("after", row)

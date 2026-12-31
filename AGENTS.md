@@ -1204,3 +1204,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - Artists: "drew plates for a work by" and "lithographed drawings for a work by" are about a book. Neither says that artist and author met or that one commissioned the other. Mintern put Ford's drawings on stone.
 - After a change to eponyms.json or to `after`: `eponyms.py`, then `registry_site.py`. `ichthyologists.py` and `killi_collectors.py` read eponyms.json by themselves.
 - "Who sent them" groups labels by what they look like (senderkind.ts) and joins none of them.
+
+## 2026-12-31: finds.json, "How this fish reached science" where the label is not the story (owner; staging)
+
+- The strip took the name on the label of the cardinal tetra's holotype for its collector and had no year. Axelrod had the fish from a dealer; Sioli wrote of it on February 16, 1953. `src/frontend/data/finds.json` holds such cases by hand, each with
+  sources: `y`, `by`, `place`, `note` for the find, `sent` for how the type reached the museum (then "Collected by" is left out). `split_beginnings` adds it as `found`; a new run of first_specimens.py does not touch it.
+- The find and the type are two different fishes: never put the year of the one on the other. A species whose place is withheld (`x`) gets no entry.
+- `MISSPELLED` in reached.ts corrects a museum's slip ("Axlerod") on the strip and tells the museum's spelling under it; first-specimens.json keeps the record as it is. It joins no people: links still come from the record or names.json.

@@ -410,6 +410,9 @@ def split_beginnings(data: Path, dist: Path) -> None:
             v["now"] = [q["now"], q["c"], q["sure"], q["why"], *q["source"]]
     for k, v in lines.get("species", {}).items():
         rows.setdefault(k, {}).update(v)
+    for k, v in read("finds.json").get("species", {}).items():  # 2026-12-31: found before the type specimen, by hand
+        if not rows.get(k, {}).get("x"):
+            rows.setdefault(k, {})["found"] = {x: y for x, y in v.items() if x != "s"}
     for k, people in read("connections.json").get("specimens", {}).items():
         rows[k]["by"] = people
     for k, people in read("connections.json").get("attributed", {}).items():

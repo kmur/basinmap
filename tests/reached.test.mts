@@ -64,3 +64,22 @@ test("a genus that honors somebody is not the species", () => {
 });
 
 test("the file of a species", () => assert.equal(beginningsFile("6G6RC"), "/beginnings/C.json"));
+
+test("found before the type specimen: a sender is not its collector", () => {
+  const b: Beginning = { t: "Holotype", m: "USNM", w: "H. Axlerod", land: "BR", p: "Brazil: Porto Velho", g: 5, n: "USNM 164483", o: "Cheirodon axelrodi",
+    found: { y: 1953, by: "Harald Sioli", place: "Upper Rio Negro, Brazil", note: "A letter.", sources: [["A", "https://a.example/"]], sent: { when: "February 1956", by: ["Herbert R. Axelrod", "/collector?who=axelrod"], note: "From a dealer.", sources: [["B", "https://b.example/"]] } } };
+  const html = stripHtml(b, fish("Paracheirodon axelrodi", "(Schultz, 1956)"), { country: () => "Brazil" }, esc);
+  assert.match(html, /Found by 1953 and named three years later\./);
+  assert.match(html, /1953<\/span><div class="rs-what">Found by <strong>Harald Sioli<\/strong>/);
+  assert.match(html, /February 1956<\/span>.*Kept in .*Sent by <a href="\/collector\?who=axelrod">Herbert R\. Axelrod<\/a>/);
+  assert.match(html, /Place on the label: Brazil: Porto Velho</);
+  assert.doesNotMatch(html, /Collected|Axlerod|By 1956/);
+  assert.equal(html.match(/<li>/g)!.length, 4);
+});
+
+test("a misspelled collector is shown right, with the museum's spelling under it", () => {
+  const two = stripHtml({ t: "Holotype", m: "USNM", w: "H. Axlerod & Riese", y: 1964 }, fish("Axelrodia riesei", "Géry, 1966"), {}, esc);
+  assert.match(two, /Collected by <strong>H\. Axelrod &amp; Riese<\/strong>.*The museum’s record spells it “H\. Axlerod &amp; Riese”\./);
+  const page = stripHtml({ t: "Holotype", m: "USNM", w: "H. Axlerod", who: ["axelrod", "Herbert R. Axelrod"], y: 1973 }, fish("A b", "C, 1973"), {}, esc);
+  assert.match(page, />Herbert R\. Axelrod<\/a>.*spells it “H\. Axlerod”/);
+});
