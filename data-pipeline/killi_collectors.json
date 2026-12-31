@@ -3151,6 +3151,944 @@
      "/collector?who=gardner"
     ]
    ]
+  },
+  {
+   "id": "darwin",
+   "name": "Charles Darwin",
+   "surname": "Darwin",
+   "short": "Darwin",
+   "years": "1809–1882",
+   "nation": [
+    "GB"
+   ],
+   "match": "^(?!.*questagame).*(?:\\bCharles (?:R\\. )?Darwin\\b|\\bDarwin, C)",
+   "bio": "English naturalist, known everywhere for the theory of evolution by natural selection. On the voyage of HMS Beagle, from 1831 to 1836, Darwin also collected fishes, tied a numbered tin ticket to each and noted the colors while it was fresh. Leonard Jenyns described 137 species from them, at least 75 of them new to science. About as many again had spoiled on the way. Only 23 were freshwater fishes, nearly all from South America: silversides, livebearers and tetras, and the peppered cory, Corydoras paleatus. The fishes went to Cambridge, and many were passed on to London in 1917.",
+   "sources": [
+    [
+     "Leonard Jenyns, Fish, in The Zoology of the Voyage of H.M.S. Beagle",
+     "https://www.gutenberg.org/ebooks/78558"
+    ],
+    [
+     "Darwin Online, on that book",
+     "https://darwin-online.org.uk/converted/published/1838_Zoology_F8/1842_Zoology_F8.17.html"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Charles_Darwin"
+    ]
+   ],
+   "after": [
+    [
+     "Gymnotus darwini",
+     "a knifefish of northeastern Brazil"
+    ],
+    [
+     "Jenynsia darwini",
+     "a livebearer of Patagonia, named for Darwin and Leonard Jenyns together"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "names": [
+     "Charles R. Darwin",
+     "Darwin, C.",
+     "Darwin, Charles"
+    ],
+    "written": "darwin",
+    "years": [
+     1832,
+     1836
+    ],
+    "note": "Most of these are sea fishes. The museums rarely give a date, and some labels name only a coast. Darwin’s own numbers and the book by Jenyns tell more.",
+    "not_beside": [
+     "Charles"
+    ],
+    "country_of_place": [
+     [
+      "falkland",
+      "FK"
+     ]
+    ]
+   },
+   "wikidata": "Q1035",
+   "bionomia": 1
+  },
+  {
+   "id": "anisits",
+   "name": "Juan Daniel Anisits",
+   "surname": "Anisits",
+   "short": "Anisits",
+   "years": "1856–1911",
+   "nation": [
+    "HU",
+    "PY"
+   ],
+   "match": "^(?!.*(?:\\?|\\bor\\b|\\bthru\\b)).*\\banisits\\b",
+   "bio": "Pharmacist and naturalist from Hungary, János Dániel Anisits at home, who studied in Budapest and moved to Paraguay in 1883. Anisits ran the municipal chemistry laboratory in Asunción, taught botany and zoology at the university, kept the country’s first weather station and collected plants, cacti above all. Fishes from the Paraguay River and its streams went to Carl Eigenmann at Indiana University, who called them the most important and extensive collections made in that basin. The bloodfin tetra and the Buenos Aires tetra were among the new species. Anisits left for Hungary in 1907 and died in Berlin.",
+   "sources": [
+    [
+     "Jancsó 2025, on the life of Dániel Anisits (in Spanish)",
+     "https://real.mtak.hu/220547/"
+    ],
+    [
+     "Eigenmann, McAtee and Ward 1907, On Further Collections of Fishes from Paraguay",
+     "https://archive.org/details/biostor-242536"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Bloodfin_tetra"
+    ]
+   ],
+   "after": [
+    [
+     "Aphyocharax anisitsi",
+     "the bloodfin tetra"
+    ],
+    [
+     "Psalidodon anisitsi",
+     "the Buenos Aires tetra"
+    ],
+    [
+     "Pterygoplichthys anisitsi",
+     "the southern sailfin catfish"
+    ],
+    [
+     "Homodiaetus anisitsi",
+     "a parasitic catfish"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [
+     [
+      "Plants",
+      {
+       "kingdomKey": 6
+      }
+     ],
+     [
+      "Insects",
+      {
+       "classKey": 216
+      }
+     ],
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ]
+    ],
+    "anywhere": true,
+    "written": "anisits",
+    "years": [
+     1899,
+     1909
+    ],
+    "note": "Some jars were shared between Anisits and other collectors of the same time, Carl Ternetz and John D. Haseman. Where the museum itself is not sure, the jar is left out here.",
+    "not_beside": [
+     "Daniel",
+     "Eigenmann"
+    ],
+    "countries": [
+     "PY",
+     "BR"
+    ]
+   },
+   "wikidata": "Q105612136",
+   "bionomia": 1
+  },
+  {
+   "id": "hartt",
+   "name": "Charles Frederick Hartt",
+   "surname": "Hartt",
+   "short": "Hartt",
+   "years": "1840–1878",
+   "nation": [
+    "CA",
+    "US"
+   ],
+   "match": "^(?!.*(?:\\?|\\bG\\b|G\\. ?L|GLB|George|enge\\b)).*\\bhartt\\b",
+   "bio": "Geologist from Fredericton in New Brunswick and a student of Louis Agassiz at Harvard. Hartt was one of the two geologists on the Thayer Expedition of 1865 and 1866. With the volunteer Edward Copeland, Hartt worked up the coast from Rio de Janeiro to Bahia and collected fishes in the Doce, the São Mateus, the Mucuri, the Jequitinhonha and the Pardo. Hartt went back to Brazil in 1867, led students from Cornell University to the Amazon in 1870, and in 1875 became head of the Geological Commission of the Empire of Brazil. Hartt died of yellow fever in Rio de Janeiro at 38. The catfish genus Harttia is named after Hartt.",
+   "sources": [
+    [
+     "Dictionary of Canadian Biography",
+     "https://www.biographi.ca/en/bio/hartt_charles_frederick_10E.html"
+    ],
+    [
+     "Louis and Elizabeth Agassiz, A Journey in Brazil, appendix on the separate journeys",
+     "https://archive.org/details/ajourneyinbrazil00agas"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/prochilodontidae/"
+    ],
+    [
+     "Wikipedia, on Harttia",
+     "https://en.wikipedia.org/wiki/Harttia"
+    ]
+   ],
+   "after": [
+    [
+     "Prochilodus harttii",
+     "a characin of eastern Brazil"
+    ],
+    [
+     "Pimelodella harttii",
+     "a small catfish"
+    ],
+    [
+     "Bunocephalus hartti",
+     "a banjo catfish"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [
+     [
+      "São Mateus",
+      "\\bs[aã]o mat[eh]+[eu]?[ou]?s\\b|cricar",
+      "still the São Mateus, or Cricaré",
+      ""
+     ],
+     [
+      "Doce",
+      "\\brio doce\\b|linhares",
+      "still the Doce",
+      ""
+     ],
+     [
+      "Mucuri",
+      "mucur[iy]",
+      "still the Mucuri",
+      ""
+     ],
+     [
+      "Jequitinhonha",
+      "jequitinhonha|aras+uah|aracuai",
+      "still the Jequitinhonha, with the Araçuaí",
+      ""
+     ],
+     [
+      "Parahyba",
+      "para[hií]+?[yií]?ba do sul|parahyba|muria[eé]|mendes",
+      "the Paraíba do Sul, with the Muriaé",
+      ""
+     ],
+     [
+      "Itabapoana",
+      "itabapoana",
+      "still the Itabapoana",
+      ""
+     ],
+     [
+      "São Francisco",
+      "s(?:[aã]o|\\.) francisco|penedo|rio das velhas",
+      "still the São Francisco",
+      ""
+     ],
+     [
+      "Tapajós",
+      "tapaj[oó]s|itaituba",
+      "still the Tapajós",
+      ""
+     ]
+    ],
+    "villages": [],
+    "also": [],
+    "anywhere": true,
+    "written": "hartt",
+    "years": [
+     1865,
+     1877
+    ],
+    "note": "The fishes of 1865 and 1866 are also on the page of the Thayer Expedition where the label names it. Cornell’s records of a Charles Hartt give the year 1860, before Hartt first saw Brazil, so that year is left out.",
+    "not_beside": [
+     "Thayer Expedition to Brazil",
+     "Charles Frederick",
+     "Edward",
+     "Allport",
+     "And party"
+    ],
+    "called": {
+     "Copeland": "Edward Copeland",
+     "Copeland]": "Edward Copeland",
+     "Derby": "Orville Derby"
+    },
+    "countries": [
+     "BR",
+     "VI",
+     "CA",
+     "US"
+    ]
+   },
+   "wikidata": "Q1064436",
+   "bionomia": 1
+  },
+  {
+   "id": "james",
+   "name": "William James",
+   "surname": "James",
+   "short": "James",
+   "years": "1842–1910",
+   "nation": [
+    "US"
+   ],
+   "match": "\\b(?:William|W\\.) James\\b|\\bJames, W\\b|^DEXTER, JAMES",
+   "bio": "Philosopher and psychologist, born in New York, brother of the novelist Henry James and author of The Principles of Psychology (1890). At 23, a medical student at Harvard, James went to Brazil as a volunteer on Louis Agassiz’s Thayer Expedition. A mild smallpox came first. Then James collected fishes on the Tapajós and, by canoe with the young Brazilian Talisman, on the Içá and the Jutaí, and in November 1865 at Manacapuru. “If there is any thing I hate it is collecting,” says a letter home that October. The jars hold many species that others later named as new.",
+   "sources": [
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/William_James"
+    ],
+    [
+     "ReVista, Harvard Review of Latin America, with the letter",
+     "https://revista.drclas.harvard.edu/the-nature-of-the-tropical-nature"
+    ],
+    [
+     "Louis and Elizabeth Agassiz, A Journey in Brazil",
+     "https://archive.org/details/ajourneyinbrazil00agas"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/anostomidae/"
+    ],
+    [
+     "Eigenmann 1908, who named Moenkhausia jamesi",
+     "https://archive.org/details/biostor-21236"
+    ]
+   ],
+   "after": [
+    [
+     "Leporinus jamesi",
+     "a headstander"
+    ],
+    [
+     "Moenkhausia jamesi",
+     "a tetra"
+    ]
+   ],
+   "every_fish": {
+    "until": 0,
+    "country": {},
+    "rivers": [
+     [
+      "Hyutahy",
+      "hyutahy|jutai|hyatchy",
+      "the Jutaí",
+      ""
+     ],
+     [
+      "Iça",
+      "\\brio ica\\b|\\br\\. ica\\b|\\bica\\b|putoma|putumaj",
+      "the Içá, called the Putumayo in Colombia and Peru",
+      ""
+     ],
+     [
+      "Trombetas",
+      "trombetas",
+      "still the Trombetas",
+      ""
+     ],
+     [
+      "Tapajós",
+      "tapaj[oó]s",
+      "still the Tapajós",
+      ""
+     ]
+    ],
+    "villages": [],
+    "also": [],
+    "names": [
+     "Thayer Expedition to Brazil, William James, Stephen V. R. Thayer, Talisman",
+     "Thayer Expedition to Brazil, William James, Walter Hunnewell",
+     "Thayer Expedition to Brazil, William James",
+     "Thayer Expedition to Brazil, William James, Talisman",
+     "Thayer Expedition to Brazil, Newton Dexter, William James, Talisman",
+     "Thayer Expedition to Brazil, Newton Dexter, Talisman, William James, Louis Agassiz",
+     "Thayer Expedition to Brazil, Antônio Francisco de Lacerda, Newton Dexter, William James",
+     "William James, Talisman",
+     "Newton Dexter, William James, Talisman",
+     "William James, Stephen V. R. Thayer, Talisman",
+     "James, W.; \"Talisman\"",
+     "Antônio Francisco de Lacerda, Newton Dexter, William James",
+     "DEXTER, JAMES & TALISMAN",
+     "James, W.; Thayer, S. V.; \"Talisman\"",
+     "W. James & S. V. Thayer & Talisman",
+     "W. James & W. Hunnewell",
+     "W. James, Talisman",
+     "William James, Walter Hunnewell",
+     "William James; Thayer Exped.",
+     "James, William",
+     "W. James",
+     "William James",
+     "James, W",
+     "James, W."
+    ],
+    "written": "james",
+    "years": [
+     1865,
+     1866
+    ],
+    "note": "Nearly all of these fishes are also on the page of the Thayer Expedition. The label often names several volunteers, so it doesn’t say who caught the fish.",
+    "countries": [
+     "BR"
+    ],
+    "not_beside": [
+     "Thayer Expedition to Brazil",
+     "Thayer Exped",
+     "Louis Agassiz"
+    ],
+    "called": {
+     "Thayer": "Stephen V. R. Thayer",
+     "Hunnewell": "Walter Hunnewell",
+     "Dexter": "Newton Dexter",
+     "\"Talisman\"": "Talisman"
+    }
+   },
+   "wikidata": "Q125249",
+   "bionomia": 1
+  },
+  {
+   "id": "bartlett",
+   "name": "Edward Bartlett",
+   "surname": "Bartlett",
+   "short": "Bartlett",
+   "years": "1844–1908",
+   "nation": [
+    "GB"
+   ],
+   "match": "\\bEdward Bartlett\\b|^E\\.? Bartlett$|^Mr\\.? Bartlett$",
+   "bio": "Ornithologist and museum curator, son of Abraham Dee Bartlett, the superintendent of the London zoo. Edward Bartlett traveled to Palestine with Henry Baker Tristram in 1863 and 1864 and collected on the upper Amazon in Peru from 1865 to 1869, mostly birds. The fishes from the Huallaga River and from the streams near Jeberos went to Albert Günther in London, who found many new catfishes and characins among them. Later Bartlett was curator of the museum in Maidstone, and then of the Sarawak Museum in Kuching until 1897. Older books give 1836 as the year of birth.",
+   "sources": [
+    [
+     "Darwin Correspondence Project, in Epsilon",
+     "https://epsilon.ac.uk/view/dcp-data/nameregs/nameregs_301"
+    ],
+    [
+     "Günther 1868, on the fishes from the Huallaga and Xeberos",
+     "https://darwin-online.org.uk/converted/pdf/1868_Guenther_Surinam_Brazil_A6927.pdf"
+    ],
+    [
+     "Bauer and Das 2024, a biography",
+     "https://ir.unimas.my/id/eprint/45744/"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Edward_Bartlett"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 1900,
+    "country": {},
+    "rivers": [],
+    "villages": [],
+    "also": [
+     [
+      "Birds",
+      {
+       "classKey": 212
+      }
+     ],
+     [
+      "Mammals",
+      {
+       "classKey": 359
+      }
+     ],
+     [
+      "Lizards and snakes",
+      {
+       "classKey": 11592253
+      }
+     ],
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ]
+    ],
+    "countries": [
+     "PE",
+     "BR",
+     "MY"
+    ],
+    "written": "\\b(?:E\\.?|Edward) Bartlett\\b",
+    "note": "London writes only “Mr Bartlett” on most of these jars, a name it also has for older gifts from Borneo, India and Iceland; those are not Edward Bartlett’s and are left out. London files the first fishes, from the “Upper Amazon”, under Brazil. Xeberos is today’s Jeberos."
+   },
+   "wikidata": "Q1291661",
+   "bionomia": 1
+  },
+  {
+   "id": "baudon",
+   "name": "Alfred Baudon",
+   "surname": "Baudon",
+   "short": "Baudon",
+   "years": "1875–1932",
+   "nation": [
+    "FR"
+   ],
+   "match": "\\bbaudon\\b",
+   "bio": "French colonial administrator in Central Africa. From about 1919 Baudon sent case after case of fishes to the natural history museum in Paris, first from the Gribingui and the Ouham, which flow toward Lake Chad, and from the Ubangi at Bangui, later also from the Sangha, the Kouilou and the upper Ogooué. Jacques Pellegrin described the new species in one paper after another. London and Tervuren received fishes too. Baudon’s daughter Gladys helped with the work for years, and the catfish Phractura gladysae is named after her. Little else is published about Baudon’s life.",
+   "sources": [
+    [
+     "Pellegrin 1922, on fishes that Baudon collected (in French)",
+     "https://archive.org/details/biostor-20668"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/ETYFish_Amphiliidae.pdf"
+    ],
+    [
+     "Wikipedia, on Enteromius baudoni",
+     "https://en.wikipedia.org/wiki/Barbus_baudoni"
+    ]
+   ],
+   "after": [
+    [
+     "Enteromius baudoni",
+     "a small barb"
+    ],
+    [
+     "Paramphilius baudoni",
+     "a small mountain catfish"
+    ]
+   ],
+   "every_fish": {
+    "until": 1932,
+    "country": {
+     "CI": [
+      "CF",
+      "Paris puts Fort Crampel, in the Central African Republic, in Ivory Coast"
+     ],
+     "ZZ": [
+      "",
+      "the record has no country"
+     ]
+    },
+    "rivers": [
+     [
+      "Gribingui",
+      "gribing|fort.crampel",
+      "still the Gribingui, which flows toward Lake Chad",
+      ""
+     ],
+     [
+      "Oubangui",
+      "bangui|banghi|ubang|oubang",
+      "the Ubangi",
+      ""
+     ],
+     [
+      "Ouham",
+      "\\bouh?am\\b|bossangoa",
+      "still the Ouham, which flows toward Lake Chad",
+      ""
+     ],
+     [
+      "Sangha",
+      "sangha|ouesso",
+      "still the Sangha",
+      ""
+     ],
+     [
+      "Ogooué",
+      "ogoo?u?[eé]|ogrowe|franceville",
+      "still the Ogooué",
+      ""
+     ],
+     [
+      "Kouilou",
+      "kouilo",
+      "still the Kouilou",
+      ""
+     ]
+    ],
+    "villages": [],
+    "also": [
+     [
+      "Lizards and snakes",
+      {
+       "classKey": 11592253
+      }
+     ],
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ],
+     [
+      "Birds",
+      {
+       "classKey": 212
+      }
+     ],
+     [
+      "Mammals",
+      {
+       "classKey": 359
+      }
+     ],
+     [
+      "Plants",
+      {
+       "kingdomKey": 6
+      }
+     ]
+    ],
+    "anywhere": true,
+    "written": "baudon",
+    "years": [
+     1910,
+     1931
+    ],
+    "note": "The museum in Paris rarely gives a date. Its numbers begin with the year in which the fish was entered.",
+    "countries": [
+     "CF",
+     "CG",
+     "GA",
+     "TD",
+     "CI",
+     "CD",
+     "ZZ"
+    ]
+   },
+   "wikidata": "Q16220985",
+   "bionomia": 1
+  },
+  {
+   "id": "christy",
+   "name": "Cuthbert Christy",
+   "surname": "Christy",
+   "short": "Christy",
+   "years": "1863–1932",
+   "nation": [
+    "GB"
+   ],
+   "match": "\\b(?:C\\.?|Cuthbert) Christy\\b|\\bChristy C\\b|^Christy(?:\\.| Exped\\.)?$|\\|Christy\\|",
+   "bio": "Physician and zoologist from Chelmsford in England, who spent a life studying sleeping sickness and other diseases in Africa. For Belgium, Christy worked in the Congo from 1911 to 1914 and brought back fishes that George Boulenger described. In 1925 and 1926 Christy collected on Lake Nyasa, now Lake Malawi, for the museum in London, and then on Lake Tanganyika. About 3,500 cichlids from Lake Nyasa became the basis of Ethelwynn Trewavas’s revision of 1935. In 1930 Christy headed the League of Nations inquiry into forced labor in Liberia. Christy died in the Belgian Congo, gored by a wounded buffalo.",
+   "sources": [
+    [
+     "Trewavas 1935, on the cichlids of Lake Nyasa",
+     "https://malawicichlids.com/trewavas_1935.pdf"
+    ],
+    [
+     "Cambridge University Library, Christy’s papers",
+     "https://archivesearch.lib.cam.ac.uk/repositories/2/resources/215"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/mormyridae/"
+    ],
+    [
+     "Wikipedia",
+     "https://en.wikipedia.org/wiki/Cuthbert_Christy"
+    ]
+   ],
+   "after": [
+    [
+     "Aristochromis christyi",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Lethrinops christyi",
+     "a cichlid of Lake Malawi"
+    ],
+    [
+     "Neolamprologus christyi",
+     "a cichlid of Lake Tanganyika"
+    ],
+    [
+     "Greenwoodochromis christyi",
+     "a cichlid of Lake Tanganyika"
+    ],
+    [
+     "Aphyosemion christyi",
+     "a killifish"
+    ],
+    [
+     "Petrocephalus christyi",
+     "an elephantfish"
+    ],
+    [
+     "Campylomormyrus christyi",
+     "an elephantfish"
+    ],
+    [
+     "Atopochilus christyi",
+     "a suckermouth catfish"
+    ],
+    [
+     "Microsynodontis christyi",
+     "a dwarf catfish"
+    ],
+    [
+     "Raiamas christyi",
+     "a carp"
+    ]
+   ],
+   "every_fish": {
+    "until": 1936,
+    "country": {},
+    "rivers": [
+     [
+      "Lake Nyasa",
+      "nyasa|lake malawi",
+      "Lake Malawi",
+      ""
+     ],
+     [
+      "Lake Tanganyika",
+      "tangan[iy]i?ka",
+      "still Lake Tanganyika",
+      ""
+     ],
+     [
+      "Stanley Falls",
+      "stanley.?fall|stanleyville",
+      "the rapids at Kisangani, on the Congo",
+      ""
+     ],
+     [
+      "Ituri",
+      "\\bituri\\b|avakubi|mawambi",
+      "still the Ituri, in the Congo basin",
+      ""
+     ]
+    ],
+    "villages": [],
+    "also": [
+     [
+      "Birds",
+      {
+       "classKey": 212
+      }
+     ],
+     [
+      "Mammals",
+      {
+       "classKey": 359
+      }
+     ],
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ],
+     [
+      "Lizards and snakes",
+      {
+       "classKey": 11592253
+      }
+     ],
+     [
+      "Insects",
+      {
+       "classKey": 216
+      }
+     ],
+     [
+      "Plants",
+      {
+       "kingdomKey": 6
+      }
+     ]
+    ],
+    "anywhere": true,
+    "written": "\\b(?:C\\.?|Cuthbert) Christy\\b|\\bChristy,? C\\b",
+    "years": [
+     1902,
+     1932
+    ],
+    "note": "The year 1912 on many fishes from the Congo is the one the museum in Tervuren gives. London has the lake fishes without a date. The fishes from Basra in Iraq came in the First World War, when Christy served in Mesopotamia.",
+    "countries": [
+     "CD",
+     "MW",
+     "TZ",
+     "ZM",
+     "BI",
+     "UG",
+     "CG",
+     "IQ",
+     "KE",
+     "NG",
+     "SD",
+     "SS",
+     "CM",
+     "GH",
+     "LK"
+    ]
+   },
+   "wikidata": "Q13519068"
+  },
+  {
+   "id": "ternetz",
+   "name": "Carl Ternetz",
+   "surname": "Ternetz",
+   "short": "Ternetz",
+   "years": "1870–1928",
+   "nation": [
+    "CH"
+   ],
+   "match": "^(?!.*(?:\\?|\\bor\\b|in question)).*\\bternetz\\b",
+   "bio": "Swiss-born naturalist who collected fishes in South America over three decades. Fishes from Mato Grosso and Paraguay reached London and Hamburg in the 1890s, among them the black tetra. From 1923 to 1925 Ternetz went down the Tocantins to the Amazon and Manaus, up the Rio Negro and across by the Casiquiare to the Orinoco, and the fishes went to Carl Eigenmann at Indiana University. That collection was called the richest since the one of Louis Agassiz. George Myers described new species from it. It is in San Francisco today, and much of it has never been studied. The museum in London also has fishes that Ternetz caught in French Guiana.",
+   "sources": [
+    [
+     "Stejneger 1937, Carl H. Eigenmann, National Academy of Sciences",
+     "https://www.nasonline.org/wp-content/uploads/2024/06/eigenmann-carl.pdf"
+    ],
+    [
+     "Fishes of the Guiana Shield, on the history of collecting",
+     "https://repository.si.edu/server/api/core/bitstreams/5fea9f79-0f5a-4a48-9473-387648642d0d/content"
+    ],
+    [
+     "ETYFish Project",
+     "https://etyfish.org/serrasalmidae/"
+    ]
+   ],
+   "after": [
+    [
+     "Gymnocorymbus ternetzi",
+     "the black tetra"
+    ],
+    [
+     "Anostomus ternetzi",
+     "a headstander"
+    ],
+    [
+     "Hemiodus ternetzi",
+     "a characin"
+    ],
+    [
+     "Paramyloplus ternetzi",
+     "a pacu"
+    ],
+    [
+     "Bryconamericus ternetzi",
+     "a tetra"
+    ],
+    [
+     "Crenicichla ternetzi",
+     "a pike cichlid"
+    ],
+    [
+     "Hypostomus ternetzi",
+     "a suckermouth catfish"
+    ],
+    [
+     "Tenellus ternetzi",
+     "a thorny catfish"
+    ],
+    [
+     "Typhlobelus ternetzi",
+     "a tiny catfish"
+    ],
+    [
+     "Microphilypnus ternetzi",
+     "a tiny sleeper goby"
+    ]
+   ],
+   "every_fish": {
+    "until": 1930,
+    "country": {
+     "FR": [
+      "GF",
+      "a stream of the Approuague, in French Guiana"
+     ]
+    },
+    "rivers": [
+     [
+      "Tocantins",
+      "tocantins|maranh[aã]o|goi[aá]s",
+      "still the Tocantins, with the Maranhão",
+      ""
+     ],
+     [
+      "Negro",
+      "\\br(?:io|\\.)? ?n[ea]gro|sao gabriel|cucu|camanaos|mai joana",
+      "still the Rio Negro",
+      ""
+     ],
+     [
+      "Casiquiare",
+      "cas+iquiare",
+      "still the Casiquiare, which joins the Orinoco to the Rio Negro",
+      ""
+     ],
+     [
+      "Orinoco",
+      "orinoco|quiribana|cai?cara\\b|cataniapo",
+      "still the Orinoco",
+      ""
+     ],
+     [
+      "Tapajós",
+      "tapaj[oó]s",
+      "still the Tapajós",
+      ""
+     ],
+     [
+      "Approuague",
+      "approuague",
+      "still the Approuague, in French Guiana",
+      ""
+     ]
+    ],
+    "villages": [],
+    "also": [
+     [
+      "Frogs and other amphibians",
+      {
+       "classKey": 131
+      }
+     ],
+     [
+      "Lizards and snakes",
+      {
+       "classKey": 11592253
+      }
+     ],
+     [
+      "Plants",
+      {
+       "kingdomKey": 6
+      }
+     ]
+    ],
+    "anywhere": true,
+    "written": "ternetz",
+    "years": [
+     1923,
+     1926
+    ],
+    "note": "Where the museum in San Francisco is not sure whether Ternetz caught the fish, it is left out here. Only years from 1923 to 1926 are shown: Hamburg gives the day on which Ternetz sold it the fishes, in 1898.",
+    "countries": [
+     "BR",
+     "VE",
+     "PY",
+     "GF",
+     "CO",
+     "GY",
+     "FR"
+    ],
+    "not_beside": [
+     "Carl",
+     "Carl thru Anisits"
+    ]
+   },
+   "wikidata": "Q123670296"
   }
  ],
  "leave_out": {
@@ -3162,7 +4100,21 @@
   "2476510031": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
   "2476547946": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
   "2476592940": "Brosset, French Guiana, 1989: the same find in a second list, without the name of its place",
-  "899112216": "a darter from Oklahoma, 1963: another Ansorge"
+  "899112216": "a darter from Oklahoma, 1963: another Ansorge",
+  "1056747638": "Darwin, West Indies: Darwin was never there",
+  "1052626650": "Hartt, Quatsino Sound, 1957: a namesake",
+  "1052696611": "Al Hartt, 1973: a namesake",
+  "1056066873": "Mr Bartlett, 1866, no place: in the same gift as fishes from Surinam and Europe",
+  "1056066882": "Mr Bartlett, 1866, no place: in the same gift as fishes from Surinam and Europe",
+  "1056653758": "Mr Bartlett, 1974: a namesake",
+  "1320609782": "C. Hartt, Iguazu Falls, 1920: Charles Frederick Hartt died in 1878",
+  "1698519740": "Hartt: a fossil, not a fish of today",
+  "1319772301": "Baudon, Poko, Belgian Congo: Poko is a place of Cuthbert Christy’s, and Baudon worked in the French colonies",
+  "1055488888": "Christy, North America, 1865: Cuthbert Christy was two years old",
+  "1056172234": "Christy, North America, 1865: Cuthbert Christy was two years old",
+  "473368563": "Ternetz, Pocobamba, Peru: the high Andes, on no journey of Ternetz",
+  "1893235551": "Ternetz, Rio Morona, Peru: on no journey of Ternetz",
+  "1320097458": "Ternetz: an African tilapia without a place"
  },
  "aquarium": {
   "864536382": "a strain from New York",

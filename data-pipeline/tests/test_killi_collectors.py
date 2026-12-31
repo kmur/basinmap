@@ -88,6 +88,19 @@ class Collectors(unittest.TestCase):
         self.assertEqual(person["all"], 1)
         self.assertEqual(kc.harvested(rs[1]), 1970)
 
+    def test_private_observers_and_x_rays_stay_out(self):
+        p = {"surname": "Christy", "short": "Christy", "match": r"\bchristy\b", "every_fish": {"until": 1936, "country": {}, "rivers": [], "villages": []}}
+        rs = [rec(1, "a", "Christy", species="A b"), rec(2, "b", "Christy", species="A b", ds=kc.INATURALIST), rec(3, "c", "Christy", species="A b", basisOfRecord="MACHINE_OBSERVATION")]
+        self.assertEqual([r["g"] for r in kc.all_fishes(p, rs, {}, {})], [1])
+
+    def test_exactly_these_spellings(self):
+        p = {"surname": "Darwin", "match": "darwin", "every_fish": {"names": ["Darwin, C."], "countries": ["CL"]}}
+        with unittest.mock.patch.object(kc, "ask", return_value={"facets": [{"counts": []}]}) as ask, unittest.mock.patch.object(kc, "every", return_value=[]) as every:
+            kc.fishes_near(p, unittest.mock.Mock(map=map))
+        self.assertEqual(every.call_args.kwargs["recordedBy"], ["Darwin, C."])
+        self.assertEqual(every.call_args.kwargs["country"], ["CL"])
+        self.assertNotIn("q", ask.call_args.kwargs)
+
     def test_a_number_that_is_not_a_jars(self):
         people = {"people": [{"id": "x", "name": "X Volcan", "short": "Volcan", "surname": "Volcan", "years": "", "bio": "", "sources": [], "match": r"\bvolcan\b", "after": []}], "leave_out": {}, "aquarium": {}, "country": {}, "country_of_place": {}, "wrong_country": {}, "same_number": {"permit": ""}, "leave_out_datasets": {"dna": ""}}
         rs = [rec(k, "10210", "Volcan", ds=ds, species="A b", year=2012) for k, ds in ((1, "permit"), (2, "permit"), (3, "museum"), (4, "museum"), (5, "dna"))]

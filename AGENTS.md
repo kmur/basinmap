@@ -1110,3 +1110,16 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - The owner accepted 73 spellings, 76 links and 17 Wikidata numbers the same day; 1,801 species reports lead from the label to a person now. Three open spellings, 43 thin findings and the leads that the new names bring stay in the private folder.
 - "C. Hubbs" of 1954 and later is Clark, the son, not Carl; "T. Lea" is not Isaac; "R. Günther" is not Albert. The names in `names.json` are limited by museum, country and year for that reason.
 - Somebody without a card has the Wikidata number in entities.json (`same`); everybody else in the people file.
+
+## 2026-12-31: eight new collectors, step 5 of the relationships (owner; staging)
+
+- Darwin, Anisits, Hartt, William James, Edward Bartlett, Baudon, Christy and Ternetz, all with `every_fish` in killi_collectors.json; `killi_collectors.py --only <id>` renews one (Ternetz about a minute). They were chosen by the species reports whose first
+  specimen they caught. Biographies avoid pronouns and rest on the sources linked there.
+- **Namesakes.** `every_fish.names` asks GBIF for exactly these spellings, for a name that stands in too many other records ("Darwin" is also a city, "William James" half a dozen people). London's "Mr Bartlett" is mostly not Edward: gifts of 1844 to 1862 from Borneo,
+  India and Iceland are older than the journey. Hartt's label with "George L. B." or "Al" is somebody else. Every fish of a namesake that no pattern catches is in `leave_out` with the reason.
+- **iNaturalist is never read for a person's page** (`INATURALIST`): five observers call themselves "Christy", and private people are not listed. X-rays of a jar (`MACHINE_OBSERVATION`) are left out too.
+- Museums that doubt the collector ("Ternetz ??", "Anisits or Haseman") are not taken. Cornell gives 1860 for Hartt, before the first journey to Brazil: years outside `years` are not shown. Bartlett's year of birth is 1844, not Wikipedia's 1836
+  (Bauer and Das 2024; Darwin Correspondence Project).
+- ETYFish calls Christy director of the museum in Tervuren; no other source says so, and the page doesn't either.
+- `first-specimens.json` got `who` for the 250 species whose record is on one of these pages by hand, not by a new run of first_specimens.py: Philadelphia's names on GBIF are still broken. Specimens of the Thayer Expedition keep the expedition as `who`.
+- Links that the new pages' own sources state are in relations.json (r-0385 on). What the rules find beside them, and the spellings on labels (names.json), wait in the private folder for the owner.

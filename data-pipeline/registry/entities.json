@@ -139,6 +139,14 @@
   {"id": "bm-0136", "type": "person", "name": "Walter Wachters"},
   {"id": "bm-0137", "type": "person", "name": "Charles W. Myers", "same": {"wikidata": "Q2960449", "bionomia": 1}, "years": {"text": "1936–2018", "of": "life", "from": 1936, "to": 2018}},
   {"id": "bm-0138", "type": "person", "name": "John W. Daly", "same": {"wikidata": "Q3182750"}, "years": {"text": "1933–2008", "of": "life", "from": 1933, "to": 2008}},
-  {"id": "bm-0139", "type": "person", "name": "John D. Haseman", "same": {"wikidata": "Q12270069"}, "see": [["collector", "haseman"]], "years": {"text": "1907–1910", "of": "work", "from": 1907, "to": 1910}}
+  {"id": "bm-0139", "type": "person", "name": "John D. Haseman", "same": {"wikidata": "Q12270069"}, "see": [["collector", "haseman"]], "years": {"text": "1907–1910", "of": "work", "from": 1907, "to": 1910}},
+  {"id": "bm-0140", "type": "person", "name": "Charles Darwin", "pages": [["collector", "darwin"]]},
+  {"id": "bm-0141", "type": "person", "name": "Juan Daniel Anisits", "pages": [["collector", "anisits"]]},
+  {"id": "bm-0142", "type": "person", "name": "Charles Frederick Hartt", "pages": [["collector", "hartt"]]},
+  {"id": "bm-0143", "type": "person", "name": "William James", "pages": [["collector", "james"]]},
+  {"id": "bm-0144", "type": "person", "name": "Edward Bartlett", "pages": [["collector", "bartlett"]]},
+  {"id": "bm-0145", "type": "person", "name": "Alfred Baudon", "pages": [["collector", "baudon"]]},
+  {"id": "bm-0146", "type": "person", "name": "Cuthbert Christy", "pages": [["collector", "christy"]]},
+  {"id": "bm-0147", "type": "person", "name": "Carl Ternetz", "pages": [["collector", "ternetz"]]}
  ]
 }
