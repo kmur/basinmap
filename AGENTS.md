@@ -1210,3 +1210,4 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - The strip took the name on the label of the cardinal tetra's holotype for its collector and had no year. Axelrod had the fish from a dealer; Sioli wrote of it on February 16, 1953. `src/frontend/data/finds.json` holds such cases by hand, each with
   sources: `y`, `by`, `place`, `note` for the find, `sent` for how the type reached the museum (then "Collected by" is left out). `split_beginnings` adds it as `found`; a new run of first_specimens.py does not touch it.
 - The find and the type are two different fishes: never put the year of the one on the other. A species whose place is withheld (`x`) gets no entry.
+- `MISSPELLED` in reached.ts corrects a museum's slip ("Axlerod") on the strip and tells the museum's spelling under it; first-specimens.json keeps the record as it is. It joins no people: links still come from the record or names.json.
