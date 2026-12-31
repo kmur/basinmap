@@ -303,6 +303,8 @@ def split_beginnings(data: Path, dist: Path) -> None:
         rows.setdefault(k, {}).update(v)
     for k, people in read("connections.json").get("specimens", {}).items():
         rows[k]["by"] = people
+    for k, people in read("connections.json").get("attributed", {}).items():
+        rows[k]["at"] = people
     pages = [*((read(f.name), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))), *((p, "collector") for p in read("collectors.json").get("people", []))]
     for p, page in pages:
         for s in p.get("after", []):

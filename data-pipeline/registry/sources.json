@@ -1,5 +1,5 @@
 {
- "about": "Outside sources of statements about who collected or identified a specimen. While `state` is deferred, `registry.py check` refuses any row of attributions.json from it.",
+ "about": "Outside sources of statements about who collected or identified a specimen. While `state` is not open, `registry.py check` refuses any row of attributions.json from it.",
  "sources": [
   {
    "id": "bionomia",
@@ -11,8 +11,8 @@
     "wikidata",
     "orcid"
    ],
-   "state": "deferred",
-   "waits_for": "the owner's word, after the review of the identity registry"
+   "state": "open",
+   "opened": "2026-12-31 by the owner, for the attributions reviewed that day; every other one needs the owner's yes too"
   }
  ]
 }
