@@ -295,6 +295,9 @@ test("ORCID OAuth login sets hardened session cookie and maps ORCID iD", async (
   const mid = sessionValue.length - 10;
   const forged = sessionValue.slice(0, mid) + (sessionValue[mid] === "A" ? "B" : "A") + sessionValue.slice(mid + 1);
   assert.equal((await call(env, "/api/auth/me", { headers: { cookie: forged } })).status, 401);
+  const nobody = await call(env, "/api/auth/me"); // 2026-12-31: never signed in is no error
+  assert.equal(nobody.status, 200);
+  assert.deepEqual(await nobody.json(), { user: null });
   // Another spelling of the same signature (last character's spare bits changed) is not accepted either.
   const last = sessionValue.slice(-1);
   const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

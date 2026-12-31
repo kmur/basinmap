@@ -206,7 +206,9 @@ import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayEx
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
-import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink } from "./specieslink.js";
+import { fillFamilies } from "./genusfamilies.js";
+import { nothingFound, offMap, rankHitsOf, reachesNamed, riverAtTown } from "./searchhelp.js";
+import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink, badSpeciesKeys, embedSpeciesSearch, linkedOn, SCOPE_TEXT } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
@@ -1564,6 +1566,7 @@ function initGlobalSearch(): void {
   let filtered: { q: string; found: Found | null } = { q: "", found: null }; // 2026-12-25: maps of a group in a place, for the line typed
   let looking = ""; // the line whose maps are being counted
   let picked = ""; // the row chosen with the arrow keys
+  let off: { q: string; name: string | null } = { q: "", name: null }; // 2026-12-31: a fish that no map has
   const currentId = () => (state.dataset ? state.dataset.id : "default");
   let hucUnits: any = null; // 2026-12-21: the HUC-8 list, loaded the first time a query may name a watershed
   const reachesUS = () => Boolean(hucShared && Array.isArray(hucShared.levels) && hucShared.levels.length
@@ -1602,7 +1605,11 @@ function initGlobalSearch(): void {
     const counting = looking === q && !pending;
     box.innerHTML = (pending || counting ? `<p class="gs-note" role="status">${counting ? "Counting the records there…" : "Looking in every map. Better matches may follow…"}</p>` : "")
       + (said ? `<p class="gs-note" role="status">${escapeHtml(said)}</p>` : "") + html + (pending || counting ? ""
-      : html || said ? "" : `<p class="gs-note">Nothing called “${escapeHtml(q.trim())}” in the maps, countries or stories.</p>`);
+      : html || said ? "" : `<p class="gs-note" role="status">${escapeHtml(nothingFound(q, off.q === q.trim() ? off.name : null))}</p>`);
+    if (!pending && !counting && !said && q.trim().length >= 3 && off.q !== q.trim() && !items.some((i) => !i.guess && i.group !== "localities")) {
+      const mine = seq, line = q.trim();
+      void loadFishNames().then((doc) => { off = { q: line, name: offMap(line, doc) }; if (mine === seq) { compute(q, otherIndexes); render(q, false); } });
+    }
     box.classList.remove("hidden");
     document.body.classList.add("gs-list-open");
     place();
@@ -1632,17 +1639,22 @@ function initGlobalSearch(): void {
     const inWords = (cc: string) => countryName(cc, navigator.language || "en");
     const whole = state.levels.some((l) => l.key === "03") ? wholeBasins(basinNames, qt, inWords, 1) : []; // a great river as a whole first
     const named = namedRivers(basinNames, qt, inWords, wholeRivers, state.levels.some((l) => l.key === "03")); // 2026-12-28: "Mississippi", "Tennessee" itself: first of all
+    const town = riverAtTown(basinNames, qt, inWords).map((h) => ({ ...h, best: 1 })); // 2026-12-31: "Mekong at Pakse" (searchhelp.ts)
+    if (!named.length) named.push(...town, ...(town.length ? [] : reachesNamed(basinNames, qt, inWords, ranked.filter((h) => h.kind === "common").map((h) => h.label))));
     const besides = whole.filter((h) => !named.some((n) => n.label === h.label));
-    const rivers = [...named, ...besides, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - besides.length, inWords)];
+    const rivers = [...named, ...besides, ...basinItems(basinNames, qt, state.levels.find((l) => l.primary)?.key ?? "06", 6 - besides.length, inWords).filter((h) => !named.some((n) => n.label === h.label))];
+    if (town.length && filtered.q === q) filtered.found = null;
     const line = filtered.q === q ? filtered.found : null;
-    const asked = Boolean(mayBeFiltered(qt, inWords)?.said); // a line, not a name: no nearest river, no search in the place names
+    const asked = !town.length && Boolean(mayBeFiltered(qt, inWords)?.said); // a line, not a name: no nearest river, no search in the place names
     if (!rivers.length && !rows.length && !places.length && groups && !asked && !codeNote(qt)) { // 2026-12-25: "Danbue", "Misissippi"
       const near = nearNames(basinNames, qt, 1)[0];
       if (near) rivers.push(...[...wholeBasins(basinNames, near, inWords, 1), ...basinItems(basinNames, near, "06", 4, inWords)]
         .map((h, i) => (i ? h : { ...h, detail: `Nothing is called “${qt}”; the nearest name is ${near}. ${h.detail}` })));
     }
     const maps = (line?.items || []).map((it) => ({ ...it, after: !line!.said && rows.some((h) => sureHit(h, qt)) }));
-    const all = [...maps, ...speciesItems(rows, cur, linkOf, 6, every), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, every ? "" : cur, 4), ...places, ...rivers, ...sheds,
+    const orders = groups ? rankHitsOf(qt, familyOrders, [{ id: cur, title: String(state.dataset?.title || ""), entries: state.taxonEntries }, ...groups]) : [];
+    const known = off.q === qt && off.name; // a chance likeness is no answer for a fish known by name
+    const all = [...maps, ...orders, ...speciesItems(rows, cur, linkOf, 6, every).filter((i) => !known || !i.guess), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, every ? "" : cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
     items = arrange(markBest(all, qt)).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
@@ -2499,6 +2511,58 @@ async function openBasinAt(lon: number, lat: number): Promise<boolean> {
     if (hit && hit.properties && hit.properties.hybas_id) { await loadAndRenderBasinShard(hit.properties, level); return true; }
   }
   return false;
+}
+
+/** 2026-12-31: what of a link could not be shown, above the map until it is closed or something else is chosen. A link to a species
+ *  without a map opened the killifish map without a word. */
+function linkNote(html: string): void {
+  let el = getEl("link-note");
+  if (!html) { el?.remove(); return; }
+  getEl("tour-offer")?.remove(); // the welcome would lie over it
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "link-note"; el.className = "link-note"; el.setAttribute("role", "status");
+    getEl("map-note")?.before(el);
+  }
+  el.innerHTML = `<div>${html}</div><button type="button" class="btn btn-small" aria-label="Close this note">✕</button>`;
+  el.querySelector("button")?.addEventListener("click", () => linkNote(""));
+}
+
+/** Says which parts of the address name nothing here, and where they are when another map has them. */
+async function tellLink(v: ViewState): Promise<void> {
+  if (!state.taxonEntries.length || overlayParent) return; // no names to compare with; a host page speaks for itself (basinmap:ready)
+  const opened = new URLSearchParams(PAGE_SEARCH), report = opened.get("report") || "";
+  const said: string[] = [], em = (t: string) => `<em>${escapeHtml(t)}</em>`, list = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : a[0]);
+  const live = state.datasets.map((d) => d.id), here = state.dataset ? state.dataset.id : "default";
+  const bad = !report || report === "species" ? badSpeciesKeys(opened.get("species")) : [];
+  if (bad.length) said.push(`${list(bad.map((b) => `“${escapeHtml(b)}”`))} ${bad.length === 1 ? "is no species ID" : "are no species IDs"} of the Catalogue of Life.`);
+  const lost = [v.taxon, ...(v.moreTaxa || [])].filter((t): t is { kind: string; label: string } => Boolean(t && t.label && !selectionOfView({ taxon: t })));
+  const gone = String(opened.get("nospecies") || "").replace(/\s+/g, " ").trim().slice(0, 80); // the highlighter's links for a species without a map
+  if (gone) lost.push({ kind: "species", label: gone });
+  let scope = false;
+  if (lost.length) {
+    const idx = state.datasets.length > 1 ? await loadSpeciesMaps() : null;
+    for (const t of lost) {
+      const want = t.label.toLowerCase();
+      const key = t.kind === "genus" || t.kind === "family" ? "" : Object.keys(idx?.species || {}).find((k) => String(idx.species[k][0]).toLowerCase() === want) || "";
+      const maps = (key ? mapsForSpecies(idx, key, live) : planTaxonLink(`?taxon=${encodeURIComponent(`${t.kind}:${t.label}`)}`, idx, live).maps).filter((m) => m.id !== here);
+      const name = t.kind === "family" || t.kind === "common" ? escapeHtml(t.label) : em(t.label);
+      if (maps.length) said.push(`${name} is not on this map. It is on: ${maps.slice(0, 3).map((m) => `<a href="?dataset=${encodeURIComponent(m.id)}&amp;taxon=${encodeURIComponent(`${t.kind}:${t.label}`)}">${escapeHtml(m.title)}</a>`).join(", ")}.`);
+      else { scope = true; said.push(`${name} is on none of our maps. <a href="https://www.gbif.org/species/search?q=${encodeURIComponent(t.label)}" target="_blank" rel="noopener noreferrer">Look for it on GBIF</a>.`); }
+    }
+  }
+  if (v.species && v.species.length >= 2 && linkElsewhere) {
+    const e = linkElsewhere, n = e.maps.reduce((t, m) => t + m.keys.length, 0);
+    if (n) said.push(`${n} of the ${e.total} linked species ${n === 1 ? "is" : "are"} on ${e.maps.length === 1 ? "another map" : "other maps"}${e.drawn ? `, ${e.drawn < n ? `${e.drawn} of them ` : ""}drawn here as rings` : ""}: ${e.maps.slice(0, 4).map((m) => `<a href="${escapeHtml(speciesListLink(window.location.pathname, m.id, m.keys))}">${escapeHtml(shortTitle(m.title))}</a>`).join(", ")}.`);
+    if (e.none.length) {
+      const names = await loadFishNames();
+      said.push(`${list(e.none.slice(0, 5).map((k) => (names?.species?.[k] ? em(String(names.species[k][0])) : escapeHtml(k))))}${e.none.length > 5 ? ` and ${e.none.length - 5} more` : ""} ${e.none.length === 1 ? "is" : "are"} on none of our maps.`);
+      scope = true;
+    }
+  }
+  if (!said.length) return;
+  const nothing = !state.selection && !state.report && (lost.length || bad.length);
+  linkNote(`<p>${said.join(" ")}</p>${scope ? `<p class="muted-note">${escapeHtml(SCOPE_TEXT)}</p>` : ""}${nothing && !opened.get("dataset") ? `<p class="muted-note">The map shown is the one the site starts with.</p>` : ""}`);
 }
 
 let exploring = false; // while "Explore your area" opens its basin
@@ -4694,7 +4758,7 @@ function renderReportBody(): void {
     : `This map only (${shortTitle(ownMap.title)}): ${totalSpecies.toLocaleString("en-US")} species`;
   const otherSensitive = (sp: any) => {
     const e = r.spMaps && r.spMaps.species ? r.spMaps.species[String(sp.taxonKey)] : null;
-    return e && e[2] && e[2].sensitive ? `<span class="sens-badge" title="Shown at basin level only on basinmap.org">Sensitive</span>` : "";
+    return e && e[2] && e[2].sensitive ? `<span class="sens-badge" title="Threatened, listed by CITES or targeted by collectors. Its public GBIF records stay on the map.">Sensitive</span>` : "";
   };
   const nameCell = (sp: any) => {
     if (sp.own !== false) return speciesNameLink(sp.taxonKey, sp.scientificName);
@@ -5000,7 +5064,7 @@ function placeEntry(code: string): any {
 
 // --- 2026-12-12: other maps' records on top of this one ("Also show records from") ---------------------
 
-interface OverlayMap { id: string; title: string; colour: string; doi: string; manifest: any; sources: string[]; layers: string[]; placeReady: boolean }
+interface OverlayMap { id: string; title: string; colour: string; doi: string; manifest: any; sources: string[]; layers: string[]; placeReady: boolean; only?: string[]; names?: string[]; auto?: boolean } // only: the linked species alone (2026-12-31); auto: laid on by the link, not by its reader
 
 /** Tick boxes under the map menu, one per other map; each ticked map shows its colour and records in view. */
 function renderOverlayPicker(): void {
@@ -5038,7 +5102,7 @@ function renderOverlayPicker(): void {
 }
 
 /** Add or remove one map's record layers. */
-async function setOverlay(id: string, on: boolean): Promise<void> {
+async function setOverlay(id: string, on: boolean, linked: { only: string[]; names: string[]; auto: boolean } | null = null): Promise<void> {
   const map = state.mapInstance;
   if (!map || !state.usingMapLibre) return;
   if (!on) {
@@ -5071,7 +5135,7 @@ async function setOverlay(id: string, on: boolean): Promise<void> {
   }
   const colour = overlayColour(state.overlaySel.indexOf(id));
   const ov: OverlayMap = { id, title: d.title || id, colour, doi: m.provenance?.gbif_doi || "", manifest: m, sources: [], layers: [],
-    placeReady: ((m.layers.occurrence_point_fields || []) as string[]).includes("cc") };
+    placeReady: ((m.layers.occurrence_point_fields || []) as string[]).includes("cc"), ...(linked || {}) };
   const before = map.getLayer("approved-circle") ? "approved-circle" : undefined;
   layerPartitions(m.layers.occurrences).forEach((part: any, i: number) => {
     const sid = `ov-${id}-${i}`;
@@ -5084,6 +5148,12 @@ async function setOverlay(id: string, on: boolean): Promise<void> {
     map.addLayer({ id: `${sid}-records`, type: "circle", source: sid, "source-layer": "occurrences",
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.2, 13, 6], "circle-color": "#ffffff",
                "circle-stroke-color": colour, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 1.8, 13, 2.6] } }, before);
+    const bySpecies: any = m.layers.species_bins; // 2026-12-31: the overview dots of single species, for the species of a link
+    if (linked && bySpecies) {
+      map.addLayer({ id: `${sid}-species`, type: "circle", source: sid, "source-layer": bySpecies.source_layer || "species_bins", maxzoom: (bySpecies.max_zoom ?? 8) + 1,
+        layout: { visibility: "none" }, paint: { "circle-radius": BIN_RADIUS, "circle-color": "#ffffff", "circle-opacity": 0.8, "circle-stroke-color": colour, "circle-stroke-width": 2 } }, before);
+      ov.layers.push(`${sid}-species`);
+    }
     ov.layers.push(`${sid}-bins`, `${sid}-records`);
     map.on("click", `${sid}-records`, (e: any) => {
       if (onHostPoint(map, e)) return; // 2026-12-21: the host's marker takes the click
@@ -5105,6 +5175,39 @@ async function setOverlay(id: string, on: boolean): Promise<void> {
   scheduleUrlSync();
 }
 
+/** 2026-12-31: a species list from a link reaches over several maps: the maps of the species that the open one does not have are
+ *  laid over it with those species alone. A map the address asks for itself (ov=) is held to them too. */
+async function overlayLinkedSpecies(v: ViewState): Promise<void> {
+  const own = state.dataset ? String(state.dataset.id) : "default", asked = parseOverlayIds((v.overlays || []).join(","), own);
+  const idx = linkElsewhere ? await loadSpeciesMaps() : null;
+  const missing = (v.species || []).filter((k) => !state.rowByKey.has(String(k)));
+  const named = (keys: string[]) => keys.map((k) => String(idx?.species?.[k]?.[0] || k));
+  const ids = [...new Set([...asked, ...(linkElsewhere ? linkElsewhere.maps.map((m) => m.id) : [])])];
+  const drawn = new Set<string>();
+  for (const id of ids) {
+    const here = idx ? linkedOn(idx, missing, id).filter((k) => !drawn.has(k)) : [];
+    if (!here.length && !asked.includes(id)) continue;
+    await setOverlay(id, true, here.length ? { only: here, names: named(here), auto: !asked.includes(id) } : null);
+    if (state.overlays.get(id)) here.forEach((k) => drawn.add(k));
+  }
+  if (linkElsewhere) linkElsewhere.drawn = drawn.size;
+}
+
+/** Another selection: the maps that a link laid on go again, and those its reader asked for show all their records. */
+function endLinkedOverlays(): void {
+  for (const ov of [...state.overlays.values()] as OverlayMap[]) {
+    if (!ov.only) continue;
+    if (ov.auto) void setOverlay(ov.id, false);
+    else { ov.only = undefined; ov.names = undefined; }
+  }
+}
+
+/** What an overlaid map shows, in the dot key: the linked species by name, or its records. */
+function overlayLabel(ov: OverlayMap, title: string): string {
+  if (!ov.only) return `${title} (records)`;
+  return ov.names && ov.names.length <= 3 ? `${ov.names.join(", ")} (${title})` : `${ov.only.length} linked species (${title})`;
+}
+
 /** Colours follow the order of the ticked maps, so removing one keeps the others distinct. */
 function recolourOverlays(): void {
   const map = state.mapInstance;
@@ -5122,10 +5225,12 @@ function syncOverlayLayers(map: any, base: any[], placeExpr: any, recordFilterin
     const f = placeExpr && ov.placeReady ? [...base, placeExpr] : base;
     for (const l of ov.layers) {
       if (!map.getLayer(l)) continue;
-      const bins = l.endsWith("-bins");
-      map.setLayoutProperty(l, "visibility", bins && recordFiltering ? "none" : vis);
+      const bins = l.endsWith("-bins"), single = l.endsWith("-species");
+      const linked = ov.only ? ["in", ["to-string", ["get", "speciesKey"]], ["literal", ov.only]] : null;
+      map.setLayoutProperty(l, "visibility", bins || single ? (recordFiltering || single !== Boolean(linked) ? "none" : vis) : vis);
       // Overview dots carry counts only (as on the main map): only the place filter applies to them.
-      map.setFilter(l, bins ? (placeExpr && ov.placeReady ? placeExpr : null) : f);
+      if (single) map.setFilter(l, linked);
+      else map.setFilter(l, bins ? (placeExpr && ov.placeReady ? placeExpr : null) : linked ? [...f, linked] : f);
     }
   }
 }
@@ -7365,7 +7470,7 @@ function exportDotKey(opts: ExportKeyOptions): { title: string; items: ExportKey
   }
   for (const id of state.overlaySel) {
     const ov = state.overlays.get(id);
-    if (ov) items.push({ colour: ov.colour, label: `${ov.title} (records)`, ring: true });
+    if (ov) items.push({ colour: ov.colour, label: overlayLabel(ov, ov.title), ring: true });
   }
   if (!items.length) return null;
   return { title: title || "Dots", items, note };
@@ -8219,7 +8324,7 @@ function collectView(withReport: boolean): ViewState {
     hideLivebearers: hideLivebearers || undefined,
     springs: Boolean(springsPath() && (getEl("toggle-springs") as any)?.checked) || undefined,
     place: state.placeFilter ? state.placeFilter.codes : undefined,
-    overlays: state.overlaySel.length ? [...state.overlaySel] : undefined,
+    overlays: state.overlaySel.filter((id) => !state.overlays.get(id)?.auto), // a link lays its own maps on again
     placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
     trace: state.trace.kind && state.trace.kind !== "risk" && state.trace.kind !== "upsp" && state.trace.kind !== "climate" ? { kind: state.trace.kind, level: state.trace.level, id: state.trace.id,
       main: /^\d{6,12}$/.test(state.trace.main) ? state.trace.main : "" } : undefined,
@@ -9797,7 +9902,7 @@ function selectionOfView(v: ViewState): TaxonEntry | null {
   return {
     kind: "group",
     // 2026-12-19: label= (the sender's name for the list, e.g. a genus in an older sense) leads; species keep their CoL names
-    label: v.groupLabel || `${matched.length} species from link`,
+    label: v.groupLabel || (matched.length === 1 ? String((rows[0] as any).name) : `${matched.length} species from link`),
     detail: matched.length < v.species.length ? `${matched.length} of ${v.species.length} in this map` : `${matched.length} species`,
     groupLabel: v.groupLabel || "",
     speciesKeys: matched,
@@ -9808,6 +9913,19 @@ function selectionOfView(v: ViewState): TaxonEntry | null {
   } as any;
 }
 
+/** 2026-12-13: the linked species this map does not have: which other maps have them. */
+async function findElsewhere(v: ViewState): Promise<void> {
+  linkElsewhere = null;
+  const missing = v.species && v.species.length >= 2 ? v.species.filter((k) => !state.rowByKey.has(String(k))) : [];
+  if (!missing.length || state.datasets.length < 2) return;
+  try {
+    linkElsewhere = { total: v.species!.length, ...speciesElsewhere(await loadSpeciesMaps(), missing, state.datasets.map((d) => d.id), state.dataset ? state.dataset.id : "default") };
+  } catch (_err) {
+    linkElsewhere = null;
+  }
+  renderSpeciesKey();
+}
+
 async function applyViewLate(v: ViewState): Promise<void> {
   if (!state.usingMapLibre || !state.mapInstance) { // 2026-12-28: the simplified map: the species and the place of a link were dropped
     const asked = selectionOfView(v);
@@ -9816,6 +9934,8 @@ async function applyViewLate(v: ViewState): Promise<void> {
       await state.countriesReady;
       setPlaceFilter(v.place, v.placeMode === "fade" ? "fade" : "only", false);
     }
+    await findElsewhere(v);
+    void tellLink(v);
     return;
   }
   const map = state.mapInstance;
@@ -9860,22 +9980,14 @@ async function applyViewLate(v: ViewState): Promise<void> {
     if (asked && v.risk) void runRisk(v.risk);
   } else if (v.species && v.species.length >= 2) {
     if (asked) applySelection(asked);
-    // 2026-12-13: the linked species this map does not have: which other maps have them
-    linkElsewhere = null;
-    const missing = v.species.filter((k) => !state.rowByKey.has(String(k)));
-    if (missing.length && state.datasets.length > 1) {
-      try {
-        const idx = await loadSpeciesMaps();
-        linkElsewhere = { total: v.species.length, ...speciesElsewhere(idx, missing, state.datasets.map((d) => d.id), state.dataset ? state.dataset.id : "default") };
-      } catch (_err) {
-        linkElsewhere = null;
-      }
-      renderSpeciesKey();
-    }
+    await findElsewhere(v);
+    await overlayLinkedSpecies(v);
+    renderSpeciesKey();
   }
+  void tellLink(v);
   if (v.trace) void setTrace(v.trace.kind, v.trace.level, v.trace.id, v.trace.main);
   if (v.springs) void ensureSpringLayers();
-  if (v.overlays && v.overlays.length) {
+  if (v.overlays && v.overlays.length && !(v.species && v.species.length >= 2)) {
     for (const id of parseOverlayIds(v.overlays.join(","), state.dataset ? state.dataset.id : "default")) await setOverlay(id, true);
   }
   if (v.place && v.place.length) {
@@ -10525,7 +10637,8 @@ async function openReportFromLink(): Promise<boolean> {
   }
   if (link.kind === "species") {
     if (speciesLinkPlan && speciesLinkPlan.missing && speciesLinkPlan.key === link.id) {
-      state.report = { kind: "nospecies", key: link.id, name: speciesLinkPlan.name } as any;
+      const known = speciesLinkPlan.name ? null : await loadFishNames(); // 2026-12-31: the name, not "6K72F"
+      state.report = { kind: "nospecies", key: link.id, name: speciesLinkPlan.name || String(known?.species?.[link.id]?.[0] || "") } as any;
       openReportDrawer();
       return true;
     }
@@ -12959,6 +13072,7 @@ function rebuildKey(): boolean {
 
 function applySelection(entry: TaxonEntry | null): void {
   if (entry) leaveOpeningView();
+  if (!(entry as any)?.fromSpeciesLink) { endLinkedOverlays(); linkNote(""); }
   state.selection = entry;
   state.hiddenSpecies = new Set<any>();
   mapView.counts = null; // the last selection's
@@ -13267,6 +13381,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
 // --- 2026-12-13: the species' taxonomy block (panel and printed report) ------------------------------------
 
 let indexTaxo: { root: any; lineage: any } = { root: null, lineage: null };
+let familyOrders: Record<string, string> = {}; // 2026-12-31: family-orders.json: a map of one family or genus does not say its order
 
 interface TaxoRow { rank: string; name: string; note: string; kind?: string; italic?: boolean }
 
@@ -13287,7 +13402,7 @@ function taxonomyRows(row: any): TaxoRow[] {
   const root = indexTaxo.root || null;
   const out: TaxoRow[] = [];
   const cls = lin && lin.class ? String(lin.class) : root && String(root.rank).toUpperCase() === "CLASS" ? String(root.name) : "";
-  const ord = lin && lin.order ? String(lin.order) : root && String(root.rank).toUpperCase() === "ORDER" ? String(root.name) : "";
+  const ord = lin && lin.order ? String(lin.order) : root && String(root.rank).toUpperCase() === "ORDER" ? String(root.name) : familyOrders[family] || "";
   if (cls) out.push({ rank: "Class", name: cls, note: "" });
   if (ord) out.push({ rank: "Order", name: ord, note: "" });
   const nIn = (field: "family" | "genus", v: string) => state.speciesRows.filter((r: any) => Number(r.occurrence_count || 0) > 0
@@ -13342,7 +13457,7 @@ function taxonLineageHtml(rows: SpeciesRow[]): string {
 
 // --- 2026-12-13: species from a link that are on other maps -------------------------------------------------
 
-let linkElsewhere: { total: number; maps: { id: string; title: string; keys: string[] }[]; none: string[] } | null = null;
+let linkElsewhere: { drawn?: number; total: number; maps: { id: string; title: string; keys: string[] }[]; none: string[] } | null = null;
 
 function linkElsewhereHtml(): string {
   const sel: any = state.selection;
@@ -13350,7 +13465,7 @@ function linkElsewhereHtml(): string {
   if (!e || !sel || !sel.fromSpeciesLink || (!e.maps.length && !e.none.length)) return "";
   const n = e.maps.reduce((t, m) => t + m.keys.length, 0);
   return `<div class="link-elsewhere">
-    ${n ? `<p><strong>${n} of the ${e.total} linked species ${n === 1 ? "is" : "are"} on other maps:</strong></p>
+    ${n ? `<p><strong>${n} of the ${e.total} linked species ${n === 1 ? "is" : "are"} on other maps${e.drawn ? `, ${e.drawn < n ? `${e.drawn} of them ` : ""}drawn here as rings` : ""}:</strong></p>
       <ul>${e.maps.map((m) => `<li><a href="${escapeHtml(speciesListLink(window.location.pathname, m.id, m.keys))}">${escapeHtml(shortTitle(m.title))}</a> <span class="muted">(${m.keys.length} species)</span></li>`).join("")}</ul>` : ""}
     ${e.none.length ? `<p class="muted-note">${e.none.length} linked species ${e.none.length === 1 ? "has" : "have"} no records on any map yet.</p>` : ""}
   </div>`;
@@ -13567,7 +13682,7 @@ function mapKeyModel(): { title: string; items: MapKeyItem[]; note: string; empt
   }
   for (const id of state.overlaySel) {
     const ov = state.overlays.get(id);
-    if (ov) items.push({ colour: ov.colour, label: `${shortTitle(ov.title)} (records)`, ring: true });
+    if (ov) items.push({ colour: ov.colour, label: overlayLabel(ov, shortTitle(ov.title)), ring: true });
   }
   return { title, items, note, empty };
 }
@@ -15124,8 +15239,11 @@ function initTaxonSearch(): void {
     close();
   };
   const render = () => {
-    if (!results.length && !others.length && !waiting) {
-      close();
+    if (!results.length && !others.length && !waiting) { // 2026-12-31: it closed without a word
+      if (input.value.trim().length < 3) { close(); return; }
+      list.innerHTML = `<li class="taxon-none" role="presentation">${escapeHtml(nothingFound(input.value))}</li>`;
+      list.classList.remove("hidden");
+      input.setAttribute("aria-expanded", "true");
       return;
     }
     const here = results
@@ -15242,9 +15360,11 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
       : Promise.resolve(null),
   ]);
   if (!index) return;
+  fillFamilies(index); // 2026-12-31: "Cottidae" on the sculpin map
   state.speciesRows = Array.isArray(index.species) ? index.species : [];
   namesRanked = index.vernacular_order === "ranked";
   indexTaxo = { root: index.taxon && typeof index.taxon === "object" ? index.taxon : null, lineage: index.lineage && typeof index.lineage === "object" ? index.lineage : null };
+  void fetchJsonWithTimeout("/family-orders.json", 15000).then((doc: any) => { familyOrders = doc || {}; if (state.selection) renderSpeciesKey(); }).catch(() => undefined);
   state.keyType = index.key_type === "col" ? "col" : "gbif_backbone";
   state.speciesGroup = indexGroup(index);
   state.rowByKey = new Map<string, any>(state.speciesRows.map((r: any) => [String(r.key), r]));
@@ -15654,7 +15774,7 @@ function offerTour(openedSearch: string): void {
   if (window.name === "story-maker-map") return; // 2026-12-25: the map of the story maker, which says what to do itself
   if (embedMode || tour.started || askedNow || !shouldOfferTour(openedSearch, tourSeen(), welcomeAddress())) return;
   const viewport = document.querySelector(".map-viewport");
-  if (!viewport || getEl("tour-offer")) return;
+  if (!viewport || getEl("tour-offer") || getEl("link-note")) return;
   const box = document.createElement("div");
   box.id = "tour-offer";
   box.className = "tour-offer";
@@ -15730,7 +15850,7 @@ function showTourStep(i: number): void {
   const n = tour.steps.length;
   tour.pop.innerHTML = `<div class="tour-count">${tour.i + 1} of ${n}</div>
     <h2 id="tour-title">${escapeHtml(step.title)}</h2>
-    <p>${escapeHtml(step.text)}</p>
+    <p>${escapeHtml(step.text)}${tour.i === 0 && tour.back ? ` For the tour the map shows ${escapeHtml(state.dataset ? state.dataset.title.replace(/ \([^)]*\)|:.*$/g, "") : "one group")} only. All fishes come back when it ends.` : ""}</p>
     <div class="btn-row">
       ${tour.i > 0 ? '<button type="button" class="btn btn-small btn-ghost" data-tour="back">Back</button>' : ""}
       <button type="button" class="btn btn-small btn-primary" data-tour="next">${tour.i + 1 === n ? "Done" : "Next"}</button>
@@ -16014,6 +16134,11 @@ async function bootstrap(): Promise<void> {
   }
   // 2026-12-12: a species link that names no map opens the map with most records of it (species-maps.json)
   let multiSpeciesPlan: MultiSpeciesLinkPlan | null = null;
+  // 2026-12-31: in an embed ?species= chooses the species; its report filled a narrow frame and was cut off
+  if (embedMode && /[?&]species=[A-Za-z0-9]+(&|$)/.test(window.location.search)) {
+    const next = embedSpeciesSearch(window.location.search, await loadSpeciesMaps(), state.datasets.map((d) => d.id));
+    if (next) try { window.history.replaceState(window.history.state, "", next + window.location.hash); } catch (_err) { /* keep the address */ }
+  }
   const shorthand = speciesLinkKey(window.location.search);
   if (!shorthand.key && shorthand.search) {
     try { window.history.replaceState(window.history.state, "", shorthand.search + window.location.hash); } catch (_err) { /* keep the address */ }

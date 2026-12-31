@@ -189,7 +189,7 @@ function acceptedHtml(f: FoundName): string {
   }
   if (f.status === "unknown") return `<span class="muted">Genus known, but no species of this name in the Catalogue of Life</span>`;
   const flags = [f.flags.iucn ? `<span class="iucn-badge iucn-${esc(f.flags.iucn)}">${esc(f.flags.iucn)}</span>` : "",
-    f.flags.sensitive ? `<span class="cl-chip cl-warn" title="Shown at basin level only on basinmap.org">sensitive</span>` : ""].filter(Boolean).join(" ");
+    f.flags.sensitive ? `<span class="cl-chip cl-warn" title="Threatened, listed by CITES or targeted by collectors. Its public GBIF records stay on the map.">sensitive</span>` : ""].filter(Boolean).join(" ");
   return `<em>${esc(f.accepted[0] || "")}</em>${flags ? ` ${flags}` : ""}`;
 }
 

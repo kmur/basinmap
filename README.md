@@ -579,7 +579,7 @@ Provenance card ("What this map leaves out"):
 | Fossils | Records from paleontology collections are left out (`data-pipeline/exclusions.py`). |
 | Far from the rest | A record far from the rest of its species' records (more than 10 times their typical spread, at least 500 km) with no other records of the species nearby and out of its usual reach (300 to 1,500 km, from the distance between the places it is known from), or an isolated one whose locality mentions an aquarium or captivity, is kept but hidden on the map by default, marked in basin lists ("far-off records only"), and left out of the species' box, countries and states. An aquarium-bred specimen georeferenced to the aquarium is the typical case. Records stated as introduced are never hidden; the invasive watch list does not use this rule (`data-pipeline/far_records.py`). |
 | Counted once | River pages, country and state reports and the all-fishes coloring join fishes that the Catalogue of Life holds under two names, and set apart old names, strays and fishes that live only in the sea. |
-| Sensitive species | Threatened and traded species are shown at basin level only. Observations submitted for them are published with coordinates generalized to 0.1°. |
+| Sensitive species | Threatened and traded species carry a badge. Their public GBIF records stay on the map with the coordinates GBIF gives. Observations submitted for them are published with coordinates generalized to 0.1°. |
 | Record drops | A build warns when a species lost more than 10% (and more than 100) of its records since the live release. |
 
 **Photos and licenses.** Photos licensed CC0, public domain, CC BY, CC BY-SA, CC BY-NC or CC BY-NC-SA are shown with

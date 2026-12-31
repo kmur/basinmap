@@ -20,7 +20,9 @@ import { downloadsOf, loadBasinLists, mapsWith, readJson } from "./riverdata.ts"
 import { mergeLife, THREATENED, type LifeSpecies, type RiverLife } from "./riverlife.ts";
 import { frameAt, frameOfBasin, SAT_CREDIT, SAT_MAX, SAT_MIN, satHtml, WATER_CREDIT } from "./satpicture.ts";
 import { pageOf as comparePage } from "./sidebyside.ts";
-import { basinName, bindSpeciesSearch, countryName, gbif, goodKey, goodMap, readHome, type Home } from "./speciesdata.ts";
+import { basinName, bindSpeciesSearch, countryName, gbif, goodKey, goodMap, mapOfKey, nameOfKey, readHome, type Home } from "./speciesdata.ts";
+import { parseRefs } from "./sidebyside.ts";
+import { SCOPE_TEXT } from "./specieslink.ts";
 import { addTraits, traitsText, waterHtml, waterOf, waterText } from "./traits.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -356,13 +358,15 @@ function drawStart(note = ""): void {
 
 async function start(): Promise<void> {
   bindSpeciesSearch("hb", (dataset, key) => window.location.assign(pageOf(dataset, key)));
-  const q = new URLSearchParams(window.location.search), key = String(q.get("species") || ""), dataset = String(q.get("dataset") || "default");
+  const q = new URLSearchParams(window.location.search), asked = parseRefs(String(q.get("species") || ""))[0], key = asked?.key || String(q.get("species") || "");
   if (!key) { drawStart(); $("hb-q").focus({ preventScroll: true }); return; }
-  if (!goodKey(key) || !goodMap(dataset)) { drawStart("That link does not name a species we know. Search for it here."); return; }
+  if (!asked || !goodKey(key) || (q.get("dataset") && !goodMap(String(q.get("dataset"))))) { drawStart("That link does not name a species we know. Search for it here."); return; }
   $("hb-out").innerHTML = `<p class="rv-loading">Reading its rivers…</p>`;
   void maps().catch(() => undefined);
-  home = await readHome(dataset, key);
-  if (!home) { drawStart("That link does not name a species we know. Search for it here."); return; }
+  const dataset = String(q.get("dataset") || asked.dataset || (await mapOfKey(key))); // 2026-12-31: "percidae:3BL2Q" and "3BL2Q" alone
+  home = dataset ? await readHome(dataset, key) : null;
+  if (!home && dataset) { const other = await mapOfKey(key); if (other && other !== dataset) home = await readHome(other, key); } // the map named does not have it
+  if (!home) { const name = await nameOfKey(key); drawStart(name === key ? "That link does not name a species we know. Search for it here." : `${name} is on none of our maps, so its home cannot be shown. ${SCOPE_TEXT}`); return; }
   drawHome(home, String(q.get("basin") || ""));
 }
 

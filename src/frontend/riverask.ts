@@ -2,6 +2,8 @@
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
 import { basinItems, nameOfBasin, namesRiver, nearNames, riverWords, stemOf, type BasinNames } from "./basinnames.ts";
 import { afterDrawing, fold, type GsItem } from "./globalsearch.ts";
+import { bearsRiver, fishWord, riverAtTown } from "./searchhelp.ts";
+import { SCOPE_TEXT } from "./specieslink.ts";
 import type { Found } from "./groupplace.ts"; // the type alone: this file is in the page's first few
 
 export interface AskOptions {
@@ -21,12 +23,12 @@ export interface AskOptions {
 }
 
 /** Well recorded rivers of five continents. */
-export const EXAMPLE_RIVERS: { id: string; name: string; why: string; whole?: boolean }[] = [
+export const EXAMPLE_RIVERS: { id: string; name: string; why: string; whole?: boolean; first?: boolean }[] = [
   { id: "7060041400", name: "Potomac", why: "Washington's river: darters, sunfishes and the northern snakehead", whole: true },
   { id: "7060610850", name: "Tennessee", why: "One of the richest temperate rivers for fishes and mussels", whole: true },
   { id: "2060053790", name: "Thames", why: "London's river" },
   { id: "2060023010", name: "Rhine", why: "Among the best recorded rivers anywhere", whole: true },
-  { id: "6060218070", name: "Rio Negro", why: "Tetras, cichlids and catfishes of the Amazon's black water" },
+  { id: "6060218070", name: "Rio Negro", why: "Tetras, cichlids and catfishes of the Amazon's black water", first: true },
   { id: "1061251800", name: "Congo", why: "The rapids below Kinshasa" },
   { id: "4061100360", name: "Mekong", why: "Catfishes, carps and loaches" },
   { id: "5060603240", name: "Murray", why: "Native perches and introduced trout" },
@@ -116,7 +118,9 @@ export function bearsName(label: string, q: string): boolean {
 export function namedRivers(names: BasinNames | null, q: string, country: (cc: string) => string, all: any, onMap: boolean): GsItem[] {
   const whole = wholeBasins(names, q, country).filter((h) => bearsName(h.label, q));
   const exact = whole.filter((h) => riverWords(q).includes(fold(String(h.label).replace(WHOLE, ""))));
-  const river = exact.length ? [] : riverWords(q).map((w) => riverHits(w, all)).find((h) => h.length) || [];
+  // 2026-12-31: for "Parana" the small Paranã stood before the Paraná: one that differs from the great river's name only by its accents steps back
+  const great = whole.flatMap((h) => String(h.label).replace(WHOLE, "").split(" and ")), other = (h: AskHit) => { const n = h.label.replace(WHOLE, ""); return great.some((g) => fold(g) === fold(n) && g.toLowerCase() !== n.toLowerCase()); };
+  const river = exact.length ? [] : riverWords(q).map((w) => riverHits(w, all).filter((h) => !other(h))).find((h) => h.length) || [];
   const page = (h: AskHit): GsItem => ({ group: "basins", label: h.label, detail: h.detail, act: { type: "url", url: pageOfHit(h) } });
   const found: GsItem[] = river.length ? river.map(page)
     : (exact.length ? exact : whole).slice(0, 1).map((h) => (onMap ? h : page({ id: String(h.act.id), label: h.label, detail: h.detail })));
@@ -145,7 +149,7 @@ export function askHits(names: BasinNames | null, q: string, country: (cc: strin
   const seen = new Set<string>(lake.asked ? lake.hits.map((h) => `/river?basin=${h.id}`) : []); // the same shore, found by its basin's name
   const together = first.some((h) => h.label.endsWith(": the whole basin")) ? [] : riverHits(q, all);
   // 2026-12-26: "Rio Negro" is first of all the Amazon's, not the Argentine river that bears just that name
-  const example = whole.length || together.length || !names ? undefined : EXAMPLE_RIVERS.find((r) => fold(r.name) === fold(q.trim()));
+  const same = names ? EXAMPLE_RIVERS.find((r) => fold(r.name) === fold(q.trim())) : undefined, example = same && (same.first || (!whole.length && !together.length)) ? same : undefined;
   const known: AskHit[] = example && basinItems(names, q, "06", 1, country).length ? [{ id: example.id, label: example.name, detail: example.why }] : [];
   return [...(lake.asked ? lake.hits : []), ...known, ...together, ...first, ...exact, ...lake.hits, ...rivers.filter((h) => !first.includes(h)).sort((a, b) => Number(region(a)) - Number(region(b))), ...begin].filter((h: AskHit) => { const k = pageOfHit(h); return !seen.has(k) && Boolean(seen.add(k)); }).slice(0, 10);
 }
@@ -178,7 +182,9 @@ export function bindAsk(root: any, o: AskOptions): void {
     hitsFor = q;
     hits = askHits(names, q, o.country, towns, rivers, lakes);
     let asMaps: AskHit[] = []; // "panama tetra": a fish first, then the tetras of Panama
-    const line = o.filtered && o.line ? o.line(q) : null;
+    const atTown = riverAtTown(names, q, o.country).map((h): AskHit => ({ id: String(h.act.id), label: h.label, detail: h.detail })); // 2026-12-31: "Mekong at Pakse" is no Mekongina
+    if (atTown.length) hits = [...atTown, ...hits.filter((h) => !atTown.some((t) => t.id === h.id))];
+    const line = o.filtered && o.line && !atTown.length ? o.line(q) : null;
     if (line) { // counted map by map: a second or two the first time
       if (line.said) { hits = []; draw(); }
       note.textContent = "Counting the records there…";
@@ -190,14 +196,15 @@ export function bindAsk(root: any, o: AskOptions): void {
       if ((line.said || !o.taxa) && (hits.length || found?.note)) { at = first(); note.textContent = hits.length ? "" : found!.note; draw(); if (waiting === q && hits.length) go(hits[0]); waiting = ""; return; }
     }
     let looked = false;
-    if (o.taxa && !line?.said) { // 2026-12-26: a fish typed here was "no river"; the rivers show while the maps are read
+    if (o.taxa && !line?.said && !atTown.length) { // 2026-12-26: a fish typed here was "no river"; the rivers show while the maps are read
       const rivers_ = hits;
       if (hits.length) { at = first(); draw(); }
       note.textContent = "Looking for species of that name…";
       const taxa = await o.taxa(q).catch(() => null);
       if (mine !== seq) return;
       looked = Boolean(taxa);
-      const exact = (h: AskHit) => bearsName(h.label, q);
+      const fish = fishWord(q, (taxa || []).filter((h) => h.detail.startsWith("Everyday name")).map((h) => h.label)); // "sturgeon" is a fish first, "Suwannee" a river
+      const exact = (h: AskHit) => bearsName(h.label, q) || (!fish && bearsRiver(h, q));
       const sure = (taxa || []).filter((h) => h.sure), rest = (taxa || []).filter((h) => !h.sure);
       hits = [...rivers_.filter(exact), ...sure, ...asMaps, ...rivers_.filter((h) => !exact(h)), ...(rivers_.length || asMaps.length ? [] : rest)].slice(0, 12);
     }
@@ -206,7 +213,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     if (near) hits = askHits(names, near, o.country, towns, rivers, lakes);
     at = first();
     note.textContent = !names ? "The river names could not be loaded. Check your connection and try again."
-      : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : about ? about : looked ? `No river, lake, town, country or species called “${q}” found. For a river, try the larger one it flows into, or the nearest larger town.` : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
+      : near ? `Nothing is called “${q}”. Showing ${near}.` : hits.length ? "" : about ? about : looked ? `No river, lake, town, country or species called “${q}” found. For a river, try the larger one it flows into, or the nearest larger town. ${SCOPE_TEXT}` : `No river called “${q}” found. Try the larger river it flows into, or the nearest larger town. For a lake, try a town on its shore.`;
     draw();
     if (waiting === q && hits.length) go(hits[0]);
     waiting = "";

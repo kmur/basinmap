@@ -179,6 +179,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Leuciscus leuciscus": "Dace",
   "Lile stolifera": "Pacific piquitinga",
   "Lota lota": "Burbot",
+  "Lucania goodei": "Bluefin killifish",
   "Lycengraulis batesii": "Bates' sabretooth anchovy",
   "Lycengraulis grossidens": "Atlantic sabretooth anchovy",
   "Maccullochella macquariensis": "Trout cod",

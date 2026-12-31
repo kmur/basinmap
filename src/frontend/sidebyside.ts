@@ -19,17 +19,17 @@ export const MOST = 3;
 // --- the address ------------------------------------------------------------------------------------------
 
 export interface Ref { dataset: string; key: string }
-/** "characiformes:4CPDX,cichlidae:FN9R"; a key alone belongs to the first map. */
-export function parseRefs(text: string): Ref[] {
+/** "characiformes:4CPDX,cichlidae:FN9R". A key alone has no map ("") until speciesdata.ts mapOfKey has looked it up. */
+export function parseRefs(text: string, most = MOST): Ref[] {
   const out: Ref[] = [];
   for (const part of String(text || "").split(",")) {
     const m = /^(?:([a-z0-9-]{1,60}):)?([A-Za-z0-9]{1,20})$/.exec(part.trim());
-    if (m && !out.some((r) => r.key === m[2])) out.push({ dataset: m[1] || "default", key: m[2] });
+    if (m && !out.some((r) => r.key === m[2])) out.push({ dataset: m[1] || "", key: m[2] });
   }
-  return out.slice(0, MOST);
+  return out.slice(0, most);
 }
 export function pageOf(refs: Ref[], set: ProfileSet | "" = ""): string {
-  const list = refs.map((r) => (r.dataset === "default" ? r.key : `${r.dataset}:${r.key}`)).join(",");
+  const list = refs.map((r) => (!r.dataset || r.dataset === "default" ? r.key : `${r.dataset}:${r.key}`)).join(",");
   return `/compare${list ? `?species=${list}${set ? `&basins=${set}` : ""}` : ""}`;
 }
 

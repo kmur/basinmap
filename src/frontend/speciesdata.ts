@@ -1,6 +1,7 @@
 // 2026-12-26: one species read for a page without a map: its row in its map, every river basin judged (native, introduced,
 // uncertain), and the ranges of climate and land on the basins that count. Taken out of habitat.ts for /compare. Also the
 // box that finds a species by name on every map, and polite questions to GBIF.
+import { homeMapOf } from "./specieslink.ts";
 import { askTaxa } from "./asktaxa.ts";
 import { nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
@@ -81,6 +82,22 @@ export function bindSpeciesSearch(id: string, pick: (dataset: string, key: strin
 /** A species' key and its map, as an address may name them. */
 export const goodKey = (key: string) => /^[A-Za-z0-9]{1,20}$/.test(key);
 export const goodMap = (id: string) => /^[a-z0-9-]{1,60}$/.test(id);
+
+let mapsOfSpecies: Promise<any> | null = null;
+/** species-maps.json: which maps have each species. */
+const speciesIndex = () => (mapsOfSpecies ??= dataAt().then((at) => readJson(at("/releases/species-maps.json"), 25000)).catch(() => { mapsOfSpecies = null; return null; }));
+
+/** 2026-12-31: the map of a species that a link names by its key alone; the killifish map when the list cannot be read. "" when no map has it. */
+export async function mapOfKey(key: string): Promise<string> {
+  const index = await speciesIndex();
+  return index?.species ? homeMapOf(index, key) : "default";
+}
+
+/** What a species that no map has is called: from the index, else from the list of all fishes; its key when neither knows it. */
+export async function nameOfKey(key: string): Promise<string> {
+  const known = (await speciesIndex())?.species?.[key]?.[0] || (await readJson("/fish-names.json", 25000).catch(() => null))?.species?.[key]?.[0];
+  return known ? String(known) : key;
+}
 
 // --- the species ------------------------------------------------------------------------------------------
 

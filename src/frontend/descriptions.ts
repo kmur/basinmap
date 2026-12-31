@@ -22,6 +22,8 @@ export function chainOf(rank: Rank, name: string, family = ""): string[] {
   const genus = name.split(" ")[0], up = family ? [`family:${family}`] : [];
   return rank === "species" ? [`species:${name}`, `genus:${genus}`, ...up] : rank === "genus" ? [`genus:${genus}`, ...up] : [`${rank}:${name}`];
 }
+/** "South Pacific flounders", "Labyrinth fishes" inside a sentence: names of places keep their capital. */
+export const lowerCommon = (name: string) => name.replace(/[A-Z][a-z]+/g, (w) => (/^(South|North|New|Old|Middle|World|Aba|Asiatic|Baikal|Chiapas|Lates|Valencia|Pacific|Atlantic|Asian|African|American|Australian|Eurasian|European|Indian|Chinese|Japanese|Malagasy|Madagascar|Mexican|Patagonian)$/.test(w) ? w : w.toLowerCase()));
 export const fileOf = (id: string) => `/descriptions/${id.split(":")[1].slice(0, 2).toLowerCase()}.json`;
 
 const files = new Map<string, Promise<any>>();
@@ -49,7 +51,7 @@ export function statusHtml(e: Entry): string {
 /** `asked`: the taxon the reader looks at; when the text is about a wider group, the heading says so. */
 export function aboutHtml(a: About, o: { asked: string; head?: boolean }): string {
   const e = a.entry, wider = e.name !== o.asked;
-  const head = wider ? `<p class="ab-head">About the ${a.of} ${latin(a.of, e.name)}${e.common ? `, ${escape(e.common.toLowerCase())}` : ""}</p>`
+  const head = wider ? `<p class="ab-head">About the ${a.of} ${latin(a.of, e.name)}${e.common ? `, ${escape(lowerCommon(e.common))}` : ""}</p>`
     : o.head ? `<p class="ab-head">${latin(a.of, e.name)}${e.common ? ` <span>${escape(e.common)}</span>` : ""}</p>` : "";
   return `<div class="ab">${head}<p class="ab-text">${words(e.text)}</p>${statusHtml(e)}</div>`;
 }

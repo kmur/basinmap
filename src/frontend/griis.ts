@@ -50,7 +50,7 @@ export function griisSummary(doc: any, key: any, name: any): string {
   const places = griisPlaces(doc, key);
   if (!places.length) return "";
   const list = places.map((p) => name(p.country) + (p.invasive ? " (invasive)" : "")).join(", ");
-  return `Listed as introduced in ${places.length} ${places.length === 1 ? "country" : "countries"} by GRIIS: ${list}. A country can be on this list and still have native populations: the fish was then moved to other waters there.`;
+  return `Listed as introduced in ${places.length} ${places.length === 1 ? "country" : "countries"} by GRIIS: ${list}. A country can be on this list and still have native populations: the species was then moved to other waters there.`;
 }
 
 /** Plain text for reports and CSV. */

@@ -13,6 +13,7 @@ import { parsePlaceCounts, placeUrl } from "./allplaces.ts";
 import { addWorldNames, basinItems, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { browsePlaces } from "./countrymulti.ts";
 import { countryName } from "./report.ts";
+import { nothingFound, offMap, rankHitsOf, reachesNamed, riverAtTown } from "./searchhelp.ts";
 import { namedRivers, pageOfHit } from "./riverask.ts";
 import { speciesInMaps } from "./mappicker.ts";
 import { pageHits } from "./sitepages.ts";
@@ -62,7 +63,7 @@ export function offeredMaps(doc: any): any[] {
 }
 
 /** The names of rivers, the rivers with a page for all their basins, and how many fishes each country has. */
-export interface PageLand { names: BasinNames | null; rivers: any; places: any }
+export interface PageLand { names: BasinNames | null; rivers: any; places: any; orders?: Record<string, string> }
 
 /** The groups in this page's order. "panama tetra" is a fish of that very name before it is the tetras of Panama; a person or
  *  page found only by a word of its description comes after the fishes. */
@@ -85,9 +86,13 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   const species = speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6);
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
   const places = land?.places ? placeItems(browsePlaces(land.places, "", qt, inWords), 4, (code) => placeUrl([code])) : [];
-  const named = land ? namedRivers(land.names, qt, inWords, land.rivers, false) : [];
-  const parts = land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail }) } })) : [];
-  return inOrder(markBest([...stories, ...pageHits(qt, 4), ...species, ...places, ...named, ...parts, ...maps], qt));
+  const river = land ? namedRivers(land.names, qt, inWords, land.rivers, false) : [];
+  const page = (h: GsItem): GsItem => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail }) } });
+  const town = land ? riverAtTown(land.names, qt, inWords).map((h) => ({ ...page(h), best: 1 })) : [];
+  const named = [...town, ...(river.length || !land ? river : reachesNamed(land.names, qt, inWords, hits.filter((h) => h.kind === "common").map((h) => h.label)).map(page))];
+  const ranks = groups ? rankHitsOf(qt, land?.orders || {}, groups) : [];
+  const parts = (land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail }) } })) : []).filter((h) => !named.some((n) => n.label === h.label));
+  return inOrder(markBest([...stories, ...pageHits(qt, 4), ...ranks, ...species, ...places, ...named, ...parts, ...maps], qt));
 }
 
 /** Add the search box to the page's <header> and wire it. */
@@ -153,13 +158,19 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   };
   let land: PageLand | null = null;
   let landRead: Promise<any> | null = null;
-  const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json"].map((f) => getJson(f).catch(() => null)))
-    .then(([own, world, rivers, counts]) => {
+  const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json", "/family-orders.json"].map((f) => getJson(f).catch(() => null)))
+    .then(([own, world, rivers, counts, orders]) => {
       const names = parseBasinNames(own);
       addWorldNames(names, world);
-      land = { names, rivers, places: parsePlaceCounts(counts) };
+      land = { names, rivers, places: parsePlaceCounts(counts), orders: orders || {} };
     }));
   const close = () => { box.hidden = true; box.innerHTML = ""; input.setAttribute("aria-expanded", "false"); active = -1; };
+  let off: { q: string; name: string | null } = { q: "", name: null }; // 2026-12-31: a fish that no map has (fish-names.json)
+  let fishNames: Promise<any> | null = null;
+  const lookOff = (q: string, mine: number) => {
+    if (off.q === q || items.some((i) => !i.guess)) return;
+    void (fishNames ??= getJson("/fish-names.json").catch(() => { fishNames = null; return null; })).then((doc) => { off = { q, name: offMap(q, doc) }; if (mine === seq) { items = off.name ? items.filter((i) => !i.guess) : items; render(false); } });
+  };
   const render = (pending: boolean) => {
     const q = input.value.trim();
     if (!q) { close(); return; }
@@ -177,7 +188,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
         <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
     const said = filtered.q === input.value ? filtered.found?.note || "" : groups && !items.some((i) => i.group === "species") ? codeNote(q) : "";
-    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note">No fish, river, country, map or story called “${esc(q)}”.</p>`);
+    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note" role="status">${esc(nothingFound(q, off.q === q ? off.name : null))}</p>`);
     box.hidden = false;
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-pi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => { ev.preventDefault(); choose(Number(el.getAttribute("data-pi"))); }));
@@ -186,12 +197,15 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     const q = input.value;
     const mine = ++seq;
     items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin, land);
+    const river = items.some((i) => i.group === "basins" && fold(i.label) === fold(q)); // "Mekong at Pakse" is a place on a river, not a group of fishes in a place
+    if (filtered.q === q && filtered.found && river) filtered.found = null;
     if (filtered.q === q && filtered.found) {
       items = inOrder([...filtered.found.items, ...items]);
     }
     const kept = picked ? items.findIndex((i) => `${i.group} ${i.label}` === picked) : -1; // the row the arrow keys chose stays chosen
     if (kept >= 0) active = kept;
     else if (active >= items.length || active < 0) active = items.length ? 0 : -1;
+    if (off.q === q.trim() && off.name) items = items.filter((i) => !i.guess); // a chance likeness is no answer for a fish known by name
     const want = q.trim().length >= 3 && (!groups || !land) && datasets.length > 0;
     render(want);
     if (want) void Promise.all([loadSpecies(), loadLand()]).then(() => {
@@ -216,6 +230,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
         });
       }, 180);
     } else if (looking && looking !== q) looking = "";
+    if (!want && groups && !looking && q.trim().length >= 3) lookOff(q.trim(), mine);
   };
   const choose = (n: number) => {
     const it = items[n];

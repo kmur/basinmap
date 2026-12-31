@@ -235,7 +235,7 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
     if (n === 1 && river(b).replace(/ \S*$/, "") === q) heads.push(b);
     else (n <= 3 ? first : more).push(b);
   }
-  return [...heads, ...first, ...more, ...other].slice(0, limit).map((b) => ({ group: "basins" as const, label: b.name, detail: [b.context, b.cc ? country(b.cc) : ""].filter(Boolean).join(" · "),
+  return [...heads, ...first, ...more, ...other].slice(0, limit).map((b) => ({ group: "basins" as const, label: b.name, detail: [fold(b.name).includes(full) ? "" : b.aliases.find((x) => fold(x) === full) || "", b.context, b.cc ? country(b.cc) : ""].filter(Boolean).join(" · "), // 2026-12-31: "Pantanal" leads to the Paraguay: say why
     act: { type: "basin", id: b.id, level: b.level, name: b.name } }));
 }
 

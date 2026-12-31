@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from genera import genera, genus_of  # noqa: E402
+from genera import genera, genus_of, missing_families  # noqa: E402
 
 
 def sp(key, name, n=0, **more):
@@ -13,6 +13,11 @@ def sp(key, name, n=0, **more):
 class Genera(unittest.TestCase):
     def test_genus_of(self):
         self.assertEqual([genus_of(n) for n in ("Aus bus", "Aus x bus", "Aus sp. 1", "aus bus", "Aus")], ["Aus", "", "", "", ""])
+        self.assertEqual([genus_of(n) for n in ("Cambarellus (Pandicambarus) puer", "Aus (Bus)")], ["Cambarellus", ""])
+
+    def test_missing_families(self):
+        families = missing_families()
+        self.assertEqual([families[g] for g in ("Cottus", "Pao", "Neoceratodus")], ["Cottidae", "Tetraodontidae", "Neoceratodontidae"])
 
     def test_species_maps_and_old_names(self):
         maps = [("invasive-watch", [sp("1", "Aus bus", 99)], {}),

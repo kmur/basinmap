@@ -7,6 +7,7 @@
 export const TRADE_NAMES_VERSION = "2026-12-24";
 
 const LINES = `
+Acará: Aequidens, Cichlasoma, Geophagus
 Adolfo's cory: Corydoras adolfoi
 African butterfly fish: Pantodon buchholzi
 African knifefish: Xenomystus nigri
@@ -37,6 +38,7 @@ Banjo catfish: Bunocephalus coracoideus
 Barbel: Barbus barbus
 Barramundi: Lates calcarifer
 Beacon tetra: Hemigrammus ocellifer
+Betta fish: Betta splendens
 Betta: Betta splendens
 Black arowana: Osteoglossum ferreirai
 Black diamond stingray: Potamotrygon leopoldi
@@ -64,8 +66,8 @@ Blue panchax: Aplocheilus panchax
 Blue poison dart frog: Dendrobates tinctorius
 Bluefin killifish: Lucania goodei
 Bluefin notho: Nothobranchius rachovii
-Bluegill: Lepomis macrochirus
 Bluegill sunfish: Lepomis macrochirus
+Bluegill: Lepomis macrochirus
 Boeseman's rainbowfish: Melanotaenia boesemani
 Boesemani rainbowfish: Melanotaenia boesemani
 Bolivian ram: Mikrogeophagus altispinosus
@@ -74,8 +76,8 @@ Bowfin: Amia calva, Amia ocellicauda
 Bream: Lepomis macrochirus, Abramis brama
 Brichardi: Neolamprologus brichardi
 Brilliant rasbora: Rasbora einthovenii
-Bristlenose: Ancistrus
 Bristlenose pleco: Ancistrus
+Bristlenose: Ancistrus
 Bronze cory: Corydoras aeneus
 Bronze corydoras: Corydoras aeneus
 Brook trout: Salvelinus fontinalis
@@ -139,8 +141,8 @@ Cory: Corydoras
 Crappie: Pomoxis annularis, Pomoxis nigromaculatus
 Croaking gourami: Trichopsis vittata
 Cuckoo catfish: Synodontis multipunctatus, Synodontis grandiops
-Cutthroat: Oncorhynchus clarkii
 Cutthroat trout: Oncorhynchus clarkii
+Cutthroat: Oncorhynchus clarkii
 Daisy's blue ricefish: Oryzias woworae
 Daisy's ricefish: Oryzias woworae
 Demasoni: Chindongo demasoni
@@ -200,6 +202,7 @@ Flag cichlid: Laetacara curviceps
 Flag tetra: Hyphessobrycon heterorhabdus
 Flame tetra: Hyphessobrycon flammeus
 Flathead catfish: Pylodictis olivaris
+Florida bass: Micropterus floridanus, Micropterus salmoides
 Florida flagfish: Jordanella floridae
 Florida gar: Lepisosteus platyrhincus
 Flying fox: Epalzeorhynchos kalopterum
@@ -220,8 +223,8 @@ Giant snakehead: Channa micropeltes
 Glass catfish: Kryptopterus vitreolus
 Glass knifefish: Eigenmannia virescens
 Glassfish: Pseudambassis ranga
-Glofish: Danio rerio
 Glofish tetra: Gymnocorymbus ternetzi
+Glofish: Danio rerio
 Glowlight danio: Danio choprae
 Glowlight rasbora: Trigonostigma hengeli
 Glowlight tetra: Hemigrammus erythrozonus
@@ -302,6 +305,7 @@ Marbled crayfish: Procambarus virginalis
 Marbled hatchetfish: Carnegiella strigata
 Marmorkrebs: Procambarus virginalis
 Masu salmon: Oncorhynchus masou
+Matrinxã: Brycon amazonicus, Brycon cephalus
 Mbu puffer: Tetraodon mbu
 Medaka: Oryzias latipes
 Midas cichlid: Amphilophus citrinellus
@@ -357,6 +361,8 @@ Pike cichlid: Crenicichla
 Pike livebearer: Belonesox belizanus
 Pike-perch: Sander lucioperca
 Pinstripe damba: Paretroplus menarambo
+Pintado: Pseudoplatystoma corruscans, Pimelodus maculatus
+Piracanjuba: Brycon orbignyanus
 Pirarucu: Arapaima
 Platy: Xiphophorus maculatus
 Polka dot loach: Botia kubotai
@@ -483,6 +489,7 @@ Tiger fish: Hydrocynus vittatus
 Tiger oscar: Astronotus ocellatus
 Tiger shovelnose catfish: Pseudoplatystoma fasciatum, Pseudoplatystoma tigrinum
 Tire track eel: Mastacembelus armatus, Mastacembelus favus
+Tucunaré: Cichla
 Turquoise killifish: Nothobranchius furzeri
 Turquoise rainbowfish: Melanotaenia lacustris
 Twig catfish: Farlowella acus, Farlowella vittata
@@ -496,14 +503,14 @@ Violet goby: Gobioides broussonnetii
 Von rio tetra: Hyphessobrycon flammeus
 Walleye: Sander vitreus
 Weather loach: Misgurnus anguillicaudatus, Misgurnus fossilis
-Wels: Silurus glanis
 Wels catfish: Silurus glanis
+Wels: Silurus glanis
 West african lungfish: Protopterus annectens
 Whiptail catfish: Rineloricaria
 White amur: Ctenopharyngodon idella
 White bass: Morone chrysops
-White cloud: Tanichthys albonubes
 White cloud mountain minnow: Tanichthys albonubes
+White cloud: Tanichthys albonubes
 White skirt tetra: Gymnocorymbus ternetzi
 Wolf cichlid: Parachromis dovii
 Wolf fish: Hoplias
