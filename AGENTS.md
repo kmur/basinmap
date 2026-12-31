@@ -1169,3 +1169,13 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - `origins.ts` says at the foot of every person's page which kind of fact comes from whom, and that a Bionomia button is only a link. New kinds of source go there too.
 - Comparison with Bionomia's own list for four people (read-only, December 31, 2026). Traps: FishBase's copies (dataset `197908d0-5565-11d8-b290-b8a03c50a862`) repeat Tervuren's specimens, so an attribution can count twice;
   `year` of London records is often the year of registration; "G. Latimer" in Puerto Rico is not George Latimer Bates; "Thayer Expedition, Louis Agassiz, and party" names the leader, not the hand that caught the fish.
+
+## 2026-12-31: sources, portraits and drawings on the pages of people (owner's brief, items 18 and 20; staging)
+
+- **Sources**: obituaries, memoirs and archives stand before Wikipedia for 20 of the best-known people; the biographies kept their words. Every address was opened first. After a change to words or sources only, run `people_texts.py`: it
+  copies them into the site's files without asking GBIF again. If the one-line data files clash in a merge, take either side and run it.
+- **Portraits and books to read**: `data-pipeline/people-pictures.json` (by hand) and `people_pictures.py` -> `portraits/<page>-<id>.jpg` and `people-pictures.json`; `person_pictures()` in build_dist.py puts them into each page's file, `personpictures.ts`
+  draws them. A portrait needs a free license on Commons **and** a reason why (`why`: maker, printed, age, given); "PD-old" on a file without maker, date or origin is not enough, so Boulenger, Günther and seven others have none.
+- **Drawings**: "In historical drawings" are the illustrators' own sheets, found by species key. There is no second picture collection; a new plate goes to /illustrators and then shows by itself on the pages of whoever named that species.
+- Wikimedia refuses programs the whole file even when it is small (the wait it asks for grows to a minute): ask thumb.wikimedia.org for a size below the original (`small()`). The Biodiversity Heritage Library does not let programs read most of its author
+  pages, so link a book or paper that was found by its title, not an author number from Wikidata.

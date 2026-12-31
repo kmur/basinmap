@@ -192,6 +192,10 @@
 .col-order button[aria-pressed="true"] { color: #fff; background: var(--bg-header); border-color: var(--bg-header); }
 #col-people a { text-decoration: none; }
 .col-bio { max-width: 46rem; }
+.person-top { display: flow-root; }
+.portrait { float: right; width: 13rem; margin: 0 0 1rem 1.6rem; font-size: 0.82rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.portrait img { display: block; width: auto; max-width: 100%; height: auto; max-height: 18rem; margin-bottom: 0.4rem; border-radius: 8px; background: #f4efe4; }
+@media (max-width: 640px) { .portrait { float: none; display: flex; gap: 0.8rem; align-items: end; width: auto; margin: 0 0 1rem; } .portrait img { max-width: 45%; max-height: 11rem; margin: 0; } }
 .col-bionomia { align-items: center; margin: 0 0 1rem; max-width: 46rem; }
 .col-bionomia .btn { flex: none; }
 .col-bionomia .rv-care { flex: 1 1 16rem; margin: 0; }

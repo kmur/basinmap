@@ -4,12 +4,13 @@
 import { connectionsHtml, firstHtml, type Ties } from "./connections.ts";
 import { kindsOn } from "./fishkinds.ts";
 import { origins } from "./origins.ts";
+import { drawnHtml, portraitHtml, worksHtml, type Pictures } from "./personpictures.ts";
 import { bionomiaLink, elsewhere, nationalities, neighbours } from "./neighbours.ts";
 
 export interface Type { t: string; c: string; w?: string; x?: 1; p?: string; g?: number; n?: string; h?: string } // status, country, sender; x: place and record left out
 export interface Named { s: string; a: string; y: number; u?: 1; k?: string; m?: string; r?: number; b?: number; o: string; t?: Type[] } // u: provisional; m, r, b: map, records, basins
 export interface Gone { s: string; y: number; now: string; k?: string; also?: string[] }
-export interface Author { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; bionomia_of?: [string, string]; species: Named[]; gone: Gone[];
+export interface Author extends Pictures { id: string; name: string; short: string; years: string; nation?: string[]; kinds?: string[]; did?: string; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1; bionomia_of?: [string, string]; species: Named[]; gone: Gone[];
   ties?: Ties; fam?: Record<string, string>; everywhere?: 1; also: [string, number][]; note: string; after: { s: string; note: string; k?: string }[]; collected?: { names: string[]; ways?: number; records: number; countries: [string, number][] };
   genera?: { s: string; a: string; y: number; n: number }[]; invented?: [string, string][]; invented_story?: string; read: string } // genera: n species today; invented: fishes that never were
 export interface Card { id: string; name: string; short: string; years: string; kinds?: string[]; did?: string; species: number; genera?: number; gone: number; types: number; groups: string[] }
@@ -116,6 +117,7 @@ function drawPerson(p: Author): void {
   const panel = (title: string, body: string) => `<div class="rv-panel"><h3>${esc(title)}</h3>${body}</div>`;
   const panels = [
     connectionsHtml(p.ties, esc),
+    worksHtml(p, esc),
     firstHtml(p.ties, p.short, esc, fish, kind),
     groups.length > 1 || groups[0]?.url ? panel(groups.length === 1 ? "On the map" : fishes ? "Kinds of fishes" : "Kinds of animals", `<ul class="bag-places">${groups.map((g) => `<li>${button(g.name)} <span class="rv-care">${species(g.n)}</span>${g.url ? ` <a href="${esc(g.url)}">${g.shown === g.n ? "On the map" : `${g.shown} on one map`}</a>` : ""}</li>`).join("")}</ul>`) : "",
     lands.length ? panel("Where they came from", `${folded(lands.map(([c, n]) => `<li>${button(countryName(c))} <span class="rv-care">${species(n)}</span></li>`), 10, "countries")}<p class="rv-care">Countries of the type specimens.</p>`) : "",
@@ -125,9 +127,10 @@ function drawPerson(p: Author): void {
     p.after.length ? panel(`Named after ${p.name}`, `<ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${esc(x.note)}</span></li>`).join("")}</ul>`) : "",
     p.collected ? panel(p.kinds && !p.kinds.includes("fishes") ? `${capital(life)} collected` : "Fishes collected", `<p>${many(p.collected.records, p.kinds && !p.kinds.includes("fishes") ? "record" : "fish record")} on GBIF ${p.collected.records === 1 ? "names" : "name"} ${esc(p.short)} as collector, most of them from ${p.collected.countries.filter(([c]) => c && c !== "ZZ").slice(0, 4).map(([c, n]) => `${esc(countryName(c))} (${n})`).join(", ")}. <a href="${esc(gbif)}" target="_blank" rel="noopener noreferrer">See ${p.collected.ways ? "most of " : ""}them on GBIF</a></p>${p.collected.ways ? `<p class="rv-care">GBIF writes the name in ${p.collected.ways} ways; the link has the ${p.collected.names.length} most used. Records with only a surname or initial that others share are left out.</p>` : ""}`) : "",
     also.length && p.species.length ? panel(`Not only ${life}`, `<ul class="bag-places">${also.map(([name, n]) => `<li>${esc(name)} <span class="rv-care">${species(n)}</span></li>`).join("")}</ul><p class="rv-care">Also named by ${esc(p.short)} and still in use. Counted here, not listed.</p>`) : ""].join("");
-  out.innerHTML = `<section class="rv-sec">${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
+  out.innerHTML = `<section class="rv-sec person-top">${portraitHtml(p, esc)}${bionomiaLink(p, esc)}<p class="rv-sub col-bio">${esc(p.bio)} <span class="rv-care">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(", ")}.</span>${elsewhere(p)}${p.see ? ` See also ${p.see.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(", ")}.` : ""}</p>
       ${p.species.length ? `<dl class="col-facts"><div><dt>${capital(`${fresh}species`)} named</dt><dd>${p.species.length}</dd></div>${p.genera?.length ? `<div><dt>Genera named</dt><dd>${p.genera.length}</dd></div>` : ""}${typed ? `<div><dt>With type specimens online</dt><dd>${typed}</dd></div>` : ""}<div><dt>Species names no longer accepted</dt><dd>${p.gone.length}</dd></div><div><dt>Named in</dt><dd>${years.length > 1 ? `${years[0].y} to ${years[years.length - 1].y}` : years[0].y}</dd></div></dl>` : ""}</section>
     ${panels ? `<div class="bag-two">${panels}</div>` : ""}
+    ${drawnHtml(p, esc)}
     ${p.species.length ? `<section class="rv-sec" id="col-list"><h2>Every ${one} ${esc(p.short)} named</h2>
       ${p.species.length > 5 ? `<div class="col-find"><input id="col-q" type="search" autocomplete="off" placeholder="${fishes ? "Fish" : "Species"}, year, place or sender" aria-label="Find in these species" /></div>` : ""}
       <p class="rv-care" id="col-count" aria-live="polite"></p>

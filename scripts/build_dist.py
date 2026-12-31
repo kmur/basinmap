@@ -290,6 +290,37 @@ def page_families(data: Path, dist: Path) -> None:
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def person_pictures(data: Path, dist: Path) -> None:
+    """2026-12-31: into the file of each person the portrait and the books to read (people-pictures.json, by hand) and `drawn`: the
+    species the person named, or that have the person's name, among the illustrators' drawings, for personpictures.ts."""
+    pictures = json.loads((data / "people-pictures.json").read_text(encoding="utf-8"))["people"] if (data / "people-pictures.json").exists() else {}
+    artists = json.loads((data / "illustrators.json").read_text(encoding="utf-8"))["people"] if (data / "illustrators.json").exists() else []
+    sheets: dict = {}
+    for who in artists:
+        for f in who["fishes"]:
+            if f[1]:
+                sheets.setdefault(f[1], []).append([{k: who[k] for k in ("id", "name", "short", "from") if k in who}, f])
+    for f in [*sorted(dist.glob("collector-*.json")), *sorted(dist.glob("ichthyologist-*.json")), *sorted(dist.glob("illustrator-*.json"))]:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        if f.name == "collector-rivers.json":
+            continue
+        p = doc["people"][0] if f.name.startswith("collector-") else doc
+        page = {"collector": "collector", "ichthyologist": "ichthyologists", "illustrator": "illustrators"}[f.name.split("-", 1)[0]]
+        more = dict(pictures.get(f"{page}:{p['id']}", {}))
+        if page != "illustrators":
+            after = {x["k"] for x in p.get("after", []) if x.get("k")}
+            named = {x["k"] for x in [*p.get("species", []), *p.get("named", [])] if x.get("k")} - after
+            own = {t["u"].split("who=")[1] for t in p.get("ties", {}).get("links", []) if t.get("u", "").startswith("/illustrators?who=")}
+            best = lambda k: min(sheets[k], key=lambda s: s[0]["id"] not in own)  # one picture a species, of the person's own artists if they drew it
+            rows = [{"who": best(k)[0], "f": best(k)[1], **({"a": 1} if keys is after else {})} for keys in (after, named) for k in keys if k in sheets]
+            rows.sort(key=lambda r: ("a" not in r, r["f"][0]))
+            if rows:
+                more["drawn"] = rows
+        if more:
+            p.update(more)
+            f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def split_beginnings(data: Path, dist: Path) -> None:
     """2026-12-26: beginnings/<last character of the species key>.json for "How this fish reached science" (reached.ts): the type
     specimen of first-specimens.json, the mergers and splits of lineage.json, the people it is named after (from the
@@ -552,6 +583,7 @@ def build_dist() -> Dict[str, Path]:
     first_years(DIST_DIR)
     tie_pages(FRONTEND_DIR / "data", DIST_DIR)
     page_families(FRONTEND_DIR / "data", DIST_DIR)
+    person_pictures(FRONTEND_DIR / "data", DIST_DIR)
     named_by(DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
@@ -572,6 +604,8 @@ def build_dist() -> Dict[str, Path]:
     # 2026-12-27: the drawings of /illustrators (/drawings/<person>/<number>.jpg)
     if (FRONTEND_DIR / "drawings").exists():
         shutil.copytree(FRONTEND_DIR / "drawings", DIST_DIR / "drawings", dirs_exist_ok=True)
+    if (FRONTEND_DIR / "portraits").exists():  # 2026-12-31: portraits on the pages of people
+        shutil.copytree(FRONTEND_DIR / "portraits", DIST_DIR / "portraits", dirs_exist_ok=True)
     if (FRONTEND_DIR / "taxon-pictures").exists():  # 2026-12-31: photographs from Wikimedia Commons beside the descriptions
         shutil.copytree(FRONTEND_DIR / "taxon-pictures", DIST_DIR / "taxon-pictures", dirs_exist_ok=True)
     # 2026-12-14: sample files the How do I…? tours load into the site's tools (/samples/<file>)
