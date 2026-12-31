@@ -187,7 +187,7 @@ def keep_back(data: Path) -> "Callable[[str, str, dict], dict]":
         place = hidden.get(two(name))
         if place is None and key not in doc["species"] and two(name) not in names:
             return row
-        return {**{k: v for k, v in row.items() if k not in ("p", "g", "n", "xy", "v", "b", "now")}, "x": 1, **({"p": place} if place else {})}
+        return {**{k: v for k, v in row.items() if k not in ("p", "g", "n", "xy", "q", "v", "b", "now")}, "x": 1, **({"p": place} if place else {})}
     return careful
 
 
@@ -215,6 +215,26 @@ def protect(data: Path, dist: Path) -> None:
         doc = json.loads(f.read_text(encoding="utf-8"))
         left = [{**s, "g": [g for g in s["g"] if g not in gone]} for s in doc["stops"]]
         write(f, {**doc, "stops": [new for new, old in zip(left, doc["stops"]) if new["g"] or not old["g"]]})
+
+
+def points_astray(data: Path, dist: Path) -> None:
+    """2026-12-31: a point that cannot be the place of its record (0, 0, or clearly in another country) goes from `xy` to `q`: off the
+    person's map, but in the list and the correction table as the museum has it."""
+    if not (dist / "collectors.json").exists() or not (data / "country-shapes.txt").exists():
+        return
+    audit = place_audit()
+    places, shapes, known = audit.table(data), audit.countries(data / "country-shapes.txt"), {}
+    doc = json.loads((dist / "collectors.json").read_text(encoding="utf-8"))
+    for p in doc["people"]:
+        for r in p["records"]:
+            if r.get("xy") and not r.get("v") and not r.get("a"):
+                q = audit.on_label(places, r.get("p", ""), r["c"], r.get("g"))
+                key = (*r["xy"], r["c"], *(q["c"] if q else ()))
+                if key not in known:
+                    known[key] = audit.astray(r["xy"], r["c"], q["c"] if q else [], shapes)
+                if known[key]:
+                    r["q"] = r.pop("xy")
+    (dist / "collectors.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def split_by_region(dist: Path) -> None:
@@ -351,7 +371,7 @@ def person_pictures(data: Path, dist: Path) -> None:
         page = {"collector": "collector", "ichthyologist": "ichthyologists", "illustrator": "illustrators"}[f.name.split("-", 1)[0]]
         more = dict(pictures.get(f"{page}:{p['id']}", {}))
         if page != "illustrators":
-            after = {x["k"] for x in p.get("after", []) if x.get("k")}
+            after = {x["k"] for x in p.get("after", []) if x.get("k") and x.get("rank") != "genus" and not x.get("now")}  # the species itself has the name, not its genus
             named = {x["k"] for x in [*p.get("species", []), *p.get("named", [])] if x.get("k")} - after
             own = {t["u"].split("who=")[1] for t in p.get("ties", {}).get("links", []) if t.get("u", "").startswith("/illustrators?who=")}
             best = lambda k: min(sheets[k], key=lambda s: s[0]["id"] not in own)  # one picture a species, of the person's own artists if they drew it
@@ -364,12 +384,12 @@ def person_pictures(data: Path, dist: Path) -> None:
             f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def label_places(data: Path) -> tuple:
-    """label-places.json and the way to look in it, as data-pipeline/place_audit.py has it."""
+def place_audit():
+    """data-pipeline/place_audit.py, which reads labels and points the way the site does."""
     spec = importlib.util.spec_from_file_location("place_audit", ROOT_DIR / "data-pipeline" / "place_audit.py")
     audit = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(audit)
-    return audit.table(data), audit.on_label
+    return audit
 
 
 def split_beginnings(data: Path, dist: Path) -> None:
@@ -382,7 +402,8 @@ def split_beginnings(data: Path, dist: Path) -> None:
     first, lines = read("first-specimens.json"), read("lineage.json")
     careful = keep_back(data)
     rows: dict = {k: careful(k, "", v) for k, v in first["species"].items()}
-    places, on_label = label_places(data)
+    audit = place_audit()
+    places, on_label = audit.table(data), audit.on_label
     for v in rows.values():
         q = on_label(places, v["p"], v.get("land", ""), v.get("g")) if v.get("p") and not v.get("x") else None
         if q:  # 2026-12-31: an old or misplaced name on the label, as we read it today (labelplaces.ts)
@@ -396,9 +417,13 @@ def split_beginnings(data: Path, dist: Path) -> None:
     pages = [*((read(f.name), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))), *((p, "collector") for p in read("collectors.json").get("people", []))]
     for p, page in pages:
         for s in p.get("after", []):
-            had = rows.setdefault(s["k"], {}).setdefault("after", []) if s.get("k") else None
-            if had is not None and p["name"] not in [h[0] for h in had]:
-                had.append([p["name"], f"/{page}?who={p['id']}"])
+            # `k` is today's species. It honors the person only if this very name is still its own (`now`: another one's), and a genus
+            # that honors somebody says nothing of whom the species is named after
+            if not s.get("k") or s.get("now") or s.get("for", "").endswith("not " + p.get("short", "-")):
+                continue
+            had = rows.setdefault(s["k"], {}).setdefault("genus" if s.get("rank") == "genus" else "after", [])
+            if p["name"] not in [h[0] for h in had]:
+                had.append([p["name"], f"/{page}?who={p['id']}", *([s["n"], s["by"]] if s.get("rank") == "genus" else [])])
     for s in read("killi-names.json").get("species", []):
         if s.get("k"):
             row = rows.setdefault(s["k"], {})
@@ -447,6 +472,14 @@ def split_genera(data: Path, dist: Path) -> None:
             for name in c["genera"]:
                 if name in genera:
                     genera[name]["k"] = 1
+    pages = [*((json.loads(f.read_text(encoding="utf-8")), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))),
+             *((c, "collector") for f in data.glob("collectors.json") for c in json.loads(f.read_text(encoding="utf-8"))["people"])]
+    for person, page in pages:
+        for a in person.get("after", []):
+            row = [person["name"], f"/{page}?who={person['id']}", a.get("by", ""), a.get("for", "")]
+            genus = a.get("n") or a["s"]
+            if a.get("rank") == "genus" and genus in genera and row not in genera[genus].get("e", []):  # 2026-12-31: whom the genus itself honors
+                genera[genus].setdefault("e", []).append(row)
     parts: dict = {}
     for name, g in genera.items():
         part = parts.setdefault(name[:2].lower(), {"maps": {}, "genera": {}})
@@ -636,6 +669,7 @@ def build_dist() -> Dict[str, Path]:
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     protect(FRONTEND_DIR / "data", DIST_DIR)  # before the files are split
+    points_astray(FRONTEND_DIR / "data", DIST_DIR)
     split_by_region(DIST_DIR)
     split_collectors(DIST_DIR)
     first_years(DIST_DIR)

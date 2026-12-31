@@ -1,5 +1,5 @@
 {
- "about": "The kinds of link. A new one is a new entry here; no program changes.",
+ "about": "The kinds of link. A new one is a new entry here; no program changes. `roles`: what each end is in this link, so that a giver is never read as a collector or an identifier as a friend. `rests_on`: the least that is enough to enter it. `together`: whether it says that the two ever met or worked together.",
  "types": {
   "collected": {
    "label": "collected",
@@ -13,7 +13,13 @@
    "to": [
     "specimen"
    ],
-   "note": "The record names them as collector. A giver is not a collector: use the note."
+   "note": "The record names them as collector. A giver is not a collector: use the note.",
+   "roles": [
+    "collector",
+    "specimen"
+   ],
+   "rests_on": "The record’s collector field names them.",
+   "together": "not said"
   },
   "named": {
    "label": "named",
@@ -25,7 +31,13 @@
    "to": [
     "taxon"
    ],
-   "note": "Author of the name."
+   "note": "Author of the name.",
+   "roles": [
+    "author",
+    "name"
+   ],
+   "rests_on": "The authorship of the name in the Catalogue of Life.",
+   "together": "no"
   },
   "illustrated": {
    "label": "illustrated",
@@ -41,7 +53,13 @@
     "expedition",
     "program"
    ],
-   "note": "The work or its holder credits them."
+   "note": "The work or its holder credits them.",
+   "roles": [
+    "illustrator",
+    "subject"
+   ],
+   "rests_on": "The signature on the plate, or the credit in the work or by its holder.",
+   "together": "not said"
   },
   "led": {
    "label": "led",
@@ -54,7 +72,13 @@
     "expedition",
     "program"
    ],
-   "note": "Leadership in the field, not sponsorship."
+   "note": "Leadership in the field, not sponsorship.",
+   "roles": [
+    "leader",
+    "expedition"
+   ],
+   "rests_on": "The report, the museum or a biography says so.",
+   "together": "yes"
   },
   "took-part": {
    "label": "took part in",
@@ -67,7 +91,13 @@
     "expedition",
     "program"
    ],
-   "note": "Was there. Writing up the fishes later is not taking part."
+   "note": "Was there. Writing up the fishes later is not taking part.",
+   "roles": [
+    "member",
+    "expedition"
+   ],
+   "rests_on": "The report, the museum or a biography names them as a member.",
+   "together": "yes"
   },
   "sponsored": {
    "label": "sponsored",
@@ -85,7 +115,13 @@
     "program",
     "publication"
    ],
-   "note": "Paid for it or enabled it."
+   "note": "Paid for it or enabled it.",
+   "roles": [
+    "sponsor",
+    "sponsored"
+   ],
+   "rests_on": "A source says who paid.",
+   "together": "not said"
   },
   "worked-for": {
    "label": "worked for",
@@ -102,7 +138,13 @@
     "expedition",
     "program"
    ],
-   "note": "Employment or commission, with the source."
+   "note": "Employment or commission, with the source.",
+   "roles": [
+    "employee",
+    "employer"
+   ],
+   "rests_on": "A source says so.",
+   "together": "yes"
   },
   "taught": {
    "label": "taught",
@@ -113,7 +155,13 @@
    "to": [
     "person"
    ],
-   "note": "Teacher, supervisor or mentor, as a source says."
+   "note": "Teacher, supervisor or mentor, as a source says.",
+   "roles": [
+    "teacher",
+    "student"
+   ],
+   "rests_on": "A biography or obituary says so. Writing together is not enough.",
+   "together": "yes"
   },
   "wrote-with": {
    "label": "wrote with",
@@ -125,7 +173,13 @@
     "person"
    ],
    "symmetric": true,
-   "note": "Both are authors of the same article or book. A shared journal volume is not enough."
+   "note": "Both are authors of the same article or book. A shared journal volume is not enough.",
+   "roles": [
+    "coauthor",
+    "coauthor"
+   ],
+   "rests_on": "One paper, book or species name with both as authors.",
+   "together": "yes"
   },
   "reported-on": {
    "label": "reported on",
@@ -139,7 +193,13 @@
     "program",
     "specimen"
    ],
-   "note": "Wrote up the results or specimens of a journey."
+   "note": "Wrote up the results or specimens of a journey.",
+   "roles": [
+    "author",
+    "expedition"
+   ],
+   "rests_on": "The published report.",
+   "together": "not said"
   },
   "later-studied": {
    "label": "later studied",
@@ -156,7 +216,13 @@
     "specimen",
     "place"
    ],
-   "note": "Work done afterwards on the same material or waters."
+   "note": "Work done afterwards on the same material or waters.",
+   "roles": [
+    "later worker",
+    "material"
+   ],
+   "rests_on": "A publication that says so.",
+   "together": "no"
   },
   "part-of": {
    "label": "is part of",
@@ -171,7 +237,13 @@
     "expedition",
     "institution"
    ],
-   "note": "Formal parentage only; a shared theme is a classification, not this link."
+   "note": "Formal parentage only; a shared theme is a classification, not this link.",
+   "roles": [
+    "part",
+    "whole"
+   ],
+   "rests_on": "A source says so.",
+   "together": "no"
   },
   "named-from": {
    "label": "named species collected by",
@@ -186,7 +258,35 @@
     "expedition",
     "program"
    ],
-   "note": "The type specimens carry the collector’s name, or a paper or page says so. A giver counts, and the note says that it is one."
+   "note": "The type specimens carry the collector’s name, or a paper or page says so. Where the museum names only a giver, use named-given.",
+   "roles": [
+    "author",
+    "collector"
+   ],
+   "rests_on": "A type specimen of the species names them as collector, or a paper says so.",
+   "together": "not said"
+  },
+  "named-given": {
+   "label": "named species from specimens given by",
+   "inverse": "gave specimens of species named by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "institution",
+    "organization",
+    "collection"
+   ],
+   "note": "The museum’s record names them only as the one who gave or sent the type specimens. Who caught the fish is another question.",
+   "roles": [
+    "author",
+    "giver"
+   ],
+   "rests_on": "The record’s donor field names them, and no type specimen of the species names them as collector.",
+   "together": "not said"
   },
   "named-after": {
    "label": "named a species after",
@@ -200,11 +300,57 @@
     "group",
     "expedition"
    ],
-   "note": "The name honors them. The species is in the note."
+   "note": "The species part of the name honors them. A genus is genus-after. The row of eponyms.json says which name and who made it.",
+   "roles": [
+    "author",
+    "honored"
+   ],
+   "rests_on": "The etymology of that very name, by its own author. Never today’s name of the species, a common name or a likeness of names.",
+   "together": "not said"
   },
-  "drew-for": {
-   "label": "made pictures for the work of",
-   "inverse": "had pictures made by",
+  "genus-after": {
+   "label": "named a genus after",
+   "inverse": "honored in a genus name by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "expedition"
+   ],
+   "note": "The genus part of the name honors them. The species in it may be named after somebody else, or by another author.",
+   "roles": [
+    "author",
+    "honored"
+   ],
+   "rests_on": "The etymology of the genus, by its own author.",
+   "together": "not said"
+  },
+  "subspecies-after": {
+   "label": "named a subspecies after",
+   "inverse": "honored in a subspecies name by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group",
+    "expedition"
+   ],
+   "note": "The third word of the name honors them.",
+   "roles": [
+    "author",
+    "honored"
+   ],
+   "rests_on": "The etymology of that very name, by its own author.",
+   "together": "not said"
+  },
+  "revised": {
+   "label": "revised species named by",
+   "inverse": "named species later revised by",
    "from": [
     "person",
     "group"
@@ -213,7 +359,109 @@
     "person",
     "group"
    ],
-   "note": "Drew, painted or put on stone the plates of the person’s book, paper or report."
+   "note": "Moved, joined or split species of the other in a publication. The first author stays the author.",
+   "roles": [
+    "reviser",
+    "author"
+   ],
+   "rests_on": "The publication that made the change.",
+   "together": "no"
+  },
+  "drew-for": {
+   "label": "drew plates for a work by",
+   "inverse": "had a work illustrated by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group"
+   ],
+   "note": "Drew the plates of the person’s book, paper or report, whoever ordered them. Being in one book does not show that the two met: for that, use worked-for or commissioned, with a source.",
+   "roles": [
+    "illustrator",
+    "author of the work"
+   ],
+   "rests_on": "The signature on the plates, or the credit in the work or by its holder.",
+   "together": "not said"
+  },
+  "lithographed-for": {
+   "label": "put plates on stone for a work by",
+   "inverse": "had plates put on stone by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group"
+   ],
+   "note": "Made the printing plates after a drawing, their own or somebody else’s. The one who drew it is linked by drew-for.",
+   "roles": [
+    "lithographer",
+    "author of the work"
+   ],
+   "rests_on": "The signature (“lith.”) on the plates, or the credit of their holder.",
+   "together": "not said"
+  },
+  "engraved-for": {
+   "label": "engraved plates for a work by",
+   "inverse": "had plates engraved by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "person",
+    "group"
+   ],
+   "note": "Cut the printing plates after a drawing.",
+   "roles": [
+    "engraver",
+    "author of the work"
+   ],
+   "rests_on": "The signature (“sculps.”) on the plates, or the credit of their holder.",
+   "together": "not said"
+  },
+  "commissioned": {
+   "label": "commissioned pictures from",
+   "inverse": "was commissioned by",
+   "from": [
+    "person",
+    "group",
+    "institution",
+    "organization"
+   ],
+   "to": [
+    "person",
+    "group"
+   ],
+   "note": "Ordered or paid for the pictures. A name on the title page is not enough.",
+   "roles": [
+    "commissioner",
+    "illustrator"
+   ],
+   "rests_on": "A letter, contract, preface or biography says so.",
+   "together": "not said"
+  },
+  "affiliated": {
+   "label": "worked at",
+   "inverse": "was the workplace of",
+   "from": [
+    "person"
+   ],
+   "to": [
+    "institution",
+    "organization"
+   ],
+   "note": "Held a post there. A specimen kept in a museum does not make its collector one of its staff.",
+   "roles": [
+    "staff",
+    "institution"
+   ],
+   "rests_on": "The institution or a biography says so.",
+   "together": "no"
   },
   "drew-with": {
    "label": "drew plates for the same book as",
@@ -225,7 +473,13 @@
     "person"
    ],
    "symmetric": true,
-   "note": "Both signed plates of one book. Whether they met is not said."
+   "note": "Both signed plates of one book. Whether they met is not said.",
+   "roles": [
+    "illustrator",
+    "illustrator"
+   ],
+   "rests_on": "Both signatures in one book.",
+   "together": "not said"
   },
   "married": {
    "label": "married to",
@@ -237,7 +491,13 @@
     "person"
    ],
    "symmetric": true,
-   "note": "Only where it is part of their published work or an obituary by the other."
+   "note": "Only where it is part of their published work or an obituary by the other.",
+   "roles": [
+    "spouse",
+    "spouse"
+   ],
+   "rests_on": "A biography or an obituary says so.",
+   "together": "yes"
   },
   "collected-with": {
    "label": "collected with",
@@ -249,7 +509,13 @@
     "person"
    ],
    "symmetric": true,
-   "note": "Both names are on the label of one specimen, or a biography says they collected together."
+   "note": "Both names are on the label of one specimen, or a biography says they collected together.",
+   "roles": [
+    "collector",
+    "collector"
+   ],
+   "rests_on": "Both are named as collectors of one specimen, or a biography says so.",
+   "together": "yes"
   },
   "same-waters": {
    "label": "collected in the same waters as",
@@ -261,7 +527,13 @@
     "person"
    ],
    "symmetric": true,
-   "note": "At nearly the same place in the same year, on separate labels. Whether they met is not said."
+   "note": "At nearly the same place in the same year, on separate labels. Whether they met is not said.",
+   "roles": [
+    "collector",
+    "collector"
+   ],
+   "rests_on": "Separate labels, 25 km and one year apart at most.",
+   "together": "no"
   },
   "same-material": {
    "label": "named species from the same collection as",
@@ -273,7 +545,13 @@
     "person"
    ],
    "symmetric": true,
-   "note": "Each named species that rest on specimens of one collector or journey, never one together."
+   "note": "Each named species that rest on specimens of one collector or journey, never one together.",
+   "roles": [
+    "author",
+    "author"
+   ],
+   "rests_on": "Three species or more each, from one collector.",
+   "together": "no"
   },
   "pictured-first": {
    "label": "pictured species later named by",
@@ -286,7 +564,13 @@
     "person",
     "group"
    ],
-   "note": "The drawing is dated before the name. Which species it shows is the holder’s word."
+   "note": "The drawing is dated before the name. Which species it shows is the holder’s word.",
+   "roles": [
+    "illustrator",
+    "author"
+   ],
+   "rests_on": "A dated drawing, older than the name.",
+   "together": "no"
   },
   "identified": {
    "label": "identified specimens collected by",
@@ -301,7 +585,13 @@
     "expedition",
     "program"
    ],
-   "note": "The museum’s record names them as the one who determined the specimen. Whether the two ever met is not said, and a curator may have copied an older label."
+   "note": "The museum’s record names them as the one who determined the specimen. Whether the two ever met is not said, and a curator may have copied an older label.",
+   "roles": [
+    "identifier",
+    "collector"
+   ],
+   "rests_on": "The record names them as the one who identified the specimen.",
+   "together": "no"
   }
  }
 }

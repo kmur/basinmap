@@ -8,7 +8,7 @@ import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
 import { drawnHtml, portraitHtml, worksHtml, type Pictures } from "./personpictures.ts";
-import { connectionsHtml, firstHtml, type Ties } from "./connections.ts";
+import { connectionsHtml, eponymsHtml, firstHtml, type Eponym, type Ties } from "./connections.ts";
 import { dotsOf, isOf, placesOf, treeOfRecords, viewOf, type Kin } from "./collectortree.ts";
 import { drawTrip, type Trip } from "./expedition.ts";
 import { BASEMAPS } from "./explore.ts";
@@ -22,9 +22,9 @@ import { MUSEUMS } from "./museums.ts";
 import { mountTree } from "./treemap.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[];
-  o?: string; b?: string; e?: number; d?: 1; v?: 1 } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names
+  o?: string; b?: string; e?: number; d?: 1; v?: 1; q?: [number, number] } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names; q: the museum’s point, which lies in another country (build_dist.py), so not on the map
 export interface Person { id: string; name: string; short: string; years: string; nation?: string[]; given?: 1; bio: string; sources: [string, string][]; see?: [string, string][]; wikidata?: string; bionomia?: 1;
-  after: { s: string; note: string; k?: string }[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
+  after: Eponym[]; named: { s: string; by: string; k?: string }[]; records: Rec[];
   all?: 1; trip?: 1; ties?: Ties; kin?: Kin; fam?: Record<string, string>; giver?: 1; note?: string; read?: string; rivers?: [string, string, string][]; also?: { groups: [string, number][]; names: string[] } }
 export interface Doc { read: string; datasets: { key: string; title: string; licence: string }[]; people: Person[] }
 
@@ -321,12 +321,12 @@ function tripMap(el: any, spots: [number, number][], dots: any): any {
 }
 
 const GAPS: Record<Gap, [string, string]> = { point: ["Without coordinates", "without coordinates"], year: ["Without a year", "without a year of collecting"], place: ["Without a place name", "without a place name"],
-  country: ["Country to check", "whose country does not fit the place on the label, or is missing"], round: ["Rounded coordinates", "with coordinates in whole degrees only, which can lie 50 km off or be a stand-in"], twice: ["Perhaps twice", "that may be on GBIF twice: same species and number, written in two ways"] };
+  country: ["Country to check", "whose country does not fit the place on the label, or is missing"], away: ["Point in the wrong country", "whose coordinates lie in another country, or at 0, 0, and are left off the map"], round: ["Rounded coordinates", "with coordinates in whole degrees only, which can lie 50 km off or be a stand-in"], twice: ["Perhaps twice", "that may be on GBIF twice: same species and number, written in two ways"] };
 
 /** What a record lacks, and what we can offer: a record with the same words, or for a killifish the search for its place. */
 function repairNote(r: Rec, all: Repairs, gap: Gap): string {
   const h = all.hints.get(r) || {}, other = (o?: Rec) => (o?.g ? `<a href="https://www.gbif.org/occurrence/${o.g}" target="_blank" rel="noopener noreferrer">${esc(o.n || "another record")}</a>` : esc(o?.n || "another record"));
-  const note = gap === "point" && h.xy ? `Same words as ${other(h.from)}, which has ${h.xy[1]}, ${h.xy[0]}.`
+  const note = gap === "away" ? `The museum’s point is ${r.q![1]}, ${r.q![0]}.` : gap === "point" && h.xy ? `Same words as ${other(h.from)}, which has ${h.xy[1]}, ${h.xy[0]}.`
     : gap === "point" && r.p && isSpecies(r) && (r.o || "Killifishes") === "Killifishes" ? `<a href="/bag?name=${encodeURIComponent(`${r.s} ${r.p}`)}">Look for this place</a>`
     : gap === "year" && h.y ? `Perhaps ${h.y}: so is every dated record with these words.` : gap === "twice" && h.twin ? `Compare ${other(h.twin)}${h.twin.p && h.twin.p !== r.p ? `: “${esc(h.twin.p)}”` : ""}.` : "";
   return note ? `<br /><span class="rv-care">${note}</span>` : "";
@@ -389,7 +389,7 @@ function drawPerson(people: Front[], p: Person): (title: string, keys: number[])
       ${!(p.all && entered.length) && s.from && s.to > s.from ? `<div class="rv-panel"><h3>When</h3>${yearChart(p)}<p class="rv-care">${s.undated ? `${many(s.undated, "record")} ${s.undated === 1 ? "has" : "have"} no year of collecting. ` : ""}Years as the museums wrote them.</p></div>` : ""}
       ${list.length ? `<div class="rv-panel"><h3>What</h3>${folded(list.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${many(x.n, "record")}${x.types ? `, ${many(x.types, "type")}` : ""}</span></li>`), 10, "species")}</div>` : ""}
       ${p.named.length ? `<div class="rv-panel"><h3>Species ${esc(p.name)} named</h3>${folded(p.named.map((x) => `<li>${fish(x.s, x.k)} <span class="rv-care">${kindDot(x.s)}${esc(x.by)}</span></li>`), 10, "species")}<p class="rv-care">${p.all ? "Freshwater fishes" : "Killifishes and livebearers"} whose name is accepted today, alone or with others. Brackets mean that the fish was first placed in another genus.</p></div>` : ""}
-      ${p.after.length ? `<div class="rv-panel"><h3>Named after ${esc(p.name)}</h3><ul class="bag-places">${p.after.map((x) => `<li>${fish(x.s, x.k)}${x.note ? ` <span class="rv-care">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
+      ${eponymsHtml(p.after, p.name, p.short, esc, fish)}
       ${firstHtml(p.ties, p.short, esc, fish, kind)}
     </div>
     ${drawnHtml(p, esc)}

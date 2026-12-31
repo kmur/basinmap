@@ -13,8 +13,8 @@ import { familyOf, mountTree } from "./treemap.ts";
 
 /** key, name, everyday name, records, Red List, map, 1 = the Catalogue has not settled the name */
 export type GenusSpecies = [string, string, string, number, string, string, number];
-/** f families; s species on our maps; m maps and species recorded there; x species on none (key, name, 1 = extinct); o once here (key, today's name, names here); d drawings (illustrator, name, how many) */
-export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number }
+/** f families; s species on our maps; m maps and species recorded there; x species on none (key, name, 1 = extinct); o once here (key, today's name, names here); d drawings (illustrator, name, how many); e whom the genus honors (person, page, its author, others) */
+export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number; e?: [string, string, string, string][] }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
@@ -34,6 +34,9 @@ export function findGenera(names: GenusNames, typed: string, limit = 12): string
   const hits = (set: Set<string>) => [...set].filter((n) => fold(n).startsWith(q)).sort((a, b) => a.length - b.length || a.localeCompare(b));
   return [...hits(names.now), ...hits(names.old)].slice(0, limit);
 }
+
+/** 2026-12-31: whom the genus honors. Its species may honor somebody else, and their authors may be others. */
+export const honorsHtml = (name: string, g: Genus): string => (g.e?.length ? `<em>${esc(name)}</em>${g.e[0][2] ? ` (${esc(g.e[0][2])})` : ""} is named after ${g.e.map(([who, url, , whom]) => (whom ? `${esc(whom)}: see <a href="${esc(url)}">${esc(who)}</a>` : `<a href="${esc(url)}">${esc(who)}</a>`)).join(" and ")}.` : "");
 
 /** One sentence on what the page has; settled names only are counted. */
 export function leadOf(name: string, g: Genus): string {
@@ -101,7 +104,7 @@ async function start(): Promise<void> {
     }
     const doc = await read(`/genera/${partOf(name)}.json`), g: Genus = doc.genera[name];
     $("gn-lead").textContent = leadOf(name, g);
-    out.innerHTML = `<p id="gn-after" class="gn-after"></p><div id="gn-about"></div>${pageHtml(name, g, doc.maps)}`;
+    out.innerHTML = `${g.e ? `<p class="gn-after">${honorsHtml(name, g)}</p>` : ""}<p id="gn-after" class="gn-after"></p><div id="gn-about"></div>${pageHtml(name, g, doc.maps)}`;
     void fillAbout($("gn-about"), "genus", name, { family: g.f?.[0], photo: true, headed: true }); // 2026-12-27: what the genus is, or its family; 2026-12-31: with its picture
     void readAbout("genus", name).then((a) => a && document.querySelector('meta[name="description"]')?.setAttribute("content", `${name}: ${plain(a.entry.text)}`));
     void readNamedAfter().then((after) => { const said = namedAfterHtml(after, name, countryName, esc), el = $("gn-after"); if (said) el.innerHTML = said; else el.remove(); }); // 2026-12-31

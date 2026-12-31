@@ -20,7 +20,7 @@ def fictional(**more):
     """An invented registry: a collector, an author, an artist, a group and a survey."""
     who = [("bm-9001", "person", "Ada Quillfeather"), ("bm-9002", "person", "Bruno Tarnwater"), ("bm-9003", "person", "Cleo Inkwell"),
            ("bm-9004", "group", "Quillfeather and Tarnwater"), ("bm-9005", "expedition", "Lake Nowhere Expedition"), ("bm-9006", "program", "Nowhere Survey")]
-    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": [], "attributions": []}
+    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": [], "attributions": [], "eponyms": []}
     reg["entities"][3]["members"] = ["bm-9001", "bm-9002"]
     reg.update(more)
     return reg
@@ -52,6 +52,98 @@ class TheSitesOwn(unittest.TestCase):
         self.assertNotIn("pipeline/registry/", (g.ROOT / "scripts/build_dist.py").read_text(encoding="utf-8"))  # only connections.json, made from it
         for f in g.HOME.glob("*"):
             self.assertNotRegex(f.read_text(encoding="utf-8"), r'"(?:identity|review)": "(?:probable|ambiguous|unreviewed|unresolved)"')
+
+
+def honors(name, by, entity="bm-9001", **more):
+    return {"entity": entity, "name": name, "rank": ["genus", "species", "subspecies"][name.count(" ")], "by": by, **more}
+
+
+class Eponyms(unittest.TestCase):
+    def test_a_name_merged_into_another_honors_nobody_by_its_author(self):
+        """Epiplatys berkenkampi Neumann, 1978 is counted as Epiplatys ansorgii (Boulenger, 1911): not Boulenger's honor for Berkenkamp."""
+        name = {e["id"]: e["name"] for e in REAL["entities"]}
+        row = next(r for r in REAL["eponyms"] if r["name"] == "Epiplatys berkenkampi")
+        self.assertEqual((name[row["entity"]], row["by"], row["now"], row.get("named_by")), ("Heinz Otto Berkenkamp", "Neumann, 1978", "Epiplatys ansorgii", None))
+        pairs = {(name[r["from"]], r["type"], name[r["to"]]) for r in REAL["relations"] if r["type"].endswith("-after")}
+        self.assertFalse([p for p in pairs if p[2] == "Heinz Otto Berkenkamp"])
+        self.assertNotIn("Edward Drinker Cope", {p[2] for p in pairs if p[0] == "Charles Tate Regan"})  # Copella arnoldi (Regan) is for Mr. Arnold; Copella is Myers's
+        self.assertIn(("George S. Myers", "genus-after", "Edward Drinker Cope"), pairs)
+        self.assertIn(("Jacques Pellegrin", "genus-after", "George Albert Boulenger"), pairs)
+        self.assertNotIn(("Jacques Géry", "named-after", "George Albert Boulenger"), pairs)
+
+    def test_every_link_of_honor_rests_on_that_very_name(self):
+        for r in REAL["relations"]:
+            if r["type"] in ("named-after", "genus-after") and r["origin"] == "derived":
+                rank = "genus" if r["type"] == "genus-after" else "species"
+                mine = {e["name"] for e in REAL["eponyms"] if e["entity"] == r["to"] and e["rank"] == rank and not e.get("now") and r["from"] in e.get("named_by", [])}
+                self.assertTrue({e.get("species") or e.get("name") for e in r["evidence"]} <= mine, r["id"])
+
+    def test_what_an_eponym_must_say(self):
+        ok = honors("Aa quillfeatheri", "Tarnwater, 1901", named_by=["bm-9002"])
+        self.assertEqual(g.problems(fictional(eponyms=[ok])), [])
+        for bad, word in (({**ok, "rank": "genus"}, "rank"), ({**ok, "by": "Tarnwater"}, "year"), ({**ok, "named_by": ["bm-9001"]}, "themselves"), ({**ok, "by": "(Inkwell, 1901)"}, "not among its authors"),
+                          ({**ok, "moved": "Bb tarnwateri"}, "does not carry"), ({**ok, "certainty": "sure"}, "certainty")):
+            self.assertIn(word, " ".join(g.problems(fictional(eponyms=[bad]))))
+        page = {("collector", "ada"): {"name": "Ada", "years": "1880–1950", "after": [["Aa quillfeatheri", ""], ["Aa adae", ""]]}}
+        reg = fictional(eponyms=[ok])
+        reg["entities"][0]["pages"] = [["collector", "ada"]]
+        self.assertEqual([x for x in g.problems(reg, page) if "eponyms.json" in x], ["Ada: Aa adae has no row in eponyms.json"])
+
+
+class Times(unittest.TestCase):
+    LIFE = {"bm-9001": {"of": "life", "from": 1850, "to": 1920}, "bm-9002": {"of": "life", "from": 1930}, "bm-9003": {"of": "life", "from": 1840, "to": 1900}}
+
+    def wrong(self, *rows, **more):
+        return g.time_problems(fictional(relations=list(rows), **more), self.LIFE)
+
+    def test_people_of_different_generations_were_not_together(self):
+        for kind, n in (("collected-with", 1), ("wrote-with", 1), ("taught", 1), ("married", 1), ("identified", 0), ("named-after", 0), ("same-material", 0)):
+            self.assertEqual(len(self.wrong(link("r-1", kind, "bm-9002", "bm-9001", evidence=[{"url": "u"}]))), n, kind)
+
+    def test_after_death_needs_a_documented_exception(self):
+        late = link("r-1", "named-from", "bm-9003", "bm-9001", evidence=[{"author": "Inkwell, 1915", "species": "Aa bb", "sensitive": False}])
+        self.assertIn("1915 is after the death in 1900", self.wrong(late)[0])
+        self.assertEqual(self.wrong({**late, "exception": {"why": "printed later", "url": "https://example.org"}}), [])
+        self.assertEqual(len(self.wrong({**late, "exception": {"why": "printed later"}})), 1)
+        self.assertEqual(self.wrong({**late, "evidence": [{"author": "Inkwell, 1902"}]}), [])  # in press when they died
+
+    def test_nobody_collects_before_birth_or_as_a_child(self):
+        for year, n in ((1849, 1), (1855, 1), (1890, 0), (1925, 1)):
+            self.assertEqual(len(self.wrong(link("r-1", "named-from", "bm-9002", "bm-9001", evidence=[{"year": year}]))), n, year)
+
+    def test_a_name_older_than_the_person(self):
+        self.assertEqual(len(self.wrong(eponyms=[honors("Aa tarnwateri", "Inkwell, 1890", "bm-9002")])), 1)
+        self.assertEqual(self.wrong(eponyms=[honors("Aa quillfeatheri", "Smith, 1999")]), [])  # honored long after death
+
+
+class Roles(unittest.TestCase):
+    def test_every_kind_says_what_each_end_is(self):
+        links = REAL["links"]
+        self.assertEqual(links["named-from"]["roles"], ["author", "collector"])
+        self.assertEqual(links["named-given"]["roles"], ["author", "giver"])
+        self.assertEqual(links["identified"]["roles"], ["identifier", "collector"])
+        self.assertEqual({k for k, d in links.items() if d["together"] == "yes"}, {"led", "took-part", "worked-for", "taught", "wrote-with", "married", "collected-with"})
+        self.assertEqual({links[k]["roles"][0] for k in ("drew-for", "lithographed-for", "engraved-for", "commissioned")}, {"illustrator", "lithographer", "engraver", "commissioner"})
+        reg = fictional()
+        del reg["links"]["taught"]["roles"]
+        self.assertIn("roles", " ".join(g.problems(reg)))
+
+    def test_an_office_is_no_person(self):
+        reg = fictional(relations=[link("r-1", "named-given", "bm-9002", "bm-9007")])
+        reg["entities"].append({"id": "bm-9007", "type": "organization", "name": "Secretary of State, Nowhere"})
+        self.assertEqual(g.problems(reg), [])
+        reg["relations"][0]["type"] = "named-from"
+        self.assertIn("does not go to a organization", " ".join(g.problems(reg)))
+
+    def test_documented_computed_or_possible(self):
+        self.assertEqual([g.basis(x) for x in ({"origin": "source"}, {"origin": "derived"}, {"origin": "derived", "certainty": "possible"}, {"origin": "source", "certainty": "probable"})], ["documented", "computed", "possible", "documented"])
+
+    def test_our_own_sentence_is_no_source(self):
+        r = link("r-1", "taught", "bm-9001", "bm-9002", rule="told-in-text", evidence=[{"says": "She wrote with him."}])
+        reg = fictional(relations=[r])
+        self.assertIn("our own text only", " ".join(g.problems(reg)))
+        r["certainty"] = "probable"
+        self.assertEqual(g.problems(reg), [])
 
 
 class Names(unittest.TestCase):
@@ -205,7 +297,7 @@ class Links(unittest.TestCase):
     def test_a_new_kind_of_link_is_data(self):
         reg = fictional(relations=[link("r1", "wrote-to", "bm-9001", "bm-9002")])
         self.assertTrue(g.problems(reg))
-        reg["links"]["wrote-to"] = {"label": "wrote letters to", "inverse": "had letters from", "from": ["person"], "to": ["person"]}
+        reg["links"]["wrote-to"] = {"label": "wrote letters to", "inverse": "had letters from", "roles": ["writer", "reader"], "rests_on": "the letters", "together": "not said", "from": ["person"], "to": ["person"]}
         self.assertEqual(g.problems(reg), [])
         self.assertEqual(g.both_ways(reg)["bm-9002"][0]["label"], "had letters from")
 
@@ -220,7 +312,7 @@ class Links(unittest.TestCase):
         """An unexpected connection: collector, voucher, book and artist. The path is kept, and nothing says the two people met."""
         path = [{"record": "gbif:77", "sensitive": False, "says": "collected by bm-9001"}, {"record": "doi:10.1234/plates", "says": "cites gbif:77"}, {"record": "drawing:inkwell/3", "says": "drawn by bm-9003"}]
         reg = fictional()
-        reg["links"]["shares-specimen"] = {"label": "is joined by a specimen to", "inverse": "is joined by a specimen to", "symmetric": True, "from": ["person"], "to": ["person"]}
+        reg["links"]["shares-specimen"] = {"label": "is joined by a specimen to", "inverse": "is joined by a specimen to", "symmetric": True, "roles": ["sharer", "sharer"], "rests_on": "the specimen", "together": "not said", "from": ["person"], "to": ["person"]}
         found = link("r1", "shares-specimen", "bm-9001", "bm-9003", origin="derived", review="unreviewed", rule="voucher-in-book", path=path)
         reg["relations"] = [found]
         self.assertIn("names a rule", " ".join(g.problems(reg, public=False)))

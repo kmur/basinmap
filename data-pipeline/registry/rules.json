@@ -27,11 +27,19 @@
   },
   {
    "id": "honored",
-   "version": 1,
+   "version": 2,
    "approved": false,
    "origin": "derived",
    "type": "named-after",
-   "says": "The species is on the checked list \"named after\" of the one, and the other is an author of its name."
+   "says": "eponyms.json has the name for the one, and the other among the authors of that very name. A name that is counted as another species today says nothing about the author of today’s name."
+  },
+  {
+   "id": "honored-genus",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "genus-after",
+   "says": "eponyms.json has the genus for the one, and the other among the authors of the genus. The authors of its species do not count."
   },
   {
    "id": "one-label",

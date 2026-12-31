@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
+from eponyms import entries
 from killi_collectors import COL, ORDER, ask, every, fish_orders, get, giver, in_chunks, museum, place, written_names
 from sensitive import withheld
 
@@ -258,7 +259,7 @@ def build(p: Dict[str, Any], usages: List[Dict[str, Any]], types: List[Dict[str,
     return {"schema": "basinmap-ichthyologist/1", "read": today, **{k: p[k] for k in ("id", "name", "short", "years", "bio", "sources", "see", "kinds", "did", "wikidata", "bionomia", "bionomia_of") if k in p}, **who_when(p),
             "species": sorted(accepted.values(), key=lambda r: r["s"]), "gone": one_spelling(sorted(gone.values(), key=lambda r: r["s"])),
             "also": [] if p.get("namesakes") else [*([["Fishes of the sea", sea]] if "fishes" in kinds else []), *sorted(map(list, other.items()), key=lambda kv: -kv[1])], "note": p.get("note", ""),
-            "after": [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p.get("after", [])], **({"everywhere": 1} if p.get("every_museum") else {}), **({"invented": [row[:2] for row in p["invented"]], "invented_story": p["invented_story"]} if p.get("invented") else {})}
+            "after": entries("ichthyologists", p["id"], [{"s": s, "note": note, **({"k": key_of[s]} if s in key_of else {})} for s, note in p.get("after", [])]), **({"everywhere": 1} if p.get("every_museum") else {}), **({"invented": [row[:2] for row in p["invented"]], "invented_story": p["invented_story"]} if p.get("invented") else {})}
 
 
 def names_by(surname: str, rank: str = "species") -> List[Dict[str, Any]]:

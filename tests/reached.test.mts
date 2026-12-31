@@ -55,4 +55,10 @@ test("merged and split: forms of one species stand together, and only species on
   assert.doesNotMatch(many, /Split from it|rs-out/);
 });
 
+test("a genus that honors somebody is not the species", () => {
+  const html = stripHtml({ genus: [["George Albert Boulenger", "/ichthyologists?who=boulenger", "Boulengerochromis", "Pellegrin, 1904"]] }, fish("Boulengerochromis microlepis", "(Boulenger, 1899)"), {}, esc);
+  assert.match(html, /The genus <em>Boulengerochromis<\/em> \(Pellegrin, 1904\) honors <a [^>]*>George Albert Boulenger<\/a>/);
+  assert.doesNotMatch(html, /[Nn]amed after/);
+});
+
 test("the file of a species", () => assert.equal(beginningsFile("6G6RC"), "/beginnings/C.json"));

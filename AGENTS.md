@@ -1186,5 +1186,16 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - **`place_audit.py --out x.csv`** lists places that do not fit (point outside its country, same words under two countries, one fish far from all others, table against museum), with our answer or an empty one. Run it after adding people. A flag is a question: Bates did collect in Arabia.
 - Traps: "Tanganyika" on a label is the lake; Rhodesia can be Zambia; Sudan can be South Sudan since 2011; ZZ is no country; a missing minus sign puts a point in Nigeria or Sri Lanka; "Formosa" is also in Brazil and "Villa Bella" is in both Brazil and Bolivia.
 - **Sensitive species**: collectors.json and ichthyologist-*.json hold what was sensitive on the day a person was read, so maps made later left 27 collector records and 34 type specimens open. `protect` in build_dist.py now goes over everything at every build with `careful-species.json`. **After every new map or release run `careful_species.py`** with the species-maps.json of both sites. Test: `test_place_audit.py`, KeptBack.
+- **Points in the wrong country** (`points_astray` in build_dist.py, `astray` in place_audit.py): 0, 0 or more than 0.35° outside both the museum's country and ours. The point moves from `xy` to `q`: off the map, in the list and the correction table. "Sierra Leone" with a point in Guinea is a stand-in for the whole country.
 - /bag: a village found for a threatened killifish is named by its country only.
 - **Correction table** (`repairs.ts`): columns original_*, suggested_*, reason, evidence, confidence, status, and empty ones for the reader (`COLUMNS`). A point placed by us is never under original_*. /ichthyologists offers it for type specimens whose country does not fit.
+
+## 2026-12-31: links between people that were not true (owner's brief on people pages, items 1 to 5, 9, 19; staging)
+
+- Boulenger had "named a species after" Berkenkamp. The page of a person lists *Epiplatys berkenkampi* with the key of today's species, *E. ansorgii*, and the rule `honored` took that species' author for the one who honored. Regan and Cope were joined the
+  same way through the genus *Copella*. **Never join people through a species key**: `registry/eponyms.json` says for each name its rank, its author and who gave it. All 274 names were gone through, 241 against ETYFish; the 33 others have no `source`.
+- A genus honors for itself: "Genera" stands apart on people's pages, species reports write "The genus X (author) honors ...", and /genus says whom it is named after. Names that are no longer in use are listed as such and pass nothing on.
+- Kinds of link have `roles`, `rests_on` and `together`, links may have `certainty`, and `registry.py check` holds links against the years people lived. Rules and exceptions: `data-pipeline/registry/README.md`, 10 to 13.
+- Artists: "drew plates for a work by" and "lithographed drawings for a work by" are about a book. Neither says that artist and author met or that one commissioned the other. Mintern put Ford's drawings on stone.
+- After a change to eponyms.json or to `after`: `eponyms.py`, then `registry_site.py`. `ichthyologists.py` and `killi_collectors.py` read eponyms.json by themselves.
+- "Who sent them" groups labels by what they look like (senderkind.ts) and joins none of them.

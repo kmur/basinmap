@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { connectionsHtml, firstHtml, type Ties } from "../src/frontend/connections.ts";
+import { connectionsHtml, eponymsHtml, firstHtml, type Ties } from "../src/frontend/connections.ts";
 import { attributedTo, labeled, stripHtml } from "../src/frontend/reached.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -60,4 +60,21 @@ test("what the pages show has an address on the site and no unreviewed word", ()
     else if (t.u) assert.ok(doc.pages[t.u]?.links?.some((x) => x.u === page), `${t.u} does not lead back to ${page}`);
   }
   assert.ok(Object.keys(doc.specimens).length > 1500);
+});
+
+test("a genus named after somebody is no species named after them, and a name no longer in use does not pass its honor on", () => {
+  const read = (n: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${n}.json`, import.meta.url), "utf-8"));
+  const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  const b = read("ichthyologist-boulenger"), berk = read("collectors").people.find((p: any) => p.id === "berkenkamp");
+  const boulenger = text(eponymsHtml(b.after, b.name, b.short, esc, fish)), berkenkamp = text(eponymsHtml(berk.after, berk.name, berk.short, esc, fish));
+  const [species, genera] = boulenger.split("Genera");
+  assert.match(genera, /Boulengerochromis .*named by Pellegrin, 1904/);
+  assert.match(genera, /Boulengeromyrus/);
+  assert.doesNotMatch(species, /knoepffleri|microlepis/);
+  assert.match(berkenkamp.split("Names no longer in use")[1], /Epiplatys berkenkampi .*Neumann, 1978.*Epiplatys ansorgii/);
+  // Nobody is said to have honored somebody through today's name of the species, or through its genus
+  const links = JSON.parse(readFileSync(new URL("../data-pipeline/registry/relations.json", import.meta.url), "utf-8")).relations as any[];
+  const honored = (from: string, to: string) => links.filter((r) => r.from === from && r.to === to).map((r) => r.type).filter((t: string) => t.endsWith("-after"));
+  assert.deepEqual(honored("bm-0056", "bm-0027"), []); // Boulenger, Berkenkamp: Epiplatys ansorgii
+  assert.deepEqual(honored("bm-0064", "bm-0076"), []); // Regan, Cope: Copella arnoldi
 });
