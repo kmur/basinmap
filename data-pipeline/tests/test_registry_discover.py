@@ -12,7 +12,7 @@ import registry_discover as d
 ADA, BRUNO, CLEO, DORA, TRIP = "bm-9001", "bm-9002", "bm-9003", "bm-9004", "bm-9005"
 
 
-def world(records=(), kept=None, relations=(), bio=""):
+def world(records=(), kept=None, relations=(), bio="", identified=None):
     """Ada (born 1850) collects; Bruno and Dora name fishes; Cleo draws; the expedition is Ada's."""
     who = [(ADA, "person", "Ada Quillfeather", "collector", "ada"), (BRUNO, "person", "Bruno Tarnwater", "ichthyologists", "bruno"), (CLEO, "person", "Cleo Inkwell", "illustrators", "cleo"),
            (DORA, "person", "Dora Fennimore", "ichthyologists", "dora"), (TRIP, "expedition", "Lake Nowhere Expedition", "collector", "trip")]
@@ -28,7 +28,7 @@ def world(records=(), kept=None, relations=(), bio=""):
         with tempfile.TemporaryDirectory() as t:
             for n, doc in files.items():
                 (Path(t) / f"{n}.json").write_text(json.dumps(doc), encoding="utf-8")
-            site = d.Site(reg, Path(t), kept)
+            site = d.Site(reg, Path(t), kept, identified)
     finally:
         d.cards = real
     return reg, site
@@ -106,6 +106,24 @@ class Rules(unittest.TestCase):
         self.assertEqual(registry_site.records(new[0]["evidence"]), [["specimen of Aa bella", "https://www.gbif.org/occurrence/7"]])
         hidden = self.run_it([caught(x=1)])[0]
         self.assertEqual(registry_site.records(g.shown(next(r["path"] for r in hidden if r["rule"] == "types-from"))), [])
+
+    def test_who_determined_it_later(self):
+        fishes = [caught(None, g=1), caught(None, g=2), caught(None, g=3), caught(None, g=4), caught("K1", g=5)]
+        said = {"1": ["Fennimore, Dora", "1901"], "2": ["Fennimore D.", ""], "3": ["Dora Fennimore; A. Quillfeather", ""], "4": ["Quillfeather, A.", ""], "5": ["Bruno Tarnwater", ""]}
+        _, site = world(fishes, identified=said)
+        (kind, a, b, path, note, full), = d.identified_later(site)  # Ada at her own jars and Bruno, who named the fish, are no news
+        self.assertEqual((kind, a, b, full, len(path)), ("identified", DORA, ADA, 2, 3))
+        self.assertEqual(note, "3 specimens identified, in 1901" + d.DOUBT + "1 by the surname or one initial only")
+        site.years[DORA] = {"from": 1860, "to": 1899, "of": "life"}
+        self.assertEqual(next(iter(d.identified_later(site)))[4].split(" ")[0], "2")  # not after her death
+        site.ents["bm-9006"] = {"id": "bm-9006", "type": "person", "name": "Dorothy Fennimore"}
+        site.years["bm-9006"] = {}
+        self.assertEqual({len(p) for *_, p, _, _ in d.identified_later(site)}, {1})  # "Fennimore D." could now be either
+
+    def test_names_of_determiners(self):
+        for written, names in {"Fennimore, D. C.; Holm, E.": ["D. C. Fennimore", "E. Holm"], "Inkwell C.": ["C. Inkwell"], "Tarnwater/2000": ["Tarnwater"], "Inkwell, CB": ["C B Inkwell"],
+                               "Dr. Ada B. Quillfeather : Museum of Nowhere": ["Ada B. Quillfeather"], "A. Bee, C. Dee": ["A. Bee", "C. Dee"], "Quillfeather, Ada B., Jr., The Museum": ["Ada B. Quillfeather"]}.items():
+            self.assertEqual(d.determiners(written), names, written)
 
     def test_every_rule_is_listed_and_none_is_open(self):
         found = self.run_it([caught()])[0]

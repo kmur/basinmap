@@ -1101,3 +1101,10 @@ each group they have fishes of. The groups are `GROUPS` in `collectors.ts`; the 
 - genera.py now puts the family of most species first; *Mystus* and *Bagrus* stood under a wrong one and were turned round by hand in genera.json. *Pao* is still Cyprinidae there and is settled in `GENUS_WORDS`. A new family on a map or page needs a word, or a line in `SILENT`: a test fails otherwise.
 - The search on a person's page finds these words too.
 - Words for carp genera were taken from the everyday names of their species where these agree. Where they do not (*Labeo*, *Garra*, *Osteochilus*), or there are none, it stays "carp relative": do not guess.
+
+## 2026-12-31: who determined the specimens, step 4a of the relationships (owner; staging, nothing visible yet)
+
+- A ninth rule, `identified-later`, and a kind of link, "identified specimens collected by", in `registry_discover.py`. `--check-identifiers` reads GBIF's `identifiedBy` and `dateIdentified` for the specimens we show into the private folder; about 700 requests, once.
+- **The traps:** on type specimens the identifier is mostly the author of the species, who is left out, as is anybody on the label. FishBase's copies name their source there. Harvard writes "Eschmeyer Cat. of Fishes" for a look into the book, so Eschmeyer's
+  findings are not links. Tervuren writes the surname first, Paris the surname only: those are marked for the reviewer. A name two people of the registry fit is dropped.
+- The findings, the open spellings of names and the Wikidata numbers for artists wait for the owner's review in the private folder.

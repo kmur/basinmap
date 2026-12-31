@@ -42,6 +42,14 @@
    "says": "A dated drawing shows the species alone, and the name is younger than the drawing."
   },
   {
+   "id": "identified-later",
+   "version": 1,
+   "approved": false,
+   "origin": "derived",
+   "type": "identified",
+   "says": "The museum’s record names the one as the person who determined a specimen that the other had caught, and the one is neither on the label nor an author of the species."
+  },
+  {
    "id": "one-place-one-year",
    "version": 1,
    "approved": false,
