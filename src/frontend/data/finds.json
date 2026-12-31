@@ -1,0 +1,20 @@
+{
+ "schema": "basinmap-finds/1",
+ "about": "By hand: species whose first find is told by other sources than the label of the type specimen. `y` is the year by which it was found, `by` who found it. `sent` says how the type specimen reached its museum, where the label's name is not that of the collector. See AGENTS.md, \"finds.json\".",
+ "species": {
+  "4CPDX": {
+   "s": "Paracheirodon axelrodi",
+   "y": 1953,
+   "by": "Harald Sioli",
+   "place": "Upper Rio Negro, Brazil",
+   "note": "A letter from Sioli of February 16, 1953, is the first known mention. One account dates the find to September 1952.",
+   "sources": [["aquaristik.de", "https://www.aquaristik.de/artikel/suss9.htm"], ["CE Fish Essentials", "https://cefishessentials.com/blog/the-route-of-the-cardinal-tetra-paracheirodon/"]],
+   "sent": {
+    "when": "February 1956",
+    "by": ["Herbert R. Axelrod", "/collector?who=axelrod"],
+    "note": "Axelrod had the fish from a dealer in New Jersey. Who caught this specimen is not known.",
+    "sources": [["Zoology Jottings", "https://zoologyweblog.blogspot.com/2015/01/water-life-magazine-1936-1958-part-4.html"]]
+   }
+  }
+ }
+}
