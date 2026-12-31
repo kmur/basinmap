@@ -3,8 +3,10 @@
 // (collector-<id>.json). A suggestion is only made where another of these records has the same words. Nothing is sent
 // anywhere: the visitor downloads a table and writes to the museum. Unit-tested in tests/repairs.test.mts.
 import type { Person, Rec } from "./collectors.ts";
+import type { Author } from "./ichthyologists.ts";
+import { placeOn } from "./labelplaces.ts";
 
-export type Gap = "point" | "year" | "place" | "round" | "twice";
+export type Gap = "point" | "year" | "place" | "country" | "round" | "twice";
 export interface Hint { xy?: [number, number]; y?: number; from?: Rec; twin?: Rec }
 export interface Repairs { gaps: Record<Gap, Rec[]>; hints: Map<Rec, Hint>; withheld: number; aquarium: number }
 
@@ -40,21 +42,46 @@ export function repairsOf(p: Person): Repairs {
     same.forEach((r, i) => hint(r, { twin: same[i ? 0 : 1] }));
     twice.push(...same);
   }
-  return { gaps: { point: pointless, year: undated, place: rows.filter((r) => !r.p), round: rows.filter(whole), twice }, hints,
+  return { gaps: { point: pointless, year: undated, place: rows.filter((r) => !r.p), country: rows.filter((r) => { const q = placeOn(r); return Boolean(q && !q.c.includes(r.c)); }), round: rows.filter(whole), twice }, hints,
     withheld: p.records.length - open.length, aquarium: open.length - rows.length };
 }
 
-const WHAT: Record<Gap, string> = { point: "no coordinates", year: "no year of collecting", place: "no place name", round: "coordinates rounded to whole degrees", twice: "may be on GBIF twice" };
+const WHAT: Record<Gap, string> = { point: "no coordinates", year: "no year of collecting", place: "no place name", country: "country does not fit the place, or is missing", round: "coordinates rounded to whole degrees", twice: "may be on GBIF twice" };
 const cell = (v: any) => { const s = String(v ?? "").replace(/\s+/g, " "); return `"${(/^[=+@\t]|^-(?!\d)/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
 const link = (r?: Rec) => (r?.g ? `https://www.gbif.org/occurrence/${r.g}` : r?.n || "");
 
-/** The table to work through and send to the museum: what is missing, our suggestion with its reason, and room for the answer. */
-export function repairsCsv(p: Person, r: Repairs): string {
+/** What the museum has, what we think, why and how sure, and room for whoever checks it: these last columns are always empty. */
+export const COLUMNS = ["gbif_occurrence_id", "gbif_record", "museum", "catalogNumber", "scientificName", "typeStatus", "original_locality", "original_countryCode", "original_decimalLatitude", "original_decimalLongitude", "original_year", "year_entered_by_museum",
+  "to_check", "suggested_place_today", "suggested_countryCode", "suggested_basin", "precision_of_place", "suggested_decimalLatitude", "suggested_decimalLongitude", "suggested_year", "reason", "evidence", "confidence", "other_readings", "status",
+  "your_correction", "your_evidence", "your_source", "verified_by", "verified_on", "notes"];
+const STATUS = "suggestion by basinmap.org, not checked against the specimen, not sent to the museum";
+
+/** The table to work through: what is missing or does not fit, our suggestion with its reason, and room for the answer. */
+export function repairsCsv(p: Pick<Person, "records">, r: Repairs): string {
   const gaps = Object.keys(r.gaps) as Gap[], of = new Map(gaps.map((g) => [g, new Set(r.gaps[g])]));
-  const head = ["gbif_record", "museum", "catalogNumber", "scientificName", "countryCode", "locality", "year", "to_check", "suggested_decimalLatitude", "suggested_decimalLongitude", "suggested_year", "why", "your_correction", "your_source"];
-  const rows = p.records.filter((x) => gaps.some((g) => of.get(g)!.has(x))).map((x) => {
-    const h = r.hints.get(x) || {}, why = [h.xy ? `same words for the place as ${link(h.from)}` : "", h.y ? `every dated record with these words for the place is of ${h.y}` : "", h.twin ? `same species and number as ${link(h.twin)}` : ""].filter(Boolean);
-    return [link(x), x.m, x.n, x.s, x.c, x.p, x.y, gaps.filter((g) => of.get(g)!.has(x)).map((g) => WHAT[g]).join("; "), h.xy?.[1], h.xy?.[0], h.y, why.join("; "), "", ""].map(cell).join(",");
+  const rows = p.records.filter((x) => !x.x && gaps.some((g) => of.get(g)!.has(x))).map((x) => {
+    const h = r.hints.get(x) || {}, q = placeOn(x), own = !x.v && x.xy, ours = !own && x.v ? x.xy : h.xy;
+    const why = [q?.why, x.v ? "placed by us at the village that the label names" : "", h.xy ? `same words for the place as ${link(h.from)}` : "", h.y ? `every dated record with these words for the place is of ${h.y}` : "", h.twin ? `same species and number as ${link(h.twin)}` : ""].filter(Boolean);
+    const proof = [q ? (q.source[1].startsWith("/") ? `https://basinmap.org${q.source[1]}` : q.source[1]) : "", h.xy ? link(h.from) : "", h.twin ? link(h.twin) : ""].filter(Boolean);
+    const sure = [q ? `place: ${q.sure}` : "", h.xy || h.y || h.twin || x.v ? "the rest: a clue, not proof" : ""].filter(Boolean);
+    return [x.g, link(x), x.m, x.n, x.s, x.t, x.p, x.c === "ZZ" ? "" : x.c, own ? own[1] : "", own ? own[0] : "", x.y, x.e, gaps.filter((g) => of.get(g)!.has(x)).map((g) => WHAT[g]).join("; "),
+      q?.now, q ? q.c.join(" or ") : "", q?.basin ? `https://basinmap.org/river?basin=${q.basin}` : "", q?.what, ours?.[1], ours?.[0], h.y, why.join("; "), proof.join(" "), sure.join("; "), q?.or, why.length ? STATUS : "", "", "", "", "", "", ""].map(cell).join(",");
   });
-  return `${head.join(",")}\n${rows.join("\n")}\n`;
+  return `${COLUMNS.join(",")}\n${rows.join("\n")}\n`;
+}
+
+/** The type specimens of somebody who named fishes whose country does not fit the label. */
+export function typesToCheck(p: Pick<Author, "species">): { n: number; csv: () => string } {
+  const records: Rec[] = p.species.flatMap((s) => (s.t || []).map((t) => ({ s: s.s, c: t.c, m: t.h || "", t: t.t, p: t.p, g: t.g, n: t.n, ...(t.x ? { x: 1 as const } : {}) })));
+  const country = records.filter((r) => !r.x && placeOn(r) && !placeOn(r)!.c.includes(r.c));
+  return { n: country.length, csv: () => repairsCsv({ records }, { gaps: { point: [], year: [], place: [], country, round: [], twice: [] }, hints: new Map(), withheld: 0, aquarium: 0 }) };
+}
+
+/** Saves a table on the visitor's own computer. */
+export function saveCsv(id: string, csv: string): void {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `basinmap-to-improve-${id}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
