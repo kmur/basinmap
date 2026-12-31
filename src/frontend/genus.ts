@@ -1,6 +1,7 @@
 // 2026-12-27: /genus?name=Rivulus, one genus and its species: those on our maps, those on none, and those that were once placed
 // in it and have another name today. Names of genera all over the site lead here (genuslinks.ts). Data: genera.json, made by
 // data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
+import { countLine, measuresOf, reasonShort, summaryHtml, allUnmapped, type Measures, type Unmapped } from "./coverage.ts"; // 2026-12-31
 import { fillAbout, plain, readAbout } from "./descriptions.ts";
 import { catalogOfFishesUrl } from "./explore.ts";
 import { fold } from "./globalsearch.ts";
@@ -38,20 +39,25 @@ export function findGenera(names: GenusNames, typed: string, limit = 12): string
 /** 2026-12-31: whom the genus honors. Its species may honor somebody else, and their authors may be others. */
 export const honorsHtml = (name: string, g: Genus): string => (g.e?.length ? `<em>${esc(name)}</em>${g.e[0][2] ? ` (${esc(g.e[0][2])})` : ""} is named after ${g.e.map(([who, url, , whom]) => (whom ? `${esc(whom)}: see <a href="${esc(url)}">${esc(who)}</a>` : `<a href="${esc(url)}">${esc(who)}</a>`)).join(" and ")}.` : "");
 
-/** One sentence on what the page has; settled names only are counted. */
-export function leadOf(name: string, g: Genus): string {
-  const on = (g.s || []).filter((s) => !s[6]).length, off = (g.x || []).length, once = (g.o || []).length;
+/** One sentence on what the page has; settled names only are counted. 2026-12-31: with `m` (coverage.ts) the living species, and
+ *  how many of them have a record on a map; until then the genus page called every name of the list "on our maps". */
+export function leadOf(name: string, g: Genus, m?: Measures): string {
+  if (m) {
+    const line = countLine(m, (g.x || []).filter((x) => !x[2]).length), was = (g.o || []).length;
+    if (line) return `A genus${g.f?.length ? `, family ${g.f.join(" or ")}` : ""}. ${line}${was ? ` ${many(was, "other species was", "other species were")} once placed here.` : ""}`;
+  }
+  const on = (g.s || []).filter((s) => !s[6] && s[3]).length, off = (g.x || []).length + (g.s || []).filter((s) => !s[6] && !s[3]).length, once = (g.o || []).length;
   const family = g.f?.length ? `, family ${g.f.join(" or ")}` : "";
-  if (on + off) return `A genus${family}. ${on ? `${many(on, "species", "species")} on our maps` : "None of its species is on our maps"}${off ? `${on ? ", " : "; "}${off.toLocaleString("en-US")} ${on ? "more " : ""}${off === 1 ? "is" : "are"} not` : ""}.${once ? ` ${many(once, "other species was", "other species were")} once placed here.` : ""}`;
+  if (on + off) return `A genus${family}. ${on ? `${many(on, "species", "species")} with records on our maps` : "None of its species has a record on our maps"}${off ? `${on ? ", " : "; "}${off.toLocaleString("en-US")} ${on ? "more " : ""}${off === 1 ? "has" : "have"} none` : ""}.${once ? ` ${many(once, "other species was", "other species were")} once placed here.` : ""}`;
   return `No species is called ${name} today${g.s?.length ? ", apart from names that are not settled" : ""}.${once ? ` ${many(once, "species that once carried", "species that once carried")} this name, or a spelling of it, ${once === 1 ? "has" : "have"} another one now.` : ""}`;
 }
 
-function onMaps(rows: GenusSpecies[]): string {
-  return `<ul class="tm-list">${rows.map(([key, name, common, n, iucn, map, open]) => `<li class="life-row"><div class="life-names">${common ? `<strong>${esc(common)}</strong> ` : ""}<a href="${report(key, map)}"><em>${esc(name)}</em></a> ${iucnHtml(iucn, esc)}${open ? ` <span class="rv-care">name not settled</span>` : ""}</div><span class="rv-care">${n ? many(n, "record") : "no records"}</span></li>`).join("")}</ul>`;
+function onMaps(rows: GenusSpecies[], why: Record<string, Unmapped> | null = null): string {
+  return `<ul class="tm-list">${rows.map(([key, name, common, n, iucn, map, open]) => `<li class="life-row"><div class="life-names">${common ? `<strong>${esc(common)}</strong> ` : ""}<a href="${report(key, map)}"><em>${esc(name)}</em></a> ${iucnHtml(iucn || (n ? "" : (why?.[key]?.[3] || "").replace("NE", "")), esc)}${why?.[key]?.[2] === -1 ? ` <span class="rv-care">extinct</span>` : ""}${open ? ` <span class="rv-care">name not settled</span>` : ""}</div><span class="rv-care">${n ? many(n, "record") : esc(reasonShort(why?.[key]))}</span></li>`).join("")}</ul>`;
 }
 
-export function pageHtml(name: string, g: Genus, maps: Record<string, string>): string {
-  const all = g.s || [], settled = all.filter((s) => !s[6]), open = all.filter((s) => s[6]);
+export function pageHtml(name: string, g: Genus, maps: Record<string, string>, why: Record<string, Unmapped> | null = null): string {
+  const all = g.s || [], settled = all.filter((s) => !s[6]), open = all.filter((s) => s[6]), reach = settled.filter((s) => s[3]), gone = settled.filter((s) => !s[3] && why?.[s[0]]?.[2] === -1), bare = settled.filter((s) => !s[3] && !gone.includes(s));
   const short = (id: string) => (maps[id] || id).replace(/ \([^)]*\)|:.*$/g, "");
   const reached = (g.m || []).filter(([id], _i, a) => id !== "invasive-watch" || a.length === 1);
   const more = [...(g.d || []).map(([id, who, n]) => `<a href="/illustrators?who=${esc(id)}&amp;q=${encodeURIComponent(name)}">${many(n, "drawing")} by ${esc(who)}</a>`),
@@ -60,7 +66,9 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>): 
   return `${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own color. With two or three of them, “Compare selected” sets them side by side. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
     ${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>` : ""}
     ${more.length ? `<p>${more.join(" · ")}</p>` : ""}
-    ${settled.length ? `<section class="rv-sec" id="species"><h2>All species</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(settled)}</section>` : ""}
+    ${reach.length ? `<section class="rv-sec" id="species"><h2>Species with mapped records</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(reach)}</section>` : ""}
+    ${bare.length ? `<section class="rv-sec" id="without"><h2>Species without mapped records</h2><p class="rv-sub">The Catalogue of Life has these names, but no record on GBIF puts them on a map. That does not mean they are gone or rare. Each report says what is known.</p>${onMaps(bare, why)}</section>` : ""}
+    ${gone.length ? `<section class="rv-sec" id="extinct"><h2>Extinct species without mapped records</h2><p class="rv-sub">Extinct by the Catalogue of Life, many of them known only as fossils.</p>${onMaps(gone, why)}</section>` : ""}
     ${open.length ? `<section class="rv-sec"><h2>Names not settled</h2><p class="rv-sub">The Catalogue of Life keeps these names as provisional: they may belong to a species with another name.</p>${onMaps(open)}</section>` : ""}
     ${g.x?.length ? `<section class="rv-sec"><h2>Species on none of our maps</h2><p class="rv-sub">Mostly fishes of the sea, or without a record that can be put on a map. The names lead to the Catalogue of Life.</p>
       <ul class="bag-places gn-cols">${g.x.map(([key, n, gone]) => `<li><a href="https://www.catalogueoflife.org/data/taxon/${esc(key)}" target="_blank" rel="noopener noreferrer"><em>${esc(n)}</em></a>${gone ? ` <span class="rv-care">extinct</span>` : ""}</li>`).join("")}</ul></section>` : ""}
@@ -102,9 +110,9 @@ async function start(): Promise<void> {
       void look();
       return;
     }
-    const doc = await read(`/genera/${partOf(name)}.json`), g: Genus = doc.genera[name];
-    $("gn-lead").textContent = leadOf(name, g);
-    out.innerHTML = `${g.e ? `<p class="gn-after">${honorsHtml(name, g)}</p>` : ""}<p id="gn-after" class="gn-after"></p><div id="gn-about"></div>${pageHtml(name, g, doc.maps)}`;
+    const [doc, m, why] = await Promise.all([read(`/genera/${partOf(name)}.json`), measuresOf("genus", name), allUnmapped()]), g: Genus = doc.genera[name];
+    $("gn-lead").textContent = leadOf(name, g, m);
+    out.innerHTML = `${g.e ? `<p class="gn-after">${honorsHtml(name, g)}</p>` : ""}<p id="gn-after" class="gn-after"></p><div id="gn-about"></div>${summaryHtml(m, "genus")}${pageHtml(name, g, doc.maps, why)}`;
     void fillAbout($("gn-about"), "genus", name, { family: g.f?.[0], photo: true, headed: true }); // 2026-12-27: what the genus is, or its family; 2026-12-31: with its picture
     void readAbout("genus", name).then((a) => a && document.querySelector('meta[name="description"]')?.setAttribute("content", `${name}: ${plain(a.entry.text)}`));
     void readNamedAfter().then((after) => { const said = namedAfterHtml(after, name, countryName, esc), el = $("gn-after"); if (said) el.innerHTML = said; else el.remove(); }); // 2026-12-31

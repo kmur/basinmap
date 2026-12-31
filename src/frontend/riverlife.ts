@@ -651,6 +651,7 @@ export interface RiverLife {
   years: Record<string, number>; // records per year
   minYear: number;
   maxYear: number;
+  guessed?: any[]; // the lists that records known only by country were taken out of (guessedplaces.ts)
 }
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -704,7 +705,7 @@ export function mergeLife(lists: MapList[], lite: any, hybasId: string, lon: num
   });
   species = joinRenamed(species, hybasId, lon, lat).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const ys = Object.keys(years).map(Number).filter((y) => y > 0);
-  return { species, records, maps: maps.size, countries, years, minYear: ys.length ? Math.min(...ys) : 0, maxYear: ys.length ? Math.max(...ys) : 0 };
+  return { species, records, maps: maps.size, countries, years, minYear: ys.length ? Math.min(...ys) : 0, maxYear: ys.length ? Math.max(...ys) : 0, guessed: lists.map((l) => l.entry).filter((e) => e?.guessed) };
 }
 
 export function countStandings(species: LifeSpecies[]): Record<Standing, number> {

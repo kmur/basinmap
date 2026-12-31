@@ -10,7 +10,8 @@ import { dataAt, lite, names, nativity } from "./pagedata.ts";
 import { profileRows, type ProfileRow } from "./profile.ts";
 import { basinsOfSet, defaultSet, judgeBasins, profileFrom, type BasinUse, type ProfileSet } from "./profilesets.ts";
 import { envValue, METRICS } from "./report.ts";
-import { readJson } from "./riverdata.ts";
+import { guessedPlaces, rowsWithout } from "./guessedplaces.ts";
+import { readJson, readSpeciesBasins } from "./riverdata.ts";
 import { LIFE_SKIP } from "./riverlife.ts";
 import { sensitiveInfo } from "./sensitive.ts";
 
@@ -121,8 +122,8 @@ export function withSet(h: Home, set: ProfileSet): Home {
 export async function readHome(dataset: string, key: string): Promise<Home | null> {
   const at = await dataAt(), man = await readJson(at(manifestOf(dataset))), l = man?.layers;
   if (!l?.species_index || !l.species_basins) return null;
-  const [index, doc, sensitive, small] = await Promise.all([readJson(at(l.species_index), 25000), readJson(at(l.species_basins.path), 25000), l.sensitive ? readJson(at(l.sensitive.path)) : null, lite()]);
-  const row = (index?.species || []).find((s: any) => String(s.key) === key);
+  const [index, doc, sensitive, small] = await Promise.all([readJson(at(l.species_index), 25000), readSpeciesBasins(at(l.species_basins.path), dataset, String(man.current_version), 25000), l.sensitive ? readJson(at(l.sensitive.path)) : null, lite()]);
+  const row = rowsWithout((index?.species || []).filter((s: any) => String(s.key) === key), dataset, String(man.current_version), await guessedPlaces())[0];
   if (!row) return null;
   const mine: any[] = doc?.species?.[key] || [];
   const regions = [...new Set(mine.map((r) => String(r[0])[0]))].filter((r) => /^[1-9]$/.test(r));

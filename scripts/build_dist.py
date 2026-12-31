@@ -493,6 +493,25 @@ def split_genera(data: Path, dist: Path) -> None:
     (dist / "genus-names.json").write_text(json.dumps(names, separators=(",", ":")), encoding="utf-8")
 
 
+def split_coverage(data: Path, dist: Path) -> None:
+    """2026-12-31: coverage.json for coverage.ts: coverage/genus-<letter>.json and family-<letter>.json, with the names of the
+    species and datasets they speak of, and coverage-species.json, the species without a mapped record."""
+    if not (data / "coverage.json").exists():
+        return
+    doc = json.loads((data / "coverage.json").read_text(encoding="utf-8"))
+    said = {s[0]: s[1] for g in json.loads((data / "genera.json").read_text(encoding="utf-8"))["genera"].values() for s in g.get("s", [])}
+    (dist / "coverage").mkdir(exist_ok=True)
+    for part, what in (("genera", "genus"), ("families", "family")):
+        files: dict = {}
+        for name, m in doc[part].items():
+            if m.get("src"):
+                m["src"]["sets"] = [[doc["datasets"].get(i, i), n] for i, n in m["src"]["sets"]]
+            files.setdefault(name[:1].lower(), {})[name] = {**m, "names": [said.get(k, "") for k, _n in m["top"]], "asked": doc["asked"]}
+        for letter, rows in files.items():
+            (dist / "coverage" / f"{what}-{letter}.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (dist / "coverage-species.json").write_text(json.dumps(doc["species"], separators=(",", ":")), encoding="utf-8")
+
+
 def split_families(data: Path, dist: Path) -> None:
     """2026-12-27: for the family tree (taxotree.ts): families/<first two letters>.json, each family's order and its genera with the
     number of species on our maps and on none; and basin-shapes/where.json, which file has the outline of a level 6 basin."""
@@ -665,7 +684,7 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "named-after.json", "label-places.json", "far-basins.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "named-after.json", "label-places.json", "far-basins.json", "guessed-places.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     protect(FRONTEND_DIR / "data", DIST_DIR)  # before the files are split
@@ -682,6 +701,7 @@ def build_dist() -> Dict[str, Path]:
     split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
     split_families(FRONTEND_DIR / "data", DIST_DIR)
     split_genera(FRONTEND_DIR / "data", DIST_DIR)
+    split_coverage(FRONTEND_DIR / "data", DIST_DIR)
     split_descriptions(FRONTEND_DIR / "data", DIST_DIR)
     for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html", "tree.html"):
         preload_modules(DIST_DIR / page, assets_dir)

@@ -5,6 +5,7 @@ import { bagIndex, codeText, findBag, foundWords, leftOut, readBag, villageFile,
 import { seasonsText } from "./climate.ts";
 import { locWords, pickShards, shardUrl } from "./locsearch.ts";
 import { climateChartSvg } from "./report.ts";
+import { basinsWithout, guessedPlaces } from "./guessedplaces.ts";
 import { readJson } from "./riverdata.ts";
 import { waterHtml, waterOf } from "./traits.ts";
 
@@ -14,7 +15,7 @@ const many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n
 const EXAMPLES = ["Fp. gardneri Makurdi", "Aph. australe Cap Esterias", "N. guentheri Zanzibar", "Chr. bivittatum Funge", "Fp. gardneri Misaje"];
 const MOST_SHARDS = 6; // locality files read for one search
 
-interface Data { at: (path: string) => string; idx: BagIndex; places: any; basins: string; ofSpecies: any; sensitive: any }
+interface Data { at: (path: string) => string; idx: BagIndex; places: any; basins: string; ofSpecies: any; version: string; sensitive: any }
 
 let load: Promise<Data> | null = null;
 function data(): Promise<Data> {
@@ -28,7 +29,7 @@ function data(): Promise<Data> {
     if (!l || !l.localities || !l.species_index) throw new Error("no locality names");
     const [index, aliases, sensitive] = await Promise.all([readJson(at(l.species_index), 20000), l.taxonomy_aliases ? readJson(at(l.taxonomy_aliases), 20000).catch(() => null) : null,
       l.sensitive ? readJson(at(l.sensitive.path)) : null]);
-    return { at, idx: bagIndex(index, aliases), places: l.localities, basins: String(l.basin_shards_template || ""), ofSpecies: l.species_basins, sensitive };
+    return { at, idx: bagIndex(index, aliases), places: l.localities, basins: String(l.basin_shards_template || ""), ofSpecies: l.species_basins, version: String(man.current_version || ""), sensitive };
   })();
   load.catch(() => { load = null; });
   return load;
@@ -197,7 +198,7 @@ async function drawPlace(d: Data, bag: BagName, f: BagFind, i: number, n: BasinN
 
 /** The fish as a whole: where it was recorded, and what FishBase says of its water. */
 async function drawFish(d: Data, s: BagSpecies, f: BagFind, mine: number): Promise<void> {
-  const [doc, water] = await Promise.all([d.ofSpecies ? once(d.at(d.ofSpecies.path)).catch(() => null) : null, once("/fish-water.json").catch(() => null)]);
+  const [doc, water] = await Promise.all([d.ofSpecies ? Promise.all([once(d.at(d.ofSpecies.path)), guessedPlaces()]).then(([b, g]) => basinsWithout(b, "default", d.version, g)).catch(() => null) : null, once("/fish-water.json").catch(() => null)]);
   const rows: any[] = ((doc && doc.species && doc.species[s.key]) || []).slice().sort((a: any, b: any) => b[2] - a[2]);
   const n = await namesFor(rows.map((r) => String(r[0])));
   const el = $("bag-fish");

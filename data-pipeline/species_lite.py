@@ -18,6 +18,8 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from guessed_places import by_basin, placed, sound
+
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
@@ -336,6 +338,19 @@ SKIP = {"siluriformes-base"}  # test copies of another map
 
 
 def get(base: str, path: str):
+    """A published file; species_basins.json and species_index.json without the records whose place is only a country
+    (guessed_places.py): their numbers are what the site shows."""
+    doc = read(base, path)
+    part = path.rsplit("/", 1)[-1]
+    if part in ("species_basins.json", "species_index.json") and isinstance(doc, dict) and "species" in doc:
+        kept = Path(__file__).resolve().parents[1] / "src" / "frontend" / "data" / "guessed-places.json"
+        known = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {}
+        if path.split("/")[-2] in known.get("maps", {}).values():
+            doc["species"] = sound(doc["species"], by_basin(known["points"])) if part == "species_basins.json" else placed(doc["species"], known["points"])
+    return doc
+
+
+def read(base: str, path: str):
     if not base.startswith("http"):
         return json.loads((Path(base) / path.lstrip("/")).read_text(encoding="utf-8"))
     req = urllib.request.Request(base.rstrip("/") + path, headers={"User-Agent": "Mozilla/5.0 (basinmap build)"})
@@ -507,7 +522,7 @@ def main() -> None:
             griis = get(a.data, f"{root}/griis.json").get("species", {})
         except Exception:  # noqa: BLE001 - a map without the layer
             griis = {}
-        return d["id"], index["species"], griis, get(a.data, f"{root}/species_basins.json")
+        return d["id"], index["species"], griis, read(a.data, f"{root}/species_basins.json")  # as published: a tank fish sequenced in Germany is a stray on Germany's own list too
 
     out: dict = {}
     basins_of: dict = {}
