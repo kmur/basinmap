@@ -1284,3 +1284,13 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
   Lines such as "cichlids in the Mbiné" do not use it: the counts would be those of the whole basin.
 - The whole file (0.35 MB zipped) is read only for a search (`loadSearchNames`); a river's page reads `small-rivers/<first two digits of its code>.json`.
 - The accent of a name comes from Wikidata's French, Spanish or Portuguese label, only in countries of that language (Mbiné, not Tíber).
+
+## 2027-01-01: records without coordinates as shaded areas (owner: "for records that cannot be mapped ... a lower resolution such as a country highlight. if a more specific location is possible ... go with best certain guess"; staging)
+
+- `unmapped.ts` turns the words of a GBIF record into the smallest area they bear out; `fillAreas` and `showAreas` in app.ts ask GBIF live and draw ("Records without coordinates" on a species page; "Show area on map" beside a record). Nothing is stored, counted in a basin, or drawn as a point. The maps are not involved: their downloads hold only records with coordinates.
+- In this order: our table of label places (short labels, or by record number); coordinates written on the label; other GBIF records of the same place name in the same country (and state) that agree within 30 km (90% of them), by the level 6 basin they lie in; a river beside a word for water, by our names of basins (`riversOf`: names, aliases, former names; a river added there is found by itself), only its stretches in the record's state; the state or province; the country.
+- Two places of one name, points vaguer than 30 km, or a river name in two river systems: the next larger area, never a choice between them. A gazetteer is not used: GeoNames has one Antsonja in Madagascar, and it is not the one on the label.
+- Tried on 395 specimens with known coordinates, hidden from the method, with only other datasets to ask: of 63 basins from a place name or the label table 62 held the true point or lay within 25 km, of 64 from a river name 61, of 164 states 160.
+- A species that is threatened, listed by CITES or kept back stops at the country, and no question about its place is sent (`placeKeptBack`); so does one whose status cannot be read. Records from aquariums and hatcheries and fossils are left out and counted in words.
+- `state-names.json` (`data-pipeline/state_names.py`, Natural Earth) gives the names of states with the keys of country-shapes.txt: run it with place_shapes.py. A former province is the regions it was cut into.
+- GBIF answers 429 when asked too fast: two questions at a time, twelve places before the reader asks for more.

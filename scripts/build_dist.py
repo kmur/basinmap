@@ -622,6 +622,15 @@ def split_shapes(data: Path, dist: Path) -> None:
             (dist / name / "all.json").write_text(json.dumps(whole, separators=(",", ":")), encoding="utf-8")
 
 
+def split_states(source: Path, out: Path) -> None:
+    """2027-01-01: state-names/<CC>.json, the names of one country's states and provinces (unmapped.ts)."""
+    if not source.exists():
+        return
+    out.mkdir(exist_ok=True)
+    for country, names in json.loads(source.read_text(encoding="utf-8")).items():
+        (out / f"{country}.json").write_text(json.dumps(names, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def preload_modules(page: Path, assets: Path) -> None:
     """2026-12-24: names every module the page's code imports, so that they are fetched together and not one layer of
     imports after the other (each a round trip, slow on a phone). Those of the page's first script go in the head; the
@@ -715,6 +724,7 @@ def build_dist() -> Dict[str, Path]:
     people_index(FRONTEND_DIR / "data", DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
+    split_states(FRONTEND_DIR / "data" / "state-names.json", DIST_DIR / "state-names")
     split_beginnings(FRONTEND_DIR / "data", DIST_DIR)
     split_families(FRONTEND_DIR / "data", DIST_DIR)
     split_genera(FRONTEND_DIR / "data", DIST_DIR)

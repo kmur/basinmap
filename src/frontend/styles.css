@@ -2707,3 +2707,14 @@ a.country-row { text-decoration: none; }
 .cov-note li { margin: 0.25rem 0; }
 .guessed-note { margin: 0.4rem 0 0.6rem; font-size: 0.88rem; line-height: 1.5; }
 .guessed-names { max-height: 14rem; overflow-y: auto; }
+
+/* 2027-01-01: records without coordinates, as areas */
+.np-list { list-style: none; margin: 0.5rem 0; padding: 0; }
+.np-list li { display: flex; gap: 0.5rem; align-items: baseline; margin: 0.4rem 0; }
+.np-list .link-btn { text-align: left; }
+.np-swatch { flex: none; display: inline-block; width: 0.9rem; height: 0.7rem; border: 1.5px dashed #86198f; border-radius: 2px; background: rgba(192, 38, 211, 0.12); vertical-align: -1px; margin-right: 0.3rem; }
+.np-swatch.np-state { background: rgba(192, 38, 211, 0.24); }
+.np-swatch.np-river { background: rgba(192, 38, 211, 0.32); }
+.np-swatch.np-basin { background: rgba(192, 38, 211, 0.42); }
+.mk-areas { margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--border-color); }
+.mk-areas small { color: var(--text-muted); }
