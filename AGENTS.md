@@ -1453,3 +1453,17 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `genera.py` `MAMMALS_ELSEWHERE`: species of these genera that the chosen list leaves out (West Indian manatee, marine otter), so that a genus page does not call the list complete. `coverage.py` also asks GBIF for the species a map lists without dots (`no_points`).
 - Nearly all beaver dots of Tierra del Fuego are dams seen on satellite images (doi 10.15468/rcr2p6), said on the species page and in the featured view.
 - *Sotalia fluviatilis* outside the Amazon is the Guiana dolphin under its old name: doubtful there (LOCAL in `riverlife.ts`).
+
+## 2027-01-01: three quality passes (owner; staging)
+
+Findings, states, definitions of the lake counts and the test matrix: `docs/quality-passes-tracker.md`.
+
+- **Outside links come from `taxonlinks.ts` only.** Catalogue of Life keys are GBIF's too (`gbif.org/taxon/<key>`). No verified identifier: a search by name, and the text says so. `genus_ids.py` (ChecklistBank, resumable) gives genera their `id`; **run it after `genera.py`**, which drops them.
+- **Approved observations**: `/overlays/approved.geojson` is one file for every map. Always go through `setApproved` in app.ts, which keeps those of the open map.
+- Lakes: `lists.<lake>.others` in `lake_registry.json` holds published lists of animals that are no fishes (`by` names their source in the lake files); `same` names two species that may be one without joining them. Run `lake_life.py index` with shapely, then `lake_counts.mts`.
+- The Red List badge of an introduced species reads "VU worldwide" (`iucnHtml`, `introduced`). Never call a category one of the native range.
+- **A whole river has no environment of its own**: `atlasOf` gives only what is read at the mouth. Don't pass the lowest basin's land figures for the river.
+- `groupwords.ts`: names of groups in other languages, from Wikidata. Add a word only with a source, and none that stands for two groups (a test fails).
+- Addresses: `REDIRECTS` in `build_dist.py`; anything unknown gets `404.html` (wrangler `404-page`, dev_server the same). A new page needs a file in `build_dist.py`, or it is a 404. `country=` and `countries=` beside no report are read as `pl=`.
+- `contribpreview.ts` describes the submission form and the server's checks: change them together.
+- Without WebGL there is no `state.mapInstance`. What needs only data must not wait for a basin card (`basinForList`).

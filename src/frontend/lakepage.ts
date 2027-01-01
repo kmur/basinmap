@@ -16,8 +16,9 @@ import { collection, craterBox, IN_COLOR, liveMap, mainMapUrl, OUT_COLOR, RIM_CO
 import { findLake, lakeUrl, pathOf, scaleKm, viewOf, wholeLake, type Dam, type Lake, type LakeCard, type LakeFact, type LakeList, type LakePages, type Sources, type View } from "./lakedata.ts";
 import { connectionsHtml, type Ties } from "./connections.ts";
 import { groupsOf, kindRows } from "./lakekinds.ts";
+import { gbifBackboneUrl, gbifTaxonUrl, referencesHtml } from "./taxonlinks.ts";
 
-export interface LakeSpecies { k: string; n: string; fam: string; iucn: string; map: string; z: number[]; f: number; l: number; est?: any; st?: string; sure?: number; said?: string; home?: string; ev?: string; only?: number; p?: number[] }
+export interface LakeSpecies { k: string; n: string; fam: string; iucn: string; map: string; z: number[]; f: number; l: number; est?: any; st?: string; sure?: number; said?: string; home?: string; /** the source, when it is not the lake's main list */ by?: string; ev?: string; only?: number; p?: number[] }
 export interface Shoal { shape: string; min: number; max: number; around: number; n: number; km2: number; at?: number[] }
 export type Span = "before" | "filling" | "after" | "undated";
 /** A dammed lake: [records, species, trips] of each time, and every species with its records in them (in the order of Span). */
@@ -47,7 +48,7 @@ export interface LakeRow { s: LifeSpecies; d: LakeSpecies; ev: Evidence; /** the
 const evidenceOf = (id: Evidence, bare?: boolean) => bare && id === "recorded" ? { id, name: "Recorded", about: "Records lie inside the lake's outline. We have no published list of this lake's species to set beside them." } : EVIDENCE.find((e) => e.id === id)!;
 
 /** The lake's species with the site's usual labels. The lake's own list speaks first for native, introduced and endemic. */
-export function rowsOf(species: LakeSpecies[], basins: [number, string][], years: Record<string, number>, countries: Record<string, number>, liteDoc: any, published: any, listName = "", far = false, dammed = false): { life: RiverLife; rows: LakeRow[] } {
+export function rowsOf(species: LakeSpecies[], basins: [number, string][], years: Record<string, number>, countries: Record<string, number>, liteDoc: any, published: any, listName = "", far = false, dammed = false, sources: Sources = {}): { life: RiverLife; rows: LakeRow[] } {
   const maps = new Map<string, LakeSpecies[]>(), own = new Map(species.map((s) => [s.k, s]));
   for (const s of species) { const m = maps.get(s.map); if (m) m.push(s); else maps.set(s.map, [s]); }
   const id = String(basins[0]?.[0] || ""), codes = basins.map((b) => b[1]);
@@ -57,11 +58,12 @@ export function rowsOf(species: LakeSpecies[], basins: [number, string][], years
   const rows = life.species.map((s): LakeRow => {
     const parts = [s.key, ...s.joined.map((j) => j.key)].map((k) => own.get(k)).filter(Boolean) as LakeSpecies[];
     const d = parts.length < 2 ? (parts[0] || own.get(s.key))! : { ...parts[0], z: parts[0].z.map((_, i) => sum(parts.map((p) => p.z[i]))), p: [...new Set(parts.flatMap((p) => p.p || []))], st: parts.find((p) => p.st)?.st };
-    if (!far && d.st === "introduced") Object.assign(s, { standing: "introduced", why: `Introduced to this lake, says ${listName}.`, checked: listName });
-    else if (!far && d.st === "native" && !d.sure && s.standing === "introduced") s.why = `${s.why} ${listName} calls it native to this lake; we keep to the sources for the river basin.`;
-    else if (!far && (d.st === "native" || d.st === "endemic")) Object.assign(s, { standing: "wild", why: d.st === "endemic" ? `Lives in this lake and nowhere else, says ${listName}.` : dammed ? `Native to the rivers that were dammed, or to the sea they ran to, say ${listName}.` : `Native to this lake, says ${listName}.`, checked: listName });
-    else if (!far && d.home) Object.assign(s, { standing: "doubtful", why: `Known only from ${d.home}. A record here is most likely a mislabeled fish or a wrong name.`, checked: listName });
-    else if (!far && d.said) Object.assign(s, { standing: "doubtful", why: `${listName} marks it as ${d.said} for this lake.`, checked: listName });
+    const said = (d.by && sources[d.by]?.s) || listName; // 2027-01-01: shrimps and crayfishes have a list of their own
+    if (!far && d.st === "introduced") Object.assign(s, { standing: "introduced", why: `Introduced to this lake, says ${said}.`, checked: said });
+    else if (!far && d.st === "native" && !d.sure && s.standing === "introduced") s.why = `${s.why} ${said} calls it native to this lake; we keep to the sources for the river basin.`;
+    else if (!far && (d.st === "native" || d.st === "endemic")) Object.assign(s, { standing: "wild", why: d.st === "endemic" ? `Lives in this lake and nowhere else, says ${said}.` : dammed ? `Native to the rivers that were dammed, or to the sea they ran to, say ${said}.` : `Native to this lake, says ${said}.`, checked: said });
+    else if (!far && d.home) Object.assign(s, { standing: "doubtful", why: `Known only from ${d.home}. A record here is most likely a mislabeled fish or a wrong name.`, checked: said });
+    else if (!far && d.said) Object.assign(s, { standing: "doubtful", why: d.by ? `Lives in the rivers that drain to the lake, not in it, says ${said}.` : `${said} marks it as ${d.said} for this lake.`, checked: said });
     return { s, d, ev: !far && (d.home || d.said || s.standing === "doubtful") ? "uncertain" : ((d.ev || "recorded") as Evidence) };
   });
   return { life, rows };
@@ -80,7 +82,7 @@ export function lakeCounts(rows: LakeRow[]): { here: number; endemic: number; in
 
 /** The numbers of a lake in the list of lakes. Good: a list meant to be full, and records for at least half of it. */
 export function cardCounts(doc: LakeDoc, rows: LakeRow[]): LakeCard["counts"] {
-  const c = lakeCounts(rows), listed = rows.filter((r) => inLake(r) && r.ev === "published").length;
+  const c = lakeCounts(rows), listed = rows.filter((r) => inLake(r) && r.ev === "published" && !r.d.by).length; // those of the list that `unseen` belongs to
   return { species: c.here, endemic: c.endemic, more: doc.unseen.length, threatened: rows.filter((r) => inLake(r) && r.s.standing !== "introduced" && THREATENED.has(r.s.iucn)).length,
     data: doc.about.lake.listFull && listed >= doc.unseen.length ? "good" : c.here < 10 ? "few" : "partial" };
 }
@@ -259,13 +261,40 @@ export function factsHtml(l: Lake, pages: LakePages, rivers: Map<string, number>
 
 const pageOfSpecies = (s: LifeSpecies) => `/?dataset=${encodeURIComponent(s.map)}&report=species&species=${encodeURIComponent(s.key)}`;
 
-export function rowHtml(r: LakeRow, open: boolean, withMap = true): string {
+/** 2027-01-01: a list and the records can give one introduced fish two names. We show both and do not choose. */
+export const twinHtml = (r: LakeRow, same: Lake["same"] = []): string => same.filter((x) => x.record === r.s.name).map((x) => `<p>${esc(x.t)}</p>`).join("");
+
+/** What the three numbers at the top leave out, so that they agree with the lists below. */
+export function tilesSay(rows: LakeRow[], unseen: LakeDoc["unseen"], same: Lake["same"] = []): { endemic: string; introduced: string } {
+  const c = lakeCounts(rows), twin = same.some((x) => x.record && rows.some((r) => r.s.name === x.record) && unseen.some((u) => u[0] === x.list));
+  const on = (st: string) => unseen.filter((u) => u[1] === st).length, maybe = rows.filter((r) => r.ev === "possible" && r.s.standing === "introduced").length;
+  const how = (n: number, had: number) => `${num(n)}${had ? " more" : ""}`, are = (n: number) => (n === 1 ? "is" : "are");
+  const list = (n: number, had: number) => (n ? `<a href="#unseen">${how(n, had)}</a> ${are(n)} on its list, without a record` : "");
+  return { endemic: list(on("endemic"), c.endemic), introduced: [maybe ? `${how(maybe, c.introduced)} ${are(maybe)} possible` : "", list(on("introduced"), c.introduced)].filter(Boolean).join(", ") + (twin ? ". These may be one fish under two names" : "") };
+}
+
+/** Animals of the lake that its list does not cover, so that "only in this lake" is not read as an answer about them. */
+export function unlistedSay(rows: LakeRow[]): string {
+  const left = rows.filter((r) => inLake(r) && NOT_FISH_GROUPS.has(r.s.group) && r.ev !== "published" && r.s.group !== "mammal" && r.s.group !== "croc"), n = (g: string) => left.filter((r) => r.s.group === g).length;
+  return left.length ? `${inWords(othersCounted(n))} not assessed` : "";
+}
+
+/** The box "Lake" of a dammed lake counts names, the top of the page counts species that surely live in it. */
+export function whyTwoNumbers(h: History, rows: LakeRow[], since: number): string {
+  const by = new Map(rows.flatMap((r) => [r.s.key, ...r.s.joined.map((j) => j.key)].map((k) => [k, r] as [string, LakeRow])));
+  const names = h.species.filter((s) => s[6] > 0), top = rows.filter(inLake), sure = names.filter((s) => by.has(s[0]) && inLake(by.get(s[0])!)).length, loose = names.filter((s) => by.has(s[0]) && !inLake(by.get(s[0])!)).length, rest = names.length - sure - loose;
+  const more = top.filter((r) => !names.some((s) => s[0] === r.s.key || r.s.joined.some((j) => j.key === s[0]))).length;
+  if (names.length === top.length && !loose && !rest && !more) return "";
+  return `<p class="lk-two">Why ${num(names.length)} species since ${since} here, and ${num(top.length)} at the top of the page? This count takes every name recorded in the lake or within reach of its shore. ${[`${num(sure)} of them are counted at the top`, loose ? `${num(loose)} ${loose === 1 ? "is" : "are"} only possible or ${loose === 1 ? "needs" : "need"} checking` : "", rest ? `${num(rest)} ${rest === 1 ? "has" : "have"} no map of ours or ${rest === 1 ? "goes" : "go"} by another name now` : ""].filter(Boolean).join(", ")}.${more ? ` The top also counts ${num(more)} ${more === 1 ? "animal" : "animals"} whose records we have not sorted by time.` : ""}</p>`;
+}
+
+export function rowHtml(r: LakeRow, open: boolean, withMap = true, same: Lake["same"] = []): string {
   const { s, d } = r, e = evidenceOf(r.ev, r.bare);
   return `<li class="lk-row"><button type="button" data-sp="${esc(s.key)}" aria-expanded="${open}"><span class="lk-name">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<em>${esc(s.name)}</em>${kindHtml(s, esc)}</span>
-      <span class="lk-tags">${onlyHere(r) && withMap ? `<span class="life-badge lk-only">Only in this lake</span>` : ""} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc)}${withMap && r.ev !== "published" ? ` <span class="lk-ev is-${r.ev}" title="${esc(e.about)}">${esc(e.name)}</span>` : ""}</span>
+      <span class="lk-tags">${onlyHere(r) && withMap ? `<span class="life-badge lk-only">Only in this lake</span>` : ""} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc, false, s.standing === "introduced")}${withMap && r.ev !== "published" ? ` <span class="lk-ev is-${r.ev}" title="${esc(e.about)}">${esc(e.name)}</span>` : ""}</span>
       <span class="lk-nums">${many(s.count, "record")} <small>${esc(yearsText(s))}</small></span></button><a class="lk-go" href="${esc(pageOfSpecies(s))}" aria-label="${esc(s.name)}: species page and world map" title="Species page and world map">Species page</a>
-    ${open ? `<div class="lk-more"><p>${esc(s.why || "Nothing we have says people brought it.")}</p>${withMap ? `<p>${esc(e.about)} Records: ${esc(whereText(d))}.${s.group === "croc" ? " Crocodilians are protected from trade, so we do not mark their places here." : s.group === "mammal" ? ` ${isBlurred(s.name) ? "Its places are kept back, because poachers look for it or very few are left." : "It may have been in the water, on the bank or on land close by: the records do not say which."}` : ""}</p>${d.only === 1 ? `<p>At least four in five of its records in the whole world are from this lake, so we take it to live mostly here. That is our reading of the records, not a published statement.</p>` : ""}` : `<p>Records: ${[d.z[0] ? `${num(d.z[0])} from rivers and streams close to the shore, by their labels` : "", d.z[1] ? `${num(d.z[1])} farther up the drainage` : ""].filter(Boolean).join(", ")}.</p>`}
-      <p class="rv-actions">${withMap && d.p?.length ? `<button type="button" class="btn btn-small btn-primary" data-show="${esc(s.key)}">Show on the lake map</button>` : ""}<a class="btn btn-small" href="${esc(pageOfSpecies(s))}">Species page and world map</a><a class="btn btn-small" href="${esc(genusUrl(s.name.split(" ")[0]))}">The genus ${esc(s.name.split(" ")[0])}</a></p></div>` : ""}</li>`;
+    ${open ? `<div class="lk-more"><p>${esc(s.why || "Nothing we have says people brought it.")}</p>${twinHtml(r, same)}${s.standing === "introduced" && THREATENED.has(s.iucn) ? `<p>The IUCN Red List code is for the species as a whole, worldwide. It says nothing about the ones brought to this lake.</p>` : ""}${withMap ? `<p>${esc(e.about)} Records: ${esc(whereText(d))}.${s.group === "croc" ? " Crocodilians are protected from trade, so we do not mark their places here." : s.group === "mammal" ? ` ${isBlurred(s.name) ? "Its places are kept back, because poachers look for it or very few are left." : "It may have been in the water, on the bank or on land close by: the records do not say which."}` : ""}</p>${d.only === 1 ? `<p>At least four in five of its records in the whole world are from this lake, so we take it to live mostly here. That is our reading of the records, not a published statement.</p>` : ""}` : `<p>Records: ${[d.z[0] ? `${num(d.z[0])} from rivers and streams close to the shore, by their labels` : "", d.z[1] ? `${num(d.z[1])} farther up the drainage` : ""].filter(Boolean).join(", ")}.</p>`}
+      <p class="rv-actions">${withMap && d.p?.length ? `<button type="button" class="btn btn-small btn-primary" data-show="${esc(s.key)}">Show on the lake map</button>` : ""}<a class="btn btn-small" href="${esc(pageOfSpecies(s))}">Species page and world map</a><a class="btn btn-small" href="${esc(genusUrl(s.name.split(" ")[0]))}">The genus ${esc(s.name.split(" ")[0])}</a></p>${referencesHtml(s, !NOT_FISH_GROUPS.has(s.group), esc)}</div>` : ""}</li>`;
 }
 
 // --- a lake that people made ---------------------------------------------------------------------------------------
@@ -278,7 +307,7 @@ export function livesOf(h: History): { both: Lived[]; only: Lived[]; since: Live
 }
 const CLAIMS = { records: ["Change in the records", "What the records here show. Who looked, where and how often differs between the two times, so this alone proves nothing."], documented: ["Documented change", "A study found it."], inferred: ["Inferred", "Likely from what is known. Not shown."], unverified: ["Not verified", "Said, but we found no source that shows it."] } as const;
 
-export function damHtml(l: Lake, dam: Dam, doc: LakeDoc, pages: { sources: Sources }): string {
+export function damHtml(l: Lake, dam: Dam, doc: LakeDoc, pages: { sources: Sources }, rows: LakeRow[] = []): string {
   const h = doc.history!, p = h.periods, lives = livesOf(h), near = new Set(doc.elsewhere.map((s) => s.k)), claim = (kind: keyof typeof CLAIMS) => `<span class="lk-claim is-${kind}" title="${esc(CLAIMS[kind][1])}">${CLAIMS[kind][0]}</span>`;
   const row = (what: string, val: string, from = "") => `<tr><th scope="row">${what}</th><td>${val}</td><td>${from}</td></tr>`;
   const box = (name: string, when: string, [n, species, trips]: [number, number, number]) => `<div><dt>${name}<small>${when}</small></dt><dd>${many(species, "species", "species")}</dd><p>${many(n, "record")} from ${many(trips, "day and place", "days and places")}</p></div>`;
@@ -288,7 +317,7 @@ export function damHtml(l: Lake, dam: Dam, doc: LakeDoc, pages: { sources: Sourc
     <ol class="lk-dates">${dam.dates.map((d) => `<li><strong>${esc(d.when)}</strong> <span>${esc(d.what)} <small>${src(pages, d.s)}</small></span></li>`).join("")}</ol>
     <table class="lk-facts"><tbody>${row("River dammed", esc(dam.river))}${dam.height ? row("Height of the dam", `${num(dam.height)} m`, src(pages, dam.heightSource)) : ""}${dam.purpose ? row("Built for", esc(dam.purpose), src(pages, dam.purposeSource)) : ""}${dam.passage ? row("Can fishes get past?", esc(dam.passage), src(pages, dam.passageSource)) : ""}</tbody></table>
     <h3>Who was recorded, and when</h3><p>${esc(dam.periods.why)} So we call a record “river” up to ${dam.periods.before} and “lake” from ${dam.periods.after}. All were made where the lake is now, or within ${doc.rules.shoreKm * 1000} m of its shore.</p>
-    <dl class="lk-times">${box("River", `to ${dam.periods.before}`, p.before)}${box("Lake filling", `${dam.periods.before + 1} to ${dam.periods.after - 1}`, p.filling)}${box("Lake", `since ${dam.periods.after}`, p.after)}${p.undated[0] ? box("No year given", "not counted", p.undated) : ""}</dl>
+    <dl class="lk-times">${box("River", `to ${dam.periods.before}`, p.before)}${box("Lake filling", `${dam.periods.before + 1} to ${dam.periods.after - 1}`, p.filling)}${box("Lake", `since ${dam.periods.after}`, p.after)}${p.undated[0] ? box("No year given", "not counted", p.undated) : ""}</dl>${rows.length ? whyTwoNumbers(h, rows, dam.periods.after) : ""}
     <p>${h.even ? `With ${num(h.even[0])} records drawn from each time, one would expect about ${num(Math.round(h.even[1]))} species from the river and ${num(Math.round(h.even[2]))} from the lake.` : `These numbers can’t be set against each other. ${dam.periods.unlike ? esc(dam.periods.unlike) : !p.before[0] ? "GBIF has no record of a named species here from before the dam." : p.before[2] < doc.rules.compareTrips ? `The river was sampled on only ${many(p.before[2], "day and place", "days and places")} here before the dam.` : "Too few records come from one of the two times."} The lists below say who was found, not how life changed.`}</p>
     <p>${claim("records")} <span class="rv-care">${CLAIMS.records[1]}</span></p>
     ${p.before[0] || p.filling[0] ? list(p.before[0] ? "In the river before, and in the lake since" : "While the lake filled, and in the lake since", "Recorded in both times. Names here are as GBIF gives them.", lives.both, (s) => `${s.was} then, ${s.now} since`) : ""}
@@ -298,7 +327,7 @@ export function damHtml(l: Lake, dam: Dam, doc: LakeDoc, pages: { sources: Sourc
 }
 
 /** Animals of the lake that no map of ours holds, such as Baikal's seal. */
-export const beyondHtml = (l: Lake, doc: LakeDoc, pages: { sources: Sources }): string => (l.beyond?.length ? `<div class="rv-panel"><h3>Also in this lake</h3>${l.beyond.map((b) => { const n = doc.beyond?.find(([name]) => name === b.name)?.[1]; return `<p><strong>${esc(b.common)}</strong> <em>${esc(b.name)}</em>. ${esc(b.t)} <small>${src(pages, b.s)}</small>${n ? ` <a href="https://www.gbif.org/species/${b.gbif}">${many(n, "record")} on GBIF</a> in and right beside the lake.` : ""} We have no map of it, so it is not in the numbers above.</p>`; }).join("")}</div>` : "");
+export const beyondHtml = (l: Lake, doc: LakeDoc, pages: { sources: Sources }): string => (l.beyond?.length ? `<div class="rv-panel"><h3>Also in this lake</h3>${l.beyond.map((b) => { const n = doc.beyond?.find(([name]) => name === b.name)?.[1]; return `<p><strong>${esc(b.common)}</strong> <em>${esc(b.name)}</em>. ${esc(b.t)} <small>${src(pages, b.s)}</small>${n ? ` <a href="${esc(gbifTaxonUrl(b.col) || gbifBackboneUrl(b.gbif))}">${many(n, "record")} on GBIF</a> in and right beside the lake.` : ""} We have no map of it, so it is not in the numbers above.</p>`; }).join("")}</div>` : "");
 
 /** What decides where a record goes, in words: the rules of lake_life.py. */
 export function rulesHtml(l: Lake, doc: LakeDoc, pages: LakePages): string {
@@ -312,7 +341,7 @@ export function rulesHtml(l: Lake, doc: LakeDoc, pages: LakePages): string {
     <li><strong>Elsewhere in the drainage: ${num(z.catchment || 0)}.</strong> Listed apart, never in the lake's numbers.</li>
     <li><strong>Left out: ${num((z.vague || 0) + (z.out || 0))}.</strong> The middle of a country, an error of more than ${r.tooVagueKm} km without the lake's name, an aquarium, or land that drains elsewhere.</li>${Object.entries(doc.added || {}).map(([map, n]) => { const all = Object.values(n).reduce((a, b) => a + b, 0), many_ = otherAnimal(map)?.many || "species"; return `
     <li><strong>${esc(many_[0].toUpperCase() + many_.slice(1))}: ${num(all)} records in and around the lake,</strong> not in the numbers above. ${num(n.vague || 0)} ${n.vague === 1 ? "is" : "are"} too vague to place${n.before ? `, ${num(n.before)} are from before the lake or undated` : ""}, and ${num((n.inflow || 0) + (n.catchment || 0))} ${(n.inflow || 0) + (n.catchment || 0) === 1 ? "stands" : "stand"} elsewhere on the land that drains into it.</li>`; }).join("")}</ol>
-    <p>${list ? `The list of this lake's species: ${list}.${l.listAbout ? ` ${esc(l.listAbout)}` : ""} ` : ""}We say “only in this lake” when that list does, never because GBIF has no record elsewhere.</p>
+    <p>${list ? `The list of this lake's species: ${list}.${l.listAbout ? ` ${esc(l.listAbout)}` : ""} ` : ""}${(l.others || []).map((o) => `For its ${esc(o.what)}: ${src(pages, o.source)}.${o.about ? ` ${esc(o.about)}` : ""} `).join("")}We say “only in this lake” when a list does, never because GBIF has no record elsewhere.</p>
     ${doc.shore ? `<p><strong>Shaded shores.</strong> A record within ${r.besideShoreKm} km of the shore counts for the nearest stretch, unless its stated error is more than ${r.tooVagueKm} km. Records farther out are shown as dots only. Reefs and islets too small for the outline may be missing.</p>` : ""}
     <p>${num((doc.unnamed.at || 0))} records here are not named to species.${doc.givenBack ? ` ${num(doc.givenBack)} fishes of the Academy of Natural Sciences in Philadelphia lost their species names on GBIF in December 2026; we read them from the museum's own entries.` : ""}</p>
     <p>${esc(NATIVE_SHORT)}</p>`;
@@ -324,7 +353,7 @@ export function csvOf(l: Lake, doc: LakeDoc, rows: LakeRow[], around: LakeRow[],
   const head = ["scientific_name", "everyday_name", "group", "family", "catalogue_of_life_key", "where", ...(open ? ["evidence", "only_in_this_lake", "standing"] : []), "iucn_red_list", "records_in_outline", "records_on_shore", "records_nearby_label", "records_river_at_shore", "records_elsewhere_in_drainage", "first_year", "last_year"];
   const line = (r: LakeRow, far: boolean) => [r.s.name, r.s.common, groupName(r.s.group), r.s.family, r.s.key, far ? "surrounding drainage only" : sum(r.d.z.slice(0, 1)) ? "lake" : "beside the lake only", ...(open ? [far ? "" : r.ev, !far && onlyHere(r) ? "yes" : "", labelName(r.s)] : []), r.s.iucn, ...(far ? ["", "", "", r.d.z[0], r.d.z[1]] : [r.d.z[0], r.d.z[1], r.d.z[2], "", ""]), r.s.first || "", r.s.last || ""];
   const about = [`${l.name} (${l.id}), species recorded in and around it. ${origin}${lakeUrl(l)}`, `Records: GBIF.org, read through its search on ${doc.read}. Largest datasets: ${doc.datasets.map(([k, t, n]) => `${t} (https://www.gbif.org/dataset/${k}, ${n})`).join("; ")}`,
-    `Rules: on shore = within ${doc.rules.shoreKm} km of the outline, or within the stated error up to ${doc.rules.statedKm} km; nearby label = up to ${doc.rules.labelKm} km and the label names the lake.`, `Outline: ${doc.about.lake.drawn ? "Global Surface Water 1.4, EC JRC/Google" : "HydroLAKES v1.0, CC BY 4.0"}.`, "Names: Catalogue of Life. Threat status: IUCN Red List.",
+    `Rules: on shore = within ${doc.rules.shoreKm} km of the outline, or within the stated error up to ${doc.rules.statedKm} km; nearby label = up to ${doc.rules.labelKm} km and the label names the lake.`, `Outline: ${doc.about.lake.drawn ? "Global Surface Water 1.4, EC JRC/Google" : "HydroLAKES v1.0, CC BY 4.0"}.`, "Names: Catalogue of Life. Threat status: IUCN Red List, for the species worldwide. It does not depend on whether the species is native or introduced in this lake.",
     open ? `List of the lake's species: ${pages.sources[l.listSource || ""]?.n || ""} ${pages.sources[l.listSource || ""]?.u || ""}` : "Native, introduced and endemic are on the page but not in this table: they rest on FishBase, whose license (CC BY-NC) does not let us pass them on here."];
   return ["\ufeff" + head.join(","), ...rows.map((r) => line(r, false).map(cell).join(",")), ...around.map((r) => line(r, true).map(cell).join(",")), ...about.map((t) => `#,${cell(t)}`)].join("\r\n");
 }
@@ -354,10 +383,10 @@ async function start(): Promise<void> {
   const lake = wholeLake(l, doc), region = String(doc.basins[0]?.[0] || "")[0];
   const [li, native, riverNames] = await Promise.all([lite(), nativity(region).catch(() => null), names(region).catch(() => null)]);
   const listName = pages.sources[lake.listSource || ""]?.s || "a published list";
-  const { life, rows } = rowsOf(doc.species, doc.basins, doc.years, doc.countries, li, native, listName, false, Boolean(lake.dam));
+  const { life, rows } = rowsOf(doc.species, doc.basins, doc.years, doc.countries, li, native, listName, false, Boolean(lake.dam), pages.sources);
   if (!lake.listSource) for (const r of rows) r.bare = true;
   const far = rowsOf(doc.elsewhere, doc.catchment, {}, doc.countries, li, native, "", true), around = far.rows.filter((r) => counts(r.s)).sort((a, b) => b.s.count - a.s.count);
-  const c = lakeCounts(rows), index = new Map(doc.species.map((s, i) => [s.k, i]));
+  const c = lakeCounts(rows), tiles = tilesSay(rows, doc.unseen, lake.same), unlisted = unlistedSay(rows), index = new Map(doc.species.map((s, i) => [s.k, i]));
   const filter: LifeFilter = { group: "", standing: "", query: "" };
   let only = false, all = false, open = "", evidence: Evidence | "" = "", allAround = false;
   const state: MapState = { mode: doc.shore ? "shore" : "dots", one: index.get(ask.get("species") || "") ?? -1, shoals: Boolean(doc.shoals) };
@@ -372,8 +401,8 @@ async function start(): Promise<void> {
   const mapped = rows.filter((r) => r.d.p?.length && r.ev !== "uncertain").sort((a, b) => a.s.name.localeCompare(b.s.name));
   out.innerHTML = `<p class="rv-lead">${esc(lake.intro)}</p>${(LAKE_STORIES[lake.id] || []).map(([id, name]) => `<p class="lk-story">Watch the story: <a href="/stories#${id}">${esc(name)}</a></p>`).join("")}
     <dl class="lk-big"><div><dt>species recorded in the lake</dt><dd>${num(c.here)}</dd><p>${esc(c.animals)}${doc.unseen.length > c.here ? `. <a href="#unseen">${num(doc.unseen.length)} more are on its list</a>` : ""}</p></div>
-      ${doc.history?.periods.before[0] ? `<div><dt>recorded here only before the lake</dt><dd>${num(before)}</dd><p><a href="#dam">River and lake compared</a></p></div>` : `<div><dt>known only from this lake</dt><dd>${c.endemic ? num(c.endemic) : "–"}</dd><p>${c.endemic ? `says ${esc(listName)}` : "none that a list confirms"}</p></div>`}
-      <div><dt>brought in by people</dt><dd>${num(c.introduced)}</dd><p>with records here</p></div>
+      ${doc.history?.periods.before[0] ? `<div><dt>recorded here only before the lake</dt><dd>${num(before)}</dd><p><a href="#dam">River and lake compared</a></p></div>` : `<div><dt>known only from this lake</dt><dd>${c.endemic ? num(c.endemic) : "–"}</dd><p>${[c.endemic ? `say${new Set(rows.filter((r) => inLake(r) && onlyHere(r)).map((r) => r.d.by)).size > 1 ? "" : "s"} ${esc(inWords([listName, ...new Set<string>(rows.filter((r) => inLake(r) && onlyHere(r) && r.d.by).map((r) => pages.sources[r.d.by!]?.s || ""))]))}` : "none that a list confirms", tiles.endemic, unlisted ? esc(unlisted) : ""].filter(Boolean).join(". ")}</p></div>`}
+      <div><dt>brought in by people</dt><dd>${num(c.introduced)}</dd><p>with records here${tiles.introduced ? `. ${tiles.introduced}` : ""}</p></div>
       <div><dt>only in the rivers around it</dt><dd>${num(around.length)}</dd><p>not counted for the lake</p></div></dl>
     ${lake.missing ? `<p class="rv-former lk-missing">${esc(lake.missing)}</p>` : ""}${(lake.notes || []).map((n) => `<p class="rv-former">${esc(n.t)} <span class="rv-former-src">${src(pages, n.s)}</span></p>`).join("")}
     <section class="rv-sec lk-map ${tall ? "is-tall" : "is-wide"}" id="map" aria-labelledby="map-h"><div class="lk-side"><h2 id="map-h">${doc.shore ? "Along its shores" : "Where the records are"}</h2>
@@ -393,9 +422,9 @@ async function start(): Promise<void> {
       <div class="life-chips" id="lk-groups"></div><div class="life-chips" id="lk-stand"></div><div class="life-chips" id="lk-evs"></div>
       <div class="col-find"><label class="sr-only" for="lk-q">Find a species of this lake</label><input id="lk-q" type="search" placeholder="Find a species here" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-small" id="lk-csv">Download the list (CSV)</button></div>
       <ul class="lk-list" id="lk-list"></ul><div id="lk-all"></div>${beyondHtml(lake, doc, pages)}</section>
-    ${lake.dam && doc.history ? damHtml(lake, lake.dam, doc, pages) : ""}
+    ${lake.dam && doc.history ? damHtml(lake, lake.dam, doc, pages, rows) : ""}
     ${doc.unseen.length ? `<section class="rv-sec" id="unseen"><details${doc.unseen.length > c.here ? " open" : ""}><summary><h2>On the list, without a record in the lake: ${doc.unseen.length}</h2></summary><p class="rv-sub">${src(pages, lake.listSource)} names these for the lake. GBIF has no record of them in it that we could place, or has them under a name we could not match.</p>
-      <ul class="bag-places gn-cols">${doc.unseen.map(([n, st, near]) => `<li><em>${esc(n)}</em> <span class="rv-care">${st === "endemic" ? "only in this lake" : esc(st)}${near ? ", recorded in the rivers around" : ""}</span></li>`).join("")}</ul></details></section>` : ""}
+      <ul class="bag-places gn-cols">${doc.unseen.map(([n, st, near]) => `<li><em>${esc(n)}</em> <span class="rv-care">${st === "endemic" ? "only in this lake" : esc(st)}${near ? ", recorded in the rivers around" : ""}${(lake.same || []).filter((x) => x.list === n).map((x) => `. ${esc(x.t)}`).join("")}</span></li>`).join("")}</ul></details></section>` : ""}
     <section class="rv-sec" id="around" aria-labelledby="ar-h"><h2 id="ar-h">Only in the rivers around it</h2><p class="rv-sub">${many(around.length, "species", "species")} recorded in the ${lake.catchment === "crater" ? "rivers near this lake" : "land that drains to this lake"}, with no record in the lake itself. They are not counted above.${lake.catchmentNote ? ` ${esc(lake.catchmentNote)}` : ""}</p>
       <ul class="lk-list" id="lk-around"></ul><div id="lk-around-all"></div>
       ${doc.basins.length ? `<p>River basins ${lake.catchment === "crater" ? "here" : "along its shores"}: ${doc.basins.map(([id, pfaf]) => { const n = riverNames ? nameOfBasin(riverNames, { hybas_id: String(id), pfaf_id: pfaf })?.name : ""; return `<a href="/river?basin=${id}">${esc(n || `basin ${id}`)}</a>`; }).join(" · ")}</p>` : ""}</section>
@@ -436,7 +465,7 @@ async function start(): Promise<void> {
     $("lk-groups").innerHTML = groupChipsHtml(shown, filter, esc);
     $("lk-stand").innerHTML = (c.endemic ? `<button type="button" class="life-chip${only ? " on" : ""}" id="lk-only" aria-pressed="${only}">Only in this lake <span>${c.endemic}</span></button>` : "") + standingChipsHtml(shown, filter, esc);
     $("lk-evs").innerHTML = EVIDENCE.map(({ id }) => evidenceOf(id, !lake.listSource)).map((e) => { const n = rows.filter((r) => r.ev === e.id).length; return n ? `<button type="button" class="life-chip${evidence === e.id ? " on" : ""}" data-ev="${e.id}" aria-pressed="${evidence === e.id}" title="${esc(e.about)}">${esc(e.name)} <span>${n}</span></button>` : ""; }).join("");
-    $("lk-list").innerHTML = (all ? left : left.slice(0, FEW)).map((r) => rowHtml(r, open === r.s.key)).join("") || `<li>${esc(noneLeft(filter))}</li>`;
+    $("lk-list").innerHTML = (all ? left : left.slice(0, FEW)).map((r) => rowHtml(r, open === r.s.key, true, lake.same)).join("") || `<li>${esc(noneLeft(filter))}</li>`;
     $("lk-all").innerHTML = left.length > FEW && !all ? `<button type="button" class="btn" id="lk-more">Show all ${num(left.length)}</button>` : "";
   };
   const drawAround = () => {

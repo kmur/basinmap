@@ -18,6 +18,13 @@ export function basinsWith(doc: any, keys: string[]): BasinRecords[] {
   return [...sum].map(([id, records]) => ({ id, records })).sort((a, b) => b.records - a.records);
 }
 
+/** 2027-01-01: the basins' colors, by their records, and what the key beside the map says. They were all one green, without a key. */
+export const SIMPLE_BANDS: { from: number; label: string; color: string }[] = [
+  { from: 1, label: "1–9", color: "#74c7b8" }, { from: 10, label: "10–99", color: "#2a9d8f" }, { from: 100, label: "100–999", color: "#13706a" }, { from: 1000, label: "1,000 or more", color: "#0b3b45" },
+];
+export const bandOf = (records: number): number => { let n = 0; SIMPLE_BANDS.forEach((b, i) => { if (records >= b.from) n = i; }); return n; };
+export const simpleKeyHtml = (): string => `<span class="sm-key"><span>Records in each basin:</span> ${SIMPLE_BANDS.map((b) => `<span><i style="background:${b.color}"></i>${b.label}</span>`).join(" ")}</span>`;
+
 const inRings = ([x, y]: [number, number], rings: Ring[]): boolean => rings.reduce((inside, r) => {
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) inside = !inside;
   return inside;
@@ -56,11 +63,11 @@ export function basinsSvg(v: SimpleView, shapes: Map<string, Ring[]>, f: Frame):
   const few = v.basins.length <= MOST_OUTLINES;
   return v.basins.map((b) => {
     const d = few && shapes.has(b.id) ? pathOf(shapes.get(b.id)!, f) : "";
-    if (d) return link(b, `<path class="sm-basin" d="${d}" />`);
+    if (d) return link(b, `<path class="sm-basin" style="--sm:${SIMPLE_BANDS[bandOf(b.records)].color}" d="${d}" />`);
     const at = v.centre(b.id);
     if (!at) return "";
     const p = pathOf([[at, at, at]], f).match(/-?[\d.]+/g);
-    return p ? link(b, `<circle class="sm-dot" cx="${p[0]}" cy="${p[1]}" r="${(few ? 6 : 2.2 + Math.min(4, Math.log10(1 + b.records))).toFixed(1)}" />`) : "";
+    return p ? link(b, `<circle class="sm-dot" style="--sm:${SIMPLE_BANDS[bandOf(b.records)].color}" cx="${p[0]}" cy="${p[1]}" r="${(few ? 6 : 2.2 + Math.min(4, Math.log10(1 + b.records))).toFixed(1)}" />`) : "";
   }).join("");
 }
 
@@ -80,4 +87,83 @@ export async function drawSimpleMap(container: HTMLElement, v: SimpleView, still
       <g class="sm-place" fill-rule="evenodd">${places.map((r) => `<path d="${pathOf(r, f)}" />`).join("")}</g>
       <g class="sm-basins" fill-rule="evenodd">${basinsSvg(v, shapes, f)}</g><g fill-rule="evenodd">${shoresSvg(v, f)}</g></svg>`;
   landWhenBare(container, f);
+}
+
+const loaded = (href: string): Promise<HTMLImageElement | null> => new Promise((done) => {
+  const img = new Image();
+  img.crossOrigin = "anonymous"; // else the picture could not be saved
+  img.onload = () => done(img);
+  img.onerror = () => done(null);
+  setTimeout(() => done(null), 15000);
+  img.src = href;
+});
+
+/** 2027-01-01: the simplified map as a picture to save, with its title, key and credits: "Export map" did nothing without WebGL. */
+export async function simplePicture(svg: SVGSVGElement, o: { title: string; under: string; scale: number; key: boolean; credits: string[]; code?: number[][] | null }): Promise<HTMLCanvasElement> {
+  const [, , w, h] = (svg.getAttribute("viewBox") || "0 0 900 650").split(" ").map(Number), k = o.scale, pad = 14, head = 48;
+  const out = document.createElement("canvas"), ctx = out.getContext("2d")!;
+  const font = (px: number, weight = 400) => `${weight} ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  ctx.font = font(9);
+  const lines: string[] = [""];
+  for (const word of o.credits.join(" · ").split(" ")) {
+    const next = `${lines[lines.length - 1]} ${word}`.trim();
+    if (ctx.measureText(next).width > w - 2 * pad && lines[lines.length - 1]) lines.push(word); else lines[lines.length - 1] = next;
+  }
+  const key = o.key ? 30 : 8;
+  out.width = Math.round(w * k);
+  out.height = Math.round((head + h + key + lines.length * 13 + 10) * k);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, out.height);
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#0b2538";
+  ctx.font = font(17, 600);
+  ctx.fillText(o.title, pad, 9, w - 2 * pad);
+  ctx.fillStyle = "#4b6173";
+  ctx.font = font(11);
+  ctx.fillText(o.under, pad, 30, w - 2 * pad);
+  ctx.save();
+  ctx.translate(0, head);
+  ctx.beginPath();
+  ctx.rect(0, 0, w, h);
+  ctx.clip();
+  ctx.fillStyle = getComputedStyle(svg).backgroundColor || "#d9e8f2";
+  ctx.fillRect(0, 0, w, h);
+  const parts = [...svg.querySelectorAll("image, path, circle, text")] as any[];
+  const tiles = new Map(await Promise.all(parts.filter((e) => e.tagName === "image").map(async (e) => [e, await loaded(e.getAttribute("href"))] as const)));
+  const at = (e: any, name: string) => Number(e.getAttribute(name)) || 0;
+  for (const e of parts) { // in the order in which the page paints them
+    if (e.tagName === "image") { const t = tiles.get(e); if (t) ctx.drawImage(t, at(e, "x"), at(e, "y"), at(e, "width"), at(e, "height")); continue; }
+    const css = getComputedStyle(e);
+    if (e.tagName === "text") {
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = font(11, 600); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.fillStyle = css.fill;
+      ctx.strokeText(e.textContent, at(e, "x"), at(e, "y")); ctx.fillText(e.textContent, at(e, "x"), at(e, "y"));
+      continue;
+    }
+    const shape = e.tagName === "circle" ? new Path2D() : new Path2D(e.getAttribute("d") || "");
+    if (e.tagName === "circle") shape.arc(at(e, "cx"), at(e, "cy"), at(e, "r"), 0, 2 * Math.PI);
+    if (css.fill !== "none") { ctx.globalAlpha = Number(css.fillOpacity); ctx.fillStyle = css.fill; ctx.fill(shape, "evenodd"); ctx.globalAlpha = 1; }
+    if (css.stroke !== "none") { ctx.strokeStyle = css.stroke; ctx.lineWidth = parseFloat(css.strokeWidth) || 1; ctx.setLineDash(css.strokeDasharray === "none" ? [] : css.strokeDasharray.split(/[ ,]+/).map(parseFloat)); ctx.stroke(shape); ctx.setLineDash([]); }
+  }
+  if (o.code) {
+    const cell = Math.max(2, Math.floor(110 / o.code.length)), x = w - cell * o.code.length - pad, y = h - cell * o.code.length - pad;
+    ctx.fillStyle = "#fff"; ctx.fillRect(x, y, cell * o.code.length, cell * o.code.length);
+    ctx.fillStyle = "#000";
+    o.code.forEach((row, j) => row.forEach((on, i) => { if (on) ctx.fillRect(x + i * cell, y + j * cell, cell, cell); }));
+  }
+  ctx.restore();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  let y = head + h + 8;
+  if (o.key) {
+    let x = pad;
+    ctx.font = font(10, 600); ctx.fillStyle = "#13222e"; ctx.fillText("Records in each river basin", x, y + 2); x += ctx.measureText("Records in each river basin").width + 14;
+    ctx.font = font(10);
+    for (const b of SIMPLE_BANDS) { ctx.fillStyle = b.color; ctx.fillRect(x, y + 2, 10, 10); ctx.fillStyle = "#4b6173"; ctx.fillText(b.label, x + 14, y + 2); x += 28 + ctx.measureText(b.label).width; }
+    y += 22;
+  }
+  ctx.font = font(9);
+  ctx.fillStyle = "#4b6173";
+  lines.forEach((l, i) => ctx.fillText(l, pad, y + i * 13));
+  return out;
 }

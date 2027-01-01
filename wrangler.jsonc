@@ -14,7 +14,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // 2027-01-01: an unknown address gets 404.html; it used to show the killifish map
+    "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/", "/index.html", "/stories/*"]
   },
   "d1_databases": [

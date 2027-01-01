@@ -59,7 +59,8 @@
           <li><h3>Match</h3><p>Old names and misspellings lead to the name used today in the Catalogue of Life.</p></li>
           <li><h3>Compare</h3><p>Choose the river. Each species is held against its GBIF records in that basin.</p></li>
           <li><h3>Decide</h3><p>Look at the words around each name, and tick the species that the paper really reports from there.</p></li>
-          <li><h3>Save</h3><p>One Darwin Core row for each species you ticked, with its source.</p></li>
+          <li><h3>Cite</h3><p>Say which paper it is. Without a source no Darwin Core table is saved.</p></li>
+          <li><h3>Save</h3><p>One Darwin Core row for each species you ticked, and none for the others.</p></li>
         </ol>
       </section>
 
@@ -89,7 +90,7 @@
           <div><dt>verbatimIdentification</dt><dd>Hyphessobrycon epicharis</dd></div>
           <div><dt>basisOfRecord</dt><dd>MaterialCitation</dd></div>
         </dl>
-        <p>The file also holds your citation, the river basin, and the words of the text around each name.</p>
+        <p>The place, its coordinates and the date stay empty: a name in a paper doesn’t give them, so you add them from the paper. The file also holds your citation, the river basin, and the words of the text around each name.</p>
       </section>
 
       <section class="rv-sec" aria-labelledby="more-h">
@@ -105,8 +106,8 @@
         <h2 id="not-h">What it does not do</h2>
         <ul class="pp-more">
           <li>A scanned PDF without a text layer cannot be read. Run text recognition on it first.</li>
-          <li>It knows fishes, crayfishes, mussels and amphibians of our maps, and the names of other fishes; not every animal and plant.</li>
-          <li>A name in a paper is not yet a record. Coordinates and dates are left empty for you to add from the paper.</li>
+          <li>It knows the fishes, crayfishes, mussels, shrimp, mammals, amphibians and crocodilians of our maps, and the names of other fishes; not every animal and plant.</li>
+          <li>A name in a paper is not yet a record. Nothing is saved for a species that you did not tick.</li>
           <li>basinmap does not publish to GBIF. A registered publisher does, such as a museum, a university or your country’s GBIF node:
             see <a href="https://www.gbif.org/become-a-publisher">how to publish through GBIF</a>.</li>
         </ul>

@@ -25,6 +25,8 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = ROOT_DIR / "src" / "frontend"
 PUBLIC_R2_DIR = ROOT_DIR / "public-r2"
 DIST_DIR = ROOT_DIR / "dist"
+# another form of a page's address -> the page; also read by dev_server.py
+REDIRECTS = {"/rivers": "/river", "/places": "/place", "/collectors": "/collector", "/museums": "/museum", "/publications": "/publication", "/genera": "/genus"}
 WORDPRESS_PLUGIN_DIR = ROOT_DIR / "integrations" / "wordpress" / "basinmap-embed"
 TRANSPILER = ROOT_DIR / "scripts" / "transpile_frontend.mjs"
 
@@ -760,7 +762,7 @@ def build_dist() -> Dict[str, Path]:
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("lake.html", DIST_DIR), ("lakes.html", DIST_DIR), ("museum.html", DIST_DIR), ("publication.html", DIST_DIR), ("tree.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir), ("siteheader.css", assets_dir)):
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("404.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("lake.html", DIST_DIR), ("lakes.html", DIST_DIR), ("museum.html", DIST_DIR), ("publication.html", DIST_DIR), ("tree.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir), ("siteheader.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
@@ -795,7 +797,7 @@ def build_dist() -> Dict[str, Path]:
     split_genera(FRONTEND_DIR / "data", DIST_DIR)
     split_coverage(FRONTEND_DIR / "data", DIST_DIR)
     split_descriptions(FRONTEND_DIR / "data", DIST_DIR)
-    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html", "lake.html", "lakes.html", "museum.html", "publication.html", "tree.html"):
+    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "404.html", "habitat.html", "compare.html", "genus.html", "lake.html", "lakes.html", "museum.html", "publication.html", "tree.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
     media_dir = FRONTEND_DIR / "stories-media"
@@ -827,6 +829,8 @@ def build_dist() -> Dict[str, Path]:
         "/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n",  # the version is in the name
         encoding="utf-8",
     )
+    # 2027-01-01: addresses people type or remember: the plural led to the map. The query string is kept by the host.
+    (DIST_DIR / "_redirects").write_text("".join(f"{a} {b} 301\n" for a, b in REDIRECTS.items()), encoding="utf-8")
     if WORDPRESS_PLUGIN_DIR.exists():
         build_wordpress_zip(WORDPRESS_PLUGIN_DIR, DIST_DIR / "downloads" / "basinmap-embed.zip")
 

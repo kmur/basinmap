@@ -90,7 +90,7 @@ export const LAKE_GROUPS: [string, string, string[]][] = [
 /** "Lake Malawi", "Lac Tanganyika", "Inle": the name without the word lake. */
 export const bareLake = (t: string) => fold(t).replace(/ (lake|see|reservoir|sea)$/, "").replace(/^(lake|lac|lago di|lago de|lago|laguna|lough|loch) (of |the )?/, "").trim();
 
-export interface LakeHit { id: string; label: string; detail: string; url: string; asked: boolean } // asked: with the word lake
+export interface LakeHit { id: string; label: string; detail: string; url: string; asked: boolean; exact?: boolean } // asked: with the word lake; exact: its very name
 
 /** Lakes whose name is typed, in full or its beginning. */
 export function lakePageHits(query: string): LakeHit[] {
@@ -98,6 +98,8 @@ export function lakePageHits(query: string): LakeHit[] {
   if (want.length < 3) return [];
   const groups = LAKE_GROUPS.filter(([, name, also]) => q.length > 3 && [name, ...also].some((n) => fold(n).startsWith(q))).map(([slug, label]) => ({ id: slug, label, detail: "Lakes that lie together, each with its page", url: `/lakes?group=${slug}`, asked: /lake/.test(q) }));
   const lakes = LAKE_PAGES.filter(([, name, also]) => [name, ...also].some((n) => bareLake(n).startsWith(want) || fold(n).startsWith(q)))
-    .map(([id, label]) => ({ id, label, detail: "The lake itself: its species, shores and facts", url: `/lake?id=${id}`, asked: want !== q }));
+    .map(([id, label]) => ({ id, label, detail: "The lake itself: its species, shores and facts", url: `/lake?id=${id}`, asked: want !== q,
+      exact: [label, ...(LAKE_PAGES.find((l) => l[0] === id)?.[2] || [])].some((n) => bareLake(n) === want || fold(n) === q) }))
+    .sort((a, b) => Number(b.exact) - Number(a.exact)); // "Lake Victoria" before one that only begins like it
   return [...lakes, ...groups];
 }

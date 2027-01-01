@@ -15,7 +15,7 @@ export function questionBox(mine = ""): HTMLElement {
   box.id = "river-ask";
   box.className = "river-ask";
   box.setAttribute("aria-labelledby", "ask-q");
-  box.innerHTML = `<button type="button" class="ask-close" id="ask-close" aria-label="Close and go to the map" title="Close and go to the map">✕</button><div class="ask-in"><p class="ask-brand">${TAGLINE}</p>${askHtml("h2", Boolean(navigator.geolocation), true)}
+  box.innerHTML = `<button type="button" class="ask-close" id="ask-close" aria-label="Close and go to the map" title="Close and go to the map">×</button><div class="ask-in"><p class="ask-brand">${TAGLINE}</p>${askHtml("h2", Boolean(navigator.geolocation), true)}
     <div class="ask-new"><span>New here?</span> <button type="button" class="btn btn-small" id="ask-tour">Take the tour</button> ${glossHtml()}</div>
     <div id="ask-mine-row">${mine}</div>
     <p class="ask-scope">${SCOPE}</p>

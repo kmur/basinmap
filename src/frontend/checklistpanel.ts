@@ -4,7 +4,8 @@
 // 2026-12-24: a PDF or text file as well (its text layer, read here in the browser), and the comparison of the list with the
 // GBIF records of one river basin (basinaudit.ts).
 
-import { takeListText } from "./checklisttext.js";
+import { LIST_KEY, takeListText } from "./checklisttext.js";
+import { contextSays, oneMap, stepsHtml } from "./papersteps.ts"; // 2027-01-01
 import { FINDING_NAMES, auditBasin, auditCsv, auditDwc, contextText } from "./basinaudit.ts";
 import type { AuditSource, BasinAudit } from "./basinaudit.ts";
 import { PAGE, fallbackIndex, findMentions, foundTable, generaOf, mapGroups, namesIndex, openNames, outsideNames, pageText, passedOver, withOtherFish, resolveMentions } from "./checklist.ts";
@@ -14,6 +15,7 @@ import { QUIET, type LifeSpecies } from "./riverlife.ts";
 import { closePageView, openPageView, pageViewOpen, type Place } from "./pageview.ts";
 import { findSites, sitesByBasin, sitesTable, type PaperSite } from "./papersites.ts";
 import { MAX_LINK_SPECIES } from "./specieslink.ts";
+import { colUrl } from "./taxonlinks.ts";
 
 export interface ListBasin { id: string; name: string; level: string; species: LifeSpecies[]; dois: string[]; unread: number }
 
@@ -23,6 +25,8 @@ export interface ChecklistHooks {
   findBasins: (q: string) => Promise<{ id: string; name: string; detail: string }[]>;
   basinsAt: (points: [number, number][]) => Promise<({ id: string; name: string } | null)[]>; // lon, lat -> the river basin of the open map
   showSites: ((table: string, label: string) => void) | null; // puts them in "Your localities"
+  noMapChosen: () => boolean; // 2027-01-01: the page was opened without a map, as from /papers
+  mapShown: () => string; // the title of the one map behind the window; "" when all are shown together
   loadMaps: () => Promise<any>; // species-maps.json or null
   loadNames: () => Promise<any>; // species-names.json or null
   loadOther: () => Promise<any>; // fish-names.json (fishes on no map) or null
@@ -41,6 +45,7 @@ let doc: { name: string; text: string; pages: number; pdf?: any } | null = null;
 let audit: BasinAudit | null = null;
 let auditOf: ListBasin | null = null;
 let ticked = new Set<string>(); // species a person says the text reports from the basin
+let saved = false; // the ticked species were saved
 let asking = 0;
 let sites: PaperSite[] = [];
 let placing = 0;
@@ -81,7 +86,7 @@ export function initChecklist(h: ChecklistHooks): void {
     if (box.checked) ticked.add(String(box.dataset.tick)); else ticked.delete(String(box.dataset.tick));
     syncDwc();
   });
-  $("checklist-results")?.addEventListener("input", (e: any) => { if (e.target.id === "cl-basin") void suggestBasins(String(e.target.value)); });
+  $("checklist-results")?.addEventListener("input", (e: any) => { if (e.target.id === "cl-cite") syncSteps(); if (e.target.id === "cl-basin") void suggestBasins(String(e.target.value)); });
   $("checklist-results")?.addEventListener("keydown", (e: any) => { // Enter takes the first river found
     if (e.key !== "Enter" || e.target.id !== "cl-basin") return;
     e.preventDefault();
@@ -102,7 +107,15 @@ export function openChecklist(): void {
   try { store = window.sessionStorage; } catch (_e) { /* no storage */ }
   const given = takeListText(store); // 2026-12-26: from /papers
   const box = $("checklist-text");
-  if (given && box) { box.value = given; void findNames(); }
+  if (given && box) {
+    box.value = given;
+    void findNames().then(() => { // 2027-01-01: a list of crayfishes stood before the killifish map, the one that opens when none is chosen
+      const one = hooks?.noMapChosen() ? oneMap(last, mapGroups(last)) : null;
+      if (!one || !store || box.value !== given) return;
+      try { store.setItem(LIST_KEY, given); } catch (_e) { return; }
+      window.location.replace(hooks!.linkFor({ dataset: one.id, species: one.keys.slice(0, MAX_LINK_SPECIES).join(","), tool: "list" }));
+    });
+  }
 }
 
 export function closeChecklist(): void {
@@ -185,7 +198,7 @@ function acceptedHtml(f: FoundName): string {
   }
   if (f.other) {
     const o = f.other, about = [o.family, o.sea ? "a fish of the sea" : "", o.extinct ? "extinct" : "", o.provisional ? "name provisional in the Catalogue of Life" : ""].filter(Boolean).join(", ");
-    return `<a href="https://www.catalogueoflife.org/data/taxon/${esc(f.keys[0])}" target="_blank" rel="noopener"><em>${esc(o.name)}</em></a>${about ? `<br /><span class="muted">${esc(about)}</span>` : ""}`;
+    return `<a href="${esc(colUrl(f.keys[0]))}" target="_blank" rel="noopener"><em>${esc(o.name)}</em></a>${about ? `<br /><span class="muted">${esc(about)}</span>` : ""}`;
   }
   if (f.status === "unknown") return `<span class="muted">Genus known, but no species of this name in the Catalogue of Life</span>`;
   const flags = [f.flags.iucn ? `<span class="iucn-badge iucn-${esc(f.flags.iucn)}">${esc(f.flags.iucn)}</span>` : "",
@@ -213,9 +226,11 @@ function render(): void {
   const rows = last.map((f) => `<tr>
       <td><em>${esc(f.written)}</em>${f.qualifier && !f.written.includes(f.qualifier) ? ` <span class="muted">${esc(f.qualifier)}</span>` : ""}${f.count > 1 ? ` <span class="muted">×${f.count}</span>` : ""}${f.refs ? `<br /><span class="muted">only in the references</span>` : ""}${placesHtml(f.contexts, f.written)}</td>
       <td>${statusHtml(f)}</td><td>${acceptedHtml(f)}</td><td>${mapsHtml(f)}</td></tr>`).join("");
-  out.innerHTML = `
+  saved = false;
+  out.innerHTML = `<div id="cl-steps"></div>
     <p class="cl-summary">${last.length} name${last.length === 1 ? "" : "s"} found: ${onMaps} with records on basinmap maps${n("synonym") ? `, ${n("synonym")} written as a synonym` : ""}${n("unmapped") ? `, ${n("unmapped")} that no map here has records of` : ""}${n("several") + n("spelling") ? `, <strong>${n("several") + n("spelling")} to check</strong>` : ""}.</p>
     <p class="cl-jumps">${sites.length ? `<button type="button" class="link-btn" data-jump=".cl-sites">${sites.length} place${sites.length === 1 ? "" : "s"} with coordinates</button> · ` : ""}<button type="button" class="link-btn" data-jump=".cl-compare">Compare with a river basin</button></p>
+    <p class="muted-note">${contextSays(groups, hooks!.mapShown())}</p>
     ${links ? `<ul class="cl-links">${links}</ul>` : ""}
     ${last.some((f) => f.qualifier) ? `<p class="muted-note">Names written with cf., aff. or gr. are listed but not opened on a map: the source was unsure of them.</p>` : ""}
     ${passedHtml()}
@@ -234,6 +249,7 @@ function render(): void {
       <div id="cl-audit" aria-live="polite"></div></section>`;
   const copy = $("checklist-copy");
   if (copy) copy.hidden = false;
+  syncSteps();
   void placeSites();
 }
 
@@ -345,7 +361,9 @@ async function compare(id: string): Promise<void> {
   auditOf = basin;
   audit = auditBasin(last, basin.species, new Date().getUTCFullYear());
   ticked = new Set();
+  saved = false;
   renderAudit(box);
+  syncSteps();
   box.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
@@ -355,7 +373,7 @@ function renderAudit(box: any): void {
   const on = a.rows.length - n("no-map");
   const say = [`${on - n("no-record")} of the ${on} species named that our maps cover have GBIF records in this basin`, n("no-record") ? `${n("no-record")} ${n("no-record") === 1 ? "has" : "have"} none` : "", n("old-name") ? `${n("old-name")} under an older name` : "",
     n("threatened") ? `${n("threatened")} threatened worldwide` : "", n("quiet") ? `${n("quiet")} without a record for ${QUIET} years or more` : ""].filter(Boolean).join(", ");
-  const link = (key: string, name: string, col = false) => `<a href="${esc(col ? `https://www.catalogueoflife.org/data/taxon/${key}` : hooks!.linkFor({ species: key }))}" target="_blank" rel="noopener"><em>${esc(name)}</em></a>`;
+  const link = (key: string, name: string, col = false) => `<a href="${esc(col ? colUrl(key) : hooks!.linkFor({ species: key }))}" target="_blank" rel="noopener"><em>${esc(name)}</em></a>`;
   const none = n("no-record");
   box.innerHTML = `<h4>${esc(b.name)}</h4>
     <p class="cl-gap${none ? "" : " cl-gap-none"}">${none ? `<strong>${none}</strong> of ${on} species named in the text ${none === 1 ? "has" : "have"} no GBIF record in this basin.` : on ? `<strong>${on === 1 ? "The one species" : `All ${on} species`}</strong> named in the text that our maps cover ${on === 1 ? "has" : "have"} GBIF records in this basin.` : "Our maps cover none of the species named in the text."}${none ? ` <button type="button" class="link-btn" data-audit="gaps">Tick these</button> where the paper reports them from here, then save them as Darwin Core below.` : ""}</p>
@@ -374,12 +392,21 @@ function renderAudit(box: any): void {
     <div class="btn-row"><button type="button" class="btn btn-small btn-ghost" data-audit="all">Tick all, except absent ones and references</button>
       <button type="button" class="btn btn-small btn-primary" data-audit="dwc" disabled>Save ticked species as Darwin Core (CSV)</button>
       <button type="button" class="btn btn-small btn-ghost" data-audit="csv">Whole comparison (CSV)</button><span id="cl-export-note" class="muted-note" role="status"></span></div>
-    <p class="muted-note">The Darwin Core file has one MaterialCitation row for each species you tick, with the words of the text. It has no coordinates or dates: add them from the paper before you publish it through a GBIF publisher.</p>`;
+    <dl class="cl-four"><div><dt>Named</dt><dd>It stands in the text. No more is known.</dd></div><div><dt>Reported from here</dt><dd>You read the passage and ticked the species. Only these are saved.</dd></div>
+      <div><dt>Recorded here</dt><dd>GBIF has records from this basin. They are evidence of their own, not from your text.</dd></div><div><dt>Still missing</dt><dd>The place, its coordinates and the date are left empty. Add them from the paper before a GBIF publisher can use the file.</dd></div></dl>
+    <p class="muted-note">The Darwin Core file has one MaterialCitation row for each species you tick, with your source and the words of the text.</p>`;
 }
 
 function syncDwc(): void {
   const b = document.querySelector('#cl-audit [data-audit="dwc"]') as HTMLButtonElement | null;
   if (b) b.disabled = !ticked.size;
+  syncSteps();
+}
+
+/** Where the reader is between a name in the text and a saved row. */
+function syncSteps(): void {
+  const box = $("cl-steps");
+  if (box) box.innerHTML = stepsHtml({ found: last.length, toCheck: last.filter((f) => f.status === "several" || f.status === "spelling" || f.status === "unknown").length, basin: audit && auditOf ? auditOf.name : "", ticked: ticked.size, cite: Boolean(String($("cl-cite")?.value || "").trim()), saved });
 }
 
 function auditClick(e: any): void {
@@ -417,4 +444,5 @@ function auditClick(e: any): void {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   if (note) note.textContent = "Saved. Check your downloads.";
+  if (what === "dwc") { saved = true; syncSteps(); }
 }

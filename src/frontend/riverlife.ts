@@ -74,13 +74,26 @@ export const GROUP_ABOUT: Record<string, string> = {
   lamprey: "Jawless fishes with a round, toothed mouth. Young ones live for years buried in river mud, filtering food.",
   ray: "Stingrays of South American rivers, whose line left the sea millions of years ago, and of the great rivers of Asia and West Africa; sawfishes; and sharks that swim far inland, above all the bull shark. They bear live young.",
   otherfish: "Fishes of small families that fit no other group here.",
-  crayfish: "Freshwater relatives of the lobster. The southeastern United States has more kinds than anywhere else.",
+  crayfish: "Freshwater relatives of the lobster. The southeastern United States has more kinds than anywhere else, and a few of them have been carried to other continents.",
   mussel: "Animals that filter the water for decades. Their young must ride on a fish's gills, so a lost fish can mean a lost mussel.",
   shrimp: "Small shrimp of one family, the Atyidae, that graze on algae or filter the water with fans on their claws. Many kinds send their young down to the sea; others never leave one lake or cave. River prawns belong to another family and are not counted.",
   frog: "Poison frogs of Central and South America, which breed in small waters.",
-  croc: "Crocodiles, alligators, caimans and gharials: the large hunters of warm rivers, swamps and coasts. They lay eggs on land and guard the nest.",
+  croc: "Crocodiles, alligators, caimans and gharials. They are native to the warm rivers, swamps and coasts of the Americas, Africa, Asia and Australia, lay eggs on land and guard the nest.",
   mammal: "River dolphins, manatees, otters, beavers, the platypus, hippos and other mammals tied to fresh water. Only 33 kinds are on our map. Many also live on banks, in marshes or on the coast, so a record is not proof of a home in the water. Seals, sea otters and mammals that only come to drink are not counted.",
 };
+/** 2027-01-01: the group in general, and first what is true of it here: on the Rhine's page the text on crocodilians read as if they
+ *  lived there, for the two records of one released alligator. `here`: the group's species in this river. */
+export function groupAbout(id: string, here: { standing: Standing }[]): string {
+  const about = GROUP_ABOUT[id] || "", many = here.length !== 1;
+  if (!about || !here.length || here.some((s) => s.standing === "wild" || s.standing === "maybe")) return about;
+  const all = (x: Standing) => here.every((s) => s.standing === x);
+  const said = all("introduced") ? `Not native here: people brought ${many ? "all of those" : "the one"} recorded in this river.`
+    : all("sea") ? `${many ? "Those recorded here live" : "The one recorded here lives"} in the sea.`
+    : all("doubtful") ? `No sign that they live here: ${many ? "the records are" : "the record is"} uncertain and not counted.`
+    : "None of those recorded here is known to be native to this river.";
+  return `${said} In general: ${about}`;
+}
+
 const GROUP_BY_ID = new Map(LIFE_GROUPS.map((g) => [g.id, g]));
 
 export function groupName(id: string): string {
@@ -591,14 +604,16 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   if (/ [×x] /.test(String(sp.scientificName))) return { standing: "doubtful", why: "A hybrid of two species, not a species of its own.", by: "fossil", checked: "" };
   if (OLD_NAMES[String(sp.taxonKey)]) return { standing: "doubtful", why: `An old name that only a few museum records from before 1960 carry. Today's species lists do not hold it as a species of its own; the animal is most likely here under its present name.`, by: "fossil", checked: "" };
   // a handful of records nobody calls introduced, in a country that does not list the fish: a European perch in Virginia is more likely a wrong name
+  // 2027-01-01: a handful of crocodilians far from home are pets let go, whatever the record says: the Rhine's "introduced" American alligator
+  const croc = otherAnimal(sp.map, sp.family)?.id === "croc" && count < 5, astray = !intro || croc;
   const strayHere = away.split(" ").some((a) => a[0] && a[0] === String(hybasId ?? "")[0]);
-  if (fromElsewhere(sp.scientificName, hybasId) && strayHere && count < 5 && !intro && !countries.some((c) => griis.includes(c) || griis.includes(`${c}!`)))
+  if (fromElsewhere(sp.scientificName, hybasId) && (strayHere || croc) && count < 5 && astray && (croc || !countries.some((c) => griis.includes(c) || griis.includes(`${c}!`))))
     return { standing: "doubtful", why: `Native to another part of the world. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a released animal, a museum specimen or a mistaken name.`, by: "stray", checked: "" };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: "" };
   const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));
   if (local) return { standing: local.standing, why: local.why, by: "local", checked: local.checked || "" };
   const other = beyond(sp, pfaf), from = other?.from;
-  if (from) return (count < 5 || other.never) && !intro ? { standing: "doubtful", why: `Native to ${from}. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be stocked or released animals, or a mistake.`, by: "rule", checked: "" }
+  if (from) return (count < 5 || other.never) && astray ? { standing: "doubtful", why: `Native to ${from}. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be stocked or released animals, or a mistake.`, by: "rule", checked: "" }
     : { standing: "introduced", why: `Native to ${from}; brought here by people.`, by: "rule", checked: "" };
   // where the species' records are, over the whole map (species_lite.py): in this part of the world only strays?
   const region = String(hybasId ?? "")[0] || "";

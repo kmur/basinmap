@@ -98,7 +98,7 @@
         </div>
         <!-- 2026-12-15: one search for the whole site (globalsearch.ts); on phones it opens from 🔍 -->
         <div id="gsearch" class="gsearch" role="search">
-          <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="River, fish or country…"
+          <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="River, species or country…"
                  aria-label="Search basinmap.org: fishes, maps, countries and stories" role="combobox" aria-autocomplete="list"
                  aria-expanded="false" aria-controls="gsearch-results" aria-keyshortcuts="/ Control+K Meta+K" title="Search (press / or Ctrl K / ⌘K to jump here)" />
           <kbd id="gsearch-kbd" class="gs-kbd" aria-hidden="true">/</kbd>
@@ -120,7 +120,7 @@
           <!-- 2026-12-15: on phones this panel slides over the map; this bar closes it -->
           <div class="side-close-bar phone-only">
             <strong>Search, layers and filters</strong>
-            <button id="side-close" class="btn btn-small" type="button">✕ Map</button>
+            <button id="side-close" class="btn btn-small" type="button">× Map</button>
           </div>
           <section class="panel-card search-card" id="search-card">
             <h2>Search</h2>
@@ -142,13 +142,6 @@
             <!-- 2026-12-24: two searches few visitors need, folded -->
             <details class="layer-fold" id="fold-search">
               <summary>More ways to search</summary>
-            <div class="form-row huc-search hidden" id="huc-search-row">
-              <label for="huc-search">Find a US watershed (USGS HUC-8)</label>
-              <input id="huc-search" type="search" autocomplete="off" spellcheck="false"
-                     placeholder="e.g. 03150105, Upper Coosa, Santa Ana" aria-describedby="huc-search-note" />
-              <small id="huc-search-note" class="muted-note">By 8-digit code or name. Shows the river basins it overlaps.</small>
-              <div id="huc-search-results" class="loc-search-results" aria-live="polite"></div>
-            </div>
             <div class="form-row loc-search hidden" id="loc-search-row">
               <label for="loc-search">Find a locality</label>
               <p class="muted-note every-map">The place names on the records are searched one group of fishes at a time. <button type="button" class="link-btn" data-choose-map>Choose its map</button> first, or find a river at the top of the page.</p>
@@ -158,6 +151,14 @@
               <small id="loc-search-note" class="muted-note">Searches the locality text that publishers wrote on this map's GBIF records.</small>
               <div id="loc-search-results" class="loc-search-results" aria-live="polite"></div>
               </div>
+            </div>
+            <!-- 2027-01-01: last and named by its country: it serves one -->
+            <div class="form-row huc-search hidden" id="huc-search-row">
+              <label for="huc-search">In the United States: find a watershed (USGS HUC-8)</label>
+              <input id="huc-search" type="search" autocomplete="off" spellcheck="false"
+                     placeholder="e.g. 03150105, Upper Coosa, Santa Ana" aria-describedby="huc-search-note" />
+              <small id="huc-search-note" class="muted-note">By 8-digit code or name. For other countries, search the river at the top of the page.</small>
+              <div id="huc-search-results" class="loc-search-results" aria-live="polite"></div>
             </div>
             </details>
           </section>
@@ -180,7 +181,8 @@
               <label class="checkbox-label"><input type="checkbox" id="toggle-livebearers" aria-describedby="livebearers-note" /> Hide livebearers</label>
               <small class="muted-note" id="livebearers-note">Guppies, mollies, mosquitofishes, goodeids and four-eyed fishes. Egg-laying relatives such as lampeyes and springfishes stay.</small>
             </div>
-            <div class="form-row layer-colour">
+            <p class="simple-only muted-note">The simplified map colors river basins by their number of records. Climate, elevation and the other colorings need the full map.</p>
+            <div class="form-row layer-colour needs-webgl">
               <label for="select-metric">Color basins by</label>
               <div class="colour-quick" id="colour-quick" role="group" aria-label="Quick colorings"></div>
               <select id="select-metric">
@@ -218,7 +220,7 @@
               </div>
             </div>
             <!-- 2026-12-22: folded; the summary says what is on inside (renderFolds) -->
-            <details class="layer-fold" id="fold-terrain">
+            <details class="layer-fold needs-webgl" id="fold-terrain">
             <summary>Terrain and background <span class="muted fold-on"></span></summary>
             <div class="relief-row">
             <label class="layer-toggle">
@@ -264,7 +266,7 @@
               <small class="muted-note">NASA Terra MODIS true color, about 250 m pixels, one day's pass: regional flooding, burn scars and dry-season browning, not individual pools. Clouds and gaps are part of the picture. Published a few days after capture.</small>
             </div>
             </details>
-            <details class="layer-fold" id="fold-layers">
+            <details class="layer-fold needs-webgl" id="fold-layers">
             <summary>Rivers, lakes and basin outlines <span class="muted fold-on"></span></summary>
             <div data-gloss="basin,hydrobasins,basinatlas,gbif"></div>
             <label class="layer-toggle">
@@ -570,7 +572,7 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
 
       <!-- 2026-12-24: the Tools menu (tools.ts) -->
       <dialog id="versus-dialog" class="tools-dialog versus-dialog" aria-labelledby="versus-title">
-        <div class="tools-head"><h2 id="versus-title">Compare with another river</h2><button type="button" id="versus-close" class="btn btn-small btn-ghost" aria-label="Close">✕</button></div>
+        <div class="tools-head"><h2 id="versus-title">Compare with another river</h2><button type="button" id="versus-close" class="btn btn-small btn-ghost" aria-label="Close">×</button></div>
         <div id="versus-body"></div>
       </dialog>
       <dialog id="tools-dialog" class="tools-dialog" aria-labelledby="tools-title">
@@ -594,8 +596,8 @@ Aphyosemion australe [Cap Esterias, 0.62N 9.35E]"></textarea>
             <option value="1">Screen</option>
             <option value="2" selected>High (2×, for print)</option>
           </select>
-          <label for="export-size">Size</label>
-          <select id="export-size"></select>
+          <label for="export-size" class="needs-webgl">Size</label>
+          <select id="export-size" class="needs-webgl"></select>
           <label class="check"><input id="export-legend" type="checkbox" checked /> Include legend, scale bar and species key</label>
           <label class="check"><input id="export-qr" type="checkbox" /> Add a QR code <small id="export-qr-note" class="muted-note"></small></label>
           <label for="export-description">Image description (alt text)</label>

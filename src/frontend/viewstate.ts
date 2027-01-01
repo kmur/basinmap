@@ -81,6 +81,16 @@ export function pointsFileUrl(value: string | null | undefined): string | null {
   }
 }
 
+/** 2027-01-01: the address for another map: where it looks, the background, years, places and layers stay; what named species of the
+ *  map left behind goes: a list of species, the report on one, colors and filters made of its groups, and maps laid over it. A family
+ *  or genus that was chosen stays: the other map shows it, or says which map has it. */
+export function forOtherMap(params: URLSearchParams): URLSearchParams {
+  const p = new URLSearchParams(params);
+  if (p.get("report") === "species") for (const k of ["report", "level", "basin", "shard", "country", "countries"]) p.delete(k);
+  for (const k of ["species", "label", "dg", "hl", "rk", "sp", "ov"]) p.delete(k);
+  return p;
+}
+
 /** Query string (without "?") for a view; empty values and defaults are left out. */
 export function encodeView(v: ViewState): string {
   const p: [string, string][] = [];
@@ -287,7 +297,8 @@ export function parseView(search: string, today: string): ViewState {
   const show = (p.get("show") || "").split(",").filter((x, i, all) => (x === "rivers" || x === "lakes") && all.indexOf(x) === i);
   if (show.length) v.show = show;
   if (/^bl-\d{4}$/.test(p.get("lake") || "")) v.lake = p.get("lake")!;
-  const pl = parseCountryCodes(p.get("pl") || "");
+  // 2027-01-01: "country=MY" beside no report was dropped without a word; it is read as pl=MY, which the address then says
+  const pl = parseCountryCodes(p.get("pl") || (p.get("report") ? "" : p.get("country") || p.get("countries")) || "");
   if (pl.length) {
     v.place = pl;
     if (p.get("pm") === "fade") v.placeMode = "fade";

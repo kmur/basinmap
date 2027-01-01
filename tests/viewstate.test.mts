@@ -1,7 +1,7 @@
 // Stage 13 unit tests for src/frontend/viewstate.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encodeView, hasView, opacityDiff, parseView, pointsFileUrl } from "../src/frontend/viewstate.ts";
+import { encodeView, forOtherMap, hasView, opacityDiff, parseView, pointsFileUrl } from "../src/frontend/viewstate.ts";
 
 const TODAY = "2026-12-09";
 
@@ -175,4 +175,20 @@ test("2027-01-01: rivers, lakes and a picked lake travel in the address; anythin
   assert.match(encodeView(v), /show=lakes,rivers&lake=bl-0002/);
   assert.equal(parseView("?lake=javascript:1&show=x").lake, undefined);
   assert.equal(parseView("?show=x").show, undefined);
+});
+
+test("2027-01-01: another map keeps the view and drops the species of the map left behind", () => {
+  const next = (q: string) => forOtherMap(new URLSearchParams(q)).toString();
+  assert.equal(next("dataset=percidae&species=323XG,323XH&label=Darters&v=1,2,3&pl=US"), "dataset=percidae&v=1%2C2%2C3&pl=US");
+  assert.equal(next("report=species&species=323XG&bg=none"), "bg=none");
+  assert.equal(next("report=basin&level=06&basin=7060073990&shard=basins/7060073990.json"), "report=basin&level=06&basin=7060073990&shard=basins%2F7060073990.json");
+  assert.equal(next("hl=1&dg=Nothobranchius&ov=cichlidae&rk=intro&taxon=family:Percidae&y=1900-1950"), "taxon=family%3APercidae&y=1900-1950");
+});
+
+test("2027-01-01: a country written in full in the address is the same as pl, once", () => {
+  for (const q of ["country=MY", "countries=MY,US-FL", "pl=MY&country=TH"]) assert.ok(parseView(`?dataset=gobies&taxon=genus:Periophthalmus&${q}`, "2027-01-01").place, q);
+  assert.equal(encodeView(parseView("?taxon=genus:Periophthalmus&country=MY", "2027-01-01")), "taxon=genus:Periophthalmus&pl=MY");
+  assert.deepEqual(parseView("?pl=MY&country=TH", "2027-01-01").place, ["MY"]);
+  assert.equal(parseView("?report=country&country=MY", "2027-01-01").place, undefined);
+  assert.equal(parseView("?country=Malaysia", "2027-01-01").place, undefined);
 });

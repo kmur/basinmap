@@ -872,6 +872,11 @@
    "n": "The fish fauna of Brokopondo Reservoir, Suriname, during 40 years of impoundment. Neotropical Ichthyology",
    "u": "https://www.scielo.br/j/ni/a/X3sdkLLpcVxctCHsGssqyyS/?format=html&lang=en",
    "s": "the 40-year study of the reservoir"
+  },
+  "klotz-2021": {
+   "n": "Klotz, Wowor and von Rintelen 2021, Lake Poso’s shrimp fauna revisited. ZooKeys 1009, CC BY 4.0",
+   "u": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7801368/",
+   "s": "Klotz and others (2021)"
   }
  },
  "groups": [
@@ -6653,7 +6658,7 @@
    "list": "kutubu",
    "notes": [
     {
-     "t": "Ten of its 14 fish species live only here.",
+     "t": "Ramsar counted 14 fish species, ten of them found only here. The list we use names 11 such species, with two gudgeons described later and without a goby that has no name yet.",
      "s": "ramsar-kutubu"
     },
     {
@@ -6700,7 +6705,14 @@
      "s": "gsw",
      "n": "Open water all year in 2021 at nine in ten of 60 places or more."
     }
-   }
+   },
+   "same": [
+    {
+     "list": "Gambusia affinis",
+     "record": "Gambusia holbrooki",
+     "t": "The list of 1986 says Gambusia affinis, the museum records say Gambusia holbrooki. The two look much alike, and G. holbrooki was long taken for a form of G. affinis. So this may be one fish under two names, or two. Nothing we read settles it, and we keep both."
+    }
+   ]
   },
   {
    "id": "bl-0045",
@@ -10600,7 +10612,7 @@
   },
   "patzcuaro": {
    "source": "patzcuaro-list",
-   "about": "Its fishes only. Crayfishes, a turtle, a frog and the salamander are on it too. Largemouth bass stands under both names in use.",
+   "about": "Its fishes and crayfishes. A turtle, a frog and the salamander are on it too. Largemouth bass stands under both names in use.",
    "endemic": [
     "Chirostoma estor",
     "Chirostoma patzcuaro",
@@ -10622,6 +10634,17 @@
     "Micropterus salmoides",
     "Poeciliopsis infans",
     "Micropterus nigricans"
+   ],
+   "others": [
+    {
+     "what": "crayfishes",
+     "source": "patzcuaro-list",
+     "about": "It calls Cambarellus patzcuarensis endemic. The IUCN assessors also know it from springs at Chapultepec, Opopeo and Tzurumútaro, so we do not say that it lives only in this lake.",
+     "native": [
+      "Cambarellus patzcuarensis",
+      "Cambarellus montezumae"
+     ]
+    }
    ]
   },
   "poso": {
@@ -10660,6 +10683,28 @@
     "Aplocheilus armatus",
     "Poecilia reticulata",
     "Colossoma macropomum"
+   ],
+   "others": [
+    {
+     "what": "shrimps",
+     "source": "klotz-2021",
+     "about": "Nine live in the lake and nowhere else, two only in the rivers that drain to it.",
+     "endemic": [
+      "Caridina caerulea",
+      "Caridina ensifera",
+      "Caridina fusca",
+      "Caridina lilianae",
+      "Caridina longidigita",
+      "Caridina marlenae",
+      "Caridina mayamareenae",
+      "Caridina poso",
+      "Caridina sarasinorum"
+     ],
+     "rivers": [
+      "Caridina acutirostris",
+      "Caridina schenkeli"
+     ]
+    }
    ]
   },
   "itaipu": {

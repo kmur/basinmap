@@ -11,7 +11,7 @@ export const EMPTY_REASONS: [string, string][] = [
 ];
 
 export function emptyNoteHtml(): string {
-  return `<details class="empty-note"><summary>${EMPTY_TITLE}</summary><p>The map shows where people looked and published, not only where fishes live. A blank basin is a question, not an answer. <a href="/stories#data-who" target="_blank" rel="noopener">Who drew this map?</a> tells the story.</p>
+  return `<details class="empty-note"><summary>${EMPTY_TITLE}</summary><p>The map shows where people looked and published, not only where the animals live. A blank basin is a question, not an answer. <a href="/stories#data-who" target="_blank" rel="noopener">Who drew this map?</a> tells the story.</p>
     <ul>${EMPTY_REASONS.map(([head, text]) => `<li><strong>${head}</strong> ${text}</li>`).join("")}</ul>
     <p class="empty-src">Counted at GBIF on ${EMPTY_COUNTED} for 19 mostly freshwater fish families, and for all birds. FishBase’s copies of museum records are left out. In DR Congo about one in five of these records has no date.</p></details>`;
 }

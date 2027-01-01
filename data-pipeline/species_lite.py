@@ -23,6 +23,18 @@ from guessed_places import by_basin, placed, sound
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
+    # 2027-01-01: misspelled, or of another fish, in the Catalogue of Life
+    "Aphyosemion bitaeniatum": "Two-striped aphyosemion",
+    "Gephyrocharax atracaudatus": "Platinum tetra",
+    "Heterotis niloticus": "African arowana",
+    "Lamprichthys tanganicanus": "Tanganyika killifish",
+    "Mormyrops anguilloides": "Cornish jack",
+    "Nothobranchius rachovii": "Rainbow killifish",
+    "Phalloptychus januarius": "Barred mosquitofish",
+    "Pseudopungtungia tenuicorpus": "Slender shiner",
+    "Serrasalmus spilopleura": "Speckled piranha",
+    "Spinachia spinachia": "Fifteen-spined stickleback",
+    "Taenioides esquivel": "Bulldog eelgoby",
     "Paratya curvirostris": "New Zealand freshwater shrimp",
     "Atya gabonensis": "Vampire shrimp",
     "Caridina dennerli": "Cardinal shrimp",

@@ -85,6 +85,15 @@ class TestPrompt2App(unittest.TestCase):
     def setUpClass(cls) -> None:
         build_dist.build_dist()
 
+    def test_plural_addresses_lead_to_their_page(self) -> None:
+        """2027-01-01: /rivers showed the map; the site's host reads dist/_redirects, the local server the same list."""
+        rules = (ROOT_DIR / "dist" / "_redirects").read_text(encoding="utf-8")
+        self.assertIn("/rivers /river 301\n", rules)
+        for target in build_dist.REDIRECTS.values():
+            self.assertTrue((ROOT_DIR / "dist" / f"{target[1:]}.html").is_file(), target)
+        status, headers, _ = _request_handler("/rivers?basin=2060023010&whole=1")
+        self.assertEqual((status, headers["location"]), (301, "/river?basin=2060023010&whole=1"))
+
     def test_wrangler_and_project_config(self) -> None:
         raw_jsonc = (ROOT_DIR / "wrangler.jsonc").read_text(encoding="utf-8")
         # Strip // comments if present while preserving URLs

@@ -615,10 +615,27 @@ def add(work: Path, map_id: str, only: list) -> None:
 HERE_ONLY = ("leaveDatasets", "label", "fishbase", "shore", "datasets", "fullList", "seasons", "above", "within", "recheck", "notRiver")  # for this script alone
 
 
+def mark_others(doc: dict, others: list) -> None:
+    """2027-01-01: lists of a lake's shrimps or crayfishes, by others than those who listed its fishes. They say what lives only in the lake,
+    what is native to it and what lives in its rivers only, whatever the records look like. Every name must be in the lake's file."""
+    by = {s["n"]: s for s in doc["species"]}
+    for o in others:
+        for st in ("endemic", "native", "introduced", "rivers"):
+            for n in o.get(st, []):
+                s = by[n]
+                s["by"] = o["source"]
+                if st == "rivers":
+                    s.pop("st", None)
+                    s["said"], s["ev"] = "a species of the rivers only", "uncertain"
+                else:
+                    s["st"], s["ev"] = st, "published"
+
+
 def write_index(reg: dict) -> None:
     """lake-pages.json, the light list that /lakes, the main map and every lake's page read; and `about` in the file of each lake: its
     row of the registry with the sources it names."""
     lakes = []
+    red = {s[0]: s[4] for g in json.loads((OUT / "genera.json").read_text("utf-8"))["genera"].values() for s in g.get("s", [])}  # as on the maps
     had = OUT / "lake-pages.json"  # the counts are the page's own: data-pipeline/lake_counts.mts, to be run after this
     counted = {x["id"]: x.get("counts") for x in json.loads(had.read_text("utf-8"))["lakes"]} if had.exists() else {}
     for l in reg["lakes"]:
@@ -626,15 +643,23 @@ def write_index(reg: dict) -> None:
         if not f.exists():
             continue
         d = json.loads(f.read_text("utf-8"))
+        before = json.dumps(d)
+        for s in d["species"] + d["elsewhere"]:  # 2027-01-01: a lake's first record of a species may come without its Red List code
+            if s["iucn"] == "NE":
+                s["iucn"] = red.get(s["k"]) or "NE"
         row = {k: v for k, v in l.items() if k not in HERE_ONLY and k != "area"}
         if l.get("list"):
             row["listSource"], row["listAbout"] = reg["lists"][l["list"]]["source"], reg["lists"][l["list"]]["about"]
         elif l.get("fishbase"):
             row["listSource"], row["listAbout"] = "fishbase", ""
         row["listFull"] = bool(l.get("fishbase") or l.get("list") and not reg["lists"][l["list"]].get("partial"))
+        others = reg["lists"].get(l.get("list", ""), {}).get("others", [])
+        if others:
+            row["others"] = [{k: o[k] for k in ("what", "source", "about") if o.get(k)} for o in others]
+            mark_others(d, others)
         text = json.dumps(row, ensure_ascii=False)
         about = {"lake": row, "sources": {k: v for k, v in reg["sources"].items() if f'"{k}"' in text or k == "gsw" and "seasons" in d}}
-        if d.get("about") != about:
+        if json.dumps({**d, "about": about}) != before:
             d["about"] = about
             f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
         size = max(d["box"][2] - d["box"][0], d["box"][3] - d["box"][1])

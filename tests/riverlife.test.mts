@@ -144,7 +144,7 @@ import { saidOf } from "../src/frontend/nativity.ts";
 import { EXAMPLE_RIVERS, askHits } from "../src/frontend/riverask.ts";
 import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { RIVER_NOTES, riverNote, storiesHere } from "../src/frontend/rivernotes.ts";
-import { GROUP_ABOUT, RENAMES, checkedOf, settle } from "../src/frontend/riverlife.ts";
+import { GROUP_ABOUT, groupAbout, RENAMES, checkedOf, settle } from "../src/frontend/riverlife.ts";
 
 const esc = (s: any) => String(s).replace(/</g, "&lt;");
 
@@ -462,4 +462,17 @@ test("2026-12-26: a fish moved within its own country is native on its own coast
   assert.equal(at("Planiliza haematocheilus", "223100", "RU").standing, "introduced");
   assert.equal(at("Syngnathus abaster", "283130", "RU").standing, "maybe", "the Volga: not its own");
   assert.equal(at("Fundulus grandis", "751930", "US").standing, "wild");
+});
+
+test("2027-01-01: a group's text first says what is true of it in this river", () => {
+  assert.equal(groupAbout("croc", []), GROUP_ABOUT.croc);
+  assert.equal(groupAbout("croc", [{ standing: "wild" }, { standing: "introduced" }]), GROUP_ABOUT.croc);
+  assert.match(groupAbout("crayfish", [{ standing: "introduced" }, { standing: "introduced" }]), /^Not native here: people brought all of those/);
+  assert.match(groupAbout("croc", [{ standing: "doubtful" }]), /^No sign that they live here: the record is uncertain/);
+});
+
+test("2027-01-01: a handful of crocodilians far from home are pets let go, the Rhine's American alligator among them", () => {
+  const at = (count: number, name = "Alligator mississippiensis") => standingOf({ taxonKey: "X", scientificName: name, family: "Alligatoridae", map: "crocodilians", count, firstYear: 2016, lastYear: 2017, est: { introduced: count } } as any, "2060023010", ["DE"], ["DE"], "", "232");
+  assert.equal(at(2).standing, "doubtful");
+  assert.equal(at(50).standing, "introduced");
 });

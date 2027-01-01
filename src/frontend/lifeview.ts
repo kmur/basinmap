@@ -22,9 +22,11 @@ export function standingBadgeHtml(s: LifeSpecies, esc: Esc): string {
   return `<span class="life-badge is-${id}" title="${esc(s.why || labelAbout(id))}">${esc(labelName(s))}</span>`;
 }
 
-export function iucnHtml(code: string, esc: Esc, all = false): string {
-  if (!all && !THREATENED.has(code) && code !== "NT" && code !== "EX" && code !== "EW") return "";
-  return `<span class="iucn-badge iucn-${esc(code)}" title="IUCN Red List, worldwide: ${esc(IUCN_NAMES[code] || code)}">${esc(code)}</span>`;
+export function iucnHtml(code: string, esc: Esc, all = false, introduced = false): string {
+  const risk = THREATENED.has(code) || code === "NT" || code === "EX" || code === "EW";
+  if (!all && !risk) return "";
+  const away = introduced && risk; // 2027-01-01: the code is the species' own, whatever its standing here
+  return `<span class="iucn-badge iucn-${esc(code)}${away ? " is-away" : ""}" title="IUCN Red List, worldwide: ${esc(IUCN_NAMES[code] || code)}${away ? ". It is for the species as a whole and says nothing about the ones people brought here" : ""}">${esc(code)}${away ? " worldwide" : ""}</span>`;
 }
 
 /** Buttons for the groups present. Counts follow the standing chosen. */
@@ -55,7 +57,7 @@ export function traitChoicesHtml(life: RiverLife, f: LifeFilter, open: boolean, 
 export function speciesRowHtml(s: LifeSpecies, link: (s: LifeSpecies) => string, esc: Esc, allCodes = false): string {
   const was = s.joined.length ? `<div class="life-note" title="${esc(s.note)}">Joined with ${s.joined.map((j) => `<em>${esc(j.name)}</em> (${j.count.toLocaleString("en-US")})`).join(", ")}: one fish, renamed</div>` : "";
   return `<li class="life-row is-${s.standing}">
-      <div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}${link(s)}${kindHtml(s, esc)} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc, allCodes)}${was}</div>
+      <div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}${link(s)}${kindHtml(s, esc)} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc, allCodes, s.standing === "introduced")}${was}</div>
       <div class="life-nums">${s.count.toLocaleString("en-US")} <span class="sr-only">records, </span><small>${esc(yearsText(s))}</small></div></li>`;
 }
 

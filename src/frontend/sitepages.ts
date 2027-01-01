@@ -178,8 +178,9 @@ const PAGES: [string, string, string, string][] = [
   ["/story-maker", "Make a map story", "A few map views with your own words", "stories maker own"],
 ];
 
-/** 2027-01-01: lakes with a page. */
-const lakeItems = (query: string): GsItem[] => lakePageHits(query).map((l) => ({ group: "pages", label: l.label, detail: l.detail, act: { type: "url", url: l.url }, ...(l.asked ? { lead: true } : {}) }) as GsItem);
+/** 2027-01-01: lakes with a page. One of the very name typed stands among the best matches: with the word lake before all ("Lake
+ *  Victoria" led to a river basin on its shore first), without it after the fishes, rivers and countries of that name ("Nicaragua"). */
+const lakeItems = (query: string): GsItem[] => lakePageHits(query).map((l) => ({ group: "pages", label: l.label, detail: l.detail, act: { type: "url", url: l.url }, ...(l.asked ? { lead: true } : {}), ...(l.exact ? { best: l.asked ? -1 : 2.5 } : {}) }) as GsItem);
 
 const callsThem = (also?: string): string => (also || "").split("|")[0];
 

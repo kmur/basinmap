@@ -3,6 +3,7 @@
 // (data-pipeline/species_maps.py) says which live maps have records of each species, most records first.
 // Pure helpers, unit-tested in tests/specieslink.test.mts.
 
+import { colUrl } from "./taxonlinks.ts";
 import { familyOfGenus } from "./genusfamilies.ts";
 import { LIFE_SKIP } from "./globalsearch.ts";
 
@@ -179,7 +180,7 @@ export function notCoveredHtml(key: string, name: string, esc: (s: any) => strin
   return `<p>${label} is not in any basinmap.org map yet.</p>
     <p class="muted-note">${esc(SCOPE_TEXT)} The map behind this note is the killifish map, where the site starts; it is not about this species.</p>
     <ul class="link-list">
-      <li><a href="https://www.catalogueoflife.org/data/taxon/${esc(encodeURIComponent(key))}" target="_blank" rel="noopener noreferrer">Catalogue of Life</a></li>
+      ${colUrl(key) ? `<li><a href="${esc(colUrl(key))}" target="_blank" rel="noopener noreferrer">Catalogue of Life</a></li>` : ""}
       <li><a href="https://www.gbif.org/species/search?q=${esc(q)}" target="_blank" rel="noopener noreferrer">GBIF</a></li>
       <li><a href="?report=maps">All basinmap.org maps</a></li>
     </ul>`;
