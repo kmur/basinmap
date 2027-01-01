@@ -200,6 +200,8 @@ const EASTERN = ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus n
 const BOLOTOV = "Bolotov and others 2020, doi 10.1038/s41598-020-59867-7";
 const EASTERN_MUSSELS = ["Anodonta anatina", "Unio pictorum", "Unio tumidus"], EUROPES_MUSSELS = [...EASTERN_MUSSELS, "Anodonta cygnea", "Pseudanodonta complanata", "Unio crassus"];
 const LOCAL: { at: string; standing: Standing; names: string[]; why: string; checked?: string }[] = [
+  ...["61", "63", "64", "65", "66", "67"].map((at) => ({ at, standing: "doubtful" as Standing, names: ["Sotalia fluviatilis"],
+    why: "The tucuxi lives in the Amazon alone. Records from the coast, Lake Maracaibo and the Orinoco are the Guiana dolphin (Sotalia guianensis) under its old name.", checked: "IUCN Red List assessment 2020" })),
   // the mussels of Russia, by its great rivers: Don, Dnieper, Neva, Ural, Volga; Northern Dvina, Pechora, Onega; Ob, Yenisei, Lena; Amur
   ...["223", "225", "243", "282", "283"].map((at) => ({ at, standing: "wild" as Standing, names: EUROPES_MUSSELS, why: "Native to the rivers of eastern Europe that flow to the Baltic, Black, Azov and Caspian Seas.", checked: BOLOTOV })),
   { at: "7", standing: "doubtful", names: ["Unio nanus"], why: "A mussel of Europe. American records under this name are most likely old labels." },
