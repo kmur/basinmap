@@ -25,6 +25,7 @@ Apisto: Apistogramma
 Archerfish: Toxotes jaculatrix, Toxotes chatareus
 Arctic char: Salvelinus alpinus
 Argentine pearlfish: Austrolebias bellottii
+Ariranha: Pteronura brasiliensis
 Asian arowana: Scleropages formosus
 Asian stone catfish: Hara jerdoni
 Atlantic salmon: Salmo salar
@@ -40,6 +41,7 @@ Banjo catfish: Bunocephalus coracoideus
 Barbel: Barbus barbus
 Barramundi: Lates calcarifer
 Beacon tetra: Hemigrammus ocellifer
+Beaver: Castor
 Bee shrimp: Caridina logemanni
 Betta fish: Betta splendens
 Betta: Betta splendens
@@ -75,6 +77,7 @@ Boeseman's rainbowfish: Melanotaenia boesemani
 Boesemani rainbowfish: Melanotaenia boesemani
 Bolivian ram: Mikrogeophagus altispinosus
 Borneo sucker: Gastromyzon
+Boto: Inia geoffrensis
 Bowfin: Amia calva, Amia ocellicauda
 Bream: Lepomis macrochirus, Abramis brama
 Brichardi: Neolamprologus brichardi
@@ -106,6 +109,7 @@ Cape lopez lyretail: Aphyosemion australe
 Cardinal shrimp: Caridina dennerli
 Cardinal tetra: Paracheirodon axelrodi
 Carp: Cyprinus carpio
+Carpincho: Hydrochoerus hydrochaeris
 Celebes halfbeak: Nomorhamphus liemi
 Celebes rainbowfish: Marosatherina ladigesi
 Celestial pearl danio: Danio margaritatus
@@ -143,6 +147,7 @@ Convict cichlid: Amatitlania nigrofasciata
 Coolie loach: Pangio kuhlii, Pangio semicincta
 Coral red pencilfish: Nannostomus mortenthaleri
 Cory: Corydoras
+Coypu: Myocastor coypus
 Crappie: Pomoxis annularis, Pomoxis nigromaculatus
 Croaking gourami: Trichopsis vittata
 Crystal red shrimp: Caridina logemanni
@@ -224,6 +229,7 @@ Gertrude's blue-eye: Pseudomugil gertrudae
 Ghost catfish: Kryptopterus vitreolus
 Giant danio: Devario aequipinnatus, Devario malabaricus
 Giant gourami: Osphronemus goramy
+Giant river otter: Pteronura brasiliensis
 Giant sailfin molly: Poecilia velifera
 Giant snakehead: Channa micropeltes
 Glass catfish: Kryptopterus vitreolus
@@ -265,9 +271,11 @@ Head and tail light tetra: Hemigrammus ocellifer
 Heckel discus: Symphysodon discus
 High fin banded shark: Myxocyprinus asiaticus
 Hillstream loach: Sewellia lineolata, Beaufortia kweichowensis, Pseudogastromyzon myersi
+Hippo: Hippopotamus amphibius, Choeropsis liberiensis
 Honey gourami: Trichogaster chuna
 Horseface loach: Acantopsis dialuzona
 Huchen: Hucho hucho
+Huillin: Lontra provocax
 Humpy: Oncorhynchus gorbuscha
 Indian glassy fish: Pseudambassis ranga
 Iridescent shark: Pangasianodon hypophthalmus
@@ -306,6 +314,7 @@ Lungfish: Protopterus, Lepidosiren, Neoceratodus
 Lyretail killifish: Aphyosemion australe
 Madagascar rainbowfish: Bedotia madagascariensis, Bedotia geayi
 Mahseer: Tor
+Manatee: Trichechus
 Marble goby: Oxyeleotris marmorata
 Marbled crayfish: Procambarus virginalis
 Marbled hatchetfish: Carnegiella strigata
@@ -341,6 +350,7 @@ Ornate bichir: Polypterus ornatipinnis
 Ornate tetra: Megalamphodus bentosi
 Oscar: Astronotus ocellatus
 Oto: Otocinclus
+Otter: Lutra, Lontra, Aonyx, Lutrogale, Hydrictis, Pteronura
 Panda cory: Corydoras panda
 Panda dwarf cichlid: Apistogramma nijsseni
 Panda garra: Garra flavatra
@@ -357,6 +367,7 @@ Peacock gudgeon: Tateurndina ocellicauda
 Pearl cichlid: Geophagus brasiliensis
 Pearl danio: Danio albolineatus
 Pearl gourami: Trichopodus leerii
+Peixe boi: Trichechus inunguis
 Pencilfish: Nannostomus
 Penguin tetra: Thayeria boehlkei
 Penguinfish: Thayeria boehlkei
@@ -367,6 +378,7 @@ Pictus catfish: Pimelodus pictus
 Pike cichlid: Crenicichla
 Pike livebearer: Belonesox belizanus
 Pike-perch: Sander lucioperca
+Pink river dolphin: Inia geoffrensis
 Pinstripe damba: Paretroplus menarambo
 Pintado: Pseudoplatystoma corruscans, Pimelodus maculatus
 Piracanjuba: Brycon orbignyanus
@@ -409,6 +421,8 @@ Redtail notho: Nothobranchius guentheri
 Redtail splitfin: Xenotoca eiseni
 Reedfish: Erpetoichthys calabaricus
 Reticulated hillstream loach: Sewellia lineolata
+River dolphin: Inia, Platanista, Sotalia, Lipotes
+River otter: Lontra, Lutra
 Roach: Rutilus rutilus
 Rock bass: Ambloplites rupestris
 Rocket killifish: Epiplatys annulatus
@@ -512,6 +526,7 @@ Vietnamese cardinal minnow: Tanichthys micagemmae
 Violet goby: Gobioides broussonnetii
 Von rio tetra: Hyphessobrycon flammeus
 Walleye: Sander vitreus
+Water rat: Hydromys chrysogaster
 Weather loach: Misgurnus anguillicaudatus, Misgurnus fossilis
 Wels catfish: Silurus glanis
 Wels: Silurus glanis

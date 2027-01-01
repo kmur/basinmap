@@ -29,6 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from animal_groups import NOT_FISH  # noqa: E402
 OUT = HERE.parent / "src" / "frontend" / "data"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"
 PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"
@@ -456,7 +457,7 @@ def build(work: Path, only: list) -> None:
                 s["home"] = endemic_in[key]
             elif other and other not in l.get("fishbase", []) and not s["st"]:
                 s["home"] = f"{'' if 'ake' in eco_name[other] else 'Lake '}{eco_name[other]}"
-            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in ("unionida", "crayfish", "atyidae", "crocodilians"))
+            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in NOT_FISH)
             if key in doubt:
                 s["ev"] = "uncertain"
         ask_world = [k for k, s in species.items() if l.get("shore") and not s["st"] == "endemic" and sum(s["z"].values()) >= RULES["mostlyMin"]]

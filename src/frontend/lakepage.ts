@@ -2,6 +2,7 @@
 // stretch, every species recorded in it with the evidence, and apart from them those of the rivers around it only. One template for
 // every lake: nothing here knows a lake by name. The sums are done by data-pipeline/lake_life.py (rules there and on the page).
 // Strings in, HTML out; unit-tested in tests/lakepage.test.mts.
+import { NOT_FISH_GROUPS, NOT_FISH_MAPS, othersCounted } from "./animals.ts";
 import { kindHtml } from "./fishkinds.ts";
 import { filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, type LifeFilter } from "./lifeview.ts";
 import { NATIVE_SHORT, THREATENED, counts, groupName, labelName, mergeLife, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
@@ -71,9 +72,9 @@ export const onlyHere = (r: LakeRow) => r.d.st === "endemic";
 
 export function lakeCounts(rows: LakeRow[]): { here: number; endemic: number; introduced: number; possible: number; uncertain: number; animals: string } {
   const here = rows.filter(inLake), n = (g: string) => here.filter((r) => r.s.group === g).length;
-  const mussels = n("mussel"), cray = n("crayfish"), shrimp = n("shrimp"), frogs = n("frog"), crocs = n("croc"), fish = here.length - mussels - cray - shrimp - frogs - crocs;
+  const fish = here.filter((r) => !NOT_FISH_GROUPS.has(r.s.group)).length;
   return { here: here.length, endemic: here.filter(onlyHere).length, introduced: here.filter((r) => r.s.standing === "introduced").length, possible: rows.filter((r) => r.ev === "possible").length, uncertain: rows.filter((r) => r.ev === "uncertain").length,
-    animals: [fish && many(fish, "fish", "fishes"), mussels && many(mussels, "mussel"), cray && `${cray} crayfish`, shrimp && `${shrimp} shrimp`, frogs && many(frogs, "frog"), crocs && many(crocs, "crocodilian")].filter(Boolean).join(", ") };
+    animals: [fish && many(fish, "fish", "fishes"), ...othersCounted(n)].filter(Boolean).join(", ") };
 }
 
 /** The numbers of a lake in the list of lakes. Good: a list meant to be full, and records for at least half of it. */
@@ -215,7 +216,7 @@ export function liveData(doc: LakeDoc, st: MapState): { shore: any; shoals: any;
 /** The map of the site that holds most of the lake's fishes: the main map opens on it. */
 export function mainMapOf(doc: LakeDoc): string {
   const n = new Map<string, number>();
-  for (const s of doc.species) if (s.map && !["unionida", "crayfish", "atyidae", "crocodilians"].includes(s.map)) n.set(s.map, (n.get(s.map) || 0) + 1);
+  for (const s of doc.species) if (s.map && !NOT_FISH_MAPS.has(s.map)) n.set(s.map, (n.get(s.map) || 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] || "default";
 }
 

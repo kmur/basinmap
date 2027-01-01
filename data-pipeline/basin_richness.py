@@ -20,10 +20,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from statistics import median_low
 
+from animal_groups import NOT_FISH, NOT_FISH_FAMILIES
 from species_lite import SKIP, get
 
-NOT_FISH = {"crayfish", "unionida", "dendrobatidae", "atyidae", "crocodilians"}
-NOT_FISH_FAMILIES = {"Cambaridae", "Astacidae", "Parastacidae", "Atyidae", "Crocodylidae", "Alligatoridae", "Gavialidae", "Dreissenidae", "Corbiculidae", "Cyrenidae", "Unionidae", "Margaritiferidae", "Ampullariidae", "Potamidae", "Varunidae"}
 
 
 NARROW = 3  # basins of level 6: a species of so few has a small range, or has hardly been looked for

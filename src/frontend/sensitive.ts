@@ -18,6 +18,15 @@ export function nearestZoom(doc: any, keys: Iterable<any>, usual = NEAREST.any):
 }
 export const NEAREST_ABOUT = "The map opens at the scale of a river basin for this species. Its dots are public GBIF records, as exact or as rounded as their publishers made them. Nothing is hidden: you can zoom in closer.";
 
+/** 2027-01-01: poached or very rare animals whose public points are exact: the `blurred` list of data-pipeline/sensitive_taxa.json. The
+ *  build rounds their places to 0.1 degree and drops record numbers. So no page may fetch their records or photos live either: each
+ *  would lead to the exact place. Kept here too, because a page asks before sensitive.json is read. */
+const BLURRED = new Set(["Choeropsis liberiensis", "Trichechus senegalensis", "Trichechus inunguis", "Lutra sumatrana", "Desmana moschata"]);
+export const isBlurred = (name: unknown): boolean => BLURRED.has(String(name ?? "").split(" ").slice(0, 2).join(" "));
+export const BLURRED_ABOUT = "Poachers look for this animal, or very few are left, so its dots are rounded here to a grid of 0.1 degree, about 11 km. We leave out its single records, their numbers and photos, because each leads to an exact place.";
+/** What a page says of how closely the species is shown. */
+export const placesAbout = (name: unknown): string => (isBlurred(name) ? BLURRED_ABOUT : NEAREST_ABOUT);
+
 /** The species' entry ({reasons, iucn, cites, trade}) or null. */
 export function sensitiveInfo(doc: any, key: any): any {
   if (!doc || !doc.species || key === null || key === undefined) return null;

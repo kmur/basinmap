@@ -32,6 +32,11 @@ const SPECIES: Row[] = [
   ["Crocodylus niloticus", "I", "", "Populations of several countries of eastern and southern Africa, and of Egypt, are in Appendix II: trade needs a permit."],
   ["Crocodylus porosus", "I", "", "Populations of Australia, Indonesia, Malaysia, Papua New Guinea and the Palawan islands of the Philippines are in Appendix II: trade needs a permit."],
   ["Caiman crocodilus", "II", "", "One subspecies, apaporiensis of Colombia, is in Appendix I."],
+  // freshwater mammals (2027-01-01). Otters without a line of their own in Appendix I are in II through the subfamily, dolphins through the order
+  ...["Aonyx cinereus", "Lontra provocax", "Lutra lutra", "Lutrogale perspicillata", "Pteronura brasiliensis", "Platanista gangetica", "Platanista minor", "Sotalia fluviatilis", "Lipotes vexillifer", "Trichechus inunguis", "Trichechus senegalensis"].map((n): Row => [n, "I"]),
+  ...["Lontra canadensis", "Lutra sumatrana", "Aonyx capensis", "Hydrictis maculicollis", "Hippopotamus amphibius", "Choeropsis liberiensis", "Inia geoffrensis"].map((n): Row => [n, "II"]),
+  ["Lontra longicaudis", "I", "", "The appendix also names the otters of Central America and the Pacific side, counted here as the same species."],
+  ["Aonyx congicus", "I", "", "Appendix I covers the otters of Cameroon and Nigeria; those of other countries are in Appendix II: trade needs a permit."],
 ];
 const GENERA: Row[] = [["Potamotrygon", "III", "Brazil"], ["Hippocampus", "II"], ...["Crocodylus", "Mecistops", "Osteolaemus", "Alligator", "Caiman", "Melanosuchus", "Paleosuchus", "Gavialis", "Tomistoma"].map((n): Row => [n, "II"]),
   ...["Adelphobates", "Ameerega", "Andinobates", "Dendrobates", "Epipedobates", "Excidobates", "Minyobates", "Oophaga", "Phyllobates", "Ranitomeya"].map((n): Row => [n, "II"])];

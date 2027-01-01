@@ -113,7 +113,7 @@ import { apartHtml, doubtfulInBasin, doubtfulInPlace, againIn, introducedShare, 
 import { PER_MAP, otherHits, otherLink, rankHits, shouldSearchOthers, sureHit, withGuesses } from "./crosssearch.js";
 import { guessSpecies } from "./oldpairs.js"; // 2026-12-26
 import { codeNote, codesOf } from "./fishcodes.js"; // 2026-12-26: "L46"
-import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST, NEAREST_ABOUT } from "./sensitive.js";
+import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST, isBlurred, placesAbout, BLURRED_ABOUT } from "./sensitive.js";
 import { animalOf } from "./terms.js";
 import { citesBadgeHtml, citesLineHtml, citesOf } from "./cites.js";
 import { companions, gbifAround, strayInCountry, toCheckHtml, withFar } from "./recordquality.js";
@@ -182,6 +182,8 @@ import { GbifRecord, RecordFilter, TYPES_NOTE, decades, facetCounts, facetParams
 import { HUC_NOTE, HUC_SOURCE, HucEntry, HucHit, basinsInUnit, hucCell, hucEntries, hucLineHtml, hucText, mayBeUS, nasLinks, searchUnits } from "./huc8.js";
 import { COOCCUR_ABOUT, basinsOf, coRecorded, groupKeys, sameGenus, shareText } from "./cooccur.js";
 import { DAMS_ABOUT, DAMS_CREDIT, DAM_COLOR, RISK_ABOUT, RISK_COLORS, RISK_RECORDED, RISK_SOURCE, damPopupHtml, damsOnTheWay, damsSummary, downstreamAtRisk, riskCsv, riskLayer, riskSummary } from "./risk.js";
+import { animalOfGroup } from "./animals.js";
+import { followsRiver, tiesHtml, toolUse, type Use } from "./ties.js";
 import { ONSET_BASINS, MATCH_ABOUT, MATCH_WARNING, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, SPREAD_DOT_RADIUS, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
@@ -1115,6 +1117,7 @@ interface GbifView { base: [string, string][]; total: number; types: GbifRecord[
   decades: { label: string; count: number }[]; filter: RecordFilter; page: number; rows: GbifRecord[]; count: number; retrieved: string; error: string }
 
 async function loadGbifRecords(row: any, r: any): Promise<void> {
+  if (isBlurred(row.name)) { const box = getEl("sr-gbif-body"); if (box) box.innerHTML = `<p class="muted-note">${escapeHtml(BLURRED_ABOUT)}</p>`; return; }
   const base = taxonParams(row.key, state.keyType);
   const g: GbifView = { base, total: 0, types: [], typeStatuses: [], collectors: [], decades: [], filter: { kind: "all", collector: "", types: [] },
     page: 0, rows: [], count: 0, retrieved: isoDate(new Date()), error: "" };
@@ -3023,7 +3026,7 @@ async function computeConnected(id: string, level: string, main: string): Promis
   const [doc, net] = await Promise.all([ensureSpeciesBasins(), loadNetwork(sbLevel, main)]);
   if (!doc || !net || !net.byId.has(id)) return null;
   const dist = (x: string) => { const b = net.byId.get(x); return b ? Number(b.distMain) : null; };
-  return connectedNotHere(traceUp(net, id), downstreamDepth(traceDown(net, id)), doc.species, id, dist);
+  return connectedNotHere(traceUp(net, id), downstreamDepth(traceDown(net, id)), doc.species, id, dist).filter((h) => followsRiver((state.rowByKey.get(String(h.key)) || {}).name));
 }
 
 let connectedHits: NearHit[] = [];
@@ -6326,12 +6329,12 @@ async function loadSpeciesReportExtras(r: any): Promise<void> {
     const statuses = facetCounts(ts, "typeStatus").map((x) => x.name).filter((x) => x && x !== "NOTATYPE");
     const tj = statuses.length ? await gbifJson(searchUrl([...base, ...statuses.map((t) => ["typeStatus", t] as [string, string]), ["limit", "30"]])) : null;
     const total = Number(years && years.count) || 0;
-    r.gbifReport = { total, decades: decades(facetCounts(years, "year"), total), types: (tj && Array.isArray(tj.results) ? tj.results : []).map(recordRow) };
+    if (!isBlurred(row.name)) r.gbifReport = { total, decades: decades(facetCounts(years, "year"), total), types: (tj && Array.isArray(tj.results) ? tj.results : []).map(recordRow) };
   } catch (_err) {
     r.gbifReport = null;
   }
   r.photos = [];
-  try {
+  if (!isBlurred(row.name)) try {
     const byKey = state.keyType !== "col" && /^\d{1,10}$/.test(String(row.key));
     const q = byKey ? `taxonKey=${encodeURIComponent(String(row.key))}` : `scientificName=${encodeURIComponent(String(row.name))}`;
     const json = await gbifJson(`https://api.gbif.org/v1/occurrence/search?mediaType=StillImage&limit=24&${q}`);
@@ -6428,6 +6431,7 @@ function renderBareSpecies(body: any, row: any, r: any): void {
   body.innerHTML = `
     <p class="sr-lead">${names ? `<strong>${escapeHtml(names)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
       <span id="sr-iucn">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}</span> ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}</p>
+    ${tiesHtml(row.name, escapeHtml)}
     <div id="sr-none" class="cov-note" aria-live="polite"><p class="muted-note">Asking why it has no mapped records…</p></div>
     <section class="report-section" id="sr-areas" aria-live="polite"><h3>Records without coordinates</h3><p class="muted-note">Asking GBIF…</p></section>
     <div id="sr-about"></div>
@@ -6492,6 +6496,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
       <button id="sr-fit" class="btn btn-small btn-primary" type="button">Zoom to its records</button>
       <button id="sr-basins-csv" class="btn btn-small btn-ghost" type="button" disabled>Download basins (CSV)</button>
     </div>
+    ${tiesHtml(row.name, escapeHtml)}
     ${has("profiles") ? `<section class="report-section" id="sr-habitat"><h3>Habitat at a glance</h3><p class="muted-note">Loading…</p></section>` : ""}
     ${has("cooccurrence") ? `<section class="report-section" id="sr-with"><h3>Recorded in the same basins</h3><p class="muted-note">Loading…</p></section>` : ""}
     <div id="sr-also"></div>
@@ -6575,7 +6580,7 @@ async function fillSpeciesHabitat(row: any, r: any): Promise<void> {
   const chart = m && !bothSides(row) ? climateChartSvg({ air_temp_c: m.t || [], precip_mm: m.p || [] }, 460, 180) : "";
   box.innerHTML = `<h3>Habitat at a glance</h3><p class="glance-say">${escapeHtml(habitatSentence(rows, n, p!.set === "native" ? "native" : p!.set === "checked" ? "checked" : ""))}</p>${tilesHtml(tiles, escapeHtml)}
     ${chart ? `<div class="glance-chart">${chart}<p class="muted-note"><span class="glance-key" style="background:#93c5fd"></span> Rain, mm a month <span class="glance-key" style="background:#dc2626"></span> Air temperature, °C. The middle one of its basins, month by month.</p></div>` : ""}
-    <p class="muted-note">${escapeHtml(HABITAT_NOTE)} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>${embedMode ? "" : `<div class="btn-row"><a class="btn btn-small btn-ghost" href="${escapeHtml(habitatPageUrl(row.key))}">See it river by river in the Habitat and Biotope Explorer</a> <a class="btn btn-small btn-ghost" href="${escapeHtml(comparePageUrl([row.key]))}">Compare it with another species</a></div>`}`;
+    <p class="muted-note">${escapeHtml([HABITAT_NOTE, toolUse("environment", row.name).why].filter(Boolean).join(" "))} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>${embedMode ? "" : `<div class="btn-row"><a class="btn btn-small btn-ghost" href="${escapeHtml(habitatPageUrl(row.key))}">See it river by river in the Habitat and Biotope Explorer</a> <a class="btn btn-small btn-ghost" href="${escapeHtml(comparePageUrl([row.key]))}">Compare it with another species</a></div>`}`;
   getEl("sr-to-profile")?.addEventListener("click", () => {
     const part = getEl("sr-profile-section");
     const fold: any = part?.querySelector("details");
@@ -11561,7 +11566,7 @@ function renderOccurrenceDetails(props: OccurrenceProperties, isProvisional: boo
     ${occSpeciesHeadingHtml(props)}
     <div class="muted-note">
       ${Number((props as any).count || 1) > 1 ? `<div><strong>${escapeHtml((props as any).count)} records at this location</strong> (showing one)</div>` : ""}
-      <div><strong>occurrenceID:</strong> <code>${escapeHtml(props.occurrenceID)}</code></div>
+      ${(props as any).blur ? `<div><strong>Place rounded here</strong> to a grid of 0.1 degree, about 11 km, to protect this species. Its GBIF number and label are left out for the same reason.</div>` : `<div><strong>occurrenceID:</strong> <code>${escapeHtml(props.occurrenceID)}</code></div>`}
       ${props.gbifID ? `<div><a href="https://www.gbif.org/occurrence/${escapeHtml(props.gbifID)}" target="_blank" rel="noopener noreferrer">View on GBIF</a></div>` : ""}
       <div><strong>Event Date:</strong> ${escapeHtml(props.eventDate)}</div>
       <div><strong>Basis of Record:</strong> ${escapeHtml(props.basisOfRecord)}</div>
@@ -11716,6 +11721,7 @@ function fillHero(id: string, photo: any, boxId: string): void {
 async function loadSpeciesPhotos(row: any, boxId = "species-photos", heroId = ""): Promise<void> {
   const box = getEl(boxId);
   if (!box || !row || !row.name) return;
+  if (isBlurred(row.name)) { box.innerHTML = ""; return; }
   const byKey = state.keyType !== "col" && /^\d{1,10}$/.test(String(row.key));
   const q = byKey ? `taxonKey=${encodeURIComponent(String(row.key))}` : `scientificName=${encodeURIComponent(String(row.name))}`;
   try {
@@ -13882,7 +13888,7 @@ function envChipsFor(entry: TaxonEntry): string {
 /** `of`: the species' own group in a list over every map: a crayfish on the carp map's list has no FishBase page. */
 function referenceLinksHtml(key: any, name: string, max: number, of?: LifeSpecies): string {
   const row = speciesRowFor(key) || { key, name: String(name || "").split(" ").slice(0, 2).join(" ") };
-  const links = speciesLinks(row, state.keyType, !of ? state.speciesGroup : of.group === "frog" ? "Amphibia" : of.group === "croc" ? "Reptilia" : NOT_FISH_GROUPS.has(of.group) ? "" : "Actinopterygii").slice(0, max);
+  const links = speciesLinks(row, state.keyType, !of ? state.speciesGroup : animalOfGroup(of.group)?.links ?? "Actinopterygii").slice(0, max);
   return links
     .map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)} page for ${escapeHtml(row.name || name)}">${escapeHtml(l.label === "Catalogue of Life" ? "CoL" : l.label)}</a>`)
     .join(" · ");
@@ -13986,7 +13992,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       ${originalDescriptionHtml(row.key)}
       ${row.iucn === "DD" ? `<div class="muted-note">Data Deficient (DD) is the Red List's own category: its assessors had too little information to judge the risk. It does not mean the species is safe.</div>` : ""}
       ${citesLineHtml(citesFor(row), escapeHtml)}
-      ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. ${escapeHtml(NEAREST_ABOUT)}</div>` : ""}
+      ${sensitiveInfo(state.sensitive, row.key) ? `<div class="muted-note sens-line" title="${escapeHtml(SENSITIVE_ABOUT)}">${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, row.key), escapeHtml)} ${escapeHtml(sensitiveText(sensitiveInfo(state.sensitive, row.key)).replace(/^Sensitive: /, ""))}. ${escapeHtml(placesAbout(row.name))}</div>` : ""}
       ${commonNamesHtml(row)}
       ${splitNameNote(String(row.name)) ? `<div class="muted-note">${escapeHtml(splitNameNote(String(row.name)))}</div>` : ""}
       ${codesHtml(row)}
@@ -14918,6 +14924,12 @@ function riskAvailable(): any {
   return layers.network[level] ? { sb, level } : null;
 }
 
+/** 2027-01-01: what the tool may say of the chosen species (ties.ts): the strictest of them. */
+function riskUse(): Use {
+  const uses = selectedRows().filter((r) => Number(r.occurrence_count) > 0).map((r) => toolUse("downstream", r.name));
+  return uses.find((u) => u.use === "no") || uses.find((u) => u.use === "limits") || { use: "yes", why: "" };
+}
+
 function renderRiskBox(): void {
   const box = getEl("risk-box");
   if (!box) return;
@@ -14925,7 +14937,9 @@ function renderRiskBox(): void {
   if (!av || !state.selection || !selectedRows().some((r) => Number(r.occurrence_count) > 0)) { box.innerHTML = ""; return; } // nothing to start from
   const t = state.trace;
   const on = t.kind === "risk";
-  box.innerHTML = `<div class="risk-box">
+  const use = riskUse();
+  if (use.use === "no") { box.innerHTML = `<div class="risk-box"><strong>Downstream basins at risk</strong><p class="muted-note">${escapeHtml(use.why)}</p></div>`; return; }
+  box.innerHTML = `<div class="risk-box">${use.why ? `<p class="muted-note">${escapeHtml(use.why)}</p>` : ""}
       <div class="btn-row"><button type="button" class="btn btn-small" id="risk-run">${on ? "Update" : "Downstream basins at risk"}</button>
         <select id="risk-basis" aria-label="Start from">
           <option value="intro"${t.basis !== "all" ? " selected" : ""}>from records stated as introduced</option>
@@ -15069,7 +15083,9 @@ function renderClimateBox(single: any): void {
     return;
   }
   const on = state.trace.kind === "climate" && cm.res && cm.key === String(single.key);
-  box.innerHTML = `<div class="risk-box cm-box">
+  const use = toolUse("climate", single.name);
+  if (use.use === "no") { box.innerHTML = `<div class="risk-box cm-box"><strong>${escapeHtml(climateTitle(single.key))}</strong><p class="muted-note">${escapeHtml(use.why)}</p></div>`; return; }
+  box.innerHTML = `<div class="risk-box cm-box">${use.why ? `<p class="muted-note">${escapeHtml(use.why)}</p>` : ""}
       <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>${on ? `<button type="button" class="btn btn-small btn-ghost" id="cm-clear-top">Clear</button>` : ""}
         <select id="cm-basis" aria-label="Climate from">
           <option value="native"${cm.basis === "native" ? " selected" : ""}>from documented or presumed native basins</option>

@@ -10,6 +10,7 @@ export const LISTS = {
   santos: { name: "Santos and others 2009", url: "https://doi.org/10.1371/journal.pbio.1000056", about: "poison frogs: the countries where wild ones were collected or are known" },
   fishbase: { name: "FishBase 2025", url: "https://www.fishbase.org/", about: "native or introduced by country" },
   sealife: { name: "SeaLifeBase 2024", url: "https://www.sealifebase.org/", about: "native or introduced by country, for crayfishes, mussels, shrimp and crocodilians" },
+  mdd: { name: "Mammal Diversity Database 2.5", url: "https://doi.org/10.5281/zenodo.21654811", about: "the countries where a mammal is native; for those brought by people, the national lists of introduced species (GRIIS)" },
 };
 /** Ends the source of a label that holds for a whole country, not for this river. */
 export const BY_COUNTRY = ", by country";

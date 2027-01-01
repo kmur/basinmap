@@ -15,7 +15,7 @@ export const OUTSIDE: Record<string, [string, string]> = {
   "ghost shrimp": ["Palaemon paludosus", "a freshwater shrimp of another family than those on our shrimp map"], "giant river prawn": ["Macrobrachium rosenbergii", "a river prawn of another family than the shrimp on our map"], "river prawn": ["Macrobrachium", "river prawns, of another family than the shrimp on our map"],
   "zebra mussel": ["Dreissena polymorpha", "a mussel of another family than those on our mussel map"], "quagga mussel": ["Dreissena bugensis", "a mussel of another family than those on our mussel map"], "asian clam": ["Corbicula fluminea", "a clam of another family than the mussels on our map"],
   "golden mussel": ["Limnoperna fortunei", "a mussel of another family than those on our mussel map"], "mystery snail": ["Pomacea", "freshwater snails"], "nerite snail": ["Neritidae", "a family of snails"], "ramshorn snail": ["Planorbidae", "a family of freshwater snails"],
-  "peixe boi": ["Trichechus", "manatees, which are mammals"], "manatee": ["Trichechus", "mammals"], "river dolphin": ["Inia and Platanista", "mammals"], "boto": ["Inia geoffrensis", "a river dolphin, a mammal"],
+  "seal": ["Phocidae", "mammals of the sea and of a few lakes; our map of freshwater mammals leaves seals out"], "sea otter": ["Enhydra lutris", "a mammal of the sea"], "mink": ["Neogale vison", "a mammal that hunts along water; our map of freshwater mammals holds 33 chosen species, without it"], "water vole": ["Arvicola", "voles; our map of freshwater mammals holds 33 chosen species, without them"],
 };
 
 const norm = (q: string) => String(q || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z]+/g, " ").trim();
