@@ -207,7 +207,7 @@ import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotF
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { fillCoverage, reasonOf, unmapped } from "./coverage.js"; // 2026-12-31
-import { AREAS_NOTE, CAREFUL_NOTE, areaOf, areasHtml, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, withoutPoint, type Area, type AreaGroup, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
+import { AREAS_NOTE, CAREFUL_NOTE, SHADES, WITHHELD, WITHHELD_NOTE, otherFish, otherFishHtml, shadeOf, areaOf, areasHtml, gap, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, strayCountries, strayHtml, townKey, townsOf, withoutPoint, type Area, type AreaGroup, type Care, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
 import { placeShapes, shapesById, viewOf as viewOfShapes, type Ring } from "./minimap.js";
 import { usePlaces } from "./labelplaces.js";
 import { basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
@@ -1237,16 +1237,27 @@ function renderGbifRecords(row: any, r: any): void {
 let areasShown: { key: string; groups: AreaGroup[] } | null = null;
 let labelPlacesLoad: Promise<void> | null = null;
 const stateNames = new Map<string, Promise<any>>();
+let townBasins: Promise<Map<string, string>> | null = null;
+const areaAnswers = new Map<string, Promise<any>>();
 const areaLookups: Lookups = {
   names: (code) => {
     if (!stateNames.has(code)) stateNames.set(code, fetchJsonWithTimeout(`/state-names/${code}.json`, 8000).catch(() => null));
     return stateNames.get(code)!;
   },
-  ask: async (params) => { // GBIF answers 429 when asked too fast
-    for (const wait of [1500, 4000, 9000]) try { return await gbifJson(searchUrl(params)); } catch (_err) { await new Promise((done) => setTimeout(done, wait)); }
-    return gbifJson(searchUrl(params));
+  ask: (params) => { // GBIF answers 429 when asked too fast; the same place is asked once
+    const url = searchUrl(params), go = async () => {
+      for (const wait of [1500, 4000, 9000]) try { return await gbifJson(url); } catch (_err) { await new Promise((done) => setTimeout(done, wait)); }
+      return gbifJson(url);
+    };
+    if (!areaAnswers.has(url)) { const mine = go(); areaAnswers.set(url, mine); mine.catch(() => areaAnswers.delete(url)); }
+    return areaAnswers.get(url)!;
   },
   basins: (points) => basinsOfPoints(points, "06"),
+  town: async (name, code) => {
+    await loadWorldNames();
+    const id = (await (townBasins ??= fetchJsonWithTimeout("/river-towns.json", 15000).then(townsOf).catch(() => { townBasins = null; return new Map(); }))).get(townKey(name, code));
+    return id ? { id, basin: basinNames?.world.get(id)?.name || name } : null;
+  },
   rivers: async (code) => {
     await loadSearchNames(); // with the smaller rivers, the Mbiné
     if (!basinNames) return null;
@@ -1263,14 +1274,15 @@ const riversByCountry = new Map<string, Rivers>();
 /** The hand table of old and wrong place names, once; without it the other ways still work. */
 const labelPlaces = (): Promise<void> => (labelPlacesLoad ??= fetchJsonWithTimeout("/label-places.json", 8000).then((d: any) => usePlaces(d.places || [])).catch(() => { labelPlacesLoad = null; }));
 
-/** Do we stop at the country for this species? Yes too while we cannot know. */
-async function placeKeptBack(row: any): Promise<boolean> {
+/** How close may we come for this species? A river basin for a threatened or traded one, and while we cannot know. */
+async function placeKeptBack(row: any): Promise<Care> {
   await labelPlaces();
   const key = String(row.key), listed = (c: any) => ["CR", "EN", "VU"].includes(String(c || "").toUpperCase());
-  if (!state.sensitive || sensitiveInfo(state.sensitive, key) || listed(row.iucn) || citesFor(row)) return true;
-  if (Number(row.occurrence_count) > 0) return false;
+  if (WITHHELD.includes(String(row.name))) return "country";
+  if (!state.sensitive || sensitiveInfo(state.sensitive, key) || listed(row.iucn) || citesFor(row)) return "basin";
+  if (Number(row.occurrence_count) > 0) return "";
   const u = await unmapped(key); // a species that is on no map is not in the release's list: its Red List status is here
-  return !u || listed(u[3]);
+  return !u || listed(u[3]) ? "basin" : "";
 }
 
 /** Shade the areas, the exact ones over the broad ones, under the dots. They go with the species. */
@@ -1281,7 +1293,7 @@ async function showAreas(key: string, groups: AreaGroup[], move: boolean): Promi
   areasShown = mine;
   const shapes = await Promise.all(groups.map(async ({ area }) => (area.tier === "basin" || area.tier === "river" ? [...(await shapesById(area.ids)).values()] : await placeShapes(area.ids)).flat() as Ring[]));
   if (areasShown !== mine) return;
-  const features = groups.flatMap((g, i) => shapes[i].map((ring) => ({ type: "Feature", properties: { tier: g.area.tier, rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
+  const features = groups.flatMap((g, i) => shapes[i].map((ring) => ({ type: "Feature", properties: { tier: g.area.tier, shade: shadeOf(g.records), rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
     geometry: { type: "Polygon", coordinates: [ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring : [...ring, ring[0]]] } })));
   const data = { type: "FeatureCollection", features };
   const src = map.getSource("no-point");
@@ -1290,9 +1302,9 @@ async function showAreas(key: string, groups: AreaGroup[], move: boolean): Promi
     map.addSource("no-point", { type: "geojson", data });
     const ids: any = state.mapLayerIds, dots = [...(ids.speciesBins || []), ...(ids.groupBins || []), ...(ids.bins || []), ...(ids.occurrences || [])];
     const before = map.getStyle().layers.find((l: any) => dots.includes(l.id))?.id;
-    const by = (country: number, st: number, basin: number) => ["match", ["get", "tier"], "basin", basin, "river", (st + basin) / 2, "state", st, country];
-    map.addLayer({ id: "no-point-fill", type: "fill", source: "no-point", layout: { "fill-sort-key": ["get", "rank"] }, paint: { "fill-color": "#c026d3", "fill-opacity": by(0.12, 0.2, 0.34) as any } }, before);
-    map.addLayer({ id: "no-point-line", type: "line", source: "no-point", layout: { "line-join": "round" }, paint: { "line-color": "#86198f", "line-width": by(1.2, 1.5, 2) as any, "line-dasharray": [2, 1.5] } }, before);
+    map.addLayer({ id: "no-point-fill", type: "fill", source: "no-point", layout: { "fill-sort-key": ["get", "rank"] }, paint: { "fill-color": "#a21caf", "fill-opacity": ["match", ["get", "shade"], ...SHADES.slice(1).flatMap(([, , o], i) => [i + 1, o]), SHADES[0][2]] as any } }, before);
+    for (const [id, tiers, width, dash] of [["country", ["country"], 1.2, [1, 2]], ["river", ["river", "state"], 1.6, [3, 1.5]], ["basin", ["basin"], 2, null]] as [string, string[], number, number[] | null][]) // the outline: how exact
+      map.addLayer({ id: `no-point-line-${id}`, type: "line", source: "no-point", filter: ["in", ["get", "tier"], ["literal", tiers]], layout: { "line-join": "round" }, paint: { "line-color": "#701a75", "line-width": width, ...(dash ? { "line-dasharray": dash } : {}) } }, before);
   }
   renderMapKey();
   syncAreaButtons();
@@ -1316,24 +1328,27 @@ function syncAreaButtons(): void {
 const areaRecords = (): number => (areasShown ? areasShown.groups.reduce((n, g) => n + g.records, 0) : 0);
 function areasKeyHtml(): string {
   if (!areasShown) return "";
-  const n = areaRecords(), tiers = new Set(areasShown.groups.map((g) => g.area.tier));
-  const item = (t: string, words: string) => (tiers.has(t as any) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
-  return `<div class="mk-areas"><div><strong>Areas, not points</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>${item("basin", "River basin of the place on the label")}${item("river", "River named on the label")}${item("state", "State or province")}${item("country", "Country only")}<small>${escapeHtml(n.toLocaleString("en-US"))} record${n === 1 ? "" : "s"} without coordinates</small></div>`;
+  const n = areaRecords(), tiers = new Set<string>(areasShown.groups.map((g) => g.area.tier)), shades = new Set(areasShown.groups.map((g) => shadeOf(g.records)));
+  const item = (t: string, words: string) => (tiers.has(t) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
+  return `<div class="mk-areas"><div><strong>Areas, not points</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>
+    <div class="np-shades">Records: ${SHADES.map(([, words], i) => (shades.has(i) ? `<span><span class="np-swatch np-plain np-n${i}" aria-hidden="true"></span>${words}</span>` : "")).join(" ")}</div>
+    ${item("basin", "River basin")}${item("river", "River named on the label")}${item("state", "State or province")}${item("country", "Country only")}<small>${escapeHtml(n.toLocaleString("en-US"))} record${n === 1 ? "" : "s"} without coordinates</small></div>`;
 }
 
-const FEW_PLACES = 12; // questions to GBIF before the reader asks for more
+const FEW_PLACES = 24; // questions to GBIF before the reader asks for more
+const AT_ONCE = 6; // after so many answers the list and the map are drawn anew
 /** "Records without coordinates" on a species page. */
 async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
   const key = String(row.key), box = () => (state.report === r ? getEl("sr-areas") : null);
   const gone = (why = "") => { const el = box(); if (el) { if (why) el.innerHTML = `<h3>Records without coordinates</h3><p class="muted-note">${escapeHtml(why)}</p>`; else el.remove(); } };
-  const careful = await placeKeptBack(row).catch(() => true);
+  const careful = await placeKeptBack(row).catch((): Care => "country");
   const base = taxonParams(row.key, state.keyType), only: [string, string][] = bare ? [] : [["hasCoordinate", "false"]];
   let doc: any;
   try { doc = await areaLookups.ask([...base, ...only, ["occurrenceStatus", "PRESENT"], ["limit", "300"]]); } catch (_err) { gone("GBIF could not be reached."); return; }
   const raw = ((doc && doc.results) || []).filter((x: any) => withoutPoint(x, GUESSED_FROM)), total = bare ? raw.length : Number(doc?.count) || 0;
   if (!box()) return;
   if (!raw.length) { gone(); return; }
-  const all: NoPoint[] = raw.map(noPoint), list = all.filter((p) => !p.skip), places = placesOf(list);
+  const all: NoPoint[] = raw.map(noPoint), other = all.filter((p) => !p.skip && otherFish(key, p) >= 0), list = all.filter((p) => !p.skip && !other.includes(p)), places = placesOf(list);
   const found = new Map<NoPoint[], Area | null>();
   let asked = 0;
   const country = (c: string) => countryName(c, "en");
@@ -1346,30 +1361,43 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
     for (const p of places) if (!found.has(p)) found.set(p, await areaOf(p[0], areaLookups, { careful, country, far: false }).catch(() => null));
   };
   const beyond = total - raw.length; // GBIF gives 300 records an answer
-  const draw = (groups: AreaGroup[], busy = false) => {
+  const draw = (groups: AreaGroup[], stray: AreaGroup[], busy = false) => {
     const el = box();
     if (!el) return;
-    const left = careful ? 0 : places.slice(asked).filter((p) => p[0].words).length, homeless = [...found].filter(([, a]) => !a).reduce((n, [p]) => n + p.length, 0);
+    const left = careful === "country" ? 0 : places.slice(asked).filter((p) => p[0].words).length, homeless = [...found].filter(([, a]) => !a).reduce((n, [p]) => n + p.length, 0);
     const mine = Boolean(areasShown && areasShown.key === key);
     el.innerHTML = `<h3>Records without coordinates <span class="muted">(${escapeHtml(total.toLocaleString("en-US"))})</span></h3>
       <p>${groups.length ? "No point can be drawn for them, but their labels say where to look:" : "Their labels do not even name a country."}</p>
       ${groups.length ? `<div class="btn-row"><button type="button" class="btn btn-small btn-primary" id="np-all" data-n="${groups.length}" aria-pressed="false">Show them all on the map</button></div>` : ""}
-      ${areasHtml(groups, escapeHtml)}
+      ${areasHtml(groups, escapeHtml)}${strayHtml(stray, escapeHtml)}${otherFishHtml(key, other, country, escapeHtml)}
       ${busy ? `<p class="muted-note" role="status">Asking GBIF where the places on the labels lie…</p>` : left ? `<p><button type="button" class="link-btn" id="np-more">Look up ${left} more place name${left === 1 ? "" : "s"}</button></p>` : ""}
-      <p class="muted-note">${escapeHtml([leftOutLine(all, homeless), beyond > 0 ? `The first ${raw.length} of ${total.toLocaleString("en-US")} records were read.` : "", groups.length ? AREAS_NOTE : "", careful && groups.length ? CAREFUL_NOTE : ""].filter(Boolean).join(" "))}</p>`;
-    getEl("np-all")?.addEventListener("click", () => { if (areasShown && areasShown.groups.length === groups.length) clearAreas(); else { void showAreas(key, groups, true); besideMap(); } });
+      <p class="muted-note">${escapeHtml([leftOutLine(all, homeless), beyond > 0 ? `The first ${raw.length} of ${total.toLocaleString("en-US")} records were read.` : "", groups.length ? AREAS_NOTE : "", groups.length ? { "": "", basin: CAREFUL_NOTE, country: WITHHELD_NOTE }[careful] : ""].filter(Boolean).join(" "))}</p>`;
+    getEl("np-all")?.addEventListener("click", () => { if (areasShown && areasShown.groups.length === groups.length) clearAreas(); else { shaded = groups; void showAreas(key, groups, true); besideMap(); } });
     el.querySelectorAll("[data-np-area]").forEach((b: any) => b.addEventListener("click", () => { void showAreas(key, [groups[Number(b.getAttribute("data-np-area"))]], true); besideMap(); }));
-    getEl("np-more")?.addEventListener("click", async (e: any) => { e.currentTarget.disabled = true; e.currentTarget.textContent = "Looking…"; await look(asked + 2 * FEW_PLACES); const again = groupsNow(); draw(again); if (areasShown && areasShown.key === key) void showAreas(key, again, false); });
+    getEl("np-more")?.addEventListener("click", async (e: any) => { e.currentTarget.disabled = true; e.currentTarget.textContent = "Looking…"; await look(asked + 2 * FEW_PLACES); const [again, odd] = await sorted(); draw(again, odd); if (areasShown && areasShown.key === key) void showAreas(key, again, false); });
     if (mine) syncAreaButtons();
   };
   const groupsNow = () => groupAreas([...found].map(([list, area]) => ({ area, list })));
-  const ask = !careful && places.some((p) => p[0].words);
-  if (ask) { await look(0); draw(groupsNow(), true); } // what the labels alone say, while GBIF takes its time with the places
-  await look(FEW_PLACES);
-  const groups = groupsNow();
-  draw(groups);
-  if (areasShown && areasShown.key === key && areasShown.groups.length > 1) void showAreas(key, groups, false);
-  if (bare && groups.length && !embedMode && box()) void showAreas(key, groups, !state.initialView?.camera); // nothing else is on the map for it
+  const mapped = Object.fromEntries(bare ? [] : speciesCountries(key).map((c: any) => [c.code, c.count]));
+  const rings = async (codes: string[]) => (await placeShapes(codes)).flat() as Ring[];
+  /** The areas to shade, and the countries that look like a slip. */
+  const sorted = async (): Promise<[AreaGroup[], AreaGroup[]]> => {
+    const every = groupsNow(), stray = await strayCountries(every, mapped, async (a, b) => gap(await rings(a), await rings(b)));
+    return [every.filter((g) => !stray.includes(g)), stray];
+  };
+  // First what the labels alone say, then closer and closer while GBIF takes its time with the places. Owner, 2027-01-01: "does it make
+  // sense to shade these? esp with species with no gbif coordinates?" A species without a point is shaded from the first list on, unless
+  // the reader hides it; one with points keeps the button, so that the shading does not bury its dots.
+  let shaded: AreaGroup[] | null = null;
+  const upTo = careful === "country" || !places.some((p) => p[0].words) ? 0 : Math.min(FEW_PLACES, places.length);
+  for (let n = 0; ; n = Math.min(upTo, n + AT_ONCE)) {
+    await look(n);
+    if (!box()) return;
+    const [groups, stray] = await sorted(), all = Boolean(areasShown && areasShown.key === key && areasShown.groups === shaded), first = bare && !embedMode && !shaded && groups.length > 0;
+    draw(groups, stray, n < upTo);
+    if (first || all) { shaded = groups; void showAreas(key, groups, first && !state.initialView?.camera); }
+    if (n >= upTo) return;
+  }
 }
 /** On a phone the report lies over the map. */
 function besideMap(): void { if (window.innerWidth <= 700) closeReportDrawer(); }

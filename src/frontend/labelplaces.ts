@@ -3,7 +3,8 @@
 // edited by hand; data-pipeline/place_audit.py reads it the same way. The museum's words and country are never replaced: ours stand
 // beside them, with the reason, a source and how sure it is. Unit-tested in tests/labelplaces.test.mts.
 
-export interface LabelPlace { id: string; find?: string; g?: number[]; in: string[]; label: string; now: string; c: string[]; what: string; at?: [number, number]; basin?: string;
+export interface LabelPlace { id: string; find?: string; g?: number[]; in: string[]; label: string; now: string; c: string[]; what: string; at?: [number, number]; basin?: string; state?: string; // `state`: the one a former province lies in, for the shaded areas
+ 
   sure: "documented" | "likely" | "open"; or?: string; why: string; source: [string, string] }
 type On = { p?: string; c: string; g?: number; x?: 1; a?: 1 };
 
