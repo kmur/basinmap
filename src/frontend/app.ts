@@ -221,6 +221,7 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addSmallRivers, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
+import { fillLakes } from "./lakeways.ts"; // 2027-01-01
 import { namedAfterHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
 import { asideHtml, authorHtml, labelHtml, nameHtml, peopleIndex, watchPeople } from "./people.ts";
 import { drewHtml } from "./drawings.ts";
@@ -6431,6 +6432,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     ${hasHabitatPage(row) ? `<a class="sr-explore" id="sr-explore" href="${escapeHtml(habitatPageUrl(row.key))}"><strong>Habitat and Biotope Explorer</strong><span>Its home on one page: seasons, land, satellite pictures and its neighbors</span></a>` : ""}
     <div id="sr-about"></div>
     <p id="sr-after"></p>
+    ${embedMode ? "" : `<p id="sr-lakes"></p>`}
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records mapped</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile hidden" title="All records of the species on GBIF today, those without coordinates too"><div class="metric-label">Records on GBIF</div><div class="metric-value" id="sr-gbif-total" data-key="${escapeHtml(String(row.key))}"></div></div>
@@ -6487,6 +6489,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, String(row.key), (code) => placeInSentence(countryName(code, "en")), escapeHtml);
     if (el && said) el.innerHTML = said; else el?.remove();
   });
+  void fillLakes(getEl("sr-lakes"), "species", String(row.key), escapeHtml);
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
     const part = getEl("sr-profile-section");
@@ -6842,6 +6845,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
   body.innerHTML = `
     ${onlyLineHtml(only, listed.length, (whole.species || []).filter((sp: any) => r.apart || !doubt.has(String(sp.key))).length)}
     <p class="muted-note">${placeLine}${isState ? ` · <button type="button" class="link-btn" data-state-open="${escapeHtml(c.country)}">${escapeHtml(countryName(c.country, navigator.language || "en"))} report</button>` : ""}</p>
+    ${embedMode || isState ? "" : `<p id="cr-lakes"></p>`}
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Species</div><div class="metric-value">${escapeHtml(only || r.apart ? c.species_count : Number(c.species_count) - split.apart.length)}</div>${apartNote(split.apart.length, r.apart)}</div>
@@ -6890,6 +6894,7 @@ function renderCountryReport(body: any, title: any, r: any): void {
   bindApart(r);
   bindOnlyLine(r);
   body.querySelectorAll("[data-state-open]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-state-open"))));
+  void fillLakes(getEl("cr-lakes"), "countries", c.code, escapeHtml);
   getEl("report-q")?.addEventListener("input", (e: any) => {
     r.query = e.target.value;
     rerenderReportKeepingFocus("report-q");

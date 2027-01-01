@@ -1,6 +1,7 @@
 // 2026-12-27: /genus?name=Rivulus, one genus and its species: those on our maps, those on none, and those that were once placed
 // in it and have another name today. Names of genera all over the site lead here (genuslinks.ts). Data: genera.json, made by
 // data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
+import { fillLakes } from "./lakeways.ts";
 import { countLine, measuresOf, reasonShort, summaryHtml, allUnmapped, type Measures, type Unmapped } from "./coverage.ts"; // 2026-12-31
 import { authorHtml } from "./people.ts";
 import { fillAbout, plain, readAbout } from "./descriptions.ts";
@@ -124,9 +125,10 @@ async function start(): Promise<void> {
     }
     const [doc, m, why] = await Promise.all([read(`/genera/${partOf(name)}.json`), measuresOf("genus", name), allUnmapped()]), g: Genus = doc.genera[name];
     $("gn-lead").textContent = leadOf(name, g, m);
-    out.innerHTML = `${g.a && !g.e?.[0][2] ? `<p class="gn-after">The genus was named by ${authorHtml(g.a, esc, { name })}.</p>` : ""}${g.e ? `<p class="gn-after">${honorsHtml(name, g)}</p>` : ""}<p id="gn-after" class="gn-after"></p><div id="gn-about"></div>${summaryHtml(m, "genus")}${pageHtml(name, g, doc.maps, why)}`;
+    out.innerHTML = `${g.a && !g.e?.[0][2] ? `<p class="gn-after">The genus was named by ${authorHtml(g.a, esc, { name })}.</p>` : ""}${g.e ? `<p class="gn-after">${honorsHtml(name, g)}</p>` : ""}<p id="gn-after" class="gn-after"></p><p id="gn-lakes" class="gn-after"></p><div id="gn-about"></div>${summaryHtml(m, "genus")}${pageHtml(name, g, doc.maps, why)}`;
     void fillAbout($("gn-about"), "genus", name, { family: g.f?.[0], photo: true, headed: true }); // 2026-12-27: what the genus is, or its family; 2026-12-31: with its picture
     void readAbout("genus", name).then((a) => a && document.querySelector('meta[name="description"]')?.setAttribute("content", `${name}: ${plain(a.entry.text)}`));
+    void fillLakes($("gn-lakes"), "genera", name, esc);
     void readNamedAfter().then((after) => { const said = namedAfterHtml(after, name, countryName, esc), el = $("gn-after"); if (said) el.innerHTML = said; else el.remove(); }); // 2026-12-31
     void drawTree(name);
   } catch (_err) {

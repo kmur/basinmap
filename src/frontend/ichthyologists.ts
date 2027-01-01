@@ -1,7 +1,7 @@
 // 2026-12-26: /ichthyologists, the people who named the freshwater fishes or looked after them. /collector shows what somebody
 // caught; this shows what somebody named, where the type specimens came from and who sent them. ?who=<id> opens one person.
 // Read ahead of time by data-pipeline/ichthyologists.py: ichthyologists.json for the front page, ichthyologist-<id>.json for a person.
-import { asideHtml, authorHtml, labelHtml } from "./people.ts";
+import { asideHtml, authorHtml, pageUnder, labelHtml, peopleIndex } from "./people.ts";
 import { connectionsHtml, eponymsHtml, firstHtml, type Eponym, type Ties } from "./connections.ts";
 import { kindsOn } from "./fishkinds.ts";
 import { NAME_TERMS, glossHtml } from "./glossary.ts";
@@ -203,6 +203,8 @@ async function start(): Promise<void> {
     const [{ people }, table]: [{ people: Card[] }, any] = await Promise.all([read("ichthyologists"), read("label-places").catch(() => ({ places: [] }))]);
     usePlaces(table.places);
     const who = plain(new URLSearchParams(window.location.search).get("who")), card = people.find((x) => x.id === who);
+    const other = !card && who ? pageUnder(await peopleIndex(), who, "/ichthyologists") : "";
+    if (other) { window.location.replace(other); return; }
     if (!card) { $("col-out").innerHTML = cards(people); return; }
     const p: Author = await read(`ichthyologist-${card.id}`);
     document.title = `${p.name}, ${p.kinds && !p.kinds.includes("fishes") ? animals(p.kinds).all : "ichthyologist"} · basinmap.org`;
