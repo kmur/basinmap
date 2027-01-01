@@ -1,70 +1,26 @@
 {
-  "about": "Stage 13 scheduled GBIF refresh (.github/workflows/scheduled-refresh.yml). The workflow runs daily and checks each dataset on its refresh_day (day of the month, 1-28; default 3), so builds of different maps never queue together (a newer queued build cancels an older one). A dataset is rebuilt on staging when GBIF's record count for its query has moved by min_change_pct or more since the live release, or when the live download is max_age_days old. A run starts at most one build. Refreshed releases are never switched live automatically. \"definition\": true builds from data-pipeline/datasets/<id>.json (Stage 16); the main map ('default') keeps its own query and taxon key here. A dataset with no live release yet is reported, not built: make its first build by hand. Update col_release when a newer Catalogue of Life XR monthly release is wanted.",
-  "datasets": [
+  "about": "Scheduled GBIF refresh (.github/workflows/scheduled-refresh.yml, refresh_plan.py). Every map in staging's menu that has a definition in data-pipeline/datasets/ is rebuilt on staging before its GBIF download is max_age_days old; a change in GBIF's record count alone never starts a build (owner, 2027-01-01). One build a day at most, oldest map first, started only as early as needed for every map to be done slack_days before its limit. min_age_days: a scheduled build of a younger map is refused. retry_days: a map tried this recently waits while the next oldest goes. skip: {\"map id\": \"reason\"}. holds: GBIF faults that stop every scheduled build while they last; each is checked against GBIF, so it ends by itself. A serious error is handled by hand: run the workflow with the map's id and force. Update col_release when a newer Catalogue of Life XR monthly release is wanted. Nothing here ever builds production.",
+  "max_age_days": 120,
+  "slack_days": 14,
+  "min_age_days": 45,
+  "retry_days": 7,
+  "max_drop_pct": 10,
+  "build": {
+    "col_release": "2026-10-16",
+    "hydrobasins_level": "6",
+    "hydrobasins_region": "all",
+    "extra_levels": "3 8",
+    "basinatlas": true,
+    "basin_max_zoom": "7"
+  },
+  "skip": {},
+  "holds": [
     {
-      "id": "default",
-      "query": "cyprinodontiformes_col.json",
-      "taxonomy": "col",
-      "taxon_key": "335",
-      "col_release": "2026-10-16",
-      "hydrobasins_level": "6",
-      "extra_levels": "3 8",
-      "basinatlas": true,
-      "min_change_pct": 0.5,
-      "max_age_days": 90,
-      "refresh_day": 3
-    },
-    {
-      "id": "dendrobatidae",
-      "definition": true,
-      "col_release": "2026-10-16",
-      "hydrobasins_level": "6",
-      "hydrobasins_region": "all",
-      "extra_levels": "3 8",
-      "basinatlas": true,
-      "basin_max_zoom": "7",
-      "min_change_pct": 0.5,
-      "refresh_day": 7,
-      "max_age_days": 120
-    },
-    {
-      "id": "melanotaeniidae",
-      "definition": true,
-      "col_release": "2026-10-16",
-      "hydrobasins_level": "6",
-      "hydrobasins_region": "all",
-      "extra_levels": "3 8",
-      "basinatlas": true,
-      "basin_max_zoom": "7",
-      "min_change_pct": 0.5,
-      "refresh_day": 11,
-      "max_age_days": 120
-    },
-    {
-      "id": "invasive-watch",
-      "definition": true,
-      "col_release": "2026-10-16",
-      "hydrobasins_level": "6",
-      "hydrobasins_region": "all",
-      "extra_levels": "3 8",
-      "basinatlas": true,
-      "basin_max_zoom": "7",
-      "min_change_pct": 0.5,
-      "refresh_day": 15,
-      "max_age_days": 90
-    },
-    {
-      "id": "cichlidae",
-      "definition": true,
-      "col_release": "2026-10-16",
-      "hydrobasins_level": "6",
-      "hydrobasins_region": "all",
-      "extra_levels": "3 8",
-      "basinatlas": true,
-      "basin_max_zoom": "7",
-      "min_change_pct": 0.5,
-      "refresh_day": 19,
-      "max_age_days": 90
+      "dataset_key": "de22e531-395a-468b-8830-bd1a8ad04673",
+      "name": "Academy of Natural Sciences, Philadelphia, fishes",
+      "since": "2026-12-26",
+      "min_species_share": 0.2,
+      "why": "GBIF shows only the family of its 160,100 records, so a build would lose their species"
     }
   ]
 }
